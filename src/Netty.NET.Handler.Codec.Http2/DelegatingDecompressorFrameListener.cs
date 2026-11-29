@@ -169,7 +169,7 @@ public class DelegatingDecompressorFrameListener : Http2FrameListenerDecorator
                     .ChannelId(channel.Id)
                     .HasDisconnect(channel.Metadata.HasDisconnect())
                     .Config(channel.Config)
-                    .Handlers(new BrotliDecoder(maxAllocation))
+                    .Handlers(BrotliDecoder.NewDecoderWithMaxAllocation(maxAllocation))
                     .Build();
         }
         if (SNAPPY.ContentEqualsIgnoreCase(contentEncoding))
