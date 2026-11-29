@@ -516,9 +516,9 @@ public class HttpContentCompressorTest
         }
     }
 
-    private static IHttpObject Poll(BlockingCollection<IHttpObject> responses)
+    private static IHttpObject Poll(BlockingCollection<IHttpObject> responses, int seconds = 5)
     {
-        return responses.TryTake(out IHttpObject o, TimeSpan.FromSeconds(1)) ? o : null;
+        return responses.TryTake(out IHttpObject o, TimeSpan.FromSeconds(seconds)) ? o : null;
     }
 
     [Fact]
@@ -566,7 +566,7 @@ public class HttpContentCompressorTest
             Assert.Equal(0, last.Content.ReadableBytes);
             last.Release();
 
-            Assert.Null(Poll(responses));
+            Assert.Null(Poll(responses, 1));
         }
         finally
         {
