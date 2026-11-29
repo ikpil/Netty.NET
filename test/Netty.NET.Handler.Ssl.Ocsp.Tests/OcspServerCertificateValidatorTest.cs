@@ -61,7 +61,7 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
     [Fact]
     public async Task ConnectUsingHttpAndValidateCertificateUsingOcspTest()
     {
-        AtomicBoolean ocspStatus = new AtomicBoolean();
+        TaskCompletionSource<OcspResponse.Status> ocspStatus = new(TaskCreationOptions.RunContinuationsAsynchronously);
         IEventLoopGroup eventLoopGroup = new MultiThreadIoEventLoopGroup(NioIoHandler.NewFactory());
         SslContext sslContext = SslContextBuilder.ForClient()
                 .TrustManager(InsecureTrustManagerFactory.INSTANCE)
@@ -69,8 +69,6 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
 
         try
         {
-            CountdownEvent latch = new CountdownEvent(1);
-
             Bootstrap bootstrap = new Bootstrap()
                     .Group(eventLoopGroup)
                     .Channel<NioSocketChannel>()
@@ -80,14 +78,15 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
                         IChannelPipeline pipeline = ch.Pipeline;
                         pipeline.AddLast(sslContext.NewHandler(ch.Alloc(), "apple.com", 443));
                         pipeline.AddLast(new OcspServerCertificateValidator(false, CreateDefaultTransport()));
-                        pipeline.AddLast(new ValidationEventHandler(ocspStatus, latch));
+                        pipeline.AddLast(new ValidationEventHandler(ocspStatus));
                     }));
 
             IChannel channelFuture = await bootstrap.ConnectAsync("apple.com", 443, TestContext.Current.CancellationToken);
 
             // Wait for maximum of 1 minute for Ocsp validation to happen
-            latch.Wait(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
-            Assert.True(ocspStatus.Get());
+            OcspResponse.Status status = await ocspStatus.Task.WaitAsync(
+                    TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+            Assert.Equal(OcspResponse.Status.VALID, status);
 
             // Wait for Channel to be closed
             await channelFuture.CloseFuture.WaitAsync(TestContext.Current.CancellationToken);
@@ -101,13 +100,11 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
 
     private sealed class ValidationEventHandler : SimpleChannelInboundHandler<object>
     {
-        private readonly AtomicBoolean ocspStatus;
-        private readonly CountdownEvent latch;
+        private readonly TaskCompletionSource<OcspResponse.Status> ocspStatus;
 
-        internal ValidationEventHandler(AtomicBoolean ocspStatus, CountdownEvent latch)
+        internal ValidationEventHandler(TaskCompletionSource<OcspResponse.Status> ocspStatus)
         {
             this.ocspStatus = ocspStatus;
-            this.latch = latch;
         }
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, object msg)
@@ -121,9 +118,8 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
             {
                 OcspValidationEvent @event = (OcspValidationEvent) evt;
 
-                ocspStatus.Set(@event.Response().GetStatus() == OcspResponse.Status.VALID);
-                _ = ctx.Channel.CloseAsync();
-                latch.Signal();
+                _ = ctx.CloseAsync();
+                ocspStatus.TrySetResult(@event.Response().GetStatus());
             }
         }
     }
