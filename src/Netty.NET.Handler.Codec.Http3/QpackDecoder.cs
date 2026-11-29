@@ -54,6 +54,10 @@ internal sealed class QpackDecoder
     private static readonly QpackException UNKNOWN_TYPE =
             QpackException.NewStatic(typeof(QpackDecoder), "decode(...)", "QPACK - unknown type");
 
+    private static readonly QpackException TRUNCATED_PREFIXED_INTEGER =
+            QpackException.NewStatic(typeof(QpackDecoder), "Decode(...)",
+                    "QPACK - truncated prefixed integer in field section");
+
     private readonly QpackHuffmanDecoder huffmanDecoder;
     private readonly QpackDecoderDynamicTable dynamicTable;
     private readonly long maxTableCapacity;
@@ -376,6 +380,18 @@ internal sealed class QpackDecoder
         return (b & 0b1111_0000) == 0b0000_0000;
     }
 
+    // A field section is decoded only once all its bytes are available.
+    private static int DecodePrefixedIntOrThrow(ByteBuf input, int prefixLength)
+    {
+        int value = DecodePrefixedIntegerAsInt(input, prefixLength);
+        if (value < 0)
+        {
+            throw TRUNCATED_PREFIXED_INTEGER;
+        }
+
+        return value;
+    }
+
     private void DecodeIndexed(ByteBuf @in, Action<ICharSequence, ICharSequence> sink, int @base)
     {
         // https://www.rfc-editor.org/rfc/rfc9204.html#name-indexed-field-line
@@ -389,8 +405,7 @@ internal sealed class QpackDecoder
 
         if (FirstByteEquals(@in, 0b1100_0000))
         {
-            int idx = DecodePrefixedIntegerAsInt(@in, 6);
-            Debug.Assert(idx >= 0);
+            int idx = DecodePrefixedIntOrThrow(@in, 6);
             if (idx >= QpackStaticTable.length)
             {
                 throw HEADER_ILLEGAL_INDEX_VALUE;
@@ -400,8 +415,7 @@ internal sealed class QpackDecoder
         }
         else
         {
-            int idx = DecodePrefixedIntegerAsInt(@in, 6);
-            Debug.Assert(idx >= 0);
+            int idx = DecodePrefixedIntOrThrow(@in, 6);
             field = dynamicTable.GetEntryRelativeEncodedField(@base - idx - 1);
         }
 
@@ -415,8 +429,7 @@ internal sealed class QpackDecoder
         // +---+---+---+---+---+---+---+---+
         // | 0 | 0 | 0 | 1 |  Index (4+)   |
         // +---+---+---+---+---------------+
-        int idx = DecodePrefixedIntegerAsInt(@in, 4);
-        Debug.Assert(idx >= 0);
+        int idx = DecodePrefixedIntOrThrow(@in, 4);
         QpackHeaderField field = dynamicTable.GetEntryRelativeEncodedField(@base + idx);
         sink(field.name, field.value);
     }
@@ -438,8 +451,7 @@ internal sealed class QpackDecoder
         // T == 1 implies static table
         if (FirstByteEquals(@in, 0b0001_0000))
         {
-            int idx = DecodePrefixedIntegerAsInt(@in, 4);
-            Debug.Assert(idx >= 0);
+            int idx = DecodePrefixedIntOrThrow(@in, 4);
             if (idx >= QpackStaticTable.length)
             {
                 throw NAME_ILLEGAL_INDEX_VALUE;
@@ -449,8 +461,7 @@ internal sealed class QpackDecoder
         }
         else
         {
-            int idx = DecodePrefixedIntegerAsInt(@in, 4);
-            Debug.Assert(idx >= 0);
+            int idx = DecodePrefixedIntOrThrow(@in, 4);
             name = dynamicTable.GetEntryRelativeEncodedField(@base - idx - 1).name;
         }
 
@@ -469,8 +480,7 @@ internal sealed class QpackDecoder
         // +---+---------------------------+
         // |  Value String (Length bytes)  |
         // +-------------------------------+
-        int idx = DecodePrefixedIntegerAsInt(@in, 3);
-        Debug.Assert(idx >= 0);
+        int idx = DecodePrefixedIntOrThrow(@in, 3);
         ICharSequence name = dynamicTable.GetEntryRelativeEncodedField(@base + idx).name;
         ICharSequence value = DecodeHuffmanEncodedLiteral(@in, 7);
         sink(name, value);
@@ -498,8 +508,7 @@ internal sealed class QpackDecoder
     {
         Debug.Assert(prefix < 8);
         bool huffmanEncoded = FirstByteEquals(@in, (byte) (1 << prefix));
-        int length = DecodePrefixedIntegerAsInt(@in, prefix);
-        Debug.Assert(length >= 0);
+        int length = DecodePrefixedIntOrThrow(@in, prefix);
         if (huffmanEncoded)
         {
             return huffmanDecoder.Decode(@in, length);
@@ -519,7 +528,11 @@ internal sealed class QpackDecoder
     internal int DecodeRequiredInsertCount(QpackAttributes qpackAttributes, ByteBuf buf)
     {
         long encodedInsertCount = QpackUtil.DecodePrefixedInteger(buf, 8);
-        Debug.Assert(encodedInsertCount >= 0);
+        if (encodedInsertCount < 0)
+        {
+            throw TRUNCATED_PREFIXED_INTEGER;
+        }
+
         // https://www.rfc-editor.org/rfc/rfc9204.html#name-required-insert-count
         // FullRange = 2 * MaxEntries
         //   if EncodedInsertCount == 0:
@@ -585,8 +598,7 @@ internal sealed class QpackDecoder
         // | S |      Delta Base (7+)      |
         // +---+---------------------------+
         bool s = (buf.GetByte(buf.ReaderIndex) & 0b1000_0000) == 0b1000_0000;
-        int deltaBase = DecodePrefixedIntegerAsInt(buf, 7);
-        Debug.Assert(deltaBase >= 0);
+        int deltaBase = DecodePrefixedIntOrThrow(buf, 7);
         // https://www.rfc-editor.org/rfc/rfc9204.html#name-base
         //    if S == 0:
         //      Base = ReqInsertCount + DeltaBase
