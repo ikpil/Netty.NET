@@ -365,6 +365,18 @@ public class RedisDecoderTest : IDisposable
         Assert.Throws<DecoderException>(() => channel.WriteInbound(ByteBufOf("1")));
     }
 
+    [Theory]
+    [InlineData("+\nab", false)]
+    [InlineData("\nab", true)]
+    public void RejectLineFeedWithoutCarriageReturn(string input, bool inline)
+    {
+        channel.FinishAndReleaseAll();
+        channel = NewChannel(inline);
+
+        DecoderException failure = Assert.Throws<DecoderException>(() => channel.WriteInbound(ByteBufOf(input)));
+        Assert.Null(Assert.IsType<RedisCodecException>(failure.InnerException).InnerException);
+    }
+
     [Fact]
     public void TestPositiveLongWithCr()
     {

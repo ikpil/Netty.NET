@@ -374,6 +374,11 @@ public sealed class RedisDecoder : ByteToMessageDecoder
             return null;
         }
 
+        if (lfIndex == @in.ReaderIndex)
+        {
+            throw new RedisCodecException("delimiter: LF without preceding CR (expected: \\r\\n)");
+        }
+
         ByteBuf data = @in.ReadSlice(lfIndex - @in.ReaderIndex - 1); // `-1` is for CR
         ReadEndOfLine(@in); // validate CR LF
         return data;
