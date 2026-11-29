@@ -1405,7 +1405,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         bool wrapLater = false;
         bool notifyClosure = false;
         bool executedRead = false;
-        ByteBuf decodeOut = Allocate(ctx, length);
+        ByteBuf decodeOut = Allocate(ctx, Math.Min(length, MAX_PLAINTEXT_LENGTH));
 
         try
         {
@@ -1520,7 +1520,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                 }
                 else if (decodeOut == null)
                 {
-                    decodeOut = Allocate(ctx, length);
+                    decodeOut = Allocate(ctx, Math.Min(length, MAX_PLAINTEXT_LENGTH));
                 }
             } while (!ctx.IsRemoved);
 
