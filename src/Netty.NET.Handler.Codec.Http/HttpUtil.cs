@@ -112,16 +112,10 @@ public static class HttpUtil
         for (int i = 0; i < lenBytes; i++)
         {
             char ch = token.CharAt(i);
-            // this is to help AOT compiled code which cannot profile the switch
-            if (ch <= ' ')
+            // Start-line tokens cannot contain ASCII control characters, SP, or DEL.
+            if (ch <= ' ' || ch == 0x7F)
             {
-                switch (ch)
-                {
-                    case '\n':
-                    case '\r':
-                    case ' ':
-                        return false;
-                }
+                return false;
             }
         }
 
