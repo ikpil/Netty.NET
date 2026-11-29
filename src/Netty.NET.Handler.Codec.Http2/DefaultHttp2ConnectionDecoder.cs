@@ -424,7 +424,8 @@ public class DefaultHttp2ConnectionDecoder : IHttp2ConnectionDecoder
             }
             else
             {
-                error = StreamError(stream.Id(), PROTOCOL_ERROR,
+                // DATA on idle or reserved streams is a connection error (RFC 9113 section 5.1).
+                error = ConnectionError(PROTOCOL_ERROR,
                     "Stream %d in unexpected state: %s", stream.Id(), stream.StreamState);
             }
 

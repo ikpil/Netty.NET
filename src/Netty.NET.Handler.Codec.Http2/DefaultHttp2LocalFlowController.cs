@@ -199,16 +199,18 @@ public class DefaultHttp2LocalFlowController : IHttp2LocalFlowController
             return false;
         }
 
-        // Streams automatically consume all remaining bytes when they are closed, so just ignore
-        // if already closed.
-        if (stream != null && !IsClosed(stream))
+        if (stream != null)
         {
             if (stream.Id() == CONNECTION_STREAM_ID)
             {
                 throw new NotSupportedException("Returning bytes for the connection window is not supported");
             }
 
-            return ConsumeAllBytes(State(stream), numBytes);
+            // Only active streams can have bytes to return.
+            if (IsActive(stream))
+            {
+                return ConsumeAllBytes(State(stream), numBytes);
+            }
         }
 
         return false;
@@ -299,7 +301,7 @@ public class DefaultHttp2LocalFlowController : IHttp2LocalFlowController
         IFlowState connectionState = ConnectionState();
         connectionState.ReceiveFlowControlledFrame(dataLength);
 
-        if (stream != null && !IsClosed(stream))
+        if (stream != null && IsActive(stream))
         {
             // Apply the stream-level flow control
             IFlowState state = State(stream);
@@ -321,6 +323,13 @@ public class DefaultHttp2LocalFlowController : IHttp2LocalFlowController
     private IFlowState State(IHttp2Stream stream)
     {
         return stream.GetProperty<IFlowState>(stateKey);
+    }
+
+    private static bool IsActive(IHttp2Stream stream)
+    {
+        IHttp2Stream.State state = stream.StreamState;
+        return state == IHttp2Stream.State.OPEN || state == IHttp2Stream.State.HALF_CLOSED_LOCAL ||
+                state == IHttp2Stream.State.HALF_CLOSED_REMOTE;
     }
 
     private static bool IsClosed(IHttp2Stream stream)
