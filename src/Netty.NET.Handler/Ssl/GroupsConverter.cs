@@ -40,6 +40,7 @@ internal static class GroupsConverter
                 return "X25519";
             case "x448":
                 return "X448";
+            case "x25519mlkem768":
             case "x25519mlkem786":
                 return "X25519MLKEM768";
             default:
