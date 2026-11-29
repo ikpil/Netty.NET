@@ -666,6 +666,8 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
             // Given that we're merging data into a frame it doesn't really make sense to accumulate padding.
             padding = Math.Max(padding, nextData.padding);
             endOfStream = nextData.endOfStream;
+            // A stream is finished when the last merged DATA frame completes.
+            promise = nextData.promise;
             return true;
         }
     }
