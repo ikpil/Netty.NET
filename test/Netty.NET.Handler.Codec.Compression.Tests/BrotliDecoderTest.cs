@@ -139,6 +139,35 @@ public class BrotliDecoderTest : IDisposable
         TestDecompressionOfBatchedFlow(WRAPPED_BYTES_LARGE, data);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(int.MaxValue)]
+    public void TestDecompressionOfHighlyCompressibleData(int chunkSize)
+    {
+        // A few input bytes can require many windows of output.
+        byte[] original = new byte[512 * 1024];
+        byte[] compressed = new byte[1024];
+        Assert.True(System.IO.Compression.BrotliEncoder.TryCompress(
+                original, compressed, out int written, 5, 10));
+
+        for (int i = 0; i < written; i += chunkSize)
+        {
+            int length = Math.Min(chunkSize, written - i);
+            channel.WriteInbound(Unpooled.WrappedBuffer(compressed, i, length));
+        }
+
+        ByteBuf output = ReadDecompressed(channel);
+        try
+        {
+            Assert.Equal(original.Length, output.ReadableBytes);
+            Assert.Equal(-1, output.ForEachByte(indexedByte => indexedByte == 0));
+        }
+        finally
+        {
+            output.Release();
+        }
+    }
+
     private void TestDecompression(ByteBuf expected, ByteBuf data)
     {
         Assert.True(channel.WriteInbound(data));

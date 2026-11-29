@@ -61,6 +61,43 @@ public class BrotliDecompressorTest : AbstractDecompressorTest
         }
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(int.MaxValue)]
+    public void HighlyCompressibleData(int chunkSize)
+    {
+        byte[] original = new byte[512 * 1024];
+        byte[] compressed = new byte[1024];
+        Assert.True(System.IO.Compression.BrotliEncoder.TryCompress(
+                original, compressed, out int written, 5, 10));
+
+        using IDecompressor decompressor = CreateDecompressor().Build(IByteBufAllocator.Default);
+        int totalOutput = 0;
+        for (int i = 0; i < written; i += chunkSize)
+        {
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
+            int length = System.Math.Min(chunkSize, written - i);
+            decompressor.AddInput(Unpooled.WrappedBuffer(compressed, i, length));
+
+            while (decompressor.GetStatus() == IDecompressor.Status.NEED_OUTPUT)
+            {
+                ByteBuf output = decompressor.TakeOutput();
+                try
+                {
+                    totalOutput += output.ReadableBytes;
+                    Assert.Equal(-1, output.ForEachByte(indexedByte => indexedByte == 0));
+                }
+                finally
+                {
+                    output.Release();
+                }
+            }
+        }
+
+        Assert.Equal(IDecompressor.Status.COMPLETE, decompressor.GetStatus());
+        Assert.Equal(original.Length, totalOutput);
+    }
+
     [Fact]
     public void EndOfInputRejectsTruncatedStream()
     {
