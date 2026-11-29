@@ -56,13 +56,15 @@ public class ApplicationProtocolNegotiationHandlerTest
     [Fact]
     public void TestHandshakeFailure()
     {
-        IChannelHandler alpnHandler = new FailingAlpnHandler();
+        var alpnHandler = new RecordingAlpnHandler();
 
         EmbeddedChannel channel = new EmbeddedChannel(alpnHandler);
         AuthenticationException exception = new AuthenticationException("error");
         SslHandshakeCompletionEvent completionEvent = new SslHandshakeCompletionEvent(exception);
         channel.Pipeline.FireUserEventTriggered(completionEvent);
         channel.Pipeline.FireExceptionCaught(new DecoderException(exception));
+        Assert.Equal(1, alpnHandler.FailureCount);
+        Assert.Same(exception, alpnHandler.Cause);
         Assert.Null(channel.Pipeline.Context(alpnHandler));
         Assert.False(channel.FinishAndReleaseAll());
     }
@@ -77,6 +79,45 @@ public class ApplicationProtocolNegotiationHandlerTest
     public void TestHandshakeSuccessWithSslHandlerAddedLater()
     {
         TestHandshakeSuccess0(true);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TestHandshakeFailureWithoutDecoderException(bool timeout)
+    {
+        var alpnHandler = new RecordingAlpnHandler();
+        var channel = new EmbeddedChannel(alpnHandler);
+        Exception cause = timeout
+            ? new SslHandshakeTimeoutException("timed out")
+            : new ClosedChannelException();
+
+        channel.Pipeline.FireUserEventTriggered(new SslHandshakeCompletionEvent(cause));
+
+        Assert.Equal(1, alpnHandler.FailureCount);
+        Assert.Same(cause, alpnHandler.Cause);
+        Assert.False(channel.FinishAndReleaseAll());
+    }
+
+    private sealed class RecordingAlpnHandler : ApplicationProtocolNegotiationHandler
+    {
+        public RecordingAlpnHandler() : base(ApplicationProtocolNames.HTTP_1_1)
+        {
+        }
+
+        public int FailureCount { get; private set; }
+        public Exception Cause { get; private set; }
+
+        protected override void ConfigurePipeline(IChannelHandlerContext ctx, string protocol)
+        {
+            Assert.Fail("Negotiation unexpectedly succeeded.");
+        }
+
+        protected override void HandshakeFailure(IChannelHandlerContext ctx, Exception cause)
+        {
+            FailureCount++;
+            Cause = cause;
+        }
     }
 
     private static void TestHandshakeSuccess0(bool addLater)

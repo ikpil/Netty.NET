@@ -69,6 +69,7 @@ public abstract class ApplicationProtocolNegotiationHandler : ChannelInboundHand
     private readonly RecyclableArrayList bufferedMessages = RecyclableArrayList.NewInstance();
     private IChannelHandlerContext ctx;
     private bool sslHandlerChecked;
+    private bool handshakeFailed;
 
     /**
      * Creates a new instance with the specified fallback protocol name.
@@ -151,11 +152,16 @@ public abstract class ApplicationProtocolNegotiationHandler : ChannelInboundHand
                 }
                 else
                 {
-                    // if the event is not produced because of an successful handshake we will receive the same
-                    // exception in exceptionCaught(...) and handle it there. This will allow us more fine-grained
-                    // control over which exception we propagate down the ChannelPipeline.
-                    //
-                    // See https://github.com/netty/netty/issues/10342
+                    try
+                    {
+                        ctx.FireUserEventTriggered(evt);
+                    }
+                    finally
+                    {
+                        NotifyHandshakeFailure(ctx, handshakeEvent.Cause());
+                    }
+
+                    return;
                 }
             }
             catch (Exception cause)
@@ -164,7 +170,7 @@ public abstract class ApplicationProtocolNegotiationHandler : ChannelInboundHand
             }
             finally
             {
-                // Handshake failures are handled in exceptionCaught(...).
+                // Keep the handler after failure to consume later SSL decoder exceptions.
                 if (handshakeEvent.IsSuccess())
                 {
                     RemoveSelfIfPresent(ctx);
@@ -215,6 +221,15 @@ public abstract class ApplicationProtocolNegotiationHandler : ChannelInboundHand
         _ = ctx.CloseAsync();
     }
 
+    private void NotifyHandshakeFailure(IChannelHandlerContext ctx, Exception cause)
+    {
+        if (!handshakeFailed)
+        {
+            handshakeFailed = true;
+            HandshakeFailure(ctx, cause);
+        }
+    }
+
     public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
     {
         Exception wrapped;
@@ -222,7 +237,7 @@ public abstract class ApplicationProtocolNegotiationHandler : ChannelInboundHand
         {
             try
             {
-                HandshakeFailure(ctx, wrapped);
+                NotifyHandshakeFailure(ctx, wrapped);
                 return;
             }
             finally
