@@ -877,9 +877,18 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
      */
     public Task BlockAsync(IPAddress multicastAddress, IPAddress sourceToBlock)
     {
-        var networkInterface = ((DefaultDatagramChannelConfig)Config).GetNetworkInterface0()
-            ?? FindInterface(((IPEndPoint)LocalAddress)?.Address ?? IPAddress.Any)
-            ?? throw new InvalidOperationException("No local multicast interface is selected.");
+        NetworkInterface networkInterface;
+        try
+        {
+            networkInterface = ((DefaultDatagramChannelConfig)Config).GetNetworkInterface0()
+                ?? FindInterface(((IPEndPoint) LocalAddress)?.Address ?? IPAddress.Any)
+                ?? throw new InvalidOperationException("No local multicast interface is selected.");
+        }
+        catch (Exception e) when (e is SocketException or NetworkInformationException or InvalidOperationException)
+        {
+            return Task.FromException(e);
+        }
+
         return BlockAsync(multicastAddress, networkInterface, sourceToBlock);
     }
 
