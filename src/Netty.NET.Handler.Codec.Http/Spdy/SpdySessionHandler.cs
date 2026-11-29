@@ -185,6 +185,7 @@ public class SpdySessionHandler : ChannelDuplexHandler
             // Check if session window size is reduced beyond allowable lower bound
             if (newSessionWindowSize < 0)
             {
+                spdyDataFrame.Release();
                 IssueSessionError(ctx, SpdySessionStatus.PROTOCOL_ERROR);
                 return;
             }
