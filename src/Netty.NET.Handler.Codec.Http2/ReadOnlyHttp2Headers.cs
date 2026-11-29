@@ -274,7 +274,19 @@ public sealed class ReadOnlyHttp2Headers : IHttp2Headers
     public sbyte? GetByte(ICharSequence name)
     {
         AsciiString value = Get0(name);
-        return value != null ? CharSequenceValueConverter.INSTANCE.ConvertToByte(value) : null;
+        if (value == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return CharSequenceValueConverter.INSTANCE.ConvertToByte(value);
+        }
+        catch (Exception e) when (e is FormatException or OverflowException or ArgumentException or IndexOutOfRangeException)
+        {
+            return null;
+        }
     }
 
     public sbyte GetByte(ICharSequence name, sbyte defaultValue)
@@ -286,7 +298,19 @@ public sealed class ReadOnlyHttp2Headers : IHttp2Headers
     public char? GetChar(ICharSequence name)
     {
         AsciiString value = Get0(name);
-        return value != null ? CharSequenceValueConverter.INSTANCE.ConvertToChar(value) : null;
+        if (value == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return CharSequenceValueConverter.INSTANCE.ConvertToChar(value);
+        }
+        catch (Exception e) when (e is FormatException or OverflowException or ArgumentException or IndexOutOfRangeException)
+        {
+            return null;
+        }
     }
 
     public char GetChar(ICharSequence name, char defaultValue)
@@ -298,7 +322,19 @@ public sealed class ReadOnlyHttp2Headers : IHttp2Headers
     public short? GetShort(ICharSequence name)
     {
         AsciiString value = Get0(name);
-        return value != null ? CharSequenceValueConverter.INSTANCE.ConvertToShort(value) : null;
+        if (value == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return CharSequenceValueConverter.INSTANCE.ConvertToShort(value);
+        }
+        catch (Exception e) when (e is FormatException or OverflowException or ArgumentException or IndexOutOfRangeException)
+        {
+            return null;
+        }
     }
 
     public short GetShort(ICharSequence name, short defaultValue)
@@ -310,7 +346,19 @@ public sealed class ReadOnlyHttp2Headers : IHttp2Headers
     public int? GetInt(ICharSequence name)
     {
         AsciiString value = Get0(name);
-        return value != null ? CharSequenceValueConverter.INSTANCE.ConvertToInt(value) : null;
+        if (value == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return CharSequenceValueConverter.INSTANCE.ConvertToInt(value);
+        }
+        catch (Exception e) when (e is FormatException or OverflowException or ArgumentException or IndexOutOfRangeException)
+        {
+            return null;
+        }
     }
 
     public int GetInt(ICharSequence name, int defaultValue)
@@ -322,7 +370,19 @@ public sealed class ReadOnlyHttp2Headers : IHttp2Headers
     public long? GetLong(ICharSequence name)
     {
         AsciiString value = Get0(name);
-        return value != null ? CharSequenceValueConverter.INSTANCE.ConvertToLong(value) : null;
+        if (value == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return CharSequenceValueConverter.INSTANCE.ConvertToLong(value);
+        }
+        catch (Exception e) when (e is FormatException or OverflowException or ArgumentException or IndexOutOfRangeException)
+        {
+            return null;
+        }
     }
 
     public long GetLong(ICharSequence name, long defaultValue)
@@ -334,7 +394,19 @@ public sealed class ReadOnlyHttp2Headers : IHttp2Headers
     public float? GetFloat(ICharSequence name)
     {
         AsciiString value = Get0(name);
-        return value != null ? CharSequenceValueConverter.INSTANCE.ConvertToFloat(value) : null;
+        if (value == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return CharSequenceValueConverter.INSTANCE.ConvertToFloat(value);
+        }
+        catch (Exception e) when (e is FormatException or OverflowException or ArgumentException or IndexOutOfRangeException)
+        {
+            return null;
+        }
     }
 
     public float GetFloat(ICharSequence name, float defaultValue)
@@ -346,7 +418,19 @@ public sealed class ReadOnlyHttp2Headers : IHttp2Headers
     public double? GetDouble(ICharSequence name)
     {
         AsciiString value = Get0(name);
-        return value != null ? CharSequenceValueConverter.INSTANCE.ConvertToDouble(value) : null;
+        if (value == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return CharSequenceValueConverter.INSTANCE.ConvertToDouble(value);
+        }
+        catch (Exception e) when (e is FormatException or OverflowException or ArgumentException or IndexOutOfRangeException)
+        {
+            return null;
+        }
     }
 
     public double GetDouble(ICharSequence name, double defaultValue)

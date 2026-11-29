@@ -102,25 +102,47 @@ public sealed class ReadOnlyHttpHeaders : HttpHeaders
     public override int? GetInt(ICharSequence name)
     {
         ICharSequence value = Get0(name);
-        return value == null ? null : INSTANCE.ConvertToInt(value);
+        if (value == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return INSTANCE.ConvertToInt(value);
+        }
+        catch (Exception e) when (e is FormatException or OverflowException or ArgumentException or IndexOutOfRangeException)
+        {
+            return null;
+        }
     }
 
     public override int GetInt(ICharSequence name, int defaultValue)
     {
-        ICharSequence value = Get0(name);
-        return value == null ? defaultValue : INSTANCE.ConvertToInt(value);
+        return GetInt(name) ?? defaultValue;
     }
 
     public override short? GetShort(ICharSequence name)
     {
         ICharSequence value = Get0(name);
-        return value == null ? null : INSTANCE.ConvertToShort(value);
+        if (value == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return INSTANCE.ConvertToShort(value);
+        }
+        catch (Exception e) when (e is FormatException or OverflowException or ArgumentException or IndexOutOfRangeException)
+        {
+            return null;
+        }
     }
 
     public override short GetShort(ICharSequence name, short defaultValue)
     {
-        ICharSequence value = Get0(name);
-        return value == null ? defaultValue : INSTANCE.ConvertToShort(value);
+        return GetShort(name) ?? defaultValue;
     }
 
     public override long? GetTimeMillis(ICharSequence name)
