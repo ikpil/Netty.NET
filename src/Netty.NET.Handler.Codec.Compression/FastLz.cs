@@ -707,7 +707,7 @@ internal sealed class FastLz
 
     private static int ReadU16(ByteBuf data, int offset)
     {
-        if (offset + 1 >= data.ReadableBytes)
+        if (offset + 1 >= data.WriterIndex)
         {
             return data.GetByte(offset);
         }
