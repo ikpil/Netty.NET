@@ -159,12 +159,6 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
     private static readonly Action THROW_INVALID_CHUNK_EXTENSION = () => throw new InvalidChunkExtensionException();
 
     private static readonly Action THROW_INVALID_LINE_SEPARATOR = () => throw new InvalidLineSeparatorException();
-    private static readonly TransferEncodingNotAllowedException TRANSFER_ENCODING_NOT_ALLOWED =
-            ThrowableUtil.UnknownStackTrace(
-                    new TransferEncodingNotAllowedException(
-                            "The Transfer-Encoding header is only allowed in HTTP/1.1 or newer"),
-                    typeof(HttpObjectDecoder),
-                    "readHeaders(ByteBuf)");
 
     private readonly int maxChunkSize;
     private readonly bool chunkedSupported;
@@ -891,7 +885,8 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
         {
             // The Transfer-Encoding header is not permitted at all with HTTP protocols older than 1.1,
             // and such requests must be rejected.
-            throw TRANSFER_ENCODING_NOT_ALLOWED;
+            throw new TransferEncodingNotAllowedException(
+                    "The Transfer-Encoding header is only allowed in HTTP/1.1 or newer");
         }
 
         bool isTransferEncodingChunked = HttpUtil.IsTransferEncodingChunked(message);
