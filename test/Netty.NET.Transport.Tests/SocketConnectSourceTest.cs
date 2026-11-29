@@ -195,6 +195,57 @@ public class SocketConnectSourceTest : AbstractSocketTest
                         "[fastopen-composite-reader-index]"));
     }
 
+    [Fact(Timeout = 3000)]
+    public async Task TestWriteFromFastOpenInitialDataListener()
+    {
+        await Run(TestContext.Current, async (serverBootstrap, clientBootstrap) =>
+        {
+            EnableTcpFastOpen(serverBootstrap, clientBootstrap);
+            serverBootstrap.ChildOption(ChannelOption.AUTO_READ, true);
+            clientBootstrap.Option(ChannelOption.AUTO_READ, true);
+            serverBootstrap.ChildHandler(new ActionChannelInitializer<IChannel>(channel =>
+                    channel.Pipeline.AddLast(new EchoServerHandler())));
+
+            IChannel server = await serverBootstrap.BindAsync();
+            try
+            {
+                // The first connection obtains a cookie on a platform that supports TCP Fast Open.
+                await ConnectAndWriteFromInitialDataListener(clientBootstrap, server);
+                await ConnectAndWriteFromInitialDataListener(clientBootstrap, server);
+            }
+            finally
+            {
+                await server.CloseAsync();
+            }
+        });
+    }
+
+    private static async Task ConnectAndWriteFromInitialDataListener(Bootstrap bootstrap, IChannel server)
+    {
+        BufferingClientHandler handler = new BufferingClientHandler();
+        IChannel client = await bootstrap.Handler(handler).RegisterAsync();
+        try
+        {
+            Task initialWrite = client.WriteAsync(ByteBufUtil.WriteAscii(client.Alloc(), "[fastopen]"));
+            Task followUpWrite = initialWrite.ContinueWith(async completed =>
+            {
+                await completed;
+                Assert.True(client.IsActive, "The client must be active when the initial write completes.");
+                await client.WriteAndFlushAsync(ByteBufUtil.WriteAscii(client.Alloc(), "[follow-up]"));
+            }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default).Unwrap();
+
+            await client.ConnectAsync(server.LocalAddress);
+            client.Flush();
+            await followUpWrite.WaitAsync(TestContext.Current.CancellationToken);
+            const string expected = "[fastopen][follow-up]";
+            Assert.Equal(expected, await handler.CollectBuffer(expected.Length));
+        }
+        finally
+        {
+            await client.CloseAsync();
+        }
+    }
+
     private async Task TestWriteWithFastOpenBeforeConnect0(ServerBootstrap sb, Bootstrap cb)
     {
         await TestWriteWithFastOpenBeforeConnect0(sb, cb,
