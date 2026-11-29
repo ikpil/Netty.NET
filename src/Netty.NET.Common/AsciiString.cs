@@ -2374,26 +2374,13 @@ public sealed class AsciiString : ICharSequence, IEquatable<AsciiString>, ICompa
             return true;
         }
 
-        int bStart = 0;
-
-        for (int i = 0; i < a.Length(); ++i)
+        int length = b.Length();
+        int last = a.Length() - length;
+        for (int i = 0; i <= last; i++)
         {
-            if (cmp.Equals(b.CharAt(bStart), a.CharAt(i)))
+            if (RegionMatchesCharSequences(a, i, b, 0, length, cmp))
             {
-                // If b is consumed then true.
-                if (++bStart == b.Length())
-                {
-                    return true;
-                }
-            }
-            else if (a.Length() - i < b.Length())
-            {
-                // If there are not enough characters left in a for b to be contained, then false.
-                return false;
-            }
-            else
-            {
-                bStart = 0;
+                return true;
             }
         }
 
