@@ -41,6 +41,9 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
     // This initial capacity is plenty for SETTINGS traffic.
     private readonly LinkedList<OutstandingLocalSettings> outstandingLocalSettingsQueue =
             new LinkedList<OutstandingLocalSettings>();
+    // SETTINGS frames are not subject to flow control.
+    internal const int MaxOutstandingRemoteSettings = 128;
+
     private Queue<Http2Settings> outstandingRemoteSettingsQueue;
 
     public DefaultHttp2ConnectionEncoder(IHttp2Connection connection, IHttp2FrameWriter frameWriter)
@@ -539,6 +542,22 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
         if (outstandingRemoteSettingsQueue == null)
         {
             outstandingRemoteSettingsQueue = new Queue<Http2Settings>(2);
+        }
+
+        if (outstandingRemoteSettingsQueue.Count >= MaxOutstandingRemoteSettings)
+        {
+            // The application is acknowledging SETTINGS more slowly than the peer sends them.
+            Http2Exception error = ConnectionError(ENHANCE_YOUR_CALM,
+                    "Too many outstanding SETTINGS frames received without acknowledgment: %d",
+                    outstandingRemoteSettingsQueue.Count);
+            IChannelHandlerContext ctx = FlowController().ChannelHandlerContext();
+            if (lifecycleManager != null && ctx != null)
+            {
+                lifecycleManager.OnError(ctx, false, error);
+                _ = ctx.CloseAsync();
+            }
+
+            return;
         }
 
         outstandingRemoteSettingsQueue.Enqueue(settings);
