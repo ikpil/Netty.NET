@@ -401,7 +401,7 @@ public sealed class QuicSslContextBuilder
      */
     public QuicSslContextBuilder SessionCacheSize(long sessionCacheSize)
     {
-        this.sessionCacheSize = sessionCacheSize;
+        this.sessionCacheSize = ObjectUtil.CheckPositiveOrZero(sessionCacheSize, nameof(sessionCacheSize));
         return this;
     }
 
@@ -411,7 +411,7 @@ public sealed class QuicSslContextBuilder
      */
     public QuicSslContextBuilder SessionTimeout(long sessionTimeout)
     {
-        this.sessionTimeout = sessionTimeout;
+        this.sessionTimeout = ObjectUtil.CheckPositiveOrZero(sessionTimeout, nameof(sessionTimeout));
         return this;
     }
 
