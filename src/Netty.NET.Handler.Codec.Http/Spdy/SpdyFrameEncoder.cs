@@ -14,6 +14,7 @@
  * under the License.
  */
 
+using System;
 using System.Collections.Generic;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
@@ -39,6 +40,16 @@ public class SpdyFrameEncoder
         version = ObjectUtil.CheckNotNull(spdyVersion, "spdyVersion").Version();
     }
 
+    private static int CheckLength(long length)
+    {
+        if (length > SPDY_MAX_LENGTH)
+        {
+            throw new ArgumentException($"Frame length must be at most {SPDY_MAX_LENGTH} bytes.", nameof(length));
+        }
+
+        return (int)length;
+    }
+
     protected virtual void WriteControlFrameHeader(ByteBuf buffer, int type, byte flags, int length)
     {
         buffer.WriteShort(version | 0x8000);
@@ -50,7 +61,7 @@ public class SpdyFrameEncoder
     public virtual ByteBuf EncodeDataFrame(IByteBufAllocator allocator, int streamId, bool last, ByteBuf data)
     {
         byte flags = last ? SPDY_DATA_FLAG_FIN : (byte) 0;
-        int length = data.ReadableBytes;
+        int length = CheckLength(data.ReadableBytes);
         ByteBuf frame = allocator.IoBuffer(SPDY_HEADER_SIZE + length);
         frame.WriteInt(streamId & 0x7FFFFFFF);
         frame.WriteByte(flags);
@@ -70,7 +81,7 @@ public class SpdyFrameEncoder
             flags |= SPDY_FLAG_UNIDIRECTIONAL;
         }
 
-        int length = 10 + headerBlockLength;
+        int length = CheckLength(10L + headerBlockLength);
         ByteBuf frame = allocator.IoBuffer(SPDY_HEADER_SIZE + length);
         WriteControlFrameHeader(frame, SPDY_SYN_STREAM_FRAME, flags, length);
         frame.WriteInt(streamId);
@@ -85,7 +96,7 @@ public class SpdyFrameEncoder
     {
         int headerBlockLength = headerBlock.ReadableBytes;
         byte flags = last ? SPDY_FLAG_FIN : (byte) 0;
-        int length = 4 + headerBlockLength;
+        int length = CheckLength(4L + headerBlockLength);
         ByteBuf frame = allocator.IoBuffer(SPDY_HEADER_SIZE + length);
         WriteControlFrameHeader(frame, SPDY_SYN_REPLY_FRAME, flags, length);
         frame.WriteInt(streamId);
@@ -111,7 +122,7 @@ public class SpdyFrameEncoder
 
         byte flags = spdySettingsFrame.ClearPreviouslyPersistedSettings() ?
                 SPDY_SETTINGS_CLEAR : (byte) 0;
-        int length = 4 + 8 * numSettings;
+        int length = CheckLength(4 + 8L * numSettings);
         ByteBuf frame = allocator.IoBuffer(SPDY_HEADER_SIZE + length);
         WriteControlFrameHeader(frame, SPDY_SETTINGS_FRAME, flags, length);
         frame.WriteInt(numSettings);
@@ -163,7 +174,7 @@ public class SpdyFrameEncoder
     {
         int headerBlockLength = headerBlock.ReadableBytes;
         byte flags = last ? SPDY_FLAG_FIN : (byte) 0;
-        int length = 4 + headerBlockLength;
+        int length = CheckLength(4L + headerBlockLength);
         ByteBuf frame = allocator.IoBuffer(SPDY_HEADER_SIZE + length);
         WriteControlFrameHeader(frame, SPDY_HEADERS_FRAME, flags, length);
         frame.WriteInt(streamId);
@@ -184,7 +195,7 @@ public class SpdyFrameEncoder
 
     public virtual ByteBuf EncodeUnknownFrame(IByteBufAllocator allocator, int frameType, byte flags, ByteBuf data)
     {
-        int length = data.ReadableBytes;
+        int length = CheckLength(data.ReadableBytes);
         ByteBuf frame = allocator.IoBuffer(SPDY_HEADER_SIZE + length);
         WriteControlFrameHeader(frame, frameType, flags, length);
 
