@@ -331,6 +331,12 @@ public class Bzip2Decoder : ByteToMessageDecoder
                             }
                         }
 
+                        if (currLength < 1 || currLength > HUFFMAN_DECODE_MAX_CODE_LENGTH)
+                        {
+                            throw new DecompressionException("Bzip2 block Huffman code length not in range 1.." +
+                                    HUFFMAN_DECODE_MAX_CODE_LENGTH);
+                        }
+
                         codeLength[currGroup][currAlpha] = (byte) currLength;
                     }
 
