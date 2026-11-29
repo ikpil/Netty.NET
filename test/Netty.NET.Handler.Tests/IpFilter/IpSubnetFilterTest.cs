@@ -321,6 +321,33 @@ public class IpSubnetFilterTest
         Assert.True(filter.InvokeAccept(null, NewSockAddress("10.1.1.1")));
     }
 
+    [Fact]
+    public void TestWiderRuleIsKeptForSameNetworkAddress()
+    {
+        // Insert the narrower rule first for the same network address.
+        IpSubnetFilter ipv4Filter = new IpSubnetFilter(BuildRejectIP("10.0.0.0", 24), BuildRejectIP("10.0.0.0", 8));
+        Assert.False(ipv4Filter.InvokeAccept(null, NewSockAddress("10.0.0.1")));
+        Assert.False(ipv4Filter.InvokeAccept(null, NewSockAddress("10.1.1.2")));
+        Assert.True(ipv4Filter.InvokeAccept(null, NewSockAddress("11.0.0.1")));
+
+        IpSubnetFilter ipv6Filter = new IpSubnetFilter(BuildRejectIP("2001:db8::", 64), BuildRejectIP("2001:db8::", 32));
+        Assert.False(ipv6Filter.InvokeAccept(null, NewSockAddress("2001:db8::1")));
+        Assert.False(ipv6Filter.InvokeAccept(null, NewSockAddress("2001:db8:1::1")));
+        Assert.True(ipv6Filter.InvokeAccept(null, NewSockAddress("2001:db9::1")));
+    }
+
+    [Theory]
+    [InlineData("10.1.1.2")]
+    [InlineData("150.1.1.1")]
+    [InlineData("192.168.1.1")]
+    [InlineData("250.1.1.1")]
+    public void TestIpv4DefaultRouteIsKeptWithRuleAboveSignBit(string address)
+    {
+        // The default route must sort before 192.168.0.0 despite the sign bit.
+        IpSubnetFilter filter = new IpSubnetFilter(BuildRejectIP("0.0.0.0", 0), BuildRejectIP("192.168.0.0", 16));
+        Assert.False(filter.InvokeAccept(null, NewSockAddress(address)));
+    }
+
     private static IpSubnetFilterRule BuildRejectIP(string ipAddress, int mask)
     {
         return new IpSubnetFilterRule(ipAddress, mask, IpFilterRuleType.REJECT);
