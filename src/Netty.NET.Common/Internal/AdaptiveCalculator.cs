@@ -115,7 +115,7 @@ public sealed class AdaptiveCalculator
         int minIndex = GetSizeTableIndex(minimum);
         if (SIZE_TABLE[minIndex] < minimum)
         {
-            this.minIndex = minIndex + 1;
+            this.minIndex = Math.Min(minIndex + 1, SIZE_TABLE.Length - 1);
         }
         else
         {
@@ -125,7 +125,7 @@ public sealed class AdaptiveCalculator
         int maxIndex = GetSizeTableIndex(maximum);
         if (SIZE_TABLE[maxIndex] > maximum)
         {
-            this.maxIndex = maxIndex - 1;
+            this.maxIndex = Math.Max(maxIndex - 1, 0);
         }
         else
         {
@@ -135,7 +135,7 @@ public sealed class AdaptiveCalculator
         int initialIndex = GetSizeTableIndex(initial);
         if (SIZE_TABLE[initialIndex] > initial)
         {
-            this.index = initialIndex - 1;
+            this.index = Math.Max(initialIndex - 1, 0);
         }
         else
         {
@@ -144,7 +144,7 @@ public sealed class AdaptiveCalculator
 
         this.minCapacity = minimum;
         this.maxCapacity = maximum;
-        _nextSize = Math.Max(SIZE_TABLE[index], minCapacity);
+        _nextSize = Math.Clamp(SIZE_TABLE[index], minCapacity, maxCapacity);
     }
 
     public void Record(int size)
@@ -154,7 +154,7 @@ public sealed class AdaptiveCalculator
             if (decreaseNow)
             {
                 index = Math.Max(index - INDEX_DECREMENT, minIndex);
-                _nextSize = Math.Max(SIZE_TABLE[index], minCapacity);
+                _nextSize = Math.Clamp(SIZE_TABLE[index], minCapacity, maxCapacity);
                 decreaseNow = false;
             }
             else
@@ -165,7 +165,7 @@ public sealed class AdaptiveCalculator
         else if (size >= _nextSize)
         {
             index = Math.Min(index + INDEX_INCREMENT, maxIndex);
-            _nextSize = Math.Min(SIZE_TABLE[index], maxCapacity);
+            _nextSize = Math.Clamp(SIZE_TABLE[index], minCapacity, maxCapacity);
             decreaseNow = false;
         }
     }
