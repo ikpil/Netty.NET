@@ -15,10 +15,12 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Common.Internal;
+using Netty.NET.Common.Internal.Logging;
 using Netty.NET.Transport.Channels;
 using static Netty.NET.Buffer.Unpooled;
 using static Netty.NET.Handler.Codec.Http2.Http2CodecUtil;
@@ -35,6 +37,9 @@ namespace Netty.NET.Handler.Codec.Http2;
 // PlatformDependent.throwException(t) rethrows the caught exception (throw;).
 public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy, IHttp2FrameWriter.IConfiguration
 {
+    private static readonly IInternalLogger Logger =
+            InternalLoggerFactory.GetInstance<DefaultHttp2FrameWriter>();
+
     private const string STREAM_ID = "Stream ID";
     private const string STREAM_DEPENDENCY = "Stream Dependency";
     /**
@@ -344,6 +349,7 @@ public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy,
             CheckNotNull(settings, "settings");
 
             int payloadLength = SETTING_ENTRY_LENGTH * settings.Count;
+            VerifyPayloadLength(SETTINGS, payloadLength);
             ByteBuf buf = ctx.Alloc().Buffer(FRAME_HEADER_LENGTH + payloadLength);
             WriteFrameHeaderInternal(buf, payloadLength, SETTINGS, new Http2Flags(), 0);
 
@@ -478,6 +484,15 @@ public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy,
             VerifyStreamOrConnectionId(lastStreamId, "Last Stream ID");
             VerifyErrorCode(errorCode);
 
+            // GOAWAY must still be sent, even if its debug data must be truncated.
+            int maxDebugDataLength = maxFrameSize - 8;
+            if (debugData.ReadableBytes > maxDebugDataLength)
+            {
+                Logger.Warn("GOAWAY debug data of {} bytes exceeds the limit of {} bytes and will be truncated.",
+                        debugData.ReadableBytes, maxDebugDataLength);
+                debugData = debugData.ReadSlice(maxDebugDataLength);
+            }
+
             int payloadLength = 8 + debugData.ReadableBytes;
             ByteBuf buf = ctx.Alloc().Buffer(GO_AWAY_FRAME_HEADER_LENGTH);
             // Assume nothing below will throw until buf is written. That way we don't have to take care of ownership
@@ -544,6 +559,7 @@ public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy,
         try
         {
             VerifyStreamOrConnectionId(streamId, STREAM_ID);
+            VerifyPayloadLength(frameType, payload.ReadableBytes);
             ByteBuf buf = ctx.Alloc().Buffer(FRAME_HEADER_LENGTH);
             // Assume nothing below will throw until buf is written. That way we don't have to take care of ownership
             // in the catch block.
@@ -785,6 +801,17 @@ public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy,
         if (errorCode < 0 || errorCode > MAX_UNSIGNED_INT)
         {
             throw new ArgumentException("Invalid errorCode: " + ToJavaString(errorCode));
+        }
+    }
+
+    private void VerifyPayloadLength(byte frameType, int payloadLength)
+    {
+        if (payloadLength > maxFrameSize)
+        {
+            throw new ArgumentException("Payload length " + payloadLength.ToString(CultureInfo.InvariantCulture) +
+                    " of frame type 0x" + frameType.ToString("x", CultureInfo.InvariantCulture) +
+                    " exceeds the maximum frame size " + maxFrameSize.ToString(CultureInfo.InvariantCulture) +
+                    " advertised by the remote peer.");
         }
     }
 
