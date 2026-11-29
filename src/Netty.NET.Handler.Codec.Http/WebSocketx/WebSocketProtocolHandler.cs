@@ -151,6 +151,21 @@ public abstract class WebSocketProtocolHandler : MessageToMessageDecoder<WebSock
         }
     }
 
+    internal bool CloseIfCloseSent(IChannelHandlerContext ctx)
+    {
+        if (closeSent == null)
+        {
+            return false;
+        }
+
+        // Flush through this handler so that the force-close timeout is armed.
+        Flush(ctx);
+        _ = closeSent.Task.ContinueWith(_ => ctx.CloseAsync(), CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                new EventExecutorTaskScheduler(() => ctx.Executor)).Unwrap();
+        return true;
+    }
+
     /**
      * Records the {@link ChannelPromise} used to write the outgoing close frame. Every code path that initiates
      * the close handshake must call this, and must subsequently give

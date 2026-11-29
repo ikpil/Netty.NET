@@ -516,9 +516,7 @@ public class WebSocketServerProtocolHandlerTest
     [Fact]
     public void TestSimultaneousCloseDoesNotLeakOriginalPromise()
     {
-        // The application initiates an outbound close (e.g. via ctx.close()) while the peer's own CLOSE
-        // frame is concurrently in flight. Both paths call closeSent(): the second call must not silently
-        // overwrite (and orphan) the promise the first call already armed a deadline for.
+        // The application and peer initiate close while the first close write is in flight.
         long forceCloseTimeoutMillis = 100;
         Queue<TaskCompletionSource> stalledWrites = new Queue<TaskCompletionSource>();
         EmbeddedChannel client = CreateClient();
@@ -536,25 +534,45 @@ public class WebSocketServerProtocolHandlerTest
         Assert.True(client.WriteOutbound(new CloseWebSocketFrame(WebSocketCloseStatus.NORMAL_CLOSURE)));
         Assert.False(server.WriteInbound(client.ReadOutbound<ByteBuf>()));
 
-        // Both echo writes are stalled, but only a single deadline should govern the close handshake.
-        Assert.Equal(2, stalledWrites.Count);
-        // The second echo (triggered by the peer's inbound frame) is the one whose promise was cascaded
-        // from the original closeSent instead of overwriting it.
-        TaskCompletionSource peerEchoWrite = new List<TaskCompletionSource>(stalledWrites)[1];
+        // Once a close frame is pending, a peer close completes the existing handshake.
+        Assert.Single(stalledWrites);
         Assert.True(server.IsOpen);
 
         server.AdvanceTimeBy(TimeSpan.FromMilliseconds(forceCloseTimeoutMillis * 2));
         server.RunScheduledPendingTasks();
 
         Assert.False(server.IsOpen);
-        // Neither promise is left hanging forever: the application's own close promise completes, and so
-        // does the promise cascaded from it for the peer's own (redundant) close frame.
         Assert.True(applicationClosePromise.IsCompleted);
-        Assert.NotNull(peerEchoWrite);
 
         _ = client.CloseAsync();
         Assert.False(client.FinishAndReleaseAll());
         Assert.False(server.FinishAndReleaseAll());
+    }
+
+    [Fact]
+    public void TestServerInitiatedCloseHandshake()
+    {
+        EmbeddedChannel client = CreateClient();
+        EmbeddedChannel server = CreateServer();
+        try
+        {
+            Assert.False(server.WriteInbound(client.ReadOutbound<ByteBuf>()));
+            Assert.False(client.WriteInbound(server.ReadOutbound<ByteBuf>()));
+
+            Assert.True(server.WriteOutbound(new CloseWebSocketFrame(WebSocketCloseStatus.NORMAL_CLOSURE)));
+            server.ReadOutbound<ByteBuf>().Release();
+            Assert.True(server.IsOpen);
+
+            Assert.True(client.WriteOutbound(new CloseWebSocketFrame(WebSocketCloseStatus.NORMAL_CLOSURE)));
+            Assert.False(server.WriteInbound(client.ReadOutbound<ByteBuf>()));
+            Assert.False(server.IsOpen);
+            Assert.Null(server.ReadOutbound());
+        }
+        finally
+        {
+            client.FinishAndReleaseAll();
+            server.FinishAndReleaseAll();
+        }
     }
 
     private sealed class StallingOutboundHandler : ChannelOutboundHandlerAdapter

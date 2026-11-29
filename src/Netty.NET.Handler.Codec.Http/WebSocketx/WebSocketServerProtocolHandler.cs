@@ -252,6 +252,12 @@ public class WebSocketServerProtocolHandler : WebSocketProtocolHandler
             WebSocketServerHandshaker handshaker = GetHandshaker(ctx.Channel);
             if (handshaker != null)
             {
+                if (CloseIfCloseSent(ctx))
+                {
+                    // The peer acknowledged our close or both endpoints closed at once (RFC 6455).
+                    return;
+                }
+
                 frame.Retain();
                 TaskCompletionSource promise = new TaskCompletionSource();
                 CloseSent(promise);
