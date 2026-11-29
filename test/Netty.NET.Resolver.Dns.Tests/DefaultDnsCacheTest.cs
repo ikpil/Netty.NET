@@ -74,6 +74,31 @@ public class DefaultDnsCacheTest
     }
 
     [Fact]
+    public async Task TestExpireWhenEventLoopShutsDown()
+    {
+        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+        var cache = new DefaultDnsCache();
+
+        try
+        {
+            cache.Cache("netty.io", null, NetUtil.LOCALHOST, 3600, group.Next());
+            Assert.NotNull(cache.Get("netty.io", null));
+        }
+        finally
+        {
+            await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(2));
+        }
+
+        var elapsed = Stopwatch.StartNew();
+        while (cache.Get("netty.io", null) != null && elapsed.Elapsed < TimeSpan.FromSeconds(2))
+        {
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Null(cache.Get("netty.io", null));
+    }
+
+    [Fact]
     public void TestExpireWithDifferentTTLs()
     {
         TestExpireWithTTL0(1);

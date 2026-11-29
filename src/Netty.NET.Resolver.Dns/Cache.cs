@@ -239,6 +239,19 @@ internal abstract class Cache<E> where E : class
                     // (2) This is a trade-off to avoid concurrency resulting in contention on a synchronized block.
                     if (ReferenceEquals(Interlocked.CompareExchange(ref expirationFuture, newFuture, oldFuture), oldFuture))
                     {
+                        if (newFuture.Completion.IsCompleted)
+                        {
+                            RemoveIfCancelled(newFuture);
+                        }
+                        else
+                        {
+                            _ = newFuture.Completion.ContinueWith(
+                                _ => RemoveIfCancelled(newFuture),
+                                CancellationToken.None,
+                                TaskContinuationOptions.OnlyOnCanceled | TaskContinuationOptions.ExecuteSynchronously,
+                                TaskScheduler.Default);
+                        }
+
                         if (oldFuture != null)
                         {
                             oldFuture.Cancel(true);
@@ -256,6 +269,16 @@ internal abstract class Cache<E> where E : class
                 {
                     break;
                 }
+            }
+        }
+
+        private void RemoveIfCancelled(ScheduledFuture future)
+        {
+            // A superseded timer must not evict the current cache entry.
+            if (future.Completion.IsCanceled &&
+                ReferenceEquals(Interlocked.CompareExchange(ref expirationFuture, CANCELLED, future), future))
+            {
+                Run();
             }
         }
 
@@ -303,7 +326,7 @@ internal abstract class Cache<E> where E : class
     // handler's SslHandler and AbstractSniHandler map ScheduledFuture; getDelay(TimeUnit.SECONDS), "the remaining delay
     // associated with this object" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/Delayed.html),
     // needs the deadline that the JDK ScheduledFutureTask keeps, so this private type keeps the deadline read from the
-    // loop's Ticker with the token source. It holds only the two members Cache uses (cancel and getDelay).
+    // loop's Ticker with the token source and exposes the scheduled task so the cache can observe cancellation.
     private class ScheduledFuture
     {
         private readonly CancellationTokenSource cancellation;
@@ -314,11 +337,14 @@ internal abstract class Cache<E> where E : class
         {
         }
 
-        private ScheduledFuture(CancellationTokenSource cancellation, Ticker ticker, long deadlineNanos)
+        internal Task Completion { get; }
+
+        private ScheduledFuture(CancellationTokenSource cancellation, Ticker ticker, long deadlineNanos, Task completion)
         {
             this.cancellation = cancellation;
             this.ticker = ticker;
             this.deadlineNanos = deadlineNanos;
+            Completion = completion;
         }
 
         // CLR: loop.schedule(this, ttl, TimeUnit.SECONDS). The executor faults the returned Task when it rejects the
@@ -335,7 +361,7 @@ internal abstract class Cache<E> where E : class
                 scheduled.GetAwaiter().GetResult();
             }
 
-            return new ScheduledFuture(cancellation, ticker, deadlineNanos);
+            return new ScheduledFuture(cancellation, ticker, deadlineNanos, scheduled);
         }
 
         internal virtual bool Cancel(bool mayInterruptIfRunning)
