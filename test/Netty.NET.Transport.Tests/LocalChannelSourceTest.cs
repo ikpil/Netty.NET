@@ -93,6 +93,77 @@ public class LocalChannelSourceTest
     }
 
     [Fact]
+    public async Task TestPeerWriteAndCloseWhileWriteInProgressDeliversData()
+    {
+        await using var groups = new Groups();
+        using var releaseWrite = new ManualResetEventSlim();
+        var writeEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var accepted = new TaskCompletionSource<LocalChannel>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var outcome = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var message = new object();
+        var inbound = new PeerReadBeforeInactive(message, outcome);
+        IChannel server = null;
+        IChannel client = null;
+        TimeSpan timeout = TimeSpan.FromSeconds(5);
+
+        try
+        {
+            server = await new ServerBootstrap().Group(groups.Second).Channel<LocalServerChannel>()
+                .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel =>
+                {
+                    channel.Pipeline.AddLast(new TestHandler());
+                    accepted.TrySetResult(channel);
+                }))
+                .BindAsync(TestAddress);
+            client = await new Bootstrap().Group(groups.First).Channel<LocalChannel>().Handler(inbound)
+                .ConnectAsync(server.LocalAddress);
+            LocalChannel peer = await accepted.Task.WaitAsync(timeout);
+
+            // Removal releases the outbound message while LocalChannel is still in its write loop.
+            Task write = client.WriteAndFlushAsync(new LocalChannelOwnershipContractTest.ReleaseHookMessage(() =>
+            {
+                writeEntered.TrySetResult();
+                Assert.True(releaseWrite.Wait(timeout));
+            }));
+            await writeEntered.Task.WaitAsync(timeout);
+
+            await peer.EventLoop.SubmitAsync(() =>
+            {
+                _ = peer.WriteAndFlushAsync(message);
+                _ = peer.CloseAsync();
+            }).WaitAsync(timeout);
+            releaseWrite.Set();
+
+            await write.WaitAsync(timeout);
+            Assert.True(await outcome.Task.WaitAsync(timeout));
+        }
+        finally
+        {
+            releaseWrite.Set();
+            await CloseChannel(client);
+            await CloseChannel(server);
+        }
+    }
+
+    private sealed class PeerReadBeforeInactive(object expected, TaskCompletionSource<bool> outcome)
+        : ChannelInboundHandlerAdapter
+    {
+        private bool _received;
+
+        public override void ChannelRead(IChannelHandlerContext ctx, object msg)
+        {
+            _received |= ReferenceEquals(expected, msg);
+            ReferenceCountUtil.Release(msg);
+        }
+
+        public override void ChannelInactive(IChannelHandlerContext ctx)
+        {
+            outcome.TrySetResult(_received);
+            ctx.FireChannelInactive();
+        }
+    }
+
+    [Fact]
     public async Task LocalChannelRaceCondition()
     {
         await using var groups = new Groups();
