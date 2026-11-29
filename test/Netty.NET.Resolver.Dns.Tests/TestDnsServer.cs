@@ -86,8 +86,6 @@ internal class TestDnsServer : DnsServer
 
         acceptor.SetHandler(new TestDnsProtocolHandler(this, store, dropRecordType));
 
-        ((IDatagramSessionConfig)acceptor.GetSessionConfig()).SetReuseAddress(true);
-
         // Start the listener
         acceptor.Bind();
     }
