@@ -815,7 +815,7 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
             ByteBuf buffer, int maxAllowedRemainingBytes)
     {
         int bytesRemainingInVariablePart = this.bytesRemainingInVariablePart;
-        List<int> grantedQos = new List<int>(bytesRemainingInVariablePart);
+        List<int> grantedQos = new List<int>();
         int numberOfBytesConsumed = 0;
 
         while (numberOfBytesConsumed < bytesRemainingInVariablePart)
@@ -836,7 +836,7 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
         ByteBuf buffer, int maxAllowedRemainingBytes)
     {
         int bytesRemainingInVariablePart = this.bytesRemainingInVariablePart;
-        List<short> reasonCodes = new List<short>(bytesRemainingInVariablePart);
+        List<short> reasonCodes = new List<short>();
         int numberOfBytesConsumed = 0;
 
         while (numberOfBytesConsumed < bytesRemainingInVariablePart)
