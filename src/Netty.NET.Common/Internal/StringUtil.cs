@@ -38,10 +38,6 @@ public static class StringUtil
     public const char TAB = '\t';
     public const char SPACE = (char)0x20;
 
-    private static readonly string[] BYTE2HEX_PAD = new string[256];
-    private static readonly string[] BYTE2HEX_NOPAD = new string[256];
-    private static readonly byte[] HEX2B;
-
     // Resolver token boundaries retain the pinned delimiter set. CLR whitespace includes NEL/non-breaking
     // spaces and omits U+001C..U+001F; using its general predicate would change parsed tokens.
     private static readonly SearchValues<char> TOKEN_WHITESPACE = SearchValues.Create(
@@ -54,44 +50,40 @@ public static class StringUtil
      */
     private static readonly int CSV_NUMBER_ESCAPE_CHARACTERS = 2 + 5;
 
-    // Unused.
-    static StringUtil()
+    private static class ByteToHex
     {
-        // Generate the lookup table that converts a byte into a 2-digit hexadecimal integer.
-        for (int i = 0; i < BYTE2HEX_PAD.Length; i++)
-        {
-            string str = i.ToString("x");
-            BYTE2HEX_PAD[i] = i > 0xf ? str : ('0' + str);
-            BYTE2HEX_NOPAD[i] = str;
-        }
+        internal static readonly string[] Padded = new string[256];
+        internal static readonly string[] Unpadded = new string[256];
 
-        // Generate the lookup table that converts an hex char into its decimal value:
-        // the size of the table is such that the JVM is capable of save any bounds-check
-        // if a char type is used as an index.
-        HEX2B = new byte[char.MaxValue + 1];
-        Arrays.Fill(HEX2B, byte.MaxValue);
-        HEX2B['0'] = 0;
-        HEX2B['1'] = 1;
-        HEX2B['2'] = 2;
-        HEX2B['3'] = 3;
-        HEX2B['4'] = 4;
-        HEX2B['5'] = 5;
-        HEX2B['6'] = 6;
-        HEX2B['7'] = 7;
-        HEX2B['8'] = 8;
-        HEX2B['9'] = 9;
-        HEX2B['A'] = 10;
-        HEX2B['B'] = 11;
-        HEX2B['C'] = 12;
-        HEX2B['D'] = 13;
-        HEX2B['E'] = 14;
-        HEX2B['F'] = 15;
-        HEX2B['a'] = 10;
-        HEX2B['b'] = 11;
-        HEX2B['c'] = 12;
-        HEX2B['d'] = 13;
-        HEX2B['e'] = 14;
-        HEX2B['f'] = 15;
+        static ByteToHex()
+        {
+            for (int i = 0; i < Padded.Length; i++)
+            {
+                string hex = i.ToString("x");
+                Padded[i] = i > 0xf ? hex : '0' + hex;
+                Unpadded[i] = hex;
+            }
+        }
+    }
+
+    private static class HexToByte
+    {
+        internal static readonly byte[] Values = new byte[char.MaxValue + 1];
+
+        static HexToByte()
+        {
+            // Zero means invalid. Valid table entries store the digit value plus one.
+            for (int i = 0; i < 10; i++)
+            {
+                Values['0' + i] = (byte) (i + 1);
+            }
+
+            for (int i = 0; i < 6; i++)
+            {
+                Values['a' + i] = (byte) (i + 11);
+                Values['A' + i] = (byte) (i + 11);
+            }
+        }
     }
 
     /**
@@ -149,7 +141,7 @@ public static class StringUtil
      */
     public static string ByteToHexStringPadded(int value)
     {
-        return BYTE2HEX_PAD[value & 0xff];
+        return ByteToHex.Padded[value & 0xff];
     }
 
     /**
@@ -213,7 +205,7 @@ public static class StringUtil
      */
     public static string ByteToHexString(int value)
     {
-        return BYTE2HEX_NOPAD[value & 0xff];
+        return ByteToHex.Unpadded[value & 0xff];
     }
 
     /**
@@ -254,13 +246,13 @@ public static class StringUtil
         // Populate only the final immutable string, including the first byte's optional high nibble.
         return string.Create(outputLength, (src, offset: offset + (length - bytes.Length), length: bytes.Length), static (destination, state) =>
         {
-            string first = BYTE2HEX_NOPAD[state.src[state.offset]];
+            string first = ByteToHex.Unpadded[state.src[state.offset]];
             first.AsSpan().CopyTo(destination);
             int written = first.Length;
 
             for (int i = 1; i < state.length; i++)
             {
-                BYTE2HEX_PAD[state.src[state.offset + i]].AsSpan().CopyTo(destination[written..]);
+                ByteToHex.Padded[state.src[state.offset + i]].AsSpan().CopyTo(destination[written..]);
                 written += 2;
             }
         });
@@ -338,7 +330,7 @@ public static class StringUtil
     {
         // Character.digit() is not used here, as it addresses a larger
         // set of characters (both ASCII and full-width latin letters).
-        return HEX2B[c] == byte.MaxValue ? -1 : HEX2B[c];
+        return HexToByte.Values[c] - 1;
     }
 
     /**
@@ -352,7 +344,7 @@ public static class StringUtil
     {
         // Character.digit() is not used here, as it addresses a larger
         // set of characters (both ASCII and full-width latin letters).
-        return HEX2B[b] == byte.MaxValue ? -1 : HEX2B[b];
+        return HexToByte.Values[b] - 1;
     }
 
     /**
