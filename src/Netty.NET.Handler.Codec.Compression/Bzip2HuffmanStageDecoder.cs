@@ -197,7 +197,7 @@ internal sealed class Bzip2HuffmanStageDecoder
         if (++groupPosition % HUFFMAN_GROUP_RUN_LENGTH == 0)
         {
             groupIndex++;
-            if (groupIndex == selectors.Length)
+            if (groupIndex >= selectors.Length)
             {
                 throw new DecompressionException("error decoding block");
             }

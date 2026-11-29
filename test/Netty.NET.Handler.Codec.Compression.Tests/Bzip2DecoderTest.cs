@@ -44,7 +44,7 @@ public class Bzip2DecoderTest : AbstractDecoderTest
         return new EmbeddedChannel(new Bzip2Decoder());
     }
 
-    private void WriteInboundDestroyAndExpectDecompressionException(ByteBuf @in)
+    private void WriteInboundAndFinish(ByteBuf @in)
     {
         try
         {
@@ -52,7 +52,7 @@ public class Bzip2DecoderTest : AbstractDecoderTest
         }
         finally
         {
-            Assert.Throws<DecompressionException>(DestroyChannel);
+            Assert.False(channel.Finish());
         }
     }
 
@@ -63,7 +63,7 @@ public class Bzip2DecoderTest : AbstractDecoderTest
         @in.WriteLong(1823080128301928729L); //random value
         Assert.Throws<DecompressionException>(() =>
         {
-            WriteInboundDestroyAndExpectDecompressionException(@in);
+            WriteInboundAndFinish(@in);
         }, "Unexpected stream identifier contents");
     }
 
@@ -135,9 +135,7 @@ public class Bzip2DecoderTest : AbstractDecoderTest
         {
             channel.WriteInbound(@in);
         }, "incorrect huffman groups number");
-        // Leftover cumulation bytes get reprocessed from stale decoder state when the
-        // channel is torn down, which can legitimately raise a second, unrelated exception.
-        Assert.Throws<DecompressionException>(DestroyChannel);
+        Assert.False(channel.Finish());
     }
 
     [Fact]
@@ -151,9 +149,7 @@ public class Bzip2DecoderTest : AbstractDecoderTest
         {
             channel.WriteInbound(@in);
         }, "incorrect selectors number");
-        // Leftover cumulation bytes get reprocessed from stale decoder state when the
-        // channel is torn down, which can legitimately raise a second, unrelated exception.
-        Assert.Throws<DecompressionException>(DestroyChannel);
+        Assert.False(channel.Finish());
     }
 
     [Fact]
@@ -165,7 +161,7 @@ public class Bzip2DecoderTest : AbstractDecoderTest
         ByteBuf @in = Unpooled.WrappedBuffer(data);
         Assert.Throws<DecompressionException>(() =>
         {
-            WriteInboundDestroyAndExpectDecompressionException(@in);
+            WriteInboundAndFinish(@in);
         }, "block CRC error");
     }
 
@@ -178,7 +174,7 @@ public class Bzip2DecoderTest : AbstractDecoderTest
         ByteBuf @in = Unpooled.WrappedBuffer(data);
         Assert.Throws<DecompressionException>(() =>
         {
-            WriteInboundDestroyAndExpectDecompressionException(@in);
+            WriteInboundAndFinish(@in);
         }, "start pointer invalid");
     }
 
@@ -304,9 +300,7 @@ public class Bzip2DecoderTest : AbstractDecoderTest
         {
             channel.WriteInbound(@in);
         }, "incorrect selector index");
-        // Leftover cumulation bytes get reprocessed from stale decoder state when the
-        // channel is torn down, which can legitimately raise a second, unrelated exception.
-        Assert.Throws<DecompressionException>(DestroyChannel);
+        Assert.False(channel.Finish());
     }
 
     // Use SharpZipLib to produce input independently of the decoder under test.

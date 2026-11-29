@@ -45,7 +45,8 @@ public class Bzip2Decoder : ByteToMessageDecoder
         RECEIVE_SELECTORS,
         RECEIVE_HUFFMAN_LENGTH,
         DECODE_HUFFMAN_DATA,
-        EOF
+        EOF,
+        CORRUPTED
     }
     private State currentState = State.INIT;
 
@@ -86,6 +87,22 @@ public class Bzip2Decoder : ByteToMessageDecoder
             return;
         }
 
+        try
+        {
+            DecodeStateMachine(ctx, @in, @out);
+        }
+        catch
+        {
+            // The decoder state cannot be used after a decoding error.
+            currentState = State.CORRUPTED;
+            blockDecompressor = null;
+            huffmanStageDecoder = null;
+            throw;
+        }
+    }
+
+    private void DecodeStateMachine(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
+    {
         Bzip2BitReader reader = this.reader;
         reader.SetByteBuf(@in);
 
@@ -409,6 +426,7 @@ public class Bzip2Decoder : ByteToMessageDecoder
                 // released as soon as possible.
                 return;
             case State.EOF:
+            case State.CORRUPTED:
                 @in.SkipBytes(@in.ReadableBytes);
                 return;
             default:
