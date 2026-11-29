@@ -132,6 +132,21 @@ public class DefaultHttp2FrameWriterTest : IDisposable
         Assert.Equal(expectedOutbound, outbound);
     }
 
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(Http2CodecUtil.MAX_PADDING + 1)]
+    public void WriteHeadersRejectsInvalidPadding(int padding)
+    {
+        IHttp2Headers headers = new DefaultHttp2Headers()
+            .Method(new StringCharSequence("GET")).Path(new StringCharSequence("/"))
+            .Authority(new StringCharSequence("foo.com")).Scheme(new StringCharSequence("https"));
+
+        ArgumentException failure = Assert.Throws<ArgumentException>(
+            () => frameWriter.WriteHeadersAsync(ctx.Object, 1, headers, padding, true, promise));
+        Assert.Same(failure, promise.Task.Exception.InnerException);
+        Assert.False(outbound.IsReadable());
+    }
+
     [Fact]
     public void WriteHeadersNotEndStream()
     {

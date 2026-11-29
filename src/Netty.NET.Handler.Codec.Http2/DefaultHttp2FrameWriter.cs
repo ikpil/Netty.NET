@@ -589,11 +589,11 @@ public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy,
         try
         {
             VerifyStreamId(streamId, STREAM_ID);
+            VerifyPadding(padding);
 
             if (hasPriority)
             {
                 VerifyStreamOrConnectionId(streamDependency, STREAM_DEPENDENCY);
-                VerifyPadding(padding);
                 VerifyWeight(weight);
             }
 
