@@ -348,7 +348,14 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
             }
         } while (writeSpinCount > 0);
 
-        IncompleteWrite(writeSpinCount < 0);
+        if (@in.IsEmpty)
+        {
+            ClearOpWrite();
+        }
+        else
+        {
+            IncompleteWrite(writeSpinCount < 0);
+        }
     }
 
     public override EndPoint LocalAddress
