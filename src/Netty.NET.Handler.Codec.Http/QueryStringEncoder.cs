@@ -235,7 +235,15 @@ public class QueryStringEncoder
                 }
 
                 // Extra method to allow inlining the rest of writeUtf8 which is the most likely code path.
-                WriteUtf8Surrogate(c, s[i]);
+                char c2 = s[i];
+                if (!char.IsLowSurrogate(c2))
+                {
+                    AppendEncoded(WRITE_UTF_UNKNOWN);
+                    i--;
+                    continue;
+                }
+
+                WriteUtf8Surrogate(c, c2);
             }
             else
             {
@@ -248,13 +256,6 @@ public class QueryStringEncoder
 
     private void WriteUtf8Surrogate(char c, char c2)
     {
-        if (!char.IsLowSurrogate(c2))
-        {
-            AppendEncoded(WRITE_UTF_UNKNOWN);
-            AppendEncoded(char.IsHighSurrogate(c2) ? WRITE_UTF_UNKNOWN : c2);
-            return;
-        }
-
         int codePoint = char.ConvertToUtf32(c, c2);
         // See https://www.unicode.org/versions/Unicode7.0.0/ch03.pdf#G2630.
         AppendEncoded(0xf0 | (codePoint >> 18));

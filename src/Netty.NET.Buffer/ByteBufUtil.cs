@@ -705,8 +705,8 @@ public static class ByteBufUtil
 
                 if (!char.IsLowSurrogate(text[i]))
                 {
-                    // WRITE_UTF_UNKNOWN + (Character.isHighSurrogate(c2) ? WRITE_UTF_UNKNOWN : c2)
-                    length = checked(length + 2);
+                    length = checked(length + 1);
+                    i--;
                     continue;
                 }
 
@@ -841,7 +841,8 @@ public static class ByteBufUtil
                 if (!char.IsLowSurrogate(c2))
                 {
                     destination[written++] = (byte)'?';
-                    destination[written++] = char.IsHighSurrogate(c2) ? (byte)'?' : unchecked((byte)c2);
+                    // Encode the next character normally.
+                    i--;
                 }
                 else
                 {
