@@ -94,11 +94,21 @@ public sealed class HAProxyMessageEncoder : MessageToByteEncoder<HAProxyMessage>
 
     private static void EncodeV2(HAProxyMessage msg, ByteBuf @out)
     {
+        AddressFamily addressFamily = msg.ProxiedProtocol().Family;
+        int addressLength = addressFamily switch
+        {
+            var family when family == AddressFamily.AF_IPv4 => 12,
+            var family when family == AddressFamily.AF_IPv6 => 36,
+            var family when family == AddressFamily.AF_UNIX => TOTAL_UNIX_ADDRESS_BYTES_LENGTH,
+            var family when family == AddressFamily.AF_UNSPEC => 0,
+            _ => throw new HAProxyProtocolException("unexpected addrFamily")
+        };
+        int sectionLength = addressLength == 0 ? 0 : CheckV2Length(addressLength + msg.TlvNumBytes());
+
         @out.WriteBytes(BINARY_PREFIX);
         @out.WriteByte(V2_VERSION_BITMASK | msg.Command().ByteValue());
         @out.WriteByte(msg.ProxiedProtocol().ByteValue());
-
-        AddressFamily addressFamily = msg.ProxiedProtocol().Family;
+        @out.WriteShort(sectionLength);
 
         switch (addressFamily)
         {
@@ -106,8 +116,6 @@ public sealed class HAProxyMessageEncoder : MessageToByteEncoder<HAProxyMessage>
             case var _ when addressFamily == AddressFamily.AF_IPv6:
                 byte[] srcAddrBytes = NetUtil.CreateByteArrayFromIpAddressString(msg.SourceAddress());
                 byte[] dstAddrBytes = NetUtil.CreateByteArrayFromIpAddressString(msg.DestinationAddress());
-                // srcAddrLen + dstAddrLen + 4 (srcPort + dstPort) + numTlvBytes
-                @out.WriteShort(srcAddrBytes.Length + dstAddrBytes.Length + 4 + msg.TlvNumBytes());
                 @out.WriteBytes(srcAddrBytes);
                 @out.WriteBytes(dstAddrBytes);
                 @out.WriteShort(msg.SourcePort());
@@ -115,7 +123,6 @@ public sealed class HAProxyMessageEncoder : MessageToByteEncoder<HAProxyMessage>
                 EncodeTlvs(msg.Tlvs(), @out);
                 break;
             case var _ when addressFamily == AddressFamily.AF_UNIX:
-                @out.WriteShort(TOTAL_UNIX_ADDRESS_BYTES_LENGTH + msg.TlvNumBytes());
                 int srcAddrBytesWritten = @out.WriteCharSequence(msg.SourceAddress(), Encoding.ASCII);
                 @out.WriteZero(UNIX_ADDRESS_BYTES_LENGTH - srcAddrBytesWritten);
                 int dstAddrBytesWritten = @out.WriteCharSequence(msg.DestinationAddress(), Encoding.ASCII);
@@ -123,11 +130,21 @@ public sealed class HAProxyMessageEncoder : MessageToByteEncoder<HAProxyMessage>
                 EncodeTlvs(msg.Tlvs(), @out);
                 break;
             case var _ when addressFamily == AddressFamily.AF_UNSPEC:
-                @out.WriteShort(0);
                 break;
             default:
                 throw new HAProxyProtocolException("unexpected addrFamily");
         }
+    }
+
+    private static int CheckV2Length(long length)
+    {
+        // Bounding the full section also bounds the length of each nested TLV.
+        if (length > ushort.MaxValue)
+        {
+            throw new EncoderException($"Address and TLV section is {length} bytes. The limit is {ushort.MaxValue} bytes.");
+        }
+
+        return (int)length;
     }
 
     private static void EncodeTlv(HAProxyTLV haProxyTLV, ByteBuf @out)
@@ -136,7 +153,7 @@ public sealed class HAProxyMessageEncoder : MessageToByteEncoder<HAProxyMessage>
         {
             HAProxySSLTLV ssltlv = (HAProxySSLTLV) haProxyTLV;
             @out.WriteByte(haProxyTLV.TypeByteValue());
-            @out.WriteShort(ssltlv.ContentNumBytes());
+            @out.WriteShort((int)ssltlv.ContentNumBytes());
             @out.WriteByte(ssltlv.Client());
             @out.WriteInt(ssltlv.Verify());
             EncodeChildTlvs(ssltlv.EncapsulatedTLVs(), @out);

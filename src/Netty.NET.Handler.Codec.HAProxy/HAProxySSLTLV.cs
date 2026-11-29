@@ -112,9 +112,9 @@ public sealed class HAProxySSLTLV : HAProxyTLV
         return tlvs;
     }
 
-    internal override int ContentNumBytes()
+    internal override long ContentNumBytes()
     {
-        int tlvNumBytes = 0;
+        long tlvNumBytes = 0;
 
         for (int i = 0; i < tlvs.Count; i++)
         {

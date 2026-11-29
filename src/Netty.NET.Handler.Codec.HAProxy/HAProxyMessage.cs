@@ -767,9 +767,9 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
         return tlvs;
     }
 
-    internal int TlvNumBytes()
+    internal long TlvNumBytes()
     {
-        int tlvNumBytes = 0;
+        long tlvNumBytes = 0;
 
         for (int i = 0; i < tlvs.Count; i += 1 + FlattenedChildren(tlvs, i))
         {

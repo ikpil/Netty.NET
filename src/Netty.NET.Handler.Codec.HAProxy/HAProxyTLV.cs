@@ -37,12 +37,12 @@ public class HAProxyTLV : DefaultByteBufHolder
      * The size of this tlv in bytes.
      * @return the number of bytes.
      */
-    internal int TotalNumBytes()
+    internal long TotalNumBytes()
     {
         return 3 + ContentNumBytes(); // type(1) + length(2) + content
     }
 
-    internal virtual int ContentNumBytes()
+    internal virtual long ContentNumBytes()
     {
         return Content.ReadableBytes;
     }
