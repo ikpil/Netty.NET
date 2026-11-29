@@ -55,7 +55,7 @@ public class DefaultFullBinaryMemcacheResponse : DefaultBinaryMemcacheResponse
         ByteBuf content) : base(key, extras)
     {
         this.content = ObjectUtil.CheckNotNull(content, "content");
-        SetTotalBodyLength(KeyLength() + (sbyte) ExtrasLength() + content.ReadableBytes);
+        SetTotalBodyLength((ushort) KeyLength() + ExtrasLength() + content.ReadableBytes);
     }
 
     public ByteBuf Content => content;

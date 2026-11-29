@@ -38,14 +38,27 @@ public abstract class AbstractBinaryMemcacheEncoder<M>
 
     protected override ByteBuf EncodeMessage(IChannelHandlerContext ctx, M msg)
     {
-        ByteBuf buf = ctx.Alloc().Buffer(MINIMUM_HEADER_SIZE + (sbyte) msg.ExtrasLength()
-            + msg.KeyLength());
+        int extrasLength = VerifyLength(msg.Extras(), msg.ExtrasLength(), "extras");
+        int keyLength = VerifyLength(msg.Key(), (ushort) msg.KeyLength(), "key");
+        ByteBuf buf = ctx.Alloc().Buffer(MINIMUM_HEADER_SIZE + extrasLength + keyLength);
 
         EncodeHeader(buf, msg);
         EncodeExtras(buf, msg.Extras());
         EncodeKey(buf, msg.Key());
 
         return buf;
+    }
+
+    // The key and extras may have been modified after their lengths were recorded.
+    private static int VerifyLength(ByteBuf buffer, int expected, string name)
+    {
+        int actual = buffer?.ReadableBytes ?? 0;
+        if (actual != expected)
+        {
+            throw new EncoderException($"{name} length: {actual} (expected: {expected})");
+        }
+
+        return actual;
     }
 
     /**

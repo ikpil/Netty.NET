@@ -14,6 +14,7 @@
  * under the License.
  */
 
+using System;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Codec.Memcache;
@@ -55,11 +56,11 @@ public abstract class AbstractBinaryMemcacheMessage
      */
     protected AbstractBinaryMemcacheMessage(ByteBuf key, ByteBuf extras)
     {
+        keyLength = unchecked((short) CheckLength(key, ushort.MaxValue, nameof(key)));
+        extrasLength = (byte) CheckLength(extras, byte.MaxValue, nameof(extras));
         this.key = key;
-        keyLength = key == null ? (short) 0 : (short) key.ReadableBytes;
         this.extras = extras;
-        extrasLength = extras == null ? (byte) 0 : (byte) extras.ReadableBytes;
-        totalBodyLength = keyLength + (sbyte) extrasLength;
+        totalBodyLength = (ushort) keyLength + extrasLength;
     }
 
     public ByteBuf Key()
@@ -74,30 +75,39 @@ public abstract class AbstractBinaryMemcacheMessage
 
     public IBinaryMemcacheMessage SetKey(ByteBuf key)
     {
+        int newLength = CheckLength(key, ushort.MaxValue, nameof(key));
         if (this.key != null)
         {
             this.key.Release();
         }
 
         this.key = key;
-        short oldKeyLength = keyLength;
-        keyLength = key == null ? (short) 0 : (short) key.ReadableBytes;
-        totalBodyLength = totalBodyLength + keyLength - oldKeyLength;
+        int oldLength = (ushort) keyLength;
+        keyLength = unchecked((short) newLength);
+        totalBodyLength += newLength - oldLength;
         return this;
     }
 
     public IBinaryMemcacheMessage SetExtras(ByteBuf extras)
     {
+        int newLength = CheckLength(extras, byte.MaxValue, nameof(extras));
         if (this.extras != null)
         {
             this.extras.Release();
         }
 
         this.extras = extras;
-        short oldExtrasLength = (sbyte) extrasLength;
-        extrasLength = extras == null ? (byte) 0 : (byte) extras.ReadableBytes;
-        totalBodyLength = totalBodyLength + (sbyte) extrasLength - oldExtrasLength;
+        int oldLength = extrasLength;
+        extrasLength = (byte) newLength;
+        totalBodyLength += newLength - oldLength;
         return this;
+    }
+
+    private static int CheckLength(ByteBuf buffer, int maximum, string name)
+    {
+        int length = buffer?.ReadableBytes ?? 0;
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(length, maximum, name);
+        return length;
     }
 
     public byte Magic()
