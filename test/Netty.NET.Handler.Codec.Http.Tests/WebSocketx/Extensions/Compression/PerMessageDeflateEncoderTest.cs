@@ -304,24 +304,55 @@ public class PerMessageDeflateEncoderTest
     }
 
     [Fact]
-    public void TestCodecExceptionForNotFinEmptyFrame()
+    public void TestEmptyNotFinFirstFragmentKeepsRsv1()
     {
         EmbeddedChannel encoderChannel = new EmbeddedChannel(new PerMessageDeflateEncoder(9, 15, false));
-
-        TextWebSocketFrame emptyNotFinFrame = new TextWebSocketFrame(false, 0, "");
-
         try
         {
-            Assert.ThrowsAny<EncoderException>(() =>
+            Assert.True(encoderChannel.WriteOutbound(new TextWebSocketFrame(false, 0, "")));
+            TextWebSocketFrame frame = encoderChannel.ReadOutbound<TextWebSocketFrame>();
+            try
             {
-                encoderChannel.WriteOutbound(emptyNotFinFrame);
-            });
+                Assert.False(frame.IsFinalFragment());
+                Assert.Equal(IWebSocketExtension.RSV1, frame.Rsv());
+                Assert.False(frame.Content.IsReadable());
+            }
+            finally
+            {
+                frame.Release();
+            }
         }
         finally
         {
-            // EmptyByteBuf buffer
-            Assert.False(emptyNotFinFrame.Release());
-            Assert.False(encoderChannel.Finish());
+            encoderChannel.FinishAndReleaseAll();
+        }
+    }
+
+    [Fact]
+    public void TestEmptyNotFinContinuationDoesNotSetRsv1()
+    {
+        EmbeddedChannel encoderChannel = new EmbeddedChannel(new PerMessageDeflateEncoder(9, 15, false));
+        try
+        {
+            Assert.True(encoderChannel.WriteOutbound(new TextWebSocketFrame(false, 0, "Hello")));
+            encoderChannel.ReadOutbound<WebSocketFrame>().Release();
+            Assert.True(encoderChannel.WriteOutbound(new ContinuationWebSocketFrame(false, 0, Unpooled.EmptyBuffer)));
+
+            ContinuationWebSocketFrame frame = encoderChannel.ReadOutbound<ContinuationWebSocketFrame>();
+            try
+            {
+                Assert.False(frame.IsFinalFragment());
+                Assert.Equal(0, frame.Rsv());
+                Assert.False(frame.Content.IsReadable());
+            }
+            finally
+            {
+                frame.Release();
+            }
+        }
+        finally
+        {
+            encoderChannel.FinishAndReleaseAll();
         }
     }
 

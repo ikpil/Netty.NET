@@ -116,7 +116,8 @@ internal abstract class DeflateEncoder : WebSocketExtensionEncoder
         }
         else
         {
-            throw new CodecException("cannot compress content buffer");
+            // Empty non-final fragments still need the frame's RSV flags.
+            compressedContent = Unpooled.EmptyBuffer;
         }
 
         WebSocketFrame outMsg;
