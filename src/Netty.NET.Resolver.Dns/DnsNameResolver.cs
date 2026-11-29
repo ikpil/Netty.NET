@@ -1216,6 +1216,17 @@ public class DnsNameResolver : InetNameResolver
         }
     }
 
+    internal static void CompleteWithRetainedResponse(
+        TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>> promise,
+        IAddressedEnvelope<IDnsResponse, IPEndPoint> response)
+    {
+        ReferenceCountUtil.Retain(response);
+        if (!promise.TrySetResult(response))
+        {
+            ReferenceCountUtil.Release(response);
+        }
+    }
+
     private void DoResolveUncached(IChannel channel,
                                    string hostname,
                                    IDnsRecord[] additionals,
@@ -1505,9 +1516,8 @@ public class DnsNameResolver : InetNameResolver
             else
             {
                 UnknownHostException e = ToException(f, question.Name(), question, additionalsArray);
-                promise.SetException(e);
-
-                return Task.FromException<IAddressedEnvelope<IDnsResponse, IPEndPoint>>(e);
+                TryFailure(promise, e);
+                return promise.Task;
             }
         }
         else
@@ -1522,7 +1532,7 @@ public class DnsNameResolver : InetNameResolver
                 else
                 {
                     UnknownHostException e = ToException(f1, question.Name(), question, additionalsArray);
-                    promise.SetException(e);
+                    TryFailure(promise, e);
                 }
             });
             return promise.Task;
@@ -1575,9 +1585,7 @@ public class DnsNameResolver : InetNameResolver
                         queryLifecycleObserver.QuerySucceed();
                         IAddressedEnvelope<IDnsResponse, IPEndPoint> result = f.Result;
 
-                        // Retain the result as the listener on the promise is responsible to release it.
-                        ReferenceCountUtil.Retain(result);
-                        promise.SetResult(result);
+                        CompleteWithRetainedResponse(promise, result);
                     }
                     else
                     {
@@ -1591,7 +1599,7 @@ public class DnsNameResolver : InetNameResolver
                         {
                             // Notify the observer and after that the promise
                             queryLifecycleObserver.QueryFailed(cause);
-                            promise.SetException(cause);
+                            TryFailure(promise, cause);
                         }
                     }
                 });
@@ -1619,15 +1627,12 @@ public class DnsNameResolver : InetNameResolver
 
                     if (f.IsCompletedSuccessfully)
                     {
-                        // On success we need to retain the result so listeners that are added after this one
-                        // will still be able to use the result.
                         IAddressedEnvelope<IDnsResponse, IPEndPoint> result = f.Result;
-                        ReferenceCountUtil.Retain(result);
-                        promise.SetResult(result);
+                        CompleteWithRetainedResponse(promise, result);
                     }
                     else
                     {
-                        promise.SetException(Cause(f));
+                        TryFailure(promise, Cause(f));
                     }
 
                     // A continuation added to a completed Task is queued at once, and on the event loop the scheduler

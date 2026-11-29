@@ -3476,6 +3476,41 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RetainedDnsResponseIsReleasedWhenCompletionLosesCancellation(bool cancelled)
+    {
+        var response = new DefaultAddressedEnvelope<IDnsResponse, IPEndPoint>(
+            new DefaultDnsResponse(1), new IPEndPoint(IPAddress.Loopback, 53));
+        var promise = new TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>>();
+        if (cancelled)
+        {
+            promise.SetCanceled();
+        }
+
+        try
+        {
+            DnsNameResolver.CompleteWithRetainedResponse(promise, response);
+            Assert.Equal(cancelled ? 1 : 2, response.RefCnt);
+            if (cancelled)
+            {
+                Assert.True(promise.Task.IsCanceled);
+            }
+            else
+            {
+                Assert.Same(response, await promise.Task);
+            }
+        }
+        finally
+        {
+            if (response.RefCnt > 0)
+            {
+                response.Release(response.RefCnt);
+            }
+        }
+    }
+
+    [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestCNameCached(DnsNameResolverChannelStrategy strategy)
     {
