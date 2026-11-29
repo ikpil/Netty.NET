@@ -424,28 +424,41 @@ public class HttpContentCompressor : HttpContentEncoder
             start = comma + 1;
         }
 
-        if (brQ > 0.0f || zstdQ > 0.0f || snappyQ > 0.0f || gzipQ > 0.0f || deflateQ > 0.0f)
+        string preferredEncoding = null;
+        float preferredQuality = 0.0f;
+        if (brQ > preferredQuality && brotliOptions != null)
         {
-            if (brQ != -1.0f && brQ >= zstdQ && this.brotliOptions != null)
-            {
-                return "br";
-            }
-            else if (zstdQ != -1.0f && zstdQ >= snappyQ && this.zstdOptions != null)
-            {
-                return "zstd";
-            }
-            else if (snappyQ != -1.0f && snappyQ >= gzipQ && this.snappyOptions != null)
-            {
-                return "snappy";
-            }
-            else if (gzipQ != -1.0f && gzipQ >= deflateQ && this.gzipOptions != null)
-            {
-                return "gzip";
-            }
-            else if (deflateQ != -1.0f && this.deflateOptions != null)
-            {
-                return "deflate";
-            }
+            preferredEncoding = "br";
+            preferredQuality = brQ;
+        }
+
+        if (zstdQ > preferredQuality && zstdOptions != null)
+        {
+            preferredEncoding = "zstd";
+            preferredQuality = zstdQ;
+        }
+
+        if (snappyQ > preferredQuality && snappyOptions != null)
+        {
+            preferredEncoding = "snappy";
+            preferredQuality = snappyQ;
+        }
+
+        if (gzipQ > preferredQuality && gzipOptions != null)
+        {
+            preferredEncoding = "gzip";
+            preferredQuality = gzipQ;
+        }
+
+        if (deflateQ > preferredQuality && deflateOptions != null)
+        {
+            preferredEncoding = "deflate";
+            preferredQuality = deflateQ;
+        }
+
+        if (preferredEncoding != null)
+        {
+            return preferredEncoding;
         }
 
         if (starQ > 0.0f)

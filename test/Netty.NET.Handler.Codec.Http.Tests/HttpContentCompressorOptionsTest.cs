@@ -59,8 +59,9 @@ public class HttpContentCompressorOptionsTest
                 "*;q=0.0", null,
                 "br", "br",
                 "compress, br;q=0.5", "br",
+                "br;q=0.3, gzip;q=0.9", "gzip",
                 "br; q=0.5, identity", "br",
-                "br; q=0, deflate", "br",
+                "br; q=0, deflate", "deflate",
         };
 
         for (int i = 0; i < tests.Length; i += 2)
@@ -89,7 +90,7 @@ public class HttpContentCompressorOptionsTest
                 "snappy", "snappy",
                 "compress, snappy;q=0.5", "snappy",
                 "snappy; q=0.5, identity", "snappy",
-                "snappy; q=0, deflate", "snappy",
+                "snappy; q=0, deflate", "deflate",
         };
 
         for (int i = 0; i < tests.Length; i += 2)
