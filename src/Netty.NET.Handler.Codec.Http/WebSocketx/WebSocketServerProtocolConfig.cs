@@ -14,6 +14,9 @@
  * under the License.
  */
 
+using System;
+using System.Collections.Frozen;
+using System.Collections.Generic;
 using System.Globalization;
 using Netty.NET.Common.Internal;
 
@@ -21,6 +24,8 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
 
 /**
  * WebSocket server configuration.
+ * Applications that authenticate browser WebSockets with ambient credentials should set
+ * {@link Builder#allowedOrigins(String...)} to validate the Origin header during the handshake.
  */
 public sealed class WebSocketServerProtocolConfig
 {
@@ -37,6 +42,7 @@ public sealed class WebSocketServerProtocolConfig
     private readonly WebSocketCloseStatus sendCloseFrame;
     private readonly bool dropPongFrames;
     private readonly WebSocketDecoderConfig decoderConfig;
+    private readonly IReadOnlySet<string> allowedOrigins;
 
     private WebSocketServerProtocolConfig(
         string websocketPath,
@@ -47,7 +53,8 @@ public sealed class WebSocketServerProtocolConfig
         bool handleCloseFrames,
         WebSocketCloseStatus sendCloseFrame,
         bool dropPongFrames,
-        WebSocketDecoderConfig decoderConfig
+        WebSocketDecoderConfig decoderConfig,
+        IReadOnlySet<string> allowedOrigins
     )
     {
         this.websocketPath = websocketPath;
@@ -59,6 +66,7 @@ public sealed class WebSocketServerProtocolConfig
         this.sendCloseFrame = sendCloseFrame;
         this.dropPongFrames = dropPongFrames;
         this.decoderConfig = decoderConfig == null ? WebSocketDecoderConfig.DEFAULT : decoderConfig;
+        this.allowedOrigins = allowedOrigins;
     }
 
     public string WebsocketPath()
@@ -106,6 +114,14 @@ public sealed class WebSocketServerProtocolConfig
         return decoderConfig;
     }
 
+    /**
+     * Returns the allowed origins, or an empty set if Origin validation is disabled.
+     */
+    public IReadOnlySet<string> AllowedOrigins()
+    {
+        return allowedOrigins;
+    }
+
     public override string ToString()
     {
         return "WebSocketServerProtocolConfig" +
@@ -118,6 +134,7 @@ public sealed class WebSocketServerProtocolConfig
             ", sendCloseFrame=" + (sendCloseFrame?.ToString() ?? "null") +
             ", dropPongFrames=" + (dropPongFrames ? "true" : "false") +
             ", decoderConfig=" + decoderConfig +
+            ", allowedOrigins=[" + string.Join(", ", allowedOrigins) + "]" +
             "}";
     }
 
@@ -130,7 +147,7 @@ public sealed class WebSocketServerProtocolConfig
     {
         return new Builder("/", null, false, DEFAULT_HANDSHAKE_TIMEOUT_MILLIS,
             DEFAULT_FORCE_CLOSE_TIMEOUT_MILLIS, true, WebSocketCloseStatus.NORMAL_CLOSURE, true,
-            WebSocketDecoderConfig.DEFAULT);
+            WebSocketDecoderConfig.DEFAULT, FrozenSet<string>.Empty);
     }
 
     public sealed class Builder
@@ -145,6 +162,7 @@ public sealed class WebSocketServerProtocolConfig
         private bool dropPongFrames;
         private WebSocketDecoderConfig decoderConfig;
         private WebSocketDecoderConfig.Builder decoderConfigBuilder;
+        private IReadOnlySet<string> allowedOrigins;
 
         internal Builder(WebSocketServerProtocolConfig serverConfig)
             : this(ObjectUtil.CheckNotNull(serverConfig, "serverConfig").WebsocketPath(),
@@ -155,7 +173,8 @@ public sealed class WebSocketServerProtocolConfig
                  serverConfig.HandleCloseFrames(),
                  serverConfig.SendCloseFrame(),
                  serverConfig.DropPongFrames(),
-                 serverConfig.DecoderConfig()
+                 serverConfig.DecoderConfig(),
+                 serverConfig.AllowedOrigins()
             )
         {
         }
@@ -168,7 +187,8 @@ public sealed class WebSocketServerProtocolConfig
                         bool handleCloseFrames,
                         WebSocketCloseStatus sendCloseFrame,
                         bool dropPongFrames,
-                        WebSocketDecoderConfig decoderConfig)
+                        WebSocketDecoderConfig decoderConfig,
+                        IReadOnlySet<string> allowedOrigins)
         {
             this.websocketPath = websocketPath;
             this.subprotocols = subprotocols;
@@ -179,6 +199,7 @@ public sealed class WebSocketServerProtocolConfig
             this.sendCloseFrame = sendCloseFrame;
             this.dropPongFrames = dropPongFrames;
             this.decoderConfig = decoderConfig;
+            this.allowedOrigins = allowedOrigins;
         }
 
         /**
@@ -265,6 +286,34 @@ public sealed class WebSocketServerProtocolConfig
             return this;
         }
 
+        /**
+         * Allows only the supplied origins (scheme, host and port), compared case-insensitively.
+         * Checks Origin and the legacy Sec-WebSocket-Origin header. Requests without either header pass.
+         */
+        public Builder AllowedOrigins(params string[] origins)
+        {
+            return AllowedOrigins((IEnumerable<string>) origins);
+        }
+
+        public Builder AllowedOrigins(IEnumerable<string> origins)
+        {
+            ArgumentNullException.ThrowIfNull(origins);
+            HashSet<string> values = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string origin in origins)
+            {
+                ArgumentNullException.ThrowIfNull(origin);
+                values.Add(origin.ToLowerInvariant());
+            }
+
+            if (values.Count == 0)
+            {
+                throw new ArgumentException("At least one origin is required.", nameof(origins));
+            }
+
+            allowedOrigins = values.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+            return this;
+        }
+
         private WebSocketDecoderConfig.Builder DecoderConfigBuilder()
         {
             if (decoderConfigBuilder == null)
@@ -325,7 +374,8 @@ public sealed class WebSocketServerProtocolConfig
                 handleCloseFrames,
                 sendCloseFrame,
                 dropPongFrames,
-                decoderConfigBuilder == null ? decoderConfig : decoderConfigBuilder.Build()
+                decoderConfigBuilder == null ? decoderConfig : decoderConfigBuilder.Build(),
+                allowedOrigins
             );
         }
     }

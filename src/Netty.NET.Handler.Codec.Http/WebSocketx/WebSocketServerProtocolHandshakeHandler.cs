@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Common;
@@ -64,6 +65,15 @@ internal class WebSocketServerProtocolHandshakeHandler : ChannelInboundHandlerAd
 
             try
             {
+                IReadOnlySet<string> allowedOrigins = serverConfig.AllowedOrigins();
+                if (allowedOrigins.Count != 0 &&
+                        (!AreOriginsAllowed(req, HttpHeaderNames.ORIGIN, allowedOrigins) ||
+                         !AreOriginsAllowed(req, HttpHeaderNames.SEC_WEBSOCKET_ORIGIN, allowedOrigins)))
+                {
+                    _ = SendForbiddenResponseAsync(ctx);
+                    return;
+                }
+
                 bool secure = ctx.Pipeline.Get<SslHandler>() != null;
                 string host = req.Headers().Get(HttpHeaderNames.HOST);
                 WebSocketServerHandshaker handshaker = WebSocketServerHandshakerFactory.ResolveHandshaker(
@@ -125,6 +135,35 @@ internal class WebSocketServerProtocolHandshakeHandler : ChannelInboundHandlerAd
     private static Exception Cause(Task future)
     {
         return future.IsFaulted ? future.Exception.InnerException : new TaskCanceledException(future);
+    }
+
+    private static bool AreOriginsAllowed(IHttpRequest request, ICharSequence header, IReadOnlySet<string> allowedOrigins)
+    {
+        foreach (string origin in request.Headers().GetAllAsString(header))
+        {
+            if (!allowedOrigins.Contains(HttpUtil.TrimJava(origin)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static async Task SendForbiddenResponseAsync(IChannelHandlerContext ctx)
+    {
+        IFullHttpResponse response = new DefaultFullHttpResponse(
+                HttpVersion.HTTP_1_1, HttpResponseStatus.FORBIDDEN, ctx.Alloc().Buffer(0));
+        HttpUtil.SetContentLength(response, 0);
+        HttpUtil.SetKeepAlive(response, false);
+        try
+        {
+            await ctx.WriteAndFlushAsync(response);
+        }
+        finally
+        {
+            await ctx.CloseAsync();
+        }
     }
 
     private bool IsWebSocketPath(IHttpRequest req)

@@ -47,6 +47,47 @@ public class WebSocketServerProtocolHandlerTest
         responses.Clear();
     }
 
+    [Theory]
+    [InlineData("https://allowed.example", false, true)]
+    [InlineData("https://ALLOWED.example", true, true)]
+    [InlineData("https://other.example", false, false)]
+    [InlineData("https://other.example", true, false)]
+    [InlineData(null, false, true)]
+    public void TestAllowedOrigins(string origin, bool legacy, bool allowed)
+    {
+        WebSocketServerProtocolConfig config = WebSocketServerProtocolConfig.NewBuilder()
+                .WebsocketPath("/test")
+                .AllowedOrigins("https://allowed.example")
+                .Build();
+        EmbeddedChannel channel = CreateChannel(config, null);
+        try
+        {
+            IHttpRequest request = WebSocketRequestBuilder.Successful();
+            request.Headers().Remove(HttpHeaderNames.ORIGIN);
+            request.Headers().Remove(HttpHeaderNames.SEC_WEBSOCKET_ORIGIN);
+            if (origin != null)
+            {
+                request.Headers().Set(legacy ? HttpHeaderNames.SEC_WEBSOCKET_ORIGIN : HttpHeaderNames.ORIGIN, origin);
+            }
+
+            channel.WriteInbound(request);
+            IFullHttpResponse response = channel.ReadOutbound<IFullHttpResponse>();
+            try
+            {
+                Assert.Equal(allowed ? SWITCHING_PROTOCOLS : FORBIDDEN, response.Status());
+                Assert.Equal(allowed, channel.IsOpen);
+            }
+            finally
+            {
+                response.Release();
+            }
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
     [Fact]
     public void TestHttpUpgradeRequestFull()
     {
