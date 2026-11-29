@@ -3427,6 +3427,55 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task NegativelyCachedSearchDomainDoesNotShadowRemainingLookups(bool positiveEntry)
+    {
+        const string hostname = "other-service";
+        string[] searchDomains = ["ns1.svc.cluster.local", "svc.cluster.local"];
+        var cache = new Moq.Mock<IDnsCache>();
+        var failure = new UnknownHostException("failed to resolve other-service.ns1.svc.cluster.local");
+        cache.Setup(c => c.Get(hostname + '.' + searchDomains[0], null))
+            .Returns(new[] { Moq.Mock.Of<IDnsCacheEntry>(entry => entry.Cause() == failure) });
+        IPAddress address = IPAddress.Parse("10.96.0.42");
+        if (positiveEntry)
+        {
+            cache.Setup(c => c.Get(hostname + '.' + searchDomains[1], null))
+                .Returns(new[] { Moq.Mock.Of<IDnsCacheEntry>(entry => entry.Address() == address) });
+        }
+
+        var promise = new TaskCompletionSource<IReadOnlyList<IPAddress>>();
+        bool isCached = DnsNameResolver.DoResolveAllCached(hostname, null, promise, cache.Object,
+            searchDomains, 5, [SocketProtocolFamily.Inet]);
+
+        Assert.Equal(positiveEntry, isCached);
+        if (positiveEntry)
+        {
+            Assert.True(promise.Task.IsCompletedSuccessfully);
+            Assert.Equal(address, Assert.Single(await promise.Task));
+        }
+        else
+        {
+            Assert.False(promise.Task.IsCompleted);
+        }
+    }
+
+    [Fact]
+    public void NegativelyCachedBareHostnameStillShortCircuits()
+    {
+        const string hostname = "missing-service";
+        var cache = new Moq.Mock<IDnsCache>();
+        var failure = new UnknownHostException("failed to resolve missing-service");
+        cache.Setup(c => c.Get(hostname, null))
+            .Returns(new[] { Moq.Mock.Of<IDnsCacheEntry>(entry => entry.Cause() == failure) });
+        var promise = new TaskCompletionSource<IReadOnlyList<IPAddress>>();
+
+        Assert.True(DnsNameResolver.DoResolveAllCached(hostname, null, promise, cache.Object,
+            ["ns1.svc.cluster.local"], 5, [SocketProtocolFamily.Inet]));
+        Assert.Same(failure, promise.Task.Exception.InnerException);
+    }
+
+    [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestCNameCached(DnsNameResolverChannelStrategy strategy)
     {

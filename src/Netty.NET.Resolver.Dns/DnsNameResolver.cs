@@ -1328,15 +1328,19 @@ public class DnsNameResolver : InetNameResolver
                                       SocketProtocolFamily[] resolvedInternetProtocolFamilies)
     {
         IReadOnlyList<IDnsCacheEntry> cachedEntries = resolveCache.Get(hostname, additionals);
-        if (!HasEntries(cachedEntries) && searchDomains != null && ndots != 0
-                && !StringUtil.EndsWith(hostname, '.'))
+        bool resolvedWithSearchDomains = searchDomains != null && ndots > 0 && !StringUtil.EndsWith(hostname, '.');
+        if (!HasEntries(cachedEntries) && resolvedWithSearchDomains)
         {
             foreach (string searchDomain in searchDomains)
             {
                 string initialHostname = hostname + '.' + searchDomain;
-                cachedEntries = resolveCache.Get(initialHostname, additionals);
-                if (HasEntries(cachedEntries))
+                IReadOnlyList<IDnsCacheEntry> entries = resolveCache.Get(initialHostname, additionals);
+                // Only a positive cache entry lets us draw a conclusion about the bare hostname. A negative entry
+                // just means that this specific search domain permutation does not exist, which must neither
+                // short-circuit the remaining search domains nor the lookup of the bare hostname itself.
+                if (HasEntries(entries) && entries[0].Cause() == null)
                 {
+                    cachedEntries = entries;
                     break;
                 }
             }
