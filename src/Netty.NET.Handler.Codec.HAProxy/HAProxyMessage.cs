@@ -381,18 +381,19 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
 
         int length = header.ReadUnsignedShort();
 
+        if (length > header.ReadableBytes)
+        {
+            throw new HAProxyProtocolException("TLV length must be smaller or equal the readable bytes (" +
+                    header.ReadableBytes.ToString(CultureInfo.InvariantCulture) + ") but was: " +
+                    length.ToString(CultureInfo.InvariantCulture));
+        }
+
         switch (type)
         {
         case var _ when type == HAProxyTLV.Type.PP2_TYPE_SSL:
             if (length < 5)
             {
                 throw new HAProxyProtocolException("TLV length must be at least 5 but was: " +
-                        length.ToString(CultureInfo.InvariantCulture));
-            }
-            if (length > header.ReadableBytes)
-            {
-                throw new HAProxyProtocolException("TLV length must be smaller or equal the readable bytes (" +
-                        header.ReadableBytes.ToString(CultureInfo.InvariantCulture) + ") but was: " +
                         length.ToString(CultureInfo.InvariantCulture));
             }
 
