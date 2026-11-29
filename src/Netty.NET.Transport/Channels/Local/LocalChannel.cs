@@ -308,8 +308,14 @@ public class LocalChannel : AbstractChannel
     {
         if (isActive)
         {
-            // Deliver data queued before the peer closed, even if the read task was deferred behind this close.
+            // Deliver all queued data, including reads deferred behind this close.
             FinishPeerRead0(this);
+            while (!inboundBuffer.IsEmpty && IsOpen)
+            {
+                readInProgress = false;
+                ReadInbound();
+            }
+
             _ = Close();
         }
         else if (connectPromise != null)
