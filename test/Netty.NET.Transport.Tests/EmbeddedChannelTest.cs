@@ -418,7 +418,19 @@ public class EmbeddedChannelTest
         var channel = new EmbeddedChannel();
         await channel.CloseAsync();
         Assert.ThrowsAny<ClosedChannelException>(() => channel.WriteOutbound("Hello, Netty!"));
-        Assert.ThrowsAny<ClosedChannelException>(() => channel.WriteInbound("Hello, Netty!"));
+        ByteBuf inbound = Unpooled.Buffer(1).WriteByte(1);
+        ByteBuf outbound = Unpooled.Buffer(1).WriteByte(1);
+        Assert.ThrowsAny<ClosedChannelException>(() => channel.WriteInbound(inbound));
+        Assert.ThrowsAny<ClosedChannelException>(() => channel.WriteOutbound(outbound));
+        Assert.Equal(0, inbound.RefCnt);
+        Assert.Equal(0, outbound.RefCnt);
+
+        ByteBuf oneInbound = Unpooled.Buffer(1).WriteByte(1);
+        ByteBuf oneOutbound = Unpooled.Buffer(1).WriteByte(1);
+        await Assert.ThrowsAnyAsync<ClosedChannelException>(() => channel.WriteOneInboundAsync(oneInbound));
+        await Assert.ThrowsAnyAsync<ClosedChannelException>(() => channel.WriteOneOutboundAsync(oneOutbound));
+        Assert.Equal(0, oneInbound.RefCnt);
+        Assert.Equal(0, oneOutbound.RefCnt);
     }
 
     [Fact]

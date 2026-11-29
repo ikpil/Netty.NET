@@ -349,7 +349,7 @@ public class EmbeddedChannel : AbstractChannel
      */
     public bool WriteInbound(params object[] msgs)
     {
-        EnsureOpen();
+        EnsureOpen(msgs);
         if (msgs.Length == 0)
         {
             return IsNotEmpty(_inboundMessages);
@@ -392,6 +392,10 @@ public class EmbeddedChannel : AbstractChannel
             if (CheckOpen(true))
             {
                 Pipeline.FireChannelRead(msg);
+            }
+            else
+            {
+                ReferenceCountUtil.SafeRelease(msg);
             }
         }
         finally
@@ -443,7 +447,7 @@ public class EmbeddedChannel : AbstractChannel
      */
     public bool WriteOutbound(params object[] msgs)
     {
-        EnsureOpen();
+        EnsureOpen(msgs);
         if (msgs.Length == 0)
         {
             return IsNotEmpty(_outboundMessages);
@@ -517,6 +521,8 @@ public class EmbeddedChannel : AbstractChannel
             {
                 return WriteAsync(msg);
             }
+
+            ReferenceCountUtil.SafeRelease(msg);
         }
         finally
         {
@@ -1016,6 +1022,19 @@ public class EmbeddedChannel : AbstractChannel
         }
 
         return _loop;
+    }
+
+    private void EnsureOpen(object[] messages)
+    {
+        if (!CheckOpen(true))
+        {
+            foreach (object message in messages)
+            {
+                ReferenceCountUtil.SafeRelease(message);
+            }
+
+            CheckException();
+        }
     }
 
     /**

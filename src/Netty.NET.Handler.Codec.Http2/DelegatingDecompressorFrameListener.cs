@@ -449,12 +449,7 @@ public class DelegatingDecompressorFrameListener : Http2FrameListenerDecorator
 
                 if (!decompressor.IsOpen)
                 {
-                    // Directly throw an exception in this case which we will handle in the catch block below.
-                    // This is required as otherwise it will impossible for us to know if the used EmbeddedChannel
-                    // did throw because it was closed already or because of other reasons. We need this knowledge
-                    // to know if we need to call data.release() ourselves after it was retained or not. This is needed
-                    // as EmbeddedChannel will not release the buffer if it throws because it was not open.
-                    // This mimics what EmbeddedChannel will throw.
+                    // Fail before retaining the data to avoid a retain/release round trip.
                     throw new ClosedChannelException();
                 }
 
