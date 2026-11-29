@@ -16,6 +16,7 @@
 
 using System;
 using System.Net;
+using System.Net.Sockets;
 using Netty.NET.Common;
 using Netty.NET.Transport.Channels.Sockets;
 
@@ -25,15 +26,32 @@ public class DatagramUnicastIPv6MappedSourceTest : DatagramUnicastIPv6SourceTest
 {
     protected override EndPoint NewSocketAddress()
     {
-        // Explicit use IPv4 wildcard for bind while the channel is using SocketProtocolFamily.INET6.
-        try
+        // macOS can select a dual-mode ephemeral port already in use by an IPv4 socket.
+        // Probe both address families before binding the channel.
+        SocketException lastError = null;
+        for (int i = 0; i < 10; i++)
         {
-            return new IPEndPoint(new IPAddress(new byte[] {0, 0 , 0, 0}), 0);
+            int port;
+            using (Socket ipv4 = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
+            {
+                ipv4.Bind(new IPEndPoint(IPAddress.Any, 0));
+                port = ((IPEndPoint) ipv4.LocalEndPoint).Port;
+            }
+
+            using Socket ipv6 = new Socket(AddressFamily.InterNetworkV6, SocketType.Dgram, ProtocolType.Udp);
+            ipv6.DualMode = true;
+            try
+            {
+                ipv6.Bind(new IPEndPoint(IPAddress.IPv6Any, port));
+                return new IPEndPoint(IPAddress.Any, port);
+            }
+            catch (SocketException e) when (e.SocketErrorCode == SocketError.AddressAlreadyInUse)
+            {
+                lastError = e;
+            }
         }
-        catch (ArgumentException e)
-        {
-            throw new InvalidOperationException(e.Message, e);
-        }
+
+        throw new InvalidOperationException("Failed to find an available IPv4 and IPv6 port.", lastError);
     }
 
     protected override IPEndPoint ConvertAnyAddress(IPEndPoint serverAddress)

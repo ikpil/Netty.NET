@@ -40,8 +40,7 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
     private static readonly byte[] BAD_PREFIX = Encoding.UTF8.GetBytes("BAD-PREFIX-");
     private static readonly byte[] EXPECTED = Encoding.UTF8.GetBytes("EXPECTED-direct-reader-index");
     private static readonly byte[] BYTES = {0, 1, 2, 3};
-    // UDP delivery is best-effort even on loopback, so allow a few resends before failing the test.
-    private const int SEND_ATTEMPTS = 3;
+
     protected enum WrapType
     {
         NONE, DUP, SLICE, READ_ONLY
@@ -189,26 +188,33 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
             ch.Pipeline.AddLast(new ReleaseSemaphoreHandler(semaphore));
         })).BindAsync(NewSocketAddress());
 
-        EndPoint address = server.LocalAddress;
-        EndPoint bindaddr = NewSocketAddress();
-        Socket client = new Socket(bindaddr.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
-        client.Bind(bindaddr);
-        EndPoint sendAddress = address is IPEndPoint ?
-                ConvertAnyAddress((IPEndPoint) address) : address;
-
-        for (int i = 0; i < 100; i++)
+        try
         {
-            try
-            {
-                client.SendTo(EmptyArrays.EMPTY_BYTES, 0, SocketFlags.None, sendAddress);
-            }
-            catch (SocketException e) when (e.SocketErrorCode is SocketError.AddressAlreadyInUse
-                    or SocketError.AddressNotAvailable)
-            {
-                Assert.Skip("JDK sockets do not support binding to these addresses.");
-            }
+            EndPoint address = server.LocalAddress;
+            EndPoint bindaddr = NewSocketAddress();
+            using Socket client = new Socket(bindaddr.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
+            client.Bind(bindaddr);
+            EndPoint sendAddress = address is IPEndPoint ?
+                    ConvertAnyAddress((IPEndPoint) address) : address;
 
-            await semaphore.WaitAsync();
+            for (int i = 0; i < 100; i++)
+            {
+                try
+                {
+                    client.SendTo(EmptyArrays.EMPTY_BYTES, 0, SocketFlags.None, sendAddress);
+                }
+                catch (SocketException e) when (e.SocketErrorCode is SocketError.AddressAlreadyInUse
+                        or SocketError.AddressNotAvailable)
+                {
+                    Assert.Skip("The platform socket does not support binding to these addresses.");
+                }
+
+                await semaphore.WaitAsync(TestContext.Current.CancellationToken);
+            }
+        }
+        finally
+        {
+            await CloseChannel(server);
         }
     }
 
@@ -302,30 +308,16 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
             EndPoint addr = localAddr is IPEndPoint ?
                     ConvertAnyAddress((IPEndPoint) sc.LocalAddress) : localAddr;
 
-            bool received = false;
-
-            for (int attempt = 1; attempt <= SEND_ATTEMPTS && !received; attempt++)
+            List<Task> futures = new List<Task>(count);
+            for (int i = 0; i < count; i++)
             {
-                List<Task> futures = new List<Task>(count);
-
-                for (int i = 0; i < count; i++)
-                {
-                    futures.Add(Write(cc, buf, addr, wrapType));
-                }
-
-                // release as we used buf.retain() before
-                cc.Flush();
-
-                foreach (Task future in futures)
-                {
-                    await future;
-                }
-
-                // UDP datagrams can be lost even on loopback, so retry a few times before giving up.
-                received = await latch.Await(TimeSpan.FromSeconds(10));
+                futures.Add(Write(cc, buf, addr, wrapType));
             }
 
-            if (!received)
+            cc.Flush();
+            await Task.WhenAll(futures);
+
+            if (!await latch.Await(TimeSpan.FromSeconds(10)))
             {
                 Exception error = Volatile.Read(ref errorRef.Value);
                 if (error != null)
@@ -381,51 +373,34 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
                     ConvertAnyAddress((IPEndPoint) sc.LocalAddress) : localAddr;
             await cc.ConnectAsync(addr);
 
-            List<Task> futures = new List<Task>();
-            bool received = false;
-
-            for (int attempt = 1; attempt <= SEND_ATTEMPTS && !received; attempt++)
+            List<Task> futures = new List<Task>(count);
+            for (int i = 0; i < count; i++)
             {
-                futures.Clear();
-
-                for (int i = 0; i < count; i++)
-                {
-                    futures.Add(Write(cc, buf, wrapType));
-                }
-
-                cc.Flush();
-
-                foreach (Task future in futures)
-                {
-                    await future;
-                }
-
-                // UDP datagrams (including the echo) can be lost even on loopback, so retry a few times
-                // before giving up.
-                received = await latch.Await(TimeSpan.FromSeconds(10)) &&
-                        await clientLatch.Await(TimeSpan.FromSeconds(10));
+                futures.Add(Write(cc, buf, wrapType));
             }
 
-            if (!received)
+            cc.Flush();
+            await Task.WhenAll(futures);
+
+            if (!await latch.Await(TimeSpan.FromSeconds(10)))
             {
-                if (latch.GetCount() != 0)
+                Exception cause = Volatile.Read(ref errorRef.Value);
+                if (cause != null)
                 {
-                    Exception cause = Volatile.Read(ref errorRef.Value);
-                    if (cause != null)
-                    {
-                        throw cause;
-                    }
-
-                    Assert.Fail();
+                    throw cause;
                 }
 
+                Assert.Fail();
+            }
+
+            if (!await clientLatch.Await(TimeSpan.FromSeconds(10)))
+            {
+                Exception cause = Volatile.Read(ref clientErrorRef.Value);
+                if (cause != null)
                 {
-                    Exception cause = Volatile.Read(ref clientErrorRef.Value);
-                    if (cause != null)
-                    {
-                        throw cause;
-                    }
+                    throw cause;
                 }
+
                 Assert.Fail();
             }
 
