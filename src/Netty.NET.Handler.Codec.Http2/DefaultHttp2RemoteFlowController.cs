@@ -98,9 +98,18 @@ public class DefaultHttp2RemoteFlowController : IHttp2RemoteFlowController
 
         public override void OnStreamActive(IHttp2Stream stream)
         {
-            // If the object was previously created, but later activated then we have to ensure the proper
-            // initialWindowSize is used.
-            controller.monitor.WindowSize(controller.State(stream), controller.initialWindowSize);
+            // A reserved stream may already have WINDOW_UPDATE credit (RFC 9113 section 5.1).
+            FlowState state = controller.State(stream);
+            long window = (long) controller.initialWindowSize + state.WindowSize();
+            if (window > MAX_INITIAL_WINDOW_SIZE)
+            {
+                // SETTINGS can raise the initial window after the peer grants credit.
+                logger.Warn("{} Window of stream {} would be {} on activation, clamping it to {}",
+                        controller.ctx?.Channel, stream.Id(), window, MAX_INITIAL_WINDOW_SIZE);
+                window = MAX_INITIAL_WINDOW_SIZE;
+            }
+
+            controller.monitor.WindowSize(state, (int) window);
         }
 
         public override void OnStreamClosed(IHttp2Stream stream)
@@ -454,6 +463,14 @@ public class DefaultHttp2RemoteFlowController : IHttp2RemoteFlowController
             {
                 throw StreamError(stream.Id(), FLOW_CONTROL_ERROR,
                         "Window size overflow for stream: %d", stream.Id());
+            }
+
+            IHttp2Stream.State state = stream.StreamState;
+            if (delta > 0 && (state == IHttp2Stream.State.RESERVED_LOCAL || state == IHttp2Stream.State.RESERVED_REMOTE) &&
+                    (long) window + delta + controller.initialWindowSize > MAX_INITIAL_WINDOW_SIZE)
+            {
+                throw StreamError(stream.Id(), FLOW_CONTROL_ERROR,
+                        "Window size overflow for reserved stream: %d", stream.Id());
             }
 
             window += delta;
