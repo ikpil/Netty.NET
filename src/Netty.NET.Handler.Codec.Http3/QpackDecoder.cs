@@ -171,6 +171,12 @@ internal sealed class QpackDecoder
             Debug.Assert(qpackAttributes.DecoderStreamAvailable());
 
             stateSyncStrategy.SectionAcknowledged(requiredInsertCount);
+            // A Section Acknowledgment confirms all insertions up to the Required Insert Count (RFC 9204 §4.4.1).
+            if (requiredInsertCount > lastAckInsertCount)
+            {
+                lastAckInsertCount = requiredInsertCount;
+            }
+
             ByteBuf sectionAck = qpackAttributes.DecoderStream().Alloc().Buffer(8);
             EncodePrefixedInteger(sectionAck, 0b1000_0000, 7, streamId);
             CloseOnFailure(qpackAttributes.DecoderStream(),
@@ -631,7 +637,7 @@ internal sealed class QpackDecoder
             }
         }
 
-        if (stateSyncStrategy.EntryAdded(insertCount))
+        if (stateSyncStrategy.EntryAdded(insertCount) && insertCount > lastAckInsertCount)
         {
             // https://www.rfc-editor.org/rfc/rfc9204.html#name-insert-count-increment
             //   0   1   2   3   4   5   6   7

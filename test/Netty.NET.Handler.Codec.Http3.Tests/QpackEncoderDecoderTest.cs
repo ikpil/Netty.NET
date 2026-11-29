@@ -312,7 +312,8 @@ public class QpackEncoderDecoderTest : IDisposable
 
         try
         {
-            Encode(spareEncode, encHeaders);
+            // This section is never acknowledged, so use another stream.
+            Encode(spareEncode, encHeaders, 3);
         }
         finally
         {
@@ -598,9 +599,9 @@ public class QpackEncoderDecoderTest : IDisposable
         decHeaders.Clear();
     }
 
-    private void Encode(ByteBuf buf, IHttp3Headers headers)
+    private void Encode(ByteBuf buf, IHttp3Headers headers, long streamId = 1)
     {
-        encoder.EncodeHeaders(attributes, buf, UnpooledByteBufAllocator.Default, 1, headers);
+        encoder.EncodeHeaders(attributes, buf, UnpooledByteBufAllocator.Default, streamId, headers);
         Assert.True(parent.IsActive, "Parent channel closed.");
     }
 
