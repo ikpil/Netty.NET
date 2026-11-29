@@ -593,7 +593,7 @@ public sealed class ReadOnlyHttp2Headers : IHttp2Headers
 
     public bool ContainsFloat(ICharSequence name, float value)
     {
-        return false;
+        return Contains(name, CharSequenceValueConverter.INSTANCE.ConvertFloat(value));
     }
 
     public bool ContainsDouble(ICharSequence name, double value)
