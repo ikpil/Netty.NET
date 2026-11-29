@@ -58,14 +58,14 @@ public class SocksAuthRequestDecoder : ReplayingDecoder<SocksAuthRequestDecoder.
                 // and the readString call fails; ReadByte() is the unsigned System.Byte ("Represents an 8-bit
                 // unsigned integer", https://learn.microsoft.com/en-us/dotnet/api/system.byte?view=net-10.0, owner
                 // decision in docs/common-clr-design.md), so (sbyte) keeps the Java value.
-                int fieldLength = (sbyte) byteBuf.ReadByte();
+                int fieldLength = byteBuf.ReadByte();
                 username = byteBuf.ReadString(fieldLength, Encoding.ASCII);
                 Checkpoint(State.READ_PASSWORD);
                 goto case State.READ_PASSWORD;
             }
             case State.READ_PASSWORD:
             {
-                int fieldLength = (sbyte) byteBuf.ReadByte();
+                int fieldLength = byteBuf.ReadByte();
                 string password = byteBuf.ReadString(fieldLength, Encoding.ASCII);
                 @out.Add(new SocksAuthRequest(username, password));
                 break;

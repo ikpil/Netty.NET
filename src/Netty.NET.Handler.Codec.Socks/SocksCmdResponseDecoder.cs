@@ -74,7 +74,7 @@ public class SocksCmdResponseDecoder : ReplayingDecoder<SocksCmdResponseDecoder.
                     // CLR: the Java int fieldLength = readByte() is signed, so a length octet of 0x80-0xFF is negative
                     // and the readString call fails; (sbyte) keeps the Java value over the unsigned ReadByte() (see
                     // SocksAuthRequestDecoder).
-                    int fieldLength = (sbyte) byteBuf.ReadByte();
+                    int fieldLength = byteBuf.ReadByte();
                     string host = byteBuf.ReadString(fieldLength, Encoding.ASCII);
                     int port = ByteBufUtil.ReadUnsignedShortBE(byteBuf);
                     @out.Add(new SocksCmdResponse(cmdStatus, addressType, host, port));
