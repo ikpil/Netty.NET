@@ -197,6 +197,11 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     private readonly SslTasksRunner sslTaskRunner;
 
     private SslHandlerCoalescingBufferQueue pendingUnencryptedWrites;
+    private Queue<(Task Completion, int Bytes)> pendingEncryptedWrites;
+    private long pendingEncryptedBytes;
+    private Task resumeWrapFuture;
+    private bool wrapPending;
+    private TaskCompletionSource deferredCloseNotifyPromise;
     private TaskCompletionSource<IChannel> handshakePromise = NewChannelPromise();
     private readonly TaskCompletionSource<IChannel> sslClosePromise = NewChannelPromise();
 
@@ -508,11 +513,10 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     private void CloseOutbound0(TaskCompletionSource promise)
     {
         SetState(STATE_OUTBOUND_CLOSED);
-        EngineCloseOutbound();
 
         try
         {
-            Flush(ctx, promise);
+            CloseOutboundAndFlush(ctx, promise);
         }
         catch (Exception e)
         {
@@ -550,6 +554,11 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             }
 
             pendingUnencryptedWrites = null;
+            resumeWrapFuture = null;
+            pendingEncryptedWrites?.Clear();
+            pendingEncryptedBytes = 0;
+            deferredCloseNotifyPromise?.TrySetException(new ChannelException("SslHandler removed before close_notify"));
+            deferredCloseNotifyPromise = null;
 
             AuthenticationException cause = null;
 
@@ -732,6 +741,11 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             // See https://github.com/netty/netty/issues/5860
             while (!ctx.IsRemoved && !pendingUnencryptedWrites.IsEmpty)
             {
+                if (SuspendWrapIfNeeded(ctx))
+                {
+                    break;
+                }
+
                 TaskCompletionSource promise = NewPromise();
                 ByteBuf buf = wrapDataSize > 0 ?
                         pendingUnencryptedWrites.Remove(alloc, wrapDataSize, promise) :
@@ -809,14 +823,11 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                     ByteBuf b = @out;
                     @out = null;
 
-                    if (promise != null)
-                    {
-                        Cascade(ctx.WriteAsync(b), promise);
-                    }
-                    else
-                    {
-                        _ = ctx.WriteAsync(b);
-                    }
+                    promise ??= NewPromise();
+                    pendingEncryptedWrites ??= new Queue<(Task, int)>();
+                    pendingEncryptedWrites.Enqueue((promise.Task, b.ReadableBytes));
+                    pendingEncryptedBytes += b.ReadableBytes;
+                    Cascade(ctx.WriteAsync(b), promise);
                 }
                 else if (promise != null)
                 {
@@ -899,6 +910,150 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             {
                 SetState(STATE_NEEDS_FLUSH);
             }
+
+            if (pendingUnencryptedWrites == null || pendingUnencryptedWrites.IsEmpty)
+            {
+                wrapPending = false;
+            }
+        }
+    }
+
+    private bool SuspendWrapIfNeeded(IChannelHandlerContext ctx)
+    {
+        if (resumeWrapFuture != null)
+        {
+            return true;
+        }
+
+        RemoveCompletedEncryptedWrites();
+        if (pendingEncryptedBytes <= ctx.Channel.Config.GetWriteBufferHighWaterMark() ||
+                IsStateSet(STATE_OUTBOUND_CLOSED) || (startTls && !IsStateSet(STATE_SENT_FIRST_MESSAGE)))
+        {
+            return false;
+        }
+
+        wrapPending = true;
+        WaitForEncryptedWrite();
+        return true;
+    }
+
+    private void RemoveCompletedEncryptedWrites()
+    {
+        while (pendingEncryptedWrites != null && pendingEncryptedWrites.TryPeek(out var write) &&
+                write.Completion.IsCompletedSuccessfully)
+        {
+            pendingEncryptedWrites.Dequeue();
+            pendingEncryptedBytes -= write.Bytes;
+        }
+    }
+
+    private void WaitForEncryptedWrite()
+    {
+        resumeWrapFuture = pendingEncryptedWrites.Peek().Completion;
+        AddListener(resumeWrapFuture, ResumeWrap);
+    }
+
+    private void ResumeWrap(Task completion)
+    {
+        if (resumeWrapFuture != completion || IsStateSet(STATE_PROCESS_TASK))
+        {
+            return;
+        }
+
+        if (!completion.IsCompletedSuccessfully)
+        {
+            resumeWrapFuture = null;
+            pendingEncryptedWrites.Clear();
+            pendingEncryptedBytes = 0;
+            pendingUnencryptedWrites?.ReleaseAndFailAll(CauseOf(completion));
+            return;
+        }
+
+        RemoveCompletedEncryptedWrites();
+        if (pendingEncryptedBytes > ctx.Channel.Config.GetWriteBufferLowWaterMark())
+        {
+            WaitForEncryptedWrite();
+            return;
+        }
+
+        resumeWrapFuture = null;
+        if (pendingUnencryptedWrites == null || pendingUnencryptedWrites.IsEmpty)
+        {
+            return;
+        }
+
+        try
+        {
+            Flush(ctx);
+        }
+        catch (Exception e)
+        {
+            ExceptionCaught(ctx, e);
+        }
+    }
+
+    // Writes deferred by backpressure must precede close_notify.
+    private void CloseOutboundAndFlush(IChannelHandlerContext context, TaskCompletionSource promise)
+    {
+        if (wrapPending && pendingUnencryptedWrites != null && context.Channel.IsActive)
+        {
+            if (!IsStateSet(STATE_PROCESS_TASK))
+            {
+                resumeWrapFuture = null;
+                int remaining;
+                do
+                {
+                    remaining = pendingUnencryptedWrites.ReadableBytes;
+                    Wrap(context, false);
+                }
+                while (pendingUnencryptedWrites != null && !pendingUnencryptedWrites.IsEmpty &&
+                        !IsStateSet(STATE_PROCESS_TASK) && pendingUnencryptedWrites.ReadableBytes < remaining);
+            }
+
+            if (IsStateSet(STATE_PROCESS_TASK))
+            {
+                if (deferredCloseNotifyPromise == null)
+                {
+                    deferredCloseNotifyPromise = promise;
+                }
+                else
+                {
+                    Cascade(deferredCloseNotifyPromise.Task, promise);
+                }
+
+                return;
+            }
+        }
+
+        resumeWrapFuture = null;
+        EngineCloseOutbound();
+        Flush(context, promise);
+    }
+
+    private void ContinueDeferredWrap()
+    {
+        if (IsStateSet(STATE_PROCESS_TASK))
+        {
+            return;
+        }
+
+        if (deferredCloseNotifyPromise != null)
+        {
+            TaskCompletionSource promise = deferredCloseNotifyPromise;
+            deferredCloseNotifyPromise = null;
+            try
+            {
+                CloseOutboundAndFlush(ctx, promise);
+            }
+            catch (Exception e)
+            {
+                promise.TrySetException(e);
+                SetHandshakeFailure(ctx, e);
+            }
+        }
+        else if (resumeWrapFuture?.IsCompleted == true)
+        {
+            ResumeWrap(resumeWrapFuture);
         }
     }
 
@@ -1319,6 +1474,8 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             // Let's check if the handler was removed in the meantime and so pendingUnencryptedWrites is null.
             if (pendingUnencryptedWrites != null)
             {
+                resumeWrapFuture = null;
+                SetState(STATE_OUTBOUND_CLOSED);
                 // We need to flush one time as there may be an alert that we should send to the remote peer because
                 // of the SSLException reported here.
                 WrapAndFlush(ctx);
@@ -2055,10 +2212,10 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             IChannelHandlerContext ctx, CancellationToken cancellationToken, bool disconnect)
     {
         SetState(STATE_OUTBOUND_CLOSED);
-        EngineCloseOutbound();
 
         if (!ctx.Channel.IsActive)
         {
+            EngineCloseOutbound();
             if (disconnect)
             {
                 return ctx.DisconnectAsync(cancellationToken);
@@ -2074,7 +2231,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
         try
         {
-            Flush(ctx, closeNotifyPromise);
+            CloseOutboundAndFlush(ctx, closeNotifyPromise);
         }
         finally
         {
@@ -2503,6 +2660,18 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     private void ClearState(int bit)
     {
         state &= ~bit;
+        if ((bit & STATE_PROCESS_TASK) != 0 && (deferredCloseNotifyPromise != null ||
+                resumeWrapFuture?.IsCompleted == true) && ctx.Executor.InEventLoop())
+        {
+            try
+            {
+                ctx.Executor.Execute(ContinueDeferredWrap);
+            }
+            catch (RejectedExecutionException)
+            {
+                // Channel shutdown fails any remaining writes.
+            }
+        }
     }
 
     // A Task has no executor and no blocking-wait check, and the listeners of this handler are scheduled on
