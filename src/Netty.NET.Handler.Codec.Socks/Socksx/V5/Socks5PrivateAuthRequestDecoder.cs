@@ -31,13 +31,20 @@ namespace Netty.NET.Handler.Codec.Socksx.V5;
 public sealed class Socks5PrivateAuthRequestDecoder : ByteToMessageDecoder
 {
 
-    private bool decoded;
+    private enum State
+    {
+        Initial,
+        Success,
+        Failure
+    }
+
+    private State state;
 
     protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
     {
         try
         {
-            if (decoded)
+            if (state == State.Success)
             {
                 int readableBytes = @in.ReadableBytes;
                 if (readableBytes > 0)
@@ -45,6 +52,12 @@ public sealed class Socks5PrivateAuthRequestDecoder : ByteToMessageDecoder
                     @out.Add(@in.ReadRetainedSlice(readableBytes));
                 }
 
+                return;
+            }
+
+            if (state == State.Failure)
+            {
+                @in.SkipBytes(@in.ReadableBytes);
                 return;
             }
 
@@ -81,22 +94,23 @@ public sealed class Socks5PrivateAuthRequestDecoder : ByteToMessageDecoder
             @out.Add(new DefaultSocks5PrivateAuthRequest(token));
 
             // Mark as decoded to handle remaining bytes in future calls
-            decoded = true;
+            state = State.Success;
         }
         catch (Exception e)
         {
-            Fail(@out, e);
+            Fail(@in, @out, e);
         }
     }
 
-    private void Fail(IList<object> @out, Exception cause)
+    private void Fail(ByteBuf input, IList<object> @out, Exception cause)
     {
         if (!(cause is DecoderException))
         {
             cause = new DecoderException(cause);
         }
 
-        decoded = true;
+        state = State.Failure;
+        input.SkipBytes(input.ReadableBytes);
 
         ISocks5Message m = new
             DefaultSocks5PrivateAuthRequest(EmptyArrays.EMPTY_BYTES);
