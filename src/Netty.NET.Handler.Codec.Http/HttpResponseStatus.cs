@@ -576,14 +576,10 @@ public class HttpResponseStatus : IComparable<HttpResponseStatus>
         {
             char c = reasonPhrase[i];
 
-            // Check prohibited characters.
-            switch (c)
+            // RFC 9110 permits HTAB, SP, VCHAR, and obs-text in a reason phrase.
+            if ((c <= 0x1f && c != '\t') || c == 0x7f)
             {
-                case '\n':
-                case '\r':
-                    throw new ArgumentException(
-                            "reasonPhrase contains one of the following prohibited characters: " +
-                                    "\\r\\n: " + reasonPhrase);
+                throw new ArgumentException("reasonPhrase contains invalid character: " + reasonPhrase);
             }
         }
 
