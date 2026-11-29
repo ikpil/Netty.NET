@@ -341,7 +341,9 @@ public class ResourceLeakDetector<T> where T : class
 
     private void ReportLeak()
     {
-        if (!NeedReport())
+        bool report = NeedReport();
+        var listener = Volatile.Read(ref leakListener);
+        if (!report && listener == null)
         {
             while (refQueue.TryDequeue(out var discarded))
             {
@@ -360,21 +362,19 @@ public class ResourceLeakDetector<T> where T : class
             }
 
             string records = leak.GetReportAndClearRecords();
-            if (!reportedLeaks.TryAdd(records, 0))
+            if (report && reportedLeaks.TryAdd(records, 0))
             {
-                continue;
+                if (records.Length == 0)
+                {
+                    ReportUntracedLeak(resourceType);
+                }
+                else
+                {
+                    ReportTracedLeak(resourceType, records);
+                }
             }
 
-            if (records.Length == 0)
-            {
-                ReportUntracedLeak(resourceType);
-            }
-            else
-            {
-                ReportTracedLeak(resourceType, records);
-            }
-
-            Volatile.Read(ref leakListener)?.OnLeak(resourceType, records);
+            listener?.OnLeak(resourceType, records);
         }
     }
 
