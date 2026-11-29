@@ -31,6 +31,17 @@ public class NioEventLoopSourceTest
 {
     private const int MaxPendingTasks = 1024;
 
+    [Theory]
+    [InlineData(4999, 0)]
+    [InlineData(5000, 1)]
+    [InlineData(499999, 1)]
+    [InlineData(1005000, 2)]
+    [InlineData(long.MaxValue - 1, long.MaxValue / 1_000_000)]
+    public void TestSelectDeadlineRoundsUp(long deadline, long expected)
+    {
+        Assert.Equal(expected, NioIoHandler.MillisBeforeDeadline(deadline, 0));
+    }
+
     [Fact(Timeout = 5000)]
     public async Task TestScheduleBigDelayNotOverflow()
     {

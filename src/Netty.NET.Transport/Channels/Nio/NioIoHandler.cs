@@ -647,19 +647,19 @@ public sealed class NioIoHandler : IIoHandler
         }
     }
 
-    private static long MillisBeforeDeadline(long selectDeadLineNanos, long currentTimeNanos)
+    internal static long MillisBeforeDeadline(long selectDeadLineNanos, long currentTimeNanos)
     {
         System.Diagnostics.Debug.Assert(selectDeadLineNanos != long.MaxValue);
         long nanosBeforeDeadline = unchecked(selectDeadLineNanos - currentTimeNanos);
         // Prevent overflow when adding the rounding bias:
         // if we don't do this, it would appear as the deadline is already reached!
-        if (nanosBeforeDeadline >= long.MaxValue - 500_000L)
+        if (nanosBeforeDeadline >= long.MaxValue - 995_000L)
         {
             return long.MaxValue / 1_000_000L;
         }
 
-        // Add 500_000 to round up to the nearest millisecond.
-        return (nanosBeforeDeadline + 500_000L) / 1_000_000L;
+        // Round up, allowing a nonblocking select within five microseconds of the deadline.
+        return (nanosBeforeDeadline + 995_000L) / 1_000_000L;
     }
 
     internal int SelectNow()
