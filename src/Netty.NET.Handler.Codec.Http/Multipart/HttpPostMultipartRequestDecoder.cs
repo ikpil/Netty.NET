@@ -899,7 +899,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
                         {
                             attribute = GetContentDispositionAttribute(values);
                         }
-                        catch (Exception e) when (IsNullPointer(e) || IsIllegalArgument(e))
+                        catch (Exception e) when (IsNullPointer(e) || IsIllegalArgument(e) || e is IndexOutOfRangeException)
                         {
                             throw new ErrorDataDecoderException(e);
                         }
