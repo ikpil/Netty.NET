@@ -37,6 +37,26 @@ public class HpackDynamicTableTest
         Assert.Equal(0, table.Length());
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void TestTableAtCapacity(int entries)
+    {
+        HpackHeaderField entry = new HpackHeaderField(AsciiString.EMPTY_STRING, AsciiString.EMPTY_STRING);
+        int capacity = entries * entry.Size();
+        HpackDynamicTable table = new HpackDynamicTable(capacity);
+
+        for (int i = 0; i < entries; i++)
+        {
+            table.Add(entry);
+        }
+
+        Assert.Equal(entries, table.Length());
+        Assert.Equal(capacity, table.Size());
+        Assert.Same(entry, table.GetEntry(entries));
+    }
+
     [Fact]
     public void TestSize()
     {

@@ -221,13 +221,16 @@ internal sealed class HpackDynamicTable
             maxEntries++;
         }
 
+        // Leave one slot free so that head == tail only when the table is empty.
+        int arrayLength = maxEntries + 1;
+
         // check if capacity change requires us to reallocate the array
-        if (hpackHeaderFields != null && hpackHeaderFields.Length == maxEntries)
+        if (hpackHeaderFields != null && hpackHeaderFields.Length == arrayLength)
         {
             return;
         }
 
-        HpackHeaderField[] tmp = new HpackHeaderField[maxEntries];
+        HpackHeaderField[] tmp = new HpackHeaderField[arrayLength];
 
         // initially length will be 0 so there will be no copy
         int len = Length();
