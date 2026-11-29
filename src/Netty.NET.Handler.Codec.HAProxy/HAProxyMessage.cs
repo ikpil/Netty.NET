@@ -370,8 +370,8 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
                     "Maximum TLV nesting level reached: " + nestingLevel.ToString(CultureInfo.InvariantCulture) +
                     " (expected: < " + MAX_NESTING_LEVEL.ToString(CultureInfo.InvariantCulture) + ')');
         }
-        // We need at least 4 bytes for a TLV
-        if (header.ReadableBytes < 4)
+        // The type and length need three bytes. The value may be empty.
+        if (header.ReadableBytes < 3)
         {
             return null;
         }
@@ -404,7 +404,7 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
             byte client = byteBuf.ReadByte();
             int verify = byteBuf.ReadInt();
 
-            if (byteBuf.ReadableBytes >= 4)
+            if (byteBuf.ReadableBytes >= 3)
             {
 
                 List<HAProxyTLV> encapsulatedTlvs = new List<HAProxyTLV>(4);
@@ -420,7 +420,7 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
                         }
 
                         encapsulatedTlvs.Add(haProxyTLV);
-                    } while (byteBuf.ReadableBytes >= 4);
+                    } while (byteBuf.ReadableBytes >= 3);
                 }
                     catch (Exception)
                 {
