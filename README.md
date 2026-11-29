@@ -1,2 +1,2 @@
 # Netty.NET
-- https://github.com/netty/netty/commit/64cc10f38ea5f5bd7eae48507817c66680d0afdc
+- [Upstream Netty 4.2.20.Final](https://github.com/netty/netty/commit/4fb6a5f308382b4bee1bff3ef80b45ea8b35166d)
