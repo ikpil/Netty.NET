@@ -19,8 +19,6 @@ using Netty.NET.Common;
 
 namespace Netty.NET.Buffer.Tests;
 
-// CLR: the source extends AbstractByteBufTest directly; AbstractContiguousByteBufTest is the CLR layer of that base
-// holding the shared tests the source restricts to single-region buffers through assumptions.
 public abstract class AbstractPooledByteBufTest : AbstractContiguousByteBufTest
 {
     protected abstract ByteBuf Alloc(int length, int maxCapacity);
@@ -66,9 +64,8 @@ public abstract class AbstractPooledByteBufTest : AbstractContiguousByteBufTest
         }
     }
 
-    // CLR: overrides AbstractByteBufTest.testMaxFastWritableBytes in the source; the CLR declares that shared body
-    // only on the unpooled concrete fixtures (BigEndianHeapByteBufTest/BigEndianDirectByteBufTest), so this is the
-    // pooled chain's declaration. Virtual so that AbstractAdaptiveByteBufTest can disable it as the source does.
+    // The CLR declares that shared body only on the unpooled concrete fixtures
+    // (BigEndianHeapByteBufTest/BigEndianDirectByteBufTest), so this is the pooled chain's declaration.
     [Fact]
     public virtual void TestMaxFastWritableBytes()
     {
@@ -79,8 +76,6 @@ public abstract class AbstractPooledByteBufTest : AbstractContiguousByteBufTest
         Assert.Equal(500, buffer.MaxCapacity);
         Assert.Equal(400, buffer.MaxWritableBytes);
 
-        // CLR: PooledByteBuf.maxLength/handle are the arena allocation's reserved length and handle
-        // (src/Netty.NET.Buffer/PoolArena.cs, PoolArena.Allocation).
         int chunkSize = PooledByteBuf(buffer).Allocation.ReservedLength;
         Assert.True(chunkSize >= 150);
         int remainingInAlloc = Math.Min(chunkSize - 100, 400);
@@ -113,7 +108,6 @@ public abstract class AbstractPooledByteBufTest : AbstractContiguousByteBufTest
         return (global::Netty.NET.Buffer.PooledByteBuf) buffer;
     }
 
-    // CLR: virtual so that AbstractAdaptiveByteBufTest can disable it as the source does.
     [Fact]
     public virtual void TestEnsureWritableDoesntGrowTooMuch()
     {
@@ -162,8 +156,6 @@ public abstract class AbstractPooledByteBufTest : AbstractContiguousByteBufTest
         }
     }
 
-    // CLR: arena-level test allocator of the CLR supplements (AbstractPooledArenaByteBufTest, PoolChunkListTest); it
-    // keeps its earlier nested name so those consumers are unchanged. It is not part of the source fixture.
     internal sealed class TestAllocator : AbstractByteBufAllocator, IDisposable
     {
         internal readonly PoolArena Arena;

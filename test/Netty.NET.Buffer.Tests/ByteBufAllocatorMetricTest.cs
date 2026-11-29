@@ -22,8 +22,6 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Buffer.Tests;
 
-// CLR: supplemental unpooled metric contracts. The original testUsedDirectMemory, testUsedHeapMemory,
-// testUsedDirectMemoryHuge and testUsedHeapMemoryHuge bodies run per allocator in AbstractByteBufAllocatorTest.
 public class ByteBufAllocatorMetricTest
 {
     [Theory]

@@ -49,7 +49,6 @@ public class UnpooledPrimitiveCopyingTest
     }
 
     // The original single-value and sequence factory tests are UnpooledTest.TestWrapSingleInt ... TestWrapBoolean.
-    // CLR supplement: the single-value boolean factory, which the source fixture does not test.
     [Fact]
     public void SingleBooleanFactoryRoundtripsAndExhaustsTheReadableRange()
     {

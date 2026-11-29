@@ -21,7 +21,7 @@ using Netty.NET.Transport.Channels.Nio;
 
 namespace Netty.NET.Transport.Tests;
 
-// CLR: verify the original completed-state contract through actual channel writes, without a ChannelFuture facade.
+// Verify the original completed-state contract through actual channel writes, without a ChannelFuture facade.
 #pragma warning disable xUnit1031 // The manual event loop is owned and pumped by this test thread.
 public class FailedChannelFutureSourceTest
 {

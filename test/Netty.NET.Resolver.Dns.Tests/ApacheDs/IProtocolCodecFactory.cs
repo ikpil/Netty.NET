@@ -1,5 +1,3 @@
-// CLR: ProtocolCodecFilter asks the factory for an encoder on every write and for a decoder on every received
-// buffer, as MINA 2.2.3 does.
 
 namespace Netty.NET.Resolver.Dns.Tests.ApacheDs;
 

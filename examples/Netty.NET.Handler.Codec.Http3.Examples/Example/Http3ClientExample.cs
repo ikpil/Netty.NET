@@ -28,17 +28,7 @@ using Netty.NET.Transport.Channels.Nio;
 
 namespace Netty.NET.Handler.Codec.Http3.Example;
 
-// CLR: NioDatagramChannel.class is Channel<QuicEndpointChannel>(): msquic owns the UDP socket, so the codec runs
-// on the QuicEndpointChannel that takes the datagram channel's place; binding it with the client codec records the
-// local address, and IQuicChannel.NewBootstrap (QuicChannel.newBootstrap) connects through it. bind(0) is
-// BindAsync(0), the wildcard address. maxIdleTimeout(5000, MILLISECONDS) takes a TimeSpan;
-// InsecureTrustManagerFactory.INSTANCE is the handler port's accepting RemoteCertificateValidationCallback.
-// Http3.newRequestStream is Http3.NewRequestStreamAsync, and the anonymous Http3RequestStreamInboundHandler is the
-// private nested ResponseHandler. NetUtil.LOCALHOST4.getHostAddress() is the text of the IPAddress (127.0.0.1) and
-// the port prints with the invariant culture. QuicStreamChannel.SHUTDOWN_OUTPUT has no counterpart
-// (IQuicStreamChannel), so the write Task is continued with ShutdownOutputAsync(), as the listener calls
-// shutdownOutput() on the future's channel. Http3ServerExample.PORT is 9999 unless the CLR-only -Dport=<port>
-// property of the launcher gives another one.
+// MsQuic owns the UDP socket. Use -Dport=<port> to connect to a server on a different port.
 public sealed class Http3ClientExample
 {
     private Http3ClientExample()

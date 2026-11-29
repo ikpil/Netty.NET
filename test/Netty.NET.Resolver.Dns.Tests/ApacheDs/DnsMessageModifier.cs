@@ -1,8 +1,5 @@
-// CLR: test-only stand-in for org.apache.directory.server.dns.messages.DnsMessageModifier of apacheds-protocol-dns
-// 2.0.0.AM27:
+// Test fixture adapted from org.apache.directory.server.dns.messages.DnsMessageModifier of apacheds-protocol-dns 2.0.0.AM27.
 // https://github.com/apache/directory-server/blob/2.0.0.AM27/protocol-dns/src/main/java/org/apache/directory/server/dns/messages/DnsMessageModifier.java
-// The record lists are IList<QuestionRecord> and IList<IResourceRecord>, passed by reference to the DnsMessage that
-// getDnsMessage() builds, as in the source. The setters stay methods.
 
 using System.Collections.Generic;
 

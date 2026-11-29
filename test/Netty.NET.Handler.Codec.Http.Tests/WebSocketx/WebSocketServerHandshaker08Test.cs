@@ -22,8 +22,6 @@ using static Netty.NET.Handler.Codec.Http.HttpVersion;
 
 namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx;
 
-// CLR: Inside the class, the method WebSocketVersion() hides the type in expressions, so the constant is written
-// Http.WebSocketx.WebSocketVersion.V08.
 public class WebSocketServerHandshaker08Test : WebSocketServerHandshakerTest
 {
 

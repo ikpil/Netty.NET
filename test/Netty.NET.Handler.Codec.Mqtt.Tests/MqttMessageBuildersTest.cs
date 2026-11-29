@@ -16,7 +16,6 @@
 
 namespace Netty.NET.Handler.Codec.Mqtt.Tests;
 
-// CLR: The raw MqttProperty.value() returns object, as the source's raw type does.
 public class MqttMessageBuildersTest
 {
 

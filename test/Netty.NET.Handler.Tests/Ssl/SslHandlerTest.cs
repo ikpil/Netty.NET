@@ -42,26 +42,7 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: SslHandler drives System.Net.Security.SslStream, so an SSLEngine from
-// SSLContext.getDefault().createSSLEngine() is the SslClientAuthenticationOptions or
-// SslServerAuthenticationOptions that SslHandler(options) takes for a client-mode or server-mode engine (a JDK
-// engine without setUseClientMode is in server mode: its TransportContext is built with "new
-// SSLConfiguration(sslContext, false)",
-// https://raw.githubusercontent.com/openjdk/jdk17u/master/src/java.base/share/classes/sun/security/ssl/TransportContext.java),
-// and the session facts of engine() come from the internal SslHandler.Engine() accessor. SSLException,
-// SSLHandshakeException and SSLProtocolException are AuthenticationException (ssl design decision 3);
-// CertificateException and SignatureException are CryptographicException (ssl wave 1); ClosedChannelException is
-// the Transport's ClosedChannelException; IllegalReferenceCountException and CodecException are the Common/codec
-// types. ChannelFuture/ ChannelPromise/Promise/Future are Task/TaskCompletionSource : sync()/syncUninterruptibly()
-// are awaits, await()/awaitUninterruptibly() awaits that suppress the exception
-// (ConfigureAwaitOptions.SuppressThrowing | ContinueOnCapturedContext, xUnit1030), future.cause() is CauseOf and
-// isSuccess() is IsCompletedSuccessfully. The bootstrap API is asynchronous (BindAsync/ConnectAsync), new
-// InetSocketAddress(0) is the wildcard IPEndPoint and ConnectAddress(...) connects to it through the loopback
-// address as the JDK does. CountDownLatch is CountdownEvent with CountDown(...), LinkedBlockingQueue is
-// BlockingCollection (take() is Take, poll(timeout) TryTake), ConcurrentLinkedQueue is ConcurrentQueue,
-// AtomicBoolean/AtomicReference are the Common types, Thread.sleep is Task.Delay and (long, TimeUnit) is TimeSpan.
-// @Timeout(value, MILLISECONDS) is the Timeout of the [Fact], which xUnit applies to async tests. DIRECT_EXECUTOR
-// is not ported: only the CLR-inapplicable executor tests use it (see their notes below).
+// Connect to loopback for a wildcard bind so the fixture also works on Windows.
 public class SslHandlerTest
 {
 
@@ -369,8 +350,6 @@ public class SslHandlerTest
         Assert.IsAssignableFrom<AuthenticationException>(e.InnerException);
     }
 
-    // CLR: ch.write(msg).get() is the awaited Task of WriteAsync, which rethrows the UnsupportedMessageTypeException
-    // itself where Future.get() wraps the cause in an ExecutionException.
     [Fact]
     public async Task TestNonByteBufWriteIsReleased()
     {
@@ -407,11 +386,10 @@ public class SslHandlerTest
         ch.FinishAndReleaseAll();
     }
 
-    // CLR: the ChannelPromise passed to writeAndFlush(buf, promise) is the Task that WriteAndFlushAsync returns. Closing
-    // the channel during the handshake leaves no outbound message: the JDK engine wrote its user_canceled and close_notify
-    // alerts there, while SslStream writes close_notify only on an authenticated stream (SslHandler.EngineCloseOutbound
-    // calls ShutdownAsync once the handshake succeeded; measured: the outbound queue stays empty), so
-    // FinishAndReleaseAll() returns false where Java asserts true.
+    // Closing the channel during the handshake leaves no outbound message: the JDK engine wrote its user_canceled and
+    // close_notify alerts there, while SslStream writes close_notify only on an authenticated stream
+    // (SslHandler.EngineCloseOutbound calls ShutdownAsync once the handshake succeeded; measured: the outbound queue
+    // stays empty), so FinishAndReleaseAll() returns false where Java asserts true.
     [Fact]
     public void TestIncompleteWriteDoesNotCompletePromisePrematurely()
     {
@@ -425,9 +403,6 @@ public class SslHandlerTest
         Assert.True(promise.IsCompleted);
         Assert.IsAssignableFrom<AuthenticationException>(CauseOf(promise));
     }
-
-    // CLR: testReleaseSslEngine is CLR-inapplicable (OpenSsl.ensureAvailability() and the reference count of the OpenSSL
-    // SSLEngine; netty-tcnative is library-not-ported).
 
     private sealed class TlsReadTest : ChannelOutboundHandlerAdapter
     {
@@ -928,9 +903,6 @@ public class SslHandlerTest
         }
     }
 
-    // CLR: cert.getKeyPair().getPrivate() is the bundle's key object and getCertificatePath() the X509Certificate2
-    // path; the trust manager factory of the other self-signed bundle is its X509ChainPolicy
-    // (ToTrustManagerFactory).
     [Fact(Timeout = 10000)]
     public async Task TestCloseOnHandshakeFailure()
     {
@@ -1031,10 +1003,6 @@ public class SslHandlerTest
                     .RootCauseInstanceOf(typeof(CryptographicException)));
         }
     }
-
-    // CLR: testOutboundClosedAfterChannelInactive is CLR-inapplicable: it asserts SSLEngine.isOutboundDone() of an engine
-    // from SslContext.newEngine(...), and neither exists on SslStream (no outbound-done member; newEngine is not ported,
-    // owner decision 2026-11-24).
 
     // CLR: SslProtocols.SSL_v3 is a @Deprecated constant that is not ported (its @deprecated text names
     // TLS_v1_2/TLS_v1_3), so its text "SSLv3" is passed. The connect listener that writes "before
@@ -1151,7 +1119,6 @@ public class SslHandlerTest
         }
     }
 
-    // CLR-only helper: the connect listener of the source (see TestHandshakeFailedByWriteBeforeChannelActive).
     private sealed class WriteBeforeActiveHandler : ChannelInboundHandlerAdapter
     {
         public override void ChannelActive(IChannelHandlerContext ctx)
@@ -1176,8 +1143,6 @@ public class SslHandlerTest
     }
 #pragma warning restore xUnit1069
 
-    // CLR: the connect listener of the !startTls case is the first handler WriteBeforeActiveHandler, as in
-    // TestHandshakeFailedByWriteBeforeChannelActive.
     private static async Task TestHandshakeTimeout0(bool startTls)
     {
         SslContext sslClientCtx = SslContextBuilder.ForClient()
@@ -1283,15 +1248,7 @@ public class SslHandlerTest
     // See https://www.openssl.org/docs/man1.1.1/man3/SSL_CTX_sess_set_get_cb.html
     // First should not re-use the session
 
-    // CLR: the X509ExtendedTrustManager is a RemoteCertificateValidationCallback (ssl design decision 3): its six
-    // checkClientTrusted/checkServerTrusted overloads, which all call failVerification(), are the one FailVerification
-    // callback, and getAcceptedIssuers() has no counterpart. A trust manager rejects a certificate by throwing
-    // CertificateException, which JSSE answers with a fatal alert; a validation callback rejects it by returning false,
-    // after which SslStream creates the fatal alert (CreateFatalHandshakeAlertToken), while an exception thrown by the
-    // callback propagates without one ("No try/catch wraps this call",
-    // https://raw.githubusercontent.com/dotnet/runtime/main/src/libraries/System.Net.Security/src/System/Net/Security/SslStream.Protocol.cs),
-    // so FailVerification returns false. The client's root cause is then SslStream's AuthenticationException instead of
-    // the CertificateException.
+    // Return false to send a fatal handshake alert. Throwing from the callback propagates without sending it.
     [Fact(Timeout = 10000)]
     public async Task TestHandshakeFailureOnlyFireExceptionOnce()
     {
@@ -1437,13 +1394,9 @@ public class SslHandlerTest
         await TestHandshakeFailureCipherMissmatch(SslProvider.JDK, true);
     }
 
-    // CLR: testHandshakeFailureCipherMissmatchTLSv12OpenSsl and testHandshakeFailureCipherMissmatchTLSv13OpenSsl are
-    // CLR-inapplicable: they need OpenSsl (netty-tcnative), which is library-not-ported.
-
-    // CLR: the cipher suites become a CipherSuitesPolicy, which SslStream does not support on Windows: NewHandler
-    // throws PlatformNotSupportedException there, so the test is skipped on Windows and runs where
-    // CipherSuitesPolicy exists (Linux, macOS). Collections.singleton(x) is a one-element array; getCause() is
-    // InnerException.
+    // The cipher suites become a CipherSuitesPolicy, which SslStream does not support on Windows: NewHandler throws
+    // PlatformNotSupportedException there, so the test is skipped on Windows and runs where CipherSuitesPolicy exists
+    // (Linux, macOS).
     private static async Task TestHandshakeFailureCipherMissmatch(SslProvider provider, bool tls13)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(),
@@ -1532,7 +1485,6 @@ public class SslHandlerTest
         }
     }
 
-    // CLR: the local class SslEventHandler of testHandshakeFailureCipherMissmatch is a nested class.
     private sealed class SslEventHandler : ChannelInboundHandlerAdapter
     {
         private readonly AtomicReference<SslHandshakeCompletionEvent> @ref;
@@ -1603,9 +1555,6 @@ public class SslHandlerTest
         await TestSslCompletionEvents(SslProvider.JDK, Netty.NET.Handler.Ssl.SslProtocols.TLS_v1_2, true);
         await TestSslCompletionEvents(SslProvider.JDK, Netty.NET.Handler.Ssl.SslProtocols.TLS_v1_2, false);
     }
-
-    // CLR: testSslCompletionEventsTls12Openssl and testSslCompletionEventsTls13Openssl are CLR-inapplicable: they need
-    // OpenSsl (netty-tcnative), which is library-not-ported.
 
     [Fact]
     public async Task TestSslCompletionEventsTls13JDK()
@@ -1840,8 +1789,6 @@ public class SslHandlerTest
         }
     }
 
-    // CLR: Queue<SslHandshakeCompletionEvent>/Queue<SslCloseCompletionEvent> are the BlockingCollections of the test
-    // (add is Add).
     private class SslCompletionEventHandler : ChannelInboundHandlerAdapter
     {
         private readonly BlockingCollection<SslHandshakeCompletionEvent> handshakeCompletionEvents;
@@ -1871,13 +1818,12 @@ public class SslHandlerTest
 
     // ---- CLR-only helpers -----------------------------------------------------------------------------------------
 
-    // CLR: group.next().newPromise(): a TaskCompletionSource whose continuations do not run inside the completing call.
+    // group.next().newPromise(): a TaskCompletionSource whose continuations do not run inside the completing call.
     private static TaskCompletionSource NewPromise()
     {
         return new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    // CLR: Future.cause(): null on success or while pending; a cancelled Task's cause is a TaskCanceledException.
     private static Exception CauseOf(Task future)
     {
         if (future.IsFaulted)
@@ -1888,9 +1834,6 @@ public class SslHandlerTest
         return future.IsCanceled ? new TaskCanceledException(future) : null;
     }
 
-    // CLR: CountDownLatch.countDown() does nothing once the count is zero, while CountdownEvent.Signal() throws
-    // InvalidOperationException when "The current instance is already set"
-    // (https://learn.microsoft.com/dotnet/api/system.threading.countdownevent.signal), as FlowControlHandlerTest notes.
     private static void CountDown(CountdownEvent latch)
     {
         lock (latch)
@@ -1938,15 +1881,6 @@ public class SslHandlerTest
         return server;
     }
 
-    // CLR: CachedSelfSignedCertificate.getCachedCertificate() returns a cached SelfSignedCertificate; both are
-    // @Deprecated test units that are not ported ("@deprecated Use the {@code CertificateBuilder} from {@code
-    // netty-pkitesting} instead", recorded by the lead, docs/handler-ssl-design.md), so the nested
-    // SelfSignedCertificateBundle caches the X509Bundle that SelfSignedCertificate's
-    // CertificateBuilderCertGenerator builds by default: a self-signed certificate authority "CN=localhost" with
-    // an RSA 2048 key. Its Certificate()/PrivateKey() are the PEM files of the certificate path and of the PKCS #8
-    // key (X509Bundle.ToTempCertChainPem/ToTempPrivateKeyPem, deleted at process exit as SelfSignedCertificate's
-    // deleteOnExit() files are), Cert() the certificate and Key() the key, which is the BCL key object of the
-    // bundle's key pair.
     private static readonly Lazy<SelfSignedCertificateBundle> CACHED_CERTIFICATE =
             new Lazy<SelfSignedCertificateBundle>(() => new SelfSignedCertificateBundle(new CertificateBuilder()
                     .SetIsCertificateAuthority(true)

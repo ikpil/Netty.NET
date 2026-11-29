@@ -28,11 +28,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
  * <tt>WebSocketServer</tt> example located in the {@code io.netty.example.http.websocket} package.
  */
 [Sharable]
-// CLR: @Sharable is [Sharable]; encode overrides the codec-base MessageToMessageEncoder<WebSocketFrame>.Encode and
-// super(WebSocketFrame.class) is base(typeof(WebSocketFrame)). The static buffers keep
-// LeakPresenceDetector.StaticInitializer, Unpooled.UnreleasableBuffer, DirectBuffer and AsReadOnly of the Common
-// and Buffer ports, as core's HttpObjectEncoder does. ByteBuf.WriteByte takes an int and writes its low eight
-// bits, so (byte) 0xFF and (byte) 0x80 are written as 0xFF and 0x80.
 public class WebSocket00FrameEncoder : MessageToMessageEncoder<WebSocketFrame>, IWebSocketFrameEncoder
 {
     private static readonly ByteBuf _0X00 = LeakPresenceDetector.StaticInitializer(() => Unpooled.UnreleasableBuffer(

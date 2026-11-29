@@ -21,8 +21,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
 /**
  * Web Socket frame containing binary data.
  */
-// CLR: The Java overrides that narrow the return types of WebSocketFrame are C# 9 covariant overrides (see
-// WebSocketFrame).
 public class PingWebSocketFrame : WebSocketFrame
 {
 

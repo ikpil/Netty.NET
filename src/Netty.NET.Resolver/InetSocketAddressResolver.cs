@@ -58,14 +58,12 @@ public class InetSocketAddressResolver : AbstractAddressResolver<IPEndPoint>
     {
         // Note that InetSocketAddress.getHostName() will never incur a reverse lookup here,
         // because an unresolved address always has a host name.
-        // CLR: DnsEndPoint.Host never performs reverse DNS. Honor its optional address-family constraint.
         var endpoint = (DnsEndPoint)unresolvedAddress;
         if (endpoint.AddressFamily != AddressFamily.Unspecified)
         {
             IReadOnlyList<IPEndPoint> socketAddresses = await DoResolveAllAsync(endpoint, cancellationToken).ConfigureAwait(false);
             if (socketAddresses.Count == 0)
             {
-                // CLR: Common's UnknownHostException, as DefaultNameResolver reports a host without addresses.
                 throw new UnknownHostException(endpoint.Host);
             }
 

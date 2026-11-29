@@ -20,7 +20,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Provides empty implementations of all {@link Http2Connection.Listener} methods.
  */
-// CLR: the non-final Java methods are virtual so that subclasses override them.
 public class Http2ConnectionAdapter : IHttp2Connection.IListener
 {
     public virtual void OnStreamAdded(IHttp2Stream stream)

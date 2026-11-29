@@ -28,19 +28,8 @@ using Netty.NET.Transport.Channels.Nio;
 
 namespace Netty.NET.Transport.Tests;
 
-// CLR: the source's class-level @Timeout(value = 20000, unit = MILLISECONDS) is the Timeout of every [Fact]. The
-// source's anonymous ChannelInitializer subclasses are ActionChannelInitializer delegates, and its anonymous handler
-// classes are named nested classes whose constructors receive the captured locals: C# anonymous types derive from
-// Object and "can't add methods, events, or custom operators"
-// (https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/anonymous-types).
-// AtomicInteger/AtomicReference locals are StrongBox values ("Holds a reference to a value",
-// https://learn.microsoft.com/en-us/dotnet/api/system.runtime.compilerservices.strongbox-1) updated through
-// Interlocked/Volatile, and the source's ChannelFutureListener callbacks are Task.ContinueWith continuations, which run
-// "when the target Task completes" whether it ran to completion, faulted or was canceled
-// (https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.continuewith).
 public class SocketHalfClosedSourceTest : AbstractSocketTest
 {
-    // CLR: the first half of SocketHalfClosedTest, through AutoCloseFalseLeader.
 #pragma warning disable xUnit1069 // The Runner bodies observe TestContext.Current.CancellationToken in their waits.
 #pragma warning disable xUnit1051 // Channel operations and closes run independently of the test cancellation, as in the source.
     protected virtual int MaxReadCompleteWithNoDataAfterInputShutdown()
@@ -53,8 +42,7 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
     {
         await Run(TestContext.Current, async (serverBootstrap, bootstrap) =>
         {
-            // CLR: the source first returns for an OioEventLoopGroup ("Ignoring test for incompatible OIO event
-            // system"); OioEventLoopGroup is deprecated-not-ported, so no harness group takes that branch.
+            // OioEventLoopGroup is deprecated-not-ported, so no harness group takes that branch.
             if (bootstrap.Config.Group is IIoEventLoopGroup)
             {
                 IIoEventLoopGroup group = (IIoEventLoopGroup) bootstrap.Config.Group;
@@ -220,7 +208,6 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestHalfClosureReceiveDataOnFinalWait2StateWhenSoLingerSet0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestHalfClosureReceiveDataOnFinalWait2StateWhenSoLingerSet test name.
     private static async Task TestHalfClosureReceiveDataOnFinalWait2StateWhenSoLingerSet0(ServerBootstrap sb, Bootstrap cb)
     {
         IChannel serverChannel = null;
@@ -297,7 +284,6 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestHalfClosureOnlyOneEventWhenAutoRead0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestHalfClosureOnlyOneEventWhenAutoRead test name.
     private static async Task TestHalfClosureOnlyOneEventWhenAutoRead0(ServerBootstrap sb, Bootstrap cb)
     {
         IChannel serverChannel = null;
@@ -339,10 +325,9 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
     {
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            // CLR: as in the source, the context itself rather than ctx.Channel is cast. The cast fails with
-            // InvalidCastException, "thrown for invalid casting or explicit conversion"
-            // (https://learn.microsoft.com/en-us/dotnet/api/system.invalidcastexception), where the JVM throws
-            // ClassCastException; the pipeline passes it to exceptionCaught, which closes the accepted channel.
+            // as in the source, the context itself rather than ctx.Channel is cast. The cast fails with
+            // InvalidCastException, "thrown for invalid casting or explicit conversion", where the JVM throws
+            // ClassCastException.
             _ = ((IDuplexChannel) ctx).ShutdownOutputAsync();
         }
 
@@ -384,8 +369,6 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestAllDataReadAfterHalfClosure0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestAllDataReadAfterHalfClosure test name; both source overloads keep the
-    // 0 suffix.
     private async Task TestAllDataReadAfterHalfClosure0(ServerBootstrap sb, Bootstrap cb)
     {
         await TestAllDataReadAfterHalfClosure0(true, sb, cb);
@@ -463,7 +446,6 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         {
             ByteBuf buf = ctx.Alloc().Buffer(totalServerBytesWritten);
             buf.WriterIndex = buf.Capacity;
-            // CLR: future.channel() of the write is ctx.Channel.
             _ = ctx.WriteAndFlushAsync(buf).ContinueWith(future =>
                     ((IDuplexChannel) ctx.Channel).ShutdownOutputAsync(), TaskScheduler.Default);
 
@@ -538,14 +520,10 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
     public async Task TestAutoCloseFalseDoesShutdownOutput()
     {
         // This test only works on Linux / BSD / MacOS as we assume some semantics that are not true for Windows.
-        // CLR: assumeFalse(condition) aborts the test as skipped when the condition holds; xUnit v3 Assert.SkipWhen
-        // "skips when it is true" (https://xunit.net/docs/getting-started/v3/whats-new).
         Assert.SkipWhen(PlatformDependent.IsWindows(), "assumeFalse(PlatformDependent.isWindows())");
         await Run(TestContext.Current, TestAutoCloseFalseDoesShutdownOutput0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestAutoCloseFalseDoesShutdownOutput test name; both source overloads
-    // keep the 0 suffix.
     private async Task TestAutoCloseFalseDoesShutdownOutput0(ServerBootstrap sb, Bootstrap cb)
     {
         await TestAutoCloseFalseDoesShutdownOutput0(false, false, sb, cb);
@@ -667,8 +645,6 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         {
             if (bytesRead < expectedBytes)
             {
-                // CLR: IllegalStateException is InvalidOperationException, "thrown when a method call is invalid for
-                // the object's current state" (https://learn.microsoft.com/en-us/dotnet/api/system.invalidoperationexception).
                 Volatile.Write(ref causeRef.Value, new InvalidOperationException("follower premature close"));
                 doneLatch.CountDown();
             }
@@ -685,8 +661,6 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         private int bytesRead;
         internal bool seenOutputShutdown;
 
-        // CLR: the extra cancellation argument lets the blocking followerCloseLatch wait on the event loop end when
-        // xUnit signals the Timeout, so a timed-out run does not keep a thread of the shared group blocked.
         internal AutoCloseFalseLeader(int expectedBytes, CountDownLatch followerCloseLatch, CountDownLatch doneLatch,
                              StrongBox<Exception> causeRef, CancellationToken cancellation)
         {
@@ -710,7 +684,6 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
             // This write should fail, but we should still be allowed to read the peer's data
             _ = ctx.WriteAndFlushAsync(buf).ContinueWith(future =>
             {
-                // CLR: future.cause() == null on a completed future is Task.IsCompletedSuccessfully.
                 if (future.IsCompletedSuccessfully)
                 {
                     Volatile.Write(ref causeRef.Value,
@@ -769,7 +742,6 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestAllDataReadClosure0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestAllDataReadClosure test name; both source overloads keep the 0 suffix.
     private async Task TestAllDataReadClosure0(ServerBootstrap sb, Bootstrap cb)
     {
         await TestAllDataReadClosure0(true, false, sb, cb);
@@ -840,7 +812,7 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         {
             ByteBuf buf = ctx.Alloc().Buffer(totalServerBytesWritten);
             buf.WriterIndex = buf.Capacity;
-            // CLR: ChannelFutureListener.CLOSE closes future.channel() when the write completes.
+            // ChannelFutureListener.CLOSE closes future.channel() when the write completes.
             _ = ctx.WriteAndFlushAsync(buf).ContinueWith(future => ctx.Channel.CloseAsync(), TaskScheduler.Default);
             serverInitializedLatch.CountDown();
         }
@@ -915,13 +887,10 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         });
     }
 
-    // CLR: xUnit1024 forbids overloading the TestShutdownInputAllowsOutboundWrites test name.
     private static async Task TestShutdownInputAllowsOutboundWrites0(bool clientInitiates, ServerBootstrap sb,
                                                               Bootstrap cb)
     {
         byte[] expectedBytes = new byte[100];
-        // CLR: Random.Shared, "a thread-safe Random instance that may be used concurrently from any thread"
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.random.shared), replaces ThreadLocalRandom.current().
         Random.Shared.NextBytes(expectedBytes);
         CountDownLatch readDoneLatch = new CountDownLatch(1);
 
@@ -1029,7 +998,6 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         });
     }
 
-    // CLR: xUnit1024 forbids overloading the TestShutdownOutputAllowsInboundReads test name.
     private static async Task TestShutdownOutputAllowsInboundReads0(bool clientInitiates, ServerBootstrap sb,
                                                              Bootstrap cb)
     {
@@ -1155,7 +1123,6 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
             return new ExtendedHandle(numReads);
         }
 
-        // CLR: UncheckedBooleanSupplier is Func<bool>.
         private sealed class ExtendedHandle(int numReads) : IRecvByteBufAllocator.IExtendedHandle
         {
             private int attemptedBytesRead;
@@ -1218,14 +1185,6 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         }
     }
 
-    // CLR: java.util.concurrent.CountDownLatch. countDown() does nothing once the count is zero and await() waits
-    // for zero, so the count is decremented with Interlocked.CompareExchange and completes a TaskCompletionSource,
-    // "the producer side of a Task unbound to a delegate"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.taskcompletionsource), at zero. await()
-    // awaits its Task, await(timeout, unit) maps the TimeoutException of Task.WaitAsync(TimeSpan, CancellationToken)
-    // ("The timeout expired", https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.waitasync) to
-    // false, and Await blocks where the source blocks an event-loop thread. Every wait also observes the test
-    // cancellation, which xUnit signals at the Timeout.
     private sealed class CountDownLatch
     {
         private readonly TaskCompletionSource zero = new(TaskCreationOptions.RunContinuationsAsynchronously);

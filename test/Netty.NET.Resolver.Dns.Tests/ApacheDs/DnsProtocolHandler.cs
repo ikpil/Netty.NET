@@ -1,15 +1,5 @@
-// CLR: test-only stand-in for org.apache.directory.server.dns.protocol.DnsProtocolHandler of apacheds-protocol-dns
-// 2.0.0.AM27:
+// Test fixture adapted from org.apache.directory.server.dns.protocol.DnsProtocolHandler of apacheds-protocol-dns 2.0.0.AM27.
 // https://github.com/apache/directory-server/blob/2.0.0.AM27/protocol-dns/src/main/java/org/apache/directory/server/dns/protocol/DnsProtocolHandler.java
-// It implements IIoHandler directly (MINA's IoHandlerAdapter only adds no-op defaults, and this class overrides every
-// callback); the callbacks are virtual because TestDnsServer overrides sessionCreated. sessionCreated installs the
-// DnsProtocolUdpCodecFactory codec: the source picks the TCP codec (DnsProtocolTcpCodecFactory) for a session whose
-// transport metadata is not connectionless, but the stand-in has only the datagram transport (UdpTransport), so that
-// branch has no counterpart. messageReceived keeps the source exactly: DomainNameService builds the reply, and any
-// exception is cast to DnsException (InvalidCastException here as ClassCastException there, which escapes to
-// exceptionCaught and closes the session without a response) to answer with an empty reply carrying its response code.
-// exceptionCaught logs and closes the session (closeNow). sessionIdle and inputClosed are not reproduced (IIoHandler).
-// The SLF4J logger is Common's InternalLoggerFactory logger.
 
 using System;
 using System.Collections.Generic;

@@ -118,11 +118,6 @@ internal sealed class ResolvConf
         return nameservers;
     }
 
-    // CLR: String.trim() removes the characters whose code point is at most U+0020
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html), while String.Trim() removes
-    // Unicode white space (https://learn.microsoft.com/en-us/dotnet/api/system.string.trim?view=net-10.0); Trim(char[])
-    // with U+0000..U+0020 keeps the Java result, as Resolver's HostsFileEntriesProvider does. Shared with
-    // UnixResolverDnsServerAddressStreamProvider and DefaultDnsServerAddressStreamProvider.
     private static readonly char[] JAVA_TRIM_CHARS = CreateJavaTrimChars();
 
     private static char[] CreateJavaTrimChars()
@@ -142,10 +137,6 @@ internal sealed class ResolvConf
         return value.Trim(JAVA_TRIM_CHARS);
     }
 
-    // CLR: the static initializer is a static constructor. catch (IOException | SecurityException) is IOException and
-    // UnauthorizedAccessException, which File.OpenRead throws when the "caller does not have the required permission"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.io.file.openread?view=net-10.0); its DirectoryNotFoundException
-    // and FileNotFoundException are IOExceptions.
     private static class ResolvConfLazy
     {
         internal static readonly ResolvConf machineResolvConf;

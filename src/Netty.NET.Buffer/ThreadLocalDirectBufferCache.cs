@@ -19,9 +19,8 @@ using Netty.NET.Common;
 
 namespace Netty.NET.Buffer;
 
-// CLR: bounded storage reuse replaces the Java recycler of ByteBuf objects.
-// Physical-thread identity never flows through ExecutionContext; closing the gate
-// drains idle storage and sends late returns directly to native release.
+// bounded storage reuse replaces the Java recycler of ByteBuf objects. Physical-thread identity never flows through
+// ExecutionContext.
 internal sealed class ThreadLocalDirectBufferCache : IDisposable
 {
     private readonly object _sync = new();

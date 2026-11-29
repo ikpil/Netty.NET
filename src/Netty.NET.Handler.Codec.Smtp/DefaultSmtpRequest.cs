@@ -24,8 +24,6 @@ namespace Netty.NET.Handler.Codec.Smtp;
 /**
  * Default {@link SmtpRequest} implementation.
  */
-// CLR: The List equals/hashCode/toString used by the source go through
-// SmtpUtils.ListEquals/ListHashCode/ListToString, since ReadOnlyCollection<T> keeps Object's members.
 [UnstableApi]
 public sealed class DefaultSmtpRequest : ISmtpRequest
 {

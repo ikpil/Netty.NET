@@ -173,10 +173,6 @@ public class CorsHandler : ChannelDuplexHandler
         response.Headers().Add(config.PreflightResponseHeaders());
     }
 
-    // CLR: Set.contains(null) is false for the Java LinkedHashSet; the Common LinkedHashSet looks the item up in a
-    // Dictionary, whose ContainsKey throws ArgumentNullException for a null key
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.containskey?view=net-10.0),
-    // so a request without Origin skips the lookup.
     private CorsConfig GetForOrigin(string requestOrigin)
     {
         foreach (CorsConfig corsConfig in configList)
@@ -365,7 +361,7 @@ public class CorsHandler : ChannelDuplexHandler
         if (!keepAlive)
         {
             IChannel channel = ctx.Channel;
-            // CLR: the scheduler's lambda captures this branch's copy of ctx, so a keep-alive response allocates no
+            // The scheduler's lambda captures this branch's copy of ctx, so a keep-alive response allocates no
             // closure (see EventExecutorTaskScheduler).
             IChannelHandlerContext listenerCtx = ctx;
             _ = future.ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,

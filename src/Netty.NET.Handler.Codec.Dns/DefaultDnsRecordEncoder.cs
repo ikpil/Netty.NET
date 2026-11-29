@@ -25,15 +25,8 @@ namespace Netty.NET.Handler.Codec.Dns;
  *
  * @see DefaultDnsRecordDecoder
  */
-// CLR: Class<?>[] is Type[] (UnsupportedMessageTypeException takes params Type[]), IllegalArgumentException is
-// ArgumentException, and writeBytes(byte[], int, int) is WriteBytes(ReadOnlySpan<byte>) over the array range
-// ("Span replaces array ranges", docs/buffer-porting.md). The ADDRESS bytes are System.Byte; the masks of
-// padWithZeros select the same bits. Numbers in messages use the invariant culture
-// (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
 public class DefaultDnsRecordEncoder : IDnsRecordEncoder
 {
-    // CLR: Byte.SIZE is "the number of bits used to represent a byte value in two's complement binary form"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Byte.html), 8 = sizeof(byte) * 8.
     private const int PREFIX_MASK = sizeof(byte) * 8 - 1;
 
     /**
@@ -82,7 +75,6 @@ public class DefaultDnsRecordEncoder : IDnsRecordEncoder
         }
     }
 
-    // CLR: the (int) narrowing of the TTL is unchecked like Java's.
     private void EncodeRecord0(IDnsRecord record, ByteBuf @out)
     {
         EncodeName(record.Name(), @out);

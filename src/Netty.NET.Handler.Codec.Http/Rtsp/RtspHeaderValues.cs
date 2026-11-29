@@ -22,8 +22,6 @@ namespace Netty.NET.Handler.Codec.Rtsp;
 /**
  * Standard RTSP header names.
  */
-// CLR: the final class with a private constructor is a static class of static readonly AsciiString constants
-// (AsciiString.cached is the Common AsciiString.Cached), as core HttpHeaderValues.
 public static class RtspHeaderValues
 {
     /**

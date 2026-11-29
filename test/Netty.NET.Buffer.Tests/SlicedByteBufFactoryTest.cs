@@ -38,8 +38,6 @@ namespace Netty.NET.Buffer.Tests;
 
 // The retained factory transfers its original claim, as RetainedSlicedByteBufTest.newSlice does.
 // Both factories share the original slice assertions, with deterministic offsets.
-// CLR: provider supplements formerly in RetainedSlicedByteBufTest; the Java-shaped SlicedByteBufTest and
-// RetainedSlicedByteBufTest fixtures now run the declared and inherited original bodies.
 public class SlicedByteBufFactoryTest
 {
     private sealed class Storage : IDisposable
@@ -104,13 +102,11 @@ public class SlicedByteBufFactoryTest
     {
         using var s = new Storage(provider, retained, offset);
         Assert.Equal(s.Root.IsContiguous, s.View.IsContiguous);
-        // CLR: the composite provider is the only segmented storage.
         Assert.Equal(provider != 2, s.View.IsContiguous);
     }
 
     [Fact]
     public void ShouldNotAllowNullInConstructor()
-        // CLR: ArgumentNullException replaces NullPointerException; the slice constructor stays internal.
     {
         Assert.Throws<ArgumentNullException>(() => new ByteBufView(null, 0, 0));
     }
@@ -119,7 +115,6 @@ public class SlicedByteBufFactoryTest
     [MemberData(nameof(Factories))]
     public void TestReaderIndexAndMarks(int provider, bool retained, int offset)
     {
-        // CLR: Storage sets the root to writer 14, reader 2 and marks both before slicing 8 bytes.
         using var s = new Storage(provider, retained, offset);
         ByteBuf slice = s.View;
         Assert.Equal(0, slice.ReaderIndex);
@@ -132,13 +127,12 @@ public class SlicedByteBufFactoryTest
         slice.WriterIndex--;
         slice.ResetWriterIndex();
         Assert.Equal(0, slice.WriterIndex);
-        // CLR: the root marks stay independent of the slice marks.
         s.Root.ResetReaderIndex().ResetWriterIndex();
         Assert.Equal(2, s.Root.ReaderIndex);
         Assert.Equal(14, s.Root.WriterIndex);
     }
 
-    // CLR: supplemental checks of the shared factory handoff that no original method states directly.
+    // Supplemental checks of the shared factory handoff that no original method states directly.
     [Theory]
     [MemberData(nameof(Factories))]
     public void FactoryHandoffKeepsFixedRangeAndSharedStorage(int provider, bool retained, int offset)
@@ -157,12 +151,10 @@ public class SlicedByteBufFactoryTest
     public void SliceEmptyNotLeak(int provider, bool retained, int offset)
     {
         using var s = new Storage(provider, retained, offset);
-        // CLR: the Storage slice, emptied, stands in for Unpooled.buffer(8).
         ByteBuf buffer = s.View.Clear().Retain();
         Assert.Equal(2, buffer.RefCnt);
 
         ByteBuf slice1 = buffer.Slice();
-        // CLR: an empty slice is a real view, not a global empty sentinel.
         Assert.NotSame(Unpooled.EmptyBuffer, slice1);
         Assert.Equal(0, slice1.Capacity);
         Assert.Equal(2, slice1.RefCnt);
@@ -193,10 +185,7 @@ public class SlicedByteBufFactoryTest
         byte[] destination = new byte[9];
         Array.Fill(destination, (byte)0xcc);
         ByteBuf wrappedBuffer = s.View;
-        // CLR: the array converts to the Span destination that replaces ByteBuffer; ArgumentOutOfRangeException
-        // replaces IndexOutOfBoundsException. The root has capacity beyond the slice.
         Assert.Throws<ArgumentOutOfRangeException>(() => wrappedBuffer.GetBytes(wrappedBuffer.ReaderIndex, destination));
-        // CLR: the rejected transfer leaves the destination, indices and claim unchanged.
         Assert.Equal(new byte[] { 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc }, destination);
         Assert.Equal(0, s.View.ReaderIndex);
         Assert.Equal(8, s.View.WriterIndex);
@@ -207,7 +196,6 @@ public class SlicedByteBufFactoryTest
     [MemberData(nameof(Factories))]
     public void EnsureWritableWithEnoughSpaceShouldNotThrow(int provider, bool retained, int offset)
     {
-        // CLR: Storage leaves the root writer (14) beyond the slice, as unwrapped.writerIndex + 5 does.
         using var s = new Storage(provider, retained, offset);
         ByteBuf slice = s.View;
         slice.WriterIndex = slice.ReaderIndex;
@@ -218,7 +206,6 @@ public class SlicedByteBufFactoryTest
         Assert.Same(slice, slice.EnsureWritable(originalWriterIndex - slice.WriterIndex));
         Assert.Equal(originalWriterIndex, slice.WriterIndex);
         Assert.Equal(originalReadableBytes, slice.ReadableBytes);
-        // CLR: all eight writable slice bytes are available without growing the parent.
         Assert.Same(slice, slice.EnsureWritable(8));
         Assert.Equal(0, slice.ReaderIndex);
         Assert.Equal(0, slice.WriterIndex);
@@ -229,12 +216,9 @@ public class SlicedByteBufFactoryTest
     [MemberData(nameof(Factories))]
     public void EnsureWritableWithNotEnoughSpaceShouldThrow(int provider, bool retained, int offset)
     {
-        // CLR: Storage leaves the root writer (14) beyond the slice, as unwrapped.writerIndex + 5 does.
         using var s = new Storage(provider, retained, offset);
         ByteBuf slice = s.View;
-        // CLR: ArgumentOutOfRangeException replaces IndexOutOfBoundsException.
         Assert.Throws<ArgumentOutOfRangeException>(() => slice.EnsureWritable(1));
-        // CLR: the full fixed slice and its parent keep their indices and capacity.
         Assert.Equal(0, slice.ReaderIndex);
         Assert.Equal(8, slice.WriterIndex);
         Assert.Equal(8, slice.Capacity);
@@ -313,13 +297,11 @@ public class SlicedByteBufFactoryTest
         TestSliceContents0(provider, retained, offset, false);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestSliceContents test name.
     private static void TestSliceContents0(int provider, bool retained, int offset, bool retainedSlice)
     {
         using var s = new Storage(provider, retained, offset);
         ByteBuf buf = s.View.ResetWriterIndex();
         buf.WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
-        // CLR: a managed array replaces the separately allocated expected buffer.
         byte[] expected = { 4, 5, 6 };
         ByteBuf slice = retainedSlice ? buf.RetainedSlice(buf.ReaderIndex + 3, 3)
                                       : buf.Slice(buf.ReaderIndex + 3, 3);
@@ -340,7 +322,7 @@ public class SlicedByteBufFactoryTest
             }
 
             Assert.Equal(0, slice.CompareTo(slice.Slice(0, slice.Capacity)));
-            // CLR: mutations are shared while the parent indices stay independent.
+            // Mutations are shared while the parent indices stay independent.
             slice.SetByte(1, 42);
             Assert.Equal(42, buf.GetByte(4));
             Assert.Equal(42, s.Root.GetByte(offset + 4));
@@ -354,7 +336,6 @@ public class SlicedByteBufFactoryTest
             {
                 slice.Release();
             }
-            // CLR: Storage.Dispose releases buf and checks the final counters.
         }
     }
 
@@ -362,7 +343,6 @@ public class SlicedByteBufFactoryTest
     {
         using var s = new Storage(provider, retained, offset);
         ByteBuf buf = s.View.ResetWriterIndex();
-        // CLR: managed arrays replace the separately allocated expected buffers.
         byte[] expected1 = { 6, 7, 8 };
         byte[] expected2 = { 7, 8 };
         buf.WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
@@ -390,7 +370,6 @@ public class SlicedByteBufFactoryTest
         Assert.Equal(0, buf.RefCnt);
         Assert.Equal(0, slice1.RefCnt);
         Assert.Equal(0, slice2.RefCnt);
-        // CLR: access after the final release is rejected.
         Assert.Throws<IllegalReferenceCountException>(() => slice2.GetByte(0));
     }
 
@@ -398,7 +377,6 @@ public class SlicedByteBufFactoryTest
     {
         using var s = new Storage(provider, retained, offset);
         ByteBuf buf = s.View.ResetWriterIndex();
-        // CLR: managed arrays replace the separately allocated expected buffers.
         byte[] expected1 = { 6, 7, 8 };
         byte[] expected2 = { 7, 8 };
         byte[] expected3 = { 6, 7 };

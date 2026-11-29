@@ -19,9 +19,6 @@ namespace Netty.NET.Handler.Ssl;
 /**
  * Convert java naming to OpenSSL naming if possible and if not return the original name.
  */
-// CLR: the class is static: the private constructor only prevented instantiation. A switch on a string compares with
-// string equality in both languages; a null key throws NullPointerException in Java and selects the default section in
-// C#, so a null key is returned unchanged.
 internal static class GroupsConverter
 {
 

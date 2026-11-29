@@ -22,7 +22,6 @@ namespace Netty.NET.Handler.Codec.Socksx.V5;
 /**
  * The default {@link Socks5PrivateAuthResponse} implementation.
  */
-// CLR: StringUtil.simpleClassName is StringUtil.SimpleClassName.
 public sealed class DefaultSocks5PrivateAuthResponse : AbstractSocks5Message
     , ISocks5PrivateAuthResponse
 {

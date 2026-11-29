@@ -167,7 +167,7 @@ public sealed class ByteBufInputStream : Stream
         try
         {
             // The Closable interface says "If the stream is already closed then invoking this method has no effect."
-            // CLR: close borrowed adapters too; only ownership release is conditional.
+            // Only ownership release is conditional.
             if (!_closed)
             {
                 _closed = true;

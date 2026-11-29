@@ -142,8 +142,7 @@ public class AdaptiveThreadLocalChunkCacheTest
         // Purge: no capacity, nothing selected
         Assert.Null(f.Cache.ForcePurge());
         // External segment return gives the chunk capacity
-        // CLR: a local return makes HasRemainingCapacity visible immediately; actual external
-        // returns are tested separately with the pinned lazy-capacity rule.
+        // actual external returns are tested separately with the pinned lazy-capacity rule.
         f.Claims[0].Release();
         Assert.Same(chunk, f.Cache.PollChunk(0));
     }
@@ -210,7 +209,6 @@ public class AdaptiveThreadLocalChunkCacheTest
         using var f = new Fixture();
 
         // Fill 6 slots of the initial ring (size=8), purge, drain to advance head
-        // CLR: parameterize the head advance across small and expanded rings.
         for (int i = 0; i < advance; i++)
             f.Cache.OfferChunk(f.Chunk());
 

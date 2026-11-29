@@ -21,17 +21,6 @@ using System.IO.Hashing;
 
 namespace Netty.NET.Handler.Codec.Compression;
 
-// CLR: CLR-only internal stand-in for java.util.zip.Deflater
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/zip/Deflater.html), named after the JDK type so
-// that JdkZlibEncoder and codec-http's SPDY header block encoder (InternalsVisibleTo) keep the Java call shape (setInput,
-// setDictionary, deflate with SYNC_FLUSH, needsInput, finish, finished, getTotalIn, end) and its constants.
-// Finish disposes the compression stream. Supply an empty final block and, for zlib, its header and checksum only
-// when the BCL emitted no bytes.
-// The BCL has no preset-dictionary API. Prime the raw deflater with the last 32 KiB of the dictionary, sync-flush,
-// and discard that output. The zlib wrapper writes DICTID for the whole dictionary and a trailer checksum for the
-// payload alone.
-// Input is processed in bounded chunks while queued output is drained. Raw dictionaries can be installed only
-// before the first payload byte.
 internal sealed class Deflater
 {
     internal const int DEFLATED = 8;

@@ -23,10 +23,6 @@ namespace Netty.NET.Handler.Codec.HAProxy;
 /**
  * A protocol proxied by HAProxy which is represented by its transport protocol and address family.
  */
-// CLR: this enum and its nested AddressFamily and TransportProtocol enums carry fields and methods, so they are sealed
-// classes with static readonly constants; Name(), ToString() and Values() stand for the java.lang.Enum members (see
-// HAProxyCommand). The byte values stay bytes (owner decision). The nested constants are created on first use of their
-// class, before the outer constants read them.
 public sealed class HAProxyProxiedProtocol
 {
     /**
@@ -118,11 +114,6 @@ public sealed class HAProxyProxiedProtocol
         }
     }
 
-    // CLR: the implicit valueOf(String) of a Java enum class (JLS 8.9.3), which HAProxyMessage.decodeHeader(String)
-    // calls. Enum.valueOf "Returns the enum constant ... with the specified name", throws IllegalArgumentException
-    // (ArgumentException) when there is none and NullPointerException for a null name
-    // (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Enum.html#valueOf(java.lang.Class,java.lang.String));
-    // the message names the C# type where the JDK names the Java class.
     public static HAProxyProxiedProtocol ValueOf(string name)
     {
         if (name == null)
@@ -152,11 +143,6 @@ public sealed class HAProxyProxiedProtocol
     /**
      * Returns the {@link AddressFamily} of this protocol and address family.
      */
-    // CLR: addressFamily() and transportProtocol() would be the methods AddressFamily() and TransportProtocol(), which
-    // cannot be declared beside the nested types of the same names ("The type 'type name' already contains a definition
-    // for 'identifier'", https://learn.microsoft.com/dotnet/csharp/misc/cs0102; the Transport port meets the same clash
-    // for EmbeddedChannel.builder()). The nested types keep the Java names and the methods take a trailing underscore,
-    // the only spelling difference besides case that the naming rule allows.
     public AddressFamily AddressFamily_()
     {
         return addressFamily;
@@ -229,9 +215,6 @@ public sealed class HAProxyProxiedProtocol
          *
          * @param tpafByte transport protocol and address family byte
          */
-        // CLR: the Java byte and the (byte) 0xf0 mask are signed (-128..127,
-        // https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.2.1), so an unknown high family prints a
-        // negative number (0xF1 prints -16); both are widened through sbyte to keep that value and its text.
         public static AddressFamily ValueOf(byte tpafByte)
         {
             int addressFamily = unchecked((sbyte) tpafByte & (sbyte) FAMILY_MASK);

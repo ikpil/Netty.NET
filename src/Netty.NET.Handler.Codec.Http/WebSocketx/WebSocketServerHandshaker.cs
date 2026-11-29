@@ -31,19 +31,8 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
 /**
  * Base class for server side web socket opening and closing handshakes
  */
-// CLR: ChannelFuture is Task and ChannelPromise is TaskCompletionSource, with the promise overloads, the new
-// TaskCompletionSource for channel.newPromise()/ctx.newPromise(), the synchronous listeners on
-// TaskScheduler.Default and the Async suffix of WebSocketClientHandshaker (see its class comment).
-// ChannelFutureListener.CLOSE closes future.channel(); a Task has no channel, so the close continuations close the
-// channel the operation ran on (the given channel, or ctx.Channel). The @Deprecated uri() has no @deprecated text,
-// so it names no replacement and is ported with [Obsolete] (owner rule 7). Set<String> with LinkedHashSet is
-// ISet<string> with the Common LinkedHashSet (insertion order). String.split(",") keeps Java's result in Split
-// ("Trailing empty strings are therefore not included in the resulting array",
-// https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html) and trim() is core's
-// HttpUtil.TrimJava. The protected newHandshakeResponse(...), newWebsocketDecoder() and newWebSocketEncoder(),
-// which the Java tests reach through package access, have internal forwarders (InvokeNewHandshakeResponse,...), as
-// core's HttpObjectEncoder.InvokeEncodeInitialLine. Non-final Java methods are virtual; SUB_PROTOCOL_WILDCARD is a
-// const. IllegalStateException is InvalidOperationException, and assert is Debug.Assert.
+// A Task has no channel, so the close continuations close the channel the operation ran on (the given channel, or
+// ctx.Channel).
 public abstract class WebSocketServerHandshaker
 {
     protected static readonly IInternalLogger logger =
@@ -607,7 +596,6 @@ public abstract class WebSocketServerHandshaker
     protected abstract IFullHttpResponse NewHandshakeResponse(IFullHttpRequest req,
                                          HttpHeaders responseHeaders);
 
-    // CLR: package access of the Java tests to the protected newHandshakeResponse(...) (see the class comment).
     internal IFullHttpResponse InvokeNewHandshakeResponse(IFullHttpRequest req, HttpHeaders responseHeaders)
     {
         return NewHandshakeResponse(req, responseHeaders);
@@ -731,7 +719,6 @@ public abstract class WebSocketServerHandshaker
         return null;
     }
 
-    // CLR: String.split with a one-character literal (see the class comment).
     private static string[] Split(string value, char separator)
     {
         string[] parts = value.Split(separator);
@@ -766,7 +753,6 @@ public abstract class WebSocketServerHandshaker
      */
     protected abstract IWebSocketFrameDecoder NewWebsocketDecoder();
 
-    // CLR: package access of the Java tests to the protected newWebsocketDecoder() (see the class comment).
     internal IWebSocketFrameDecoder InvokeNewWebsocketDecoder()
     {
         return NewWebsocketDecoder();
@@ -777,7 +763,6 @@ public abstract class WebSocketServerHandshaker
      */
     protected abstract IWebSocketFrameEncoder NewWebSocketEncoder();
 
-    // CLR: package access of the Java tests to the protected newWebSocketEncoder() (see the class comment).
     internal IWebSocketFrameEncoder InvokeNewWebSocketEncoder()
     {
         return NewWebSocketEncoder();

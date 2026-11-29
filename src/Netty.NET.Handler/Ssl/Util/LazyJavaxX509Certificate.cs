@@ -21,21 +21,9 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Ssl.Util;
 
-// CLR: javax.security.cert.X509Certificate is the JDK's "Abstract class for X.509 v1 certificates", which gives access to
-// "all the version 1 attributes" and is deprecated for removal
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/security/cert/X509Certificate.html); its BCL
-// counterpart is the base class System.Security.Cryptography.X509Certificates.X509Certificate ("Provides methods that
-// help you use X.509 v.3 certificates"; "For most scenarios, you should use the X509Certificate2 class instead",
-// https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509certificate?view=net-10.0),
-// whose members cover those attributes (Issuer, Subject, GetSerialNumber, GetEffectiveDateString,
-// GetExpirationDateString, GetKeyAlgorithm, GetPublicKey, GetRawCertData) without the v3 extensions of X509Certificate2.
-// Its X509Certificate(X509Certificate) constructor is not obsolete, unlike the ones that load data, so, as
-// LazyX509Certificate does, the bytes are parsed in the constructor with X509CertificateLoader.LoadCertificate (PEM or
-// DER) and the parse is not deferred; the parsed certificate is the wrapped field, disposed with this instance. The
-// overrides that delegate to unwrap() are the inherited members; getVersion(), getSigAlgName(), getSigAlgOID(),
-// getSigAlgParams() and the verify overloads have no member on the BCL X509Certificate. X509Certificate.getInstance and
-// its javax CertificateException have no counterpart: a CryptographicException of the loader becomes the
-// InvalidOperationException of unwrap() (IllegalStateException). getEncoded() returns a copy of the bytes.
+// X509Certificate.getInstance and its javax CertificateException have no counterpart: a CryptographicException of the
+// loader becomes the InvalidOperationException of unwrap() (IllegalStateException). getEncoded() returns a copy of
+// the bytes.
 public sealed class LazyJavaxX509Certificate : X509Certificate
 {
     private readonly byte[] bytes;
@@ -68,8 +56,6 @@ public sealed class LazyJavaxX509Certificate : X509Certificate
         return bytes;
     }
 
-    // CLR: X509Certificate.getInstance(bytes) wrapped in an IllegalStateException, whose message is the cause's
-    // toString() (class name, ": ", message; Common's ThrowableUtil.ThrowableToString).
     private static X509Certificate2 Unwrap(byte[] bytes)
     {
         try
@@ -82,7 +68,6 @@ public sealed class LazyJavaxX509Certificate : X509Certificate
         }
     }
 
-    // CLR: releases the parsed certificate of the constructor (see the class comment).
     protected override void Dispose(bool disposing)
     {
         if (disposing)

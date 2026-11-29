@@ -22,16 +22,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: the TrustManagerFactory is the X509ChainPolicy that SslContext.buildTrustManagerFactory builds (ssl design decision
-// 3, see src/Netty.NET.Handler/Ssl/SslContext.cs) and its X509TrustManager is an X509Chain whose ChainPolicy is that
-// policy, as pkitesting X509Bundle.ToTrustManager maps it (src/Netty.NET.PkiTesting/X509Bundle.cs). X509Chain.Build
-// "Builds an X.509 chain using the policy specified in X509ChainPolicy" and returns "true if the X.509 certificate is
-// valid; otherwise, false" instead of throwing
-// (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509chain.build?view=net-10.0),
-// so checkServerTrusted is the private CheckServerTrusted helper, which throws the CryptographicException that stands for
-// CertificateException (as src/Netty.NET.Handler/Ssl/Util/FingerprintTrustManagerFactory.cs maps it) when Build returns
-// false. String.format is string.Format in the invariant culture and Arrays.asList(caResources) prints as
-// AbstractCollection.toString() ("[a, b]").
 public class SslContextTrustManagerTest
 {
     [Fact]
@@ -136,8 +126,6 @@ public class SslContextTrustManagerTest
         return tm;
     }
 
-    // CLR: The authentication type has no X509Chain counterpart; the chain builds from its first (end entity)
-    // certificate.
     private static void CheckServerTrusted(X509Chain tm, X509Certificate2[] chain, string authType)
     {
         if (!tm.Build(chain[0]))

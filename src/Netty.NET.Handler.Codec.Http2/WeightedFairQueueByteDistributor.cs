@@ -39,26 +39,8 @@ namespace Netty.NET.Handler.Codec.Http2;
  * Each write operation will use the {@link #allocationQuantum(int)} to know how many more bytes should be allocated
  * relative to the next stream which wants to write. This is to balance fairness while also considering goodput.
  */
-// CLR: IntObjectMap<State>/IntObjectHashMap are Dictionary<int, State> (owner decision 2026-11-19). The
-// IntCollections.emptyMap() of stateOnlyMap (maxStateOnlySize 0) is an empty Dictionary that the code never adds to
-// (every put is guarded by maxStateOnlySize == 0), because IntCollections' empty map returns null from remove(int)
-// where a read-only dictionary throws; the empty children map is the shared EMPTY_CHILDREN sentinel, compared by
-// reference as Java compares IntCollections.emptyMap(), which is never added to (initChildrenIfEmpty replaces it
-// first). The Iterator<PrimitiveEntry<State>> through which takeChild removes a child is the Dictionary being
-// enumerated: Iterator.remove() is Dictionary.Remove of the current key, which "may be safely called without
-// invalidating active enumerators" (.NET Core 3.0+;
-// https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.remove?view=net-10.0).
-// Netty's PriorityQueue/DefaultPriorityQueue/EmptyPriorityQueue/PriorityQueueNode are Common's IPriorityQueue,
-// DefaultPriorityQueue, EmptyPriorityQueue and IPriorityQueueNode (Netty.NET.Common.Internal): peek()/poll()/add()/
-// offer()/size()/removeTyped/containsTyped are TryPeek/TryDequeue/TryEnqueue/Count/Remove/Contains (the private Peek
-// and Poll helpers return null for an empty queue, as Java does). Comparator<State> is IComparer<State>; Serializable
-// and serialVersionUID have no counterpart; Long.compare is long.CompareTo. The private method state(...) is State_:
-// it cannot share the name of the nested State class (CS0102, owner rule: trailing underscore). The inner State class
-// and the anonymous Http2ConnectionAdapter (the private nested StreamListener) receive the distributor explicitly. A
-// Java switch on the stream State is an if/else chain on reference equality. The package-private notifyParentChanged
-// is private, because its parameter type ParentChangedEvent is private (CS0051); the test-only isChild/numChildren
-// are internal. Throwable is Exception; assert is Debug.Assert. The flags byte keeps its value: ~STATE_IS_ACTIVE is
-// cast back to byte unchecked, which leaves the other bits as Java's byte arithmetic does.
+// The empty children map is the shared EMPTY_CHILDREN sentinel, compared by reference as Java compares
+// IntCollections.emptyMap(), which is never added to (initChildrenIfEmpty replaces it first).
 public sealed class WeightedFairQueueByteDistributor : IStreamByteDistributor
 {
     /**
@@ -455,13 +437,11 @@ public sealed class WeightedFairQueueByteDistributor : IStreamByteDistributor
         }
     }
 
-    // CLR: PriorityQueue.peek(): the head, or null when the queue is empty.
     private static State Peek(IPriorityQueue<State> queue)
     {
         return queue.TryPeek(out State state) ? state : null;
     }
 
-    // CLR: PriorityQueue.poll(): removes and returns the head, or null when the queue is empty.
     private static State Poll(IPriorityQueue<State> queue)
     {
         return queue.TryDequeue(out State state) ? state : null;
@@ -604,8 +584,6 @@ public sealed class WeightedFairQueueByteDistributor : IStreamByteDistributor
          * Adds a child to this priority. If exclusive is set, any children of this node are moved to being dependent on
          * the child.
          */
-        // CLR: childItr is the Dictionary being enumerated (see the class comment); childItr.remove() removes the
-        // child's key from it.
         internal void TakeChild(Dictionary<int, State> childItr, State child, bool exclusive,
                        List<ParentChangedEvent> events)
         {

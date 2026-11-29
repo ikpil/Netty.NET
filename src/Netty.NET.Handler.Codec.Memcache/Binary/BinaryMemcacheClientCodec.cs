@@ -36,12 +36,6 @@ namespace Netty.NET.Handler.Codec.Memcache.Binary;
  * content, which defaults to 8192. This chunk size is the maximum, so if smaller chunks arrive they
  * will be passed up the pipeline and not queued up to the chunk size.
  */
-// CLR: the inner classes Encoder and Decoder read fields of the enclosing codec; a C# nested class has no enclosing
-// instance, so the codec is passed to their constructors
-// (https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/nested-types). The static
-// DEFAULT_MAX_CHUNK_SIZE of the generic AbstractBinaryMemcacheDecoder is reached through the closed type that this
-// codec decodes (https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/generics/generics-in-the-run-time).
-// AtomicLong is the Common port's Netty.NET.Common.Concurrent.AtomicLong.
 [UnstableApi]
 public sealed class BinaryMemcacheClientCodec :
         CombinedChannelDuplexHandler<BinaryMemcacheResponseDecoder, BinaryMemcacheRequestEncoder>
@@ -127,9 +121,6 @@ public sealed class BinaryMemcacheClientCodec :
             }
         }
 
-        // CLR: the count in the message uses the invariant culture, because Java's decimal text does not depend on a
-        // culture while the integral ToString() formats with the current culture
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
         public override void ChannelInactive(IChannelHandlerContext ctx)
         {
             base.ChannelInactive(ctx);

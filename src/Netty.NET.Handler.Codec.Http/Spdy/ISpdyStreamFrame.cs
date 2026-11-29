@@ -19,7 +19,6 @@ namespace Netty.NET.Handler.Codec.Spdy;
 /**
  * A SPDY Protocol Frame that is associated with an individual SPDY Stream
  */
-// CLR: the Java interface takes the I prefix (owner rule); its methods stay methods.
 public interface ISpdyStreamFrame : ISpdyFrame
 {
 

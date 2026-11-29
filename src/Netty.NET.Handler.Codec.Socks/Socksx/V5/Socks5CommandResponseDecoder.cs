@@ -30,8 +30,8 @@ namespace Netty.NET.Handler.Codec.Socksx.V5;
  * other handler can remove or replace this decoder later.  On failed decode, this decoder will
  * discard the received data, so that other handler closes the connection later.
  */
-// CLR: as Socks5CommandRequestDecoder: the new State enum, goto case, the when (e is not Signal) filter and the
-// version printed as the signed Java byte ((sbyte) version, invariant culture).
+// As Socks5CommandRequestDecoder: the new State enum, goto case, the when (e is not Signal) filter and the version
+// printed as the signed Java byte ((sbyte) version, invariant culture).
 public class Socks5CommandResponseDecoder : ReplayingDecoder<Socks5CommandResponseDecoder.State>
 {
 

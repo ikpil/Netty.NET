@@ -156,7 +156,6 @@ public class FixedCompositeByteBufOriginalTest
         Assert.Equal(new byte[8], buf.ReadableSequence.ToArray());
     }
 
-    // CLR: each gathering test runs the synchronous and the asynchronous Socket transfer.
     [Theory]
     [InlineData(false)] [InlineData(true)]
     public Task TestGatheringWritesHeap(bool asynchronous)
@@ -356,7 +355,6 @@ public class FixedCompositeByteBufOriginalTest
         AssertCopiedWithoutConsumingInputs(copy, composite, buf1, buf2, buf3);
     }
 
-    // CLR: the copy tests also check the copied bytes and that neither the composite nor its inputs moved.
     private static void AssertCopiedWithoutConsumingInputs(ByteBuf copy, ByteBuf composite, params ByteBuf[] inputs)
     {
         Assert.Equal(new byte[] { 97, 98, 99 }, copy.ReadableSequence.ToArray());
@@ -367,7 +365,6 @@ public class FixedCompositeByteBufOriginalTest
     [Fact]
     public void TestExtractNioBuffers()
     {
-        // CLR: ReadOnlySequence segments replace the NIO ByteBuffer array.
         using var s = new Storage();
         ByteBuf b = s.Fixed(s.Data(true, 97), s.Data(false, 98), s.Data(true, 99));
         ReadOnlySequence<byte> sequence = b.AsReadOnlySequence(0, 3);
@@ -389,8 +386,6 @@ public class FixedCompositeByteBufOriginalTest
     {
         using var s = new Storage();
         ByteBuf buf = s.Fixed();
-        // CLR: the empty fixed buffer also reports zero capacity and indices, and the CLR reports the actual
-        // inputs without Java's synthetic empty component.
         Assert.Equal((0, 0, 0, 0), (buf.Capacity, buf.MaxCapacity, buf.ReaderIndex, buf.WriterIndex));
         Assert.True(buf.IsReadOnly);
         Assert.True(buf.ReadableSequence.IsEmpty);
@@ -446,8 +441,8 @@ public class FixedCompositeByteBufOriginalTest
         MultipleInputCapabilities(false, written);
     }
 
-    // CLR: the original single-buffer capability tests use an unwritten 10-byte buffer; the CLR test checks the
-    // empty and the 10-byte readable range through bounded arrays (heap) and scoped pins (native).
+    // The CLR test checks the empty and the 10-byte readable range through bounded arrays (heap) and scoped pins
+    // (native).
     private static void SingleInputCapabilities(bool direct, int written)
     {
         using var s = new Storage();
@@ -476,8 +471,6 @@ public class FixedCompositeByteBufOriginalTest
         }
     }
 
-    // CLR: two inputs have no single array or address; a nonempty range is rejected as one Memory and is read as
-    // two segments instead. The empty range stays available.
     private static void MultipleInputCapabilities(bool direct, int written)
     {
         using var s = new Storage();

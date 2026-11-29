@@ -1,7 +1,5 @@
-// CLR: test-only stand-in for org.apache.mina.core.service.IoHandler of Apache MINA 2.2.3:
+// Test fixture adapted from org.apache.mina.core.service.IoHandler of Apache MINA 2.2.3.
 // https://github.com/apache/mina/blob/2.2.3/mina-core/src/main/java/org/apache/mina/core/service/IoHandler.java
-// The interface takes the I prefix; "throws Exception" is only documented. sessionIdle (the stand-in has no idle
-// detection), inputClosed (a datagram session has no half-close) and event (no filter emits one) are not declared.
 
 using System;
 

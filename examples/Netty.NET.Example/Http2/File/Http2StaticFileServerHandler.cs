@@ -81,32 +81,7 @@ namespace Netty.NET.Example.Http2.File;
  *
  * </pre>
  */
-// CLR: java.io.File names a file or a directory; it is a DirectoryInfo when a directory of that path exists and a FileInfo
-// otherwise (FileInfo.Exists is false for a directory), so isDirectory()/isFile() are the FileSystemInfo's type, exists()
-// is Exists, isHidden() the Hidden attribute (which .NET also reports for dot files on Unix), canRead() whether the
-// entry's attributes can be read, getName() Name and lastModified() the Unix time of LastWriteTimeUtc in milliseconds
-// (System.IO.File is not named: the Netty.NET.Example.File namespace hides it). RandomAccessFile(file, "r") is a read-only
-// FileStream; Java reports a missing or unreadable file as FileNotFoundException, .NET as FileNotFoundException or
-// UnauthorizedAccessException. SimpleDateFormat(HTTP_DATE_FORMAT, Locale.US) with the GMT time zone
-// (HTTP_DATE_GMT_TIMEZONE) is the .NET custom format of the same text, HTTP_DATE_FORMAT, applied to UTC times with the
-// invariant culture (English names; .NET has no time zone name specifier, so the zone is the literal GMT); parse is
-// DateTime.ParseExact, whose FormatException reaches exceptionCaught as Java's ParseException does. GregorianCalendar
-// and Date are the current UTC DateTime. URLDecoder.decode(uri, "UTF-8") is WebUtility.UrlDecode ("+" is a space, %xx
-// UTF-8 escapes) and SystemPropertyUtil.get("user.dir") reads the user.dir property with the process's current directory
-// as its default (the JVM sets user.dir to the working directory; ExampleLauncher.GetProperty reads only -Dname=value arguments).
-// Pattern.matcher(s).matches() is a whole-string match of the Regex anchored with \A and \z; Java's "." excludes the
-// line terminators \n, \r, U+0085, U+2028 and U+2029, so it is the class of every other character (JAVA_DOT), as
-// handler's SslHandler maps it. javax.activation.MimetypesFileTypeMap (the JavaBeans Activation Framework that the example's pom adds,
-// com.sun.activation:javax.activation) has no BCL counterpart; getContentType(path) is the CLR-only MIME_TYPES table of
-// common file name extensions, with "application/octet-stream", MimetypesFileTypeMap's answer for an unknown extension,
-// as the default. Http2Headers, Http2HeadersFrame, Http2DataFrame and Http2FrameStream take the I prefix; the
-// CharSequence values of the headers are Common's StringCharSequence (docs/codec-http-porting.md) and
-// HttpResponseStatus.toString() keeps Java's "code reasonPhrase" text. ctx.write/writeAndFlush are WriteAsync/
-// WriteAndFlushAsync, whose Tasks are discarded as Java discards the futures. ctx.newProgressivePromise() and the
-// ChannelProgressiveFutureListener are the channel's write-progress observer (a ChannelProgressivePromise is
-// IChannelConfig.WriteProgress, docs/transport-porting.md), which ChunkedWriteHandler captures for the queued write, and
-// a continuation of the write Task (see SendFileProgressListener). cause.printStackTrace() writes the exception to
-// Console.Error and System.out.println/System.err.println are Console.WriteLine/Console.Error.WriteLine.
+// The write-progress observer follows the queued file transfer through ChunkedWriteHandler.
 public class Http2StaticFileServerHandler : ChannelDuplexHandler
 {
 
@@ -114,7 +89,6 @@ public class Http2StaticFileServerHandler : ChannelDuplexHandler
     public const string HTTP_DATE_GMT_TIMEZONE = "GMT";
     public const int HTTP_CACHE_SECONDS = 60;
 
-    // CLR-only: the content types of MimetypesFileTypeMap.getContentType for common extensions (see the class comment).
     private static readonly Dictionary<string, string> MIME_TYPES = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         { ".html", "text/html" }, { ".htm", "text/html" }, { ".txt", "text/plain" }, { ".text", "text/plain" },
@@ -128,7 +102,6 @@ public class Http2StaticFileServerHandler : ChannelDuplexHandler
         { ".avi", "video/x-msvideo" },
     };
 
-    // CLR-only: Java's "." in Pattern, every character but the line terminators.
     private const string JAVA_DOT = "[^\\n\\r\\u0085\\u2028\\u2029]";
 
     private IHttp2FrameStream stream;
@@ -249,13 +222,12 @@ public class Http2StaticFileServerHandler : ChannelDuplexHandler
         }
     }
 
-    // CLR: the anonymous ChannelProgressiveFutureListener. It is the channel's write-progress observer while the file is
+    // The anonymous ChannelProgressiveFutureListener. It is the channel's write-progress observer while the file is
     // queued (ChunkedWriteHandler captures the observer of the channel for its pending write) and reports only the
-    // progress of the send-file Task; AddTo is addListener: Java adds the listener after writeAndFlush returned, so the
-    // progress of chunks written before is not reported to it (the Task is unknown until then), and operationComplete
-    // is a continuation of the Task on the channel's executor (Common's EventExecutorTaskScheduler, the timing of
-    // DefaultPromise listeners). future.channel() is the channel the listener was created for; a total below zero is an
-    // unknown TransferProgress.Total (null).
+    // progress of the send-file Task; AddTo is addListener: Java adds the listener after writeAndFlush returned, so
+    // the progress of chunks written before is not reported to it (the Task is unknown until then), and
+    // operationComplete is a continuation of the Task on the channel's executor (Common's EventExecutorTaskScheduler,
+    // the timing of DefaultPromise listeners). future.channel() is the channel the listener was created for.
     private sealed class SendFileProgressListener : IProgress<ChannelWriteProgress>
     {
         private readonly IChannel channel;
@@ -488,7 +460,6 @@ public class Http2StaticFileServerHandler : ChannelDuplexHandler
         return file.Exists && (file.Attributes & FileAttributes.Hidden) != 0;
     }
 
-    // CLR-only: File.canRead(), whether the entry's attributes can be read.
     private static bool CanRead(FileSystemInfo file)
     {
         try
@@ -502,7 +473,6 @@ public class Http2StaticFileServerHandler : ChannelDuplexHandler
         }
     }
 
-    // CLR-only: File.lastModified(), the milliseconds since the epoch of the last write.
     private static long LastModified(FileSystemInfo file)
     {
         return new DateTimeOffset(file.LastWriteTimeUtc).ToUnixTimeMilliseconds();

@@ -23,8 +23,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
  * Web Socket continuation frame containing continuation text or binary data. This is used for
  * fragmented messages where the contents of a messages is contained more than 1 frame.
  */
-// CLR: The Java overrides that narrow the return types of WebSocketFrame are C# 9 covariant overrides (see
-// WebSocketFrame).
 public class ContinuationWebSocketFrame : WebSocketFrame
 {
 

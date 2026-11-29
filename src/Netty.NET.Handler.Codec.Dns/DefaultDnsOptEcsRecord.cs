@@ -25,10 +25,8 @@ namespace Netty.NET.Handler.Codec.Dns;
 /**
  * Default {@link DnsOptEcsRecord} implementation.
  */
-// CLR: the @Deprecated DefaultDnsOptEcsRecord(int, InternetProtocolFamily) constructor is not ported: its
-// @deprecated tag names the replacement DefaultDnsOptEcsRecord(int, SocketProtocolFamily). SocketProtocolFamily is
-// the Transport enum with the members Inet, Inet6 and Unix
-// (src/Netty.NET.Transport/Channels/Sockets/SocketProtocolFamily.cs). The ADDRESS bytes are System.Byte.
+// The @Deprecated DefaultDnsOptEcsRecord(int, InternetProtocolFamily) constructor is not ported: its @deprecated tag
+// names the replacement DefaultDnsOptEcsRecord(int, SocketProtocolFamily).
 public sealed class DefaultDnsOptEcsRecord : AbstractDnsOptPseudoRrRecord, IDnsOptEcsRecord
 {
     private readonly int srcPrefixLength;
@@ -75,7 +73,6 @@ public sealed class DefaultDnsOptEcsRecord : AbstractDnsOptPseudoRrRecord, IDnsO
     {
     }
 
-    // CLR: InetAddress.getAddress() is IPAddress.GetAddressBytes(), on the NetUtil copies of the loopback addresses.
     private static byte[] LocalAddress(SocketProtocolFamily family)
     {
         switch (family)
@@ -116,13 +113,6 @@ public sealed class DefaultDnsOptEcsRecord : AbstractDnsOptPseudoRrRecord, IDnsO
         return (byte[]) address.Clone();
     }
 
-    // CLR: Arrays.toString(byte[]) lists the elements "enclosed in square brackets", separated by ", ", each
-    // converted "as by String.valueOf(byte)", i.e. as a signed byte from -128 to 127
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Arrays.html#toString(byte%5B%5D),
-    // JLS 4.2.1 https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.2.1). The System.Byte elements are
-    // 0 to 255 (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types),
-    // so each one is reinterpreted as sbyte to keep the Java text (192 prints as -64). Numbers use the invariant
-    // culture (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
     public override string ToString()
     {
         StringBuilder sb = ToStringBuilder();

@@ -21,9 +21,6 @@ namespace Netty.NET.Handler.Codec.Spdy;
 /**
  * A SPDY Protocol SETTINGS Frame
  */
-// CLR: the Java interface takes the I prefix (owner rule). The interface constants are constants of the interface
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface), and Set<Integer> is
-// ISet<int>.
 public interface ISpdySettingsFrame : ISpdyFrame
 {
 

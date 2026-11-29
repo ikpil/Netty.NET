@@ -417,7 +417,6 @@ public class PoolThreadCacheTest
             Assert.Equal(-1, disabled.Metric.NormalCacheSize);
         }
 
-        // CLR: explicit overrides of the process-wide capacity/trim defaults are validated eagerly.
         Assert.Throws<ArgumentOutOfRangeException>(() => new PooledByteBufAllocator(nativeAllocator: native, maxCachedBufferCapacity: -1));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PooledByteBufAllocator(nativeAllocator: native, cacheTrimInterval: 0));
         Assert.Equal(0, native.ReservedBytes);

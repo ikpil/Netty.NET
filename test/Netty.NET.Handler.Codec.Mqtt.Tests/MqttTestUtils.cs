@@ -23,9 +23,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Mqtt.Tests;
 
-// CLR: JUnit asserts with messages are XunitAssertMessages.AssertM; the internal propertyId/value fields are reachable
-// through InternalsVisibleTo as the Java tests reach them through package access. Integer is int, and the @Deprecated
-// MqttTopicSubscription.topicName() is replaced by topicFilter() (not ported, see the main manifest entry).
 public sealed class MqttTestUtils
 {
     private MqttTestUtils()
@@ -129,7 +126,6 @@ public sealed class MqttTestUtils
                     break;
                 }
                 default:
-                    // CLR: Integer.toHexString is the lower-case "x" format.
                     Assert.Fail("Property Id not recognized " + propertyId.ToString("x", CultureInfo.InvariantCulture));
                     break;
             }
@@ -143,9 +139,6 @@ public sealed class MqttTestUtils
         }
     }
 
-    // CLR: the source compares the boxed Integer values with ==, a reference comparison that holds for the cached
-    // values the tests use; the int values are compared by value here. The List text in the message is
-    // AbstractCollection.toString() ("[a, b]").
     private static void AssertContainsValue(string message,
                                             int expectedValue,
                                             IReadOnlyList<MqttProperties.MqttProperty> properties)

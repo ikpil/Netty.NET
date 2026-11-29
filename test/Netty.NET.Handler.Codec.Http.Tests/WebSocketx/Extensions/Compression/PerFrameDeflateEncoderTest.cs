@@ -25,13 +25,6 @@ using static Netty.NET.Handler.Codec.Http.WebSocketx.Extensions.IWebSocketExtens
 
 namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx.Extensions.Compression;
 
-// CLR: WebSocketExtension.RSV1/RSV3 are the constants of IWebSocketExtension and the static import of
-// WebSocketExtensionFilter.ALWAYS_SKIP is a using static of IWebSocketExtensionFilter. java.util.Random and the
-// SplittableRandom seeded from it are an unseeded System.Random filled with NextBytes (the payloads are arbitrary).
-// readOutbound()/readInbound() are ReadOutbound<T>()/ReadInbound<T>(), content() is the Content property,
-// assertArrayEquals is Assert.Equal of the arrays, ByteBufUtil.getBytes is ByteBufUtil.GetBytes, and
-// ZlibCodecFactory.newZlibDecoder(ZlibWrapper.NONE, 0) is codec-compression's JdkZlibDecoder on the BCL raw
-// DeflateStream.
 public class PerFrameDeflateEncoderTest
 {
 

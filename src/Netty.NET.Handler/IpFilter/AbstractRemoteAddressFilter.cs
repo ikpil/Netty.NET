@@ -34,7 +34,6 @@ namespace Netty.NET.Handler.IpFilter;
  * flexibility to respond to rejected (denied) connections. If you do not want to send a response, just have it return
  * null.  Take a look at {@link RuleBasedIpFilter} for details.
  */
-// CLR: T extends SocketAddress is T : EndPoint.
 public abstract class AbstractRemoteAddressFilter<T> : ChannelInboundHandlerAdapter where T : EndPoint
 {
     public override void ChannelRegistered(IChannelHandlerContext ctx)
@@ -55,14 +54,6 @@ public abstract class AbstractRemoteAddressFilter<T> : ChannelInboundHandlerAdap
         }
     }
 
-    // CLR: the unchecked cast (T) ctx.channel().remoteAddress() is erased in Java, and a subclass with a narrower T
-    // checks the type in the bridge method of its accept(...) override, inside the try below, so a mismatch closes the
-    // channel. The C# cast is checked where it is written ("At run time, an explicit conversion might not succeed and a
-    // cast expression might throw an exception",
-    // https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/type-testing-and-cast), so it is
-    // made inside the try for the same outcome. catch (Throwable) is catch (Exception), and
-    // PlatformDependent.throwException(cause), which rethrows the cause without declaring it, is throw;, after which
-    // the unreachable "return true" of the source is not repeated.
     private bool HandleNewChannel(IChannelHandlerContext ctx)
     {
         EndPoint address = ctx.Channel.RemoteAddress;

@@ -30,11 +30,6 @@ namespace Netty.NET.Example.Http2.HelloWorld.Multiplex.Server;
  * Sets up the Netty pipeline for the example server. Depending on the endpoint config, sets up the
  * pipeline for NPN or cleartext HTTP upgrade to HTTP/2.
  */
-// CLR: SocketChannel is ISocketChannel, HttpMessage IHttpMessage and UpgradeCodecFactory/UpgradeCodec the nested
-// HttpServerUpgradeHandler.IUpgradeCodecFactory/IUpgradeCodec, as in codec-http. The public
-// initChannel(SocketChannel) widens the protected ChannelInitializer.initChannel; a C# override cannot change the
-// accessibility of the virtual method, so it stays protected. System.err.println/System.out.println are
-// Console.Error.WriteLine/ Console.WriteLine.
 public class Http2ServerInitializer : ChannelInitializer<ISocketChannel>
 {
 

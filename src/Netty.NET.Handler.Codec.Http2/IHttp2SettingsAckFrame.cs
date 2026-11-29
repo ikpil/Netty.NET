@@ -24,7 +24,6 @@ namespace Netty.NET.Handler.Codec.Http2;
  */
 public interface IHttp2SettingsAckFrame : IHttp2Frame
 {
-    // CLR: the interface constant is a static readonly interface field (as codec-http ILastHttpContent.EMPTY_LAST_CONTENT).
     public static readonly IHttp2SettingsAckFrame INSTANCE = new DefaultHttp2SettingsAckFrame();
 
 }

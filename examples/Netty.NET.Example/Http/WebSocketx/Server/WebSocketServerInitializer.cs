@@ -24,9 +24,6 @@ namespace Netty.NET.Example.Http.WebSocketx.Server;
 
 /**
  */
-// CLR: SocketChannel is ISocketChannel and ChannelPipeline is IChannelPipeline. The public initChannel(SocketChannel)
-// widens the protected ChannelInitializer.initChannel; a C# override cannot change the accessibility of the virtual
-// method, so it stays protected.
 public class WebSocketServerInitializer : ChannelInitializer<ISocketChannel>
 {
     private const string WEBSOCKET_PATH = "/websocket";

@@ -22,10 +22,8 @@ using static Netty.NET.Handler.Codec.Http3.Tests.Http3TestUtils;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: parent.createStream(...).get() and parent.close().get() are awaits of CreateStreamAsync and CloseAsync with
-// TestContext.Current.CancellationToken, so the test methods are async Task. QpackDecoderHandler and QpackEncoder are
-// internal (package-private in Java) and reached through InternalsVisibleTo; QpackSensitivityDetector is the interface
-// IQpackSensitivityDetector. refCnt() is the RefCnt property. The throws clauses have no counterpart.
+// parent.createStream(...).get() and parent.close().get() are awaits of CreateStreamAsync and CloseAsync with
+// TestContext.Current.CancellationToken, so the test methods are async Task.
 public class QpackStreamHandlerTest
 {
 

@@ -24,8 +24,6 @@ namespace Netty.NET.Handler.Codec.Memcache.Binary;
  * This class can be extended if a custom application needs to implement a superset of the normally supported
  * operations by a vanilla memcached protocol.
  */
-// CLR: the static final byte opcodes are System.Byte constants, as ByteBuf.readByte() returns System.Byte (owner
-// decision, docs/codec-memcache-porting.md, Byte values); every opcode is below 0x80, so the values are equal.
 [UnstableApi]
 public sealed class BinaryMemcacheOpcodes
 {

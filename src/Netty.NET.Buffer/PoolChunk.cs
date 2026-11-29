@@ -231,7 +231,6 @@ internal sealed class PoolChunk : IPoolChunkMetric
         Debug.Assert(IsRun(handle));
         int entry = (int)(handle >> 32);
         // Grow queue capacity.
-        // CLR: PriorityQueue grows automatically when Enqueue requires more space.
         _runsAvail[pageIdxFloor].Enqueue(entry, entry);
 
         //insert first page of run
@@ -560,7 +559,7 @@ internal sealed class PoolChunk : IPoolChunkMetric
         }
 
         Debug.Assert(nElements > 0 && runSize >= elemSize);
-        // CLR: fail if the chunk cannot fit the calculated LCM run, rather than accepting a shorter run.
+        // Fail if the chunk cannot fit the calculated LCM run, rather than accepting a shorter run.
         return runSize > ChunkSize ? -1 : checked((int)runSize);
     }
 

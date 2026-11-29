@@ -19,8 +19,6 @@ using Netty.NET.Common;
 
 namespace Netty.NET.Handler.Codec.Smtp.Tests;
 
-// CLR: CharSequence is ICharSequence (see SmtpUtils), so the Java String arguments are passed as
-// StringCharSequence; IllegalArgumentException is ArgumentException.
 public class SmtpCommandTest
 {
     [Fact]

@@ -21,11 +21,10 @@ namespace Netty.NET.Transport.Channels;
 // CLR: the pinned sources declare this type but no longer construct it; it is kept for the source inventory.
 internal sealed class ExtendedClosedChannelException : ClosedChannelException
 {
-    // CLR: initCause(cause) when non-null becomes the constructor cause; a null cause leaves InnerException null.
     internal ExtendedClosedChannelException(Exception cause) : base(cause)
     {
     }
 
     // Suppress a warning since the method doesn't need synchronization
-    // CLR: Exception has no fillInStackTrace; the CLR records a stack trace only when an exception is thrown.
+    // The CLR records a stack trace only when an exception is thrown.
 }

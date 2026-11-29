@@ -19,8 +19,6 @@ namespace Netty.NET.Handler.Codec.Xml;
 /**
  * End of XML document
  */
-// CLR: the final class is sealed: "When you apply the sealed modifier to a class, it prevents other classes from
-// inheriting from that class" (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/sealed).
 public sealed class XmlDocumentEnd
 {
 

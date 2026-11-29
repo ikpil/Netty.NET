@@ -22,11 +22,6 @@ namespace Netty.NET.Handler.Codec.Http.Tests.Cookie;
 
 using Netty.NET.Handler.Codec.Http.Cookie;
 
-// CLR: the cookie namespace is imported inside the test namespace (see ClientCookieDecoderTest). Set<Cookie> is
-// ISet<ICookie> and List<Cookie> is IList<ICookie>; cookies.iterator().next() is First(). Iterator.next()/hasNext() is
-// IEnumerator.MoveNext()/Current: a next() is Assert.True(it.MoveNext()) followed by it.Current, and
-// assertFalse(it.hasNext()) is Assert.False(it.MoveNext()). The sorted set orders names with the ordinal UTF-16
-// comparison of String.compareTo ("ARPT" < "__utma" < "kw-...", "Session_id" < "session_id").
 public class ServerCookieDecoderTest
 {
     [Fact]

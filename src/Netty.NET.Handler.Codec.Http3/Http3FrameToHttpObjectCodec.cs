@@ -35,19 +35,7 @@ namespace Netty.NET.Handler.Codec.Http3;
  * For simplicity, it converts to chunked encoding unless the entire stream
  * is a single header.
  */
-// CLR: The @Deprecated DefaultLastHttpContent(ByteBuf, boolean), whose @deprecated text names
-// DefaultLastHttpContent(ByteBuf), is not ported in codec-http, so channelRead calls the HttpHeadersFactory
-// constructor with trailersFactory().withValidation(validateHeaders), which is what the deprecated constructor
-// does in Java (as codec-http2's port). ChannelOutboundHandler is IChannelOutboundHandler: write(ctx, msg,
-// promise) is WriteAsync(ctx, msg, CancellationToken), which creates the promise with Http3CodecUtils.NewPromise()
-// and returns its Task, and the other outbound operations return the context's Task. There is no void promise, so
-// promise.isVoid() is false: the !promise.isVoid() conditions are left out and unvoid() is the promise itself.
-// PromiseCombiner is a List<Task> that codec-base's ExecutorPromiseCombiner.Combine completes on the event loop
-// (combiner.finish(promise)). The ChannelFutureListener QuicStreamChannel.SHUTDOWN_OUTPUT, which codec-quic does
-// not port, is the listener that calls ShutdownOutputAsync() on the stream (the future's channel) when the promise
-// completes, added with Http3CodecUtils.AddListener. SocketAddress is EndPoint. isSharable() overrides the
-// IsSharable property. "throws Exception"/"throws Http3Exception" have no counterpart; the @Nullable
-// (org.jetbrains.annotations) annotations have no counterpart.
+// Send FIN after the final frame write completes.
 public sealed class Http3FrameToHttpObjectCodec : Http3RequestStreamInboundHandler, IChannelOutboundHandler
 {
 
@@ -87,7 +75,6 @@ public sealed class Http3FrameToHttpObjectCodec : Http3RequestStreamInboundHandl
         if (headers.Method() == null && status == null)
         {
             // Must be trailers!
-            // CLR: new DefaultLastHttpContent(EMPTY_BUFFER, validateHeaders) (deprecated, see the class comment).
             ILastHttpContent last = new DefaultLastHttpContent(Unpooled.EmptyBuffer,
                     DefaultHttpHeadersFactory.TrailersFactory().WithValidation(validateHeaders));
             HttpConversionUtil.AddHttp3ToHttpHeaders(id, headers, last.TrailingHeaders(),
@@ -175,7 +162,6 @@ public sealed class Http3FrameToHttpObjectCodec : Http3RequestStreamInboundHandl
             IHttp3Headers headers = ToHttp3Headers((IHttpMessage) msg);
             DefaultHttp3HeadersFrame frame = new DefaultHttp3HeadersFrame(headers);
 
-            // CLR: (!promise.isVoid() || isLast) is always true (see the class comment).
             if (msg is IHttpContent)
             {
                 combiner = new List<Task>();
@@ -193,7 +179,6 @@ public sealed class Http3FrameToHttpObjectCodec : Http3RequestStreamInboundHandl
                 bool readable = last.Content.IsReadable();
                 bool hasTrailers = !last.TrailingHeaders().IsEmpty();
 
-                // CLR: !promise.isVoid() is always true (see the class comment).
                 if (combiner == null && readable && hasTrailers)
                 {
                     combiner = new List<Task>();

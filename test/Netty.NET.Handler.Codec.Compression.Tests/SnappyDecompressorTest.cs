@@ -19,13 +19,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: the inherited tests of AbstractDecompressorTest run for this class as JUnit runs them; createCompressor() and
-// createDecompressor() implement its abstract members. Decompressor is IDecompressor, try-with-resources is a using
-// statement whose Dispose() calls Close(), status() is Status_() and builder() is Builder_() (see
-// SnappyFrameDecompressor). ByteBufAllocator.DEFAULT is IByteBufAllocator.Default, ChannelHandler is IChannelHandler,
-// and decompressor::endOfInput is the method group decompressor.EndOfInput. Each @CsvSource row of a
-// @ParameterizedTest is an [InlineData] row of a [Theory]. The char literals of the byte[] initializers are cast to
-// byte, (byte) 0x81 keeps its bit pattern, and writeByte(int) writes the low eight bits of -0x68 and -0x47 as in Java.
 public class SnappyDecompressorTest : AbstractDecompressorTest
 {
     protected override IChannelHandler CreateCompressor()

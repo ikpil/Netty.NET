@@ -28,26 +28,15 @@ namespace Netty.NET.Handler.Ssl;
  *
  * @see <a href="https://en.wikipedia.org/wiki/Cipher_suite">Wikipedia page about cipher suite</a>
  */
-// CLR: java.util.regex.Pattern is System.Text.RegularExpressions.Regex. Matcher.matches() "Attempts to match the entire
-// region against the pattern" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/regex/Matcher.html),
-// so each pattern is wrapped in \A(?:...)\z and Match().Success is matches(); replaceFirst is Replace(input, replacement,
-// 1); group(n) of a group that did not take part is null in Java and is read through Group(). Java's "." "matches any
-// character except a line terminator"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/regex/Pattern.html) while the .NET "."
-// "matches any character except \n"
-// (https://learn.microsoft.com/en-us/dotnet/standard/base-types/character-classes-in-regular-expressions), so "." is
-// written as DOT, the class of the Java line terminators excluded. ConcurrentMap/ConcurrentHashMap is
-// ConcurrentDictionary (putIfAbsent is TryAdd), HashMap is Dictionary and Collections.unmodifiableMap/singletonMap are
-// ReadOnlyDictionary wrappers; Map.get of an absent or null key returns null through Get(). convertToCipherStrings is
-// not ported: it validates every cipher with OpenSsl.isCipherSuiteAvailable, and OpenSsl (netty-tcnative) is
-// library-not-ported (ssl design decision 4, docs/handler-ssl-design.md).
+// Map.get of an absent or null key returns null through Get(). convertToCipherStrings is not ported: it validates
+// every cipher with OpenSsl.isCipherSuiteAvailable, and OpenSsl (netty-tcnative) is library-not-ported (ssl design
+// decision 4, docs/handler-ssl-design.md).
 [UnstableApi]
 public static class CipherSuiteConverter
 {
 
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(CipherSuiteConverter));
 
-    // CLR: the Java "." (any character except the line terminators \n, \r, \u0085, \u2028 and \u2029).
     private const string DOT = "[^\\n\\r\\u0085\\u2028\\u2029]";
 
     /**
@@ -97,19 +86,16 @@ public static class CipherSuiteConverter
     private static readonly Regex OPENSSL_AES_CBC_PATTERN = Compile("^(AES)([0-9]+)$");
     private static readonly Regex OPENSSL_AES_PATTERN = Compile("^(AES)([0-9]+)-(" + DOT + "*)$");
 
-    // CLR: Pattern.compile for use with Matcher.matches() (see the class comment).
     private static Regex Compile(string pattern)
     {
         return new Regex("\\A(?:" + pattern + ")\\z");
     }
 
-    // CLR: Matcher.group(n), which is null for a group that did not take part in the match.
     private static string Group(Match m, int group)
     {
         return m.Groups[group].Success ? m.Groups[group].Value : null;
     }
 
-    // CLR: Map.get(key), which is null for an absent key and, for HashMap and singletonMap, for a null key.
     private static V Get<V>(IDictionary<string, V> map, string key) where V : class
     {
         return key != null && map.TryGetValue(key, out V value) ? value : null;
@@ -403,7 +389,6 @@ public static class CipherSuiteConverter
                 return null;
             }
 
-            // CLR: string concatenation of a null protocol gives "" where Java gives "null".
             javaCipherSuite = (protocol ?? "null") + '_' + cipher;
         }
 

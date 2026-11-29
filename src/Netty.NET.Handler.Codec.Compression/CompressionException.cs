@@ -21,7 +21,6 @@ namespace Netty.NET.Handler.Codec.Compression;
 /**
  * An {@link EncoderException} that is raised when compression failed.
  */
-// CLR: serialVersionUID is JVM serialization metadata and has no counterpart (as for codec-base EncoderException).
 public class CompressionException : EncoderException
 {
     /**

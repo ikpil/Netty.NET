@@ -19,8 +19,6 @@ namespace Netty.NET.Handler.Codec.Quic;
 /**
  * Event fired once the stream limit of a {@link QuicChannel} changes.
  */
-// CLR: System.Net.Quic reports the peer's stream limit increments through
-// QuicConnectionOptions.StreamCapacityCallback, from which the msquic implementation (stage 2) fires this event.
 public sealed class QuicStreamLimitChangedEvent : IQuicEvent
 {
 

@@ -67,7 +67,6 @@ public sealed class ExecutorCompletion : IDisposable
      * Listens to the result of a {@link Future}.  The result of the asynchronous operation is notified once this listener
      * is added by calling {@link Future#addListener(GenericFutureListener)}.
      */
-    // CLR: an Action<Task> and its unique disposable registration replace the listener hierarchy.
     /// <summary>Registers a synchronous callback and returns its removal and notification-completion handle.</summary>
     /// <remarks>
     /// An already-completed Task can invoke the callback before this method returns if called on the executor.
@@ -172,7 +171,6 @@ public sealed class ExecutorCompletion : IDisposable
             lock (_gate)
             {
                 // Only proceed if there are listeners to notify and we are not already notifying listeners.
-                // CLR: the unique reservation and gate serialize snapshots on every executor.
                 if (_closed || _drain != reservation || _pending.Count == 0)
                 {
                     if (_drain == reservation)
@@ -202,7 +200,6 @@ public sealed class ExecutorCompletion : IDisposable
                  *
                  * @param future  the source {@link Future} which called this callback
                  */
-                // CLR: the original source Task is passed through, including its original result/token/error.
                 foreach (Action<Task> callback in registration.Callback.GetInvocationList())
                 {
                     try
@@ -220,7 +217,7 @@ public sealed class ExecutorCompletion : IDisposable
             }
             // Nothing can throw from within this method, so setting notifyingListeners back to false does not
             // need to be in a finally block.
-            // CLR: observer failures are isolated above; the next gate acquisition claims reentrant additions.
+            // The next gate acquisition claims reentrant additions.
         }
     }
 

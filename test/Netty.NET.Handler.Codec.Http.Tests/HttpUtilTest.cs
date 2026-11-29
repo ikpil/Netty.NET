@@ -28,16 +28,7 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Http.Tests;
 
-// CLR: The CharSequence results of getCharsetAsSequence/getMimeType are compared as strings (ToString()).
-// NumberFormatException is FormatException and IllegalArgumentException is ArgumentException. InetSocketAddress is
-// EndPoint: createUnresolved(host, port) is DnsEndPoint and new InetSocketAddress(InetAddress.getByName(literal),
-// port) is IPEndPoint(IPAddress.Parse(literal)). The package-private normalizeAndGetContentLength/validateToken
-// are reached through InternalsVisibleTo. String.format "%04X" is the invariant "X4" format.
-// testFormatHostnameForHttpFromResolvedAddressWithHostname is CLR-inapplicable: an InetSocketAddress built from
-// the InetAddress of getByName("localhost") keeps the host name "localhost" for getHostString(), while the CLR
-// counterpart of a resolved address, IPEndPoint, keeps only the IPAddress, and NetUtil.GetHostname returns "the
-// numeric IPEndPoint address without DNS lookup" (src/Netty.NET.Common/NetUtil.cs); DnsEndPoint, the unresolved
-// counterpart, is covered by testFormatHostnameForHttpFromUnesolvedAddressWithHostname.
+// A resolved IPEndPoint carries no hostname. Formatting it does not do a reverse DNS lookup.
 public class HttpUtilTest
 {
 
@@ -130,7 +121,6 @@ public class HttpUtilTest
         Assert.Null(HttpUtil.GetCharsetAsSequence(Cs(SIMPLE_CONTENT_TYPE)));
     }
 
-    // CLR: a String passed as a CharSequence argument.
     private static ICharSequence Cs(string s)
     {
         return new StringCharSequence(s);

@@ -582,7 +582,6 @@ public class HttpServerUpgradeHandler : HttpObjectAggregator
         return protocols;
     }
 
-    // CLR: Character.isWhitespace(char) (see HttpVersion).
     private static bool IsJavaWhitespace(char c)
     {
         return HttpVersion.IsJavaWhitespace(c);

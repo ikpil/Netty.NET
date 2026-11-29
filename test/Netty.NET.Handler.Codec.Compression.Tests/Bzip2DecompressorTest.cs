@@ -20,13 +20,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: the inherited AbstractDecompressorTest tests run for this class (createCompressor and createDecompressor are the
-// overrides CreateCompressor and CreateDecompressor). ChannelHandler is IChannelHandler, Decompressor is IDecompressor,
-// status() is Status_() and Bzip2Decompressor.builder() is Builder_() (CS0102, see Bzip2Decompressor),
-// ByteBufAllocator.DEFAULT is IByteBufAllocator.Default, and try-with-resources is a using statement whose Dispose()
-// calls Close(). decompressor::endOfInput is the method group EndOfInput and the lambda keeps the source call;
-// assertThrows with a message is Assert.Throws from Xunit.v3.AssertMessages (DecompressionException has no subclasses).
-// The char literals of the byte[] initializer are cast to byte, as Java narrows them implicitly.
 public class Bzip2DecompressorTest : AbstractDecompressorTest
 {
     protected override IChannelHandler CreateCompressor()

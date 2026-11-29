@@ -32,26 +32,7 @@ namespace Netty.NET.Handler.Codec.Http2.Tests;
 /**
  * Tests for {@link DefaultHttp2ConnectionEncoder}
  */
-// CLR: Mockito when/doAnswer/verify/never/times are Moq Setup(...).Returns/Callback, Verify(...),
-// Times.Never()/Times.Exactly(n) (https://github.com/devlooped/moq/wiki/Quickstart); verifyNoMoreInteractions is
-// VerifyNoOtherCalls(). The ArgumentCaptor of addFlowControlled is a Callback that appends to a list (getValue()
-// is the last element, getAllValues() the list), and InOrder is a list of the recorded lifecycle calls.
-// ChannelPromise is TaskCompletionSource (newPromise() is a new TaskCompletionSource; setSuccess()/setFailure(e)
-// are SetResult()/SetException(e) followed by returning the Task) and ChannelFuture is Task; isDone()/isSuccess()
-// are IsCompleted/IsCompletedSuccessfully and cause() is Http2CodecUtil.Cause. The Java promises run their
-// listeners on ImmediateEventExecutor; the encoder attaches its listeners with Http2CodecUtil.AddListener on
-// ctx.Executor, so the mocked context returns ImmediateEventExecutor.INSTANCE. The stubs of
-// ctx.newPromise()/newSucceededFuture() and channel.newFailedFuture()/unsafe() only serve DefaultChannelPromise
-// and have no counterpart (the encoder creates TaskCompletionSource promises itself). ctx.alloc()/channel.alloc()
-// are Alloc() and the channel's config is a DefaultChannelConfig. assertInstanceOf is Assert.IsAssignableFrom and
-// assertThrows Assert.ThrowsAny. A mocked ByteBuf is a Moq mock of the abstract ByteBuf (its constructor takes
-// maxCapacity), whose release() is the abstract Release(int) called with 1. newVoidPromise(channel) is
-// Http2TestUtil.NewVoidPromise(IChannel): a TaskCompletionSource whose failure calls
-// channel.Pipeline.FireExceptionCaught(cause), Java's tryFailure override and unvoid() listener folded into one
-// promise, because promise.unvoid() is the promise itself in the C# encoder (there is no void promise,
-// docs/transport-porting.md: VoidChannelPromise is JVM-only); promise.isVoid() has no counterpart.
-// dataFramesShouldMergeUseVoidPromise is CLR-inapplicable: Java's void promise is never completed because unvoid()
-// returns a new promise, while here the same promise completes when the merged frame is written.
+// Use the immediate executor so write listeners run during the operation under test.
 public class DefaultHttp2ConnectionEncoderTest
 {
     private const int STREAM_ID = 2;
@@ -307,7 +288,6 @@ public class DefaultHttp2ConnectionEncoderTest
                 .Returns<IChannelHandlerContext, int, IHttp2Headers, int, bool, TaskCompletionSource>(
                         (c, id, headers, padding, endStream, promise) =>
                 {
-                    // CLR: assertFalse(promise.isVoid()) has no counterpart; there is no void promise.
                     promise.SetException(cause);
                     return promise.Task;
                 });
@@ -822,9 +802,6 @@ public class DefaultHttp2ConnectionEncoderTest
         writer.Setup(w => w.WriteSettingsAsync(ctx, It.IsAny<Http2Settings>(), It.IsAny<TaskCompletionSource>()))
                 .Returns<IChannelHandlerContext, Http2Settings, TaskCompletionSource>((c, s, promise) => promise.Task);
 
-        // CLR: Java casts the returned future to the unvoided ChannelPromise; here unvoid() is the promise itself, so
-        // the returned Task is the Task of the promise passed in, which the test keeps to fail it (isVoid() has no
-        // counterpart).
         TaskCompletionSource voidPromise = Http2TestUtil.NewVoidPromise(channel.Object);
         Task future = encoder.WriteSettingsAsync(ctx,
                 new Http2Settings().InitialWindowSize(100), voidPromise);
@@ -934,7 +911,6 @@ public class DefaultHttp2ConnectionEncoderTest
         Assert.Equal(new[] { "onError", "closeStreamLocal" }, inOrder);
     }
 
-    // CLR: Mockito's InOrder: the lifecycle calls are recorded in the order they happen.
     private List<string> RecordLifecycleOrder()
     {
         List<string> calls = new List<string>();

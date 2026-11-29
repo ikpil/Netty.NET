@@ -111,7 +111,7 @@ public class ByteBufViewFactorySourceTest
             Assert.Throws<ArgumentOutOfRangeException>(() =>
             {
                 // This is expected to fail ... so no need to release.
-                // CLR: keep a cleanup path if a regression unexpectedly returns an owned child.
+                // Keep a cleanup path if a regression unexpectedly returns an owned child.
                 unexpected = finalRetained ? slice.RetainedSlice(index, length) : slice.Slice(index, length);
             });
             Assert.Equal(rootCount, s.Root.RefCnt);

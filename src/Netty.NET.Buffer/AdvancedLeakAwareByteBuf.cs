@@ -28,9 +28,7 @@ using Netty.NET.Common.Internal.Logging;
 
 namespace Netty.NET.Buffer;
 
-// CLR: operation forwarding records once before delegating, including failed accesses.
-// Shared views use SimpleLeakAwareByteBuf's tracker/close diagnostics. Span/Memory/
-// sequence and async I/O replace Java NIO/channel surfaces; no byte-order facade is added.
+// operation forwarding records once before delegating, including failed accesses.
 internal sealed class AdvancedLeakAwareByteBuf : SimpleLeakAwareByteBuf
 {
     // If set to true we will only record stacktraces for touch(...), release(...) and retain(...) calls.

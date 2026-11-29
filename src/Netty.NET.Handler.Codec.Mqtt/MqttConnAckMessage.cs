@@ -19,8 +19,6 @@ namespace Netty.NET.Handler.Codec.Mqtt;
 /**
  * See <a href="https://public.dhe.ibm.com/software/dw/webservices/ws-mqtt/mqtt-v3r1.html#connack">MQTTV3.1/connack</a>
  */
-// CLR: VariableHeader() narrows the return type with a covariant override, as the Java override does
-// (https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/override).
 public sealed class MqttConnAckMessage : MqttMessage
 {
     public MqttConnAckMessage(MqttFixedHeader mqttFixedHeader, MqttConnAckVariableHeader variableHeader)

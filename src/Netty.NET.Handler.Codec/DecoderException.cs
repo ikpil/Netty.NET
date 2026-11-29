@@ -21,7 +21,6 @@ namespace Netty.NET.Handler.Codec;
 /**
  * An {@link CodecException} which is thrown by a decoder.
  */
-// CLR: serialVersionUID is JVM serialization metadata and has no counterpart.
 public class DecoderException : CodecException
 {
     /**

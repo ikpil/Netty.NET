@@ -16,12 +16,7 @@
 
 namespace Netty.NET.Handler.Codec.Quic.Tests;
 
-// CLR: testParameters, the only method of QuicTransportParametersTest, is CLR-inapplicable
-// (docs/codec-native-quic-porting-manifest.json), so the class declares no test. It reads the peer's
-// QuicTransportParameters on both peers (peerTransportParameters()) and asserts their values. System.Net.Quic does not
-// expose the peer's transport parameters: IQuicChannel.PeerTransportParameters() throws NotSupportedException
-// (docs/codec-classes-quic-porting.md, Unsupported features).
-// Its original comment:
+// System.Net.Quic does not expose the peer transport parameters.
 // -1 is the max value for an uint64_t that is converted to int64_t.
 public class QuicTransportParametersTest : AbstractQuicTest
 {

@@ -38,20 +38,7 @@ namespace Netty.NET.Handler.Ssl;
 /**
  * Constants for SSL packets.
  */
-// CLR: SslStream is the only TLS engine (ssl design decision 2, docs/handler-ssl-design.md), so the JDK lookups of
-// the source answer for SslStream and the operating system's TLS stack it uses ("Allows the operating system to
-// choose the best protocol to use", SslProtocols.None,
-// https://learn.microsoft.com/en-us/dotnet/api/system.security.authentication.sslprotocols?view=net-10.0):
-// isTLSv13SupportedByJDK/isTLSv13EnabledByJDK read the protocol SslStream negotiates in an in-memory handshake
-// with the probing certificate (see ProbeNegotiatedProtocol), as Netty's JdkSslServerContext and OpenSsl probe
-// their engines with PROBING_CERT/PROBING_KEY. java.security.Provider (a JCA provider) has no BCL counterpart, so
-// the Provider parameters, newInitContext(Provider), getSSLContext(Provider[, SecureRandom]) and getTlsVersion(),
-// which build a javax.net.ssl.SSLContext, are not ported. ByteBuf has no mutable byte order in this port ("Java's
-// mutable ByteOrder facade is replaced by explicit BE/LE access", docs/buffer-porting.md), so the ByteBuf readers
-// always read big-endian, which is what the order checks of the source produce; a java.nio.ByteBuffer is a
-// ReadOnlyMemory<byte> (its position..limit), read big-endian with BinaryPrimitives. SSLHandshakeException is
-// AuthenticationException (ssl design decision 3). The class is static: the source's private constructor only
-// prevents instantiation.
+// Probe the operating system's TLS implementation through SslStream.
 internal static class SslUtils
 {
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(SslUtils));
@@ -63,8 +50,6 @@ internal static class SslUtils
                           "TLS_AES_128_GCM_SHA256", "TLS_AES_128_CCM_8_SHA256",
                           "TLS_AES_128_CCM_SHA256"}));
 
-    // CLR: (short) 0xFEFF and the other DTLS versions are negative Java shorts; unchecked((short)...) keeps those
-    // values, which getEncryptedPacketLength compares with the signed ByteBuf.GetShort result as the source does.
     internal const short DTLS_1_0 = unchecked((short) 0xFEFF);
     internal const short DTLS_1_2 = unchecked((short) 0xFEFD);
     internal const short DTLS_1_3 = unchecked((short) 0xFEFC);
@@ -171,8 +156,6 @@ internal static class SslUtils
     // constructor: reading a static field there would wait for that initialization.
     private const int PROBE_TIMEOUT_MILLIS = 10 * 1000;
 
-    // CLR: an explicit static constructor, so the probes run when the class is first used, as the Java class
-    // initializer does.
     static SslUtils()
     {
         TLSV1_3_JDK_SUPPORTED = IsTLSv13SupportedByJDK0();
@@ -187,8 +170,6 @@ internal static class SslUtils
             DEFAULT_TLSV13_CIPHER_SUITES = EmptyArrays.EMPTY_STRINGS;
         }
 
-        // CLR: a List keeps the insertion order of the source's LinkedHashSet; the names are distinct, so no
-        // duplicate check is needed.
         List<string> defaultCiphers = new List<string>();
         // GCM (Galois/Counter Mode) requires JDK 8.
         defaultCiphers.Add("TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384");
@@ -212,7 +193,6 @@ internal static class SslUtils
     /**
      * Returns {@code true} if the JDK itself supports TLSv1.3, {@code false} otherwise.
      */
-    // CLR: without a Provider parameter this is the source's provider == null branch (see the class comment).
     internal static bool IsTLSv13SupportedByJDK()
     {
         return TLSV1_3_JDK_SUPPORTED;
@@ -240,7 +220,6 @@ internal static class SslUtils
     /**
      * Returns {@code true} if the JDK itself supports TLSv1.3 and enabled it by default, {@code false} otherwise.
      */
-    // CLR: without a Provider parameter this is the source's provider == null branch (see the class comment).
     internal static bool IsTLSv13EnabledByJDK()
     {
         return TLSV1_3_JDK_DEFAULT_ENABLED;
@@ -263,18 +242,7 @@ internal static class SslUtils
         }
     }
 
-    // CLR: replaces newInitContext(provider): a client and a server SslStream with the given EnabledSslProtocols
-    // authenticate over an in-memory duplex (ProbeStream) and the protocol the server negotiated is returned. The server
-    // certificate is PROBING_CERT with PROBING_KEY ("Creates a new X509 certificate from the contents of an RFC 7468
-    // PEM-encoded certificate and private key",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509certificate2.createfrompem?view=net-10.0),
-    // round-tripped through PKCS #12 because an SslStream server certificate needs a persisted key (measured,
-    // docs/handler-ssl-design.md); the client accepts it without validation, as the source's empty TrustManager array
-    // makes the probe independent of trust. The synchronous AuthenticateAsClient/AuthenticateAsServer overloads take the
-    // option bags ("Authenticates the server and optionally the client in a client-server connection",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslstream.authenticateasclient?view=net-10.0) and
-    // throw AuthenticationException when "The authentication failed"; the client runs on its own background thread, so
-    // the probe needs no thread-pool thread.
+    // Round-trip the probe certificate through PKCS #12 so the server can use its persisted private key.
     private static AuthSslProtocols ProbeNegotiatedProtocol(AuthSslProtocols enabledProtocols)
     {
         using X509Certificate2 ephemeral = X509Certificate2.CreateFromPem(PROBING_CERT, PROBING_KEY);
@@ -299,7 +267,6 @@ internal static class SslUtils
             catch (Exception e)
             {
                 clientFailure = e;
-                // CLR: the server must not wait for a client that gave up.
                 clientToServer.CompleteAdding();
             }
         });
@@ -317,7 +284,7 @@ internal static class SslUtils
         }
         finally
         {
-            // CLR: a failed server must not leave the client waiting either.
+            // A failed server must not leave the client waiting either.
             serverToClient.CompleteAdding();
 
             if (!clientThread.Join(PROBE_TIMEOUT_MILLIS))
@@ -334,8 +301,6 @@ internal static class SslUtils
         return server.SslProtocol;
     }
 
-    // CLR: one direction of the in-memory duplex of ProbeNegotiatedProtocol: Write hands a copy to the peer, Read blocks
-    // until the peer wrote, its side was completed (end of stream) or PROBE_TIMEOUT_MILLIS passed.
     private sealed class ProbeStream : System.IO.Stream
     {
         private readonly BlockingCollection<byte[]> inbound;
@@ -468,8 +433,6 @@ internal static class SslUtils
     /**
      * Converts the given exception to a {@link SSLHandshakeException}, if it isn't already.
      */
-    // CLR: SSLHandshakeException and SSLException are both AuthenticationException, so any AuthenticationException is
-    // returned as is; new SSLHandshakeException(e.getMessage()).initCause(e) is the (message, inner) constructor.
     internal static AuthenticationException ToSSLHandshakeException(Exception e)
     {
         if (e is AuthenticationException)
@@ -492,8 +455,6 @@ internal static class SslUtils
      *                      {@link ByteBuf}. This will return {@link SslUtils#NOT_ENCRYPTED} if
      *                      the given {@link ByteBuf} is not encrypted at all.
      */
-    // CLR: getUnsignedByte is GetByte, which returns the unsigned System.Byte (owner decision); getShort is GetShort,
-    // the signed short, so version keeps the Java value that is compared with the negative DTLS constants.
     internal static int GetEncryptedPacketLength(ByteBuf buffer, int offset, bool probeSSLv2)
     {
         Debug.Assert(offset >= buffer.ReaderIndex);
@@ -615,18 +576,11 @@ internal static class SslUtils
     }
 
     // Reads a big-endian short integer from the buffer
-    // CLR: a ReadOnlySpan<byte> has no byte order, so the bytes are always read big-endian
-    // ("Reads an Int16 from the beginning of a read-only span of bytes, as big endian",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.buffers.binary.binaryprimitives.readint16bigendian?view=net-10.0),
-    // which is what the source's order check and swapShort produce.
     private static short ShortBE(ReadOnlySpan<byte> buffer, int offset)
     {
         return BinaryPrimitives.ReadInt16BigEndian(buffer.Slice(offset));
     }
 
-    // CLR: ByteBuffer[] is ReadOnlyMemory<byte>[], each element the position..limit region of a ByteBuffer;
-    // duplicate(), limit() and put() become a copy of at most the missing header bytes into tmp, and flip() is the
-    // length copied.
     internal static int GetEncryptedPacketLength(ReadOnlyMemory<byte>[] buffers, int offset)
     {
         ReadOnlyMemory<byte> buffer = buffers[offset];
@@ -657,8 +611,6 @@ internal static class SslUtils
         return GetEncryptedPacketLength(tmp.AsSpan(0, tmpPosition));
     }
 
-    // CLR: the span starts at the ByteBuffer's position, so pos is 0; buffer.get(i) is buffer[pos + i] and
-    // buffer.getShort(pos + 1) is the big-endian signed short of ShortBE (0x101 reads the same in either byte order).
     private static int GetEncryptedPacketLength(ReadOnlySpan<byte> buffer)
     {
         int remaining = buffer.Length;

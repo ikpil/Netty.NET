@@ -32,7 +32,7 @@ public interface IAsyncMapping<in TInput, TOutput>
      * Returns the {@link Future} that will provide the result of the mapping. The given {@link Promise} will
      * be fulfilled when the result is available.
      */
-    // CLR adaptation: the mapper owns its Task/TCS instead of completing a caller-provided Promise.
+    // The mapper owns its Task/TCS instead of completing a caller-provided Promise.
     /// <summary>Returns a non-null Task that supplies the mapping result.</summary>
     /// <remarks>
     /// The Task may already be complete. Null input/result handling is provider-specific;

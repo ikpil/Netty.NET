@@ -40,7 +40,6 @@ public class LocalChannelOwnershipContractTest
                 second = copy.ConnectAsync(server.LocalAddress);
             });
             var error = await Assert.ThrowsAsync<SocketException>(() => second);
-            // CLR: SocketError.AlreadyInProgress stands for ConnectionPendingException.
             Assert.Equal(SocketError.AlreadyInProgress, error.SocketErrorCode);
             Assert.False(first.IsCompleted);
             server.Config.SetAutoRead(true);
@@ -199,8 +198,6 @@ public class LocalChannelOwnershipContractTest
             if (server != null)
                 await server.CloseAsync();
 
-            // CLR: fireChannelRegistered hops to the offloaded initializer's executor first (as in the source), which
-            // may still forward one queued event to the channel loop; drain that executor while the group still runs.
             await executor.StopAsync();
             await group.StopAsync();
         }

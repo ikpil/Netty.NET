@@ -28,23 +28,6 @@ using Netty.NET.PkiTesting;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: the SSLEngine a context creates per connection is the SslClientAuthenticationOptions/SslServerAuthenticationOptions
-// of the SslHandler that newHandler(...) builds (owner decision 2026-11-24, docs/handler-ssl-design.md: no SSLEngine
-// facade; SslContext.newEngine is not ported), so each context.newEngine(alloc) is context.NewHandler(alloc) and the
-// engine checks read that handler's options (see GetWantClientAuth). engine.closeInbound()/closeOutbound() and
-// ReferenceCountUtil.release(engine) release an engine that never handshook; a handler that did not join a pipeline
-// releases its SslStream with Engine().Dispose(), as SniHandler.replaceHandler releases one
-// (src/Netty.NET.Handler/Ssl/SniHandler.cs). The JSSE/JCA types are their BCL counterparts (ssl design decision 3,
-// src/Netty.NET.Handler/Ssl/SslContextBuilder.cs): PrivateKey is AsymmetricAlgorithm, X509Certificate X509Certificate2,
-// the KeyManager the ServerCertificateSelectionCallback of a server or the LocalCertificateSelectionCallback of a client,
-// the TrustManager a RemoteCertificateValidationCallback and SecureRandom a RandomNumberGenerator.
-// CachedSelfSignedCertificate.getCachedCertificate() caches the @Deprecated SelfSignedCertificate (deprecated-not-ported,
-// "@deprecated Use the {@code CertificateBuilder} from {@code netty-pkitesting} instead."); the tests use one cached
-// Netty.NET.PkiTesting bundle of a self-signed "CN=localhost" RSA 2048 certificate, the defaults of
-// SelfSignedCertificate(): certificate()/privateKey() are its PEM files (ToTempCertChainPem/ToTempPrivateKeyPem),
-// cert() its certificate and key() its key pair (an RSA key, src/Netty.NET.PkiTesting/X509Bundle.cs). CharsetUtil.US_ASCII
-// is Encoding.ASCII, ByteArrayInputStream is MemoryStream and Collections.singleton is a one-element array.
-// IllegalArgumentException is ArgumentException.
 //
 // Not ported (recorded as CLR-inapplicable in docs/handler-porting-manifest.json): the tests that need OpenSSL
 // (netty-tcnative), which is library-not-ported (owner decision 2026-11-24) so that SslProvider.OPENSSL cannot be built
@@ -151,16 +134,12 @@ public class SslContextBuilderTest
         });
     }
 
-    // CLR: SslStream takes no random source (no SslClientAuthenticationOptions/SslServerAuthenticationOptions property, see
-    // SslContextBuilder.SecureRandom), so the SpySecureRandom handed to secureRandom(...) is never asked for bytes; the
-    // assertion secureRandom.getCount() > 0 is adapted to the measured count 0, the client authentication checks are kept.
     [Fact]
     public void TestServerContextWithSecureRandom()
     {
         TestServerContextWithSecureRandom0(SslProvider.JDK, new SpySecureRandom());
     }
 
-    // CLR: see TestServerContextWithSecureRandom.
     [Fact]
     public void TestClientContextWithSecureRandom()
     {
@@ -257,9 +236,6 @@ public class SslContextBuilderTest
         ReferenceCountUtil.Release(context);
     }
 
-    // CLR: xUnit1024 forbids a test method name that another method of the class overloads, so the helpers
-    // testServerContextWithSecureRandom(SslProvider, SpySecureRandom) and testClientContextWithSecureRandom(SslProvider,
-    // SpySecureRandom) end in 0, as CipherSuiteConverterTest's helpers do.
     private static void TestServerContextWithSecureRandom0(SslProvider provider,
                                                           SpySecureRandom secureRandom)
     {
@@ -420,8 +396,6 @@ public class SslContextBuilderTest
         }
     }
 
-    // CLR: CachedSelfSignedCertificate.getCachedCertificate() (see the class comment); Lazy<T> creates the bundle once for
-    // all tests, as the lazily initialized holder class does.
     private static readonly Lazy<X509Bundle> CACHED_CERTIFICATE = new Lazy<X509Bundle>(
             () => new CertificateBuilder()
                     .Subject("CN=localhost")
@@ -434,32 +408,19 @@ public class SslContextBuilderTest
         return CACHED_CERTIFICATE.Value;
     }
 
-    // CLR: SelfSignedCertificate.key(), the private key of the bundle's key pair (an RSA AsymmetricAlgorithm).
     private static AsymmetricAlgorithm Key(X509Bundle cert)
     {
         return (AsymmetricAlgorithm) cert.GetKeyPair();
     }
 
-    // CLR: SSLEngine.getWantClientAuth() "Returns true if the engine will request client authentication" and
-    // getNeedClientAuth() "Returns true if the engine will require client authentication"; both are "only useful to
-    // engines in the server mode" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/net/ssl/SSLEngine.html).
-    // A client handler's SslClientAuthenticationOptions carry no client authentication setting, so both are false. A server
-    // handler requests the certificate with SslServerAuthenticationOptions.ClientCertificateRequired ("whether the client is
-    // asked for a certificate for authentication",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslserverauthenticationoptions?view=net-10.0), and
-    // whether a missing certificate is accepted is decided by its RemoteCertificateValidationCallback: without one SslStream
-    // rejects a requested but missing certificate, and JdkSslContext installs one that accepts it for ClientAuth.OPTIONAL
-    // (src/Netty.NET.Handler/Ssl/JdkSslContext.cs ConfigureAndWrapEngine/VerifyRemoteCertificate). So "want" is a request
-    // whose callback accepts a missing certificate when called as SslStream calls it (no certificate,
-    // SslPolicyErrors.RemoteCertificateNotAvailable) and "need" a request that rejects it. The options are read through the
-    // internal SslHandler.ServerOptions().
+    // ClientCertificateRequired requests a certificate in both modes. The validation callback decides whether a
+    // missing certificate is allowed.
     private static bool GetWantClientAuth(SslHandler engine)
     {
         SslServerAuthenticationOptions options = ServerOptions(engine);
         return options != null && options.ClientCertificateRequired && AcceptsMissingClientCertificate(options);
     }
 
-    // CLR: see GetWantClientAuth.
     private static bool GetNeedClientAuth(SslHandler engine)
     {
         SslServerAuthenticationOptions options = ServerOptions(engine);

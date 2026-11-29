@@ -55,8 +55,6 @@ public class SocketChannelEOFSourceTest : AbstractClientSocketTest
             {
                 EndPoint address = server.BindAndAccept();
                 ReadHandler handler = new ReadHandler(PAYLOAD_BYTES, PAUSE_AFTER_BYTES, PAUSE_MILLIS);
-                // CLR: C# has no anonymous classes, so the source's anonymous ChannelInitializer<SocketChannel> body is
-                // an ActionChannelInitializer<ISocketChannel> delegate (src/Netty.NET.Transport/Bootstrapping/Bootstrap.cs).
                 bootstrap.Option(ChannelOption.AUTO_READ, false)
                     .Option(ChannelOption.TCP_NODELAY, true)
                     .Option(ChannelOption.RCVBUF_ALLOCATOR, new FixedRecvByteBufAllocator(CHUNK_BYTES))
@@ -95,8 +93,6 @@ public class SocketChannelEOFSourceTest : AbstractClientSocketTest
         return bytes;
     }
 
-    // CLR: SHA-256 is always available, so the source's NoSuchAlgorithmException to IllegalStateException wrapping
-    // has no counterpart.
     private static byte[] Digest(long length)
     {
         IncrementalHash digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -241,7 +237,6 @@ public class SocketChannelEOFSourceTest : AbstractClientSocketTest
         Assert.Fail(cause.ToString());
     }
 
-    // CLR: The source calls close() explicitly, so Close() keeps the source name and Dispose() delegates to it.
     private sealed class PayloadServer : IDisposable
     {
         private readonly long sendBytes;
@@ -253,9 +248,6 @@ public class SocketChannelEOFSourceTest : AbstractClientSocketTest
         internal PayloadServer(long sendBytes)
         {
             this.sendBytes = sendBytes;
-            // CLR: java.net.ServerSocket is a listening System.Net.Sockets.Socket. bind(endpoint, 1) is Bind(endpoint)
-            // plus Listen(1), whose backlog is "The maximum length of the pending connections queue"
-            // (https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socket.listen).
             this.serverSocket = new Socket(NetUtil.LOCALHOST.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
             serverSocket.Bind(new IPEndPoint(NetUtil.LOCALHOST, 0));
             serverSocket.Listen(1);
@@ -308,8 +300,6 @@ public class SocketChannelEOFSourceTest : AbstractClientSocketTest
                 result.SetResult();
             });
             thread.Name = "payload-server";
-            // CLR: setDaemon(true) is IsBackground = true: "background threads do not prevent a process from
-            // terminating" (https://learn.microsoft.com/en-us/dotnet/api/system.threading.thread.isbackground).
             thread.IsBackground = true;
             thread.Start();
             return serverSocket.LocalEndPoint;

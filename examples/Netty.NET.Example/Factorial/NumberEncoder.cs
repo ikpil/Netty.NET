@@ -27,16 +27,11 @@ namespace Netty.NET.Example.Factorial;
  * a magic number ('F' or 0x46) and a 32-bit length prefix.  For example, 42
  * will be encoded to { 'F', 0, 0, 0, 1, 42 }.
  */
-// CLR: java.lang.Number has no CLR counterpart: the boxed numeric types share no base class, so the encoder is a
-// MessageToByteEncoder<object> whose AcceptOutboundMessage accepts the boxed numeric types (the subclasses of
-// java.lang.Number: BigInteger and the integral and floating-point primitives). String.valueOf(msg) is the invariant
-// string form and new BigInteger(String) is BigInteger.Parse, which throws FormatException where Java throws
-// NumberFormatException (a fractional value). toByteArray() is ToByteArray(isUnsigned: false, isBigEndian: true), the
-// minimal big-endian two's-complement array
-// (https://learn.microsoft.com/en-us/dotnet/api/system.numerics.biginteger.tobytearray?view=net-10.0).
+// String.valueOf(msg) is the invariant string form and new BigInteger(String) is BigInteger.Parse, which throws
+// FormatException where Java throws NumberFormatException (a fractional value). toByteArray() is
+// ToByteArray(isUnsigned: false, isBigEndian: true), the minimal big-endian two's-complement array.
 public class NumberEncoder : MessageToByteEncoder<object>
 {
-    // CLR: the TypeParameterMatcher of MessageToByteEncoder<Number> accepts every Number.
     public override bool AcceptOutboundMessage(object msg)
     {
         return msg is BigInteger || msg is sbyte || msg is byte || msg is short || msg is ushort || msg is int ||

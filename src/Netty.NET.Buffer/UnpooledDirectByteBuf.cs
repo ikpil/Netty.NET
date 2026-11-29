@@ -27,10 +27,7 @@ namespace Netty.NET.Buffer;
  */
 /// <summary>A reference-counted direct buffer with owned or borrowed managed storage.</summary>
 /// <remarks>Memory views are borrowed. Keep the buffer retained while using its memory.</remarks>
-// CLR: NativeMemoryAllocator supplies the native reservation domain, while
-// IByteBufAllocator controls buffer creation, copies and growth policy.
-// UnpooledUnsafeDirectByteBuf uses this same bounded storage kernel; native
-// addresses are scoped pins rather than cached addresses or JVM VarHandle dispatch.
+// native addresses are scoped pins rather than cached addresses or JVM VarHandle dispatch.
 public class UnpooledDirectByteBuf : AbstractReferenceCountedByteBuf
 {
     private readonly NativeMemoryAllocator _allocator;
@@ -68,7 +65,6 @@ public class UnpooledDirectByteBuf : AbstractReferenceCountedByteBuf
      * Allocate a new direct {@link ByteBuffer} with the given initialCapacity.
      * @deprecated Use {@link #allocateDirectBuffer(int)} instead.
      */
-    // CLR: the native reservation domain replaces the legacy allocation hook.
     internal UnpooledDirectByteBuf(IByteBufAllocator bufferAllocator, int initialCapacity, int maxCapacity,
         NativeMemoryAllocator nativeAllocator, UnpooledByteBufAllocator.UnpooledByteBufAllocatorMetric metric)
         : base(maxCapacity)
@@ -174,8 +170,6 @@ public class UnpooledDirectByteBuf : AbstractReferenceCountedByteBuf
     }
     public override ByteBuf Copy(int index, int length)
     {
-        // CLR: keep the borrowed native span valid across allocator/write callbacks,
-        // including a callback that resizes or releases this buffer. Copy only reads.
         using BufferMemoryLease lease = AcquireReadLease();
         ReadOnlySpan<byte> source = AsReadOnlySpan(index, length);
         ByteBuf result = Alloc().DirectBuffer(length, MaxCapacity);
@@ -195,7 +189,6 @@ public class UnpooledDirectByteBuf : AbstractReferenceCountedByteBuf
      * Free a direct {@link ByteBuffer}
      * @deprecated Use {@link #allocateDirectBuffer(int)} instead.
      */
-    // CLR: dispose owned storage. Borrowed memory remains caller-owned.
     protected override void Deallocate()
     {
         _memory = default;

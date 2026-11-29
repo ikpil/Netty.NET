@@ -31,11 +31,9 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Codec.Quic;
 
-// CLR: Streams use the parent event loop. Pending reads and AUTO_READ control delivery, with FIN driving input
-// half-closure. A stream closes after both sides finish.
-// Writability follows outbound-buffer watermarks. Peer STOP_SENDING fails flushed writes while leaving the input
-// side open; a peer reset reports its application error code.
-// Disposing the QUIC stream may stop an unread input side. The backend does not expose stream priorities.
+// Pending reads and AUTO_READ control delivery, with FIN driving input half-closure. A stream closes after both sides
+// finish. Writability follows outbound-buffer watermarks. Peer STOP_SENDING fails flushed writes while leaving the
+// input side open.
 [SupportedOSPlatform("windows")]
 [SupportedOSPlatform("linux")]
 [SupportedOSPlatform("macos")]

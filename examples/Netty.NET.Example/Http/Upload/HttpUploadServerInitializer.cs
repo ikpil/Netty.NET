@@ -21,9 +21,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Example.Http.Upload;
 
-// CLR: SocketChannel is ISocketChannel and ChannelPipeline is IChannelPipeline. The public initChannel(SocketChannel)
-// widens the protected ChannelInitializer.initChannel; a C# override cannot change the accessibility of the virtual
-// method, so it stays protected. CompressionOptions is the marker interface ICompressionOptions (codec-compression).
 public class HttpUploadServerInitializer : ChannelInitializer<ISocketChannel>
 {
     private readonly SslContext sslCtx;

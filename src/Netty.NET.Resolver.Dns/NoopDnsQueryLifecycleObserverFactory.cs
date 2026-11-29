@@ -18,7 +18,6 @@ using Netty.NET.Handler.Codec.Dns;
 
 namespace Netty.NET.Resolver.Dns;
 
-// CLR: DnsQuestion is codec-dns IDnsQuestion.
 public sealed class NoopDnsQueryLifecycleObserverFactory : IDnsQueryLifecycleObserverFactory
 {
     public static readonly NoopDnsQueryLifecycleObserverFactory INSTANCE = new NoopDnsQueryLifecycleObserverFactory();

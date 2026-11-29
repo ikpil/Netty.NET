@@ -1,11 +1,5 @@
-// CLR: test-only stand-in for org.apache.directory.server.dns.messages.DnsMessage of apacheds-protocol-dns 2.0.0.AM27:
+// Test fixture adapted from org.apache.directory.server.dns.messages.DnsMessage of apacheds-protocol-dns 2.0.0.AM27.
 // https://github.com/apache/directory-server/blob/2.0.0.AM27/protocol-dns/src/main/java/org/apache/directory/server/dns/messages/DnsMessage.java
-// List<QuestionRecord> and List<ResourceRecord> are IList<QuestionRecord> and IList<IResourceRecord>, kept by
-// reference: getAuthorityRecords().add(...) in a TestDnsServer.filterMessage override changes the message that is then
-// encoded, as in the source (DomainNameService builds the reply with fresh ArrayLists). The getters stay methods.
-// equals/hashCode (commons-lang EqualsBuilder/HashCodeBuilder over every field) are not reproduced: no caller compares
-// messages, so the CLR reference equality stands. toString keeps the field order of the source's ToStringBuilder
-// without its identity prefix.
 
 using System.Collections.Generic;
 using System.Globalization;
@@ -226,7 +220,6 @@ public class DnsMessage
             .Append(']').ToString();
     }
 
-    // CLR: java.util.AbstractCollection.toString ([a, b]); null prints "<null>" as ToStringBuilder does.
     private static string ListToString<T>(IList<T> list)
     {
         if (list == null)

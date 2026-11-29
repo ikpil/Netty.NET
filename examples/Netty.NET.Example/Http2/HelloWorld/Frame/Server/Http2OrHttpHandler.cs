@@ -25,8 +25,6 @@ namespace Netty.NET.Example.Http2.HelloWorld.Frame.Server;
  * Negotiates with the browser if HTTP2 or HTTP is going to be used. Once decided, the Netty
  * pipeline is setup with the correct handlers for the selected protocol.
  */
-// CLR: the protected constructor is also reached from Http2ServerInitializer in the same Java package (Java's protected
-// includes package access), so it is protected internal. IllegalStateException is InvalidOperationException.
 public class Http2OrHttpHandler : ApplicationProtocolNegotiationHandler
 {
 

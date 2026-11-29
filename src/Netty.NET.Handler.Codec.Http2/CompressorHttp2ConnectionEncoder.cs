@@ -31,19 +31,7 @@ namespace Netty.NET.Handler.Codec.Http2;
  * A decorating HTTP2 encoder that will compress data frames according to the {@code content-encoding} header for each
  * stream. The compression provided by this class will be applied to the data for the entire stream.
  */
-// CLR: The Write*Async overrides return the promise's Task. promise.setSuccess() is SetResult(), tryFailure is
-// TrySetException and ctx.newPromise() is Http2CodecUtil.NewPromise(). PromiseCombiner is a list of the buffer
-// promises' Tasks, and combiner.finish(promise) is codec-base's ExecutorPromiseCombiner.Combine, which completes
-// the promise on ctx.Executor when the last buffer promise completes, as new PromiseCombiner(ctx.executor()) does,
-// with the outcome of Task.WhenAll of them. The two anonymous Http2ConnectionAdapter instances of the constructors
-// are the same code and are one nested class, StreamRemovedListener. CompressionOptions is codec-compression's
-// marker interface ICompressionOptions (CompressionOptions... is params ICompressionOptions[]) and the option and
-// encoder types are the codec-compression ports. The @Deprecated constructor (int, int, int) has no @deprecated
-// text and names no replacement, so it is ported with [Obsolete]; a window size or memory level other than 15/8
-// makes ZlibCodecFactory.NewZlibEncoder throw NotSupportedException (jzlib is not ported,
-// docs/codec-compression-porting.md). ZlibWrapper is a C# enum, whose ToString() is the constant name, as Java's
-// Enum.toString(). Throwable is Exception and IllegalArgumentException is ArgumentException; "throws
-// Http2Exception" has no counterpart.
+// Complete the combined write on the context's executor after all compressed buffers finish writing.
 public class CompressorHttp2ConnectionEncoder : DecoratingHttp2ConnectionEncoder
 {
     // We cannot remove this because it'll be breaking change
@@ -61,7 +49,6 @@ public class CompressorHttp2ConnectionEncoder : DecoratingHttp2ConnectionEncoder
     private BrotliOptions brotliOptions;
     private GzipOptions gzipCompressionOptions;
     private DeflateOptions deflateOptions;
-    // CLR: always null (ZstdOptions is library-not-ported, see the class comment).
     private ICompressionOptions zstdOptions = null;
     private SnappyOptions snappyOptions;
 
@@ -357,7 +344,6 @@ public class CompressorHttp2ConnectionEncoder : DecoratingHttp2ConnectionEncoder
         }
         if (zstdOptions != null && ZSTD.ContentEqualsIgnoreCase(contentEncoding))
         {
-            // CLR: unreachable, zstdOptions is always null (see the class comment); ZstdEncoder needs zstd-jni.
             throw new NotSupportedException("ZstdEncoder needs zstd-jni, which is not ported");
         }
         if (snappyOptions != null && SNAPPY.ContentEqualsIgnoreCase(contentEncoding))

@@ -33,12 +33,6 @@ namespace Netty.NET.Transport.Tests;
 #pragma warning disable xUnit1051 // The source waits for and closes its channels independently of the test cancellation.
 public abstract class AbstractSocketReuseFdSourceTest : AbstractSocketTest
 {
-    // CLR: the source re-declares newSocketAddress() and newFactories() abstract, and its concrete fixture,
-    // transport-native-epoll's EpollDomainSocketReuseFdTest, implements them with
-    // EpollSocketTestPermutation.newDomainSocketAddress() and EpollSocketTestPermutation.INSTANCE.domainSocket().
-    // That fixture's counterpart, DomainSocketReuseFdSourceTest, declares no members, so an abstract override here
-    // would leave it uncompilable; this class therefore supplies those domain-socket implementations (through
-    // DomainSocketTestPermutation) as ordinary overrides, and the class stays abstract as in the source.
     protected override EndPoint NewSocketAddress()
     {
         return DomainSocketTestPermutation.NewDomainSocketAddress();
@@ -57,7 +51,6 @@ public abstract class AbstractSocketReuseFdSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestReuseFd0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestReuseFd test name.
     private async Task TestReuseFd0(ServerBootstrap sb, Bootstrap cb)
     {
         sb.ChildOption(ChannelOption.AUTO_READ, true);
@@ -66,16 +59,12 @@ public abstract class AbstractSocketReuseFdSourceTest : AbstractSocketTest
         // Use a number which will typically not exceed /proc/sys/net/core/somaxconn (which is 128 on linux by default
         // often).
         int numChannels = 100;
-        // CLR: AtomicReference<Throwable> and AtomicInteger are StrongBox fields updated with Interlocked, and
-        // ImmediateEventExecutor.INSTANCE.newPromise() is a TaskCompletionSource (IChannel.cs: "Tasks replace
-        // ChannelFuture/Promise").
         StrongBox<Exception> globalException = new StrongBox<Exception>();
         StrongBox<int> serverRemaining = new StrongBox<int>(numChannels);
         StrongBox<int> clientRemaining = new StrongBox<int>(numChannels);
         TaskCompletionSource serverDonePromise = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource clientDonePromise = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        // CLR: ActionChannelInitializer carries the initChannel body of each anonymous ChannelInitializer.
         sb.ChildHandler(new ActionChannelInitializer<IChannel>(sch =>
         {
             ReuseFdHandler sh = new ReuseFdHandler(
@@ -96,8 +85,6 @@ public abstract class AbstractSocketReuseFdSourceTest : AbstractSocketTest
             sch.Pipeline.AddLast("handler", ch);
         }));
 
-        // CLR: the ChannelFutureListener becomes a continuation of each connect Task (this port's outbound operations
-        // return Tasks, IChannel.cs).
         Action<Task> listener = future =>
         {
             if (!future.IsCompletedSuccessfully)
@@ -124,17 +111,13 @@ public abstract class AbstractSocketReuseFdSourceTest : AbstractSocketTest
         }
     }
 
-    // CLR: java.io.IOException covers the JDK's socket I/O failures, but a CLR SocketException derives from
-    // Win32Exception, not IOException (https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socketexception),
-    // so both types take the source's IOException branch, as AbstractNioByteChannel's read-error handling does.
     private static bool IsIOException(Exception cause)
     {
         return cause is IOException || cause is SocketException;
     }
 
-    // CLR: Future.cause() of a failed or cancelled future. A faulted Task wraps its cause in an AggregateException; a
-    // cancelled Task has no exception, so it is represented by a TaskCanceledException, as a cancelled Netty future's
-    // cause is a CancellationException.
+    // A cancelled Task has no exception, so it is represented by a TaskCanceledException, as a cancelled Netty
+    // future's cause is a CancellationException.
     private static Exception Cause(Task future)
     {
         return future.IsCanceled ? new TaskCanceledException(future) : future.Exception?.InnerException;
@@ -149,7 +132,6 @@ public abstract class AbstractSocketReuseFdSourceTest : AbstractSocketTest
         private readonly bool client;
         internal volatile IChannel channel;
         internal readonly StrongBox<Exception> globalException;
-        // CLR: AtomicReference<Throwable>.compareAndSet(null, cause) is Interlocked.CompareExchange on this field.
         internal Exception exception;
         internal readonly StringBuilder received = new StringBuilder();
 
@@ -197,8 +179,6 @@ public abstract class AbstractSocketReuseFdSourceTest : AbstractSocketTest
             }
         }
 
-        // CLR: the write listener f -> { if (!f.isSuccess()) donePromise.tryFailure(f.cause()); } becomes a
-        // continuation of the write Task.
         private void FailOnError(Task future)
         {
             _ = future.ContinueWith(f =>
@@ -214,9 +194,6 @@ public abstract class AbstractSocketReuseFdSourceTest : AbstractSocketTest
         {
             if (Interlocked.CompareExchange(ref exception, cause, null) == null)
             {
-                // CLR: InvalidOperationException ("thrown when a method call is invalid for the object's current
-                // state", https://learn.microsoft.com/en-us/dotnet/api/system.invalidoperationexception) is the
-                // IllegalStateException counterpart.
                 donePromise.TrySetException(new InvalidOperationException("exceptionCaught: " + ctx.Channel, cause));
                 _ = ctx.CloseAsync();
             }
@@ -230,7 +207,7 @@ public abstract class AbstractSocketReuseFdSourceTest : AbstractSocketTest
             {
                 if (received.ToString().Equals(EXPECTED_PAYLOAD))
                 {
-                    // CLR: SetResult throws when already completed, as Promise.setSuccess(null) does.
+                    // SetResult throws when already completed, as Promise.setSuccess(null) does.
                     donePromise.SetResult();
                 }
                 else

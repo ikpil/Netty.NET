@@ -72,14 +72,6 @@ namespace Netty.NET.Example.Http.Cors;
  * in the {@link HttpCorsServerInitializer}.
  *
  */
-// CLR: the Maven resource src/main/resources/cors/cors.html (and css/cors.css) is the byte-identical copy
-// examples/Netty.NET.Example/Resources/cors/cors.html (and Resources/cors/css/cors.css), which the project copies next to
-// the assembly (Resources/cors/... in the output directory). As in Java, no code loads it: it is opened in a browser or
-// served by a web server. System.getProperty is ExampleLauncher.GetProperty (the -Dname=value arguments) and Integer.parseInt is int.Parse with an optional sign and the invariant culture.
-// main blocks on bind(PORT).sync() and closeFuture().sync(); it is the async Main, which awaits the Task<IChannel> of
-// BindAsync and the channel's CloseFuture (docs/transport-porting.md: sync() is awaiting the Task).
-// NioServerSocketChannel.class is Channel<NioServerSocketChannel>() and group.shutdownGracefully() is
-// ShutdownGracefullyAsync(), whose Task is discarded as Java discards the future.
 public sealed class HttpCorsServer
 {
     internal static readonly bool SSL = ExampleLauncher.GetProperty("ssl") != null;

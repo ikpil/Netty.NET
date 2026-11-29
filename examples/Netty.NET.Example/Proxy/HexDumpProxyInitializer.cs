@@ -19,10 +19,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Example.Proxy;
 
-// CLR: initChannel is protected as the ChannelInitializer method it overrides ("An override declaration can't change
-// the accessibility of the virtual method",
-// https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override). The Java interface
-// SocketChannel is ISocketChannel.
 public class HexDumpProxyInitializer : ChannelInitializer<ISocketChannel>
 {
 

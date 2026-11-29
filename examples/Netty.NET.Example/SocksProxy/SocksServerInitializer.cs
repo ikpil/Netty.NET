@@ -20,8 +20,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Example.SocksProxy;
 
-// CLR: initChannel is protected as the ChannelInitializer method it overrides (an override cannot change the
-// accessibility). The Java interface SocketChannel is ISocketChannel.
 public sealed class SocksServerInitializer : ChannelInitializer<ISocketChannel>
 {
     protected override void InitChannel(ISocketChannel ch)

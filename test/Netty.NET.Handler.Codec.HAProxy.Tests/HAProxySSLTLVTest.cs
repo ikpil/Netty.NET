@@ -19,8 +19,6 @@ using Netty.NET.Buffer;
 
 namespace Netty.NET.Handler.Codec.HAProxy.Tests;
 
-// CLR: Collections.<HAProxyTLV>emptyList() is an empty array; the four-argument constructor is internal and reached
-// through InternalsVisibleTo as the Java test reaches it through package access.
 public class HAProxySSLTLVTest
 {
 

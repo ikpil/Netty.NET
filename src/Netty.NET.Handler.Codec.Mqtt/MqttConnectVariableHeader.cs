@@ -133,10 +133,6 @@ public sealed class MqttConnectVariableHeader
         return properties;
     }
 
-    // CLR: Java string conversion writes null as "null", a boolean as "true"/"false" and an int without culture
-    // (https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.11); the C# StringBuilder writes nothing for
-    // null, "True"/"False" (https://learn.microsoft.com/dotnet/api/system.boolean.tostring) and culture-formatted
-    // numbers (https://learn.microsoft.com/dotnet/api/system.int32.tostring), so the Java text is kept explicitly.
     public override string ToString()
     {
         return new StringBuilder(StringUtil.SimpleClassName(this))

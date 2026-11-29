@@ -453,7 +453,6 @@ public class SingleThreadEventExecutorTest
     [Fact]
     public void TestWrappedExecutorIsShutdown()
     {
-        // CLR: a closed backing executor reproduces ExecutorService.shutdownNow rejection.
         var executor = new LoopExecutor(new ClosedExecutor().Execute, false);
         ExecuteShouldFail(executor);
         ExecuteShouldFail(executor);

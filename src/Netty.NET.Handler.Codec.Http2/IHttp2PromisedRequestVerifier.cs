@@ -21,8 +21,6 @@ namespace Netty.NET.Handler.Codec.Http2;
  * Provides an extensibility point for users to define the validity of push requests.
  * @see <a href="https://tools.ietf.org/html/rfc7540#section-8.2">[RFC 7540], Section 8.2</a>.
  */
-// CLR: the interface constant ALWAYS_VERIFY is a static readonly interface field and its anonymous class a private
-// nested class (as codec-http ILastHttpContent.EMPTY_LAST_CONTENT).
 public interface IHttp2PromisedRequestVerifier
 {
     /**

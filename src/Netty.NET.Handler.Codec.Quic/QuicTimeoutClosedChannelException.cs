@@ -21,8 +21,6 @@ namespace Netty.NET.Handler.Codec.Quic;
 /**
  * Special {@link ClosedChannelException} that is used in case of closure caused by the idle timeout.
  */
-// CLR: java.nio.channels.ClosedChannelException is Transport's ClosedChannelException. The package-private constructor
-// is internal.
 public sealed class QuicTimeoutClosedChannelException : ClosedChannelException
 {
 

@@ -22,12 +22,6 @@ namespace Netty.NET.Handler.Codec.Stomp;
 /**
  * Default implementation of {@link StompHeadersSubframe}.
  */
-// CLR: the package-private constructor is internal. checkNotNull(command, "command") is gone because StompCommand is a
-// C# enum, a value type that cannot be null (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/enum). Inside this class the simple name DecoderResult is the
-// decoderResult() method in an expression, so DecoderResult.SUCCESS is reached through global::
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/namespace-alias-qualifier). The enum
-// command prints its constant name in toString(), as Enum.toString() does
-// (https://learn.microsoft.com/en-us/dotnet/api/system.enum.tostring).
 public class DefaultStompHeadersSubframe : IStompHeadersSubframe
 {
 

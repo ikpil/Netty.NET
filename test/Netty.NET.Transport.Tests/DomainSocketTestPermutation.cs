@@ -22,11 +22,6 @@ using static Netty.NET.Transport.Tests.TestsuitePermutation;
 
 namespace Netty.NET.Transport.Tests;
 
-// CLR: counterpart of the domain-socket part of transport-native-epoll's EpollSocketTestPermutation (domainSocket(),
-// serverDomainSocket(), clientDomainSocket() and newDomainSocketAddress()), which the Epoll*DomainSocket*Test fixtures
-// return from newFactories()/newSocketAddress(). Epoll/KQueue native transports are not ported; this port's
-// AF_UNIX stream channels are NioServerDomainSocketChannel/NioDomainSocketChannel on the NIO group, so the
-// DomainSocket*SourceTest fixtures run the same testsuite bodies through these permutations.
 internal sealed class DomainSocketTestPermutation : SocketTestPermutation
 {
     internal static new readonly DomainSocketTestPermutation INSTANCE = new DomainSocketTestPermutation();
@@ -54,8 +49,6 @@ internal sealed class DomainSocketTestPermutation : SocketTestPermutation
         };
     }
 
-    // CLR: UnixTestUtils.newDomainSocketAddress() creates a unique path in the temporary directory, as
-    // DomainSocketSourceTest.NewAddress() does.
     public static EndPoint NewDomainSocketAddress()
     {
         return DomainSocketSourceTest.NewAddress();

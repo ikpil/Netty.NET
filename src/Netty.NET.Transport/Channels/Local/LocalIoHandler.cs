@@ -28,9 +28,6 @@ public sealed class LocalIoHandler : IIoHandler
     private readonly HashSet<ILocalIoHandle> _registeredChannels = new HashSet<ILocalIoHandle>(64, ReferenceEqualityComparer.Instance);
     private readonly IThreadAwareExecutor _executor;
     private volatile Thread _executionThread;
-    // CLR: java.util.concurrent.locks.LockSupport keeps one permit per thread. The handler is only run by its
-    // executor thread, so one Monitor-guarded permit gives parkNanos/unpark the same semantics.
-    // https://learn.microsoft.com/dotnet/api/system.threading.monitor.wait
     private readonly object _parkLock = new object();
     private bool _permit;
 
@@ -47,7 +44,6 @@ public sealed class LocalIoHandler : IIoHandler
         return Factory.INSTANCE;
     }
 
-    // CLR: the LocalIoHandler::new method reference becomes a factory class.
     private sealed class Factory : IIoHandlerFactory
     {
         internal static readonly Factory INSTANCE = new Factory();
@@ -58,7 +54,6 @@ public sealed class LocalIoHandler : IIoHandler
         }
     }
 
-    // CLR: ArgumentException replaces IllegalArgumentException.
     private static ILocalIoHandle Cast(IIoHandle handle)
     {
         if (handle is ILocalIoHandle localIoHandle)
@@ -117,7 +112,6 @@ public sealed class LocalIoHandler : IIoHandler
     {
     }
 
-    // CLR: InvalidOperationException replaces IllegalStateException.
     public IIoRegistration Register(IIoHandle handle)
     {
         ILocalIoHandle localHandle = Cast(handle);
@@ -178,7 +172,6 @@ public sealed class LocalIoHandler : IIoHandler
             return default;
         }
 
-        // CLR: NotSupportedException replaces UnsupportedOperationException.
         public long Submit(IIoOps ops)
         {
             throw new NotSupportedException();

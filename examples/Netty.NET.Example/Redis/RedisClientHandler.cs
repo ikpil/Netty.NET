@@ -30,8 +30,6 @@ namespace Netty.NET.Example.Redis;
 /**
  * An example Redis client handler. This handler read input from STDIN and write output to STDOUT.
  */
-// CLR: String.split("\\s+") is Regex.Split over the same pattern; Java also drops trailing empty strings, which a
-// trimmed line never yields.
 public class RedisClientHandler : ChannelDuplexHandler
 {
 

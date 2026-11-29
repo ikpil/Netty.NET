@@ -81,11 +81,8 @@ public sealed class LineSeparator
     /**
      * Return a <a href="https://en.wikipedia.org/wiki/Hex_dump">hex dump</a> of the line separator in UTF-8 encoding.
      */
-    // CLR: CharsetUtil.UTF_8 is Encoding.UTF8, whose replacement fallback matches String.getBytes(Charset), which "always
-    // replaces malformed-input and unmappable-character sequences"
-    // (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html#getBytes(java.nio.charset.Charset),
-    // https://learn.microsoft.com/dotnet/api/system.text.encoding.utf8). GetBytes does not prefix the preamble
-    // (https://learn.microsoft.com/dotnet/api/system.text.encoding.getpreamble; docs/common-clr-design.md).
+    // GetBytes does not prefix the preamble (https://learn.microsoft.com/dotnet/api/system.text.encoding.getpreamble;
+    // docs/common-clr-design.md).
     public override string ToString()
     {
         return ByteBufUtil.HexDump(Encoding.UTF8.GetBytes(value));

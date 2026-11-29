@@ -61,7 +61,6 @@ internal sealed class EmbeddedChannelId : IChannelId
         return "embedded";
     }
 
-    // CLR: concrete-type JSON round trips preserve the original value equality, hash and comparison across distinct instances.
     public sealed class Converter : JsonConverter<EmbeddedChannelId>
     {
         public Converter()

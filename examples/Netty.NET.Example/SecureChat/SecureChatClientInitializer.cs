@@ -24,9 +24,6 @@ namespace Netty.NET.Example.SecureChat;
 /**
  * Creates a newly configured {@link ChannelPipeline} for a new channel.
  */
-// CLR: SocketChannel is ISocketChannel and ChannelPipeline IChannelPipeline. The public initChannel(SocketChannel) widens
-// the protected ChannelInitializer.initChannel; a C# override cannot change the accessibility of the virtual method, so it
-// stays protected.
 public class SecureChatClientInitializer : ChannelInitializer<ISocketChannel>
 {
 

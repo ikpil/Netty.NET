@@ -52,7 +52,6 @@ public sealed class LocalAddress : EndPoint, IComparable<LocalAddress>
     /**
      * Creates a new instance with the specified ID.
      */
-    // CLR: toLowerCase() uses the invariant culture (culture-independent text, docs/common-clr-design.md).
     public LocalAddress(string id)
     {
         this.id = ObjectUtil.CheckNonEmptyAfterTrim(id, "id").ToLowerInvariant();
@@ -88,7 +87,6 @@ public sealed class LocalAddress : EndPoint, IComparable<LocalAddress>
 
     public int CompareTo(LocalAddress o)
     {
-        // CLR: String.compareTo is ordinal; a null argument throws as the Java dereference does.
         return string.CompareOrdinal(id, ObjectUtil.CheckNotNull(o, "o").id);
     }
 

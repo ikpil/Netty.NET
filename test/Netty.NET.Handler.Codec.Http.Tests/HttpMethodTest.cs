@@ -23,7 +23,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Http.Tests;
 
-// CLR: The assertion with a message uses XunitAssertMessages.AssertM.
 public class HttpMethodTest
 {
 

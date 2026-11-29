@@ -18,7 +18,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: xUnit runs the inherited tests of AbstractIntegrationTest for this class, as JUnit does.
 public class JdkZlibIntegrationTest : AbstractIntegrationTest
 {
 

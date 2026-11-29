@@ -77,13 +77,6 @@ namespace Netty.NET.Handler.Traffic;
  * Be sure to call {@link #release()} once this handler is not needed anymore to release all internal resources.
  * This will not shutdown the {@link EventExecutor} as it may be shared, so you need to do this by your own.
  */
-// CLR: as GlobalTrafficShapingHandler (ConcurrentDictionary<int, PerChannel>, LinkedList<ToSend>, Common AtomicLong,
-// lock (perChannel), IEventExecutorGroup/IEventExecutor, the Transport ClosedChannelException, the queued promise of
-// AbstractTrafficShapingHandler). channelQueues.values() is the ConcurrentDictionary Values copy (see
-// GlobalChannelTrafficCounter). IllegalArgumentException is ArgumentException and its float text is the invariant
-// float.ToString(), which prints MAX_DEVIATION as Java's Float.toString does ("0.4"). Collection<TrafficCounter> is
-// ICollection<TrafficCounter>. The protected checkWaitReadTime, informReadOperation and submitWrite overrides are
-// protected internal (see AbstractTrafficShapingHandler).
 [Sharable]
 public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
 {
@@ -690,8 +683,6 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
         }
     }
 
-    // CLR: ChannelPromise promise is the TaskCompletionSource and CancellationToken of the queued write. The class is
-    // internal because the internal PerChannel declares a LinkedList<ToSend> (CS0052).
     internal sealed class ToSend
     {
         internal readonly long relativeTimeAction;
@@ -730,9 +721,6 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
         return new TrafficCounterCollection(this);
     }
 
-    // CLR: the anonymous AbstractCollection is this named class over ICollection<TrafficCounter>; as in
-    // AbstractCollection, contains() and toArray() iterate, while add(), remove() and clear() are unsupported
-    // (NotSupportedException, IsReadOnly), because the iterator's remove() throws UnsupportedOperationException.
     private sealed class TrafficCounterCollection : ICollection<TrafficCounter>
     {
         private readonly GlobalChannelTrafficShapingHandler handler;
@@ -802,9 +790,8 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
         }
     }
 
-    // CLR: the anonymous Iterator is this named IEnumerator over the ConcurrentDictionary enumerator, which, like
-    // channelQueues.values().iterator(), is weakly consistent; IEnumerator has no remove(), whose Java body throws
-    // UnsupportedOperationException, and Reset() is not supported either.
+    // IEnumerator has no remove(), whose Java body throws UnsupportedOperationException, and Reset() is not supported
+    // either.
     private sealed class TrafficCounterIterator : IEnumerator<TrafficCounter>
     {
         private readonly IEnumerator<KeyValuePair<int, PerChannel>> iter;

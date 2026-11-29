@@ -29,15 +29,8 @@ namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx;
 #pragma warning disable xUnit1051 // The source's close(...)/writeAndFlush(...) observe no test cancellation.
 #pragma warning disable xUnit1031 // The source blocks with syncUninterruptibly() on the handshake future.
 
-// CLR: The deprecated WebSocketServerProtocolHandler.ServerHandshakeStateEvent.HANDSHAKE_COMPLETE is not ported
-// (its @deprecated text names the HandshakeComplete class, owner decision 2026-11-16), so the server handlers of
-// testHandover and testClientHandshakeTimeout react to the HandshakeComplete event that the handshake handler
-// fires right after it in Java: they set serverReceivedHandshake, write the message and keep the event, as the two
-// Java branches did together. java.net.URI is System.Uri (new URI(s) is new Uri(s, UriKind.RelativeOrAbsolute)).
-// ChannelFuture is Task: isDone() is IsCompleted and syncUninterruptibly() is GetAwaiter().GetResult(), which
-// throws the faulted Task's exception itself. @Timeout(10000 ms) is the xUnit Timeout of [Fact], which applies to
-// async tests only, so testClientHandshakerForceClose runs its body with Task.Run. Thread.sleep is Thread.Sleep,
-// and readOutbound() is ReadOutbound<T>().
+// ChannelFuture is Task: isDone() is IsCompleted and syncUninterruptibly() is GetAwaiter().GetResult(), which throws
+// the faulted Task's exception itself.
 public class WebSocketHandshakeHandOverTest
 {
 
@@ -281,7 +274,6 @@ public class WebSocketHandshakeHandOverTest
         return Task.Run(TestClientHandshakerForceClose0, TestContext.Current.CancellationToken);
     }
 
-    // CLR: the body of testClientHandshakerForceClose, run by the [Fact(Timeout)] test above.
     private void TestClientHandshakerForceClose0()
     {
         WebSocketClientHandshaker handshaker = WebSocketClientHandshakerFactory.NewHandshaker(

@@ -26,20 +26,10 @@ using static Netty.NET.PkiTesting.CertificateBuilder;
 
 namespace Netty.NET.PkiTesting.Tests;
 
-// CLR: the JCA/JSSE checks of the Java tests use the BCL: a certificate signature is verified with Algorithms.Verify
-// over the tbsCertificate and signature read from the DER certificate (Signature.initVerify/update/verify), and the
-// PKIX X509TrustManager is an X509Chain (TrustMode CustomRootTrust with the root in CustomTrustStore, revocation
-// X509RevocationMode.Online, https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509chainpolicy?view=net-10.0),
-// whose Build is checkClientTrusted; CheckClientTrusted adds the intermediates to ExtraStore, requires the client
-// authentication extended key usage through ApplicationPolicy, as the PKIX trust manager does for a client chain, and
-// throws a CryptographicException naming the chain status flags (CertificateException). The JUnit assumptions
-// (assumeTrue, @EnabledForJreRange) are Assert.SkipUnless/SkipWhen, so an algorithm the BCL does not support on the
-// running platform skips the test (Ed25519 and Ed448 always, SLH-DSA where SlhDsa.IsSupported is false). @EnumSource is
-// MemberData over Algorithm.Values(), the names= form AlgorithmsNamed. The X509Certificate accessors are the BCL
-// properties or the Algorithms helpers (getSubjectX500Principal is SubjectName, compared by its DER encoding because
-// X500DistinguishedName has no equality; getSerialNumber, getBasicConstraints, getSigAlgName, getTBSCertificate and
-// getSignature are Algorithms members), and the AssertJ assertions are xUnit assertions. Instant is DateTimeOffset and
-// the unused SecureRandom RNG field is not ported (the BCL key generation takes no random source).
+// The X509Certificate accessors are the BCL properties or the Algorithms helpers (getSubjectX500Principal is
+// SubjectName, compared by its DER encoding because X500DistinguishedName has no equality; getSerialNumber,
+// getBasicConstraints, getSigAlgName, getTBSCertificate and getSignature are Algorithms members), and the AssertJ
+// assertions are xUnit assertions.
 public class CertificateBuilderTest
 {
     private static readonly DateTimeOffset NOW = DateTimeOffset.UtcNow;
@@ -95,8 +85,6 @@ public class CertificateBuilderTest
         Assert.NotNull(Algorithms.GetPublic(keyPair));
     }
 
-    // CLR: generateKeyPair(RNG, new BouncyCastleProvider()) asks the Bouncy Castle provider for the key generator; the BCL
-    // has no provider to choose, so the test generates the keys of these algorithms with the platform implementation.
     [Theory]
     [MemberData(nameof(AlgorithmsNamed), "ecp256,ecp384,rsa2048,rsa3072")]
     public void CreateKeyPairWithProvider(Algorithm algorithm)
@@ -109,8 +97,6 @@ public class CertificateBuilderTest
         Assert.NotNull(Algorithms.GetPublic(keyPair));
     }
 
-    // CLR: @EnabledForJreRange(min = JAVA_24) enables the test where ML-KEM and ML-DSA exist; here, where MLKem and MLDsa
-    // are supported on the running platform.
     [Theory]
     [MemberData(nameof(AlgorithmsNamed), "mlKem512,mlKem768,mlKem1024")]
     public void CreateMlKemCerts(Algorithm algorithm)
@@ -149,11 +135,6 @@ public class CertificateBuilderTest
         Assert.Contains("cannot be used for signing", e.Message);
     }
 
-    // CLR: @EnabledForJreRange(max = JAVA_11) runs the test only on JVMs without EdDSA of their own, where the
-    // BouncyCastleJsseProvider has no EdDSA key generator and buildIssuedBy throws NoSuchAlgorithmException. The BCL has
-    // no EdDSA, so the test runs while ed25519/ed448 report unsupported (Assert.SkipWhen as the JRE range), and the
-    // builder rejects the algorithm with NotSupportedException when it is set, before a key is generated; there is no
-    // provider to pass, so the builder is created inside the assertion.
     [Theory]
     [MemberData(nameof(AlgorithmsNamed), "ed25519,ed448")]
     public void CreateEdCertsWithProvider(Algorithm algorithm)
@@ -225,8 +206,6 @@ public class CertificateBuilderTest
         AssertSignature(root, leaf);
     }
 
-    // CLR: Java runs this test without an assumption; Algorithm.ed25519 is unsupported in the BCL, so it is skipped as the
-    // other unsupported algorithms are.
     [Fact]
     public void CreateCertIssuedByDifferentAlgorithmEd25519vEcp256()
     {
@@ -246,7 +225,6 @@ public class CertificateBuilderTest
         AssertSignature(root, leaf);
     }
 
-    // CLR: as CreateCertIssuedByDifferentAlgorithmEd25519vEcp256, for Algorithm.ed448.
     [Fact]
     public void CreateCertIssuedByDifferentAlgorithmEd448vEcp256()
     {
@@ -266,10 +244,6 @@ public class CertificateBuilderTest
         AssertSignature(root, leaf);
     }
 
-    // CLR: getSubjectAlternativeNames() is GetSubjectAlternativeNames, which decodes the extension into the same
-    // [type, value] lists (RFC 2253 directory name, dotted IPv4 text, DER OtherName and, as newer JDKs add, its OID and
-    // value). It decodes the OtherName as Java 19 and later do, so the branch for older Java versions has no counterpart;
-    // its comment is kept below. The negative Java byte literals are written with unchecked byte casts (same bits).
     [Fact]
     public void CreateCertificateWithSans()
     {
@@ -337,11 +311,6 @@ public class CertificateBuilderTest
         Assert.Equal(expectedExtendedKeyUsage, actualExtendedKeyUsage.OrderBy(oid => oid, StringComparer.Ordinal));
     }
 
-    // CLR: hasUnsupportedCriticalExtension() is the absence of X509ChainStatusFlags.HasNotSupportedCriticalExtension when
-    // the chain engine evaluates the certificate as its own trusted root; getKeyUsage() is GetKeyUsage, the nine named
-    // bits of the X509KeyUsageExtension; checkValidity() checks that the current time is within NotBefore/NotAfter, and
-    // getNotBefore().getTime() is the Unix time in milliseconds of NotBefore (a local DateTime,
-    // https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509certificate2.notbefore?view=net-10.0).
     [Fact]
     public void CreateCertificateWithOtherFields()
     {
@@ -389,8 +358,6 @@ public class CertificateBuilderTest
         CheckClientTrusted(tm, cert.GetCertificatePath());
     }
 
-    // CLR: the CertificateException "Certificate has been revoked" is the CryptographicException of CheckClientTrusted,
-    // whose message names X509ChainStatusFlags.Revoked.
     [Theory]
     [MemberData(nameof(Providers))]
     public void RevokedCertificatesWithCrlMustFailValidation(object provider)
@@ -417,9 +384,6 @@ public class CertificateBuilderTest
     }
 #pragma warning restore xUnit1026
 
-    // CLR: Algorithms.GetPublic makes a new PublicKey for each call, so the test keeps the one it passes and
-    // checks that the bundle holds that object (isSameAs). The NullPointerException of getPrivateKeyPEM() is
-    // NullReferenceException.
     [Fact]
     public void GenerateCertificateWithGivenPublicKey()
     {
@@ -438,7 +402,6 @@ public class CertificateBuilderTest
         Assert.Throws<NullReferenceException>(() => bundle.GetPrivateKeyPEM());
     }
 
-    // CLR: the key pair is one BCL key object, so getPublic() and getPrivate() are both checked by its identity.
     [Fact]
     public void GenerateCertificateWithGivenKeyPair()
     {
@@ -456,8 +419,6 @@ public class CertificateBuilderTest
         Assert.NotNull(bundle.GetPrivateKeyPEM());
     }
 
-    // CLR: toTrustManager() is the X509Chain of ToTrustManager(); checkClientTrusted(chain, "UNKNOWN") is
-    // CheckClientTrusted, which throws when no path to the trusted root is found.
     [Fact]
     public void AuthenticatingCrossSignedCertificate()
     {
@@ -492,14 +453,11 @@ public class CertificateBuilderTest
 
         // Explicitly add the revocation checker. We cannot use params.setRevocationEnabled(true) because
         // it will not do any online revocation checking, i.e. it will not do any network access.
-        // CLR: X509RevocationMode.Online fetches the CRLs of the distribution points over the network; ExcludeRoot checks
-        // every certificate but the trust anchor, as the PKIXRevocationChecker does.
         tmf.ChainPolicy.RevocationMode = X509RevocationMode.Online;
         tmf.ChainPolicy.RevocationFlag = X509RevocationFlag.ExcludeRoot;
         return tmf;
     }
 
-    // CLR: BouncyCastleJsseProvider has no BCL counterpart; the BCL is the only provider, so only the default row remains.
     public static TheoryData<object> Providers()
     {
         return new TheoryData<object>

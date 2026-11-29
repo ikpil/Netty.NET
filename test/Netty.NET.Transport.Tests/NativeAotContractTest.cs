@@ -10,7 +10,6 @@ public class NativeAotContractTest
         NativeAotContractScenarios.Run(scenario);
     }
 
-    // CLR: real loopback TCP and UDP I/O, also run by the NativeAOT executable (NativeAotNetworkScenarios).
     [Theory]
     [InlineData(0)] [InlineData(1)]
     public void NetworkIoSurvivesNativeCompilation(int scenario)

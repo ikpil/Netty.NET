@@ -19,8 +19,6 @@ using Netty.NET.Handler.IpFilter;
 
 namespace Netty.NET.Handler.Tests.IpFilter;
 
-// CLR: IllegalArgumentException is ArgumentException. The AssertJ
-// assertThat(rule.getIpAddress()).isEqualTo("10.10.0.0") is Assert.Equal on the internal GetIpAddress().
 public class IpSubnetFilterRuleTest
 {
 

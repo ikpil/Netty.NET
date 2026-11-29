@@ -26,11 +26,8 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx.Extensions.Compression;
  * <a href="https://tools.ietf.org/id/draft-tyoshino-hybi-websocket-perframe-deflate-06.txt">perframe-deflate</a>
  * handshake implementation.
  */
-// CLR: the three @Deprecated constructors (boolean), (int, boolean) and (int, boolean,
-// WebSocketExtensionFilterProvider) name their replacements and are not ported. IllegalArgumentException is
-// ArgumentException with the number in the invariant culture; checkPositiveOrZero and checkNotNull are the Common
-// ObjectUtil checks. Collections.emptyMap() is ImmutableDictionary<string, string>.Empty, isEmpty() is Count == 0,
-// and the implicit RSV1 of the implemented interface is IWebSocketExtension.RSV1.
+// The three @Deprecated constructors (boolean), (int, boolean) and (int, boolean, WebSocketExtensionFilterProvider)
+// name their replacements and are not ported.
 public sealed class DeflateFrameClientExtensionHandshaker : IWebSocketClientExtensionHandshaker
 {
 

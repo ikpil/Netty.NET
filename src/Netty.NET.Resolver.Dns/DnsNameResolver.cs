@@ -39,9 +39,8 @@ namespace Netty.NET.Resolver.Dns;
 /**
  * A DNS-based {@link InetNameResolver}.
  */
-// CLR: Cancellation completes the resolver's internal promise. Listeners run on the resolver event loop so they
-// observe the same ordering as the resolution state machine.
-// A failed transport setup task carries no channel, so the diagnostic can only include the failure.
+// Listeners run on the resolver event loop so they observe the same ordering as the resolution state machine. A
+// failed transport setup task carries no channel, so the diagnostic can only include the failure.
 public class DnsNameResolver : InetNameResolver
 {
     /**
@@ -96,25 +95,15 @@ public class DnsNameResolver : InetNameResolver
             "io.netty.resolver.dns.resolveLocalhostWithoutDns";
 
     /** The runtime value of {@link #RESOLVE_LOCALHOST_WITHOUT_DNS_PROPERTY}. */
-    // CLR: @VisibleForTesting package-private static field: internal (the tests of the package set it).
     internal static bool resolveLocalhostWithoutDns;
 
     internal static readonly ResolvedAddressTypes DEFAULT_RESOLVE_ADDRESS_TYPES;
     internal static readonly string[] DEFAULT_SEARCH_DOMAINS;
     private static readonly UnixResolverOptions DEFAULT_OPTIONS;
 
-    // CLR: the static initializer is the static constructor; the static field initializers (including
-    // DATAGRAM_DECODER, DATAGRAM_ENCODER and RELEASE_LISTENER below) run before it, which no initializer depends
-    // on. The Windows host name of InetAddress.getLocalHost().getHostName() ("retrieving the name of the host from
-    // the system", and getHostName() returns the name the InetAddress "was created with",
-    // https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/net/InetAddress.html) is
-    // Dns.GetHostName(), which "Gets the host name of the local computer"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.dns.gethostname?view=net-10.0). On Windows the
-    // search domains come from getSearchDomainsHack(), whose reflective sun.net.dns.ResolverConfiguration branch
-    // only runs on Java 8 (javaVersion() < 9) and is not ported, so it returns an empty list as it does on Java 9
-    // and later (see GetSearchDomainsHack). Arrays.toString(array) is "equal to... Arrays.asList(a).toString()"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Arrays.html), the "[a, b]" text of
-    // ArraysToString.
+    // On Windows the search domains come from getSearchDomainsHack(), whose reflective
+    // sun.net.dns.ResolverConfiguration branch only runs on Java 8 (javaVersion() < 9) and is not ported, so it
+    // returns an empty list as it does on Java 9 and later (see GetSearchDomainsHack).
     static DnsNameResolver()
     {
         if (NetUtil.IsIpV4StackPreferred || !AnyInterfaceSupportsIpV6())
@@ -193,15 +182,6 @@ public class DnsNameResolver : InetNameResolver
     /**
      * Returns {@code true} if any {@link NetworkInterface} supports {@code IPv6}, {@code false} otherwise.
      */
-    // CLR: NetworkInterface.getInetAddresses() is GetIPProperties().UnicastAddresses, "the unicast addresses assigned
-    // to this interface" (https://learn.microsoft.com/en-us/dotnet/api/system.net.networkinformation.ipinterfaceproperties.unicastaddresses?view=net-10.0);
-    // instanceof Inet6Address is AddressFamily.InterNetworkV6, isAnyLocalAddress() ("a wildcard address") equality with
-    // IPAddress.IPv6Any, "equivalent to 0:0:0:0:0:0:0:0"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.ipaddress.ipv6any?view=net-10.0), isLoopbackAddress()
-    // IPAddress.IsLoopback
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.ipaddress.isloopback?view=net-10.0) and
-    // isLinkLocalAddress() IsIPv6LinkLocal
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.ipaddress.isipv6linklocal?view=net-10.0).
     private static bool AnyInterfaceSupportsIpV6()
     {
         foreach (NetworkInterface iface in NetUtil.NETWORK_INTERFACES)
@@ -220,9 +200,6 @@ public class DnsNameResolver : InetNameResolver
         return false;
     }
 
-    // CLR: the PlatformDependent.javaVersion() < 9 branch reads the JDK-internal sun.net.dns.ResolverConfiguration
-    // through reflection (Java 8 only); the CLR is not a Java runtime and Common has no javaVersion(), so only the
-    // branch for Java 9 and later is kept: an empty list. Its comments are recorded in the manifest (jvm-only-replaced).
     private static IReadOnlyList<string> GetSearchDomainsHack()
     {
         return Array.Empty<string>();
@@ -307,7 +284,6 @@ public class DnsNameResolver : InetNameResolver
     private readonly Dictionary<IDnsQuestion, TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>>>
             inflightLookups;
 
-    // CLR: the scheduler of every listener of this resolver (see the class comment).
     private readonly EventExecutorTaskScheduler listenerScheduler;
 
     // CLR: The two public constructors are @Deprecated with "Use {@link DnsNameResolverBuilder}" and are not
@@ -446,8 +422,6 @@ public class DnsNameResolver : InetNameResolver
 
         if (localAddress == null)
         {
-            // CLR: the constructor's @SuppressWarnings("deprecation") covers the deprecated
-            // DATAGRAM_CHANNEL_ACTIVE_ON_REGISTRATION option, which Transport ports with [Obsolete] (CS0612).
 #pragma warning disable CS0612
             bootstrap.Option(ChannelOption.DATAGRAM_CHANNEL_ACTIVE_ON_REGISTRATION, true);
 #pragma warning restore CS0612
@@ -474,7 +448,6 @@ public class DnsNameResolver : InetNameResolver
         }
     }
 
-    // CLR: the providers also take the listener scheduler for the listener that closes a per-resolution channel.
     private static IDnsResolveChannelProvider NewProvider(DnsNameResolverChannelStrategy channelStrategy,
                                                          Bootstrap bootstrap, EndPoint localAddress,
                                                          TaskScheduler listenerScheduler)
@@ -506,7 +479,6 @@ public class DnsNameResolver : InetNameResolver
     }
 
     // Only here to override in unit tests.
-    // CLR: package-private and overridable: internal virtual (a friend test assembly overrides it with internal override).
     internal virtual IPEndPoint NewRedirectServerAddress(IPAddress server)
     {
         return new IPEndPoint(server, DefaultDnsServerAddressStreamProvider.DNS_PORT);
@@ -528,12 +500,6 @@ public class DnsNameResolver : InetNameResolver
      * @return A {@link DnsServerAddressStream} which will be used to follow the DNS redirect or {@code null} if
      *         none should be followed.
      */
-    // CLR: protected internal (Java's protected member is also visible in the package, where DnsResolveContext calls
-    // it); List<InetSocketAddress> is List<EndPoint> (resolved IPEndPoint or unresolved DnsEndPoint), sorted in place.
-    // Collections.sort "is guaranteed to be stable"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Collections.html) while List<T>.Sort is
-    // not, so the list is ordered with Enumerable.OrderBy, which "performs a stable sort"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.orderby?view=net-10.0), and written back.
     protected internal virtual IDnsServerAddressStream NewRedirectDnsServerStream(
             string hostname, List<EndPoint> nameservers)
     {
@@ -550,7 +516,6 @@ public class DnsNameResolver : InetNameResolver
         return cached;
     }
 
-    // CLR: Collections.sort(list, comparator), stable (see NewRedirectDnsServerStream).
     internal static void SortStable<T>(List<T> list, IComparer<T> comparator)
     {
         List<T> sorted = list.OrderBy(e => e, comparator).ToList();
@@ -708,9 +673,6 @@ public class DnsNameResolver : InetNameResolver
         authoritativeDnsServerCache.Clear();
     }
 
-    // CLR: executor() overrides with the covariant EventLoop return type. SimpleNameResolver exposes the executor as the
-    // Executor property, so this property hides it with the IEventLoop type; it is protected internal because Java's
-    // protected member is also visible in the package (the resolve contexts read parent.executor()).
     protected internal new IEventLoop Executor => (IEventLoop) base.Executor;
 
     private IPAddress ResolveHostsFileEntry(string hostname)
@@ -825,9 +787,7 @@ public class DnsNameResolver : InetNameResolver
      *
      * @return the address as the result of the resolution
      */
-    // CLR: the Promise overload folds into this one (Resolver API policy); an exception of the hook fails the returned
-    // Task as promise.setFailure(e) fails the promise. A canceled token returns a canceled Task, as
-    // SimpleNameResolver.ResolveAsync does.
+    // An exception of the hook fails the returned Task as promise.setFailure(e) fails the promise.
     public Task<IPAddress> ResolveAsync(string inetHost, IEnumerable<IDnsRecord> additionals,
                                         CancellationToken cancellationToken = default)
     {
@@ -865,7 +825,6 @@ public class DnsNameResolver : InetNameResolver
      *
      * @return the list of the address as the result of the resolution
      */
-    // CLR: the Promise overload folds into this one (see ResolveAsync).
     public Task<IReadOnlyList<IPAddress>> ResolveAllAsync(string inetHost, IEnumerable<IDnsRecord> additionals,
                                                           CancellationToken cancellationToken = default)
     {
@@ -933,7 +892,6 @@ public class DnsNameResolver : InetNameResolver
      *
      * @return the list of the {@link DnsRecord}s as the result of the resolution
      */
-    // CLR: the Promise overload folds into this one (Resolver API policy).
     public Task<IReadOnlyList<IDnsRecord>> ResolveAllAsync(IDnsQuestion question, IEnumerable<IDnsRecord> additionals,
                                                            CancellationToken cancellationToken = default)
     {
@@ -1054,7 +1012,6 @@ public class DnsNameResolver : InetNameResolver
         return e;
     }
 
-    // CLR: Iterable<DnsRecord> is IEnumerable<IDnsRecord> and instanceof Collection is ICollection<IDnsRecord>.
     private static IDnsRecord[] ToArray(IEnumerable<IDnsRecord> additionals, bool validateType)
     {
         ObjectUtil.CheckNotNull(additionals, "additionals");
@@ -1117,8 +1074,6 @@ public class DnsNameResolver : InetNameResolver
      * Hook designed for extensibility so one can pass a different cache on each resolution attempt
      * instead of using the global one.
      */
-    // CLR: the hook that completes the caller's Promise returns the Task of the promise it creates (Resolver API
-    // policy); setSuccess is SetResult. "throws Exception" has no counterpart.
     protected virtual Task<IPAddress> DoResolveAsync(string inetHost,
                              IDnsRecord[] additionals,
                              IDnsCache resolveCache,
@@ -1223,9 +1178,6 @@ public class DnsNameResolver : InetNameResolver
         }
     }
 
-    // CLR: Class<? extends InetAddress> is the AddressFamily of the address (Inet4Address.class InterNetwork,
-    // Inet6Address.class InterNetworkV6), the mapping infra's NameServerComparator takes; isInstance(address) is
-    // an AddressFamily comparison and the null Class a null AddressFamily?.
     internal static AddressFamily? AddressType(SocketProtocolFamily f)
     {
         switch (f)
@@ -1296,8 +1248,6 @@ public class DnsNameResolver : InetNameResolver
      * Hook designed for extensibility so one can pass a different cache on each resolution attempt
      * instead of using the global one.
      */
-    // CLR: the hook that completes the caller's Promise returns the Task of the promise it creates (see
-    // DoResolveAsync).
     protected virtual Task<IReadOnlyList<IPAddress>> DoResolveAllAsync(string inetHost,
                                 IDnsRecord[] additionals,
                                 IDnsCache resolveCache,
@@ -1436,7 +1386,6 @@ public class DnsNameResolver : InetNameResolver
         }
     }
 
-    // CLR: Promise<?> originalPromise is only read for isCancelled(), so it is the Task of the original promise.
     private void DoResolveAllUncached(IChannel channel,
                                       string hostname,
                                       IDnsRecord[] additionals,
@@ -1494,7 +1443,6 @@ public class DnsNameResolver : InetNameResolver
     /**
      * Sends a DNS query with the specified question.
      */
-    // CLR: query(DnsQuestion) and query(DnsQuestion, Promise) (same comment) fold into this overload.
     public Task<IAddressedEnvelope<IDnsResponse, IPEndPoint>> QueryAsync(IDnsQuestion question,
             CancellationToken cancellationToken = default)
     {
@@ -1510,8 +1458,7 @@ public class DnsNameResolver : InetNameResolver
         return QueryAsync(NextNameServerAddress(), question, additionals, cancellationToken);
     }
 
-    // CLR: the query name servers are resolved, so the stream element is cast to IPEndPoint; an unresolved one
-    // (DnsEndPoint) throws InvalidCastException here, where the JDK fails the datagram send.
+    // An unresolved one (DnsEndPoint) throws InvalidCastException here, where the JDK fails the datagram send.
     private IPEndPoint NextNameServerAddress()
     {
         return (IPEndPoint) queryDnsServerAddressStream.Next();
@@ -1520,7 +1467,6 @@ public class DnsNameResolver : InetNameResolver
     /**
      * Sends a DNS query with the specified question using the specified name server list.
      */
-    // CLR: query(InetSocketAddress, DnsQuestion) and its Promise overload (same comment) fold into this overload.
     public Task<IAddressedEnvelope<IDnsResponse, IPEndPoint>> QueryAsync(
             IPEndPoint nameServerAddr, IDnsQuestion question, CancellationToken cancellationToken = default)
     {
@@ -1530,10 +1476,9 @@ public class DnsNameResolver : InetNameResolver
     /**
      * Sends a DNS query with the specified question with additional records using the specified name server list.
      */
-    // CLR: the Promise overload (same comment) folds into this one. When the channel is not ready yet, Java returns a
+    // The Promise overload (same comment) folds into this one. When the channel is not ready yet, Java returns a
     // second promise p that PromiseNotifier.cascade(qf, p) completes from the query future, which is the caller's
-    // promise itself; the CLR returns that promise's Task (PromiseNotifier: "Share the same read-only Task when
-    // appropriate", docs/common-task-composition.md), and executor().newFailedFuture(e) is Task.FromException(e).
+    // promise itself.
     public Task<IAddressedEnvelope<IDnsResponse, IPEndPoint>> QueryAsync(
             IPEndPoint nameServerAddr, IDnsQuestion question,
             IEnumerable<IDnsRecord> additionals,
@@ -1585,7 +1530,6 @@ public class DnsNameResolver : InetNameResolver
      * These methods can be used on the {@link Future#cause()} that is returned by the various methods exposed by this
      * {@link DnsNameResolver}.
      */
-    // CLR: The cause of a faulted Task is its exception (Cause(Task)).
     public static bool IsTransportOrTimeoutError(Exception cause)
     {
         return cause != null && cause.InnerException is DnsNameResolverException;
@@ -1601,9 +1545,6 @@ public class DnsNameResolver : InetNameResolver
         return cause != null && cause.InnerException is DnsNameResolverTimeoutException;
     }
 
-    // CLR: the Future returned is the promise itself (castPromise), so the promise is returned; the unchecked
-    // cast(...) between the Promise<AddressedEnvelope<? extends DnsResponse,...>> and
-    // Promise<AddressedEnvelope<DnsResponse,...>> views has no counterpart (one TaskCompletionSource type).
     internal TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>> DoQuery(
             IChannel channel,
             IPEndPoint nameServerAddr, IDnsQuestion question,
@@ -1685,10 +1626,9 @@ public class DnsNameResolver : InetNameResolver
                         promise.SetException(Cause(f));
                     }
 
-                    // CLR: a continuation added to a completed Task is queued at once, and on the event loop the
-                    // scheduler runs it inline before the continuations that are still being notified, while
-                    // DefaultPromise appends a listener added during notification after them. Executing the release
-                    // through the executor keeps it after the listeners added before this one.
+                    // A continuation added to a completed Task is queued at once, and on the event loop the scheduler
+                    // runs it inline before the continuations that are still being notified, while DefaultPromise
+                    // appends a listener added during notification after them.
                     Executor.Execute(() => RELEASE_LISTENER(p.Task));
                 });
 
@@ -1768,25 +1708,21 @@ public class DnsNameResolver : InetNameResolver
         return promise;
     }
 
-    // CLR: executor().newPromise() / channel.eventLoop().newPromise() of an internal promise.
     internal static TaskCompletionSource<T> NewPromise<T>()
     {
         return new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    // CLR: future.addListener(listener): a continuation on the listener scheduler (see the class comment).
     internal void AddListener<TResult>(Task<TResult> future, Action<Task<TResult>> listener)
     {
         _ = future.ContinueWith(listener, CancellationToken.None, TaskContinuationOptions.None, listenerScheduler);
     }
 
-    // CLR: Collections.singletonList(e), an immutable one-element list.
     private static IReadOnlyList<T> SingletonList<T>(T e)
     {
         return Array.AsReadOnly(new[] { e });
     }
 
-    // CLR: Arrays.toString(Object[]), "[a, b]" (see the static constructor).
     internal static string ArraysToString<T>(T[] a)
     {
         if (a == null)
@@ -1797,7 +1733,6 @@ public class DnsNameResolver : InetNameResolver
         return "[" + string.Join(", ", a.Select(e => e == null ? "null" : e.ToString())) + "]";
     }
 
-    // CLR: the inbound handler casts msg to DatagramDnsResponse.
     private sealed class DnsResponseHandler : ChannelInboundHandlerAdapter
     {
 
@@ -1873,8 +1808,8 @@ public class DnsNameResolver : InetNameResolver
         return localAddress == null ? bootstrap.RegisterAsync() : bootstrap.BindAsync(localAddress);
     }
 
-    // CLR: f.channel().close(): the channel of a completed registration is closed at once and that of a pending one
-    // when the registration completes; a failed registration has no channel, and the bootstrap closes it.
+    // f.channel().close(): the channel of a completed registration is closed at once and that of a pending one when
+    // the registration completes; a failed registration has no channel, and the bootstrap closes it.
     private static void CloseChannel(Task<IChannel> f)
     {
         if (f.IsCompletedSuccessfully)

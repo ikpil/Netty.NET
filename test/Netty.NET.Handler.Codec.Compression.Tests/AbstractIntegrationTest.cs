@@ -25,20 +25,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: xUnit runs the inherited [Fact] methods of an abstract base class for each derived test class, as JUnit does.
-// The shared java.util.Random, whose instances "are threadsafe"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Random.html), is Random.Shared, "a thread-safe
-// Random instance that may be used concurrently from any thread"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.random.shared?view=net-10.0): xUnit runs different test classes
-// in parallel, and a plain System.Random is "not thread safe" (https://learn.microsoft.com/en-us/dotnet/api/system.random?view=net-10.0).
-// SplittableRandom is not ported: new SplittableRandom(rand.nextLong()) is a Random seeded from the shared random, and
-// PlatformDependent.splittableRandomNextBytes(...) is its NextBytes, as the Transport testsuite ports do
-// (test/Netty.NET.Transport.Tests/SocketEchoSourceTest.cs); the tests need random data, not particular bytes.
-// The conditional i % 4 != 0 ? 0 : (byte) ... casts its 0 to byte, because C# gives the conditional the type int where Java
-// gives it the type byte. CharsetUtil.UTF_8 is Encoding.UTF8, char literals in byte[] initializers are cast to byte as Java narrows them
-// implicitly, Arrays.fill is Array.Fill, readOutbound()/readInbound() are ReadOutbound<T>()/ReadInbound<T>(), the Buffer
-// port's addComponent(true, buffer) is AddComponent(buffer, true), and close() is CloseAsync(), whose Task the source
-// ignores. Non-final methods are virtual.
 public abstract class AbstractIntegrationTest
 {
 
@@ -229,16 +215,7 @@ public abstract class AbstractIntegrationTest
         }
     }
 
-    // CLR: @DisabledForSlowLeakDetection only skips the source under paranoid leak detection; the CLR test always runs,
-    // as for the Buffer port (test/Netty.NET.Buffer.Tests/AdaptiveByteBufAllocatorTest.cs). MessageDigest SHA-256 is
-    // IncrementalHash.CreateHash(HashAlgorithmName.SHA256), which computes "a hash ... incrementally across several
-    // segments" (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.incrementalhash?view=net-10.0);
-    // digest() is GetHashAndReset(). A digest of a byte stream does not depend on how the stream is split, so each 1 MiB
-    // chunk is built in an array and written and hashed at once instead of byte by byte (one native hash call per byte
-    // would make the 256 MiB loop take minutes), and the handler hashes each received buffer's segments where the source
-    // visits every byte with forEachByte. The Buffer port's PooledByteBufAllocator is IDisposable and is disposed at the
-    // end. metric().usedHeapMemory()/usedDirectMemory() are the Metric.UsedHeapMemory/UsedDirectMemory properties, and
-    // the AssertJ isLessThan is Assert.True with <.
+    // Hash the same stream in chunks. Calling the native hash once per byte would dominate this large transfer test.
     [Fact]
     public void TestHugeDecompress()
     {
@@ -301,7 +278,6 @@ public abstract class AbstractIntegrationTest
         Assert.Equal(expectedData, digest.GetHashAndReset());
     }
 
-    // CLR: the class does not implement ByteProcessor (a Func<byte, bool> in the Buffer port).
     private sealed class HugeDecompressIncomingHandler : ChannelInboundHandlerAdapter
     {
         internal readonly int memoryLimit;

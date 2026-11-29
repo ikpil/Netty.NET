@@ -24,8 +24,6 @@ namespace Netty.NET.Handler.Codec.Http2;
  * Manager for the life cycle of the HTTP/2 connection. Handles graceful shutdown of the channel,
  * closing only after all of the streams have closed.
  */
-// CLR: ChannelPromise is TaskCompletionSource and ChannelFuture (also as a parameter) is Task; the Task-returning
-// methods take the Async suffix and return the promise's Task.
 public interface IHttp2LifecycleManager
 {
 

@@ -66,14 +66,13 @@ public abstract class AbstractScheduledEventExecutor : AbstractEventExecutor
     {
     }
 
-    // CLR: native timestamp injection retains this executor's dispatch/queue policy.
     protected AbstractScheduledEventExecutor(IEventExecutorGroup parent, TimeProvider timeProvider)
         : base(parent)
     {
         selectedTicker = global::Netty.NET.Common.Concurrent.Ticker.FromTimeProvider(timeProvider);
         nativeClock = GetCurrentTimeNanos;
-        // CLR: like ScheduledFutureTask.run, a due ordered task still runs after shutdown (for
-        // example in the final confirmShutdown drain); shutdown only stops periodic re-adding.
+        // Like ScheduledFutureTask.run, a due ordered task still runs after shutdown (for example in the final
+        // confirmShutdown drain); shutdown only stops periodic re-adding.
         nativeCanExecute = static () => true;
         nativeCanRun = () => !IsShutdown();
         nativeEnqueue = EnqueueNative;
@@ -209,8 +208,6 @@ public abstract class AbstractScheduledEventExecutor : AbstractEventExecutor
             task.CancelWithoutRemove();
         }
 
-        // CLR: A terminated executor may remain reachable. Release queued work
-        // and its membership instead of assuming this queue is about to be GC'd.
         scheduledTaskQueue.Clear();
     }
 
@@ -335,8 +332,6 @@ public abstract class AbstractScheduledEventExecutor : AbstractEventExecutor
         ValidateScheduled(amount);
     }
 
-    // CLR: TimeSpan stores 100 ns ticks. Saturate like Java TimeUnit.toNanos,
-    // retaining integer precision and avoiding a floating-point overflow cast.
     internal static long ToNanos(TimeSpan amount)
     {
         return TimeUtil.ToNanoseconds(amount);

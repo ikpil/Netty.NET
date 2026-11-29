@@ -55,7 +55,6 @@ public static class StringUtil
     private static readonly int CSV_NUMBER_ESCAPE_CHARACTERS = 2 + 5;
 
     // Unused.
-    // CLR adaptation: the private Java constructor is replaced by a static class.
     static StringUtil()
     {
         // Generate the lookup table that converts a byte into a 2-digit hexadecimal integer.
@@ -371,7 +370,6 @@ public static class StringUtil
         int lo = DecodeHexNibble(s.CharAt(pos + 1));
         if (hi == -1 || lo == -1)
         {
-            // CLR: String.format formats with the default locale; CurrentCulture is its counterpart.
             throw new ArgumentException(string.Create(CultureInfo.CurrentCulture, $"invalid hex byte '{s.SubSequence(pos, pos + 2)}' at index {pos} of '{s}'"));
         }
 
@@ -391,7 +389,6 @@ public static class StringUtil
         int lo = DecodeHexNibble(str[index + 1]);
         if (hi == -1 || lo == -1)
         {
-            // CLR: String.format formats with the default locale; CurrentCulture is its counterpart.
             throw new ArgumentException(string.Create(CultureInfo.CurrentCulture, $"invalid hex byte '{str.Substring(index, 2)}' at index {index} of '{str}'"));
         }
 

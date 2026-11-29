@@ -21,12 +21,6 @@ using System.Net.Sockets;
 
 namespace Netty.NET.Resolver.Dns.Tests;
 
-// CLR: @BeforeAll before() is the static constructor that assigns the static fields. new InetSocketAddress(
-// InetAddress.getByAddress(host, bytes), 53) is an IPEndPoint of new IPAddress(bytes) (the comparator never reads the
-// host name, which IPAddress does not carry) and createUnresolved a DnsEndPoint; Inet4Address.class/Inet6Address.class are
-// AddressFamily.InterNetwork/InterNetworkV6 (NameServerComparator). Collections.sort(list, comparator), which "is
-// guaranteed to be stable", is Enumerable.OrderBy, which "performs a stable sort" (see DefaultAuthoritativeDnsServerCache),
-// and List equality is Assert.Equal over the sequences.
 public class NameServerComparatorTest
 {
 
@@ -176,7 +170,6 @@ public class NameServerComparatorTest
         Assert.Equal(expected, addresses);
     }
 
-    // CLR: Collections.sort(list, comparator) (see the class comment).
     private static List<EndPoint> Sort(List<EndPoint> list, IComparer<EndPoint> comparator)
     {
         return list.OrderBy(a => a, comparator).ToList();

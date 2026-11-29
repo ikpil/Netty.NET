@@ -20,20 +20,11 @@ using static Netty.NET.Buffer.Unpooled;
 
 namespace Netty.NET.Handler.Codec.Protobuf.Tests;
 
-// CLR: The final int locals are const int and the final byte[] buf is a plain local. The Java byte literal -2 is
-// unchecked((byte) -2), the same eight bits 0xFE: "Constant expressions are evaluated by default in a checked
-// context" (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/checked-and-unchecked),
-// and the unchecked conversion keeps the low bits
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/numeric-conversions); (byte)
-// (0x8A & 0xFF) and (byte) (0x80 & 0xFF) are the same bit patterns in both languages.
 public class ProtobufVarint32LengthFieldPrependerTest
 {
 
     private EmbeddedChannel ch;
 
-    // CLR: xUnit creates a new test class instance for every test, so the @BeforeEach setUp() runs from the
-    // constructor (https://xunit.net/docs/shared-context); it is private because xUnit1013 reports public non-test
-    // methods on a test class.
     public ProtobufVarint32LengthFieldPrependerTest()
     {
         SetUp();

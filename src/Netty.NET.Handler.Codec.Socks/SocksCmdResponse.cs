@@ -29,10 +29,6 @@ namespace Netty.NET.Handler.Codec.Socks;
  * @see SocksCmdRequest
  * @see SocksCmdResponseDecoder
  */
-// CLR: java.net.IDN is the shared Netty.NET.Common.Internal.IDN over IdnMapping with the IDN results; the switches
-// over SocksAddressType are if/else chains (see SocksAddressType.cs); IllegalArgumentException is
-// ArgumentException, CharsetUtil.US_ASCII is Encoding.ASCII, and numbers in messages use the invariant culture
-// (see SocksCmdRequest).
 public sealed class SocksCmdResponse : SocksResponse
 {
     private readonly SocksCmdStatus cmdStatus;
@@ -158,7 +154,7 @@ public sealed class SocksCmdResponse : SocksResponse
         return port;
     }
 
-    // CLR: the override of the deprecated encodeAsByteBuf is not marked [Obsolete] (see UnknownSocksRequest).
+    // The override of the deprecated encodeAsByteBuf is not marked [Obsolete] (see UnknownSocksRequest).
 #pragma warning disable CS0672
     public override void EncodeAsByteBuf(ByteBuf byteBuf)
 #pragma warning restore CS0672

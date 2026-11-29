@@ -28,20 +28,6 @@ using Netty.NET.Transport.Channels.Local;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: SslProvider.values() minus the OpenSSL providers when OpenSsl is unavailable: OpenSSL (netty-tcnative) is
-// library-not-ported (owner decision 2026-11-24, docs/handler-ssl-design.md), so OpenSsl.isAvailable() is always false
-// and parameters() keeps the one (JDK, JDK) pair. @ParameterizedTest with @MethodSource is [Theory] with [MemberData];
-// @Timeout(30000 ms) is the Timeout of the [Theory], which xUnit applies to async tests, so the test returns a Task (as
-// CloseNotifyTest does). The local transport is Netty.NET.Transport.Channels.Local; bind(...)/connect(...)/close()
-// .syncUninterruptibly() await BindAsync/ConnectAsync/CloseAsync (as FlowControlHandlerTest waits for them), and
-// shutdownGracefully() is ShutdownGracefullyAsync(). Promise<String> from group.next().newPromise() is a
-// TaskCompletionSource<string> (docs/transport-porting.md) and getNow() its Result once completed. The anonymous
-// ChannelInitializer and Mapping are a named nested class and a Func<string, SslContext> (SniHandler's Mapping,
-// src/Netty.NET.Handler/Ssl/SniHandler.cs). CachedSelfSignedCertificate (a cache of the @Deprecated SelfSignedCertificate,
-// not ported) is a pkitesting bundle of a self-signed "CN=localhost" RSA 2048 certificate (see SslContextBuilderTest).
-// new SslHandler(sslClientContext.newEngine(alloc, sniHostName, -1)) is sslClientContext.newHandler(alloc, sniHostName,
-// -1) (owner decision 2: SslContext.newEngine is not ported; the handler builds its own SslStream with that host as the
-// SNI name, src/Netty.NET.Handler/Ssl/JdkSslContext.cs ConfigureSSLParameters).
 //
 // testSniSNIMatcherMatchesClient and testSniSNIMatcherDoesNotMatchClient are not ported: they run
 // SniClientJava8TestUtil.testSniClient, whose subject is an SNIMatcher in the server engine's SSLParameters, which SslStream

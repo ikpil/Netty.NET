@@ -23,8 +23,6 @@ namespace Netty.NET.Handler.Codec.Smtp;
 /**
  * Provides utility methods to create {@link SmtpRequest}s.
  */
-// CLR: The final utility class with a private constructor is a static class. The local 'params' is @params (a C#
-// keyword). checkNotNull throws ArgumentNullException.
 [UnstableApi]
 public static class SmtpRequests
 {

@@ -22,9 +22,6 @@ namespace Netty.NET.Handler.Codec.Mqtt;
 /**
  * Base class for all MQTT message types.
  */
-// CLR: the subclasses narrow variableHeader()/payload() with covariant return types, which C# override methods
-// support (https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/override), so both accessors are
-// virtual here.
 public class MqttMessage
 {
     private readonly MqttFixedHeader mqttFixedHeader;
@@ -51,8 +48,6 @@ public class MqttMessage
     {
     }
 
-    // CLR: inside this class the simple name DecoderResult binds to the DecoderResult() method, so the type is
-    // qualified through its Netty.NET.Handler.Codec namespace.
     public MqttMessage(MqttFixedHeader mqttFixedHeader, object variableHeader, object payload)
         : this(mqttFixedHeader, variableHeader, payload, Codec.DecoderResult.SUCCESS)
     {

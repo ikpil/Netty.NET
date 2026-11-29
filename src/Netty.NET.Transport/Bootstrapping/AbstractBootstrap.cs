@@ -60,13 +60,6 @@ public abstract class AbstractBootstrap
         return buf.ToString();
     }
 
-    // CLR: SocketUtils.socketAddress(hostname, port), used by localAddress(String, int) and bind(String, int), is
-    // new InetSocketAddress(hostname, port). That constructor rejects a null host, looks the host up with
-    // InetAddress.getByName and keeps the address unresolved when the lookup throws UnknownHostException.
-    // SocketUtils is replaced by native socket operations; the InetAddress.getByName rules (literals, BSD-form
-    // rejection, java.net.preferIPv6Addresses order) are ported in DefaultNameResolver, which the source also
-    // resolves through SocketUtils.addressByName, so the lookup goes through it. Like getByName it blocks the
-    // caller. An unresolved InetSocketAddress is a DnsEndPoint here, as in NioDatagramChannel.
     internal static EndPoint SocketAddress(string hostname, int port)
     {
         if (hostname == null)
@@ -80,11 +73,9 @@ public abstract class AbstractBootstrap
         {
             addr = new DefaultNameResolver(ImmediateEventExecutor.INSTANCE).ResolveAsync(hostname).GetAwaiter().GetResult();
         }
-        // CLR: DefaultNameResolver reports UnknownHostException as Common's UnknownHostException.
-        // Dns.GetHostAddressesAsync rejects a name longer than 255 characters with ArgumentOutOfRangeException and
-        // an invalid address with ArgumentException
-        // (https://learn.microsoft.com/dotnet/api/system.net.dns.gethostaddressesasync); the JDK reports both as
-        // UnknownHostException.
+        // DefaultNameResolver reports UnknownHostException as Common's UnknownHostException.
+        // Dns.GetHostAddressesAsync rejects a name longer than 255 characters with ArgumentOutOfRangeException and an
+        // invalid address with ArgumentException.
         catch (Exception e) when (e is UnknownHostException || e is ArgumentException)
         {
             return new DnsEndPoint(hostname, port);
@@ -101,9 +92,8 @@ public abstract class AbstractBootstrap
         return new IPEndPoint(addr ?? IPAddress.Any, port);
     }
 
-    // CLR: the registration Task replaces the ChannelFuture returned by initAndRegister(). A Task has no channel()
-    // accessor, so the created channel is returned through 'channel' (null when the factory failed; the faulted Task
-    // replaces the promise on FailedChannel and GlobalEventExecutor).
+    // A Task has no channel() accessor, so the created channel is returned through 'channel' (null when the factory
+    // failed; the faulted Task replaces the promise on FailedChannel and GlobalEventExecutor).
     internal static Task InitAndRegister(Func<IChannel> channelFactory, Action<IChannel> init,
             Func<IChannel, Task> register, out IChannel channel)
     {
@@ -165,7 +155,6 @@ public abstract class AbstractBootstrap
         }
     }
 
-    // CLR: Task<IChannel> stands for the ChannelFuture whose channel() is the bound channel.
     internal static Task<IChannel> DoBind(Task regFuture, IChannel channel, EndPoint localAddress,
             CancellationToken cancellationToken)
     {
@@ -213,7 +202,7 @@ public abstract class AbstractBootstrap
         {
             if (regFuture.IsCompletedSuccessfully)
             {
-                // CLR: ChannelFutureListener.CLOSE_ON_FAILURE closes the channel before the promise reports failure.
+                // ChannelFutureListener.CLOSE_ON_FAILURE closes the channel before the promise reports failure.
                 Complete(channel.BindAsync(localAddress, cancellationToken), channel, promise, true);
             }
             else
@@ -238,7 +227,7 @@ public abstract class AbstractBootstrap
         }
     }
 
-    // CLR: completes the channel promise from an operation Task, optionally after ChannelFutureListener.CLOSE_ON_FAILURE.
+    // Completes the channel promise from an operation Task, optionally after ChannelFutureListener.CLOSE_ON_FAILURE.
     internal static void Complete(Task operation, IChannel channel, TaskCompletionSource<IChannel> promise, bool closeOnFailure)
     {
         _ = operation.ContinueWith(future =>
@@ -260,7 +249,7 @@ public abstract class AbstractBootstrap
         }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
     }
 
-    // CLR: CLOSE_ON_FAILURE is the first listener of the promise in Java, so the channel is closed before user listeners
+    // CLOSE_ON_FAILURE is the first listener of the promise in Java, so the channel is closed before user listeners
     // observe the failure; the promise fails once channel.close() has completed.
     internal static void FailAfterClose(IChannel channel, TaskCompletionSource<IChannel> promise, Task failed)
     {
@@ -284,7 +273,7 @@ public abstract class AbstractBootstrap
         return new TaskCompletionSource<IChannel>(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    // CLR: A cancelled Task has no exception and is reported through IsCanceled.
+    // A cancelled Task has no exception and is reported through IsCanceled.
     internal static Exception Cause(Task future)
     {
         return future.IsFaulted ? (future.Exception.InnerExceptions.Count == 1 ? future.Exception.InnerException : future.Exception) : null;
@@ -312,13 +301,11 @@ public abstract class AbstractBootstrap
     private static readonly bool CLOSE_ON_SET_OPTION_FAILURE = SystemPropertyUtil.GetBoolean(
             "io.netty.bootstrap.closeOnSetOptionFailure", true);
 
-    // CLR: there is no ClassLoader; the explicitly registered process-wide extensions are captured instead.
     internal static IReadOnlyList<ChannelInitializerExtension> GetInitializerExtensions()
     {
         return ChannelInitializerExtensions.Snapshot();
     }
 
-    // CLR: an entry applies its typed AttributeKey<T>; channel.attr(key).set(value) needs the generic key.
     internal static void SetAttributes(IChannel channel, Action<IChannel>[] attrs)
     {
         foreach (Action<IChannel> e in attrs)
@@ -341,7 +328,6 @@ public abstract class AbstractBootstrap
     {
         try
         {
-            // CLR: IChannelConfig.SetOptions is the untyped setOption((ChannelOption<Object>) option, value).
             if (!channel.Config.SetOptions(new[] { new KeyValuePair<ChannelOption, object>(option, value) }))
             {
                 logger.Warn("Unknown channel option '{}' for channel '{}' of type '{}'",

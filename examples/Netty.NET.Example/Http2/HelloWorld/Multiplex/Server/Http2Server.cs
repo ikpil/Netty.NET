@@ -33,14 +33,8 @@ namespace Netty.NET.Example.Http2.HelloWorld.Multiplex.Server;
  * An HTTP/2 Server that responds to requests with a Hello World. Once started, you can test the
  * server with the example client.
  */
-// CLR: System.getProperty is ExampleLauncher.GetProperty, which reads the -Dname=value arguments; Integer.parseInt is int.Parse with an optional sign and the invariant culture. main(String[]) blocks on
-// bind(port).sync() and closeFuture().sync(); it is the async Main, which awaits the Task of BindAsync and the channel's
-// CloseFuture (docs/transport-porting.md: sync() is awaiting the Task). group.shutdownGracefully() is
-// ShutdownGracefullyAsync(), whose Task is discarded as Java discards the future. NioServerSocketChannel.class is
-// Channel<NioServerSocketChannel>(). OpenSsl (netty-tcnative) is library-not-ported (docs/handler-porting.md), so
-// OpenSsl.isAlpnSupported() is SslProvider.IsAlpnSupported(SslProvider.OPENSSL), which answers false: the JDK provider
-// (SslStream, which negotiates ALPN) is chosen. The cipher suites pass through Http2ExampleUtil.PlatformCiphers, as
-// SslStream cannot restrict them on Windows and Android. The package-private static fields are internal.
+// The cipher suites pass through Http2ExampleUtil.PlatformCiphers, as SslStream cannot restrict them on Windows and
+// Android.
 public sealed class Http2Server
 {
 

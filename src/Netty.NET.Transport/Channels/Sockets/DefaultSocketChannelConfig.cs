@@ -27,11 +27,10 @@ namespace Netty.NET.Transport.Channels.Sockets;
 /**
  * The default {@link SocketChannelConfig} implementation.
  */
-// CLR: one implementation serves the connected TCP stream and the Unix domain stream. The domain
-// stream keeps the separate receive/send buffer and half-closure option set of Java's private
-// NioDomainSocketChannelConfig; Linux-only TCP stream options stay on the TCP stream. The listener
-// role is DefaultServerSocketChannelConfig. Typed accessors use the CLR Socket owned by the channel
-// and wrap SocketException in ChannelException where the source wraps java.net.SocketException.
+// one implementation serves the connected TCP stream and the Unix domain stream. The domain stream keeps the separate
+// receive/send buffer and half-closure option set of Java's private NioDomainSocketChannelConfig; Linux-only TCP
+// stream options stay on the TCP stream. Typed accessors use the CLR Socket owned by the channel and wrap
+// SocketException in ChannelException where the source wraps java.net.SocketException.
 public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelConfig
 {
     protected readonly Socket JavaSocket;
@@ -189,8 +188,6 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         return base.SetValue(option, value);
     }
 
-    // CLR: Socket.ReceiveBufferSize reads and writes SO_RCVBUF.
-    // https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socket.receivebuffersize
     public int GetReceiveBufferSize()
     {
         try
@@ -203,7 +200,6 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         }
     }
 
-    // CLR: Socket.SendBufferSize reads and writes SO_SNDBUF.
     public int GetSendBufferSize()
     {
         try
@@ -216,8 +212,6 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         }
     }
 
-    // CLR: java.net.Socket.getSoLinger returns -1 when lingering is disabled; LingerOption carries
-    // the enabled flag separately. https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socket.lingerstate
     public int GetSoLinger()
     {
         try
@@ -246,7 +240,6 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         }
     }
 
-    // CLR: SocketOptionName.KeepAlive at the socket level is SO_KEEPALIVE.
     public bool IsKeepAlive()
     {
         try
@@ -259,7 +252,6 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         }
     }
 
-    // CLR: SocketOptionName.ReuseAddress at the socket level is SO_REUSEADDR.
     public bool IsReuseAddress()
     {
         try
@@ -272,7 +264,6 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         }
     }
 
-    // CLR: Socket.NoDelay reads and writes TCP_NODELAY.
     public bool IsTcpNoDelay()
     {
         try
@@ -309,8 +300,6 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         return this;
     }
 
-    // CLR: java.net.Socket rejects a nonpositive size with IllegalArgumentException before the
-    // native call; Socket.ReceiveBufferSize only rejects negative values.
     public virtual ISocketChannelConfig SetReceiveBufferSize(int receiveBufferSize)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(receiveBufferSize);
@@ -341,9 +330,6 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         return this;
     }
 
-    // CLR: java.net.Socket rejects a nonpositive size with IllegalArgumentException before the
-    // native call. The NIO stream configs then recalculate the gathering-write limit
-    // (NioSocketChannelConfig/NioDomainSocketChannelConfig.setSendBufferSize).
     public virtual ISocketChannelConfig SetSendBufferSize(int sendBufferSize)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sendBufferSize);
@@ -394,7 +380,6 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         return this;
     }
 
-    // CLR: java.net.Socket.setTrafficClass rejects values outside 0..255 before the native call.
     // An IPv6 Linux socket sets IPV6_TCLASS, and also IP_TOS when it carries IPv4-mapped peers.
     public virtual ISocketChannelConfig SetTrafficClass(int trafficClass)
     {

@@ -22,17 +22,11 @@ using Xunit;
 
 namespace Netty.NET.Common.Tests.Concurrent;
 
-// CLR replacement: PromiseCombiner is List<Task> plus Task.WhenAll. The original
-// scenarios and the intentionally different native ownership/error policies are
-// mapped in docs/common-task-composition.md; there is no Java builder facade.
 public class TaskWhenAllPortTest
 {
     [Fact]
     public async Task TestNullArgument()
     {
-        // CLR: finish(aggregatePromise) becomes the optional owner's TrySetFromTask with the
-        // completed WhenAll result. Its required input rejects null without consuming the
-        // owner, which then still receives the empty batch's success.
         var aggregate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Assert.Throws<ArgumentNullException>(() => aggregate.TrySetFromTask(null));
         Assert.False(aggregate.Task.IsCompleted);
@@ -64,8 +58,6 @@ public class TaskWhenAllPortTest
     [Fact]
     public async Task TestAddAfterFinish()
     {
-        // CLR: no builder rejects add after finish (IllegalStateException); WhenAll has
-        // snapshotted its inputs, so a later single addition cannot change that batch.
         var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var later = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var tasks = new List<Task> { first.Task };
@@ -80,8 +72,6 @@ public class TaskWhenAllPortTest
     [Fact]
     public async Task TestAddAllAfterFinish()
     {
-        // CLR: no builder rejects addAll after finish (IllegalStateException); WhenAll has
-        // snapshotted its inputs, so a later range addition cannot change that batch.
         var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var later = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var tasks = new List<Task> { first.Task };
@@ -96,8 +86,6 @@ public class TaskWhenAllPortTest
     [Fact]
     public async Task TestFinishCalledTwiceThrows()
     {
-        // CLR: there is no builder instance to finish twice (IllegalStateException);
-        // multiple independent observers may aggregate the same tasks.
         var source = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Task first = Task.WhenAll(source.Task);
         Task second = Task.WhenAll(source.Task);
@@ -160,8 +148,7 @@ public class TaskWhenAllPortTest
     [Fact]
     public async Task TestEventExecutor()
     {
-        // CLR: no mutable combiner with a foreign-thread guard remains. A real executor
-        // collects different Task<T> values and transfers foreign completions on its loop.
+        // no mutable combiner with a foreign-thread guard remains.
         var executor = new DefaultEventExecutor();
         var first = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
         var second = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -211,7 +198,6 @@ public class TaskWhenAllPortTest
         }
     }
 
-    // CLR supplements: input duplication, fault/cancellation precedence and revived pending-write collection.
     [Fact]
     public async Task DuplicateInputsDoNotDuplicateOrChangeTheOperation()
     {

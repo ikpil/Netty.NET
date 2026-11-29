@@ -58,8 +58,7 @@ public sealed class BufferAllocatorEventSource : EventSource
         public const EventKeywords FreeChunk = (EventKeywords)16;
     }
 
-    // CLR: the original AbstractBufferEvent fields become a value snapshot shared by
-    // the three event payloads. No JFR Event objects or JVM class metadata are needed.
+    // The original AbstractBufferEvent fields become a value snapshot shared by the three event payloads.
     internal readonly record struct Snapshot(int Size, int MaxFastCapacity, int MaxCapacity,
         bool Direct, long Address, bool ChunkPooled, bool ChunkThreadLocal, bool Adaptive = false);
 

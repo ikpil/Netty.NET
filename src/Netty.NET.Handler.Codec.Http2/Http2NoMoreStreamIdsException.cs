@@ -21,7 +21,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * This exception is thrown when there are no more stream IDs available for the current connection
  */
-// CLR: serialVersionUID is JVM serialization metadata and has no counterpart.
 public class Http2NoMoreStreamIdsException : Http2Exception
 {
     private const string ERROR_MESSAGE = "No more streams can be created on this connection";

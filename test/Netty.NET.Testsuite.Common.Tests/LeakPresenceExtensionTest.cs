@@ -20,18 +20,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using static Netty.NET.Common.Test.LeakPresenceExtension;
 
-// CLR: testsuite-common's own tests run with the extension, which its service file registers for them as for every
-// module that depends on it.
 [assembly: TestFramework(typeof(Netty.NET.Common.Test.LeakPresenceTestFramework))]
 
 namespace Netty.NET.Common.Test;
 
-// CLR: the source tests run the nested classes in-process with org.junit.platform.testkit (EngineTestKit) and assert
-// their container and test events. xUnit v3 has no in-process engine test kit, so each test drives the lifecycle that
-// JUnit runs for the selected class through the extension members, in a flow of its own as LeakPresenceTestFramework
-// runs a class (BeforeAll, the tests, AfterAll), and asserts what the events show: no failure, the tests run in the
-// class scope, the scope closed by its owner. The nested classes remain test classes, which LeakPresenceTestFramework
-// runs in this assembly with their own scopes (xUnit has no @Nested lifecycle).
 public class LeakPresenceExtensionTest
 {
     private static readonly ResourceLeakDetector<object> DETECTOR =
@@ -42,9 +34,6 @@ public class LeakPresenceExtensionTest
     {
         return RunAsClass(async () =>
         {
-            // CLR: JUnit runs the @Nested InnerTest inside the lifecycle of OuterNestedTest: beforeAll of the outer class,
-            // outerTest, beforeAll of the nested class (which reuses the outer scope), innerTest, afterAll of the nested
-            // class (which does not close the scope it does not own), afterAll of the outer class.
             BeforeAll(typeof(OuterNestedTest), nameof(OuterNestedTest));
             ScopeWrapper outer = WithTransferableScope.SCOPE.Value;
             Assert.NotNull(outer);
@@ -70,8 +59,6 @@ public class LeakPresenceExtensionTest
 
         try
         {
-            // CLR: the condition that skips the explicitly extended class (results.containerEvents().skipped());
-            // LeakPresenceTestFramework applies the extension only when it is enabled.
             Assert.False(EvaluateExecutionCondition(out string reason));
             Assert.Equal("Leak presence detection disabled by " + LEAK_PRESENCE_DETECTION_DISABLED_PROPERTY, reason);
         }
@@ -89,8 +76,6 @@ public class LeakPresenceExtensionTest
     {
         return RunAsClass(async () =>
         {
-            // CLR: JUnit runs parentTest and childTest in the lifecycle of InheritedChildTest; the scope is owned by the
-            // class that runs, not by the class that declares the test.
             BeforeAll(typeof(InheritedChildTest), nameof(InheritedChildTest));
             ScopeWrapper scope = WithTransferableScope.SCOPE.Value;
             Assert.Same(typeof(InheritedChildTest), scope.owner);
@@ -104,9 +89,6 @@ public class LeakPresenceExtensionTest
         });
     }
 
-    // CLR supplement: the framework installed the detector before any detector was created, and the class scope
-    // reaches the test, a thread the test starts and a Task it queues (the ExecutionContext in place of the
-    // InheritableThreadLocal).
     [Fact]
     public async Task ClassScopeFlowsIntoTestsThreadsAndTasks()
     {
@@ -134,8 +116,8 @@ public class LeakPresenceExtensionTest
         Assert.False(scope.scope.HasOpenResources());
     }
 
-    // CLR supplement: AfterAll waits for resources that close after the class finished (loop.shutdownGracefully
-    // without waiting), and fails with the detector's message when one stays open.
+    // AfterAll waits for resources that close after the class finished (loop.shutdownGracefully without waiting), and
+    // fails with the detector's message when one stays open.
     [Fact]
     public Task AfterAllWaitsForResourcesToClose()
     {
@@ -181,15 +163,12 @@ public class LeakPresenceExtensionTest
         });
     }
 
-    // CLR supplement: the presence detector records nothing, so DisabledForSlowLeakDetection does not skip.
     [Fact]
     public void SlowLeakDetectionIsOffWithThePresenceDetector()
     {
         Assert.False(DisabledForSlowLeakDetection.SlowLeakDetection);
     }
 
-    // CLR: runs body in a flow without a class scope, as LeakPresenceTestFramework starts each class; the scope
-    // holder changes made in the flow do not reach this test's own class scope.
     private static Task RunAsClass(Func<Task> body)
     {
         return Task.Run(() =>
@@ -211,10 +190,8 @@ public class LeakPresenceExtensionTest
         {
         }
 
-        // CLR: a class of its own in xUnit, run with its own scope.
         public class InnerTest
         {
-            // CLR: innerTest; a member cannot have the name of its enclosing type (CS0542).
             [Fact]
             public void InnerTestMethod()
             {
@@ -238,8 +215,6 @@ public class LeakPresenceExtensionTest
         }
     }
 
-    // CLR: @ExtendWith(LeakPresenceExtension.class) has no counterpart; every class of the assembly runs with the
-    // extension (TestFramework attribute above).
     public class ExplicitExtensionTest
     {
         [Fact]

@@ -26,21 +26,16 @@ public abstract class AbstractByteBufAllocatorTest<T> : ByteBufAllocatorTest whe
 
     protected abstract T NewUnpooledAllocator();
 
-    // CLR: NativeMemoryOwner always frees native storage deterministically, so
-    // PlatformDependent.canReliabilyFreeDirectBuffers() has no CLR counterpart and is always satisfied
-    // (src/Netty.NET.Buffer/AbstractByteBufAllocator.cs: IoBuffer always chooses native storage).
     protected override bool IsDirectExpected(bool preferDirect)
     {
         return preferDirect;
     }
 
-    // CLR: AbstractByteBufAllocator.DEFAULT_MAX_CAPACITY is the int.MaxValue default argument of the C# factories.
     protected sealed override int DefaultMaxCapacity()
     {
         return int.MaxValue;
     }
 
-    // CLR: AbstractByteBufAllocator.DEFAULT_MAX_COMPONENTS is the 16 default argument of the C# composite factories.
     protected sealed override int DefaultMaxComponents()
     {
         return 16;
@@ -53,11 +48,9 @@ public abstract class AbstractByteBufAllocatorTest<T> : ByteBufAllocatorTest whe
         TestCalculateNewCapacity0(false);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestCalculateNewCapacity test name.
     private void TestCalculateNewCapacity0(bool preferDirect)
     {
         T allocator = NewAllocator(preferDirect);
-        // CLR: AbstractByteBufAllocator keeps CALCULATE_THRESHOLD private.
         const int CALCULATE_THRESHOLD = 4 * 1024 * 1024;
         Assert.Equal(8, allocator.CalculateNewCapacity(1, 8));
         Assert.Equal(7, allocator.CalculateNewCapacity(1, 7));
@@ -68,7 +61,6 @@ public abstract class AbstractByteBufAllocatorTest<T> : ByteBufAllocatorTest whe
         Assert.Equal(CALCULATE_THRESHOLD * 2,
                 allocator.CalculateNewCapacity(CALCULATE_THRESHOLD + 1,
                         CALCULATE_THRESHOLD * 4));
-        // CLR: ArgumentOutOfRangeException replaces IllegalArgumentException.
         Assert.Throws<ArgumentOutOfRangeException>(() => allocator.CalculateNewCapacity(8, 7));
 
         Assert.Throws<ArgumentOutOfRangeException>(() => allocator.CalculateNewCapacity(-1, 8));
@@ -79,7 +71,6 @@ public abstract class AbstractByteBufAllocatorTest<T> : ByteBufAllocatorTest whe
     {
         T allocator = NewUnpooledAllocator();
         ByteBuf directBuffer = allocator.DirectBuffer();
-        // CLR: there is no sun.misc.Unsafe subclass split.
         AssertInstanceOf(directBuffer, typeof(UnpooledDirectByteBuf));
         directBuffer.Release();
 
@@ -110,8 +101,6 @@ public abstract class AbstractByteBufAllocatorTest<T> : ByteBufAllocatorTest whe
     {
         // The memory address must always be available when we either have Unsafe available,
         // or when we have memory segments available (though CleanerJava25 only enables for Java 25+).
-        // CLR: no capability assumption is needed; a scoped Memory<T>.Pin() replaces hasMemoryAddress()/memoryAddress()
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.memory-1.pin?view=net-10.0).
         T allocator = NewAllocator(true);
         ByteBuf buf = allocator.DirectBuffer();
 
@@ -194,10 +183,6 @@ public abstract class AbstractByteBufAllocatorTest<T> : ByteBufAllocatorTest whe
         int bufSize = 1024 * 1024;
         IByteBufAllocator allocator = NewAllocator(false);
         allocator.HeapBuffer(bufSize, bufSize).Release();
-        // CLR: GC.GetAllocatedBytesForCurrentThread() replaces the optional com.sun.management.ThreadMXBean
-        // getThreadAllocatedBytes(currentThreadId); it is always available, so the original abort/assumptions on its
-        // absence or -1 results have no CLR counterpart
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.gc.getallocatedbytesforcurrentthread?view=net-10.0).
         long allocBefore = GC.GetAllocatedBytesForCurrentThread();
 
         for (int i = 0; i < 100; ++i)
@@ -218,17 +203,13 @@ public abstract class AbstractByteBufAllocatorTest<T> : ByteBufAllocatorTest whe
         TestCapacityNotGreaterThanMaxCapacity0(false);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestCapacityNotGreaterThanMaxCapacity test name.
     private void TestCapacityNotGreaterThanMaxCapacity0(bool preferDirect)
     {
         int maxSize = 100000;
-        // CLR: the public DirectBuffer factory replaces the protected newDirectBuffer access; it validates the same
-        // arguments and then calls NewDirectBuffer (src/Netty.NET.Buffer/AbstractByteBufAllocator.cs).
         ByteBuf buf = NewAllocator(preferDirect).DirectBuffer(maxSize, maxSize);
 
         try
         {
-            // CLR: ArgumentOutOfRangeException replaces IllegalArgumentException.
             Assert.Throws<ArgumentOutOfRangeException>(() =>
             {
                 buf.Capacity = maxSize + 1;
@@ -256,7 +237,6 @@ public abstract class AbstractByteBufAllocatorTest<T> : ByteBufAllocatorTest whe
 
             int srcStartIndex = size / 2;
             // The source is this buffer's own internal NIO buffer.
-            // CLR: AsReadOnlyMemory replaces internalNioBuffer(index, length) (jvm-nio-platform; src/Netty.NET.Buffer/ByteBuf.cs).
             ReadOnlyMemory<byte> srcByteBuf = directBuffer.AsReadOnlyMemory(srcStartIndex, size - srcStartIndex);
             directBuffer.SetBytes(0, srcByteBuf.Span);
 
@@ -290,8 +270,6 @@ public abstract class AbstractByteBufAllocatorTest<T> : ByteBufAllocatorTest whe
     {
     }
 
-    // CLR: xUnit's Assert.Equal has no message overload for integers; this keeps the original
-    // assertEquals(expected, actual, message) diagnostic.
     protected static void AssertEquals(long expected, long actual, string message)
     {
         Assert.True(expected == actual, message + " ==> expected: <" + expected.ToString(CultureInfo.InvariantCulture) +

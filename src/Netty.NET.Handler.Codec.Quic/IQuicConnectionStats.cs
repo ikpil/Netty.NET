@@ -20,8 +20,7 @@ namespace Netty.NET.Handler.Codec.Quic;
  * Statistics about the {@code QUIC} connection. If unknown by the implementation it might return {@code -1} values
  * for the various methods.
  */
-// CLR: System.Net.Quic reports no connection statistics; the interface keeps its Java API and the msquic
-// implementation (stage 2) reports collectStats as unsupported.
+// The interface keeps its Java API and the msquic implementation (stage 2) reports collectStats as unsupported.
 public interface IQuicConnectionStats
 {
     /**

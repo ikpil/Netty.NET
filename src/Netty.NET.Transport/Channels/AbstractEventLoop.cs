@@ -43,7 +43,5 @@ public abstract class AbstractEventLoop : AbstractEventExecutor, IEventLoop
         return (IEventLoop)base.Next();
     }
 
-    // CLR: the register(Channel) member that Java leaves to subclasses is declared abstract here because a CLR
-    // abstract class must name every unimplemented interface member.
     public abstract Task RegisterAsync(IChannel channel, CancellationToken cancellationToken = default);
 }

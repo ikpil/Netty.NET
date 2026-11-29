@@ -138,7 +138,6 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    // CLR: teardown().
     public async ValueTask DisposeAsync()
     {
         if (clientChannel != null)
@@ -159,11 +158,9 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
         await eventLoopGroup.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
     }
 
-    // CLR: the client of the source uses Http2MultiplexCodecBuilder.forClient(DISCARD_HANDLER)
-    // .autoAckSettingsFrame(false).build(); the deprecated builder is not ported (see the class comment), so the client
-    // is its named replacement, Http2FrameCodecBuilder.ForClient().AutoAckSettingsFrame(false).Build() followed by new
-    // Http2MultiplexHandler(DISCARD_HANDLER) (AsyncSettingsAck0 adds it). The test checks the asynchronous SETTINGS ACK
-    // of the server's frame codec and multiplex handler, which the replacement keeps.
+    // The deprecated builder is not ported, so the client is its named replacement,
+    // Http2FrameCodecBuilder.ForClient().AutoAckSettingsFrame(false).Build() followed by new
+    // Http2MultiplexHandler(DISCARD_HANDLER) (AsyncSettingsAck0 adds it).
     [Fact(Timeout = 10000)]
     public async Task AsyncSettingsAckWithMultiplexHandler()
     {
@@ -280,10 +277,7 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
         }
     }
 
-    // CLR: Executors.newScheduledThreadPool(1) is a DefaultEventExecutorGroup(1) and schedule(runnable, 500,
-    // MILLISECONDS) is ScheduleAsync(action, TimeSpan.FromMilliseconds(500)) (ScheduledExecutorService is
-    // IEventExecutorGroup, docs/handler-porting.md, Executors and scheduling); shutdown() starts the shutdown without
-    // waiting, as the discarded ShutdownGracefullyAsync() Task.
+    // shutdown() starts the shutdown without waiting, as the discarded ShutdownGracefullyAsync() Task.
     [Fact(Timeout = 5000)]
     public async Task TestFlushNotDiscarded()
     {
@@ -359,7 +353,6 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
         }
     }
 
-    // CLR: The last one also returns true from isSharable(), which sharable selects.
     private sealed class EndStreamDataLatchHandler : ChannelInboundHandlerAdapter
     {
         private readonly CountdownEvent latch;
@@ -384,34 +377,24 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
         public override bool IsSharable => sharable || base.IsSharable;
     }
 
-    // CLR: @Disabled is [Fact(Skip =...)] with the annotation's reason: JUnit's @Disabled signals that the test
-    // "is currently disabled" and its value is "The reason this annotated test class or test method is disabled"
-    // (https://docs.junit.org/current/api/org.junit.jupiter.api/org/junit/jupiter/api/Disabled.html); a [Fact]
-    // with Skip set is a "statically skipped" test (https://xunit.net/docs/getting-started/v3/whats-new). The body
-    // is ported, as the source compiles it. On SslStream the TLSv1.2 body would not pass either: measured with the
-    // cipher restriction removed (Windows has no CipherSuitesPolicy), the client handshake succeeds before the
-    // server rejects the client certificate, because SslStream validates the peer after its handshake loop, so the
-    // body reports "TLSv1.3 expected"; the TLSv1.3 body passed.
+    // The body is ported, as the source compiles it. On SslStream the TLSv1.2 body would not pass either: measured
+    // with the cipher restriction removed (Windows has no CipherSuitesPolicy), the client handshake succeeds before
+    // the server rejects the client certificate, because SslStream validates the peer after its handshake loop, so
+    // the body reports "TLSv1.3 expected".
     [Fact(Timeout = 5000, Skip = "JDK SSLEngine does not produce an alert")]
     public async Task TestSSLExceptionJDKTLSv12()
     {
         await TestSslException(SslProvider.JDK, false);
     }
 
-    // CLR: see TestSSLExceptionJDKTLSv12.
     [Fact(Timeout = 5000, Skip = "JDK SSLEngine does not produce an alert")]
     public async Task TestSSLExceptionJDKTLSv13()
     {
         await TestSslException(SslProvider.JDK, true);
     }
 
-    // CLR: assumeTrue is Xunit.Assert.SkipUnless ("will skip the test if condition is false",
-    // https://xunit.net/docs/getting-started/v3/whats-new). The anonymous X509TrustManager is a
-    // RemoteCertificateValidationCallback, see ExpiredTrustManager. cert.getKeyPair().getPrivate() is the
-    // pkitesting bundle's key pair, an AsymmetricAlgorithm, and getCertificatePath() is GetCertificatePath().
-    // SSLException is AuthenticationException and cause.getCause() is InnerException. Http2SecurityUtil.CIPHERS
-    // needs a CipherSuitesPolicy, which Windows does not have, so SslContext.NewHandler throws
-    // PlatformNotSupportedException there.
+    // Http2SecurityUtil.CIPHERS needs a CipherSuitesPolicy, which Windows does not have, so SslContext.NewHandler
+    // throws PlatformNotSupportedException there.
     private async Task TestSslException(SslProvider provider, bool tlsv13)
     {
         Assert.SkipUnless(SslProvider.IsAlpnSupported(provider), "SslProvider.isAlpnSupported(provider)");
@@ -611,7 +594,6 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
         await TestFireChannelReadAfterHandshakeSuccess(SslProvider.JDK);
     }
 
-    // CLR: see TestSslException for the SSL mappings.
     private async Task TestFireChannelReadAfterHandshakeSuccess(SslProvider provider)
     {
         X509Bundle cert = new CertificateBuilder()
@@ -752,12 +734,6 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
      * verifies that the ChannelFuture of the server response is successful at the time the server stream handler is
      * inactivated.
      */
-    // CLR: new MultiThreadIoEventLoopGroup(1, ThreadFactory, NioIoHandler.newFactory()) takes Common's IThreadFactory
-    // (NewThread(Action)), implemented by the nested NamedThreadFactory for the two anonymous ThreadFactory classes;
-    // new Thread(r, name) is a System.Threading.Thread with that Name. ch.config().setOption(SO_SNDBUF, 1) is
-    // Config.SetOption(ChannelOption.SO_SNDBUF, 1). The anonymous ChannelInitializer that removes itself is the nested
-    // StreamInitializer, because the lambda of an ActionChannelInitializer cannot name the initializer (this).
-    // shutdownGracefully(0, 0, MILLISECONDS) is not awaited, as in the source.
     [Fact(Timeout = 120000)]
     public async Task StreamHandlerInactivatedResponseFlushed()
     {
@@ -841,7 +817,6 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
         }
     }
 
-    // CLR: the two anonymous ThreadFactory classes of streamHandlerInactivatedResponseFlushed.
     private sealed class NamedThreadFactory : IThreadFactory
     {
         private readonly string name;
@@ -1001,12 +976,6 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
     }
 
     // https://github.com/netty/netty/issues/17600
-    // CLR: (byte) i keeps the low eight bits in both languages (the project is unchecked), so the payload octets
-    // are Java's; assertArrayEquals compares octets, which no byte sign changes. ch.eventLoop().schedule(runnable,
-    // 500, MILLISECONDS) is ScheduleAsync(action, TimeSpan.FromMilliseconds(500)). data.content() is the Content
-    // property, readableBytes() ReadableBytes. The anonymous handlers are the nested PayloadResponder,
-    // DataCollector, DataForwarder and WritabilityToAutoReadMirror, and shutdownGracefully(0, 0, MILLISECONDS) is
-    // not awaited, as in the source.
     [Fact(Timeout = 30000)]
     public async Task ProxyMirroringWritabilityToAutoReadAcrossEventLoopsDoesNotStallStream()
     {
@@ -1241,9 +1210,6 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
         }
     }
 
-    // CLR: the anonymous ChannelInboundHandlerAdapter of the "in" stream channel in
-    // proxyMirroringWritabilityToAutoReadAcrossEventLoopsDoesNotStallStream; data.content().retain() is
-    // Content.Retain().
     private sealed class DataForwarder : ChannelInboundHandlerAdapter
     {
         private readonly IHttp2StreamChannel finalOutStream;
@@ -1284,26 +1250,8 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
     }
 
     // https://github.com/netty/netty/issues/17600
-    // CLR: see ProxyMirroringWritabilityToAutoReadAcrossEventLoopsDoesNotStallStream for the payload, the handlers and
-    // the shutdown. new Thread(runnable, "setAutoRead-hammer") is a System.Threading.Thread with that Name, and
-    // setDaemon(true) is IsBackground = true: "background threads do not prevent a process from terminating"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.threading.thread.isbackground?view=net-10.0). join(5000) is
-    // Join(5000) and interrupt() Interrupt(). LockSupport.parkNanos(1000) disables the thread "for thread scheduling
-    // purposes, for up to the specified waiting time"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/locks/LockSupport.html), here
-    // at most one microsecond. The BCL has no timed sleep shorter than a whole millisecond (Thread.Sleep(TimeSpan)
-    // "uses the total number of whole milliseconds",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.threading.thread.sleep?view=net-10.0), and Thread.Sleep(1)
-    // toggled only 5 times during the transfer in three measured runs (about 70 ms each; HotSpot on Windows also
-    // coarsens such a park to 1 ms, "Must coarsen from nanos to millis", Parker::park in
-    // https://raw.githubusercontent.com/openjdk/jdk17u/master/src/hotspot/os/windows/os_windows.cpp), which defeats the
-    // "as fast as possible" hammering the comment below asks for. The pause is Thread.Yield(), which yields "the rest
-    // of the thread's current time slice" to a ready thread without a timed wait
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.threading.thread.yield?view=net-10.0): 164 921 to 193 103
-    // toggles per transfer in three measured runs, all passing. Yield never blocks, so Interrupt() raises no
-    // ThreadInterruptedException in the hammer ("If the thread never blocks, the exception is never thrown",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.threading.thread.interrupt?view=net-10.0), as parkNanos
-    // returns on an interrupt without one.
+    // A timed sleep slows the hammer enough to miss the race. Yield so it can keep toggling auto-read throughout the
+    // transfer.
     [Fact(Timeout = 30000)]
     public async Task TortureCrossThreadSetAutoReadRace()
     {
@@ -1436,10 +1384,8 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
         }
     }
 
-    // CLR: CountDownLatch.countDown() does nothing when the count is already zero, where CountdownEvent.Signal() throws
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.threading.countdownevent.signal?view=net-10.0); a Signal()
-    // that loses the race to zero against another thread is retried and then stops, as Http2TestUtil's FrameCountDown
-    // counts down.
+    // A Signal() that loses the race to zero against another thread is retried and then stops, as Http2TestUtil's
+    // FrameCountDown counts down.
     private static void CountDown(CountdownEvent latch)
     {
         while (latch.CurrentCount > 0)
@@ -1451,12 +1397,10 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             }
             catch (InvalidOperationException)
             {
-                // CLR: the count reached zero on another thread.
             }
         }
     }
 
-    // CLR: Class<? extends T> is the Type of the messages to accept (SimpleChannelInboundHandler(Type)).
     private sealed class Http2FrameIgnore<T> : SimpleChannelInboundHandler<T> where T : IHttp2Frame
     {
         internal Http2FrameIgnore(Type inboundMessageType) : base(inboundMessageType)

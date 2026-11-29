@@ -26,10 +26,6 @@ namespace Netty.NET.Handler.Codec.Http;
  * place {@link HttpObjectAggregator} after {@link HttpObjectDecoder} in the
  * {@link ChannelPipeline}.
  */
-// CLR: the Java interface takes the I prefix (owner rule). ByteBufHolder is IByteBufHolder, whose content() is the
-// read-only Content property. copy(), duplicate(), retainedDuplicate(), replace(ByteBuf), retain(), retain(int),
-// touch() and touch(Object) are re-declared only to narrow the return type, so they are inherited from
-// IByteBufHolder, not repeated; the classes narrow them.
 public interface IHttpContent : IHttpObject, IByteBufHolder
 {
 }

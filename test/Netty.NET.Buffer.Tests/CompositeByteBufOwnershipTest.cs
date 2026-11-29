@@ -77,7 +77,6 @@ public class CompositeByteBufOwnershipTest
                 }
     }
 
-    // CLR: heap/native pooled/unpooled factories and both root/composite release orders.
     [Theory]
     [MemberData(nameof(ReleaseOrders))]
     public void TestDecomposeMultipleAcrossProviders(bool pooled, bool direct, bool rootFirst)
@@ -99,8 +98,6 @@ public class CompositeByteBufOwnershipTest
         TestDecompose(pooled, direct, rootFirst, 310, 0, 0);
     }
 
-    // CLR: the root is an allocator buffer instead of wrappedBuffer(bytes); concatenated borrowed contents
-    // replace the temporary wrapping composite, and the decomposition acquires no references.
     private static void TestDecompose(bool pooled, bool direct, bool rootFirst, int offset, int length, int expectedListSize)
     {
         using var s = new Storage(pooled, direct);
@@ -200,7 +197,6 @@ public class CompositeByteBufOwnershipTest
         }
     }
 
-    // CLR: the original pooled root plus heap/native unpooled shared-counter variants.
     [Theory]
     [MemberData(nameof(Factories))]
     public void TestDecomposeReturnNonUnwrappedBufferAcrossProviders(bool pooled, bool direct)

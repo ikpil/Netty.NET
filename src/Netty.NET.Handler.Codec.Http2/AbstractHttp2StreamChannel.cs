@@ -123,9 +123,6 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
         }
     }
 
-    // CLR: TOTAL_PENDING_SIZE_UPDATER and UNWRITABLE_UPDATER (AtomicLongFieldUpdater/AtomicIntegerFieldUpdater) are
-    // Interlocked operations on the totalPendingSize and unwritable fields.
-
     private static void WindowUpdateFrameWriteComplete(Task future, AbstractHttp2StreamChannel streamChannel)
     {
         Exception cause = Cause(future);
@@ -171,9 +168,6 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
     private readonly Http2ChannelUnsafe @unsafe;
     private readonly Http2FrameCodec.DefaultHttp2FrameStream stream;
 
-    // CLR: the channelId, pipeline, closePromise and registered fields are AbstractChannel's Id, Pipeline, CloseFuture
-    // and IsRegistered (see the type comment).
-
     private long totalPendingSize;
     private int unwritable;
 
@@ -197,19 +191,15 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
     private bool firstFrameWritten;
     private bool readCompletePending;
 
-    // CLR: AbstractChannel's constructor takes the parent channel and the id, which Java computes from parentContext().
     protected AbstractHttp2StreamChannel(IChannel parent, Http2FrameCodec.DefaultHttp2FrameStream stream, int id,
             IChannelHandler inboundHandler)
         : base(parent, METADATA, new Http2StreamChannelId(parent.Id, id))
     {
         this.stream = stream;
         stream.attachment = this;
-        // CLR: new DefaultChannelPipeline(this) { ... } is NewChannelPipeline(); closePromise = pipeline.newPromise() is
-        // AbstractChannel's CloseFuture and channelId = new Http2StreamChannelId(parent().id(), id) its Id.
         windowUpdateFrameWriteListener = future => WindowUpdateFrameWriteComplete(future, this);
         config = (Http2StreamChannelConfig) Config;
         @unsafe = new Http2ChannelUnsafe(this);
-        // CLR: Java's isActive() is isOpen(); AbstractChannel's flag follows it for RegisterAsync's channelActive.
         SetActive(true);
 
         if (inboundHandler != null)
@@ -229,9 +219,6 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
         return new Http2StreamChannelPipeline(this);
     }
 
-    // CLR: The protected internal members of the Transport's DefaultChannelPipeline are protected overrides here,
-    // as overrides "in a different assembly" are
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/protected-internal).
     private sealed class Http2StreamChannelPipeline : DefaultChannelPipeline
     {
         private readonly AbstractHttp2StreamChannel channel;
@@ -402,8 +389,6 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
 
     public override EndPoint RemoteAddress => Parent.RemoteAddress;
 
-    // CLR: AbstractChannel's abstract localAddress0()/remoteAddress0(); Http2ChannelUnsafe.localAddress() and
-    // remoteAddress() return the parent's.
     protected override EndPoint LocalAddress0()
     {
         return Parent.LocalAddress;
@@ -647,7 +632,6 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
     internal sealed class Http2ChannelUnsafe
     {
         private readonly AbstractHttp2StreamChannel channel;
-        // CLR: unsafeVoidPromise is VoidPromise(), a new promise nobody observes.
         private IRecvByteBufAllocator.IHandle recvHandle;
         private bool writeDoneAndNoFlush;
         private bool closeInitiated;
@@ -678,11 +662,8 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
             return recvHandle;
         }
 
-        // CLR: localAddress() and remoteAddress() are the channel's LocalAddress0()/RemoteAddress0().
-
-        // CLR: register(eventLoop, promise). After the re-registration check, AbstractChannel.RegisterAsync sets the
-        // registered flag (registered = true), fires channelRegistered and channelActive, and completes its Task (see the
-        // type comment).
+        // After the re-registration check, AbstractChannel.RegisterAsync sets the registered flag (registered =
+        // true), fires channelRegistered and channelActive, and completes its Task.
         internal Task Register(IEventLoop eventLoop, CancellationToken cancellationToken)
         {
             if (channel.IsRegistered)
@@ -730,9 +711,6 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
             // Just set to false as removing from an underlying queue would even be more expensive.
             channel.readCompletePending = false;
 
-            // CLR: wasActive is isActive(), true here (the close was not initiated); AbstractChannel's close fires
-            // channelInactive with it below.
-
             // There is no need to update the local window as once the stream is closed all the pending bytes will be
             // given back to the connection window by the controller itself.
 
@@ -778,11 +756,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
             // The promise should be notified before we call fireChannelInactive().
             channel.outboundClosed = true;
 
-            // CLR: closePromise.setSuccess(), promise.setSuccess() and fireChannelInactiveAndDeregister(voidPromise(),
-            // wasActive): for a registered channel AbstractChannel's close completes CloseFuture and queues the
-            // deregistration task; for an unregistered one CloseFuture completes and fireChannelInactiveAndDeregister
-            // has nothing to do (see CloseChannel and CompleteClosePromise). The promise completes after CloseFuture and
-            // before the queued task runs, as in Java.
+            // The promise completes after CloseFuture and before the queued task runs, as in Java.
             if (channel.IsRegistered)
             {
                 _ = channel.CloseChannel();
@@ -805,10 +779,9 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
             FireChannelInactiveAndDeregister(promise, false);
         }
 
-        // CLR: only deregister(promise) calls it here (close reaches the same AbstractChannel deregistration with
-        // fireChannelInactive set, see Close). The registered flag is AbstractChannel's, so the invokeLater task is
-        // AbstractChannel's deregistration, which runs the same steps; safeSetSuccess(promise) completes the promise
-        // with its Task, and AbstractChannel logs a task the EventLoop rejects.
+        // Only deregister(promise) calls it here (close reaches the same AbstractChannel deregistration with
+        // fireChannelInactive set, see Close). safeSetSuccess(promise) completes the promise with its Task, and
+        // AbstractChannel logs a task the EventLoop rejects.
         private void FireChannelInactiveAndDeregister(TaskCompletionSource promise,
                                                       bool fireChannelInactive)
         {
@@ -872,7 +845,6 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
 
             bool windowUpdated = UpdateLocalWindowIfNeeded();
 
-            // CLR: the switch on the enum is an if/else chain; REQUESTED is the default branch.
             if (channel.readStatus == ReadStatus.IDLE)
             {
                 channel.readStatus = ReadStatus.IN_PROGRESS;
@@ -1288,8 +1260,6 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
             {
                 Exception error = WrapStreamClosedError(cause);
                 // To make it more consistent with AbstractChannel we handle all IOExceptions here.
-                // CLR: a SocketException counts as an IOException, as in AbstractChannel's write-error handling
-                // (src/Netty.NET.Transport/Channels/AbstractChannel.cs: "Java SocketException is an IOException").
                 if (error is IOException || error is SocketException)
                 {
                     if (channel.config.IsAutoClose())
@@ -1356,13 +1326,9 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
             return NewPromise();
         }
 
-        // CLR: outboundBuffer() returns null in Java; AbstractChannel's OutboundBuffer exists but this channel's writes
-        // never reach it (see the type comment).
         // Always return null as we not use the ChannelOutboundBuffer and not even support it.
     }
 
-    // CLR: new ClosedChannelException().initCause(cause): Transport's ClosedChannelException takes a cause only through
-    // its protected constructor (src/Netty.NET.Transport/Channels/ClosedChannelException.cs).
     private sealed class StreamClosedChannelException : ClosedChannelException
     {
         internal StreamClosedChannelException(Exception cause) : base(cause)
@@ -1375,12 +1341,6 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
      * window, without having to create a new {@link WriteBufferWaterMark} object whenever the flow control window
      * changes.
      */
-    // CLR: getMessageSizeEstimator() is not virtual in the Transport's DefaultChannelConfig, so the constructor sets
-    // FlowControlledFrameSizeEstimator.INSTANCE once and setMessageSizeEstimator(...) still throws. The option dispatch
-    // of the Transport's DefaultChannelConfig is TryGetValue/SetValue (getOption/setOption; SetOption<T> validates the
-    // value before it calls SetValue); getOptions(super.getOptions(), option) is a copy of the base options with the
-    // option added. RecvByteBufAllocator.ExtendedHandle is IRecvByteBufAllocator.IExtendedHandle and its class text
-    // Type.ToString(), the full CLR name.
     private sealed class Http2StreamChannelConfig : DefaultChannelConfig
     {
 

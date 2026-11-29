@@ -23,9 +23,6 @@ namespace Netty.NET.Handler.Codec.Spdy;
 /**
  * The default {@link SpdyRstStreamFrame} implementation.
  */
-// CLR: setStreamId/setLast narrow the base class members with covariant override returns
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override); the other Java methods are
-// virtual. Numbers are appended with the invariant culture.
 public class DefaultSpdyRstStreamFrame : DefaultSpdyStreamFrame, ISpdyRstStreamFrame
 {
 

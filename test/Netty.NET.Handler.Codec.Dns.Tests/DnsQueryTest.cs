@@ -23,11 +23,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Codec.Dns.Tests;
 
-// CLR: The Stream<DnsOpCode>/Stream<Arguments> sources are IEnumerable<object[]> rows.
-// SocketUtils.socketAddress(host, port) is an IPEndPoint over IPAddress.Parse, and new InetSocketAddress(0), "the
-// wildcard address and the port number a specified value"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/net/InetSocketAddress.html), is new
-// IPEndPoint(IPAddress.Any, 0).
 public class DnsQueryTest
 {
 

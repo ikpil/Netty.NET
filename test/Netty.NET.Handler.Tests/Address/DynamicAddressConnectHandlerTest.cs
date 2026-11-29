@@ -24,11 +24,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Tests.Address;
 
-// CLR: SocketAddress is EndPoint and the anonymous SocketAddress, handler and DynamicAddressConnectHandler classes are
-// named nested classes; the captured localThrows/exception are constructor arguments. promise.setSuccess()/setFailure()
-// are the returned completed or faulted Task, syncUninterruptibly() is an await of the connect Task (which rethrows a
-// failure) and future.cause() is the exception that awaiting the completed Task rethrows. pipeline().get(Class) is
-// Pipeline.Get<T>(). The channel operations receive TestContext.Current.CancellationToken (xUnit1051).
 public class DynamicAddressConnectHandlerTest
 {
     private static readonly EndPoint LOCAL = new TestSocketAddress();
@@ -97,7 +92,6 @@ public class DynamicAddressConnectHandlerTest
         await TestThrows0(false);
     }
 
-    // CLR: IllegalStateException is InvalidOperationException.
     private static async Task TestThrows0(bool localThrows)
     {
         InvalidOperationException exception = new InvalidOperationException();

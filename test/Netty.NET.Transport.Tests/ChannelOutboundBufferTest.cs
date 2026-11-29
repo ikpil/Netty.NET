@@ -30,8 +30,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Transport.Tests;
 
-// CLR: borrowed ReadOnlyMemory<byte> views replace NIO ByteBuffer views, and cancellation tokens claim
-// native Task results. The original queue/flush boundaries and cancelled empty-entry assertions remain.
 #pragma warning disable xUnit1051, xUnit1069 // Original default-token calls are bounded by fixture timeouts/latches.
 public class ChannelOutboundBufferTest
 {

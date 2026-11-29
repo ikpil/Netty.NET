@@ -29,15 +29,6 @@ namespace Netty.NET.Handler.Codec.Compression;
  * <p>
  * See <a href="https://github.com/google/snappy/blob/master/format_description.txt">snappy format</a>.
  */
-// CLR: the public final class is a public sealed class. FastThreadLocal, SystemPropertyUtil and MathUtil are the
-// Common ports. Java switch fall-through is goto case and the last switch section ends with break, because C# does
-// not let control fall through a switch section. The labeled "break outer" is "goto outer", whose label sits on
-// the first statement after the labeled loop, as the Common port does
-// (src/Netty.NET.Common/Concurrent/ConcurrentSkipListIntObjMultimap.cs): a labeled break exists only "Starting in
-// C# 15" and goto "transfers control to a statement that a label marks"
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/jump-statements). The local base
-// is @base (a C# keyword). Java int arithmetic that overflows wraps the same way in the unchecked C# project, and
-// >>> is the C# unsigned right shift. Numbers in exception messages use the invariant culture.
 public sealed class Snappy
 {
 
@@ -76,9 +67,8 @@ public sealed class Snappy
 
     private readonly bool reuseHashtable;
     private State state = State.READING_PREAMBLE;
-    // CLR: the Java byte tag is the unsigned System.Byte that ReadByte returns (owner decision); every use masks the tag
-    // (tag & 0x03, tag >> 2 & 0x3F, (tag & 0x01c) >> 2, (tag & 0x0e0) << 8 >> 5), so the sign-extended Java value and
-    // the unsigned value give the same bits.
+    // every use masks the tag (tag & 0x03, tag >> 2 & 0x3F, (tag & 0x01c) >> 2, (tag & 0x0e0) << 8 >> 5), so the
+    // sign-extended Java value and the unsigned value give the same bits.
     private byte tag;
     private int written;
 
@@ -97,15 +87,6 @@ public sealed class Snappy
         written = 0;
     }
 
-    // CLR: Integer.numberOfLeadingZeros(x) "Returns the number of zero bits preceding the highest-order ("leftmost")
-    // one-bit in the two's complement binary representation" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Integer.html);
-    // BitOperations.LeadingZeroCount((uint) x) "Counts the number of leading zero bits in an unsigned 32-bit integer mask"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.numerics.bitoperations.leadingzerocount?view=net-10.0), the
-    // same count for the same bit pattern. The Java literal 0xFFFFFF80 is an int (negative), while an unsuffixed C#
-    // literal takes "the first of the following types in which its value can be represented: int, uint, long, ulong"
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types), so it is
-    // written unchecked((int) 0xFFFFFF80) to keep the int mask. (short) (inIndex - baseIndex) keeps the low 16 bits in
-    // the unchecked context as Java's narrowing does, and table[hash] & 0xffff reads them back unsigned.
     public void Encode(ByteBuf @in, ByteBuf @out, int length)
     {
         // Write the preamble length to the output buffer
@@ -200,7 +181,6 @@ public sealed class Snappy
             }
         }
 
-        // CLR: the statement after the labeled loop of the source, the target of its break outer.
         outer:
         // If there are any remaining characters, write them out as a literal
         if (nextEmit < length)
@@ -273,7 +253,6 @@ public sealed class Snappy
      * @param maxIndex The length of our input buffer
      * @return The number of bytes for which our candidate copy is a repeat of
      */
-    // CLR: the two GetByte results are compared for equality only, which does not depend on the sign of the byte.
     private static int FindMatchingLength(ByteBuf @in, int minIndex, int inIndex, int maxIndex)
     {
         int matched = 0;
@@ -302,11 +281,6 @@ public sealed class Snappy
      * @param value The value to calculate the minimum number of bits required to encode
      * @return The minimum number of bits required to encode the supplied value
      */
-    // CLR: Integer.highestOneBit(value) "Returns an int value with at most a single one-bit, in the position of the
-    // highest-order ("leftmost") one-bit in the specified int value. Returns zero if the specified value ... is equal to
-    // zero" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Integer.html). The BCL has no such
-    // method; value & (int.MinValue >>> BitOperations.LeadingZeroCount((uint) value)) computes it: the shifted sign bit
-    // lands on the highest one-bit, and for zero the count is 32, which the int shift masks to 0, so the AND gives 0.
     private static int BitsToEncode(int value)
     {
         int highestOneBit = value & (int.MinValue >>> BitOperations.LeadingZeroCount((uint) value));
@@ -510,7 +484,6 @@ public sealed class Snappy
      * @return The calculated length based on the input buffer, or 0 if
      *   no preamble is able to be calculated
      */
-    // CLR: readUnsignedByte() is ReadByte(), which is unsigned in the Buffer port.
     private static int ReadPreamble(ByteBuf @in)
     {
         int length = 0;
@@ -573,7 +546,6 @@ public sealed class Snappy
      * @param out The output buffer to write the literal to
      * @return The number of bytes appended to the output buffer, or -1 to indicate "try again later"
      */
-    // CLR: readUnsignedByte() is ReadByte() and readUnsignedShortLE() returns a ushort, both unsigned as in Java.
     internal static int DecodeLiteral(byte tag, ByteBuf @in, ByteBuf @out)
     {
         @in.MarkReaderIndex();
@@ -879,10 +851,6 @@ public sealed class Snappy
      * @param data The input data to calculate the CRC32C checksum of
      * @throws DecompressionException If the calculated and supplied checksums do not match
      */
-    // CLR: Integer.toHexString(i) writes the int "as an unsigned integer in base 16"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Integer.html); the "x" format of an
-    // int prints a negative int in two's complement as toHexString does, and the masked checksums are often
-    // negative.
     internal static void ValidateChecksum(int expectedChecksum, ByteBuf data, int offset, int length)
     {
         int actualChecksum = CalculateChecksum(data, offset, length);
@@ -905,10 +873,6 @@ public sealed class Snappy
      * @param checksum The actual checksum of the data
      * @return The masked checksum
      */
-    // CLR: the Java literal 0xa282ead8 is an int (negative), which the long addition sign-extends; the unsuffixed C#
-    // literal would be a uint (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types),
-    // so it is written unchecked((int) 0xa282ead8) to add the same long. The (int) cast keeps the low 32 bits in the
-    // unchecked context, as Java's narrowing does.
     internal static int MaskChecksum(long checksum)
     {
         return (int) ((checksum >> 15 | checksum << 17) + unchecked((int) 0xa282ead8));

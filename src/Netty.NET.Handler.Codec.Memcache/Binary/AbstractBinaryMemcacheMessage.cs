@@ -23,11 +23,6 @@ namespace Netty.NET.Handler.Codec.Memcache.Binary;
 /**
  * Default implementation of a {@link BinaryMemcacheMessage}.
  */
-// CLR: the covariant overrides of retain()/retain(int)/touch()/touch(Object) are C# covariant override returns
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override).
-// The package-private setExtrasLength/setKeyLength/copyMeta are internal. The literal 0 of the length conditionals is
-// cast to short/byte: C# gives `c ? 0 : (short) x` the type int, because an implicit conversion only exists from short
-// to int (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/conditional-operator).
 [UnstableApi]
 public abstract class AbstractBinaryMemcacheMessage
     : AbstractMemcacheObject, IBinaryMemcacheMessage
@@ -64,10 +59,6 @@ public abstract class AbstractBinaryMemcacheMessage
         keyLength = key == null ? (short) 0 : (short) key.ReadableBytes;
         this.extras = extras;
         extrasLength = extras == null ? (byte) 0 : (byte) extras.ReadableBytes;
-        // CLR: Java promotes the signed byte extrasLength to int by sign extension (JLS 5.6, 5.1.2:
-        // https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.6), so an extras length of 128..255 adds
-        // a negative value; (sbyte) keeps that sum for the System.Byte field
-        // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types).
         totalBodyLength = keyLength + (sbyte) extrasLength;
     }
 
@@ -103,9 +94,6 @@ public abstract class AbstractBinaryMemcacheMessage
         }
 
         this.extras = extras;
-        // CLR: the old and new extras lengths are sign-extended as Java promotes its signed byte (JLS 5.6, 5.1.2:
-        // https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.6); (sbyte) keeps the Java total for the
-        // System.Byte field (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types).
         short oldExtrasLength = (sbyte) extrasLength;
         extrasLength = extras == null ? (byte) 0 : (byte) extras.ReadableBytes;
         totalBodyLength = totalBodyLength + (sbyte) extrasLength - oldExtrasLength;

@@ -20,7 +20,6 @@ using Netty.NET.Buffer;
 
 namespace Netty.NET.Transport.Tests;
 
-// CLR: the source's final class with a private constructor is a static class.
 public static class TestsuitePermutation
 {
     private static readonly AdaptiveByteBufAllocator DEFAULT_ADAPTIVE_ALLOCATOR = new AdaptiveByteBufAllocator();
@@ -47,10 +46,6 @@ public static class TestsuitePermutation
 
     public static ByteBuf RandomBufferType(IByteBufAllocator allocator, byte[] data, int offset, int length)
     {
-        // CLR: Random.Shared ("a thread-safe Random instance that may be used concurrently from any thread",
-        // https://learn.microsoft.com/en-us/dotnet/api/system.random.shared) replaces
-        // ThreadLocalRandom.current(); Next(2) == 1 is nextBoolean(). This port's ByteBuf writes a byte range from a
-        // ReadOnlySpan<byte> instead of writeBytes(byte[], int, int); the span slice keeps the source bounds check.
         if (Random.Shared.Next(2) == 1)
         {
             return allocator.DirectBuffer().WriteBytes(data.AsSpan(offset, length));

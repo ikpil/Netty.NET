@@ -26,10 +26,6 @@ namespace Netty.NET.Handler.Codec;
  * @param <V> the type of the header value.
  * @param <T> the type to use for return values when the intention is to return {@code this} object.
  */
-// CLR: K and V are constrained to reference types: Java type variables range over reference types only, and a null
-// V marks an absent header. The self type T keeps its F-bounded constraint. Iterable<Entry<K, V>> is
-// IEnumerable<IEntry<K, V>>, and iterator() returns the Java-shaped IIterator (both declared below). The boxed
-// Boolean/Byte/.../Long results are nullable value types and Java byte is sbyte (see IValueConverter).
 //
 // C# has no use-site wildcards and IHeaders cannot be variant, because K and V are also input types ("covariant type
 // parameters can be used as the return types of the interface's methods, and contravariant type parameters can be
@@ -1010,13 +1006,6 @@ public interface IHeaders<K, V, T> : IEnumerable<IEntry<K, V>>
     IIterator<IEntry<K, V>> Iterator();
 }
 
-// CLR: java.util.Map.Entry, the element type of Headers' Iterable. KeyValuePair<TKey, TValue>, the BCL pair, only
-// "Gets the key" and "Gets the value" and its foreach "allows only reading from, not writing to, the collection"
-// (https://learn.microsoft.com/dotnet/api/system.collections.generic.keyvaluepair-2), while Map.Entry.setValue
-// "Replaces the value corresponding to this entry with the specified value (optional operation). (Writes through to
-// the map.)" (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Map.Entry.html). Headers entries
-// write through (DefaultHeaders.HeaderEntry, HeadersUtils' StringEntry), so the interface keeps getKey(), getValue()
-// and setValue(V); implementations override Equals/GetHashCode with the Map.Entry contract.
 public interface IEntry<K, V>
 {
     K GetKey();
@@ -1026,26 +1015,13 @@ public interface IEntry<K, V>
     V SetValue(V value);
 }
 
-// CLR: IEnumerator<T> is the BCL iteration interface, but "Enumerators can be used to read the data in the
-// collection, but they cannot be used to modify the underlying collection"
-// (https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerator-1), and headers' value iterators
-// remove the last returned element (Iterator.remove(): "Removes from the underlying collection the last element
-// returned by this iterator (optional operation)",
-// https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Iterator.html). As
-// ConcurrentSkipListIntObjMultimap.Iter does, the Java hasNext()/next()/remove() shape is kept and IEnumerator<E>
-// is also implemented, so foreach and BCL consumers work (MoveNext() is hasNext() then next()). next() past the
-// end throws InvalidOperationException for NoSuchElementException, and remove() before next() throws it for
-// IllegalStateException. E is covariant as IEnumerator<out T> is.
+// The value iterator supports removing the last returned value. IEnumerator alone has no removal operation.
 public interface IIterator<out E> : IEnumerator<E>
 {
     bool HasNext();
 
     E Next();
 
-    // CLR: Java 8's default remove(): "The default implementation throws an instance of
-    // UnsupportedOperationException and performs no other action" (NotSupportedException here), as a C# default
-    // interface member ("An interface can define a default implementation for a member",
-    // https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/interface).
     void Remove()
     {
         throw new NotSupportedException("remove");

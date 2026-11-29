@@ -22,27 +22,17 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace Netty.NET.Handler.Ssl.Ocsp.Tests;
 
-// CLR-only test support: the Java tests build OCSP responses with Bouncy Castle (BasicOCSPRespBuilder, RespID,
-// CertificateStatus, RevokedStatus, OCSPRespBuilder, OCSPResponse/ResponseBytes, AuthorityInformationAccess and
-// JcaContentSignerBuilder). These builders write the same RFC 6960 structures with the BCL's AsnWriter, the
-// counterpart of the module's CLR-only OcspAsn1.cs, and the AIA extension with the BCL's
-// X509AuthorityInformationAccessExtension.
-
-// CLR-only: OCSPRespBuilder/OCSPResponseStatus constants (RFC 6960: "successful (0)... unauthorized (6)").
 internal enum OcspResponseStatus
 {
     Successful = 0,
     Unauthorized = 6,
 }
 
-// CLR-only: CertificateStatus.GOOD, which Bouncy Castle represents as null (SingleResp.getCertStatus() returns null for
-// a good certificate).
 internal static class CertificateStatus
 {
     internal static readonly object GOOD = null;
 }
 
-// CLR-only: RespID(X500Name), the byName ResponderID.
 internal sealed class RespId
 {
     internal RespId(X500DistinguishedName name)
@@ -53,7 +43,6 @@ internal sealed class RespId
     internal X500DistinguishedName Name { get; }
 }
 
-// CLR-only: JcaContentSignerBuilder(algorithm).build(privateKey) for the two algorithms the tests use.
 internal sealed class ContentSigner
 {
     private readonly AsymmetricAlgorithm key;
@@ -95,9 +84,6 @@ internal sealed class ContentSigner
     }
 }
 
-// CLR-only: BasicOCSPRespBuilder(RespID) with addResponse(certId, status[, thisUpdate, nextUpdate]) and
-// build(signer, chain, producedAt). A null status is CertificateStatus.GOOD; addResponse(certId, status) uses the
-// current time as thisUpdate and no nextUpdate, as Bouncy Castle does.
 internal sealed class BasicOcspRespBuilder
 {
     private readonly RespId respId;
@@ -197,9 +183,6 @@ internal sealed class BasicOcspRespBuilder
     }
 }
 
-// CLR-only: OCSPRespBuilder.build(status, basicResponse).getEncoded() and new OCSPResponse(status,
-// responseBytes).getEncoded(), with ResponseBytes(responseType, new DEROctetString(response)); a null responseType
-// leaves the responseBytes out.
 internal static class OcspRespBuilder
 {
     internal static byte[] Build(OcspResponseStatus status, BasicOcspResp basicResponse)
@@ -230,8 +213,6 @@ internal static class OcspRespBuilder
     }
 }
 
-// CLR-only: new AuthorityInformationAccess(new AccessDescription(id_ad_ocsp, new GeneralName(uniformResourceIdentifier,
-// uri))).getEncoded(), the DER of the extension value that CertificateBuilder.AddExtensionOctetString takes.
 internal static class AuthorityInformationAccess
 {
     internal static byte[] OcspUri(string uri)

@@ -26,21 +26,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: xUnit runs the inherited [Fact]/[Theory] methods of this abstract class for each derived test class
-// (JdkZlibTest), as JUnit runs inherited @Test methods. The static initializer is the static constructor;
-// ThreadLocalRandom.current() is Random.Shared, "a thread-safe Random instance that may be used concurrently from
-// any thread" (https://learn.microsoft.com/en-us/dotnet/api/system.random.shared?view=net-10.0). CharsetUtil.UTF_8
-// is Encoding.UTF8, readInbound()/readOutbound() are ReadInbound<T>()/ReadOutbound<T>(), readBytes(byte[], int,
-// int) is ReadBytes over the array span, and EmptyArrays.EMPTY_BYTES is the Common EmptyArrays. The java.util.zip
-// test helpers are the BCL streams : GZIPOutputStream and DeflaterOutputStream with their default Deflater are
-// GZipStream and ZLibStream in CompressionMode.Compress, whose CompressionLevel.Optimal default maps to zlib's
-// default level as Java's Deflater.DEFAULT_COMPRESSION does (DeflateStream.cs,
-// https://raw.githubusercontent.com/dotnet/runtime/v10.0.8/src/libraries/System.IO.Compression/src/System/IO/Compression/DeflateZLib/DeflateStream.cs),
-// and GZIPInputStream is GZipStream in CompressionMode.Decompress; the tests compare inflated data only. The
-// anonymous Executable is a lambda. assertThrows is Assert.Throws and AssertJ's
-// assertThatThrownBy(...).isInstanceOf(...) is Assert.ThrowsAny, which also accepts subclasses;
-// assertThat(...).isEqualTo(...) is Assert.Equal and hasMessageStartingWith is Assert.StartsWith.
-// @CsvSource/@ValueSource are InlineData rows. JUnit asserts with messages use XunitAssertMessages.AssertM.
 public abstract class ZlibTest
 {
 
@@ -153,8 +138,6 @@ public abstract class ZlibTest
     {
         byte[] bytes = Encoding.UTF8.GetBytes("Foo");
         ByteBuf data = Unpooled.WrappedBuffer(bytes);
-        // CLR: the signed Java byte literals of the fixture are written as the unsigned bytes with the same bits
-        // (unchecked casts of the same values).
         ByteBuf deflatedData = Unpooled.WrappedBuffer(
                 new byte[]
                 {
@@ -428,8 +411,6 @@ public abstract class ZlibTest
         TestGZIPCompressOnly0(BYTES_LARGE);
     }
 
-    // CLR: InputStream.read returns -1 at the end of the stream, Stream.Read returns 0
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.io.stream.read?view=net-10.0).
     private void TestGZIPCompressOnly0(byte[] data)
     {
         EmbeddedChannel chEncoder = new EmbeddedChannel(CreateEncoder(ZlibWrapper.GZIP));
@@ -501,10 +482,6 @@ public abstract class ZlibTest
         TestCompressLarge(ZlibWrapper.ZLIB, ZlibWrapper.ZLIB_OR_NONE);
     }
 
-    // CLR: JdkZlibTest overrides this @Test method. The codec manifest checker maps an original test to a
-    // "public void" [Fact] (tools/Test-CodecPortingManifest.ps1), so the [Fact] is not virtual: it runs the virtual
-    // TestZLIB_OR_NONE3Core(), which holds the Java body here and the @Override body in JdkZlibTest. xUnit runs the
-    // [Fact] once per derived class, which then runs the override, as JUnit runs JdkZlibTest.testZLIB_OR_NONE3().
     [Fact]
     public void TestZLIB_OR_NONE3()
     {

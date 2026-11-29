@@ -27,11 +27,9 @@ public sealed class SocksSubnegotiationVersion
     public static readonly SocksSubnegotiationVersion UNKNOWN =
             new SocksSubnegotiationVersion(nameof(UNKNOWN), (byte) 0xff);
 
-    // CLR: the constants in declaration order, returned as a new array by Values() as values() does.
     private static readonly SocksSubnegotiationVersion[] VALUES = { AUTH_PASSWORD, UNKNOWN };
 
     private readonly byte b;
-    // CLR: the constant name that java.lang.Enum keeps for name() and toString().
     private readonly string name;
 
     private SocksSubnegotiationVersion(string name, byte b)

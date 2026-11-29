@@ -21,10 +21,6 @@ namespace Netty.NET.Buffer.Tests;
 /**
  * Tests sliced channel buffers
  */
-// CLR: the original newBuffer assumes maxCapacity == Integer.MAX_VALUE, which skips the five
-// finite-capacity bodies; this fixture therefore inherits AbstractSingleRegionByteBufTest instead of
-// AbstractContiguousByteBufTest (see that class). ArgumentOutOfRangeException replaces
-// IndexOutOfBoundsException in the overrides that expect the inherited body to fail.
 public class SlicedByteBufTest : AbstractSingleRegionByteBufTest
 {
     public SlicedByteBufTest()
@@ -34,14 +30,9 @@ public class SlicedByteBufTest : AbstractSingleRegionByteBufTest
 
     protected sealed override ByteBuf NewBuffer(int length, int maxCapacity)
     {
-        // CLR: inherited bodies only reach this factory with the maximum capacity, so the original
-        // Assumptions.assumeTrue(maxCapacity == Integer.MAX_VALUE) is an assertion here.
         Assert.Equal(int.MaxValue, maxCapacity);
         int offset;
-        // CLR: Random.Shared replaces ThreadLocalRandom.current()
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.random.shared?view=net-10.0).
         offset = length == 0 ? 0 : Random.Shared.Next(length);
-        // CLR: the fixture's unpooled heap allocator stands in for Unpooled.buffer, as in BigEndianHeapByteBufTest.
         ByteBuf buffer = Allocator.HeapBuffer(length * 2);
         ByteBuf slice = NewSlice(buffer, offset, length);
         Assert.Equal(0, slice.ReaderIndex);
@@ -65,8 +56,6 @@ public class SlicedByteBufTest : AbstractSingleRegionByteBufTest
     [Fact]
     public void ShouldNotAllowNullInConstructor()
     {
-        // CLR: ArgumentNullException replaces NullPointerException; the internal ByteBufView slice
-        // constructor replaces the deprecated public SlicedByteBuf constructor.
         Assert.Throws<ArgumentNullException>(() =>
         {
             new ByteBufView(null, 0, 0);
@@ -76,7 +65,6 @@ public class SlicedByteBufTest : AbstractSingleRegionByteBufTest
     [Fact]
     public override async Task TestInternalNioBuffer()
     {
-        // CLR: ArgumentOutOfRangeException replaces IndexOutOfBoundsException.
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => base.TestInternalNioBuffer());
     }
 
@@ -247,7 +235,6 @@ public class SlicedByteBufTest : AbstractSingleRegionByteBufTest
     {
         byte[] bytes = { (byte)'a', (byte)'b', (byte)'c', (byte)'d', (byte)'e', (byte)'f', (byte)'g' };
         // Ensure destination buffer is bigger then what is wrapped in the ByteBuf.
-        // CLR: a byte array converts to the Span destination that replaces the NIO ByteBuffer.
         byte[] nioBuffer = new byte[bytes.Length + 1];
         ByteBuf wrappedBuffer = Unpooled.WrappedBuffer(bytes).Slice(0, bytes.Length - 1);
 

@@ -21,11 +21,10 @@ using static Netty.NET.Common.Internal.ObjectUtil;
 
 namespace Netty.NET.Handler.Codec.Http2;
 
-// CLR: SensitivityDetector is IHttp2HeadersEncoder.ISensitivityDetector, and the interface constant
-// NEVER_SENSITIVE is reached through the interface name (an implementing class does not expose interface statics
-// by its simple name). The public members of the non-final class are virtual. catch (Http2Exception e) { throw e;
-// } is a rethrow (throw;), which keeps the stack trace as Java's throw e does; catch (Throwable) is catch
-// (Exception) and getMessage() is Message.
+// SensitivityDetector is IHttp2HeadersEncoder.ISensitivityDetector, and the interface constant NEVER_SENSITIVE is
+// reached through the interface name (an implementing class does not expose interface statics by its simple name).
+// The public members of the non-final class are virtual. catch (Http2Exception e) { throw e; } is a rethrow (throw;),
+// which keeps the stack trace as Java's throw e does.
 public class DefaultHttp2HeadersEncoder :
     IHttp2HeadersEncoder, IHttp2HeadersEncoder.IConfiguration, IDisposable
 {

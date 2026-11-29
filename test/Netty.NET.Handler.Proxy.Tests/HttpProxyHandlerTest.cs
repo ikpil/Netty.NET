@@ -35,23 +35,10 @@ using HttpVersion = Netty.NET.Handler.Codec.Http.HttpVersion;
 
 namespace Netty.NET.Handler.Proxy.Tests;
 
-// CLR: InetSocketAddress.createUnresolved(host, port) is DnsEndPoint; new
-// InetSocketAddress(InetAddress.getByName(host), port) and new InetSocketAddress(host, port) resolve host with
-// Resolver's DefaultNameResolver, the port of InetAddress.getByName (JDK literal rules,
-// java.net.preferIPv6Addresses order), as Transport's AbstractBootstrap does for SocketUtils.socketAddress. A
-// resolved InetSocketAddress keeps the host name it was created from for getHostString(), while IPEndPoint keeps
-// only the IPAddress and NetUtil.GetHostname returns the numeric address : testHostname,
-// testHostHeaderWithHttpDefaultPort and testHostHeaderWithHttpsDefaultPort therefore expect the numeric text of
-// the resolved localhost (HostText) where the source expects "localhost", and still check the CONNECT URL and the
-// Host header choice for that address. Mockito is Moq: the ChannelPromise of connect(ctx, remote, local, promise)
-// is the CancellationToken the handler passes on (and the Task it returns), so
-// same(promise)/verify(...).connect(..., promise) match that token; verifyNoMoreInteractions(promise) on the new
-// mock checks no interaction and has no counterpart without a promise object. new DefaultHttpHeaders(false) is
-// DefaultHttpHeadersFactory.HeadersFactory().WithValidation(false).NewHeaders(), as in codec-http's
-// HttpHeadersTest (the @Deprecated constructor is not ported). The protected newInitialMessage is reached through
-// the internal InvokeNewInitialMessage. AtomicBoolean/AtomicReference are Common's. IllegalArgumentException is
-// ArgumentException, assertInstanceOf is Assert.IsAssignableFrom and AssertJ's isSameAs is Assert.Same. The
-// channel operations receive TestContext.Current.CancellationToken (xUnit1051).
+// verifyNoMoreInteractions(promise) on the new mock checks no interaction and has no counterpart without a promise
+// object. new DefaultHttpHeaders(false) is
+// DefaultHttpHeadersFactory.HeadersFactory().WithValidation(false).NewHeaders(), as in codec-http's HttpHeadersTest
+// (the @Deprecated constructor is not ported).
 public class HttpProxyHandlerTest
 {
     [Fact]
@@ -217,7 +204,6 @@ public class HttpProxyHandlerTest
         }
     }
 
-    // CLR: sync() awaits the bind/connect/close Tasks.
     [Fact]
     public async Task TestExceptionDuringConnect()
     {
@@ -415,8 +401,6 @@ public class HttpProxyHandlerTest
         }
     }
 
-    // CLR: the anonymous subclass reads the captured AtomicBoolean. The EmbeddedChannel constructor reads IsActive before
-    // this constructor's body stores the flag; it is false then, as the new AtomicBoolean is in the source.
     private sealed class ActiveFlagEmbeddedChannel : EmbeddedChannel
     {
         private readonly AtomicBoolean active;
@@ -429,15 +413,14 @@ public class HttpProxyHandlerTest
         public override bool IsActive => active != null && active.Get();
     }
 
-    // CLR: InetAddress.getByName(host) (see the class comment).
     private static async Task<IPAddress> AddressByName(string host)
     {
         using DefaultNameResolver resolver = new DefaultNameResolver(ImmediateEventExecutor.INSTANCE);
         return await resolver.ResolveAsync(host);
     }
 
-    // CLR: the host text HttpUtil.formatHostnameForHttp gives a resolved address without a host name: the numeric
-    // address, in brackets for IPv6 (see the class comment).
+    // The host text HttpUtil.formatHostnameForHttp gives a resolved address without a host name: the numeric address,
+    // in brackets for IPv6.
     private static string HostText(IPEndPoint address)
     {
         string text = NetUtil.ToAddressString(address.Address);

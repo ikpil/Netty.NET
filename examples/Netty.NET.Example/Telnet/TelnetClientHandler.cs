@@ -21,8 +21,6 @@ namespace Netty.NET.Example.Telnet;
 /**
  * Handles a client-side channel.
  */
-// CLR: @Sharable is the [Sharable] attribute; cause.printStackTrace() writes the exception to Console.Error and
-// ctx.close() is CloseAsync(), whose Task is discarded.
 [Sharable]
 public class TelnetClientHandler : SimpleChannelInboundHandler<string>
 {

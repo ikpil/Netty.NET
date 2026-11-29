@@ -28,17 +28,7 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx.Extensions.Compression;
  * Deflate implementation of a payload compressor for
  * <tt>io.netty.handler.codec.http.websocketx.WebSocketFrame</tt>.
  */
-// CLR: the package-private abstract class, its constructors and DEFAULT_MEM_LEVEL are internal. The static import of
-// PerMessageDeflateDecoder.* brings in FRAME_TAIL and EMPTY_DEFLATE_BLOCK, which it inherits from DeflateDecoder; the
-// using static names DeflateDecoder, the class that declares them. EmbeddedChannel.builder() is new
-// EmbeddedChannel.Builder(), readOutbound() is ReadOutbound<ByteBuf>(), compositeBuffer() is CompositeBuffer(),
-// addComponent(true, buf) is AddComponent(buf, true) and numComponents() is the NumComponents property.
-// ZlibCodecFactory.newZlibEncoder(ZlibWrapper.NONE, compressionLevel, windowSize, memLevel) creates codec-compression's
-// JdkZlibEncoder on the BCL raw DeflateStream for windowSize 15 and memLevel 8, the values of every default
-// configuration; any other window size or memory level needs jzlib, which is library-not-ported (owner decision
-// 2026-11-23), so the factory throws NotSupportedException when the first frame is compressed, where Java without jzlib
-// on the class path fails with NoClassDefFoundError (src/Netty.NET.Handler.Codec.Compression/ ZlibCodecFactory.cs,
-// docs/codec-compression-porting.md). msg.getClass().getName() is GetType().FullName.
+// The zlib backend rejects custom window or memory settings when it creates the encoder for the first frame.
 internal abstract class DeflateEncoder : WebSocketExtensionEncoder
 {
 

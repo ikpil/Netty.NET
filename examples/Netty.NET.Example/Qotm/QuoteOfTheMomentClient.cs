@@ -33,14 +33,10 @@ namespace Netty.NET.Example.Qotm;
  * Inspired by <a href="https://docs.oracle.com/javase/tutorial/networking/datagrams/clientServer.html">the official
  * Java tutorial</a>.
  */
-// CLR: System.getProperty is ExampleLauncher.GetProperty (the -Dname=value arguments)
-// and Integer.parseInt is int.Parse with an optional sign and the invariant culture. main blocks on bind(0).sync() and
-// writeAndFlush(...).sync(); the async Main awaits those Tasks (docs/transport-porting.md: sync() is awaiting the
-// Task), and bind(0).sync().channel() is the result of BindAsync. closeFuture().await(5000) is Task.WhenAny over the
-// CloseFuture and a 5000 ms Task.Delay, which reports whether the channel closed in time without throwing.
+// The async Main awaits those Tasks (docs/transport-porting.md: sync() is awaiting the Task), and
+// bind(0).sync().channel() is the result of BindAsync. closeFuture().await(5000) is Task.WhenAny over the CloseFuture
+// and a 5000 ms Task.Delay, which reports whether the channel closed in time without throwing.
 // group.shutdownGracefully() is ShutdownGracefullyAsync(), whose Task is discarded as Java discards the future.
-// SocketUtils.socketAddress(host, port) is an IPEndPoint of the parsed address (Common's SocketUtils is retired for the
-// native endpoints, docs/common-porting.md), and CharsetUtil.UTF_8 is Encoding.UTF8.
 public sealed class QuoteOfTheMomentClient
 {
 

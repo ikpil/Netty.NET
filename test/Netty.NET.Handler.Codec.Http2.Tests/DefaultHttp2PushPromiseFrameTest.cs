@@ -29,23 +29,6 @@ using static Netty.NET.Handler.Codec.Http2.Tests.Http2TestUtil;
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
-// CLR: @BeforeEach setup() and @AfterEach shutdown() keep their names and run from IAsyncLifetime.InitializeAsync and
-// DisposeAsync, because they wait for the bind, the connect and the graceful shutdown (sync()/syncUninterruptibly() are
-// awaits of the Transport's Tasks, docs/codec-http-porting.md, Core test notes; Http2ConnectionRoundtripTest). The
-// event loop group, bootstraps and NIO channels are the Transport's MultiThreadIoEventLoopGroup, NioIoHandler,
-// ServerBootstrap/Bootstrap and NioServerSocketChannel/NioSocketChannel (src/Netty.NET.Transport); bind(NetUtil.LOCALHOST,
-// 0) is ServerBootstrap.BindAsync(IPAddress, int) with Common's NetUtil.LOCALHOST, and the client connects to the
-// server's bound address as in Java. SocketChannel is ISocketChannel. ConcurrentHashMap<Integer, String> is
-// ConcurrentDictionary<int, string> (put is the indexer, get a TryGetValue that yields null when absent) and
-// CountDownLatch is CountdownEvent (docs/codec-http-porting.md, Shared CLR adaptations). ctx.writeAndFlush(...)
-// .addListener(l) is Http2CodecUtil.AddListener (the DefaultPromise listener timing on the event loop, the mapping of
-// the base group); a write whose future nobody reads discards the Task. Java Strings passed as CharSequence are
-// Http2TestUtil.Of (StringCharSequence); String.getBytes() is Encoding.Default.GetBytes (docs/codec-http-porting.md,
-// Shared CLR adaptations: "String.getBytes() in the tests (default charset) is Encoding.Default") and
-// CharsetUtil.UTF_8 is Encoding.UTF8 (src/Netty.NET.Common/CharsetUtil.cs). The handlers' assertions run on the event
-// loop, where a failure goes to the pipeline's exceptionCaught, as in Java; the test checks only that the exchange runs.
-// The inner classes ServerHandler and ClientHandler take the test or nothing through their constructors; the anonymous
-// ChannelInitializers are named nested classes.
 public class DefaultHttp2PushPromiseFrameTest : IAsyncLifetime
 {
 
@@ -75,7 +58,6 @@ public class DefaultHttp2PushPromiseFrameTest : IAsyncLifetime
          await bootstrap.ConnectAsync(channel.LocalAddress);
     }
 
-    // CLR: the anonymous ChannelInitializer<SocketChannel> of the server bootstrap.
     private sealed class ServerInitializer : ChannelInitializer<ISocketChannel>
     {
         private readonly DefaultHttp2PushPromiseFrameTest test;
@@ -99,7 +81,6 @@ public class DefaultHttp2PushPromiseFrameTest : IAsyncLifetime
         }
     }
 
-    // CLR: the anonymous ChannelInitializer<SocketChannel> of the client bootstrap.
     private sealed class ClientInitializer : ChannelInitializer<ISocketChannel>
     {
         private readonly ClientHandler clientHandler;

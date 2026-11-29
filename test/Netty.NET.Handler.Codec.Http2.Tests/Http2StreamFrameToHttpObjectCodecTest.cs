@@ -27,22 +27,11 @@ using static Netty.NET.Handler.Codec.Http2.Tests.Http2TestUtil;
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
-// CLR: A Java String passed as a CharSequence (Http2Headers.get/path/method/authority/status/setInt/add) is a
+// A Java String passed as a CharSequence (Http2Headers.get/path/method/authority/status/setInt/add) is a
 // StringCharSequence (Http2TestUtil.Of), because a C# string is not an ICharSequence. The @Deprecated
 // DefaultLastHttpContent(ByteBuf, boolean) is not ported in codec-http (its @deprecated text names
 // DefaultLastHttpContent(ByteBuf), "to always have header validation enabled";
-// src/Netty.NET.Handler.Codec.Http/DefaultLastHttpContent.cs); every call here passes true, so it is that
-// constructor. assertThrows(T.class, executable) is Assert.ThrowsAny<T> with a lambda, AssertJ's
-// assertThat(x).isNotInstanceOf(T.class) is Assert.IsNotAssignableFrom<T> (as
-// test/Netty.NET.Handler.Codec.Http.Tests/ HttpClientCodecTest.cs), and the @ValueSource(strings) test is a
-// [Theory] with InlineData rows. The private helper testDecodeFullResponseHeaders(boolean), which overloads a test
-// name, is TestDecodeFullResponseHeaders0 (xUnit1024; docs/codec-http-porting.md, Shared CLR adaptations). The
-// anonymous Http2FrameStream and ChannelOutboundHandlerAdapter classes are named nested classes; their write(ctx,
-// msg, promise) is WriteAsync(ctx, msg, cancellationToken), where ctx.write(msg, promise) returns
-// ctx.WriteAsync(msg, cancellationToken) and promise.setSuccess() returns a completed Task. ConcurrentLinkedQueue
-// is ConcurrentQueue and poll() is TryDequeue (Poll).
-// SslContextBuilder.forClient().sslProvider(SslProvider.JDK).build().newHandler(ByteBufAllocator.DEFAULT) is the
-// handler port's SslContextBuilder and SslHandler on SslStream with IByteBufAllocator.Default.
+// src/Netty.NET.Handler.Codec.Http/DefaultLastHttpContent.cs).
 public class Http2StreamFrameToHttpObjectCodecTest
 {
 
@@ -236,7 +225,6 @@ public class Http2StreamFrameToHttpObjectCodecTest
     {
         EmbeddedChannel ch = new EmbeddedChannel(new Http2StreamFrameToHttpObjectCodec(true));
         ByteBuf hello = Unpooled.CopiedBuffer("hello world", Encoding.UTF8);
-        // CLR: new DefaultLastHttpContent(hello, true) (deprecated, see the class comment).
         ILastHttpContent end = new DefaultLastHttpContent(hello);
         Assert.True(ch.WriteOutbound(end));
 
@@ -260,7 +248,6 @@ public class Http2StreamFrameToHttpObjectCodecTest
     public void TestUpgradeTrailers()
     {
         EmbeddedChannel ch = new EmbeddedChannel(new Http2StreamFrameToHttpObjectCodec(true));
-        // CLR: new DefaultLastHttpContent(Unpooled.EMPTY_BUFFER, true) (deprecated, see the class comment).
         ILastHttpContent trailers = new DefaultLastHttpContent(Unpooled.EmptyBuffer);
         HttpHeaders headers = trailers.TrailingHeaders();
         headers.Set("key", "value");
@@ -279,7 +266,6 @@ public class Http2StreamFrameToHttpObjectCodecTest
     {
         EmbeddedChannel ch = new EmbeddedChannel(new Http2StreamFrameToHttpObjectCodec(true));
         ByteBuf hello = Unpooled.CopiedBuffer("hello world", Encoding.UTF8);
-        // CLR: new DefaultLastHttpContent(hello, true) (deprecated, see the class comment).
         ILastHttpContent trailers = new DefaultLastHttpContent(hello);
         HttpHeaders headers = trailers.TrailingHeaders();
         headers.Set("key", "value");
@@ -786,7 +772,6 @@ public class Http2StreamFrameToHttpObjectCodecTest
     {
         EmbeddedChannel ch = new EmbeddedChannel(new Http2StreamFrameToHttpObjectCodec(false));
         ByteBuf hello = Unpooled.CopiedBuffer("hello world", Encoding.UTF8);
-        // CLR: new DefaultLastHttpContent(hello, true) (deprecated, see the class comment).
         ILastHttpContent end = new DefaultLastHttpContent(hello);
         Assert.True(ch.WriteOutbound(end));
 
@@ -810,7 +795,6 @@ public class Http2StreamFrameToHttpObjectCodecTest
     public void TestEncodeTrailersAsClient()
     {
         EmbeddedChannel ch = new EmbeddedChannel(new Http2StreamFrameToHttpObjectCodec(false));
-        // CLR: new DefaultLastHttpContent(Unpooled.EMPTY_BUFFER, true) (deprecated, see the class comment).
         ILastHttpContent trailers = new DefaultLastHttpContent(Unpooled.EmptyBuffer);
         HttpHeaders headers = trailers.TrailingHeaders();
         headers.Set("key", "value");
@@ -829,7 +813,6 @@ public class Http2StreamFrameToHttpObjectCodecTest
     {
         EmbeddedChannel ch = new EmbeddedChannel(new Http2StreamFrameToHttpObjectCodec(false));
         ByteBuf hello = Unpooled.CopiedBuffer("hello world", Encoding.UTF8);
-        // CLR: new DefaultLastHttpContent(hello, true) (deprecated, see the class comment).
         ILastHttpContent trailers = new DefaultLastHttpContent(hello);
         HttpHeaders headers = trailers.TrailingHeaders();
         headers.Set("key", "value");
@@ -1209,7 +1192,6 @@ public class Http2StreamFrameToHttpObjectCodecTest
         }
     }
 
-    // CLR: Queue.poll(), null when the queue is empty.
     private static IHttp2StreamFrame Poll(ConcurrentQueue<IHttp2StreamFrame> frames)
     {
         return frames.TryDequeue(out IHttp2StreamFrame frame) ? frame : null;

@@ -22,11 +22,6 @@ namespace Netty.NET.Handler.Codec.Compression;
 /**
  * A decoder for the Bzip2 Huffman coding stage.
  */
-// CLR: the package-private final class is an internal sealed class; its package-private fields are internal fields with
-// the Java names. new int[totalTables][N] allocates every row in Java; a C# jagged array "is an array of arrays, and each
-// member array has the default value of null" and "You must initialize a jagged array's elements before you can use
-// them" (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/arrays), so the constructor
-// allocates the rows in a loop.
 internal sealed class Bzip2HuffmanStageDecoder
 {
     /**
@@ -129,13 +124,6 @@ internal sealed class Bzip2HuffmanStageDecoder
     /**
      * Constructs Huffman decoding tables from lists of Canonical Huffman code lengths.
      */
-    // CLR: byte-sign spot. The decoders store each code length as (byte) currLength, and a malformed stream can drive
-    // currLength below zero or above 127; Java reads the signed byte back into the int arithmetic below. The unsigned C#
-    // byte keeps the same eight bits, so each read is cast to sbyte, which gives the Java value (an unchecked conversion
-    // between types of the same size "is treated as a value of the destination type",
-    // https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/numeric-conversions). The local
-    // base is @base because base is a C# keyword. currentTable = selectors[0] needs no cast: the selectors are MTF
-    // indexes below the number of tables (2..6).
     internal void CreateHuffmanDecodingTables()
     {
         int alphabetSize = this.alphabetSize;
@@ -203,10 +191,6 @@ internal sealed class Bzip2HuffmanStageDecoder
      * Decodes and returns the next symbol.
      * @return The decoded symbol
      */
-    // CLR: the field assignment currentTable =... is this.currentTable =...: a C# local variable's scope is its
-    // whole block, so the simple name would bind to the local currentTable declared further down ("Cannot use
-    // local variable 'name' before it is declared", https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0841),
-    // while Java's local scope starts at its declaration.
     internal int NextSymbol()
     {
         // Move to next group selector if required

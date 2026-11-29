@@ -30,19 +30,11 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Transport.Tests;
 
-// CLR: the TLS engine is SslStream. @ParameterizedTest with @MethodSource("data") is [Theory] with
-// [MemberData(nameof(Data))] and @Timeout(30000 ms) its Timeout, as in the handler ssl tests; the JUnit
-// display-name pattern has no counterpart, xUnit names a case by its arguments. Each case runs through the
-// testsuite harness (both allocators x the NIO socket combination). SslProvider.OPENSSL is library-not-ported and
-// SslContext.newHandler(alloc, Executor) is not ported (see data() and newSslHandler), so data() holds the JDK
-// pair without the delegate rows. CountDownLatch is a TaskCompletionSource and AtomicReference the Common type.
 #pragma warning disable xUnit1069 // The xUnit Timeout bounds the Runner body, whose latch wait has no timeout in the source.
 #pragma warning disable xUnit1051 // The source's bind/connect/write/close calls and latch wait do not observe the test cancellation.
 public class SocketSslGreetingTest : AbstractSocketTest
 {
 
-    // CLR: the source's static logger hides the inherited instance field logger of AbstractComboTestsuiteTest, which
-    // C# states with the new modifier.
     private new static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(SocketSslGreetingTest));
 
     private static readonly LogLevel LOG_LEVEL = LogLevel.TRACE;
@@ -71,16 +63,9 @@ public class SocketSslGreetingTest : AbstractSocketTest
         clientContexts.Add(SslContextBuilder.ForClient().SslProvider(SslProvider.JDK)
                 .EndpointIdentificationAlgorithm(null).TrustManager(CERT_FILE).Build());
 
-        // CLR: SslProvider.OPENSSL is library-not-ported (netty-tcnative; owner decision 2026-11-24,
-        // docs/handler-ssl-design.md) and OpenSsl.isAvailable() has no counterpart, so the OPENSSL server and client
-        // contexts that the source adds when OpenSSL is available, and the warning it logs otherwise, are not ported;
-        // the JDK pair remains, as in ParameterizedSslHandlerTest and CloseNotifyTest.
-
-        // CLR: the source adds each pair twice, with delegate = true and false. delegate = true makes
-        // newSslHandler call sslCtx.newHandler(allocator, executor), which passes the executor for
-        // SSLEngine.getDelegatedTask(); SslStream has no delegated tasks, so those overloads are not ported (class
-        // comment of src/Netty.NET.Handler/Ssl/SslContext.cs) and only the delegate = false row remains, without
-        // the parameter, as CipherSuiteCanaryTest drops its delegate rows.
+        // SslStream has no delegated tasks, so those overloads are not ported (class comment of
+        // src/Netty.NET.Handler/Ssl/SslContext.cs) and only the delegate = false row remains, without the parameter,
+        // as CipherSuiteCanaryTest drops its delegate rows.
         List<object[]> @params = new List<object[]>();
 
         foreach (SslContext sc in serverContexts)
@@ -94,7 +79,6 @@ public class SocketSslGreetingTest : AbstractSocketTest
         return @params;
     }
 
-    // CLR: the executor parameter and its newHandler(allocator, executor) branch are not ported (see Data()).
     private static SslHandler NewSslHandler(SslContext sslCtx, IByteBufAllocator allocator)
     {
         return sslCtx.NewHandler(allocator);
@@ -117,8 +101,6 @@ public class SocketSslGreetingTest : AbstractSocketTest
         ServerHandler sh = new ServerHandler();
         ClientHandler ch = new ClientHandler();
 
-        // CLR: the anonymous ChannelInitializer bodies are ActionChannelInitializer delegates, as in
-        // SocketEchoSourceTest.
         sb.ChildHandler(new ActionChannelInitializer<IChannel>(sch =>
         {
             IChannelPipeline p = sch.Pipeline;
@@ -166,8 +148,8 @@ public class SocketSslGreetingTest : AbstractSocketTest
     {
 
         internal readonly AtomicReference<Exception> exception = new AtomicReference<Exception>();
-        // CLR: CountDownLatch(1) is a TaskCompletionSource: countDown() is TrySetResult(), which returns false instead
-        // of failing once the Task is complete, and await() awaits its Task (as SocketBufReleaseSourceTest).
+        // CountDownLatch(1) is a TaskCompletionSource: countDown() is TrySetResult(), which returns false instead of
+        // failing once the Task is complete, and await() awaits its Task (as SocketBufReleaseSourceTest).
         internal readonly TaskCompletionSource latch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf buf)
@@ -226,15 +208,6 @@ public class SocketSslGreetingTest : AbstractSocketTest
                 SslHandshakeCompletionEvent @event = (SslHandshakeCompletionEvent) evt;
                 if (@event.IsSuccess())
                 {
-                    // CLR: the source reads the server's SSLSession through ctx.pipeline().get(SslHandler.class)
-                    // .engine().getSession() and asserts that the client is unauthenticated: getPeerCertificates() and
-                    // getPeerPrincipal() throw SSLPeerUnverifiedException, and getPeerCertificateChain() throws it or,
-                    // from Java 15, UnsupportedOperationException. On SslStream the peer's certificate is
-                    // RemoteCertificate, "null if no certificate was supplied"
-                    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslstream.remotecertificate?view=net-10.0),
-                    // which carries all three checks. SslHandler.engine() is the internal Engine() of Netty.NET.Handler,
-                    // which opens its internals to this test assembly as to Netty.NET.Handler.Tests. The comments of the
-                    // source's catch clauses:
                     // expected
                     // Starting from Java15 this method throws UnsupportedOperationException as it was
                     // deprecated before and getPeerCertificates() should be used

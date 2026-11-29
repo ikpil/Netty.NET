@@ -23,8 +23,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Resolver.Dns;
 
-// CLR: Promise<?> originalPromise is the Task of the original promise, as in DnsResolveContext.
-// UnknownHostException is Common's UnknownHostException; EventLoop is IEventLoop.
 internal sealed class DnsRecordResolveContext : DnsResolveContext<IDnsRecord>
 {
 

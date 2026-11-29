@@ -28,20 +28,14 @@ namespace Netty.NET.Handler.Codec.Compression;
  * <p>
  * See <a href="https://github.com/google/brotli">brotli</a>.
  */
-// CLR: Keep the input, pending output and last decoder status separately because the BCL consumes input and emits
-// output in the same call.
-// Done can include final output. Drain it before reporting completion and reject trailing bytes in the pushed
-// input. Keep the mutable decoder in a writable field so calls share its native state.
+// Drain it before reporting completion and reject trailing bytes in the pushed input.
 public sealed class BrotliDecoder : ByteToMessageDecoder
 {
 
     private static readonly int DEFAULT_MAX_FORWARD_BYTES = CompressionUtil.DEFAULT_MAX_FORWARD_BYTES;
     private const int DEFAULT_INPUT_BUFFER_SIZE = 8 * 1024;
 
-    // CLR: the most output one Decompress call writes (the size of outputBuffer), 64 KiB, the Java default of
-    // DEFAULT_MAX_FORWARD_BYTES and of BrotliDecompressor's maxOutputChunkSize. pull(outputBufferSize) returns at most
-    // outputBufferSize bytes and less when less is available; the cap keeps a large outputBufferSize from allocating an
-    // array of that size, where brotli4j hands out its native buffer.
+    // Limit each pull to 64 KiB so one decode step cannot forward an unbounded output chunk.
     private const int MAX_OUTPUT_BUFFER_SIZE = 64 * 1024;
 
     private enum State
@@ -60,7 +54,6 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
     private bool destroyed;
     private bool needsRead;
     private ByteBuf accumBuffer;
-    // CLR: the DecoderJNI.Wrapper state (see the class comment).
     private byte[] inputBuffer;
     private int inputOffset;
     private int inputLength;
@@ -114,7 +107,6 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
                 new BrotliDecoder();
     }
 
-    // CLR: Pull() then releases it and continues decoding when the decoder may hold more (see Pull).
     private void ForwardOutput(IChannelHandlerContext ctx)
     {
         ReadOnlySpan<byte> nativeBuffer = outputBuffer.AsSpan(0, outputLength);
@@ -151,10 +143,6 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
         accumBuffer = null;
     }
 
-    // CLR: the switch over decoder.getStatus() is a switch over lastStatus (see the class comment): DONE forwards the
-    // output that the finishing call wrote before it returns, and the OK case (decoder.push(0)) does not occur.
-    // decoder.hasOutput() is outputLength != 0; getInputBuffer()/clear() is inputBuffer, which ReadBytes fills from its
-    // start.
     private State Decompress(IChannelHandlerContext ctx, ByteBuf input)
     {
         for (;;)
@@ -196,8 +184,6 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
         }
     }
 
-    // CLR: the destination is the byte[] input buffer (java.nio.ByteBuffer dest), filled from index 0 after clear(), so
-    // the slice/limit/position steps are ReadBytes into the span of the first limit bytes.
     private static int ReadBytes(ByteBuf @in, byte[] dest)
     {
         int limit = Math.Min(@in.ReadableBytes, dest.Length);
@@ -205,9 +191,6 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
         return limit;
     }
 
-    // CLR: DecoderJNI.Wrapper.push(length): length new bytes at the start of inputBuffer (0 continues with the input left
-    // over), decoded by one Decompress call into the empty outputBuffer. When that call returns NeedMoreData with
-    // outputBuffer full, the decoder may still hold output, so the status is DestinationTooSmall (NEEDS_MORE_OUTPUT).
     private void Push(int length)
     {
         if (length != 0)
@@ -226,9 +209,6 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
         }
     }
 
-    // CLR: the rest of DecoderJNI.Wrapper.pull(): the output in outputBuffer has been copied, and after
-    // DestinationTooSmall decoding continues (push(0)) into the emptied buffer, so lastStatus says again whether more
-    // output, more input, the end of the stream or an error follows.
     private void Pull()
     {
         outputLength = 0;
@@ -239,8 +219,6 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
         }
     }
 
-    // CLR: new DecoderJNI.Wrapper(inputBufferSize) is the BCL decoder (created on first use) with its input buffer and the
-    // output buffer (see MAX_OUTPUT_BUFFER_SIZE).
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
         decoder = new System.IO.Compression.BrotliDecoder();

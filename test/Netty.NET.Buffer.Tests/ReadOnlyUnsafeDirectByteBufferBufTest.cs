@@ -27,8 +27,6 @@ public class ReadOnlyUnsafeDirectByteBufferBufTest : ReadOnlyDirectByteBufferBuf
     // CLR: native memory and pointers need no sun.misc.Unsafe availability probe, so there is no
     // assumeConditions step; the fixture always runs.
 
-    // CLR: ReadOnlyUnsafeDirectByteBuf is replaced by ReadOnlyMemoryByteBuf over NativeMemoryOwner memory
-    // (src/Netty.NET.Buffer/ReadOnlyMemoryByteBuf.cs); the inherited direct allocate() supplies that memory.
     protected override ByteBuf Buffer(ReadOnlyMemory<byte> buffer)
     {
         return new ReadOnlyMemoryByteBuf(UnpooledByteBufAllocator.Default, buffer);
@@ -42,9 +40,6 @@ public class ReadOnlyUnsafeDirectByteBufferBufTest : ReadOnlyDirectByteBufferBuf
 
         try
         {
-            // CLR: hasMemoryAddress()/memoryAddress() become a scoped pin of the borrowed range;
-            // ReadOnlyMemory<T>.Pin "enables taking and using the memory's address"
-            // (https://learn.microsoft.com/en-us/dotnet/api/system.readonlymemory-1.pin?view=net-10.0).
             nint address = ManagedMemoryTest.Address(buf.AsReadOnlyMemory(0, buf.Capacity));
             Assert.NotEqual(0, address);
             Assert.Equal(ManagedMemoryTest.Address(memory), address);

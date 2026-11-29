@@ -40,12 +40,6 @@ namespace Netty.NET.Handler.Codec.Protobuf;
  * @see CodedInputStream
  * @see CodedInputByteBufferNano
  */
-// CLR: the imports com.google.protobuf.CodedInputStream and com.google.protobuf.nano.CodedInputByteBufferNano
-// serve only the @see links above, which are kept verbatim; the decoder implements the varint itself.
-// protobuf-java and protobuf-javanano have no BCL counterpart and are not referenced, so these imports have no C#
-// using. List<Object> out is IList<object> @out and 'in' is @in (C# keywords), and C# has no throws clauses.
-// Numbers in exception messages use the invariant culture (Int32.ToString() uses "the NumberFormatInfo object of
-// the current culture", https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
 public class ProtobufVarint32FrameDecoder : ByteToMessageDecoder
 {
 
@@ -126,22 +120,8 @@ public class ProtobufVarint32FrameDecoder : ByteToMessageDecoder
      *
      * @return decoded int if buffers readerIndex has been forwarded else nonsense value
      */
-    // CLR: the package-private method is internal (the tests call it through InternalsVisibleTo). The Java int literal
-    // 0x80808080 is a negative int ("can represent a positive, zero, or negative integer", JLS 3.10.1,
-    // https://docs.oracle.com/javase/specs/jls/se17/html/jls-3.html#jls-3.10.1), while a C# literal without suffix
-    // takes "the first of the following types in which its value can be represented: int, uint, long, ulong", here
-    // uint, and int & uint would be a long
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types); it is
-    // written unchecked((int) 0x80808080), the same 32 bits as the Java int. Integer.numberOfTrailingZeros is
-    // BitOperations.TrailingZeroCount(int) (both count the trailing zero bits of the int; firstOneOnStop is not 0 here,
-    // https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Integer.html,
-    // https://learn.microsoft.com/en-us/dotnet/api/system.numerics.bitoperations.trailingzerocount?view=net-10.0).
-    // The >> shifts are arithmetic shifts of an int in both languages (JLS 15.19,
-    // https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.19; C# "performs an arithmetic shift" for
-    // an int, https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/bitwise-and-shift-operators).
-    // firstOneOnStop - 1 overflows for 0x80000000 (a four-byte varint); Java keeps "the low-order bits" (JLS 15.18.2),
-    // and C# does the same in the default unchecked context, which applies because no project sets
-    // CheckForOverflowUnderflow (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/checked-and-unchecked).
+    // Keep the mask signed so the bit operations stay 32-bit. The four-byte varint case relies on unchecked
+    // subtraction wrapping at the sign bit.
     internal static int ReadRawVarint32(ByteBuf buffer)
     {
         if (buffer.ReadableBytes < 4)
@@ -206,15 +186,6 @@ public class ProtobufVarint32FrameDecoder : ByteToMessageDecoder
                (lastByte << 28);
     }
 
-    // CLR: byte-sign spot. tmp >= 0 tests the continuation bit through the sign of the Java byte (JLS 4.2.1); with the
-    // unsigned System.Byte that ReadByte() returns in the Buffer port every byte would pass. Each read is therefore cast
-    // to sbyte, which keeps the same eight bits
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/numeric-conversions), so
-    // tmp >= 0, tmp & 127, tmp << 7 and tmp << 14 give the Java values: sbyte operands of the bitwise and shift
-    // operators "are converted to the int type"
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/bitwise-and-shift-operators), as
-    // Java widens the byte to int with sign extension (JLS 5.1.2 and 5.6,
-    // https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.6).
     private static int ReadRawVarint24(ByteBuf buffer)
     {
         if (!buffer.IsReadable())

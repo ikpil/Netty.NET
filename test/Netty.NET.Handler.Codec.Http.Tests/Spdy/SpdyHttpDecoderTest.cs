@@ -23,13 +23,6 @@ using static Netty.NET.Handler.Codec.Http.Tests.HttpHeadersTestUtils;
 
 namespace Netty.NET.Handler.Codec.Http.Tests.Spdy;
 
-// CLR: the protected SpdyHttpDecoder constructor is protected internal (Java protected also admits the package) and is
-// reached through InternalsVisibleTo. HashMap<Integer, FullHttpMessage> is Dictionary<int, IFullHttpMessage> and
-// containsKey is ContainsKey. assertThrows, which also accepts a subclass, is Assert.ThrowsAny; the decoder throws
-// TooLongHttpHeaderException, a TooLongFrameException. The Strings passed as CharSequence header names and values are
-// wrapped by the core test helper HttpHeadersTestUtils.Of (StringCharSequence), and the char concatenation "x-pad-" +
-// frame + '-' + i uses the invariant culture for the numbers (non-negative ints, so the text is the Java text).
-// instanceof is is.
 public class SpdyHttpDecoderTest
 {
 

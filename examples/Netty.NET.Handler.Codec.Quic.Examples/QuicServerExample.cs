@@ -28,19 +28,7 @@ using Netty.NET.Transport.Channels.Nio;
 
 namespace Netty.NET.Handler.Codec.Quic.Example;
 
-// CLR: main is the async Main of ExampleLauncher (CLR-only); bind(...).sync().channel() and closeFuture().sync() are
-// awaits, and group.shutdownGracefully() is ShutdownGracefullyAsync() with the Task discarded. NioDatagramChannel.class
-// is Channel<QuicEndpointChannel>(): msquic owns the UDP socket, so the codec runs on the QuicEndpointChannel that takes
-// the datagram channel's place (owner decision 2026-11-27, docs/codec-classes-quic-porting.md, Stage 2), and binding it
-// starts the QuicListener. new InetSocketAddress(9999) is the wildcard IPEndPoint(IPAddress.Any, 9999) (Transport
-// convention). SelfSignedCertificate is @Deprecated and not ported (handler, deprecated-not-ported); its key and
-// certificate come from the PkiTesting port (CertificateBuilder, as Netty.NET.Example's ServerUtil does), whose ECDSA
-// P-256 key pair is the AsymmetricAlgorithm of X509Bundle.GetKeyPair(). maxIdleTimeout(5000, MILLISECONDS) takes a
-// TimeSpan, the anonymous handlers are the private nested classes below and the anonymous
-// ChannelInitializer<QuicStreamChannel> is an ActionChannelInitializer<IQuicStreamChannel>. collectStats().addListener
-// is a continuation of CollectStatsAsync(), which System.Net.Quic cannot serve (NotSupportedException), so nothing is
-// logged and the listener still closes the parent; QuicStreamChannel.SHUTDOWN_OUTPUT is a continuation that calls
-// ShutdownOutputAsync(). CharsetUtil.US_ASCII is Encoding.ASCII.
+// MsQuic owns the UDP socket. Binding the endpoint starts its QUIC listener.
 public sealed class QuicServerExample
 {
 

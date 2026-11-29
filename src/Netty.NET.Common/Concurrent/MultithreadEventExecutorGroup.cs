@@ -27,8 +27,6 @@ namespace Netty.NET.Common.Concurrent;
  * Abstract base class for {@link EventExecutorGroup} implementations that handles their tasks with multiple threads at
  * the same time.
  */
-// CLR: original constructor Executor parameters are Action<Action> worker starters.
-// The entry runs for the worker lifetime; queued submissions use the event executor APIs.
 public abstract class MultithreadEventExecutorGroup : AbstractEventExecutorGroup
 {
     private readonly IEventExecutor[] children;
@@ -131,10 +129,7 @@ public abstract class MultithreadEventExecutorGroup : AbstractEventExecutorGroup
         foreach (IEventExecutor e in children)
         {
             Task termination = e.TerminationFuture;
-            // CLR adaptation: completion counting owns no executor-local state.
-            // Do not capture the constructor's SynchronizationContext or
-            // ExecutionContext. A failed child still counts as terminated, as
-            // in the original listener; the group signal succeeds after all.
+            // completion counting owns no executor-local state.
             termination.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(() =>
             {
                 _ = termination.Exception;
@@ -145,7 +140,7 @@ public abstract class MultithreadEventExecutorGroup : AbstractEventExecutorGroup
         }
 
         var childrenSet = new LinkedHashSet<IEventExecutor>(children);
-        // CLR adaptation: callers can enumerate, but cannot cast back to a mutable set.
+        // Callers can enumerate, but cannot cast back to a mutable set.
         readonlyChildren = childrenSet;
     }
 

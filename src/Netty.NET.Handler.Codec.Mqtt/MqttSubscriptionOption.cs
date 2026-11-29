@@ -24,8 +24,6 @@ namespace Netty.NET.Handler.Codec.Mqtt;
  */
 public sealed class MqttSubscriptionOption
 {
-    // CLR: an enum with a field and methods is a sealed class with static readonly constants; Name(), Values() and
-    // ToString() stand for the java.lang.Enum members (see MqttQoS).
     public sealed class RetainedHandlingPolicy
     {
         public static readonly RetainedHandlingPolicy SEND_AT_SUBSCRIBE =
@@ -160,10 +158,6 @@ public sealed class MqttSubscriptionOption
         return result;
     }
 
-    // CLR: Java string conversion writes null as "null" and a boolean as "true"/"false"
-    // (https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.11), while C# concatenation writes an
-    // empty string for null (https://learn.microsoft.com/dotnet/csharp/language-reference/operators/addition-operator)
-    // and Boolean.ToString() returns "True"/"False" (https://learn.microsoft.com/dotnet/api/system.boolean.tostring).
     public override string ToString()
     {
         return "SubscriptionOption[" +

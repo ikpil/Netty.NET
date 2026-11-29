@@ -27,14 +27,6 @@ namespace Netty.NET.Handler.Codec.Http.Multipart;
  * This Attribute is only for Encoder use to insert special command between object if needed
  * (like Multipart Mixed mode)
  */
-// CLR: the package-private final class is internal sealed. ArrayList is List<T>: add(rank, buf) is Insert, and
-// set(rank, buf), which returns the old element, is the indexer after reading the old element. Charset is Encoding and
-// Unpooled.copiedBuffer(String, Charset) is CopiedBuffer(string, Encoding). hashCode()/equals(Object)/toString() are
-// GetHashCode()/Equals(object)/ToString(); String.equalsIgnoreCase/compareToIgnoreCase are string.Equals/string.Compare
-// with StringComparison.OrdinalIgnoreCase and ClassCastException is InvalidCastException (as MemoryAttribute).
-// compositeBuffer().addComponents(value).writerIndex(size()).readerIndex(0) is AddComponents(value) followed by the
-// WriterIndex and ReaderIndex property assignments. retain()/touch() narrow the AbstractReferenceCounted members with
-// covariant override returns (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override).
 internal sealed class InternalAttribute : AbstractReferenceCounted, IInterfaceHttpData
 {
     private readonly List<ByteBuf> value = new List<ByteBuf>();

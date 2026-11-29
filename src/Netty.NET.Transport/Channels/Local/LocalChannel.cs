@@ -36,13 +36,9 @@ namespace Netty.NET.Transport.Channels.Local;
 public class LocalChannel : AbstractChannel
 {
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(LocalChannel));
-    // CLR: Interlocked on the finishReadFuture and state fields replaces FINISH_READ_FUTURE_UPDATER and STATE_UPDATER.
     private static readonly ChannelMetadata METADATA = new ChannelMetadata(false);
     private const int MAX_READER_STACK_DEPTH = 8;
 
-    // CLR: the Java enum is a reference type whose field starts as null (neither bound nor connected). Reference
-    // constants keep that null and let Interlocked.Exchange/CompareExchange update the field as STATE_UPDATER does.
-    // https://learn.microsoft.com/dotnet/api/system.threading.interlocked.compareexchange
     private sealed class State
     {
         internal static readonly State OPEN = new State(nameof(OPEN));
@@ -63,17 +59,12 @@ public class LocalChannel : AbstractChannel
         }
     }
 
-    // CLR: the configuration is created by NewConfig() below.
     // To further optimize this we could write our own SPSC queue.
-    // CLR: ConcurrentQueue replaces PlatformDependent.newSpscQueue(); it is safe for one producer and one consumer.
-    // https://learn.microsoft.com/dotnet/api/system.collections.concurrent.concurrentqueue-1
     internal readonly ConcurrentQueue<object> inboundBuffer = new ConcurrentQueue<object>();
-    // CLR: The constructors cache their delegates.
     private readonly Action readTask;
 
     private readonly Action finishReadTask;
 
-    // CLR: orders inboundBuffer.add(...) of a writing peer with doClose()'s state change (see AddInbound).
     private readonly object inboundGate = new object();
 
     private IIoRegistration registration;
@@ -82,13 +73,11 @@ public class LocalChannel : AbstractChannel
     private volatile LocalChannel peer;
     private volatile LocalAddress localAddress;
     private volatile LocalAddress remoteAddress;
-    // CLR: the connect operation's TaskCompletionSource is the ChannelPromise.
     private volatile TaskCompletionSource connectPromise;
     private volatile bool readInProgress;
     private volatile bool writeInProgress;
     private volatile Task finishReadFuture;
 
-    // CLR: AbstractUnsafe is folded into AbstractChannel; LocalUnsafe is the registered LocalIoHandle.
     private readonly LocalUnsafe _unsafe;
 
     public LocalChannel() : base(null, METADATA)
@@ -122,8 +111,6 @@ public class LocalChannel : AbstractChannel
         FinishPeerRead0(this);
     }
 
-    // CLR: AbstractChannel creates the configuration lazily, so config().setAllocator(new
-    // PreferHeapByteBufAllocator(config.getAllocator())) of the constructors runs here.
     protected override IChannelConfig NewConfig()
     {
         var config = new DefaultChannelConfig(this);
@@ -131,8 +118,6 @@ public class LocalChannel : AbstractChannel
         return config;
     }
 
-    // CLR: AbstractChannel keeps its own lifecycle flags for the shared close/registration paths; the source state
-    // field is combined with them.
     public override bool IsOpen => state != State.CLOSED && base.IsOpen;
 
     public override bool IsActive => state == State.CONNECTED && base.IsActive;
@@ -153,8 +138,6 @@ public class LocalChannel : AbstractChannel
         return remoteAddress;
     }
 
-    // CLR: doRegister(ChannelPromise) runs on the event loop, where IoEventLoop.register(IoHandle) completes
-    // synchronously; the completed Task replaces the future listener.
     protected override void DoRegister()
     {
         IEventLoop loop = EventLoop;
@@ -187,7 +170,6 @@ public class LocalChannel : AbstractChannel
         }
     }
 
-    // CLR: the bind operation Task; doBind(SocketAddress) itself is synchronous.
     protected override Task DoBindAsync(EndPoint localAddress, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -204,13 +186,11 @@ public class LocalChannel : AbstractChannel
         state = State.BOUND;
     }
 
-    // CLR: LocalUnsafe.connect(...) replaces the whole connect operation, so no transport connect step is used.
     protected override Task DoConnectAsync(EndPoint remote, EndPoint local, CancellationToken cancellationToken)
     {
         throw new NotSupportedException();
     }
 
-    // CLR: LocalUnsafe.connect(...) overrides it.
     protected internal override Task ConnectTransportAsync(EndPoint remote, EndPoint local, CancellationToken cancellationToken)
     {
         return _unsafe.Connect(remote, local, cancellationToken);
@@ -247,7 +227,6 @@ public class LocalChannel : AbstractChannel
                 // channelRead.
                 // Use getAndSet() as an accepted channel may concurrently move this channel from BOUND to CONNECTED
                 // when it is registered. See LocalUnsafe.registered().
-                // CLR: under the gate, so a writing peer cannot publish into the queue drained below (see AddInbound).
                 lock (inboundGate)
                 {
 #pragma warning disable CS0420 // Interlocked operations are full fences.
@@ -339,8 +318,6 @@ public class LocalChannel : AbstractChannel
             TaskCompletionSource promise = connectPromise;
             connectPromise = null;
             peer = null;
-            // CLR: SocketError.ConnectionRefused stands for ConnectException
-            // (https://learn.microsoft.com/dotnet/api/system.net.sockets.socketexception.-ctor).
             promise.TrySetException(new SocketException((int)SocketError.ConnectionRefused,
                     "connection refused: the accepted channel was closed"));
             _ = Close();
@@ -359,7 +336,6 @@ public class LocalChannel : AbstractChannel
 
         do
         {
-            // CLR: TryDequeue returns false where poll() returns null.
             if (!inboundBuffer.TryDequeue(out object received))
             {
                 break;
@@ -372,7 +348,6 @@ public class LocalChannel : AbstractChannel
                 if (msg.ReadableBytes < output.WritableBytes)
                 {
                     // We have an opportunity to coalesce buffers.
-                    // CLR: indexed transfer handles segmented storage and preserves the source reader index.
                     output.WriteBytes(msg, msg.ReaderIndex, msg.ReadableBytes);
                     msg.Release();
 
@@ -449,7 +424,6 @@ public class LocalChannel : AbstractChannel
         }
     }
 
-    // CLR: flush0() calls doWrite(ChannelOutboundBuffer) for this transport.
     internal override bool HasDoWriteLoop => true;
 
     protected override void DoWrite(ChannelOutboundBuffer @in)
@@ -457,8 +431,6 @@ public class LocalChannel : AbstractChannel
         State state = this.state;
         if (state == State.OPEN || state == State.BOUND || state == null)
         {
-            // CLR: SocketError.NotConnected stands for NotYetConnectedException; the source switch has no case for
-            // the initial null state, which is not connected either.
             throw new SocketException((int)SocketError.NotConnected);
         }
         if (state == State.CLOSED)
@@ -519,9 +491,6 @@ public class LocalChannel : AbstractChannel
         FinishPeerRead(peer);
     }
 
-    // CLR: peer.inboundBuffer.add(ReferenceCountUtil.retain(msg)). retain may run user code, so it stays outside the
-    // gate; the gate orders the add with doClose()'s state change, so a retained reference is either drained by
-    // releaseInboundBuffers() or never published.
     private bool AddInbound(object msg)
     {
         object retained = ReferenceCountUtil.Retain(msg);
@@ -559,7 +528,6 @@ public class LocalChannel : AbstractChannel
         if (writeInProgress)
         {
             Task future = EventLoop.SubmitAsync(finishReadTask);
-            // CLR: SubmitAsync reports a rejected submission through its Task, where submit(...) throws.
             if (future.IsFaulted && future.Exception.InnerException is RejectedExecutionException)
             {
                 future.GetAwaiter().GetResult();
@@ -590,7 +558,6 @@ public class LocalChannel : AbstractChannel
 
     private void ReleaseInboundBuffers()
     {
-        // CLR: AssignedEventLoop is null before registration, where eventLoop() throws.
         Debug.Assert(AssignedEventLoop == null || AssignedEventLoop.InEventLoop());
         readInProgress = false;
         ConcurrentQueue<object> inboundBuffer = this.inboundBuffer;
@@ -629,7 +596,6 @@ public class LocalChannel : AbstractChannel
         }
     }
 
-    // CLR: AbstractUnsafe is folded into AbstractChannel; LocalUnsafe is the registered LocalIoHandle.
     private sealed class LocalUnsafe : ILocalIoHandle
     {
         private readonly LocalChannel _channel;
@@ -667,7 +633,6 @@ public class LocalChannel : AbstractChannel
                 // Set our state before the peer's, so the peer sees this channel as active once it is connected.
                 State oldState = _channel.state;
                 _channel.state = State.CONNECTED;
-                // CLR: AbstractChannel's active flag follows the state (see IsActive).
                 _channel.SetActive(true);
 
                 // Move the peer from BOUND to CONNECTED atomically, as it may be closed concurrently on its own
@@ -694,7 +659,7 @@ public class LocalChannel : AbstractChannel
                         if (promise != null && promise.TrySetResult())
                         {
                             peer.Pipeline.FireChannelActive();
-                            // CLR: AbstractChannel holds a read() issued before activation until the channel is active.
+                            // AbstractChannel holds a read() issued before activation until the channel is active.
                             peer.BeginReadIfRequestedBeforeActive();
                         }
                     });
@@ -731,12 +696,11 @@ public class LocalChannel : AbstractChannel
             _ = _channel.Close();
         }
 
-        // CLR: the returned Task is the connect promise.
         internal Task Connect(EndPoint remoteAddress, EndPoint localAddress, CancellationToken cancellationToken)
         {
             LocalChannel channel = _channel;
-            // CLR: setUncancellable() fails for a promise cancelled already; so does a token cancelled before the
-            // connect starts.
+            // setUncancellable() fails for a promise cancelled already; so does a token cancelled before the connect
+            // starts.
             if (cancellationToken.IsCancellationRequested)
             {
                 return Task.FromCanceled(cancellationToken);
@@ -750,7 +714,6 @@ public class LocalChannel : AbstractChannel
 
             if (channel.state == State.CONNECTED)
             {
-                // CLR: SocketError.IsConnected stands for AlreadyConnectedException.
                 Exception cause = new SocketException((int)SocketError.IsConnected);
                 promise.TrySetException(cause);
                 return promise.Task;
@@ -758,8 +721,8 @@ public class LocalChannel : AbstractChannel
 
             if (channel.connectPromise != null)
             {
-                // CLR: SocketError.AlreadyInProgress stands for ConnectionPendingException; the thrown exception fails
-                // the operation as AbstractChannelHandlerContext fails the promise of a throwing connect(...).
+                // The thrown exception fails the operation as AbstractChannelHandlerContext fails the promise of a
+                // throwing connect(...).
                 return Task.FromException(new SocketException((int)SocketError.AlreadyInProgress));
             }
 
@@ -791,7 +754,6 @@ public class LocalChannel : AbstractChannel
             IChannel boundChannel = LocalChannelRegistry.Get(remoteAddress);
             if (!(boundChannel is LocalServerChannel))
             {
-                // CLR: SocketError.ConnectionRefused stands for ConnectException.
                 Exception cause = new SocketException((int)SocketError.ConnectionRefused, "connection refused: " + remoteAddress);
                 promise.TrySetException(cause);
                 _ = channel.Close();
@@ -804,7 +766,6 @@ public class LocalChannel : AbstractChannel
             return promise.Task;
         }
 
-        // CLR: ensureOpen(ChannelPromise).
         private bool EnsureOpen(TaskCompletionSource promise)
         {
             try
@@ -820,9 +781,8 @@ public class LocalChannel : AbstractChannel
             }
         }
 
-        // CLR: the source connect promise is uncancellable once connect(...) starts. A CancellationToken still aborts
-        // the pending connect: on the owner, the connect is cancelled and this channel closed, so the queued accepted
-        // channel sees it CLOSED when it is registered and closes itself.
+        // A CancellationToken still aborts the pending connect: on the owner, the connect is cancelled and this
+        // channel closed, so the queued accepted channel sees it CLOSED when it is registered and closes itself.
         private void RegisterCancellation(TaskCompletionSource promise, CancellationToken cancellationToken)
         {
             if (!cancellationToken.CanBeCanceled || promise.Task.IsCompleted)

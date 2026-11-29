@@ -26,7 +26,6 @@ internal interface IHttp3FrameTypeValidator
 
     void Validate(long type, bool first);
 
-    // CLR: the lambda (type, first) -> { } of NO_VALIDATION.
     private sealed class NoValidation : IHttp3FrameTypeValidator
     {
         public void Validate(long type, bool first)

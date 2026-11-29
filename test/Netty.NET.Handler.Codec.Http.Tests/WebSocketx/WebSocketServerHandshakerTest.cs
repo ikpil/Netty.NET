@@ -26,10 +26,6 @@ using static Netty.NET.Handler.Codec.Http.HttpResponseStatus;
 
 namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx;
 
-// CLR: The null ChannelPromise argument is a null TaskCompletionSource. HttpHeaders is an IEnumerable of its
-// entries, so the header equality assertion calls Equals, as Java's assertEquals does (core's
-// DefaultHttpHeadersTest). The three tests that WebSocketServerHandshaker00Test overrides with empty bodies run
-// their body from a protected virtual method with the suffix 0, which the derived class overrides.
 public abstract class WebSocketServerHandshakerTest
 {
 
@@ -201,8 +197,6 @@ public abstract class WebSocketServerHandshakerTest
         TestHandshakeExceptionWhenConnectionHeaderIsAbsent0();
     }
 
-    // CLR: the body of testHandshakeExceptionWhenConnectionHeaderIsAbsent, which WebSocketServerHandshaker00Test
-    // overrides.
     protected virtual void TestHandshakeExceptionWhenConnectionHeaderIsAbsent0()
     {
         WebSocketServerHandshaker serverHandshaker = NewHandshaker("ws://example.com/chat",
@@ -232,8 +226,6 @@ public abstract class WebSocketServerHandshakerTest
         TestHandshakeExceptionWhenInvalidConnectionHeader0();
     }
 
-    // CLR: the body of testHandshakeExceptionWhenInvalidConnectionHeader, which WebSocketServerHandshaker00Test
-    // overrides.
     protected virtual void TestHandshakeExceptionWhenInvalidConnectionHeader0()
     {
         WebSocketServerHandshaker serverHandshaker = NewHandshaker("ws://example.com/chat",
@@ -264,7 +256,6 @@ public abstract class WebSocketServerHandshakerTest
         TestHandshakeExceptionWhenInvalidUpgradeHeader0();
     }
 
-    // CLR: the body of testHandshakeExceptionWhenInvalidUpgradeHeader, which WebSocketServerHandshaker00Test overrides.
     protected virtual void TestHandshakeExceptionWhenInvalidUpgradeHeader0()
     {
         WebSocketServerHandshaker serverHandshaker = NewHandshaker("ws://example.com/chat",

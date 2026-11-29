@@ -70,9 +70,6 @@ public sealed class HAProxyMessageEncoder : MessageToByteEncoder<HAProxyMessage>
         }
     }
 
-    // CLR: a null string converts to an empty ReadOnlySpan<char>, while the Java writeCharSequence(null, charset) throws a
-    // NullPointerException (an UNKNOWN v1 message has null addresses), so the addresses are checked first with the
-    // ArgumentNullException that ObjectUtil.CheckNotNull throws where checkNotNull throws NullPointerException.
     private static void EncodeV1(HAProxyMessage msg, ByteBuf @out)
     {
         @out.WriteBytes(TEXT_PREFIX);

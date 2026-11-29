@@ -29,14 +29,10 @@ namespace Netty.NET.Transport.Channels.Sockets;
 [Obsolete("use SocketProtocolFamily.")]
 public enum InternetProtocolFamily
 {
-    // CLR: the constructor arguments (addressType, addressNumber) are returned by AddressType()/AddressNumber(),
-    // because a C# enum member cannot carry instance fields.
     IPv4,
     IPv6,
 }
 
-// CLR: a C# enum cannot declare methods. C# 14 extension members keep the original call shapes:
-// family.Localhost() and InternetProtocolFamily.Of(address).
 #pragma warning disable CS0618 // The extensions belong to the obsolete type itself.
 public static class InternetProtocolFamilyExtensions
 {
@@ -45,8 +41,6 @@ public static class InternetProtocolFamilyExtensions
         /**
          * Returns the address type of this protocol family.
          */
-        // CLR: IPAddress is one class for both families; IPAddress.AddressFamily distinguishes
-        // the Inet4Address.class and Inet6Address.class address types.
         public AddressFamily AddressType()
         {
             switch (@this)
@@ -113,8 +107,6 @@ public static class InternetProtocolFamilyExtensions
         /**
          * Returns the {@link InternetProtocolFamily} for the given {@link InetAddress}.
          */
-        // CLR: Java converts IPv4-mapped IPv6 input to Inet4Address; a CLR IPAddress keeps the mapped
-        // InterNetworkV6 form, so IsIPv4MappedToIPv6 selects IPv4 as instanceof Inet4Address would.
         public static InternetProtocolFamily Of(IPAddress address)
         {
             if (address != null &&
@@ -127,7 +119,6 @@ public static class InternetProtocolFamilyExtensions
                 return InternetProtocolFamily.IPv6;
             }
 
-            // CLR: Java concatenation renders a null address as "null".
             throw new ArgumentException("address " + (address?.ToString() ?? "null") + " not supported");
         }
     }

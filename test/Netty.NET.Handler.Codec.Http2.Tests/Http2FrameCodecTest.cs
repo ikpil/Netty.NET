@@ -40,24 +40,6 @@ namespace Netty.NET.Handler.Codec.Http2.Tests;
 /**
  * Unit tests for {@link Http2FrameCodec}.
  */
-// CLR: @BeforeEach is the constructor and @AfterEach Dispose() (xUnit creates a test-class instance per test,
-// https://xunit.net/docs/shared-context); setUp()/tearDown() keep their names because some tests call them again,
-// and are private because xUnit1013 reports a public non-test method of a test class. The mocked frame writer is
-// the shared Http2TestUtil.MockedFrameWriter() (a Moq mock whose setups complete the promise argument);
-// verify(frameWriter)/verify(frameWriter, never())/verifyNoMoreInteractions are Mock.Get(frameWriter).Verify(...,
-// Times.Once()/Times.Never())/VerifyNoOtherCalls(), eq(x) is the value x (Moq compares it with Equals), same(x) a
-// ReferenceEquals predicate, any(ChannelPromise.class)/anyInt()/anyLong() It.IsAny, and an ArgumentCaptor reads
-// the argument of the recorded invocation (https://github.com/devlooped/moq/wiki/Quickstart;
-// docs/codec-http-porting.md, Shared CLR adaptations). ChannelFuture is Task and ChannelPromise
-// TaskCompletionSource; channel.writeAndFlush(msg, channel.newPromise()) is the Task of WriteAndFlushAsync(msg)
-// ("The ChannelPromise overloads fold into the Task-returning members", docs/transport-porting.md, Decisions),
-// isDone() is IsCompleted, isSuccess() IsCompletedSuccessfully, cause() Http2CodecUtil.Cause and
-// syncUninterruptibly() an await, which throws the failure; a test that awaits is async. A ChannelFuture listener
-// is a synchronous continuation of the Task: the codec returns the Task of its own promise, which has no
-// RunContinuationsAsynchronously (Http2CodecUtil.NewPromise), so the continuation runs at once where the promise
-// completes, on the EmbeddedChannel's event loop, as Java's listener does. new InetSocketAddress(0) is an
-// IPEndPoint of IPAddress.Any and port 0 (Http2ConnectionHandlerTest). assertThrows is Assert.ThrowsAny,
-// assertInstanceOf Assert.IsAssignableFrom and getCause() InnerException.
 public class Http2FrameCodecTest : IDisposable
 {
 
@@ -409,11 +391,6 @@ public class Http2FrameCodecTest : IDisposable
         Assert.Null(inboundHandler.ReadInbound<object>());
     }
 
-    // CLR: f.await() waits for the future without throwing its failure: an await with
-    // ConfigureAwaitOptions.SuppressThrowing, which "Avoids throwing an exception at the completion of awaiting a Task
-    // that ends in the Faulted or Canceled state"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.configureawaitoptions?view=net-10.0), with
-    // ContinueOnCapturedContext as xUnit1030 asks of a test method.
     [Fact]
     public async Task UnknownFrameTypeShouldThrowAndBeReleased()
     {
@@ -428,7 +405,6 @@ public class Http2FrameCodecTest : IDisposable
         Assert.Equal(0, frame.RefCnt);
     }
 
-    // CLR: the local class UnknownHttp2Frame of unknownFrameTypeShouldThrowAndBeReleased.
     private sealed class UnknownHttp2Frame : AbstractReferenceCounted, IHttp2Frame
     {
         public string Name()
@@ -490,8 +466,6 @@ public class Http2FrameCodecTest : IDisposable
         Assert.True(channel.IsActive);
     }
 
-    // CLR: CompositeByteBuf addComponent(true, buf) is AddComponent(buf, true) (the Buffer port's parameter order,
-    // src/Netty.NET.Buffer/CompositeByteBuf.cs).
     private sealed class CombineHandler : ChannelInboundHandlerAdapter
     {
         private CompositeByteBuf accumulate;
@@ -715,9 +689,6 @@ public class Http2FrameCodecTest : IDisposable
                 Times.Once());
     }
 
-    // CLR: @Timeout(5000 ms) is the xUnit Timeout of [Fact], which applies to async tests (as codec-http's
-    // WebSocketClientHandshakerTest); the Promise<Void> of GlobalEventExecutor is a TaskCompletionSource whose
-    // syncUninterruptibly() is the await of its Task.
     [Fact(Timeout = 5000)]
     public async Task NewOutboundStream()
     {
@@ -904,7 +875,6 @@ public class Http2FrameCodecTest : IDisposable
                 Times.Once());
     }
 
-    // CLR: assertEquals of two Sets is Set.equals (same elements in any order), which is HashSet.SetEquals.
     [Fact]
     public void IterateActiveStreams()
     {
@@ -924,7 +894,6 @@ public class Http2FrameCodecTest : IDisposable
         IHttp2FrameStream bufferedOutbound = frameCodec.NewStream();
         _ = channel.WriteAndFlushAsync(new DefaultHttp2HeadersFrame(new DefaultHttp2Headers()).Stream(bufferedOutbound), TestContext.Current.CancellationToken);
 
-        // CLR: @SuppressWarnings("unused") has no counterpart; the build reports no warning for this local (measured).
         IHttp2FrameStream idleStream = frameCodec.NewStream();
 
         HashSet<IHttp2FrameStream> activeStreams = new HashSet<IHttp2FrameStream>();
@@ -1001,7 +970,6 @@ public class Http2FrameCodecTest : IDisposable
         Assert.True(listenerExecuted.Get());
     }
 
-    // CLR: channel.voidPromise() has no counterpart; the returned Task is discarded.
     [Fact]
     public void WriteHeadersVoidPromise()
     {
@@ -1009,17 +977,6 @@ public class Http2FrameCodecTest : IDisposable
         _ = channel.WriteAndFlushAsync(new DefaultHttp2HeadersFrame(new DefaultHttp2Headers()).Stream(stream), TestContext.Current.CancellationToken);
     }
 
-    // CLR: UpgradeEvent.class.getDeclaredConstructor(CharSequence.class, FullHttpRequest.class) and
-    // newInstance(...) are Type.GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, types) ("Specify
-    // BindingFlags.NonPublic to include non-public constructors (that is, private, internal, and protected
-    // constructors) in the search",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.type.getconstructor?view=net-10.0) and
-    // ConstructorInfo.Invoke ("Access restrictions are ignored for fully trusted code",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.reflection.constructorinfo.invoke?view=net-10.0); the
-    // constructor is internal in codec-http (src/Netty.NET.Handler.Codec.Http/HttpServerUpgradeHandler.cs), which
-    // does not open its internals to this assembly. Assumptions.assumeTrue(ReflectionUtil.trySetAccessible(...) ==
-    // null) has no counterpart: CLR members have no accessible flag and the no-op trySetAccessible is retired from
-    // the Common port, so the test always runs. The "HTTP/2" String passed as CharSequence is Http2TestUtil.Of.
     [Fact]
     public void UpgradeEventNoRefCntError()
     {
@@ -1029,7 +986,6 @@ public class Http2FrameCodecTest : IDisposable
                 BindingFlags.Instance | BindingFlags.NonPublic, new Type[] { typeof(ICharSequence), typeof(IFullHttpRequest) });
 
         // Check if we could make it accessible which may fail on java9.
-        // CLR: no counterpart (see the comment of upgradeEventNoRefCntError).
 
         HttpServerUpgradeHandler.UpgradeEvent upgradeEvent = (HttpServerUpgradeHandler.UpgradeEvent) constructor.Invoke(
                 new object[] { Of("HTTP/2"), new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "/") });
@@ -1054,7 +1010,6 @@ public class Http2FrameCodecTest : IDisposable
                 BindingFlags.Instance | BindingFlags.NonPublic, new Type[] { typeof(ICharSequence), typeof(IFullHttpRequest) });
 
         // Check if we could make it accessible which may fail on java9.
-        // CLR: no counterpart (see the comment of upgradeEventNoRefCntError).
 
         string longString = new string(new char[70000]).Replace("\0", "*");
         DefaultFullHttpRequest request =
@@ -1126,14 +1081,11 @@ public class Http2FrameCodecTest : IDisposable
         Assert.Equal(inboundFrame, streamFrame.Stream(stream2));
     }
 
-    // CLR: eq(frameCodec.ctx); Moq compares the returned value with Equals.
     private IChannelHandlerContext EqFrameCodecCtx()
     {
         return frameCodec.ctx;
     }
 
-    // CLR: ArgumentCaptor.capture() and getValue(): the argument at index of the last invocation of the method that the
-    // mock recorded (Mock.Invocations, https://github.com/devlooped/moq/wiki/Quickstart).
     private T CapturedArgument<T>(string methodName, int index)
     {
         IInvocation invocation = Mock.Get(frameWriter).Invocations.Last(i => i.Method.Name == methodName);

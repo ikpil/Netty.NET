@@ -18,9 +18,6 @@ using System;
 
 namespace Netty.NET.Buffer;
 
-// CLR: the shared ByteBuf Memory/Span kernel provides heap/native primitive, bulk and
-// stream access. A wrapper is never recycled: a stale released C# reference must
-// not become a reference to a later live buffer. Only storage regions are pooled.
 internal abstract class PooledByteBuf : AbstractReferenceCountedByteBuf
 {
     private PoolArena _arena;
@@ -92,8 +89,6 @@ internal abstract class PooledByteBuf : AbstractReferenceCountedByteBuf
             // This is done to minimize the overhead per ByteBuf. The time this would block another thread should be
             // relative small and so not be a problem for Loom.
             // See https://github.com/netty/netty/issues/13467
-            // CLR: use a private Monitor for all capacity mutations. Data access,
-            // active cursors and final Release still require caller synchronization.
             using var events = BufferAllocatorEventSource.Log.BeginOperation();
 
             lock (_resizeLock)
@@ -135,7 +130,7 @@ internal abstract class PooledByteBuf : AbstractReferenceCountedByteBuf
                 {
                     // This does not touch buf's reader/writer indices
                     // We must duplicate the NIO buffers because they may be accessed by other Netty buffers.
-                    // CLR: bounded Span copying needs no mutable NIO cursor or duplicate object.
+                    // Bounded Span copying needs no mutable NIO cursor or duplicate object.
                     previous.Memory.Span.Slice(previous.Offset, Math.Min(_length, value))
                         .CopyTo(replacement.Memory.Span.Slice(replacement.Offset));
                 }

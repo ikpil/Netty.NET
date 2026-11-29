@@ -27,8 +27,6 @@ public class ByteArrayEncoderTest : IDisposable
 {
     private EmbeddedChannel ch;
 
-    // CLR: xUnit creates a new test class instance for every test, so the @BeforeEach setUp() runs from the
-    // constructor and the @AfterEach tearDown() from Dispose() (https://xunit.net/docs/shared-context).
     public ByteArrayEncoderTest()
     {
         SetUp();
@@ -53,7 +51,6 @@ public class ByteArrayEncoderTest : IDisposable
     public void TestEncode()
     {
         byte[] b = new byte[2048];
-        // CLR: ThreadLocalRandom.current() is Random.Shared (https://learn.microsoft.com/dotnet/api/system.random.shared).
         Random.Shared.NextBytes(b);
         ch.WriteOutbound(b);
         ByteBuf encoded = ch.ReadOutbound<ByteBuf>();

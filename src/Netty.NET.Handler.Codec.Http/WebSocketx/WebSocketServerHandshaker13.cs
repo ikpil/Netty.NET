@@ -27,11 +27,9 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
  * (originally web socket specification <a href="https://netty.io/s/ws-17">draft-ietf-hybi-thewebsocketprotocol-17</a>).
  * </p>
  */
-// CLR: the static imports HttpMethod.GET and HttpVersion.HTTP_1_1 are using static of the core HttpMethod and
-// HttpVersion. String.getBytes(US_ASCII) is Encoding.ASCII.GetBytes, which replaces a character it cannot encode with
-// '?' as Java's encoder does. java.security.MessageDigest is the IncrementalHash of WebSocketUtil.Sha1():
-// update(byte[]) is AppendData and digest() is GetHashAndReset() (see WebSocketUtil). WEBSOCKET_13_ACCEPT_GUID is a
-// const.
+// String.getBytes(US_ASCII) is Encoding.ASCII.GetBytes, which replaces a character it cannot encode with '?' as
+// Java's encoder does. java.security.MessageDigest is the IncrementalHash of WebSocketUtil.Sha1(): update(byte[]) is
+// AppendData and digest() is GetHashAndReset() (see WebSocketUtil).
 public class WebSocketServerHandshaker13 : WebSocketServerHandshaker
 {
 

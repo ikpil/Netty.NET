@@ -25,16 +25,6 @@ namespace Netty.NET.Handler.Codec.Socksx.V4;
 /**
  * The default {@link Socks4CommandRequest}.
  */
-// CLR: java.net.IDN is the shared Netty.NET.Common.Internal.IDN over IdnMapping with the IDN results;
-// IllegalArgumentException is ArgumentException and numbers in messages use the invariant culture (see
-// SocksCmdRequest); StringUtil.simpleClassName is StringUtil.SimpleClassName and StringBuilder.append(int) appends a
-// non-negative port.
-// CLR: a Java instance method that is not final can be overridden (JLS 8.4.3.3: "A method can be declared final to
-// prevent subclasses from overriding or hiding it", https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html), while
-// in C# "By default, methods are non-virtual. You can't override a non-virtual method"
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/virtual), so the accessors of this
-// non-final class are virtual (Socks5ClientEncoderTest overrides username()/password() of
-// DefaultSocks5PasswordAuthRequest).
 public class DefaultSocks4CommandRequest : AbstractSocks4Message, ISocks4CommandRequest
 {
 

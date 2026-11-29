@@ -263,14 +263,8 @@ namespace Netty.NET.Handler.Codec;
  *        the state type which is usually an {@link Enum}; use {@link Void} if state management is
  *        unused
  */
-// CLR: List<Object> out is IList<object> @out and 'in' is @in (C# keywords). A Java Void state, "an uninstantiable
-// placeholder class" (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Void.html), and the raw
-// type are ReplayingDecoder<object> with a null state: C# needs a type argument and "System.Void cannot be used from
-// C#" (https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0673).
 public abstract class ReplayingDecoder<S> : ByteToMessageDecoder
 {
-    // CLR: static fields of a generic class exist once per closed type; the open type's name gives every
-    // ReplayingDecoder<S> the same pooled Signal, as the source's single ReplayingDecoder.class does.
     internal static readonly Signal REPLAY = Signal.ValueOf(typeof(ReplayingDecoder<>), "REPLAY");
 
     private readonly ReplayingDecoderByteBuf replayable = new ReplayingDecoderByteBuf();
@@ -280,7 +274,6 @@ public abstract class ReplayingDecoder<S> : ByteToMessageDecoder
     /**
      * Creates a new instance with no initial state (i.e: {@code null}).
      */
-    // CLR: the initial state is default(S): null for a reference type, the zero value for a value type.
     protected ReplayingDecoder() : this(default)
     {
     }
@@ -296,8 +289,6 @@ public abstract class ReplayingDecoder<S> : ByteToMessageDecoder
     /**
      * Stores the internal cumulative buffer's reader position.
      */
-    // CLR: a reader index set through the non-virtual ByteBuf.ReaderIndex of the decode() buffer reaches the
-    // cumulation first (see ReplayingDecoderByteBuf.FlushReaderIndex).
     protected void Checkpoint()
     {
         replayable.FlushReaderIndex();
@@ -393,8 +384,6 @@ public abstract class ReplayingDecoder<S> : ByteToMessageDecoder
                 try
                 {
                     DecodeRemovalReentryProtection(ctx, replayable, @out);
-                    // CLR: a reader index set through the non-virtual ByteBuf.ReaderIndex of the decode() buffer
-                    // reaches the cumulation before it is read below (see ReplayingDecoderByteBuf.FlushReaderIndex).
                     replayable.FlushReaderIndex();
 
                     // Check if this handler was removed before continuing the loop.
@@ -466,19 +455,12 @@ public abstract class ReplayingDecoder<S> : ByteToMessageDecoder
         {
             throw;
         }
-        // CLR: Signal is an Exception here, but a java.lang.Error ("a subclass of Throwable", not of Exception:
-        // https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Error.html) in the source, which
-        // catch (Exception) does not wrap; the filter keeps it out ("An exception filter is a Boolean expression that
-        // follows the when keyword", https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/exception-handling-statements).
         catch (Exception cause) when (cause is not Signal)
         {
             throw new DecoderException(cause);
         }
     }
 
-    // CLR: the source compares the states with ==, reference identity. A value-type S compares by value, since
-    // ReferenceEquals of boxed value types "returns false" (https://learn.microsoft.com/en-us/dotnet/api/system.object.referenceequals),
-    // through EqualityComparer<S>.Default (https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.equalitycomparer-1.default).
     private static bool IsSameState(S a, S b)
     {
         return typeof(S).IsValueType ? EqualityComparer<S>.Default.Equals(a, b) : ReferenceEquals(a, b);

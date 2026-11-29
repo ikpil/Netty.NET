@@ -19,11 +19,8 @@ using System.Text;
 
 namespace Netty.NET.Handler.Codec.Mqtt.Tests;
 
-// CLR: the @Deprecated willMessage()/password() accessors and ConnectBuilder.willMessage(String)/password(String)
-// name their replacements and are not ported. The tests keep every assertion on the replacements
-// (willMessageInBytes(), passwordInBytes(), willMessage(byte[]), password(byte[])); each assertion on a deprecated
-// String accessor is replaced by its byte[] counterpart, which the test already asserts. CharsetUtil.UTF_8 is
-// Encoding.UTF8 and Collections.emptyList() is an empty List<T>.
+// The @Deprecated willMessage()/password() accessors and ConnectBuilder.willMessage(String)/password(String) name
+// their replacements and are not ported.
 public class MqttConnectPayloadTest
 {
 
@@ -43,7 +40,6 @@ public class MqttConnectPayloadTest
                 password);
 
         Assert.Null(mqttConnectPayload.WillMessageInBytes());
-        // CLR: assertNull(willMessage()) of the not-ported deprecated accessor is covered by WillMessageInBytes().
     }
 
     [Fact]
@@ -62,14 +58,12 @@ public class MqttConnectPayloadTest
                 password);
 
         Assert.Null(mqttConnectPayload.PasswordInBytes());
-        // CLR: assertNull(password()) of the not-ported deprecated accessor is covered by PasswordInBytes().
     }
 
     [Fact]
     public void TestBuilderNullPassword()
     {
         MqttMessageBuilders.ConnectBuilder builder = new MqttMessageBuilders.ConnectBuilder();
-        // CLR: password((String) null) of the not-ported deprecated overload is its replacement password((byte[]) null).
         builder.Password((byte[]) null);
 
         MqttConnectPayload mqttConnectPayload = builder.Build().Payload();
@@ -88,8 +82,6 @@ public class MqttConnectPayloadTest
     public void TestBuilderNullWillMessage()
     {
         MqttMessageBuilders.ConnectBuilder builder = new MqttMessageBuilders.ConnectBuilder();
-        // CLR: willMessage((String) null) of the not-ported deprecated overload is its replacement
-        // willMessage((byte[]) null).
         builder.WillMessage((byte[]) null);
 
         MqttConnectPayload mqttConnectPayload = builder.Build().Payload();

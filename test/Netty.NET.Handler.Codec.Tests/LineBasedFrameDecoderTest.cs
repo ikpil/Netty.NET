@@ -24,7 +24,6 @@ using static Netty.NET.Buffer.Unpooled;
 
 namespace Netty.NET.Handler.Codec.Tests;
 
-// CLR: The char literals of the byte[] initializers are cast to byte, which Java narrows implicitly.
 public class LineBasedFrameDecoderTest
 {
     [Fact]

@@ -202,7 +202,6 @@ public class SlicedByteBufSourceTest
         Assert.Equal(path >= 5 ? offset + 4 : 16, duplicate.Capacity);
         Assert.Equal(10, nested.Capacity);
         Assert.Equal(0, s.View.GetByte(3));
-        // CLR safety: validate the live parent's capacity even if pooled physical storage is larger.
         Assert.Throws<ArgumentOutOfRangeException>(() => s.View.GetLong(0));
         s.Root.Capacity = 32;
         s.View.SetByte(4, 99);

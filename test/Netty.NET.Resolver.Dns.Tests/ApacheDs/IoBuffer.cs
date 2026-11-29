@@ -1,19 +1,5 @@
-// CLR: test-only stand-in for org.apache.mina.core.buffer.IoBuffer of Apache MINA 2.2.3, the MINA version that
-// apacheds-protocol-dns 2.0.0.AM27 pins (mina.core.version in
-// https://github.com/apache/directory-server/blob/2.0.0.AM27/pom.xml):
+// Test fixture adapted from org.apache.mina.core.buffer.IoBuffer of Apache MINA 2.2.3, the MINA version that apacheds-protocol-dns 2.0.0.AM27 pins (mina.core.version in https://github.com/apache/directory-server/blob/2.0.0.AM27/pom.xml).
 // https://github.com/apache/mina/blob/2.2.3/mina-core/src/main/java/org/apache/mina/core/buffer/IoBuffer.java
-// with AbstractIoBuffer.java and SimpleBufferAllocator.java of the same folder. IoBuffer.allocate(capacity) returns a
-// SimpleBuffer over a heap java.nio.ByteBuffer that does not auto-expand; this sealed class folds that hierarchy into
-// one buffer over a byte[] with the java.nio.Buffer rules
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/Buffer.html): capacity never changes, limit
-// and position stay within it, flip() sets the limit to the position and the position to zero, rewind() sets the
-// position to zero, and multi-byte values are big-endian (the ByteBuffer default). A relative put past the limit
-// throws InvalidOperationException where Java throws BufferOverflowException, and a relative get past the limit
-// InvalidOperationException where Java throws BufferUnderflowException ("in either case, no data is transferred");
-// an absolute index outside the limit throws ArgumentOutOfRangeException (IndexOutOfBoundsException) and position(int)
-// outside [0, limit] ArgumentException (IllegalArgumentException). Java's signed byte is the C# byte (owner decision
-// for ByteBuf); getUnsigned() keeps MINA's short result. Only the members the resolver-dns tests and this stand-in use
-// are present; mark/reset, auto-expansion, direct buffers and the other getters have no caller.
 
 using System;
 using System.Buffers.Binary;

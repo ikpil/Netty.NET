@@ -16,7 +16,6 @@
 
 namespace Netty.NET.Transport.Channels.Internal;
 
-// CLR: a static class replaces the private constructor; public static final int values are const.
 public static class ChannelUtils
 {
     public const int MAX_BYTES_PER_GATHERING_WRITE_ATTEMPTED_LOW_THRESHOLD = 4096;

@@ -31,16 +31,6 @@ namespace Netty.NET.Handler.Codec.Stomp;
 /**
  * Encodes a {@link StompFrame} or a {@link StompSubframe} into a {@link ByteBuf}.
  */
-// CLR: StompSubframe.class is typeof(IStompSubframe), IllegalArgumentException is ArgumentException and
-// List<Object> out is IList<object> @out. PlatformDependent.throwException(e) rethrows the caught exception
-// unchanged, which is throw; in the catch block ("use a throw; statement to re-throw the exception that the catch
-// block handles",
-// https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/exception-handling-statements).
-// ByteBufUtil.writeUtf8(ByteBuf, CharSequence) has no ICharSequence overload in the Buffer port; WriteUtf8 below
-// picks the AsciiString overload for an AsciiString and the character overload (ReadOnlySpan<char> of ToString())
-// otherwise, as the Java method dispatches on the AsciiString type. The enum command prints its constant name
-// (https://learn.microsoft.com/en-us/dotnet/api/system.enum.tostring); numbers in messages use the invariant
-// culture.
 public class StompSubframeEncoder : MessageToMessageEncoder<IStompSubframe>
 {
 

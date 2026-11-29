@@ -1,11 +1,5 @@
-// CLR: test-only stand-in for the two members of org.apache.directory.api.util.Strings (Apache Directory LDAP API
-// 2.1.5, the version apacheds 2.0.0.AM27 pins as org.apache.directory.api.version in
-// https://github.com/apache/directory-server/blob/2.0.0.AM27/pom.xml) that apacheds-protocol-dns 2.0.0.AM27 calls:
+// Test fixture adapted from the two members of org.apache.directory.api.util.Strings (Apache Directory LDAP API 2.1.5, the version apacheds 2.0.0.AM27 pins as org.apache.directory.api.version in https://github.com/apache/directory-server/blob/2.0.0.AM27/pom.xml) that apacheds-protocol-dns 2.0.0.AM27 calls.
 // https://github.com/apache/directory-ldap-api/blob/2.1.5/util/src/main/java/org/apache/directory/api/util/Strings.java
-// toLowerCaseAscii maps every char through the 256-entry TO_LOWER_CASE table (only 'A'..'Z' change, a null or empty
-// value gives "", and a char above 0xFF indexes past the table, IndexOutOfRangeException here as
-// ArrayIndexOutOfBoundsException there); isEmpty is null or zero length. The static class stands for the final
-// utility class with a private constructor.
 
 namespace Netty.NET.Resolver.Dns.Tests.ApacheDs;
 

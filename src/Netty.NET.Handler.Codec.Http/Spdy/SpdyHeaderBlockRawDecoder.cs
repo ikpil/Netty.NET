@@ -23,13 +23,9 @@ using static Netty.NET.Handler.Codec.Spdy.SpdyCodecUtil;
 
 namespace Netty.NET.Handler.Codec.Spdy;
 
-// CLR: the package-private overrides are internal and the protected decodeHeaderBlock is protected virtual (Java
-// methods are virtual unless final). The simple enum State is a private C# enum; the unreachable default branch
-// (java.lang.Error) throws InvalidOperationException, as codec-base AsciiHeadersEncoder does. new String(bytes,
-// UTF_8) is Encoding.UTF8.GetString, which also replaces malformed input with U+FFFD. The header name and values,
-// Strings that Java adds to the CharSequence headers, are wrapped in the Common StringCharSequence. catch
-// (IllegalArgumentException) is catch (ArgumentException). readBytes(byte[]) is ReadBytes(Span<byte>). The Java
-// byte comparisons with (byte) 0 compare bit patterns.
+// The unreachable default branch (java.lang.Error) throws InvalidOperationException, as codec-base
+// AsciiHeadersEncoder does. new String(bytes, UTF_8) is Encoding.UTF8.GetString, which also replaces malformed input
+// with U+FFFD.
 public class SpdyHeaderBlockRawDecoder : SpdyHeaderBlockDecoder
 {
 

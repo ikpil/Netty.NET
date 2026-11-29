@@ -1840,8 +1840,6 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
         return map.TryGetValue(key, out IAttribute value) ? value : null;
     }
 
-    // CLR: String.split(regex) with the default limit 0: "trailing empty strings will be discarded", while an input that
-    // the expression does not match gives an array of just that string (see the class comment).
     private static string[] SplitDiscardingTrailingEmpty(string s, char separator)
     {
         string[] parts = s.Split(separator);

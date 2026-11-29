@@ -21,7 +21,6 @@ namespace Netty.NET.Handler.Codec.Http3;
 /**
  * Thrown if {@link Http3Headers} validation fails for some reason.
  */
-// CLR: RuntimeException is Exception.
 public sealed class Http3HeadersValidationException : Exception
 {
 

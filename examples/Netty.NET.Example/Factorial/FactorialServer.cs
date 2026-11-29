@@ -30,12 +30,6 @@ namespace Netty.NET.Example.Factorial;
  * Receives a sequence of integers from a {@link FactorialClient} to calculate
  * the factorial of the specified integer.
  */
-// CLR: System.getProperty is ExampleLauncher.GetProperty (the -Dname=value arguments)
-// and Integer.parseInt is int.Parse with an optional sign and the invariant culture. main blocks on bind(PORT).sync()
-// and closeFuture().sync(); it is the async Main, which awaits the Task<IChannel> of BindAsync and the channel's
-// CloseFuture (docs/transport-porting.md: sync() is awaiting the Task). NioServerSocketChannel.class is
-// Channel<NioServerSocketChannel>() and group.shutdownGracefully() is ShutdownGracefullyAsync(), whose Task is discarded
-// as Java discards the future.
 public sealed class FactorialServer
 {
     internal static readonly int PORT = int.Parse(ExampleLauncher.GetProperty("port", "8322"), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);

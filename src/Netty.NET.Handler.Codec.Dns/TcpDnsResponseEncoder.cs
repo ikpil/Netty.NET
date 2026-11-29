@@ -21,8 +21,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Dns;
 
-// CLR: @ChannelHandler.Sharable is [Sharable]; Class<?> is Type; List<Object> out is IList<object> @out;
-// checkNotNull throws ArgumentNullException. 'throws Exception' has no C# counterpart.
 [Sharable]
 public sealed class TcpDnsResponseEncoder : MessageToMessageEncoder<IDnsResponse>
 {

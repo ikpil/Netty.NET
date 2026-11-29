@@ -23,12 +23,6 @@ using static Netty.NET.Handler.Codec.Http.HttpVersion;
 
 namespace Netty.NET.Handler.Codec.Http.Tests.Multipart;
 
-// CLR: @AfterEach cleanupFactory() is IDisposable.Dispose(); the lifecycle methods are private, because xUnit
-// flags public non-test methods of a test class (xUnit1013, https://xunit.net/xunit.analyzers/rules/xUnit1013).
-// HttpRequest is IHttpRequest, UTF_8 Encoding.UTF8, and DiskAttribute.class.cast(x) a C# cast;
-// getBaseDirectory()/deleteOnExit() are protected internal in the port (see AbstractDiskHttpData).
-// HttpHeaderValues.IDENTITY and HttpPostBodyUtil.DEFAULT_TEXT_CONTENT_TYPE are written in full.
-// hashCode()/equals() are GetHashCode()/Equals() and refCnt() RefCnt.
 public class DefaultHttpDataFactoryTest : IDisposable
 {
     // req1 equals req2

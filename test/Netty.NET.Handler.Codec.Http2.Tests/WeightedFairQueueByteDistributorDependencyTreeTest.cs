@@ -19,12 +19,6 @@ using static Netty.NET.Handler.Codec.Http2.WeightedFairQueueByteDistributor;
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
-// CLR: @BeforeEach setup() is the constructor (xUnit creates a test class instance per test,
-// https://xunit.net/docs/shared-context) and MockitoAnnotations.initMocks is the Moq writer field of the base class;
-// doAnswer(writeAnswer(false)).when(writer).write(any, anyInt) is a Write setup with the base class callback (Moq
-// Quickstart, https://github.com/devlooped/moq/wiki/Quickstart). The anonymous Http2StreamVisitor of
-// closeWhileIteratingDoesNotNPE is the private nested CloseWhileIteratingVisitor. The package-private isChild/
-// numChildren and INITIAL_CHILDREN_MAP_SIZE are internal and reached through InternalsVisibleTo.
 public class WeightedFairQueueByteDistributorDependencyTreeTest :
                                                 AbstractWeightedFairQueueByteDistributorDependencyTest
 {

@@ -148,7 +148,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         }
     }
 
-    // CLR: package-private, so internal; Http2MultiplexHandlerTest calls it.
     internal IHttp2StreamChannel NewInboundStream(int streamId, bool endStream, IChannelHandler childHandler)
     {
         return NewInboundStream(streamId, endStream, null, childHandler);
@@ -248,9 +247,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Assert.Null(inboundHandler.ReadInbound<object>());
     }
 
-    // CLR: package-private in Java; public because it is the parameter type of the public theory method below:
-    // "Inconsistent accessibility: parameter type 'type' is less accessible than method 'method'"
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/cs0051).
     public enum RstFrameTestMode
     {
         HEADERS_END_STREAM,
@@ -258,13 +254,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         TRAILERS_END_STREAM
     }
 
-    // CLR: @EnumSource(RstFrameTestMode.class) supplies every constant of the enum; the theory reads them from this
-    // public member (MemberData, which "may only point at public members",
-    // https://xunit.net/xunit.analyzers/rules/xUnit1016), because a constant of an enum nested in the generic fixture
-    // is no attribute argument: [InlineData(RstFrameTestMode.HEADERS_END_STREAM)] fails with CS0182 (measured), "An
-    // attribute argument must be a constant expression, typeof expression, or array creation expression of an
-    // attribute parameter type"
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/parameter-argument-mismatch).
     public static TheoryData<RstFrameTestMode> RstFrameTestModes()
     {
         return new TheoryData<RstFrameTestMode>(Enum.GetValues<RstFrameTestMode>());
@@ -298,8 +287,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         inboundHandler.CheckException();
     }
 
-    // CLR: The switch on the simple enum is a C# switch. ChannelFutureListener.CLOSE closes the channel of the
-    // write and is added with Http2CodecUtil.AddListener, the listener timing of DefaultPromise.notifyListeners().
     private sealed class EndStreamCloseHandler : LastInboundHandler
     {
         private readonly RstFrameTestMode mode;
@@ -398,8 +385,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         HeaderMultipleContentLengthValidationShouldPropagate0(true);
     }
 
-    // CLR: the private overload of the test method takes the suffix 0, because "Test methods cannot have overloads"
-    // (https://xunit.net/xunit.analyzers/rules/xUnit1024).
     private void HeaderMultipleContentLengthValidationShouldPropagate0(bool endStream)
     {
         LastInboundHandler inboundHandler = new LastInboundHandler();
@@ -495,7 +480,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         return HeaderContentLengthNotMatchValidationShouldPropagate0(true, true, true);
     }
 
-    // CLR: see HeaderMultipleContentLengthValidationShouldPropagate0 (xUnit1024).
     private async Task HeaderContentLengthNotMatchValidationShouldPropagate0(
             bool closeLocal, bool endStream, bool trailer)
     {
@@ -643,7 +627,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         VerifyFramesMultiplexedToCorrectChannel(childChannel, inboundHandler, 2);
     }
 
-    // CLR: String.valueOf(i) is the invariant decimal text of i.
     [Fact]
     public void NoAutoReadWithReentrantReadDoesNotSOOE()
     {
@@ -678,9 +661,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
             Release(dataFrame1);
         }
 
-        // CLR: the loop body's dataFrame0 is dataFrame1 in the port: "within a nested declaration space it is not
-        // possible to declare a local variable or constant with the same name as a local variable or constant in an
-        // enclosing declaration space" (https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0136).
         IHttp2DataFrame dataFrame0 = inboundHandler.ReadInbound<IHttp2DataFrame>();
         Assert.True(dataFrame0.IsEndStream());
         Release(dataFrame0);
@@ -844,7 +824,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         }
     }
 
-    // CLR: parentChannel.close() discards the Task.
     [Fact]
     public void AllQueuedFramesDeliveredAfterParentIsClosed()
     {
@@ -975,7 +954,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Assert.Empty(parentChannel.OutboundMessages());
     }
 
-    // CLR: The promise is getArgument(5) and setFailure/setSuccess return it as the future.
     private sealed class FailFirstHeadersAnswer
     {
         private bool headersWritten;
@@ -1025,8 +1003,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Assert.ThrowsAny<StreamException>(() => inboundHandler.CheckException());
     }
 
-    // CLR: java.nio.channels.ClosedChannelException is the Transport's ClosedChannelException
-    // (src/Netty.NET.Transport/Channels/ClosedChannelException.cs).
     [Fact]
     public async Task StreamClosedErrorTranslatedToClosedChannelExceptionOnWrites()
     {
@@ -1156,8 +1132,8 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Assert.False(childChannel.IsActive);
     }
 
-    // CLR: the listener on closeFuture() is added with AddListener (Java's timing: the continuation runs on the
-    // event loop when closeFuture completes there).
+    // The listener on closeFuture() is added with AddListener (Java's timing: the continuation runs on the event loop
+    // when closeFuture completes there).
     [Fact]
     public async Task ChannelClosedWhenChannelClosePromiseCompletes()
     {
@@ -1182,13 +1158,8 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
          Assert.False(childChannel.IsActive);
     }
 
-    // CLR: ArrayDeque is Queue and poll() TryDequeue; the ChannelPromise that the frame writer received is the
-    // TaskCompletionSource argument. f.awaitUninterruptibly() waits without throwing the failure: an await with
-    // ConfigureAwaitOptions.SuppressThrowing, which "Avoids throwing an exception at the completion of awaiting a Task
-    // that ends in the Faulted or Canceled state"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.configureawaitoptions?view=net-10.0), with
-    // ContinueOnCapturedContext as xUnit1030 asks of a test method. The listener is added with AddListener (Java's
-    // timing: it runs on the event loop when the write's promise fails there).
+    // The listener is added with AddListener (Java's timing: it runs on the event loop when the write's promise fails
+    // there).
     [Fact]
     public async Task ChannelClosedWhenWriteFutureFails()
     {
@@ -1248,8 +1219,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Assert.False(childChannel.IsActive);
     }
 
-    // CLR: config().setAutoRead(false).setWriteSpinCount(1000) chains on the returned IChannelConfig;
-    // AttributeKey.newInstance(UUID.randomUUID().toString()) is AttributeKey<string>.NewInstance of a new Guid's text.
     [Fact]
     public void SettingChannelOptsAndAttrs()
     {
@@ -1284,7 +1253,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Assert.False(childChannel.IsWritable);
     }
 
-    // CLR: addMessage(msg, size, parentChannel.voidPromise()) discards the Task of AddMessage(msg, size).
     [Fact]
     public void WritabilityOfParentIsRespected()
     {
@@ -1400,8 +1368,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Assert.Equal(2, channelUnregistered.Get());
     }
 
-    // CLR: the first anonymous ChannelInboundHandlerAdapter of channelInactiveHappensAfterExceptionCaughtEvents;
-    // ctx.close() discards the Task.
     private sealed class CloseAndThrowOnUserEventHandler : ChannelInboundHandlerAdapter
     {
         public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
@@ -1411,7 +1377,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         }
     }
 
-    // CLR: the second anonymous ChannelInboundHandlerAdapter of channelInactiveHappensAfterExceptionCaughtEvents.
     private sealed class EventOrderRecorder : ChannelInboundHandlerAdapter
     {
         private readonly AtomicInteger count;
@@ -1811,8 +1776,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         WindowUpdatesAreFlushed0(false);
     }
 
-    // CLR: see HeaderMultipleContentLengthValidationShouldPropagate0 (xUnit1024). f.isSuccess() is
-    // IsCompletedSuccessfully and f.cause() Http2CodecUtil.Cause.
     private void WindowUpdatesAreFlushed0(bool autoWriteWindowUpdateFrames)
     {
         LastInboundHandler inboundHandler = new LastInboundHandler();
@@ -1951,7 +1914,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Assert.True(flushSniffer.CheckFlush());
     }
 
-    // CLR: flushSniffer.checkFlush() whose result Java ignores is a discard.
     [Fact]
     public void WindowUpdateFlushedWhenReadRequestedWhileReadInProgress()
     {
@@ -2023,9 +1985,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Assert.Null(inboundHandler.ReadInbound<object>());
     }
 
-    // CLR: the anonymous ChannelInboundHandlerAdapter of framesDeliveredReentrantlyWhileFramesQueuedAreNotReordered.
-    // armed.getAndSet(false) is the Common AtomicBoolean.Set(false), which returns the previous value
-    // (Interlocked.Exchange, src/Netty.NET.Common/Concurrent/AtomicBoolean.cs).
     private sealed class ReentrantDataWritingHandler : ChannelInboundHandlerAdapter
     {
         private readonly AtomicBoolean armed;
@@ -2118,7 +2077,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         }
     }
 
-    // CLR: content().readableBytes() is Content.ReadableBytes and release() Release().
     private static void AssertDataFrame(LastInboundHandler inboundHandler, int expectedBytes, bool endStream)
     {
         IHttp2DataFrame frame = inboundHandler.ReadInbound<IHttp2DataFrame>();
@@ -2135,9 +2093,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         }
     }
 
-    // CLR: @MethodSource("userEvents") is MemberData of the public static UserEvents(); the events are not
-    // serializable, so the theory rows are not enumerated at discovery (DisableDiscoveryEnumeration, as
-    // docs/codec-http-porting.md, Core test notes). The display-name pattern has no counterpart.
     [Theory]
     [MemberData(nameof(UserEvents), DisableDiscoveryEnumeration = true)]
     public void UserEventsThatPropagatedToChildChannels(object userEvent)
@@ -2154,8 +2109,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Assert.Null(inboundParentHandler.ReadUserEvent<object>());
     }
 
-    // CLR: Arrays.asList(...) of the three events, as TheoryData; private static in Java, public here because
-    // MemberData "may only point at public members" (https://xunit.net/xunit.analyzers/rules/xUnit1016).
     public static TheoryData<object> UserEvents()
     {
         return new TheoryData<object>

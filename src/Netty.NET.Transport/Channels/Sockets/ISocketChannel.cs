@@ -16,9 +16,6 @@
 
 namespace Netty.NET.Transport.Channels.Sockets;
 
-// CLR: parent(), config(), localAddress() and remoteAddress() are re-declared in Java only to narrow their return
-// types to ServerSocketChannel, SocketChannelConfig and InetSocketAddress; they are inherited from IChannel
-// unchanged, as a C# interface cannot narrow an inherited member's return type without hiding it.
 /**
  * A TCP/IP socket {@link Channel}.
  */

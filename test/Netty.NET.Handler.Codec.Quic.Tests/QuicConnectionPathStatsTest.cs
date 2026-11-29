@@ -16,12 +16,7 @@
 
 namespace Netty.NET.Handler.Codec.Quic.Tests;
 
-// CLR: testPathStatsAreCollected, the only method of QuicConnectionPathStatsTest, is CLR-inapplicable
-// (docs/codec-native-quic-porting-manifest.json), so the class declares no test. It collects QuicConnectionStats and the
-// QuicConnectionPathStats of path 0 (collectPathStats(0)) and asserts their packet, byte and RTT counters.
-// System.Net.Quic reports neither connection nor path statistics: IQuicChannel.CollectStatsAsync and
-// CollectPathStatsAsync fail with NotSupportedException (docs/codec-classes-quic-porting.md, Unsupported features).
-// Its original comments:
+// System.Net.Quic does not expose per-path statistics.
 // Let's just echo back the message.
 // Close the underlying QuicChannel as well.
 // Wait until closure

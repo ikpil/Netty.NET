@@ -22,7 +22,6 @@ namespace Netty.NET.Resolver.Dns;
 /**
  * Combines two {@link DnsQueryLifecycleObserverFactory} into a single {@link DnsQueryLifecycleObserverFactory}.
  */
-// CLR: DnsQuestion is codec-dns IDnsQuestion.
 public sealed class BiDnsQueryLifecycleObserverFactory : IDnsQueryLifecycleObserverFactory
 {
     private readonly IDnsQueryLifecycleObserverFactory a;

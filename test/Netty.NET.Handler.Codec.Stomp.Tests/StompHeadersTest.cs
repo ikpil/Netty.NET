@@ -18,8 +18,6 @@ using Netty.NET.Common;
 
 namespace Netty.NET.Handler.Codec.Stomp.Tests;
 
-// CLR: Java passes the Strings "Foo" and foo.toString() as CharSequence names; C# string is not an ICharSequence,
-// so they are the Common StringCharSequence.
 public class StompHeadersTest
 {
     [Fact]

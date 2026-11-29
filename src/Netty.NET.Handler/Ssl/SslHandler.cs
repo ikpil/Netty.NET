@@ -130,37 +130,12 @@ namespace Netty.NET.Handler.Ssl;
  * For more details see
  * <a href="https://github.com/netty/netty/issues/832">#832</a> in our issue tracker.
  */
-// CLR: the TLS engine is System.Net.Security.SslStream : "An SslStream instance transmits data using a stream that
-// you supply when creating the SslStream"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslstream?view=net-10.0). The supplied stream
-// is the private nested MediationStream, a CLR-only helper of this class (no Java counterpart, so it has no
-// manifest entry of its own): decode(...) still cuts the input at SslUtils.getEncryptedPacketLength and hands one
-// whole TLS record per unwrap to it, and SslStream's pending read of it completes inline on the event loop, so the
-// handshake, the certificate callbacks and the reads run inside the call, as SSLEngine.unwrap does. The structure,
-// fields, state flags, futures, timeouts and events of the Java class are kept; only the SSLEngine calls are
-// replaced, by the private Engine* methods at the end of this class, which return an EngineResult with
-// SSLEngineResult's Status/HandshakeStatus so that the wrap/unwrap loops keep their Java shape. Owner decision
-// 2026-11-24 (no SSLEngine facade): the constructors take
-// SslClientAuthenticationOptions/SslServerAuthenticationOptions (owned by the handler) instead of an SSLEngine,
-// engine() is not public (the internal Engine() serves the ported tests), and the Executor (delegatedTaskExecutor)
-// constructors and the ResumptionController constructor are not ported. SslEngineType's TCNATIVE/CONSCRYPT
-// branches serve the library-not-ported OpenSSL/Conscrypt engines; its JDK branch (heap buffers, MERGE_CUMULATOR,
-// one record per unwrap) is the behaviour kept here. ChannelFuture/ChannelPromise/Future/Promise are
-// Task/TaskCompletionSource; listeners that touch this handler run on Common's EventExecutorTaskScheduler over
-// ctx.Executor (at once on the event loop, else through Execute: DefaultPromise.notifyListeners), and
-// ScheduledFuture is the CancellationTokenSource of ctx.Executor.ScheduleAsync, as AbstractSniHandler does.
-// SSLException/SSLHandshakeException are AuthenticationException (ssl design decision 3); (long, TimeUnit) pairs
-// are TimeSpan; Java's checked "throws" clauses have no counterpart.
+// The mediation stream delivers whole TLS records and completes pending SslStream reads inline so processing stays on
+// the event loop.
 public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 {
     private static readonly IInternalLogger logger =
             InternalLoggerFactory.GetInstance(typeof(SslHandler));
-    // CLR: Pattern.compile(..., CASE_INSENSITIVE) matched with matches() is a Regex of the pattern wrapped in
-    // \A(?:...)\z whose letters are written as [xX] classes (CASE_INSENSITIVE alone matches US-ASCII only) and
-    // whose "." excludes the Java line terminators (\n, \r, \u0085, \u2028, \u2029); the.NET "." only excludes \n
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/regex/Pattern.html,
-    // https://learn.microsoft.com/en-us/dotnet/standard/base-types/character-classes-in-regular-expressions), as
-    // CipherSuiteConverter maps it.
     private static readonly Regex IGNORABLE_ERROR_MESSAGE = CompileJavaPattern(
             "^.*(?:connection.*(?:reset|closed|abort|broken)|broken.*pipe).*$");
     private const int STATE_SENT_FIRST_MESSAGE = 1;
@@ -193,19 +168,12 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // session buffer sizes.
     private const int PACKET_BUFFER_SIZE = SslUtils.SSL_RECORD_HEADER_LENGTH + MAX_PLAINTEXT_LENGTH + 2048;
 
-    // CLR: the SslEngineType enum chooses between the OpenSSL, Conscrypt and JDK SSLEngines. The first two are
-    // library-not-ported (netty-tcnative, Conscrypt) and SslStream is the only engine, so the values of the JDK
-    // constant are fields of this class: heap buffers, MERGE_CUMULATOR, and jdkCompatibilityMode true (decode(...)
-    // always takes decodeJdkCompatible(...)); its unwrap/allocateWrapBuffer/calculateRequiredOutBufSpace are EngineUnwrap,
-    // AllocateOutNetBuf and CalculateRequiredOutBufSpace.
-
     // BEGIN Platform-dependent flags
 
     /**
      * {@code true} if and only if {@link SSLEngine} expects a direct buffer and so if a heap buffer
      * is given will make an extra memory copy.
      */
-    // CLR: SslStream reads and writes managed memory, as the JDK engine works on heap buffers (false).
     private static readonly bool wantsDirectBuffer = false;
 
     // END Platform-dependent flags
@@ -221,7 +189,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     private static readonly ICumulator cumulator = MERGE_CUMULATOR;
 
     private volatile IChannelHandlerContext ctx;
-    // CLR: the SSLEngine is the SslStream (see the class comment).
     private readonly SslStream engine;
 
     private readonly bool startTls;
@@ -234,7 +201,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     private readonly TaskCompletionSource<IChannel> sslClosePromise = NewChannelPromise();
 
     private int packetLength;
-    // CLR: the Java short holds ten flags; an int keeps the bit operations free of casts.
     private int state;
 
     // CLR: C# has no volatile long; the volatile fields are read and written through Volatile.Read/Write
@@ -249,8 +215,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
      *
      * @param engine  the {@link SSLEngine} this handler will use
      */
-    // CLR: the SSLEngine argument is the client authentication options of the SslStream that this handler creates;
-    // SslStream runs its certificate callbacks and cryptography inline, so there is no delegated task.
     public SslHandler(SslClientAuthenticationOptions options) : this(options, false)
     {
     }
@@ -267,7 +231,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     {
     }
 
-    // CLR: the server-mode counterparts of the two constructors above (SSLEngine.getUseClientMode() false).
     public SslHandler(SslServerAuthenticationOptions options) : this(options, false)
     {
     }
@@ -297,7 +260,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         return Volatile.Read(ref handshakeTimeoutMillis);
     }
 
-    // CLR: the TimeSpan carries the unit, so the TimeUnit parameter and its checkNotNull have no counterpart.
     public void SetHandshakeTimeout(TimeSpan handshakeTimeout)
     {
         SetHandshakeTimeoutMillis(ToMillis(handshakeTimeout));
@@ -393,17 +355,11 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                 "closeNotifyReadTimeoutMillis"));
     }
 
-    // CLR: engine() is not public : SslStream is the engine, and the session facts of SSLSession are its
-    // SslProtocol, NegotiatedCipherSuite, RemoteCertificate and LocalCertificate. The internal accessor serves the
-    // ported tests through InternalsVisibleTo; a public accessor waits for an owner naming decision.
     internal SslStream Engine()
     {
         return engine;
     }
 
-    // CLR-only: the authentication options this handler's SslStream uses, which hold what Java reads from the
-    // engine's configuration (engine().getEnabledProtocols(), getNeedClientAuth(),...); exactly one of them is
-    // non-null. Internal for the ported tests (DelegatingSslContextTest, SslContextBuilderTest), like Engine().
     internal SslClientAuthenticationOptions ClientOptions()
     {
         return clientOptions;
@@ -414,14 +370,10 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         return serverOptions;
     }
 
-    // CLR-only: engine().getSession().getPeerCertificates(), "the peer's own certificate first followed by any
-    // certificate authorities" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/net/ssl/SSLSession.html#getPeerCertificates()),
-    // which handler-ssl-ocsp's OcspServerCertificateValidator reads. SslStream exposes only the RemoteCertificate, so
-    // the chain is the one SslStream built for the remote certificate and passed to the validation callback (see
-    // CapturePeerCertificates): the remote certificate followed by its issuers. When SslStream skipped the callback (a
-    // resumed session) or the chain has no element, it is the RemoteCertificate alone; null before a remote certificate
-    // is known. Internal, like Engine(): a public accessor waits for an owner naming decision; InternalsVisibleTo opens
-    // it to Netty.NET.Handler.Ssl.Ocsp.
+    // SslStream exposes only the RemoteCertificate, so the chain is the one SslStream built for the remote
+    // certificate and passed to the validation callback (see CapturePeerCertificates): the remote certificate
+    // followed by its issuers. When SslStream skipped the callback (a resumed session) or the chain has no element,
+    // it is the RemoteCertificate alone.
     internal X509Certificate2[] PeerCertificates()
     {
         X509Certificate2[] certificates = Volatile.Read(ref peerCertificates);
@@ -533,8 +485,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
      * {@link Channel}. If you want to also close the {@link Channel} use {@link Channel#close()} or
      * {@link ChannelHandlerContext#close()}
      */
-    // CLR: closeOutbound() and closeOutbound(ChannelPromise) fold into one Task-returning member, as the Transport
-    // folds the ChannelPromise overloads; the Task replaces ctx.newPromise().
     public Task CloseOutbound()
     {
         IChannelHandlerContext ctx = this.ctx;
@@ -621,8 +571,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         }
         finally
         {
-            // CLR: ReferenceCountUtil.release(engine) releases a reference-counted OpenSSL engine; the SslStream is
-            // disposed here (with the mediation stream, so its pending operations end).
             EngineDispose();
         }
     }
@@ -671,9 +619,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         return new InvalidOperationException("pendingUnencryptedWrites is null, handlerRemoved0 called?");
     }
 
-    // CLR: the ChannelPromise is the returned Task: a TaskCompletionSource queued with the buffer, whose
-    // continuations run asynchronously as the Transport's write Tasks do; the CancellationToken cancels the queued
-    // promise, as ChannelPromise.cancel(...) does.
     public virtual Task WriteAsync(IChannelHandlerContext ctx, object msg, CancellationToken cancellationToken)
     {
         if (!(msg is ByteBuf))
@@ -734,7 +679,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         catch (Exception cause)
         {
             SetHandshakeFailure(ctx, cause);
-            // CLR: PlatformDependent.throwException(cause) rethrows the cause unchanged, which is throw;.
+            // PlatformDependent.throwException(cause) rethrows the cause unchanged, which is throw;.
             throw;
         }
     }
@@ -1005,18 +950,9 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                         // and this write is to complete the new handshake. The user may have previously done a
                         // writeAndFlush which wasn't able to wrap data due to needing the pending handshake, so we
                         // attempt to wrap application data here if any is pending.
-                        // CLR: in unwrap, Java leaves these last handshake records unflushed until channelReadComplete
-                        // and fires the handshake event first (STATE_NEEDS_FLUSH). They are flushed here before
-                        // setHandshakeSuccess() instead.
-                        // The last records of a TLS 1.3 server are its NewSessionTicket: SChannel writes it before
-                        // AuthenticateAsServerAsync returns (measured 2026-11-26).
-                        // A peer that closes as soon as it learns of this handshake could then close before the ticket
-                        // arrives. Its stack answers the late ticket with an RST, and Windows discards the data a
-                        // socket had already received when an RST arrives (measured: 20 of 20 reads after an RST failed
-                        // without returning 24 queued bytes). The peer's close_notify was lost that way.
-                        // SslHandlerTest.testSslCompletionEventsTls13JDK failed in 14 of 15 loaded runs of 300 cycles;
-                        // with this flush it failed in 0 of 15.
-                        // The same bytes go out; only the flush moves ahead of the event.
+                        // Flush the final TLS 1.3 records before reporting handshake success. A peer that closes
+                        // immediately can reset on a late ticket, causing Windows to discard queued close_notify
+                        // data.
                         if (inUnwrap)
                         {
                             FlushIfNeeded(ctx);
@@ -1097,12 +1033,10 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             int nextSliceSize = Math.Min(MAX_PLAINTEXT_LENGTH, @in.ReadableBytes);
             // This call over-estimates, because we are slicing and not every nioBuffer will be part of
             // every slice. We could improve the estimate by having an nioBufferCount(offset, length).
-            // CLR: SslStream needs no NIO buffer count; the estimate is the record size of CalculateRequiredOutBufSpace.
             int nextOutSize = CalculateRequiredOutBufSpace(nextSliceSize, 1);
 
             if (!@out.IsWritable(nextOutSize))
             {
-                // CLR: result is a struct, so the null check of the source is the wrapped flag.
                 if (wrapped)
                 {
                     // We underestimated the space needed to encrypt the entire in buf. Break out, and
@@ -1137,10 +1071,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         return result;
     }
 
-    // CLR: SSLEngine.wrap(ByteBuffer[], ByteBuffer) is EngineWrap, which hands the readable bytes to SslStream and
-    // appends the records it produces to out (WriteBytes moves the writer index, so the source's
-    // out.writerIndex(...) update has no counterpart). The NIO ByteBuffer selection (singleBuffer, nioBuffers(), the
-    // direct-buffer copy) has no counterpart: SslStream takes ReadOnlyMemory.
     private EngineResult Wrap(IByteBufAllocator alloc, SslStream engine, ByteBuf @in, ByteBuf @out)
     {
         for (;;)
@@ -1236,13 +1166,9 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
      * then the peer will get connection reset error.
      *
      */
-    // CLR: SSLException is AuthenticationException, and the Transport reports socket errors as SocketException, which is
-    // not an IOException (src/Netty.NET.Transport/Channels/Nio/AbstractNioByteChannel.cs closes on both), so both count
-    // as IOException. The StackTraceElement walk that looks for a JDK SocketChannel/DatagramChannel/SctpChannel read
-    // frame (with class loading) has no CLR counterpart; a SocketException carries its cause as SocketErrorCode instead,
-    // and ConnectionReset ("The connection was reset by the remote peer.") and ConnectionAborted ("The connection was
-    // aborted by .NET or the underlying socket provider.") are the reset/abort cases
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socketerror?view=net-10.0).
+    // SSLException is AuthenticationException, and the Transport reports socket errors as SocketException, which is
+    // not an IOException (src/Netty.NET.Transport/Channels/Nio/AbstractNioByteChannel.cs closes on both), so both
+    // count as IOException.
     private bool IgnoreException(Exception t)
     {
         if (!(t is AuthenticationException) && (t is IOException || t is SocketException) &&
@@ -1403,8 +1329,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         ExceptionDispatchInfo.Throw(cause);
     }
 
-    // CLR: jdkCompatibilityMode is always true (see the SslEngineType comment), so decodeNonJdkCompatible(...), which
-    // only serves OpenSSL engines outside that mode, has no counterpart.
     protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
     {
         if (IsStateSet(STATE_PROCESS_TASK))
@@ -1533,9 +1457,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                         decodeOut.Release();
                     }
 
-                    // CLR: SSLSession.getApplicationBufferSize() is the largest plaintext of a record; EngineUnwrap
-                    // appends with WriteBytes and never reports BUFFER_OVERFLOW, so this branch only keeps the
-                    // structure.
                     int applicationBufferSize = MAX_PLAINTEXT_LENGTH;
                     // Allocate a new buffer which can hold all the rest data and loop again.
                     // It may happen that applicationBufferSize < produced while there is still more to unwrap, in this
@@ -1699,8 +1620,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         ExecuteDelegatedTask(GetTaskRunner(inUnwrap));
     }
 
-    // CLR: SslStream may already have progressed between the status check and the registration, so the status is
-    // checked again and the runner runs at once if it changed.
     private void ExecuteDelegatedTask(SslTasksRunner task)
     {
         SetState(STATE_PROCESS_TASK);
@@ -1726,9 +1645,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
      * {@link Runnable} that will be scheduled on the {@code delegatedTaskExecutor} and will take care
      * of resume work on the {@link EventExecutor} once the task was executed.
      */
-    // CLR: the "task" is SslStream's asynchronous continuation (see RunDelegatedTasks); Run() is called by
-    // OnEngineProgress when it made progress. The fields are the outer handler's (a Java inner class reads them
-    // directly). runCompleteTask only serves the library-not-ported AsyncRunnable (OpenSSL) tasks.
     private sealed class SslTasksRunner
     {
         private readonly SslHandler handler;
@@ -1827,7 +1743,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             IChannelHandlerContext ctx = handler.ctx;
             Debug.Assert(ctx.Executor.InEventLoop());
             handler.ClearState(STATE_PROCESS_TASK);
-            // CLR: a resume that OnEngineProgress scheduled without a waiting runner may be scheduled again from here.
             Interlocked.Exchange(ref handler.resumeScheduled, 0);
 
             try
@@ -1919,8 +1834,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
                     default:
                         // Should never reach here as we handle all cases.
-                        // CLR: InvalidOperationException reaches the catch below as the Error reaches catch
-                        // (Throwable).
                         throw new InvalidOperationException();
                 }
             }
@@ -1949,8 +1862,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             executor.Execute(resumeOnEventExecutor);
         }
 
-        // CLR: there is no delegated task to take from the engine and run (SslStream has already run it); what remains
-        // of run() is runComplete() and its exception handling.
         internal void Run()
         {
             try
@@ -1998,10 +1909,8 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
      * @return {@code true} if {@link #handshakePromise} was set successfully and a {@link SslHandshakeCompletionEvent}
      * was fired. {@code false} otherwise.
      */
-    // CLR: the SSLSession facts are the SslStream's. ResumptionController (trust-manager glue of the JDK engines) is
-    // not ported, so the resumed-session validation has no counterpart. SSLEngine reports FINISHED/NOT_HANDSHAKING only
-    // after a handshake; the SslStream status is derived from the handshake Task, so success also requires that Task to
-    // have completed successfully (an engine closed before or after a failed handshake also reports NOT_HANDSHAKING).
+    // The SslStream status is derived from the handshake Task, so success also requires that Task to have completed
+    // successfully (an engine closed before or after a failed handshake also reports NOT_HANDSHAKING).
     private bool SetHandshakeSuccess()
     {
         // Our control flow may invoke this method multiple times for a single FINISHED event. For example
@@ -2011,7 +1920,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
         if (!handshakePromise.Task.IsCompleted && EngineHandshakeSucceeded())
         {
-            // CLR: the application protocol and the application-data read of a completed handshake are set up first.
             EngineEnsureReading();
             notified = handshakePromise.TrySetResult(ctx.Channel);
         }
@@ -2065,8 +1973,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
             if (closeInbound)
             {
-                // CLR: SslStream has no closeInbound(); the inbound side is marked done, which never throws, so the
-                // debug log of SSLEngine.closeInbound()'s SSLException (no close_notify received) has no counterpart.
                 EngineCloseInbound();
             }
 
@@ -2103,7 +2009,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         }
     }
 
-    // CLR: the ResumptionController removal of an invalid session has no counterpart (see setHandshakeSuccess()).
     private void ReleaseAndFailAll(IChannelHandlerContext ctx, Exception cause)
     {
         if (pendingUnencryptedWrites != null)
@@ -2201,7 +2106,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
         this.ctx = ctx;
-        // CLR: the scheduler of the listeners that DefaultPromise would notify on ctx.executor().
         listenerScheduler = new EventExecutorTaskScheduler(() => ctx.Executor);
         IChannel channel = ctx.Channel;
         pendingUnencryptedWrites = new PendingWritesQueue(this, channel, 16, wantsDirectBuffer);
@@ -2284,11 +2188,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     /**
      * Performs TLS renegotiation.
      */
-    // CLR: the Promise<Channel> is a TaskCompletionSource<IChannel> producer, as the Transport takes producers
-    // (PendingWriteQueue.Add); Future<Channel> is its Task. SslStream renegotiates only on the server
-    // (SslStream.NegotiateClientCertificateAsync: "Negotiates the client certificate on the authenticated connection",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslstream.negotiateclientcertificateasync?view=net-10.0);
-    // in client mode beginHandshake() fails (see EngineBeginHandshake).
+    // In client mode beginHandshake() fails (see EngineBeginHandshake).
     public Task<IChannel> Renegotiate(TaskCompletionSource<IChannel> promise)
     {
         ObjectUtil.CheckNotNull(promise, "promise");
@@ -2564,8 +2464,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     {
         // For JDK we don't have a good source for the max wrap overhead. We need at least one packet buffer
         // size, but may be able to fit more in based on the total requested.
-        // CLR: SslStream has no wrap-overhead query either; the packet buffer size is PACKET_BUFFER_SIZE. The JDK branch
-        // ignores numComponents, so the callers pass the packet count without the NIO buffer count of the source.
         return ctx.Alloc().HeapBuffer(Math.Max(pendingBytes, PACKET_BUFFER_SIZE));
     }
 
@@ -2595,9 +2493,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         state &= ~bit;
     }
 
-    // CLR: LazyChannelPromise (a DefaultPromise on ctx.executor() with a dead-lock check for sync()) is a
-    // TaskCompletionSource<IChannel> whose continuations run asynchronously, as the Transport's operation Tasks do; a
-    // Task has no executor and no blocking-wait check, and the listeners of this handler are scheduled on
+    // A Task has no executor and no blocking-wait check, and the listeners of this handler are scheduled on
     // listenerScheduler.
     private static TaskCompletionSource<IChannel> NewChannelPromise()
     {
@@ -2608,15 +2504,11 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
     private EventExecutorTaskScheduler listenerScheduler;
 
-    // CLR: ctx.newPromise() for the promises of this handler (aggregate write promises, the close_notify flush): their
-    // continuations (the queued writes' producers) run at once, as DefaultPromise notifies on the event loop.
     private static TaskCompletionSource NewPromise()
     {
         return new TaskCompletionSource();
     }
 
-    // CLR: a promise whose Task is returned to the caller; its continuations run asynchronously, as the Transport's
-    // operation Tasks do.
     private static TaskCompletionSource NewUserPromise()
     {
         return new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -2630,12 +2522,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         _ = future.ContinueWith(listener, CancellationToken.None, TaskContinuationOptions.None, listenerScheduler);
     }
 
-    // CLR: ctx.write(msg, promise) / PromiseNotifier.cascade(future, promise): the outcome of the Task is copied
-    // into the producer with TrySetFromTask. The continuation runs on listenerScheduler (Common's
-    // EventExecutorTaskScheduler over ctx.Executor): the Transport completes its operation Tasks with
-    // RunContinuationsAsynchronously, which queues the continuation to its scheduler from the completing thread,
-    // and this scheduler runs it at once on the event loop, as DefaultPromise notifies a ChannelPromise there;
-    // TaskScheduler.Default would complete the producers on a thread-pool thread.
     private void Cascade(Task future, TaskCompletionSource promise)
     {
         if (future.IsCompleted)
@@ -2649,8 +2535,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         }
     }
 
-    // CLR: Future.cause(): null on success or while pending; a cancelled Task's cause is a TaskCanceledException, as
-    // AbstractSniHandler maps CancellationException.
     private static Exception CauseOf(Task future)
     {
         if (future.IsFaulted)
@@ -2661,7 +2545,6 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         return future.IsCanceled ? new TaskCanceledException(future) : null;
     }
 
-    // CLR: TimeUnit.toMillis truncates toward zero, as the integer division of the 100 ns ticks does.
     private static long ToMillis(TimeSpan duration)
     {
         return duration.Ticks / TimeSpan.TicksPerMillisecond;

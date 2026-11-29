@@ -21,9 +21,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Resolver.Dns.Tests;
 
-// CLR: InetAddress.getByName of an address literal is IPAddress.Parse (the literal mapping of the resolver-dns brief);
-// SocketProtocolFamily.INET/INET6 are the Transport Inet/Inet6. Collections.addAll is a collection initializer and the
-// stable Collections.sort is Enumerable.OrderBy (see NameServerComparatorTest).
 public class PreferredAddressTypeComparatorTest
 {
 

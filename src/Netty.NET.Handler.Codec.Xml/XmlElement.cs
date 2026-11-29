@@ -24,24 +24,6 @@ namespace Netty.NET.Handler.Codec.Xml;
  * Generic XML element in document, {@link XmlElementStart} represents open element and provides access to attributes,
  * {@link XmlElementEnd} represents closing element.
  */
-// CLR: the accessors are virtual: a Java method that is not final can be overridden ("A method may be declared
-// final (§8.4.3.3), in which case it cannot be hidden or overridden",
-// https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html), while in C# "By default, methods are
-// non-virtual. You can't override a non-virtual method"
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/virtual). equals/hashCode/toString
-// are the overrides Equals(object)/GetHashCode()/ToString(). The field namespace is @namespace, because "You can't
-// use them [keywords] as identifiers in your program unless you prefix them with @"
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/). The mutable ArrayList is a
-// List<XmlNamespace> returned as IList<XmlNamespace> (the List<Object> out mapping of docs/codec-base-porting.md),
-// so callers still add namespaces to it. Java string conversion writes a null reference as "null"
-// (https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.11), while in C# "the string
-// representation of null is an empty string"
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/addition-operator), so ToString()
-// writes (field ?? "null"). String.hashCode() is s[0]*31^(n-1) +... + s[n-1]
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html), while for
-// string.GetHashCode() "The hash code itself is not guaranteed to be stable"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.string.gethashcode?view=net-10.0): the hash values differ
-// from the JVM's, and equal elements still hash equally, which is the contract Equals relies on.
 public abstract class XmlElement
 {
 
@@ -128,19 +110,6 @@ public abstract class XmlElement
                 ", namespaces=" + ListToString(namespaces);
     }
 
-    // CLR: the source relies on java.util.List equality, hashing and text for namespaces (and XmlElementStart for
-    // attributes): lists are equal if "both lists have the same size, and all corresponding pairs of elements in the two
-    // lists are equal", the hash is "int hashCode = 1; for (E e : list) hashCode = 31*hashCode + (e==null ? 0 :
-    // e.hashCode());" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html), and toString()
-    // lists the elements "enclosed in square brackets ("[]")" separated by ", ", each converted "as by
-    // String.valueOf(Object)" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/AbstractCollection.html).
-    // List<T> inherits Object.Equals/GetHashCode/ToString, so these helpers give the List behaviour. They are private
-    // protected: "Types that derive from the class and are declared in the containing assembly can access a private
-    // protected member" (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/private-protected),
-    // so the public surface stays that of the source. SequenceEqual is true "if the two source sequences are of equal
-    // length and their corresponding elements are equal according to the default equality comparer for their type"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.sequenceequal?view=net-10.0), which calls the
-    // element's Equals(object) as Objects.equals does.
     private protected static bool ListEquals<T>(List<T> a, List<T> b)
     {
         return a.SequenceEqual(b);

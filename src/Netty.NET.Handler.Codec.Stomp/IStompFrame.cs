@@ -20,9 +20,6 @@ namespace Netty.NET.Handler.Codec.Stomp;
  * Combines {@link StompHeadersSubframe} and {@link LastStompContentSubframe} into one
  * frame. So it represent a <i>complete</i> STOMP frame.
  */
-// CLR: copy(), duplicate(), retainedDuplicate(), replace(ByteBuf), retain(), retain(int), touch() and
-// touch(Object) are re-declared only to narrow the return type, so they are inherited from IByteBufHolder, not
-// repeated.
 public interface IStompFrame : IStompHeadersSubframe, ILastStompContentSubframe
 {
 }

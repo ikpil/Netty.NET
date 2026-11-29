@@ -32,10 +32,9 @@ namespace Netty.NET.Handler.Codec.Socksx.V5;
  * @see <a href="https://www.ietf.org/rfc/rfc1928.txt">RFC 1928 Section 3</a>
  * @see <a href="https://www.ietf.org/rfc/rfc1929.txt">RFC 1929</a>
  */
-// CLR: Comparable<T> is IComparable<T>, and GetHashCode/CompareTo use (sbyte) byteValue to return the signed Java
-// results over the unsigned System.Byte (see Netty.NET.Handler.Codec.Socksx.V4.Socks4CommandStatus for the evidence):
-// FAILURE (0xFF) hashes as -1 and orders before SUCCESS, as in the source. The byte switch label (byte) 0xFF is the
-// unsigned constant 0xFF; ToString appends byteValue & 0xFF with the invariant culture.
+// Comparable<T> is IComparable<T>, and GetHashCode/CompareTo use (sbyte) byteValue to return the signed Java results
+// over the unsigned System.Byte (see Netty.NET.Handler.Codec.Socksx.V4.Socks4CommandStatus for the evidence): FAILURE
+// (0xFF) hashes as -1 and orders before SUCCESS, as in the source.
 public sealed class Socks5PrivateAuthStatus : IComparable<Socks5PrivateAuthStatus>
 {
 

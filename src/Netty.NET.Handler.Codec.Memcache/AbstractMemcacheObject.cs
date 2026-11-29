@@ -27,8 +27,6 @@ namespace Netty.NET.Handler.Codec.Memcache;
 public abstract class AbstractMemcacheObject : AbstractReferenceCounted, IMemcacheObject
 {
 
-    // CLR: inside this class the simple name DecoderResult is the method in an expression, so the DecoderResult type is
-    // reached through global:: (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/namespace-alias-qualifier).
     private DecoderResult decoderResult = global::Netty.NET.Handler.Codec.DecoderResult.SUCCESS;
 
     protected AbstractMemcacheObject()

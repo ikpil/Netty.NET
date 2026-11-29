@@ -22,9 +22,6 @@ public class WrappedCompositeByteBufTest : BigEndianCompositeByteBufTest
         return Wrap((CompositeByteBuf)base.NewBuffer(length, maxCapacity));
     }
 
-    // CLR: private protected keeps the original subclass hook while returning the internal
-    // WrappedCompositeByteBuf type from a public fixture (CS0051,
-    // https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/private-protected).
     private protected virtual WrappedCompositeByteBuf Wrap(CompositeByteBuf buffer)
     {
         return new WrappedCompositeByteBuf(buffer);

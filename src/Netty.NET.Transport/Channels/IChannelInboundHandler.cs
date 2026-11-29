@@ -71,8 +71,6 @@ public interface IChannelInboundHandler : IChannelHandler
     /**
      * Gets called if a {@link Throwable} was thrown.
      */
-    // CLR: Java re-declares exceptionCaught here only to drop the deprecation of ChannelHandler#exceptionCaught. An
-    // explicit re-abstraction keeps the single IChannelHandler slot (no hiding member) and documents the declaration
-    // (https://learn.microsoft.com/dotnet/csharp/language-reference/proposals/csharp-8.0/default-interface-methods#reabstraction).
+    // Java re-declares exceptionCaught here only to drop the deprecation of ChannelHandler#exceptionCaught.
     abstract void IChannelHandler.ExceptionCaught(IChannelHandlerContext ctx, Exception cause);
 }

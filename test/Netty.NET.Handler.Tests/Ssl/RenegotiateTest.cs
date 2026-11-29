@@ -31,17 +31,6 @@ using Netty.NET.Transport.Channels.Local;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: @Timeout(value = 30000, unit = MILLISECONDS) is the Timeout of the [Fact], which xUnit applies to async
-// tests; the abstract class's test runs in each concrete subclass (JdkSslRenegotiateTest), as JUnit runs inherited
-// @Test methods. Throwable is Exception, CountDownLatch is CountdownEvent, AtomicReference the Common type, the
-// anonymous handlers are named nested classes and the Future listener of renegotiate() is a continuation of its
-// Task. The bootstrap API is asynchronous (syncUninterruptibly() is an await). SslHandler renegotiates on
-// SslStream as a server only, through SslStream.NegotiateClientCertificateAsync ("Negotiates the client
-// certificate on the authenticated connection",
-// https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslstream.negotiateclientcertificateasync?view=net-10.0),
-// which is the side this test renegotiates. That renegotiation always asks the client for a certificate; the
-// server context without client authentication accepts the client of this test, which has none, as a JSSE server
-// checks no client certificate then (JdkSslContext.VerifyRemoteCertificate).
 public abstract class RenegotiateTest
 {
 
@@ -228,7 +217,6 @@ public abstract class RenegotiateTest
 
     // ---- CLR-only helpers -----------------------------------------------------------------------------------------
 
-    // CLR: Future.cause(): null on success or while pending; a cancelled Task's cause is a TaskCanceledException.
     private static Exception CauseOf(Task future)
     {
         if (future.IsFaulted)
@@ -239,9 +227,6 @@ public abstract class RenegotiateTest
         return future.IsCanceled ? new TaskCanceledException(future) : null;
     }
 
-    // CLR: CountDownLatch.countDown() does nothing once the count is zero, while CountdownEvent.Signal() throws
-    // InvalidOperationException when "The current instance is already set"
-    // (https://learn.microsoft.com/dotnet/api/system.threading.countdownevent.signal), as FlowControlHandlerTest notes.
     private static void CountDown(CountdownEvent latch)
     {
         lock (latch)

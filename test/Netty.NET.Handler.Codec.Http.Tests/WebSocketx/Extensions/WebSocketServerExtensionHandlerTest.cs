@@ -28,16 +28,7 @@ using static Netty.NET.Handler.Codec.Http.Tests.WebSocketx.Extensions.WebSocketE
 
 namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx.Extensions;
 
-// CLR: Mockito mocks are Moq mocks of the I-prefixed interfaces (see WebSocketClientExtensionHandlerTest: verify(mock)
-// is Verify(..., Times.Once()), times(n) is Times.Exactly(n) and never() is Times.Never()). The anonymous handler of
-// testExtensionNegotiationDisabledForResponse is the named NegotiationDisabledHandler. assertThrows(T.class) is
-// Assert.ThrowsAny<T> and IllegalStateException is InvalidOperationException. LastHttpContent.EMPTY_LAST_CONTENT is
-// ILastHttpContent.EMPTY_LAST_CONTENT. testExtensionHandlerNotRemovedByFailureWritePromise: the Transport has no
-// ChannelPromise to pass to writeOneOutbound(msg, promise) and fail later (docs/transport-porting.md, ChannelFuture and
-// ChannelPromise are Task), so FailingWritePromiseHandler, added before the extension handler on the outbound path,
-// passes the response on to the outbound buffer and returns the Task of a TaskCompletionSource that stands for that
-// promise; the test then fails it with the same IOException (failurePromise.setFailure is TrySetException). As in Java,
-// the response stays unflushed, the handler is not removed and finish() finds the message.
+// Return a pending write from the outbound stub so the test can fail the write after the extension handler sees it.
 #pragma warning disable xUnit1051 // The source's writes observe no test cancellation.
 public class WebSocketServerExtensionHandlerTest
 {

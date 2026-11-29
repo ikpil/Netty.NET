@@ -24,11 +24,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Example.Mqtt.HeartBeat;
 
-// CLR: main blocks on bind(1883).sync() and closeFuture().sync(); the async Main awaits the Task<IChannel> of BindAsync
-// (ChannelFuture f; f.channel() is its result) and the channel's CloseFuture (docs/transport-porting.md: sync() is
-// awaiting the Task). group.shutdownGracefully() is ShutdownGracefullyAsync(), whose Task is discarded as Java discards
-// the future. The anonymous ChannelInitializer is an ActionChannelInitializer, and IdleStateHandler(45, 0, 0,
-// TimeUnit.SECONDS) is the TimeSpan constructor, whose arguments carry their unit.
 public sealed class MqttHeartBeatBroker
 {
 

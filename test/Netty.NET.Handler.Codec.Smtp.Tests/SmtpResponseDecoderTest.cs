@@ -24,8 +24,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Smtp.Tests;
 
-// CLR: The helper newBuffer(CharSequence) takes the string its callers pass, since Unpooled.CopiedBuffer has a
-// string overload and no ICharSequence overload.
 public class SmtpResponseDecoderTest
 {
 

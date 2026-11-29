@@ -28,19 +28,11 @@ using Netty.NET.Transport.Channels.Nio;
 
 namespace Netty.NET.Handler.Codec.Quic.Tests;
 
-// CLR: the CLR version of the QUIC test utilities on the QuicEndpointChannel, which takes the DatagramChannel's
-// place : the client and server "datagram channels" are QuicEndpointChannels with the codec as their handler, on a
-// MultiThreadIoEventLoopGroup with the NIO handler factory. Epoll (EpollDatagramChannel, recvmmsg, SO_REUSEPORT
-// and the EpollQuicUtils segmented allocator) is not ported (transport-classes-epoll is recorded), so the branches
-// for it are gone and soReusePortOption() returns null, as Java does without epoll; the FixedRecvByteBufAllocator
-// for datagrams has no use on an endpoint whose datagrams msquic receives. SelfSignedCertificate (generated with
-// BouncyCastle or the JDK's internal classes) is a self-signed ECDSA P-256 certificate for "localhost" created
-// with System.Security.Cryptography (CertificateRequest.CreateSelfSigned). The builders take TimeSpan for (5000,
-// TimeUnit.MILLISECONDS). The shutdown hook is AppDomain.ProcessExit. Bootstrap.bind().sync().channel() is await
-// BindAsync(); the methods returning a Channel return Task<IChannel>. The builders leave out
-// activeMigration(false): it asks for the disable_active_migration transport parameter, which System.Net.Quic
-// cannot set, so the msquic codec builders report it unsupported (msquic allows migration, which is
-// activeMigration(true)); no test migrates a connection.
+// The FixedRecvByteBufAllocator for datagrams has no use on an endpoint whose datagrams msquic receives. The shutdown
+// hook is AppDomain.ProcessExit. Bootstrap.bind().sync().channel() is await BindAsync(); the methods returning a
+// Channel return Task<IChannel>. The builders leave out activeMigration(false): it asks for the
+// disable_active_migration transport parameter, which System.Net.Quic cannot set, so the msquic codec builders report
+// it unsupported (msquic allows migration, which is activeMigration(true)).
 internal static class QuicTestUtils
 {
     internal static readonly string[] PROTOS = new string[] { "hq-29" };
@@ -68,7 +60,7 @@ internal static class QuicTestUtils
         };
     }
 
-    // CLR: daemon (background) threads, so the test host can exit as a JVM with the shutdown hook does.
+    // Daemon (background) threads, so the test host can exit as a JVM with the shutdown hook does.
     private static readonly IEventLoopGroup GROUP = new MultiThreadIoEventLoopGroup(0,
             new DefaultThreadFactory("quicTestGroup", true), NioIoHandler.NewFactory());
 
@@ -80,7 +72,6 @@ internal static class QuicTestUtils
         public override bool IsSharable => true;
     }
 
-    // CLR: io.netty.handler.ssl.util.SelfSignedCertificate, reduced to the key and certificate the tests use.
     internal sealed class SelfSignedCertificate
     {
         private readonly ECDsa key;
@@ -118,7 +109,6 @@ internal static class QuicTestUtils
     {
         Bootstrap bs = new Bootstrap();
         // Use recvmmsg when possible.
-        // CLR: the endpoint channel replaces EpollDatagramChannel and NioDatagramChannel (see the class comment).
         bs.Channel<QuicEndpointChannel>();
 
         return bs.Group(GROUP);

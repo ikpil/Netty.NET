@@ -22,8 +22,6 @@ using static Netty.NET.Buffer.AdaptivePoolingAllocator;
 
 namespace Netty.NET.Buffer.Tests;
 
-// CLR: shared-cache supplement with real 4096-byte reservations in 128-KiB chunks and a reduced per-instance
-// configuration (reuse queue 2, 4 polls per purge, threshold 1). The original fixture is SizeClassedChunkCacheTest.
 public class SharedSizeClassedChunkCacheTest
 {
     private sealed class Fixture : IDisposable

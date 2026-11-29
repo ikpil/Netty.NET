@@ -30,18 +30,7 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Tests.Address;
 
-// CLR: the static @BeforeAll createEventLoop()/@AfterAll destroyEventLoop() run from a class fixture, which xUnit
-// creates "Just before the first test" and cleans up "once all the tests have finished ... by calling Dispose"
-// (https://xunit.net/docs/shared-context), as SocketEchoSourceTest does in Transport. UUID.randomUUID() is
-// Guid.NewGuid(), UnknownHostException is Common's UnknownHostException (as DefaultNameResolver reports it) and
-// AddressResolverGroup<SocketAddress> is AddressResolverGroup<EndPoint>, so the handler is
-// ResolveAddressHandler<EndPoint> (see ResolveAddressHandler.cs). Promise<SocketAddress> is the Task<EndPoint> that
-// doResolve returns. sb.bind(...).syncUninterruptibly().channel() is the awaited bind Task<IChannel>;
-// cb.connect(...).awaitUninterruptibly() waits without rethrowing, as ConfigureAwaitOptions.SuppressThrowing, then
-// future.cause() is the inner exception of the faulted Task and isSuccess() is IsCompletedSuccessfully.
-// future.channel() has no Task<IChannel> counterpart when the connect failed: Bootstrap closes the channel of a failed
-// connect itself (Bootstrap.DoResolveAndConnect0), so only a connected channel is closed here; resolverGroup.close() is
-// Dispose(). The channel operations receive TestContext.Current.CancellationToken (xUnit1051).
+// The bootstrap closes a channel after a failed connection. The test only has to close a successful connection.
 public class ResolveAddressHandlerTest : IClassFixture<ResolveAddressHandlerTest.EventLoopFixture>
 {
 
@@ -64,13 +53,11 @@ public class ResolveAddressHandlerTest : IClassFixture<ResolveAddressHandlerTest
         }
     }
 
-    // CLR: internal instead of the source's public, because xUnit1013 reports public non-test methods on a test class.
     internal static void CreateEventLoop()
     {
         group = new MultiThreadIoEventLoopGroup(LocalIoHandler.NewFactory());
     }
 
-    // CLR: shutdownGracefully() returns a future the source does not wait for; the Task is not awaited either.
     internal static void DestroyEventLoop()
     {
         if (group != null)

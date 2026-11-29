@@ -21,8 +21,6 @@ using Netty.NET.Handler.Ssl;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: the package-private JUnit class is public for xUnit; ByteArrayInputStream is MemoryStream, getBytes(US_ASCII) is
-// Encoding.ASCII.GetBytes, and AssertJ assertThat(x).isEqualTo(y) is Assert.Equal(y, x).
 public class PemReaderTest
 {
     [Fact]

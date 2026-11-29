@@ -29,8 +29,6 @@ public abstract class SocksRequest : SocksMessage
 {
     private readonly SocksRequestType requestType;
 
-    // CLR: SocksRequestType is a C# enum (a value type), so checkNotNull(requestType, "requestType") has no
-    // counterpart; see SocksMessage.
     protected SocksRequest(SocksRequestType requestType) : base(SocksMessageType.REQUEST)
     {
         this.requestType = requestType;

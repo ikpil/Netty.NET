@@ -19,9 +19,7 @@ using System.Threading.Tasks;
 
 namespace Netty.NET.Transport.Channels.Pool;
 
-// CLR: a single asynchronous operation is represented by Func<IChannel, Task<bool>>.
-// Health checks are invoked on the channel's event loop; asynchronous results are dispatched
-// back to that loop before channel ownership or user callbacks are changed.
+// asynchronous results are dispatched back to that loop before channel ownership or user callbacks are changed.
 /**
  * Called before a {@link Channel} will be returned via {@link ChannelPool#acquire()} or
  * {@link ChannelPool#acquire(Promise)}.

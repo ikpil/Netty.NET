@@ -19,16 +19,6 @@ namespace Netty.NET.Handler.Codec.Compression;
 /**
  * A CRC32 calculator.
  */
-// CLR: Netty's bzip2 CRC keeps its name, algorithm and members (owner decision 2026-11-23); the BCL CRC-32 of this
-// module is therefore always written System.IO.Hashing.Crc32. The package-private final class is an internal sealed
-// class. The table keeps the Java literals: an unsuffixed hexadecimal literal above int.MaxValue is a uint in C# ("the
-// first of the following types in which its value can be represented: int, uint, long, ulong",
-// https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types), so the table
-// is a uint[] with the bit patterns of the Java int[] and updateCRC casts the looked-up entry to int, which gives the
-// Java int value (an unchecked conversion between types of the same size "is treated as a value of the destination
-// type", https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/numeric-conversions). For the
-// same reason the initial crc = 0xffffffff is unchecked((int) 0xffffffff), the Java int -1. crc >> 24 is the arithmetic
-// shift of the Java int in both languages, and int arithmetic wraps as in Java (the projects are unchecked).
 internal sealed class Crc32
 {
     /**

@@ -33,14 +33,6 @@ using HttpVersion = Netty.NET.Handler.Codec.Http.HttpVersion;
 
 namespace Netty.NET.Handler.Ssl.Ocsp.Tests;
 
-// CLR: the Bouncy Castle builders are the CLR-only builders of OcspTestBuilders.cs, and the module's Bouncy Castle
-// types are the replacements of OcspAsn1.cs (BasicOCSPResp is BasicOcspResp, CertificateID CertificateId, and an
-// X509CertificateHolder is the X509Certificate2 itself). OCSPException is CryptographicException; assertThrows is
-// Assert.Throws, assertThatThrownBy(...).hasMessageContaining is Assert.Throws with Assert.Contains on the message, and
-// assertDoesNotThrow is a direct call (an exception fails the test). @ParameterizedTest @ValueSource(strings) is
-// [Theory] [InlineData]. Promise<BasicOCSPResp> is a TaskCompletionSource<BasicOcspResp>; promise.get() awaits its Task
-// and promise.await() waits for it to complete. The package-private OcspClient members are internal, and the protected
-// createDefaultResolver is reached through OcspServerCertificateValidator.InvokeCreateDefaultResolver.
 public class OcspClientTest : AbstractOcspTest
 {
     // CLR: HttpsURLConnection.getServerCertificates() is the chain an SslStream to the host builds for the server
@@ -203,8 +195,6 @@ public class OcspClientTest : AbstractOcspTest
         OcspClient.ValidateSignature(response, caRoot.GetCertificate());
     }
 
-    // CLR: assertThat(...).isNotEqualTo compares the certificates with X509Certificate.equals, which compares their
-    // encodings; here the DER encodings are compared.
     [Fact]
     public void ValidateSignatureWithReissuedIssuerCertificateSucceeds()
     {
@@ -261,9 +251,6 @@ public class OcspClientTest : AbstractOcspTest
             () => OcspClient.ValidateSignature(forgedResponse, caRoot.GetCertificate()));
     }
 
-    // CLR: The GeneralName/AccessDescription/AuthorityInformationAccess encoding is OcspTestBuilders'
-    // AuthorityInformationAccess.OcspUri. resolver.close() is Dispose() and group.shutdownGracefully() discards
-    // the Task.
     [Theory]
     [InlineData("unrelated-certificate")]
     [InlineData("non-basic-response-type")]
@@ -358,9 +345,6 @@ public class OcspClientTest : AbstractOcspTest
         return OcspRespBuilder.Build(OcspResponseStatus.Successful, forgedBasicResp);
     }
 
-    // CLR: new CertificateID(digestCalculatorProvider.get(HASH_SHA1), holder, serial) is CertificateId.Create with SHA-1,
-    // RespID(holder.getSubject()) the subject name, and JcaContentSignerBuilder("SHA256withRSA").build(private key) a
-    // ContentSigner over the bundle's RSA key.
     private static BasicOcspResp CreateBasicOcspResponse(X509Bundle responderBundle,
                                                          X509Certificate2[] certChain)
     {

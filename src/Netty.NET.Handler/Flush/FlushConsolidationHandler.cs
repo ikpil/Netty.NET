@@ -56,7 +56,6 @@ public class FlushConsolidationHandler : ChannelDuplexHandler
 {
     private readonly int explicitFlushAfterFlushes;
     private readonly bool consolidateWhenNoReadInProgress;
-    // CLR: the Runnable is an Action (the anonymous class is a lambda over the handler's fields).
     private readonly Action flushTask;
     private int flushPendingCount;
     private bool readInProgress;
@@ -172,8 +171,6 @@ public class FlushConsolidationHandler : ChannelDuplexHandler
         ctx.FireExceptionCaught(cause);
     }
 
-    // CLR: disconnect(ctx, promise) and close(ctx, promise) are the Task-returning DisconnectAsync/CloseAsync; the
-    // returned Task replaces the promise.
     public override Task DisconnectAsync(IChannelHandlerContext ctx, CancellationToken cancellationToken)
     {
         // Try to flush one last time if flushes are pending before disconnect the channel.
@@ -227,8 +224,7 @@ public class FlushConsolidationHandler : ChannelDuplexHandler
         ctx.Flush();
     }
 
-    // CLR: eventLoop().submit(flushTask) is SubmitAsync(flushTask, token); the returned Task is not observed, as the
-    // source keeps the Future only to cancel it.
+    // The returned Task is not observed, as the source keeps the Future only to cancel it.
     private void ScheduleFlush(IChannelHandlerContext ctx)
     {
         if (nextScheduledFlush == null)

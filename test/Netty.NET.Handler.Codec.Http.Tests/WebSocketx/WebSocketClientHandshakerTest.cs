@@ -28,23 +28,7 @@ using static Netty.NET.Handler.Codec.Http.WebSocketx.WebSocketServerHandshaker13
 
 namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx;
 
-// CLR: java.net.URI is System.Uri (see WebSocketClientHandshaker): URI.create(s) is the private helper Create, new
-// Uri(s, UriKind.RelativeOrAbsolute), which accepts the relative references of the source. CharSequence is
-// ICharSequence (the HttpHeaderNames constants are AsciiString). The protected newHandshakeRequest(),
-// newWebsocketDecoder() and newWebSocketEncoder() that the Java tests call through package access are reached through
-// the internal forwarders InvokeNewHandshakeRequest(), InvokeNewWebsocketDecoder() and InvokeNewWebSocketEncoder(); the
-// anonymous WebSocketClientHandshaker and SimpleChannelInboundHandler subclasses are the named nested classes
-// DelegatingHandshaker and FinishHandshakeHandler. ChannelFuture is Task: isSuccess() is IsCompletedSuccessfully,
-// isDone() is IsCompleted, cause() is the InnerException of Task.Exception, and syncUninterruptibly() is
-// GetAwaiter().GetResult(). The deprecated getUri() used by testUpgradeUrl is not ported (core, getUri() names uri()),
-// so the test reads Uri(). @Timeout(3000 ms) is the xUnit Timeout of [Fact], which applies to async tests only, so the
-// two timed tests run the body with Task.Run and return that Task. CompositeByteBuf addComponent(true, buf) is
-// AddComponent(buf, true) (Buffer port parameter order). assertThrows is Assert.ThrowsAny, assertInstanceOf is
-// Assert.IsAssignableFrom, getMessage() is Message, String.getBytes(US_ASCII) is Encoding.ASCII.GetBytes and
-// readInbound()/readOutbound() are ReadInbound<T>()/ReadOutbound<T>(). xUnit refuses a test method with overloads
-// (https://xunit.net/xunit.analyzers/rules/xUnit1024), so the private testHttpResponseAndFrameInSameBuffer(boolean)
-// helper takes the suffix 0, as core's HttpResponseDecoderTest does, and assertEquals(1, list.size()) is Assert.Single
-// (https://xunit.net/xunit.analyzers/rules/xUnit2013).
+// Run the timed test bodies as tasks so xUnit can enforce the timeout.
 public abstract class WebSocketClientHandshakerTest
 {
     protected abstract WebSocketClientHandshaker NewHandshaker(Uri uri, string subprotocol, HttpHeaders headers,

@@ -37,30 +37,10 @@ namespace Netty.NET.Handler.Codec.Http2.Tests;
  * Testing the {@link InboundHttp2ToHttpAdapter} and base class {@link InboundHttp2ToHttpAdapter} for HTTP/2
  * frames into {@link HttpObject}s
  */
-// CLR: the @Mock listeners are Moq mocks created with the test instance (MockitoAnnotations.initMocks in @BeforeEach);
-// verify(..., times(n)) is Verify(..., Times.Once()/Exactly(n)) and an ArgumentCaptor's values are the arguments of the
-// recorded MessageReceived invocations (CapturedMessages; getValue() is the last one)
-// (https://github.com/devlooped/moq/wiki/Quickstart). Castle DynamicProxy, which Moq uses, cannot implement a private
-// interface, so the private HttpResponseListener/HttpSettingsListener are public nested interfaces. @AfterEach is
-// IAsyncLifetime.DisposeAsync, which awaits the close Tasks and the graceful shutdown of the event loop groups
-// (syncUninterruptibly() is awaiting the Task), as Http2ConnectionRoundtripTest does. CountDownLatch is CountdownEvent
-// and await(5, SECONDS) Wait(5 s); latch.countDown() is CountDown(latch), which stops at zero as CountDownLatch does
-// (CountdownEvent.Signal throws at zero). The anonymous Http2Runnable instances are the nested ActionRunnable over a lambda;
-// the anonymous ChannelInitializer/ChannelHandlerAdapter/ChannelInboundHandlerAdapter classes are nested classes.
-// ctx.newPromise() is Http2CodecUtil.NewPromise() and the encoder's returned Tasks are discarded, as Java ignores the
-// futures. MultiThreadIoEventLoopGroup/LocalIoHandler/LocalServerChannel/LocalChannel/ServerBootstrap/Bootstrap are the
-// Transport ports; bind(...).sync().channel() and connect(...).awaitUninterruptibly() are BindAsync/ConnectAsync, and new
-// LocalAddress(getClass()) is LocalAddress(Type). assertEquals(request, captured) compares with Equals
-// (DefaultFullHttpRequest/DefaultFullHttpResponse keep Java's equals); assertEquals of two Http2Settings calls equals,
-// which AssertSettingsEquals keeps (xUnit would compare the dictionaries entry by entry). String.getBytes() with the
-// default charset is Encoding.UTF8 (the texts are ASCII); "çã".getBytes(UTF_8) is Encoding.UTF8.GetBytes.
-// FullHttpMessage.replace(ByteBuf) returns IByteBufHolder (narrowing re-declarations are inherited,
-// docs/codec-http-porting.md), so its result is cast to IFullHttpMessage. SimpleChannelInboundHandler<HttpObject> is
-// SimpleChannelInboundHandler<IHttpObject>. The @Deprecated DefaultFullHttpRequest(..., boolean validateHeaders) and
-// DefaultFullHttpResponse(..., boolean validateHeaders) constructors are not ported in codec-http (their @deprecated
-// texts name the HttpHeadersFactory constructors; docs/codec-http-porting.md, Core not ported); every call here passes
-// true, which gives headersFactory()/trailersFactory() with validation, the factories of the constructors without the
-// flag, so those constructors are used.
+// SimpleChannelInboundHandler<HttpObject> is SimpleChannelInboundHandler<IHttpObject>. The @Deprecated
+// DefaultFullHttpRequest(..., boolean validateHeaders) and DefaultFullHttpResponse(..., boolean validateHeaders)
+// constructors are not ported in codec-http (their @deprecated texts name the HttpHeadersFactory constructors;
+// docs/codec-http-porting.md, Core not ported).
 public class InboundHttp2ToHttpAdapterTest : IAsyncLifetime
 {
     private IList<IFullHttpMessage> capturedRequests;
@@ -1007,7 +987,6 @@ public class InboundHttp2ToHttpAdapterTest : IAsyncLifetime
         }
     }
 
-    // CLR: the values an ArgumentCaptor<FullHttpMessage> captures from listener.messageReceived (see the class comment).
     private static IList<IFullHttpMessage> CapturedMessages(Mock<IHttpResponseListener> listener)
     {
         return listener.Invocations
@@ -1016,8 +995,7 @@ public class InboundHttp2ToHttpAdapterTest : IAsyncLifetime
                 .ToList();
     }
 
-    // CLR: CountDownLatch.countDown(), which does nothing at zero (see the class comment); a Signal() that loses the race
-    // to zero against another thread is retried and then stops.
+    // A Signal() that loses the race to zero against another thread is retried and then stops.
     private static void CountDown(CountdownEvent latch)
     {
         while (latch.CurrentCount > 0)
@@ -1029,12 +1007,10 @@ public class InboundHttp2ToHttpAdapterTest : IAsyncLifetime
             }
             catch (InvalidOperationException)
             {
-                // CLR: the count reached zero on another thread.
             }
         }
     }
 
-    // CLR: assertEquals of two Http2Settings, which calls equals (see the class comment).
     private static void AssertSettingsEquals(Http2Settings expected, Http2Settings actual)
     {
         Assert.True(Equals(expected, actual), "expected: <" + expected + "> but was: <" + actual + ">");

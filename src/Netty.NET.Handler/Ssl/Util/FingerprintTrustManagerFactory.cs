@@ -67,18 +67,7 @@ namespace Netty.NET.Handler.Ssl.Util;
  * </pre>
  * </p>
  */
-// CLR: TrustManagerFactory/TrustManager map to X509ChainPolicy or a RemoteCertificateValidationCallback; a
-// fingerprint check cannot be expressed as a chain policy, so the trust manager is a callback (the.NET TLS
-// best-practices page implements certificate pinning as a validation callback,
-// https://learn.microsoft.com/en-us/dotnet/core/extensions/sslstream-best-practices). The class does not derive
-// from the JCA SPI helper SimpleTrustManagerFactory (jvm-only-replaced): engineGetTrustManagers() is internal
-// (protected members of a sealed class have no subclass) and returns that callback, and an implicit conversion to
-// RemoteCertificateValidationCallback keeps the Java call site SslContextBuilder.trustManager(factory) working
-// (SslContextBuilder.TrustManager(RemoteCertificateValidationCallback)). engineInit(KeyStore) and
-// engineInit(ManagerFactoryParameters), which do nothing, have no counterpart. java.util.regex.Pattern is Regex:
-// Matcher.matches() matches the whole input, so the pattern is wrapped in \A(?:...)\z (the.NET $ also matches
-// before a final newline, which Java's matches() rejects); replaceAll is Regex.Replace. The three @Deprecated
-// SHA-1 constructors, whose @deprecated text names builder(String), are not ported.
+// Use a validation callback for fingerprint checks, which cannot be expressed as a chain policy.
 public sealed class FingerprintTrustManagerFactory
 {
 
@@ -112,15 +101,7 @@ public sealed class FingerprintTrustManagerFactory
      * @param algorithm a hash algorithm
      * @param fingerprints a list of fingerprints
      */
-    // CLR: MessageDigest.getInstance(algorithm) with a JCA standard name ("SHA-256", "SHA-1", "SHA3-256", "MD5",
-    // https://docs.oracle.com/en/java/javase/17/docs/specs/security/standard-names.html; the source's deprecated
-    // constructors use the alias "SHA1") is the HashAlgorithmName of the upper-cased name without the hyphen after "SHA"
-    // (ToHashAlgorithmName): the BCL names are "SHA1", "SHA256", "SHA3-256", "MD5" and are case-sensitive
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.hashalgorithmname?view=net-10.0).
-    // HashData throws CryptographicException for
-    // an unknown algorithm and PlatformNotSupportedException for one the platform lacks, which become the
-    // IllegalArgumentException (ArgumentException) of NoSuchAlgorithmException. getDigestLength() is the length of the
-    // hash of no data. String.format("%d") is the invariant-culture integer text.
+    // Normalize Java hash aliases before using the case-sensitive BCL algorithm names.
     internal FingerprintTrustManagerFactory(string algorithm, byte[][] fingerprints)
     {
         ObjectUtil.CheckNotNull(algorithm, "algorithm");
@@ -209,31 +190,16 @@ public sealed class FingerprintTrustManagerFactory
         return list.ToArray();
     }
 
-    // CLR: engineGetTrustManagers() returns the one trust manager.
     internal RemoteCertificateValidationCallback[] EngineGetTrustManagers()
     {
         return new RemoteCertificateValidationCallback[] { tm.Verify };
     }
 
-    // CLR: the trust manager of this factory, so that SslContextBuilder.TrustManager(RemoteCertificateValidationCallback)
-    // accepts the factory where Java passes it to trustManager(TrustManagerFactory) (see the class comment).
     public static implicit operator RemoteCertificateValidationCallback(FingerprintTrustManagerFactory factory)
     {
         return factory == null ? null : factory.tm.Verify;
     }
 
-    // CLR: CertificateException (and CertificateEncodingException) is CryptographicException and getSubjectDN() is
-    // X509Certificate.Subject. getAcceptedIssuers() has no callback counterpart. Verify is the
-    // RemoteCertificateValidationCallback: the sender is the authenticating SslStream (measured), whose IsServer
-    // tells whether the peer is a client (checkClientTrusted) or a server (checkServerTrusted; also for a sender
-    // that is not an SslStream), chain[0] is the remote certificate, and a check that fails throws its
-    // CryptographicException, which SslStream passes on to the authenticating caller (measured:
-    // AuthenticateAsClientAsync throws the callback's exception), as the JSSE handshake fails with the trust
-    // manager's CertificateException as cause. This trust manager is a plain X509TrustManager, which JSSE wraps
-    // "with AbstractTrustManagerWrapper and add hostname verification by itself" (InsecureTrustManagerFactory); so
-    // a remote certificate that SslStream reports with RemoteCertificateNameMismatch is rejected (SslContext
-    // clears that flag when endpoint identification is disabled). A missing remote certificate cannot be
-    // fingerprinted and is rejected.
     private sealed class TrustManager
     {
         private readonly FingerprintTrustManagerFactory parent;
@@ -297,7 +263,6 @@ public sealed class FingerprintTrustManagerFactory
             }
         }
 
-        // CLR: MessageDigest.digest(cert.getEncoded()) is the one-shot hash of RawData, the DER encoding.
         private byte[] Fingerprint(X509Certificate2 cert)
         {
             return CryptographicOperations.HashData(parent.tlmd, cert.RawData);

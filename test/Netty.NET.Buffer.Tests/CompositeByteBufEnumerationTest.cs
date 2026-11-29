@@ -43,18 +43,14 @@ public class CompositeByteBufEnumerationTest
 
         try
         {
-            // CLR: MoveNext/Current replace hasNext/next; Current is invalid before the first MoveNext.
             Assert.Throws<InvalidOperationException>(() => it.Current);
             Assert.True(it.MoveNext());
             Assert.Same(Unpooled.EmptyBuffer, it.Current);
-            // CLR: the enumerator returns the shared borrowed component cache.
             Assert.Same(cbuf.InternalComponent(0), it.Current);
             Assert.True(it.MoveNext());
             Assert.Same(Unpooled.EmptyBuffer, it.Current);
             Assert.False(it.MoveNext());
 
-            // CLR: an exhausted IEnumerator keeps returning false and its Current throws InvalidOperationException
-            // instead of next() throwing NoSuchElementException; Reset is unsupported.
             Assert.False(it.MoveNext());
             Assert.Throws<InvalidOperationException>(() => it.Current);
             Assert.Throws<NotSupportedException>(() => it.Reset());
@@ -110,8 +106,6 @@ public class CompositeByteBufEnumerationTest
 
         try
         {
-            // CLR: MoveNext combines hasNext/next and detects the component-count change;
-            // InvalidOperationException replaces ConcurrentModificationException.
             Assert.Throws<InvalidOperationException>(() => it.MoveNext());
             Assert.Throws<InvalidOperationException>(() => it.Current);
         }
@@ -132,8 +126,6 @@ public class CompositeByteBufEnumerationTest
 
         try
         {
-            // CLR: MoveNext combines hasNext/next and detects the component-count change;
-            // InvalidOperationException replaces ConcurrentModificationException.
             Assert.Throws<InvalidOperationException>(() => it.MoveNext());
             Assert.Throws<InvalidOperationException>(() => it.Current);
         }
@@ -555,7 +547,6 @@ public class CompositeByteBufEnumerationTest
     [InlineData(true, true)]
     public void ComponentSliceFromFlattenedCompositeShouldHaveCorrectView(bool direct, bool pooled)
     {
-        // CLR: exercise the original pooled factory as well as heap/native unpooled storage.
         var allocator = new NativeMemoryAllocator(pooled ? 8192 : 64);
         using var pool = pooled ? new PooledByteBufAllocator(direct, pageSize: 4096,
             maxOrder: 1, nativeAllocator: allocator) : null;

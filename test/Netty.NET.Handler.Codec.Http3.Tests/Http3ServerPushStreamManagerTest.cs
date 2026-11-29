@@ -29,18 +29,6 @@ using static Netty.NET.Handler.Codec.Http3.Tests.Http3TestUtils;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: @BeforeEach setUp() runs in the constructor and @AfterEach tearDown() is Dispose() (xUnit creates a test
-// class instance per test and disposes it after the test). The project has no Moq, so
-// mock(ChannelHandlerContext.class) with when(controlStreamHandlerCtx.channel()).thenReturn(localControlStream) is
-// the private nested class MockChannelHandlerContext with Mockito's default answers: Channel returns the stubbed
-// stream and every other member does nothing and returns null, false or the default value (the frames reach the
-// handlers only through it, as in Java). Callable<EmbeddedQuicStreamChannel> is Func<EmbeddedQuicStreamChannel>,
-// and the @FunctionalInterface PushStreamFactory is a private delegate. PushStreamListener's write(ctx, msg,
-// promise) is WriteAsync(ctx, msg, cancellationToken) returning base.WriteAsync.
-// assertThrows(IllegalStateException.class,...) is Assert.ThrowsAny<InvalidOperationException>,
-// assertInstanceOf(T.class, x) Assert.IsAssignableFrom<T>, and assertEquals(int, long) a long literal.
-// Http3.getLocalControlStream is Http3.GetLocalControlStream; the connection handler's localControlStreamHandler
-// is the internal field. The throws clauses and @Nullable (org.jetbrains.annotations) have no counterpart.
 public class Http3ServerPushStreamManagerTest : IDisposable
 {
 
@@ -194,7 +182,6 @@ public class Http3ServerPushStreamManagerTest : IDisposable
     {
         return NewPushStream(() =>
         {
-            // CLR: the Promise of channel.eventLoop().newPromise() is the returned Task (see the class comment).
             Task<IQuicStreamChannel> promise = manager.NewPushStreamAsync(pushId, pushStreamHandler, b => b);
             return (EmbeddedQuicStreamChannel) promise.GetAwaiter().GetResult();
         });
@@ -235,7 +222,6 @@ public class Http3ServerPushStreamManagerTest : IDisposable
 
     private delegate EmbeddedQuicStreamChannel PushStreamFactory(long pushId);
 
-    // CLR: mock(ChannelHandlerContext.class) with its stubbing (see the class comment).
     private sealed class MockChannelHandlerContext : IChannelHandlerContext
     {
         private readonly IChannel channel;

@@ -20,7 +20,6 @@ namespace Netty.NET.Handler.Timeout;
  * A {@link TimeoutException} raised by {@link ReadTimeoutHandler} when no data
  * was read within a certain period of time.
  */
-// CLR: serialVersionUID is JVM serialization metadata and has no counterpart.
 public sealed class ReadTimeoutException : TimeoutException
 {
     public static readonly ReadTimeoutException INSTANCE = new ReadTimeoutException(true);

@@ -23,9 +23,6 @@ namespace Netty.NET.Handler.Codec.Mqtt;
 /**
  * Mqtt version specific constant values used by multiple classes in mqtt-codec.
  */
-// CLR: an enum with fields and methods is a sealed class with static readonly constants; Name(), Values() and
-// ToString() stand for the java.lang.Enum members (see MqttQoS). The protocol level stays a byte.
-// CharsetUtil.UTF_8 is Encoding.UTF8.
 public sealed class MqttVersion
 {
     public static readonly MqttVersion MQTT_3_1 = new MqttVersion(nameof(MQTT_3_1), "MQIsdp", (byte) 3);
@@ -34,8 +31,6 @@ public sealed class MqttVersion
 
     private readonly string name;
     private readonly byte level;
-    // CLR: the constant name that java.lang.Enum keeps for name() and toString(); 'name' is the protocol name field
-    // of the source.
     private readonly string constantName;
 
     private MqttVersion(string constantName, string protocolName, byte protocolLevel)
@@ -76,9 +71,6 @@ public sealed class MqttVersion
             mv = MQTT_5;
             break;
         default:
-            // CLR: Java string conversion renders a null reference as "null"
-            // (https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.11); C# concatenation renders it
-            // as an empty string (https://learn.microsoft.com/dotnet/csharp/language-reference/operators/addition-operator).
             throw new MqttUnacceptableProtocolVersionException((protocolName ?? "null") + " is an unknown protocol name");
         }
 
@@ -87,8 +79,6 @@ public sealed class MqttVersion
             return mv;
         }
 
-        // CLR: the Java byte is signed (-128..127, https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.2.1)
-        // and the C# byte is not, so the message prints the level through sbyte to keep the Java text.
         throw new MqttUnacceptableProtocolVersionException((protocolName ?? "null") + " and " +
                 ((sbyte) protocolLevel).ToString(CultureInfo.InvariantCulture) + " don't match");
     }

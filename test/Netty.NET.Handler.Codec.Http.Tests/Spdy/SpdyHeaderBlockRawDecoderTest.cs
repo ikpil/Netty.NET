@@ -24,11 +24,6 @@ namespace Netty.NET.Handler.Codec.Http.Tests.Spdy;
 
 #pragma warning disable xUnit2013 // assertEquals(n, collection.size()) of the source stays Assert.Equal(n, Count).
 
-// CLR: ByteBufAllocator.DEFAULT is IByteBufAllocator.Default. String.getBytes() (the default charset) of the ASCII
-// name and value is Encoding.UTF8. The Strings that Java passes as CharSequence header names are wrapped by the
-// core test helper HttpHeadersTestUtils.Of (StringCharSequence). assertEquals(String, headers.get(name)) compares
-// the String with the stored value through equals; the C# value is a StringCharSequence, so the assertions read it
-// as text with GetAsString/GetAllAsString (the ISpdyHeaders members that "convert the result to a String").
 public class SpdyHeaderBlockRawDecoderTest : IDisposable
 {
 

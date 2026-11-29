@@ -26,10 +26,6 @@ namespace Netty.NET.Handler.Codec.Redis.Tests;
 /**
  * Verifies the correct functionality of the {@link RedisEncoder}.
  */
-// CLR: xUnit creates a new test class instance for every test, so the @BeforeEach setup() runs from the constructor
-// and the @AfterEach teardown() from Dispose() (https://xunit.net/docs/shared-context). assertArrayEquals is
-// Assert.Equal on the arrays, ArrayList is List, and the int concatenated into the expected text uses the invariant
-// culture (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
 public class RedisEncoderTest : IDisposable
 {
 

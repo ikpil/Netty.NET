@@ -99,10 +99,6 @@ public class Base64Test
         TestEncode(src, expectedEncoded);
     }
 
-    // CLR: CertificateFactory.getInstance("X.509").generateCertificate(InputStream) is
-    // X509CertificateLoader.LoadCertificate, which loads a single PEM or DER certificate from its data
-    // (https://learn.microsoft.com/dotnet/api/system.security.cryptography.x509certificates.x509certificateloader.loadcertificate)
-    // and takes the bytes themselves, so no ByteArrayInputStream (MemoryStream) is wrapped around them.
     private static X509Certificate2 CertFromString(string @string)
     {
         byte[] bin = Encoding.ASCII.GetBytes(@string);
@@ -165,12 +161,9 @@ public class Base64Test
             int size, ByteOrder order, Base64Dialect dialect, bool breakLines, bool padded)
     {
         byte[] bytes = new byte[size];
-        // CLR: ThreadLocalRandom.current() is Random.Shared, the thread-safe instance usable from any thread
-        // (https://learn.microsoft.com/dotnet/api/system.random.shared).
         Random.Shared.NextBytes(bytes);
 
         // JDK encoder / decoder
-        // CLR: java.util.Base64 is replaced by the BCL codecs of GetEncoder()/GetUrlEncoder()/GetDecoder()/GetUrlDecoder().
         Func<byte[], byte[]> jdkEncoder =
                 dialect == Base64Dialect.STANDARD ? GetEncoder() : GetUrlEncoder();
         jdkEncoder = padded ? jdkEncoder : WithoutPadding(jdkEncoder);
@@ -228,9 +221,8 @@ public class Base64Test
         return src => Encoding.ASCII.GetBytes(Convert.ToBase64String(src));
     }
 
-    // CLR: java.util.Base64.getUrlEncoder() uses the URL and Filename safe alphabet and pads. Base64Url uses '-' and '_'
-    // and omits the optional padding (https://learn.microsoft.com/dotnet/api/system.buffers.text.base64url.encodetoutf8),
-    // so the padding is appended to a multiple of four characters.
+    // Base64Url uses '-' and '_' and omits the optional padding, so the padding is appended to a multiple of four
+    // characters.
     private static Func<byte[], byte[]> GetUrlEncoder()
     {
         return src =>
@@ -274,14 +266,11 @@ public class Base64Test
         };
     }
 
-    // CLR: Base64Url decoding treats padding as optional
-    // (https://learn.microsoft.com/dotnet/api/system.buffers.text.base64url.decodefromutf8), as the JDK URL decoder does.
     private static Func<byte[], byte[]> GetUrlDecoder()
     {
         return src => System.Buffers.Text.Base64Url.DecodeFromUtf8(src);
     }
 
-    // CLR: MemoryStream replaces ByteArrayOutputStream and the using statement replaces try-with-resources.
     private static byte[] InsertNewLines(byte[] src)
     {
         if (src == null || src.Length == 0)
@@ -350,7 +339,6 @@ public class Base64Test
 
             try
             {
-                // CLR: IllegalArgumentException is ArgumentException.
                 Assert.Throws<ArgumentException>(() => Base64.Decode(buf));
             }
             finally

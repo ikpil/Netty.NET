@@ -22,10 +22,6 @@ namespace Netty.NET.Handler.Codec.Redis;
 /**
  * Header of Redis Array Message.
  */
-// CLR: the numbers in the exception message and in toString() use the invariant culture, because Java's decimal text
-// does not depend on a culture while Int32/Int64.ToString() and StringBuilder.Append(Int64) format with the current
-// culture (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring,
-// https://learn.microsoft.com/en-us/dotnet/api/system.text.stringbuilder.append).
 [UnstableApi]
 public class ArrayHeaderRedisMessage : IRedisMessage
 {

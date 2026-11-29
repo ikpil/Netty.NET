@@ -21,14 +21,8 @@ using System.IO.Hashing;
 
 namespace Netty.NET.Handler.Codec.Compression;
 
-// CLR: BCL inflaters can read ahead. Feed GZIP bodies and zlib bodies with preset dictionaries one byte at a time
-// so the caller can locate the trailer and report remaining input accurately.
-// An empty feed read means more input is needed, even if strict validation reports truncation. When an output
-// buffer fills, probe one byte to distinguish stream completion and save any byte read for the next call.
-// Zlib dictionaries are verified against DICTID before their final 32 KiB are loaded as a stored block into the
-// raw inflater. Discard that block's output and verify the data trailer separately. A failed dictionary check
-// leaves the inflater waiting for a dictionary.
-// A raw inflater can accept a preset dictionary only before consuming input.
+// When an output buffer fills, probe one byte to distinguish stream completion and save any byte read for the next
+// call.
 internal sealed class Inflater
 {
     // The largest backward distance of RFC 1951, the part of a dictionary that can be referenced.
@@ -62,7 +56,6 @@ internal sealed class Inflater
     {
     }
 
-    // CLR: exactRemaining selects one byte per Read (the GZIP wrapper, see the class comment).
     internal Inflater(bool nowrap, bool exactRemaining)
     {
         this.nowrap = nowrap;

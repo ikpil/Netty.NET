@@ -36,7 +36,6 @@ public class SocketConnectSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestCloseTwice0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestCloseTwice test name.
     private async Task TestCloseTwice0(ServerBootstrap sb, Bootstrap cb)
     {
         IChannel serverChannel = null;
@@ -45,9 +44,6 @@ public class SocketConnectSourceTest : AbstractSocketTest
         try
         {
             serverChannel = await sb.ChildHandler(new ChannelInboundHandlerAdapter()).BindAsync();
-            // CLR: the LinkedBlockingQueue is an unbounded System.Threading.Channels channel, a "synchronization data
-            // structure for passing data between producers and consumers asynchronously"
-            // (https://learn.microsoft.com/en-us/dotnet/core/extensions/channels); ReadAsync is take().
             System.Threading.Channels.Channel<Task> futures = System.Threading.Channels.Channel.CreateUnbounded<Task>();
             clientChannel = await cb.Handler(new CloseOnUserEventHandler(futures.Writer))
                     .ConnectAsync(serverChannel.LocalAddress);
@@ -80,7 +76,6 @@ public class SocketConnectSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestLocalAddressAfterConnect0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestLocalAddressAfterConnect test name.
     private async Task TestLocalAddressAfterConnect0(ServerBootstrap sb, Bootstrap cb)
     {
         IChannel serverChannel = null;
@@ -88,7 +83,6 @@ public class SocketConnectSourceTest : AbstractSocketTest
 
         try
         {
-            // CLR: IPEndPoint is the java.net.InetSocketAddress counterpart.
             TaskCompletionSource<IPEndPoint> localAddressPromise =
                     new TaskCompletionSource<IPEndPoint>(TaskCreationOptions.RunContinuationsAsynchronously);
             serverChannel = await sb.ChildHandler(new LocalAddressHandler(localAddressPromise)).BindAsync();
@@ -124,10 +118,8 @@ public class SocketConnectSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestChannelEventsFiredWhenClosedDirectly0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestChannelEventsFiredWhenClosedDirectly test name.
     private async Task TestChannelEventsFiredWhenClosedDirectly0(ServerBootstrap sb, Bootstrap cb)
     {
-        // CLR: the LinkedBlockingQueue<Integer> is an unbounded channel, as in testCloseTwice.
         System.Threading.Channels.Channel<int> events = System.Threading.Channels.Channel.CreateUnbounded<int>();
 
         IChannel sc = null;
@@ -140,9 +132,8 @@ public class SocketConnectSourceTest : AbstractSocketTest
 
             cb.Handler(new ActiveInactiveEventsHandler(events.Writer));
             // Connect and directly close again.
-            // CLR: ChannelFutureListener.CLOSE closes the future's channel once the connect completes; a synchronous
-            // continuation of the connect Task does the same. A failed Bootstrap connect Task carries no channel, and
-            // Bootstrap already closes the channel of a failed connect (Bootstrap.cs).
+            // A failed Bootstrap connect Task carries no channel, and Bootstrap already closes the channel of a
+            // failed connect (Bootstrap.cs).
             Task<IChannel> connectFuture = cb.ConnectAsync(sc.LocalAddress);
             _ = connectFuture.ContinueWith(future =>
             {
@@ -204,15 +195,12 @@ public class SocketConnectSourceTest : AbstractSocketTest
                         "[fastopen-composite-reader-index]"));
     }
 
-    // CLR: xUnit1024 forbids overloading the TestWriteWithFastOpenBeforeConnect test name, so both the body and the
-    // protected overload that takes the initial data factory are named TestWriteWithFastOpenBeforeConnect0.
     private async Task TestWriteWithFastOpenBeforeConnect0(ServerBootstrap sb, Bootstrap cb)
     {
         await TestWriteWithFastOpenBeforeConnect0(sb, cb,
                 channel => ByteBufUtil.WriteAscii(UnpooledByteBufAllocator.Default, "[fastopen]"), "[fastopen]");
     }
 
-    // CLR: java.util.function.Function<Channel, ByteBuf> is Func<IChannel, ByteBuf>.
     protected virtual async Task TestWriteWithFastOpenBeforeConnect0(ServerBootstrap sb, Bootstrap cb,
                                                                     Func<IChannel, ByteBuf> initialDataFactory,
                                                                     string expectedInitialData)
@@ -221,8 +209,6 @@ public class SocketConnectSourceTest : AbstractSocketTest
         sb.ChildOption(ChannelOption.AUTO_READ, true);
         cb.Option(ChannelOption.AUTO_READ, true);
 
-        // CLR: ActionChannelInitializer carries the initChannel body of the source's anonymous
-        // ChannelInitializer<SocketChannel>.
         sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
                 ch.Pipeline.AddLast(new EchoServerHandler())));
 
@@ -241,8 +227,6 @@ public class SocketConnectSourceTest : AbstractSocketTest
         IChannel channel = await register;
         Task write = channel.WriteAsync(initialDataFactory(channel));
         EndPoint remoteAddress = sc.LocalAddress;
-        // CLR: Channel.connect(...) returns a Task without the channel, so connectFuture.sync().channel() is the
-        // registered channel itself.
         Task connectFuture = channel.ConnectAsync(remoteAddress);
         await connectFuture;
         IChannel cc = channel;
@@ -302,7 +286,6 @@ public class SocketConnectSourceTest : AbstractSocketTest
         cb.Option(ChannelOption.TCP_FASTOPEN_CONNECT, true);
     }
 
-    // CLR: InetAddress.isAnyLocalAddress() is a comparison with the IPv4 and IPv6 wildcard addresses.
     private static void AssertLocalAddress(IPEndPoint address)
     {
         Assert.True(address.Port > 0);
@@ -343,12 +326,7 @@ public class SocketConnectSourceTest : AbstractSocketTest
 
     private class BufferingClientHandler : ChannelInboundHandlerAdapter
     {
-        // CLR: SemaphoreSlim "limits the number of threads that can access a resource or pool of resources
-        // concurrently" (https://learn.microsoft.com/en-us/dotnet/api/system.threading.semaphoreslim) and replaces
-        // java.util.concurrent.Semaphore; Release(int) is release(int).
         private readonly SemaphoreSlim semaphore = new SemaphoreSlim(0);
-        // CLR: ByteArrayOutputStream's write/reset/toByteArray are synchronized methods (OpenJDK
-        // https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/java/io/ByteArrayOutputStream.java);
         // MemoryStream is not, so a lock on it takes their place.
         private readonly MemoryStream streamBuffer = new MemoryStream();
 
@@ -369,13 +347,10 @@ public class SocketConnectSourceTest : AbstractSocketTest
             }
             else
             {
-                // CLR: ArgumentException is the IllegalArgumentException counterpart.
                 throw new ArgumentException("Unexpected message type: " + msg);
             }
         }
 
-        // CLR: SemaphoreSlim has no multi-count acquire, so acquire(expectedBytes) waits expectedBytes times; with this
-        // single consumer it takes the same permits. The method is asynchronous so the wait does not block a thread.
         internal async Task<string> CollectBuffer(int expectedBytes)
         {
             for (int i = 0; i < expectedBytes; i++)

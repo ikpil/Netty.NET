@@ -40,19 +40,16 @@ namespace Netty.NET.Common;
      * A constructor to stop this class being constructed.
      */
 // Unused
-// CLR adaptation: the static class declaration prevents construction.
 public static class NetUtil
 {
     /**
      * The {@link Inet4Address} that represents the IPv4 loopback address '127.0.0.1'
      */
-    // CLR: IPAddress has a mutable ScopeId, so like LOCALHOST every read returns an independent copy.
     public static IPAddress LOCALHOST4 => CopyAddress(localhost4);
 
     /**
      * The {@link Inet6Address} that represents the IPv6 loopback address '::1'
      */
-    // CLR: IPAddress has a mutable ScopeId, so like LOCALHOST every read returns an independent copy.
     public static IPAddress LOCALHOST6 => CopyAddress(localhost6);
 
     /**
@@ -143,8 +140,6 @@ public static class NetUtil
      * @see <a href="https://docs.oracle.com/javase/8/docs/api/java/net/doc-files/net-properties.html">Java SE
      *      networking properties</a>
      */
-    // CLR adaptation: these environment keys configure Netty policy, not System.Net itself.
-    // Values are captured once by this type's explicit static constructor.
     /// <summary>
     /// Gets the IPv4-only policy captured from the java.net.preferIPv4Stack environment variable.
     /// Consumers must apply this policy when resolving addresses or creating sockets;
@@ -382,7 +377,6 @@ public static class NetUtil
                 }
 
                 // Should never happen!
-                // CLR adaptation: numeric scope IDs are passed to the IPv6 constructor directly.
                 return new IPAddress(bytes, scopeId);
             }
 
@@ -844,7 +838,7 @@ public static class NetUtil
         }
 
         // Should never happen
-        // CLR adaptation: scope 0 means an unspecified zone; CLR rejects Java's -1 sentinel.
+        // CLR rejects Java's -1 sentinel.
         return new IPAddress(bytes, 0);
     }
 
@@ -1089,7 +1083,7 @@ public static class NetUtil
         string port = ipAddress.Port.ToString(CultureInfo.InvariantCulture);
         StringBuilder sb;
 
-        // CLR adaptation: IPEndPoint always contains a resolved address; formatting needs no DNS lookup.
+        // formatting needs no DNS lookup.
         IPAddress address = ipAddress.Address;
         string hostString = ToAddressString(address);
         sb = NewSocketAddressStringBuilder(hostString, port, address.AddressFamily == AddressFamily.InterNetwork);

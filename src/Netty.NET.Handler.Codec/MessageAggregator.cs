@@ -45,9 +45,8 @@ namespace Netty.NET.Handler.Codec;
  * @param <C> the type of the content message (must be a subtype of {@link ByteBufHolder})
  * @param <O> the type of the aggregated message (must be a subtype of {@code S} and {@link ByteBufHolder})
  */
-// CLR: ByteBufHolder is IByteBufHolder. O also has the class constraint because Java type arguments are reference types
-// and currentMessage is reset to null; C# does not convert a type parameter to an unrelated type parameter, so the
-// unchecked (S)/(C) casts go through object.
+// ByteBufHolder is IByteBufHolder. O also has the class constraint because Java type arguments are reference types
+// and currentMessage is reset to null.
 public abstract class MessageAggregator<I, S, C, O> : MessageToMessageDecoder<I>
     where C : IByteBufHolder
     where O : class, IByteBufHolder
@@ -60,8 +59,6 @@ public abstract class MessageAggregator<I, S, C, O> : MessageToMessageDecoder<I>
 
     private int maxCumulationBufferComponents = DEFAULT_MAX_COMPOSITEBUFFER_COMPONENTS;
     private IChannelHandlerContext ctx;
-    // CLR: a Task continuation replaces the ChannelFutureListener
-    // (https://learn.microsoft.com/dotnet/api/system.threading.tasks.task.continuewith).
     private Action<Task> continueResponseWriteListener;
 
     private bool aggregating;
@@ -247,8 +244,6 @@ public abstract class MessageAggregator<I, S, C, O> : MessageToMessageDecoder<I>
                 Action<Task> listener = continueResponseWriteListener;
                 if (listener == null)
                 {
-                    // CLR: future.cause() of an unsuccessful write is the Task's exception, or a TaskCanceledException
-                    // (an OperationCanceledException, as the cause of a cancelled Java future is a CancellationException).
                     continueResponseWriteListener = listener = future =>
                     {
                         if (!future.IsCompletedSuccessfully)
@@ -273,8 +268,6 @@ public abstract class MessageAggregator<I, S, C, O> : MessageToMessageDecoder<I>
                 if (closeAfterWrite)
                 {
                     handleIncompleteAggregateDuringClose = false;
-                    // CLR: ChannelFutureListener.CLOSE closes future.channel(), which is ctx.Channel; a Task has no
-                    // channel. It is registered after the listener above, as in the source.
                     _ = future.ContinueWith(_ => ctx.Channel.CloseAsync(), CancellationToken.None,
                             TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
                     return;
@@ -388,7 +381,6 @@ public abstract class MessageAggregator<I, S, C, O> : MessageToMessageDecoder<I>
         }
     }
 
-    // CLR: CompositeByteBuf.AddComponent takes the buffer before the increaseWriterIndex flag.
     private static void AppendPartialContent(CompositeByteBuf content, ByteBuf partialContent)
     {
         if (partialContent.IsReadable())

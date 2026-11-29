@@ -24,14 +24,6 @@ using Netty.NET.Transport.Channels.Local;
 
 namespace Netty.NET.Example.LocalEcho;
 
-// CLR: System.getProperty is ExampleLauncher.GetProperty (the -Dname=value arguments).
-// main blocks on bind(addr).sync() and connect(addr).sync(); the async Main awaits those Tasks
-// (docs/transport-porting.md: sync() is awaiting the Task), and connect(addr).sync().channel() is the result of
-// ConnectAsync. The anonymous ChannelInitializers are ActionChannelInitializers. new BufferedReader(new
-// InputStreamReader(System.in)) is Console.In, whose ReadLine also returns null at the end of the input, and
-// "quit".equalsIgnoreCase(line) is an ordinal case-insensitive comparison. lastWriteFuture.awaitUninterruptibly() waits
-// for the write without throwing its failure, which awaiting Task.WhenAny(lastWriteFuture) does.
-// shutdownGracefully() is ShutdownGracefullyAsync(), whose Task is discarded as Java discards the future.
 public sealed class LocalEcho
 {
 

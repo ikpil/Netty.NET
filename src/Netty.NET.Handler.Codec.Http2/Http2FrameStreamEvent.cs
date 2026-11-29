@@ -16,8 +16,6 @@
 
 namespace Netty.NET.Handler.Codec.Http2;
 
-// CLR: the simple Java enum Type is a C# enum; type() is Type_(): a member cannot share the name of the nested Type
-// enum (CS0102, owner rule: trailing underscore). The package-private factories are internal.
 public sealed class Http2FrameStreamEvent
 {
 

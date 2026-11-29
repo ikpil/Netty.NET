@@ -16,21 +16,7 @@
 
 namespace Netty.NET.Transport.Tests;
 
-// CLR: resumptionWithLargeCertificates, the only test of this class, is CLR-inapplicable (recorded with its reason and
-// evidence in the transport porting manifest), so the class holds no code. Its subject is the certificate list limit of
-// the OPENSSL provider (netty-tcnative): @EnabledIf("supportKeyManagerAndTLS13") runs it only when OpenSsl.isAvailable(),
-// OpenSsl.supportsKeyManagerFactory() and SslProvider.isTlsv13Supported(SslProvider.OPENSSL) hold, and both contexts are
-// SslProvider.OPENSSL contexts with OpenSslContextOption.MAX_CERTIFICATE_LIST_BYTES = 32768, so that a client certificate
-// carrying an extension of 16384 - 768 to 16384 random bytes (certExtensionSizes(), around the default maximum handshake
-// message length) passes a TLSv1.3 handshake with ClientAuth.REQUIRE and an echo (the change that added it is "More
-// thorough testing of max_cert_list in OPENSSL provider", netty #14811). OpenSsl, OpenSslContextOption and the OPENSSL
-// provider are library-not-ported (owner decision 2026-11-24, docs/handler-ssl-design.md; SslContextBuilder.Build()
-// throws NotSupportedException for OPENSSL, docs/handler-porting.md, "Context layer"), so supportKeyManagerAndTLS13() is
-// false in this port, as on a JVM without OpenSSL. The JDK provider has no counterpart of the option either: the
-// SslStream authentication options have no certificate list or handshake message size setting
-// (https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslserverauthenticationoptions?view=net-10.0).
-// The @TestInstance(PER_CLASS) @BeforeAll/@AfterAll lifecycle (the ecp256 root certificate and the NIO event loop group),
-// supportKeyManagerAndTLS13(), certExtensionSizes() and the test body only serve that test and are not ported.
+// This fixture requires configuring OpenSSL's certificate-list limit. SslStream exposes no equivalent option.
 public class SocketSslLargeCertificateTest
 {
 }

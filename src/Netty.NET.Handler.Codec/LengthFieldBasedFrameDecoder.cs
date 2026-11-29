@@ -183,9 +183,6 @@ namespace Netty.NET.Handler.Codec;
  * </pre>
  * @see LengthFieldPrepender
  */
-// CLR: List<Object> out is IList<object> @out and 'in' is @in (C# keywords); java.nio.ByteOrder is the Common port's
-// Netty.NET.Common.Internal.ByteOrder. Numbers in messages use the invariant culture (Int32.ToString() otherwise uses
-// "the NumberFormatInfo object of the current culture", https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
 public class LengthFieldBasedFrameDecoder : ByteToMessageDecoder
 {
     private readonly ByteOrder byteOrder;
@@ -319,7 +316,6 @@ public class LengthFieldBasedFrameDecoder : ByteToMessageDecoder
 
         if (lengthFieldOffset > maxFrameLength - lengthFieldLength)
         {
-            // CLR: IllegalArgumentException is ArgumentException.
             throw new ArgumentException(
                     "maxFrameLength (" + maxFrameLength.ToString(CultureInfo.InvariantCulture) + ") " +
                     "must be equal to or greater than " +

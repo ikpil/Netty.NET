@@ -34,24 +34,8 @@ namespace Netty.NET.Handler.Ssl;
 /**
  * An {@link SslContext} which uses JDK's SSL/TLS implementation.
  */
-// CLR: the SSL/TLS implementation is SslStream. The JSSE SSLContext this class wraps is replaced by the trust and
-// key material SslStream takes per connection: the TrustManagerFactory (X509ChainPolicy, the options'
-// CertificateChainPolicy) or TrustManager (RemoteCertificateValidationCallback) and the KeyManagerFactory
-// (SslStreamCertificateContext, built once per context, which "also enables extra features such as TLS session
-// resumption on Linux servers", https://learn.microsoft.com/en-us/dotnet/core/extensions/sslstream-best-practices)
-// or KeyManager (ServerCertificateSelectionCallback/LocalCertificateSelectionCallback). So the public constructors
-// that take a pre-configured SSLContext and context() are not ported, and SslContextBuilder uses the internal
-// factories NewJdkSslServerContext/NewJdkSslClientContext, which do what the constructors of the @Deprecated
-// JdkSslServerContext/ JdkSslClientContext (deprecated-not-ported) did, and the internal constructor.
-// sessionContext() (SSLSessionContext) is not ported, and newEngine(alloc[, peerHost, peerPort]) with
-// configureAndWrapEngine becomes the newHandler overrides that build a fresh
-// SslClientAuthenticationOptions/SslServerAuthenticationOptions per handler (see SslContext). The
-// JdkApplicationProtocolNegotiator types are @Deprecated and not ported (lead decision), so the negotiator is the
-// private ProtocolNegotiator holding the ALPN protocol list. The JCA Provider of the source (DEFAULT_PROVIDER, the
-// non-default-provider branch of the constructor) has no counterpart: the engine is always SslStream. PROTOCOL
-// ("TLS") only served SSLContext.getInstance in the deprecated subclasses and is not ported. SSLException is
-// AuthenticationException, IllegalArgumentException ArgumentException, UnsupportedOperationException
-// NotSupportedException and java.lang.Error UnreachableException (codec-base mappings).
+// SslStream consumes trust and key material per connection. Reuse the context configuration to build fresh
+// authentication options.
 public class JdkSslContext : SslContext
 {
 
@@ -63,15 +47,8 @@ public class JdkSslContext : SslContext
     private static readonly ISet<string> SUPPORTED_CIPHERS;
     private static readonly ISet<string> SUPPORTED_CIPHERS_NON_TLSV13;
 
-    // CLR: the TlsCipherSuite field names, whose "field names and values are based on the TLS Cipher Suites list from the
-    // Internet Assigned Numbers Authority (IANA)"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.security.tlsciphersuite?view=net-10.0), are the JSSE
-    // standard cipher suite names; this map turns a name into the value CipherSuitesPolicy takes (Enum.TryParse would also
-    // accept numbers).
     private static readonly Dictionary<string, TlsCipherSuite> TLS_CIPHER_SUITES = NewTlsCipherSuites();
 
-    // CLR: an explicit static constructor, so the defaults are computed when the class is first used, as the Java class
-    // initializer computes them. Arrays.asList(...) and the List print as AbstractCollection.toString() does.
     static JdkSslContext()
     {
         Defaults defaults = new Defaults();
@@ -90,10 +67,6 @@ public class JdkSslContext : SslContext
         }
     }
 
-    // CLR: SSLContext.getInstance(PROTOCOL).init(null, null, null), its createSSLEngine() and getProvider() have no
-    // counterpart; the defaults are computed from SslStream's protocol and cipher suite names (see DefaultProtocols and
-    // SupportedCiphers). Collections.unmodifiableSet/unmodifiableList are ReadOnlySet/ReadOnlyCollection and
-    // LinkedHashSet is HashSet (the BCL has no insertion-ordered set; the order of a set is not used for the defaults).
     private sealed class Defaults
     {
         internal string[] defaultProtocols;
@@ -119,15 +92,6 @@ public class JdkSslContext : SslContext
         }
     }
 
-    // CLR: context.getDefaultSSLParameters().getProtocols(), the protocols enabled by default, has no SslStream query:
-    // SslStream defers the choice to the operating system with SslProtocols.None, "it is recommended to defer to the
-    // operating system settings by using None value (this is the default)"
-    // (https://learn.microsoft.com/en-us/dotnet/core/extensions/sslstream-best-practices). The set holds TLSv1.3 when the
-    // wave-1 probe SslUtils.IsTLSv13EnabledByJDK() negotiated it with None, and TLSv1.2, the other version that page and
-    // the .NET Framework TLS page cover ("This document covers TLS 1.2 and TLS 1.3 only"); the engine.getEnabledProtocols()
-    // fallback is not needed, as the list always holds TLSv1.2. The deprecated SslProtocols constants are not ported, so
-    // TLSv1.1 and TLSv1 are their names. This list is reported and decides the default cipher suites; an SslStream of a
-    // context built without protocols uses SslProtocols.None (see ConfigureAndWrapEngine).
     private static string[] DefaultProtocols()
     {
         // Choose the sensible default list of protocols that respects JDK flags, eg. jdk.tls.client.protocols
@@ -148,9 +112,6 @@ public class JdkSslContext : SslContext
         return protocols.ToArray();
     }
 
-    // CLR: The source's addition of the "TLS_" form of IBM J9's "SSL_" names tests each with
-    // engine.setEnabledCipherSuites and has no counterpart (no TlsCipherSuite name starts with "SSL_"); its
-    // comments are recorded.
     private static ISet<string> SupportedCiphers()
     {
         // Choose the sensible default list of cipher suites.
@@ -206,7 +167,6 @@ public class JdkSslContext : SslContext
     private readonly IList<string> unmodifiableCipherSuites;
     private readonly IApplicationProtocolNegotiator apn;
     private readonly ClientAuth clientAuth;
-    // CLR: the trust and key material of the source's SSLContext (see the class comment).
     private readonly X509ChainPolicy trustManagerFactory;
     private readonly RemoteCertificateValidationCallback trustManager;
     private readonly SslStreamCertificateContext keyManagerFactory;
@@ -215,8 +175,6 @@ public class JdkSslContext : SslContext
     private readonly bool isClient;
     private readonly string endpointIdentificationAlgorithm;
     private readonly IList<string> serverNames;
-    // CLR: whether the protocols and cipher suites were configured (non-null); otherwise the SslStream options keep the
-    // operating system's choice (see ConfigureAndWrapEngine).
     private readonly bool defaultProtocols;
     private readonly bool restrictCipherSuites;
 
@@ -366,10 +324,6 @@ public class JdkSslContext : SslContext
         return NewHandler(alloc, null, -1, startTls);
     }
 
-    // CLR: newEngine(alloc, peerHost, peerPort) + configureAndWrapEngine, wrapped in an SslHandler as SslContext's
-    // newHandler does: the engine is a fresh SslClientAuthenticationOptions/SslServerAuthenticationOptions that the
-    // handler owns (SslHandler(options, startTls)). The allocator is not used by SslStream (the JDK engine ignores it
-    // too) and the peer port has no option (JSSE uses it as a session cache hint).
     protected internal override SslHandler NewHandler(IByteBufAllocator alloc, string peerHost, int peerPort,
                                                       bool startTls)
     {
@@ -381,13 +335,11 @@ public class JdkSslContext : SslContext
         return new SslHandler(ConfigureAndWrapEngine(new SslClientAuthenticationOptions(), peerHost), startTls);
     }
 
-    // CLR: configureAndWrapEngine for a client engine. setEnabledCipherSuites is the CipherSuitesPolicy of the cipher
+    // configureAndWrapEngine for a client engine. setEnabledCipherSuites is the CipherSuitesPolicy of the cipher
     // suites when they were configured (NewCipherSuitesPolicy), setEnabledProtocols the EnabledSslProtocols
     // (ToSslProtocols; SslProtocols.None, the operating system's choice, when no protocols were configured),
-    // setUseClientMode is the options type, configureSSLParameters sets the host name and the endpoint identification,
-    // and the ALPN engine wrapper of the negotiator is the ApplicationProtocols list. The SSLContext's trust and key
-    // managers are the CertificateChainPolicy (a clone per handler, as the policy is mutable), the validation callback
-    // (VerifyRemoteCertificate), ClientCertificateContext and LocalCertificateSelectionCallback.
+    // setUseClientMode is the options type, configureSSLParameters sets the host name and the endpoint
+    // identification, and the ALPN engine wrapper of the negotiator is the ApplicationProtocols list.
     private SslClientAuthenticationOptions ConfigureAndWrapEngine(SslClientAuthenticationOptions engine, string peerHost)
     {
         if (restrictCipherSuites)
@@ -442,10 +394,6 @@ public class JdkSslContext : SslContext
 
         engine.ApplicationProtocols = ApplicationProtocols();
         engine.CertificateChainPolicy = trustManagerFactory?.Clone();
-        // CLR: installed for every server, ClientAuth.NONE included: a server renegotiates on SslStream only through
-        // NegotiateClientCertificateAsync, which asks the client for a certificate, and SslStream's default validation then
-        // rejects a client without one (RemoteCertificateNotAvailable, measured with RenegotiateTest), where a JSSE server
-        // without client authentication neither requests nor checks a client certificate.
         engine.RemoteCertificateValidationCallback = VerifyRemoteCertificate;
         engine.ServerCertificateContext = keyManagerFactory;
         engine.ServerCertificateSelectionCallback = serverKeyManager;
@@ -468,15 +416,9 @@ public class JdkSslContext : SslContext
         }
     }
 
-    // CLR-only helper: the remote certificate check that the SSLContext's trust managers perform. JSSE calls no trust
-    // manager when the peer sent no certificate (SslStream reports a null certificate with
+    // JSSE calls no trust manager when the peer sent no certificate (SslStream reports a null certificate with
     // RemoteCertificateNotAvailable): a client fails, and a server accepts unless it needs client authentication
-    // (REQUIRE). Without endpoint identification (a null algorithm) the host name check is not part of the decision, so
-    // RemoteCertificateNameMismatch is cleared. A configured TrustManager callback then decides, as an
-    // X509ExtendedTrustManager decides with the SSLParameters; otherwise the certificate is trusted when SslStream found
-    // no error with the system trust or the CertificateChainPolicy ("The Boolean value returned by the method invoked by
-    // this delegate determines whether the authentication is allowed to succeed",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.net.security.remotecertificatevalidationcallback?view=net-10.0).
+    // (REQUIRE).
     private bool VerifyRemoteCertificate(object sender, X509Certificate certificate, X509Chain chain,
                                          SslPolicyErrors sslPolicyErrors)
     {
@@ -509,16 +451,11 @@ public class JdkSslContext : SslContext
         return sslPolicyErrors == SslPolicyErrors.None;
     }
 
-    // CLR-only helper: a PKIX trust manager over the configured certificates does not check the validity period of a
-    // trust anchor. RFC 5280 6.1: "When the trust anchor is provided in the form of a self-signed certificate, this
-    // self-signed certificate is not included as part of the prospective certification path", and 6.1.3 (a)(2) "The
-    // certificate validity period includes the current time" applies to "certificate i (for all i in [1..n])" of that
-    // path (https://www.rfc-editor.org/rfc/rfc5280.txt). The Windows chain engine reports NotTimeValid for an expired
-    // certificate of the CustomTrustStore (measured with the expired test resources mutual_auth_ca.pem and test2.crt,
-    // which JSSE accepts). So a chain whose only errors are NotTimeValid on elements of the configured trust store is
-    // trusted; any other error, or an expired element that is not an anchor, still fails. X509ChainElement
-    // .ChainElementStatus "Gets the error status of the current X.509 certificate in a chain"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509chainelement.chainelementstatus?view=net-10.0).
+    // A PKIX trust manager over the configured certificates does not check the validity period of a trust anchor. RFC
+    // 5280 6.1: "When the trust anchor is provided in the form of a self-signed certificate, this self-signed
+    // certificate is not included as part of the prospective certification path", and 6.1.3 (a)(2) "The certificate
+    // validity period includes the current time" applies to "certificate i (for all i in [1..n])" of that path. any
+    // other error, or an expired element that is not an anchor, still fails.
     private bool OnlyTrustAnchorsExpired(X509Chain chain)
     {
         if (chain == null || trustManagerFactory == null || trustManagerFactory.TrustMode != X509ChainTrustMode.CustomRootTrust)
@@ -573,7 +510,7 @@ public class JdkSslContext : SslContext
         return false;
     }
 
-    // CLR: the ALPN protocols of the negotiator as SslApplicationProtocol values; null (no ALPN) for an empty list.
+    // null (no ALPN) for an empty list.
     private List<SslApplicationProtocol> ApplicationProtocols()
     {
         IList<string> names = apn.Protocols();
@@ -650,7 +587,6 @@ public class JdkSslContext : SslContext
         engine.CipherSuitesPolicy = new CipherSuitesPolicy(suites);
     }
 
-    // CLR: see SetCipherSuitesPolicy(SslClientAuthenticationOptions).
     private void SetCipherSuitesPolicy(SslServerAuthenticationOptions engine)
     {
         List<TlsCipherSuite> suites = ToTlsCipherSuites(cipherSuites);
@@ -791,8 +727,7 @@ public class JdkSslContext : SslContext
      * @return A {@link KeyManagerFactory} based upon a key file, key file password, and a certificate chain.
      * @deprecated will be removed.
      */
-    // CLR: @deprecated names no replacement, so it is ported with [Obsolete]. KeyStore.getDefaultType() is
-    // "PKCS12" (see SslContextBuilder).
+    // @deprecated names no replacement, so it is ported with [Obsolete].
     [Obsolete("will be removed.")]
     protected internal static SslStreamCertificateContext BuildKeyManagerFactory(FileInfo certChainFile,
             FileInfo keyFile, string keyPassword, SslStreamCertificateContext kmf)
@@ -836,7 +771,7 @@ public class JdkSslContext : SslContext
      * and a certificate chain.
      * @deprecated will be removed.
      */
-    // CLR: @deprecated names no replacement, so it is ported with [Obsolete].
+    // @deprecated names no replacement, so it is ported with [Obsolete].
     [Obsolete("will be removed.")]
     protected internal static SslStreamCertificateContext BuildKeyManagerFactory(FileInfo certChainFile,
                                                               string keyAlgorithm, FileInfo keyFile,

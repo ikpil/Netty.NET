@@ -33,7 +33,6 @@ public class SocketConditionalWritabilitySourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestConditionalWritability0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestConditionalWritability test name.
     private async Task TestConditionalWritability0(ServerBootstrap sb, Bootstrap cb)
     {
         IChannel serverChannel = null;
@@ -43,16 +42,8 @@ public class SocketConditionalWritabilitySourceTest : AbstractSocketTest
         {
             int expectedBytes = 100 * 1024 * 1024;
             int maxWriteChunkSize = 16 * 1024;
-            // CLR: CountDownLatch(1) is a TaskCompletionSource: countDown() is TrySetResult(), which returns false
-            // instead of failing once the Task is complete, as countDown() does nothing at a zero count
-            // (https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.taskcompletionsource.trysetresult,
-            // https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CountDownLatch.html),
-            // and await() awaits its Task.
             TaskCompletionSource latch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             sb.ChildOption(ChannelOption.WRITE_BUFFER_WATER_MARK, new WriteBufferWaterMark(8 * 1024, 16 * 1024));
-            // CLR: C# has no anonymous classes, so the source's anonymous ChannelInitializer bodies are
-            // ActionChannelInitializer delegates (src/Netty.NET.Transport/Bootstrapping/Bootstrap.cs) and its anonymous
-            // handlers are the nested classes below, whose constructor parameters carry the captured final locals.
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
                 ch.Pipeline.AddLast(new WriterHandler(expectedBytes, maxWriteChunkSize));

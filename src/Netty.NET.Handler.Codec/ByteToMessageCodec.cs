@@ -33,8 +33,6 @@ namespace Netty.NET.Handler.Codec;
  */
 public abstract class ByteToMessageCodec<I> : ChannelDuplexHandler
 {
-    // CLR: the reified type argument and Type.IsInstanceOfType replace TypeParameterMatcher.find/get, as in
-    // SimpleChannelInboundHandler (https://learn.microsoft.com/dotnet/api/system.type.isinstanceoftype).
     private readonly Type outboundMsgMatcher;
     private readonly MessageToByteEncoder<I> encoder;
 
@@ -183,7 +181,6 @@ public abstract class ByteToMessageCodec<I> : ChannelDuplexHandler
         }
     }
 
-    // CLR: the inner class reaches the codec through an explicit reference (Java's ByteToMessageCodec.this).
     private sealed class Encoder : MessageToByteEncoder<I>
     {
         private readonly ByteToMessageCodec<I> codec;

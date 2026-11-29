@@ -931,11 +931,8 @@ public class CompositeByteBufTest
 
         try
         {
-            // CLR: discarding releases the component even though the slice keeps a composite claim.
             Assert.Equal(2, composite.RefCnt);
             Assert.Equal(0, component.RefCnt);
-            // CLR: the slice validates the remaining parent range first and throws ArgumentOutOfRangeException
-            // instead of IllegalStateException, without advancing its reader.
             Assert.Throws<ArgumentOutOfRangeException>(() => slice.ReadByte());
             Assert.Equal(0, slice.ReaderIndex);
         }

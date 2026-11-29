@@ -25,16 +25,6 @@ namespace Netty.NET.Handler.Codec.Mqtt;
 /**
  * MQTT Properties container
  * */
-// CLR: io.netty.util.collection.IntObjectHashMap is replaced by Dictionary; it exists because Java "Type arguments
-// may be either reference types or wildcards"
-// (https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.5.1), so a Map<Integer, V> boxes every key.
-// A.NET generic type constructed with a value type gets "a specialized generic type" with the value "substituted"
-// (https://learn.microsoft.com/dotnet/csharp/programming-guide/generics/generics-in-the-run-time), so the map is
-// Dictionary<int, MqttProperty>. Its enumeration order "is undefined"
-// (https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2), and IntObjectHashMap iterates
-// in its hash-slot order; neither order is a documented contract, so listAll() and the encoded property order may
-// differ from the JVM's. Map.get returns null for a missing key while the C# indexer throws, so lookups use
-// TryGetValue. UnsupportedOperationException is NotSupportedException.
 public sealed class MqttProperties
 {
 
@@ -238,11 +228,6 @@ public sealed class MqttProperties
         return properties;
     }
 
-    // CLR: the source uses the raw type MqttProperty, "the name of a generic class or interface declaration without an
-    // accompanying type argument list" (https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.8), for
-    // properties of any value type. C# has no raw types; a generic class can inherit from a concrete class
-    // (https://learn.microsoft.com/dotnet/csharp/programming-guide/generics/generic-classes), so this non-generic base
-    // holds propertyId and the object-typed Value() that the raw type exposes, and MqttProperty<T> derives from it.
     public abstract class MqttProperty
     {
         internal readonly int propertyId;
@@ -318,11 +303,6 @@ public sealed class MqttProperties
             return this.propertyId == that.propertyId && ValueEquals(this.value, that.value);
         }
 
-        // CLR: for a java.util.List value (UserProperties) value.equals/hashCode are List.equals, "the same elements in
-        // the same order", and List.hashCode, 31*hashCode + element hash
-        // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html#equals(java.lang.Object));
-        // a C# List<T> compares by reference, so list values are compared and hashed element by element here. Hash
-        // values of other values (for example strings) differ from the JVM's; only the equals/hashCode contract is kept.
         private static bool ValueEquals(T value, T other)
         {
             if (value is IList list && other is IList otherList)
@@ -364,8 +344,6 @@ public sealed class MqttProperties
         }
     }
 
-    // CLR: Integer is int, so a property value cannot be null here; numbers in the text use the invariant culture
-    // (https://learn.microsoft.com/dotnet/api/system.int32.tostring).
     public sealed class IntegerProperty : MqttProperty<int>
     {
 
@@ -387,7 +365,6 @@ public sealed class MqttProperties
         {
         }
 
-        // CLR: Java string conversion writes null as "null" (https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.11).
         public override string ToString()
         {
             return "StringProperty(" + propertyId.ToString(CultureInfo.InvariantCulture) + ", " + (value ?? "null") + ")";
@@ -429,7 +406,6 @@ public sealed class MqttProperties
 
     //User properties are the only properties that may be included multiple times and
     //are the only properties where ordering is required. Therefore, they need a special handling
-    // CLR: java.util.List/ArrayList is List<T> and Collection is ICollection<T>.
     public sealed class UserProperties : MqttProperty<List<StringPair>>
     {
         public UserProperties() : base(USER_PROPERTY, new List<StringPair>())
@@ -468,7 +444,6 @@ public sealed class MqttProperties
             this.value.Add(new StringPair(key, value));
         }
 
-        // CLR: Java string conversion writes null as "null" (https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.11).
         public override string ToString()
         {
             StringBuilder builder = new StringBuilder("UserProperties(");
@@ -497,7 +472,6 @@ public sealed class MqttProperties
         {
         }
 
-        // CLR: Java string conversion writes null as "null" (https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.11).
         public override string ToString()
         {
             return "UserProperty(" + (value.key ?? "null") + ", " + (value.value ?? "null") + ")";
@@ -596,9 +570,6 @@ public sealed class MqttProperties
         }
     }
 
-    // CLR: Collection<? extends MqttProperty> accepts collections of any MqttProperty subtype; C# classes are invariant
-    // and IReadOnlyCollection<out T> is covariant (https://learn.microsoft.com/dotnet/standard/generics/covariance-and-contravariance),
-    // so it is the return type and a List<IntegerProperty> is returned without a copy, as in the source.
     public IReadOnlyCollection<MqttProperty> ListAll()
     {
         Dictionary<int, MqttProperty> props = this.props;
@@ -687,7 +658,6 @@ public sealed class MqttProperties
      * @param propertyId ID of the property
      * @return all properties having specified ID
      */
-    // CLR: List<? extends MqttProperty> is the covariant IReadOnlyList<out T> (see listAll()).
     public IReadOnlyList<MqttProperty> GetProperties(int propertyId)
     {
         if (propertyId == USER_PROPERTY)

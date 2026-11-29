@@ -23,7 +23,6 @@ namespace Netty.NET.Handler.Codec.Compression;
  * A {@link CompressionOptions} instance is thread-safe
  * and should be shared between multiple instances of Compressor.
  */
-// CLR: the Java interface takes the I prefix (owner rule).
 public interface ICompressionOptions
 {
     // Empty

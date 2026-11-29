@@ -18,7 +18,6 @@ using System;
 
 namespace Netty.NET.Transport.Channels;
 
-// CLR: java.lang.Throwable maps to System.Exception.
 public interface IChannelInboundInvoker
 {
     /**

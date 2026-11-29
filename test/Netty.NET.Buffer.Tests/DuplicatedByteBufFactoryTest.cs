@@ -41,8 +41,6 @@ namespace Netty.NET.Buffer.Tests;
  */
 // Both original factories share these assertions. The retained factory releases
 // its original claim before returning, including when pooled counters are independent.
-// CLR: provider supplements formerly in DuplicatedByteBufTest; the Java-shaped DuplicatedByteBufTest and
-// RetainedDuplicatedByteBufTest fixtures now run the declared and inherited original bodies.
 public class DuplicatedByteBufFactoryTest
 {
     private sealed class Storage : IDisposable
@@ -107,8 +105,6 @@ public class DuplicatedByteBufFactoryTest
     {
         using var s = new Storage(provider, retained);
         Assert.Equal(s.Root.IsContiguous, s.Buffer.IsContiguous);
-        // CLR: the composite provider is the only segmented storage; the facade also keeps the
-        // parent's storage kind and maximum capacity.
         Assert.Equal(provider != 2, s.Buffer.IsContiguous);
         Assert.Equal(s.Root.IsDirect, s.Buffer.IsDirect);
         Assert.Equal(s.Root.MaxCapacity, s.Buffer.MaxCapacity);
@@ -116,7 +112,6 @@ public class DuplicatedByteBufFactoryTest
 
     [Fact]
     public void ShouldNotAllowNullInConstructor()
-        // CLR: ArgumentNullException replaces NullPointerException.
     {
         Assert.Throws<ArgumentNullException>(() => new ByteBufView(null));
     }
@@ -266,7 +261,6 @@ public class DuplicatedByteBufFactoryTest
         TestDuplicateCapacityChange0(provider, factoryRetained, true);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestDuplicateCapacityChange test name.
     private static void TestDuplicateCapacityChange0(int provider, bool factoryRetained, bool retainedDuplicate)
     {
         using var s = new Storage(provider, factoryRetained);
@@ -276,7 +270,6 @@ public class DuplicatedByteBufFactoryTest
         try
         {
             dup.Capacity = 10;
-            // CLR: the shared capacity and the unchanged indices are checked explicitly as well.
             Assert.Equal(10, buf.Capacity);
             Assert.Equal(buf.Capacity, dup.Capacity);
             dup.Capacity = 5;
@@ -291,7 +284,6 @@ public class DuplicatedByteBufFactoryTest
             {
                 dup.Release();
             }
-            // CLR: Storage.Dispose releases buf and checks the final counters.
         }
     }
 
@@ -300,7 +292,6 @@ public class DuplicatedByteBufFactoryTest
         using var s = new Storage(provider, factoryRetained);
         ByteBuf buf = s.Buffer;
         buf.ResetWriterIndex().WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
-        // CLR: a managed array replaces the separately allocated expected buffer.
         byte[] expected = { 1, 2, 3, 4, 5, 6, 7, 8 };
         ByteBuf dup1 = retainedDuplicate1 ? buf.RetainedDuplicate()
                                           : buf.Duplicate().Retain();
@@ -311,7 +302,6 @@ public class DuplicatedByteBufFactoryTest
         ByteBuf dup2 = retainedDuplicate2 ? dup1.RetainedDuplicate()
                                           : dup1.Duplicate().Retain();
         Assert.Equal(expected, ByteBufUtil.GetBytes(dup2));
-        // CLR: both duplicates share their bytes.
         dup2.SetByte(7, 42);
         Assert.Equal(42, dup1.GetByte(7));
 
@@ -329,7 +319,6 @@ public class DuplicatedByteBufFactoryTest
         Assert.Equal(0, buf.RefCnt);
         Assert.Equal(0, dup1.RefCnt);
         Assert.Equal(0, dup2.RefCnt);
-        // CLR: access after the final release is rejected.
         Assert.Throws<IllegalReferenceCountException>(() => dup2.GetByte(0));
     }
 
@@ -338,7 +327,6 @@ public class DuplicatedByteBufFactoryTest
         using var s = new Storage(provider, factoryRetained);
         ByteBuf buf = s.Buffer;
         buf.ResetWriterIndex().WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
-        // CLR: a managed array replaces the separately allocated expected buffer.
         byte[] expected = { 1, 2, 3, 4, 5, 6, 7, 8 };
         ByteBuf dup1 = retainedDuplicate1 ? buf.RetainedDuplicate()
                                           : buf.Duplicate().Retain();
@@ -382,7 +370,6 @@ public class DuplicatedByteBufFactoryTest
         Assert.Equal(0, dup3.RefCnt);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestDuplicateContents test name.
     private static void TestDuplicateContents0(int provider, bool factoryRetained, bool retainedDuplicate)
     {
         using var s = new Storage(provider, factoryRetained);
@@ -406,7 +393,7 @@ public class DuplicatedByteBufFactoryTest
             }
 
             Assert.Equal(0, dup.CompareTo(dup.Slice(dup.ReaderIndex, dup.ReadableBytes)));
-            // CLR: mutations are shared while the reader indices stay independent.
+            // Mutations are shared while the reader indices stay independent.
             dup.SetByte(3, 99);
             Assert.Equal(99, buf.GetByte(3));
             buf.SetByte(4, 88);
@@ -420,7 +407,6 @@ public class DuplicatedByteBufFactoryTest
             {
                 dup.Release();
             }
-            // CLR: Storage.Dispose releases buf and checks the final counters.
         }
     }
 
@@ -433,7 +419,6 @@ public class DuplicatedByteBufFactoryTest
         Assert.Equal(1, buf.RefCnt);
         Assert.True(buf.Duplicate().Release());
         Assert.Equal(0, buf.RefCnt);
-        // CLR: the factory root shares the released claim.
         Assert.Equal(0, s.Root.RefCnt);
     }
 }

@@ -34,17 +34,10 @@ using HttpVersion = Netty.NET.Handler.Codec.Http.HttpVersion;
 
 namespace Netty.NET.Handler.Ssl.Ocsp;
 
-// CLR: X509Certificate is X509Certificate2, and the Bouncy Castle OCSP types are the CLR-only replacements of
-// OcspAsn1.cs: CertificateID is CertificateId, OCSPReqBuilder OcspReqBuilder, OCSPResp OcspResp, BasicOCSPResp
-// BasicOcspResp, Extension OcspExtension, and the DigestCalculatorProvider is the hash algorithm the CertificateId
-// computes with (HASH_SHA1 is OcspObjectIdentifiers.IdSha1). OCSPException, OperatorCreationException and the JCA
-// CertificateException are CryptographicException; IllegalStateException is InvalidOperationException and
-// IllegalArgumentException ArgumentException. Promise<T> is TaskCompletionSource<T> (created without
-// RunContinuationsAsynchronously, as Http2CodecUtil.NewPromise()), and each listener is a continuation on Common's
-// EventExecutorTaskScheduler over the event loop of the IoTransport, the executor of the Java promises and of the
-// DnsNameResolver, which notifies at once on that event loop. eventLoop.execute takes a lambda for the anonymous
-// Runnable. SecureRandom is RandomNumberGenerator. java.net.URL is Uri; InetAddress is IPAddress, and
-// dnsNameResolver.resolve(host) is ResolveAsync(host). The JDK's CertPathBuilder ("PKIX") is X509Chain.
+// Promise<T> is TaskCompletionSource<T> (created without RunContinuationsAsynchronously, as
+// Http2CodecUtil.NewPromise()), and each listener is a continuation on Common's EventExecutorTaskScheduler over the
+// event loop of the IoTransport, the executor of the Java promises and of the DnsNameResolver, which notifies at once
+// on that event loop. eventLoop.execute takes a lambda for the anonymous Runnable.
 internal sealed class OcspClient
 {
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(OcspClient));
@@ -68,9 +61,6 @@ internal sealed class OcspClient
      * @param ioTransport           {@link IoTransport} to use
      * @param responsePromise      {@link Promise} of {@link BasicOCSPResp}
      */
-    // CLR: the nonce extension carries the 16 nonce octets as its extnValue, as Bouncy Castle's
-    // new Extension(id_pkix_ocsp_nonce, false, new DEROctetString(nonce)) does; derNonce is those octets, which
-    // validateNonce compares with the extnValue of the response's nonce extension.
     internal static void Query(X509Certificate2 x509Certificate,
                                         X509Certificate2 issuer, bool validateResponseNonce,
                                         IoTransport ioTransport, DnsNameResolver dnsNameResolver,
@@ -106,8 +96,6 @@ internal sealed class OcspClient
                 Uri uri = new Uri(ParseOcspUrlFromCertificate(x509Certificate));
 
                 // Find port
-                // CLR: Uri.Port is the explicit port, or the scheme's default port when there is none (getPort() is -1
-                // then, and getDefaultPort() supplies it).
                 int port = uri.Port;
 
                 // Configure path
@@ -159,8 +147,6 @@ internal sealed class OcspClient
                         }
                         else
                         {
-                            // CLR: Class.toString() is "class " and the fully qualified name; the undecoded response
-                            // is a byte array here (System.Byte[]), where Bouncy Castle returns a DEROctetString.
                             responsePromise.TrySetException(new CryptographicException("Unsupported OCSP response type: "
                                     + (responseObject == null ? "null" : "class " + responseObject.GetType().FullName)));
                         }
@@ -190,9 +176,6 @@ internal sealed class OcspClient
      * @param ioTransport {@link IoTransport} to use
      * @return Returns {@link Promise} containing {@link OCSPResp}
      */
-    // CLR: the returned Promise is the Task of the TaskCompletionSource that eventLoop.newPromise() creates;
-    // ChannelFuture is the Task<IChannel> of ConnectAsync, whose result is the channel(). Boolean.TRUE is a boxed true,
-    // as OCSP_PIPELINE_ATTRIBUTE is an AttributeKey<object> (see OcspServerCertificateValidator).
     private static Task<OcspResp> Query(IEventLoop eventLoop, ByteBuf ocspRequest,
                                            string host, int port, string path,
                                            IoTransport ioTransport, DnsNameResolver dnsNameResolver)
@@ -257,8 +240,6 @@ internal sealed class OcspClient
         return responsePromise.Task;
     }
 
-    // CLR: the DigestCalculatorProvider parameter has no counterpart; matchesIssuer computes the issuer hashes with the
-    // CertID's own hash algorithm (see CertificateId).
     private static void ValidateResponse(
             X509Certificate2 x509Certificate,
             TaskCompletionSource<BasicOcspResp> responsePromise, BasicOcspResp basicResponse,
@@ -322,13 +303,8 @@ internal sealed class OcspClient
     /**
      * Validate OCSP response signature
      */
-    // CLR: Java's one try block maps OperatorCreationException ("Error validating OCSP-Signature") and
-    // CertificateException ("Error while processing certificates for OCSP signature validation") to OCSPException.
-    // Both and the OCSPExceptions thrown inside the block are CryptographicException here, so the conversions are caught
-    // where they happen: loading the certificates of the response (JcaX509CertificateConverter.getCertificate is
-    // X509CertificateLoader.LoadCertificate) and building the verifier (IsSignatureValid). ClassCastException and
-    // IllegalArgumentException of getExtendedKeyUsage() are the CryptographicException the BCL throws for a malformed
-    // extension, and a missing extension is null, as getExtendedKeyUsage() returns it.
+    // ClassCastException and IllegalArgumentException of getExtendedKeyUsage() are the CryptographicException the BCL
+    // throws for a malformed extension, and a missing extension is null, as getExtendedKeyUsage() returns it.
     internal static void ValidateSignature(BasicOcspResp resp, X509Certificate2 issuerCertificate)
     {
         byte[][] certs = resp.GetCerts();
@@ -396,9 +372,6 @@ internal sealed class OcspClient
         }
     }
 
-    // CLR-only helper: providerBuilder.build(certificate) and resp.isSignatureValid(verifier); an algorithm or key the
-    // BCL cannot verify with (NotSupportedException of BasicOcspResp.IsSignatureValid) is the OperatorCreationException
-    // that validateSignature reports as "Error validating OCSP-Signature".
     private static bool IsSignatureValid(BasicOcspResp resp, X509Certificate2 certificate)
     {
         try
@@ -411,8 +384,6 @@ internal sealed class OcspClient
         }
     }
 
-    // CLR-only helper: X509Certificate.getExtendedKeyUsage(), the KeyPurposeId OIDs of the extended key usage extension
-    // (2.5.29.37), or null without one.
     private static List<string> GetExtendedKeyUsage(X509Certificate2 certificate)
     {
         X509Extension extension = certificate.Extensions["2.5.29.37"];
@@ -459,20 +430,9 @@ internal sealed class OcspClient
      * Validates that a certificate chain can be built from the responder certificate to the issuer.
      * Uses Java's CertPathBuilder to construct and validate the chain.
      */
-    // CLR: CertPathBuilder.getInstance("PKIX") with the issuer as the only TrustAnchor and the response's certificates
-    // as the CertStore. A PKIX trust anchor can be any CA certificate, while the BCL chain engine anchors a chain at a
-    // self-signed root: with the issuer (an intermediate CA, as in validateSignatureWithIncludedChainSucceeds and real
-    // delegated responders) as the only CustomTrustStore certificate, Windows reports PartialChain (measured). So the
-    // X509Chain is built from the responder certificate with the response's certificates and the issuer in its
-    // ExtraStore (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509chainpolicy?view=net-10.0),
-    // and the path is the part before the first chain element that is the trust anchor, matched by name and public key
-    // as IsIssuingCa compares them (PKIX matches a TrustAnchor by its name and key). The path is trusted when that
-    // element exists and no element of the path has a status (signature, validity period, basic constraints, ...);
-    // the statuses that concern the rest of the chain above the anchor (UntrustedRoot, PartialChain) do not count, as
-    // PKIX stops at the anchor. setRevocationEnabled(false) is X509RevocationMode.NoCheck. A path that cannot be built is
-    // the CertPathBuilderException, whose message is the chain status here. The CertPath of the result excludes the
-    // trust anchor, so its size is the index of the anchor element. The algorithm exceptions of CertStore.getInstance
-    // and CertPathBuilder.getInstance have no counterpart.
+    // A PKIX trust anchor can be any CA certificate, while the BCL chain engine anchors a chain at a self-signed
+    // root: with the issuer (an intermediate CA, as in validateSignatureWithIncludedChainSucceeds and real delegated
+    // responders) as the only CustomTrustStore certificate, Windows reports PartialChain (measured).
     private static void ValidateCertificateChain(X509Certificate2 responderCertificate,
                                                  X509Certificate2[] allCerts,
                                                  X509Certificate2 issuerCertificate)
@@ -549,12 +509,8 @@ internal sealed class OcspClient
      * @throws NullPointerException     If we couldn't locate OCSP responder URL
      * @throws IllegalArgumentException If we couldn't parse X509Certificate into JcaX509CertificateHolder
      */
-    // CLR: AuthorityInformationAccess.fromExtensions is the BCL's X509AuthorityInformationAccessExtension, and the
-    // id-ad-ocsp access descriptions are its EnumerateOcspUris(), which yields "the URIs ... for the OCSP access method"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509authorityinformationaccessextension.enumerateocspuris?view=net-10.0);
-    // a description whose location is not a uniformResourceIdentifier is skipped there, where Java returns the string
-    // form of the first one. The certificate needs no holder conversion, so the IllegalArgumentException is the
-    // CryptographicException the BCL throws for a malformed extension.
+    // The certificate needs no holder conversion, so the IllegalArgumentException is the CryptographicException the
+    // BCL throws for a malformed extension.
     private static string ParseOcspUrlFromCertificate(X509Certificate2 cert)
     {
         string ocspUrl = null;
@@ -589,9 +545,6 @@ internal sealed class OcspClient
         throw new NoOcspResponderException("Unable to find OCSP responder URL in Certificate");
     }
 
-    // CLR-only helper: URL.getPath(), empty when the URL has no path ("http://host"); Uri.AbsolutePath is "/" then, so the
-    // original string tells whether a path follows the authority. Uri.AbsolutePath is the escaped path with its dot
-    // segments removed, where getPath() returns it as written.
     private static string UrlPath(Uri uri)
     {
         string original = uri.OriginalString;
@@ -600,8 +553,6 @@ internal sealed class OcspClient
         return end >= 0 && original[end] == '/' ? uri.AbsolutePath : string.Empty;
     }
 
-    // CLR-only helper: future.cause() of a completed Task: the exception of a faulted Task, a TaskCanceledException for a
-    // cancelled one (a cancelled Java future's cause is a CancellationException) and null for a successful one.
     private static Exception Cause(Task future)
     {
         if (future.IsFaulted)
@@ -612,8 +563,6 @@ internal sealed class OcspClient
         return future.IsCanceled ? new TaskCanceledException(future) : null;
     }
 
-    // CLR: ChannelInitializer<SocketChannel> is ChannelInitializer<ISocketChannel>, and Promise<OCSPResp> is
-    // TaskCompletionSource<OcspResp>.
     internal sealed class Initializer : ChannelInitializer<ISocketChannel>
     {
 

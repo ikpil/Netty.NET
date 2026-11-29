@@ -29,7 +29,6 @@ namespace Netty.NET.Transport.Channels;
 /**
  * The default {@link ChannelId} implementation.
  */
-// CLR: serialVersionUID is JVM serialization metadata; the concrete JSON converter below carries the long text.
 [JsonConverter(typeof(Converter))]
 public sealed class DefaultChannelId : IChannelId
 {
@@ -50,8 +49,6 @@ public sealed class DefaultChannelId : IChannelId
      */
     public static DefaultChannelId NewInstance()
     {
-        // CLR: SystemTimer.NanoTime and DateTimeOffset.ToUnixTimeMilliseconds stand for System.nanoTime() and
-        // System.currentTimeMillis(); Random.Shared.Next covers ThreadLocalRandom.nextInt()'s full int range.
         return new DefaultChannelId(MACHINE_ID,
                                     PROCESS_ID,
                                     Interlocked.Increment(ref nextSequence) - 1,
@@ -126,16 +123,12 @@ public sealed class DefaultChannelId : IChannelId
         MACHINE_ID = machineId;
     }
 
-    // CLR: ProcessHandle.current().pid() through ClassLoader reflection is Environment.ProcessId
-    // (https://learn.microsoft.com/dotnet/api/system.environment.processid).
     internal static int ProcessHandlePid()
     {
         // pid is positive on unix, non{-1,0} on windows
         return Environment.ProcessId;
     }
 
-    // CLR: Environment.ProcessId is always available, so the jmxPid(ClassLoader) fallback (JMX/Android reflection)
-    // has no counterpart.
     internal static int DefaultProcessId()
     {
         return ProcessHandlePid();
@@ -167,7 +160,6 @@ public sealed class DefaultChannelId : IChannelId
 
     private int ComputeHashCode()
     {
-        // CLR: Arrays.hashCode(byte[]) and Long.hashCode(long) are spelled out to keep the Java values.
         int h = 1;
 
         foreach (byte b in machineId)
@@ -249,7 +241,6 @@ public sealed class DefaultChannelId : IChannelId
         }
     }
 
-    // CLR: Long.reverse(long), the bit reversal of the value.
     private static long Reverse(long value)
     {
         ulong v = (ulong)value;
@@ -314,7 +305,6 @@ public sealed class DefaultChannelId : IChannelId
             return ((uint)random).CompareTo((uint)other.random);
         }
 
-        // CLR: String.compareTo is an ordinal UTF-16 comparison; a null ID sorts first (BCL IComparable convention).
         return o == null ? 1 : string.CompareOrdinal(AsLongText(), o.AsLongText());
     }
 
@@ -361,8 +351,6 @@ public sealed class DefaultChannelId : IChannelId
         return AsShortText();
     }
 
-    // CLR: a concrete-type JSON string replaces Java ObjectStream serialization. The value is the long text, which
-    // carries every field (machine ID, process ID, sequence, timestamp, random); interface polymorphism is not encoded.
     public sealed class Converter : JsonConverter<DefaultChannelId>
     {
         public Converter()

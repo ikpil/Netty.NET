@@ -22,10 +22,6 @@ namespace Netty.NET.Handler.Codec.Mqtt;
 /**
  * Provides a set of enumeration that exposes standard MQTT 5 reason codes used by various messages.
  * */
-// CLR: each nested enum with a field and methods is a sealed class with static readonly constants; Name(),
-// Values() and ToString() stand for the java.lang.Enum members (see MqttQoS), and each static block is a static
-// constructor. The reason codes stay bytes. ArrayIndexOutOfBoundsException is IndexOutOfRangeException
-// (https://learn.microsoft.com/dotnet/api/system.indexoutofrangeexception).
 public sealed class MqttReasonCodes
 {
 
@@ -36,9 +32,7 @@ public sealed class MqttReasonCodes
     /**
      * @return the corresponding enum value to the hex value.
      * */
-    // CLR: the message prints the Java byte, which is signed (-128..127,
-    // https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.2.1); the C# byte is unsigned, so it is
-    // printed through sbyte with the invariant culture to keep the Java text.
+    // The C# byte is unsigned, so it is printed through sbyte with the invariant culture to keep the Java text.
     private static E ValueOfHelper<E>(byte b, E[] values)
     {
         try
@@ -87,8 +81,6 @@ public sealed class MqttReasonCodes
         public static readonly Disconnect SUBSCRIPTION_IDENTIFIERS_NOT_SUPPORTED = new Disconnect(nameof(SUBSCRIPTION_IDENTIFIERS_NOT_SUPPORTED), (byte) 0xA1); //sent by: Server
         public static readonly Disconnect WILDCARD_SUBSCRIPTIONS_NOT_SUPPORTED = new Disconnect(nameof(WILDCARD_SUBSCRIPTIONS_NOT_SUPPORTED), (byte) 0xA2); //sent by: Server
 
-        // CLR: Java protected in an enum, which cannot be subclassed, admits the package only; a protected member
-        // of a sealed C# class draws warning CS0628, so it is internal.
         internal static readonly Disconnect[] VALUES;
 
         static Disconnect()

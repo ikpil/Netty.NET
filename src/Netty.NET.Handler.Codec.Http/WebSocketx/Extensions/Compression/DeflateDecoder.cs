@@ -27,9 +27,8 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx.Extensions.Compression;
  * Deflate implementation of a payload decompressor for
  * <tt>io.netty.handler.codec.http.websocketx.WebSocketFrame</tt>.
  */
-// CLR: The (byte) 0xff octets of FRAME_TAIL are the unsigned 0xFF of a C# byte, the same bits (Java byte sign
-// rule: the bytes are only written, never compared as numbers). EMPTY_DEFLATE_BLOCK.equals is ByteBuf.Equals
-// (readable bytes). msg.getClass().getName() is GetType().FullName.
+// The (byte) 0xff octets of FRAME_TAIL are the unsigned 0xFF of a C# byte, the same bits (Java byte sign rule: the
+// bytes are only written, never compared as numbers).
 internal abstract class DeflateDecoder : WebSocketExtensionDecoder
 {
 

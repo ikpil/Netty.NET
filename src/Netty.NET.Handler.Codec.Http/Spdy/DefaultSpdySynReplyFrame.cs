@@ -23,9 +23,6 @@ namespace Netty.NET.Handler.Codec.Spdy;
 /**
  * The default {@link SpdySynReplyFrame} implementation.
  */
-// CLR: setStreamId/setLast/setInvalid narrow the base class members with covariant override returns
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override). A boolean is appended as
-// Java's "true"/"false" and numbers with the invariant culture; StringBuilder.setLength is the Length setter.
 public class DefaultSpdySynReplyFrame : DefaultSpdyHeadersFrame, ISpdySynReplyFrame
 {
 

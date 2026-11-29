@@ -1,10 +1,5 @@
-// CLR: test-only stand-in for org.apache.directory.server.dns.messages.QuestionRecord of apacheds-protocol-dns
-// 2.0.0.AM27:
+// Test fixture adapted from org.apache.directory.server.dns.messages.QuestionRecord of apacheds-protocol-dns 2.0.0.AM27.
 // https://github.com/apache/directory-server/blob/2.0.0.AM27/protocol-dns/src/main/java/org/apache/directory/server/dns/messages/QuestionRecord.java
-// equals/hashCode compare the domain name (ordinal, case-sensitive), the class and the type, as the commons-lang
-// EqualsBuilder/HashCodeBuilder of the source do; HashCode.Combine replaces the HashCodeBuilder arithmetic (the value
-// is not observable by the tests). toString keeps the field order of the ToStringBuilder without its identity
-// prefix. The domain name is the decoded name without the trailing dot of the root label (DnsMessageDecoder).
 
 using System;
 

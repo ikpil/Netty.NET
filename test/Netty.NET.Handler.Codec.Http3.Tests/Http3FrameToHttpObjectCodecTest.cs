@@ -36,10 +36,7 @@ using static Netty.NET.Handler.Codec.Http3.Tests.Http3TestUtils;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: The QUIC endpoint starts listening at bind time, so each loopback endpoint binds with its codec already
-// installed.
-// The write tests complete controlled tasks to exercise when the aggregate write becomes observable. The FIN test
-// uses a bounded queue wait for the decoded content.
+// The write tests complete controlled tasks to exercise when the aggregate write becomes observable.
 public class Http3FrameToHttpObjectCodecTest
 {
 
@@ -220,7 +217,6 @@ public class Http3FrameToHttpObjectCodecTest
     {
         EmbeddedQuicStreamChannel ch = new EmbeddedQuicStreamChannel(new Http3FrameToHttpObjectCodec(true));
         ByteBuf hello = Unpooled.CopiedBuffer("hello world", Encoding.UTF8);
-        // CLR: new DefaultLastHttpContent(hello, true) (deprecated, see the class comment).
         ILastHttpContent end = new DefaultLastHttpContent(hello);
         Assert.True(ch.WriteOutbound(end));
 
@@ -244,7 +240,6 @@ public class Http3FrameToHttpObjectCodecTest
     {
         EmbeddedQuicStreamChannel ch = new EmbeddedQuicStreamChannel(new Http3FrameToHttpObjectCodec(true));
         ByteBuf hello = Unpooled.CopiedBuffer("hello world", Encoding.UTF8);
-        // CLR: new DefaultLastHttpContent(hello, true) (deprecated, see the class comment).
         ILastHttpContent trailers = new DefaultLastHttpContent(hello);
         HttpHeaders headers = trailers.TrailingHeaders();
         headers.Set("key", "value");
@@ -641,7 +636,6 @@ public class Http3FrameToHttpObjectCodecTest
     {
         EmbeddedQuicStreamChannel ch = new EmbeddedQuicStreamChannel(new Http3FrameToHttpObjectCodec(false));
         ByteBuf hello = Unpooled.CopiedBuffer("hello world", Encoding.UTF8);
-        // CLR: new DefaultLastHttpContent(hello, true) (deprecated, see the class comment).
         ILastHttpContent end = new DefaultLastHttpContent(hello);
         Assert.True(ch.WriteOutbound(end));
 
@@ -664,7 +658,6 @@ public class Http3FrameToHttpObjectCodecTest
     public void TestEncodeTrailersAsClient()
     {
         EmbeddedQuicStreamChannel ch = new EmbeddedQuicStreamChannel(new Http3FrameToHttpObjectCodec(false));
-        // CLR: new DefaultLastHttpContent(Unpooled.EMPTY_BUFFER, true) (deprecated, see the class comment).
         ILastHttpContent trailers = new DefaultLastHttpContent(Unpooled.EmptyBuffer);
         HttpHeaders headers = trailers.TrailingHeaders();
         headers.Set("key", "value");
@@ -682,7 +675,6 @@ public class Http3FrameToHttpObjectCodecTest
     {
         EmbeddedQuicStreamChannel ch = new EmbeddedQuicStreamChannel(new Http3FrameToHttpObjectCodec(false));
         ByteBuf hello = Unpooled.CopiedBuffer("hello world", Encoding.UTF8);
-        // CLR: new DefaultLastHttpContent(hello, true) (deprecated, see the class comment).
         ILastHttpContent trailers = new DefaultLastHttpContent(hello);
         HttpHeaders headers = trailers.TrailingHeaders();
         headers.Set("key", "value");
@@ -926,7 +918,6 @@ public class Http3FrameToHttpObjectCodecTest
                 new Http3FrameToHttpObjectCodec(false)
         );
 
-        // CLR: ch.voidPromise() and ch.newPromise() are the Task of the write (see the class comment).
         Task fullPromise = ch.WriteOneOutboundAsync(msg);
         ch.FlushOutbound();
 
@@ -1179,7 +1170,6 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            // CLR: the QuicEndpointChannel takes the place of NioDatagramChannel (see the class comment).
             Bootstrap bootstrap = new Bootstrap()
                     .Channel<QuicEndpointChannel>()
                     .Handler(new NoopChannelInitializer())
@@ -1187,7 +1177,6 @@ public class Http3FrameToHttpObjectCodecTest
 
             SelfSignedCertificate cert = new SelfSignedCertificate();
 
-            // CLR: the endpoint binds with its codec as the handler (see the class comment).
             IChannelHandler serverCodec = Http3.NewQuicServerCodecBuilder()
                     .InitialMaxData(10000000)
                     .InitialMaxStreamDataBidirectionalLocal(1000000)
@@ -1243,7 +1232,6 @@ public class Http3FrameToHttpObjectCodecTest
         }
     }
 
-    // CLR: BlockingQueue.poll(timeout, unit) (see the class comment).
     private static object Poll(BlockingCollection<object> queue, TimeSpan timeout)
     {
         return queue.TryTake(out object item, timeout) ? item : null;
@@ -1326,7 +1314,6 @@ public class Http3FrameToHttpObjectCodecTest
         }
     }
 
-    // CLR: io.netty.handler.ssl.util.SelfSignedCertificate, reduced to key() and cert() (see the class comment).
     private sealed class SelfSignedCertificate
     {
         private readonly ECDsa key;

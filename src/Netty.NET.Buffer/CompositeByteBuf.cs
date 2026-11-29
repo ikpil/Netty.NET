@@ -111,7 +111,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
 
         CheckComponentRange(componentIndex, 0);
 
-        // CLR: cyclic references, including discarded tails, cannot transfer ownership.
+        // Cyclic references, including discarded tails, cannot transfer ownership.
         for (int i = offset; i < buffers.Length; ++i)
         {
             ByteBuf buffer = buffers[i];
@@ -120,8 +120,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         }
 
         // only set ci after we've shifted so that finally block logic is always correct
-        // CLR: List insertion needs no shifted null slots. Track the next unconsumed
-        // entry explicitly; AddComponentCore consumes a failing entry itself.
+        // AddComponentCore consumes a failing entry. Cleanup starts at the next unconsumed entry.
         int next = offset, addedBytes = 0;
 
         try
@@ -148,7 +147,6 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
             }
 
             // only need to do this here for components after the added ones
-            // CLR: each List insertion has already updated offsets; only indices remain.
             if (increaseWriterIndex && addedBytes != 0)
             {
                 WriterIndex += addedBytes;
@@ -159,8 +157,8 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         return this;
     }
 
-    // CLR: factory-only offset entry points avoid copying arrays or replacing
-    // the original array preflight with streaming ownership semantics.
+    // Factory-only offset entry points avoid copying arrays or replacing the original array preflight with streaming
+    // ownership semantics.
     internal CompositeByteBuf AddWrappedComponents(ByteBuf[] buffers, int offset)
     {
         return AddComponentsCore(0, buffers, offset, true);
@@ -169,8 +167,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
     internal CompositeByteBuf AddWrappedArrays(byte[][] arrays, int offset)
     {
         // No need for consolidation
-        // CLR: the Java ByteWrapper<byte[]> strategy is a direct byte-array loop.
-        // Delay consolidation until every nonempty array has been wrapped.
+        // Consolidate after wrapping the whole batch.
         for (int i = offset; i < arrays.Length; ++i)
         {
             byte[] array = arrays[i];
@@ -191,12 +188,11 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
     }
 
     // support passing arrays of other types instead of having to copy to a ByteBuf[] first
-    // CLR: cached static delegates replace Java ByteWrapper strategies for the two Memory types.
     internal CompositeByteBuf AddWrappedMemory<T>(T[] buffers, int offset,
         Func<T, bool> isEmpty, Func<T, ByteBuf> wrap) where T : struct
     {
         // No need for consolidation
-        // CLR: preserve the original batch boundary, rather than consolidating each insertion.
+        // Consolidate after the whole batch so insertion does not change component boundaries mid-loop.
         for (int i = offset; i < buffers.Length; ++i)
             if (!isEmpty(buffers[i]))
             {
@@ -291,7 +287,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
             while (iterator.MoveNext())
             {
                 ByteBuf next = iterator.Current;
-                // CLR: rejected cyclic references remain caller-owned, including in cleanup.
+                // Rejected cyclic references remain caller-owned during cleanup.
                 if (next != null && !ContainsBuffer(next, this))
                 {
                     ReferenceCountUtil.SafeRelease(next);
@@ -343,7 +339,6 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
 
         source.CheckIndex(readerIndex, writerIndex - readerIndex);
 
-        // CLR: checked capacity prevents the original unchecked flatten-offset overflow.
         int length = writerIndex - readerIndex;
         if (length > MaxCapacity - Capacity)
         {
@@ -596,9 +591,8 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
 
     private void ReleaseFailedConstruction()
     {
-        // CLR: a failed constructor cannot return its partial composite for caller cleanup.
-        // Release only references already acquired; do not invoke a derived Deallocate
-        // callback before the derived constructor has initialized its state.
+        // A failed constructor cannot return its partial composite for caller cleanup. do not invoke a derived
+        // Deallocate callback before the derived constructor has initialized its state.
         SetReferenceCount(0);
 
         for (int i = 0; i < _components.Count; ++i)
@@ -626,9 +620,6 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         return FormattableString.Invariant($"{result[..^1]}, components={count})");
     }
 
-    // CLR: List replaces Java component-array growth.
-    // The allocation policy affects padding, copies and consolidation. IsDirect
-    // describes the actual components, including nested composites.
     public CompositeByteBuf(int maxNumComponents = 16, bool direct = false, NativeMemoryAllocator allocator = null)
         : this(allocator == null ? UnpooledByteBufAllocator.Default : new UnpooledByteBufAllocator(direct, allocator),
             direct, maxNumComponents)
@@ -650,9 +641,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         _bufferAllocator = allocator;
     }
 
-    // CLR: transparent composite wrappers use the same component metadata and index
-    // owner, without an empty side-list. This also makes existing flatten/enumeration
-    // kernels see the real components. Reference ownership stays with the wrapped buffer.
+    // Wrappers share the component metadata and indexes. Reference ownership stays with the wrapped buffer.
     // Special constructor used by WrappedCompositeByteBuf
     private protected CompositeByteBuf(CompositeByteBuf wrapped) : base(wrapped)
     {
@@ -748,7 +737,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
     private int AddComponentCore(int componentIndex, ByteBuf buffer, bool increaseWriterIndex)
     {
         ArgumentNullException.ThrowIfNull(buffer);
-        // CLR: cycles have no valid reference-counted ownership. Reject them before consuming a reference.
+        // cycles have no valid reference-counted ownership.
         if (ContainsBuffer(buffer, this))
         {
             throw new ArgumentException("Component ownership must be acyclic.", nameof(buffer));
@@ -774,8 +763,6 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
             // unwrap if already sliced
             // We don't need to slice later to expose the internal component if the readable range
             // is already the entire buffer
-            // CLR: preserve the original rationale, but keep source views and captured
-            // coordinates instead of unwrapping into an unchecked hierarchy.
             var component = new ComponentEntry(buffer, buffer.ReaderIndex, length);
             _components.Insert(componentIndex, component);
             wasAdded = true;
@@ -857,7 +844,6 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
 
         _components.RemoveRange(componentIndex, numComponents);
         // Only need to call updateComponentOffsets if the length was > 0
-        // CLR: recompute the small List's offsets uniformly, including empty components.
         UpdateOffsets();
         // Netty leaves reader/writer indices unchanged after explicit removal.
         return this;
@@ -988,7 +974,6 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
                 padding.WriterIndex = paddingLength;
                 // FIXME: No need to create a padding buffer and consolidate.
                 // Just create a big single buffer and put the current content there.
-                // CLR: retain the original growth policy; allocation failures preserve owned components.
                 // Netty uses addComponent0: public insertion overrides must not intercept padding ownership.
                 AddComponentCore(_components.Count, padding, false);
                 ConsolidateIfNeeded();
@@ -1003,9 +988,8 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
                 if (bytesToTrim < component.Length)
                 {
                     // Trim the last component
-                    // CLR: prepare its cached slice before returning any tail owner.
-                    // Slice construction can throw; preserve the whole old layout,
-                    // indices and references until that preparation succeeds.
+                    // Prepare the replacement slice before releasing tail buffers. A failed slice must leave the old
+                    // layout intact.
                     component.Trim(0, component.Length - bytesToTrim);
                     break;
                 }
@@ -1075,8 +1059,8 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         }
 
         // copy then release
-        // CLR: prepare the entire replacement before publishing/releasing, preserving
-        // the original layout and ownership if allocation or a source read fails.
+        // Prepare the entire replacement before publishing/releasing, preserving the original layout and ownership if
+        // allocation or a source read fails.
         _components[componentIndex] = replacementEntry;
         _components.RemoveRange(componentIndex + 1, numComponents - 1);
         UpdateOffsets();
@@ -1167,7 +1151,6 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         // Replace the first readable component with a new slice.
         // We must replace the cached slice with a derived one to ensure that
         // it can later be released properly in the case of PooledSlicedByteBuf.
-        // CLR: update captured coordinates and replace any cached borrowed view together.
         int trimmedBytes = readerIndex - component.Offset;
         component.Trim(trimmedBytes, component.Length - trimmedBytes);
         RemoveComponentsCore(0, first);
@@ -1400,7 +1383,6 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
      * @param decrement the number by which the reference count should be decreased
      * @return {@code true} if and only if the reference count became {@code 0} and this object has been deallocated
      */
-    // CLR: inherited Release invokes this protected owner-lifetime hook.
     protected override void Deallocate()
     {
         // CLR clears component references on release; preserve the original count for freed diagnostics.
@@ -1434,9 +1416,6 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
     {
         // fast-path zero offset
         // fast-path for 1 and 2 component count
-        // CLR: the original JVM branch rationale is retained; use one bounded
-        // binary search instead of reproducing its separate dispatch paths.
-        // Binary search skips zero-length components at a boundary.
         int low = 0, high = _components.Count - 1;
 
         while (low <= high)
@@ -1474,7 +1453,6 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
     {
         internal readonly ByteBuf Source; // the originally added buffer
         // index of the start of this CompositeByteBuf relative to srcBuf
-        // CLR: store the captured source start and subtract Offset at each access.
         internal int SourceIndex;
         internal int Offset; // offset of this component within this CompositeByteBuf
         internal int Length;
@@ -1540,7 +1518,6 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
     {
         EnsureAccessible();
 
-        // CLR: the original empty iterator is independent of subsequent additions.
         return _components.Count == 0
             ? ((IEnumerable<ByteBuf>)Array.Empty<ByteBuf>()).GetEnumerator()
             : new ComponentEnumerator(this);
@@ -1599,8 +1576,6 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
             {
                 return false;
             }
-            // CLR: MoveNext combines Java hasNext/next. Count changes map to
-            // InvalidOperationException, while ordinary exhaustion returns false.
             if (_size != _buffer.NumComponents)
                 throw new InvalidOperationException("The component count changed during enumeration.");
             if (_index == _size)
@@ -1652,7 +1627,6 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
 
             ByteBuf storage = component.Source.UnwrapIterationStorage(ref local);
             // avoid additional checks in AbstractByteBuf case
-            // CLR: all storage providers expose this internal loop, independently of public iteration overrides.
             int remaining = count;
 
             bool Process(byte value)
@@ -1703,8 +1677,8 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
                 continue; // empty
             }
 
-            // CLR: clamp at the captured component boundary. The original localRStart-based
-            // length can include bytes before a component's captured readable start.
+            // Clamp to the captured component boundary so iteration cannot visit bytes before the component's
+            // readable start.
             int count = Math.Min(start - end + 1, start - component.Offset + 1);
             int componentStart = start - count + 1;
             int local = component.SourceIndex + (componentStart - component.Offset);

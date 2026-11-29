@@ -16,18 +16,12 @@
 
 namespace Netty.NET.Handler.Codec.Spdy;
 
-// CLR: a Java enum with a constructor, fields and methods is a sealed class with static readonly instances, as
-// codec-base Base64Dialect and core HttpStatusClass : "You can't define a method inside the definition of an
-// enumeration type" (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/enum).
-// ToString() returns the constant name as Enum.toString() does; the implicit values()/valueOf(String) members are
-// not added (no caller).
 public sealed class SpdyVersion
 {
     public static readonly SpdyVersion SPDY_3_1 = new SpdyVersion(nameof(SPDY_3_1), 3, 1);
 
     private readonly int version;
     private readonly int minorVersion;
-    // CLR: the constant name that java.lang.Enum keeps for name() and toString().
     private readonly string name;
 
     private SpdyVersion(string name, int version, int minorVersion)

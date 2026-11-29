@@ -28,10 +28,6 @@ using HttpVersion = Netty.NET.Handler.Codec.Http.HttpVersion;
 
 namespace Netty.NET.Handler.Proxy.Tests;
 
-// CLR: see ProxyServer for the address and helper mappings. The HTTP message interfaces take the I prefix;
-// pipeline.remove/get(Class) are Remove<T>()/Get<T>(); String.split(" ", 2) is Split(' ', 2) (the pattern is a single
-// literal space); Integer.parseInt is int.Parse with the invariant culture; assertThat(x).isGreaterThan(0) is
-// Assert.True(x > 0). The inner handler classes take this server as a constructor argument.
 internal sealed class HttpProxyServer : ProxyServer
 {
     internal HttpProxyServer(bool useSsl, TestMode testMode, EndPoint destination)

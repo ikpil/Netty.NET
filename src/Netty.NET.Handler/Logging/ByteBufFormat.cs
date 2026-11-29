@@ -21,9 +21,6 @@ namespace Netty.NET.Handler.Logging;
  *
  * @see LoggingHandler
  */
-// CLR: a simple Java enum is a C# enum with the Java constant names (owner rule). Being "a value type"
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/enum), a ByteBufFormat
-// cannot be null, so LoggingHandler's checkNotNull(byteBufFormat, "byteBufFormat") has no counterpart.
 public enum ByteBufFormat
 {
     /**

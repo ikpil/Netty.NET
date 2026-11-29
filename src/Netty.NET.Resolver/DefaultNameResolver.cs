@@ -31,18 +31,9 @@ namespace Netty.NET.Resolver;
  * A {@link InetNameResolver} that resolves using JDK's built-in domain name lookup mechanism.
  * Note that this resolver performs a blocking name lookup from the caller thread.
  */
-// CLR: use the OS resolver through System.Net.Dns asynchronously instead of blocking the caller thread.
-// SocketUtils.addressByName/allAddressesByName (InetAddress.getByName/getAllByName) are replaced by the private
-// helpers below, which keep the JDK literal and ordering rules that Dns.GetHostAddresses does not share.
-// UnknownHostException is Common's UnknownHostException. Dns.GetHostAddressesAsync reports a failed lookup with a
-// SocketException ("An error is encountered when resolving hostNameOrAddress",
-// https://learn.microsoft.com/dotnet/api/system.net.dns.gethostaddressesasync), where getAllByName throws
-// UnknownHostException; that SocketException becomes the cause of an UnknownHostException whose message is the
-// host name.
+// use the OS resolver through System.Net.Dns asynchronously instead of blocking the caller thread.
 public class DefaultNameResolver : InetNameResolver
 {
-    // CLR: InetAddress orders lookup results by java.net.preferIPv6Addresses: "false" (default) puts IPv4 first,
-    // "true" puts IPv6 first and "system" keeps the resolver's order.
     private static readonly string PREFER_IPV6_ADDRESSES =
         SystemPropertyUtil.Get("java.net.preferIPv6Addresses", "false");
 
@@ -158,15 +149,12 @@ public class DefaultNameResolver : InetNameResolver
         };
     }
 
-    // CLR: UnknownHostException(host + ": invalid IPv6 address literal").
     private static UnknownHostException InvalidIPv6LiteralException(string host, bool wrapInBrackets)
     {
         return new UnknownHostException(
                 (wrapInBrackets ? "[" + host + "]" : host) + ": invalid IPv6 address literal");
     }
 
-    // CLR: One to four decimal parts; the last part fills the remaining bytes. Leading zeros are decimal, unlike
-    // IPAddress.TryParse, which reads them as octal.
     private static IPAddress TextToNumericFormatV4(string src)
     {
         if (src.Length == 0)

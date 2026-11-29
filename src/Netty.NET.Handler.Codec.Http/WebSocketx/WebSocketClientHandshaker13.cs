@@ -29,15 +29,8 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
  * 17</a>
  * </p>
  */
-// CLR: java.net.URI is System.Uri and the URI accessors, the promise/Task mapping and the Async suffix are those of
-// WebSocketClientHandshaker (see its class comment). The package-private constructors are internal (the Java tests and
-// WebSocketClientHandshakerFactory reach them through package access). String.getBytes(US_ASCII) is
-// Encoding.ASCII.GetBytes, which replaces a character it cannot encode with '?' as Java's encoder does. The
-// CharSequence returned by headers.get(...) is a string: AsciiString.contentEqualsIgnoreCase(String) wraps it in the
-// Common StringCharSequence (core's notes, CharSequence and String) and accept.equals(...) is string.Equals. String
-// concatenation and String.format("%s") print a null value as "null" in Java, so a null header is printed as "null" (C#
-// concatenation prints nothing for null). setForceCloseTimeoutMillis narrows the return type with a C# 9 covariant
-// override; MAGIC_GUID is a const.
+// String.getBytes(US_ASCII) is Encoding.ASCII.GetBytes, which replaces a character it cannot encode with '?' as
+// Java's encoder does.
 public class WebSocketClientHandshaker13 : WebSocketClientHandshaker
 {
 

@@ -96,8 +96,6 @@ public sealed class MqttConnectPayload
         return password;
     }
 
-    // CLR: Java string conversion writes null as "null" (https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.11);
-    // Arrays.toString(byte[]) is ArraysToString below.
     public override string ToString()
     {
         return new StringBuilder(StringUtil.SimpleClassName(this))
@@ -111,11 +109,6 @@ public sealed class MqttConnectPayload
             .ToString();
     }
 
-    // CLR: Arrays.toString(byte[]) lists the elements "enclosed in square brackets", separated by ", ", converted "as by
-    // String.valueOf(byte)", and returns "null" for a null array
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Arrays.html#toString(byte%5B%5D)). The Java
-    // byte is signed (https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.2.1), so each C# byte is
-    // printed through sbyte with the invariant culture to keep the Java text.
     private static string ArraysToString(byte[] a)
     {
         if (a == null)

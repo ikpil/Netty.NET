@@ -51,7 +51,6 @@ public class CompositeByteBufFlatteningTest
             }
     }
 
-    // CLR: heap/native factories; the unpooled rows keep the shared-counter model of non-pooled slices.
     [Theory]
     [MemberData(nameof(Providers))]
     public void TestAddFlattenedComponentsAcrossProviders(bool pooled, bool direct)
@@ -66,7 +65,6 @@ public class CompositeByteBufFlatteningTest
         TestAddFlattenedComponents0(pooled, direct, true);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestAddFlattenedComponents test name.
     private static void TestAddFlattenedComponents0(bool pooled, bool direct, bool addWrapped)
     {
         bool wrapped = addWrapped;
@@ -91,7 +89,6 @@ public class CompositeByteBufFlatteningTest
             // the slices returned by readRetainedSlice are of type
             // PooledSlicedByteBuf, which maintains an independent refcount
             // (so that we can be sure to cover this case)
-            // CLR: also verify the shared-counter unpooled alternative.
             root = storage.Allocator.Buffer().WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 });
             rootOwned = true;
             // use mixture of slice and retained slice
@@ -170,7 +167,6 @@ public class CompositeByteBufFlatteningTest
         {
             inner.AddComponent(first).AddComponent(second);
             outer.AddComponent(inner.Slice(1, 2));
-            // CLR: ReadOnlySequence preserves the original nioBuffers segment boundaries without Java ByteBuffer objects.
             ReadOnlySequence<byte> sequence = outer.AsReadOnlySequence(0, 2);
             Assert.False(sequence.IsSingleSegment);
             var segments = new List<byte[]>();

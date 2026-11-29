@@ -50,7 +50,6 @@ public sealed class CompositeNameResolver<T> : SimpleNameResolver<T>
 
         if (resolvers.Length < 2)
         {
-            // CLR: Arrays.asList(resolvers).toString() formats as "[a, b]".
             throw new ArgumentException("resolvers: [" + string.Join(", ", (object[])resolvers) +
                     "] (expected: at least 2 resolvers)");
         }
@@ -63,7 +62,6 @@ public sealed class CompositeNameResolver<T> : SimpleNameResolver<T>
         return DoResolveRecAsync(inetHost, 0, null, cancellationToken);
     }
 
-    // CLR: a Task continuation replaces the promise listener; the recursion over resolverIndex is unchanged.
     private async Task<T> DoResolveRecAsync(string inetHost, int resolverIndex, Exception lastFailure,
         CancellationToken cancellationToken)
     {

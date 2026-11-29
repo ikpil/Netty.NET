@@ -27,10 +27,6 @@ namespace Netty.NET.Example.Factorial;
  * to create a new handler instance whenever you create a new channel and insert
  * this handler  to avoid a race condition.
  */
-// CLR: java.math.BigInteger is System.Numerics.BigInteger and new BigInteger("1") is BigInteger.One; multiply is the *
-// operator. System.err.printf("%,d ...%n") formats with the grouping separator of the default locale, which is the "N0"
-// format of the current culture followed by a line terminator (Console.Error.WriteLine). printStackTrace() writes the
-// exception to Console.Error and ctx.close() is CloseAsync(), whose Task is discarded as Java discards the future.
 public class FactorialServerHandler : SimpleChannelInboundHandler<BigInteger>
 {
     private BigInteger lastMultiplier = BigInteger.One;

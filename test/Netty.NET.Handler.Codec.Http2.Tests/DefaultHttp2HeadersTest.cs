@@ -23,10 +23,8 @@ using PseudoHeaderName = Netty.NET.Handler.Codec.Http2.IHttp2Headers.PseudoHeade
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
-// CLR: The Stream<Arguments> sources are TheoryData. assertThrows(T.class) is Assert.ThrowsAny<T>, and
-// assertThrows(expectedType,...) with a runtime Class is Record.Exception plus Assert.IsAssignableFrom (JUnit
-// checks expectedType.isInstance). Map.Entry is the codec-base IEntry and fail is Assert.Fail.
-// verifyPseudoHeadersFirst is internal for ReadOnlyHttp2HeadersTest (the Java static import of this class).
+// Map.Entry is the codec-base IEntry and fail is Assert.Fail. verifyPseudoHeadersFirst is internal for
+// ReadOnlyHttp2HeadersTest (the Java static import of this class).
 public class DefaultHttp2HeadersTest
 {
 
@@ -469,7 +467,6 @@ public class DefaultHttp2HeadersTest
         return headers;
     }
 
-    // CLR: AsciiString.of(String) (see the class comment).
     private static AsciiString Of(string s)
     {
         return new AsciiString(s);

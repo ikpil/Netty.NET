@@ -24,12 +24,8 @@ public class SimpleLeakAwareCompositeByteBufTest : WrappedCompositeByteBufTest
     private readonly Type clazz;
     private readonly Queue<NoopResourceLeakTracker<ByteBuf>> trackers = new Queue<NoopResourceLeakTracker<ByteBuf>>();
 
-    // CLR: the base constructor runs the original init() (it allocates the fixture buffer through
-    // NewBuffer); the derived constructor body then performs this fixture's init() step.
     public SimpleLeakAwareCompositeByteBufTest()
     {
-        // CLR: a C# field initializer cannot call the instance method leakClass() (CS0236,
-        // https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0236), so it is assigned here.
         clazz = LeakClass();
         trackers.Clear();
     }
@@ -42,9 +38,6 @@ public class SimpleLeakAwareCompositeByteBufTest : WrappedCompositeByteBufTest
         return leakAwareBuf;
     }
 
-    // CLR: private protected keeps the original subclass hook while returning the internal
-    // SimpleLeakAwareCompositeByteBuf type from a public fixture (CS0051,
-    // https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/private-protected).
     private protected virtual SimpleLeakAwareCompositeByteBuf Wrap(CompositeByteBuf buffer, IResourceLeakTracker<ByteBuf> tracker)
     {
         return new SimpleLeakAwareCompositeByteBuf(buffer, tracker);
@@ -152,8 +145,6 @@ public class SimpleLeakAwareCompositeByteBufTest : WrappedCompositeByteBufTest
     public void ForEachByteUnderLeakDetectionShouldNotThrowException()
     {
         CompositeByteBuf buf = (CompositeByteBuf)NewBuffer(8);
-        // CLR: JUnit assertInstanceOf accepts subclasses; xUnit Assert.IsAssignableFrom has that meaning
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.type.isassignablefrom?view=net-10.0).
         Assert.IsAssignableFrom<SimpleLeakAwareCompositeByteBuf>(buf);
         CompositeByteBuf comp = (CompositeByteBuf)NewBuffer(8);
         Assert.IsAssignableFrom<SimpleLeakAwareCompositeByteBuf>(comp);
@@ -162,7 +153,6 @@ public class SimpleLeakAwareCompositeByteBufTest : WrappedCompositeByteBufTest
         comp.AddComponent(inner, true);
         buf.AddComponent(comp, true);
 
-        // CLR: the ByteProcessor interface is a Func<byte, bool> predicate (src/Netty.NET.Common/ByteProcessor.cs).
         Assert.Equal(-1, buf.ForEachByte(value => true));
         Assert.True(buf.Release());
     }

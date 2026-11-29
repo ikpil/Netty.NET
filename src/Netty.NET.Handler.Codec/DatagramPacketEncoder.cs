@@ -42,14 +42,8 @@ namespace Netty.NET.Handler.Codec;
  *
  * @param <M> the type of message to be encoded
  */
-// CLR: AddressedEnvelope is IAddressedEnvelope and InetSocketAddress is IPEndPoint, as in DatagramPacket. The source
-// matches the erased AddressedEnvelope type; the reified IAddressedEnvelope<M, IPEndPoint> check accepts the envelopes
-// whose content type converts to M (IAddressedEnvelope is covariant), and passes others through as unmatched messages.
-// write(ctx, msg, promise) and the other outbound operations return the Task that replaces the promise.
 public class DatagramPacketEncoder<M> : MessageToMessageEncoder<IAddressedEnvelope<M, IPEndPoint>>
 {
-    // CLR: C# has no '? super M' wildcard; the encoder's type argument is M, and the covariant IAddressedEnvelope lets an
-    // envelope of a subtype of a reference type M reach it.
     private readonly MessageToMessageEncoder<M> encoder;
 
     /**
@@ -67,7 +61,6 @@ public class DatagramPacketEncoder<M> : MessageToMessageEncoder<IAddressedEnvelo
     {
         if (base.AcceptOutboundMessage(msg))
         {
-            // CLR: the raw AddressedEnvelope is IAddressedEnvelope<M, EndPoint> (covariant TAddress).
             IAddressedEnvelope<M, EndPoint> envelope = (IAddressedEnvelope<M, EndPoint>) msg;
             return encoder.AcceptOutboundMessage(envelope.Content)
                     && (envelope.Sender is IPEndPoint || envelope.Sender == null)

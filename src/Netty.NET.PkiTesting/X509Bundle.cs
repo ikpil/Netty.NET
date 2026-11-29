@@ -30,29 +30,10 @@ namespace Netty.NET.PkiTesting;
  * A certificate bundle is a private key and a full certificate path, all the way to the root certificate.
  * The bundle offers ways of accessing these, and converting them into various representations.
  */
-// CLR: X509Certificate is X509Certificate2 and the KeyPair is the BCL key object (object; a PublicKey when the bundle
-// has no private key, see Algorithms). Certificate.equals compares encoded forms
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/security/cert/Certificate.html), while
-// X509Certificate.Equals compares issuer and serial number
-// (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509certificate.equals?view=net-10.0),
-// so certificates are compared by RawData; X500Principal.equals compares canonical names
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/security/auth/x500/X500Principal.html) and
-// X500DistinguishedName has no equality, so names are compared by their DER encoding, which CertificateRequest copies
-// from the issuer's subject. The JSSE/JCA conversions are replaced by the SslStream-ready BCL objects: KeyStore is the
-// PKCS #12 encoding of an X509Certificate2Collection, TrustManagerFactory is an X509ChainPolicy (the remote certificate
-// policy of SslClientAuthenticationOptions/SslServerAuthenticationOptions.CertificateChainPolicy,
-// https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslclientauthenticationoptions.certificatechainpolicy?view=net-10.0),
-// the X509TrustManager is an X509Chain with that policy, and KeyManagerFactory is an SslStreamCertificateContext
-// (https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslstreamcertificatecontext.create?view=net-10.0).
-// The members whose only purpose is a JCA algorithm or store type (getTrustAnchor(), toTrustManagerFactory(String),
-// toKeyStore(String, char[]), toKeyManagerFactory(String)) and toTempKeyStoreFile(char[], char[]), whose separate key
-// entry password X509Certificate2Collection.Export cannot write, are not ported (owner decision 2026-11-16: JVM-only API
-// families are replaced without facades); docs/pkitesting-porting.md lists them. File is FileInfo.
+// X500Principal.equals compares canonical names and X500DistinguishedName has no equality, so names are compared by
+// their DER encoding, which CertificateRequest copies from the issuer's subject.
 public sealed class X509Bundle
 {
-    // CLR: File.deleteOnExit has no BCL counterpart; the temporary files are deleted when AppDomain.ProcessExit is raised,
-    // which "Occurs when the default application domain's parent process exits"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.appdomain.processexit?view=net-10.0).
     private static readonly List<string> DELETE_ON_EXIT = new List<string>();
 
     private readonly X509Certificate2[] certPath;
@@ -73,7 +54,6 @@ public sealed class X509Bundle
                     }
                     catch (Exception)
                     {
-                        // CLR: deleteOnExit is best effort; a file that cannot be deleted stays.
                     }
                 }
             }
@@ -183,7 +163,6 @@ public sealed class X509Bundle
      * Get the certificate path as a list, starting with the leaf certificate up to but excluding the root certificate.
      * @return The certificate path list.
      */
-    // CLR: A C# array is an IList<T> with the same behaviour (set allowed, add/remove rejected).
     public IList<X509Certificate2> GetCertificatePathList()
     {
         return certPath;
@@ -225,7 +204,7 @@ public sealed class X509Bundle
         return ToCertPem(root);
     }
 
-    // CLR: The CertificateEncodingException wrapped in IllegalStateException has no counterpart, because the BCL
+    // The CertificateEncodingException wrapped in IllegalStateException has no counterpart, because the BCL
     // certificate is its encoding.
     private static string ToCertPem(params X509Certificate2[] certs)
     {
@@ -258,8 +237,6 @@ public sealed class X509Bundle
         return sb.ToString();
     }
 
-    // CLR: Base64.getMimeEncoder(64, CRLF) writes lines of 64 characters separated by CRLF, with no separator after the
-    // last line; Convert.ToBase64String inserts line breaks only every 76 characters, so the lines are cut here.
     private static Func<byte[], string> GetMimeEncoder()
     {
         return bytes =>
@@ -307,8 +284,6 @@ public sealed class X509Bundle
      * Create a {@link TrustManager} instance that trusts the root certificate in this bundle.
      * @return The new {@link TrustManager}.
      */
-    // CLR: the X509TrustManager is an X509Chain whose ChainPolicy is ToTrustManagerFactory(); X509Chain.Build is the
-    // check that checkClientTrusted/checkServerTrusted perform.
     public X509Chain ToTrustManager()
     {
         X509ChainPolicy tmf = ToTrustManagerFactory();
@@ -324,15 +299,7 @@ public sealed class X509Bundle
      *
      * @return The new {@link TrustManagerFactory}.
      */
-    // CLR: an X509ChainPolicy whose CustomTrustStore, which "Represents a collection of certificates replacing the default
-    // certificate trust", holds the root certificate (TrustMode CustomRootTrust,
-    // https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509chainpolicy?view=net-10.0).
-    // "If the TrustManagerFactory.init(KeyStore) method is used, then default PKIX parameters are used with the exception
-    // that revocation checking is disabled" (JSSE Reference Guide,
-    // https://docs.oracle.com/en/java/javase/17/security/java-secure-socket-extension-jsse-reference-guide.html), while
-    // "Online is the default value" of X509ChainPolicy.RevocationMode
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509chainpolicy.revocationmode?view=net-10.0),
-    // so RevocationMode is NoCheck.
+    // Use the bundle's root as the exclusive trust anchor for the generated chain policy.
     public X509ChainPolicy ToTrustManagerFactory()
     {
         X509ChainPolicy tmf = new X509ChainPolicy();
@@ -432,9 +399,6 @@ public sealed class X509Bundle
         return CreateTempFile(Encoding.Latin1.GetBytes(pem), filePrefix, ".pem");
     }
 
-    // CLR: Files.createTempFile(prefix, suffix) creates a new file with a random name between the prefix and the suffix
-    // in the temporary directory; Path.GetTempFileName takes neither, so the name is made here and the file is created
-    // with FileMode.CreateNew. deleteOnExit is the ProcessExit list above.
     private static FileInfo CreateTempFile(byte[] content, string filePrefix, string fileSuffix)
     {
         string tempFile = Path.Combine(Path.GetTempPath(), filePrefix + Guid.NewGuid().ToString("N") + fileSuffix);
@@ -465,17 +429,8 @@ public sealed class X509Bundle
      * @throws NoSuchAlgorithmException If the key manager factory algorithm is not supported by the current
      * security provider.
      */
-    // CLR: the SslStream counterpart of a KeyManagerFactory is the SslStreamCertificateContext of
-    // SslServerAuthenticationOptions.ServerCertificateContext and SslClientAuthenticationOptions.ClientCertificateContext:
-    // the leaf certificate with its private key and the intermediate certificates (Create(target,
-    // additionalCertificates, offline); "target: The server certificate", "Supplementary certificates used to build the
-    // certificate chain"). As the KeyManagerFactory reads the key store of toKeyStore(EMPTY_CHARS), the leaf certificate
-    // is the key entry loaded back from ToKeyStore(EMPTY_CHARS): with the ephemeral key of CopyWithPrivateKey the Windows
-    // SslStream server fails with "Authentication failed because the platform does not support ephemeral keys", while
-    // the PKCS #12-loaded key completes a TLS 1.3 handshake (both measured on this host, docs/pkitesting-porting.md).
-    // offline is true, so no certificate is downloaded. A bundle without
-    // a private key has no key entry, and Create would throw "NotSupportedException if target has no private key", so it
-    // throws CryptographicException (KeyStoreException/UnrecoverableKeyException).
+    // Reload the key through PKCS #12. Windows SslStream cannot authenticate with the ephemeral key from
+    // CopyWithPrivateKey.
     public SslStreamCertificateContext ToKeyManagerFactory()
     {
         X509Certificate2Collection keyStore =
@@ -503,18 +458,13 @@ public sealed class X509Bundle
         }
 
         SslStreamCertificateContext context = SslStreamCertificateContext.Create(target, intermediates, offline: true);
-        // CLR: a self-signed bundle puts the same certificate into the key store twice (root and key entry), and both
-        // loaded entries carry the private key in one key container; when the entry that is not the target is finalized,
-        // the key of the target goes with it and the SslStream server fails with SEC_E_UNKNOWN_CREDENTIALS (0x8009030D;
-        // measured: 6 of 6 with a forced GC.Collect + WaitForPendingFinalizers, about 1 in 70 test runs without). The
-        // loaded entries are therefore kept as long as the context: ConditionalWeakTable "automatically removes the
-        // key/value entry as soon as no other references to a key exist outside the table"
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.runtime.compilerservices.conditionalweaktable-2?view=net-10.0).
+        // When the entry that is not the target is finalized, the key of the target goes with it and the SslStream
+        // server fails with SEC_E_UNKNOWN_CREDENTIALS (0x8009030D; measured: 6 of 6 with a forced GC.Collect +
+        // WaitForPendingFinalizers, about 1 in 70 test runs without).
         KEY_STORE_ENTRIES.AddOrUpdate(context, keyStore);
         return context;
     }
 
-    // CLR-only: the PKCS #12 entries loaded by ToKeyManagerFactory, alive while their SslStreamCertificateContext is.
     private static readonly ConditionalWeakTable<SslStreamCertificateContext, X509Certificate2Collection> KEY_STORE_ENTRIES =
         new ConditionalWeakTable<SslStreamCertificateContext, X509Certificate2Collection>();
 
@@ -530,8 +480,6 @@ public sealed class X509Bundle
      * @return A new {@link X509Bundle} that has the leaf and root of this bundle,
      * but the combined intermediates of both bundles.
      */
-    // CLR: LinkedHashSet keeps insertion order and drops certificates whose encoded forms are equal (Certificate.equals);
-    // the list skips certificates with equal RawData.
     public X509Bundle MergeIntermediates(X509Bundle other)
     {
         List<X509Certificate2> certs = new List<X509Certificate2>();

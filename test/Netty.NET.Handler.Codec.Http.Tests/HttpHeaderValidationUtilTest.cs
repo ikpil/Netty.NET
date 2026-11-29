@@ -27,27 +27,7 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Http.Tests;
 
-// CLR: @ParameterizedTest @MethodSource is a [Theory] with MemberData whose rows are the object[] of JUnit's Arguments;
-// JUnit's @Execution(CONCURRENT) has no counterpart (xUnit runs the tests of a class one after another and the classes
-// in parallel). The deprecated HttpHeaderNames.KEEP_ALIVE and PROXY_CONNECTION are not ported (their @deprecated text
-// names CONNECTION, owner decision 2026-11-16), so the rows use AsciiString constants with the same cached names, as
-// HttpHeaderValidationUtil itself does. A Java String passed as a CharSequence is wrapped in StringCharSequence (a C#
-// string is not an ICharSequence), and the anonymous CharSequence of asCharSequence is the private nested
-// NonAsciiCharSequence, which forwards every ICharSequence member to the AsciiString but is not one. Java byte loops
-// "for (byte i = 0; i < 0x21; i++)" count 0..0x20 in both languages; "value < 0" of validateHeaderNameElement tests the
-// signed Java byte, so it reads the octet as sbyte (Java byte sign rule). ByteBuffer.wrap(array) with
-// new AsciiString(buffer, false) is an AsciiString that shares the array (the ReadOnlyMemory constructor with
-// copy=false), putInt/getInt are BinaryPrimitives big-endian writes/reads as ByteBuffer's default byte order. The old
-// algorithms signal a rejection by throwing a preallocated stack-less IllegalArgumentException that the 2^32-iteration
-// loops catch; a CLR throw unwinds the stack and "its performance can be orders of magnitude slower"
-// (https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/exceptions-and-performance), so they return the
-// rejection (false, or the state -1) instead of throwing VALIDATION_EXCEPTION, which therefore has no counterpart, and
-// the failure message Supplier is built only for a failing assertion. @DisabledForJreRange(max = JAVA_17) ("much too
-// slow on older Java versions") has no counterpart: both exhaustive tests run, and they walk the same 2^32 values in
-// 256 slices of 2^24 values (one per high octet, each with its own array, AsciiString and CharSequence view) on
-// Parallel.For, because the sequential walk did not finish within 10 minutes on this host (measured 2026-11-24); every
-// value is still checked once, and the order of the checks is not observable. new String(bytes) decodes ASCII-only
-// bytes, so Encoding.ASCII is used.
+// The custom sequence exercises validation through the generic character-sequence path.
 // We have a couple of fairly slow tests here. Better to run them in parallel.
 public class HttpHeaderValidationUtilTest
 {
@@ -249,7 +229,6 @@ public class HttpHeaderValidationUtilTest
         return Rows(list);
     }
 
-    // CLR: the MethodSource methods return List<AsciiString>; MemberData needs one object[] row per argument set.
     private static IEnumerable<object[]> Rows(List<AsciiString> list)
     {
         foreach (AsciiString value in list)
@@ -272,7 +251,6 @@ public class HttpHeaderValidationUtilTest
         @out.Add(new AsciiString(cs, 1, chars.Length, false));
     }
 
-    // CLR: java.util.Arrays.copyOf(byte[], int) (zero-padded copy).
     private static byte[] CopyOf(byte[] original, int newLength)
     {
         byte[] copy = new byte[newLength];

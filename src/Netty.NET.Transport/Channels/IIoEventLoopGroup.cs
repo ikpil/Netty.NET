@@ -30,8 +30,6 @@ public interface IIoEventLoopGroup : IEventLoopGroup
     /**
      * @deprecated Use {@link #register(IoHandle)}
      */
-    // CLR: the Task-returning RegisterAsync(IChannel) replaces both deprecated ChannelFuture overloads
-    // (register(Channel) and register(ChannelPromise)).
     Task IEventLoopGroup.RegisterAsync(IChannel channel, CancellationToken cancellationToken)
     {
         return Next().RegisterAsync(channel, cancellationToken);
@@ -43,7 +41,6 @@ public interface IIoEventLoopGroup : IEventLoopGroup
      * @param handle        the {@link IoHandle} to register.
      * @return              the {@link Future} that is notified once the operations completes.
      */
-    // CLR: Task<IIoRegistration> replaces Future<IoRegistration>.
     Task<IIoRegistration> RegisterAsync(IIoHandle handle)
     {
         return Next().RegisterAsync(handle);

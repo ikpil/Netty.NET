@@ -30,22 +30,8 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Default implementation of {@link Http2ConnectionEncoder}.
  */
-// CLR: The Task-returning methods take the Async suffix and return the promise's Task. promise.unvoid() returns
-// the promise itself (there is no void promise, docs/transport-porting.md), so those assignments are left out.
-// promise.setFailure(e)/tryFailure(e) are SetException/TrySetException followed by returning the promise's Task;
-// future.cause() is Http2CodecUtil.Cause(future) (null for a pending or successful Task) and
-// future.isSuccess()/isDone() are IsCompletedSuccessfully/IsCompleted. future.addListener(...) and
-// ctx.newPromise().addListener(this) are Http2CodecUtil.AddListener, a continuation on Common's
-// EventExecutorTaskScheduler over ctx.Executor that keeps DefaultPromise's listener timing. The
-// ChannelFutureListener inner classes have an OperationComplete(Task) method. A Java switch on Http2Stream.State
-// is an if/else chain on the State instances (a C# case label must be a constant). The non-final Java methods are
-// virtual. The inner (non-static) classes receive the enclosing encoder in their constructors.
-// ArrayDeque<OutstandingLocalSettings> is a LinkedList, because operationComplete removes an arbitrary element
-// (Queue<T> has no Remove(T)); the remote settings ArrayDeque is a Queue. IllegalStateException is
-// InvalidOperationException, IllegalArgumentException ArgumentException and UnsupportedOperationException
-// NotSupportedException; numbers and booleans in messages keep their Java text (Http2CodecUtil.ToJavaString). The
-// CoalescingBufferQueue of FlowControlledData is created for promise.channel() in Java; a TaskCompletionSource has
-// no channel, so writeData passes ctx.Channel (the channel of the context whose promise Java receives).
+// Run write listeners on the context's executor to preserve completion ordering.
+// Outstanding local settings need arbitrary removal when an associated write completes.
 public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2SettingsReceivedConsumer
 {
     private readonly IHttp2FrameWriter frameWriter;
@@ -492,7 +478,6 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
 
     public virtual Http2Settings PollSentSettings()
     {
-        // CLR: Queue.poll() on the LinkedList: remove and return the first element, or null when empty.
         OutstandingLocalSettings outstandingLocalSettings = outstandingLocalSettingsQueue.First?.Value;
         if (outstandingLocalSettings != null)
         {
@@ -621,8 +606,7 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
                         // There's no need to write any data frames because there are only empty data frames in the
                         // queue and it is not end of stream yet. Just complete their promises by getting the buffer
                         // corresponding to 0 bytes and writing it to the channel (to preserve notification order).
-                        // CLR: named emptyWritePromise; a nested local cannot reuse the name writePromise of the
-                        // enclosing block (CS0136).
+                        // A nested local cannot reuse the name writePromise of the enclosing block (CS0136).
                         TaskCompletionSource emptyWritePromise = NewPromise();
                         AddListener(ctx, emptyWritePromise.Task, OperationComplete);
                         Http2CodecUtil.Write(ctx, queue.Remove(0, emptyWritePromise), emptyWritePromise);
@@ -767,12 +751,8 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
     /**
      * Common base type for payloads to deliver via flow-control.
      */
-    // CLR: The FlowControlled members that Java leaves to the subclasses are declared abstract, because a C# class
-    // must map every interface member. ChannelFutureListener's operationComplete(ChannelFuture) is
-    // OperationComplete(Task).
     public abstract class FlowControlledBase : IHttp2RemoteFlowController.IFlowControlled
     {
-        // CLR: the enclosing instance of the Java inner class.
         private protected readonly DefaultHttp2ConnectionEncoder encoder;
         protected readonly IHttp2Stream stream;
         protected TaskCompletionSource promise;

@@ -20,12 +20,6 @@ using Netty.NET.Handler.Codec.Http.Multipart;
 
 namespace Netty.NET.Handler.Codec.Http.Tests.Multipart;
 
-// CLR: HttpRequest/LastHttpContent are IHttpRequest/ILastHttpContent, CharsetUtil.UTF_8 is Encoding.UTF8 and
-// String.getBytes(UTF_8) Encoding.UTF8.GetBytes; the static import headersFactory() is
-// DefaultHttpHeadersFactory.HeadersFactory(). assertEquals(n, list.size()) is Assert.Equal(n, list.Count), and
-// Assert.Single/Assert.Empty for 1/0, the forms the xUnit analyzer requires for those sizes (xUnit2013,
-// https://xunit.net/xunit.analyzers/rules/xUnit2013).
-// The test methods with package access (no modifier in JUnit 5) are public, as xUnit requires.
 public class HttpPostStandardRequestDecoderTest
 {
 

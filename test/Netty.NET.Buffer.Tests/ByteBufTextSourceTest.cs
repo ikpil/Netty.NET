@@ -106,12 +106,11 @@ public class ByteBufTextSourceTest
     {
         using var s = new Storage(provider, 4096);
         ByteBuf buffer = s.Root;
-        // CLR: managed expected bytes replace the allocated copied buffer.
         byte[] copied = Encoding.Latin1.GetBytes("Hello, World!");
         buffer.Clear();
         buffer.WriteBytes(copied);
         Assert.Equal("Hello, World!", buffer.ToString(Encoding.Latin1));
-        // CLR: ToString(Encoding) reads without consuming.
+        // ToString(Encoding) reads without consuming.
         Assert.Equal(0, buffer.ReaderIndex);
         Assert.Equal(13, buffer.WriterIndex);
         Assert.Equal(1, buffer.RefCnt);
@@ -221,7 +220,6 @@ public class ByteBufTextSourceTest
         buf.WriterIndex = writerIndex;
         int written = buf.WriteCharSequence("AB", charset);
         Assert.Equal(writerIndex, buf.WriterIndex - written);
-        // CLR: exact encoded bytes; UTF-16 writes four bytes without the Java BOM.
         bool utf16 = ReferenceEquals(charset, UTF_16);
         Assert.Equal(utf16 ? 4 : 2, written);
         Assert.Equal(utf16 ? new byte[] { 0, 65, 0, 66 } : new byte[] { 65, 66 },
@@ -261,10 +259,7 @@ public class ByteBufTextSourceTest
     {
         using var s = new Storage(provider, 1);
         ByteBuf buf = s.Root;
-        // CLR: a marker byte shows that the rejected write leaves the content unchanged.
         buf.SetByte(0, 90);
-        // CLR: the original assertThrows around this helper becomes an inner Assert.Throws, so the
-        // unchanged state can be checked afterwards; ArgumentOutOfRangeException replaces IndexOutOfBoundsException.
         Assert.Throws<ArgumentOutOfRangeException>(() => buf.SetCharSequence(0, "AB", charset));
         Assert.Equal(1, buf.Capacity);
         Assert.Equal(90, buf.GetByte(0));
@@ -301,7 +296,6 @@ public class ByteBufTextSourceTest
         TestSetGetCharSequence(provider, UTF_16);
     }
 
-    // CLR: exact encoded byte count of the original character table (UTF-16 has no BOM).
     private static int ExpectedLength(Encoding charset)
     {
         return charset == Encoding.ASCII ? 128 : charset == Encoding.UTF8 ? 384 : charset == Encoding.Latin1 ? 256 : 512;
@@ -315,7 +309,6 @@ public class ByteBufTextSourceTest
                 ? ASCII_CHARS : EXTENDED_ASCII_CHARS;
         int bytes = buf.SetCharSequence(1, sequence, charset);
         Assert.Equal(sequence, buf.GetCharSequence(1, bytes, charset).ToString());
-        // CLR: exact byte count and unchanged cursors.
         Assert.Equal(ExpectedLength(charset), bytes);
         Assert.Equal(0, buf.ReaderIndex);
         Assert.Equal(0, buf.WriterIndex);
@@ -360,7 +353,6 @@ public class ByteBufTextSourceTest
         int bytes = buf.WriteCharSequence(sequence, charset);
         buf.ReaderIndex = 1;
         Assert.Equal(sequence, buf.ReadCharSequence(bytes, charset).ToString());
-        // CLR: exact byte count and consumed cursors.
         Assert.Equal(ExpectedLength(charset), bytes);
         Assert.Equal(1 + bytes, buf.ReaderIndex);
         Assert.Equal(1 + bytes, buf.WriterIndex);
@@ -405,7 +397,6 @@ public class ByteBufTextSourceTest
         int bytes = buf.WriteCharSequence(sequence, charset);
         buf.ReaderIndex = 1;
         Assert.Equal(sequence, buf.ReadString(bytes, charset));
-        // CLR: exact byte count and consumed cursors.
         Assert.Equal(ExpectedLength(charset), bytes);
         Assert.Equal(1 + bytes, buf.ReaderIndex);
         Assert.Equal(1 + bytes, buf.WriterIndex);
@@ -415,15 +406,12 @@ public class ByteBufTextSourceTest
     [Fact]
     public void TestSetCharSequenceWithTooLongSequence()
     {
-        // CLR: an unpooled heap buffer(4, 128), as the original Unpooled factory.
         using var s = new Storage(0, 4, 128);
         ByteBuf buffer = s.Root;
         const string sequence = "ÖÄÜ€";
         int maxBytes = ByteBufUtil.Utf8MaxBytes(sequence);
         Assert.True(buffer.WritableBytes < maxBytes);
-        // CLR: ArgumentOutOfRangeException replaces IndexOutOfBoundsException.
         Assert.Throws<ArgumentOutOfRangeException>(() => buffer.SetCharSequence(0, sequence, Encoding.UTF8));
-        // CLR: the rejected write leaves the capacity and cursors unchanged.
         Assert.Equal(4, buffer.Capacity);
         Assert.Equal(0, buffer.ReaderIndex);
         Assert.Equal(0, buffer.WriterIndex);
@@ -433,7 +421,6 @@ public class ByteBufTextSourceTest
     [Fact]
     public void TestWriteCharSequence()
     {
-        // CLR: an unpooled heap buffer(4, 128), as the original Unpooled factory.
         using var s = new Storage(0, 4, 128);
         ByteBuf buffer = s.Root;
         const string sequence = "ÖÄÜ€";
@@ -441,7 +428,6 @@ public class ByteBufTextSourceTest
         Assert.True(buffer.WritableBytes < maxBytes);
         int capacity = buffer.Capacity;
         // This should expand the buffer.
-        // CLR: the exact encoded UTF-8 length is nine bytes.
         Assert.Equal(9, buffer.WriteCharSequence(sequence, Encoding.UTF8));
         Assert.NotEqual(capacity, buffer.Capacity);
         Assert.Equal(9, buffer.WriterIndex);

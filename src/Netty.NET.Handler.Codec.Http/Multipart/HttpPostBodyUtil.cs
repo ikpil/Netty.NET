@@ -24,11 +24,6 @@ namespace Netty.NET.Handler.Codec.Http.Multipart;
 /**
  * Shared Static object between HttpMessageDecoder, HttpPostRequestDecoder and HttpPostRequestEncoder
  */
-// CLR: The constants keep their Java names. TransferEncodingMechanism has a field, a constructor and methods, so
-// it is a sealed class with static readonly instances. Character.isWhitespace is core's
-// HttpVersion.IsJavaWhitespace. The Buffer port throws ArgumentOutOfRangeException where a Java ByteBuf throws
-// IndexOutOfBoundsException. CharsetName is a CLR-only helper that the multipart classes share for Charset.name()
-// (see its comment).
 internal static class HttpPostBodyUtil
 {
 
@@ -89,10 +84,6 @@ internal static class HttpPostBodyUtil
     * This class intends to decrease the CPU in seeking ahead some bytes in
     * HttpPostRequestDecoder
     */
-    // CLR: ByteBuf.hasArray()/array()/arrayOffset() are replaced by MemoryMarshal.TryGetArray over the readable
-    // memory. The segment offset is arrayOffset() + readerIndex() and its end arrayOffset() + writerIndex(); a
-    // buffer whose readable memory is not backed by a managed array has no backing array, and the constructor
-    // throws ArgumentException for it.
     internal sealed class SeekAheadOptimize
     {
         internal byte[] bytes;
@@ -142,7 +133,6 @@ internal static class HttpPostBodyUtil
         }
     }
 
-    // CLR: ByteBuf.hasArray() (see SeekAheadOptimize).
     internal static bool HasArray(ByteBuf buffer)
     {
         return TryGetBackingArray(buffer, out _);
@@ -278,8 +268,8 @@ internal static class HttpPostBodyUtil
      * @throws IndexOutOfBoundsException
      *         if {@code offset + delimiter.length} is greater than {@code buffer.capacity}
      */
-    // CLR: GetByte and the delimiter octets are both unsigned bytes, so the != comparison gives the Java result for
-    // every octet (owner byte rule; both sides are Java signed bytes there).
+    // GetByte and the delimiter octets are both unsigned bytes, so the != comparison gives the Java result for every
+    // octet (owner byte rule; both sides are Java signed bytes there).
     internal static int FindDelimiter(ByteBuf buffer, int index, byte[] delimiter, bool precededByLineBreak)
     {
         int delimiterLength = delimiter.Length;
@@ -349,11 +339,6 @@ internal static class HttpPostBodyUtil
         return -1;
     }
 
-    // CLR: Charset.name(), "this charset's canonical name", which is "by convention, usually in upper case"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/charset/Charset.html). Encoding.WebName is
-    // the lower-case IANA name ("utf-8"; https://learn.microsoft.com/en-us/dotnet/api/system.text.encoding.webname?view=net-10.0),
-    // so the encodings of the six standard Java charsets are named by their code page with the canonical java.nio names
-    // (https://docs.oracle.com/en/java/javase/17/intl/supported-encodings.html); any other encoding keeps its WebName.
     internal static string CharsetName(Encoding charset)
     {
         switch (charset.CodePage)
@@ -373,17 +358,11 @@ internal static class HttpPostBodyUtil
         }
     }
 
-    // CLR: catch (IllegalArgumentException e). IllegalArgumentException is ArgumentException, but the BCL also
-    // derives ArgumentNullException, which checkNotNull throws where Java throws NullPointerException, and
-    // ArgumentOutOfRangeException, which the Buffer port throws where Java throws IndexOutOfBoundsException, from
-    // ArgumentException, so those two do not count as the Java type.
     internal static bool IsIllegalArgument(Exception e)
     {
         return e is ArgumentException && !(e is ArgumentNullException) && !(e is ArgumentOutOfRangeException);
     }
 
-    // CLR: catch (NullPointerException e): the NullReferenceException of a null dereference or the
-    // ArgumentNullException of ObjectUtil.CheckNotNull.
     internal static bool IsNullPointer(Exception e)
     {
         return e is NullReferenceException || e is ArgumentNullException;

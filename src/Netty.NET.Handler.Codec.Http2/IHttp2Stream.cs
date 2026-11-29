@@ -18,17 +18,12 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * A single stream within an HTTP2 connection. Streams are compared to each other by priority.
  */
-// CLR: the generic property accessors <V> V setProperty(...) are generic methods; Java's unchecked cast of the stored
-// object to V is a cast in the implementation, and a missing property is default(V) (null for reference types).
 public interface IHttp2Stream
 {
 
     /**
      * The allowed states of an HTTP2 stream.
      */
-    // CLR: the Java enum with a constructor, fields and methods is a sealed class with static readonly instances.
-    // Its instances are compared by reference, so a Java switch on a State is an if/else chain on reference
-    // equality (a C# case label must be a constant, CS0150). ToString() returns the constant name.
     public sealed class State
     {
         public static readonly State IDLE = new State(nameof(IDLE), false, false);
@@ -82,8 +77,6 @@ public interface IHttp2Stream
     /**
      * Gets the state of this stream.
      */
-    // CLR: state() is State_(): a member cannot share the name of the nested State type (CS0102, owner rule: trailing
-    // underscore).
     State State_();
 
     /**

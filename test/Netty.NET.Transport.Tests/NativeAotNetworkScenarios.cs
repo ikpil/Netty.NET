@@ -27,10 +27,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Transport.Tests;
 
-// CLR: supplemental network I/O contracts shared by xUnit and the NativeAOT consumer executable
-// (test/Netty.NET.Transport.NativeAot.Tests). The original GraalVM native-image programs
-// (testsuite-native-image*) are recorded as jvm-only-replaced; these scenarios check that real NIO socket I/O
-// (bootstrap, event loops, TCP accept/connect/read/write and UDP send/receive) survives native compilation.
 internal static class NativeAotNetworkScenarios
 {
     internal const int Count = 2;

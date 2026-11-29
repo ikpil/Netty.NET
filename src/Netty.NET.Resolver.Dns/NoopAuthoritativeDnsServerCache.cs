@@ -22,7 +22,6 @@ namespace Netty.NET.Resolver.Dns;
 /**
  * A noop {@link AuthoritativeDnsServerCache} that actually never caches anything.
  */
-// CLR: InetSocketAddress is EndPoint and EventLoop the Transport IEventLoop.
 public sealed class NoopAuthoritativeDnsServerCache : IAuthoritativeDnsServerCache
 {
     public static readonly NoopAuthoritativeDnsServerCache INSTANCE = new NoopAuthoritativeDnsServerCache();

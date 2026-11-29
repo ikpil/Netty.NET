@@ -20,12 +20,6 @@ using System.Text;
 
 namespace Netty.NET.Handler.Codec.Http.Tests;
 
-// CLR: java.net.URI is System.Uri (URI.create and new URI are new Uri(...)); CharsetUtil.UTF_8 and
-// StandardCharsets.UTF_8 are Encoding.UTF8. Map<String, List<String>> is IDictionary<string, IList<string>>: size() is
-// Count, get(k) is the indexer, containsKey is ContainsKey, and the entrySet() iterator is the dictionary enumerator
-// (hasNext() is MoveNext(), getKey()/getValue() are Key/Value); keySet().iterator().next() is the first key. Map.equals
-// compares the entries in any order, so assertQueryString compares the two maps key by key, as does Map.equals.
-// assertEquals(n, collection.size()) keeps the source assertions, hence the xUnit2013 suppression.
 #pragma warning disable xUnit2013 // assertEquals(n, size()) keeps the source assertions.
 public class QueryStringDecoderTest
 {

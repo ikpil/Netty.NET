@@ -25,11 +25,6 @@ namespace Netty.NET.Handler.Codec.Dns;
 /**
  * A skeletal implementation of {@link DnsRecord}.
  */
-// CLR: name()/type()/dnsClass()/timeToLive() stay methods and are virtual like the non-final Java methods;
-// hashCode()/equals(Object)/toString() are the BCL GetHashCode()/Equals(object)/ToString(). The interface constants are
-// named through IDnsRecord (CLASS_IN), since C# classes do not inherit static interface members
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface). Numbers in text use the
-// invariant culture (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
 public abstract class AbstractDnsRecord : IDnsRecord
 {
 
@@ -67,7 +62,6 @@ public abstract class AbstractDnsRecord : IDnsRecord
      *                 </ul>
      * @param timeToLive the TTL value of the record
      */
-    // CLR: the (short) narrowing keeps the low 16 bits as Java does (unchecked, so a checked build does not throw).
     protected AbstractDnsRecord(string name, DnsRecordType type, int dnsClass, long timeToLive)
     {
         CheckPositiveOrZero(timeToLive, "timeToLive");
@@ -93,8 +87,6 @@ public abstract class AbstractDnsRecord : IDnsRecord
             return name;
         }
 
-        // CLR: IDN.toASCII is the shared Netty.NET.Common.Internal.IDN.ToASCII, which keeps the OpenJDK label loop
-        // and its ArgumentException failures (src/Netty.NET.Common/Internal/IDN.cs).
         return IDN.ToASCII(name);
     }
 
@@ -128,10 +120,6 @@ public abstract class AbstractDnsRecord : IDnsRecord
         return timeToLive;
     }
 
-    // CLR: String.equalsIgnoreCase compares code points "ignoring case" without the locale
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html); StringComparison.
-    // OrdinalIgnoreCase compares "using ordinal (binary) sort rules and ignoring the case"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.stringcomparison?view=net-10.0).
     public override bool Equals(object obj)
     {
         if (this == obj)

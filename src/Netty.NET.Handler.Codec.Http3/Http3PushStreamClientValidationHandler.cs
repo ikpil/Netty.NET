@@ -20,7 +20,6 @@ using static Netty.NET.Handler.Codec.Http3.Http3RequestStreamValidationUtils;
 
 namespace Netty.NET.Handler.Codec.Http3;
 
-// CLR: Http3RequestStreamFrame.class is typeof(IHttp3RequestStreamFrame).
 internal sealed class Http3PushStreamClientValidationHandler
         : Http3FrameTypeInboundValidationHandler<IHttp3RequestStreamFrame>
 {

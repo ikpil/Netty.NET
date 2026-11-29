@@ -23,14 +23,7 @@ using System.Text;
 
 namespace Netty.NET.Handler.Codec.Quic;
 
-// CLR-only: the QuicSslEngine of the msquic implementation (stage 2, docs/codec-classes-quic-porting.md), the counterpart
-// of the JNI unit QuicheQuicSslEngine (jvm-only-replaced). It holds the SslClientAuthenticationOptions or
-// SslServerAuthenticationOptions that MsQuicSslContext built for one connection, which MsQuicChannel hands to
-// QuicClientConnectionOptions.ClientAuthenticationOptions or returns as QuicServerConnectionOptions
-// .ServerAuthenticationOptions, and, once QuicConnection.ConnectAsync/QuicListener.AcceptConnectionAsync completed, the
-// negotiated facts of the QuicConnection (NegotiatedApplicationProtocol, RemoteCertificate, NegotiatedCipherSuite,
-// SslProtocol). The peer's chain is the one the remote certificate validation callback received, as SslHandler reports
-// it. The facts are written once on the channel's event loop and read from any thread, hence the volatile fields.
+// The peer's chain is the one the remote certificate validation callback received, as SslHandler reports it.
 internal sealed class MsQuicSslEngine : QuicSslEngine
 {
     private readonly bool clientMode;

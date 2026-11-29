@@ -73,7 +73,7 @@ public class AbstractReferenceCountedByteBufTest
         Assert.True(buffer.Release());
         Assert.Equal(0, buffer.RefCnt);
         Assert.Throws<IllegalReferenceCountException>(() => buffer.Retain());
-        // CLR: the failed retain does not deallocate a second time.
+        // The failed retain does not deallocate a second time.
         Assert.Equal(1, buffer.Deallocations);
     }
 
@@ -84,7 +84,7 @@ public class AbstractReferenceCountedByteBufTest
         Assert.True(buffer.Release());
         Assert.Equal(0, buffer.RefCnt);
         Assert.Throws<IllegalReferenceCountException>(() => buffer.Retain(2));
-        // CLR: the failed retain does not deallocate a second time.
+        // The failed retain does not deallocate a second time.
         Assert.Equal(1, buffer.Deallocations);
     }
 
@@ -142,7 +142,6 @@ public class AbstractReferenceCountedByteBufTest
         {
             // Original fixture's stub deallocator:
             // NOOP
-            // CLR: use real storage and count final deallocation instead of a throwing stub buffer.
             Interlocked.Increment(ref Deallocations);
             base.Deallocate();
         }

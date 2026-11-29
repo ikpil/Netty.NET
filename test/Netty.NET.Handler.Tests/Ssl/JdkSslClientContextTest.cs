@@ -20,15 +20,6 @@ using Netty.NET.Handler.Ssl.Util;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: the inherited SslContextTest tests run for this class as in Java. JdkSslClientContext is @Deprecated with
-// "@deprecated Use {@link SslContextBuilder} to create {@link JdkSslContext} instances and only use {@link JdkSslContext} in
-// your code." and is not ported (deprecated-not-ported), so newSslContext builds the same client context with
-// SslContextBuilder: the constructor's trustCertCollectionFile re-initializes the given InsecureTrustManagerFactory, whose
-// engineInit does nothing, so the trust is InsecureTrustManagerFactory.INSTANCE alone (a RemoteCertificateValidationCallback,
-// src/Netty.NET.Handler/Ssl/Util/InsecureTrustManagerFactory.cs); keyCertChainFile/keyFile/keyPassword are
-// keyManager(File, File, String); ciphers null with IdentityCipherSuiteFilter.INSTANCE and session cache size and timeout 0
-// are the builder defaults; ApplicationProtocolConfig.DISABLED is applicationProtocolConfig(DISABLED); the provider is JDK.
-// SSLException is not thrown here (see SslContextTest.TestSslContextWithUnencryptedPrivateKeyEmptyPass).
 //
 // testTrustManagerFactoryReturningNullDoesNotThrowNpe and its NullReturningTrustManagerFactorySpi are not ported: they
 // subclass javax.net.ssl.TrustManagerFactory with a TrustManagerFactorySpi whose engineGetTrustManagers() returns null and

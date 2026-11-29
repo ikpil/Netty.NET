@@ -38,7 +38,6 @@ public class ThreadLocalRandomTest
                 Assert.Throws<ThreadInterruptedException>(() => Thread.Sleep(100), 
                     "Native random initialization and generation preserve pending interruption");
                 // clear interrupted status in order to not affect other tests
-                // CLR adaptation: the assertion above consumes interruption on this dedicated thread.
                 completion.SetResult();
             }
             catch (System.Exception cause)

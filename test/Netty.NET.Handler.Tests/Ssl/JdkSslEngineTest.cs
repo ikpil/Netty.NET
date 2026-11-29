@@ -25,18 +25,8 @@ using SelectorFailureBehavior = Netty.NET.Handler.Ssl.ApplicationProtocolConfig.
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: the JDK fixture of SSLEngineTest; its SSLEngine is SslStream. ProviderType keeps ALPN_JAVA; ALPN_CONSCRYPT
-// is library-not-ported (Conscrypt, owner decision 4), so its parameters are not generated. The JCA Provider of a
-// ProviderType (the provider field, provider(), clientSslContextProvider()/serverSslContextProvider()) has no
-// counterpart: the engine is always SslStream. @MethodSource("newJdkParams") is [MemberData(nameof(NewJdkParams))]
-// over a static member (see SSLEngineTest). TestAbortedException (a skipped test) is Assert.Skip. The JDK ALPN
-// negotiator types of testTlsExtensionNoCompatibleProtocolsClientHandshakeFailure and the SSLEngine calls of
-// testEnablingAnAlreadyDisabledSslProtocol and TestDelegatingSslContext.initEngine are CLR-inapplicable (recorded
-// in docs/handler-porting-manifest.json; see the notes at those tests below).
 public class JdkSslEngineTest : SSLEngineTest
 {
-    // CLR: a Java enum with abstract methods is a sealed class with static readonly instances (as codec-base
-    // Base64Dialect); only ALPN_JAVA exists (see the class comment).
     public sealed class ProviderType
     {
         public static readonly ProviderType ALPN_JAVA = new ProviderType(nameof(ALPN_JAVA));
@@ -93,8 +83,6 @@ public class JdkSslEngineTest : SSLEngineTest
 
     public static TheoryData<JdkSSLEngineTestParam> NewJdkParams()
     {
-        // CLR: the rows of TheoryData<T> convert to T (TheoryDataRow<T>'s implicit operator), so the loop reads the
-        // parameters of NewTestParams() as the source iterates the List.
         TheoryData<SSLEngineTestParam> @params = NewTestParams();
 
         TheoryData<JdkSSLEngineTestParam> jdkParams = new TheoryData<JdkSSLEngineTestParam>();
@@ -241,12 +229,6 @@ public class JdkSslEngineTest : SSLEngineTest
         }
     }
 
-    // CLR: testEnablingAnAlreadyDisabledSslProtocol is CLR-inapplicable: it calls SSLEngine.setEnabledProtocols/
-    // getEnabledProtocols on an engine of newEngine (SSLEngineTest's helper of the same name), and SslStream has no
-    // engine-level protocol list (see SSLEngineTest.cs).
-
-    // CLR: @Disabled overrides of the SSLEngineTest tests; the theories stay declared once in SSLEngineTest and their
-    // virtual bodies are overridden here with Assert.Skip and the @Disabled comment (see SSLEngineTest).
     protected override Task TestMutualAuthValidClientCertChainTooLongFailOptionalClientAuth0(SSLEngineTestParam param)
     {
         /* Does the JDK support a "max certificate chain length"? */
@@ -303,7 +285,6 @@ public class JdkSslEngineTest : SSLEngineTest
         throw new SkipTestException(protocol + " not on classpath");
     }
 
-    // CLR: serialVersionUID belongs to Java serialization, which.NET exceptions do not use.
     private sealed class SkipTestException : Exception
     {
         internal SkipTestException(string message) : base(message)

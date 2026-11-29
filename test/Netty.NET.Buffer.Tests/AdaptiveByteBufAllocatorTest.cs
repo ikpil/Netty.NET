@@ -53,7 +53,7 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
         return 128 * 1024; // Min chunk size
     }
 
-    // CLR: shared helper for tests that inspect the adaptive root buffer under derived/leak-aware wrappers.
+    // Shared helper for tests that inspect the adaptive root buffer under derived/leak-aware wrappers.
     internal static AdaptiveByteBuf Root(ByteBuf buffer)
     {
         while (buffer is not AdaptiveByteBuf)
@@ -125,7 +125,6 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
     public void AdaptiveChunkMustDeallocateOrReuseWthBufferRelease()
     {
         AdaptiveByteBufAllocator allocator = NewAllocator(false);
-        // CLR: a LinkedList used through AddLast/RemoveFirst replaces the ArrayDeque used through add/pop.
         LinkedList<ByteBuf> bufs = new LinkedList<ByteBuf>();
         Assert.Equal(0, allocator.UsedHeapMemory);
         Assert.Equal(0, allocator.UsedHeapMemory);
@@ -162,7 +161,6 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
         }
     }
 
-    // CLR: Deque.pop() removes the first element.
     private static ByteBuf Pop(LinkedList<ByteBuf> bufs)
     {
         ByteBuf first = bufs.First!.Value;
@@ -178,8 +176,6 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
 
         try
         {
-            // CLR: ArgumentOutOfRangeException replaces IndexOutOfBoundsException; a positioned SafeFileHandle replaces
-            // FileChannel (src/Netty.NET.Buffer/ByteBuf.cs).
             Assert.Throws<ArgumentOutOfRangeException>(() =>
             {
                 // capacity 7，4+8=12 <= maxFastCapacity 32
@@ -201,8 +197,6 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
 
         try
         {
-            // CLR: ArgumentOutOfRangeException replaces IndexOutOfBoundsException; a connected Socket replaces the
-            // GatheringByteChannel (src/Netty.NET.Buffer/ByteBuf.cs).
             Assert.Throws<ArgumentOutOfRangeException>(() =>
             {
                 // capacity 7，4+8=12 <= maxFastCapacity 32
@@ -216,9 +210,6 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
         }
     }
 
-    // CLR: AbstractByteBufTest.TestGatheringByteChannel collects writes in memory; GatheringByteChannel maps to a
-    // connected Socket in the CLR API, so this stand-in owns a loopback socket pair
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socket?view=net-10.0).
     private sealed class TestGatheringByteChannel
     {
         internal Socket Socket { get; }
@@ -309,7 +300,6 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
                         try
                         {
                             buffer = alloc.HeapBuffer(128);
-                            // CLR: Random.Shared replaces ThreadLocalRandom.current().
                             buffer.EnsureWritable(Random.Shared.Next(512, 32769));
                         }
                         finally
@@ -349,7 +339,6 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
     [MemberData(nameof(BuddyAllocationConsistencyRepetitions))]
     public void BuddyAllocationConsistency(int currentRepetition)
     {
-        // CLR: System.Random seeded with the repetition number replaces SplittableRandom(getCurrentRepetition()).
         Random rng = new Random(currentRepetition);
         AdaptiveByteBufAllocator allocator = NewAllocator(true);
         int small = 32768;
@@ -443,9 +432,6 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
         }
     }
 
-    // CLR: CHUNK_PURGE_POLLS_*, CHUNK_REUSE_QUEUE and CHUNK_PURGE_THRESHOLD are per-pool private settings with the same
-    // system-property defaults instead of class statics (src/Netty.NET.Buffer/AdaptivePoolingAllocator.cs); the test
-    // reads the values the allocator under test actually uses.
     private static TValue PoolSetting<TValue>(AdaptiveByteBufAllocator allocator, string field)
     {
         return (TValue)typeof(AdaptivePoolingAllocator).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!
@@ -510,7 +496,6 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
                 ", after purge: " + memoryAfterPurge.ToString(CultureInfo.InvariantCulture));
     }
 
-    // CLR: a generic array shuffle replaces the java.lang.reflect.Array based shuffle(SplittableRandom, Object).
     private static void Shuffle<TElement>(Random rng, TElement[] array)
     {
         int len = array.Length;
@@ -525,8 +510,6 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
     }
 }
 
-// CLR: supplemental adaptive-allocator contracts that are not part of the original fixture; they run once instead of
-// once per concrete AdaptiveByteBufAllocatorTest instance.
 public class AdaptiveByteBufAllocatorClrContractTest
 {
     private static AdaptiveByteBufAllocator Allocator(bool lowMemory = false, NativeMemoryAllocator native = null,

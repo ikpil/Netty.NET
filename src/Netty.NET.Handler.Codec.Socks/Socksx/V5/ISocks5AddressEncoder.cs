@@ -27,8 +27,6 @@ namespace Netty.NET.Handler.Codec.Socksx.V5;
  * @see Socks5ClientEncoder
  * @see Socks5ServerEncoder
  */
-// CLR: The interface constant DEFAULT is a static readonly field and its anonymous class the nested
-// DefaultSocks5AddressEncoder (see ISocks5AddressDecoder). throws Exception has no counterpart.
 public interface ISocks5AddressEncoder
 {
 

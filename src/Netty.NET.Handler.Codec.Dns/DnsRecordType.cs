@@ -24,11 +24,6 @@ namespace Netty.NET.Handler.Codec.Dns;
 /**
  * Represents a DNS record type.
  */
-// CLR: Comparable<DnsRecordType> is IComparable<DnsRecordType>; hashCode()/equals(Object)/toString() are the BCL
-// GetHashCode()/Equals(object)/ToString(), and name()/intValue() stay methods. The static initializer is the static
-// constructor, which runs after the static field initializers, as the Java static initializer runs after the
-// preceding field initializers. Numbers in text use the invariant culture (Int32.ToString() otherwise uses "the
-// NumberFormatInfo object of the current culture", https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
 public class DnsRecordType : IComparable<DnsRecordType>
 {
 
@@ -366,13 +361,6 @@ public class DnsRecordType : IComparable<DnsRecordType>
     public static readonly DnsRecordType HTTPS = new DnsRecordType(0x0041, "HTTPS");
 
     private static readonly Dictionary<string, DnsRecordType> BY_NAME = new Dictionary<string, DnsRecordType>();
-    // CLR: io.netty.util.collection.IntObjectHashMap exists because a Java type argument cannot be a primitive type
-    // ("Type arguments may be either reference types or wildcards", JLS 4.5.1,
-    // https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.5.1); the owner kept Dictionary instead of
-    // porting it (2026-11-19, docs/common-porting-manifest.json), and Dictionary<int, DnsRecordType> stores the int
-    // keys unboxed: "the runtime creates a specialized generic type with
-    // the supplied parameter or parameters substituted in the appropriate locations"
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/generics/generics-in-the-run-time).
     private static readonly Dictionary<int, DnsRecordType> BY_TYPE = new Dictionary<int, DnsRecordType>();
     private static readonly string EXPECTED;
 
@@ -415,9 +403,6 @@ public class DnsRecordType : IComparable<DnsRecordType>
         return result;
     }
 
-    // CLR: HashMap.get(null) returns null, while a Dictionary rejects a null key, so a null name skips the lookup;
-    // Java string concatenation renders null as "null" and C# as an empty string, so the message spells it out.
-    // IllegalArgumentException is ArgumentException.
     public static DnsRecordType ValueOf(string name)
     {
         DnsRecordType result = name == null ? null : BY_NAME.GetValueOrDefault(name);
@@ -437,7 +422,6 @@ public class DnsRecordType : IComparable<DnsRecordType>
     {
     }
 
-    // CLR: IllegalArgumentException is ArgumentException.
     public DnsRecordType(int intValue, string name)
     {
         if ((intValue & 0xffff) != intValue)

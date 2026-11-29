@@ -29,13 +29,6 @@ namespace Netty.NET.Handler.Codec.Http3;
  * Abstract base class that users can extend to init HTTP/3 push-streams for servers. This initializer
  * will automatically add HTTP/3 codecs etc to the {@link ChannelPipeline} as well.
  */
-// CLR: ChannelInitializer<QuicStreamChannel> is Transport's ChannelInitializer<IQuicStreamChannel>; the protected final
-// override of initChannel is a protected sealed override. initPushStream is protected internal abstract, because
-// Http3ServerPushStreamManager calls it on another initializer from the package (C# protected access needs an instance
-// of the calling class, CS1540); a subclass in another assembly overrides it as protected. ch.parent() is the Parent
-// property cast to IQuicChannel (QuicStreamChannel.parent() narrows the return type, which the C# interface inherits
-// unchanged; docs/codec-classes-quic-porting.md). ch.write(buffer) is WriteAsync, whose Task is not awaited.
-// IllegalArgumentException is ArgumentException; the stream id prints with the invariant culture.
 public abstract class Http3PushStreamServerInitializer : ChannelInitializer<IQuicStreamChannel>
 {
 

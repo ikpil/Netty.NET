@@ -35,7 +35,6 @@ public sealed class DefaultHostsFileEntriesResolver : IHostsFileEntriesResolver
     private readonly long _refreshInterval;
     private long _lastRefresh = Ticker.SystemTicker().NanoTime();
     private readonly HostsFileEntriesProvider.IParser _hostsFileParser;
-    // CLR: publish both address families as one snapshot.
     private HostsFileEntriesProvider _entries;
 
     static DefaultHostsFileEntriesResolver()
@@ -72,7 +71,6 @@ public sealed class DefaultHostsFileEntriesResolver : IHostsFileEntriesResolver
     {
         string normalized = Normalize(inetHost);
         EnsureHostsFileEntriesAreFresh();
-        // CLR: read both families from one published snapshot.
         HostsFileEntriesProvider entries = Volatile.Read(ref _entries);
         IReadOnlyDictionary<string, IReadOnlyList<IPAddress>> inet4Entries = entries.Ipv4Entries();
         IReadOnlyDictionary<string, IReadOnlyList<IPAddress>> inet6Entries = entries.Ipv6Entries();
@@ -120,8 +118,8 @@ public sealed class DefaultHostsFileEntriesResolver : IHostsFileEntriesResolver
     {
         ArgumentNullException.ThrowIfNull(inetHost);
 
-        // CLR: ToLowerInvariant equals toLowerCase(Locale.ENGLISH) for ASCII host names; for non-ASCII input Java also
-        // applies special casing (for example U+0130 and final sigma) that the CLR simple case mapping does not.
+        // For non-ASCII input Java also applies special casing (for example U+0130 and final sigma) that the CLR
+        // simple case mapping does not.
         return inetHost.ToLowerInvariant();
     }
 
@@ -148,7 +146,7 @@ public sealed class DefaultHostsFileEntriesResolver : IHostsFileEntriesResolver
             // Ony windows there seems to be no standard for the encoding used for the hosts file, so let us
             // try multiple until we either were able to parse it or there is none left and so we return an
             // empty instance.
-            // CLR: CharsetUtil.UTF_8 keeps a BOM as U+FEFF, which a preamble-less UTF8Encoding reproduces.
+            // CharsetUtil.UTF_8 keeps a BOM as U+FEFF, which a preamble-less UTF8Encoding reproduces.
             return parser.ParseSilently(Encoding.Default, HostsFileEntriesProvider.UTF_16, new UTF8Encoding(false));
         }
 

@@ -31,14 +31,6 @@ namespace Netty.NET.Handler.Codec.Memcache.Tests.Binary;
  * While technically there are both a {@link BinaryMemcacheRequestDecoder} and a {@link BinaryMemcacheResponseDecoder}
  * they implement the same basics and just differ in the type of headers returned.
  */
-// CLR: xUnit creates a new test class instance for every test, so the @BeforeEach setup() runs from the constructor
-// and the @AfterEach teardown() from Dispose() (https://xunit.net/docs/shared-context). CharsetUtil.UTF_8 is
-// Encoding.UTF8 (docs/codec-base-porting.md), assertInstanceOf is Assert.IsAssignableFrom, which "verifies that an
-// object is of the given type or a derived type" (https://raw.githubusercontent.com/xunit/assert.xunit/main/TypeAsserts.cs),
-// and a @ParameterizedTest with @ValueSource(booleans) is a [Theory] with one [InlineData] per value. The byte[]
-// initializers keep the bit patterns of the Java (byte) casts as System.Byte values, and their char literals are cast
-// to byte because only int constants convert implicitly
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types).
 public class BinaryMemcacheDecoderTest : IDisposable
 {
 
@@ -227,9 +219,6 @@ public class BinaryMemcacheDecoderTest : IDisposable
         ((IReferenceCounted) lastContent).Release();
     }
 
-    // CLR: Java substring(beginIndex, endIndex) is Substring(startIndex, length)
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.string.substring,
-    // https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html#substring(int,int)).
     [Fact]
     public void ShouldDecodeSeparatedValues()
     {
@@ -464,8 +453,6 @@ public class BinaryMemcacheDecoderTest : IDisposable
      * a message has to be rejected rather than treated as having a negative body length, which would leave the body
      * on the wire to be decoded as the next header.
      */
-    // CLR: the Java int literal 0x80000000 is Integer.MIN_VALUE; the C# literal is a uint, so it is narrowed with
-    // unchecked((int) ...) (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types).
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

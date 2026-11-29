@@ -42,16 +42,9 @@ using AuthSslProtocols = System.Security.Authentication.SslProtocols;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: These tests run through SslStream via SslContext and SslHandler. Direct SSLEngine session, wrap/unwrap and
-// delegated-task scenarios have no equivalent in this fixture.
-// Windows skips tests that set an explicit CipherSuitesPolicy. Tests that leave cipher selection to the platform
-// can still run.
 public abstract class SSLEngineTest : IAsyncLifetime
 {
     private const string PRINCIPAL_NAME = "CN=e8ac02fa0d65a84219016045db8b05c485b4ecdf.netty.test";
-
-    // CLR: the logger and the NOOP Runnable of the source only serve the CLR-inapplicable session-resumption tests
-    // (mustCallResumeTrustedOnSessionResumption and the mustFail*/mustNot* tests), so they are not ported.
 
     protected MessageReceiver serverReceiver;
     protected MessageReceiver clientReceiver;
@@ -70,12 +63,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
     protected volatile Task<IChannel> serverSslHandshakeFuture;
     protected volatile Task<IChannel> clientSslHandshakeFuture;
 
-    // CLR: the source caches one SelfSignedCertificate per class loader (CachedSelfSignedCertificate); the cached bundle is
-    // built once per process, as CachedSelfSignedCertificate does.
     private static readonly Lazy<X509Bundle> CACHED_CERTIFICATE = new Lazy<X509Bundle>(NewSelfSignedCertificate);
 
-    // CLR: new SelfSignedCertificate() with its defaults ("localhost", RSA 2048), as CertificateBuilderCertGenerator
-    // builds it (setIsCertificateAuthority(true), subject "CN=" + fqdn, Algorithm.rsa2048).
     internal static X509Bundle NewSelfSignedCertificate()
     {
         return new CertificateBuilder()
@@ -90,7 +79,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
         return CACHED_CERTIFICATE.Value;
     }
 
-    // CLR: public, as the protected fields serverReceiver/clientReceiver of this public class have this type (CS0052).
     public sealed class MessageReceiver
     {
         internal readonly BlockingCollection<ByteBuf> messages = new BlockingCollection<ByteBuf>();
@@ -130,10 +118,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
         }
     }
 
-    // CLR: CountDownLatch.countDown() does nothing once the count is zero, while CountdownEvent.Signal() throws
-    // InvalidOperationException when "The current instance is already set"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.threading.countdownevent.signal?view=net-10.0); the latches of
-    // this suite are counted down from more than one handler, so the check and the signal run under a lock.
+    // The latches of this suite are counted down from more than one handler, so the check and the signal run under a
+    // lock.
     protected static void CountDown(CountdownEvent latch)
     {
         lock (latch)
@@ -190,7 +176,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     {
         private readonly BufferType type;
         internal readonly ProtocolCipherCombo protocolCipherCombo;
-        // CLR: always false here (see the class comment); kept so that the parameters print as in the source.
         private readonly bool @delegate;
 
         internal SSLEngineTestParam(BufferType type, ProtocolCipherCombo protocolCipherCombo, bool @delegate)
@@ -242,7 +227,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         foreach (BufferType type in Enum.GetValues<BufferType>())
         {
-            // CLR: the delegate=true parameters are not generated (see the class comment).
             @params.Add(new SSLEngineTestParam(type, ProtocolCipherCombo.Tlsv12(), false));
 
             if (tlsv13Supported)
@@ -253,9 +237,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         return @params;
     }
-
-    // CLR: allocateBuffer(BufferType, int) allocates the NIO ByteBuffers of the SSLEngine tests, which are
-    // CLR-inapplicable, so it is not ported.
 
     private sealed class TestByteBufAllocator : IByteBufAllocator
     {
@@ -269,10 +250,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
             this.type = type;
         }
 
-        // CLR: the Buffer port folds buffer(), buffer(int) and buffer(int, int) into one method with the default
-        // capacities (src/Netty.NET.Buffer/IByteBufAllocator.cs), and the same for the other allocation methods;
-        // the no-argument Java calls pass those defaults. ThreadLocalRandom.current().nextBoolean() is
-        // Random.Shared.
         public ByteBuf Buffer(int initialCapacity = 256, int maxCapacity = int.MaxValue)
         {
             switch (type)
@@ -540,9 +517,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
         return TestMutualAuthValidClientCertChainTooLongFailOptionalClientAuth0(param);
     }
 
-    // CLR: the body of the test above. JdkSslEngineTest disables the test with an @Disabled override; a C# override of
-    // the [Theory] method would be a second declaration of the test, so the theory is declared once and calls this virtual
-    // body, which the fixture overrides with Assert.Skip.
     protected virtual Task TestMutualAuthValidClientCertChainTooLongFailOptionalClientAuth0(SSLEngineTestParam param)
     {
         return TestMutualAuthClientCertFail(param, ClientAuth.OPTIONAL, "mutual_auth_client.p12", true);
@@ -555,25 +529,16 @@ public abstract class SSLEngineTest : IAsyncLifetime
         return TestMutualAuthValidClientCertChainTooLongFailRequireClientAuth0(param);
     }
 
-    // CLR: see TestMutualAuthValidClientCertChainTooLongFailOptionalClientAuth0.
     protected virtual Task TestMutualAuthValidClientCertChainTooLongFailRequireClientAuth0(SSLEngineTestParam param)
     {
         return TestMutualAuthClientCertFail(param, ClientAuth.REQUIRE, "mutual_auth_client.p12", true);
     }
 
-    // CLR: KeyStore.getInstance("PKCS12").load(getResourceAsStream(name), password) is the PKCS #12 bytes of the resource
-    // file (SslContext keeps a KeyStore as its PKCS #12 encoding, see SslContext.BuildKeyStore), and
-    // KeyManagerFactory.getInstance(getDefaultAlgorithm()).init(keyStore, password) is SslContext.BuildKeyManagerFactory(
-    // keyStore, keyAlgorithm, password, kmf), which loads the key entry back with X509CertificateLoader.LoadPkcs12Collection
-    // and creates the SslStreamCertificateContext of the leaf that carries the key with the other certificates as its
-    // chain (src/Netty.NET.Handler/Ssl/SslContext.cs); the default algorithm and the factory have no counterpart (null).
     private static SslStreamCertificateContext NewKeyManagerFactory(byte[] keyStore, char[] password)
     {
         return SslContext.BuildKeyManagerFactory(keyStore, null, password, null);
     }
 
-    // CLR: the try-with-resources getResourceAsStream(name) of the key stores; the resources are files next to the test
-    // assembly (ResourcesUtil.GetFile).
     private byte[] LoadKeyStore(string name)
     {
         using (System.IO.Stream resourceAsStream = File.OpenRead(ResourcesUtil.GetFile(GetType(), name).FullName))
@@ -711,7 +676,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
         clientChannel = ccf.Result;
     }
 
-    // CLR: newHandler(alloc, delegatingExecutor) is jvm-only-replaced (see the class comment).
     private sealed class MutualAuthKeyManagerServerInitializer : ChannelInitializer<IChannel>
     {
         private readonly SSLEngineTest test;
@@ -864,7 +828,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
         }
     }
 
-    // CLR: fail(message, cause) attaches the cause to the AssertionFailedError; Assert.Fail takes a message only, so the
+    // fail(message, cause) attaches the cause to the AssertionFailedError; Assert.Fail takes a message only, so the
     // cause is appended to it.
     protected static void RethrowIfNotNull(Exception error)
     {
@@ -927,10 +891,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 .SessionTimeout(0)
                 .Build());
 
-        // CLR: the source sets the endpoint identification algorithm "HTTPS" on the engine of the client handler
-        // (getSSLParameters/setSSLParameters, see the client initializer); the handler's SslStream options are created
-        // inside newHandler and are not reachable, so the client context is built with that algorithm, which is the
-        // client default (SslContext.defaultEndpointVerificationAlgorithm).
         clientSslCtx = WrapContext(param, SslContextBuilder.ForClient()
                 .SslProvider(SslClientProvider())
                 .Protocols(param.Protocols())
@@ -956,8 +916,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
         cb.Handler(new HostnameValidationClientInitializer(this, param, expectedHost, failureExpected,
                 clientWritePromise));
 
-        // CLR: new InetSocketAddress(expectedHost, port) resolves the host name; BindAsync/ConnectAsync(string, int)
-        // resolve it the same way (AbstractBootstrap.SocketAddress and the Bootstrap resolver).
         serverChannel = await sb.BindAsync(expectedHost, 0, TestContext.Current.CancellationToken);
         int port = ((IPEndPoint) serverChannel.LocalAddress).Port;
 
@@ -1012,15 +970,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
             {
                 if (failureExpected)
                 {
-                    // CLR: the source fails here because the client's alert fails the server's handshake. SslStream
-                    // verifies the remote certificate after the handshake messages were exchanged (ForceAuthenticationAsync
-                    // calls CompleteHandshake, which "Optionally verifies the Remote Certificate", after the handshake loop,
-                    // and a failed verification then sends its alert and throws,
-                    // https://raw.githubusercontent.com/dotnet/runtime/main/src/libraries/System.Net.Security/src/System/Net/Security/SslStream.IO.cs),
-                    // so the server's handshake completes before the client rejects the certificate, and the server's
-                    // failure is the read of that alert, an AuthenticationException ("The decryption operation failed",
-                    // measured for TLSv1.2 and TLSv1.3 on this host) that exceptionCaught below records. The success is
-                    // therefore not an error here, and the latch waits for that failure.
+                    // SslStream validates the remote certificate after the handshake exchange, so the server can
+                    // finish its handshake before the client rejects the certificate.
                     ctx.FireUserEventTriggered(evt);
                     return;
                 }
@@ -1074,7 +1025,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
             ch.Config.SetAllocator(new TestByteBufAllocator(ch.Config.GetAllocator(), param.Type()));
             IChannelPipeline p = ch.Pipeline;
 
-            // CLR: the source reads the server address here (remoteAddress) without using it.
             SslHandler sslHandler = test.clientSslCtx.NewHandler(ch.Alloc(), expectedHost, 0);
 
             // CLR: engine().getSSLParameters()/setSSLParameters(parameters) are the SslStream options that NewHandler
@@ -1150,8 +1100,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
         }
     }
 
-    // CLR: PromiseNotifier.cascade(future, promise) completes the promise with the outcome of the future; the Task
-    // continuation runs synchronously when the write completes.
+    // The Task continuation runs synchronously when the write completes.
     private static void Cascade(Task future, TaskCompletionSource promise)
     {
         _ = future.ContinueWith(static (f, state) =>
@@ -1173,17 +1122,12 @@ public abstract class SSLEngineTest : IAsyncLifetime
         }, promise, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
     }
 
-    // CLR: Future.awaitUninterruptibly() waits without throwing; ConfigureAwaitOptions.SuppressThrowing "Avoids throwing an
-    // exception at the completion of awaiting a Task that ends in the Faulted or Canceled state"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.configureawaitoptions?view=net-10.0). The
-    // result is Future.isSuccess().
     protected static async Task<bool> AwaitUninterruptibly(Task future)
     {
         await future.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         return future.IsCompletedSuccessfully;
     }
 
-    // CLR: Future.cause(): the exception of a faulted Task, a TaskCanceledException for a cancelled one, else null.
     protected static Exception Cause(Task future)
     {
         if (future.IsCanceled)
@@ -1194,7 +1138,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
         return future.Exception?.InnerException;
     }
 
-    // CLR: Future.await(timeout, unit): true when the future completed in time, whatever its outcome.
+    // Future.await(timeout, unit): true when the future completed in time, whatever its outcome.
     private static async Task<bool> Await(Task future, TimeSpan timeout)
     {
         return await Task.WhenAny(future, Task.Delay(timeout)) == future;
@@ -1205,19 +1149,11 @@ public abstract class SSLEngineTest : IAsyncLifetime
         return MySetupMutualAuth(param, crtFile, keyFile, crtFile, keyPassword, crtFile, keyFile, crtFile, keyPassword);
     }
 
-    // CLR: the SSLSession of engine.getSession() is the SslStream of the handler (SslHandler.Engine(), internal), whose
-    // LocalCertificate/RemoteCertificate are "the certificate used to authenticate the local/remote endpoint",
-    // NegotiatedCipherSuite "the cipher suite that was negotiated" and SslProtocol "the security protocol used to
-    // authenticate this connection" (https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslstream?view=net-10.0).
-    // getLocalPrincipal()/getPeerPrincipal().getName() are the certificates' Subject, and getPeerCertificates()/
-    // getLocalCertificates() hold one certificate each, which SslStream reports as RemoteCertificate/LocalCertificate
-    // (getEncoded() is GetRawCertData()). SslStream has no member for the session id, the application buffer size, the
-    // creation/last access times, isValid() or the deprecated javax getPeerCertificateChain() (which throws
-    // UnsupportedOperationException on Java 15+, JDK-8241039), so those checks have no counterpart. The source expects the
-    // cipher suite of the parameter because the contexts enable Netty's default cipher suites (ciphers(null, ...)) in
-    // Netty's order; SslStream applies no cipher suite order of its own (the operating system chooses; no
-    // CipherSuitesPolicy is set, docs/handler-ssl-design.md), so the negotiated suite is checked against the cipher suites
-    // the context enables. The protocol name is the JSSE name of SslProtocol (ProtocolName).
+    // SslStream has no member for the session id, the application buffer size, the creation/last access times,
+    // isValid() or the deprecated javax getPeerCertificateChain() (which throws UnsupportedOperationException on Java
+    // 15+, JDK-8241039), so those checks have no counterpart. SslStream applies no cipher suite order of its own (the
+    // operating system chooses; no CipherSuitesPolicy is set, docs/handler-ssl-design.md), so the negotiated suite is
+    // checked against the cipher suites the context enables.
     private void VerifySSLSessionForMutualAuth(
             SSLEngineTestParam param, SslStream session, FileInfo certFile, string principalName)
     {
@@ -1226,8 +1162,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
         Assert.Contains(session.NegotiatedCipherSuite.ToString(), serverSslCtx.CipherSuites());
         Assert.Equal(param.Combo().protocol, ProtocolName(session.SslProtocol));
 
-        // CLR: SslContext.X509_CERT_FACTORY.generateCertificate(in).getEncoded() is X509CertificateLoader.LoadCertificate
-        // of the PEM file (PEM or DER, as src/Netty.NET.Handler/Ssl/Util/LazyX509Certificate.cs reads it) and RawData.
         byte[] certBytes = X509CertificateLoader.LoadCertificate(File.ReadAllBytes(certFile.FullName)).RawData;
 
         // Verify session
@@ -1242,8 +1176,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
         Assert.Equal(certBytes, session.LocalCertificate.GetRawCertData());
     }
 
-    // CLR: SSLSession.getProtocol() returns the JSSE standard protocol name; SslStream.SslProtocol is the
-    // System.Security.Authentication.SslProtocols value, whose names JdkSslContext.ToSslProtocols maps from the JSSE names.
     internal static string ProtocolName(AuthSslProtocols protocol)
     {
         switch (protocol)
@@ -1261,11 +1193,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
             FileInfo servertTrustCrtFile, FileInfo serverKeyFile, FileInfo serverCrtFile, string serverKeyPassword,
             FileInfo clientTrustCrtFile, FileInfo clientKeyFile, FileInfo clientCrtFile, string clientKeyPassword)
     {
-        // CLR: the server handler wraps serverSslCtx.newEngine(alloc) after setUseClientMode(false) and
-        // setNeedClientAuth(true); the SslStream options of a handler are created by the context (no SSLEngine facade,
-        // owner decision 2026-11-24), so a server context is already in server mode and setNeedClientAuth(true) is
-        // ClientAuth.REQUIRE here (JdkSslContext maps REQUIRE to SslServerAuthenticationOptions.ClientCertificateRequired
-        // with SslStream's rejection of a missing certificate).
         serverSslCtx = WrapContext(param, SslContextBuilder.ForServer(serverCrtFile, serverKeyFile, serverKeyPassword)
                 .SslProvider(SslServerProvider())
                 .Protocols(param.Protocols())
@@ -1324,7 +1251,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
             ch.Config.SetAllocator(new TestByteBufAllocator(ch.Config.GetAllocator(), param.Type()));
 
             IChannelPipeline p = ch.Pipeline;
-            // CLR: new SslHandler(engine) of the server engine; see MySetupMutualAuth.
             SslHandler handler = test.serverSslCtx.NewHandler(ch.Alloc());
             SslStream engine = handler.Engine();
 
@@ -1403,9 +1329,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
             SslHandler handler = test.clientSslCtx.NewHandler(ch.Alloc());
 
-            // CLR: handler.engine().setNeedClientAuth(true) on a client engine has no effect (SSLEngine.setNeedClientAuth
-            // "Configures the engine to require client authentication", an option of server mode), and SslClient-
-            // AuthenticationOptions has no such option, so there is no call here.
             IChannelPipeline p = ch.Pipeline;
             p.AddLast(handler);
             p.AddLast(new MessageDelegatorChannelHandler(test.clientReceiver, test.clientLatch));
@@ -1461,7 +1384,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
         }
     }
 
-    // CLR: String.getBytes() uses the platform charset; the ASCII messages encode the same in UTF-8.
     protected virtual async Task RunTest(string expectedApplicationProtocol)
     {
         ByteBuf clientMessage = Unpooled.CopiedBuffer(Encoding.UTF8.GetBytes("I am a client"));
@@ -1539,8 +1461,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
             {
                 buf.Release();
 
-                // CLR: the source releases every queued buffer and then clears the queue; BlockingCollection has no
-                // Clear(), so each buffer is taken and released.
                 while (receiver.messages.TryTake(out ByteBuf data))
                 {
                     data.Release();
@@ -1663,8 +1583,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
         return address;
     }
 
-    // CLR: the delegate parameter selected newHandler(alloc, delegatingExecutor), which is jvm-only-replaced (see the class
-    // comment); it is always false here.
     private async Task SetupServer(BufferType type, bool @delegate)
     {
         serverConnectedChannel = null;
@@ -1797,9 +1715,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
     [MemberData(nameof(NewTestParams))]
     public async Task ClientInitiatedRenegotiationWithFatalAlertDoesNotInfiniteLoopServer(SSLEngineTestParam param)
     {
-        // CLR: assumeTrue(PlatformDependent.javaVersion() >= 11) has no counterpart. The contexts enable
-        // param.ciphers(), which needs a CipherSuitesPolicy: Windows has none, and SslContext.NewHandler throws
-        // PlatformNotSupportedException there.
+        // The contexts enable param.ciphers(), which needs a CipherSuitesPolicy: Windows has none, and
+        // SslContext.NewHandler throws PlatformNotSupportedException there.
         if (OperatingSystem.IsWindows())
         {
             Assert.Skip("CipherSuitesPolicy is not supported on Windows (docs/handler-ssl-design.md); the contexts of " +
@@ -1974,9 +1891,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     public void TestInvalidCipher()
     {
         X509Bundle cert = GetCachedCertificate();
-        // CLR: SSLSocketFactory.getDefault().getDefaultCipherSuites() (the JSSE default cipher suites) has no counterpart:
-        // SslStream leaves the cipher suites to the operating system and lists none, so Netty's default cipher suite list
-        // (SslUtils.DEFAULT_CIPHER_SUITES) stands in for it.
         List<string> cipherList = new List<string>();
         cipherList.AddRange(SslUtils.DEFAULT_CIPHER_SUITES);
         cipherList.Add("InvalidCipher");
@@ -2037,31 +1951,11 @@ public abstract class SSLEngineTest : IAsyncLifetime
         return context;
     }
 
-    // CLR: the CLR-inapplicable tests of SSLEngineTest and the helpers that only serve them, in source order, with their
-    // original comments (each test is recorded with its reason and evidence in docs/handler-porting-manifest.json). There is
-    // no SSLEngine facade (owner decision 2026-11-24, docs/handler-ssl-design.md): SslHandler drives an SslStream, which
-    // exposes no wrap/unwrap ("Data moves through the engine by calling wrap() or unwrap() on outbound or inbound data",
-    // https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/net/ssl/SSLEngine.html), no handshake status,
-    // delegated tasks, closeInbound/closeOutbound/isInboundDone/isOutboundDone, enabled or supported protocol and cipher
-    // suite lists, SSLParameters, SSLSession (session id, creation/last access times, invalidate/isValid, session values and
-    // binding events, peer host/port, buffer sizes, session context, peer certificate chain) or SSLSessionContext (the
-    // SslStream members are listed at https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslstream?view=net-10.0).
-    // The tests whose subject is one of those members, or that drive an SSLEngine handshake with the helpers handshake(),
-    // pingPongPacketsUntilSessionAllocation(), closeOutboundAndInbound() and runDelegatedTasks(), are therefore
-    // CLR-inapplicable; the TLS behaviour they check through those members is covered where SslStream exposes it by the
-    // ported pipeline tests of this class.
-    // CLR: testSetSupportedCiphers: setEnabledCipherSuites/getEnabledCipherSuites on engines of newEngine.
-
     // CLR: testIncompatibleCiphers: setEnabledCipherSuites on each engine and an SSLEngine handshake(). Its comments:
     // Select a mandatory cipher from the TLSv1.2 RFC https://www.ietf.org/rfc/rfc5246.txt so handshakes won't fail
     // due to no shared/supported cipher.
     // Set the server to only support a single TLSv1.2 cipher
     // Set the client to only support a single TLSv1.3 cipher
-
-    // CLR: testGetCreationTime: SSLSession.getCreationTime() of an engine.
-
-    // CLR: testSessionInvalidate: SSLEngine handshake(), pingPongPacketsUntilSessionAllocation() and
-    // SSLSession.invalidate()/isValid().
 
     // CLR: testSSLSessionId: SSLSession.getId() of engines before and after an SSLEngine handshake(). Its comments:
     // This test only works for non TLSv1.3 for now
@@ -2114,9 +2008,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // try with too small output buffer first (to check BUFFER_OVERFLOW case)
     // now with big enough buffer
 
-    // CLR: testProtocolMatch/testProtocolNoMatch (helper testProtocol): an SSLEngine handshake() between engines with
-    // given protocols.
-
     // CLR: nonContiguousProtocols(provider), testHandshakeCompletesWithNonContiguousProtocolsTLSv1_2CipherOnly and
     // testHandshakeCompletesWithoutFilteringSupportedCipher: an SSLEngine handshake() with TLSv1.2 and TLSv1 enabled. Their
     // comments:
@@ -2127,14 +2018,12 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // Allocate an buffer that is bigger then the max plain record size.
     // Fill the whole buffer and flip it.
 
-    // CLR: testSSLEngineUnwrapNoSslRecord: unwrap() of bytes that are no TLS record.
+    // TestSSLEngineUnwrapNoSslRecord: unwrap() of bytes that are no TLS record.
 
     // CLR: testBeginHandshakeAfterEngineClosed: closeInbound()/closeOutbound() then beginHandshake(). Its comments:
     // expected
     // Workaround for conscrypt bug
     // See https://github.com/google/conscrypt/issues/840
-
-    // CLR: testBeginHandshakeCloseOutbound: beginHandshake(), closeOutbound() and wrap() until CLOSED.
 
     // CLR: testCloseInboundAfterBeginHandshake: beginHandshake() then closeInbound(). Its comment:
     // See https://github.com/google/conscrypt/issues/839
@@ -2150,8 +2039,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // Should have consumed the complete close_notify
     // UNWRAP/WRAP are not expected after this point
     // Ensure that calling wrap or unwrap again will not produce an SSLException
-
-    // CLR: testWrapAfterCloseOutbound: wrap() after closeOutbound().
 
     // CLR: testMultipleRecordsInOneBufferWithNonZeroPosition: unwrap() of two records from a buffer with a non-zero
     // position. Its comments:
@@ -2175,8 +2062,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // We limit the buffer so we can read the header and partly the rest, this should result in an
     // Reset limit so we can read the full record.
 
-    // CLR: testWrapDoesNotZeroOutSrc: wrap() leaves its source buffer unchanged.
-
     // CLR: testDisableProtocols (helper testDisableProtocols(param, protocol, disabledProtocols)):
     // getSupportedProtocols/setEnabledProtocols/getEnabledProtocols of an engine. Its comment:
     // It's not allowed to set only PROTOCOL_SSL_V2_HELLO if using JDK SSLEngine.
@@ -2188,8 +2073,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // NOOP
     // Provide a custom trust manager, this manager trust all certificates
     // expected as the hostname not matches.
-
-    // CLR: testGetCiphersuite: SSLSession.getCipherSuite() of both engines after an SSLEngine handshake().
 
     // CLR: testSessionCache, testSessionCacheTimeout and testSessionCacheSize (helpers invalidateSessionsAndAssert,
     // assertSessionCache, doHandshakeVerifyReusedAndClose, isSessionReused, currentSessionCacheSize,
@@ -2218,8 +2101,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // The session might have been reused.
     // The session was reused.
 
-    // CLR: testSessionBindingEvent: SSLSession.putValue/removeValue with an SSLSessionBindingListener.
-
     // CLR: testSessionAfterHandshake, testSessionAfterHandshakeMutualAuth, testSessionAfterHandshakeKeyManagerFactory and
     // testSessionAfterHandshakeKeyManagerFactoryMutualAuth (helpers testSessionAfterHandshake0, additionalPeerAssertions):
     // SSLSession values, ids, times, buffer sizes, session context and peer/local certificates of engines after an
@@ -2242,19 +2123,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // Client provides no certificate!
     // Client auth is OPTIONAL!
 
-    // CLR: testSupportedSignatureAlgorithms: a KeyManagerFactorySpi whose X509ExtendedKeyManager reads the signature
-    // algorithms of ExtendedSSLSession.getHandshakeSession() during an SSLEngine handshake().
-
-    // CLR: testHandshakeSession (TestTrustManagerFactory): an X509ExtendedTrustManager reading
-    // SSLEngine.getHandshakeSession() and getUseClientMode() during an SSLEngine handshake().
-
-    // CLR: testSessionLocalWhenNonMutualWithKeyManager/WithoutKeyManager (helper testSessionLocalWhenNonMutual):
-    // SSLSession.getLocalCertificates()/getLocalPrincipal() after an SSLEngine handshake().
-
-    // CLR: testEnabledProtocolsAndCiphers (helpers assertEnabledProtocolsAndCipherSuites, assertArrayContains): the
-    // session protocol and cipher suite against getEnabledProtocols()/getEnabledCipherSuites() after an SSLEngine
-    // handshake().
-
     // CLR: testMasterKeyLogging: SslMasterKeyHandler (jvm-only-replaced: the JDK master secret is read by reflection;
     // SslStream writes SSLKEYLOGFILE only on Linux) with a JSSE SSLSocket client. Its comments:
     /*
@@ -2268,10 +2136,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // CLR: testDefaultProtocolsIncludeTLSv13: getEnabledProtocols() of engines of contexts without protocols. Its comment:
     // Don't specify the protocols as we want to test the default selection
 
-    // CLR: testInvalidSNIIsIgnoredAndNotThrow: an SSLEngine handshake() of newEngine(alloc, "/invalid.path", 80) and
-    // getSSLParameters().
-
-    // CLR: testBufferUnderflowPacketSizeDependency: an SSLEngine handshake() that fails without client trust.
+    // TestBufferUnderflowPacketSizeDependency: an SSLEngine handshake() that fails without client trust.
 
     // CLR: testTLSv13DisabledIfNoValidCipherSuiteConfigured and testTLSv13EnabledIfNoCipherSuiteConfigured: the session
     // protocol after an SSLEngine handshake() of contexts with a TLSv1.2 cipher suite or TLSv1.3 only. Their comments:

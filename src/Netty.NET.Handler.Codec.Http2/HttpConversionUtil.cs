@@ -33,21 +33,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Provides utility methods and constants for the HTTP/2 to HTTP conversion
  */
-// CLR: the final class with a private constructor is a static class; the static initializers are the static
-// constructors. The codec-http interfaces take the I prefix (IHttpMessage, IHttpRequest, IFullHttpRequest,...) and
-// their getters are methods. The @Deprecated message constructors with a validateHeaders flag are not ported in
-// codec-http (named replacements: the HttpHeadersFactory constructors), so the conversions call the
-// HttpHeadersFactory constructors with headersFactory().withValidation(validate) and
-// trailersFactory().withValidation(validate), which is what the deprecated constructors do in Java. The
-// @Deprecated HttpHeaderNames.KEEP_ALIVE and PROXY_CONNECTION are not ported in codec-http, so the blacklist uses
-// AsciiString constants with the same names. HttpHeaders.get returns a string, which is wrapped in the Common
-// StringCharSequence where Java uses the String as a CharSequence; StringUtil.unescapeCsvFields takes and returns
-// strings in the Common port. InternalThreadLocalMap's stringBuilder() is a new StringBuilder (retired;
-// docs/codec-http-porting.md, Shared CLR adaptations). The ByteProcessor constants are Func<byte, bool>. The catch
-// (Http2Exception) { throw e; } clauses rethrow with throw;. new IllegalStateException(e) keeps Java's message
-// cause.toString() through ThrowableUtil.ThrowableToString. java.net.URI is the private
-// CreateUri/UriScheme/UriPort/UriAuthority helpers (see CreateUri). IllegalArgumentException is ArgumentException;
-// the package-private static members are internal.
 public static class HttpConversionUtil
 {
     // Parsing logic adapted from Vert.x HttpUtils.parsePath/parseQuery:
@@ -112,9 +97,6 @@ public static class HttpConversionUtil
     /**
      * Provides the HTTP header extensions used to carry HTTP/2 information in HTTP objects
      */
-    // CLR: the Java enum with a constructor, a field and a method is a sealed class with static readonly
-    // instances, as codec-base Base64Dialect and codec-http HttpStatusClass; the implicit values() is Values() and
-    // ToString() returns the constant name.
     public sealed class ExtensionHeaderNames
     {
         /**
@@ -182,7 +164,6 @@ public static class HttpConversionUtil
             this.text = AsciiString.Cached(text);
         }
 
-        // CLR: Java's implicit values().
         public static ExtensionHeaderNames[] Values()
         {
             return new[]
@@ -1041,21 +1022,8 @@ public static class HttpConversionUtil
         }
     }
 
-    // CLR: java.net.URI has no BCL counterpart with the same results: System.Uri canonicalizes (it lower-cases the
-    // host and leaves the user info and a default port out of Authority) and validates with other rules. This
-    // class passes URI.create only "" and the "scheme://authority" text of Http2PathlessRequestTarget (optionally
-    // followed by one '/', '?' or '#'), and reads getScheme(), getPort() and getAuthority(), so the private
-    // helpers below keep the parts of the OpenJDK parser that apply to these forms
-    // (https://raw.githubusercontent.com/openjdk/jdk17u/master/src/java.base/share/classes/java/net/URI.java):
-    // parseHierarchical allows an empty authority before a path, query or fragment (getAuthority() is then null)
-    // and fails at the end of the input; parseAuthority accepts an authority whose characters are all reg_name
-    // characters (unreserved, %-escapes, visible non-ASCII characters and "$,;:@&=+") as registry-based when it
-    // does not parse as a server ([userinfo@]host[:port]); an authority with '[' or ']' must parse as a server
-    // with an IPv6 literal (System.Net.IPAddress.TryParse checks the literal), and any other character, a
-    // malformed %-escape or a failed server parse of such an authority throws (URISyntaxException, which
-    // URI.create wraps in IllegalArgumentException, here ArgumentException). getPort() is the port of a
-    // server-based authority, -1 if undefined. getAuthority() decodes %-escapes as UTF-8 outside square brackets
-    // (decode(s) with ignorePercentInBrackets).
+    // These helpers parse only the pathless request targets the converter consumes and preserve Java's authority
+    // handling.
     private static string CreateUri(string str)
     {
         if (str.Length == 0)
@@ -1133,8 +1101,6 @@ public static class HttpConversionUtil
         return q > p ? uri.Substring(p, q - p) : null;
     }
 
-    // CLR: Parser.parseAuthority/parseServer of java.net.URI (see CreateUri); returns the port of a server-based
-    // authority or -1.
     private static void ParseUriAuthority(string input, string authority, int offset, out int port)
     {
         port = -1;
@@ -1178,8 +1144,7 @@ public static class HttpConversionUtil
         }
     }
 
-    // CLR: scan(p, n, L_SERVER[_PERCENT] or L_REG_NAME): the index of the first character outside the set; a
-    // malformed %-escape throws (scanEscape), a visible non-ASCII character is accepted.
+    // A malformed %-escape throws (scanEscape), a visible non-ASCII character is accepted.
     private static int ScanUri(string input, string s, int offset, bool server, bool serverPercent)
     {
         for (int i = 0; i < s.Length; i++)
@@ -1223,8 +1188,6 @@ public static class HttpConversionUtil
         return s.Length;
     }
 
-    // CLR: parseServer: [userinfo "@"] host [":" port]; returns the port (-1 if undefined) or -2 if the authority does
-    // not parse as a server.
     private static int ParseUriServer(string s)
     {
         int p = 0;
@@ -1292,7 +1255,7 @@ public static class HttpConversionUtil
         return p < s.Length ? -2 : port;
     }
 
-    // CLR: parseIPv4Address: the end of a dotted-quad IPv4 address followed by the end or ':', otherwise -1.
+    // ParseIPv4Address: the end of a dotted-quad IPv4 address followed by the end or ':', otherwise -1.
     private static int ParseUriIPv4Address(string s, int start)
     {
         int p = start;
@@ -1327,8 +1290,7 @@ public static class HttpConversionUtil
         return p == s.Length || s[p] == ':' ? p : -1;
     }
 
-    // CLR: parseHostname: labels of alphanumerics and inner dashes separated by dots, the last label starting with a
-    // letter when there is more than one; the end of the host name, or -1 where Java fails.
+    // The end of the host name, or -1 where Java fails.
     private static int ParseUriHostname(string s, int start)
     {
         int p = start;
@@ -1392,8 +1354,6 @@ public static class HttpConversionUtil
         return p;
     }
 
-    // CLR: decode(s, true): %-escapes outside square brackets are decoded as UTF-8 (malformed input is replaced, as
-    // Java's decoder does with CodingErrorAction.REPLACE).
     private static string DecodeUri(string s)
     {
         if (s.IndexOf('%') < 0)
@@ -1441,7 +1401,6 @@ public static class HttpConversionUtil
     /**
      * Utility which translates HTTP/2 headers to HTTP/1 headers.
      */
-    // CLR: the static initializer is the static constructor.
     private sealed class Http2ToHttpHeaderTranslator
     {
         /**

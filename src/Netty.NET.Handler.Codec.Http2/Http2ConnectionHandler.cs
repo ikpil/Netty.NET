@@ -43,25 +43,7 @@ namespace Netty.NET.Handler.Codec.Http2;
  * This interface enforces inbound flow control functionality through
  * {@link Http2LocalFlowController}
  */
-// CLR: ByteToMessageDecoder is the codec-base ByteToMessageDecoder and ChannelOutboundHandler the Transport's
-// IChannelOutboundHandler, whose operations return a Task instead of completing a ChannelPromise argument :
-// bind/connect/close create the TaskCompletionSource that the handler completes and return its Task (as handler's
-// SslHandler and codec-http's SpdySessionHandler do), and the CancellationToken is passed on only where the
-// operation goes to the context unchanged. ChannelPromise is TaskCompletionSource and ChannelFuture is Task;
-// ctx.newPromise()/ctx.voidPromise() are Http2CodecUtil.NewPromise(), promise.unvoid() is the promise itself
-// (there is no void promise, docs/transport-porting.md), ctx.write(msg, promise)/ctx.close(promise) are
-// Http2CodecUtil.Write/ Close, and ctx.newSucceededFuture() is Task.CompletedTask. A ChannelFutureListener is an
-// Action<Task> run through Http2CodecUtil.AddListener, a continuation on Common's EventExecutorTaskScheduler over
-// ctx.Executor, which keeps DefaultPromise's notification timing. closeStream(...) adds a listener although Java
-// has no context at hand there; the context of handlerAdded is kept in the CLR-only field listenerCtx for that.
-// ChannelFutureListener.CLOSE_ON_FAILURE closes ctx.Channel, the channel the operation ran on, because a Task has
-// no channel(). The switches on Http2Stream.State are if/else chains on reference equality (IHttp2Stream.State is
-// a class with static readonly instances). The lambdas that implement Http2StreamVisitor and
-// Http2ConnectionAdapter are the private nested PendingDataVisitor and StreamClosedListener. String.valueOf of a
-// number in an exception text uses the invariant culture. Set<Integer> is HashSet<int>. The inner classes
-// BaseDecoder, PrefaceDecoder, FrameDecoder and PrefaceSendListener get the handler instance, which Java's inner
-// classes reach implicitly. The protected constructors and onConnectionError(...) are protected internal, because
-// Http2ConnectionHandlerBuilder and the tests reach them through Java's package access.
+// Keep the handler context for stream-close callbacks that need the channel's event loop.
 public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManager, IChannelOutboundHandler
 {
 
@@ -83,8 +65,6 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
     private long gracefulShutdownTimeoutMillis;
     private bool inFlush;
     private bool flushAgain;
-    // CLR: the context of handlerAdded, used to notify the closeStream(...) listener on the event loop (see the type
-    // comment).
     private IChannelHandlerContext listenerCtx;
 
     protected internal Http2ConnectionHandler(IHttp2ConnectionDecoder decoder, IHttp2ConnectionEncoder encoder,
@@ -268,7 +248,6 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
         }
     }
 
-    // CLR: the lambda stream -> !flowController.hasFlowControlled(stream) of hasPendingData().
     private sealed class PendingDataVisitor : IHttp2StreamVisitor
     {
         private readonly IHttp2RemoteFlowController flowController;
@@ -465,7 +444,6 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
          * data is required before we can determine the next frame type.
          * @throws Http2Exception thrown if the next frame is NOT a non-ack {@code SETTINGS} frame.
          */
-        // CLR: getUnsignedByte is GetByte, which returns the unsigned octet.
         private static bool VerifyFirstFrameIsSettings(ByteBuf @in)
         {
             if (@in.ReadableBytes < 5)
@@ -698,7 +676,6 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
         return promise.Task;
     }
 
-    // CLR: the ChannelFutureListener is the OperationComplete method of the ClosingChannelFutureListener.
     private Action<Task> NewClosingChannelFutureListener(
             IChannelHandlerContext ctx, TaskCompletionSource promise)
     {
@@ -861,8 +838,8 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
         }
         else
         {
-            // CLR: before handlerAdded there is no event loop to notify on; the listener runs when the future
-            // completes, as a synchronous continuation.
+            // Before handlerAdded there is no event loop to notify on; the listener runs when the future completes,
+            // as a synchronous continuation.
             _ = future.ContinueWith(future1 => DoCloseStream(stream, future1), CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }
@@ -1270,7 +1247,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
         }
     }
 
-    // CLR: ChannelFutureListener.CLOSE_ON_FAILURE: closes the channel when the operation failed (or was canceled).
+    // ChannelFutureListener.CLOSE_ON_FAILURE: closes the channel when the operation failed (or was canceled).
     private static void CloseOnFailure(IChannelHandlerContext ctx, Task future)
     {
         if (!future.IsCompletedSuccessfully)
@@ -1282,10 +1259,6 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
     /**
      * Closes the channel when the future completes.
      */
-    // CLR: the ChannelFutureListener is the OperationComplete(Task) method. ctx.executor().schedule(task, timeout,
-    // unit) is ctx.Executor.ScheduleAsync with a CancellationTokenSource, whose Cancel() is
-    // timeoutTask.cancel(false); the long timeout with its TimeUnit is a TimeSpan. ctx.close(promise) completes
-    // the promise with the context's close Task (Http2CodecUtil.Close). assert is Debug.Assert.
     private sealed class ClosingChannelFutureListener
     {
         private readonly IChannelHandlerContext ctx;

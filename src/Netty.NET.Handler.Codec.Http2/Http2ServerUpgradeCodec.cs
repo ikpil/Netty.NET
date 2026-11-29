@@ -33,9 +33,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Server-side codec for performing a cleartext upgrade from HTTP/1.x to HTTP/2.
  */
-// CLR: ChannelHandler is IChannelHandler and the varargs parameters are params arrays. ctx.pipeline(), ctx.name()
-// and ctx.channel() are the Pipeline, Name and Channel properties; ctx.close() discards the returned Task. catch
-// (Throwable) is catch (Exception).
 public class Http2ServerUpgradeCodec : HttpServerUpgradeHandler.IUpgradeCodec
 {
 
@@ -62,12 +59,10 @@ public class Http2ServerUpgradeCodec : HttpServerUpgradeHandler.IUpgradeCodec
     {
     }
 
-    // CLR: the constructors Http2ServerUpgradeCodec(Http2MultiplexCodec) and Http2ServerUpgradeCodec(String,
+    // The constructors Http2ServerUpgradeCodec(Http2MultiplexCodec) and Http2ServerUpgradeCodec(String,
     // Http2MultiplexCodec) are absent. They are not @Deprecated themselves, but their parameter type
     // Http2MultiplexCodec is @Deprecated with its replacement named (Http2FrameCodecBuilder together with
-    // Http2MultiplexHandler) and is not ported, so they cannot exist. A codec built by Http2FrameCodecBuilder is
-    // upgraded through the Http2FrameCodec constructor below, with the Http2MultiplexHandler as one of its
-    // handlers. Their Javadoc comments are kept in place.
+    // Http2MultiplexHandler) and is not ported, so they cannot exist.
     /**
      * Creates the codec using a default name for the connection handler when adding to the
      * pipeline.
@@ -136,7 +131,6 @@ public class Http2ServerUpgradeCodec : HttpServerUpgradeHandler.IUpgradeCodec
                         + HTTP_UPGRADE_SETTINGS_HEADER + " header.");
             }
 
-            // CLR: the String header value is passed as a CharSequence, so it is wrapped in StringCharSequence.
             settings = DecodeSettingsHeader(ctx, new StringCharSequence(upgradeHeaders[0]));
             // Everything looks good.
             return true;

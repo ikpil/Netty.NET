@@ -16,12 +16,7 @@
 
 namespace Netty.NET.Handler.Codec.Quic.Tests;
 
-// CLR: testStatsAreCollected, the only method of QuicConnectionStatsTest, is CLR-inapplicable
-// (docs/codec-native-quic-porting-manifest.json), so the class declares no test. It collects QuicConnectionStats
-// (collectStats(), on both peers, while active and after the close) and asserts the packet and byte counters.
-// System.Net.Quic reports no connection statistics: IQuicChannel.CollectStatsAsync fails with NotSupportedException
-// (docs/codec-classes-quic-porting.md, Unsupported features).
-// Its original comments:
+// System.Net.Quic does not expose the connection statistics this fixture collects.
 // Let's just echo back the message.
 // Close the underlying QuicChannel as well.
 // Wait until closure

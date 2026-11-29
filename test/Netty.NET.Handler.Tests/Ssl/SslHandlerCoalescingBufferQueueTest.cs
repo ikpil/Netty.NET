@@ -26,10 +26,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: Supplier<ByteBuf> and Function<ByteBuf, ByteBuf> are Func<ByteBuf> and Func<ByteBuf, ByteBuf>. A direct
-// java.nio.ByteBuffer is a Memory<byte> over an array with the longs written big-endian, and asReadOnlyBuffer() is
-// the ReadOnlyMemory<byte> view. channel.newPromise() is a TaskCompletionSource, the aggregate producer of
-// AbstractCoalescingBufferQueue.Remove.
 public class SslHandlerCoalescingBufferQueueTest
 {
     internal static readonly Func<ByteBuf> BYTEBUF_SUPPLIER = () =>

@@ -131,8 +131,7 @@ public class NioEventLoopSourceTest
     }
 
     // Only reliable if run from event loop
-    // CLR: NioEventLoop.registeredChannels() returns NioIoHandler.numRegistered(); the deprecated NioEventLoop is not
-    // ported, so the count is read from the loop's NioIoHandler.
+    // The deprecated NioEventLoop is not ported, so the count is read from the loop's NioIoHandler.
     private static Task<int> RegisteredChannels(SingleThreadIoEventLoop loop)
     {
         return loop.SubmitAsync(() => ((NioIoHandler)typeof(SingleThreadIoEventLoop)

@@ -38,17 +38,6 @@ namespace Netty.NET.Handler.Codec.Mqtt.Tests;
 /**
  * Unit tests for MqttEncoder and MqttDecoder.
  */
-// CLR: Mockito mocks are Moq mocks (when/thenReturn is Setup/Returns, the Answer is a Callback, verify/times is
-// Verify with Times, clearInvocations is Invocations.Clear(), verifyNoMoreInteractions is VerifyNoOtherCalls), and
-// the mocked ChannelHandlerContext is passed as ctx.Object. MockitoAnnotations.initMocks(this) has no counterpart
-// because the mocks are created in the field initializers, as the source's mock(...) calls do. The field and
-// locals named out are @out; LinkedList is List<T> (a C# LinkedList<T> is no IList<T>). assertInstanceOf is
-// Assert.IsAssignableFrom and AssertJ isNotInstanceOf is Assert.IsNotAssignableFrom; Consumer<MqttMessage> is
-// Action<MqttMessage>; char literals in byte[] initializers are cast to byte, which Java narrows implicitly. The
-// @Deprecated packetId(short) builder overload and the willMessage()/password() and topicName() accessors are not
-// ported : packetId((short) 1) is packetId(1), and validateConnectPayload asserts the byte[] replacements that the
-// source also asserts. The tests call the protected decode(...) through the internal MqttDecoder.InvokeDecode
-// forwarder, as Java reaches it through package access.
 public class MqttCodecTest : IDisposable
 {
 
@@ -210,7 +199,6 @@ public class MqttCodecTest : IDisposable
         CheckForSingleDecoderException(@out);
     }
 
-    // CLR: Arrays.toString(byte[]) prints the signed bytes "[a, b]" (see MqttConnectPayload.ArraysToString).
     [Fact]
     public void TestConnectMessageForPassword311()
     {
@@ -702,8 +690,6 @@ public class MqttCodecTest : IDisposable
         }
 
         // Boundary check
-        // CLR: the scope of a C# local is its whole block, so the source's second decoder/decodedMessage locals
-        // after the loop would clash with the loop's (CS0136); they are boundaryDecoder/boundaryDecodedMessage.
         MqttDecoder boundaryDecoder = new MqttDecoder(byteBuf.ReadableBytes);
         boundaryDecoder.ChannelRead(ctx.Object, byteBuf);
         Assert.Equal(1, @out.Count);
@@ -1681,11 +1667,7 @@ public class MqttCodecTest : IDisposable
     {
         Assert.Equal(expected.ClientIdentifier(), actual.ClientIdentifier());
         Assert.Equal(expected.UserName(), actual.UserName());
-        // CLR: assertEquals(expected.password(), actual.password()) used the not-ported deprecated accessor; its
-        // replacement passwordInBytes() is asserted next.
         Assert.Equal(expected.PasswordInBytes(), actual.PasswordInBytes());
-        // CLR: assertEquals(expected.willMessage(), actual.willMessage()) used the not-ported deprecated accessor; its
-        // replacement willMessageInBytes() is asserted next.
         Assert.Equal(expected.WillMessageInBytes(), actual.WillMessageInBytes());
         Assert.Equal(expected.WillTopic(), actual.WillTopic());
         ValidateProperties(expected.WillProperties(), actual.WillProperties());
@@ -2013,8 +1995,6 @@ public class MqttCodecTest : IDisposable
         }
     }
 
-    // CLR: Arrays.toString(byte[]) ("[a, b]" of the signed bytes,
-    // https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Arrays.html#toString(byte%5B%5D)).
     private static string ArraysToString(byte[] a)
     {
         return "[" + string.Join(", ", a.Select(b => ((sbyte) b).ToString(CultureInfo.InvariantCulture))) + "]";

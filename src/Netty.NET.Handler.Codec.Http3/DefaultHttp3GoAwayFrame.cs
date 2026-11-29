@@ -19,8 +19,6 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Codec.Http3;
 
-// CLR: the interface is IHttp3GoAwayFrame. The id prints with the invariant culture. getClass() != o.getClass() is
-// GetType() != o.GetType().
 public sealed class DefaultHttp3GoAwayFrame : IHttp3GoAwayFrame
 {
     private readonly long id;

@@ -26,23 +26,9 @@ namespace Netty.NET.Handler.Codec.Http.Cors;
 /**
  * Builder used to configure and build a {@link CorsConfig} instance.
  */
-// CLR: java.util.concurrent.Callable<T> is Func<T>, the Common mapping of the executor submissions
-// (src/Netty.NET.Common/Concurrent/EventExecutorExtensions.cs SubmitAsync(Func<T>)), and Map<CharSequence, Callable<?>>
-// is Dictionary<ICharSequence, Func<object>>. Func<TResult> is covariant, but "variance applies only to reference types"
-// (https://learn.microsoft.com/en-us/dotnet/standard/generics/covariance-and-contravariance), so a Func<T> of a reference
-// type is stored as it is and one of a value type (the Func<DateTimeOffset> of DateValueGenerator) is wrapped in a lambda
-// that boxes its result. ConstantValueGenerator and DateValueGenerator keep their call() as Call(), and the map holds
-// their method-group delegates. Iterable<T> is IEnumerable<object> (the core HttpHeaders mapping of Iterable<?>): a
-// generic IEnumerable<T> parameter would also bind a string argument (an IEnumerable<char>), which Java's String is not.
-// Arrays.asList(values), a fixed-size list backed by the array, is the object[] itself passed as IEnumerable<object>. The
-// package-private fields and constructors are internal; the CharSequence... and String... overloads are params arrays
-// (with no argument the C# call is ambiguous, where Java picks String...). Set/HashSet are ISet/HashSet, LinkedHashSet is
-// the Common LinkedHashSet (insertion order, which origin() relies on), and Collections.emptySet() is
-// ImmutableHashSet<string>.Empty. A HashMap accepts a null key, a Dictionary throws ArgumentNullException for one, so a
-// null header name fails when it is configured instead of when the preflight headers are built. checkNotNullWithIAE is
-// the Common CheckNotNullWithIAE (ArgumentException). The private constructor of the private ConstantValueGenerator,
-// which the builder calls, is internal (a C# outer class cannot reach a nested class's private members). java.util.Date
-// is DateTimeOffset (codec-base DateFormatter); new Date() is the current instant at millisecond precision.
+// A HashMap accepts a null key, a Dictionary throws ArgumentNullException for one, so a null header name fails when
+// it is configured instead of when the preflight headers are built. checkNotNullWithIAE is the Common
+// CheckNotNullWithIAE (ArgumentException).
 public sealed class CorsConfigBuilder
 {
 

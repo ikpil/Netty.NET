@@ -23,8 +23,6 @@ namespace Netty.NET.Handler.Codec.Http2.Tests;
 /**
  * Http2Headers implementation that preserves headers insertion order.
  */
-// CLR: PseudoHeaderName is the nested type of IHttp2Headers, imported with using static (an implementing class
-// does not see the nested types of its interfaces by their simple names).
 public class InOrderHttp2Headers
         : DefaultHeaders<ICharSequence, ICharSequence, IHttp2Headers>, IHttp2Headers
 {

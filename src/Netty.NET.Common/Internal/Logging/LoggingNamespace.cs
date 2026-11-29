@@ -17,7 +17,4 @@
 /**
  * <em>Internal-use-only</em> logging API which is not allowed to be used outside Netty.
  */
-// CLR: the Java package-info.java documentation is kept at this namespace declaration.
-// C# XML documentation comments cannot document a namespace (Microsoft Learn, "XML
-// documentation comments", ID string N), so the original comment stays a plain comment.
 namespace Netty.NET.Common.Internal.Logging;

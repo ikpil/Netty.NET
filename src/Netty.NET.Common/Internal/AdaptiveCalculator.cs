@@ -170,6 +170,5 @@ public sealed class AdaptiveCalculator
         }
     }
 
-    // CLR: a read-only property replaces the nextSize() getter.
     public int NextSize => _nextSize;
 }

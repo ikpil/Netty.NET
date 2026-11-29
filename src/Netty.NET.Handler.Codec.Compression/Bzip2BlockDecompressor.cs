@@ -33,11 +33,8 @@ namespace Netty.NET.Handler.Codec.Compression;
  * 7. Run-Length Decoding[1] - {@link #read()}<br>
  * 8. Optional Block De-Randomisation - {@link #read()} (through {@link #decodeNextBWTByte()})
  */
-// CLR: The decoded bytes are only used masked (& 0xff), stored back into byte arrays or compared for equality, so
-// the unsigned C# bytes give the Java results. System.arraycopy between two arrays is Array.Copy. The int
-// arithmetic (repeatCount, repeatIncrement, the merged pointers) wraps as in Java (the projects are unchecked),
-// which Bzip2BlockDecompressorTest relies on, and >>> is C#'s >>>. The numbers in the exception message use the
-// invariant culture.
+// The decoded bytes are only used masked (& 0xff), stored back into byte arrays or compared for equality, so the
+// unsigned C# bytes give the Java results.
 internal sealed class Bzip2BlockDecompressor
 {
     /**
@@ -178,10 +175,6 @@ internal sealed class Bzip2BlockDecompressor
      * Reads the Huffman encoded data from the input stream, performs Run-Length Decoding and
      * applies the Move To Front transform to reconstruct the Burrows-Wheeler Transform array.
      */
-    // CLR: the two nextByte locals of the source (one in the repeat block, one after it) are one local declared before
-    // them, because C# forbids a nested local "with the same name as a local variable or constant in an enclosing
-    // declaration space" and reports it "regardless of the textual order of the variable declarations"
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0136).
     internal bool DecodeHuffmanData(Bzip2HuffmanStageDecoder huffmanDecoder)
     {
         Bzip2BitReader reader = this.reader;

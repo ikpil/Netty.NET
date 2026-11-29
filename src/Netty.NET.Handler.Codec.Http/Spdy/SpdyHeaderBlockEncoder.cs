@@ -25,12 +25,6 @@ namespace Netty.NET.Handler.Codec.Spdy;
  * @see SpdyHeaderBlockJZlibEncoder
  * @see SpdyHeaderBlockRawEncoder
  */
-// CLR: the package-private static factory and end() are internal. encode(...) is package-private here, but the public
-// SpdyHeaderBlockRawEncoder overrides it as public; an override cannot change the accessibility of the method it
-// overrides (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override), so Encode is public
-// abstract here, which keeps SpdyHeaderBlockRawEncoder.Encode public. The class still cannot be subclassed outside the
-// assembly, because End() stays internal. SpdyHeaderBlockJZlibEncoder (jzlib) is library-not-ported; newInstance never
-// creates it. ByteBufAllocator is IByteBufAllocator and SpdyHeadersFrame is ISpdyHeadersFrame.
 public abstract class SpdyHeaderBlockEncoder
 {
 

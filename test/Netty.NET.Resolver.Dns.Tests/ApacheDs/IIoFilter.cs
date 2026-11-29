@@ -1,7 +1,5 @@
-// CLR: MINA's WriteRequest (message, future, destination) is the message itself: the stand-in writes every message
-// to the session's remote address and has no WriteFuture. The lifecycle events (sessionCreated, sessionClosed,...)
-// pass through a codec filter unchanged in MINA (IoFilterAdapter), so the stand-in's chain delivers them to the
-// handler directly.
+// The lifecycle events (sessionCreated, sessionClosed,...) pass through a codec filter unchanged in MINA
+// (IoFilterAdapter), so the stand-in's chain delivers them to the handler directly.
 
 using System;
 

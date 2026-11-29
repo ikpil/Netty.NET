@@ -37,15 +37,11 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
 
     static SocketFileRegionSourceTest()
     {
-        // CLR: Random.Shared ("a thread-safe Random instance that may be used concurrently from any thread",
-        // https://learn.microsoft.com/en-us/dotnet/api/system.random.shared) replaces ThreadLocalRandom.current().
         Random.Shared.NextBytes(data);
     }
 
     protected virtual bool Domain => false;
 
-    // CLR: the DomainSocketFileRegionSourceTest subclass is the EpollDomainSocketFileRegionTest counterpart; Java
-    // overrides newFactories()/newSocketAddress() there, this port selects the same overrides through the Domain hook.
     protected override List<IBootstrapComboFactory<ServerBootstrap, Bootstrap>> NewFactories()
     {
         if (!Domain)
@@ -77,8 +73,6 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
     [Fact]
     public async Task TestCustomFileRegion()
     {
-        // CLR: xUnit v3's Assert.SkipUnless "will skip the test if condition is false"
-        // (https://xunit.net/docs/getting-started/v3/whats-new), as assumeTrue(...) aborts it; it requires a reason.
         Assert.SkipUnless(SupportsCustomFileRegion(), "assumption is not true");
         await Run(TestContext.Current, TestCustomFileRegion0);
     }
@@ -114,7 +108,6 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestFileRegionDrainStopsAtCompletion0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestFileRegion test name; the same applies to the six bodies below.
     private async Task TestFileRegion0(ServerBootstrap sb, Bootstrap cb)
     {
         await TestFileRegion0(sb, cb, false, true, true);
@@ -216,7 +209,6 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
             // it as the write completes (success or failure).
             await cc.WriteAndFlushAsync(region);
             int overshoot = Volatile.Read(ref region.transferToCallsPastCompletion);
-            // CLR: xUnit's Assert.Equal has no message argument, so Assert.True carries the source's message.
             Assert.True(0 == overshoot,
                     "transferTo() invoked " + overshoot
                             + " time(s) after region.transferred() reached region.count()="
@@ -240,8 +232,6 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
         DeleteOnExit(file);
 
         FileStream @out = new FileStream(file.FullName, FileMode.Create, FileAccess.Write);
-        // CLR: Random.Shared replaces ThreadLocalRandom.current(); FileStream.WriteByte((byte) random.Next()) writes
-        // the low eight bits, as OutputStream.write(int) does.
         Random random = Random.Shared;
 
         // Prepend random data which will not be transferred, so that we can test non-zero start offset
@@ -287,9 +277,6 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
         //
         // See https://github.com/netty/netty/issues/2769
         //     https://github.com/netty/netty/issues/2964
-        // CLR: Channel.voidPromise() has no counterpart because every outbound operation returns its own Task
-        // (IChannel.cs); a write with the void promise is a write whose Task is discarded, so the voidPromise branch
-        // discards the Tasks and the other branch checks that each write returned its Task.
         if (voidPromise)
         {
             _ = cc.WriteAsync(
@@ -312,7 +299,6 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
                 break;
             }
 
-            // CLR: Thread.sleep(50) is an awaited Task.Delay(50), so the asynchronous body does not block a thread.
             await Task.Delay(50);
         }
 
@@ -334,9 +320,6 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
         Assert.Equal(data.Length, sh.counter);
     }
 
-    // CLR: new RandomAccessFile(file, "r").getChannel() is a read-only FileStream, the channel type DefaultFileRegion
-    // takes in this port; DefaultFileRegion reads it positionally through RandomAccess.Read, which "Reads a sequence
-    // of bytes from given file at given offset" (https://learn.microsoft.com/en-us/dotnet/api/system.io.randomaccess.read).
     private static FileStream OpenRead(FileInfo file)
     {
         return new FileStream(file.FullName, FileMode.Open, FileAccess.Read);
@@ -404,7 +387,6 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
     {
         private readonly bool autoRead;
         internal volatile IChannel channel;
-        // CLR: AtomicReference<Throwable>.compareAndSet(null, cause) is Interlocked.CompareExchange on this field.
         internal Exception exception;
         internal volatile int counter;
 
@@ -482,7 +464,6 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
     {
         private readonly long count;
         private long transferred;
-        // CLR: the AtomicInteger is an int updated with Interlocked.Increment and read with Volatile.Read.
         internal int transferToCallsPastCompletion;
 
         internal OvershootDetectingFileRegion(long count)
@@ -502,16 +483,11 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
             return count;
         }
 
-        // CLR: the deprecated transfered() alias is folded into Transferred() in this port's IFileRegion.
         public long Transferred()
         {
             return transferred;
         }
 
-        // CLR: IFileRegion.TransferTo writes into a Stream where FileRegion.transferTo writes into a
-        // WritableByteChannel (IFileRegion.cs). Stream.Write has no partial-write count (a write that returns has
-        // accepted the byte), so the source's n > 0 branch always applies: transferred advances to count and 1 is
-        // returned, as target.write(ByteBuffer.wrap(new byte[] {... })) returns 1 when the byte is accepted.
         public long TransferTo(Stream target, long position)
         {
             // Per FileRegion's contract, the caller passes transferred() as position. Surface
@@ -581,8 +557,6 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
             return region.Position();
         }
 
-        // CLR: the deprecated transfered() override is folded into Transferred() in this port's IFileRegion.
-
         public bool Release()
         {
             return region.Release();
@@ -632,8 +606,6 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
             return this;
         }
 
-        // CLR: IFileRegion narrows the IReferenceCounted return types with new members, so the inherited interface
-        // members are implemented explicitly and forward to the IFileRegion overloads.
         IReferenceCounted IReferenceCounted.Retain()
         {
             return Retain();

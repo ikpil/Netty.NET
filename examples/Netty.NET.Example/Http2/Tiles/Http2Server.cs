@@ -31,14 +31,8 @@ namespace Netty.NET.Example.Http2.Tiles;
  * simulate latency. It is a Netty version of the <a href="https://http2.golang.org/gophertiles?latency=0">
  * Go lang HTTP2 tiles demo</a>.
  */
-// CLR: System.getProperty is ExampleLauncher.GetProperty (the -Dname=value arguments) and Integer.parseInt is int.Parse with an
-// optional sign and the invariant culture. start() blocks on bind(PORT).sync() and returns the channel's closeFuture();
-// it is StartAsync(), which awaits BindAsync and returns the channel's CloseFuture Task (ChannelFuture is Task,
-// docs/transport-porting.md). EventLoopGroup is IEventLoopGroup, SocketChannel ISocketChannel and
-// NioServerSocketChannel.class Channel<NioServerSocketChannel>(); the anonymous ChannelInitializer<SocketChannel> is an
-// ActionChannelInitializer<ISocketChannel> (Netty.NET.Transport.Bootstrapping) that captures sslCtx as the anonymous
-// class does. The cipher suites pass through Http2ExampleUtil.PlatformCiphers, as SslStream cannot restrict them on
-// Windows and Android.
+// The cipher suites pass through Http2ExampleUtil.PlatformCiphers, as SslStream cannot restrict them on Windows and
+// Android.
 public class Http2Server
 {
 

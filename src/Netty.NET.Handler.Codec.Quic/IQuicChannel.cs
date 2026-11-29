@@ -25,20 +25,6 @@ namespace Netty.NET.Handler.Codec.Quic;
 /**
  * A QUIC {@link Channel}.
  */
-// CLR: Channel is IChannel; a returned Task replaces ChannelFuture/Future and the ChannelPromise/Promise overloads fold
-// into the Task-returning members with a CancellationToken, as IChannelOutboundInvoker does (docs/transport-porting.md,
-// Decisions). The default bind/connect/disconnect/close/deregister/write/writeAndFlush that delegate to the pipeline are
-// default implementations of the IChannelOutboundInvoker members (a class's own implementation, such as
-// AbstractChannel's, takes precedence, as a Java class method does over a default method); newPromise(),
-// newProgressivePromise(), newSucceededFuture(), newFailedFuture(Throwable) and voidPromise() have no Task counterpart
-// (docs/transport-porting.md: "newPromise()-style defaults have no Task counterpart"). read(), flush(), config(),
-// localAddress() and remoteAddress() are re-declared in Java only to narrow their return types (QuicChannel,
-// QuicChannelConfig, QuicConnectionAddress); they are inherited from IChannel unchanged, as a C# interface cannot narrow
-// an inherited member's return type without hiding it (the ISocketChannel rule), so callers cast Config to
-// IQuicChannelConfig and LocalAddress/RemoteAddress to QuicConnectionAddress. SSLEngine is QuicSslEngine (see that
-// class). SocketAddress is EndPoint, ChannelHandler IChannelHandler; @Nullable has no counterpart (nullable reference
-// types are not enabled in this port). The static newBootstrap(Channel) returns a QuicChannelBootstrap, which belongs to
-// the msquic-backed implementation (stage 2, docs/codec-classes-quic-porting.md), so it was added with that class.
 public interface IQuicChannel : IChannel
 {
 
@@ -167,7 +153,6 @@ public interface IQuicChannel : IChannel
      * @param promise   the {@link ChannelPromise} that will be notified once the operation completes.
      * @return          the {@link Future} that will be notified once the operation completes.
      */
-    // CLR: createStream(type, handler) used eventLoop().newPromise(); both overloads are this Task<IQuicStreamChannel>.
     Task<IQuicStreamChannel> CreateStreamAsync(QuicStreamType type, IChannelHandler handler,
                                                CancellationToken cancellationToken = default);
 
@@ -203,7 +188,6 @@ public interface IQuicChannel : IChannel
      * @param promise           the {@link ChannelPromise} that will be notified.
      * @return                  the future that is notified.
      */
-    // CLR: close(applicationClose, error, reason) used newPromise(); both overloads are this Task.
     Task CloseAsync(bool applicationClose, int error, ByteBuf reason, CancellationToken cancellationToken = default);
 
     /**
@@ -217,7 +201,6 @@ public interface IQuicChannel : IChannel
      * @param   promise the {@link ChannelPromise} that is notified once the stats were collected.
      * @return          the {@link Future} that is notified once the stats were collected.
      */
-    // CLR: collectStats() used eventLoop().newPromise(); both overloads are this Task<IQuicConnectionStats>.
     Task<IQuicConnectionStats> CollectStatsAsync(CancellationToken cancellationToken = default);
 
     /**
@@ -231,8 +214,6 @@ public interface IQuicChannel : IChannel
      * @param   promise the {@link ChannelPromise} that is notified once the stats were collected.
      * @return          the {@link Future} that is notified once the stats were collected.
      */
-    // CLR: collectPathStats(pathIdx) used eventLoop().newPromise(); both overloads are this
-    // Task<IQuicConnectionPathStats>.
     Task<IQuicConnectionPathStats> CollectPathStatsAsync(int pathIdx, CancellationToken cancellationToken = default);
 
     /**
@@ -242,8 +223,6 @@ public interface IQuicChannel : IChannel
      * @param channel   the {@link Channel} that is used as transport layer.
      * @return          {@link QuicChannelBootstrap} that can be used to bootstrap a client side {@link QuicChannel}.
      */
-    // CLR: a static interface method (stage 2, see the type comment); the transport layer is the QuicEndpointChannel
-    // whose pipeline holds the client codec (QuicClientCodecBuilder.Build()).
     static QuicChannelBootstrap NewBootstrap(IChannel channel)
     {
         return new QuicChannelBootstrap(channel);

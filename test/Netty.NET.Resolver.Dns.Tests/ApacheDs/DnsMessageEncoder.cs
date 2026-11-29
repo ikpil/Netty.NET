@@ -1,20 +1,5 @@
-// CLR: test-only stand-in for org.apache.directory.server.dns.io.encoder.DnsMessageEncoder of apacheds-protocol-dns
-// 2.0.0.AM27:
+// Test fixture adapted from org.apache.directory.server.dns.io.encoder.DnsMessageEncoder of apacheds-protocol-dns 2.0.0.AM27.
 // https://github.com/apache/directory-server/blob/2.0.0.AM27/protocol-dns/src/main/java/org/apache/directory/server/dns/io/encoder/DnsMessageEncoder.java
-// with the record encoders it maps (io/encoder/QuestionRecordEncoder.java, AddressRecordEncoder.java,
-// NameServerRecordEncoder.java, CanonicalNameRecordEncoder.java, PointerRecordEncoder.java,
-// MailExchangeRecordEncoder.java, ServerSelectionRecordEncoder.java, TextRecordEncoder.java and
-// StartOfAuthorityRecordEncoder.java), which are private nested classes here because no caller outside this encoder
-// uses them. The behaviour the resolver tests depend on is kept exactly: the header counts are the sizes of the four
-// lists, but a record whose type has no encoder (AAAA among them) makes put throw an IOException that
-// putResourceRecords catches and logs, so the record is counted but not written; TestDnsServer then appends the AAAA
-// records after the last section ("This is a hack to allow to also test for AAAA resolution"). Only IOException is
-// caught: a NumberFormatException of Short.parseShort (FormatException/OverflowException of short.Parse here) or a
-// null attribute (NullReferenceException) escapes encode(), as in the source. AddressRecordEncoder writes
-// InetAddress.getByName(ip).getAddress() and swallows UnknownHostException (no RDATA): getByName is Resolver's
-// DefaultNameResolver, which keeps the JDK literal rules (an IPv4-mapped IPv6 literal gives 4 bytes, null gives the
-// loopback address) and reports an unknown host with SocketException. The (byte)/(short) casts of the header and
-// counts keep the low bits in C# as in Java. The SLF4J logger is Common's InternalLoggerFactory logger.
 
 using System;
 using System.Collections.Generic;
@@ -203,7 +188,6 @@ public class DnsMessageEncoder
         return (byte)(responseCode.Convert() & 0x0F);
     }
 
-    // CLR: io/encoder/QuestionRecordEncoder.java.
     private sealed class QuestionRecordEncoder
     {
         /**
@@ -252,7 +236,6 @@ public class DnsMessageEncoder
         }
     }
 
-    // CLR: io/encoder/AddressRecordEncoder.java.
     private sealed class AddressRecordEncoder : ResourceRecordEncoder
     {
         protected override void PutResourceRecordData(IoBuffer byteBuffer, IResourceRecord record)
@@ -268,14 +251,12 @@ public class DnsMessageEncoder
             }
         }
 
-        // CLR: InetAddress.getByName through Resolver's DefaultNameResolver (blocking, as the JDK lookup is).
         private static IPAddress GetByName(string host)
         {
             return NAME_RESOLVER.ResolveAsync(host).GetAwaiter().GetResult();
         }
     }
 
-    // CLR: io/encoder/NameServerRecordEncoder.java.
     private sealed class NameServerRecordEncoder : ResourceRecordEncoder
     {
         protected override void PutResourceRecordData(IoBuffer byteBuffer, IResourceRecord record)
@@ -285,7 +266,6 @@ public class DnsMessageEncoder
         }
     }
 
-    // CLR: io/encoder/CanonicalNameRecordEncoder.java.
     private sealed class CanonicalNameRecordEncoder : ResourceRecordEncoder
     {
         protected override void PutResourceRecordData(IoBuffer byteBuffer, IResourceRecord record)
@@ -295,7 +275,6 @@ public class DnsMessageEncoder
         }
     }
 
-    // CLR: io/encoder/PointerRecordEncoder.java.
     private sealed class PointerRecordEncoder : ResourceRecordEncoder
     {
         protected override void PutResourceRecordData(IoBuffer byteBuffer, IResourceRecord record)
@@ -305,7 +284,6 @@ public class DnsMessageEncoder
         }
     }
 
-    // CLR: io/encoder/MailExchangeRecordEncoder.java; Short.parseShort is short.Parse with the invariant culture.
     private sealed class MailExchangeRecordEncoder : ResourceRecordEncoder
     {
         protected override void PutResourceRecordData(IoBuffer byteBuffer, IResourceRecord record)
@@ -315,7 +293,6 @@ public class DnsMessageEncoder
         }
     }
 
-    // CLR: io/encoder/ServerSelectionRecordEncoder.java; Short.parseShort is short.Parse with the invariant culture.
     private sealed class ServerSelectionRecordEncoder : ResourceRecordEncoder
     {
         protected override void PutResourceRecordData(IoBuffer byteBuffer, IResourceRecord record)
@@ -327,7 +304,6 @@ public class DnsMessageEncoder
         }
     }
 
-    // CLR: io/encoder/TextRecordEncoder.java.
     private sealed class TextRecordEncoder : ResourceRecordEncoder
     {
         protected override void PutResourceRecordData(IoBuffer byteBuffer, IResourceRecord record)
@@ -336,8 +312,6 @@ public class DnsMessageEncoder
         }
     }
 
-    // CLR: io/encoder/StartOfAuthorityRecordEncoder.java; Long.parseLong and Integer.parseInt are long.Parse and
-    // int.Parse with the invariant culture, and the (int) casts of serial and minimum keep the low 32 bits.
     private sealed class StartOfAuthorityRecordEncoder : ResourceRecordEncoder
     {
         protected override void PutResourceRecordData(IoBuffer byteBuffer, IResourceRecord record)

@@ -116,7 +116,6 @@ internal sealed class FixedCompositeByteBuf : AbstractReferenceCountedByteBuf
         _components = components;
         _direct = true;
 
-        // CLR: check every input, including the first (missed by the original loop).
         foreach (Component component in components)
         {
             _direct &= component.Source.IsDirect;
@@ -146,8 +145,8 @@ internal sealed class FixedCompositeByteBuf : AbstractReferenceCountedByteBuf
 
             // Create a new component and store it in the array so it not create a new object
             // on the next access.
-            // CLR: capture immutable descriptors once, without slicing or rewriting the caller's array.
-            // Preserve the original absolute-zero mapping, not ReaderIndex-based wrapping.
+            // Capture immutable descriptors without changing the caller's array. The composite uses absolute offsets
+            // from zero.
             components[i] = new Component(source, offset, offset + length);
             offset += length;
         }
@@ -283,7 +282,7 @@ internal sealed class FixedCompositeByteBuf : AbstractReferenceCountedByteBuf
         int componentIndex = FindComponent(index);
 
         //noinspection ForLoopReplaceableByForEach
-        // CLR: flatten borrowed segments instead of allocating a merged NIO ByteBuffer.
+        // Flatten borrowed segments instead of allocating a merged NIO ByteBuffer.
         while (length > 0)
         {
             Component component = _components[componentIndex++];
@@ -323,7 +322,6 @@ internal sealed class FixedCompositeByteBuf : AbstractReferenceCountedByteBuf
     {
         CheckIndex(index, length);
 
-        // CLR: Unpooled's heap allocation policy, with the original allocator's default maximum.
         ByteBuf result = Unpooled.Buffer(length);
 
         try
@@ -384,7 +382,6 @@ internal sealed class FixedCompositeByteBuf : AbstractReferenceCountedByteBuf
 
     private int FindComponent(int index)
     {
-        // CLR: bounded binary search skips empty components, including repeated boundaries.
         int low = 0, high = _components.Length - 1;
 
         while (low <= high)

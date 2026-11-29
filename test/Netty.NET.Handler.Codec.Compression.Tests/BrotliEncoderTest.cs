@@ -21,11 +21,10 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: the static @BeforeAll setUp() runs from the static constructor and is private (xUnit1013 asks public methods of a
-// test class to be tests, as in ByteBufChecksumTest); an exception there fails every test as TypeInitializationException,
-// the counterpart of ExceptionInInitializerError, so the try/catch is not repeated. createChannel() is protected, as the
-// abstract method it overrides. readInbound()/readOutbound() are ReadInbound<ByteBuf>()/ReadOutbound<ByteBuf>() and the
-// Buffer port's addComponent(true, buffer) is AddComponent(buffer, true).
+// An exception there fails every test as TypeInitializationException, the counterpart of ExceptionInInitializerError,
+// so the try/catch is not repeated. createChannel() is protected, as the abstract method it overrides.
+// readInbound()/readOutbound() are ReadInbound<ByteBuf>()/ReadOutbound<ByteBuf>() and the Buffer port's
+// addComponent(true, buffer) is AddComponent(buffer, true).
 //
 // destroyChannel() overrides AbstractEncoderTest's @AfterEach destroyChannel() without the annotation. JUnit runs a
 // lifecycle method, "any method that is directly annotated or meta-annotated with @BeforeAll, @AfterAll, @BeforeEach, or
@@ -60,7 +59,6 @@ public class BrotliEncoderTest : AbstractEncoderTest, IAsyncLifetime
         Brotli.EnsureAvailability();
     }
 
-    // CLR: no @AfterEach method runs for this class in JUnit (see the class comment).
     ValueTask IAsyncDisposable.DisposeAsync()
     {
         return ValueTask.CompletedTask;

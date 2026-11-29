@@ -24,24 +24,21 @@ namespace Netty.NET.Transport.Channels;
 /**
  * A {@link ChannelFactory} that instantiates a new {@link Channel} by invoking its default constructor reflectively.
  */
-// CLR: io.netty.channel.ChannelFactory<T> is the BCL Func<T>; pass NewChannel where a factory is expected.
 public class ReflectiveChannelFactory<T> where T : IChannel
 {
     private readonly ConstructorInfo _constructor;
 
-    // CLR: the annotation keeps the public parameterless constructor for trimming and NativeAOT.
     public ReflectiveChannelFactory(
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] Type clazz)
     {
         ObjectUtil.CheckNotNull(clazz, "clazz");
-        // CLR: Type carries no Class<? extends T> bound, so the bound is checked here instead of by the compiler.
+        // The runtime Type can describe any class, so validate that it implements the required channel type.
         if (!typeof(T).IsAssignableFrom(clazz))
         {
             throw new ArgumentException("Class " + StringUtil.SimpleClassName(clazz) + " is not a " +
                     StringUtil.SimpleClassName(typeof(T)), nameof(clazz));
         }
 
-        // CLR: Type.GetConstructor returns null where Class.getConstructor throws NoSuchMethodException.
         ConstructorInfo constructor = clazz.GetConstructor(Type.EmptyTypes);
         if (constructor == null)
         {

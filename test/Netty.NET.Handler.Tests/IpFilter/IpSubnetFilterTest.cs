@@ -26,14 +26,12 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Tests.IpFilter;
 
-// CLR: InetSocketAddress is IPEndPoint and SocketUtils.socketAddress of a literal is new
-// IPEndPoint(IPAddress.Parse(...), port), as in the codec ports. The protected accept(...) is reached through the
-// internal IpSubnetFilter.InvokeAccept forwarder (Java package access). The anonymous IpFilterRule,
-// RuleBasedIpFilter and EmbeddedChannel subclasses are named nested classes; IllegalArgumentException is
-// ArgumentException, ArrayList is List, the anonymous Executables are lambdas and String.format("%d") is the
-// invariant-culture text. readOutbound() is ReadOutbound<ByteBuf>() and the Java byte loop compares the values
-// 1..7, which have the same value as a System.Byte (no sign is observable). close().isSuccess() is
-// CloseAsync().IsCompletedSuccessfully; the embedded channel completes the close synchronously.
+// The protected accept(...) is reached through the internal IpSubnetFilter.InvokeAccept forwarder (Java package
+// access). The anonymous IpFilterRule, RuleBasedIpFilter and EmbeddedChannel subclasses are named nested classes;
+// IllegalArgumentException is ArgumentException, ArrayList is List, the anonymous Executables are lambdas and
+// String.format("%d") is the invariant-culture text. readOutbound() is ReadOutbound<ByteBuf>() and the Java byte loop
+// compares the values 1..7, which have the same value as a System.Byte (no sign is observable). close().isSuccess()
+// is CloseAsync().IsCompletedSuccessfully.
 public class IpSubnetFilterTest
 {
 
@@ -198,10 +196,8 @@ public class IpSubnetFilterTest
         }
     }
 
-    // CLR: UniqueIpFilter forgets the address in a CloseFuture continuation, which runs on a thread-pool thread shortly
-    // after finish() closes ch1, while the Java closeFuture() listener runs during the close (see UniqueIpFilter.cs). So
-    // the channel for the address is created again until it is accepted, bounded by 10 seconds, before the source's
-    // assertion; a rejected channel changes no filter state, because only an accepted address is added.
+    // UniqueIpFilter forgets the address in a CloseFuture continuation, which runs on a thread-pool thread shortly
+    // after finish() closes ch1, while the Java closeFuture() listener runs during the close (see UniqueIpFilter.cs).
     [Fact]
     public async Task TestUniqueIpFilterHandler()
     {
@@ -335,12 +331,6 @@ public class IpSubnetFilterTest
         return new InetEmbeddedChannel(ipAddress, handlers);
     }
 
-    // CLR: the anonymous EmbeddedChannel captures ipAddress, which remoteAddress0() already reads while the
-    // EmbeddedChannel constructor registers the channel (the filters decide at registration, as the isActive()
-    // assertions right after the constructor show). A C# field initializer runs "before the invocation of the base
-    // class instance constructor" and may read a primary constructor parameter
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/classes#15114-constructor-execution),
-    // so the address is stored before the EmbeddedChannel constructor runs.
     private sealed class InetEmbeddedChannel(string ipAddress, IChannelHandler[] handlers) : EmbeddedChannel(handlers)
     {
         private readonly string ipAddress = ipAddress;
@@ -356,7 +346,6 @@ public class IpSubnetFilterTest
         return NewSockAddress(ipAddress, 1234);
     }
 
-    // CLR: SocketUtils.socketAddress(ipAddress, port) of a literal (see the class comment).
     private static IPEndPoint NewSockAddress(string ipAddress, int port)
     {
         return new IPEndPoint(IPAddress.Parse(ipAddress), port);

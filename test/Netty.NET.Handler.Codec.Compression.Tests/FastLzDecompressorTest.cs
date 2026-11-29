@@ -18,9 +18,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: the inherited tests of AbstractDecompressorTest run for this class as JUnit runs them; createCompressor() and
-// createDecompressor() implement its abstract members. ChannelHandler is IChannelHandler, Decompressor is IDecompressor
-// and builder() is Builder_() (see FastLzFrameDecompressor). C# has no throws clauses.
 public class FastLzDecompressorTest : AbstractDecompressorTest
 {
 

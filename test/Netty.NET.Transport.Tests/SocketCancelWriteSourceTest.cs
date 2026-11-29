@@ -34,7 +34,6 @@ public class SocketCancelWriteSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestCancelWrite0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestCancelWrite test name.
     private async Task TestCancelWrite0(ServerBootstrap sb, Bootstrap cb)
     {
         var cancellation = TestContext.Current.CancellationToken;
@@ -52,8 +51,6 @@ public class SocketCancelWriteSourceTest : AbstractSocketTest
         IChannel sc = await sb.BindAsync(cancellation);
         IChannel cc = await cb.ConnectAsync(sc.LocalAddress, cancellation);
 
-        // CLR: ChannelFuture.cancel(false) becomes cancelling the token of a still-queued write Task; the event-loop
-        // barrier makes sure the write is queued, and an OperationCanceledException is its cancelled outcome.
         await CancelQueuedWrite(cc, a, cancellation);
         Task fb = cc.WriteAndFlushAsync(b, cancellation);
         Task fc = cc.WriteAsync(c, cancellation);
@@ -61,8 +58,6 @@ public class SocketCancelWriteSourceTest : AbstractSocketTest
         Task fe = cc.WriteAndFlushAsync(e, cancellation);
         await Task.WhenAll(fb, fc, fe).WaitAsync(cancellation);
 
-        // CLR: the source polls counter/exception every 50 ms; the handler completes this Task at three bytes or on
-        // the first exception instead.
         await Task.WhenAny(sh.Done.Task, ch.Done.Task).WaitAsync(cancellation);
         await sh.channel.CloseAsync();
         await ch.channel.CloseAsync();
@@ -87,7 +82,6 @@ public class SocketCancelWriteSourceTest : AbstractSocketTest
 
         Assert.Equal(0, ch.counter);
         Assert.Equal(Unpooled.WrappedBuffer(new byte[] { (byte)'b', (byte)'c', (byte)'e' }), sh.received);
-        // CLR: supplemental check that both cancelled writes released their buffers.
         Assert.Equal(0, a.RefCnt);
         Assert.Equal(0, d.RefCnt);
     }
@@ -107,7 +101,6 @@ public class SocketCancelWriteSourceTest : AbstractSocketTest
     private sealed class TestHandler : SimpleChannelInboundHandler<ByteBuf>
     {
         internal volatile IChannel channel;
-        // CLR: AtomicReference<Throwable>.compareAndSet(null, cause) is Interlocked.CompareExchange on this field.
         internal Exception exception;
         internal volatile int counter;
         internal readonly ByteBuf received = Unpooled.Buffer();

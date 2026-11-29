@@ -23,9 +23,6 @@ namespace Netty.NET.Handler.Codec.Http2;
  * Reads HTTP/2 frames from an input {@link ByteBuf} and notifies the specified
  * {@link Http2FrameListener} when frames are complete.
  */
-// CLR: Closeable keeps close() as Close() and implements IDisposable.Dispose() with it (docs/handler-porting.md:
-// "Closeable keeps close() as Close() and implements IDisposable.Dispose() with it").
-// CLR: the nested interface Configuration takes the I prefix.
 public interface IHttp2FrameReader : IDisposable
 {
     /**

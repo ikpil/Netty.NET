@@ -26,8 +26,8 @@ namespace Netty.NET.Common;
  *
  * @param <T> the type of the constant
  */
-// CLR adaptation: singleton identity and the absence sentinel require reference
-// constants, matching Java's T extends Constant<T> reference-type bound.
+// Singleton identity and the absence sentinel require reference constants, matching Java's T extends Constant<T>
+// reference-type bound.
 public abstract class ConstantPool<T> where T : class, IConstant<T>
 {
     private readonly ConcurrentDictionary<string, T> _constants = new ConcurrentDictionary<string, T>();
@@ -69,11 +69,8 @@ public abstract class ConstantPool<T> where T : class, IConstant<T>
      */
     private T GetOrCreate(string name)
     {
-        // CLR adaptation: competing factories may create unused constants, just
-        // as upstream get/newConstant/putIfAbsent does. Return the published value,
-        // not the factory's temporary instance; ID gaps are allowed.
-        // ConcurrentDictionary permits null values, unlike Java ConcurrentHashMap.
-        // Reject a failed factory before publication; consumed IDs are not reused.
+        // Competing factories may consume IDs for discarded instances. Return the published instance and reject a
+        // failed factory before publication.
         return _constants.GetOrAdd(name, static (n, pool) =>
             pool.NewConstant(pool.NextId(), n) ?? throw new InvalidOperationException(
                 "The constant factory returned null."), this);

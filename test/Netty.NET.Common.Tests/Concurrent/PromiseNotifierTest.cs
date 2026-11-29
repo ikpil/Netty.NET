@@ -21,18 +21,14 @@ using Xunit;
 
 namespace Netty.NET.Common.Tests.Concurrent;
 
-// CLR replacement: share an existing Task, or use the producer's native
-// TrySetFromTask for completion transfer. Cancellation requests require an
-// explicitly owned token source, not a writable consumer Future.
+// Cancellation requests require an explicitly owned token source, not a writable consumer Future.
 public class TaskCompletionTransferPortTest
 {
     [Fact]
     public void TestNullPromisesArray()
     {
-        // CLR: the PromiseNotifier(Promise...) constructor and its array are removed; callers
-        // own any fan-out collection. The required argument of the native transfer is the
-        // completed source, and TrySetFromTask rejects a null one with ArgumentNullException
-        // (Java NullPointerException) without consuming the producer.
+        // The required argument of the native transfer is the completed source, and TrySetFromTask rejects a null one
+        // with ArgumentNullException (Java NullPointerException) without consuming the producer.
         var target = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
         Assert.Throws<ArgumentNullException>(() => target.TrySetFromTask(null));
         Assert.False(target.Task.IsCompleted);
@@ -41,11 +37,8 @@ public class TaskCompletionTransferPortTest
     [Fact]
     public void TestNullPromiseInArray()
     {
-        // CLR: no notifier array exists whose null element could be rejected (Java
-        // IllegalArgumentException); callers own any fan-out collection and its elements.
-        // The native per-element validation is TrySetFromTask's: an invalid, still
-        // incomplete source is rejected with ArgumentException without consuming the
-        // producer, which accepts the source once it has completed.
+        // The native per-element validation is TrySetFromTask's: an invalid, still incomplete source is rejected with
+        // ArgumentException without consuming the producer, which accepts the source once it has completed.
         var source = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
         var target = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
         Assert.Throws<ArgumentException>(() => target.TrySetFromTask(source.Task));
@@ -105,9 +98,6 @@ public class TaskCompletionTransferPortTest
         Assert.Same(source, shared);
     }
 
-    // CLR supplements: already-completed targets, faulted cancellation exceptions, multiple/nested exception
-    // preservation, null successful results, independently canceled waiters and explicitly linked cooperative
-    // cancellation.
     [Fact]
     public async Task ACompletedTargetIsNeverOverwritten()
     {

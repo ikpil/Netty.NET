@@ -38,9 +38,6 @@ namespace Netty.NET.Handler.Codec.Http3;
  * {@code Proxy-Authorization}.</p>
  * If the object can be dynamically modified and shared across multiple connections it may need to be thread safe.
  */
-// CLR: the interface takes the I prefix. The interface constants NEVER_SENSITIVE and ALWAYS_SENSITIVE are static
-// readonly interface fields and their lambdas are private nested classes, as codec-http2's
-// IHttp2HeadersEncoder.ISensitivityDetector constants.
 public interface IQpackSensitivityDetector
 {
 
@@ -66,7 +63,6 @@ public interface IQpackSensitivityDetector
      */
     bool IsSensitive(ICharSequence name, ICharSequence value);
 
-    // CLR: the lambda (name, value) -> false of NEVER_SENSITIVE.
     private sealed class NeverSensitiveDetector : IQpackSensitivityDetector
     {
         public bool IsSensitive(ICharSequence name, ICharSequence value)
@@ -75,7 +71,6 @@ public interface IQpackSensitivityDetector
         }
     }
 
-    // CLR: the lambda (name, value) -> true of ALWAYS_SENSITIVE.
     private sealed class AlwaysSensitiveDetector : IQpackSensitivityDetector
     {
         public bool IsSensitive(ICharSequence name, ICharSequence value)

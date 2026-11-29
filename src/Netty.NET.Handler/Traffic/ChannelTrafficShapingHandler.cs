@@ -64,10 +64,6 @@ namespace Netty.NET.Handler.Traffic;
  * accordingly to the traffic shaping configuration.</p></li>
  * </ul>
  */
-// CLR: ArrayDeque<ToSend> is LinkedList<ToSend> (pollFirst is PollFirst, addFirst/addLast are AddFirst/AddLast);
-// synchronized (this) is lock (this), the monitor Java uses; java.nio.channels.ClosedChannelException is the Transport
-// ClosedChannelException. The anonymous Runnable that calls sendAllValid is a lambda scheduled with ScheduleAsync and
-// TimeSpan.FromMilliseconds. See AbstractTrafficShapingHandler for the queued promise.
 public class ChannelTrafficShapingHandler : AbstractTrafficShapingHandler
 {
     private readonly LinkedList<ToSend> messagesQueue = new LinkedList<ToSend>();
@@ -134,7 +130,6 @@ public class ChannelTrafficShapingHandler : AbstractTrafficShapingHandler
     {
     }
 
-    // CLR: the hash code in the counter name uses the invariant culture.
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
         TrafficCounter trafficCounter = new TrafficCounter(this, ctx.Executor, "ChannelTC" +
@@ -181,7 +176,6 @@ public class ChannelTrafficShapingHandler : AbstractTrafficShapingHandler
         base.HandlerRemoved(ctx);
     }
 
-    // CLR: ChannelPromise promise is the TaskCompletionSource and CancellationToken of the queued write.
     private sealed class ToSend
     {
         internal readonly long relativeTimeAction;

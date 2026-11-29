@@ -20,9 +20,6 @@ namespace Netty.NET.Transport.Channels.Nio;
  * Implementation of {@link IoOps} for
  * that is used by {@link NioIoHandler} and so for NIO based transports.
  */
-// CLR: java.nio.channels.SelectionKey is jvm-only-replaced; its OP_READ (1), OP_WRITE (4), OP_CONNECT (8) and
-// OP_ACCEPT (16) values are kept as the interest bits.
-// https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/SelectionKey.html
 public sealed class NioIoOps : IIoOps
 {
     internal const int OP_READ = 1 << 0;

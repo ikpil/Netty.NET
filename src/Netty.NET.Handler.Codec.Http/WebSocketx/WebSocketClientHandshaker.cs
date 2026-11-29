@@ -30,8 +30,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
 /**
  * Base class for web socket client handshake implementations
  */
-// CLR: Parse Uri.OriginalString for the handshake target and authority because System.Uri can canonicalize those
-// components. The helper does not validate Java's registry-based hostname distinction.
 // Promise continuations preserve inline completion when possible. Forced close uses a cancellable event-loop timer
 // and an atomic guard to arm it only once.
 public abstract class WebSocketClientHandshaker
@@ -248,7 +246,6 @@ public abstract class WebSocketClientHandshaker
         return forceCloseComplete;
     }
 
-    // CLR: package access of the Java tests to the protected isForceCloseComplete() (see the class comment).
     internal bool InvokeIsForceCloseComplete()
     {
         return IsForceCloseComplete();
@@ -367,7 +364,6 @@ public abstract class WebSocketClientHandshaker
      */
     protected abstract IFullHttpRequest NewHandshakeRequest();
 
-    // CLR: package access of the Java tests to the protected newHandshakeRequest() (see the class comment).
     internal IFullHttpRequest InvokeNewHandshakeRequest()
     {
         return NewHandshakeRequest();
@@ -698,7 +694,6 @@ public abstract class WebSocketClientHandshaker
      */
     protected abstract IWebSocketFrameDecoder NewWebsocketDecoder();
 
-    // CLR: package access of the Java tests to the protected newWebsocketDecoder() (see the class comment).
     internal IWebSocketFrameDecoder InvokeNewWebsocketDecoder()
     {
         return NewWebsocketDecoder();
@@ -709,7 +704,6 @@ public abstract class WebSocketClientHandshaker
      */
     protected abstract IWebSocketFrameEncoder NewWebSocketEncoder();
 
-    // CLR: package access of the Java tests to the protected newWebSocketEncoder() (see the class comment).
     internal IWebSocketFrameEncoder InvokeNewWebSocketEncoder()
     {
         return NewWebSocketEncoder();
@@ -822,7 +816,6 @@ public abstract class WebSocketClientHandshaker
         return promise.Task;
     }
 
-    // CLR: the write future completes the caller's promise, as writeAndFlush(msg, promise) does in Java.
     private static void Notify(Task future, TaskCompletionSource promise)
     {
         _ = future.ContinueWith(f => promise.TrySetFromTask(f), CancellationToken.None,
@@ -915,7 +908,6 @@ public abstract class WebSocketClientHandshaker
         return value != null && name.ToString().Equals(value, StringComparison.Ordinal);
     }
 
-    // CLR: String.split with a one-character literal (see the class comment).
     private static string[] Split(string value, char separator)
     {
         string[] parts = value.Split(separator);
@@ -934,7 +926,6 @@ public abstract class WebSocketClientHandshaker
         return length == parts.Length ? parts : parts.AsSpan(0, length).ToArray();
     }
 
-    // CLR: the java.net.URI accessors read from Uri.OriginalString (see the class comment).
     private readonly struct UriComponents
     {
         internal readonly string scheme;

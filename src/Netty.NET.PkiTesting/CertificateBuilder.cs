@@ -57,26 +57,7 @@ namespace Netty.NET.PkiTesting;
  *             .buildIssuedBy(issuer);
  * }</pre>
  */
-// CLR: Bouncy Castle's V3TBSCertificateGenerator, ExtensionsGenerator and the Signed/CertificateFactory round trip are
-// the BCL CertificateRequest: it holds the subject name, the public key and the extensions, and
-// Create(issuerName, generator, notBefore, notAfter, serialNumber) encodes the TBSCertificate, signs it with the
-// X509SignatureGenerator (Signed) and returns the X509Certificate2
-// (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.certificaterequest.create?view=net-10.0).
-// The extensions are the BCL X509Extension types (X509BasicConstraintsExtension, X509KeyUsageExtension,
-// X509EnhancedKeyUsageExtension, X509SubjectAlternativeNameExtension) and X509Extension for the CRL distribution points
-// and the custom extensions, whose DER the BCL does not build and AsnWriter writes
-// (https://learn.microsoft.com/en-us/dotnet/api/system.formats.asn1.asnwriter?view=net-10.0). Owner decision
-// 2026-11-24: pkitesting is ported on the BCL. Type mappings: X500Principal is X500DistinguishedName, whose string
-// constructor encodes "CN=netty.io, O=Netty" with O first as X500Principal's RFC 2253 parser does (measured on this
-// host); Instant is DateTimeOffset; BigInteger is System.Numerics.BigInteger, a struct, so the optional serial is
-// BigInteger?; OptionalInt is int?; URI is Uri; InetAddress is IPAddress; the key pairs are the BCL key objects (see
-// Algorithms); and the Bouncy Castle GeneralName and DistributionPoint objects are their DER encodings (byte[]), so the
-// empty arrays for their toArray calls are not needed. provider(Provider), secureRandom(SecureRandom), the provider and
-// random fields and SecureRandomHolder are not ported: the BCL generates keys without a provider or a caller's random
-// source (see Algorithms.KeyPairGenerator), and the random serial number comes from RandomNumberGenerator
-// (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.randomnumbergenerator.getbytes?view=net-10.0).
-// requireNonNull is ObjectUtil.CheckNotNull (ArgumentNullException, docs/codec-dns-porting.md); for the value types
-// Instant (DateTimeOffset) and OptionalInt (int?) it has no counterpart. The package-private fields stay internal.
+// CRL distribution points and custom extensions carry DER built by AsnWriter.
 public sealed class CertificateBuilder
 {
 
@@ -105,7 +86,6 @@ public sealed class CertificateBuilder
     internal bool isCertificateAuthority;
     internal int? pathLengthConstraint = null;
     internal object keyPair;
-    // CLR: TreeSet<String> orders by String.compareTo, which compares UTF-16 code units as StringComparer.Ordinal does.
     internal SortedSet<string> extendedKeyUsage = new SortedSet<string>(StringComparer.Ordinal);
     internal X509Extension keyUsage;
 
@@ -260,7 +240,6 @@ public sealed class CertificateBuilder
      * @param uri The URI to add to the SANs.
      * @return This certificate builder.
      */
-    // CLR: the URISyntaxException of new URI(uri) is the UriFormatException of new Uri(uri); C# has no throws clause.
     public CertificateBuilder AddSanUriName(string uri)
     {
         subjectAlternativeNames.Add(GeneralNameUtils.UriName(uri));
@@ -324,11 +303,6 @@ public sealed class CertificateBuilder
      * @param uri The URI for the CRL file.
      * @return This certificate builder.
      */
-    // CLR: CertificateRevocationListBuilder.BuildCrlDistributionPointExtension builds the DistributionPoint with
-    // the URI as its fullName and no reasons or cRLIssuer, as the Java code does
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.certificaterevocationlistbuilder.buildcrldistributionpointextension?view=net-10.0);
-    // its one DistributionPoint is taken out of the CRLDistributionPoints SEQUENCE, so that every call adds one
-    // point as in Java.
     public CertificateBuilder AddCrlDistributionPoint(Uri uri)
     {
         X509Extension fullName = CertificateRevocationListBuilder.BuildCrlDistributionPointExtension(
@@ -352,9 +326,6 @@ public sealed class CertificateBuilder
      * name of the CRL signing certificate.
      * @return This certificate builder.
      */
-    // CLR: BuildCrlDistributionPointExtension cannot write a cRLIssuer, so AsnWriter writes the DistributionPoint
-    // SEQUENCE { [0] { [0] GeneralNames { fullName } }, [2] GeneralNames { issuerName } } (RFC 5280 4.2.1.13,
-    // https://www.rfc-editor.org/rfc/rfc5280) that Bouncy Castle's DistributionPoint encodes.
     public CertificateBuilder AddCrlDistributionPoint(Uri uri, X500DistinguishedName issuer)
     {
         byte[] fullName = GeneralNameUtils.UriName(uri);
@@ -410,9 +381,6 @@ public sealed class CertificateBuilder
      * @param algorithm The algorithm to use when generating the private key.
      * @return This certificate builder.
      */
-    // CLR: algorithm(Algorithm) is Algorithm_(Algorithm): a method cannot share the name of the nested Algorithm
-    // class (CS0102, https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0102), as codec-haproxy's type() is
-    // Type_(). UnsupportedOperationException is NotSupportedException.
     public CertificateBuilder Algorithm_(Algorithm algorithm)
     {
         ObjectUtil.CheckNotNull(algorithm, "algorithm");
@@ -459,7 +427,6 @@ public sealed class CertificateBuilder
      * @param publicKey The public key to wrap in a certificate.
      * @return This certificate builder.
      */
-    // CLR: new KeyPair(publicKey, null) is the BCL PublicKey itself: a key pair without a private key (see Algorithms).
     public CertificateBuilder PublicKey(PublicKey publicKey)
     {
         if (publicKey == null)
@@ -493,8 +460,6 @@ public sealed class CertificateBuilder
      * @param keyPair The key pair to use when creating a certificate.
      * @return This certificate builder.
      */
-    // CLR: every BCL key object carries its public key, so getPublic() is null only for an object that is not a BCL key
-    // object (Algorithms.GetPublic).
     public CertificateBuilder KeyPair(object keyPair)
     {
         if (keyPair != null && Algorithms.GetPublic(keyPair) == null)
@@ -506,7 +471,6 @@ public sealed class CertificateBuilder
         return this;
     }
 
-    // CLR: new Extension(oid, critical, value) is X509Extension(oid, rawData, critical); value is the extnValue content.
     private CertificateBuilder AddExtension(string identifierOid, bool critical, byte[] value)
     {
         ObjectUtil.CheckNotNull(identifierOid, "identifierOid");
@@ -555,8 +519,6 @@ public sealed class CertificateBuilder
      * @param value The string value.
      * @return This certificate builder.
      */
-    // CLR: new DERUTF8String(value).getEncoded("DER") is AsnWriter.WriteCharacterString(UTF8String); the IOException
-    // wrapped in UncheckedIOException has no counterpart.
     public CertificateBuilder AddExtensionUtf8String(string identifierOID, bool critical, string value)
     {
         AsnWriter writer = new AsnWriter(AsnEncodingRules.DER);
@@ -575,8 +537,6 @@ public sealed class CertificateBuilder
      * @param value The string value.
      * @return This certificate builder.
      */
-    // CLR: new DERIA5String(value).getEncoded("DER") is AsnWriter.WriteCharacterString(IA5String), which rejects a
-    // character outside IA5 where the unvalidated Bouncy Castle constructor writes its low byte.
     public CertificateBuilder AddExtensionAsciiString(string identifierOID, bool critical, string value)
     {
         AsnWriter writer = new AsnWriter(AsnEncodingRules.DER);
@@ -606,10 +566,6 @@ public sealed class CertificateBuilder
      * @param sha256 The SHA-256 of the key authorization.
      * @return This certificate builder.
      */
-    // CLR: as in Java, the given bytes are the extnValue content; RFC 8737 section 3 defines that content as "the ASN.1
-    // DER encoding [X.690] of the Authorization structure", Authorization ::= OCTET STRING (SIZE (32))
-    // (https://www.rfc-editor.org/rfc/rfc8737), so a caller passes the encoded OCTET STRING, not the bare digest, for a
-    // conforming extension. The Java encoding is kept.
     public CertificateBuilder AddAcmeIdentifierExtension(byte[] sha256)
     {
         return AddExtension(OID_PKIX_PE_ACME_IDENTIFIER, true, ObjectUtil.CheckNotNull(sha256, "sha256"));
@@ -781,11 +737,8 @@ public sealed class CertificateBuilder
      * @return The newly created bundle.
      * @throws Exception If something went wrong in the process.
      */
-    // CLR: IllegalStateException is InvalidOperationException. As in Java, a new key pair is generated even when
-    // one was given. The private key is not attached to the X509Certificate2 (the bundle keeps the key pair next
-    // to it, as the Java bundle does); CertificateRequest.CreateSelfSigned would attach it with
-    // CopyWithPrivateKey, which fails for ML-DSA keys on this Windows host, so the certificate is signed with
-    // Create(subject, Signed,...).
+    // CertificateRequest.CreateSelfSigned would attach it with CopyWithPrivateKey, which fails for ML-DSA keys on
+    // this Windows host, so the certificate is signed with Create(subject, Signed,...).
     public X509Bundle BuildSelfSigned()
     {
         if (this.keyPair != null &&
@@ -862,18 +815,6 @@ public sealed class CertificateBuilder
         return X509Bundle.FromCertificatePath(path, issuerBundle.GetRootCertificate(), keyPair);
     }
 
-    // CLR: the JCA key interfaces are read from the BCL PublicKey: RSAPublicKey.getModulus().bitLength() is the RSA key
-    // size, ECPublicKey.getW().getAffineX().bitLength() is BigInteger.GetBitLength() of the unsigned X coordinate
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.numerics.biginteger.getbitlength?view=net-10.0), and a DSA key
-    // is one that GetDSAPublicKey() returns. key.getAlgorithm() is the algorithm OID of PublicKey.Oid
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.publickey?view=net-10.0):
-    // the JCA names never equal it, the OIDs 1.3.101.112/113 (id-Ed25519/id-Ed448, https://www.rfc-editor.org/rfc/rfc8410)
-    // keep their results, and the Bouncy Castle "EdDSA" name, for which Java tells the curves apart by the length of the
-    // encoded key, never occurs, because a BCL PublicKey always names the curve's OID; the branch is kept with the
-    // SubjectPublicKeyInfo length as getEncoded(). The ML-DSA parameter set name comes from MLDsa.Algorithm.Name instead
-    // of the reflective AsymmetricKey.getParams().getName(), and ML-DSA/ML-KEM keys are recognized by their OIDs
-    // (2.16.840.1.101.3.4.3.17-19 and 2.16.840.1.101.3.4.4.1-3). The message of the last exception names the key's OID,
-    // because PublicKey.ToString() is the type name.
     private static string PreferredSignatureAlgorithm(PublicKey key)
     {
         using (RSA rsa = key.GetRSAPublicKey())
@@ -962,7 +903,6 @@ public sealed class CertificateBuilder
         throw new ArgumentException("Don't know what signature algorithm is best for " + keyAlgorithm);
     }
 
-    // CLR: key instanceof DSAPublicKey; GetDSAPublicKey() returns null for another key type.
     private static bool IsDsaKey(PublicKey key)
     {
         try
@@ -981,11 +921,7 @@ public sealed class CertificateBuilder
         return algorithm.GenerateKeyPair();
     }
 
-    // CLR: createCertBuilder sets the issuer, subject, serial number, signature algorithm, validity and public key of a
-    // V3TBSCertificateGenerator. A CertificateRequest takes the subject and the public key (the
-    // (X500DistinguishedName, PublicKey, HashAlgorithmName) constructor, which accepts every BCL key type); the issuer
-    // name, validity, serial number and signature are the arguments of Create in CreateCertificate. A null subject throws
-    // ArgumentNullException here, where Java fails later in Bouncy Castle.
+    // A null subject throws ArgumentNullException here, where Java fails later in Bouncy Castle.
     private CertificateRequest CreateCertBuilder(X500DistinguishedName subject, object keyPair, string signAlg)
     {
         PublicKey pubKey = Algorithms.GetPublic(keyPair);
@@ -1107,21 +1043,6 @@ public sealed class CertificateBuilder
      * The {@link Algorithm} enum encapsulates both the key type, key generation parameters, and the signature
      * algorithm to use.
      */
-    // CLR: a Java enum with fields, a constructor and methods is a sealed class whose constants are static
-    // readonly instances, as codec-base's Base64Dialect. The members java.lang.Enum supplies and the tests use are
-    // kept: Name() and ToString() return the constant name, and Values() returns a new array in declaration order
-    // (JLS 8.9.3, https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.9.3). The
-    // AlgorithmParameterSpec is the BCL parameter object of the key type:
-    // ECGenParameterSpec("secp256r1"/"secp384r1") is ECCurve.NamedCurves.nistP256/nistP384 (RFC 5480 2.1.1.1:
-    // "[FIPS186-3] refers to... secp256r1 as P-256, secp384r1 as P-384", https://www.rfc-editor.org/rfc/rfc5480),
-    // RSAKeyGenParameterSpec(bits, F4) is the key size, because RSA.Create(int) generates keys with the public
-    // exponent 65537 that F4 names (measured on this host,
-    // https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/security/spec/RSAKeyGenParameterSpec.html),
-    // and the named parameter specs are the MLDsaAlgorithm, MLKemAlgorithm and SlhDsaAlgorithm values (see
-    // NamedParameterSpec). The fields are internal because the enclosing CertificateBuilder reads them: a C#
-    // private member is limited to its containing type ("Access is limited to the containing type",
-    // https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/accessibility-levels), while
-    // Java lets the enclosing class read it.
     public sealed class Algorithm
     {
         /**
@@ -1368,13 +1289,9 @@ public sealed class CertificateBuilder
             this.signatureType = signatureType;
         }
 
-        // CLR: java.security.spec.NamedParameterSpec (looked up reflectively, Java 11+) is the BCL algorithm object of the
-        // name when the running platform supports the algorithm (MLDsa.IsSupported, MLKem.IsSupported,
-        // SlhDsa.IsSupported: "Gets a value indicating whether the current platform supports ML-DSA",
-        // https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.mldsa?view=net-10.0), and
-        // UNSUPPORTED_SPEC otherwise. The BCL has no Ed25519 or Ed448 type, and the Bouncy Castle EdDSAParameterSpec
-        // fallback is Bouncy Castle, so ed25519 and ed448 are always UNSUPPORTED_SPEC: isSupported() reports false and
-        // algorithm(...) rejects them, as Java does for a spec it cannot create.
+        // The BCL has no Ed25519 or Ed448 type, and the Bouncy Castle EdDSAParameterSpec fallback is Bouncy Castle,
+        // so ed25519 and ed448 are always UNSUPPORTED_SPEC: isSupported() reports false and algorithm(...) rejects
+        // them, as Java does for a spec it cannot create.
         private static object NamedParameterSpec(string name)
         {
             if (MLDsa.IsSupported)
@@ -1493,8 +1410,6 @@ public sealed class CertificateBuilder
      * <p>
      * See ITU-T X.509 (10/2019) section 9.2.2.3 for the precise meaning of these usages.
      */
-    // CLR: a Java enum with a field and a constructor is a sealed class with static readonly instances (see Algorithm);
-    // bitId is internal for SetKeyUsage, as Algorithm's fields are.
     public sealed class KeyUsage
     {
         /**
@@ -1599,8 +1514,6 @@ public sealed class CertificateBuilder
      * {@linkplain #PKIX_KP_SERVER_AUTH server-authentication} usage, then the client must reject the server
      * certificate as invalid.
      */
-    // CLR: a Java enum with a field, a constructor and a method is a sealed class with static readonly instances (see
-    // Algorithm).
     public sealed class ExtendedKeyUsage
     {
         /**
@@ -1678,8 +1591,5 @@ public sealed class CertificateBuilder
         }
     }
 
-    // CLR: the private @FunctionalInterface is a delegate, as codec-base turns functional interfaces into
-    // delegates; it is internal because the package-private modifierCallbacks field holds it (CS0052), and it
-    // modifies the request's extension collection. C# has no throws clause.
     internal delegate void BuilderCallback(Collection<X509Extension> builder);
 }

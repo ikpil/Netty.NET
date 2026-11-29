@@ -24,10 +24,6 @@ namespace Netty.NET.Handler.Codec.Quic;
  * <a href="https://www.rfc-editor.org/rfc/rfc9000.html#name-transport-error-codes">
  *     RFC9000 20.1. Transport Error Codes</a>
  */
-// CLR: the static initializer is the static constructor, which runs after the static field initializers (the constants
-// above it), as the Java static block follows them. List<QuicTransportError>.toArray is List<T>.ToArray().
-// IllegalArgumentException is ArgumentException. Objects.hash(code) is spelled out (31 + Long.hashCode) to keep the Java
-// value; numbers print with the invariant culture.
 public sealed class QuicTransportError
 {
 

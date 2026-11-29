@@ -22,8 +22,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * The default {@link Http2PingFrame} implementation.
  */
-// CLR: the non-final Java methods are virtual; toString() keeps Java's text (invariant number, true/false;
-// Http2CodecUtil.ToJavaString). content >>> 32 is the C# unsigned right shift.
 public class DefaultHttp2PingFrame : IHttp2PingFrame
 {
 

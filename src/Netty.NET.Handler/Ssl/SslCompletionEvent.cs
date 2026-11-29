@@ -19,7 +19,7 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Ssl;
 
-// CLR: The package-private constructors are internal, so only this assembly derives from the class, as only
+// The package-private constructors are internal, so only this assembly derives from the class, as only
 // io.netty.handler.ssl can in Java.
 public abstract class SslCompletionEvent
 {
@@ -53,9 +53,6 @@ public abstract class SslCompletionEvent
         return cause;
     }
 
-    // CLR: getClass().getSimpleName() is StringUtil.SimpleClassName(this) and the cause is printed with
-    // Throwable.toString() (class name, ": ", message), Common's ThrowableUtil.ThrowableToString; Exception.ToString()
-    // would add the stack trace.
     public override string ToString()
     {
         Exception cause = Cause();

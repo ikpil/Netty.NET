@@ -95,9 +95,8 @@ internal sealed class NonStickyOrderedEventExecutor : AbstractEventExecutor, IOr
                         return;
                     }
 
-                    // CLR adaptation: queue emptiness and runner ownership change
-                    // under one gate. The original CAS scenarios below explain the
-                    // producer-versus-empty-drain race this atomic change resolves.
+                    // The original CAS scenarios below explain the producer-versus-empty-drain race this atomic
+                    // change resolves.
                     // After setting the state to NONE, look at the tasks queue one more time.
                     // If it is empty, then we can return from this method.
                     // Otherwise, it means the producer thread has called execute(Runnable)
@@ -254,8 +253,6 @@ internal sealed class NonStickyOrderedEventExecutor : AbstractEventExecutor, IOr
         {
             // Actually it could happen that the runnable was picked up in between but we not care to much and just
             // execute ourself. At worst this will be a NOOP when run() is called.
-            // CLR adaptation: a separate reservation identifies this admission
-            // attempt, so a stale rejection/removal cannot claim a later runner.
             if (Dispatch(reservation))
                 Run(reservation);
         }

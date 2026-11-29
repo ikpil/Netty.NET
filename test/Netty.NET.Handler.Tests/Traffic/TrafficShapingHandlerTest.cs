@@ -28,11 +28,6 @@ using Netty.NET.Transport.Channels.Local;
 
 namespace Netty.NET.Handler.Tests.Traffic;
 
-// CLR: The static @AfterAll destroy() runs from the class fixture AfterAll, which xUnit disposes after the last
-// test of the class (https://xunit.net/docs/shared-context, "Class Fixtures"). The ChannelPromise of
-// writeOneOutbound(holder, promise) is the Task that WriteOneOutboundAsync returns (the Transport port has no
-// promise overload). The Transport port's bootstrap and channel operations are asynchronous:
-// bind/connect/close().sync() and await() wait for their Tasks and eventLoop().submit() is SubmitAsync.
 public class TrafficShapingHandlerTest : IClassFixture<TrafficShapingHandlerTest.AfterAll>
 {
 

@@ -35,17 +35,6 @@ namespace Netty.NET.Testsuite.Autobahn;
 /**
  * Handles handshakes and messages
  */
-// CLR: java.util.logging (Logger.getLogger, isLoggable(Level.FINE), fine) has no CLR counterpart; the logger is Common's
-// InternalLoggerFactory logger and Level.FINE is its debug level (Netty's JdkLogger maps isDebugEnabled() and debug()
-// to Level.FINE). String.format("%s", ...) is string.Format with the invariant culture; ctx.channel().hashCode() is
-// GetHashCode() and frame.getClass().getName() the type's FullName. HttpRequest/FullHttpResponse are
-// IHttpRequest/IFullHttpResponse and ctx.alloc() is ctx.Alloc(), as in codec-http. The handshaker methods are
-// HandshakeAsync/CloseAsync and sendUnsupportedVersionResponse is SendUnsupportedVersionResponseAsync; their Tasks, and
-// the Tasks of ctx.write(...), are discarded as Java discards the futures. ChannelFutureListener.CLOSE on the
-// writeAndFlush future of ctx.channel() is a Task continuation that closes that channel on its event loop (Common's
-// EventExecutorTaskScheduler), as codec-http's CorsHandler maps it. IllegalStateException is InvalidOperationException
-// and UnsupportedOperationException NotSupportedException (docs/codec-base-porting.md). CharsetUtil.UTF_8 is
-// Encoding.UTF8. Java string concatenation writes a missing Host header as "null", which getWebSocketLocation keeps.
 public class AutobahnServerHandler : ChannelInboundHandlerAdapter
 {
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(AutobahnServerHandler));

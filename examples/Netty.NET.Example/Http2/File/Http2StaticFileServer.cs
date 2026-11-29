@@ -28,12 +28,8 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Example.Http2.File;
 
-// CLR: System.getProperty is ExampleLauncher.GetProperty (the -Dname=value arguments) and Integer.parseInt is int.Parse with an
-// optional sign and the invariant culture. main(String[]) blocks on bind(PORT).sync() and closeFuture().sync(); it is
-// the async Main, which awaits the Task of BindAsync and the channel's CloseFuture. group.shutdownGracefully() is
-// ShutdownGracefullyAsync(), whose Task is discarded as Java discards the future. SslProvider.JDK is SslStream
-// (docs/handler-porting.md); the cipher suites pass through Http2ExampleUtil.PlatformCiphers, as SslStream cannot restrict
-// them on Windows and Android. ApplicationProtocolConfig's nested enums are named through the class, as in Java.
+// The cipher suites pass through Http2ExampleUtil.PlatformCiphers, as SslStream cannot restrict them on Windows and
+// Android.
 public sealed class Http2StaticFileServer
 {
 

@@ -21,8 +21,6 @@ namespace Netty.NET.Transport.Channels.Groups;
 /**
  * Helper class which provides often used {@link ChannelMatcher} implementations.
  */
-// CLR: ChannelMatcher is the BCL predicate Func<IChannel, bool> that DefaultChannelGroup accepts. Each matcher
-// class keeps its matches(Channel) method, and the returned delegate is bound to that method.
 public static class ChannelMatchers
 {
     private static readonly Func<IChannel, bool> ALL_MATCHER = channel => true;
@@ -31,7 +29,6 @@ public static class ChannelMatchers
     private static readonly Func<IChannel, bool> NON_SERVER_CHANNEL_MATCHER = IsNotInstanceOf(typeof(IServerChannel));
 
     // static methods only
-    // CLR: a static class replaces the private constructor.
 
     /**
      * Returns a {@link ChannelMatcher} that matches all {@link Channel}s.
@@ -61,7 +58,6 @@ public static class ChannelMatchers
      * Returns a {@link ChannelMatcher} that matches all {@link Channel}s that are an instance of sub-type of
      * the given class.
      */
-    // CLR: Type has no Class<? extends Channel> bound; a type that is not a channel never matches.
     public static Func<IChannel, bool> IsInstanceOf(Type clazz)
     {
         return new ClassMatcher(clazz).Matches;

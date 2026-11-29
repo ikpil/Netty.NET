@@ -28,9 +28,6 @@ public class ConcurrentSkipListIntObjMultimapTest
     private ConcurrentSkipListIntObjMultimap<string> _map;
     private int _noKey;
 
-    // CLR: xUnit creates a new test class instance for every test case, so the @BeforeEach method runs from the
-    // constructor. A @RepeatedTest(100) method is a [Theory] over 100 repetition rows: each repetition is its own case
-    // with a fresh map, as in JUnit. ThreadLocalRandom.current().nextInt(bound) is Random.Shared.Next(bound).
     public ConcurrentSkipListIntObjMultimapTest()
     {
         SetUp();

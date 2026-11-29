@@ -26,8 +26,6 @@ namespace Netty.NET.Handler.Ssl;
  * {@link OptionalSslHandler} is a utility decoder to support both SSL and non-SSL handlers
  * based on the first message received.
  */
-// CLR: List<Object> out is IList<object> @out (codec-base). The SSLEngine is the handler's SslStream; the
-// SSLParameters/SSLContext of the Javadoc are the options SslContext builds per handler.
 public class OptionalSslHandler : ByteToMessageDecoder
 {
 
@@ -55,8 +53,6 @@ public class OptionalSslHandler : ByteToMessageDecoder
         }
     }
 
-    // CLR: ReferenceCountUtil.safeRelease(sslHandler.engine()) disposes the SslStream engine of the handler (see
-    // SniHandler.ReplaceHandler).
     private void HandleSsl(IChannelHandlerContext context)
     {
         SslHandler sslHandler = null;

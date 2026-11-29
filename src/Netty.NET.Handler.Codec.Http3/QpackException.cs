@@ -46,6 +46,5 @@ public sealed class QpackException : Exception
         return ThrowableUtil.UnknownStackTrace(new QpackException(message, null, false, false), clazz, method);
     }
 
-    // CLR: see the type comment (writableStackTrace).
     public override string StackTrace => writableStackTrace ? base.StackTrace : frozenStackTrace ??= base.StackTrace;
 }

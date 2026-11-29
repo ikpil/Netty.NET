@@ -24,17 +24,6 @@ using Netty.NET.Handler.Ssl;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: java.security.PrivateKey is AsymmetricAlgorithm, File is FileInfo and X509Certificate X509Certificate2 (ssl design
-// decision 3, src/Netty.NET.Handler/Ssl/SslContext.cs); SslContext.toPrivateKey and toX509Certificates are protected
-// static members reached through the package, which are protected internal here (the three-argument toPrivateKey is
-// internal). getClass() is GetType() and both ResourcesUtil.getFile(getClass(), name) and
-// new File(getClass().getResource(name).getFile()) are ResourcesUtil.GetFile(GetType(), name), the file deployed next to
-// the test assembly (Netty.NET.Handler.Tests.csproj). The anonymous Executables are lambdas. The JCA exceptions that a
-// failed key or certificate parse throws (IOException from EncryptedPrivateKeyInfo, InvalidKeySpecException from
-// KeyFactory.generatePrivate, CertificateException) are the CryptographicException the BCL throws for them
-// (SslContext.cs: "the last import failure (CryptographicException, the BCL report of every GeneralSecurityException above
-// and of a malformed structure) is rethrown"). ReferenceCountUtil.release(sslContext) is kept: JdkSslContext is not
-// reference counted, so it returns false, as in Java.
 //
 // The PKCS #1 tests that need Bouncy Castle to read a key are not ported: testPkcs1Des3EncryptedRsa,
 // testPkcs1AesEncryptedRsa (the legacy OpenSSL "Proc-Type: 4,ENCRYPTED" PEM form, which only BouncyCastlePemReader reads),
@@ -149,10 +138,9 @@ public abstract class SslContextTest
         ReferenceCountUtil.Release(sslContext);
     }
 
-    // CLR: the JDK CertificateFactory rejects the explicit EC domain parameters of ec_params_unsupported.pem with a
-    // CertificateException, a JDK-only behaviour: X509CertificateLoader loads the certificate, and even its public key as
-    // a 256-bit ECDsa key (measured on this host, Windows 11 10.0.26300, .NET 10). The assertion is adapted to the
-    // measured behaviour: toX509Certificates returns the one certificate of the file instead of throwing.
+    // The JDK CertificateFactory rejects the explicit EC domain parameters of ec_params_unsupported.pem with a
+    // CertificateException, a JDK-only behaviour: X509CertificateLoader loads the certificate, and even its public
+    // key as a 256-bit ECDsa key (measured on this host, Windows 11 10.0.26300,.NET 10).
     [Fact]
     public void TestUnsupportedParams()
     {

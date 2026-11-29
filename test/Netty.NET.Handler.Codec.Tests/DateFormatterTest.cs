@@ -21,9 +21,6 @@ using static Netty.NET.Handler.Codec.DateFormatter;
 
 namespace Netty.NET.Handler.Codec.Tests;
 
-// CLR: java.util.Date is DateTimeOffset (new Date(long) is DateTimeOffset.FromUnixTimeMilliseconds) and a null Date
-// is a null DateTimeOffset?. parseHttpDate takes an ICharSequence, so each Java String literal is wrapped as a
-// StringCharSequence.
 public class DateFormatterTest
 {
     /**
@@ -144,7 +141,6 @@ public class DateFormatterTest
         Assert.Equal("Sun, 06 Nov 1994 08:49:37 GMT", sb.ToString());
     }
 
-    // CLR: Calendar.JANUARY to Calendar.DECEMBER are 0 to 11; getMonth returns the DateTimeOffset month, 1 to 12.
     [Fact]
     public void TestParseAllMonths()
     {
@@ -162,7 +158,6 @@ public class DateFormatterTest
         Assert.Equal(12, GetMonth(ParseHttpDate(new StringCharSequence("Sun Dec 06 08:49:37 1994"))));
     }
 
-    // CLR: Calendar.getInstance() uses the default time zone, which is TimeZoneInfo.Local.
     private static int GetMonth(DateTimeOffset? referenceDate)
     {
         DateTimeOffset cal = TimeZoneInfo.ConvertTime(referenceDate.Value, TimeZoneInfo.Local);

@@ -50,7 +50,6 @@ public static class Base64
     /** The new line character (\n) as a byte. */
     private const byte NEW_LINE = (byte) '\n';
 
-    // CLR: sbyte keeps the signed Java byte values that are compared with the decodabet entries.
     private const sbyte WHITE_SPACE_ENC = -5; // Indicates white space in encoding
 
     private const sbyte EQUALS_SIGN_ENC = -1; // Indicates equals sign in encoding
@@ -217,7 +216,6 @@ public static class Base64
         // significant bytes passed in the array.
         // We have to shift left 24 in order to flush out the 1's that appear
         // when Java treats a value as negative that is cast from a byte to an int.
-        // CLR: only the src.order() == ByteOrder.BIG_ENDIAN branch exists (see the class comment).
         int inBuff;
 
         switch (numSigBytes)
@@ -253,7 +251,6 @@ public static class Base64
         return ret < int.MaxValue ? (int) ret : int.MaxValue;
     }
 
-    // CLR: GetByte returns the unsigned CLR byte; value & 0xff gives the same int as for the signed Java byte.
     private static int ToInt(byte value)
     {
         return (value & 0xff) << 16;
@@ -366,8 +363,6 @@ public static class Base64
         return len - (len >>> 2);
     }
 
-    // CLR: ByteProcessor is Func<byte, bool> in Netty.NET.Common (ByteBuf.ForEachByte takes that delegate), so the
-    // Process method group is passed where the source passes 'this'.
     private sealed class Decoder
     {
         private readonly byte[] b4 = new byte[4];
@@ -409,16 +404,15 @@ public static class Base64
             catch (Exception)
             {
                 dest.Release();
-                // CLR: PlatformDependent.throwException(cause) rethrows the original exception, so the unreachable
-                // 'return null' that follows it in the source is omitted.
+                // PlatformDependent.throwException(cause) rethrows the original exception, so the unreachable 'return
+                // null' that follows it in the source is omitted.
                 throw;
             }
         }
 
         public bool Process(byte value)
         {
-            // CLR: the CLR byte is unsigned; the sbyte view keeps the source's signed 'value > 0' test, which rejects
-            // 0x80-0xFF as well as 0.
+            // The sbyte view keeps the source's signed 'value > 0' test, which rejects 0x80-0xFF as well as 0.
             if (unchecked((sbyte) value) > 0)
             {
                 sbyte sbiDecode = decodabet[value];
@@ -447,8 +441,6 @@ public static class Base64
                     " (decimal)");
         }
 
-        // CLR: the source catches IndexOutOfBoundsException around the decodabet lookups; a CLR array index check
-        // throws IndexOutOfRangeException (https://learn.microsoft.com/dotnet/api/system.indexoutofrangeexception).
         private static int Decode4to3(byte[] src, ByteBuf dest, int destOffset, sbyte[] decodabet)
         {
             byte src0 = src[0];
@@ -481,7 +473,6 @@ public static class Base64
                 // Packing bytes into a short to reduce bound and reference count checking.
                 try
                 {
-                    // CLR: only the dest.order() == ByteOrder.BIG_ENDIAN branch exists (see the class comment).
                     // The decodabet bytes are meant to straddle byte boundaries and so we must carefully mask out
                     // the bits we care about.
                     decodedValue = ((decodabet[src0] & 0x3f) << 2 | (b1 & 0xf0) >> 4) << 8 |
@@ -501,7 +492,6 @@ public static class Base64
             // Example: DkLE
             try
             {
-                // CLR: only the dest.order() == ByteOrder.BIG_ENDIAN branch exists (see the class comment).
                 decodedValue = (decodabet[src0] & 0x3f) << 18 |
                                (decodabet[src1] & 0xff) << 12 |
                                (decodabet[src2] & 0xff) << 6 |
@@ -527,6 +517,5 @@ public static class Base64
         }
     }
 
-    // CLR: the private constructor that prevents instantiation is the static class declaration.
     // Unused
 }

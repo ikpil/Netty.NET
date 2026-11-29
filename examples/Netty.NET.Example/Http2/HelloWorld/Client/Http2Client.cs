@@ -43,18 +43,10 @@ namespace Netty.NET.Example.Http2.HelloWorld.Client;
  * See the ./http2/helloworld/frame/client/ example for a HTTP2 client example which does not use
  * HTTP1-style objects and patterns.
  */
-// CLR: System.getProperty is ExampleLauncher.GetProperty, which reads the -Dname=value arguments; Integer.parseInt is int.Parse with an optional sign and the invariant culture. main(String[]) blocks; it is
-// the async Main: connect().syncUninterruptibly().channel() awaits ConnectAsync(), awaitSettings/awaitResponses are the
-// awaited AwaitSettingsAsync/AwaitResponsesAsync with a 5 second TimeSpan, and channel.close().syncUninterruptibly() awaits
-// CloseAsync(). channel.write(request) is WriteAsync and channel.newPromise() a TaskCompletionSource whose continuations
-// run asynchronously (the response handler completes it on the event loop). group.shutdownGracefully() is
-// ShutdownGracefullyAsync(), whose Task is discarded as Java discards the future. NioSocketChannel.class is
-// Channel<NioSocketChannel>(). OpenSsl (netty-tcnative) is library-not-ported (docs/handler-porting.md), so
-// OpenSsl.isAlpnSupported() is SslProvider.IsAlpnSupported(SslProvider.OPENSSL), which answers false: the JDK provider
-// (SslStream, which negotiates ALPN) is chosen. The cipher suites pass through Http2ExampleUtil.PlatformCiphers, as
-// SslStream cannot restrict them on Windows and Android; InsecureTrustManagerFactory.INSTANCE is the
-// RemoteCertificateValidationCallback that SslContextBuilder.TrustManager takes. URL2DATA.getBytes(UTF_8) is
-// Encoding.UTF8.GetBytes and Unpooled.EMPTY_BUFFER is Unpooled.EmptyBuffer. The package-private static fields are internal.
+// OpenSsl (netty-tcnative) is library-not-ported (docs/handler-porting.md), so OpenSsl.isAlpnSupported() is
+// SslProvider.IsAlpnSupported(SslProvider.OPENSSL), which answers false: the JDK provider (SslStream, which
+// negotiates ALPN) is chosen. The cipher suites pass through Http2ExampleUtil.PlatformCiphers, as SslStream cannot
+// restrict them on Windows and Android.
 public sealed class Http2Client
 {
 

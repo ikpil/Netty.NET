@@ -21,9 +21,7 @@ using System.Threading.Tasks;
 
 namespace Netty.NET.Transport.Channels;
 
-// CLR: AbstractChannel's transport members replace AbstractUnsafe, so DefaultServerUnsafe.connect becomes the
-// DoConnectAsync override; the returned Task fails as the Java promise does. The exception texts are the ones the
-// local server channel used before this class was ported.
+// The returned Task fails as the Java promise does.
 /**
  * A skeletal server-side {@link Channel} implementation.  A server-side
  * {@link Channel} does not allow the following operations:

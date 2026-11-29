@@ -50,7 +50,6 @@ public class UnpooledTest
         Assert.Equal(512, payload.ReadableBytes);
 
         Assert.Equal(12 + 512, buffer.ReadableBytes);
-        // CLR: the nonempty segments of the readable sequence replace nioBufferCount().
         int segments = 0;
 
         foreach (var segment in buffer.ReadableSequence)
@@ -278,7 +277,6 @@ public class UnpooledTest
     [Fact]
     public void ShouldAllowEmptyBufferToCreateCompositeBuffer()
     {
-        // CLR: explicit BE/LE operations replace the source's.order(LITTLE_ENDIAN) facade on the middle buffer.
         ByteBuf buf = Unpooled.WrappedBuffer(
                 Unpooled.EmptyBuffer,
                 Unpooled.WrappedBuffer(new byte[16]),
@@ -304,7 +302,6 @@ public class UnpooledTest
             ByteBuf buffer = Unpooled.WrappedBuffer(direct.Memory);
             Assert.Equal(16, buffer.Capacity);
             buffer.Release();
-            // CLR: the wrapper borrows the caller-owned native storage and leaves it to its owner.
             Assert.Equal(16, native.ReservedBytes);
         }
 
@@ -453,7 +450,7 @@ public class UnpooledTest
         AssertEqualsAndRelease(Unpooled.WrappedBuffer(new byte[] { 1, 2, 3 }),
                 Unpooled.CopiedBuffer(new byte[] { 1 }, new byte[] { 2 }, new byte[] { 3 }));
 
-        // CLR: copying takes no ownership; the source leaks these inputs, the CLR test releases them.
+        // Copying takes no ownership; the source leaks these inputs, the CLR test releases them.
         ByteBuf whole = Unpooled.WrappedBuffer(new byte[] { 1, 2, 3 });
         AssertEqualsAndRelease(Unpooled.WrappedBuffer(new byte[] { 1, 2, 3 }),
                 Unpooled.CopiedBuffer(new ByteBuf[] { whole }));
@@ -487,7 +484,6 @@ public class UnpooledTest
     private static void AssertSameAndRelease(ByteBuf expected, ByteBuf actual)
     {
         Assert.Equal(expected, actual);
-        // CLR: the empty factories return the shared sentinel itself; the identity is checked as well.
         Assert.Same(expected, actual);
         expected.Release();
         actual.Release();
@@ -566,7 +562,6 @@ public class UnpooledTest
         Assert.Throws<NotSupportedException>(() => buf.SetBytes(0, inputStream, 0));
         Assert.Equal(0, inputStream.Reads);
 
-        // CLR: an unconnected Socket replaces the ScatteringByteChannel mock; the rejection precedes any use of it.
         using var scatteringByteChannel = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         Assert.Throws<NotSupportedException>(() => buf.SetBytes(0, scatteringByteChannel, 0));
         Assert.False(scatteringByteChannel.Connected);
@@ -789,7 +784,6 @@ public class UnpooledTest
     [Fact]
     public void WrappedReadOnlyDirectBuffer()
     {
-        // CLR: ReadOnlyMemory over native storage replaces ByteBuffer.allocateDirect(12).asReadOnlyBuffer().
         var native = new NativeMemoryAllocator();
         using var buffer = native.Allocate(12);
 
@@ -813,7 +807,6 @@ public class UnpooledTest
     [Fact]
     public void SkipBytesNegativeLength()
     {
-        // CLR: ArgumentOutOfRangeException (an ArgumentException) replaces IllegalArgumentException.
         ByteBuf buf = Unpooled.Buffer(8);
 
         try

@@ -19,14 +19,7 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
-// CLR: the handler port runs SslContext on SslStream (owner decision), and SslContext.newEngine(alloc) with its
-// SSLEngine is not ported (src/Netty.NET.Handler/Ssl/SslContext.cs: the abstract engine factory is replaced by
-// NewHandler). engine.getEnabledCipherSuites() is the list the context enables on every engine it creates, which
-// SslContext.CipherSuites() returns ("Returns the list of enabled cipher suites, in the order of preference"): the
-// Http2SecurityUtil.CIPHERS that SupportedCipherSuiteFilter keeps among the names SslStream supports (the
-// TlsCipherSuite names, docs/handler-porting.md, setEnabledCipherSuites). Creating a handler is not needed for
-// that list and would fail on Windows, which has no CipherSuitesPolicy. Assumptions.assumeTrue is
-// Assert.SkipUnless (xunit v3 dynamic skip).
+// Creating a handler is not needed for that list and would fail on Windows, which has no CipherSuitesPolicy.
 public class Http2SecurityUtilTest
 {
 

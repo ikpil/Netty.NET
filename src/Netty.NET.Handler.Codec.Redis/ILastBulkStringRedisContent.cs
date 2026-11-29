@@ -22,9 +22,6 @@ namespace Netty.NET.Handler.Codec.Redis;
 /**
  * A last chunk of Bulk Strings.
  */
-// CLR: copy(), duplicate(), retainedDuplicate(), replace(ByteBuf), retain(), retain(int), touch() and
-// touch(Object) are re-declared only to narrow the return type, so they are inherited from IByteBufHolder, not
-// repeated.
 [UnstableApi]
 public interface ILastBulkStringRedisContent : IBulkStringRedisContent
 {
@@ -32,12 +29,6 @@ public interface ILastBulkStringRedisContent : IBulkStringRedisContent
     /**
      * The 'end of content' marker in chunked encoding.
      */
-    // CLR: the interface constant is a static readonly field of the interface and the anonymous class is the named
-    // nested class EmptyLastBulkStringRedisContent; C# interfaces may declare static fields and nested types
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface). The IByteBufHolder and
-    // IReferenceCounted members, which those shared interfaces re-declare with other return types, are explicit
-    // implementations that forward to the public members, as Transport DatagramPacket does
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/interfaces/explicit-interface-implementation).
     public static readonly ILastBulkStringRedisContent EMPTY_LAST_CONTENT = new EmptyLastBulkStringRedisContent();
 
     private sealed class EmptyLastBulkStringRedisContent : ILastBulkStringRedisContent

@@ -22,8 +22,6 @@ namespace Netty.NET.Handler.Codec.Redis;
 /**
  * Integers of <a href="https://redis.io/topics/protocol">RESP</a>.
  */
-// CLR: the value in toString() uses the invariant culture, because StringBuilder.Append(Int64) formats with the current
-// culture (https://learn.microsoft.com/en-us/dotnet/api/system.text.stringbuilder.append).
 [UnstableApi]
 public sealed class IntegerRedisMessage : IRedisMessage
 {

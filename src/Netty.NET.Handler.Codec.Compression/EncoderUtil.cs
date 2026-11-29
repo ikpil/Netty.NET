@@ -22,15 +22,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Compression;
 
-// CLR: ChannelFuture, ChannelPromise and Future are Task : the promise argument is the returned Task, which a
-// TaskCompletionSource completes with the outcome of the close (TrySetFromTask copies "the completion status
-// (including exception or cancellation information)",
-// https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.taskcompletionsource.trysetfromtask?view=net-10.0,
-// as docs/common-task-composition.md records for PromiseNotifier), and cancellationToken is the token the
-// encoder's CloseAsync received. The anonymous Runnable is a lambda; executor().schedule(...) is ScheduleAsync
-// with the token of a CancellationTokenSource, whose cancellation before invocation "prevents execution"
-// (EventExecutorSchedulingExtensions, as AbstractNioChannel cancels its connect timeout), so future.cancel(true)
-// is Cancel(). addListener is a continuation that runs synchronously on the thread that completes finishFuture.
 internal sealed class EncoderUtil
 {
     private const int THREAD_POOL_DELAY_SECONDS = 10;
@@ -66,8 +57,6 @@ internal sealed class EncoderUtil
         }
     }
 
-    // CLR: ctx.close(promise) completes the promise with the outcome of the close; here the returned close Task is copied
-    // into the TaskCompletionSource (TrySetFromTask, see the class comment).
     private static void Close(IChannelHandlerContext ctx, TaskCompletionSource promise,
                               CancellationToken cancellationToken)
     {

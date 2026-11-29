@@ -31,12 +31,9 @@ namespace Netty.NET.Example.Http2.Tiles;
 /**
  * Handles the exceptional case where HTTP 1.x was negotiated under TLS.
  */
-// CLR: HttpRequest/FullHttpResponse are IHttpRequest/IFullHttpResponse, ctx.alloc() is ctx.Alloc() and
-// Unpooled.EMPTY_BUFFER is Unpooled.EmptyBuffer; UTF_8 is Encoding.UTF8. The static field and the local share the name
-// "response"; the scope of a C# local is its whole block, so the field read before the local's declaration is qualified
-// with the class name. ctx.write(msg) is WriteAsync, whose Task is discarded; ChannelFutureListener.CLOSE on the write future is
-// a continuation of the write Task that closes ctx.Channel (a Task has no channel), as codec-base's MessageAggregator
-// maps it. cause.printStackTrace() writes the exception to Console.Error.
+// ChannelFutureListener.CLOSE on the write future is a continuation of the write Task that closes ctx.Channel (a Task
+// has no channel), as codec-base's MessageAggregator maps it. cause.printStackTrace() writes the exception to
+// Console.Error.
 public sealed class FallbackRequestHandler : SimpleChannelInboundHandler<IHttpRequest>
 {
 

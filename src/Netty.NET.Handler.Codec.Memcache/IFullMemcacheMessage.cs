@@ -22,9 +22,6 @@ namespace Netty.NET.Handler.Codec.Memcache;
  * Combines {@link MemcacheMessage} and {@link LastMemcacheContent} into one
  * message. So it represent a <i>complete</i> memcache message.
  */
-// CLR: copy(), duplicate(), retainedDuplicate(), replace(ByteBuf), retain(), retain(int), touch() and
-// touch(Object) are re-declared only to narrow the return type, so they are inherited from IByteBufHolder, not
-// repeated.
 [UnstableApi]
 public interface IFullMemcacheMessage : IMemcacheMessage, ILastMemcacheContent
 {

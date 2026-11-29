@@ -26,12 +26,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Example.Dns.Udp;
 
-// CLR: new InetSocketAddress(DNS_SERVER_HOST, DNS_SERVER_PORT) with an IP literal is an IPEndPoint of the parsed
-// address. main blocks on bind(0).sync(), writeAndFlush(query).sync() and close().sync(). NioDatagramChannel.class
-// is Channel<NioDatagramChannel>(). The Java interfaces DnsQuery, DnsQuestion, DnsRecord, DnsRawRecord and
-// DatagramChannel are IDnsQuery, IDnsQuestion, IDnsRecord, IDnsRawRecord and IDatagramChannel, and recordAt infers
-// its type argument in Java (RecordAt<IDnsQuestion> here). System.out.printf with %s%n is Console.WriteLine with a
-// composite format.
 public sealed class DnsClient
 {
 

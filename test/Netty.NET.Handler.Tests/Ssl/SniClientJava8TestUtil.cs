@@ -25,14 +25,13 @@ namespace Netty.NET.Handler.Tests.Ssl;
 /**
  * In extra class to be able to run tests with java7 without trying to load classes that not exists in java7.
  */
-// CLR: a final class with a private constructor and only static members is a static class. The JSSE/JCA types are their
-// BCL counterparts (ssl design decision 3, src/Netty.NET.Handler/Ssl/SslContextBuilder.cs): the SSLSession of a handshake
-// is the SslStream (SslHandler.Engine(), internal), SNIServerName/SNIHostName is the host name string (as
-// SslContextBuilder.serverName maps it, so the two assertSSLSession overloads collapse into one), the TrustManagerFactory
-// handing out one X509ExtendedTrustManager is that trust manager as a RemoteCertificateValidationCallback, and the
-// KeyManagerFactory handing out wrapping X509ExtendedKeyManagers is the server KeyManager, a
-// ServerCertificateSelectionCallback (an SslStreamCertificateContext cannot wrap a key manager). SelfSignedCertificate
-// (@Deprecated, not ported) is the pkitesting X509Bundle the tests build (see SniClientTest).
+// The JSSE/JCA types are their BCL counterparts (ssl design decision 3,
+// src/Netty.NET.Handler/Ssl/SslContextBuilder.cs): the SSLSession of a handshake is the SslStream
+// (SslHandler.Engine(), internal), SNIServerName/SNIHostName is the host name string (as SslContextBuilder.serverName
+// maps it, so the two assertSSLSession overloads collapse into one), the TrustManagerFactory handing out one
+// X509ExtendedTrustManager is that trust manager as a RemoteCertificateValidationCallback, and the KeyManagerFactory
+// handing out wrapping X509ExtendedKeyManagers is the server KeyManager, a ServerCertificateSelectionCallback (an
+// SslStreamCertificateContext cannot wrap a key manager).
 //
 // testSniClient(SslProvider, SslProvider, boolean) is not ported: it installs an SNIMatcher on the server engine's
 // SSLParameters (setSNIMatchers is "only useful to SSLSockets or SSLEngines operating in server mode",
@@ -99,9 +98,6 @@ public static class SniClientJava8TestUtil
         }
     }
 
-    // CLR: SslContext.buildKeyManagerFactory(X509Certificate[], String, PrivateKey, String, KeyManagerFactory, String) is
-    // the SslStreamCertificateContext of the certificate and its PKCS #12 round-tripped key (SslContext.cs); see
-    // SniX509KeyManagerFactory for the KeyManagerFactory around it.
     internal static ServerCertificateSelectionCallback NewSniX509KeyManagerFactory(X509Bundle cert, string hostname)
     {
         return new SniX509KeyManagerFactory(
@@ -110,16 +106,8 @@ public static class SniClientJava8TestUtil
                 null, null)).ChooseEngineServerAlias;
     }
 
-    // CLR: the KeyManagerFactory subclass with an anonymous KeyManagerFactorySpi wraps every X509ExtendedKeyManager of the
-    // given factory in one that forwards each call and, in chooseEngineServerAlias, asserts the handshake session first.
-    // SslStream asks a server KeyManager only for the server certificate, through the ServerCertificateSelectionCallback
-    // ("Selects the server Secure Sockets Layer (SSL) certificate"; sender "A SslStream object", hostName "The host name
-    // requested by the client",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.net.security.servercertificateselectioncallback?view=net-10.0), so
-    // the wrapper is ChooseEngineServerAlias, which asserts the SslStream's session and returns the certificate (with its
-    // key) of the wrapped SslStreamCertificateContext, the alias the wrapped key manager chooses. The forwarding client
-    // methods, getServerAliases, getCertificateChain and getPrivateKey, engineInit and the provider/algorithm have no
-    // callback counterpart.
+    // The forwarding client methods, getServerAliases, getCertificateChain and getPrivateKey, engineInit and the
+    // provider/algorithm have no callback counterpart.
     private sealed class SniX509KeyManagerFactory
     {
         private readonly string name;

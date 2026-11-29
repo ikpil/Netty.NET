@@ -126,8 +126,8 @@ public class ReadOnlyNativeProviderTest
         Assert.Equal(48, sourceNative.ReservedBytes);
     }
 
-    // CLR: native allocation and scoped pins replace the JVM Unsafe availability assumption
-    // (see ReadOnlyUnsafeDirectByteBufferBufTest.cs for the original fixture and its comment).
+    // Native allocation and scoped pins replace the JVM Unsafe availability assumption (see
+    // ReadOnlyUnsafeDirectByteBufferBufTest.cs for the original fixture and its comment).
     [Theory]
     [InlineData(1)] [InlineData(3)] [InlineData(8)]
     public void CapturedNativeOffsetControlsPrimitiveReadsBulkTransfersAndPinnedAddress(int offset)

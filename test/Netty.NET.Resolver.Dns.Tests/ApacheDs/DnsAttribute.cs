@@ -1,7 +1,5 @@
-// CLR: test-only stand-in for org.apache.directory.server.dns.store.DnsAttribute of apacheds-protocol-dns 2.0.0.AM27:
+// Test fixture adapted from org.apache.directory.server.dns.store.DnsAttribute of apacheds-protocol-dns 2.0.0.AM27.
 // https://github.com/apache/directory-server/blob/2.0.0.AM27/protocol-dns/src/main/java/org/apache/directory/server/dns/store/DnsAttribute.java
-// The final class with a private constructor that only holds String constants is a static class of const strings
-// with the same names and values.
 
 namespace Netty.NET.Resolver.Dns.Tests.ApacheDs;
 

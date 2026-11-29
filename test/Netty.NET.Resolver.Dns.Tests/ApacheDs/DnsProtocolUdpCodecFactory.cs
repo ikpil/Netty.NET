@@ -1,8 +1,5 @@
-// CLR: test-only stand-in for org.apache.directory.server.dns.protocol.DnsProtocolUdpCodecFactory of
-// apacheds-protocol-dns 2.0.0.AM27:
+// Test fixture adapted from org.apache.directory.server.dns.protocol.DnsProtocolUdpCodecFactory of apacheds-protocol-dns 2.0.0.AM27.
 // https://github.com/apache/directory-server/blob/2.0.0.AM27/protocol-dns/src/main/java/org/apache/directory/server/dns/protocol/DnsProtocolUdpCodecFactory.java
-// The singleton codec that DnsProtocolHandler.sessionCreated installs for a datagram session (TestDnsServer replaces
-// that method with its own codec).
 
 namespace Netty.NET.Resolver.Dns.Tests.ApacheDs;
 

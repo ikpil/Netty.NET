@@ -379,8 +379,7 @@ public class SimpleChannelPool : IChannelPool
         }
     }
 
-    // CLR: native awaits replace blocking channel futures. CloseAsync can safely be called on
-    // an event loop; synchronous Close/Dispose retain the source's blocking caller contract.
+    // synchronous Close/Dispose retain the source's blocking caller contract.
     public virtual void Close()
     {
         CloseAsync().GetAwaiter().GetResult();
@@ -405,6 +404,5 @@ public class SimpleChannelPool : IChannelPool
         : ArgumentException("Channel " + channel + " was not acquired from this ChannelPool");
 
     // Suppress a warning since the method doesn't need synchronization
-    // CLR: fillInStackTrace synchronization/suppression is JVM-specific; native exception stacks are retained.
     private sealed class ChannelPoolFullException() : InvalidOperationException("ChannelPool full");
 }

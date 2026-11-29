@@ -30,11 +30,8 @@ namespace Netty.NET.Common.Concurrent;
  * Abstract base class for {@link OrderedEventExecutor}'s that execute all its submitted tasks in a single thread.
  *
  */
-// CLR: original constructor Executor parameters are Action<Action> worker starters.
-// The entry runs for the worker lifetime; queued submissions use the event executor APIs.
 public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor, IOrderedEventExecutor
 {
-    // CLR: package-private in Java; internal keeps it to this assembly and its friend tests.
     internal static readonly int DEFAULT_MAX_PENDING_EXECUTOR_TASKS = Math.Max(16,
         SystemPropertyUtil.GetInt("io.netty.eventexecutor.maxPendingTasks", int.MaxValue));
 
@@ -449,7 +446,6 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
 
     /// <summary>Offers a callback without starting or waking the worker. False means the queue is full.</summary>
     /// <remarks>Used by synchronous rejection policies. A closed executor throws; retries must reuse the supplied callback.</remarks>
-    // CLR: package-private in Java (used by RejectedExecutionHandlers.backoff); internal here.
     internal bool OfferTask(Action task)
     {
         ArgumentNullException.ThrowIfNull(task);
@@ -597,7 +593,7 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
             return false;
         }
 
-        // CLR: compare elapsed time so a large positive budget cannot overflow its deadline.
+        // Compare elapsed time so a large positive budget cannot overflow its deadline.
         long budgetStart = timeoutNanos > 0 ? GetCurrentTimeNanos() : 0;
         long runTasks = 0;
         long lastExecutionTime;
@@ -629,8 +625,6 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
         }
 
         long workEndTime = Ticker().NanoTime();
-        // CLR: the monitor atomically consumes this counter on another thread.
-        // A read/add/write can restore an already-consumed window or lose new work.
         Interlocked.Add(ref accumulatedActiveTimeNanos, workEndTime - workStartTime);
         Volatile.Write(ref lastActivityTimeNanos, workEndTime);
         AfterRunningAllTasks();
@@ -808,8 +802,6 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
         // NOOP
     }
 
-    // CLR: protected in Java; protected internal also admits RejectedExecutionHandlers.backoff,
-    // which Java reaches through package access.
     protected internal virtual void Wakeup(bool inEventLoop)
     {
         if (!inEventLoop)
@@ -1010,7 +1002,6 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
             throw new ArgumentException(
                 "timeout: " + timeout + " (expected >= quietPeriod (" + quietPeriod + "))");
         }
-        // CLR: Java checks the TimeUnit here; a TimeSpan is a value type and cannot be null.
 
         Shutdown0(ToNanos(quietPeriod), ToNanos(timeout), ST_SHUTTING_DOWN);
         return TerminationFuture;
@@ -1389,8 +1380,6 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
     // ScheduledExecutorService implementation
     private static readonly long SCHEDULE_PURGE_INTERVAL = (long)TimeSpan.FromSeconds(1).TotalNanoseconds;
 
-    // CLR: private in Java. Transport's DefaultEventLoop and SingleThreadEventLoop start the worker
-    // for their CLR-only I/O submission paths, so the member is protected.
     protected void StartThread()
     {
         int currentState = _state.Get();
@@ -1661,12 +1650,9 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
         return numTasks;
     }
 
-    // CLR: Java's private static nested class; internal so friend tests can construct it.
     internal sealed class DefaultThreadProperties : IThreadProperties
     {
         private readonly Thread t;
-        // CLR: a terminated CLR thread no longer reports its priority/background flag, so the last
-        // observed values answer postmortem queries; live queries still read the thread.
         private volatile ThreadPriority lastPriority;
         private volatile bool lastDaemon;
 
@@ -1674,7 +1660,6 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
         {
             this.t = t;
 
-            // CLR: the worker may already be terminating when its properties are first published.
             try
             {
                 lastPriority = t.Priority;
@@ -1693,7 +1678,6 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
             }
         }
 
-        // CLR: Thread.State maps to the ThreadState flags.
         public System.Threading.ThreadState State()
         {
             return t.ThreadState;
@@ -1714,11 +1698,10 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
 
         public bool IsInterrupted()
         {
-            // CLR: Thread.Interrupt() has no non-destructive pending-interrupt query.
+            // Thread.Interrupt() has no non-destructive pending-interrupt query.
             throw new NotSupportedException("The CLR does not expose a non-destructive pending interrupt flag.");
         }
 
-        // CLR: Thread.isDaemon() maps to Thread.IsBackground.
         public bool IsDaemon()
         {
             try
@@ -1737,7 +1720,6 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
             return t.Name;
         }
 
-        // CLR: Thread.getId() maps to Thread.ManagedThreadId.
         public long Id()
         {
             return t.ManagedThreadId;

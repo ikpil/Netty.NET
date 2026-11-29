@@ -84,14 +84,8 @@ namespace Netty.NET.Handler.Codec.Http2;
  * and send a {@link Http2ResetFrame} with the unwrapped {@link Http2Error} set. Another possibility is to just
  * directly write a {@link Http2ResetFrame} to the {@link Http2StreamChannel}l.
  */
-// CLR: ChannelFuture is Task and future.addListener is Http2CodecUtil.AddListener (EventExecutorTaskScheduler over
-// ctx.Executor, docs/codec-http-porting.md, Listener timing). A Task has no channel(), so registerDone takes the
-// child channel and the close listener of the outbound child channels is one lambda per channel that captures it.
-// Channel.unsafe().closeForcibly() is AbstractHttp2StreamChannel.Unsafe().CloseForcibly() (the channel's internal
-// Http2ChannelUnsafe; Channel.Unsafe is folded into the channel, docs/transport-porting.md). The switch on the
-// stream state (an enum class here, compared by reference) is an if/else chain that keeps the fall-through order.
-// SSLException is AuthenticationException. ServerChannel is IServerChannel, IllegalStateException
-// InvalidOperationException, ArrayDeque Queue (MaxCapacityQueue) and HashSet the BCL HashSet.
+// A Task has no channel(), so registerDone takes the child channel and the close listener of the outbound child
+// channels is one lambda per channel that captures it.
 public sealed class Http2MultiplexHandler : Http2ChannelDuplexHandler
 {
 
@@ -108,7 +102,6 @@ public sealed class Http2MultiplexHandler : Http2ChannelDuplexHandler
     // HEADERS frame is written their stream is unknown to the connection, so closing the connection doesn't close them.
     private readonly HashSet<AbstractHttp2StreamChannel> outboundStreamChannels = new HashSet<AbstractHttp2StreamChannel>();
     // Shared by all outbound child channels: removes a child channel from outboundStreamChannels once it is closed.
-    // CLR: outboundStreamChannelCloseListener is the closeFuture listener NewOutboundStream adds (see the type comment).
     private bool parentReadInProgress;
     private int idCount;
 

@@ -24,21 +24,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: the abstract JUnit fixture is an abstract xUnit class whose [Theory]s run for each derived class, as
-// codec-http2's AbstractDecoratingHttp2ConnectionDecoderTest; T extends Http3Frame is T : class, IHttp3Frame. The
-// @ParameterizedTest methods with @MethodSource("data") are [Theory]s with [MemberData(nameof(Data))]: data() is public
-// static (xUnit reads public data members; MemberData finds it on the base class of the derived test class) and returns
-// the same rows (true, false) as TheoryData<bool>; the display-name patterns have no xUnit counterpart. @AfterEach
-// tearDown() is Dispose() (xUnit creates a test class instance per test case and disposes it after the case).
-// assumeTrue(condition) is Assert.SkipUnless(condition, ...), which reports the case as skipped as JUnit reports an
-// aborted test ("will skip the test if condition is false", https://xunit.net/docs/getting-started/v3/whats-new).
-// assertThrows(Exception.class, ...) is Assert.ThrowsAny<Exception>. The members that name the internal
-// EmbeddedQuicChannel, EmbeddedQuicStreamChannel and QpackAttributes (parent, qpackAttributes, qPACKEncoderStream(),
-// qPACKDecoderStream(), readAndReleaseStreamHeader, newStream) are private protected: a protected member of a public
-// class may not expose an internal type (CS0052, CS0050, CS0051), and private protected limits them to derived classes
-// of this assembly. newStream's createStream(...).get() is the result of the completed Task of CreateStreamAsync
-// (GetAwaiter().GetResult()); readInbound()/readOutbound() are ReadInbound<T>()/ReadOutbound<T>() and readableBytes()
-// the ReadableBytes property. List<T> is List<T> (Arrays.asList is a List initializer in the derived classes).
 public abstract class AbstractHttp3FrameTypeValidationHandlerTest<T> : IDisposable where T : class, IHttp3Frame
 {
 

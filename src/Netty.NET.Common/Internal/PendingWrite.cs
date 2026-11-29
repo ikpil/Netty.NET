@@ -30,9 +30,6 @@ public sealed class PendingWrite
     /**
      * Create a new empty {@link RecyclableArrayList} instance
      */
-    // CLR: this is a queue-owned pooled node, not an asynchronous result object.
-    // The caller supplies its producer-owned TCS and exposes only its Task to observers.
-    // Do not retain this node after recycling or across an asynchronous handoff;
     // capture Message and transfer the completion source before returning it to the pool.
     public static PendingWrite Rent(object msg, TaskCompletionSource completion = null)
     {
@@ -81,9 +78,8 @@ public sealed class PendingWrite
     /**
      * Fails the underlying {@link Promise} with the given cause and recycle this instance.
      */
-    // CLR: a canceled/already-completed producer cannot prevent message cleanup.
-    // An OperationCanceledException passed as a failure remains a fault; cancellation
-    // must be published explicitly by the operation owner with TrySetCanceled(token).
+    // A canceled/already-completed producer cannot prevent message cleanup. cancellation must be published explicitly
+    // by the operation owner with TrySetCanceled(token).
     public bool FailAndRecycle(Exception cause)
     {
         ArgumentNullException.ThrowIfNull(cause);

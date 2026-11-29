@@ -42,7 +42,7 @@ public abstract class SimpleNameResolver<T> : INameResolver<T>
      * Returns the {@link EventExecutor} which is used to notify the listeners of the {@link Future} returned
      * by {@link #resolve(String)}.
      */
-    // CLR: Tasks do not impose executor affinity on their consumers.
+    // Tasks do not impose executor affinity on their consumers.
     protected IEventExecutor Executor { get; }
 
     public Task<T> ResolveAsync(string inetHost, CancellationToken cancellationToken = default)

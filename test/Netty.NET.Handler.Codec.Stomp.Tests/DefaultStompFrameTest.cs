@@ -19,9 +19,6 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Codec.Stomp.Tests;
 
-// CLR: Java passes the String "localhost" as a CharSequence; C# string is not an ICharSequence, so the value is
-// the Common StringCharSequence, whose Equals matches String.equals. xUnit2013 is suppressed because
-// assertEquals(n, size()) keeps the source assertions, as in codec-base.
 #pragma warning disable xUnit2013 // assertEquals(n, size()) keeps the source assertions.
 public class DefaultStompFrameTest
 {
@@ -35,8 +32,6 @@ public class DefaultStompFrameTest
 
         sourceFrame.Headers().Set(IStompHeaders.HOST, new StringCharSequence("localhost"));
 
-        // CLR: IStompFrame inherits copy() from IByteBufHolder instead of narrowing it, so the interface-typed
-        // result is cast to IStompFrame.
         IStompFrame copyFrame = (IStompFrame) sourceFrame.Copy();
 
         Assert.Equal(sourceFrame.Headers(), copyFrame.Headers());

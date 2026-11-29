@@ -53,10 +53,6 @@ namespace Netty.NET.Transport.Channels.Sockets;
  * </tr>
  * </table>
  */
-// CLR: java.net.InetAddress and java.net.NetworkInterface map to System.Net.IPAddress and
-// System.Net.NetworkInformation.NetworkInterface. The ChannelConfig setters that Java re-declares
-// here only to narrow the return type to DatagramChannelConfig are inherited from IChannelConfig
-// unchanged; a C# interface cannot narrow an inherited member's return type without hiding it.
 public interface IDatagramChannelConfig : IChannelConfig
 {
     /**

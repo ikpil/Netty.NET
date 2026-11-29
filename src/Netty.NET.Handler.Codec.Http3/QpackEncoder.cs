@@ -30,15 +30,7 @@ namespace Netty.NET.Handler.Codec.Http3;
 /**
  * A QPACK encoder.
  */
-// CLR: The checked QpackException needs no throws clause; assert is Debug.Assert.
-// LongObjectHashMap<Queue<Indices>> is Dictionary<long, Queue<Indices>> and ArrayDeque/Queue is Queue<T> (owner
-// decision 2026-11-19; poll() is TryDequeue, isEmpty() Count == 0, computeIfAbsent TryGetValue plus Add). The
-// encoder stream writes are closeOnFailure(stream, stream.WriteAndFlushAsync(...)) (Http3CodecUtils.CloseOnFailure
-// takes the channel, as a Task has no channel()). The (byte) prefix masks are CLR bytes with the same bits. The
-// @Nullable (javax.annotation) annotations have no counterpart. The nested @FunctionalInterface
-// Indices.IndexConsumer is the interface Indices.IIndexConsumer, and the method references
-// dynamicTable::acknowledgeInsertCountOnAck/OnCancellation passed to Indices.forEach are the private nested class
-// ActionIndexConsumer around the method group.
+// The @Nullable (javax.annotation) annotations have no counterpart.
 internal sealed class QpackEncoder
 {
     private static readonly QpackException INVALID_SECTION_ACKNOWLEDGMENT =
@@ -772,8 +764,6 @@ internal sealed class QpackEncoder
         }
     }
 
-    // CLR: the method references dynamicTable::acknowledgeInsertCountOnAck and
-    // dynamicTable::acknowledgeInsertCountOnCancellation passed as Indices.IndexConsumer.
     private sealed class ActionIndexConsumer : Indices.IIndexConsumer
     {
         private readonly Action<int> action;

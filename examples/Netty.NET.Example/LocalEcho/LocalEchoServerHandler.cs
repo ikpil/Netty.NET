@@ -18,8 +18,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Example.LocalEcho;
 
-// CLR: ctx.write/close return Tasks that are discarded as Java discards the futures. cause.printStackTrace() writes
-// Exception.ToString() to Console.Error.
 public class LocalEchoServerHandler : ChannelInboundHandlerAdapter
 {
 

@@ -20,11 +20,6 @@ using System.Threading.Tasks;
 
 namespace Netty.NET.Transport.Channels.Sockets;
 
-// CLR: config(), localAddress() and remoteAddress() are re-declared in Java only to narrow their return types to
-// DatagramChannelConfig and InetSocketAddress; they are inherited from IChannel unchanged, as a C# interface cannot
-// narrow an inherited member's return type without hiding it. A returned Task replaces ChannelFuture, so the
-// ChannelPromise overloads fold into the overloads below. InetAddress/InetSocketAddress/NetworkInterface map to
-// System.Net.IPAddress, System.Net.IPEndPoint and System.Net.NetworkInformation.NetworkInterface.
 /**
  * A UDP/IP {@link Channel}.
  */

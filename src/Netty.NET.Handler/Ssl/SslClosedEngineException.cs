@@ -22,9 +22,6 @@ namespace Netty.NET.Handler.Ssl;
  * {@link SSLException} which signals that the exception was caused by an {@link javax.net.ssl.SSLEngine} which was
  * closed already.
  */
-// CLR: SSLException is AuthenticationException, as in NotSslRecordException (ssl design decision 3,
-// docs/handler-ssl-design.md); the SSLEngine of the Javadoc is the SslStream that SslHandler drives. serialVersionUID
-// is JVM serialization metadata and has no counterpart.
 public sealed class SslClosedEngineException : AuthenticationException
 {
 

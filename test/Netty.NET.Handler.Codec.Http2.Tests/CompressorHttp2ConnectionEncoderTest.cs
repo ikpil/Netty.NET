@@ -27,14 +27,6 @@ using static Netty.NET.Handler.Codec.Http.HttpHeaderValues;
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
-// CLR: ChannelPromise is TaskCompletionSource : new DefaultChannelPromise(mock(Channel.class),
-// ImmediateEventExecutor.INSTANCE) is a new TaskCompletionSource, isDone()/isSuccess() are Task.IsCompleted/
-// IsCompletedSuccessfully, setFailure is SetException and cause() is Http2CodecUtil.Cause. The Java promise
-// notifies its listeners on ImmediateEventExecutor; the encoder attaches its listeners with
-// Http2CodecUtil.AddListener on ctx.Executor, so the mocked context returns ImmediateEventExecutor.INSTANCE (as
-// DefaultHttp2ConnectionEncoderTest). TestEmbeddedChannel overrides EmbeddedChannel.FinishAndReleaseAll(), which
-// the Transport port declares virtual as Java's public non-final finishAndReleaseAll()
-// (src/Netty.NET.Transport/Channels/Embedded/EmbeddedChannel.cs). RuntimeException is Exception.
 public class CompressorHttp2ConnectionEncoderTest
 {
     private const int STREAM_ID = 3;
@@ -143,10 +135,8 @@ public class CompressorHttp2ConnectionEncoderTest
         AssertClosed(encoder.compressor);
     }
 
-    // CLR supplement: compressing the last DATA of a stream gives two buffers (the compressed data and the gzip trailer
-    // that Finish() writes), whose writes CompressorHttp2ConnectionEncoder combines as PromiseCombiner does. Over the
-    // real connection encoder, frame writer and channel, the promise has completed when the flush returns, as the Java
-    // combiner completes it on its executor when the last write completes.
+    // Over the real connection encoder, frame writer and channel, the promise has completed when the flush returns,
+    // as the Java combiner completes it on its executor when the last write completes.
     [Fact]
     public void CombinedDataWritesCompleteWhenFlushed()
     {
@@ -224,7 +214,6 @@ public class CompressorHttp2ConnectionEncoderTest
         return new TaskCompletionSource();
     }
 
-    // CLR: mock(ChannelHandlerContext.class) with the executor of the Java promises (see the class comment).
     private static IChannelHandlerContext MockContext()
     {
         Mock<IChannelHandlerContext> ctx = new Mock<IChannelHandlerContext>();

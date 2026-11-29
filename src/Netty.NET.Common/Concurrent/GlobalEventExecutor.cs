@@ -262,7 +262,7 @@ public sealed class GlobalEventExecutor : AbstractScheduledEventExecutor, IOrder
         Execute0(task);
     }
 
-    // CLR: the JetBrains @Schedule parameter annotation is IDE-only metadata with no CLR counterpart.
+    // The JetBrains @Schedule parameter annotation is IDE-only metadata with no CLR counterpart.
     private void Execute0(Action task)
     {
         AddTask(ObjectUtil.CheckNotNull(task, "task"));
@@ -301,7 +301,6 @@ public sealed class GlobalEventExecutor : AbstractScheduledEventExecutor, IOrder
         // See:
         // - https://github.com/netty/netty/issues/7290
         // - https://bugs.openjdk.java.net/browse/JDK-7008595
-        // CLR: no context class loader exists; StartThread() suppresses ExecutionContext flow instead.
 
         // Set the thread before starting it as otherwise inEventLoop() may return false and so produce
         // an assert error.
@@ -387,8 +386,6 @@ public sealed class GlobalEventExecutor : AbstractScheduledEventExecutor, IOrder
         // Classloader. As the GlobalEventExecutor.INSTANCE is a singleton and holds on to this exception via its
         // terminationFuture, a populated backtrace would pin the Classloader of whatever thread happened to trigger
         // the lazy initialization of INSTANCE (see https://github.com/netty/netty/issues/17128).
-        // CLR: there is no fillInStackTrace(). The first non-null trace (the origin frame stored by
-        // ThrowableUtil.UnknownStackTrace) is frozen, so later throws or awaits do not add frames.
         private string _stackTrace;
 
         public override string StackTrace => _stackTrace ??= base.StackTrace;

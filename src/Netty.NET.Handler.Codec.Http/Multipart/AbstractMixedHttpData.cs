@@ -21,17 +21,6 @@ using Netty.NET.Common;
 
 namespace Netty.NET.Handler.Codec.Http.Multipart;
 
-// CLR: the package-private abstract class is public with internal constructor and members, because the public
-// MixedAttribute and MixedFileUpload derive from it and "a derived class cannot have broader accessibility than its
-// base class" (CS0060, https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0060); the internal abstract MakeDiskData
-// keeps other assemblies from deriving from it, as the package-private constructor does in Java. D has the class
-// constraint, because Java type arguments are reference types (as codec-base MessageAggregator,
-// docs/codec-base-porting.md) and the covariant D returns of retain()/touch() need a reference conversion to
-// IReferenceCounted (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override). The
-// unchecked (D) casts of the IByteBufHolder results and of this are C# casts (through object for this). content() is the
-// Content property and File.length() is AbstractDiskHttpData.FileLength. hashCode()/equals(Object)/toString() are
-// GetHashCode()/Equals(object)/ToString(); the IByteBufHolder members, which that interface declares with its own return
-// types, are implemented explicitly and call the D members (as core's DefaultHttpContent does).
 public abstract class AbstractMixedHttpData<D> : AbstractReferenceCounted, IHttpData where D : class, IHttpData
 {
     internal readonly string baseDir;

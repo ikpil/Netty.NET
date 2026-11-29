@@ -22,12 +22,6 @@ namespace Netty.NET.Handler.Tests.Ssl;
 
 public class SilenceExceptionHandler : ChannelInboundHandlerAdapter
 {
-    // CLR: CopyOnWriteArrayList<Predicate<Throwable>> is a ConcurrentQueue<Predicate<Exception>>: rules are appended by the
-    // test thread and iterated on the event loop, and both types iterate a snapshot in insertion order ("The enumeration
-    // represents a moment-in-time snapshot of the contents of the queue",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.collections.concurrent.concurrentqueue-1.getenumerator?view=net-10.0;
-    // CopyOnWriteArrayList: "The iterator will not reflect additions, removals, or changes to the list since the iterator
-    // was created", https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/CopyOnWriteArrayList.html).
     private readonly ConcurrentQueue<Predicate<Exception>> rules;
 
     public SilenceExceptionHandler()
@@ -48,7 +42,6 @@ public class SilenceExceptionHandler : ChannelInboundHandlerAdapter
         ctx.FireExceptionCaught(cause);
     }
 
-    // CLR: Class<? extends Throwable> is a Type; Class.isInstance is Type.IsInstanceOfType and getCause() is InnerException.
     public SilenceExceptionHandler RootCauseInstanceOf(Type type)
     {
         rules.Enqueue(thr =>
@@ -67,8 +60,6 @@ public class SilenceExceptionHandler : ChannelInboundHandlerAdapter
 
     public SilenceExceptionHandler MessageContains(string message)
     {
-        // CLR: String.contains compares chars; string.Contains(string) "performs an ordinal (case-sensitive and
-        // culture-insensitive) comparison" (https://learn.microsoft.com/en-us/dotnet/api/system.string.contains?view=net-10.0).
         rules.Enqueue(thr =>
         {
             return thr.Message.Contains(message);

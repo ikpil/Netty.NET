@@ -38,7 +38,6 @@ public abstract class AbstractServerSocketTest : AbstractTestsuiteTest<ServerBoo
         bootstrap.ChildOption(ChannelOption.ALLOCATOR, allocator);
     }
 
-    // CLR: java.net.SocketAddress/InetSocketAddress are System.Net.EndPoint/IPEndPoint.
     protected virtual EndPoint NewSocketAddress()
     {
         return new IPEndPoint(

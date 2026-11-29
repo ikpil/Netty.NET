@@ -33,20 +33,11 @@ namespace Netty.NET.Handler.Codec.Http2;
  * For simplicity, it converts to chunked encoding unless the entire stream
  * is a single header.
  */
-// CLR: @Sharable is the Transport's [Sharable] (src/Netty.NET.Transport/Channels/IChannelHandler.cs), as
-// codec-http's WebSocket00FrameEncoder. MessageToMessageCodec<Http2StreamFrame, HttpObject> is the codec-base
-// MessageToMessageCodec<IHttp2StreamFrame, IHttpObject>, and super(Http2StreamFrame.class, HttpObject.class)
-// passes the Types; List<Object> out is IList<object> @out. The @Deprecated DefaultLastHttpContent(ByteBuf,
-// boolean), whose @deprecated text names DefaultLastHttpContent(ByteBuf), is not ported in codec-http
+// The @Deprecated DefaultLastHttpContent(ByteBuf, boolean), whose @deprecated text names
+// DefaultLastHttpContent(ByteBuf), is not ported in codec-http
 // (src/Netty.NET.Handler.Codec.Http/DefaultLastHttpContent.cs), so decode calls the HttpHeadersFactory constructor
-// with trailersFactory().withValidation(validateHeaders), which is what the deprecated constructor does in Java,
-// as HttpConversionUtil does for the message constructors
-// (src/Netty.NET.Handler.Codec.Http2/HttpConversionUtil.cs). Attribute<HttpScheme> is the Common
-// IAttribute<HttpScheme> and AttributeKey.valueOf(Class, String) is AttributeKey<HttpScheme>.ValueOf(Type,
-// string); ctx.channel(), ch.parent() and ch.pipeline() are the Transport's Channel, Parent and Pipeline
-// properties and pipeline().get(SslHandler.class) is Pipeline.Get<SslHandler>(). Http2StreamChannel is the
-// IHttp2StreamChannel interface. "throws Exception" and "throws Http2Exception" have no C# counterpart. The public
-// class is not sealed, so the protected isSsl is virtual.
+// with trailersFactory().withValidation(validateHeaders), which is what the deprecated constructor does in Java, as
+// HttpConversionUtil does for the message constructors (src/Netty.NET.Handler.Codec.Http2/HttpConversionUtil.cs).
 [Sharable]
 public class Http2StreamFrameToHttpObjectCodec : MessageToMessageCodec<IHttp2StreamFrame, IHttpObject>
 {
@@ -97,7 +88,6 @@ public class Http2StreamFrameToHttpObjectCodec : MessageToMessageCodec<IHttp2Str
             {
                 if (headers.Method() == null && status == null)
                 {
-                    // CLR: new DefaultLastHttpContent(EMPTY_BUFFER, validateHeaders) (deprecated, see the class comment).
                     ILastHttpContent last = new DefaultLastHttpContent(Unpooled.EmptyBuffer,
                             DefaultHttpHeadersFactory.TrailersFactory().WithValidation(validateHeaders));
                     HttpConversionUtil.AddHttp2ToHttpHeaders(id, headers, last.TrailingHeaders(),
@@ -126,7 +116,6 @@ public class Http2StreamFrameToHttpObjectCodec : MessageToMessageCodec<IHttp2Str
             IHttp2DataFrame dataFrame = (IHttp2DataFrame) frame;
             if (dataFrame.IsEndStream())
             {
-                // CLR: new DefaultLastHttpContent(content, validateHeaders) (deprecated, see the class comment).
                 @out.Add(new DefaultLastHttpContent(dataFrame.Content.Retain(),
                         DefaultHttpHeadersFactory.TrailersFactory().WithValidation(validateHeaders)));
             }

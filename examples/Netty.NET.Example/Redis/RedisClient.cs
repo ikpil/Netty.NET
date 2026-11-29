@@ -30,22 +30,11 @@ namespace Netty.NET.Example.Redis;
 /**
  * Simple Redis client that demonstrates Redis commands against a Redis server.
  */
-// CLR: System.getProperty is ExampleLauncher.GetProperty (the -Dname=value arguments) and Integer.parseInt is
-// int.Parse with an optional sign and the invariant culture. main blocks on connect(...).sync(), close().sync()
-// and lastWriteFuture.sync(); the async Main awaits those Tasks (docs/transport-porting.md: sync() is awaiting the
-// Task), and connect(...).sync().channel() is the result of ConnectAsync. group.shutdownGracefully() is
-// ShutdownGracefullyAsync(), whose Task is discarded as Java discards the future. String.trim() removes the
-// characters up to U+0020, which Trim() over those characters does; "quit".equalsIgnoreCase(line) is an ordinal
-// case-insensitive comparison. lastWriteFuture.addListener is a continuation of the write Task on the channel's
-// event loop (EventExecutorTaskScheduler, the timing of DefaultPromise.notifyListeners()); future.isSuccess() is
-// IsCompletedSuccessfully, future.cause() the Task's exception (a TaskCanceledException for a canceled Task), and
-// printStackTrace(System.err) writes Exception.ToString() to Console.Error.
 public class RedisClient
 {
     private static readonly string HOST = ExampleLauncher.GetProperty("host", "127.0.0.1");
     private static readonly int PORT = int.Parse(ExampleLauncher.GetProperty("port", "6379"), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
 
-    // CLR: the characters String.trim() removes (code points up to U+0020).
     private static readonly char[] JavaTrimChars = CreateJavaTrimChars();
 
     public static async Task Main(string[] args)

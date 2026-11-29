@@ -18,7 +18,6 @@ using System;
 
 namespace Netty.NET.Handler.Codec.Socks.Tests;
 
-// CLR: NullPointerException from checkNotNull is ArgumentNullException.
 public class SocksInitResponseTest
 {
     [Fact]

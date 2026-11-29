@@ -183,8 +183,7 @@ public class ByteBufSnapshotSourceTest
         const int capacity = 4096;
         using var s = new Storage(provider, capacity);
         ByteBuf buffer = s.Root;
-        // CLR: CLR ByteBuf has no mutable order() facade. Known bytes let explicit BE/LE accessors show that
-        // each slice reads the parent's wire bytes in both byte orders.
+        // CLR ByteBuf has no mutable order() facade.
         byte[] bytes = new byte[capacity];
         new Random(12345).NextBytes(bytes);
 

@@ -32,16 +32,8 @@ namespace Netty.NET.Handler.Proxy;
 /**
  * A common abstraction for protocols that establish blind forwarding proxy tunnels.
  */
-// CLR: SocketAddress is EndPoint, an unresolved InetSocketAddress is DnsEndPoint and a resolved one IPEndPoint.
-// The ChannelPromise of connect/write is the Task that ConnectAsync/WriteAsync return : a write queued before the
-// handshake finishes returns the consumer Task of PendingWriteQueue.Add. Future<Channel> connectFuture() is
-// Task<IChannel>; LazyChannelPromise (a DefaultPromise on ctx.executor() that throws IllegalStateException while
-// the handler is not added) is a TaskCompletionSource<IChannel> whose continuations run asynchronously, as
-// SslHandler maps its LazyChannelPromise: a Task has no executor. The write listener is a continuation on Common's
-// EventExecutorTaskScheduler over ctx.Executor (at once on the event loop, otherwise through Execute:
-// DefaultPromise.notifyListeners), and the connect timeout's Future<?> is the CancellationTokenSource of
-// ctx.Executor.ScheduleAsync (cancel(false) is Cancel()), as WriteTimeoutHandler does. Final Java methods are
-// sealed overrides or non-virtual; Java's checked "throws" clauses have no counterpart.
+// Queue writes until the proxy handshake finishes. Resume from the channel's executor so completion can safely update
+// the handler state.
 public abstract class ProxyHandler : ChannelDuplexHandler
 {
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(ProxyHandler));
@@ -69,11 +61,8 @@ public abstract class ProxyHandler : ChannelDuplexHandler
     private bool flushedPrematurely;
     private readonly TaskCompletionSource<IChannel> connectPromise = NewChannelPromise();
     private CancellationTokenSource connectTimeoutFuture;
-    // CLR: the listener reads this handler, so it is assigned in the constructor (a C# field initializer cannot
-    // refer to the instance).
     private readonly Action<Task> writeListener;
 
-    // CLR: the TaskScheduler of writeListener (see the class comment).
     private readonly EventExecutorTaskScheduler listenerScheduler;
 
     protected ProxyHandler(EndPoint proxyAddress)
@@ -102,8 +91,6 @@ public abstract class ProxyHandler : ChannelDuplexHandler
     /**
      * Returns the address of the proxy server.
      */
-    // CLR: Java infers T from the assignment target; a C# caller names it, and the cast is checked (see
-    // ProxyConnectionEvent).
     public T ProxyAddress<T>() where T : EndPoint
     {
         return (T) proxyAddress;
@@ -208,9 +195,6 @@ public abstract class ProxyHandler : ChannelDuplexHandler
      */
     protected abstract void RemoveDecoder(IChannelHandlerContext ctx);
 
-    // CLR: promise.setFailure(new ConnectionPendingException()) is a Task faulted with
-    // SocketException(SocketError.AlreadyInProgress), which stands for ConnectionPendingException in the Transport
-    // (src/Netty.NET.Transport/Channels/Local/LocalChannel.cs, Nio/AbstractNioChannel.cs).
     public sealed override Task ConnectAsync(
             IChannelHandlerContext ctx, EndPoint remoteAddress, EndPoint localAddress,
             CancellationToken cancellationToken)
@@ -234,8 +218,6 @@ public abstract class ProxyHandler : ChannelDuplexHandler
      * Sends the initial message to be sent to the proxy server. This method also starts a timeout task which marks
      * the {@link #connectPromise} as failure if the connection attempt does not success within the timeout.
      */
-    // CLR: schedule(Runnable, connectTimeoutMillis, MILLISECONDS) is ScheduleAsync with TimeSpan.FromMilliseconds, as
-    // SslHandler schedules its handshake timeout.
     private void SendInitialMessage(IChannelHandlerContext ctx)
     {
         long connectTimeoutMillis = Volatile.Read(ref this.connectTimeoutMillis);
@@ -303,8 +285,6 @@ public abstract class ProxyHandler : ChannelDuplexHandler
         }
     }
 
-    // CLR: catch (Throwable) is catch (Exception), which also catches the InvalidOperationException that stands for
-    // java.lang.Error (Socks5ProxyHandler).
     public sealed override void ChannelRead(IChannelHandlerContext ctx, object msg)
     {
         if (finished)
@@ -351,7 +331,6 @@ public abstract class ProxyHandler : ChannelDuplexHandler
      */
     protected abstract bool HandleResponse(IChannelHandlerContext ctx, object response);
 
-    // CLR: Java's boolean &= evaluates its right operand, as C#'s bool &= does, so both codecs are always removed.
     private void SetConnectSuccess()
     {
         finished = true;
@@ -419,8 +398,6 @@ public abstract class ProxyHandler : ChannelDuplexHandler
         return false;
     }
 
-    // CLR: cause.toString() is Common's ThrowableUtil.ThrowableToString (the class name, ": " and the message),
-    // because Exception.ToString() also appends the inner exception and the stack trace.
     private void SetConnectFailure(Exception cause)
     {
         finished = true;
@@ -462,9 +439,6 @@ public abstract class ProxyHandler : ChannelDuplexHandler
      * Decorates the specified exception message with the common information such as the current protocol,
      * authentication scheme, proxy address, and destination address.
      */
-    // CLR: StringBuilder.append(Object) appends "null" for a null reference, while the C# Append(object) appends
-    // nothing (https://learn.microsoft.com/en-us/dotnet/api/system.text.stringbuilder.append?view=net-10.0), so a
-    // destination that is not set yet is written as "null" explicitly. An address prints as EndPoint.ToString().
     protected string ExceptionMessage(string msg)
     {
         if (msg == null)
@@ -538,7 +512,6 @@ public abstract class ProxyHandler : ChannelDuplexHandler
         }
     }
 
-    // CLR: removeAndWriteAll() returns the aggregate write Task, which the Java caller ignores as well.
     private void WritePendingWrites()
     {
         if (pendingWrites != null)
@@ -557,7 +530,6 @@ public abstract class ProxyHandler : ChannelDuplexHandler
         }
     }
 
-    // CLR: pendingWrites.add(msg, promise) is Add(msg, cancellationToken), whose consumer Task is the write's result.
     private Task AddPendingWrite(IChannelHandlerContext ctx, object msg, CancellationToken cancellationToken)
     {
         PendingWriteQueue pendingWrites = this.pendingWrites;
@@ -571,14 +543,11 @@ public abstract class ProxyHandler : ChannelDuplexHandler
 
     // ---- CLR-only helpers -----------------------------------------------------------------------------------------
 
-    // CLR: LazyChannelPromise (see the class comment).
     private static TaskCompletionSource<IChannel> NewChannelPromise()
     {
         return new TaskCompletionSource<IChannel>(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    // CLR: future.cause(): the exception of a faulted Task (the first inner exception of its AggregateException) and a
-    // TaskCanceledException for a canceled Task (Java's CancellationException), as in codec-http2's Http2CodecUtil.
     private static Exception Cause(Task future)
     {
         if (future.IsFaulted)
@@ -603,12 +572,6 @@ public abstract class ProxyHandler : ChannelDuplexHandler
                 "Unable to cast object of type '{0}' to type 'InetSocketAddress'.", address.GetType().FullName));
     }
 
-    // CLR: InetAddress.getHostAddress(), the text the SOCKS handlers put in their requests. An Inet4Address prints the
-    // dotted quad, as IPAddress.ToString() does; an Inet6Address prints the eight 16-bit groups as Integer.toHexString,
-    // separated by ':' and not compressed, followed by '%' and the scope id when one was set, while IPAddress.ToString()
-    // compresses with "::". The JDK text is built as handler's IpSubnetFilterRule.GetHostAddress builds it
-    // (src/Netty.NET.Handler/IpFilter/IpSubnetFilterRule.cs, with the OpenJDK and Microsoft Learn sources); a scope id
-    // of 0 counts as none, because IPAddress has no "scope set" flag.
     internal static string GetHostAddress(IPAddress address)
     {
         if (address.AddressFamily != AddressFamily.InterNetworkV6)

@@ -36,10 +36,7 @@ namespace Netty.NET.Handler.Codec.Http;
  * @see io.netty.handler.codec.http.cookie.ServerCookieEncoder
  * @see io.netty.handler.codec.http.cookie.ClientCookieEncoder
  */
-// CLR: the Java interface takes the I prefix (owner rule). The @Deprecated getMethod() and getUri(), whose
-// @deprecated texts name method() and uri(), are not ported. The setProtocolVersion re-declaration that only
-// narrows the return type is inherited from IHttpMessage, not repeated: C# 9 covariant returns cover class
-// overrides only, so the implementations narrow it.
+// The @Deprecated getMethod() and getUri(), whose @deprecated texts name method() and uri(), are not ported.
 public interface IHttpRequest : IHttpMessage
 {
 

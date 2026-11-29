@@ -28,22 +28,7 @@ namespace Netty.NET.Handler.Ssl;
 /**
  * Reads a PEM file and converts it into a list of DERs so that they are imported into a {@link KeyStore} easily.
  */
-// CLR: java.io.File is FileInfo (docs/common-clr-design.md, as handler Stream ChunkedFile takes it) and InputStream is
-// System.IO.Stream. CertificateException and KeyException are java.security.GeneralSecurityException subclasses, which
-// the BCL reports as CryptographicException (as pkitesting Algorithms maps them, src/Netty.NET.PkiTesting/Algorithms.cs),
-// with the same messages. FileInputStream throws FileNotFoundException when the file "does not exist, is a directory
-// rather than a regular file, or for some other reason cannot be opened for reading"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/FileInputStream.html), while FileInfo.OpenRead()
-// throws UnauthorizedAccessException when the name "is read-only or is a directory"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.io.fileinfo.openread?view=net-10.0), so both that exception and
-// IOException map to the "could not find" exceptions. Pattern/Matcher are Regex/Match: find(start) is Match(input,
-// start), m.end() is Index + Length and usePattern(p) keeps the position by passing it to the next pattern's Match. The
-// content is decoded with Encoding.ASCII, so every character is ASCII ('?' where Java's US-ASCII decoder puts U+FFFD for
-// a byte above 127, neither of which a pattern below distinguishes); on ASCII text the .NET \s is Java's [ \t\n\x0B\f\r],
-// and CASE_INSENSITIVE, which "assumes that only characters in the US-ASCII charset are being matched"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/regex/Pattern.html), is written as the explicit
-// class [a-zA-Z0-9+/=]. The KeyStore of the Javadoc is the PKCS #12/X509Certificate2Collection use of the DER blocks
-// (ssl design decision 3). The class is static: the private constructor only prevented instantiation.
+// Use explicit ASCII character classes to keep the PEM matcher limited to the expected alphabet.
 internal static class PemReader
 {
 
@@ -223,8 +208,6 @@ internal static class PemReader
                 " (see https://netty.io/wiki/sslcontextbuilder-and-private-key.html for more information)");
     }
 
-    // CLR: in.read(buf) returns -1 at the end of the stream, Stream.Read returns 0; ByteArrayOutputStream is a
-    // MemoryStream and out.toString("US-ASCII") is Encoding.ASCII.GetString.
     private static string ReadContent(System.IO.Stream @in)
     {
         MemoryStream @out = new MemoryStream();

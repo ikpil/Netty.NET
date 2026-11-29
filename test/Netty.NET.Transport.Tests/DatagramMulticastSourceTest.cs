@@ -55,12 +55,9 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
         await Run(TestContext.Current, TestMulticast0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestMulticast test name.
     protected virtual async Task TestMulticast0(Bootstrap sb, Bootstrap cb)
     {
         NetworkInterface iface = MulticastNetworkInterface();
-        // CLR: assumeTrue is xUnit v3's Assert.SkipUnless, which "will skip the test if condition is false"
-        // (https://xunit.net/docs/getting-started/v3/whats-new).
         Assert.SkipUnless(iface != null, "No NetworkInterface found that supports multicast and " +
                              SocketInternetProtocalFamily());
 
@@ -76,10 +73,6 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
         cb.Option(ChannelOption.IP_MULTICAST_IF, iface);
         cb.Option(ChannelOption.SO_REUSEADDR, true);
 
-        // CLR: with an INET6 socket and an INET group (EpollDatagramMulticastIpv6WithIpv4AddrTest, see
-        // RunMulticastAsync), the kernel can refuse IPv4 multicast sent from the exact IPv6 interface address the
-        // source binds. The same failure is first verified through the channel, then the membership assertions run
-        // on a routable wildcard bind.
         IPEndPoint routableAddress = MixedFamily ? await BoundSenderRouteFailure(sb, iface) : null;
 
         IDatagramChannel sc = null;
@@ -103,9 +96,6 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
             AssertInterfaceAddress(iface, ((IDatagramChannelConfig) sc.Config).GetInterface());
 
             IPEndPoint addr = (IPEndPoint) sc.LocalAddress;
-            // CLR: AbstractBootstrap.localAddress(int inetPort) sets new InetSocketAddress(inetPort), the wildcard
-            // address; this port's Bootstrap takes the EndPoint, with the IPAddress.Any wildcard that its
-            // BindAsync(int) uses too.
             cb.LocalAddress(new IPEndPoint(IPAddress.Any, addr.Port));
             clientFuture = cb.BindAsync();
             // CLR: ChannelFuture.await() waits without rethrowing a failure; ConfigureAwaitOptions.SuppressThrowing
@@ -139,7 +129,6 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
 
         if (MixedFamily)
         {
-            // CLR: on the mixed-family route a late duplicate is given 200 ms to arrive before the duplicate check.
             await Task.Delay(200);
         }
 
@@ -157,16 +146,11 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
         Assert.True(((IDatagramChannelConfig) cc.Config).IsLoopbackModeDisabled());
         Assert.True(((IDatagramChannelConfig) sc.Config).IsLoopbackModeDisabled());
 
-        // CLR: awaitUninterruptibly() waits without rethrowing a failure, as ConfigureAwaitOptions.SuppressThrowing.
+        // awaitUninterruptibly() waits without rethrowing a failure, as ConfigureAwaitOptions.SuppressThrowing.
         await sc.CloseAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         await cc.CloseAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
-    // CLR: java.net.NetworkInterface.equals compares the interfaces; a NetworkInterface is a separate object per
-    // enumeration ("the GetAllNetworkInterfaces method returns an array that contains one instance of this class for
-    // each network interface", https://learn.microsoft.com/en-us/dotnet/api/system.net.networkinformation.networkinterface),
-    // so assertEquals(iface, ...) compares NetworkInterface.Id, "the identifier of the network adapter"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.networkinformation.networkinterface.id).
     private static void AssertNetworkInterface(NetworkInterface expected, NetworkInterface actual)
     {
         Assert.Equal(expected.Id, actual.Id);
@@ -237,7 +221,6 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
         return SocketTestPermutation.INSTANCE.Datagram(SocketInternetProtocalFamily());
     }
 
-    // CLR: InetAddress.getByName of the wildcard literals is IPAddress.Parse.
     private IPEndPoint NewAnySocketAddress()
     {
         switch (SocketInternetProtocalFamily())
@@ -269,12 +252,8 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
     {
         foreach (NetworkInterface iface in NetUtil.NETWORK_INTERFACES)
         {
-            // CLR: isUp() and supportsMulticast() are OperationalStatus.Up and SupportsMulticast.
             if (iface.OperationalStatus == OperationalStatus.Up && iface.SupportsMulticast)
             {
-                // CLR: an INET group needs an IPv4 address of the interface for IP_MULTICAST_IF (see
-                // SetNetworkInterface); with an INET6 socket family the interface may have none, and then cannot send
-                // the probe, which the source reports as the IOException that tries the next interface.
                 if (GroupInternetProtocalFamily() == Channels.Sockets.SocketProtocolFamily.Inet &&
                         !iface.GetIPProperties().UnicastAddresses.Any(
                                 a => a.Address.AddressFamily == AddressFamily.InterNetwork))
@@ -287,11 +266,6 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
                     IPAddress address = addressInformation.Address;
                     if (IsSupported(SocketInternetProtocalFamily(), address))
                     {
-                        // CLR: java.net.MulticastSocket(SocketAddress) is a BCL UDP Socket of the bind address's
-                        // family bound to that address. The JDK socket is dual-stack; the BCL socket enables DualMode
-                        // only when its INET6 family must reach an INET group. setReuseAddress is
-                        // SocketOptionName.ReuseAddress, "Allows the socket to be bound to an address that is already
-                        // in use" (https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socketoptionname).
                         IPEndPoint anyAddress = NewAnySocketAddress();
                         Socket socket = new Socket(anyAddress.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
 
@@ -310,7 +284,6 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
                                     GroupSocketAddress(iface, 12345));
                             return iface;
                         }
-                        // CLR: java.io.IOException covers the JDK SocketException; the BCL send reports SocketException.
                         catch (SocketException)
                         {
                             // Try the next interface
@@ -327,10 +300,6 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
         return null;
     }
 
-    // CLR: MulticastSocket.setNetworkInterface(iface) selects the interface for outgoing multicast packets. The BCL
-    // option is SocketOptionName.MulticastInterface, "Set the interface for outgoing multicast packets"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socketoptionname): IP_MULTICAST_IF takes an
-    // IPv4 address of the interface for an INET group, IPV6_MULTICAST_IF the interface index for an INET6 group.
     private void SetNetworkInterface(Socket socket, NetworkInterface iface)
     {
         if (GroupInternetProtocalFamily() == Channels.Sockets.SocketProtocolFamily.Inet)
@@ -351,10 +320,6 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
                 "230.0.0.1" : "FF01:0:0:0:0:0:0:101";
     }
 
-    // CLR: SocketUtils.socketAddress(groupAddress(), port) and new InetSocketAddress(groupAddress(), port) resolve the
-    // group literal; IPAddress.Parse parses it. The interface-local IPv6 group also carries the selected interface's
-    // index as its scope id, which "identifies a network interface"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.ipaddress.-ctor).
     private IPEndPoint GroupSocketAddress(NetworkInterface iface, int port)
     {
         IPAddress address = IPAddress.Parse(GroupAddress());
@@ -366,13 +331,11 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
         return new IPEndPoint(address, port);
     }
 
-    // CLR: the first address of that family on the interface, also used by the mixed-family tests.
     private static IPAddress InterfaceAddress(NetworkInterface iface, AddressFamily family)
     {
         return iface.GetIPProperties().UnicastAddresses.First(a => a.Address.AddressFamily == family).Address;
     }
 
-    // CLR: true only for the EpollDatagramMulticastIpv6WithIpv4AddrTest overrides (INET6 socket, INET group).
     private bool MixedFamily => SocketInternetProtocalFamily() != GroupInternetProtocalFamily();
 
     // CLR: see TestMulticast0. Returns the IPv6 wildcard to bind instead of the interface address when a socket bound
@@ -404,12 +367,6 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
         return new IPEndPoint(IPAddress.IPv6Any, 0);
     }
 
-    // CLR: entry point of the TestMixedFamilyMulticast theory, the counterpart
-    // of EpollDatagramMulticastIpv6WithIpv4AddrTest. That fixture extends DatagramMulticastTest and overrides
-    // socketInternetProtocalFamily() to INET6 and groupInternetProtocalFamily() to INET; the private
-    // FamilyOverrideTest carries those overrides and runs the inherited testMulticast body through the harness with
-    // the theory's allocator row. DatagramMulticastIPv6SourceTest inherits the theory but is not that fixture's base
-    // class, so the theory is skipped there.
     private async Task RunMulticastAsync(bool adaptive, AddressFamily family, bool mixed = false)
     {
         Assert.SkipUnless(GetType() == typeof(DatagramMulticastSourceTest),
@@ -419,7 +376,6 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
         await test.Run(TestContext.Current, test.TestMulticast0);
     }
 
-    // CLR: private, so xUnit does not discover it as a test class.
     private sealed class FamilyOverrideTest : DatagramMulticastSourceTest
     {
         private readonly SocketProtocolFamily socketFamily;
@@ -450,7 +406,6 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
         }
     }
 
-    // CLR: C# has no anonymous classes.
     private sealed class NothingSentHandler : SimpleChannelInboundHandler<object>
     {
         protected override void ChannelRead0(IChannelHandlerContext ctx, object msg)

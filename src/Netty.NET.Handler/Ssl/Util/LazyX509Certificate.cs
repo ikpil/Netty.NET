@@ -21,26 +21,7 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Ssl.Util;
 
-// CLR: java.security.cert.X509Certificate is X509Certificate2 (ssl design decision 3, docs/handler-ssl-design.md), and an
-// X509Certificate2 subclass keeps this type usable wherever a certificate is expected. X509Certificate2 holds the parsed
-// certificate from its construction: the constructors that load data are obsolete ("Use X509CertificateLoader instead
-// to load certificates") and X509Certificate2(X509Certificate) is not
-// (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509certificate2.-ctor?view=net-10.0),
-// so the bytes are parsed in the constructor with X509CertificateLoader.LoadCertificate, which "Loads a single X.509
-// certificate from data, in either the PEM or DER encoding"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509certificateloader.loadcertificate?view=net-10.0),
-// and the parse cannot be deferred to the first use: bytes that are not a certificate fail in the constructor (an
-// InvalidOperationException around the CryptographicException, the IllegalStateException of unwrap()) instead of at the
-// first getter. The parsed certificate is the wrapped field, disposed with this instance through the protected virtual
-// Dispose(bool)
-// (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509certificate.dispose?view=net-10.0).
-// The JCA CertificateFactory and the Recycler of factory handles (CERT_FACTORIES, CertFactoryHandle) have no counterpart:
-// the loader is a static method. The X509Certificate overrides that delegate to unwrap() are the inherited
-// X509Certificate2 members (Version, SerialNumber/SerialNumberBytes, Issuer/IssuerName, Subject/SubjectName, NotBefore,
-// NotAfter, SignatureAlgorithm, PublicKey, Extensions for the key usage, extended key usage, basic constraints and
-// alternative names, RawData, ToString()), so they are not repeated; getTBSCertificate(), getSignature(),
-// getSigAlgParams(), the unique IDs and the verify overloads (verify(PublicKey, Provider) takes a JCA Provider) have no
-// X509Certificate2 member. getEncoded() returns a copy of the bytes given to the constructor, as in the source.
+// The base certificate must be initialized in the constructor, so parsing errors surface during construction.
 public sealed class LazyX509Certificate : X509Certificate2
 {
 
@@ -65,8 +46,6 @@ public sealed class LazyX509Certificate : X509Certificate2
         return (byte[]) bytes.Clone();
     }
 
-    // CLR: unwrap() parses through a CertificateFactory and wraps a CertificateException in an IllegalStateException,
-    // whose message is the cause's toString() (class name, ": ", message; Common's ThrowableUtil.ThrowableToString).
     private static X509Certificate2 Unwrap(byte[] bytes)
     {
         try
@@ -79,7 +58,6 @@ public sealed class LazyX509Certificate : X509Certificate2
         }
     }
 
-    // CLR: releases the parsed certificate of the constructor (see the class comment).
     protected override void Dispose(bool disposing)
     {
         if (disposing)

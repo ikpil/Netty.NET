@@ -22,20 +22,7 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Provides utilities related to security requirements specific to HTTP/2.
  */
-// CLR: the final class with a private constructor is a static class. Collections.unmodifiableList is ReadOnlyCollection
-// (as the handler port's JdkSslContext), exposed as IList<string>, which SslContextBuilder.Ciphers(IEnumerable<string>,
-// ICipherSuiteFilter) takes. The names stay the JSSE names, which are the IANA names: they are also the names of the
-// System.Net.Security.TlsCipherSuite members that the handler's SslStream port maps cipher-suite names to ("Both field
-// names and values are based on the TLS Cipher Suites list ... from the Internet Assigned Numbers Authority (IANA)",
-// https://learn.microsoft.com/en-us/dotnet/api/system.net.security.tlsciphersuite?view=net-10.0; all nine names below
-// are members of that enum), so the list can be passed to SslContextBuilder.Ciphers unchanged
-// (docs/handler-porting.md, setEnabledCipherSuites). Restricting SslStream to these suites needs a CipherSuitesPolicy,
-// which is marked UnsupportedOSPlatform("windows") and UnsupportedOSPlatform("android")
-// (https://learn.microsoft.com/en-us/dotnet/api/system.net.security.ciphersuitespolicy?view=net-10.0): on those platforms
-// a context built with these ciphers fails when it creates a handler (docs/handler-porting.md), while the filtered list
-// itself (SslContext.CipherSuites()) is available everywhere. The static block is the static constructor, which runs
-// after the field initializers ("the initializers run immediately before the static constructor",
-// https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/static-constructors).
+// Windows and Android do not support applying the cipher-suite policy. The cipher list can still be inspected there.
 public static class Http2SecurityUtil
 {
     /**

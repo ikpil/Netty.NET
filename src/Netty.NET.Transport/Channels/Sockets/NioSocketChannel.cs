@@ -28,9 +28,6 @@ namespace Netty.NET.Transport.Channels.Sockets;
 /**
  * {@link io.netty.channel.socket.SocketChannel} which uses NIO selector based implementation.
  */
-// CLR: System.Net.Sockets.Socket replaces the java.nio SocketChannel; the stream operations live in
-// AbstractNioByteChannel, shared with NioDomainSocketChannel.
-// https://learn.microsoft.com/dotnet/api/system.net.sockets.socket
 public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
 {
     private EndPoint _assignedLocalAddress;
@@ -56,7 +53,6 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
                 // SO_LINGER handling.
                 // See https://github.com/netty/netty/issues/4449
                 DoDeregister();
-                // CLR: TaskScheduler.Default stands for GlobalEventExecutor.INSTANCE.
                 return TaskScheduler.Default;
             }
         }
@@ -78,14 +74,14 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
 
         if (family == null)
         {
-            // CLR: provider.openSocketChannel() uses the OS default, which prefers IPv6 when available.
+            // provider.openSocketChannel() uses the OS default, which prefers IPv6 when available.
             addressFamily = Socket.OSSupportsIPv6 ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork;
         }
         else
         {
             addressFamily = family.Value.ToJdkFamily();
-            // CLR: SocketChannel.open(family) rejects an unavailable family, and NioSocketChannel's IP-only
-            // socket() view rejects a Unix domain channel, both with UnsupportedOperationException.
+            // SocketChannel.open(family) rejects an unavailable family, and NioSocketChannel's IP-only socket() view
+            // rejects a Unix domain channel, both with UnsupportedOperationException.
             if (addressFamily == AddressFamily.Unix ||
                 addressFamily == AddressFamily.InterNetworkV6 && !Socket.OSSupportsIPv6)
             {
@@ -144,7 +140,6 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
     /**
      * Create a new instance using the given {@link SelectorProvider} and protocol family (supported only since JDK 15).
      */
-    // CLR: there is no SelectorProvider; the CLR socket is opened directly for the family.
     public NioSocketChannel(SocketProtocolFamily? family) : this(null, NewChannel(family))
     {
     }
@@ -164,9 +159,7 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
      */
     public NioSocketChannel(IChannel parent, Socket socket) : base(parent, socket)
     {
-        // CLR: an accepted SocketChannelImpl is constructed with the remote address that accept returned and its local
-        // address. An accepted or caller-connected Socket reports them through RemoteEndPoint and LocalEndPoint; a
-        // caller-bound Socket has its local address. If a read fails, RemoteAddress0 or LocalAddress0 reads it again.
+        // If a read fails, RemoteAddress0 or LocalAddress0 reads it again.
         if (socket.Connected)
         {
             try
@@ -185,10 +178,9 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
         }
 
         // Enable TCP_NODELAY by default if possible.
-        // CLR: DefaultSocketChannelConfig's constructor does this in Java (NioSocketChannel creates its config
-        // eagerly). The CLR config is created lazily, so the channel constructor applies it once, before caller or
-        // child options, with the same PlatformDependent.canEnableTcpNoDelayByDefault() guard, and ignores any
-        // failure as the Java constructor ignores the exception of setTcpNoDelay(true).
+        // The CLR config is created lazily, so the channel constructor applies it once, before caller or child
+        // options, with the same PlatformDependent.canEnableTcpNoDelayByDefault() guard, and ignores any failure as
+        // the Java constructor ignores the exception of setTcpNoDelay(true).
         if (PlatformDependent.CanEnableTcpNoDelayByDefault())
         {
             try
@@ -204,15 +196,11 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
 
     protected override EndPoint RemoteAddress0()
     {
-        // CLR: javaChannel().socket().getRemoteSocketAddress() is the recorded address; a socket whose address was
-        // not recorded (an unresolved DnsEndPoint target, which Java rejects before connecting) reports the live one.
         return _remoteAddress ?? Normalize(JavaChannel().RemoteEndPoint);
     }
 
     protected override EndPoint LocalAddress0()
     {
-        // CLR: javaChannel().socket().getLocalSocketAddress() is the recorded address; an unbound socket, or one whose
-        // address could not be read, reports the live one.
         return _localAddress ?? base.LocalAddress0();
     }
 
@@ -246,13 +234,9 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
     protected override void DoFinishConnect()
     {
         base.DoFinishConnect();
-        // CLR: endFinishConnect records the local address of the completed connect.
         RecordLocalAddress(JavaChannel());
     }
 
-    // CLR: TCP_FASTOPEN_CONNECT (Linux) defers the SYN to the first write, so a non-blocking connect completes
-    // at once and the gathering doWrite sends the initial data with the SYN.
-    // https://man7.org/linux/man-pages/man7/tcp.7.html
     internal override bool Connect(Socket socket, EndPoint remoteAddress)
     {
         // CLR: SocketChannelImpl.connect(SocketAddress) first runs checkRemote, which replaces a wildcard (any-local)
@@ -289,7 +273,6 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
         bool connected = base.Connect(socket, remoteAddress);
         if (connected)
         {
-            // CLR: endConnect records the local address of a connect that completed at once.
             RecordLocalAddress(socket);
         }
 

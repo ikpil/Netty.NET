@@ -19,8 +19,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Mqtt.Tests;
 
-// CLR: the package-private test class is public because xUnit discovers public test classes; values()/valueOf(byte)
-// are Values()/ValueOf(byte) of the enum classes.
 public class MqttReasonCodesTest
 {
 

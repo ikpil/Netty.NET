@@ -32,22 +32,11 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
  * A very large portion of this code was taken from the Netty 3.2 HTTP example.
  * </p>
  */
-// CLR: java.net.URI is System.Uri and the URI accessors, the promise/Task mapping and the Async suffix are those of
-// WebSocketClientHandshaker (see its class comment). The package-private constructors are internal (the Java tests and
-// WebSocketClientHandshakerFactory reach them through package access). Integer.toString(int) uses the invariant
-// culture. java.nio.ByteBuffer.allocate(4).putInt(n).array() is BinaryPrimitives.WriteInt32BigEndian into a 4-byte
-// array: "The initial order of a byte buffer is always BIG_ENDIAN" and putInt "writes four bytes containing the given
-// int value, in the current byte order"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/ByteBuffer.html), and WriteInt32BigEndian
-// "writes an Int32 into a span of bytes, as big endian"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.buffers.binary.binaryprimitives.writeint32bigendian?view=net-10.0).
-// System.arraycopy is Array.Copy. ThreadLocalRandom.current().nextInt(0x7e) is Random.Shared.Next(0x7e), whose argument
-// is "the exclusive upper bound of the random number to be generated", as Java's bound
-// (https://learn.microsoft.com/en-us/dotnet/api/system.random.next?view=net-10.0; ThreadLocalRandom is Random.Shared,
-// see WebSocketUtil). The CharSequence returned by headers.get(...) is a string: AsciiString.contentEqualsIgnoreCase
-// wraps it in the Common StringCharSequence, and a null header prints "null" as in Java string concatenation.
-// challenge.equals(...) is the Buffer port's content comparison ByteBuf.Equals. setForceCloseTimeoutMillis narrows the
-// return type with a C# 9 covariant override.
+// The package-private constructors are internal (the Java tests and WebSocketClientHandshakerFactory reach them
+// through package access). Integer.toString(int) uses the invariant culture.
+// java.nio.ByteBuffer.allocate(4).putInt(n).array() is BinaryPrimitives.WriteInt32BigEndian into a 4-byte array: "The
+// initial order of a byte buffer is always BIG_ENDIAN" and putInt "writes four bytes containing the given int value,
+// in the current byte order", and WriteInt32BigEndian "writes an Int32 into a span of bytes, as big endian".
 public class WebSocketClientHandshaker00 : WebSocketClientHandshaker
 {
 

@@ -26,7 +26,6 @@ namespace Netty.NET.Handler.Codec.Redis;
  * Encodes {@link RedisMessage} into bytes following
  * <a href="https://redis.io/topics/protocol">RESP (REdis Serialization Protocol)</a>.
  */
-// CLR: RedisMessage.class is typeof(IRedisMessage) and ByteBufAllocator is IByteBufAllocator.
 [UnstableApi]
 public class RedisEncoder : MessageToMessageEncoder<IRedisMessage>
 {

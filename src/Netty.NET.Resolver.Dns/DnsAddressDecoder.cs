@@ -24,13 +24,7 @@ namespace Netty.NET.Resolver.Dns;
 /**
  * Decodes an {@link InetAddress} from an A or AAAA {@link DnsRawRecord}.
  */
-// CLR: the final class with a private constructor is a static class. DnsRecord/DnsRawRecord/ByteBufHolder are the
-// codec-dns IDnsRecord/IDnsRawRecord and Buffer IByteBufHolder. InetAddress is IPAddress, which carries no host name:
-// InetAddress.getByAddress(host, addr) "Creates an InetAddress based on the provided host name and IP address"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/net/InetAddress.html), while new IPAddress(byte[])
-// keeps only the address bytes (https://learn.microsoft.com/en-us/dotnet/api/system.net.ipaddress.-ctor?view=net-10.0).
-// The name, and its IDN.toUnicode form when decodeIdn is set, is therefore not kept on the result (getHostName() of a
-// resolved address has no counterpart); the parameters stay for the callers and the error text.
+// IPAddress cannot store the original DNS hostname alongside the decoded address.
 internal static class DnsAddressDecoder
 {
 
@@ -68,8 +62,6 @@ internal static class DnsAddressDecoder
         {
             return new IPAddress(addrBytes);
         }
-        // CLR: UnknownHostException (an address of another length) is the ArgumentException of IPAddress(byte[]);
-        // java.lang.Error is InvalidOperationException, as codec-base's AsciiHeadersEncoder maps it.
         catch (ArgumentException e)
         {
             // Should never reach here.

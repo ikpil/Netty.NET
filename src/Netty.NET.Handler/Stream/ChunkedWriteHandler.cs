@@ -57,17 +57,7 @@ namespace Netty.NET.Handler.Stream;
  * transfer.  To resume the transfer when a new chunk is available, you have to
  * call {@link #resumeTransfer()}.
  */
-// CLR: ChannelFuture/ChannelPromise are Task/TaskCompletionSource : write(ctx, msg, promise) is WriteAsync(ctx,
-// msg, cancellationToken), whose returned Task replaces the promise. A queued write gets its own
-// TaskCompletionSource, which PendingWrite completes; the token cancels it as ChannelPromise.cancel(...) cancels
-// the promise. ChunkedInput<?> is IChunkedInput<object> (B is covariant, see IChunkedInput). The ArrayDeque is
-// Queue<T>: add is Enqueue, remove() is Dequeue(), which also throws when the queue is empty ("The Queue<T> is
-// empty", https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.queue-1.dequeue?view=net-10.0),
-// and peek()/poll(), which return null when the deque is empty
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ArrayDeque.html), are
-// TryPeek/TryDequeue, which leave "the default value of T" (null) when the queue is empty
-// (https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.queue-1.trypeek?view=net-10.0). The
-// @Deprecated ChunkedWriteHandler(int maxPendingWrites), whose @deprecated text names ChunkedWriteHandler(), is
+// The @Deprecated ChunkedWriteHandler(int maxPendingWrites), whose @deprecated text names ChunkedWriteHandler(), is
 // not ported.
 public class ChunkedWriteHandler : ChannelDuplexHandler
 {
@@ -433,9 +423,6 @@ public class ChunkedWriteHandler : ChannelDuplexHandler
             else
             {
                 queue.Dequeue();
-                // CLR: ctx.write(pendingMessage, currentWrite.promise) completes the promise with the outcome of the
-                // write: the returned Task is copied into it (TrySetFromTask, as codec-compression's EncoderUtil,
-                // docs/codec-compression-porting.md), and the write carries the token of the queued write.
                 _ = ctx.WriteAsync(pendingMessage, currentWrite.cancellationToken).ContinueWith(
                         static (write, state) => ((TaskCompletionSource) state).TrySetFromTask(write),
                         currentWrite.promise, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
@@ -456,9 +443,6 @@ public class ChunkedWriteHandler : ChannelDuplexHandler
         }
     }
 
-    // CLR: future.isSuccess() is Task.IsCompletedSuccessfully and future.cause() is the Task's exception, or a
-    // TaskCanceledException for a cancelled write (as codec-base MessageAggregator and the Transport
-    // ChannelOutboundBuffer map them).
     private static void HandleEndOfInputFuture(Task future, IChunkedInput<object> input, PendingWrite currentWrite)
     {
         if (!future.IsCompletedSuccessfully)
@@ -477,8 +461,6 @@ public class ChunkedWriteHandler : ChannelDuplexHandler
         }
     }
 
-    // CLR: future.channel() is the channel of this handler's context, because a Task has no channel
-    // (docs/transport-porting.md lists channel() among the ChannelFuture members without a counterpart).
     private void HandleFuture(Task future, IChunkedInput<object> input, PendingWrite currentWrite, bool resume)
     {
         if (!future.IsCompletedSuccessfully)
@@ -537,12 +519,10 @@ public class ChunkedWriteHandler : ChannelDuplexHandler
         }
     }
 
-    // CLR: the fields are internal because C# does not open a nested class's private members to the enclosing
-    // class. The CLR-only fields keep what the promise carries in Java: its CancellationToken
-    // (ChannelPromise.cancel(...) cancels the promise, so the token's callback cancels the TaskCompletionSource,
-    // as the Transport ChannelOutboundBuffer's write promise does) and its channel with the channel's
-    // write-progress observer (a ChannelProgressivePromise is IChannelConfig.WriteProgress,
-    // docs/transport-porting.md).
+    // The CLR-only fields keep what the promise carries in Java: its CancellationToken (ChannelPromise.cancel(...)
+    // cancels the promise, so the token's callback cancels the TaskCompletionSource, as the Transport
+    // ChannelOutboundBuffer's write promise does) and its channel with the channel's write-progress observer (a
+    // ChannelProgressivePromise is IChannelConfig.WriteProgress, docs/transport-porting.md).
     private sealed class PendingWrite
     {
         internal readonly object msg;
@@ -588,10 +568,6 @@ public class ChunkedWriteHandler : ChannelDuplexHandler
             promise.TrySetResult();
         }
 
-        // CLR: promise instanceof ChannelProgressivePromise is a channel with a write-progress observer, and
-        // tryProgress(progress, total) keeps DefaultProgressivePromise's checks (a negative total is unknown; a
-        // negative progress, a progress above a known total or a done promise reports nothing,
-        // docs/common-native-progress.md) before it reports the progress of this write's Task.
         internal void Progress(long progress, long total)
         {
             if (progressObserver != null)

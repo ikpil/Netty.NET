@@ -29,8 +29,6 @@ namespace Netty.NET.Handler.Codec.Compression;
  *
  * See <a href="https://en.wikipedia.org/wiki/Bzip2">Bzip2</a>.
  */
-// CLR: IllegalStateException is InvalidOperationException. The private enum State is a nested C# enum. isClosed()
-// is IsClosed().
 public class Bzip2Decoder : ByteToMessageDecoder
 {
     /**
@@ -81,25 +79,6 @@ public class Bzip2Decoder : ByteToMessageDecoder
      */
     private int streamCRC;
 
-    // CLR: the Java switch falls through from state to state; C# switch sections cannot ("control can't fall through
-    // from one switch section to the next"; "To imitate the fall-through behavior and pass control to other switch
-    // section, you can use the goto statement",
-    // https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/selection-statements), so each
-    // "// fall through" is followed by goto case. The labeled break loop of RECEIVE_HUFFMAN_LENGTH is goto
-    // saveStateCheck, a label on the statement after the loop: C# 14 has no labeled break, and "you can use the goto
-    // statement to exit a nested loop" (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/jump-statements);
-    // the unlabeled break of the outer loop reaches the same statement. A C# local declared in a switch section is in
-    // scope in the whole switch block, so before the section that declares the locals blockDecompressor and
-    // huffmanStageDecoder the fields are written this.blockDecompressor and this.huffmanStageDecoder (Java's local scope
-    // starts at the declaration; "Cannot use local variable 'name' before it is declared",
-    // https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0841). Integer.bitCount is BitOperations.PopCount over the
-    // same 32 bits ("Returns the number of one-bits in the two's complement binary representation",
-    // https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Integer.html; "Returns the population count
-    // (number of bits set) of a mask", https://learn.microsoft.com/en-us/dotnet/api/system.numerics.bitoperations.popcount?view=net-10.0).
-    // Byte-sign spots: in.readByte() - '0' is a signed byte in Java and the unsigned octet in C#; a byte of 0x80 or more
-    // gives -176..-49 in Java and 80..207 in C#, both outside 1..9, so the same "block size is invalid" exception
-    // follows. (byte) k stores 0..255 with the same eight bits, and (byte) currLength keeps the eight bits that
-    // Bzip2HuffmanStageDecoder reads back as sbyte. The numbers in the selector message use the invariant culture.
     protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
     {
         if (!@in.IsReadable())

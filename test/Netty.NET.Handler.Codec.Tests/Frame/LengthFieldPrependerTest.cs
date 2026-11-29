@@ -24,9 +24,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Tests.Frame;
 
-// CLR: CharsetUtil.ISO_8859_1 is Encoding.Latin1, and java.nio.ByteOrder is the Common port's ByteOrder. xUnit creates
-// a new test class instance for every test, so the @BeforeEach setUp() runs from the constructor; it is internal
-// instead of the source's public, because xUnit1013 reports public non-test methods on a test class.
 public class LengthFieldPrependerTest
 {
 

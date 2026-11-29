@@ -19,8 +19,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx.Extensions;
 /**
  * Convenient class for <tt>io.netty.handler.codec.http.websocketx.extensions.WebSocketExtension</tt> encoder.
  */
-// CLR: MessageToMessageEncoder<WebSocketFrame> is the codec-base generic and super(WebSocketFrame.class) is
-// base(typeof(WebSocketFrame)).
 public abstract class WebSocketExtensionEncoder : MessageToMessageEncoder<WebSocketFrame>
 {
     public WebSocketExtensionEncoder() : base(typeof(WebSocketFrame))

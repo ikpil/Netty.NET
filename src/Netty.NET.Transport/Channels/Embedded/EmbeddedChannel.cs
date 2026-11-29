@@ -32,7 +32,6 @@ namespace Netty.NET.Transport.Channels.Embedded;
 /**
  * Base class for {@link Channel} implementations that are used in an embedded fashion.
  */
-// CLR: AbstractChannel owns the open/active flags that the source keeps in the State enum (OPEN, ACTIVE, CLOSED).
 public class EmbeddedChannel : AbstractChannel
 {
     private static readonly EndPoint LOCAL_ADDRESS = new EmbeddedSocketAddress();
@@ -46,8 +45,6 @@ public class EmbeddedChannel : AbstractChannel
     private static readonly ChannelMetadata METADATA_DISCONNECT = new ChannelMetadata(true);
 
     private readonly EmbeddedEventLoop _loop;
-    // CLR: a Task continuation replaces the ChannelFutureListener
-    // (https://learn.microsoft.com/dotnet/api/system.threading.tasks.task.continuewith).
     private readonly Action<Task> _recordExceptionListener;
 
     private readonly IChannelConfig _config;
@@ -197,7 +194,6 @@ public class EmbeddedChannel : AbstractChannel
      *
      * @param builder The builder
      */
-    // CLR: the metadata is an AbstractChannel constructor argument; metadata(hasDisconnect) selects it inline.
     protected EmbeddedChannel(Builder builder)
         : base(builder.parent, builder.hasDisconnect ? METADATA_DISCONNECT : METADATA_NO_DISCONNECT, builder.channelId)
     {
@@ -283,7 +279,6 @@ public class EmbeddedChannel : AbstractChannel
         return new EmbeddedChannelPipeline(this);
     }
 
-    // CLR: AbstractChannel.Config reads NewConfig() lazily, after the constructor stored the builder's config.
     protected override IChannelConfig NewConfig()
     {
         return _config;
@@ -310,7 +305,6 @@ public class EmbeddedChannel : AbstractChannel
      */
     public T ReadInbound<T>()
     {
-        // CLR: an empty queue yields default(T), the null of a reference type T.
         object polled = Poll(_inboundMessages);
         T message = polled == null ? default : (T)polled;
         if (message != null)
@@ -336,7 +330,6 @@ public class EmbeddedChannel : AbstractChannel
         return message;
     }
 
-    // CLR: the untyped forms of the generic <T> T readInbound()/readOutbound().
     public object ReadInbound()
     {
         return ReadInbound<object>();
@@ -390,7 +383,6 @@ public class EmbeddedChannel : AbstractChannel
      *
      * @see #writeOneOutbound(Object)
      */
-    // CLR: writeOneInbound(msg, newPromise()) inlined; the returned Task carries checkException(promise).
     public Task WriteOneInboundAsync(object msg)
     {
         _executingStackCnt++;
@@ -422,7 +414,6 @@ public class EmbeddedChannel : AbstractChannel
         return this;
     }
 
-    // CLR: flushInbound(recordException, voidPromise()): every caller passes the void promise, which rethrows.
     private void FlushInbound(bool recordException)
     {
         _executingStackCnt++;
@@ -516,7 +507,6 @@ public class EmbeddedChannel : AbstractChannel
      *
      * @see #writeOneInbound(Object)
      */
-    // CLR: writeOneOutbound(msg, newPromise()) inlined; the returned Task is the write or checkException(promise).
     public Task WriteOneOutboundAsync(object msg)
     {
         _executingStackCnt++;
@@ -589,8 +579,6 @@ public class EmbeddedChannel : AbstractChannel
      *
      * @return bufferReadable returns {@code true} if any of the used buffers has something left to read
      */
-    // CLR: virtual because the Java method is public and non-final; codec-http2's CompressorHttp2ConnectionEncoderTest
-    // overrides it to count the calls (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/virtual).
     public virtual bool FinishAndReleaseAll()
     {
         return Finish(true);
@@ -671,7 +659,6 @@ public class EmbeddedChannel : AbstractChannel
         return false;
     }
 
-    // CLR: close() and close(promise) are the one Task-returning CloseAsync.
     public sealed override Task CloseAsync(CancellationToken cancellationToken = default)
     {
         // We need to call runPendingTasks() before calling super.close() as there may be something in the queue
@@ -908,7 +895,6 @@ public class EmbeddedChannel : AbstractChannel
     {
         if (!future.IsCompletedSuccessfully)
         {
-            // CLR: GetResult() rethrows the cause (or a TaskCanceledException for a cancelled write).
             try
             {
                 future.GetAwaiter().GetResult();
@@ -920,8 +906,7 @@ public class EmbeddedChannel : AbstractChannel
         }
     }
 
-    // CLR: Interlocked keeps the first exception when a continuation records it from another thread
-    // (https://learn.microsoft.com/dotnet/api/system.threading.interlocked.compareexchange).
+    // Interlocked keeps the first exception when a continuation records it from another thread.
     private void RecordException(Exception cause)
     {
         if (Interlocked.CompareExchange(ref _lastException, cause, null) != null)
@@ -950,7 +935,6 @@ public class EmbeddedChannel : AbstractChannel
      * Advance the clock of the event loop of this channel by the given duration. Any scheduled tasks will execute
      * sooner by the given time (but {@link #runScheduledPendingTasks()} still needs to be called).
      */
-    // CLR: a TimeSpan replaces the (long duration, TimeUnit unit) pair.
     public void AdvanceTimeBy(TimeSpan amount)
     {
         FreezableTicker().Advance(amount);
@@ -981,8 +965,6 @@ public class EmbeddedChannel : AbstractChannel
     /**
      * Checks for the presence of an {@link Exception}.
      */
-    // CLR: voidPromise selects promise.isVoid(): the recorded exception is rethrown. Otherwise the returned Task
-    // carries it, as promise.setFailure(t)/promise.setSuccess() would.
     private Task CheckException(bool voidPromise)
     {
         Exception t = Interlocked.Exchange(ref _lastException, null);
@@ -1039,8 +1021,6 @@ public class EmbeddedChannel : AbstractChannel
     /**
      * Ensure the {@link Channel} is open and if not throw an exception.
      */
-    // CLR: hides AbstractChannel.EnsureOpen(), the folded AbstractUnsafe.ensureOpen(promise), which the source keeps
-    // on the unsafe (new modifier, https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/new-modifier).
     protected new void EnsureOpen()
     {
         if (!CheckOpen(true))
@@ -1095,8 +1075,6 @@ public class EmbeddedChannel : AbstractChannel
         // NOOP
     }
 
-    // CLR: the per-message form of doWrite(ChannelOutboundBuffer): AbstractChannel drains the buffer and removes the
-    // entry once this Task completes.
     protected override Task DoWrite(object msg)
     {
         ReferenceCountUtil.Retain(msg);
@@ -1122,15 +1100,11 @@ public class EmbeddedChannel : AbstractChannel
         InboundMessages().Enqueue(msg);
     }
 
-    // CLR: AbstractChannel reports failures of its own Task plumbing (deferred connect or write drains) here; the
-    // embedded channel records them as recordException(Throwable) does.
     protected internal override void OnUnhandledException(Exception error)
     {
         RecordException(error);
     }
 
-    // CLR: EmbeddedChannel.builder() cannot be declared beside the nested Builder type (CS0102,
-    // https://learn.microsoft.com/dotnet/csharp/misc/cs0102), so new Builder() replaces it.
     public sealed class Builder
     {
         internal IChannel parent;
@@ -1415,7 +1389,6 @@ public class EmbeddedChannel : AbstractChannel
         }
     }
 
-    // CLR: the source's inner class reaches the channel through EmbeddedChannel.this.
     private sealed class EmbeddedChannelPipeline : DefaultChannelPipeline
     {
         private readonly EmbeddedChannel _channel;

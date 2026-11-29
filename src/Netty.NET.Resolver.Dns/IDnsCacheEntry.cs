@@ -22,7 +22,6 @@ namespace Netty.NET.Resolver.Dns;
 /**
  * Represents the results from a previous DNS query which can be cached.
  */
-// CLR: InetAddress is IPAddress and Throwable is Exception; the accessors stay methods (porting rule 2).
 public interface IDnsCacheEntry
 {
     /**

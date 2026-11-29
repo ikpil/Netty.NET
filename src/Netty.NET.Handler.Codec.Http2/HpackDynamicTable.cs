@@ -36,8 +36,6 @@ using static Netty.NET.Handler.Codec.Http2.Http2CodecUtil;
 
 namespace Netty.NET.Handler.Codec.Http2;
 
-// CLR: IndexOutOfBoundsException is ArgumentOutOfRangeException and IllegalArgumentException is ArgumentException;
-// numbers in messages use the invariant culture.
 internal sealed class HpackDynamicTable
 {
 

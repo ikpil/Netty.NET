@@ -22,8 +22,6 @@ namespace Netty.NET.Handler.Codec.Quic;
  * Special {@link QuicClosedChannelException} which also provides extra info if the close was a result of a
  * {@link QuicConnectionCloseEvent} that was triggered by the remote peer.
  */
-// CLR: java.nio.channels.ClosedChannelException is Transport's ClosedChannelException. The package-private constructor
-// is internal; @Nullable has no counterpart.
 public sealed class QuicClosedChannelException : ClosedChannelException
 {
 

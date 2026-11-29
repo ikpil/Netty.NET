@@ -21,11 +21,6 @@ namespace Netty.NET.Resolver.Dns;
 /**
  * A {@link DnsServerAddressStreamProvider} which is backed by a single {@link DnsServerAddresses}.
  */
-// CLR: the package-private abstract class is a public abstract class with an internal constructor, because its public
-// sealed subclasses (SequentialDnsServerAddressStreamProvider, SingletonDnsServerAddressStreamProvider) need a base class
-// at least as accessible as themselves (CS0060, the package-access rule of docs/codec-http-porting.md); code outside the
-// assembly still cannot derive from it. The final
-// nameServerAddressStream is a non-virtual implementation of the interface method.
 public abstract class UniSequentialDnsServerAddressStreamProvider : IDnsServerAddressStreamProvider
 {
     private readonly DnsServerAddresses addresses;

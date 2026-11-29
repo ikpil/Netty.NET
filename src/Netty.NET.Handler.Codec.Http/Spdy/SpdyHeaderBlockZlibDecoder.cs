@@ -25,16 +25,8 @@ using static Netty.NET.Handler.Codec.Spdy.SpdyCodecUtil;
 
 namespace Netty.NET.Handler.Codec.Spdy;
 
-// CLR: java.util.zip.Inflater is codec-compression's internal stand-in Inflater (InternalsVisibleTo; owner
-// decisions 2026-11-23 and 2026-11-24), which implements needsDictionary()/setDictionary() with java.util.zip
-// semantics on the BCL streams. It is created with exactRemaining (new Inflater(false, true)): a SPDY header block
-// stream sets FDICT, after which the stand-in reads the deflate data one byte per Read and getRemaining() is exact
-// anyway; exactRemaining makes getRemaining() exact for a stream without FDICT too, so a complete zlib stream
-// followed by more bytes is an invalid header block as in Java. DataFormatException is the InvalidDataException
-// the stand-in throws, and setDictionary's IllegalArgumentException is ArgumentException. The Buffer port has no
-// hasArray()/array()/arrayOffset(); the readable range of one managed array (AsReadOnlySequence and
-// MemoryMarshal.TryGetArray) replaces them, as in codec-compression's JdkZlibDecoder, see TryGetArray and ArrayOf
-// below. ByteBufAllocator is IByteBufAllocator. The number in the exception text uses the invariant culture.
+// exactRemaining makes getRemaining() exact for a stream without FDICT too, so a complete zlib stream followed by
+// more bytes is an invalid header block as in Java.
 internal sealed class SpdyHeaderBlockZlibDecoder : SpdyHeaderBlockRawDecoder
 {
 
@@ -186,9 +178,6 @@ internal sealed class SpdyHeaderBlockZlibDecoder : SpdyHeaderBlockRawDecoder
         }
     }
 
-    // CLR: hasArray(), array() and arrayOffset() + readerIndex of the readable range: one segment backed by a managed
-    // array, as codec-compression's JdkZlibDecoder.TryGetArray. A range in one array of a composite buffer also takes
-    // this branch where Java's hasArray() is false; both branches give the inflater the same bytes.
     private static bool TryGetArray(ByteBuf @in, out ArraySegment<byte> array)
     {
         ReadOnlySequence<byte> range = @in.AsReadOnlySequence(@in.ReaderIndex, @in.ReadableBytes);
@@ -201,10 +190,6 @@ internal sealed class SpdyHeaderBlockZlibDecoder : SpdyHeaderBlockRawDecoder
         return false;
     }
 
-    // CLR: array() and arrayOffset() + index of the heap output buffer: the array segment that starts at buffer index
-    // index, as codec-compression's JdkZlibDecoder.ArrayOf. Like array(), it throws NotSupportedException (Java:
-    // UnsupportedOperationException) when the range is not backed by one managed array; the buffer comes from
-    // heapBuffer(...).
     private static ArraySegment<byte> ArrayOf(ByteBuf buf, int index, int length)
     {
         ReadOnlySequence<byte> range = buf.AsReadOnlySequence(index, length);

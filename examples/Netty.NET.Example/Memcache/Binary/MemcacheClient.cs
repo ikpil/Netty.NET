@@ -31,16 +31,6 @@ namespace Netty.NET.Example.Memcache.Binary;
 /**
  * Simple memcache client that demonstrates get and set commands against a memcache server.
  */
-// CLR: System.getProperty is ExampleLauncher.GetProperty (the -Dname=value arguments)
-// and Integer.parseInt is int.Parse with an optional sign and the invariant culture. main blocks on connect(...).sync(),
-// close().sync() and lastWriteFuture.sync(); the async Main awaits those Tasks (docs/transport-porting.md: sync() is
-// awaiting the Task), and connect(...).sync().channel() is the result of ConnectAsync. group.shutdownGracefully() is
-// ShutdownGracefullyAsync(), whose Task is discarded as Java discards the future. The anonymous ChannelInitializer is an
-// ActionChannelInitializer, Integer.MAX_VALUE is int.MaxValue, and new BufferedReader(new InputStreamReader(System.in))
-// is Console.In, whose ReadLine also returns null at the end of the input. line.toLowerCase() uses the default locale,
-// as ToLower() uses the current culture. InsecureTrustManagerFactory.INSTANCE is the RemoteCertificateValidationCallback
-// that SslContextBuilder.TrustManager takes; the context uses the SslStream (JDK) provider, since the OPENSSL provider is
-// library-not-ported (docs/handler-porting.md).
 public sealed class MemcacheClient
 {
 

@@ -21,16 +21,11 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Transport.Tests;
 
-// CLR: The transport module's io.netty.channel.nio.NioEventLoopTest is ported as NioEventLoopSourceTest, so the
-// two same-named sources stay distinct in this one test namespace. The source runs on the @Deprecated
-// NioEventLoopGroup/NioEventLoop, which are deprecated-not-ported.
 public class NioEventLoopTest : AbstractSingleThreadEventLoopTest
 {
-    // CLR: the source returns true because NioEventLoop overrides registeredChannelsIterator() with a selection-key
+    // The source returns true because NioEventLoop overrides registeredChannelsIterator() with a selection-key
     // iterator. The replacement SingleThreadIoEventLoop does not override it, so in the pinned source it throws
-    // UnsupportedOperationException from SingleThreadEventLoop, and the CLR port does the same; the iteration tests
-    // are therefore skipped here. registeredChannels() is likewise -1, so testChannelsRegistered registers and
-    // deregisters without counting; NioEventLoopSourceTest counts through NioIoHandler.numRegistered().
+    // UnsupportedOperationException from SingleThreadEventLoop, and the CLR port does the same.
     protected override bool SupportsChannelIteration()
     {
         return false;
@@ -43,8 +38,6 @@ public class NioEventLoopTest : AbstractSingleThreadEventLoopTest
 
     protected override IEventLoopGroup NewAutoScalingEventLoopGroup()
     {
-        // CLR: SelectorProvider.provider() is JVM-only (jvm-only-replaced); NioIoHandler.NewFactory takes the
-        // SelectStrategyFactory alone.
         return new MultiThreadIoEventLoopGroup(SCALING_MAX_THREADS, (Action<Action>) null, AUTO_SCALING_CHOOSER_FACTORY,
                                      NioIoHandler.NewFactory(DefaultSelectStrategyFactory.INSTANCE));
     }

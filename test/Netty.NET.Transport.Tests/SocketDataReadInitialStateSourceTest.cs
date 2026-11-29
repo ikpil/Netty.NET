@@ -37,7 +37,6 @@ public class SocketDataReadInitialStateSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestAutoReadOffNoDataReadUntilReadCalled0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestAutoReadOffNoDataReadUntilReadCalled test name.
     private async Task TestAutoReadOffNoDataReadUntilReadCalled0(ServerBootstrap sb, Bootstrap cb)
     {
         IChannel serverChannel = null;
@@ -60,9 +59,6 @@ public class SocketDataReadInitialStateSourceTest : AbstractSocketTest
             TaskCompletionSource clientReadLatch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             AtomicReference<IChannel> serverConnectedChannelRef = new AtomicReference<IChannel>();
 
-            // CLR: C# has no anonymous classes, so the source's anonymous ChannelInitializer bodies are
-            // ActionChannelInitializer delegates (src/Netty.NET.Transport/Bootstrapping/Bootstrap.cs) and its anonymous
-            // handlers are the nested classes below, whose constructor parameters carry the captured latches.
             sb.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
                 ch.Pipeline.AddLast(new AcceptorReadHandler(acceptorReadLatch));
@@ -128,7 +124,6 @@ public class SocketDataReadInitialStateSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestAutoReadOnDataReadImmediately0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestAutoReadOnDataReadImmediately test name.
     private async Task TestAutoReadOnDataReadImmediately0(ServerBootstrap sb, Bootstrap cb)
     {
         IChannel serverChannel = null;
@@ -198,9 +193,6 @@ public class SocketDataReadInitialStateSourceTest : AbstractSocketTest
         }
     }
 
-    // CLR: the DomainSocketDataReadInitialStateSourceTest subclass is the EpollDomainSocketDataReadInitialStateTest
-    // counterpart; Java overrides newFactories()/newSocketAddress() there, this port selects the same overrides
-    // through the Domain hook.
     protected override List<TestsuitePermutation.IBootstrapComboFactory<ServerBootstrap, Bootstrap>> NewFactories()
     {
         if (!Domain)

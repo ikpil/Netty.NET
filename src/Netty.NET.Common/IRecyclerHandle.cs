@@ -21,7 +21,7 @@ namespace Netty.NET.Common;
  * reuse the pooled {@link Object} again.
  * @param <T>
  */
-// CLR: the Recycler owns this handle directly; no deprecated ObjectPool base is needed.
+// no deprecated ObjectPool base is needed.
 public interface IRecyclerHandle<T>
 {
     /**

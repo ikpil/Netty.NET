@@ -71,9 +71,6 @@ public sealed class MqttFixedHeader
         return remainingLength;
     }
 
-    // CLR: StringBuilder.append(boolean) writes "true"/"false" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Boolean.html)
-    // while Boolean.ToString() returns "True"/"False" (https://learn.microsoft.com/dotnet/api/system.boolean.tostring),
-    // and the int uses the invariant culture, so the Java text is kept explicitly.
     public override string ToString()
     {
         return new StringBuilder(StringUtil.SimpleClassName(this))

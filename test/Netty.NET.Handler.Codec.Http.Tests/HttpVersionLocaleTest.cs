@@ -26,12 +26,6 @@ namespace Netty.NET.Handler.Codec.Http.Tests;
  * of the codec-http suite, which runs in concurrent mode
  * ({@code junit.jupiter.execution.parallel.mode.default = concurrent}).
  */
-// CLR: Locale.getDefault()/setDefault(Locale) are CultureInfo.CurrentCulture, the culture that culture-sensitive
-// casing such as string.ToUpper() uses. It is "the culture used by the current thread and task-based asynchronous
-// operations" and "a property of the executing thread"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.globalization.cultureinfo.currentculture?view=net-10.0), so it is
-// not process-global like the JVM default and JUnit's @Isolated has no counterpart; the original value is restored in
-// finally as in Java. The package-private class and methods are public, as xUnit requires.
 public class HttpVersionLocaleTest
 {
 

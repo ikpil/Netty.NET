@@ -18,8 +18,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: the inherited tests of AbstractIntegrationTest run for this class as JUnit runs them; createEncoder() and
-// createDecoder() implement its abstract members.
 public class SnappyJumboSizeIntegrationTest : AbstractIntegrationTest
 {
 

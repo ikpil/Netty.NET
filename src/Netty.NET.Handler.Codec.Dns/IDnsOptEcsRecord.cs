@@ -19,9 +19,6 @@ namespace Netty.NET.Handler.Codec.Dns;
 /**
  * An ECS record as defined in <a href="https://tools.ietf.org/html/rfc7871#section-6">Client Subnet in DNS Queries</a>.
  */
-// CLR: interface with the I prefix. byte[] address() is the unsigned System.Byte array of ADDRESS, which "contains
-// either an IPv4 or IPv6 address, depending on FAMILY" (RFC 7871 section 6,
-// https://www.rfc-editor.org/rfc/rfc7871#section-6); ByteBuf and IPAddress.GetAddressBytes() use the same byte type.
 public interface IDnsOptEcsRecord : IDnsOptPseudoRecord
 {
 

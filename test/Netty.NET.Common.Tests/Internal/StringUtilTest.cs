@@ -398,8 +398,6 @@ public class StringUtilTest
         }
     }
 
-    // CLR: xUnit1024 rejects a test overloading the escapeCsvWithTrimming(value, expected) helper, so the
-    // helper carries a 0 suffix and the test keeps the source name.
     [Fact]
     public void EscapeCsvWithTrimming()
     {

@@ -23,15 +23,8 @@ namespace Netty.NET.Handler.Codec.Http.Tests.Cookie;
 using Netty.NET.Handler.Codec.Http.Cookie;
 using SameSite = Netty.NET.Handler.Codec.Http.Cookie.CookieHeaderNames.SameSite;
 
-// CLR: the cookie namespace is imported inside the test namespace, so that the cookie types are found before the
-// deprecated Netty.NET.Handler.Codec.Http.ClientCookieEncoder of an enclosing namespace. Cookie is ICookie. java.util.Date
-// is DateTimeOffset (codec-base DateFormatter): new Date(System.currentTimeMillis() + 50000) is
-// DateTimeOffset.FromUnixTimeMilliseconds(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 50000). The UTC Calendar of
-// testDecodingLongDates is the DateTimeOffset 9999-12-31T23:59:59Z: Calendar.getInstance() keeps the current millisecond
-// in the field that set(...) leaves alone, the DateTimeOffset has 0 ms, and the test's tolerance of 2 seconds covers
-// that difference. assertInstanceOf is Assert.IsAssignableFrom. Iterator.next()/hasNext() is
-// IEnumerator.MoveNext()/Current: a next() is Assert.True(it.MoveNext()) followed by it.Current, and
-// assertFalse(it.hasNext()) is Assert.False(it.MoveNext()). The JUnit asserts with messages use XunitAssertMessages.AssertM.
+// The cookie namespace is imported inside the test namespace, so that the cookie types are found before the
+// deprecated Netty.NET.Handler.Codec.Http.ClientCookieEncoder of an enclosing namespace.
 public class ClientCookieDecoderTest
 {
     [Fact]

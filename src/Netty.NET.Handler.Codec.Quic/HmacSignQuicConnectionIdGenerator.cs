@@ -23,11 +23,6 @@ namespace Netty.NET.Handler.Codec.Quic;
  * A {@link QuicConnectionIdGenerator} which creates new connection id by signing the given input
  * using hmac algorithms.
  */
-// CLR: the package-private class is internal. java.nio.ByteBuffer is ReadOnlyMemory<byte> (see
-// IQuicConnectionIdGenerator), a struct that cannot be null, so checkNotNull(buffer) has no counterpart and remaining()
-// is Length. Quiche.QUICHE_MAX_CONN_ID_LEN, a constant read through JNI, is the RFC 9000 maximum Quic.MAX_CONN_ID_LEN
-// (20, https://www.rfc-editor.org/rfc/rfc9000.html#section-17.2). UnsupportedOperationException is
-// NotSupportedException.
 internal sealed class HmacSignQuicConnectionIdGenerator : IQuicConnectionIdGenerator
 {
     internal static readonly IQuicConnectionIdGenerator INSTANCE = new HmacSignQuicConnectionIdGenerator();

@@ -28,9 +28,6 @@ namespace Netty.NET.Example.Http2.HelloWorld.Server;
 /**
  * A simple handler that responds with the message "Hello World!".
  */
-// CLR: FullHttpRequest is IFullHttpRequest. request.headers().get(HOST) returns a String that Java keeps as a
-// CharSequence, and request.uri() is passed as one. The class is the same as testsuite-http2's
-// HelloWorldHttp2Handler (test/Netty.NET.Testsuite.Http2).
 public sealed class HelloWorldHttp2Handler : Http2ConnectionHandler, IHttp2FrameListener
 {
 

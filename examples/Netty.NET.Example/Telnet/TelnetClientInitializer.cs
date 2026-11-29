@@ -24,10 +24,6 @@ namespace Netty.NET.Example.Telnet;
 /**
  * Creates a newly configured {@link ChannelPipeline} for a new channel.
  */
-// CLR: SocketChannel is ISocketChannel and ChannelPipeline IChannelPipeline. The public initChannel(SocketChannel) widens
-// the protected ChannelInitializer.initChannel; a C# override cannot change the accessibility of the virtual method, so it
-// stays protected. StringDecoder()/StringEncoder() use the default charset (Encoding.Default), as Java's use
-// Charset.defaultCharset().
 public class TelnetClientInitializer : ChannelInitializer<ISocketChannel>
 {
 

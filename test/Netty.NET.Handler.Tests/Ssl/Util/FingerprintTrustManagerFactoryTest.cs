@@ -23,17 +23,6 @@ using Netty.NET.Handler.Tests.Ssl;
 
 namespace Netty.NET.Handler.Tests.Ssl.Util;
 
-// CLR: FingerprintTrustManagerFactory hands out its X509TrustManager as a RemoteCertificateValidationCallback (ssl design
-// decision 3; see src/Netty.NET.Handler/Ssl/Util/FingerprintTrustManagerFactory.cs): engineGetTrustManagers() is the
-// internal EngineGetTrustManagers() (protected in Java, reached through the package), assertInstanceOf(X509TrustManager)
-// is Assert.IsAssignableFrom<RemoteCertificateValidationCallback>, and tm.checkClientTrusted(chain, "test") is calling the
-// callback with chain[0] and SslPolicyErrors.None. The callback checks the client side only when its sender is a server
-// SslStream; with no SslStream the same fingerprint check runs as the server-side check (its failure message says "server"
-// instead of "client"). A trusted certificate is a callback that returns true where Java's check returns normally, and an
-// untrusted one throws the CryptographicException that stands for CertificateException. IllegalArgumentException is
-// ArgumentException and IllegalStateException InvalidOperationException; X509Certificate is X509Certificate2. The static
-// initializer's java.lang.Error has no CLR counterpart (every exception derives from Exception), so the failure is
-// wrapped in an Exception, as SniHandler wraps causes (src/Netty.NET.Handler/Ssl/SniHandler.cs).
 public class FingerprintTrustManagerFactoryTest
 {
 

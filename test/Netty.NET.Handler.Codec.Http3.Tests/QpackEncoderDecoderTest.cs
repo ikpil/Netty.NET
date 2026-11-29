@@ -29,26 +29,11 @@ using static Netty.NET.Handler.Codec.Http3.Tests.Http3TestUtils;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: @AfterEach tearDown() is Dispose() (xUnit creates a test class instance per test and disposes it after the
-// test). Hamcrest's assertThat([reason,] actual, is(expected)) is Assert.Equal(expected, actual[, reason]),
-// is(notNullValue()) is Assert.NotNull and greaterThanOrEqualTo(0) is Assert.True(actual >= 0, reason).
-// BlockingQueue<Callable<Void>> is a ConcurrentQueue<Action> (offer is Enqueue and poll TryDequeue, the
-// non-blocking operations the test uses; Callable<Void> returning null is an Action), and the lambdas that offer
+// BlockingQueue<Callable<Void>> is a ConcurrentQueue<Action> (offer is Enqueue and poll TryDequeue, the non-blocking
+// operations the test uses; Callable<Void> returning null is an Action), and the lambdas that offer
 // other.channelRead(ctx, msg) are Actions. ForwardWriteToReadOnOtherHandler's write(ctx, msg, promise) is
-// WriteAsync(ctx, msg, cancellationToken): for a ByteBuf it returns the Task of a promise that is never completed,
-// as the Java method never completes the promise, and super.write(ctx, msg, promise) is base.WriteAsync;
-// ChannelInboundHandler is IChannelInboundHandler. The lambda sensitivity detector of
-// sensitiveHeaderIsNotInsertedIntoDynamicTable is the private nested class AuthorizationSensitivityDetector, where
-// "authorization".contentEquals(name) is an ordinal comparison with the name's text. The BiConsumer sink passed to
-// decode is the method group Http3HeadersSink.Accept and the Runnables are Actions; IllegalStateException is
-// InvalidOperationException and AssertionError(msg, cause) is Xunit.Sdk.XunitException. The static imports are
-// qualified (UnpooledByteBufAllocator.Default, Http3SettingIdentifier.HTTP3_SETTINGS_QPACK_*,
-// QuicStreamType.UNIDIRECTIONAL), and QpackSensitivityDetector is the interface IQpackSensitivityDetector. A Java
-// String passed as a CharSequence is a StringCharSequence (Http3TestUtils.Cs); new AsciiString(CharSequence) is
-// the AsciiString(ICharSequence) constructor, and decHeaders.get(name) is compared with it through
-// Assert.Equal<ICharSequence> (the text). getByte(int) returns the unsigned CLR byte, so & 0xFF and the (int)
-// casts keep the same values. parent.createStream(...).get() is the result of the completed Task of
-// CreateStreamAsync (GetAwaiter().GetResult()); Math.toIntExact is a checked conversion.
+// WriteAsync(ctx, msg, cancellationToken): for a ByteBuf it returns the Task of a promise that is never completed, as
+// the Java method never completes the promise, and super.write(ctx, msg, promise) is base.WriteAsync.
 public class QpackEncoderDecoderTest : IDisposable
 {
 
@@ -609,7 +594,6 @@ public class QpackEncoderDecoderTest : IDisposable
         next();
     }
 
-    // CLR: BlockingQueue.poll() (see the type comment): the head of the queue, or null when it is empty.
     private static Action Poll(ConcurrentQueue<Action> queue)
     {
         return queue.TryDequeue(out Action next) ? next : null;
@@ -689,7 +673,6 @@ public class QpackEncoderDecoderTest : IDisposable
                 encDynamicTable.EncodedKnownReceivedCount(), "Unexpected dynamic table known received count.");
     }
 
-    // CLR: mock(QpackDecoderStateSyncStrategy.class) with its stubbing (see the type comment).
     private sealed class MockQpackDecoderStateSyncStrategy : IQpackDecoderStateSyncStrategy
     {
         internal Func<int, bool> entryAddedAnswer;
@@ -704,8 +687,6 @@ public class QpackEncoderDecoderTest : IDisposable
         }
     }
 
-    // CLR: the lambda (name, value) -> "authorization".contentEquals(name) of
-    // sensitiveHeaderIsNotInsertedIntoDynamicTable.
     private sealed class AuthorizationSensitivityDetector : IQpackSensitivityDetector
     {
         public bool IsSensitive(ICharSequence name, ICharSequence value)

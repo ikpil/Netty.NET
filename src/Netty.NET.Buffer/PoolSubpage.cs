@@ -56,7 +56,6 @@ internal sealed class PoolSubpage : IPoolSubpageMetric
         Head = this;
         SyncRoot = new object();
         _pageShifts = _runOffset = _runSize = ElementSize = -1;
-        // CLR: initialize the sentinel here rather than exposing the Java arena's two-step setup.
         Prev = Next = this;
     }
 

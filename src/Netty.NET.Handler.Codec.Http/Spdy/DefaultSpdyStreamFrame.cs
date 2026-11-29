@@ -21,10 +21,6 @@ namespace Netty.NET.Handler.Codec.Spdy;
 /**
  * The default {@link SpdyStreamFrame} implementation.
  */
-// CLR: Java methods are virtual unless final, so the setters that subclasses narrow are virtual; the subclasses narrow
-// them with covariant override returns
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override), and the interface members
-// keep mapping to these virtual methods.
 public abstract class DefaultSpdyStreamFrame : ISpdyStreamFrame
 {
 

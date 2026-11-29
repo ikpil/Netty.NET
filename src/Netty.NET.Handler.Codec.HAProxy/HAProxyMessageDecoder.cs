@@ -28,10 +28,6 @@ namespace Netty.NET.Handler.Codec.HAProxy;
  *
  * @see <a href="https://haproxy.1wt.eu/download/1.5/doc/proxy-protocol.txt">Proxy Protocol Specification</a>
  */
-// CLR: List<Object> out is IList<object> @out and 'in' is @in; readerIndex()/ writerIndex()/readableBytes() are
-// the ReaderIndex/WriterIndex/ReadableBytes properties, getUnsignedByte() is GetByte() (unsigned byte, owner
-// decision) and getUnsignedShort() returns ushort. The returned close Task of ctx.CloseAsync() is discarded as the
-// source discards the ChannelFuture.
 public class HAProxyMessageDecoder : ByteToMessageDecoder
 {
     /**
@@ -418,9 +414,6 @@ public class HAProxyMessageDecoder : ByteToMessageDecoder
     /**
      * HeaderExtractor create a header frame out of the {@link ByteBuf}.
      */
-    // CLR: a Java inner class reads the fields of its enclosing instance (discarding, discardedBytes, failFast) and calls
-    // its methods implicitly; a C# nested class has no enclosing instance, so the decoder is passed to the constructor
-    // and used explicitly (https://learn.microsoft.com/dotnet/csharp/programming-guide/classes-and-structs/nested-types).
     private abstract class HeaderExtractor
     {
         private readonly HAProxyMessageDecoder decoder;

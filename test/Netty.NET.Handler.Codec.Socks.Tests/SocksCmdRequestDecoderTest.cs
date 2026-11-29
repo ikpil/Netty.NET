@@ -20,8 +20,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Socks.Tests;
 
-// CLR: SocketUtils.addressByName of a literal is IPAddress.Parse and InetAddress.getAddress() is
-// GetAddressBytes(); the UnknownHostException clause has no counterpart.
 public class SocksCmdRequestDecoderTest
 {
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(SocksCmdRequestDecoderTest));

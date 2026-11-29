@@ -20,9 +20,6 @@ using System.Text;
 
 namespace Netty.NET.Common.Internal;
 
-// CLR: renders a double or float the way Java string concatenation does (Double.toString(double) and
-// Float.toString(float) as specified since JDK 19), so source messages built as "name : " + d are identical to the
-// original and independent of the current culture.
 //
 // - .NET Core 3.0+ "R" formatting already yields the shortest decimal that round-trips, choosing the closest one.
 //   On .NET 10.0.8 it does not round-trip for 2^-25 and 2^-958 (whose rounding interval is asymmetric); then the

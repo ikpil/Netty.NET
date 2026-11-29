@@ -27,10 +27,6 @@ namespace Netty.NET.Handler.Codec.HAProxy;
  *
  * @see HAProxySSLTLV
  */
-// CLR: the overrides of copy()/duplicate()/retainedDuplicate()/replace()/retain()/touch() narrow the IByteBufHolder
-// results of DefaultByteBufHolder with covariant overrides (https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/override);
-// content() is the Content property and contentToString() is ContentToString() of the Buffer port. The package-private
-// totalNumBytes()/contentNumBytes() are internal, contentNumBytes() virtual for HAProxySSLTLV.
 public class HAProxyTLV : DefaultByteBufHolder
 {
 
@@ -54,12 +50,6 @@ public class HAProxyTLV : DefaultByteBufHolder
     /**
      * The registered types a TLV can have regarding the PROXY protocol 1.5 spec
      */
-    // CLR: the enum declares methods, so it is a sealed class with static readonly constants (owner rule; a C# enum
-    // cannot define methods, https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/enum); Name(),
-    // ToString() and Values() stand for the java.lang.Enum members. The switch over the constants in byteValueForType
-    // uses case guards, because a C# case label is a pattern
-    // (https://learn.microsoft.com/dotnet/csharp/language-reference/statements/selection-statements); a null type reaches
-    // default there instead of the NullPointerException of a Java switch.
     public sealed class Type
     {
         public static readonly Type PP2_TYPE_ALPN = new Type(nameof(PP2_TYPE_ALPN));
@@ -134,8 +124,6 @@ public class HAProxyTLV : DefaultByteBufHolder
             case var _ when type == PP2_TYPE_NETNS:
                 return 0x30;
             default:
-                // CLR: Java string conversion writes null as "null"
-                // (https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.11).
                 throw new ArgumentException("unknown type: " + (type?.ToString() ?? "null"));
             }
         }
@@ -196,10 +184,6 @@ public class HAProxyTLV : DefaultByteBufHolder
     /**
      * Returns the {@link Type} of this TLV
      */
-    // CLR: type() would be a method Type(), which cannot be declared beside the nested Type class ("The type 'type
-    // name' already contains a definition for 'identifier'", https://learn.microsoft.com/dotnet/csharp/misc/cs0102; the
-    // Transport port meets the same clash for EmbeddedChannel.builder()). The nested type keeps the Java name and the
-    // method takes a trailing underscore, the only spelling difference besides case that the naming rule allows.
     public Type Type_()
     {
         return type;
@@ -257,9 +241,8 @@ public class HAProxyTLV : DefaultByteBufHolder
         return this;
     }
 
-    // CLR: the type byte is a Java byte, which string conversion prints signed (-128..127,
-    // https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.2.1); the C# byte is unsigned, so it is printed
-    // through sbyte with the invariant culture to keep the Java text (0xE0 prints -32).
+    // The C# byte is unsigned, so it is printed through sbyte with the invariant culture to keep the Java text (0xE0
+    // prints -32).
     public override string ToString()
     {
         return StringUtil.SimpleClassName(this) +

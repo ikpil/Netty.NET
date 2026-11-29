@@ -24,10 +24,7 @@ namespace Netty.NET.Handler.Codec.Quic;
 /**
  * Handle token related operations.
  */
-// CLR: InetSocketAddress is IPEndPoint. The nested final class is a sealed class nested in the interface (C# 8
-// allows nested types in interfaces). IllegalStateException and IllegalArgumentException are
-// InvalidOperationException and ArgumentException. msquic owns the retry and NEW_TOKEN tokens; the interface keeps
-// its Java API for the codec builders of stage 2.
+// MsQuic issues and validates its own retry tokens.
 public interface IQuicTokenHandler
 {
 

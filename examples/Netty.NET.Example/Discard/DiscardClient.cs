@@ -28,14 +28,6 @@ namespace Netty.NET.Example.Discard;
 /**
  * Keeps sending random data to the specified address.
  */
-// CLR: System.getProperty is ExampleLauncher.GetProperty, which reads the -Dname=value arguments, and Integer.parseInt is int.Parse with an optional sign and the invariant culture. main blocks on
-// connect(...).sync() and closeFuture().sync(); the async Main awaits the Task<IChannel> of ConnectAsync (ChannelFuture f;
-// f.channel() is its result) and the channel's CloseFuture (docs/transport-porting.md: sync() is awaiting the Task).
-// group.shutdownGracefully() is ShutdownGracefullyAsync(), whose Task is discarded as Java discards the future.
-// NioSocketChannel.class is Channel<NioSocketChannel>(), and the anonymous ChannelInitializer is an
-// ActionChannelInitializer whose delegate is initChannel. InsecureTrustManagerFactory.INSTANCE is the
-// RemoteCertificateValidationCallback that SslContextBuilder.TrustManager takes; the context uses the SslStream (JDK)
-// provider, since the OPENSSL provider is library-not-ported (docs/handler-porting.md).
 public sealed class DiscardClient
 {
 

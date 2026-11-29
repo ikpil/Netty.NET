@@ -41,8 +41,6 @@ public interface INameResolver<T> : IDisposable
      *
      * @return the address as the result of the resolution
      */
-    // CLR: the returned Task owns completion; no caller-supplied Promise is required.
-    // Await uses normal CLR scheduling. Consumers needing executor affinity dispatch explicitly.
     Task<T> ResolveAsync(string inetHost, CancellationToken cancellationToken = default);
 
     /**

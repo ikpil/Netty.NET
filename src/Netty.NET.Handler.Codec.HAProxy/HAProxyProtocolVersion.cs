@@ -23,8 +23,6 @@ namespace Netty.NET.Handler.Codec.HAProxy;
 /**
  * The HAProxy proxy protocol specification version.
  */
-// CLR: an enum with a field and methods is a sealed class with static readonly constants; Name(), ToString() and
-// Values() stand for the java.lang.Enum members (see HAProxyCommand). byteValue stays a byte (owner decision).
 public sealed class HAProxyProtocolVersion
 {
     /**
@@ -58,11 +56,6 @@ public sealed class HAProxyProtocolVersion
      *
      * @param verCmdByte protocol version and command byte
      */
-    // CLR: the Java byte and the (byte) 0xf0 mask are signed (-128..127,
-    // https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.2.1), so verCmdByte & VERSION_MASK widens both
-    // with sign and an unknown high version prints a negative number (0xE1 prints -32); the C# bytes are unsigned, so
-    // both are widened through sbyte to keep that value and its text. The case labels compare the low 8 bits, as the
-    // source's (byte) cast does.
     public static HAProxyProtocolVersion ValueOf(byte verCmdByte)
     {
         int version = unchecked((sbyte) verCmdByte & (sbyte) VERSION_MASK);

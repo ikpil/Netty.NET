@@ -19,10 +19,6 @@ namespace Netty.NET.Handler.IpFilter;
 /**
  * Used in {@link IpFilterRule} to decide if a matching IP Address should be allowed or denied to connect.
  */
-// CLR: a simple Java enum is a C# enum with the Java constant names (owner rule). Being "a value type"
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/enum), an
-// IpFilterRuleType cannot be null, so IpSubnetFilterRule's checkNotNull(ruleType, "ruleType") has no counterpart and
-// IpSubnetFilter keeps its "no common rule type" null state in IpFilterRuleType?.
 public enum IpFilterRuleType
 {
     ACCEPT,

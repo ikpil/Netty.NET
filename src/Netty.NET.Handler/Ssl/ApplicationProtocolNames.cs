@@ -23,7 +23,6 @@ namespace Netty.NET.Handler.Ssl;
  * @see <a href="https://tools.ietf.org/html/rfc7301#section-6">RFC7301 (TLS ALPN Extension)</a>
  * @see <a href="https://tools.ietf.org/html/draft-agl-tls-nextprotoneg-04#section-7">TLS NPN Extension Draft</a>
  */
-// CLR: the class is static: the private constructor only prevented instantiation.
 public static class ApplicationProtocolNames
 {
 

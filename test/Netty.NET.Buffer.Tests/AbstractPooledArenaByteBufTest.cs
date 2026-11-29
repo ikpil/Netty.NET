@@ -24,8 +24,6 @@ using TestAllocator = Netty.NET.Buffer.Tests.AbstractPooledByteBufTest.TestAlloc
 
 namespace Netty.NET.Buffer.Tests;
 
-// CLR: arena-level supplement for PooledHeapByteBufTest/PooledDirectByteBufTest (formerly named
-// AbstractPooledByteBufTest). The original AbstractPooledByteBufTest fixture is AbstractPooledByteBufTest.cs.
 public abstract class AbstractPooledArenaByteBufTest
 {
     protected abstract bool Direct { get; }

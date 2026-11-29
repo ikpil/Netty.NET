@@ -20,17 +20,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: the inherited tests of AbstractIntegrationTest run for this class and for its two public nested classes, which
-// xUnit discovers as test classes as JUnit does for static member classes; createEncoder()/createDecoder() implement
-// the abstract members. rand.nextBoolean() is rand.Next(2) == 0: Next(2) returns "A 32-bit signed integer that is
-// greater than or equal to 0, and less than maxValue" (https://learn.microsoft.com/en-us/dotnet/api/system.random.next?view=net-10.0),
-// so each value is equally likely. SplittableRandom is not ported (see AbstractIntegrationTest): new
-// SplittableRandom(rand.nextLong()) is a Random seeded from the shared random and rng.nextInt(100) is rng.Next(100); the
-// batch sizes only need to be random. The in of the first loop and the later in are one local @in declared before the
-// loop, because a local declared after the loop would be in scope in the loop's nested block too
-// (https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0136), as AbstractEncoderTest does. readOutbound()/
-// readInbound() are ReadOutbound<ByteBuf>()/ReadInbound<ByteBuf>() and the Buffer port's addComponent(true, buffer) is
-// AddComponent(buffer, true).
 public class FastLzIntegrationTest : AbstractIntegrationTest
 {
 

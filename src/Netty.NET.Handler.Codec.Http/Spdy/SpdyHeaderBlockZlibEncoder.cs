@@ -25,15 +25,6 @@ using static Netty.NET.Handler.Codec.Spdy.SpdyCodecUtil;
 
 namespace Netty.NET.Handler.Codec.Spdy;
 
-// CLR: java.util.zip.Deflater is codec-compression's internal stand-in Deflater (InternalsVisibleTo; owner
-// decisions 2026-11-23 and 2026-11-24), whose setDictionary() writes the zlib header with FDICT and the
-// dictionary's Adler-32 and keeps the dictionary as history on the BCL DeflateStream. The compressed bytes can
-// differ from Java's zlib (.NET uses zlib-ng); the format and the inflated data are the same. The Buffer port has
-// no hasArray()/array()/arrayOffset(); the array segment of one managed array (AsReadOnlySequence and
-// MemoryMarshal.TryGetArray) replaces them, as in codec-compression's JdkZlibEncoder, see TryGetArray and ArrayOf
-// below. IllegalArgumentException is ArgumentException and checkNotNullWithIAE is ObjectUtil.CheckNotNullWithIAE.
-// writerIndex(int) is the WriterIndex setter and capacity() is Capacity. Numbers in the exception text use the
-// invariant culture.
 internal class SpdyHeaderBlockZlibEncoder : SpdyHeaderBlockRawEncoder
 {
 
@@ -148,9 +139,6 @@ internal class SpdyHeaderBlockZlibEncoder : SpdyHeaderBlockRawEncoder
         base.End();
     }
 
-    // CLR: hasArray(), array() and arrayOffset() + readerIndex of the readable range: one segment backed by a managed
-    // array (see the class comment). A range in one array of a composite buffer also takes this branch where Java's
-    // hasArray() is false; both branches give the deflater the same bytes.
     private static bool TryGetArray(ByteBuf @in, out ArraySegment<byte> array)
     {
         ReadOnlySequence<byte> range = @in.AsReadOnlySequence(@in.ReaderIndex, @in.ReadableBytes);
@@ -163,9 +151,6 @@ internal class SpdyHeaderBlockZlibEncoder : SpdyHeaderBlockRawEncoder
         return false;
     }
 
-    // CLR: array() and arrayOffset() + index of the heap output buffer: the array segment that starts at buffer index
-    // index. Like array(), it throws NotSupportedException (Java: UnsupportedOperationException) when the range is not
-    // backed by one managed array; the buffer comes from heapBuffer(...).
     private static ArraySegment<byte> ArrayOf(ByteBuf buf, int index, int length)
     {
         ReadOnlySequence<byte> range = buf.AsReadOnlySequence(index, length);

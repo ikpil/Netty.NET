@@ -31,18 +31,6 @@ namespace Netty.NET.Handler.Codec.Http2.Tests;
 /**
  * Utilities for the integration tests.
  */
-// CLR: the final class with a private constructor is a static class; its package-private members are internal.
-// ChannelPromise is TaskCompletionSource and ChannelFuture is Task. CountDownLatch is CountdownEvent
-// (docs/codec-http-porting.md: "@BeforeEach/@AfterEach, Mockito, CountDownLatch (tests) | test-class
-// constructor/Dispose(), Moq, CountdownEvent"); CountDownLatch.countDown() does nothing at zero while
-// CountdownEvent.Signal() throws, so FrameCountDown counts down through CountDown(latch), which stops at zero.
-// Mockito's mock/when/thenAnswer/doAnswer are Moq Setup/Returns/Callback (Moq Quickstart,
-// https://github.com/devlooped/moq/wiki/Quickstart); any(X.class) is It.IsAny<X>(). ThreadLocalRandom is
-// Random.Shared, "a thread-safe Random instance that may be used concurrently from any thread". new
-// RuntimeException(e) keeps Java's detail message e.toString() through Common's ThrowableUtil.ThrowableToString,
-// and new Error(msg, e) is UnreachableException. of(String) returns a StringCharSequence (a C# string is not an
-// ICharSequence). The public factories of the package-private HpackEncoder/HpackDecoder are internal (a public
-// member cannot expose an internal type, CS0050).
 public static class Http2TestUtil
 {
     /**
@@ -51,8 +39,6 @@ public static class Http2TestUtil
      */
     internal static readonly Exception FAKE_EXCEPTION = new FakeException("Fake exception");
 
-    // CLR: There is no fillInStackTrace(): a CLR exception records its stack trace only when it is thrown, so an
-    // exception that is only passed to promises carries none.
     private sealed class FakeException : Exception
     {
         internal FakeException(string message) : base(message)
@@ -302,8 +288,7 @@ public static class Http2TestUtil
             CountDown(messageLatch);
         }
 
-        // CLR: CountDownLatch.countDown(), which does nothing when the count is already zero; a Signal() that loses
-        // the race to zero against another thread is retried and then stops.
+        // A Signal() that loses the race to zero against another thread is retried and then stops.
         private static void CountDown(CountdownEvent latch)
         {
             while (latch.CurrentCount > 0)
@@ -315,17 +300,15 @@ public static class Http2TestUtil
                 }
                 catch (InvalidOperationException)
                 {
-                    // CLR: the count reached zero on another thread.
                 }
             }
         }
     }
 
-    // CLR: DefaultChannelPromise over ImmediateEventExecutor with the void-promise overrides. The port has no void
-    // promise and unvoid() returns the promise itself, so the overrides that matter to the code under test are
-    // folded into one TaskCompletionSource: a failure fires exceptionCaught on the channel's pipeline, as Java's
-    // tryFailure/setFailure and the listener of unvoid() do. The addListener overrides that fail() the test have
-    // no counterpart (a Task continuation cannot be intercepted).
+    // The port has no void promise and unvoid() returns the promise itself, so the overrides that matter to the code
+    // under test are folded into one TaskCompletionSource: a failure fires exceptionCaught on the channel's pipeline,
+    // as Java's tryFailure/setFailure and the listener of unvoid() do. The addListener overrides that fail() the test
+    // have no counterpart (a Task continuation cannot be intercepted).
     internal static TaskCompletionSource NewVoidPromise(IChannel channel)
     {
         TaskCompletionSource promise = new TaskCompletionSource();
@@ -462,7 +445,6 @@ public static class Http2TestUtil
         return frameWriter.Object;
     }
 
-    // CLR: ((ChannelPromise) invocationOnMock.getArgument(n)).setSuccess(), which returns the promise as the future.
     private static Task SetSuccess(TaskCompletionSource promise)
     {
         promise.SetResult();

@@ -30,12 +30,6 @@ namespace Netty.NET.Handler.Codec.HAProxy;
 /**
  * Message container for decoded HAProxy proxy protocol parameters
  */
-// CLR: List<? extends HAProxyTLV> is IList<HAProxyTLV>, because a C# IList<T> is invariant
-// (https://learn.microsoft.com/dotnet/standard/generics/covariance-and-contravariance). A switch over the
-// AddressFamily constants uses case guards, because a C# case label is a pattern
-// (https://learn.microsoft.com/dotnet/csharp/language-reference/statements/selection-statements). RuntimeException
-// and Throwable are Exception, IllegalArgumentException is ArgumentException, CharsetUtil.US_ASCII is
-// Encoding.ASCII, and numbers in text use the invariant culture.
 public sealed class HAProxyMessage : AbstractReferenceCounted
 {
 
@@ -131,12 +125,6 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
      * @return                           {@link HAProxyMessage} instance
      * @throws HAProxyProtocolException  if any portion of the header is invalid
      */
-    // CLR: Integer.toHexString prints the sign-extended Java byte (a negative byte prints ffffffxx); the C# byte
-    // is unsigned, so the text widens it through sbyte to int and uses the lower-case "x" format
-    // (https://learn.microsoft.com/dotnet/standard/base-types/standard-numeric-format-strings), which prints a
-    // negative int in two's complement as toHexString does (-16325 prints FFFFC03B with "X",
-    // https://learn.microsoft.com/dotnet/api/system.int32.tostring). readUnsignedShort() returns ushort,
-    // indexOf(int, int, byte) is IndexOf and readerIndex(int) is the ReaderIndex setter of the Buffer port.
     internal static HAProxyMessage DecodeHeader(ByteBuf header)
     {
         ObjectUtil.CheckNotNull(header, "header");
@@ -374,8 +362,6 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
         }
     }
 
-    // CLR: the switch over the HAProxyTLV.Type constants uses case guards (see the class comment); the type byte stays
-    // a byte and ByteBuf.retain() returns the buffer, as in the source.
     private static HAProxyTLV ReadNextTLV(ByteBuf header, int nestingLevel)
     {
         if (nestingLevel > MAX_NESTING_LEVEL)
@@ -466,10 +452,6 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
      * @return                           {@link HAProxyMessage} instance
      * @throws HAProxyProtocolException  if any portion of the header is invalid
      */
-    // CLR: String.split(" ") returns the whole string when the separator does not occur and otherwise drops the
-    // trailing empty strings ("Trailing empty strings are therefore not included in the resulting array",
-    // https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html#split(java.lang.String));
-    // string.Split(' ') keeps them, so they are removed after a split.
     internal static HAProxyMessage DecodeHeader(string header)
     {
         if (header == null)
@@ -559,7 +541,6 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
      * @param addressLen number of bytes to read (4 bytes for IPv4, 16 bytes for IPv6)
      * @return           string representation of the ip address
      */
-    // CLR: Integer.toHexString of the unsigned short is the lower-case "x" format; numbers use the invariant culture.
     private static string IpBytesToString(ByteBuf header, int addressLen)
     {
         StringBuilder sb = new StringBuilder();
@@ -627,8 +608,6 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
      * @param version    the protocol version
      * @throws IllegalArgumentException if the address is invalid
      */
-    // CLR: a null address in the messages is written as "null", as Java string conversion does
-    // (https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.11).
     private static void CheckAddress(string address, AddressFamily addrFamily, HAProxyProtocolVersion version)
     {
         ObjectUtil.CheckNotNull(addrFamily, "addrFamily");
@@ -823,8 +802,6 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
         return n;
     }
 
-    // CLR: the retain()/touch() overrides narrow the IReferenceCounted results of AbstractReferenceCounted with covariant
-    // returns (https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/override).
     public override HAProxyMessage Touch()
     {
         TryRecord();
@@ -875,7 +852,6 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
         }
     }
 
-    // CLR: assert is Debug.Assert, as in codec-base (DatagramPacketEncoder).
     protected override void Deallocate()
     {
         try
@@ -893,8 +869,6 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
         }
     }
 
-    // CLR: Java string conversion writes null as "null" (https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.11);
-    // numbers use the invariant culture.
     public override string ToString()
     {
         StringBuilder sb = new StringBuilder(256)

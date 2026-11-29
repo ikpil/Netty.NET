@@ -25,13 +25,9 @@ using static Netty.NET.Handler.Codec.Http.Tests.HttpHeadersTestUtils;
 
 namespace Netty.NET.Handler.Codec.Http.Tests;
 
-// CLR: The @Deprecated CombinedHttpHeaders(boolean validate) names
-// DefaultHttpHeadersFactory.withCombiningHeaders(boolean) and is not ported, so newCombinedHttpHeaders() is
-// DefaultHttpHeadersFactory.HeadersFactory().WithCombiningHeaders(true).NewHeaders() (rule 7). A List<string>
-// binds to the Iterable<?> overload through IEnumerable<object> covariance, and a String value binds to the Object
-// overload as in Java. assertEquals(List<CharSequence>, List<String>) compares Strings in Java; the CLR
-// counterpart of that dereference is NullReferenceException. Iterator<? extends CharSequence> of
-// assertValueIterator is the generic IIterator<T>, whose elements are compared as strings (ToString()).
+// The @Deprecated CombinedHttpHeaders(boolean validate) names DefaultHttpHeadersFactory.withCombiningHeaders(boolean)
+// and is not ported, so newCombinedHttpHeaders() is
+// DefaultHttpHeadersFactory.HeadersFactory().WithCombiningHeaders(true).NewHeaders() (rule 7).
 public class CombinedHttpHeadersTest
 {
     private static readonly ICharSequence HEADER_NAME = new StringCharSequence("testHeader");
@@ -297,7 +293,6 @@ public class CombinedHttpHeadersTest
         return (CombinedHttpHeaders) DefaultHttpHeadersFactory.HeadersFactory().WithCombiningHeaders(true).NewHeaders();
     }
 
-    // CLR: the String elements of a List<CharSequence>, for the assertEquals(List, List) comparisons.
     private static IList<string> Strings(IList<ICharSequence> values)
     {
         return values.Select(v => v.ToString()).ToList();
@@ -390,7 +385,6 @@ public class CombinedHttpHeadersTest
         Assert.Equal(new List<string> { "a", "", "b", "", "c, d" }, copiedHeaders.GetAll(HEADER_NAME));
     }
 
-    // CLR: a String passed as a CharSequence argument.
     private static ICharSequence Cs(string s)
     {
         return new StringCharSequence(s);

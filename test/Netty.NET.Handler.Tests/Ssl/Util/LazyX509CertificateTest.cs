@@ -20,19 +20,6 @@ using Netty.NET.Handler.Ssl.Util;
 
 namespace Netty.NET.Handler.Tests.Ssl.Util;
 
-// CLR: CertificateFactory.getInstance("X.509").generateCertificate(stream) is X509CertificateLoader.LoadCertificate, which
-// "Loads a single X.509 certificate from data, in either the PEM or DER encoding"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509certificateloader.loadcertificate?view=net-10.0),
-// and LazyX509Certificate is an X509Certificate2 (see its class comment). Each getter of the source is compared through
-// its X509Certificate2 counterpart: getVersion() Version, getSerialNumber() SerialNumberBytes, getIssuerDN() Issuer,
-// getIssuerX500Principal() IssuerName.RawData, getSubjectDN() Subject, getNotBefore()/getNotAfter() NotBefore/NotAfter,
-// getSigAlgName()/getSigAlgOID() SignatureAlgorithm.FriendlyName/Value, and getKeyUsage(), getExtendedKeyUsage(),
-// getBasicConstraints(), getSubjectAlternativeNames() and getIssuerAlternativeNames() the raw data of the key usage
-// (2.5.29.15), extended key usage (2.5.29.37), basic constraints (2.5.29.19), subject alternative name (2.5.29.17) and
-// issuer alternative name (2.5.29.18) extensions, absent ones compared as null. getTBSCertificate(), getSignature(),
-// getSigAlgParams() and the unique IDs have no X509Certificate2 member; RawData, the whole DER certificate that contains
-// them, is compared instead. assertEqualSans compares the raw data of an alternative name extension. CharsetUtil.UTF_8
-// is Encoding.UTF8.
 public class LazyX509CertificateTest
 {
 
@@ -88,8 +75,6 @@ public class LazyX509CertificateTest
         x509Certificate.Dispose();
     }
 
-    // CLR: the alternative names are compared as the raw data of their extension (see the class comment); a missing
-    // extension is null on both sides, as Java's null collection.
     private static void AssertEqualSans(byte[] expectedSans, byte[] actualSans)
     {
         if (expectedSans == null)
@@ -101,7 +86,6 @@ public class LazyX509CertificateTest
         Assert.Equal(expectedSans, actualSans);
     }
 
-    // CLR: the raw data of the extension with the given OID, or null when the certificate has none.
     private static byte[] ExtensionData(X509Certificate2 certificate, string oid)
     {
         X509Extension extension = certificate.Extensions[oid];

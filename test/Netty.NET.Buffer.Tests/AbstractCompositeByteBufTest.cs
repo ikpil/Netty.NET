@@ -123,10 +123,6 @@ public abstract class AbstractCompositeByteBufTest : AbstractByteBufTest
         return false;
     }
 
-    // CLR: the declared AbstractCompositeByteBufTest bodies that use the fixture factories newBuffer() and
-    // newCompositeBuffer(), so that every concrete composite fixture (BigEndian, Wrapped, SimpleLeakAware and
-    // AdvancedLeakAware composites) runs them on its own buffer type as in the source. The provider-matrix
-    // versions remain as CLR supplements in the Composite*Test classes.
     [Fact]
     public void TestIsContiguous()
     {
@@ -147,7 +143,6 @@ public abstract class AbstractCompositeByteBufTest : AbstractByteBufTest
         TestAddFlattenedComponents0(true);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestAddFlattenedComponents test name.
     private void TestAddFlattenedComponents0(bool addWrapped)
     {
         ByteBuf b1 = Unpooled.WrappedBuffer(new byte[] { 1, 2, 3 });
@@ -225,8 +220,6 @@ public abstract class AbstractCompositeByteBufTest : AbstractByteBufTest
         cbuf.AddComponent(Unpooled.EmptyBuffer);
         cbuf.AddComponent(Unpooled.EmptyBuffer);
 
-        // CLR: IEnumerator.MoveNext/Current replace Iterator.hasNext/next
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.ienumerator-1?view=net-10.0).
         using IEnumerator<ByteBuf> it = cbuf.GetEnumerator();
         Assert.True(it.MoveNext());
         Assert.Same(Unpooled.EmptyBuffer, it.Current);
@@ -234,8 +227,6 @@ public abstract class AbstractCompositeByteBufTest : AbstractByteBufTest
         Assert.Same(Unpooled.EmptyBuffer, it.Current);
         Assert.False(it.MoveNext());
 
-        // CLR: an exhausted enumerator's Current throws InvalidOperationException instead of next() throwing
-        // NoSuchElementException.
         Assert.Throws<InvalidOperationException>(() => it.Current);
         cbuf.Release();
     }
@@ -248,8 +239,6 @@ public abstract class AbstractCompositeByteBufTest : AbstractByteBufTest
         using IEnumerator<ByteBuf> it = cbuf.GetEnumerator();
         Assert.False(it.MoveNext());
 
-        // CLR: an exhausted enumerator's Current throws InvalidOperationException instead of next() throwing
-        // NoSuchElementException.
         Assert.Throws<InvalidOperationException>(() => it.Current);
         cbuf.Release();
     }
@@ -265,9 +254,6 @@ public abstract class AbstractCompositeByteBufTest : AbstractByteBufTest
 
         try
         {
-            // CLR: MoveNext combines hasNext/next and detects the component-count change;
-            // InvalidOperationException replaces ConcurrentModificationException, as for BCL collection
-            // enumerators (https://learn.microsoft.com/en-us/dotnet/api/system.collections.ienumerator.movenext?view=net-10.0).
             Assert.Throws<InvalidOperationException>(() =>
             {
                 it.MoveNext();
@@ -290,8 +276,6 @@ public abstract class AbstractCompositeByteBufTest : AbstractByteBufTest
 
         try
         {
-            // CLR: MoveNext combines hasNext/next and detects the component-count change;
-            // InvalidOperationException replaces ConcurrentModificationException.
             Assert.Throws<InvalidOperationException>(() =>
             {
                 it.MoveNext();
@@ -419,8 +403,6 @@ public abstract class AbstractCompositeByteBufTest : AbstractByteBufTest
     private void TestDecompose(int offset, int length, int expectedListSize)
     {
         byte[] bytes = new byte[1024];
-        // CLR: Random.Shared replaces ThreadLocalRandom.current()
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.random.shared?view=net-10.0).
         Random.Shared.NextBytes(bytes);
         ByteBuf buf = Unpooled.WrappedBuffer(bytes);
 
@@ -459,12 +441,8 @@ public abstract class AbstractCompositeByteBufTest : AbstractByteBufTest
         composite.AddComponents(new[] { sliced }, true);
 
         IReadOnlyList<ByteBuf> bufferList = composite.Decompose(0, 100);
-        // CLR: analyzer rule xUnit2013 requires Assert.Single for assertEquals(1, bufferList.size())
-        // (https://xunit.net/xunit.analyzers/rules/xUnit2013).
         Assert.Single(bufferList);
         ByteBuf decomposed = bufferList[0];
-        // CLR: assertSame on two boxed small Integer counts compares the cached values; Assert.Equal
-        // compares the counts directly.
         Assert.Equal(sliced.RefCnt, decomposed.RefCnt);
         decomposed.Release();
 
@@ -582,7 +560,6 @@ public abstract class AbstractCompositeByteBufTest : AbstractByteBufTest
                 }, true), true);
         byte[] arrayAsc = new byte[6];
         byte[] arrayDesc = new byte[6];
-        // CLR: Func<byte, bool> processors with captured counters replace the anonymous ByteProcessor classes.
         int ascIndex = 0;
         buf.ForEachByte(value =>
         {

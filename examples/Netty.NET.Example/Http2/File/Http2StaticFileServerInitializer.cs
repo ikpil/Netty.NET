@@ -21,9 +21,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Example.Http2.File;
 
-// CLR: SocketChannel is ISocketChannel and ChannelPipeline IChannelPipeline. The public initChannel(SocketChannel) widens
-// the protected ChannelInitializer.initChannel; a C# override cannot change the accessibility of the virtual method, so it
-// stays protected.
 public class Http2StaticFileServerInitializer : ChannelInitializer<ISocketChannel>
 {
 

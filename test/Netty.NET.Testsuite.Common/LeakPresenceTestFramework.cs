@@ -41,8 +41,8 @@ public sealed class LeakPresenceTestFramework : XunitTestFramework
         : base(configFileName)
     {
         this.configFileName = configFileName;
-        // CLR: xUnit creates the test framework before it discovers or runs tests, so the custom detector is set
-        // before any resource leak detector exists.
+        // XUnit creates the test framework before it discovers or runs tests, so the custom detector is set before
+        // any resource leak detector exists.
         LeakPresenceExtension.Initialize();
     }
 
@@ -53,7 +53,6 @@ public sealed class LeakPresenceTestFramework : XunitTestFramework
             return base.CreateExecutor(assembly);
         }
 
-        // CLR: the arguments of XunitTestFramework.CreateExecutor.
         return new Executor(new XunitTestAssembly(assembly, configFileName, null, null, null, null, null));
     }
 
@@ -176,8 +175,6 @@ public sealed class LeakPresenceTestFramework : XunitTestFramework
             IXunitTestClass testClass,
             IReadOnlyCollection<IXunitTestCase> testCases)
         {
-            // CLR: BeforeAll sets the scope holder of this async method's flow; the default class runner below runs in
-            // that flow, and the change is undone when this method returns, so the next class starts without a scope.
             LeakPresenceExtension.BeforeAll(testClass.Class, testClass.TestClassSimpleName);
             LeakPresenceExtension.ScopeWrapper scope = LeakPresenceExtension.WithTransferableScope.SCOPE.Value;
             RunSummary summary = await base.RunTestClass(testClass, testCases);

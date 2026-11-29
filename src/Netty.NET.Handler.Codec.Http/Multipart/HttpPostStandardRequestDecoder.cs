@@ -33,20 +33,6 @@ namespace Netty.NET.Handler.Codec.Http.Multipart;
  * You <strong>MUST</strong> call {@link #destroy()} after completion to release all resources.
  *
  */
-// CLR: HttpRequest is IHttpRequest, HttpContent IHttpContent, LastHttpContent ILastHttpContent and Charset Encoding.
-// TreeMap<String, List<InterfaceHttpData>>(CaseIgnoringComparator.INSTANCE) is a SortedDictionary with the comparator's
-// IComparer<string> ("SortedDictionary<TKey,TValue> requires a comparer implementation to perform key comparisons",
-// https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.sorteddictionary-2?view=net-10.0); map.get()
-// returning null is TryGetValue. offer(HttpContent) returns this class, which a C# interface implementation cannot
-// narrow, so IInterfaceHttpPostRequestDecoder.Offer is implemented explicitly and calls it. The constructor's
-// catch (Throwable) with PlatformDependent.throwException(e) is catch (Exception) with a rethrow;
-// getClass().getSimpleName() is nameof, and IllegalStateException is InvalidOperationException. readUnsignedByte() is
-// the unsigned ReadByte() of the Buffer port. catch (IOException | IllegalArgumentException) keeps the Java types with
-// HttpPostBodyUtil.IsIllegalArgument. The ByteProcessors UrlEncodedDetector and UrlDecoder are Func<byte, bool> in the
-// Common port, passed as their Process methods (as core's HttpChunkLineValidatingByteProcessor); their byte comparisons
-// and the (char) hiByte/(char) value conversions give the Java results for every octet with unsigned bytes ('%', '+'
-// and the hexadecimal digits are ASCII, and StringUtil.DecodeHexNibble returns -1 both for Java's sign-extended chars
-// and for the C# chars 0x80-0xFF). String.format("... '%d' ... '%s'") is string.Format with the invariant culture.
 public class HttpPostStandardRequestDecoder : IInterfaceHttpPostRequestDecoder
 {
 

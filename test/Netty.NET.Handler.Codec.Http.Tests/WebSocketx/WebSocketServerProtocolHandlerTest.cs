@@ -31,21 +31,7 @@ namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx;
 
 #pragma warning disable xUnit1051 // The source's close()/writeOutbound(...) observe no test cancellation.
 
-// CLR: Queue/ArrayDeque is Queue<T> (remove() is Dequeue(), which throws for an empty queue as remove() does) and
-// isEmpty() is Count == 0. A Java write(ctx, msg, promise) that completes the promise itself (MockOutboundHandler)
-// returns a completed Task, and one that keeps the promise without completing it (the stalling server) returns the
-// Task of a TaskCompletionSource it never completes, collected in stalledWrites. ChannelFuture/ChannelPromise are
-// Task/TaskCompletionSource: handler.close(ctx, promise) is CloseAsync(ctx, CancellationToken.None), whose Task
-// stands for applicationClosePromise. In testSimultaneousCloseDoesNotLeakOriginalPromise, Java's peerEchoWrite is
-// the promise that the protocol handler created for the peer's close frame and passed down the pipeline, so the
-// stalled handler saw that very promise; the Transport passes no promise down (each handler returns its own Task,
-// docs/transport-porting.md: promise arguments are the returned Task), so the stalled handler's
-// TaskCompletionSource is not the cascaded promise and the C# test checks the two stalled writes, the close and
-// the application's close Task, but cannot observe the cascaded promise. advanceTimeBy(n, MILLISECONDS) is
-// AdvanceTimeBy(TimeSpan.FromMilliseconds(n)); new EmbeddedChannel(false, false,...) and register() are the
-// Transport's EmbeddedChannel(bool, bool,...) and Register(). The private decode(ByteBuf, Class<T>) is the generic
-// Decode<T>(ByteBuf) (clazz.cast is a cast to T). The argument order of assertEquals(closeMessage.statusCode(),
-// code) is swapped into xUnit's (expected, actual) order.
+// Keep stalled writes pending so tests can observe the close protocol before a write completes.
 public class WebSocketServerProtocolHandlerTest
 {
 
@@ -564,8 +550,6 @@ public class WebSocketServerProtocolHandlerTest
         // Neither promise is left hanging forever: the application's own close promise completes, and so
         // does the promise cascaded from it for the peer's own (redundant) close frame.
         Assert.True(applicationClosePromise.IsCompleted);
-        // CLR: peerEchoWrite is the stalled handler's own TaskCompletionSource, not the cascaded promise (see the class
-        // comment), so it stays pending and assertTrue(peerEchoWrite.isDone()) has no C# counterpart.
         Assert.NotNull(peerEchoWrite);
 
         _ = client.CloseAsync();

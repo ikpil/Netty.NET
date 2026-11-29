@@ -21,9 +21,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Default implementation of {@linkplain Http2PriorityFrame}
  */
-// CLR: stream(Http2FrameStream) is a covariant override of AbstractHttp2StreamFrame.Stream. toString() keeps Java's
-// text: a null stream prints "null", numbers use the invariant culture and booleans print true/false
-// (Http2CodecUtil.ToJavaString).
 public sealed class DefaultHttp2PriorityFrame : AbstractHttp2StreamFrame, IHttp2PriorityFrame
 {
 

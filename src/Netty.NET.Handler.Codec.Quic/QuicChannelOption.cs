@@ -21,12 +21,9 @@ namespace Netty.NET.Handler.Codec.Quic;
 /**
  * {@link ChannelOption}s specific to QUIC.
  */
-// CLR: the Java class is a generic subclass of ChannelOption<T> whose only members are a private constructor and the
+// The Java class is a generic subclass of ChannelOption<T> whose only members are a private constructor and the
 // constants, so nothing can create or extend it. A static field of a generic C# class needs a type argument at every
-// use, so the constants live on a static class, as codec-http2 Http2StreamChannelOption keeps its constant;
-// valueOf(QuicChannelOption.class, name) is ChannelOption.ValueOf<T>(typeof(QuicChannelOption), name), which names the
-// option "<type>#<name>" as Java does. Boolean is bool. The private constructor (super(null), @SuppressWarnings) has no
-// counterpart on a static class.
+// use, so the constants live on a static class, as codec-http2 Http2StreamChannelOption keeps its constant.
 public static class QuicChannelOption
 {
 
@@ -49,7 +46,4 @@ public static class QuicChannelOption
      * Use <a href="https://blog.cloudflare.com/accelerating-udp-packet-transmission-for-quic/">GSO</a>
      * for QUIC packets if possible.
      */
-    // CLR: SEGMENTED_DATAGRAM_PACKET_ALLOCATOR is a ChannelOption<SegmentedDatagramPacketAllocator>; that type
-    // belongs to the datagram writes of the quiche codec, which msquic performs itself, so
-    // SegmentedDatagramPacketAllocator is recorded jvm-only-replaced in stage 2 and the option has no counterpart.
 }

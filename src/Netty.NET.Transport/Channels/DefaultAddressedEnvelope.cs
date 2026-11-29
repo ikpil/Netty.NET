@@ -90,7 +90,6 @@ public class DefaultAddressedEnvelope<T, TAddress> : IAddressedEnvelope<T, TAddr
         return this;
     }
 
-    // CLR: Java concatenation renders a null recipient as "null".
     public override string ToString()
     {
         string recipient = Recipient?.ToString() ?? "null";

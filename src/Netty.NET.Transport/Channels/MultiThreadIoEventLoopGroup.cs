@@ -165,8 +165,6 @@ public class MultiThreadIoEventLoopGroup : MultithreadEventLoopGroup, IIoEventLo
      * @param chooserFactory    the {@link EventExecutorChooserFactory} that is used to choose the
      * @param args              extra args that are passed to {@link #newChild(Executor, Object...)} method.
      */
-    // CLR: MultithreadEventExecutorGroup has no (ThreadFactory, EventExecutorChooserFactory) constructor; the
-    // factory becomes the ThreadPerTaskExecutor that MultithreadEventExecutorGroup creates for a ThreadFactory.
     protected MultiThreadIoEventLoopGroup(int nThreads, IThreadFactory threadFactory,
                                           IIoHandlerFactory ioHandlerFactory,
                                           IEventExecutorChooserFactory chooserFactory,
@@ -233,7 +231,6 @@ public class MultiThreadIoEventLoopGroup : MultithreadEventLoopGroup, IIoEventLo
      * Sets the {@link SingleThreadIoEventLoop#setIoRatio(int)} for all the {@link SingleThreadIoEventLoop}s
      * managed by this group.
      */
-    // CLR: NotSupportedException replaces UnsupportedOperationException.
     public void SetIoRatio(int ioRatio)
     {
         ObjectUtil.CheckInRange(ioRatio, 1, 100, "ioRatio");
@@ -258,8 +255,6 @@ public class MultiThreadIoEventLoopGroup : MultithreadEventLoopGroup, IIoEventLo
         return (IIoEventLoop)base.Next();
     }
 
-    // CLR: the default IoEventLoopGroup methods are not members of an implementing class, so the group exposes
-    // register(IoHandle), isCompatible(Class) and isIoType(Class) with the interface's default behaviour.
     public Task<IIoRegistration> RegisterAsync(IIoHandle handle)
     {
         return Next().RegisterAsync(handle);

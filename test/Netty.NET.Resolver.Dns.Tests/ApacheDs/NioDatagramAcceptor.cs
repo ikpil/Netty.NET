@@ -1,36 +1,5 @@
-// CLR: test-only stand-in for org.apache.mina.transport.socket.nio.NioDatagramAcceptor of Apache MINA 2.2.3, with the
-// session, filter chain and session config it creates:
+// Test fixture adapted from org.apache.mina.transport.socket.nio.NioDatagramAcceptor of Apache MINA 2.2.3, with the session, filter chain and session config it creates.
 // https://github.com/apache/mina/blob/2.2.3/mina-core/src/main/java/org/apache/mina/transport/socket/nio/NioDatagramAcceptor.java
-// https://github.com/apache/mina/blob/2.2.3/mina-core/src/main/java/org/apache/mina/core/filterchain/DefaultIoFilterChain.java
-// https://github.com/apache/mina/blob/2.2.3/mina-core/src/main/java/org/apache/mina/transport/socket/DefaultDatagramSessionConfig.java
-// Built on a BCL UDP Socket and one dedicated receive thread, as MINA runs one selector thread per acceptor:
-// - bind() opens the socket, applies SO_REUSEADDR from the session config, binds the default local address (the
-//   wildcard address with an ephemeral port when none is set) and starts the thread; a bind failure closes the socket
-//   and throws IOException("Error while binding on <address>\noriginal message : <message>") as open() does (the BCL
-//   SocketException is not an IOException, https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socketexception?view=net-10.0,
-//   so it becomes the inner exception where MINA copies the cause of the original IOException);
-// - every datagram is copied into IoBuffer.allocate(readBufferSize) (2048 bytes): DatagramChannel.receive silently
-//   discards what does not fit
-//   (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/channels/DatagramChannel.html), so the
-//   socket receives into a 64 KiB array and only the first readBufferSize bytes are kept, because Socket.ReceiveFrom
-//   throws when a datagram is larger than its buffer
-//   (https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socket.receivefrom?view=net-10.0);
-// - a session per remote address is created on its first datagram (sessionCreated then sessionOpened on the handler,
-//   where TestDnsServer adds its codec), and the buffer is fired through the session's filter chain to the handler,
-//   all on the receive thread, so the RecordStore and filterMessage run one request at a time, as in MINA;
-// - session.write(message) runs the chain's filterWrite from the last filter to the first and sends a non-empty
-//   IoBuffer to the session's remote address at the head; an empty buffer sends nothing; an exception of a filter, of
-//   the handler or of the send fires exceptionCaught on the handler (DefaultIoFilterChain), and closeNow() removes the
-//   session so the next datagram from that address creates a new one;
-// - unbind()/dispose() close the socket, wait for the receive thread and close the sessions (closeOnDeactivation is
-//   true by default); getLocalAddress() is null when nothing is bound.
-// A receive that fails with WSAECONNRESET is skipped: on Windows it reports an ICMP "Port Unreachable" caused by an
-// earlier send to a client socket that is gone
-// (https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsarecvfrom), which would otherwise end the
-// loop. Not reproduced: the ExpiringSessionRecycler (sessions idle for 60 seconds expire; here they last until closed
-// or unbound), idle notification, the IoServiceListener events, write queues and futures (writes are synchronous),
-// binding several addresses, and the Linux IPv4-compatible address workaround of localAddress(DatagramChannel). The
-// "unexpected exception" reports of MINA's ExceptionMonitor go to Common's InternalLoggerFactory logger.
 
 using System;
 using System.Collections.Generic;
@@ -207,7 +176,6 @@ public sealed class NioDatagramAcceptor : IDatagramAcceptor
     {
         if (!(localAddress is IPEndPoint ipLocalAddress))
         {
-            // CLR: DatagramSocket.bind rejects an unresolved InetSocketAddress ("Unresolved address").
             throw new IOException("Error while binding on " + localAddress + "\n" +
                                   "original message : Unresolved address");
         }
@@ -252,7 +220,6 @@ public sealed class NioDatagramAcceptor : IDatagramAcceptor
             }
             catch (SocketException e) when (e.SocketErrorCode == SocketError.ConnectionReset)
             {
-                // CLR: ICMP "Port Unreachable" for an earlier send (see the header).
                 continue;
             }
             catch (Exception e) when (e is SocketException || e is ObjectDisposedException)
@@ -354,7 +321,6 @@ public sealed class NioDatagramAcceptor : IDatagramAcceptor
         buf.Position(buf.Limit());
     }
 
-    // CLR: org.apache.mina.transport.socket.nio.NioSession / NioDatagramSession.
     private sealed class NioSession : IIoSession
     {
         private readonly NioDatagramAcceptor service;
@@ -433,7 +399,6 @@ public sealed class NioDatagramAcceptor : IDatagramAcceptor
         }
     }
 
-    // CLR: org.apache.mina.core.filterchain.DefaultIoFilterChain: the head sends, the tail calls the handler.
     private sealed class DefaultIoFilterChain : IIoFilterChain
     {
         private readonly NioSession session;
@@ -622,8 +587,6 @@ public sealed class NioDatagramAcceptor : IDatagramAcceptor
         }
     }
 
-    // CLR: org.apache.mina.transport.socket.DefaultDatagramSessionConfig (reuseAddress false by default) with
-    // AbstractIoSessionConfig.readBufferSize (2048 by default).
     private sealed class DefaultDatagramSessionConfig : IDatagramSessionConfig
     {
         private volatile bool reuseAddress;

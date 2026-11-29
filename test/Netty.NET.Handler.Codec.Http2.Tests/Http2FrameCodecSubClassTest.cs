@@ -16,10 +16,6 @@
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
-// CLR: the subclass in another package of Java is a subclass in the test assembly; Http2FrameCodec's protected
-// constructor is protected internal (src/Netty.NET.Handler.Codec.Http2/Http2FrameCodec.cs), which a derived class
-// calls through its protected part, as Java's subclass does. The package-private constructor of MyHttp2FrameCodec is
-// internal.
 public class Http2FrameCodecSubClassTest
 {
 

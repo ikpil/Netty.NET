@@ -44,11 +44,7 @@ namespace Netty.NET.Handler.Codec.Socksx.V5;
  * </ul>
  * </p>
  */
-// CLR: List<Object> out is IList<object> @out and 'in' is @in. A plain ByteToMessageDecoder throws no REPLAY signal,
-// so catch (Exception) needs no Signal filter. The version is printed as the signed Java byte ((sbyte) version,
-// invariant culture; see Socks5CommandRequestDecoder). The unreachable default branch throws InvalidOperationException
-// for java.lang.Error (see Netty.NET.Handler.Codec.Socks.SocksInitRequestDecoder); unlike the Java Error it would be
-// caught by catch (Exception) and reported through fail().
+// Unlike the Java Error it would be caught by catch (Exception) and reported through fail().
 public sealed class Socks5PrivateAuthResponseDecoder : ByteToMessageDecoder
 {
 

@@ -20,7 +20,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
  * Allows to customize how the mask is generated that is used to mask the {@link WebSocketFrame}. Masking
  * is only be done on the client-side.
  */
-// CLR: the Java interface takes the I prefix (owner rule).
 public interface IWebSocketFrameMaskGenerator
 {
 

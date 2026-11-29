@@ -28,15 +28,10 @@ namespace Netty.NET.Handler.Codec;
 /**
  * Special {@link AbstractList} implementation which is used within our codec base classes.
  */
-// CLR: java.util.List<Object> is IList<object> (Java collection interfaces map to the BCL interfaces). get/set are the
-// indexer, size() is Count, add(int, Object) is Insert, remove(int) is RemoveAt (which returns nothing), and the
-// RandomAccess marker has no counterpart. The members AbstractList derives from get/size (indexOf, contains, toArray,
-// iterator, remove(Object)) are implemented over the backing array.
 internal sealed class CodecOutputList : IList<object>
 {
     private static readonly ICodecOutputListRecycler NOOP_RECYCLER = new NoopRecycler();
 
-    // CLR: the anonymous recycler is a named nested class.
     private sealed class NoopRecycler : ICodecOutputListRecycler
     {
         public void Recycle(CodecOutputList @object)
@@ -155,7 +150,6 @@ internal sealed class CodecOutputList : IList<object>
         {
             Insert0(size, element);
         }
-        // CLR: an array store past the end throws IndexOutOfRangeException (the runtime array check).
         catch (IndexOutOfRangeException)
         {
             // This should happen very infrequently so we just catch the exception and try again.
@@ -291,7 +285,6 @@ internal sealed class CodecOutputList : IList<object>
         return array[index];
     }
 
-    // CLR: IndexOutOfBoundsException is ArgumentOutOfRangeException, with the source text as the message.
     private void CheckIndex(int index)
     {
         if (index >= size)
@@ -302,7 +295,6 @@ internal sealed class CodecOutputList : IList<object>
         }
     }
 
-    // CLR: the private insert(int, Object) is Insert0 because IList<T>.Insert(int, T) is the public add(int, Object).
     private void Insert0(int index, object element)
     {
         array[index] = element;
@@ -316,7 +308,6 @@ internal sealed class CodecOutputList : IList<object>
 
         if (newCapacity < 0)
         {
-            // CLR: OutOfMemoryError is OutOfMemoryException.
             throw new OutOfMemoryException();
         }
 

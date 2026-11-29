@@ -47,7 +47,6 @@ public class ManualIoEventLoop : AbstractScheduledEventExecutor, IIoEventLoop
 
     private readonly AtomicInteger _state;
     private readonly TaskCompletionSource _terminationFuture = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    // CLR: LinkedBlockingQueue is the unbounded IQueue that fetchFromScheduledTaskQueue accepts; it is only polled.
     private readonly IQueue<Action> _taskQueue = new LinkedBlockingQueue<Action>(int.MaxValue, ReferenceEqualityComparer.Instance);
     private readonly IIoHandlerContext _nonBlockingContext;
     private readonly BlockingIoHandlerContext _blockingContext;
@@ -61,7 +60,6 @@ public class ManualIoEventLoop : AbstractScheduledEventExecutor, IIoEventLoop
     private long _gracefulShutdownStartTime;
     private long _lastExecutionTime;
     private bool _initialized;
-    // CLR: a native close offloaded to a TaskScheduler reserves its owner callback; termination waits for it.
     private int _pendingCloseCompletions;
 
     /**
@@ -255,7 +253,6 @@ public class ManualIoEventLoop : AbstractScheduledEventExecutor, IIoEventLoop
         int run = RunAllTasks(-1, false);
         _handler.PrepareToDestroy();
 
-        // CLR: an offloaded native close keeps the loop alive until its reserved owner callback has run.
         if (ConfirmShutdown() && _pendingCloseCompletions == 0)
         {
             // Destroy the handler now and run all remaining tasks.
@@ -369,7 +366,6 @@ public class ManualIoEventLoop : AbstractScheduledEventExecutor, IIoEventLoop
         return Run(waitNanos, 0);
     }
 
-    // CLR: InvalidOperationException replaces IllegalStateException.
     private void CheckCurrentThread()
     {
         if (!InEventLoop(Thread.CurrentThread))
@@ -409,8 +405,6 @@ public class ManualIoEventLoop : AbstractScheduledEventExecutor, IIoEventLoop
     /**
      * @deprecated Use {@link #register(IoHandle)}
      */
-    // CLR: the Task-returning RegisterAsync(IChannel) replaces the deprecated register(Channel),
-    // register(ChannelPromise) and register(Channel, ChannelPromise) overloads.
     public Task RegisterAsync(IChannel channel, CancellationToken cancellationToken = default)
     {
         ObjectUtil.CheckNotNull(channel, "channel");
@@ -418,7 +412,6 @@ public class ManualIoEventLoop : AbstractScheduledEventExecutor, IIoEventLoop
         return channel.RegisterAsync(this, cancellationToken);
     }
 
-    // CLR: Task<IIoRegistration> replaces Future<IoRegistration>; the TaskCompletionSource is the promise.
     public Task<IIoRegistration> RegisterAsync(IIoHandle handle)
     {
         var promise = new TaskCompletionSource<IIoRegistration>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -538,7 +531,6 @@ public class ManualIoEventLoop : AbstractScheduledEventExecutor, IIoEventLoop
         }
     }
 
-    // CLR: TimeSpan replaces the (long, TimeUnit) pair; ArgumentException replaces IllegalArgumentException.
     public sealed override Task ShutdownGracefullyAsync(TimeSpan quietPeriod, TimeSpan timeout)
     {
         ObjectUtil.CheckPositiveOrZero(quietPeriod.Ticks, "quietPeriod");
@@ -563,7 +555,6 @@ public class ManualIoEventLoop : AbstractScheduledEventExecutor, IIoEventLoop
         Shutdown0(-1, -1, ST_SHUTDOWN);
     }
 
-    // CLR: StopAsync is the Task-returning shutdown() of the Common executor contract.
     public sealed override Task StopAsync()
     {
         Shutdown0(-1, -1, ST_SHUTDOWN);
@@ -587,8 +578,8 @@ public class ManualIoEventLoop : AbstractScheduledEventExecutor, IIoEventLoop
         return _state.Get() == ST_TERMINATED;
     }
 
-    // CLR: invokeAny/invokeAll have no counterpart on the Task-based executor; the synchronous AwaitTermination is
-    // the blocking call that would deadlock when made by the owner before termination.
+    // The synchronous AwaitTermination is the blocking call that would deadlock when made by the owner before
+    // termination.
     public sealed override bool AwaitTermination(TimeSpan timeout)
     {
         if (!_terminationFuture.Task.IsCompleted)
@@ -609,7 +600,6 @@ public class ManualIoEventLoop : AbstractScheduledEventExecutor, IIoEventLoop
         }
     }
 
-    // CLR: RejectedExecutionException is Common's port of the Java exception.
     public sealed override void Execute(Action command)
     {
         ObjectUtil.CheckNotNull(command, "command");
@@ -686,7 +676,6 @@ public class ManualIoEventLoop : AbstractScheduledEventExecutor, IIoEventLoop
         return !_taskQueue.IsEmpty();
     }
 
-    // CLR: InvalidOperationException replaces IllegalStateException.
     private bool ConfirmShutdown()
     {
         if (!IsShuttingDown())

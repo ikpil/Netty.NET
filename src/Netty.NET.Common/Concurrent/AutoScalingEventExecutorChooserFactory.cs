@@ -42,7 +42,6 @@ namespace Netty.NET.Common.Concurrent;
  * {@code scalingPatienceCycles} defines how many consecutive monitoring windows a condition must be met
  * before a scaling action is triggered.
  */
-// CLR adaptation: TimeSpan replaces utilizationWindow/windowUnit. Java inner classes hold explicit owner references; Interlocked/Volatile replace AtomicReference.
 public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChooserFactory
 {
 
@@ -80,7 +79,6 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
         maxChildren = ObjectUtil.CheckPositive(maxThreads, "maxThreads");
         if (minThreads > maxThreads)
         {
-            // CLR: String.format formats with the default locale; CurrentCulture is its counterpart.
             throw new ArgumentException(string.Create(CultureInfo.CurrentCulture, $"minThreads: {minThreads} must not be greater than maxThreads: {maxThreads}"));
         }
 
@@ -170,7 +168,6 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
             if (executors.Length > 0)
             {
                 Task termination = executors[0].TerminationFuture;
-                // CLR adaptation: scheduled-task cancellation is thread-safe;
                 // no Future listener or caller context owns this lifecycle action.
                 termination.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(() =>
                 {
@@ -259,9 +256,8 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
                 newActiveList.AddRange(oldState.activeExecutors);
                 newActiveList.AddRange(wokenUp);
 
-                // CLR: publish activation time with the same immutable membership snapshot.
-                // A resumed worker must have a complete configured window before its
-                // utilization can count toward sustained idle/busy patience.
+                // A resumed worker must have a complete configured window before its utilization can count toward
+                // sustained idle/busy patience.
                 var resumedAt = new Dictionary<IEventExecutor, long>(oldState.resumedAt, ReferenceEqualityComparer.Instance);
                 long resumeTime = executors[0].Ticker().NanoTime();
 
@@ -337,11 +333,8 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
                     totalTime = unchecked(now - lastCheckTimeNanos);
                 }
 
-                // CLR adaptation: sample once per scheduled measurement window.
-                // Catch-up callbacks before the next boundary must not reset
-                // activity or count as consecutive idle cycles. Keep the original
-                // fixed-rate phase; rebasing every boundary to a late invocation
-                // would slow monitoring and alias periodic activity reports.
+                // Catch-up callbacks before the next boundary must not reset activity or count as consecutive idle
+                // cycles.
                 if (hasCheckTime && totalTime > 0 && unchecked(now - nextCheckTimeNanos) < 0)
                     return;
 

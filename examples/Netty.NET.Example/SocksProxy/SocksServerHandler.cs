@@ -21,13 +21,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Example.SocksProxy;
 
-// CLR: @ChannelHandler.Sharable is the [Sharable] attribute, and channelRead0 is protected as the abstract
-// SimpleChannelInboundHandler.ChannelRead0 it overrides (an override cannot change the accessibility). SocksVersion is a
-// sealed class with static readonly constants (codec-socks), so the switch over version() matches each constant with a
-// case guard. The Java interfaces SocksMessage, Socks4CommandRequest, Socks5InitialRequest, Socks5PasswordAuthRequest,
-// Socks5PrivateAuthRequest and Socks5CommandRequest are the I-prefixed interfaces. ctx.write/close return Tasks that
-// are discarded as Java discards the futures, and throwable.printStackTrace() writes Exception.ToString() to
-// Console.Error.
 [Sharable]
 public sealed class SocksServerHandler : SimpleChannelInboundHandler<ISocksMessage>
 {

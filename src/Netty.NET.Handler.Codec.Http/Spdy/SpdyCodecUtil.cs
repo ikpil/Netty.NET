@@ -22,9 +22,6 @@ using static Netty.NET.Common.Internal.ObjectUtil;
 
 namespace Netty.NET.Handler.Codec.Spdy;
 
-// CLR: Every dictionary octet is below 0x80, so the Java byte and CLR byte values match. ByteBuf.getByte returns
-// the unsigned CLR byte in the Buffer port (owner decision), and every read masks it (& 0xFF, & 0x7F), so the Java
-// results are kept.
 internal static class SpdyCodecUtil
 {
 

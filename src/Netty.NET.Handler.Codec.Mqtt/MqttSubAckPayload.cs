@@ -52,10 +52,6 @@ public class MqttSubAckPayload
         this.reasonCodes = list.AsReadOnly();
     }
 
-    // CLR: the elements are int, a value type that "can't" be null
-    // (https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/value-types), while a Java Integer
-    // element can be null; the source stops at the first null element, a case a C# caller cannot produce, so that
-    // check has no counterpart.
     public MqttSubAckPayload(IEnumerable<int> reasonCodes)
     {
         ObjectUtil.CheckNotNull(reasonCodes, "reasonCodes");
@@ -111,10 +107,6 @@ public class MqttSubAckPayload
         return reasonCodes;
     }
 
-    // CLR: appending a java.util.List writes AbstractCollection.toString(): the elements in iteration order "enclosed in
-    // square brackets", separated by ", ", converted "as by String.valueOf(Object)"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/AbstractCollection.html#toString()); the
-    // C# collection ToString() returns its type name, so that text is built here.
     public override string ToString()
     {
         return new StringBuilder(StringUtil.SimpleClassName(this))

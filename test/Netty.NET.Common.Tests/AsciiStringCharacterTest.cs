@@ -267,7 +267,6 @@ public class AsciiStringCharacterTest
             array[offset + i] = s1[i];
         }
 
-        // CLR adaptation: CharBuffer contributes a sliced character sequence, not a buffer API.
         ICharSequence buffer = new StringCharSequence(new string(array), offset, s1.Length);
         Assert.Equal(AsciiString.HashCode( Seq(s1)), AsciiString.HashCode( Seq(buffer)));
     }

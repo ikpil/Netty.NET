@@ -55,20 +55,6 @@ namespace Netty.NET.Handler.Codec.Stomp;
  * consumption. Note, that every message, even with no content decodes with {@link LastStompContentSubframe} at the end
  * to simplify upstream message parsing.
  */
-// CLR: Java keeps types and methods in separate name spaces, but the nested type State hides the inherited
-// ReplayingDecoder.State() methods in C# ("a constant, field, property, or type... hides all base class members
-// that share its name", https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/new-modifier),
-// so the enum is declared new and state() is called as base.State(). Signal is an Exception here but a
-// java.lang.Error in the source, which catch (Exception) does not catch, so the two catch (Exception) blocks
-// filter when (e is not Signal) and the REPLAY signal reaches ReplayingDecoder as in Java. The C#
-// ReplayingDecoderByteBuf view reads WriterIndex as int.MaxValue while not terminated, where the Java view returns
-// the cumulation's writer index, so in.writerIndex() is the cumulation's InternalBuffer().WriterIndex. The switch
-// sections that fall through end with goto case
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/selection-statements). The static
-// import ByteBufUtil.* is using static ByteBufUtil: ReadBytes(ctx.Alloc(), in, length) reads through
-// in.ReadBytes(ByteBuf dst), which the ReplayingDecoderByteBuf view supports, when the allocator returns exactly
-// length writable bytes (src/Netty.NET.Buffer/ByteBufUtil.cs; the owner-revisit item of 2026-11-19, done
-// 2026-11-24).
 public class StompSubframeDecoder : ReplayingDecoder<StompSubframeDecoder.State>
 {
 
@@ -278,12 +264,8 @@ public class StompSubframeDecoder : ReplayingDecoder<StompSubframeDecoder.State>
         ReleaseLastContentIfNeeded();
     }
 
-    // CLR: StompCommand.valueOf(String) accepts a name only if it "must match exactly an identifier used to declare an
-    // enum constant" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Enum.html#valueOf(java.lang.Class,java.lang.String)),
-    // while Enum.Parse also accepts "the name or numeric value of one or more enumerated constants"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.enum.parse); the name is therefore checked with
-    // Enum.IsDefined (https://learn.microsoft.com/en-us/dotnet/api/system.enum.isdefined) and an undefined one throws the
-    // ArgumentException that IllegalArgumentException maps to (docs/codec-base-porting.md, Shared CLR adaptations).
+    // The name is therefore checked with Enum.IsDefined and an undefined one throws the ArgumentException that
+    // IllegalArgumentException maps to (docs/codec-base-porting.md, Shared CLR adaptations).
     private StompCommand ReadCommand(ByteBuf @in)
     {
         ICharSequence commandSequence = commandParser.Parse(@in);
@@ -332,7 +314,6 @@ public class StompSubframeDecoder : ReplayingDecoder<StompSubframeDecoder.State>
         }
     }
 
-    // CLR: the number in the message uses the invariant culture (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
     private static long GetContentLength(IStompHeaders headers)
     {
         long contentLength = headers.GetLong(IStompHeaders.CONTENT_LENGTH, 0L);
@@ -349,9 +330,6 @@ public class StompSubframeDecoder : ReplayingDecoder<StompSubframeDecoder.State>
         return contentLength;
     }
 
-    // CLR: Java concatenates the signed byte (-128..127) into the message; the System.Byte that readByte() returns is
-    // cast to sbyte to keep that text (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types).
-    // IllegalStateException is InvalidOperationException (docs/codec-base-porting.md, Shared CLR adaptations).
     private static void SkipNullCharacter(ByteBuf buffer)
     {
         byte b = buffer.ReadByte();
@@ -390,13 +368,6 @@ public class StompSubframeDecoder : ReplayingDecoder<StompSubframeDecoder.State>
         lastContent = null;
     }
 
-    // CLR: the class implements ByteProcessor, which is Func<byte, bool> in the Buffer port, through its virtual
-    // Process method group. Sign: the INITIAL BRANCH tests nextByte >= 0 on the signed Java byte (an ASCII byte);
-    // the System.Byte is read as (sbyte) there
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types).
-    // The other masks (& 0x3F, & 0xE0, & 0x1F, & 0x0F) give the same bits for the signed and the unsigned value.
-    // The char compound assignment casts its int operand, which Java narrows implicitly. The line length in the
-    // message uses the invariant culture.
     private class Utf8LineParser
     {
 
@@ -500,9 +471,6 @@ public class StompSubframeDecoder : ReplayingDecoder<StompSubframeDecoder.State>
         }
     }
 
-    // CLR: Java String is a CharSequence, but C# string is not an ICharSequence, so the header name and value
-    // Strings are added as the Common StringCharSequence, whose Equals matches String.equals.
-    // IllegalArgumentException is ArgumentException, and the header count uses the invariant culture.
     private sealed class HeaderParser : Utf8LineParser
     {
 

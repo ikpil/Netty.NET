@@ -23,15 +23,8 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
-// CLR: as codec-http's HttpChunkedInputTest (test/Netty.NET.Handler.Codec.Http.Tests/HttpChunkedInputTest.cs): the
-// static initializer is the static constructor; File is FileInfo, FileOutputStream a FileStream,
-// ByteArrayInputStream and Channels.newChannel(InputStream) are MemoryStream, and File.deleteOnExit() is the
-// AppDomain.ProcessExit deletion that handler's ChunkedWriteHandlerTest uses for the same temporary file
-// (test/Netty.NET.Handler.Tests/Stream/ ChunkedWriteHandlerTest.cs; docs/handler-porting.md, java.io and NIO).
-// RuntimeException is Exception. ByteBufAllocator.DEFAULT is the Buffer port's IByteBufAllocator.Default. The
-// @Deprecated readChunk(ChannelHandlerContext) override of the test input is not ported with the interface member
-// (src/Netty.NET.Handler/Stream/IChunkedInput.cs). ChunkedInput<?>... is params object[] (the inputs are written
-// as messages), readOutbound() is ReadOutbound<IHttp2DataFrame>() and content() is the Content property.
+// The @Deprecated readChunk(ChannelHandlerContext) override of the test input is not ported with the interface member
+// (src/Netty.NET.Handler/Stream/IChunkedInput.cs).
 public class Http2DataChunkedInputTest
 {
     private static readonly byte[] BYTES = new byte[1024 * 64];
@@ -164,8 +157,6 @@ public class Http2DataChunkedInputTest
 
             while (buffer.IsReadable())
             {
-                // CLR: Java compares the signed byte (byte) i with the signed readByte(); both sides are the unsigned
-                // System.Byte here (owner decision: ReadByte returns an unsigned byte), which is equal for every octet.
                 Assert.Equal(BYTES[i++], buffer.ReadByte());
                 read++;
 
@@ -186,7 +177,6 @@ public class Http2DataChunkedInputTest
         Assert.True(http2DataFrame.IsEndStream(), "Last chunk must be Http2DataFrame#isEndStream() set to true");
     }
 
-    // CLR: File.deleteOnExit() (see the class comment).
     private static void DeleteOnExit(FileInfo file)
     {
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>

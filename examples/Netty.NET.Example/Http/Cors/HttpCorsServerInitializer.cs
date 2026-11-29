@@ -65,9 +65,6 @@ namespace Netty.NET.Example.Http.Cors;
  * corsConfig.exposedHeaders("custom-response-header");
  * </pre>
  */
-// CLR: SocketChannel is ISocketChannel and ChannelPipeline is IChannelPipeline. The public initChannel(SocketChannel)
-// widens the protected ChannelInitializer.initChannel; a C# override cannot change the accessibility of the virtual
-// method, so it stays protected. ChunkedWriteHandler is in Netty.NET.Handler.Stream (io.netty.handler.stream).
 public class HttpCorsServerInitializer : ChannelInitializer<ISocketChannel>
 {
     private readonly SslContext sslCtx;

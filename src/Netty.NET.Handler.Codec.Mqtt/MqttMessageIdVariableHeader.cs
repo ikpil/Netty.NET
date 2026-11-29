@@ -50,7 +50,6 @@ public class MqttMessageIdVariableHeader
         return messageId;
     }
 
-    // CLR: the int uses the invariant culture (https://learn.microsoft.com/dotnet/api/system.int32.tostring).
     public override string ToString()
     {
         return new StringBuilder(StringUtil.SimpleClassName(this))
@@ -65,7 +64,6 @@ public class MqttMessageIdVariableHeader
         return new MqttMessageIdAndPropertiesVariableHeader(messageId, MqttProperties.NO_PROPERTIES);
     }
 
-    // CLR: Java package access is internal (the assembly), as for the package-level members of codec-base.
     internal virtual MqttMessageIdAndPropertiesVariableHeader WithDefaultEmptyProperties()
     {
         return WithEmptyProperties();

@@ -20,10 +20,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Example.Qotm;
 
-// CLR: channelRead0 is protected as the abstract SimpleChannelInboundHandler.ChannelRead0 it overrides (an override
-// cannot change the accessibility). msg.content() is the Content property, CharsetUtil.UTF_8 is Encoding.UTF8,
-// startsWith is an ordinal StartsWith and substring(6) Substring(6). close() discards its Task as Java discards the
-// future, and cause.printStackTrace() writes Exception.ToString() to Console.Error.
 public class QuoteOfTheMomentClientHandler : SimpleChannelInboundHandler<DatagramPacket>
 {
 

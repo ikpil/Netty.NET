@@ -24,10 +24,6 @@ namespace Netty.NET.Handler.Codec.Smtp;
 /**
  * The command part of a {@link SmtpRequest}.
  */
-// CLR: The static initializer is the static constructor, which runs after the static field initializers.
-// HashMap<String, SmtpCommand> is Dictionary<string, SmtpCommand>, read with GetValueOrDefault. name() stays a
-// method; hashCode()/equals(Object)/toString() are the BCL GetHashCode()/Equals(object)/ ToString(). checkNotNull
-// throws ArgumentNullException.
 [UnstableApi]
 public sealed class SmtpCommand
 {

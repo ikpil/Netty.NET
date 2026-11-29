@@ -20,8 +20,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Socks.Tests.Socksx.V4;
 
-// CLR: the SLF4J Logger is Netty.NET.Common's IInternalLogger from InternalLoggerFactory (SLF4J is one of the backends
-// of Netty's InternalLoggerFactory, which Common ports); the private helper keeps its name test (Test).
 public class Socks4ClientDecoderTest
 {
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(Socks4ClientDecoderTest));

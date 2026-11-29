@@ -18,7 +18,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Registry of all standard frame types defined by the HTTP/2 specification.
  */
-// CLR: the final class with a private constructor is a static class of byte constants.
 public static class Http2FrameTypes
 {
     public const byte DATA = 0x0;

@@ -21,8 +21,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Socks.Tests.Socksx.V5;
 
-// CLR: NullPointerException from checkNotNull is ArgumentNullException and IllegalArgumentException is
-// ArgumentException.
 public class DefaultSocks5CommandResponseTest
 {
     [Fact]

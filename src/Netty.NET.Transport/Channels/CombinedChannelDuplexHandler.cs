@@ -469,7 +469,6 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
             return this;
         }
 
-        // CLR: keeps the text of the delegated context, as this context formerly inherited its toString().
         public override string ToString()
         {
             return Ctx.ToString();

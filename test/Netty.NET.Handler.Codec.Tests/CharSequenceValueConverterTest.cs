@@ -19,8 +19,6 @@ using Netty.NET.Handler.Codec;
 
 namespace Netty.NET.Handler.Codec.Tests;
 
-// CLR: AsciiString.of takes an ICharSequence, so the Java String literal is wrapped as a StringCharSequence. Java
-// byte is sbyte (see IValueConverter) and NumberFormatException is FormatException.
 public class CharSequenceValueConverterTest
 {
 

@@ -35,30 +35,7 @@ using HttpDataType = Netty.NET.Handler.Codec.Http.Multipart.IInterfaceHttpData.H
 
 namespace Netty.NET.Example.Http.Upload;
 
-// CLR adaptations:
-// - java.util.logging's Logger.getLogger(...) is Common's InternalLoggerFactory logger; logger.info is Info and
-//   logger.log(Level.WARNING, msg, cause) is Warn(msg, cause).
-// - The static initializer is the static constructor; DiskFileUpload/DiskAttribute keep their public static fields
-//   (baseDirectory, deleteOnExitTemporaryFile) under the Java names.
-// - new URI(request.uri()).getPath() is the decoded path (Uri.UnescapeDataString of AbsolutePath) of a System.Uri. A
-//   Uri gives no path for a relative reference such as the origin-form "/formpost?x=1", so the request target is
-//   resolved against a placeholder origin (http://localhost/); an absolute-form target, which HttpUploadClient sends,
-//   keeps its own. A malformed target throws UriFormatException where Java throws URISyntaxException.
-// - HttpRequest/HttpObject/HttpContent/LastHttpContent/FullHttpResponse, Attribute, FileUpload, HttpData,
-//   HttpDataFactory and InterfaceHttpData are the I-prefixed codec-http interfaces; Cookie is ICookie, Set<Cookie> is
-//   ISet<ICookie> and Collections.emptySet() is ImmutableHashSet<ICookie>.Empty. The nested HttpPostRequestDecoder
-//   exceptions and InterfaceHttpData.HttpDataType are named by using aliases, as the Java imports name them, and
-//   HttpDataType.name() is the enum's ToString(). Map.Entry<String, String> of the headers is IEntry<string, string> and
-//   Map<String, List<String>> is IDictionary<string, IList<string>>.
-// - Java string concatenation writes a boolean as "true"/"false"; C# bool.ToString() is "True"/"False", so the two
-//   booleans are written with the Java spelling. StringBuilder.setLength(0) is Clear(), copiedBuffer(...,
-//   CharsetUtil.UTF_8) is CopiedBuffer(..., Encoding.UTF8) and IOException is System.IO.IOException.
-// - readHttpDataChunkByChunk declares a second local named data after the loop whose body declares one; C# forbids a
-//   local that reuses the name of a nested scope's local (CS0136), so the second one is currentData.
-// - channel.writeAndFlush returns a Task (ChannelFuture); ChannelFutureListener.CLOSE is a synchronous Task continuation
-//   that closes the channel on its event loop (Common's EventExecutorTaskScheduler), as codec-http's CorsHandler maps
-//   it. printStackTrace() writes the exception to Console.Error and ctx.channel().close() is CloseAsync(), whose Task is
-//   discarded as Java discards the future.
+// Resolve origin-form request targets against a placeholder origin. Absolute-form targets keep their own origin.
 public class HttpUploadServerHandler : SimpleChannelInboundHandler<IHttpObject>
 {
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(HttpUploadServerHandler));

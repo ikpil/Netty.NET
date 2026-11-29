@@ -58,10 +58,6 @@ public sealed class MqttConnAckVariableHeader
         return properties;
     }
 
-    // CLR: Java string conversion writes a null reference as "null" and a boolean as "true"/"false"
-    // (https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.11); StringBuilder.Append writes nothing for
-    // null and Boolean.ToString() returns "True"/"False" (https://learn.microsoft.com/dotnet/api/system.boolean.tostring),
-    // so the Java text is kept explicitly.
     public override string ToString()
     {
         return new StringBuilder(StringUtil.SimpleClassName(this))

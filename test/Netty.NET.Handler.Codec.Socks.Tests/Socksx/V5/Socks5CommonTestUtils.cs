@@ -20,7 +20,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Socks.Tests.Socksx.V5;
 
-// CLR: the Java interface Socks5Message is ISocks5Message; out is @out.
 internal sealed class Socks5CommonTestUtils
 {
     /**

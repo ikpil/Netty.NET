@@ -24,11 +24,7 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Codec.Quic.Tests;
 
-// CLR: @ParameterizedTest @MethodSource("newSslTaskExecutors") is a theory over AbstractQuicTest.NewSslTaskExecutors().
-// Future.get()/sync() are awaits and Future.await().cause() is the exception of the awaited Task (Cause). CountDownLatch
-// is CountdownEvent, waited with the test timeout and counted down at most to zero as Java's latch is;
-// assertInstanceOf(QuicException.class, ...) is Assert.IsAssignableFrom<QuicException>. The anonymous handlers are the
-// private nested classes below. QuicStreamLimitChangedEvent follows the peer's stream limits that msquic reports
+// QuicStreamLimitChangedEvent follows the peer's stream limits that msquic reports
 // (QuicConnectionOptions.StreamCapacityCallback, docs/codec-classes-quic-porting.md): once when the connection is
 // established and again when the peer allows more streams.
 //
@@ -156,7 +152,6 @@ public class QuicStreamLimitTest : AbstractQuicTest
         }
     }
 
-    // CLR-only: CountDownLatch.countDown(), which stops at zero.
     private static void CountDown(CountdownEvent latch)
     {
         if (latch.CurrentCount > 0)
@@ -165,7 +160,6 @@ public class QuicStreamLimitTest : AbstractQuicTest
         }
     }
 
-    // CLR-only: Future.await().cause() of a Task.
     private static async Task<Exception> Cause(Task task)
     {
         try

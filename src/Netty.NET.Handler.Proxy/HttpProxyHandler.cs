@@ -38,9 +38,6 @@ namespace Netty.NET.Handler.Proxy;
  * <a href="https://datatracker.ietf.org/doc/html/rfc7230#page-10">message-forwarding HTTP proxy agent</a> instead of a
  * tunneling proxy should not use this handler.
  */
-// CLR: SocketAddress is EndPoint and InetSocketAddress is IPEndPoint or, unresolved, DnsEndPoint (see
-// ProxyHandler). The protected newInitialMessage, which HttpProxyHandlerTest calls through package access, has the
-// internal forwarder InvokeNewInitialMessage.
 public sealed class HttpProxyHandler : ProxyHandler
 {
     private const string PROTOCOL = "http";
@@ -182,8 +179,6 @@ public sealed class HttpProxyHandler : ProxyHandler
         codecWrapper.codec.RemoveInboundHandler();
     }
 
-    // CLR: "InetSocketAddress raddr = destinationAddress()" is ProxyHandler.CastToInetSocketAddress, and raddr.getPort()
-    // is the Port of the IPEndPoint or DnsEndPoint.
     protected override object NewInitialMessage(IChannelHandlerContext ctx)
     {
         EndPoint raddr = CastToInetSocketAddress(DestinationAddress<EndPoint>());
@@ -217,7 +212,6 @@ public sealed class HttpProxyHandler : ProxyHandler
         return req;
     }
 
-    // CLR: package access to the protected newInitialMessage(ctx) for HttpProxyHandlerTest (see the class comment).
     internal object InvokeNewInitialMessage(IChannelHandlerContext ctx)
     {
         return NewInitialMessage(ctx);
@@ -256,7 +250,6 @@ public sealed class HttpProxyHandler : ProxyHandler
     /**
      * Specific case of a connection failure, which may include headers from the proxy.
      */
-    // CLR: serialVersionUID is JVM serialization metadata and has no counterpart.
     public sealed class HttpProxyConnectException : ProxyConnectException
     {
         private readonly HttpHeaders headers;
@@ -279,8 +272,6 @@ public sealed class HttpProxyHandler : ProxyHandler
         }
     }
 
-    // CLR: ChannelInboundHandler and ChannelOutboundHandler are IChannelInboundHandler and IChannelOutboundHandler; the
-    // ChannelPromise parameters are the Tasks the codec returns (see ProxyHandler).
     private sealed class HttpClientCodecWrapper : IChannelInboundHandler, IChannelOutboundHandler
     {
         internal readonly HttpClientCodec codec = new HttpClientCodec();

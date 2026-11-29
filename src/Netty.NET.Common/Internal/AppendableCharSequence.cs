@@ -50,7 +50,6 @@ public sealed class AppendableCharSequence : ICharSequence
     {
         get
         {
-            // CLR: as charAt(int), only index > length() is rejected; other indexes rely on the array check.
             if (index > pos)
             {
                 throw new ArgumentOutOfRangeException();

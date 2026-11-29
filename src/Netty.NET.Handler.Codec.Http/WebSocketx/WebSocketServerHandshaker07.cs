@@ -27,9 +27,9 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
  * 10</a>
  * </p>
  */
-// CLR: the static imports HttpMethod.GET and HttpVersion.* are using static of the core HttpMethod and HttpVersion.
-// String.getBytes(US_ASCII) is Encoding.ASCII.GetBytes, which replaces a character it cannot encode with '?' as Java's
-// encoder does; the CharSequence key is the string returned by headers.get(...). The ACCEPT_GUID constant is a const.
+// The static imports HttpMethod.GET and HttpVersion.* are using static of the core HttpMethod and HttpVersion.
+// String.getBytes(US_ASCII) is Encoding.ASCII.GetBytes, which replaces a character it cannot encode with '?' as
+// Java's encoder does.
 public class WebSocketServerHandshaker07 : WebSocketServerHandshaker
 {
 

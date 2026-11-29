@@ -148,8 +148,6 @@ public sealed class SslSessionTicketKey
                 '}';
     }
 
-    // CLR-only helper: Arrays.hashCode(byte[]), 31 * h + each signed byte from 1 (0 for null), as Transport's
-    // DefaultChannelId spells it out.
     private static int ArraysHashCode(byte[] a)
     {
         if (a == null)
@@ -167,8 +165,6 @@ public sealed class SslSessionTicketKey
         return h;
     }
 
-    // CLR-only helper: Arrays.toString(byte[]), "[" + the signed bytes joined with ", " + "]" ("null" for null), as
-    // codec-mqtt MqttConnectPayload maps it.
     private static string ArraysToString(byte[] a)
     {
         if (a == null)

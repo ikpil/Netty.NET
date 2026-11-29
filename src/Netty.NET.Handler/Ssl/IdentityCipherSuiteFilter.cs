@@ -22,9 +22,6 @@ namespace Netty.NET.Handler.Ssl;
 /**
  * This class will not do any filtering of ciphers suites.
  */
-// CLR: toArray(EmptyArrays.EMPTY_STRINGS) of a List or Set is Enumerable.ToArray(), which "returns an array that
-// contains the query results" (https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.toarray?view=net-10.0);
-// the collection types are the BCL interfaces of ICipherSuiteFilter.
 public sealed class IdentityCipherSuiteFilter : ICipherSuiteFilter
 {
 

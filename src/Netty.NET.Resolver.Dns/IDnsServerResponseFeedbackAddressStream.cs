@@ -24,7 +24,6 @@ namespace Netty.NET.Resolver.Dns;
  *
  * If query is successful timing information is provided, else a failure notification is given.
  */
-// CLR: InetSocketAddress is EndPoint (the address Next() returned) and Throwable is Exception.
 public interface IDnsServerResponseFeedbackAddressStream : IDnsServerAddressStream
 {
 

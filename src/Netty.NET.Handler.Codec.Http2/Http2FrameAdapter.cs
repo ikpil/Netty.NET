@@ -21,7 +21,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Convenience class that provides no-op implementations for all methods of {@link Http2FrameListener}.
  */
-// CLR: the overridable Java methods are virtual. The throws Http2Exception clauses have no C# counterpart.
 public class Http2FrameAdapter : IHttp2FrameListener
 {
 

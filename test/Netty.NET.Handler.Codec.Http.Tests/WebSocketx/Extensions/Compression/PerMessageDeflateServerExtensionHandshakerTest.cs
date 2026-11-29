@@ -23,7 +23,6 @@ using static Netty.NET.Handler.Codec.Http.WebSocketx.Extensions.Compression.PerM
 
 namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx.Extensions.Compression;
 
-// CLR: WebSocketServerExtension.RSV1 is the constant IWebSocketExtension.RSV1.
 public class PerMessageDeflateServerExtensionHandshakerTest
 {
 

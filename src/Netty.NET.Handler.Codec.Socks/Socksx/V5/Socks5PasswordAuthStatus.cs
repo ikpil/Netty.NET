@@ -23,10 +23,9 @@ namespace Netty.NET.Handler.Codec.Socksx.V5;
 /**
  * The status of {@link Socks5PasswordAuthResponse}.
  */
-// CLR: Comparable<T> is IComparable<T>, and GetHashCode/CompareTo use (sbyte) byteValue to return the signed Java
-// results over the unsigned System.Byte (see Netty.NET.Handler.Codec.Socksx.V4.Socks4CommandStatus for the evidence):
-// FAILURE (0xFF) hashes as -1 and orders before SUCCESS, as in the source. The byte switch label (byte) 0xFF is the
-// unsigned constant 0xFF; ToString appends byteValue & 0xFF with the invariant culture.
+// Comparable<T> is IComparable<T>, and GetHashCode/CompareTo use (sbyte) byteValue to return the signed Java results
+// over the unsigned System.Byte (see Netty.NET.Handler.Codec.Socksx.V4.Socks4CommandStatus for the evidence): FAILURE
+// (0xFF) hashes as -1 and orders before SUCCESS, as in the source.
 public class Socks5PasswordAuthStatus : IComparable<Socks5PasswordAuthStatus>
 {
 

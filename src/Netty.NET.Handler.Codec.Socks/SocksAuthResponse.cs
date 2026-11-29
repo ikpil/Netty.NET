@@ -45,7 +45,7 @@ public sealed class SocksAuthResponse : SocksResponse
         return authStatus;
     }
 
-    // CLR: the override of the deprecated encodeAsByteBuf is not marked [Obsolete] (see UnknownSocksRequest).
+    // The override of the deprecated encodeAsByteBuf is not marked [Obsolete] (see UnknownSocksRequest).
 #pragma warning disable CS0672
     public override void EncodeAsByteBuf(ByteBuf byteBuf)
 #pragma warning restore CS0672

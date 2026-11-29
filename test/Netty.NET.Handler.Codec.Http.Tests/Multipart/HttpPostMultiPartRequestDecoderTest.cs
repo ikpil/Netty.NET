@@ -23,11 +23,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Http.Tests.Multipart;
 
-// CLR: The headers' set(String, Object) takes the boxed int as Object. Integer.toString is the invariant-culture
-// text. currentPartialHttpData() and getBodyHttpDatas() are the decoder methods, content() is the Content property
-// and refCnt() RefCnt; the (HttpData) casts stay casts. assertThrows(T.class,...) is Assert.Throws<T>, the exact
-// type, as the decoder throws ErrorDataDecoderException itself. The test helper
-// commonTestBigFileDelimiterInMiddleChunk keeps its 10 MB of chunks.
 public class HttpPostMultiPartRequestDecoderTest
 {
 
@@ -632,7 +627,6 @@ public class HttpPostMultiPartRequestDecoderTest
         CommonTestFileDelimiterLFLastChunk(factory, false);
     }
 
-    // CLR: getBodyHttpDatas().toArray(new InterfaceHttpData[0]).
     private static IInterfaceHttpData[] ToArray(HttpPostMultipartRequestDecoder decoder)
     {
         IInterfaceHttpData[] array = new IInterfaceHttpData[decoder.GetBodyHttpDatas().Count];

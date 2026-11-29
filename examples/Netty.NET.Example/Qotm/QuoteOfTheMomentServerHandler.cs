@@ -21,12 +21,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Example.Qotm;
 
-// CLR: channelRead0 is protected as the abstract SimpleChannelInboundHandler.ChannelRead0 it overrides (an override
-// cannot change the accessibility). synchronized (random) is lock (random), random.nextInt(bound) is
-// random.Next(maxValue) with the same exclusive bound, System.err.println(Object) is Console.Error.WriteLine(object),
-// packet.content() and packet.sender() are the Content and Sender properties, and CharsetUtil.UTF_8 is Encoding.UTF8.
-// ctx.write discards its Task as Java discards the future, and cause.printStackTrace() writes Exception.ToString() to
-// Console.Error.
 public class QuoteOfTheMomentServerHandler : SimpleChannelInboundHandler<DatagramPacket>
 {
 

@@ -45,8 +45,6 @@ public class LocalServerChannel : AbstractServerChannel
                 (loop is IIoEventLoop ioEventLoop && ioEventLoop.IsCompatible(typeof(LocalServerUnsafe)));
     }
 
-    // CLR: doRegister(ChannelPromise) runs on the event loop, where IoEventLoop.register(IoHandle) completes
-    // synchronously; the completed Task replaces the future listener.
     protected override void DoRegister()
     {
         IEventLoop loop = EventLoop;
@@ -79,7 +77,6 @@ public class LocalServerChannel : AbstractServerChannel
         }
     }
 
-    // CLR: AbstractUnsafe is folded into AbstractChannel; LocalServerUnsafe is the registered LocalIoHandle.
     private sealed class LocalServerUnsafe : ILocalIoHandle
     {
         private readonly LocalServerChannel _channel;
@@ -129,8 +126,6 @@ public class LocalServerChannel : AbstractServerChannel
         return new ServerConfig(this);
     }
 
-    // CLR: AbstractChannel keeps its own lifecycle flags for the shared close/registration paths; the source state
-    // field is combined with them.
     public override bool IsOpen => state < 2 && base.IsOpen;
 
     public override bool IsActive => state == 1 && base.IsActive;

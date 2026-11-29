@@ -26,13 +26,6 @@ using Type = Netty.NET.Handler.Codec.HAProxy.HAProxyTLV.Type;
 
 namespace Netty.NET.Handler.Codec.HAProxy.Tests;
 
-// CLR: the static imports of HAProxyConstants and HAProxyMessageEncoder are using static directives over their internal
-// members (InternalsVisibleTo), and the import of HAProxyTLV.Type is a using alias. Anonymous Executable classes are
-// lambdas; assertThrows is Assert.Throws, whose exception type must match exactly (the thrown types are the asserted
-// ones), and NullPointerException from checkNotNull is ArgumentNullException. ByteBuf.array().length of the copied
-// ASCII buffers is their readable length, because the Buffer port has no array() accessor; new String(byte[]) decodes
-// with Encoding.Default as codec-base maps Charset.defaultCharset(). Java byte literals below zero in byte[]
-// initializers are unchecked((byte) ...), and Collections.singletonList is a one-element array.
 public class HaProxyMessageEncoderTest
 {
 

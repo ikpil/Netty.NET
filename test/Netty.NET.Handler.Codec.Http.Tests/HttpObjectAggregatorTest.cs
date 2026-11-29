@@ -30,12 +30,8 @@ namespace Netty.NET.Handler.Codec.Http.Tests;
 
 #pragma warning disable xUnit1051 // The source's channel.close() observes no test cancellation.
 
-// CLR: IllegalArgumentException/IllegalStateException are ArgumentException/ InvalidOperationException, and
-// java.nio.channels.ClosedChannelException is the Transport ClosedChannelException. Boolean.TRUE.toString() is
-// "true", the Java text of a boolean header value. HttpUtil.getContentLength returns a long, so the expected int
-// lengths are widened. CompositeByteBuf.numComponents() and decompose(...) are NumComponents and Decompose(...) of
-// the Buffer port. FullHttpRequest/FullHttpResponse.replace(ByteBuf) narrow the return type in Java; the C#
-// interfaces inherit IByteBufHolder.Replace, so the result is cast. channel.close() discards the CloseAsync Task.
+// The C# interfaces inherit IByteBufHolder.Replace, so the result is cast. channel.close() discards the CloseAsync
+// Task.
 public class HttpObjectAggregatorTest
 {
 

@@ -26,15 +26,9 @@ using static Netty.NET.Handler.Codec.Http.Tests.HttpHeadersTestUtils;
 
 namespace Netty.NET.Handler.Codec.Http.Tests;
 
-// CLR: The @Deprecated DefaultHttpHeaders(boolean validate) names DefaultHttpHeaders() and is not ported : new
+// The @Deprecated DefaultHttpHeaders(boolean validate) names DefaultHttpHeaders() and is not ported : new
 // DefaultHttpHeaders(true) is new DefaultHttpHeaders(), and new DefaultHttpHeaders(false) is
-// DefaultHttpHeadersFactory.HeadersFactory().WithValidation(false).NewHeaders() (rule 7). Java's add(null, "foo")
-// selects the String overload, so the C# call casts null to string. assertEquals(headers1, headers2) calls
-// equals(Object); xUnit's Assert.Equal compares an IEnumerable (HttpHeaders enumerates its entries) element by
-// element, which would compare the case-differing names, so the header comparisons assert Equals directly.
-// asList(...) is a List<string>, which binds to the Iterable<?> overload through IEnumerable<object> covariance;
-// Collections.singleton is a one-element array. NullPointerException from checkNotNull is ArgumentNullException
-// and IllegalArgumentException is ArgumentException.
+// DefaultHttpHeadersFactory.HeadersFactory().WithValidation(false).NewHeaders() (rule 7).
 public class DefaultHttpHeadersTest
 {
     private static readonly ICharSequence HEADER_NAME = new StringCharSequence("testHeader");
@@ -235,7 +229,6 @@ public class DefaultHttpHeadersTest
     {
         DefaultHttpHeaders headers = NewDefaultDefaultHttpHeaders();
         ArgumentException exception = Assert.Throws<ArgumentException>(() => headers.Set(HEADER_NAME, ILLEGAL_VALUE));
-        // CLR: assertTrue(message.contains(name)) is Assert.Contains (an ordinal substring check, xUnit2009).
         Assert.Contains(HEADER_NAME.ToString(), exception.Message);
     }
 
@@ -245,7 +238,6 @@ public class DefaultHttpHeadersTest
         DefaultHttpHeaders headers = NewDefaultDefaultHttpHeaders();
         ArgumentException exception = Assert.Throws<ArgumentException>(
                 () => headers.Set(HEADER_NAME, new[] { ILLEGAL_VALUE }));
-        // CLR: assertTrue(message.contains(name)) is Assert.Contains (an ordinal substring check, xUnit2009).
         Assert.Contains(HEADER_NAME.ToString(), exception.Message);
     }
 

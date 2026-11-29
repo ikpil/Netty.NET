@@ -21,8 +21,6 @@ namespace Netty.NET.Example.Echo;
 /**
  * Handler implementation for the echo server.
  */
-// CLR: @Sharable is the [Sharable] attribute. ctx.write/close return Tasks that are discarded as Java discards the
-// futures. cause.printStackTrace() writes Exception.ToString() to Console.Error.
 [Sharable]
 public class EchoServerHandler : ChannelInboundHandlerAdapter
 {

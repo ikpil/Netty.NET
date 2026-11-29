@@ -24,9 +24,6 @@ namespace Netty.NET.Handler.Codec.Quic;
  * {@link QuicCodecBuilder} that configures and builds a {@link ChannelHandler} that should be added to the
  * {@link io.netty.channel.ChannelPipeline} of a {@code QUIC} client.
  */
-// CLR: the built codec is the handler of a QuicEndpointChannel and connects the QuicChannels that
-// QuicChannel.NewBootstrap(endpoint) creates with QuicConnection.ConnectAsync (MsQuicClientCodec, the counterpart of
-// QuicheQuicClientCodec). The private copy constructor takes QuicCodecBuilder<QuicClientCodecBuilder>, as in Java.
 public sealed class QuicClientCodecBuilder : QuicCodecBuilder<QuicClientCodecBuilder>
 {
 

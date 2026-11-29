@@ -100,7 +100,6 @@ public class CompositeByteBufLookupTest
     private static readonly byte[][] IndexBytes =
         [new byte[] { 1, 2, 3, 4, 5 }, new byte[] { 4, 5, 6, 7, 8, 9, 26 }, new byte[] { 10, 9, 8, 7, 6, 5, 33 }];
 
-    // CLR: allocator-owned components over heap/native pooled/unpooled factories replace wrappedBuffer(byte[]...).
     private static CompositeByteBuf NewIndexBuffer(Storage storage)
     {
         CompositeByteBuf composite = storage.Allocator.CompositeBuffer();
@@ -142,12 +141,10 @@ public class CompositeByteBufLookupTest
                 int offset = index;
                 int cindex = buf.ToComponentIndex(index++);
                 Assert.True(cindex >= 0 && cindex < buf.NumComponents);
-                // CLR: the exact component of every offset, and its byte through the component start.
                 Assert.Equal(offset < 5 ? 0 : offset < 12 ? 1 : 2, cindex);
                 Assert.Equal(IndexBytes[cindex][offset - buf.ToByteIndex(cindex)], buf.GetByte(offset));
             }
 
-            // CLR: negative and end offsets are rejected with ArgumentOutOfRangeException.
             Assert.Throws<ArgumentOutOfRangeException>(() => buf.ToComponentIndex(-1));
             Assert.Throws<ArgumentOutOfRangeException>(() => buf.ToComponentIndex(19));
         }
@@ -171,7 +168,6 @@ public class CompositeByteBufLookupTest
             Assert.Equal(5, buf.ToByteIndex(1));
             Assert.Equal(12, buf.ToByteIndex(2));
 
-            // CLR: every component start maps back to its component.
             for (int cindex = 0; cindex < buf.NumComponents; ++cindex)
                 Assert.Equal(cindex, buf.ToComponentIndex(buf.ToByteIndex(cindex)));
 
@@ -268,7 +264,6 @@ public class CompositeByteBufLookupTest
         Assert.All(sources, source => Assert.Equal(0, source.RefCnt));
     }
 
-    // CLR: the original explicit allocator/direct constructor values over heap/native pooled/unpooled factories.
     [Theory]
     [MemberData(nameof(Providers))]
     public void TestComponentsLessThanLowerBound(bool pooled, bool direct)

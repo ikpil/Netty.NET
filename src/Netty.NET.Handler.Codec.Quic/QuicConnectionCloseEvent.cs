@@ -109,10 +109,6 @@ public sealed class QuicConnectionCloseEvent : IQuicEvent
         return tlsError;
     }
 
-    // CLR-only helper: Arrays.toString(byte[]) lists the elements "enclosed in square brackets", separated by ", ",
-    // converted "as by String.valueOf(byte)" (the signed Java byte), and returns "null" for a null array
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Arrays.html#toString(byte%5B%5D)), as
-    // codec-mqtt MqttConnectPayload maps it.
     private static string ArraysToString(byte[] a)
     {
         if (a == null)

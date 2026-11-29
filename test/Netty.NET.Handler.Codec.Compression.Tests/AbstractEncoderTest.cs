@@ -21,18 +21,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: xUnit creates one test class instance per test and runs the inherited theories of an abstract base class for each
-// derived test class, as JUnit does. The final @BeforeEach initChannel() runs from IAsyncLifetime.InitializeAsync,
-// "Called immediately after the class has been created, before it is used"
-// (https://raw.githubusercontent.com/xunit/xunit/main/src/xunit.v3.core/IAsyncLifetime.cs), so that createChannel() runs
-// after every constructor of the derived class as in JUnit; the @AfterEach destroyChannel() runs from DisposeAsync and
-// stays virtual for the subclasses that override it. The static @MethodSource factories smallData()/largeData() are the
-// static member data SmallData()/LargeData(), whose rows hold the heap and the direct buffer; xUnit member data yields
-// object[] rows. DisableDiscoveryEnumeration "skip[s] enumerating data during discovery"
-// (https://raw.githubusercontent.com/xunit/xunit/main/src/xunit.v3.core/Attributes/MemberDataAttributeBase.cs), so the
-// buffers are only created when the theory runs, where each row is consumed and released by its test.
-// rand.nextInt(100) is rand.Next(100), readOutbound() is ReadOutbound<ByteBuf>(), and the Buffer port's
-// addComponent(true, buffer) is AddComponent(buffer, true).
 public abstract class AbstractEncoderTest : AbstractCompressionTest, IAsyncLifetime
 {
 
@@ -122,9 +110,6 @@ public abstract class AbstractEncoderTest : AbstractCompressionTest, IAsyncLifet
         data.Release();
     }
 
-    // CLR: the loop's in and the later in are one local declared before the loop, because C# reports a nested local of
-    // the same name "regardless of the textual order of the variable declarations"
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0136); in is @in.
     protected virtual void TestCompressionOfBatchedFlow(ByteBuf data)
     {
         int dataLength = data.ReadableBytes;

@@ -26,24 +26,7 @@ namespace Netty.NET.Handler.Codec.Http;
 /**
  * Default implementation of {@link HttpHeaders}.
  */
-// CLR: the wrapped DefaultHeaders<CharSequence, CharSequence, ?> uses a wildcard for the type that the headers
-// return for "this", which C# cannot express. The headers are a DefaultHeaders<ICharSequence, ICharSequence,
-// HeadersImpl>, where HeadersImpl is a public abstract nested class (CLR-only) that the default headers
-// (DefaultHeadersImpl in Java, the private nested DefaultImpl here) and CombinedHttpHeaders'
-// CombinedHttpHeadersImpl derive from. copy() is new DefaultHttpHeaders(headers.copy()) as in Java:
-// DefaultHeaders.Copy() creates a DefaultHeaders<K, V, T> of its own exact type, which is not a HeadersImpl, and
-// whose this-returning members return null instead of failing, as Java's unchecked (T) this fails only where the
-// result is used (see DefaultHeaders.ThisT); DefaultHttpHeaders ignores those results, and, as in Java, the copy
-// of combined headers is a plain DefaultHeaders. The @Deprecated DefaultHttpHeaders(boolean validate) names
-// DefaultHttpHeaders() and is not ported; the deprecated iterator() is IteratorAsString() (see HttpHeaders). The
-// BiPredicate<CharSequence, CharSequence> constants are Func<ICharSequence, ICharSequence, bool>; the static
-// imports CASE_INSENSITIVE_HASHER/CASE_SENSITIVE_HASHER are the Common AsciiString comparers. In
-// HeaderValueConverter, a C# string (a CharSequence in Java, but not an ICharSequence) becomes a
-// StringCharSequence, java.util.Date is DateTimeOffset and java.util.Calendar is DateTime: Calendar.getTime() is
-// the instant of the DateTimeOffset(DateTime) constructor, which keeps a Utc DateTime as UTC and reads a Local or
-// Unspecified one in the local time zone
-// (https://learn.microsoft.com/en-us/dotnet/api/system.datetimeoffset.-ctor?view=net-10.0). The package-private
-// static helpers are internal. Equals/GetHashCode are the Java equals/hashCode.
+// A copy of combined headers becomes plain headers. The wrapper ignores the underlying mutators' self-return values.
 public class DefaultHttpHeaders : HttpHeaders
 {
     private static readonly Func<ICharSequence, ICharSequence, bool> CASE_INSENSITIVE_CONTAINS =
@@ -464,9 +447,6 @@ public class DefaultHttpHeaders : HttpHeaders
         return new DefaultHttpHeaders(headers.Copy());
     }
 
-    // CLR: a Java String is a CharSequence; a C# string is wrapped in a StringCharSequence, and null stays null so that
-    // the name validator rejects it with IllegalArgumentException (ArgumentException) as in Java, instead of the
-    // StringCharSequence constructor throwing ArgumentNullException.
     private static ICharSequence Of(string s)
     {
         return s == null ? null : new StringCharSequence(s);
@@ -516,8 +496,6 @@ public class DefaultHttpHeaders : HttpHeaders
         }
     }
 
-    // CLR: the T of the wrapped DefaultHeaders (see the class comment); it inherits DefaultHeaders.Copy(), as Java's
-    // DefaultHeadersImpl and CombinedHttpHeadersImpl do.
     public abstract class HeadersImpl : DefaultHeaders<ICharSequence, ICharSequence, HeadersImpl>
     {
         internal HeadersImpl(IEqualityComparer<ICharSequence> nameHashingStrategy,
@@ -529,7 +507,6 @@ public class DefaultHttpHeaders : HttpHeaders
         }
     }
 
-    // CLR: io.netty.handler.codec.DefaultHeadersImpl<CharSequence, CharSequence> (see the class comment).
     private sealed class DefaultImpl : HeadersImpl
     {
         internal DefaultImpl(IEqualityComparer<ICharSequence> nameHashingStrategy,

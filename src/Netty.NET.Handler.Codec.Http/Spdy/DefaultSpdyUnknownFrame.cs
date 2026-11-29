@@ -20,12 +20,6 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Codec.Spdy;
 
-// CLR: DefaultByteBufHolder is the Buffer port's DefaultByteBufHolder, whose virtual members return IByteBufHolder;
-// the overrides narrow them to DefaultSpdyUnknownFrame with covariant override returns
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override). content() is the Content
-// property and contentToString() is ContentToString(). equals/hashCode/toString are Equals/GetHashCode/ToString. The
-// Java byte flags is the CLR byte; hashCode adds the sign-extended Java byte and toString prints the signed Java value,
-// so both read it as (sbyte) (rule 6), and the hash arithmetic wraps as Java's int arithmetic (unchecked).
 public sealed class DefaultSpdyUnknownFrame : DefaultByteBufHolder, ISpdyUnknownFrame
 {
     private readonly int frameType;

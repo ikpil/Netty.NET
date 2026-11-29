@@ -25,7 +25,6 @@ using System.Buffers;
 namespace Netty.NET.Buffer;
 
 /// <summary>A live read-only view. Indices are independent; data and ownership belong to the parent.</summary>
-// CLR: one sealed view plus bounded ReadOnlyMemory replaces the deprecated wrapper and its unchecked JVM subtype.
 /**
  * A derived buffer which forbids any write requests to its parent.  It is
  * recommended to use {@link Unpooled#unmodifiableBuffer(ByteBuf)}
@@ -52,7 +51,6 @@ namespace Netty.NET.Buffer;
  * Specialized {@link ReadOnlyByteBuf} sub-type which allows fast access to parent
  * without extra bound-checks.
  */
-// CLR: the original subtype rationale above is retained; bounded spans replace its unchecked JVM dispatch.
 internal sealed class ReadOnlyByteBuf : ByteBuf
 {
     private readonly ByteBuf _parent;

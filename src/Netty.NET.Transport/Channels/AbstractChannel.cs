@@ -97,12 +97,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     {
         return Config.GetAllocator();
     }
-    // CLR: isOpen()/isActive() are abstract in Java; the transport-owned flags are the defaults that transports
-    // override. The lifecycle checks of register, bind, connect, disconnect, close and flush0 read IsActive where the
-    // source calls isActive() (AbstractChannel.AbstractUnsafe, AbstractNioChannel.connect), so an override, such as
-    // the EmbeddedChannel subclass of the handler-proxy tests that reports an inactive channel, decides them as in
-    // Java; the BeginRead check reads the flag, because it holds a read for the CLR socket (4.2's beginRead() has no
-    // isActive() check).
     public virtual bool IsOpen => _open;
     public bool IsRegistered => _registered;
     public virtual bool IsActive => _active;
@@ -179,7 +173,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     public virtual bool IsWritable => _open && !OutboundBuffer.IsClosed && OutboundBuffer.IsWritable;
     // isWritable() is currently assuming if there is no outboundBuffer then the channel is not writable.
     // We should be consistent with that here.
-    // CLR: a closed ChannelOutboundBuffer stands for the null buffer of a closed channel.
     public virtual long BytesBeforeUnwritable => _open && !OutboundBuffer.IsClosed ? OutboundBuffer.BytesBeforeUnwritable : 0;
     public virtual long BytesBeforeWritable => _open && !OutboundBuffer.IsClosed ? OutboundBuffer.BytesBeforeWritable : long.MaxValue;
     protected virtual IChannelConfig NewConfig()
@@ -250,7 +243,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
 
         async Task RegisterCoreAsync()
         {
-            // CLR: tells the rejected hand-off (the source's catch around eventLoop.execute) from a failure of the
+            // Tells the rejected hand-off (the source's catch around eventLoop.execute) from a failure of the
             // admitted registration task (register0), because both fault the same Task.
             bool admitted = false;
 
@@ -296,7 +289,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
                             BeginRead();
                         }
 
-                        // CLR: BeginRead holds a read() issued before activation until the channel is active.
+                        // BeginRead holds a read() issued before activation until the channel is active.
                         if (_readBeforeActive)
                             BeginRead();
                     }
@@ -387,7 +380,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
             // Best effort if we are not registered yet clear readPending. This happens during channel initialization.
             // NB: We only set the boolean field instead of calling clearReadPending0(), because the SelectionKey is
             // not set yet so it would produce an assertion failure.
-            // CLR: there is no SelectionKey; each native backend clears its pending-read flag.
             Clear();
         }
         else
@@ -444,15 +436,12 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
 
     private static ClosedChannelException NewClosedChannelException(Exception cause, string method)
     {
-        // CLR: AbstractUnsafe is folded into AbstractChannel, so the origin class is AbstractChannel.
         ClosedChannelException exception = cause == null
             ? StacklessClosedChannelException.NewInstance(typeof(AbstractChannel), method)
             : StacklessClosedChannelException.NewInstance(typeof(AbstractChannel), method, cause);
         return exception;
     }
 
-    // CLR: bind/disconnect: run the operation, then success on the owner; a failure calls closeIfClosed() as the
-    // source catch blocks do (safeSetFailure(promise, t); closeIfClosed();).
     private Task Operation(Func<Task> operation, Action success)
     {
         Task task;
@@ -539,7 +528,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
                 {
                     Pipeline.FireChannelActive();
 
-                    // CLR: BeginRead holds a read() issued before activation until the channel is active.
+                    // BeginRead holds a read() issued before activation until the channel is active.
                     if (_readBeforeActive)
                     {
                         BeginRead();
@@ -640,7 +629,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
             }
 
             // This means close() was called before so we just register a listener and return
-            // CLR: repeat callers join the existing Task rather than completing before native close.
+            // Repeat callers join the existing Task rather than completing before native close.
             return _closeFuture.Task;
         }
 
@@ -684,7 +673,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
             }
             catch (Exception t)
             {
-                // CLR: a rejected TaskScheduler must not leave the native resource and the reserved owner callback
+                // A rejected TaskScheduler must not leave the native resource and the reserved owner callback
                 // stranded. Close here and report the rejection unless the close itself failed.
                 Exception failure = t;
 
@@ -715,7 +704,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
                 FailQueuedMessages();
             }
 
-            // CLR: _writing spans the asynchronous write drain that replaces the source flush0()/inFlush0 window.
             if (_writing)
             {
                 InvokeLater(() => FireChannelInactiveAndDeregister(wasActive));
@@ -738,8 +726,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
 
         void FailQueuedMessages()
         {
-            // CLR: one close path serves close(ChannelPromise) and the flush0() write-failure close; the latter
-            // attaches its cause as newClosedChannelException(t, "flush0()") does.
             ClosedChannelException closeCause = _initialCloseCause == null
                 ? NewClosedChannelException(null, "close(ChannelPromise)")
                 : NewClosedChannelException(_initialCloseCause, "flush0()");
@@ -767,8 +753,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     {
         if (!_registered && !_open && !_closePending)
         {
-            // CLR: an explicit deregistration may precede completion of the native close. The source then never
-            // destroys the pipeline; the closed channel still releases its handlers here.
             _pipeline.Destroy();
             return;
         }
@@ -782,7 +766,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
      * {@link #doClose()} on the returned {@link Executor}. If this method returns {@code null},
      * {@link #doClose()} must be called from the caller thread. (i.e. {@link EventLoop})
      */
-    // CLR: TaskScheduler selects the native close worker; no Java executor abstraction is required.
     protected virtual TaskScheduler PrepareToClose()
     {
         return null;
@@ -824,7 +807,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
             {
                 if (_registered)
                 {
-                    // CLR: event-loop channel bookkeeping and the shutdown hook belong to the doDeregister step.
                 }
 
                 DoDeregister();
@@ -874,8 +856,8 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
             IEventLoop loop = EventLoop;
             if (loop.IsShutdown() && loop.InEventLoop())
             {
-                // CLR: StopAsync closes ordinary task admission before shutdown hooks close channels. The owner
-                // still drains reserved close callbacks before termination, which keeps the later invocation.
+                // StopAsync closes ordinary task admission before shutdown hooks close channels. The owner still
+                // drains reserved close callbacks before termination, which keeps the later invocation.
                 Action<Action> reserved = loop switch
                 {
                     SingleThreadEventLoop singleThread => singleThread.ReserveCloseCompletion(),
@@ -943,7 +925,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         Flush0();
     }
 
-    // CLR: AbstractUnsafe.flush0(); _writing is the inFlush0 flag.
     protected virtual void Flush0()
     {
         // Avoid re-entrance
@@ -962,7 +943,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
                 {
                     if (_open)
                     {
-                        // CLR: SocketError.NotConnected stands for NotYetConnectedException.
                         OutboundBuffer.FailFlushed(new SocketException((int)SocketError.NotConnected), true);
                     }
                     else
@@ -982,7 +962,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
 
         if (!HasDoWriteLoop)
         {
-            // CLR: _writing spans the asynchronous per-message drain until it completes.
             _ = DrainWritesAsync();
             return;
         }
@@ -1000,8 +979,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
             _writing = false;
         }
     }
-    // CLR: true for transports that implement Java's doWrite(ChannelOutboundBuffer) loop (Nio and Local); the
-    // Embedded transport and Task-returning test channels drain per-message Task writes instead.
     internal virtual bool HasDoWriteLoop => false;
     /**
      * Flush the content of the given buffer to the remote peer.
@@ -1081,7 +1058,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         }
     }
 
-    // CLR: BeginRead holds a read() issued before activation until the channel is active.
+    // BeginRead holds a read() issued before activation until the channel is active.
     private protected void BeginReadIfRequestedBeforeActive()
     {
         if (_readBeforeActive)
@@ -1169,7 +1146,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
      * Shutdown the output portion of the corresponding {@link Channel}.
      * For example this will clean up the {@link ChannelOutboundBuffer} and not allow any more writes.
      */
-    // CLR: AbstractUnsafe.shutdownOutput(promise) and shutdownOutput(promise, cause) folded into the channel.
     protected void ShutdownOutput(Exception cause)
     {
         EnsureOpen();
@@ -1195,7 +1171,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         }
         finally
         {
-            // CLR: closeOutboundBufferForShutdown(pipeline, outboundBuffer, shutdownCause).
             OutboundBuffer.FailFlushed(_outputShutdownCause, false);
             OutboundBuffer.Close(_outputShutdownCause, true);
             Pipeline.FireUserEventTriggered(ChannelOutputShutdownEvent.INSTANCE);
@@ -1283,7 +1258,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
      */
     protected abstract void DoBeginRead();
 
-    // CLR: per-message Task write used by transports without a doWrite(ChannelOutboundBuffer) loop.
     protected virtual Task DoWrite(object msg)
     {
         return Task.FromException(new NotSupportedException());
@@ -1367,7 +1341,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         return other == null ? 1 : Id.CompareTo(other.Id);
     }
 
-    // CLR: AbstractUnsafe.closeIfClosed() folded into the channel.
     protected void CloseIfClosed()
     {
         if (IsOpen)
@@ -1381,11 +1354,8 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     /**
      * Appends the remote address to the message of the exceptions caused by connection attempt failure.
      */
-    // CLR: ConnectException, NoRouteToHostException and SocketException are all SocketException here. The annotated
-    // exception is a new SocketException with the same error code and the source message (SocketException cannot take
-    // an inner exception). IsConnected and AlreadyInProgress stand for Java's AlreadyConnectedException and
-    // ConnectionPendingException, which are not SocketExceptions, so they are not annotated
-    // (https://learn.microsoft.com/dotnet/api/system.net.sockets.socketexception.-ctor).
+    // IsConnected and AlreadyInProgress stand for Java's AlreadyConnectedException and ConnectionPendingException,
+    // which are not SocketExceptions, so they are not annotated.
     protected Exception AnnotateConnectException(Exception cause, EndPoint remoteAddress)
     {
         if (cause is SocketException socketException &&
@@ -1402,8 +1372,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         return address.Equals(IPAddress.Any) || address.Equals(IPAddress.IPv6Any);
     }
 
-    // CLR: PlatformDependent.maybeSuperUser() compares the user.name system property; Environment.UserName is the
-    // process user (https://learn.microsoft.com/dotnet/api/system.environment.username).
     internal static bool MaybeSuperUser()
     {
         string username = Environment.UserName;
@@ -1430,7 +1398,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
             return _strVal;
         }
 
-        // CLR: LocalAddress/RemoteAddress are live transport properties rather than the source's cached fields.
         EndPoint remoteAddr = RemoteAddress;
         EndPoint localAddr = LocalAddress;
 
@@ -1440,7 +1407,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
                 .Append("[id: 0x")
                 .Append(Id.AsShortText())
                 .Append(", L:")
-                // CLR: String.valueOf renders null as "null"; StringBuilder.Append(null) would append nothing.
                 .Append(localAddr?.ToString() ?? "null")
                 .Append(active ? " - " : " ! ")
                 .Append("R:")

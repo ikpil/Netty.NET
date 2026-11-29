@@ -327,9 +327,6 @@ public class ChannelInitializerTest : IAsyncLifetime
         public override bool InEventLoop(Thread thread)
         {
             // Return false every other time which will ensure we hit the execute(...) path
-            // CLR: retain the intended alternating admission check using a real single worker instead of
-            // the original Java helper's ScheduledExecutorService and shadowed thread parameter.
-            // Retain the ordered marker inherited by the source DefaultEventLoop helper.
             return _worker.InEventLoop(thread) && (Interlocked.Increment(ref _calls) & 1) == 0;
         }
 

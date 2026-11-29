@@ -130,18 +130,10 @@ namespace Netty.NET.Handler.Codec.Http2;
  * Server-side HTTP to HTTP/2 upgrade is supported in conjunction with {@link Http2ServerUpgradeCodec}; the necessary
  * HTTP-to-HTTP/2 conversion is performed automatically.
  */
-// CLR: ChannelPromise is TaskCompletionSource and ChannelFuture Task : write(ctx, msg, promise) is WriteAsync(ctx,
-// msg, cancellationToken), which creates the promise it completes (Http2CodecUtil.NewPromise) and returns its
-// Task; promise.addListener is Http2CodecUtil.AddListener (EventExecutorTaskScheduler over ctx.Executor, the
-// DefaultPromise.notifyListeners timing of docs/codec-http-porting.md, Listener timing). PropertyKey is
-// IHttp2Connection.IPropertyKey and the unchecked getProperty is the generic GetProperty<V>
-// (src/Netty.NET.Handler.Codec.Http2/ IHttp2Stream.cs). IntObjectMap<DefaultHttp2FrameStream> is Dictionary<int,
-// DefaultHttp2FrameStream>. Integer initialFlowControlWindowSize is int?. Java's package-private members are
-// internal (the multiplex handler, the builder and the tests use them), the protected constructor and the
-// protected streamKey are protected internal because Java's protected includes package access
-// (Http2FrameCodecBuilder calls the constructor and Http2MultiplexClientUpgradeTest reads streamKey), and the
+// Java's package-private members are internal (the multiplex handler, the builder and the tests use them), the
+// protected constructor and the protected streamKey are protected internal because Java's protected includes package
+// access (Http2FrameCodecBuilder calls the constructor and Http2MultiplexClientUpgradeTest reads streamKey), and the
 // package-private hooks that the deprecated, not ported Http2MultiplexCodec overrides are internal virtual.
-// Http2ConnectionHandler's final userEventTriggered/handlerAdded overrides are sealed overrides.
 public class Http2FrameCodec : Http2ConnectionHandler
 {
 
@@ -601,7 +593,6 @@ public class Http2FrameCodec : Http2ConnectionHandler
         OnHttp2StreamStateChanged(ctx, stream2);
     }
 
-    // CLR: the inner class reaches the codec through the constructor argument.
     private sealed class ConnectionListener : Http2ConnectionAdapter
     {
         private readonly Http2FrameCodec codec;
@@ -711,7 +702,6 @@ public class Http2FrameCodec : Http2ConnectionHandler
         return base.IsGracefulShutdownComplete() && numBufferedStreams == 0;
     }
 
-    // CLR: the inner class reaches the codec through the constructor argument.
     private sealed class FrameListener : IHttp2FrameListener
     {
         private readonly Http2FrameCodec codec;
@@ -887,7 +877,6 @@ public class Http2FrameCodec : Http2ConnectionHandler
         ctx.FireExceptionCaught(cause);
     }
 
-    // CLR: the inner class reaches the codec through the constructor argument.
     private sealed class Http2RemoteFlowControllerListener : IHttp2RemoteFlowController.IListener
     {
         private readonly Http2FrameCodec codec;
@@ -914,8 +903,6 @@ public class Http2FrameCodec : Http2ConnectionHandler
      * {@link Http2FrameStream} implementation.
      */
     // TODO(buchgr): Merge Http2FrameStream and Http2Stream.
-    // CLR: the package-private static nested class is internal; its fields are internal because C# does not let the
-    // enclosing class read private members of a nested class (Java does). State is IHttp2Stream.State.
     internal class DefaultHttp2FrameStream : IHttp2FrameStream
     {
 
@@ -929,8 +916,6 @@ public class Http2FrameCodec : Http2ConnectionHandler
 
         internal DefaultHttp2FrameStream()
         {
-            // CLR: a field initializer cannot use this ("Keyword 'this' is not available in the current context",
-            // https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0027), so the events are created here.
             stateChanged = Http2FrameStreamEvent.StateChanged(this);
             writabilityChanged = Http2FrameStreamEvent.WritabilityChanged(this);
         }

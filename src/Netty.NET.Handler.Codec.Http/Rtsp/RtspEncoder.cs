@@ -24,11 +24,6 @@ namespace Netty.NET.Handler.Codec.Rtsp;
  * Encodes an RTSP message represented in {@link HttpMessage} or an {@link HttpContent} into
  * a {@link ByteBuf}.
  */
-// CLR: HttpMessage, HttpRequest and HttpResponse are IHttpMessage, IHttpRequest and IHttpResponse.
-// buf.writeCharSequence(s, UTF_8) is ByteBufUtil.WriteUtf8 and buf.writeCharSequence(s, US_ASCII) is
-// ByteBufUtil.WriteAscii (AsciiString.c2b per char), the mappings of core HttpRequestEncoder and HttpVersion; a class
-// literal is typeof(...). The private CRLF_SHORT hides the internal HttpObjectEncoder.CRLF_SHORT, as the Java field
-// does.
 public class RtspEncoder : HttpObjectEncoder<IHttpMessage>
 {
     private const int CRLF_SHORT = (CR << 8) | LF;

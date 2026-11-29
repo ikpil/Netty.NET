@@ -26,19 +26,6 @@ namespace Netty.NET.Handler.Codec.Socks;
  * Decodes {@link ByteBuf}s into {@link SocksInitRequest}.
  * Before returning SocksRequest decoder removes itself from pipeline.
  */
-// CLR: List<Object> out is IList<object> @out (codec-base). The nested State enum hides the inherited State() method
-// ("a ... type that you introduce in a class or struct hides all base class members that share its name",
-// https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/new-modifier), so it is declared with
-// new and the decoder calls base.State(). "control can't fall through from one switch section to the next" in C#;
-// "To imitate the fall-through behavior ... you can use the goto statement"
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/selection-statements), so each
-// Java fall-through after checkpoint(...) is goto case. readUnsignedByte() is ReadByte(), which returns the unsigned
-// System.Byte (owner decision, docs/common-clr-design.md). The unreachable default branch throws
-// InvalidOperationException for java.lang.Error ("serious problems that a reasonable application should not try to
-// catch", https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Error.html; "The exception that is
-// thrown when a method call is invalid for the object's current state",
-// https://learn.microsoft.com/en-us/dotnet/api/system.invalidoperationexception?view=net-10.0), as AsciiHeadersEncoder
-// in codec-base; ByteToMessageDecoder wraps it in a DecoderException, where a java.lang.Error would propagate unwrapped.
 public class SocksInitRequestDecoder : ReplayingDecoder<SocksInitRequestDecoder.State>
 {
 

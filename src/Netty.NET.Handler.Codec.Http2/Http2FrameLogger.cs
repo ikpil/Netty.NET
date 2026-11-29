@@ -26,12 +26,7 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Logs HTTP2 frames for debugging purposes.
  */
-// CLR: ChannelHandlerAdapter is the Transport ChannelHandlerAdapter; LogLevel is handler's Netty.NET.Handler.Logging
-// LogLevel and InternalLogLevel/InternalLogger the Common logging types; Class<?> is Type. direction.name() is
-// Direction.ToString() (the constant name of the C# enum). The overridable Java methods are virtual. frameType & 0xFF
-// masks the signed Java byte to its unsigned value; the C# frameType is already the unsigned System.Byte, so the mask
-// gives the same value. The logger's MessageFormatter prints booleans as true/false
-// (src/Netty.NET.Common/Internal/Logging/MessageFormatter.cs).
+// The C# frameType is already the unsigned System.Byte, so the mask gives the same value.
 public class Http2FrameLogger : ChannelHandlerAdapter
 {
 

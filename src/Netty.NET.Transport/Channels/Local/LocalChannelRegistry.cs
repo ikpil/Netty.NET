@@ -42,7 +42,6 @@ internal sealed class LocalChannelRegistry
             addr = new LocalAddress(channel);
         }
 
-        // CLR: GetOrAdd with an observed factory is the atomic putIfAbsent; a channel bound already is "in use" too.
         bool added = false;
         IChannel boundChannel = boundChannels.GetOrAdd(addr, _ =>
         {
@@ -59,7 +58,6 @@ internal sealed class LocalChannelRegistry
 
     internal static IChannel Get(EndPoint localAddress)
     {
-        // CLR: ConcurrentHashMap.get(Object) returns null for a key of another type.
         return localAddress is LocalAddress key && boundChannels.TryGetValue(key, out IChannel channel) ? channel : null;
     }
 

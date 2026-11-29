@@ -25,7 +25,6 @@ namespace Netty.NET.Resolver;
 /**
  * Resolves a possibility unresolved {@link SocketAddress}.
  */
-// CLR: EndPoint replaces SocketAddress; DnsEndPoint and IPEndPoint distinguish unresolved/resolved IP endpoints.
 public interface IAddressResolver<T> : IDisposable where T : EndPoint
 {
     /**
@@ -57,7 +56,6 @@ public interface IAddressResolver<T> : IDisposable where T : EndPoint
    *
    * @return the {@link SocketAddress} as the result of the resolution
    */
-    // CLR: Task owns completion, with cooperative CancellationToken cancellation.
     Task<T> ResolveAsync(EndPoint address, CancellationToken cancellationToken = default);
 
     /**

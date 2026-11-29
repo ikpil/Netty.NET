@@ -78,12 +78,10 @@ public class ReadTimeoutHandler : IdleStateHandler
      * @param unit
      *        the {@link TimeUnit} of {@code timeout}
      */
-    // CLR: a TimeSpan replaces the (long timeout, TimeUnit unit) pair.
     public ReadTimeoutHandler(TimeSpan timeout) : base(timeout, TimeSpan.Zero, TimeSpan.Zero)
     {
     }
 
-    // CLR: the Java assert is Debug.Assert.
     protected sealed override void ChannelIdle(IChannelHandlerContext ctx, IdleStateEvent evt)
     {
         Debug.Assert(evt.State() == IdleState.READER_IDLE);

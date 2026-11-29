@@ -180,8 +180,6 @@ public class DelimiterBasedFrameDecoderTest
      * offset), making total work quadratic in the number of bytes dripped. With the fix, work is
      * linear, so growing the input 8x should grow the runtime roughly 8x, not roughly 64x.
      */
-    // CLR: @Timeout(60) is the Timeout of the [Fact], which xUnit v3 supports for non-async tests
-    // (https://xunit.net/docs/getting-started/v3/whats-new).
     [Fact(Timeout = 60000)]
     public void TestDripFeedWithoutDelimiterDoesNotScaleQuadratically()
     {
@@ -205,8 +203,6 @@ public class DelimiterBasedFrameDecoderTest
      * With more than one delimiter, a single large buffer made of many tiny frames must not cause every frame to
      * rescan the rest of the buffer for the delimiters that did not match first.
      */
-    // CLR: @Timeout(60) is the Timeout of the [Fact], which xUnit v3 supports for non-async tests
-    // (https://xunit.net/docs/getting-started/v3/whats-new).
     [Fact(Timeout = 60000)]
     public void TestManyFramesInOneBufferWithMultipleDelimitersDoesNotScaleQuadratically()
     {
@@ -225,11 +221,6 @@ public class DelimiterBasedFrameDecoderTest
                         "ns, large=" + largeElapsedNanos.ToString(CultureInfo.InvariantCulture) + "ns)");
     }
 
-    // CLR: System.nanoTime() differences ("can only be used to measure elapsed time",
-    // https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/System.html#nanoTime()) are
-    // Stopwatch.GetElapsedTime since a Stopwatch.GetTimestamp() value
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.stopwatch.getelapsedtime) in TotalNanoseconds
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.timespan.totalnanoseconds).
     private static long DecodeAllEmptyFrames(int byteCount)
     {
         EmbeddedChannel ch = new EmbeddedChannel(new DelimiterBasedFrameDecoder(
@@ -300,7 +291,6 @@ public class DelimiterBasedFrameDecoderTest
         }
     }
 
-    // CLR: System.nanoTime() differences are Stopwatch.GetElapsedTime, as in DecodeAllEmptyFrames.
     private static long DripFeedNulDelimited(int byteCount)
     {
         EmbeddedChannel ch = new EmbeddedChannel(new DelimiterBasedFrameDecoder(

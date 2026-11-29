@@ -34,16 +34,7 @@ using static Netty.NET.Handler.Codec.ByteToMessageDecoder;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: SslProvider.OPENSSL is library-not-ported (netty-tcnative; owner decision 2026-11-24,
-// docs/handler-ssl-design.md), so data() keeps the JDK rows (SslStream) and the OPENSSL rows with their
-// OpenSsl.isAvailable() assumption are dropped. @ParameterizedTest with @MethodSource is [Theory] with
-// [MemberData]; @Timeout(30) (seconds) is the Timeout of the [Theory] in milliseconds, which xUnit applies to
-// async tests, so the test returns a Task. assumeTrue is Assert.SkipUnless. BlockingQueue/LinkedBlockingQueue are
-// ConcurrentQueue<object> (the test only polls without waiting), the anonymous INACTIVE object and
-// SimpleChannelInboundHandler are named nested classes, UnpooledByteBufAllocator.DEFAULT is
-// UnpooledByteBufAllocator.Default and US_ASCII is Encoding.ASCII. The TLSv1.2 row's "client automatically
-// responds with close_notify" is SslHandler's engine answering a received close_notify below TLS 1.3, as the JDK
-// engine does (SslHandler.EngineAcknowledgeCloseNotify; SslStream itself does not answer, measured).
+// SslHandler acknowledges a peer close_notify below TLS 1.3. SslStream alone does not send that acknowledgement.
 public class CloseNotifyTest
 {
 
@@ -159,7 +150,6 @@ public class CloseNotifyTest
         return provider == SslProvider.JDK && Netty.NET.Handler.Ssl.SslProtocols.TLS_v1_3.Equals(protocol);
     }
 
-    // CLR: InsecureTrustManagerFactory.INSTANCE is its RemoteCertificateValidationCallback (ssl context wave).
     private static EmbeddedChannel InitChannel(SslProvider provider, string protocol, bool useClientMode,
             ConcurrentQueue<object> eventQueue)
     {
@@ -239,10 +229,6 @@ public class CloseNotifyTest
         to.WriteInbound(cumulation);
     }
 
-    // CLR: engine().getSession().getProtocol() is the SslStream's SslProtocol (SslHandler.Engine() is the internal
-    // accessor of the handler's SslStream, owner decision 2026-11-24), "the value that represents the protocol used for
-    // authentication" (https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslstream.sslprotocol?view=net-10.0),
-    // turned into the JSSE protocol name of SslProtocols.
     private static string HandshakenProtocol(EmbeddedChannel channel)
     {
         SslHandler sslHandler = channel.Pipeline.Get<SslHandler>();
@@ -259,7 +245,6 @@ public class CloseNotifyTest
         }
     }
 
-    // CLR: Queue<Object> outbound / peek() / poll() are the Queue<object> of OutboundMessages() with TryPeek/Dequeue.
     private static void DiscardEmptyOutboundBuffers(EmbeddedChannel channel)
     {
         Queue<object> outbound = channel.OutboundMessages();
@@ -293,7 +278,7 @@ public class CloseNotifyTest
         }
     }
 
-    // CLR-only helper: BlockingQueue.poll() without a timeout (null when the queue is empty).
+    // BlockingQueue.poll() without a timeout (null when the queue is empty).
     private static object Poll(ConcurrentQueue<object> queue)
     {
         return queue.TryDequeue(out object value) ? value : null;

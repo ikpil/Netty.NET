@@ -64,11 +64,9 @@ namespace Netty.NET.Buffer;
  * provided and their name is all {@code copiedBuffer()}.  It is also convenient
  * to use this operation to merge multiple buffers into one buffer.
  */
-// CLR: using static Netty.NET.Buffer.Unpooled provides the same factory import style.
 public static class Unpooled
 {
     /// <summary>Returns the shared empty buffer when there are no inputs.</summary>
-    // CLR: resolves the two params overloads for a zero-input call.
     public static ByteBuf CopiedBuffer()
     {
         return EmptyBuffer;
@@ -124,14 +122,13 @@ public static class Unpooled
 
         try
         {
-            // CLR: absolute transfer preserves the source reader index.
             copy.SetBytes(0, buffer, buffer.ReaderIndex, readable);
             copy.WriterIndex = readable;
             return copy;
         }
         catch
         {
-            // CLR: a failed factory cannot return its newly allocated owner.
+            // A failed factory cannot return its newly allocated owner.
             copy.Release();
             throw;
         }
@@ -236,7 +233,7 @@ public static class Unpooled
             offset += readable;
         }
 
-        // CLR: publish ownership only after every source read succeeds.
+        // Publish ownership only after every source read succeeds.
         return WrappedBuffer(merged);
     }
 
@@ -375,8 +372,7 @@ public static class Unpooled
         return new WrappedMemoryByteBuf(memory);
     }
 
-    // CLR: non-array managers have no Java provider equivalent or reliable native-kind
-    // metadata. A fixed borrowed range preserves writable Memory access without guessing.
+    // A fixed borrowed range preserves writable Memory access without guessing.
     private sealed class WrappedMemoryByteBuf : AbstractReferenceCountedByteBuf
     {
         private Memory<byte> _memory;
@@ -437,7 +433,7 @@ public static class Unpooled
 
         // Duplicate the buffer so we not adjust the position during our get operation.
         // See https://github.com/netty/netty/issues/3896
-        // CLR: ReadOnlyMemory has immutable range metadata and no mutable cursor.
+        // ReadOnlyMemory has immutable range metadata and no mutable cursor.
         return CopiedBuffer(buffer.Span);
     }
 
@@ -501,7 +497,7 @@ public static class Unpooled
 
             // Duplicate the buffer so we not adjust the position during our get operation.
             // See https://github.com/netty/netty/issues/3896
-            // CLR: no cursor or source owner is changed, including when Span access fails.
+            // No cursor or source owner is changed, including when Span access fails.
             buffer.Span.CopyTo(merged.AsSpan(offset, buffer.Length));
             offset += buffer.Length;
         }
@@ -586,8 +582,7 @@ public static class Unpooled
             }
             catch
             {
-                // CLR: only temporary wrapper references were acquired. External
-                // owners remain caller-owned even when insertion/consolidation fails.
+                // External owners remain caller-owned even when insertion/consolidation fails.
                 ReferenceCountUtil.SafeRelease(composite);
                 throw;
             }
@@ -608,7 +603,6 @@ public static class Unpooled
         throw new PlatformNotSupportedException("Raw address buffers are unavailable on the managed allocator.");
     }
 
-    // CLR: disambiguates the two params CopyShort overloads for zero-input calls.
     public static ByteBuf CopyShort()
     {
         return EmptyBuffer;
@@ -1042,7 +1036,6 @@ public static class Unpooled
     private static ByteBuf CopyEncodedText(ReadOnlySpan<char> text, Encoding encoding)
     {
         // Mimic the same behavior as other copiedBuffer implementations.
-        // CLR: size using the caller's Encoding, then encode directly into the new owner.
         int length = encoding.GetByteCount(text);
         ByteBuf copy = Buffer(length);
 
@@ -1072,7 +1065,6 @@ public static class Unpooled
     }
 
     /// <summary>Returns the shared empty buffer.</summary>
-    // CLR: resolves the otherwise ambiguous two params overloads for an empty call.
     public static ByteBuf WrappedBuffer()
     {
         return EmptyBuffer;
@@ -1187,7 +1179,6 @@ public static class Unpooled
             }
             catch
             {
-                // CLR: a failing factory cannot return its partially built owner.
                 // Release its acquired components without masking the original failure.
                 ReferenceCountUtil.SafeRelease(composite);
                 throw;
@@ -1238,8 +1229,8 @@ public static class Unpooled
             }
             catch
             {
-                // CLR: release only transferred ownership. Array preflight may
-                // have failed before consuming any inputs from this suffix.
+                // Release only transferred ownership. Array preflight may have failed before consuming any inputs
+                // from this suffix.
                 ReferenceCountUtil.SafeRelease(composite);
                 throw;
             }

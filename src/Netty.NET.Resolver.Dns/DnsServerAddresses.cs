@@ -26,12 +26,8 @@ namespace Netty.NET.Resolver.Dns;
 /**
  * Provides an infinite sequence of DNS server addresses to {@link DnsNameResolver}.
  */
-// CLR: InetSocketAddress is EndPoint and isUnresolved() a DnsEndPoint; Iterable<? extends InetSocketAddress> is
-// IEnumerable<EndPoint> (covariant, so a list of IPEndPoint is accepted) and the varargs overloads take params
-// EndPoint[]. The @Deprecated defaultAddressList() and defaultAddresses(), whose @deprecated text names
-// DefaultDnsServerAddressStreamProvider's methods, are not ported. SocketAddress is the CLR counterpart of
-// SocketUtils.socketAddress(hostname, port) that the providers share. IllegalArgumentException is
-// ArgumentException and an address prints as EndPoint.ToString().
+// The @Deprecated defaultAddressList() and defaultAddresses(), whose @deprecated text names
+// DefaultDnsServerAddressStreamProvider's methods, are not ported.
 public abstract class DnsServerAddresses
 {
 
@@ -161,8 +157,6 @@ public abstract class DnsServerAddresses
         return new SingletonDnsServerAddresses(address);
     }
 
-    // CLR: addresses instanceof Collection is the covariant IReadOnlyCollection<EndPoint> test, so a List<IPEndPoint>
-    // also presizes the list; checkNonEmpty(list, "list") is Common's ObjectUtil.CheckNonEmpty.
     private static List<EndPoint> Sanitize(IEnumerable<EndPoint> addresses)
     {
         ObjectUtil.CheckNotNull(addresses, "addresses");
@@ -219,8 +213,6 @@ public abstract class DnsServerAddresses
 
         if (list.Count == 0)
         {
-            // CLR: the JDK returns the unmodifiable default list itself; a copy keeps List<EndPoint> mutable for
-            // ShuffledDnsServerAddressStream, which shuffles the list it is given.
             return new List<EndPoint>(DefaultDnsServerAddressStreamProvider.DefaultAddressList());
         }
 
@@ -233,9 +225,6 @@ public abstract class DnsServerAddresses
      */
     public abstract IDnsServerAddressStream Stream();
 
-    // CLR: As Transport's internal AbstractBootstrap.SocketAddress does, the lookup is Resolver's
-    // DefaultNameResolver (the JDK literal rules; UnknownHostException is Common's UnknownHostException) and an
-    // unresolved address is a DnsEndPoint. Like getByName it blocks the caller for a name that is not a literal.
     // Shared by ResolvConf, DirContextUtils, DefaultDnsServerAddressStreamProvider and
     // UnixResolverDnsServerAddressStreamProvider.
     internal static EndPoint SocketAddress(string hostname, int port)

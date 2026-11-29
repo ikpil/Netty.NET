@@ -21,8 +21,6 @@ namespace Netty.NET.Handler.Codec.Redis;
 /**
  * The header of Bulk Strings in <a href="https://redis.io/topics/protocol">RESP</a>.
  */
-// CLR: the number in the exception message uses the invariant culture
-// (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
 [UnstableApi]
 public class BulkStringHeaderRedisMessage : IRedisMessage
 {

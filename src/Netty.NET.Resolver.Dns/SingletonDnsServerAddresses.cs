@@ -18,8 +18,6 @@ using System.Net;
 
 namespace Netty.NET.Resolver.Dns;
 
-// CLR: InetSocketAddress is EndPoint and prints as EndPoint.ToString(). A C# field initializer cannot refer to
-// this, so the constructor creates it.
 internal sealed class SingletonDnsServerAddresses : DnsServerAddresses
 {
 

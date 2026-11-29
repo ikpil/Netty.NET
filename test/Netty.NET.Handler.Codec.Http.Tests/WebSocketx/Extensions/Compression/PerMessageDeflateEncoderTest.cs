@@ -28,7 +28,6 @@ using static Netty.NET.Handler.Codec.Http.WebSocketx.Extensions.IWebSocketExtens
 
 namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx.Extensions.Compression;
 
-// CLR: WebSocketExtension.RSV1/RSV3 are the constants of IWebSocketExtension.
 public class PerMessageDeflateEncoderTest
 {
 

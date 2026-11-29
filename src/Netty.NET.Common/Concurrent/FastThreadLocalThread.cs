@@ -25,15 +25,12 @@ namespace Netty.NET.Common.Concurrent;
 /**
  * A special {@link Thread} that provides fast access to {@link FastThreadLocal} variables.
  */
-// CLR adaptation: System.Threading.Thread is sealed. This class owns a native
-// thread and marks its execution with thread-static state; factories return Thread.
 public class FastThreadLocalThread
 {
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(FastThreadLocalThread));
     private static readonly ConditionalWeakTable<Thread, FastThreadLocalThread> OwnedThreads = new();
     [ThreadStatic] private static FastThreadLocalThread _current;
-    // CLR adaptation: the upstream fallback set is replaced by per-thread scope
-    // membership. Queries only inspect the caller, so no shared ID map is needed.
+    // Queries only inspect the caller, so no shared ID map is needed.
     [ThreadStatic] private static bool _fallbackScope;
 
     // This will be set to true if we have a chance to wrap the Runnable.
@@ -101,8 +98,6 @@ public class FastThreadLocalThread
      * Returns the internal data structure that keeps the thread-local variables bound to this thread.
      * Note that this method is for internal use only, and thus is subject to change at any time.
      */
-    // CLR: _current stands for "this == Thread.currentThread()"; InvalidOperationException replaces the RuntimeException
-    // that only carries the warning's stack.
     public InternalThreadLocalMap ThreadLocalMap()
     {
         if (_current != this && logger.IsWarnEnabled())
@@ -128,7 +123,6 @@ public class FastThreadLocalThread
      *
      * @deprecated Use {@link FastThreadLocalThread#currentThreadWillCleanupFastThreadLocals()} instead
      */
-    // CLR capability: subclasses that own Run can declare their actual cleanup guarantee.
     // The original Java method deprecation does not apply to this CLR declaration hook.
     public virtual bool CleansFastThreadLocals => cleanupFastThreadLocals;
 

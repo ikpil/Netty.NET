@@ -16,8 +16,6 @@
 
 namespace Netty.NET.Handler.Codec.Http.Tests;
 
-// CLR: equals/hashCode are Equals/GetHashCode; assertNotEquals/assertEquals of the messages are Assert.NotEqual/Equal
-// over object, which call Equals (as the JUnit assertions do).
 public class DefaultHttpResponseTest
 {
 

@@ -29,14 +29,6 @@ namespace Netty.NET.Handler.Codec.Quic;
 /**
  * Bootstrap that helps to bootstrap {@link QuicChannel}s and connecting these to remote peers.
  */
-// CLR: Channel is IChannel; the parent is the QuicEndpointChannel whose pipeline holds the client codec (it takes the
-// DatagramChannel's place, see QuicEndpointChannel). Future<QuicChannel> is Task<IQuicChannel>; connect() used
-// parent.eventLoop().newPromise(), and both connect overloads are ConnectAsync with a CancellationToken. The option and
-// attribute maps are the Dictionary shapes of Quic; option/attr/streamOption/streamAttr take T as Transport's Bootstrap
-// does. SocketAddress is EndPoint and new InetSocketAddress(0) the wildcard IPEndPoint with port 0; the casts to
-// InetSocketAddress have no counterpart (System.Net.Quic takes an IPEndPoint or a DnsEndPoint as the remote endpoint).
-// The QuicChannel is the CLR-only MsQuicChannel of System.Net.Quic (QuicheQuicChannel.forClient). IllegalStateException
-// is InvalidOperationException; @Nullable has no counterpart.
 public sealed class QuicChannelBootstrap
 {
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(QuicChannelBootstrap));
@@ -195,7 +187,7 @@ public sealed class QuicChannelBootstrap
      * @return                      this instance.
      * @deprecated                  use {@link #localConnectionAddress(QuicConnectionAddress)}.
      */
-    // CLR: @Deprecated whose @deprecated text names its replacement (LocalConnectionAddress), so it is not ported.
+    // @Deprecated whose @deprecated text names its replacement (LocalConnectionAddress), so it is not ported.
 
     /**
      * Set the {@link QuicConnectionAddress} to use. If none is specified a random address is generated on your
@@ -204,7 +196,6 @@ public sealed class QuicChannelBootstrap
      * @param localConnectionAddress     the {@link QuicConnectionAddress} to use.
      * @return                      this instance.
      */
-    // CLR: System.Net.Quic hides the connection IDs; the address is the channel's LocalAddress (MsQuicChannel).
     public QuicChannelBootstrap LocalConnectionAddress(QuicConnectionAddress localConnectionAddress)
     {
         this.localAddress = ObjectUtil.CheckNotNull(localConnectionAddress, "localConnectionAddress");
@@ -221,7 +212,6 @@ public sealed class QuicChannelBootstrap
      * @param remoteConnectionAddress     the {@link QuicConnectionAddress} to use.
      * @return                            this instance.
      */
-    // CLR: System.Net.Quic hides the connection IDs; the address is the channel's RemoteAddress (MsQuicChannel).
     public QuicChannelBootstrap RemoteConnectionAddress(QuicConnectionAddress remoteConnectionAddress)
     {
         this.remoteAddress = ObjectUtil.CheckNotNull(remoteConnectionAddress, "remoteConnectionAddress");
@@ -240,7 +230,6 @@ public sealed class QuicChannelBootstrap
      * @return          {@link Future} which is notified once the operation completes.
 
      */
-    // CLR: connect() and connect(Promise) are this Task<IQuicChannel>; a canceled token cancels the QuicChannel's connect.
     public Task<IQuicChannel> ConnectAsync(CancellationToken cancellationToken = default)
     {
         if (handler == null && streamHandler == null)

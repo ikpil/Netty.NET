@@ -23,7 +23,6 @@ namespace Netty.NET.Handler.Codec;
  * the codec finishes handling the current message, such as missing response while waiting for a
  * request.
  */
-// CLR: serialVersionUID is JVM serialization metadata and has no counterpart.
 public class PrematureChannelClosureException : CodecException
 {
     /**

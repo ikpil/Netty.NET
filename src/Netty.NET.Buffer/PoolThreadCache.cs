@@ -27,9 +27,7 @@ namespace Netty.NET.Buffer;
  * <a href="https://www.facebook.com/notes/facebook-engineering/scalable-memory-allocation-using-jemalloc/480222803919">
  * Scalable memory allocation using jemalloc</a>.
  */
-// CLR: a Monitor protects bounded FIFO queues, cross-thread returns and explicit
-// close. Lock order is allocator -> cache -> arena; arena returns drop their lock
-// before entering the cache. Value entries replace Recycler/NIO buffer objects.
+// arena returns drop their lock before entering the cache.
 internal sealed class PoolThreadCache : IDisposable
 {
     private readonly object _sync = new();
@@ -225,7 +223,6 @@ internal sealed class PoolThreadCache : IDisposable
         {
             // As free() may be called either by the finalizer or by FastThreadLocal.onRemoval(...) we need to ensure
             // we only call this one time.
-            // CLR: explicit allocator/thread-binding cleanup replaces JVM finalizers.
             if (_freed)
             {
                 return;
@@ -260,7 +257,6 @@ internal sealed class PoolThreadCache : IDisposable
     /**
      * Cache used for buffers which are backed by NORMAL size.
      */
-    // CLR: one implementation shares both handle kinds; the arena decodes the handle.
     private sealed class RegionCache
     {
         private readonly int _size;
@@ -287,7 +283,6 @@ internal sealed class PoolThreadCache : IDisposable
                 _queue.Enqueue(entry);
                 return true;
             }
-            // CLR: lazy BCL queue growth must not lose a reservation on return.
             catch (OutOfMemoryException)
             {
                 return false;
@@ -313,7 +308,6 @@ internal sealed class PoolThreadCache : IDisposable
             _queue.Dequeue();
 
             // allocations is not thread-safe which is fine as this is only called from the same thread all time.
-            // CLR: the enclosing Monitor also serializes trimming and explicit close.
             unchecked
             {
                 ++_allocations;
@@ -334,7 +328,6 @@ internal sealed class PoolThreadCache : IDisposable
                     return;
 
                 // Capture entry state before we recycle the entry object.
-                // CLR: Queue clears removed value entries, allowing storage to be collected.
                 entry.Arena.ReturnCached(entry.Storage, entry.Handle);
             }
         }

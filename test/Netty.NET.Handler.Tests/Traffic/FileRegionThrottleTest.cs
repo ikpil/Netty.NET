@@ -68,7 +68,6 @@ public class FileRegionThrottleTest : IClassFixture<FileRegionThrottleTest.Befor
             throw new Exception(e.Message, e);
         }
 
-        // CLR: FileInfo caches the file state, so Length is refreshed after the write.
         tmp.Refresh();
     }
 

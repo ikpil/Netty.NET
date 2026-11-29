@@ -192,8 +192,6 @@ public sealed class RedisArrayAggregator : MessageToMessageDecoder<IRedisMessage
         pendingElements = 0;
     }
 
-    // CLR: the depth count in the message uses the invariant culture
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
     public override void ChannelInactive(IChannelHandlerContext ctx)
     {
         base.ChannelInactive(ctx);

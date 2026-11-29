@@ -21,24 +21,8 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: xUnit creates one test class instance per test and runs the inherited [Fact]/[Theory] methods of an abstract base
-// class for each derived test class, as JUnit does. The source constructor (compress) stays the constructor. The final
-// @BeforeEach initChannel() runs from IAsyncLifetime.InitializeAsync, "Called immediately after the class has been
-// created, before it is used" (https://raw.githubusercontent.com/xunit/xunit/main/src/xunit.v3.core/IAsyncLifetime.cs),
-// so that, as in JUnit, createChannel() runs after every constructor of the derived class; the @AfterEach destroyChannel()
-// runs from DisposeAsync and stays virtual for the subclasses that override it.
-// @TestInstance(PER_CLASS) creates "a new test instance ... once per test class"
-// (https://docs.junit.org/current/writing-tests/test-instance-lifecycle.html), which lets the instance methods
-// smallData()/largeData() be @MethodSource factories ("Factory methods within the test class must be static unless the
-// test class is annotated with" PER_CLASS, https://docs.junit.org/current/writing-tests/parameterized-classes-and-tests.html).
-// xUnit member data must be a "public static member on the test class"
-// (https://raw.githubusercontent.com/xunit/xunit/main/src/xunit.v3.core/Attributes/MemberDataAttributeBase.cs) and is
-// read before an instance exists, while the data depends on the subclass's compress(). The instance methods smallData()
-// and largeData() therefore keep their Java shape, the static SmallDataIndexes()/LargeDataIndexes() supply the index of
-// the heap (0) and the direct (1) buffer of their result, and each theory takes that buffer and releases the other one
-// (DataAt). The compressed bytes are computed per test instance instead of once per class.
-// rand.nextInt(100) is rand.Next(100), readInbound() is ReadInbound<ByteBuf>(), and the Buffer port's
-// addComponent(true, buffer) is AddComponent(buffer, true).
+// Create the channel after the derived fixture is initialized. MemberData supplies buffer-kind indexes because the
+// data needs a fixture instance.
 public abstract class AbstractDecoderTest : AbstractCompressionTest, IAsyncLifetime
 {
 
@@ -107,7 +91,6 @@ public abstract class AbstractDecoderTest : AbstractCompressionTest, IAsyncLifet
         return new ByteBuf[] {heap, direct};
     }
 
-    // CLR: the static member data of the theories: the indexes of the buffers that SmallData()/LargeData() return.
     public static IEnumerable<object[]> SmallDataIndexes()
     {
         yield return new object[] { 0 };
@@ -120,8 +103,6 @@ public abstract class AbstractDecoderTest : AbstractCompressionTest, IAsyncLifet
         yield return new object[] { 1 };
     }
 
-    // CLR: the buffer of one data row; the other buffers of the array, which JUnit passes to the other invocations, are
-    // released.
     private static ByteBuf DataAt(ByteBuf[] data, int dataIndex)
     {
         for (int i = 0; i < data.Length; i++)
@@ -166,9 +147,6 @@ public abstract class AbstractDecoderTest : AbstractCompressionTest, IAsyncLifet
         decompressed.Release();
     }
 
-    // CLR: the loop's compressedBuf and the later compressedBuf are one local declared before the loop, because C# reports
-    // a nested local of the same name "regardless of the textual order of the variable declarations"
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0136).
     protected virtual void TestDecompressionOfBatchedFlow(ByteBuf expected, ByteBuf data)
     {
         int compressedLength = data.ReadableBytes;

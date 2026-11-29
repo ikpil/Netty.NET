@@ -24,9 +24,6 @@ using static Netty.NET.Handler.Codec.Http3.Http3RequestStreamValidationUtils;
 
 namespace Netty.NET.Handler.Codec.Http3;
 
-// CLR: BooleanSupplier is Func<bool> and the lambda () -> false of newServerValidator a static lambda. write(ctx,
-// frame, promise) and channelRead(ctx, frame) override the internal virtual members of
-// Http3FrameTypeDuplexValidationHandler (the promise is the TaskCompletionSource that its WriteAsync returns).
 internal sealed class Http3RequestStreamValidationHandler : Http3FrameTypeDuplexValidationHandler<IHttp3RequestStreamFrame>
 {
     private readonly bool server;

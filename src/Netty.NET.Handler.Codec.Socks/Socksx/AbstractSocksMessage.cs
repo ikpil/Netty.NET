@@ -21,9 +21,6 @@ namespace Netty.NET.Handler.Codec.Socksx;
 /**
  * An abstract {@link SocksMessage}.
  */
-// CLR: inside this class the simple name DecoderResult binds to the DecoderResult() method in an expression, so the
-// DecoderResult type is qualified as Codec.DecoderResult there (as TestMessage in codec-base MessageAggregatorTest).
-// Version() of ISocksMessage is abstract here, as the Java abstract class leaves version() to its subclasses.
 public abstract class AbstractSocksMessage : ISocksMessage
 {
 

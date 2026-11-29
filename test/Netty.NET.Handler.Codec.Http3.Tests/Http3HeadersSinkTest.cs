@@ -21,13 +21,6 @@ using static Netty.NET.Handler.Codec.Http3.Tests.Http3TestUtils;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: Http3HeadersSink is internal (package-private in Java) and reached through InternalsVisibleTo;
-// accept(CharSequence, CharSequence) is Accept(ICharSequence, ICharSequence), so a Java String passed as a CharSequence
-// is a StringCharSequence (Http3TestUtils.Cs), and Http3Headers.PseudoHeaderName.X.value() is
-// IHttp3Headers.PseudoHeaderName.X.Value() (an AsciiString). new AsciiString(CharSequence) is the
-// AsciiString(ICharSequence) constructor. assertThrows(T.class, ...) is Assert.ThrowsAny<T>; the @MethodSource tests
-// are [Theory]s with [MemberData] over public static TheoryData (xUnit reads public data members; List<String> is
-// string[], as HttpConversionUtilTest), with the same rows; Stream<Arguments> and Arguments.of are TheoryData rows.
 public class Http3HeadersSinkTest
 {
 

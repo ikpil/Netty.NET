@@ -23,9 +23,6 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Codec.Smtp;
 
-// CLR: Collections.emptyList() is ReadOnlyCollection<T>.Empty and
-// Collections.unmodifiableList(Arrays.asList(array)) is Array.AsReadOnly(array), a read-only view of the array as
-// in Java. IllegalArgumentException is ArgumentException.
 internal static class SmtpUtils
 {
 
@@ -75,7 +72,6 @@ internal static class SmtpUtils
         }
     }
 
-    // CLR: ICharSequence has IndexOf(char, int start = 0), Length() and CharAt(int).
     internal static void ValidateSMTPParameter(ICharSequence parameter)
     {
         if (parameter is StringCharSequence)
@@ -99,13 +95,6 @@ internal static class SmtpUtils
         }
     }
 
-    // CLR: the List<CharSequence> fields of DefaultSmtpRequest/DefaultSmtpResponse rely on java.util.List equality,
-    // hashing and text: two lists are equal if "both lists have the same size, and all corresponding pairs of elements
-    // in the two lists are equal", the hash is "int hashCode = 1; for (E e : list) hashCode = 31*hashCode + (e==null ?
-    // 0 : e.hashCode());" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/List.html), and
-    // toString() lists the elements "enclosed in square brackets" separated by ", ", each "as by
-    // String.valueOf(Object)" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/AbstractCollection.html).
-    // ReadOnlyCollection<T> inherits Object.Equals/GetHashCode/ToString, so these helpers give the List behaviour.
     internal static bool ListEquals(IList<ICharSequence> a, IList<ICharSequence> b)
     {
         if (a.Count != b.Count)

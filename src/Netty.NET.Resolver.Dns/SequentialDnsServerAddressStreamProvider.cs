@@ -22,8 +22,6 @@ namespace Netty.NET.Resolver.Dns;
 /**
  * A {@link DnsServerAddressStreamProvider} which is backed by a sequential list of DNS servers.
  */
-// CLR: InetSocketAddress is EndPoint; the varargs and Iterable constructors take params EndPoint[] and
-// IEnumerable<EndPoint> (see DnsServerAddresses.Sequential).
 public sealed class SequentialDnsServerAddressStreamProvider : UniSequentialDnsServerAddressStreamProvider
 {
     /**

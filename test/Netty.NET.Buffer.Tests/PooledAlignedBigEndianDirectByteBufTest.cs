@@ -19,17 +19,10 @@ public class PooledAlignedBigEndianDirectByteBufTest : PooledBigEndianDirectByte
 {
     private const int directMemoryCacheAlignment = 1;
 
-    // CLR: the source creates one allocator in @BeforeAll setUpAllocator and drops it in @AfterAll releaseAllocator.
-    // AbstractByteBufTest disposes its allocator after every test and then proves the fixture's native domain is
-    // empty, so each test instance gets the same allocator configuration instead of sharing one across the class.
     protected override IByteBufAllocator NewAllocator()
     {
-        // CLR: assumeTrue(isDirectMemoryCacheAlignmentSupported()); the CLR aligns inside its own native reservation
-        // and always supports alignment (src/Netty.NET.Buffer/PooledByteBufAllocator.cs), so the assumption holds.
         Assert.True(PooledByteBufAllocator.IsDirectMemoryCacheAlignmentSupported);
 
-        // CLR: the source's nine-argument constructor followed by the CLR native-memory argument
-        // (src/Netty.NET.Buffer/PooledByteBufAllocator.cs keeps the source positional prefix).
         return new PooledByteBufAllocator(
                 true,
                 PooledByteBufAllocator.DefaultNumHeapArena(),

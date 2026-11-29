@@ -20,10 +20,8 @@ namespace Netty.NET.Handler.Codec.Http.Tests.Cookie;
 
 using Netty.NET.Handler.Codec.Http.Cookie;
 
-// CLR: the cookie namespace is imported inside the test namespace, so that ClientCookieEncoder is the cookie type and not
-// the deprecated Netty.NET.Handler.Codec.Http.ClientCookieEncoder of an enclosing namespace. Cookie is ICookie;
-// assertThrows(IllegalArgumentException.class, executable) is Assert.Throws<ArgumentException>, and the anonymous
-// Executable is a lambda. The package-private COOKIE_COMPARATOR is internal (InternalsVisibleTo).
+// The cookie namespace is imported inside the test namespace, so that ClientCookieEncoder is the cookie type and not
+// the deprecated Netty.NET.Handler.Codec.Http.ClientCookieEncoder of an enclosing namespace.
 public class ClientCookieEncoderTest
 {
 

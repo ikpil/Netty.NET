@@ -43,14 +43,8 @@ namespace Netty.NET.Handler.Codec;
  * @see <a href="https://tools.ietf.org/html/rfc1123#page-55">RFC1123</a> and
  * <a href="https://tools.ietf.org/html/rfc2616#section-3.3.1">RFC2616</a> for the encoding side.
  */
-// CLR: java.util.Date, an instant with millisecond precision, is DateTimeOffset, which "always unambiguously
-// identifies a single point in time" (https://learn.microsoft.com/dotnet/standard/datetime/choosing-between-datetime);
-// parsed values carry Offset TimeSpan.Zero (UTC) and a null Date result is DateTimeOffset?. The UTC GregorianCalendar
-// that converted between fields and instants is replaced by DateTimeOffset construction and its UtcDateTime fields;
-// the RFC6265 token parser below is unchanged.
 public sealed class DateFormatter
 {
-    // CLR: BitSet is BitArray sized to the ASCII range that holds every delimiter (see isDelim).
     private static readonly BitArray DELIMITERS = new BitArray(0x80);
     static DateFormatter()
     {
@@ -135,7 +129,6 @@ public sealed class DateFormatter
      * @param date the date to format
      * @return a RFC1123 string
      */
-    // CLR: DateTimeOffset is a value type and cannot be null, so checkNotNull(date, "date") has no counterpart.
     public static string Format(DateTimeOffset date)
     {
         return Formatter().Format0(date);
@@ -147,7 +140,6 @@ public sealed class DateFormatter
      * @param sb the StringBuilder
      * @return the same StringBuilder
      */
-    // CLR: as in format(Date), the value-type date needs no null check.
     public static StringBuilder Append(DateTimeOffset date, StringBuilder sb)
     {
         return Formatter().Append0(date, ObjectUtil.CheckNotNull(sb, "sb"));
@@ -163,10 +155,6 @@ public sealed class DateFormatter
     // delimiter = %x09 / %x20-2F / %x3B-40 / %x5B-60 / %x7B-7E
     private static bool IsDelim(char c)
     {
-        // CLR: BitSet.get(int) is false for an index past the set's bits
-        // (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/BitSet.html#get(int)), whereas
-        // BitArray.Get(int) throws ArgumentOutOfRangeException when the index is not less than its Count
-        // (https://learn.microsoft.com/dotnet/api/system.collections.bitarray.get), so the length is checked first.
         return c < DELIMITERS.Length && DELIMITERS.Get(c);
     }
 
@@ -180,7 +168,6 @@ public sealed class DateFormatter
         return c - 48;
     }
 
-    // CLR: the GregorianCalendar cal field has no counterpart; computeDate() and append0() use DateTimeOffset.
     private readonly StringBuilder sb = new StringBuilder(29); // Sun, 27 Nov 2016 19:37:15 GMT
     private bool timeFound;
     private int hours;
@@ -210,7 +197,6 @@ public sealed class DateFormatter
         month = -1;
         yearFound = false;
         year = -1;
-        // CLR: cal.clear() has no counterpart; computeDate() builds a new value whose milliseconds are 0.
         sb.Length = 0;
     }
 
@@ -334,10 +320,6 @@ public sealed class DateFormatter
         char monthChar2 = AsciiString.ToLowerCase(txt.CharAt(tokenStart + 1));
         char monthChar3 = AsciiString.ToLowerCase(txt.CharAt(tokenStart + 2));
 
-        // CLR: Calendar.JANUARY to Calendar.DECEMBER are 0 to 11 ("The first month of the year in the Gregorian and
-        // Julian calendars is JANUARY which is 0",
-        // https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Calendar.html); the month is kept
-        // as the DateTimeOffset month 1 to 12 instead.
         if (monthChar1 == 'j' && monthChar2 == 'a' && monthChar3 == 'n')
         {
             month = 1;
@@ -535,12 +517,6 @@ public sealed class DateFormatter
 
     private DateTimeOffset ComputeDate()
     {
-        // CLR: the cleared UTC GregorianCalendar is lenient, so a day past the end of the month rolls into the next
-        // month ("a lenient GregorianCalendar interprets MONTH == JANUARY, DAY_OF_MONTH == 32 as February 1",
-        // https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Calendar.html). The DateTimeOffset
-        // constructor throws when "day is less than one or greater than the number of days in month"
-        // (https://learn.microsoft.com/dotnet/api/system.datetimeoffset.-ctor), so the day is added to the first of
-        // the month. Years are 1601 to 9999 here, inside both the Gregorian cutover and the DateTimeOffset range.
         return new DateTimeOffset(year, month, 1, hours, minutes, seconds, TimeSpan.Zero).AddDays(dayOfMonth - 1);
     }
 
@@ -553,10 +529,6 @@ public sealed class DateFormatter
 
     private StringBuilder Append0(DateTimeOffset date, StringBuilder sb)
     {
-        // CLR: cal.setTime(date) on the UTC calendar becomes the UTC DateTime of the instant. DayOfWeek is Sunday = 0
-        // to Saturday = 6 (https://learn.microsoft.com/dotnet/api/system.dayofweek), where Calendar.DAY_OF_WEEK - 1
-        // indexed the same table; DateTime.Month is 1 to 12 where Calendar.MONTH was 0 to 11. Numbers are appended
-        // with the invariant culture.
         DateTime cal = date.UtcDateTime;
 
         sb.Append(DAY_OF_WEEK_TO_SHORT_NAME[(int) cal.DayOfWeek]).Append(", ");

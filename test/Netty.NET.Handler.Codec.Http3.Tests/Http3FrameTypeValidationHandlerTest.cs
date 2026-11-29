@@ -20,12 +20,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: the package-private abstract JUnit fixture is public abstract, because its derived test class
-// Http3RequestStreamValidationHandlerTest is public (xUnit runs public test classes) and a public class may not derive
-// from a less accessible one (CS0060); its package-private constructor is protected. Http3RequestStreamFrame.class is
-// typeof(IHttp3RequestStreamFrame) for the internal Http3FrameTypeDuplexValidationHandler<T> (the validation handlers
-// keep the Class argument as a Type, docs/codec-http3-porting.md). Collections.singletonList and Arrays.asList are List
-// initializers. It declares no test; the four inherited theories run for each derived class.
 public abstract class Http3FrameTypeValidationHandlerTest :
         AbstractHttp3FrameTypeValidationHandlerTest<IHttp3RequestStreamFrame>
 {

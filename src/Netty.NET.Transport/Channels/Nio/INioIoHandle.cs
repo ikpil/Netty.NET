@@ -28,7 +28,5 @@ public interface INioIoHandle : IIoHandle
      *
      * @return the channel
      */
-    // CLR: a non-blocking System.Net.Sockets.Socket replaces java.nio.channels.SelectableChannel.
-    // https://learn.microsoft.com/dotnet/api/system.net.sockets.socket.blocking
     Socket SelectableChannel();
 }

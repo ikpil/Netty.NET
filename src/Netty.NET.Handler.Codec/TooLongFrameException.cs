@@ -22,7 +22,6 @@ namespace Netty.NET.Handler.Codec;
  * An {@link DecoderException} which is thrown when the length of the frame
  * decoded is greater than the allowed maximum.
  */
-// CLR: serialVersionUID is JVM serialization metadata and has no counterpart.
 public class TooLongFrameException : DecoderException
 {
     /**

@@ -34,8 +34,6 @@ public class SocketFixedLengthEchoTest : AbstractSocketTest
 
     static SocketFixedLengthEchoTest()
     {
-        // CLR: PlatformDependent.splittableRandomNextBytes(new SplittableRandom(random.nextLong()), data) is a seeded
-        // Random filling the array, as in SocketEchoSourceTest (https://learn.microsoft.com/en-us/dotnet/api/system.random.nextbytes).
         new Random(random.Next()).NextBytes(data);
     }
 
@@ -51,9 +49,6 @@ public class SocketFixedLengthEchoTest : AbstractSocketTest
         await Run(TestContext.Current, TestFixedLengthEchoNotAutoRead0);
     }
 
-    // CLR: xUnit1024 forbids helper overloads with the test names, hence the 0 suffix on the source's
-    // testFixedLengthEcho(sb, cb[, autoRead]) and testFixedLengthEchoNotAutoRead(sb, cb), which are private here
-    // because xUnit1013 flags public non-test methods on a test class.
     private async Task TestFixedLengthEcho0(ServerBootstrap sb, Bootstrap cb)
     {
         await TestFixedLengthEcho0(sb, cb, true);
@@ -70,7 +65,6 @@ public class SocketFixedLengthEchoTest : AbstractSocketTest
         EchoHandler ch = new EchoHandler(autoRead);
 
         sb.ChildOption(ChannelOption.AUTO_READ, autoRead);
-        // CLR: the anonymous ChannelInitializer bodies are ActionChannelInitializer delegates, as in SocketEchoSourceTest.
         sb.ChildHandler(new ActionChannelInitializer<IChannel>(sch =>
         {
             sch.Pipeline.AddLast("decoder", new FixedLengthFrameDecoder(1024));
@@ -86,8 +80,6 @@ public class SocketFixedLengthEchoTest : AbstractSocketTest
 
         IChannel sc = await sb.BindAsync();
         IChannel cc = await cb.ConnectAsync(sc.LocalAddress);
-        // CLR: new SplittableRandom(random.nextLong()) is a Random seeded from the shared random; Next(maxValue) keeps
-        // nextInt(bound)'s exclusive upper bound.
         Random rng = new Random(random.Next());
 
         for (int i = 0; i < data.Length;)
@@ -97,7 +89,6 @@ public class SocketFixedLengthEchoTest : AbstractSocketTest
             i += length;
         }
 
-        // CLR: Thread.sleep(50) is an awaited Task.Delay(50), as in SocketEchoSourceTest.
         while (ch.counter < data.Length)
         {
             if (sh.exception.Get() != null)

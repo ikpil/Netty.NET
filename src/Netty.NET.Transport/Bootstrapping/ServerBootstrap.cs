@@ -149,17 +149,15 @@ public class ServerBootstrap : AbstractBootstrap
      * You either use this or {@link #channelFactory(io.netty.channel.ChannelFactory)} if your
      * {@link Channel} implementation has no no-args constructor.
      */
-    // CLR: ServerBootstrap's channel type is ServerChannel, as AbstractBootstrap<ServerBootstrap, ServerChannel>.
     public ServerBootstrap Channel(
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] Type channelClass)
     {
-        // CLR: check separately so the trimming annotation on channelClass reaches the reflective factory (IL2072).
+        // Check separately so the trimming annotation on channelClass reaches the reflective factory (IL2072).
         ObjectUtil.CheckNotNull(channelClass, "channelClass");
 
         return ChannelFactory(new ReflectiveChannelFactory<IServerChannel>(channelClass).NewChannel);
     }
 
-    // CLR: the generic form supplies the class at compile time and uses the same reflective factory.
     public ServerBootstrap Channel<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] T>()
         where T : IServerChannel, new()
     {
@@ -196,7 +194,6 @@ public class ServerBootstrap : AbstractBootstrap
     /**
      * @see #localAddress(SocketAddress)
      */
-    // CLR: new InetSocketAddress(inetPort) is the wildcard address; as in BindAsync(int), the wildcard is IPAddress.Any.
     public ServerBootstrap LocalAddress(int inetPort)
     {
         return LocalAddress(new IPEndPoint(IPAddress.Any, inetPort));
@@ -387,8 +384,6 @@ public class ServerBootstrap : AbstractBootstrap
     /**
      * Create a new {@link Channel} and bind it.
      */
-    // CLR: AbstractBootstrap.bind(int) binds new InetSocketAddress(inetPort), the wildcard address; as in
-    // Bootstrap.BindAsync(int), the wildcard is IPAddress.Any.
     public Task<IChannel> BindAsync(int inetPort, CancellationToken cancellationToken = default)
     {
         return BindAsync(new IPEndPoint(IPAddress.Any, inetPort), cancellationToken);
@@ -417,7 +412,7 @@ public class ServerBootstrap : AbstractBootstrap
     {
         Validate();
         EndPoint address = ObjectUtil.CheckNotNull(localAddress, "localAddress");
-        // CLR: an already cancelled token fails the operation before a channel is created.
+        // An already cancelled token fails the operation before a channel is created.
         if (cancellationToken.IsCancellationRequested)
         {
             return Task.FromCanceled<IChannel>(cancellationToken);
@@ -529,8 +524,7 @@ public class ServerBootstrap : AbstractBootstrap
 
             try
             {
-                // CLR: config validation replaces AbstractBootstrap.setChannelOptions; a rejected option still
-                // force-closes the child as the source catch block does.
+                // A rejected option still force-closes the child as the source catch block does.
                 child.Config.SetOptions(_childOptions);
             }
             catch (Exception cause)
@@ -567,7 +561,6 @@ public class ServerBootstrap : AbstractBootstrap
             }
         }
 
-        // CLR: awaiting the registration Task replaces the source ChannelFutureListener.
         private static async Task ForceCloseIfFailed(IChannel child, Task future)
         {
             try

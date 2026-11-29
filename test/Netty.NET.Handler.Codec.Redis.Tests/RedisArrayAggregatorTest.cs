@@ -20,13 +20,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Redis.Tests;
 
-// CLR: JUnit assertThrows passes "if the thrown exception type is the same as expectedType or a subtype thereof"
-// (https://docs.junit.org/current/api/org.junit.jupiter.api/org/junit/jupiter/api/Assertions.html); the
-// aggregator's CodecException reaches the caller wrapped in a DecoderException (a CodecException subtype) by
-// MessageToMessageDecoder, so assertThrows(CodecException.class,...) is Assert.ThrowsAny<CodecException>, which
-// accepts derived types (https://raw.githubusercontent.com/xunit/assert.xunit/main/ExceptionAsserts.cs); the exact
-// PrematureChannelClosureException stays Assert.Throws. assertFalse(BooleanSupplier) and the method references are
-// lambdas or direct calls.
 public class RedisArrayAggregatorTest
 {
 
@@ -108,8 +101,6 @@ public class RedisArrayAggregatorTest
         Assert.Equal(0, redisMessage.RefCnt);
     }
 
-    // CLR: as in testDoesNotLeakOnClose, the replacement RedisArrayAggregator(int, int) takes the deprecated
-    // constructor's arguments; pipeline().remove(Class) is the generic Pipeline.Remove<T>().
     [Fact]
     public void TestDoesNotLeakOnRemoval()
     {

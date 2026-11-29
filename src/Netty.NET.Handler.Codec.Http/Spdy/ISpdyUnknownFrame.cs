@@ -19,10 +19,6 @@ using Netty.NET.Buffer;
 namespace Netty.NET.Handler.Codec.Spdy;
 
 /** A SPDY Control frame. */
-// CLR: the Java interface takes the I prefix (owner rule). ByteBufHolder is IByteBufHolder; copy(), duplicate(),
-// retainedDuplicate(), replace(ByteBuf), retain(), retain(int), touch() and touch(Object) are re-declared only to
-// narrow the return type, so they are inherited from IByteBufHolder; DefaultSpdyUnknownFrame narrows them with
-// covariant override returns. The Java byte flags is the CLR byte (the wire octet).
 public interface ISpdyUnknownFrame : ISpdyFrame, IByteBufHolder
 {
     int FrameType();

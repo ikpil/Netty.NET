@@ -19,14 +19,6 @@ using Netty.NET.Common;
 
 namespace Netty.NET.Example.Stomp.WebSocket;
 
-// CLR: a Java enum with a constructor, fields and methods is a sealed class with static readonly instances, as Handler's
-// LogLevel and codec-mqtt's MqttMessageType are: a C# enum is a set of named integral constants and cannot declare
-// methods (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/enum). The private
-// constructor also takes the constant name, which ToString() returns as Enum.toString() does, and the implicit
-// values() is a private Values() in declaration order. The static block is the static constructor, which runs after
-// the field initializers in textual order, as the Java static initializers do. AttributeKey.valueOf is
-// AttributeKey<StompVersion>.ValueOf, StringUtil.join(",", subProtocols).toString() is string.Join, and
-// IllegalArgumentException is ArgumentException.
 public sealed class StompVersion
 {
 

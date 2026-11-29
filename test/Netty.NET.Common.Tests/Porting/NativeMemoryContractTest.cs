@@ -104,8 +104,6 @@ public class NativeMemoryContractTest
         var allocator = new NativeMemoryAllocator(8);
         Assert.Throws<ArgumentOutOfRangeException>(() => new NativeMemoryAllocator(-1));
         Assert.Throws<ArgumentOutOfRangeException>(() => allocator.Allocate(-1));
-        // CLR: the reservation limit reports PlatformDependent.incrementMemoryCounter's
-        // OutOfDirectMemoryError and message.
         Assert.Equal("failed to allocate 9 byte(s) of direct memory (used: 0, max: 8)",
             Assert.Throws<OutOfDirectMemoryError>(() => allocator.Allocate(9)).Message);
         Assert.Equal(0, allocator.ReservedBytes);

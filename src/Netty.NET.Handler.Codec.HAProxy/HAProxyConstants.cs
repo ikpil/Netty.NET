@@ -16,7 +16,6 @@
 
 namespace Netty.NET.Handler.Codec.HAProxy;
 
-// CLR: All values are below 0x80, so the unsigned C# byte (owner decision) holds the same numbers.
 internal sealed class HAProxyConstants
 {
 

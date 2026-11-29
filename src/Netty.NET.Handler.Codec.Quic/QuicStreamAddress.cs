@@ -22,7 +22,6 @@ namespace Netty.NET.Handler.Codec.Quic;
 /**
  * A {@link SocketAddress} for QUIC stream.
  */
-// CLR: SocketAddress is EndPoint (as Transport's LocalAddress). The id prints with the invariant culture.
 public sealed class QuicStreamAddress : EndPoint
 {
 

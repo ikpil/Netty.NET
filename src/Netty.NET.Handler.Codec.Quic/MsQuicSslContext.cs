@@ -26,22 +26,7 @@ using Netty.NET.Handler.Ssl;
 
 namespace Netty.NET.Handler.Codec.Quic;
 
-// CLR-only: the QuicSslContext of the msquic implementation (stage 2, docs/codec-classes-quic-porting.md), the
-// counterpart of the JNI unit QuicheQuicSslContext (jvm-only-replaced), which QuicSslContextBuilder.Build() creates. The
-// BoringSSL SSL_CTX and its callbacks become the SslServerAuthenticationOptions/SslClientAuthenticationOptions that
-// NewEngine builds per connection, with the JCA-to-BCL mapping of the handler port (docs/handler-ssl-design.md): the
-// TrustManagerFactory is an X509ChainPolicy (the options' CertificateChainPolicy, cloned per engine because the policy is
-// mutable), a TrustManager is a RemoteCertificateValidationCallback, the KeyManagerFactory is an
-// SslStreamCertificateContext (ServerCertificateContext on a server; on a client its TargetCertificate is the client
-// certificate, as QUIC's client options take ClientCertificates) and a KeyManager is a ServerCertificateSelectionCallback
-// or LocalCertificateSelectionCallback. The verify mode of the server (boringSSLVerifyModeForServer: NONE, PEER,
-// PEER|FAIL_IF_NO_PEER_CERT) is ClientCertificateRequired with the decision in VerifyRemoteCertificate, as JdkSslContext
-// decides it. The ALPN list of the context is the options' ApplicationProtocols and the negotiator's Protocols(), which
-// the listener also needs (QuicListenerOptions.ApplicationProtocols). The SNI mapping selects the context of a server
-// connection from SslClientHelloInfo.ServerName in QuicListenerOptions.ConnectionOptionsCallback (MsQuicServerCodec).
-// msquic owns the TLS groups, the signature algorithms, the session cache and tickets, 0-RTT and key logging; the
-// builder reports them as unsupported (QuicSslContextBuilder) and the BoringSSL context options are skipped with the
-// debug log Java writes for an option it does not know.
+// Clone the mutable chain policy for each connection's authentication options.
 internal sealed class MsQuicSslContext : QuicSslContext
 {
     private static readonly IInternalLogger LOGGER = InternalLoggerFactory.GetInstance(typeof(MsQuicSslContext));

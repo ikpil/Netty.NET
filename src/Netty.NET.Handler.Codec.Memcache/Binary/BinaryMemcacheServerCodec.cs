@@ -26,9 +26,6 @@ namespace Netty.NET.Handler.Codec.Memcache.Binary;
  * Internally, it combines the {@link BinaryMemcacheRequestDecoder} and the
  * {@link BinaryMemcacheResponseEncoder} to request decoding and response encoding.
  */
-// CLR: the static DEFAULT_MAX_CHUNK_SIZE of the generic AbstractBinaryMemcacheDecoder is reached through the closed
-// type that this codec decodes; a C# static member belongs to each closed constructed type
-// (https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/generics/generics-in-the-run-time).
 [UnstableApi]
 public class BinaryMemcacheServerCodec :
         CombinedChannelDuplexHandler<BinaryMemcacheRequestDecoder, BinaryMemcacheResponseEncoder>

@@ -24,22 +24,15 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Transport.Tests;
 
-// CLR: the testsuite's TrafficShapingHandlerTest (Netty.NET.Transport.Tests), not the handler module's class of
-// the same name (Netty.NET.Handler.Tests.Traffic). The static @BeforeAll createGroup()/@AfterAll destroyGroup()
-// run from a class fixture, as the GroupFixture of SocketEchoSourceTest. Each @Test is a [Fact] with the @Timeout
-// of the source that runs the body through the harness (both allocators x the NIO socket combination; OIO is
-// deprecated-not-ported). Promise<Boolean> from group.next().newPromise() is a TaskCompletionSource<bool> :
-// setSuccess/setFailure are SetResult/SetException (which throw on a completed promise, as DefaultPromise does),
-// await() is an await that suppresses the failure (ConfigureAwaitOptions.SuppressThrowing, as
-// DatagramMulticastSourceTest), isSuccess() is IsCompletedSuccessfully and cause() the Task's exception. Java
-// string concatenation prints numbers with the locale-independent Integer/Long/Float.toString and booleans as
-// "true"/"false", so the messages use FormattableString.Invariant and Str(bool).
+// Each @Test is a [Fact] with the @Timeout of the source that runs the body through the harness (both allocators x
+// the NIO socket combination; OIO is deprecated-not-ported). Promise<Boolean> from group.next().newPromise() is a
+// TaskCompletionSource<bool> : setSuccess/setFailure are SetResult/SetException (which throw on a completed promise,
+// as DefaultPromise does), await() is an await that suppresses the failure (ConfigureAwaitOptions.SuppressThrowing,
+// as DatagramMulticastSourceTest), isSuccess() is IsCompletedSuccessfully and cause() the Task's exception.
 #pragma warning disable xUnit1069 // The xUnit Timeout bounds the Runner body, whose promise wait has no timeout in the source.
 #pragma warning disable xUnit1051 // The source's bind/connect/write/close calls and sleeps do not observe the test cancellation.
 public class TrafficShapingHandlerTest : AbstractSocketTest, IClassFixture<TrafficShapingHandlerTest.GroupFixture>
 {
-    // CLR: new hides the harness's instance logger, as the source's private static field hides the protected field of
-    // AbstractComboTestsuiteTest.
     private static new readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(TrafficShapingHandlerTest));
     private static readonly IInternalLogger loggerServer = InternalLoggerFactory.GetInstance("ServerTSH");
     private static readonly IInternalLogger loggerClient = InternalLoggerFactory.GetInstance("ClientTSH");
@@ -59,21 +52,13 @@ public class TrafficShapingHandlerTest : AbstractSocketTest, IClassFixture<Traff
 
     private static IEventExecutorGroup group;
     private static IEventExecutorGroup groupForGlobal;
-    // CLR: Executors.newScheduledThreadPool(10) is a DefaultEventExecutorGroup(10), the executor family that schedules
-    // (ScheduledExecutorService is IEventExecutorGroup, src/Netty.NET.Handler/Traffic/TrafficCounter.cs), as the handler
-    // module's TrafficShapingHandlerTest maps newSingleThreadScheduledExecutor() to a DefaultEventExecutor;
-    // schedule(runnable, delay, MILLISECONDS) is ScheduleAsync(action, TimeSpan.FromMilliseconds(delay)).
     private static readonly IEventExecutorGroup executor = new DefaultEventExecutorGroup(10);
 
-    // CLR: ThreadLocalRandom.current() is Random.Shared.
     static TrafficShapingHandlerTest()
     {
         Random.Shared.NextBytes(data);
     }
 
-    // CLR: JUnit runs the static @BeforeAll/@AfterAll methods once around all tests of the class. xUnit v3 creates a
-    // class fixture "Just before the first test" and disposes it "once all the tests have finished"
-    // (https://xunit.net/docs/shared-context), so this fixture calls createGroup() and destroyGroup() there.
     public sealed class GroupFixture : IDisposable
     {
         public GroupFixture()
@@ -87,7 +72,6 @@ public class TrafficShapingHandlerTest : AbstractSocketTest, IClassFixture<Traff
         }
     }
 
-    // CLR: internal instead of the source's public, because xUnit1013 reports public non-test methods on a test class.
     internal static void CreateGroup()
     {
         logger.Info(FormattableString.Invariant($"Bandwidth: {minfactor} <= {bandwidthFactor} <= {maxfactor}") +
@@ -96,8 +80,8 @@ public class TrafficShapingHandlerTest : AbstractSocketTest, IClassFixture<Traff
         groupForGlobal = new DefaultEventExecutorGroup(8);
     }
 
-    // CLR: shutdownGracefully().sync() blocks until the group terminated; xUnit disposes the fixture synchronously.
-    // ExecutorService.shutdown() starts the shutdown without waiting, as the discarded ShutdownGracefullyAsync() Task.
+    // ExecutorService.shutdown() starts the shutdown without waiting, as the discarded ShutdownGracefullyAsync()
+    // Task.
     internal static void DestroyGroup()
     {
         group.ShutdownGracefullyAsync().GetAwaiter().GetResult();
@@ -179,8 +163,6 @@ public class TrafficShapingHandlerTest : AbstractSocketTest, IClassFixture<Traff
         await Run(TestContext.Current, TestNoTrafficShapping0);
     }
 
-    // CLR: xUnit1024 forbids overloading a test name, hence the 0 suffix on the source's public testXxx(sb, cb) bodies,
-    // which are private here because xUnit1013 flags public non-test methods on a test class.
     private async Task TestNoTrafficShapping0(ServerBootstrap sb, Bootstrap cb)
     {
         int[] autoRead = null;
@@ -383,7 +365,6 @@ public class TrafficShapingHandlerTest : AbstractSocketTest, IClassFixture<Traff
             handler = null;
         }
 
-        // CLR: the anonymous ChannelInitializer bodies are ActionChannelInitializer delegates, as in SocketEchoSourceTest.
         sb.ChildHandler(new ActionChannelInitializer<IChannel>(c =>
         {
             if (limitRead)
@@ -413,7 +394,6 @@ public class TrafficShapingHandlerTest : AbstractSocketTest, IClassFixture<Traff
             totalNb += multipleMessage[i];
         }
 
-        // CLR: the boxed Long start/stop of the source are long.
         long start = TrafficCounter.MilliSecondFromNano();
         int nb = multipleMessage[0];
 
@@ -438,7 +418,6 @@ public class TrafficShapingHandlerTest : AbstractSocketTest, IClassFixture<Traff
         if (autoRead != null)
         {
             // for extra release call in AutoRead
-            // CLR: Thread.sleep(minimalms) is an awaited Task.Delay, as in SocketEchoSourceTest.
             await Task.Delay(TimeSpan.FromMilliseconds(minimalms));
         }
 
@@ -489,13 +468,11 @@ public class TrafficShapingHandlerTest : AbstractSocketTest, IClassFixture<Traff
         return cause != null ? cause.ToString() : "null";
     }
 
-    // CLR: a boolean concatenated into a Java string is "true"/"false".
     private static string Str(bool value)
     {
         return value ? "true" : "false";
     }
 
-    // CLR: Throwable.printStackTrace() prints to the standard error stream, as in SocketEchoSourceTest.
     private static void PrintStackTrace(Exception cause)
     {
         Console.Error.WriteLine(cause);
@@ -654,7 +631,6 @@ public class TrafficShapingHandlerTest : AbstractSocketTest, IClassFixture<Traff
                 }
             }
 
-            // CLR: Thread.sleep(10) blocks the handler's thread for 10 ms, as Thread.Sleep does.
             Thread.Sleep(10);
             loggerServer.Debug(FormattableString.Invariant($"Step: {step} Write: {nb}"));
 

@@ -25,11 +25,6 @@ namespace Netty.NET.Transport.Tests;
 
 #pragma warning disable xUnit1069 // The xUnit Timeout bounds the Runner body, which has no other cancellable wait.
 #pragma warning disable xUnit1051 // The source's bind/register/connect/close calls do not observe the test cancellation.
-// CLR: the source class is abstract and only its concrete transport subclasses run it: EpollSocketAddressesTest (TCP)
-// and EpollDomainSocketAddressesTest (AF_UNIX). Epoll is not ported and the NIO testsuite has no concrete TCP
-// subclass, so this class stays concrete and runs the TCP variant itself, with EpollSocketAddressesTest's
-// newFactories() and assertAddress(); its DomainSocketAddressesSourceTest subclass selects the
-// EpollDomainSocketAddressesTest overrides through the Domain hook.
 public class SocketAddressesSourceTest : AbstractSocketTest
 {
     protected virtual bool Domain => false;
@@ -46,29 +41,21 @@ public class SocketAddressesSourceTest : AbstractSocketTest
         await Run(TestContext.Current, (serverBootstrap, bootstrap) => TestAddresses0(serverBootstrap, bootstrap, false));
     }
 
-    // CLR: the source's abstract assertAddress(SocketAddress) takes the bodies of its two concrete subclasses.
     protected virtual void AssertAddress(EndPoint address)
     {
         if (Domain)
         {
-            // CLR: EpollDomainSocketAddressesTest asserts a non-null DomainSocketAddress.path();
-            // UnixDomainSocketEndPoint.ToString() "Gets the path represented by this UnixDomainSocketEndPoint
-            // instance" (https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.unixdomainsocketendpoint.tostring).
             Assert.NotNull(((UnixDomainSocketEndPoint) address).ToString());
             return;
         }
 
-        // CLR: EpollSocketAddressesTest's body. InetAddress.isAnyLocalAddress() checks "if the InetAddress is a
-        // wildcard address" (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/InetAddress.html);
-        // the CLR wildcard addresses are IPAddress.Any and IPAddress.IPv6Any, which make a socket "listen for client
-        // activity on all network interfaces" (https://learn.microsoft.com/en-us/dotnet/api/system.net.ipaddress.any,
-        // https://learn.microsoft.com/en-us/dotnet/api/system.net.ipaddress.ipv6any).
+        // EpollSocketAddressesTest's body. InetAddress.isAnyLocalAddress() checks "if the InetAddress is a wildcard
+        // address".
         Assert.True(((IPEndPoint) address).Port > 0);
         Assert.False(((IPEndPoint) address).Address.Equals(IPAddress.Any)
                 || ((IPEndPoint) address).Address.Equals(IPAddress.IPv6Any));
     }
 
-    // CLR: xUnit1024 forbids overloading the TestAddresses test name.
     private async Task TestAddresses0(ServerBootstrap sb, Bootstrap cb, bool withLocalAddress)
     {
         IChannel serverChannel = null;
@@ -117,7 +104,6 @@ public class SocketAddressesSourceTest : AbstractSocketTest
         }
     }
 
-    // CLR: C# has no anonymous classes.
     private sealed class AddressesHandler(
             TaskCompletionSource<EndPoint> localAddressPromise, TaskCompletionSource<EndPoint> remoteAddressPromise)
             : ChannelInboundHandlerAdapter
@@ -129,10 +115,6 @@ public class SocketAddressesSourceTest : AbstractSocketTest
         }
     }
 
-    // CLR: EpollSocketAddressesTest.newFactories() returns socketWithFastOpen(), which equals socket() for NIO because
-    // clientSocketWithFastOpen() returns clientSocket(). The DomainSocketAddressesSourceTest subclass is the
-    // EpollDomainSocketAddressesTest counterpart; Java overrides newFactories()/newSocketAddress() there, this port
-    // selects the same overrides through the Domain hook.
     protected override List<TestsuitePermutation.IBootstrapComboFactory<ServerBootstrap, Bootstrap>> NewFactories()
     {
         if (!Domain)

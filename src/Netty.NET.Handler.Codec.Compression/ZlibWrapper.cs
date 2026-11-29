@@ -20,8 +20,6 @@ namespace Netty.NET.Handler.Codec.Compression;
  * The container file formats that wrap the stream compressed by the DEFLATE
  * algorithm.
  */
-// CLR: a simple Java enum is a C# enum with the Java constant names (owner rule). Being a value type, a ZlibWrapper
-// cannot be null, so the checkNotNull/requireNonNull checks of its Java users have no counterpart.
 public enum ZlibWrapper
 {
     /**

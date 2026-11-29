@@ -22,11 +22,6 @@ using HandshakeComplete = Netty.NET.Handler.Codec.Http.WebSocketx.WebSocketServe
 
 namespace Netty.NET.Example.Stomp.WebSocket;
 
-// CLR: @Sharable is the [Sharable] attribute. The import of the nested WebSocketServerProtocolHandler.HandshakeComplete
-// is a using alias. MessageToMessageCodec<WebSocketFrame, StompSubframe> takes the Java interface StompSubframe as
-// IStompSubframe, and List<Object> is IList<object>. ctx.channel().attr(key).set is Attr(key).Set, the pipeline's
-// addLast(...).remove(handler) chain is AddLast and Remove, which return the pipeline, and close() discards its Task as
-// Java discards the future.
 [Sharable]
 public class StompWebSocketProtocolCodec : MessageToMessageCodec<WebSocketFrame, IStompSubframe>
 {

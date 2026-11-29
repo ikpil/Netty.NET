@@ -27,19 +27,15 @@ namespace Netty.NET.Handler.Codec.Compression;
  *
  * See <a href="https://github.com/google/brotli">brotli</a>.
  */
-// CLR: The BCL creates native decoder state on the first decode, so initialization errors surface there. Drain
-// pending output before treating Done as complete, then reject any remaining input.
+// Drain pending output before treating Done as complete, then reject any remaining input.
 [UnstableApi]
 public sealed class BrotliDecompressor : IDecompressor
 {
-    // CLR: the most output one Decompress call writes, as in BrotliDecoder: 64 KiB, the default maxOutputChunkSize.
-    // pull() returns at most maxOutputChunkSize bytes and less when less is available.
     private const int MAX_OUTPUT_BUFFER_SIZE = 64 * 1024;
 
     private readonly IByteBufAllocator allocator;
     private System.IO.Compression.BrotliDecoder decoder;
     private ByteBuf unusedInput;
-    // CLR: the DecoderJNI.Wrapper state (see the class comment).
     private readonly byte[] inputBuffer;
     private int inputOffset;
     private int inputLength;
@@ -60,8 +56,6 @@ public sealed class BrotliDecompressor : IDecompressor
         this.outputBuffer = new byte[Math.Min(builder.maxOutputChunkSize, MAX_OUTPUT_BUFFER_SIZE)];
     }
 
-    // CLR: DONE with output left reports NEED_OUTPUT first, and DONE with pushed input left is the ERROR of
-    // decoder_jni.cc.
     public IDecompressor.Status Status_()
     {
         while (true)
@@ -135,7 +129,6 @@ public sealed class BrotliDecompressor : IDecompressor
         }
     }
 
-    // CLR: getInputBuffer()/clear() is inputBuffer, which ReadBytes fills from its start.
     private void AddSomeInput(ByteBuf buf)
     {
         byte[] decoderInputBuffer = inputBuffer;
@@ -156,7 +149,6 @@ public sealed class BrotliDecompressor : IDecompressor
         }
     }
 
-    // CLR: Pull() then releases it and continues decoding when the decoder may hold more (see BrotliDecoder).
     public ByteBuf TakeOutput()
     {
         ReadOnlySpan<byte> nativeBuffer = outputBuffer.AsSpan(0, outputLength);
@@ -179,7 +171,6 @@ public sealed class BrotliDecompressor : IDecompressor
         }
     }
 
-    // CLR: as BrotliDecoder.ReadBytes: the destination is the byte[] input buffer, filled from index 0.
     private static int ReadBytes(ByteBuf @in, byte[] dest)
     {
         int limit = Math.Min(@in.ReadableBytes, dest.Length);
@@ -187,7 +178,6 @@ public sealed class BrotliDecompressor : IDecompressor
         return limit;
     }
 
-    // CLR: DecoderJNI.Wrapper.push(length), as in BrotliDecoder.
     private void Push(int length)
     {
         if (length != 0)
@@ -206,7 +196,6 @@ public sealed class BrotliDecompressor : IDecompressor
         }
     }
 
-    // CLR: the rest of DecoderJNI.Wrapper.pull(), as in BrotliDecoder.
     private void Pull()
     {
         outputLength = 0;
@@ -223,8 +212,6 @@ public sealed class BrotliDecompressor : IDecompressor
         return new Builder();
     }
 
-    // CLR: the private fields are internal, because a C# enclosing class cannot read the private members of its
-    // nested class (the Java constructor reads builder.inputBufferSize and builder.maxOutputChunkSize).
     [UnstableApi]
     public sealed class Builder : IDecompressor.AbstractDecompressorBuilder
     {

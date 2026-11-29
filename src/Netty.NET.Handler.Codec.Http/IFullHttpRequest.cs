@@ -20,9 +20,6 @@ namespace Netty.NET.Handler.Codec.Http;
  * Combine the {@link HttpRequest} and {@link FullHttpMessage}, so the request is a <i>complete</i> HTTP
  * request.
  */
-// CLR: the Java interface takes the I prefix (owner rule). The re-declarations of copy(), duplicate(),
-// retainedDuplicate(), replace(ByteBuf), retain(int), retain(), touch(), touch(Object), setProtocolVersion,
-// setMethod and setUri only narrow the return type and are inherited (see IHttpContent and IHttpRequest).
 public interface IFullHttpRequest : IHttpRequest, IFullHttpMessage
 {
 }

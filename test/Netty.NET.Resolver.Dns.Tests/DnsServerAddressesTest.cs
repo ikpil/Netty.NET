@@ -20,9 +20,6 @@ using Netty.NET.Common;
 
 namespace Netty.NET.Resolver.Dns.Tests;
 
-// CLR: new InetSocketAddress(NetUtil.LOCALHOST, port) is an IPEndPoint; the static import of defaultAddressList() is
-// DefaultDnsServerAddressStreamProvider.DefaultAddressList() and AssertJ isGreaterThan(0) is Assert.True(count > 0);
-// Collections.newSetFromMap(new IdentityHashMap()) is a HashSet with ReferenceEqualityComparer.Instance.
 public class DnsServerAddressesTest
 {
 

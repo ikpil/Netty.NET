@@ -21,9 +21,6 @@ using static Netty.NET.Handler.Codec.Http3.Http3FrameValidationUtils;
 
 namespace Netty.NET.Handler.Codec.Http3;
 
-// CLR: Class<T> is System.Type (see Http3FrameValidationUtils); T keeps the bound IHttp3Frame and adds the class
-// constraint of the validate methods. The T overload is the better match for a T argument, as in Java. throws
-// Exception has no counterpart.
 internal class Http3FrameTypeInboundValidationHandler<T> : ChannelInboundHandlerAdapter where T : class, IHttp3Frame
 {
 

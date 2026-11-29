@@ -53,7 +53,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         await Run(TestContext.Current, TestSimpleSendDirectByteBuf0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestSimpleSendDirectByteBuf test name.
     private async Task TestSimpleSendDirectByteBuf0(Bootstrap sb, Bootstrap cb)
     {
         await TestSimpleSend(sb, cb, Unpooled.DirectBuffer().WriteBytes(BYTES), true, BYTES, 1);
@@ -66,7 +65,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         await Run(TestContext.Current, TestSimpleSendHeapByteBuf0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestSimpleSendHeapByteBuf test name.
     private async Task TestSimpleSendHeapByteBuf0(Bootstrap sb, Bootstrap cb)
     {
         await TestSimpleSend(sb, cb, Unpooled.Buffer().WriteBytes(BYTES), true, BYTES, 1);
@@ -79,9 +77,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         await Run(TestContext.Current, TestSimpleSendCompositeDirectByteBuf0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestSimpleSendCompositeDirectByteBuf test name. In the composite tests
-    // this port's CompositeByteBuf.AddComponent(ByteBuf, bool increaseWriterIndex) takes the flag after the buffer,
-    // and ByteBuf writes a byte range from a ReadOnlySpan<byte> instead of writeBytes(byte[], int, int).
     private async Task TestSimpleSendCompositeDirectByteBuf0(Bootstrap sb, Bootstrap cb)
     {
         CompositeByteBuf buf = Unpooled.CompositeBuffer();
@@ -101,7 +96,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         await Run(TestContext.Current, TestSimpleSendCompositeHeapByteBuf0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestSimpleSendCompositeHeapByteBuf test name.
     private async Task TestSimpleSendCompositeHeapByteBuf0(Bootstrap sb, Bootstrap cb)
     {
         CompositeByteBuf buf = Unpooled.CompositeBuffer();
@@ -121,7 +115,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         await Run(TestContext.Current, TestSimpleSendCompositeMixedByteBuf0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestSimpleSendCompositeMixedByteBuf test name.
     private async Task TestSimpleSendCompositeMixedByteBuf0(Bootstrap sb, Bootstrap cb)
     {
         CompositeByteBuf buf = Unpooled.CompositeBuffer();
@@ -141,7 +134,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         await Run(TestContext.Current, TestSimpleSendWithoutBind0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestSimpleSendWithoutBind test name.
     private async Task TestSimpleSendWithoutBind0(Bootstrap sb, Bootstrap cb)
     {
         await TestSimpleSend(sb, cb, Unpooled.DirectBuffer().WriteBytes(BYTES), false, BYTES, 1);
@@ -170,16 +162,12 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         await Run(TestContext.Current, TestSimpleSendWithConnect0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestSimpleSendWithConnect test name, so this body and the source's
-    // testSimpleSendWithConnect(sb, cb, buf, bytes, count) helper overload TestSimpleSendWithConnect0 instead.
-    // EpollDatagramUnicastTest overrides this body; see TestSimpleSendWithConnectAndOriginalDestination.
     protected virtual async Task TestSimpleSendWithConnect0(Bootstrap sb, Bootstrap cb)
     {
         await TestSimpleSendWithConnect0(sb, cb, Unpooled.DirectBuffer().WriteBytes(BYTES), BYTES, 1);
         await TestSimpleSendWithConnect0(sb, cb, Unpooled.DirectBuffer().WriteBytes(BYTES), BYTES, 4);
     }
 
-    // CLR: the native epoll variant needs original destination ancillary data.
     // Run this test with IP_RECVORIGDSTADDR option enabled
     [Fact(Skip = "IP_RECVORIGDSTADDR is unavailable on the managed transport.")]
     public Task TestSimpleSendWithConnectAndOriginalDestination()
@@ -193,13 +181,8 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         await Run(TestContext.Current, TestReceiveEmptyDatagrams0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestReceiveEmptyDatagrams test name.
     private async Task TestReceiveEmptyDatagrams0(Bootstrap sb, Bootstrap cb)
     {
-        // CLR: java.util.concurrent.Semaphore is SemaphoreSlim, "a lightweight alternative to Semaphore that limits
-        // the number of threads that can access a resource or pool of resources concurrently"
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.threading.semaphoreslim); WaitAsync replaces the
-        // blocking acquire(). Like the source, the server channel and the client socket stay open.
         SemaphoreSlim semaphore = new SemaphoreSlim(0);
         IChannel server = await sb.Handler(new ActionChannelInitializer<IChannel>(ch =>
         {
@@ -207,10 +190,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         })).BindAsync(NewSocketAddress());
 
         EndPoint address = server.LocalAddress;
-        // CLR: java.net.DatagramSocket(SocketAddress) is a BCL UDP Socket bound to the same address. The BCL socket is
-        // opened for the family of the address it binds, so the source's IllegalArgumentException handler for an
-        // address type the JDK socket does not support (its "unsupported address type" assumption) has no
-        // counterpart.
         EndPoint bindaddr = NewSocketAddress();
         Socket client = new Socket(bindaddr.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
         client.Bind(bindaddr);
@@ -223,12 +202,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
             {
                 client.SendTo(EmptyArrays.EMPTY_BYTES, 0, SocketFlags.None, sendAddress);
             }
-            // CLR: java.net.BindException "Signals that an error occurred while attempting to bind a socket to a
-            // local address and port. Typically, the port is in use, or the requested local address could not be
-            // assigned" (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/BindException.html);
-            // the BCL reports those conditions as SocketError.AddressAlreadyInUse and AddressNotAvailable
-            // (https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socketerror). TestAbortedException is
-            // xUnit v3's Assert.Skip (https://xunit.net/docs/getting-started/v3/whats-new).
             catch (SocketException e) when (e.SocketErrorCode is SocketError.AddressAlreadyInUse
                     or SocketError.AddressNotAvailable)
             {
@@ -245,7 +218,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         await Run(TestContext.Current, TestSendToUnresolvableAddress0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestSendToUnresolvableAddress test name.
     private async Task TestSendToUnresolvableAddress0(Bootstrap sb, Bootstrap cb)
     {
         EndPoint serverAddress = NewSocketAddress();
@@ -265,10 +237,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         try
         {
             IPEndPoint goodHost = ConvertAnyAddress((IPEndPoint) sc.LocalAddress);
-            // CLR: InetSocketAddress.isUnresolved() is the endpoint type here: an IPEndPoint holds a resolved address,
-            // while DnsEndPoint "Represents a network endpoint as a host name or a string representation of an IP
-            // address and a port number" (https://learn.microsoft.com/en-us/dotnet/api/system.net.dnsendpoint) and is
-            // never resolved by its constructor, unlike the source's InetSocketAddress(String, int).
             EndPoint unresolvedHost = new DnsEndPoint("NOT_A_REAL_ADDRESS", goodHost.Port);
 
             Assert.IsType<IPEndPoint>(goodHost);
@@ -378,7 +346,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         }
     }
 
-    // CLR: the source's testSimpleSendWithConnect(sb, cb, buf, bytes, count) helper; see TestSimpleSendWithConnect0.
     private async Task TestSimpleSendWithConnect0(Bootstrap sb, Bootstrap cb, ByteBuf buf, byte[] bytes, int count)
     {
         try
@@ -452,8 +419,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
                     Assert.Fail();
                 }
 
-                // CLR: the braces scope this second cause local; C# rejects reusing the if block's local name in the
-                // enclosing block (CS0136).
                 {
                     Exception cause = Volatile.Read(ref clientErrorRef.Value);
                     if (cause != null)
@@ -464,7 +429,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
                 Assert.Fail();
             }
 
-            // CLR: supplemental check that neither handler reported an assertion failure for a delivered datagram.
             if (Volatile.Read(ref errorRef.Value) is { } serverError)
             {
                 throw serverError;
@@ -478,7 +442,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
 
             Assert.NotNull(cc.LocalAddress);
             Assert.NotNull(cc.RemoteAddress);
-            // CLR: supplemental check that disconnect() keeps the bound local port.
             int localPort = ((IPEndPoint) cc.LocalAddress).Port;
 
             if (SupportDisconnect())
@@ -544,9 +507,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
             case WrapType.NONE:
                 return cc.WriteAsync(buf.Retain());
             default:
-                // CLR: java.lang.Error has no BCL type; UnreachableException is "thrown when the program executes an
-                // instruction that was thought to be unreachable"
-                // (https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.unreachableexception).
                 throw new UnreachableException("Unexpected wrap type: " + wrapType);
         }
     }
@@ -557,7 +517,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         await Run(TestContext.Current, TestWriteOffsetBytebuf0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestWriteOffsetBytebuf test name.
     private async Task TestWriteOffsetBytebuf0(Bootstrap sb, Bootstrap cb)
     {
         ByteBuf buf = Unpooled.DirectBuffer(BAD_PREFIX.Length + EXPECTED.Length);
@@ -583,7 +542,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
     private async Task TestWriteOffsetBytebuf0(Bootstrap sb, Bootstrap cb, ByteBuf buf, byte[] expected,
                                          WrapType wrapType)
     {
-        // CLR: CompletableFuture<byte[]> is a TaskCompletionSource<byte[]>.
         TaskCompletionSource<byte[]> received =
                 new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
         sb.Handler(new ReceivedBytesHandler(received));
@@ -629,10 +587,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
 
     protected abstract bool IsConnected(IChannel channel);
 
-    // CLR: the Channel-returning setup methods return the Task of the bind; AtomicReference<Throwable> is a
-    // StrongBox<Exception>, which "Holds a reference to a value"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.runtime.compilerservices.strongbox-1): compareAndSet(null,
-    // cause) is Interlocked.CompareExchange on its Value field and get() is Volatile.Read.
     protected abstract Task<IChannel> SetupClientChannel(Bootstrap cb, byte[] bytes, CountDownLatch latch,
                                                   StrongBox<Exception> errorRef);
 
@@ -657,8 +611,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         }
     }
 
-    // CLR: java.net.InetSocketAddress is IPEndPoint, and an Inet6Address is an IPAddress whose AddressFamily is
-    // InterNetworkV6.
     protected virtual IPEndPoint ConvertAnyAddress(IPEndPoint serverAddress)
     {
         IPAddress addr = serverAddress.Address;
@@ -684,14 +636,13 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         return addr.Equals(IPAddress.Any) || addr.Equals(IPAddress.IPv6Any);
     }
 
-    // CLR: java.util.concurrent.CountDownLatch. Its countDown() does nothing at zero ("If the current count equals zero
+    // java.util.concurrent.CountDownLatch. Its countDown() does nothing at zero ("If the current count equals zero
     // then nothing happens",
     // https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CountDownLatch.html), while
-    // CountdownEvent.Signal() throws InvalidOperationException when "The current instance is already set"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.threading.countdownevent.signal), and a resend after a lost
-    // datagram can count past zero. This latch keeps the JDK semantics; await(timeout, unit) returns a Task<bool>, true
-    // "if the count reached zero and false if the waiting time elapsed", so the asynchronous body does not block.
-    // It is protected internal because DatagramConnectedWriteExceptionSourceTest uses it too.
+    // CountdownEvent.Signal() throws InvalidOperationException when "The current instance is already set", and a
+    // resend after a lost datagram can count past zero. This latch keeps the JDK semantics; await(timeout, unit)
+    // returns a Task<bool>, true "if the count reached zero and false if the waiting time elapsed", so the
+    // asynchronous body does not block.
     protected internal sealed class CountDownLatch
     {
         private readonly TaskCompletionSource zero = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -748,10 +699,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         }
     }
 
-    // CLR: C# has no anonymous classes, so the source's anonymous handlers are the private classes below, and its
-    // anonymous ChannelInitializer<Channel> is an ActionChannelInitializer<IChannel> whose delegate is the initChannel
-    // body ("Delegates are used to pass methods as arguments to other methods",
-    // https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/delegates/).
     private sealed class ReleaseSemaphoreHandler(SemaphoreSlim semaphore) : SimpleChannelInboundHandler<DatagramPacket>
     {
         protected override void ChannelRead0(IChannelHandlerContext ctx, DatagramPacket msg)

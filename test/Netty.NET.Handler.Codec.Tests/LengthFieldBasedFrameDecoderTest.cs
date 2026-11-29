@@ -20,7 +20,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Tests;
 
-// CLR: assertEquals('a', b.readByte()) compares the char and the byte as ints, as Java promotes them.
 public class LengthFieldBasedFrameDecoderTest
 {
     [Fact]

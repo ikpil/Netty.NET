@@ -22,8 +22,6 @@ namespace Netty.NET.Handler.Codec.Socks.Tests;
 
 #pragma warning disable xUnit2013 // assertEquals(n, size()) keeps the source assertions.
 
-// CLR: assertInstanceOf(C.class, o) returns o cast to C, as Assert.IsType<C>(o, exactMatch: false) does; List is IList
-// and get(0) is the indexer.
 public class SocksInitRequestDecoderTest
 {
 

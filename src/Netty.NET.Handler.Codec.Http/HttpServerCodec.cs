@@ -45,21 +45,7 @@ namespace Netty.NET.Handler.Codec.Http;
  *
  * @see HttpClientCodec
  */
-// CLR: CombinedChannelDuplexHandler's protected init(...) is Init(...). The inner classes read and write the
-// codec's fields through the codec they receive. Queue<Byte> (ArrayDeque) is Queue<byte>, whose TryDequeue
-// replaces poll()'s null for an empty queue; Long.SIZE is 64. write(ctx, msg, promise) is WriteAsync: Java adds
-// ChannelFutureListener.CLOSE to the caller's promise before encoding, so the channel closes when the write
-// completes or fails, also when encoding throws (the pipeline then fails the promise); the C# encoder closes the
-// channel from a continuation of the returned Task, or before rethrowing an encoding exception
-// (docs/codec-base-porting.md, Outbound operations; promise.unvoid() has no counterpart because there is no void
-// promise). Java notifies that listener at once when the promise completes on the event loop
-// (DefaultPromise.notifyListeners()), while the Transport's write Tasks run their continuations asynchronously
-// (RunContinuationsAsynchronously), so the continuation runs on Common's EventExecutorTaskScheduler over
-// ctx.Executor, the notifyListeners() policy that handler's IdleStateHandler and WriteTimeoutHandler use too : it
-// runs the continuation on the completing thread when that is the event loop and otherwise hands it to the
-// executor, so the channel is closed when the flush completes the write. The four @Deprecated constructors whose
-// @deprecated texts name HttpServerCodec(HttpDecoderConfig) are not ported. IllegalStateException is
-// InvalidOperationException; the pipeline depth prints with the invariant culture.
+// Run the close continuation on the channel's event loop so it can close the connection during write completion.
 public sealed class HttpServerCodec : CombinedChannelDuplexHandler<HttpRequestDecoder, HttpResponseEncoder>,
         HttpServerUpgradeHandler.ISourceCodec
 {
@@ -306,8 +292,8 @@ public sealed class HttpServerCodec : CombinedChannelDuplexHandler<HttpRequestDe
                     throw;
                 }
 
-                // CLR: the scheduler's lambda captures this branch's copy of ctx, so the other writes allocate no
-                // closure (see EventExecutorTaskScheduler).
+                // The scheduler's lambda captures this branch's copy of ctx, so the other writes allocate no closure
+                // (see EventExecutorTaskScheduler).
                 IChannelHandlerContext listenerCtx = ctx;
                 _ = future.ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
                         TaskContinuationOptions.ExecuteSynchronously,

@@ -34,12 +34,8 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Quic;
 
-// CLR: The connection runs on its endpoint's event loop. A server child becomes active after the listener accepts
-// the handshake. Accepted streams are queued until a read is pending.
 // On runtimes that do not report initial server stream capacity through the callback, opening a stream waits for
-// capacity. Connection IDs in channel addresses identify the connection locally and are not wire IDs.
-// System.Net.Quic sends application close codes without a reason phrase. Transport close codes, connection
-// datagrams, statistics and path notifications are unavailable through this backend.
+// capacity. System.Net.Quic sends application close codes without a reason phrase.
 [SupportedOSPlatform("windows")]
 [SupportedOSPlatform("linux")]
 [SupportedOSPlatform("macos")]

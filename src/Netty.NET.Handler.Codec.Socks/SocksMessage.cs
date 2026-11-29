@@ -32,9 +32,6 @@ public abstract class SocksMessage
     private readonly SocksMessageType type;
     private readonly SocksProtocolVersion protocolVersion = SocksProtocolVersion.SOCKS5;
 
-    // CLR: SocksMessageType is a C# enum, "a value type"
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/enum), so the argument cannot
-    // be null and checkNotNull(type, "type") has no counterpart.
     protected SocksMessage(SocksMessageType type)
     {
         this.type = type;
@@ -63,7 +60,7 @@ public abstract class SocksMessage
     /**
      * @deprecated Do not use; this method was intended for an internal use only.
      */
-    // CLR: the @deprecated text names no replacement, so the member is ported with [Obsolete] and that text, as
+    // The @deprecated text names no replacement, so the member is ported with [Obsolete] and that text, as
     // MessageAggregator.IsHandlingOversizedMessage in codec-base.
     [Obsolete("Do not use; this method was intended for an internal use only.")]
     public abstract void EncodeAsByteBuf(ByteBuf byteBuf);

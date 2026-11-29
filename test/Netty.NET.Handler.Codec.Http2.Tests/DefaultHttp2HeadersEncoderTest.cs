@@ -24,12 +24,6 @@ namespace Netty.NET.Handler.Codec.Http2.Tests;
 /**
  * Tests for {@link DefaultHttp2HeadersEncoder}.
  */
-// CLR: @BeforeEach/@AfterEach are the constructor and Dispose() ("xUnit creates a new instance of the test class
-// for every test that is run", docs/codec-http-porting.md, Shared CLR adaptations), which call the Java-named
-// methods. The anonymous Executable is a lambda and assertThrows(StreamException.class) is
-// Assert.ThrowsAny<StreamException> (docs/codec-http-porting.md, Core test notes). The package-private
-// DefaultHttp2HeadersEncoder(SensitivityDetector, HpackEncoder) constructor is internal and reached through
-// InternalsVisibleTo.
 public class DefaultHttp2HeadersEncoderTest : IDisposable
 {
 

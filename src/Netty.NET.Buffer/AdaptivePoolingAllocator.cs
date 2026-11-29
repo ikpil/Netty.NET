@@ -56,28 +56,19 @@ namespace Netty.NET.Buffer;
  * Since magazines are "relatively thread-local", the allocator has a chunk cache that allows excess chunks from any
  * magazine to be shared with other magazines.
  */
-// CLR: the histogram description above is historical; the pinned executable
-// controllers use fixed small classes and remembered buddy sizes.
-// CLR: each pool owns shared size-class magazine groups and a buddy group. A lifetime
-// gate closes allocation before Dispose drains every group; live regions/pins survive.
-// Physical-thread caches are eligible only within guaranteed FastThreadLocal cleanup scopes.
-// CLR: the source's private and package-private nested types are internal nested types here,
-// one partial file per nested type or tight group, because other Buffer types and the test
-// project (InternalsVisibleTo) use them.
+// The pinned executable controllers use fixed small classes and remembered buddy sizes.
+// each pool owns shared size-class magazine groups and a buddy group. A lifetime gate closes allocation before
+// Dispose drains every group; live regions/pins survive.
 internal sealed class AdaptivePoolingAllocator : IDisposable
 {
-    // CLR: the shared Memory/Span kernel provides primitive, bulk, text, sequence and.NET stream/file access. The
-    // allocation callback binds the owning pool's magazine selection and fallback while preserving buffer identity
-    // during reallocation. Each wrapper is fresh; recycling a released CLR object could resurrect stale
-    // references.
+    // The allocation callback binds the owning pool's magazine selection and fallback while preserving buffer
+    // identity during reallocation.
     internal sealed class AdaptiveByteBuf : AbstractReferenceCountedByteBuf
     {
         // We need the top-level allocator so ByteBuf.capacity(int) can call reallocate()
-        // CLR: the pool reservation callback replaces the chunk's allocator back-reference.
         private Func<int, int, AdaptiveChunkAllocation> _allocate;
         private Func<int, int, AdaptiveChunkAllocation, AdaptiveChunkAllocation> _reallocate;
         // this both act as adjustment and the start index for a free list segment allocation
-        // CLR: the allocation owns this offset as well as operation/pin claims.
         private AdaptiveChunkAllocation _allocation;
         private int _length;
         private int _maxFastCapacity;
@@ -141,7 +132,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         public override int MaxFastWritableBytes => Math.Min(_maxFastCapacity, MaxCapacity) - WriterIndex;
 
         // setBytes(...) will take care of checking the indices.
-        // CLR: text/bulk operations inherit those bounds from ByteBuf, then use this bounded region.
         protected override Memory<byte> GetMemoryCore(int index, int length)
         {
             return _allocation.Memory.Slice(index, length);
@@ -182,11 +172,8 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
                 try
                 {
-                    // CLR: copy before publishing, so allocation/copy failure preserves the
-                    // old region, logical capacity, data, indices and marks. Read through
-                    // the old root's public bulk kernel, as oldRoot.getBytes does in Java.
-                    // A bounded Span replaces the already-published destination wrapper:
-                    // both regions remain owned and no temporary NIO cursor is needed.
+                    // Copy before publishing the replacement. On failure the old region, contents and indexes must
+                    // remain usable.
                     previous.Root.GetBytes(previous.Offset, replacement.Memory.Span[.._length]);
                 }
                 catch
@@ -296,8 +283,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             CheckIndex(index, length);
 
             AdaptiveChunkAllocation allocation = _allocation;
-            // CLR: a callback can return or resize this buffer. Hold the old region
-            // until the root iteration finishes so it cannot be reused mid-operation.
+            // A callback can return or resize the buffer. Hold the old region until iteration finishes.
             using var lease = allocation.AcquireLease();
             int result = allocation.Root.ForEachByte(allocation.Offset + index, length, processor);
             return result < allocation.Offset ? -1 : result - allocation.Offset;
@@ -315,11 +301,8 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         }
     }
 
-    // CLR: a region has one buffer claim and temporary operation leases. Returning
-    // the buffer invalidates its borrowed Memory, but a lease delays slot reuse. Lease tokens
-    // are never recycled; old references cannot attach to a new allocation.
-    // CLR: this reservation is what Chunk.TryAllocate hands to AdaptiveByteBuf where the source's
-    // readInitInto initializes the buffer's chunk, rootParent and startIndex; it has no source type.
+    // Returning the buffer invalidates borrowed memory. Outstanding operation leases still prevent reuse, and lease
+    // tokens are never recycled.
     internal sealed class AdaptiveChunkAllocation : MemoryManager<byte>
     {
         private Chunk _chunk;
@@ -469,21 +452,17 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         }
     }
 
-    // CLR: the buddy tree is owned by the allocating magazine, which serializes its operations;
-    // cross-thread returns only enqueue packed segments.
+    // Only the allocating magazine mutates the buddy tree. Returns from other threads enqueue segments.
     internal sealed class BuddyChunk : Chunk
     {
         internal const int MIN_BUDDY_SIZE = 32768;
         private const byte IS_CLAIMED = 1 << 7;
         private const byte HAS_CLAIMED_CHILDREN = 1 << 6;
-        // CLR: the low six bits of the unsigned byte, i.e. ~(IS_CLAIMED | HAS_CLAIMED_CHILDREN).
         private const byte SHIFT_MASK = 0x3F;
         private const int PACK_OFFSET_MASK = 0xFFFF;
-        // CLR: Integer.SIZE - Integer.numberOfLeadingZeros(PACK_OFFSET_MASK).
         private const int PACK_SIZE_SHIFT = 16;
 
-        // CLR: ConcurrentQueue<int> replaces the JVM MPSC queue. Live reservations bound
-        // its size; only the allocating magazine mutates the buddy tree.
+        // Live reservations bound this queue.
         private readonly ConcurrentQueue<int> _freeList = new();
         // The bits of each buddy: [1: is claimed][1: has claimed children][30: MIN_BUDDY_SIZE shift to get size]
         // CLR uses unsigned bytes; the low six bits hold the shift and the high two are flags.
@@ -492,7 +471,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
         internal BuddyChunk(ByteBuf @delegate, ChunkRegistry chunkRegistry) : base(@delegate, chunkRegistry, true)
         {
-            // CLR: reject shapes the byte flags cannot describe before the chunk is registered.
             if (Capacity < MIN_BUDDY_SIZE || Capacity > 8 * 1024 * 1024 || !BitOperations.IsPow2(Capacity))
                 throw new ArgumentOutOfRangeException("capacity");
 
@@ -522,7 +500,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             Register();
         }
 
-        // CLR: the Memory-based counterpart of readInitInto (see Chunk.TryAllocate).
         internal override AdaptiveChunkAllocation TryAllocate(int startingCapacity)
         {
             ThrowIfRetired();
@@ -564,7 +541,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             }
         }
 
-        // CLR: the source's IntConsumer.accept, applied while draining the free list.
+        // The source's IntConsumer.accept, applied while draining the free list.
         internal void Accept(int packed)
         {
             // Called by allocating thread when draining freeList.
@@ -616,7 +593,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
         internal override void ProcessFreelistEntries()
         {
-            // CLR: drain(freeListCapacity, this) as a bounded dequeue loop.
             for (int i = 0; i < _freeListCapacity && _freeList.TryDequeue(out int packed); i++)
             {
                 Accept(packed);
@@ -662,7 +638,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         /**
          * Un-reserve the matching buddy and return whether there are any other child or sibling reservations.
          */
-        // CLR: internal so tests can present returns that no live reservation can produce.
         internal bool UnreserveMatchingBuddy(int index, int size, int offset, int currOffset)
         {
             byte[] buddies = _buddies;
@@ -677,7 +652,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             if (currSize == size)
             {
                 // We're at the right size level.
-                // CLR: also require the claim bit, so a duplicate return cannot clear a live sibling.
+                // Check the claim bit so a duplicate return cannot clear a live sibling.
                 if (currOffset == offset && (buddy & IS_CLAIMED) != 0)
                 {
                     buddies[index] &= SHIFT_MASK;
@@ -729,8 +704,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         }
     }
 
-    // CLR: atomics replace LongAdder. Count physical chunk capacity, including cached
-    // chunks and chunks awaiting their last segment/operation lease. No membership set.
+    // Count cached chunks and chunks awaiting a lease in the total reserved capacity.
     internal sealed class ChunkRegistry
     {
         private long _totalCapacity;
@@ -751,8 +725,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
     // The allocating magazine must serialize allocation, capacity inspection and retirement.
     // Returns may come from other threads. Construction transfers the raw delegate's single
     // reference only on success. Events describe successful creation and final deallocation.
-    // CLR: a chunk takes its registry instead of a magazine and registers itself after successful
-    // construction, so chunks also exist without a magazine; the creator attaches one afterwards.
     internal class Chunk : IDisposable
     {
         private ByteBuf _delegate;
@@ -760,12 +732,11 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         private readonly ChunkRegistry _chunkRegistry;
         // Always populate the refCnt field, so HotSpot doesn't emit `null` checks.
         // This is safe to do even on native-image.
-        // CLR: a non-nullable integer and ReferenceCountUpdater replace the JVM RefCnt object.
         private int _refCnt = 1;
         private int _retired;
         private bool _eventsTracked;
         internal bool FallbackThreadLocal { private get; set; }
-        // CLR: thread-local magazines have no allocation lock, as in the source's event metadata.
+        // Thread-local magazines have no allocation lock, as in the source's event metadata.
         internal bool IsThreadLocal => _magazine != null ? _magazine.AllocationLock == null : FallbackThreadLocal;
         protected int AllocatedBytes;
         internal int Capacity { get; }
@@ -853,8 +824,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             Release();
         }
 
-        // CLR: markToDeallocate retires the magazine/cache ownership once. Live allocations and
-        // leases still own their segments. Calling it again must not release that ownership again.
+        // Calling it again must not release that ownership again.
         internal virtual void MarkToDeallocate()
         {
             using var events = BufferAllocatorEventSource.Log.BeginOperation();
@@ -915,9 +885,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             }
         }
 
-        // CLR: the Memory-based counterpart of readInitInto(buf, size, startingCapacity, maxCapacity).
-        // It returns a reservation that AdaptiveByteBuf consumes instead of initializing the buffer's
-        // chunk and startIndex, and null where readInitInto returns false.
         internal virtual AdaptiveChunkAllocation TryAllocate(int startingCapacity)
         {
             ThrowIfRetired();
@@ -940,7 +907,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
                 // If chunk is not null we know that buf.init(...) failed and so we need to manually release
                 // the chunk again as we retained it before calling buf.init(...). Beside this we also need to
                 // restore the old allocatedBytes value.
-                // CLR: allocation initialization replaces buf.init here; ownership is transferred on success.
                 AllocatedBytes = startIndex;
                 Release();
                 throw;
@@ -995,8 +961,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
     //    LRU preference in scan, retained counter in purge).
     internal abstract class SizeClassedChunkCache : IChunkCache
     {
-        // CLR: the allocator supplies its per-instance purge and retention settings, which replace
-        // the source's CHUNK_* and THREAD_LOCAL_CACHE_* statics.
         internal static SizeClassedChunkCache Create(bool isThreadLocal, int chunkSize, AdaptivePoolingAllocator allocator)
         {
             return isThreadLocal ? new ThreadLocalSizeClassedChunkCache(chunkSize, allocator._chunkPurgePollsThreadLocal,
@@ -1042,7 +1006,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         Chunk NewChunkAllocation(int promptingSize, Magazine magazine);
     }
 
-    // CLR: the strategies keep the allocator only to read its per-instance cache settings.
     internal sealed class SizeClassChunkManagementStrategy : IChunkManagementStrategy
     {
         // To amortize activation/deactivation of chunks, we should have a minimum number of segments per chunk.
@@ -1089,7 +1052,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         public int ComputeBufferCapacity(
                 int requestedSize, int maxCapacity, bool isReallocation)
         {
-            // CLR: argument guards; magazines only ask for valid pooled requests.
             ArgumentOutOfRangeException.ThrowIfNegative(requestedSize);
             if (maxCapacity < requestedSize)
             {
@@ -1125,7 +1087,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
     internal sealed class BuddyChunkManagementStrategy : IChunkManagementStrategy
     {
-        // CLR: StrongBox<int> with Volatile access replaces the shared AtomicInteger.
         private readonly StrongBox<int> _maxChunkSize = new();
         private readonly AdaptivePoolingAllocator _allocator;
 
@@ -1150,7 +1111,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         private readonly IChunkAllocator _chunkAllocator;
         private readonly ChunkRegistry _chunkRegistry;
         private readonly StrongBox<int> _maxChunkSize;
-        // CLR: reads the allocator's per-instance MAX_CHUNK_SIZE.
         private readonly AdaptivePoolingAllocator _allocator;
 
         internal BuddyChunkController(MagazineGroup group, StrongBox<int> maxChunkSize)
@@ -1163,7 +1123,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
         public int ComputeBufferCapacity(int requestedSize, int maxCapacity, bool isReallocation)
         {
-            // CLR: argument guards; magazines only ask for valid pooled requests.
             ArgumentOutOfRangeException.ThrowIfNegative(requestedSize);
             if (maxCapacity < requestedSize)
             {
@@ -1178,7 +1137,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         public Chunk NewChunkAllocation(int promptingSize, Magazine magazine)
         {
             using var events = BufferAllocatorEventSource.Log.BeginOperation();
-            // CLR: argument guard before the remembered size can change.
             ArgumentOutOfRangeException.ThrowIfNegative(promptingSize);
 
             int maxChunkSize = Volatile.Read(ref _maxChunkSize.Value);
@@ -1210,14 +1168,10 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         }
     }
 
-    // CLR: the BCL has no ConcurrentSkipListMap. A locked sorted multimap replaces
-    // ConcurrentSkipListIntObjMultimap under the source's type name. Equal keys put the
-    // newest entry first, as the original base-list insertion does.
     internal sealed class ConcurrentSkipListChunkCache : IChunkCache
     {
         private readonly object _sync = new();
         private readonly SortedDictionary<int, List<Chunk>> _chunks = new();
-        // CLR: per-instance CHUNK_REUSE_QUEUE.
         private readonly int _chunkReuseQueue;
         private int _count;
         private bool _disposed;
@@ -1248,7 +1202,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             }
         }
 
-        // CLR: multimap put/remove/iteration helpers over the sorted dictionary.
         private void Put(int key, Chunk chunk)
         {
             if (!_chunks.TryGetValue(key, out var list))
@@ -1428,8 +1381,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
     }
 
     private const int LOW_MEM_THRESHOLD = 512 * 1024 * 1024;
-    // CLR: GCMemoryInfo.TotalAvailableMemoryBytes (GCHeapHardLimit, a container limit or physical memory) is the
-    // counterpart of Runtime.maxMemory().
     internal static readonly bool IS_LOW_MEM = SystemPropertyUtil.GetBoolean(
             "io.netty.allocator.lowMemory",
             GC.GetGCMemoryInfo().TotalAvailableMemoryBytes <= LOW_MEM_THRESHOLD);
@@ -1482,7 +1433,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
     private static readonly int SIZE_CLASSES_COUNT = SIZE_CLASSES.Length;
     private static readonly byte[] SIZE_INDEXES = CreateSizeIndexes();
 
-    // CLR: the source's static initializer block; it fills SIZE_INDEXES.
     private static byte[] CreateSizeIndexes()
     {
         var indexes = new byte[SIZE_CLASSES[SIZE_CLASSES_COUNT - 1] / 32 + 1];
@@ -1501,9 +1451,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         return indexes;
     }
 
-    // CLR: the source reads the following settings from class-initializer statics. Each pool
-    // carries them per instance instead (AdaptiveByteBufAllocator supplies the same defaults).
-    // IS_LOW_MEM
     private readonly bool _isLowMem;
     // MAX_STRIPES
     private readonly int _maxStripes;
@@ -1512,11 +1459,9 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
      * <p>
      * This number is 8 MiB, and is derived from the limitations of internal histograms.
      */
-    // CLR: replaces the static MAX_CHUNK_SIZE.
     internal readonly int MaxChunkSize;
     // The original histogram rationale is retained above; the pinned implementation
     // uses fixed classes and a remembered maximum for buddy chunks.
-    // CLR: replaces the static MAX_POOLED_BUF_SIZE.
     internal readonly int MaxPooledBufSize;
     // CHUNK_REUSE_QUEUE
     private readonly int _chunkReuseQueue;
@@ -1549,7 +1494,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
     private readonly MagazineGroup _largeBufferMagazineGroup;
     private readonly LocalGroups _threadLocalGroup;
     private readonly HashSet<MagazineGroup[]> _localBindings = new();
-    // CLR: the buffer's reservation callbacks replace the chunk's allocator back-reference.
     private readonly Func<int, int, AdaptiveChunkAllocation> _allocate;
     private readonly Func<int, int, AdaptiveChunkAllocation, AdaptiveChunkAllocation> _reallocate;
     private bool _disposed;
@@ -1567,7 +1511,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         }
     }
 
-    // CLR: lowMemory and the remaining settings are the per-instance replacements listed above.
     internal AdaptivePoolingAllocator(IChunkAllocator chunkAllocator, bool lowMemory,
         int chunkReuseQueue, long chunkPurgePollsShared, int chunkPurgeThreshold, int maxStripes,
         bool useCacheForNonEventLoopThreads = false, long chunkPurgePollsThreadLocal = 16,
@@ -1605,8 +1548,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         _sizeClassedMagazineGroups = CreateMagazineGroupSizeClasses(this, false);
         _largeBufferMagazineGroup = new MagazineGroup(
                 this, chunkAllocator, new BuddyChunkManagementStrategy(this), false);
-        // CLR: the FastThreadLocal always exists; low-memory pools never consult it, which is
-        // the effect the source's disableThreadLocalGroups null check has on allocation.
         _threadLocalGroup = new LocalGroups(this, useCacheForNonEventLoopThreads);
     }
 
@@ -1630,8 +1571,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         return new AdaptiveByteBuf(size, maxCapacity, _allocate, _reallocate);
     }
 
-    // CLR: returns a reservation instead of initializing a recycled buffer; buf is the reservation
-    // being replaced by a reallocation, or null.
     private AdaptiveChunkAllocation Allocate(int size, int maxCapacity, AdaptiveChunkAllocation buf)
     {
         using var events = BufferAllocatorEventSource.Log.BeginOperation();
@@ -1707,9 +1646,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
     {
         using var events = BufferAllocatorEventSource.Log.BeginOperation();
         // If we don't already have a buffer, obtain one from the most conveniently available magazine.
-        // CLR: the outer wrapper is fresh and already bound to this pool; no recycler magazine is needed.
-        // A dedicated Java fallback keeps its prior magazine association for
-        // metadata/reallocation. CLR needs only that bit, not a recycler owner.
         bool threadLocal = buf?.CurrentThreadLocalAssociation ?? false;
         // Create a one-off chunk for this allocation.
         ByteBuf innerChunk = _chunkAllocator.Allocate(size, maxCapacity);
@@ -1743,7 +1679,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
     /**
      * Allocate into the given buffer. Used by {@link AdaptiveByteBuf#capacity(int)}.
      */
-    // CLR: return a replacement reservation; AdaptiveByteBuf publishes it after copying.
     private AdaptiveChunkAllocation Reallocate(int size, int maxCapacity, AdaptiveChunkAllocation into)
     {
         return Allocate(size, maxCapacity, into);
@@ -1757,7 +1692,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         // Ensure that we release all previous pooled resources when this object is finalized. This is needed as otherwise
         // we might end up with leaks. While these leaks are usually harmless in reality it would still at least be
         // very confusing for users.
-        // CLR: IDisposable drains all groups; SafeHandle-backed delegates cover unreachable native storage.
         _lifetime.EnterWriteLock();
 
         try
@@ -1782,8 +1716,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
                 _localBindings.Clear();
             }
 
-            // CLR: explicit lifetime closes every group, including all fixed classes.
-            // Native delegates additionally have SafeHandle cleanup when unreachable.
             foreach (var group in _sizeClassedMagazineGroups)
             {
                 group.Dispose();
@@ -1797,7 +1729,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         }
     }
 
-    // CLR: a named FastThreadLocal subclass replaces the source's anonymous threadLocalGroup class.
     internal sealed class LocalGroups(AdaptivePoolingAllocator allocator, bool useCacheForNonEventLoopThreads)
         : FastThreadLocal<MagazineGroup[]>
     {
@@ -1826,8 +1757,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
                 return;
             }
 
-            // CLR: cleanup and allocator Dispose may run on different physical threads.
-            // The write gate quiesces allocations/inspection before owner handoff.
+            // cleanup and allocator Dispose may run on different physical threads.
             allocator._lifetime.EnterWriteLock();
 
             try
@@ -1861,15 +1791,12 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
          * @param maxCapacity     The maximum capacity of the returned {@link AbstractByteBuf}.
          * @return The buffer that represents the chunk memory.
          */
-        // CLR: ByteBuf is the CLR base for the source's AbstractByteBuf.
         ByteBuf Allocate(int initialCapacity, int maxCapacity);
     }
 
-    // CLR: no AdaptiveRecycler. Fresh AdaptiveByteBuf wrappers replace the recycler queues and
-    // newBuffer(); recycling a released CLR object could resurrect stale references.
+    // Keep wrapper instances distinct so old references cannot access a subsequent allocation.
     internal sealed class Magazine : IDisposable
     {
-        // CLR: an identity token replaces the Java sentinel chunk; it owns no raw storage.
         // Constructor only used by the MAGAZINE_FREED sentinel.
         private static readonly object MAGAZINE_FREED = new();
 
@@ -1878,7 +1805,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         private object _nextInLine;
         private readonly MagazineGroup _group;
         private readonly IChunkController _chunkController;
-        // CLR: shared magazines use a Monitor; local magazines rely on the pool lifetime gate.
+        // Shared magazines serialize allocation with a monitor. Local magazines rely on the pool lifetime gate.
         internal object AllocationLock { get; }
         internal IChunkController ChunkController => _chunkController;
 
@@ -1898,7 +1825,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             }
         }
 
-        // CLR: returns the reservation (or null) instead of initializing a recycled buffer.
         internal AdaptiveChunkAllocation TryAllocate(int size, int maxCapacity, bool reallocate)
         {
             using var events = BufferAllocatorEventSource.Log.BeginOperation();
@@ -1968,7 +1894,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             }
             finally
             {
-                // CLR: restore ownership even if reservation initialization throws.
+                // Restore ownership even if reservation initialization throws.
                 if (curr.RemainingCapacity >= RETIRE_CAPACITY)
                 {
                     TransferToNextInLineOrRelease(curr);
@@ -2144,7 +2070,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             // by some buffers and so is attached to a Magazine.
             // Once a Chunk is completely released by Chunk.release() it will try to move itself to the queue
             // as last resort.
-            // CLR: releaseFromMagazine detaches and offers immediately, as the pinned implementation does.
+            // ReleaseFromMagazine detaches and offers immediately, as the pinned implementation does.
             chunk.ReleaseFromMagazine();
         }
 
@@ -2153,7 +2079,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             using var events = BufferAllocatorEventSource.Log.BeginOperation();
             // Release the current Chunk and the next that was stored for later usage.
             RestoreMagazineFreed();
-            // CLR: a Monitor replaces the StampedLock write lock; thread-local magazines have none.
             object allocationLock = AllocationLock;
             if (allocationLock != null)
             {
@@ -2189,11 +2114,8 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         private readonly IChunkAllocator _chunkAllocator;
         private readonly IChunkManagementStrategy _chunkManagementStrategy;
         private readonly IChunkCache _chunkCache;
-        // CLR: a Monitor replaces the StampedLock; thread-local groups have none, as in the source.
         private readonly object _magazineExpandLock;
         private readonly Magazine _threadLocalMagazine;
-        // CLR: no ownerThread field; a thread-local SizeClassedChunk records and hands over its
-        // physical owner itself (see SizeClassedChunk.MarkToDeallocate).
         private Magazine[] _magazines;
         private bool _freed;
         internal AdaptivePoolingAllocator Allocator => _allocator;
@@ -2234,7 +2156,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             }
         }
 
-        // CLR: returns the reservation (or null) instead of initializing a recycled buffer.
         internal AdaptiveChunkAllocation Allocate(int size, int maxCapacity, bool reallocate)
         {
             using var events = BufferAllocatorEventSource.Log.BeginOperation();
@@ -2271,7 +2192,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             } while (expansions <= EXPANSION_ATTEMPTS && TryExpandMagazines(mags.Length));
 
             // The magazines failed us; contention too high and we don't want to spend more effort expanding the array.
-            // CLR: no unused outer recycler object was claimed on this reservation path.
             return null;
         }
 
@@ -2284,7 +2204,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
             Magazine[] mags;
 
-            // CLR: Monitor.TryEnter replaces StampedLock.tryWriteLock.
             if (Monitor.TryEnter(_magazineExpandLock))
             {
                 try
@@ -2371,8 +2290,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             FreeChunkReuseQueue();
         }
 
-        // CLR: no owner thread is handed over here; SizeClassedChunk.MarkToDeallocate clears its own
-        // physical owner under its local-return lock.
         private void FreeChunkReuseQueue()
         {
             _chunkCache.Dispose();
@@ -2411,8 +2328,8 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
      * {@link #CHUNK_REUSE_QUEUE}, remainder re-offered. No selection — that is
      * {@code scanForCapacity}'s job (called after purge via {@code pollChunk}).
      */
-    // CLR: the cache gate serializes BCL FIFO operations, selection and purge. Allocation
-    // is still striped across magazine locks; external segment returns remain concurrent.
+    // The cache lock covers selection and purge. Allocation is still striped across magazines, and segment returns
+    // remain concurrent.
     internal sealed class SharedSizeClassedChunkCache : SizeClassedChunkCache
     {
         private readonly object _sync = new();
@@ -2422,7 +2339,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         private readonly List<SizeClassedChunk> _deferredBuffer = new();
         private long _purgeGeneration;
         private long _scanGeneration;
-        // CLR: per-instance CHUNK_REUSE_QUEUE, CHUNK_PURGE_POLLS_SHARED and CHUNK_PURGE_THRESHOLD.
         private readonly int _chunkReuseQueue, _chunkPurgeThreshold;
         private readonly long _chunkPurgePollsShared;
         private bool _disposed;
@@ -2439,7 +2355,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             _chunkReuseQueue = chunkReuseQueue;
             // Must exceed CHUNK_REUSE_QUEUE (the retention floor) to leave room for burst absorption.
             // TODO replace with an unbounded concurrent collection once available.
-            // CLR: preserve the JVM MPMC ring's power-of-two capacity while using a bounded BCL FIFO.
             _sharedCacheCapacity = MathUtil.SafeFindNextPositivePowerOfTwo(Math.Max(16, chunkReuseQueue * 2));
             _chunkPurgePollsShared = _purgeBudget = chunkPurgePollsShared;
             _chunkPurgeThreshold = chunkPurgeThreshold;
@@ -2731,10 +2646,8 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
      * StoreLoad barrier via its {@code offer()}), then reads {@code state} — this guarantees
      * visibility of any preceding {@link #markToDeallocate()} write.
      */
-    // CLR: ConcurrentQueue replaces the JVM MPSC queue. A full fence after enqueue
-    // supplies the source's StoreLoad guarantee explicitly. Allocation stays on the physical
-    // owner thread. Local returns and retirement share a gate so allocator Dispose may run
-    // elsewhere after its lifetime gate has quiesced allocations and cache inspection.
+    // The full fence after enqueue preserves the StoreLoad ordering of the original queue. Local returns and
+    // retirement share a gate.
     // CLR: the constructor takes the segment geometry and ownership instead of the magazine and
     // controller, so chunks also exist without a magazine; it builds the free lists the source's
     // SizeClassChunkController builds (createFreeList/createEmptyFreeList/createLocalFreeList).
@@ -2823,7 +2736,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
                 throw new InvalidOperationException("Only the physical owner thread may allocate, inspect or retire this local chunk.");
         }
 
-        // CLR: the Memory-based counterpart of readInitInto (see Chunk.TryAllocate).
         internal override AdaptiveChunkAllocation TryAllocate(int startingCapacity)
         {
             CheckOwner();
@@ -2857,7 +2769,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             IntStack localFreeList = _localFreeList;
             if (localFreeList != null)
             {
-                // CLR: CheckOwner has enforced the source's owner-thread assertion.
                 if (localFreeList.IsEmpty())
                 {
                     startIndex = _externalFreeList.TryDequeue(out int polled) ? polled : FREE_LIST_EMPTY;
@@ -3013,8 +2924,8 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             {
                 lock (_localReturnLock)
                 {
-                    // CLR: caller quiesces owner allocation/inspection before handoff.
-                    // Subsequent returns, including the former owner's, use the external queue.
+                    // Quiesce owner allocation and inspection before handoff. All later returns use the external
+                    // queue.
                     _ownerThread = null;
                     Retire();
                 }
@@ -3040,7 +2951,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         }
     }
 
-    // CLR: the pool lifetime gate serializes owner operations and off-thread disposal.
+    // The pool lifetime gate serializes owner operations with off-thread disposal.
     /**
      * Ring buffer cache for thread-local chunk reuse (SPSC — only the owner thread accesses it).
      *
@@ -3138,7 +3049,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         private int _count;
         private int _notEmptyCount;
         private long _purgeBudget;
-        // CLR: per-instance CHUNK_PURGE_POLLS_THREAD_LOCAL and CHUNK_PURGE_THRESHOLD.
         private readonly long _chunkPurgePollsThreadLocal;
         private readonly int _chunkPurgeThreshold;
         private bool _disposed;
@@ -3147,7 +3057,6 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         internal readonly int MaxCachedChunks; // package-private for testing
         internal readonly int PurgeRetentionFloor; // package-private for testing
 
-        // CLR: threadLocalCacheMaxBytes/threadLocalCacheMinBytes replace THREAD_LOCAL_CACHE_MAX_BYTES/MIN_BYTES.
         internal ThreadLocalSizeClassedChunkCache(int chunkSize, long chunkPurgePollsThreadLocal, int chunkPurgeThreshold,
             int threadLocalCacheMaxBytes, int threadLocalCacheMinBytes)
         {

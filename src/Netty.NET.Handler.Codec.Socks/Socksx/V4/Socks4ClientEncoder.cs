@@ -23,9 +23,6 @@ namespace Netty.NET.Handler.Codec.Socksx.V4;
 /**
  * Encodes a {@link Socks4CommandRequest} into a {@link ByteBuf}.
  */
-// CLR: the Class argument is a Type (MessageToByteEncoder in codec-base) and @Sharable is [Sharable]. sanitize
-// returns its String argument typed as CharSequence; here it is the string, which ByteBufUtil.WriteAscii takes as a
-// character span.
 [Sharable]
 public sealed class Socks4ClientEncoder : MessageToByteEncoder<ISocks4CommandRequest>
 {

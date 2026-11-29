@@ -19,10 +19,8 @@ using Netty.NET.Common;
 
 namespace Netty.NET.Handler.Codec.Http;
 
-// CLR: the package-private final class is internal sealed. Its getDecoderResult() overrides the not-ported
-// @Deprecated HttpObject.getDecoderResult() and has no counterpart (see IHttpObject). The IByteBufHolder and
-// IReferenceCounted members, which those interfaces declare with their own return types, are implemented explicitly,
-// as in ILastHttpContent.EMPTY_LAST_CONTENT.
+// The package-private final class is internal sealed. Its getDecoderResult() overrides the not-ported @Deprecated
+// HttpObject.getDecoderResult() and has no counterpart (see IHttpObject).
 internal sealed class ComposedLastHttpContent : ILastHttpContent
 {
     private readonly HttpHeaders trailingHeaders;

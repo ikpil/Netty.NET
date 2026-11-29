@@ -33,7 +33,6 @@ public class SocketExceptionHandlingSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestReadPendingIsResetAfterEachRead0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestReadPendingIsResetAfterEachRead test name.
     private async Task TestReadPendingIsResetAfterEachRead0(ServerBootstrap sb, Bootstrap cb)
     {
         IChannel serverChannel = null;
@@ -50,7 +49,6 @@ public class SocketExceptionHandlingSourceTest : AbstractSocketTest
             cb.Handler(new MyInitializer());
             clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
 
-            // CLR: the source does not wait for this write; its returned Task is not observed either.
             _ = clientChannel.WriteAndFlushAsync(RandomBufferType(clientChannel.Alloc(), new byte[1024], 0, 1024));
 
             // We expect to get 2 exceptions (1 from BuggyChannelHandler and 1 from ExceptionHandler).
@@ -104,9 +102,6 @@ public class SocketExceptionHandlingSourceTest : AbstractSocketTest
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             ReferenceCountUtil.Release(msg);
-            // CLR: java.lang.NullPointerException is System.NullReferenceException, "The exception that is thrown
-            // when there is an attempt to dereference a null object reference"
-            // (https://learn.microsoft.com/en-us/dotnet/api/system.nullreferenceexception).
             throw new NullReferenceException("I am a bug!");
         }
     }

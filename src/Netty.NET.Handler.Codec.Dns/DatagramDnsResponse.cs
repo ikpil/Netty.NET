@@ -23,13 +23,6 @@ namespace Netty.NET.Handler.Codec.Dns;
 /**
  * A {@link DnsResponse} implementation for UDP/IP.
  */
-// CLR: AddressedEnvelope<DatagramDnsResponse, InetSocketAddress> is IAddressedEnvelope<DatagramDnsResponse, IPEndPoint>,
-// whose content(), sender() and recipient() are the Content, Sender and Recipient properties of the Transport port
-// (src/Netty.NET.Transport/Channels/IAddressedEnvelope.cs; InetSocketAddress is IPEndPoint as in DatagramPacket). The
-// Java overrides narrow the return type with C# 9 covariant overrides: "an overriding method can declare a more
-// derived return type the method it overrides"
-// (https://learn.microsoft.com/en-us/dotnet/standard/generics/covariance-and-contravariance). The NullPointerException
-// for a missing address is ArgumentNullException, as in DefaultAddressedEnvelope.
 public class DatagramDnsResponse : DefaultDnsResponse, IAddressedEnvelope<DatagramDnsResponse, IPEndPoint>
 {
 
@@ -176,9 +169,6 @@ public class DatagramDnsResponse : DefaultDnsResponse, IAddressedEnvelope<Datagr
         return (DatagramDnsResponse) base.Retain(increment);
     }
 
-    // CLR: AddressedEnvelope<?, SocketAddress> is IAddressedEnvelope<object, EndPoint>, which the covariant
-    // IAddressedEnvelope<out T, out TAddress> matches for every reference content type
-    // (https://learn.microsoft.com/en-us/dotnet/standard/generics/covariance-and-contravariance).
     public override bool Equals(object obj)
     {
         if (this == obj)

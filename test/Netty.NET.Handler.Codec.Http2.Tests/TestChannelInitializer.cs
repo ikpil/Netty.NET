@@ -24,8 +24,6 @@ namespace Netty.NET.Handler.Codec.Http2.Tests;
 /**
  * Channel initializer useful in tests.
  */
-// CLR: @Sharable is the Transport's [Sharable]; the public initChannel override is the protected InitChannel of
-// the Transport's ChannelInitializer<T>; AtomicInteger is Common's AtomicInteger.
 [Sharable]
 public class TestChannelInitializer : ChannelInitializer<IChannel>
 {

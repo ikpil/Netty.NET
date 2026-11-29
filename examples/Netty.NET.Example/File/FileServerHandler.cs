@@ -23,14 +23,9 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Example.File;
 
-// CLR: new RandomAccessFile(msg, "r") is a read-only FileStream and raf.length() its Length; raf.getChannel() is the
-// FileStream itself, which DefaultFileRegion takes as Java's takes the FileChannel. getClass().getSimpleName() is
-// GetType().Name and getMessage() Message (.NET messages are worded by the BCL). ctx.pipeline().get(SslHandler.class) is
-// Pipeline.Get<SslHandler>(). ctx.write/writeAndFlush are WriteAsync/WriteAndFlushAsync, whose Tasks are discarded;
-// ChannelFutureListener.CLOSE on the write future is a continuation of the write Task that closes ctx.Channel (a Task has
-// no channel), as codec-base's MessageAggregator maps it. cause.printStackTrace() writes the exception to Console.Error.
-// The public channelRead0 override widens the protected SimpleChannelInboundHandler.channelRead0; a C# override cannot
-// change the accessibility of the virtual method, so it stays protected.
+// ChannelFutureListener.CLOSE on the write future is a continuation of the write Task that closes ctx.Channel (a Task
+// has no channel), as codec-base's MessageAggregator maps it. cause.printStackTrace() writes the exception to
+// Console.Error.
 public class FileServerHandler : SimpleChannelInboundHandler<string>
 {
 

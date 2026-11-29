@@ -1,7 +1,5 @@
-// CLR: test-only stand-in for org.apache.mina.filter.codec.ProtocolDecoder of Apache MINA 2.2.3:
+// Test fixture adapted from org.apache.mina.filter.codec.ProtocolDecoder of Apache MINA 2.2.3.
 // https://github.com/apache/mina/blob/2.2.3/mina-core/src/main/java/org/apache/mina/filter/codec/ProtocolDecoder.java
-// The interface takes the I prefix; "throws Exception" is only documented. dispose(IoSession) is Dispose(IIoSession), a
-// plain method because it takes the session; the in/out parameters are @in/@out.
 
 namespace Netty.NET.Resolver.Dns.Tests.ApacheDs;
 

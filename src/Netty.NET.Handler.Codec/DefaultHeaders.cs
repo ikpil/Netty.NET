@@ -24,11 +24,6 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Codec;
 
-// CLR: the static members of DefaultHeaders (HASH_CODE_SEED and the nested NameValidator/ValueValidator interfaces)
-// do not depend on K, V or T, but a type nested in a C# generic class is parameterized by the class's type
-// parameters, so DefaultHeaders<A, B, C>.INameValidator<K> would be a different type for every A, B, C. They are
-// declared on this non-generic DefaultHeaders class, which keeps the Java spelling DefaultHeaders.NameValidator<K>
-// as DefaultHeaders.INameValidator<K>.
 public static class DefaultHeaders
 {
     /**
@@ -45,9 +40,6 @@ public static class DefaultHeaders
          */
         void ValidateName(K name);
 
-        // CLR: the raw-typed constant is one instance per closed type INameValidator<K> (interfaces may declare
-        // static fields, https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/interface), so no
-        // unchecked cast is needed where it is used.
         public static readonly INameValidator<K> NOT_NULL = new NotNullNameValidator<K>();
     }
 
@@ -61,8 +53,6 @@ public static class DefaultHeaders
          */
         void Validate(V value);
 
-        // CLR: the ValueValidator<?> constant is one instance per closed type IValueValidator<V>, which replaces the
-        // (ValueValidator<V>) ValueValidator.NO_VALIDATION cast.
         public static readonly IValueValidator<V> NO_VALIDATION = new NoValidationValueValidator<V>();
     }
 
@@ -89,13 +79,6 @@ public static class DefaultHeaders
  * @param <V> the type of the header value.
  * @param <T> the type to use for return values when the intention is to return {@code this} object.
  */
-// CLR: HashingStrategy<K> is IEqualityComparer<K> (GetHashCode/Equals) and JAVA_HASHER is
-// EqualityComparer<K>.Default. BiPredicate<? super V, ? super V> is Func<V, V, bool>, whose parameters are
-// contravariant. Java methods are virtual unless final, so the non-final public and protected members are virtual.
-// Java protected (subclasses and the package) is protected internal. RuntimeException is Exception and
-// IllegalArgumentException is ArgumentException (see IsIllegalArgument). IEquatable<T> routes generic equality
-// (EqualityComparer<T>.Default, which xUnit consults before treating the headers as an IEnumerable of entries) to
-// the Java equals(Object) body.
 public class DefaultHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
     where K : class
     where V : class
@@ -256,10 +239,6 @@ public class DefaultHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
         return value;
     }
 
-    // CLR: Collections.emptyList() and Collections.singletonList(value) are immutable; ReadOnlyCollection<V>.Empty
-    // ("The returned instance is immutable and will always be empty",
-    // https://learn.microsoft.com/dotnet/api/system.collections.objectmodel.readonlycollection-1.empty) and a
-    // ReadOnlyCollection<V> over a one-element array keep that. The ArrayList result stays a mutable List<V>.
     public virtual IList<V> GetAll(K name)
     {
         ObjectUtil.CheckNotNull(name, "name");
@@ -565,9 +544,6 @@ public class DefaultHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
         return ThisT();
     }
 
-    // CLR: instanceof DefaultHeaders with the unchecked cast to DefaultHeaders<? extends K, ? extends V, T> is a
-    // pattern match on DefaultHeaders<K, V, T2>; the other instantiation's private and protected members are
-    // accessible inside this class declaration, as in Java.
     protected virtual void AddImpl<T2>(IHeaders<K, V, T2> headers) where T2 : IHeaders<K, V, T2>
     {
         if (headers is DefaultHeaders<K, V, T2>)
@@ -1414,29 +1390,13 @@ public class DefaultHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
         return previous;
     }
 
-    // CLR: (T) this is an unchecked cast in Java: "A narrowing reference conversion from a type S to a type variable T
-    // is unchecked" (JLS 5.1.6.2). The erasure of DefaultHeaders is a subtype of the erasure of T, its bound Headers
-    // (JLS 4.6), so the conversion is completely unchecked and "no run time check is performed" (JLS 5.1.6.3 and 5.5,
-    // https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.5). A DefaultHeaders that is not a T, such as
-    // the exact DefaultHeaders<K, V, T> of copy(), therefore returns itself from its this-returning methods, and the
-    // ClassCastException occurs only where a caller reads the result as a T (heap pollution, JLS 4.12.2,
-    // https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.12.2). A C# cast checks at once: "At run time,
-    // an explicit conversion might not succeed and a cast expression might throw an exception"
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/type-testing-and-cast#cast-expression),
-    // so (T) (object) this would throw InvalidCastException even for an ignored result. The declaration pattern
-    // matches when "the run-time type of an expression result derives from type T"
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/patterns#declaration-and-type-patterns),
-    // so every T instance returns itself; any other instance returns null, which works while the result is ignored and
-    // fails where a caller uses it (NullReferenceException in place of ClassCastException).
+    // For copies wrapped by HTTP headers, a self-returning method may return null when the base instance is not T.
+    // The wrapper ignores that result.
     private T ThisT()
     {
         return this is T t ? t : default;
     }
 
-    // CLR: catch (IllegalArgumentException e) is a filtered catch. ArgumentNullException and
-    // ArgumentOutOfRangeException derive from ArgumentException but stand for NullPointerException and
-    // IndexOutOfBoundsException, which are not IllegalArgumentExceptions, while NumberFormatException, which is, maps
-    // to FormatException or OverflowException.
     private static bool IsIllegalArgument(Exception e)
     {
         return e is ArgumentException && !(e is ArgumentNullException) && !(e is ArgumentOutOfRangeException)
@@ -1683,8 +1643,6 @@ public class DefaultHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
         return copy;
     }
 
-    // CLR: the inner class reads DefaultHeaders.this.head, which it receives instead. The Java iterator's
-    // remove() refuses with "read only"; Iterator.remove() is kept by IIterator.
     private sealed class HeaderIterator : IIterator<IEntry<K, V>>
     {
         private readonly HeaderEntry head;
@@ -1718,8 +1676,6 @@ public class DefaultHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
             throw new NotSupportedException("read only");
         }
 
-        // CLR: IEnumerator<T> over the same hasNext()/next() traversal (MoveNext = hasNext() then next()); Current is
-        // the entry next() last returned and is invalid before the first MoveNext.
         public IEntry<K, V> Current => current != head ? current : throw new InvalidOperationException();
 
         object IEnumerator.Current => Current;
@@ -1745,10 +1701,6 @@ public class DefaultHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
         }
     }
 
-    // CLR: renamed from ValueIterator because a C# type cannot declare a nested type and a method with the same name
-    // ("The type 'type name' already contains a definition for 'identifier'",
-    // https://learn.microsoft.com/dotnet/csharp/misc/cs0102); the public valueIterator(K) keeps the Java name. The
-    // inner class receives DefaultHeaders.this.
     private sealed class ValueIterator_ : IIterator<V>
     {
         private readonly DefaultHeaders<K, V, T> _headers;
@@ -1816,7 +1768,6 @@ public class DefaultHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
             next = null;
         }
 
-        // CLR: IEnumerator<T> over the same hasNext()/next() traversal (MoveNext = hasNext() then next()).
         public V Current => _current;
 
         object IEnumerator.Current => _current;
@@ -1842,8 +1793,6 @@ public class DefaultHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
         }
     }
 
-    // CLR: the static nested HeaderEntry<K, V> uses this class's K and V (a C# nested type already sees them);
-    // its Java protected members (subclass and package access) are protected internal.
     protected internal class HeaderEntry : IEntry<K, V>
     {
         protected internal readonly int hash;
@@ -1929,8 +1878,6 @@ public class DefaultHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
             return key.ToString() + '=' + value.ToString();
         }
 
-        // CLR: instanceof Map.Entry with the Entry<?, ?> cast is a test for IEntry<K, V>; entries of other type
-        // arguments are not equal.
         public override bool Equals(object o)
         {
             if (!(o is IEntry<K, V>))

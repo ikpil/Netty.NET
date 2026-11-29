@@ -40,16 +40,11 @@ public class DefaultChannelPipeline : IChannelPipeline
 {
     internal static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(DefaultChannelPipeline));
 
-    // CLR: the JVM binary names generateName0(HeadContext.class)/generateName0(TailContext.class) are kept as text;
-    // StringUtil.SimpleClassName spells a nested CLR type Outer+Inner.
     private const string HEAD_NAME = "DefaultChannelPipeline$HeadContext#0";
     private const string TAIL_NAME = "DefaultChannelPipeline$TailContext#0";
 
-    // CLR: a weak, thread-safe ConditionalWeakTable replaces the per-thread WeakHashMap in a FastThreadLocal.
     private static readonly ConditionalWeakTable<Type, string> nameCaches = new();
 
-    // CLR: Volatile.Read and Interlocked.CompareExchange on _estimatorHandle replace the AtomicReferenceFieldUpdater
-    // ESTIMATOR (https://learn.microsoft.com/dotnet/api/system.threading.interlocked.compareexchange).
     internal readonly HeadContext Head;
     internal readonly TailContext Tail;
 
@@ -58,8 +53,6 @@ public class DefaultChannelPipeline : IChannelPipeline
     private readonly AbstractChannel _channel;
     private readonly bool _touch = ResourceLeakDetector.IsEnabled();
 
-    // CLR: a private lock object stands for synchronized (this)
-    // (https://learn.microsoft.com/dotnet/csharp/language-reference/statements/lock).
     private readonly object _gate = new();
 
     private Dictionary<IEventExecutorGroup, IEventExecutor> _childExecutors;
@@ -82,7 +75,6 @@ public class DefaultChannelPipeline : IChannelPipeline
      */
     private bool _registered;
 
-    // CLR: protected internal, because AbstractChannel.NewChannelPipeline() creates it outside a subclass.
     protected internal DefaultChannelPipeline(AbstractChannel channel)
     {
         _channel = ObjectUtil.CheckNotNull(channel, "channel");
@@ -129,7 +121,6 @@ public class DefaultChannelPipeline : IChannelPipeline
         {
             return null;
         }
-        // CLR: TryGetOption reports an unset option as false where getOption returns null.
         if (_channel.Config.TryGetOption(ChannelOption.SINGLE_EVENTEXECUTOR_PER_GROUP, out bool pinEventExecutor) &&
             !pinEventExecutor)
         {
@@ -140,8 +131,6 @@ public class DefaultChannelPipeline : IChannelPipeline
         if (childExecutors == null)
         {
             // Use size of 4 as most people only use one extra EventExecutor.
-            // CLR: ReferenceEqualityComparer makes the Dictionary an identity map, as IdentityHashMap is
-            // (https://learn.microsoft.com/dotnet/api/system.collections.generic.referenceequalitycomparer).
             childExecutors = _childExecutors =
                 new Dictionary<IEventExecutorGroup, IEventExecutor>(4, ReferenceEqualityComparer.Instance);
         }
@@ -176,7 +165,6 @@ public class DefaultChannelPipeline : IChannelPipeline
         IChannelHandler handler, string baseName,
         AddStrategy addStrategy)
     {
-        // CLR: the source's NullPointerException comes from handler.getClass() while the context is created.
         ObjectUtil.CheckNotNull(handler, "handler");
 
         AbstractChannelHandlerContext newCtx;
@@ -379,8 +367,6 @@ public class DefaultChannelPipeline : IChannelPipeline
         return name;
     }
 
-    // CLR: StringUtil.SimpleClassName is the namespace-less Type.FullName, so nested types read Outer+Inner where the
-    // JVM binary name reads Outer$Inner.
     private static string GenerateName0(Type handlerType)
     {
         return StringUtil.SimpleClassName(handlerType) + "#0";
@@ -510,9 +496,6 @@ public class DefaultChannelPipeline : IChannelPipeline
         }
     }
 
-    // CLR: InvalidOperationException stands for NoSuchElementException on an empty pipeline, as
-    // LinkedList<T>.RemoveFirst() throws it for an empty list
-    // (https://learn.microsoft.com/dotnet/api/system.collections.generic.linkedlist-1.removefirst).
     public IChannelHandler RemoveFirst()
     {
         if (Head.Next == Tail)
@@ -554,7 +537,6 @@ public class DefaultChannelPipeline : IChannelPipeline
     {
         Debug.Assert(ctx != Head && ctx != Tail);
 
-        // CLR: the source's NullPointerException comes from newHandler.getClass() while the context is created.
         ObjectUtil.CheckNotNull(newHandler, "newHandler");
 
         AbstractChannelHandlerContext newCtx;
@@ -989,8 +971,8 @@ public class DefaultChannelPipeline : IChannelPipeline
      *
      * See: https://github.com/netty/netty/issues/3156
      */
-    // CLR: internal, because AbstractChannel also destroys the pipeline of a channel whose deregistration preceded
-    // the completion of an offloaded native close.
+    // Internal, because AbstractChannel also destroys the pipeline of a channel whose deregistration preceded the
+    // completion of an offloaded native close.
     internal void Destroy()
     {
         lock (_gate)
@@ -1277,8 +1259,6 @@ public class DefaultChannelPipeline : IChannelPipeline
         return null;
     }
 
-    // CLR: KeyNotFoundException stands for NoSuchElementException of a failed lookup
-    // (https://learn.microsoft.com/dotnet/api/system.collections.generic.keynotfoundexception).
     private AbstractChannelHandlerContext GetContextOrDie(string name)
     {
         AbstractChannelHandlerContext ctx = (AbstractChannelHandlerContext)Context(name);
@@ -1472,7 +1452,6 @@ public class DefaultChannelPipeline : IChannelPipeline
     {
     }
 
-    // CLR: a closed ChannelOutboundBuffer stands for the null outboundBuffer() of a closed channel.
     protected internal virtual void IncrementPendingOutboundBytes(long size)
     {
         ChannelOutboundBuffer buffer = _channel.OutboundBuffer;
@@ -1494,7 +1473,6 @@ public class DefaultChannelPipeline : IChannelPipeline
     // A special catch-all handler that handles both bytes and messages.
     internal sealed class TailContext : AbstractChannelHandlerContext, IChannelInboundHandler
     {
-        // CLR: the source's inner class reaches the pipeline through DefaultChannelPipeline.this.
         private readonly DefaultChannelPipeline _pipeline;
 
         internal TailContext(DefaultChannelPipeline pipeline) : base(pipeline, null, TAIL_NAME, null)
@@ -1561,7 +1539,6 @@ public class DefaultChannelPipeline : IChannelPipeline
     // members (the source's unsafe field).
     internal sealed class HeadContext : AbstractChannelHandlerContext, IChannelOutboundHandler, IChannelInboundHandler
     {
-        // CLR: the source's inner class reaches the pipeline through DefaultChannelPipeline.this.
         private readonly DefaultChannelPipeline _pipeline;
         private readonly AbstractChannel _channel;
 
@@ -1644,8 +1621,8 @@ public class DefaultChannelPipeline : IChannelPipeline
             ctx.FireChannelUnregistered();
 
             // Remove all handlers sequentially if channel is closed and unregistered.
-            // CLR: AbstractChannel marks itself closed before an offloaded native close completes; that close destroys
-            // the pipeline when it finishes, while the source's isOpen() still reports the open socket here.
+            // AbstractChannel marks itself closed before an offloaded native close completes; that close destroys the
+            // pipeline when it finishes, while the source's isOpen() still reports the open socket here.
             if (!_channel.IsOpen && !_channel.ClosePending)
             {
                 _pipeline.Destroy();
@@ -1695,7 +1672,6 @@ public class DefaultChannelPipeline : IChannelPipeline
         }
     }
 
-    // CLR: the Runnable is the Run method, passed to execute(...) as an Action.
     private abstract class PendingHandlerCallback
     {
         internal readonly AbstractChannelHandlerContext ctx;
@@ -1713,7 +1689,6 @@ public class DefaultChannelPipeline : IChannelPipeline
 
     private sealed class PendingHandlerAddedTask : PendingHandlerCallback
     {
-        // CLR: the source's inner class reaches the pipeline through DefaultChannelPipeline.this.
         private readonly DefaultChannelPipeline _pipeline;
 
         internal PendingHandlerAddedTask(DefaultChannelPipeline pipeline, AbstractChannelHandlerContext ctx) : base(ctx)
@@ -1757,7 +1732,6 @@ public class DefaultChannelPipeline : IChannelPipeline
 
     private sealed class PendingHandlerRemovedTask : PendingHandlerCallback
     {
-        // CLR: the source's inner class reaches the pipeline through DefaultChannelPipeline.this.
         private readonly DefaultChannelPipeline _pipeline;
 
         internal PendingHandlerRemovedTask(DefaultChannelPipeline pipeline, AbstractChannelHandlerContext ctx) : base(ctx)

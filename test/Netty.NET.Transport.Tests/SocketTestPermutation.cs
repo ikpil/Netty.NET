@@ -38,8 +38,6 @@ public class SocketTestPermutation
     // See /etc/services
     public const int UNASSIGNED_PORT = 4;
 
-    // CLR: C# runs static field initializers before the static constructor body, so INSTANCE is assigned here,
-    // after the debug lines, to keep the source's static initialization order.
     static SocketTestPermutation()
     {
         IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(SocketConnectionAttemptSourceTest));
@@ -52,11 +50,10 @@ public class SocketTestPermutation
 
     protected const int NUM_THREADS = 4;
 
-    // CLR: only the OIO factories used this value; it stays for source parity although no OIO permutation is ported.
     protected const int OIO_SO_TIMEOUT = 10;  // Use short timeout for faster runs.
 
-    // CLR: DefaultThreadFactory(name, daemon: true) creates background threads, so the never-shut-down shared group
-    // does not keep the test host alive, as the source's daemon threads do not keep the JVM alive.
+    // DefaultThreadFactory(name, daemon: true) creates background threads, so the never-shut-down shared group does
+    // not keep the test host alive, as the source's daemon threads do not keep the JVM alive.
     protected readonly IEventLoopGroup NIO_GROUP = new MultiThreadIoEventLoopGroup(
             NUM_THREADS, new DefaultThreadFactory("testsuite-nio", true), NioIoHandler.NewFactory());
     // CLR: OIO_GROUP (new OioEventLoopGroup(Integer.MAX_VALUE, new DefaultThreadFactory("testsuite-oio", true))) is
@@ -126,7 +123,7 @@ public class SocketTestPermutation
 
         bfs.Add(new BootstrapFactory<Bootstrap>(() =>
                 new Bootstrap().Group(NIO_GROUP).ChannelFactory(() => new NioDatagramChannel(family))));
-        // CLR: the INCLUDE_OIO OioDatagramChannel factory is not ported (deprecated-not-ported).
+        // The INCLUDE_OIO OioDatagramChannel factory is not ported (deprecated-not-ported).
 
         // Populare the combinations.
         return Combo(bfs, bfs);
@@ -138,7 +135,7 @@ public class SocketTestPermutation
         factories.Add(new BootstrapFactory<ServerBootstrap>(() =>
                 new ServerBootstrap().Group(NIO_GROUP)
                         .Channel<NioServerSocketChannel>()));
-        // CLR: the INCLUDE_OIO OioServerSocketChannel factory is not ported (deprecated-not-ported).
+        // The INCLUDE_OIO OioServerSocketChannel factory is not ported (deprecated-not-ported).
 
         return factories;
     }
@@ -148,7 +145,7 @@ public class SocketTestPermutation
         List<IBootstrapFactory<Bootstrap>> factories = new List<IBootstrapFactory<Bootstrap>>();
         factories.Add(new BootstrapFactory<Bootstrap>(() =>
                 new Bootstrap().Group(NIO_GROUP).Channel<NioSocketChannel>()));
-        // CLR: the INCLUDE_OIO OioSocketChannel factory is not ported (deprecated-not-ported).
+        // The INCLUDE_OIO OioSocketChannel factory is not ported (deprecated-not-ported).
         return factories;
     }
 
@@ -169,14 +166,10 @@ public class SocketTestPermutation
         factories.Add(new BootstrapFactory<Bootstrap>(() =>
                 new Bootstrap().Group(NIO_GROUP).ChannelFactory(() => new NioDatagramChannel(
                         System.Net.Sockets.Socket.OSSupportsIPv6 ? SocketProtocolFamily.Inet6 : SocketProtocolFamily.Inet))));
-        // CLR: the INCLUDE_OIO OioDatagramChannel factory is not ported (deprecated-not-ported).
+        // The INCLUDE_OIO OioDatagramChannel factory is not ported (deprecated-not-ported).
          return factories;
     }
 
-    // CLR: C# has no anonymous classes that implement an interface, so the source's anonymous BootstrapFactory and
-    // BootstrapComboFactory instances are these delegate-backed implementations; the lambdas carry the bodies of the
-    // source's newInstance()/newServerInstance()/newClientInstance() overrides
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/delegates/).
     protected sealed class BootstrapFactory<T>(Func<T> newInstance) : IBootstrapFactory<T> where T : class
     {
         public T NewInstance()

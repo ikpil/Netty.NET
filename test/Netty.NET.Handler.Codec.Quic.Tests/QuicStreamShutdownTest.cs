@@ -26,10 +26,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Codec.Quic.Tests;
 
-// CLR: A ChannelFutureListener is a continuation of the write Task (Task.Exception is its cause),
-// shutdownInput().sync() is await ShutdownInputAsync(); CountDownLatch is CountdownEvent, counted down at most to
-// zero as Java's latch is (CountDown); AtomicReference/AtomicLong are Interlocked fields. The decoder's anonymous
-// ByteToMessageDecoder is the private FourBytesDecoder.
 public class QuicStreamShutdownTest : AbstractQuicTest
 {
 
@@ -316,7 +312,6 @@ public class QuicStreamShutdownTest : AbstractQuicTest
         }
     }
 
-    // CLR-only helper: CountDownLatch.countDown() does nothing once the count is zero, where CountdownEvent.Signal throws.
     private static void CountDown(CountdownEvent latch)
     {
         lock (latch)
@@ -328,7 +323,6 @@ public class QuicStreamShutdownTest : AbstractQuicTest
         }
     }
 
-    // CLR-only helper: a mutable box shared with the handlers (AtomicReference/AtomicLong).
     private sealed class StrongBox<T>
     {
         internal T Value;

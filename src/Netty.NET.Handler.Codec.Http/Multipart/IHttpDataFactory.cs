@@ -21,7 +21,7 @@ namespace Netty.NET.Handler.Codec.Http.Multipart;
 /**
  * Interface to enable creation of InterfaceHttpData objects
  */
-// CLR: The @Deprecated cleanRequestHttpDatas(HttpRequest) and cleanAllHttpDatas(), whose @deprecated texts name
+// The @Deprecated cleanRequestHttpDatas(HttpRequest) and cleanAllHttpDatas(), whose @deprecated texts name
 // cleanRequestHttpData(HttpRequest) and cleanAllHttpData(), are not ported.
 public interface IHttpDataFactory
 {

@@ -81,7 +81,6 @@ public class CoalescingBufferQueueTest : IDisposable
         var aggregate = NewProducer();
         Assert.Equal("catmous", Dequeue(7, aggregate));
         var remainder = Unpooled.WrappedBuffer(Encoding.ASCII.GetBytes("mous"));
-        // CLR: no completion producer is the native equivalent of a void promise.
         _queue.AddFirst(remainder);
         var second = NewProducer();
         Assert.Equal("mouse", Dequeue(5, second));
@@ -336,7 +335,6 @@ public class CoalescingBufferQueueTest : IDisposable
             _queue.ReleaseAndFailAll(new InvalidOperationException());
         else
         {
-            // CLR: no producer is needed for a buffer with no completion metadata.
             var buffer = _queue.RemoveFirst(NewProducer());
             Assert.Equal(1, buffer.ReadByte());
             Assert.Equal(2, buffer.ReadByte());

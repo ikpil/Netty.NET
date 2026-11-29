@@ -26,10 +26,6 @@ namespace Netty.NET.Example.Http.Cors;
  * A simple handler which will simple return a successful Http
  * response for any request.
  */
-// CLR: FullHttpResponse is IFullHttpResponse and Unpooled.EMPTY_BUFFER is Unpooled.EmptyBuffer. ctx.writeAndFlush
-// returns a Task; ChannelFutureListener.CLOSE is a synchronous Task continuation that closes the channel on its event
-// loop (Common's EventExecutorTaskScheduler), as codec-http's CorsHandler maps it; a Task has no channel, so the
-// channel is ctx.Channel.
 public class OkResponseHandler : SimpleChannelInboundHandler<object>
 {
     protected override void ChannelRead0(IChannelHandlerContext ctx, object msg)

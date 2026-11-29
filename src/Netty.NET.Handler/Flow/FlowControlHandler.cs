@@ -164,7 +164,6 @@ public class FlowControlHandler : ChannelDuplexHandler
         ctx.FireChannelInactive();
     }
 
-    // CLR: the Java assert is Debug.Assert.
     public override void Read(IChannelHandlerContext ctx)
     {
         if (!config.IsAutoRead())
@@ -274,7 +273,6 @@ public class FlowControlHandler : ChannelDuplexHandler
         }
     }
 
-    // CLR: Queue.poll() returns null when the queue is empty; Queue<T>.TryDequeue reports it instead.
     private static object Poll(RecyclableArrayDeque queue)
     {
         return queue.TryDequeue(out object msg) ? msg : null;
@@ -283,11 +281,6 @@ public class FlowControlHandler : ChannelDuplexHandler
     /**
      * A recyclable {@link ArrayDeque}.
      */
-    // CLR: ArrayDeque<Object> is Queue<object>, the BCL circular-array FIFO queue: the handler uses only the Queue
-    // operations offer/poll/size/isEmpty/clear (Enqueue, TryDequeue, Count, Clear). serialVersionUID is JVM
-    // serialization metadata and has no counterpart. The anonymous Recycler subclass is Recycler.Create with the
-    // newObject factory, as the Transport port pools its WriteTask and ChannelOutboundBuffer.Entry
-    // (src/Netty.NET.Transport/Channels/AbstractChannelHandlerContext.cs), and ObjectPool.Handle is IRecyclerHandle.
     private sealed class RecyclableArrayDeque : Queue<object>
     {
 
@@ -317,8 +310,6 @@ public class FlowControlHandler : ChannelDuplexHandler
             handle.Recycle(this);
         }
 
-        // CLR: the trace message prints the queue as AbstractCollection.toString() does ("[a, b]"); Queue<T> inherits
-        // Object.ToString(), which returns the type name.
         public override string ToString()
         {
             return "[" + string.Join(", ", this) + "]";

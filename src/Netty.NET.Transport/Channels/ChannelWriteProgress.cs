@@ -29,5 +29,4 @@ namespace Netty.NET.Transport.Channels;
 /**
  * An special {@link ChannelFuture} which is used to indicate the {@link FileRegion} transfer progress
  */
-// CLR: channel metadata and a native Task replace the channel-specific Future/await/listener hierarchy.
 public readonly record struct ChannelWriteProgress(IChannel Channel, Task Operation, TransferProgress Progress);

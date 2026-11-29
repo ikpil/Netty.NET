@@ -26,12 +26,8 @@ using static Netty.NET.Handler.Codec.Http.HttpResponseStatus;
 
 namespace Netty.NET.Example.Http.HelloWorld;
 
-// CLR: HttpObject/HttpRequest/FullHttpResponse are the I-prefixed codec-http interfaces and content() is the Content
-// property. A Java char literal in a byte[] initializer is narrowed by the compiler; C# needs the explicit (byte) cast.
-// ctx.write(...) returns a Task (ChannelFuture f); ChannelFutureListener.CLOSE is a synchronous Task continuation that
-// closes the channel on its event loop (Common's EventExecutorTaskScheduler), as codec-http's CorsHandler maps it; a Task
-// has no channel, so the channel is ctx.Channel. printStackTrace() writes the exception to Console.Error and ctx.close()
-// is CloseAsync(), whose Task is discarded as Java discards the future.
+// A Task has no channel, so the channel is ctx.Channel. printStackTrace() writes the exception to Console.Error and
+// ctx.close() is CloseAsync(), whose Task is discarded as Java discards the future.
 public class HttpHelloWorldServerHandler : SimpleChannelInboundHandler<IHttpObject>
 {
     private static readonly byte[] CONTENT = { (byte) 'H', (byte) 'e', (byte) 'l', (byte) 'l', (byte) 'o', (byte) ' ', (byte) 'W', (byte) 'o', (byte) 'r', (byte) 'l', (byte) 'd' };

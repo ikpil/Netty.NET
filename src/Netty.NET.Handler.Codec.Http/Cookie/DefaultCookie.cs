@@ -26,21 +26,7 @@ namespace Netty.NET.Handler.Codec.Http.Cookie;
 /**
  * The default {@link Cookie} implementation.
  */
-// CLR: the public members of the non-final Java class are virtual; Comparable.compareTo is CompareTo, equals/hashCode
-// are Equals/GetHashCode (String.hashCode is string.GetHashCode: equal names hash equally, the value differs from
-// Java's). String.compareTo is the ordinal UTF-16 comparison string.CompareOrdinal (as HttpVersion). String.equals is the
-// ordinal string.Equals. equalsIgnoreCase and compareToIgnoreCase fold every char with Character.toLowerCase(
-// Character.toUpperCase(c)) ("case differences have been eliminated by calling
-// Character.toLowerCase(Character.toUpperCase(int)) on each Unicode code point",
-// https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html); the private CompareToIgnoreCase
-// keeps that fold with char.ToUpperInvariant/ToLowerInvariant (the invariant culture casing rules,
-// https://learn.microsoft.com/en-us/dotnet/api/system.string.toupperinvariant?view=net-10.0), because
-// StringComparison.OrdinalIgnoreCase only uppercases and orders '_' and the other chars between 'Z' and 'a' after the
-// letters (measured: Compare("_", "a", OrdinalIgnoreCase) is positive, the Java result negative). One measured
-// difference remains: ToUpperInvariant leaves U+0131 (dotless i) unchanged, where Character.toUpperCase maps it to 'I'.
-// ObjectUtil.checkNotNull is the Common CheckNotNull (ArgumentNullException). The stringBuilder() of CookieUtil
-// is an operation-owned StringBuilder (see CookieUtil), and the long maxAge is appended as invariant-culture text.
-// UNDEFINED_MAX_AGE is the interface constant ICookie.UNDEFINED_MAX_AGE.
+// Use Java's two-step case folding for sort order. OrdinalIgnoreCase orders characters such as '_' differently.
 public class DefaultCookie : ICookie
 {
 
@@ -229,7 +215,6 @@ public class DefaultCookie : ICookie
         }
         else
         {
-            // CLR: String.equalsIgnoreCase (null is not equal), with the Java case fold of CompareToIgnoreCase.
             return that.Domain() != null && CompareToIgnoreCase(Domain(), that.Domain()) == 0;
         }
 
@@ -284,7 +269,6 @@ public class DefaultCookie : ICookie
         return 0;
     }
 
-    // CLR: String.compareToIgnoreCase: the first difference of the folded chars, else the length difference.
     private static int CompareToIgnoreCase(string s1, string s2)
     {
         int n1 = s1.Length;
@@ -317,7 +301,7 @@ public class DefaultCookie : ICookie
      * @return the trimmed, validated attribute value
      * @deprecated CookieUtil is package private, will be removed once old Cookie API is dropped
      */
-    // CLR: @deprecated names no replacement, so it is ported with [Obsolete].
+    // @deprecated names no replacement, so it is ported with [Obsolete].
     [Obsolete("CookieUtil is package private, will be removed once old Cookie API is dropped")]
     protected virtual string ValidateValue(string name, string value)
     {

@@ -22,7 +22,6 @@ namespace Netty.NET.Handler.Codec.Http;
  * The default implementation is {@link DefaultHttpHeadersFactory},
  * and the default instance is {@link DefaultHttpHeadersFactory#headersFactory()}.
  */
-// CLR: the Java interface takes the I prefix (owner rule).
 public interface IHttpHeadersFactory
 {
     /**

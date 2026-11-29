@@ -23,9 +23,6 @@ namespace Netty.NET.Handler.Codec;
 /**
  * Converts to/from native types, general {@link Object}, and {@link CharSequence}s.
  */
-// CLR: Numbers are formatted and parsed with the invariant culture: the Java digit grammar does not depend on a
-// locale. Integer parsing allows only a leading sign, as Integer.parseInt does (it also accepts non-ASCII Unicode
-// digits, which the BCL parsers reject). NumberFormatException is FormatException or OverflowException.
 public class CharSequenceValueConverter : IValueConverter<ICharSequence>
 {
     public static readonly CharSequenceValueConverter INSTANCE = new CharSequenceValueConverter();
@@ -37,10 +34,6 @@ public class CharSequenceValueConverter : IValueConverter<ICharSequence>
         {
             return (ICharSequence) value;
         }
-        // CLR: Object.toString() of a boxed Java Boolean is "true"/"false" and of a boxed number is
-        // locale-independent; Boolean.ToString() returns "True" or "False"
-        // (https://learn.microsoft.com/dotnet/api/system.boolean.tostring) and IFormattable values use the current
-        // culture unless a provider is given, so both are formatted explicitly.
         if (value is bool b)
         {
             return new StringCharSequence(b ? "true" : "false");
@@ -63,9 +56,6 @@ public class CharSequenceValueConverter : IValueConverter<ICharSequence>
         return new StringCharSequence(value.ToString(CultureInfo.InvariantCulture));
     }
 
-    // CLR: Double.toString(double) and Float.toString(float) are JdkDecimal.DoubleToString/FloatToString (Netty.NET.Common),
-    // which reproduce the JDK text (1.0 is "1.0", Double.MAX_VALUE is "1.7976931348623157E308") independent of the
-    // current culture; double.ToString would give "1" and "1.7976931348623157E+308".
     public virtual ICharSequence ConvertDouble(double value)
     {
         return new StringCharSequence(JdkDecimal.DoubleToString(value));
@@ -76,8 +66,6 @@ public class CharSequenceValueConverter : IValueConverter<ICharSequence>
         return new StringCharSequence(value.ToString());
     }
 
-    // CLR: String.valueOf(boolean) is "true" or "false"; Boolean.ToString() returns "True" or "False"
-    // (https://learn.microsoft.com/dotnet/api/system.boolean.tostring).
     public virtual ICharSequence ConvertBoolean(bool value)
     {
         return new StringCharSequence(value ? "true" : "false");
@@ -102,7 +90,6 @@ public class CharSequenceValueConverter : IValueConverter<ICharSequence>
     {
         if (value is AsciiString && value.Length() == 1)
         {
-            // CLR: AsciiString.ByteAt returns the unsigned octet; the Java byte is that octet reinterpreted as signed.
             return unchecked((sbyte) ((AsciiString) value).ByteAt(0));
         }
 
@@ -149,9 +136,6 @@ public class CharSequenceValueConverter : IValueConverter<ICharSequence>
         return long.Parse(value.ToString(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
     }
 
-    // CLR: new Date(long) is DateTimeOffset.FromUnixTimeMilliseconds, which throws ArgumentOutOfRangeException
-    // outside years 0001 to 9999 (https://learn.microsoft.com/dotnet/api/system.datetimeoffset.fromunixtimemilliseconds),
-    // where a Java Date accepts any long.
     public virtual ICharSequence ConvertTimeMillis(long value)
     {
         return new StringCharSequence(DateFormatter.Format(DateTimeOffset.FromUnixTimeMilliseconds(value)));
@@ -162,18 +146,12 @@ public class CharSequenceValueConverter : IValueConverter<ICharSequence>
         DateTimeOffset? date = DateFormatter.ParseHttpDate(value);
         if (date == null)
         {
-            // CLR: PlatformDependent.throwException rethrows the checked java.text.ParseException unchecked; it is
-            // FormatException here (ParseException's error offset 0 has no counterpart), thrown directly, so the
-            // unreachable "return 0;" after it is omitted.
             throw new FormatException("header can't be parsed into a Date: " + value);
         }
 
         return date.Value.ToUnixTimeMilliseconds();
     }
 
-    // CLR: Float.parseFloat/Double.parseDouble map to the BCL float grammar with the invariant culture; the Java-only
-    // forms (hexadecimal literals, f/F/d/D suffixes) are accepted only on the AsciiString path, whose parser keeps the
-    // Java grammar.
     public virtual float ConvertToFloat(ICharSequence value)
     {
         if (value is AsciiString)

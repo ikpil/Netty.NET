@@ -28,10 +28,8 @@ namespace Netty.NET.Handler.Codec.Smtp;
 /**
  * Decoder for SMTP responses.
  */
-// CLR: CharSequence.length() is ICharSequence.Length(). readByte() returns the unsigned System.Byte: the separator
-// is compared only with ' ' and '-', so its sign does not change the branch taken. Numbers in messages use the
-// invariant culture (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring). 'throws Exception' has
-// no C# counterpart.
+// CharSequence.length() is ICharSequence.Length(). readByte() returns the unsigned System.Byte: the separator is
+// compared only with ' ' and '-', so its sign does not change the branch taken.
 [UnstableApi]
 public sealed class SmtpResponseDecoder : LineBasedFrameDecoder
 {
@@ -184,14 +182,7 @@ public sealed class SmtpResponseDecoder : LineBasedFrameDecoder
         return first + second + third;
     }
 
-    // CLR: (char) b of a Java byte first sign-extends to int and then narrows to char (JLS 5.1.4,
-    // https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.4), so a byte 0x80..0xFF becomes
-    // ﾀ..￿; the unsigned System.Byte is reinterpreted as sbyte before the char conversion to keep that char.
-    // Character.digit(ch, 10) returns the decimal digit value when "isDigit is true of the character" (general
-    // category DECIMAL_DIGIT_NUMBER) and -1 otherwise
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Character.html); for radix 10 that is
-    // CharUnicodeInfo.GetDecimalDigitValue, which returns "-1, if the specified character is not a decimal digit"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.globalization.charunicodeinfo.getdecimaldigitvalue?view=net-10.0).
+    // The unsigned System.Byte is reinterpreted as sbyte before the char conversion to keep that char.
     private static int ParseNumber(byte b)
     {
         return CharUnicodeInfo.GetDecimalDigitValue(unchecked((char) (sbyte) b));

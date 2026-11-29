@@ -30,21 +30,13 @@ namespace Netty.NET.Handler.Stream;
  * Otherwise, {@link ChunkedStream} will generate many too small chunks or
  * block unnecessarily often.
  */
-// CLR: java.io.InputStream is System.IO.Stream (owner decision: JVM-only I/O families are replaced by the BCL). The
-// PushbackInputStream wrapper, which keeps "pushed-back bytes in an internal buffer" so that "the next read operation
-// on the input stream will reread the byte that was pushed back"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/PushbackInputStream.html), has no BCL
-// counterpart: the byte that isEndOfInput() unreads is kept in the pushback field, and Available()/WriteBytes() read it
-// first, as PushbackInputStream.available()/read(byte[], int, int) do. Stream has no available(); see Available(). The
-// @Deprecated readChunk(ChannelHandlerContext) is not ported with ChunkedInput's (see IChunkedInput). The public
-// members are virtual because the Java class is not final.
+// The @Deprecated readChunk(ChannelHandlerContext) is not ported with ChunkedInput's (see IChunkedInput).
 public class ChunkedStream : IChunkedInput<ByteBuf>
 {
 
     internal const int DEFAULT_CHUNK_SIZE = 8192;
 
     private readonly System.IO.Stream @in;
-    // CLR: the one-byte pushback buffer of the PushbackInputStream (-1 when empty).
     private int pushback = -1;
     private readonly int chunkSize;
     private long offset;
@@ -68,7 +60,6 @@ public class ChunkedStream : IChunkedInput<ByteBuf>
         ObjectUtil.CheckNotNull(@in, "in");
         ObjectUtil.CheckPositive(chunkSize, "chunkSize");
 
-        // CLR: the source wraps any stream that is not a PushbackInputStream in one; the pushback field is that buffer.
         this.@in = @in;
         this.chunkSize = chunkSize;
     }
@@ -164,12 +155,6 @@ public class ChunkedStream : IChunkedInput<ByteBuf>
         return offset;
     }
 
-    // CLR: System.IO.Stream has no available(): a seekable stream reports Length - Position, the bytes left before
-    // its end (Stream.Length is "the length of the stream in bytes" and is unsupported only when the stream "does
-    // not support seeking", https://learn.microsoft.com/en-us/dotnet/api/system.io.stream.length?view=net-10.0),
-    // as ByteArrayInputStream and FileInputStream report; any other stream reports 0, as "The available method of
-    // InputStream always returns 0"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/InputStream.html).
     private int Available()
     {
         long available = pushback >= 0 ? 1 : 0;
@@ -182,11 +167,6 @@ public class ChunkedStream : IChunkedInput<ByteBuf>
         return (int) Math.Min(available, int.MaxValue);
     }
 
-    // CLR: buffer.writeBytes(in, length) on the PushbackInputStream: its read(byte[], int, int) copies the pushed-back
-    // byte first and then reads the rest from the stream once, and returns -1 only when nothing was read at the end of
-    // the stream. ByteBuf.WriteBytes(Stream, int) performs one Stream.Read and returns its count, and Stream.Read
-    // "returns 0 only if zero bytes were requested or when there is no more data in the stream"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.io.stream.read?view=net-10.0), so a zero count is Java's -1.
     private int WriteBytes(ByteBuf buffer, int length)
     {
         int avail = 0;

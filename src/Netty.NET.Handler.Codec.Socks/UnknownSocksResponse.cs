@@ -32,8 +32,6 @@ public sealed class UnknownSocksResponse : SocksResponse
     {
     }
 
-    // CLR: the Java override of the deprecated encodeAsByteBuf carries no @Deprecated, so the C# override is not marked
-    // [Obsolete] and CS0672 is suppressed (see UnknownSocksRequest).
 #pragma warning disable CS0672
     public override void EncodeAsByteBuf(ByteBuf byteBuf)
 #pragma warning restore CS0672

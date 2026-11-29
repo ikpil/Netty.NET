@@ -37,26 +37,8 @@ namespace Netty.NET.Handler.Codec.Http2.Tests;
 /**
  * Tests for {@link Http2ConnectionHandler}
  */
-// CLR: Mockito's @Mock fields are Moq Mock<T> fields created per test (xUnit creates a test-class instance per
-// test, https://xunit.net/docs/shared-context), @BeforeEach is the constructor and @AfterEach Dispose();
-// when(...).thenReturn is Setup(...).Returns, doAnswer is Returns/Callback with the invocation arguments,
-// verify(..., times(n)/never()/ atLeastOnce()) is Verify(..., Times.Exactly(n)/Never()/AtLeastOnce()),
-// ArgumentCaptor is a Callback capture, clearInvocations is Invocations.Clear() and
-// verifyNoMoreInteractions/verifyNoInteractions are VerifyNoOtherCalls()
-// (https://github.com/devlooped/moq/wiki/Quickstart; docs/codec-http-porting.md, Shared CLR adaptations).
-// ChannelHandlerContext has no newPromise() or voidPromise() in the Transport port (the handler creates its own
-// TaskCompletionSource, Http2CodecUtil.NewPromise), so the stubs ctx.newPromise()/ctx.voidPromise() have no
-// counterpart, and eq(promise) for a promise that Java's handler took from ctx.newPromise() is
-// It.IsAny<TaskCompletionSource>(); where the test passes promise to the handler (goAway, resetStream) the same
-// TaskCompletionSource is matched. The mocked ChannelFuture whose cause() is FAKE_EXCEPTION and whose addListener
-// runs the listener at once is a completed faulted Task (Task.FromException(FAKE_EXCEPTION)); the tests that stub
-// isDone()/isSuccess() to true use Task.CompletedTask. close(ctx, promise) is CloseAsync(ctx, CancellationToken),
-// which returns the Task of the handler's own promise. The mocked EventExecutor is the private
-// RecordingEventExecutor: the Transport's ScheduleAsync schedules only on an AbstractScheduledEventExecutor
-// (src/Netty.NET.Common/Concurrent/EventExecutorSchedulingExtensions.cs), so a Moq mock cannot record
-// executor.schedule(...); the executor records each scheduled delay (ValidateScheduled is called for every
-// scheduled task), runs execute(...) at once and is always in its event loop, the way the listeners in Java's
-// mocked futures run at once. String.getBytes(UTF_8)/copiedBuffer(s, UTF_8/US_ASCII) are Encoding.UTF8/ASCII.
+// The executor records each scheduled delay (ValidateScheduled is called for every scheduled task), runs execute(...)
+// at once and is always in its event loop, the way the listeners in Java's mocked futures run at once.
 public class Http2ConnectionHandlerTest : IDisposable
 {
     private const int STREAM_ID = 1;
@@ -476,9 +458,6 @@ public class Http2ConnectionHandlerTest : IDisposable
         handler.ExceptionCaught(ctx.Object, e);
         frameWriter.Verify(w => w.WriteGoAwayAsync(ctx.Object, int.MaxValue, PROTOCOL_ERROR.Code(),
                 It.IsAny<ByteBuf>(), It.IsAny<TaskCompletionSource>()));
-        // CLR: Java's exception has no message, so its debug data is the unreleasable EMPTY_BUFFER and the extra
-        // release() does nothing; a CLR exception always has a Message (Http2CodecUtil.ToByteBuf), so the debug data
-        // is a buffer that goAway(...) already released.
         ByteBuf debugData = LastCaptured();
         if (debugData.RefCnt > 0)
         {
@@ -559,7 +538,6 @@ public class Http2ConnectionHandlerTest : IDisposable
         encoder.Setup(en => en.WriteRstStreamAsync(ctx.Object, STREAM_ID,
                 PROTOCOL_ERROR.Code(), It.IsAny<TaskCompletionSource>())).Returns(() => future);
 
-        // CLR: the ArgumentCaptor<Http2Headers> is a Callback that keeps the headers of writeHeaders(...).
         IHttp2Headers headers = null;
         encoder.Setup(en => en.WriteHeadersAsync(ctx.Object, STREAM_ID, It.IsAny<IHttp2Headers>(), padding, true,
                 It.IsAny<TaskCompletionSource>()))
@@ -841,8 +819,6 @@ public class Http2ConnectionHandlerTest : IDisposable
                 It.IsAny<long>(), It.IsAny<ByteBuf>(), It.IsAny<TaskCompletionSource>()))
             .Returns((IChannelHandlerContext c, int l, long e, ByteBuf buf, TaskCompletionSource p) =>
             {
-                // CLR: promise.isVoid() has no counterpart (there are no void promises); the handler passes the
-                // promise it was given.
                 // This is what DefaultHttp2FrameWriter does... I hate mocking :-(.
                 SimpleChannelPromiseAggregator aggregatedPromise =
                         new SimpleChannelPromiseAggregator(p, channel.Object, ImmediateEventExecutor.INSTANCE);
@@ -1137,7 +1113,6 @@ public class Http2ConnectionHandlerTest : IDisposable
                 It.IsAny<TaskCompletionSource>()))
                 .Returns((IChannelHandlerContext c, int id, long errorCode, TaskCompletionSource p) =>
                 {
-                    // CLR: promise.isVoid() has no counterpart (there are no void promises).
                     p.SetException(Http2TestUtil.FAKE_EXCEPTION);
                     return p.Task;
                 });
@@ -1162,7 +1137,6 @@ public class Http2ConnectionHandlerTest : IDisposable
         return buf;
     }
 
-    // CLR: eq(connectionPrefaceBuf()) compares buffers with ByteBuf.equals, which is ByteBuf.Equals.
     private static bool IsConnectionPreface(object msg)
     {
         ByteBuf preface = ConnectionPrefaceBuf();
@@ -1177,7 +1151,6 @@ public class Http2ConnectionHandlerTest : IDisposable
         }
     }
 
-    // CLR: ArgumentCaptor<ByteBuf> of the GOAWAY debug data: the buffers given to writeGoAway, in call order.
     private readonly List<ByteBuf> capturedDebugData = new List<ByteBuf>();
 
     private void CaptureGoAwayDebugData()
@@ -1198,7 +1171,6 @@ public class Http2ConnectionHandlerTest : IDisposable
         return capturedDebugData[capturedDebugData.Count - 1];
     }
 
-    // CLR: the mocked EventExecutor.
     private sealed class RecordingEventExecutor : AbstractScheduledEventExecutor
     {
         internal readonly List<TimeSpan> ScheduledDelays = new List<TimeSpan>();

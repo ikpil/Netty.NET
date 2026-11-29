@@ -16,14 +16,7 @@
 
 namespace Netty.NET.Handler.Codec.Quic.Tests;
 
-// CLR: every method of QuicChannelDatagramTest is CLR-inapplicable (docs/codec-native-quic-porting-manifest.json), so the
-// class declares no test. The six methods (testDatagramFlushInChannelRead, testDatagramFlushInChannelReadComplete and the
-// four testDatagramNoAutoReadMaxMessagesPerRead* variants) send and receive QUIC DATAGRAM frames (RFC 9221) on the
-// QuicChannel, enabled with datagram(recvQueueLen, sendQueueLen) on both codec builders and announced by
-// QuicDatagramExtensionEvent. System.Net.Quic has no datagram extension: the msquic codec builders report datagram(...)
-// as NotSupportedException from build(), and a write on an IQuicChannel fails with NotSupportedException
-// (docs/codec-classes-quic-porting.md, Unsupported features).
-// Their original comments:
+// System.Net.Quic does not expose QUIC datagrams.
 // Close the parent Datagram channel as well.
 // Let's add some sleep in between as this is UDP so we may loose some data otherwise.
 public class QuicChannelDatagramTest : AbstractQuicTest

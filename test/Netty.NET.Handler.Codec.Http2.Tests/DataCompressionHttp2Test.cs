@@ -555,8 +555,7 @@ public class DataCompressionHttp2Test : IAsyncLifetime
         return NewPromise();
     }
 
-    // CLR: CountDownLatch.countDown(), which does nothing when the count is already zero (CountdownEvent.Signal throws);
-    // a Signal() that loses the race to zero against another thread is retried and then stops.
+    // A Signal() that loses the race to zero against another thread is retried and then stops.
     private static void CountDown(CountdownEvent latch)
     {
         while (latch.CurrentCount > 0)
@@ -568,7 +567,6 @@ public class DataCompressionHttp2Test : IAsyncLifetime
             }
             catch (InvalidOperationException)
             {
-                // CLR: the count reached zero on another thread.
             }
         }
     }

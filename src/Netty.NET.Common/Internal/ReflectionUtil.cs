@@ -36,8 +36,7 @@ public static class ReflectionUtil
      * @return The resolved type parameter
      * @throws IllegalStateException if the type parameter could not be resolved
      * */
-    // CLR adaptation: runtime generic arguments survive construction. Follow the
-    // constructed superclass chain instead of reproducing JVM erasure failures.
+    // Follow the constructed superclass chain instead of reproducing JVM erasure failures.
     public static Type ResolveTypeParameter(object obj, Type parametrizedSuperclass, string typeParamName)
     {
         ArgumentNullException.ThrowIfNull(obj);

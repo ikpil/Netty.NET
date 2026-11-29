@@ -22,8 +22,6 @@ namespace Netty.NET.Handler.Ssl;
 /**
  * This class will filter all requested ciphers out that are not supported by the current {@link SSLEngine}.
  */
-// CLR: the collection types are the BCL interfaces of ICipherSuiteFilter; the SSLEngine of the Javadoc is the SslStream
-// that SslHandler drives.
 public sealed class SupportedCipherSuiteFilter : ICipherSuiteFilter
 {
     public static readonly SupportedCipherSuiteFilter INSTANCE = new SupportedCipherSuiteFilter();

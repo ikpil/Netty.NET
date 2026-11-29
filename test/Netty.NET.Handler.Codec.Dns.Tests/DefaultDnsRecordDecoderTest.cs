@@ -19,10 +19,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Dns.Tests;
 
-// CLR: the char literals of the byte[] initializers are cast to byte, which Java narrows implicitly; the record
-// accessors are the C# methods and properties of the port (content() is Content); decodeRecord(ByteBuf) states its
-// type argument because C# does not infer it from the assignment target. The tests reach the protected decodeName0
-// and decodeRecord(String,...) of the same package through their protected internal C# declarations.
 public class DefaultDnsRecordDecoderTest
 {
 
@@ -69,8 +65,6 @@ public class DefaultDnsRecordDecoderTest
         TestDecodeName0(".", Unpooled.WrappedBuffer(new byte[] { 0, 0 }));
     }
 
-    // CLR: the private helper overload testDecodeName(String, ByteBuf) is TestDecodeName0 because xUnit1024 forbids a
-    // helper overload with the name of a test method (as codec-base's ReleaseWhenMergeCumulateThrowsInExpand0).
     private static void TestDecodeName0(string expected, ByteBuf buffer)
     {
         try

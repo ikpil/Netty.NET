@@ -21,14 +21,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Http.Tests;
 
-// CLR: assertThrows(IllegalArgumentException.class, executable[, message]) is Assert.Throws<ArgumentException>
-// (XunitAssertMessages.AssertM for the message overloads); Integer.toHexString is the invariant lower-case "x" format.
-// @ParameterizedTest @ValueSource(strings) is a [Theory] with MemberData rows in the source order; the source repeats
-// some tokens (" HTTP\r", "HTTP \n", "\nHTTP ", " HTTP\n", "HTT\nTP", " HTT\rP", " HTT\nP"), which are kept, and xUnit
-// runs a repeated row once. The package-private test methods are public, as xUnit requires. HttpVersion's
-// package-private constructor and valueOf(String, boolean) are internal and reached through InternalsVisibleTo, as the
-// Java test reaches them through package access. isEncodingSafeStartLineToken(String) receives the text as a
-// StringCharSequence because a C# string is not an ICharSequence.
 public class HttpVersionParsingTest
 {
 

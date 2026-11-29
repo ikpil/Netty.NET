@@ -27,11 +27,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: the anonymous ApplicationProtocolNegotiationHandler and ChannelInboundHandlerAdapter subclasses are named
-// nested classes and AtomicBoolean/AtomicReference are the Common types. SSLContext.getDefault().createSSLEngine()
-// with setUseClientMode(true) is a default SslClientAuthenticationOptions, which SslHandler(options) takes in
-// place of a client-mode SSLEngine. SSLHandshakeException is AuthenticationException (ssl design decision 3) and
-// IllegalStateException is InvalidOperationException.
 public class ApplicationProtocolNegotiationHandlerTest
 {
 
@@ -40,7 +35,6 @@ public class ApplicationProtocolNegotiationHandlerTest
     {
         IChannelHandler alpnHandler = new FailingAlpnHandler();
 
-        // CLR: the engine is created but not used by the test (no SslHandler is added), as in Java.
         SslClientAuthenticationOptions engine = NewClientModeSSLEngine();
         // This test is mocked/simulated and doesn't go through full TLS handshake. Currently only JDK SSLEngineImpl
         // client mode will generate a close_notify.
@@ -150,8 +144,6 @@ public class ApplicationProtocolNegotiationHandlerTest
         TestBufferMessagesUntilHandshakeComplete0(new InputShutdownConsumer());
     }
 
-    // CLR: xUnit1024 forbids overloading a test name, so the helper testBufferMessagesUntilHandshakeComplete(Consumer)
-    // ends in 0, as CipherSuiteConverterTest's helpers do.
     private void TestBufferMessagesUntilHandshakeComplete0(IConsumer<IChannelHandlerContext> pipelineConfigurator)
     {
         AtomicReference<byte[]> channelReadData = new AtomicReference<byte[]>();
@@ -180,13 +172,11 @@ public class ApplicationProtocolNegotiationHandlerTest
         void Consume(T t);
     }
 
-    // CLR-only helper: SSLContext.getDefault().createSSLEngine() followed by engine.setUseClientMode(true).
     private static SslClientAuthenticationOptions NewClientModeSSLEngine()
     {
         return new SslClientAuthenticationOptions();
     }
 
-    // CLR-only helper: the assertCloseNotify(ByteBuf) adaptation described in TestHandshakeSuccess0.
     private static void AssertEmptyCloseBuffer(ByteBuf closeBuffer)
     {
         Assert.NotNull(closeBuffer);

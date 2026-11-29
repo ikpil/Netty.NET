@@ -58,8 +58,6 @@ public sealed class MqttPublishVariableHeader
         return properties;
     }
 
-    // CLR: Java string conversion writes null as "null" and an int without culture
-    // (https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.11); kept explicitly.
     public override string ToString()
     {
         return new StringBuilder(StringUtil.SimpleClassName(this))

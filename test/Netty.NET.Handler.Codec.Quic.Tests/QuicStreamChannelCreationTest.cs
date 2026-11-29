@@ -24,10 +24,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Quic.Tests;
 
-// CLR: @ParameterizedTest @MethodSource("newSslTaskExecutors") is a theory over AbstractQuicTest.NewSslTaskExecutors();
-// Future.sync().get()/get() is await; CountDownLatch is CountdownEvent (waited with the test timeout);
-// config().getOption(AUTO_READ) is Config.TryGetOption. Boolean.TRUE/FALSE are bool values; a null expected attribute
-// is null.
 public class QuicStreamChannelCreationTest : AbstractQuicTest
 {
 

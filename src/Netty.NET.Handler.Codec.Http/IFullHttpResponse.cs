@@ -20,9 +20,6 @@ namespace Netty.NET.Handler.Codec.Http;
  * Combination of a {@link HttpResponse} and {@link FullHttpMessage}.
  * So it represent a <i>complete</i> http response.
  */
-// CLR: the Java interface takes the I prefix (owner rule). The re-declarations of copy(), duplicate(),
-// retainedDuplicate(), replace(ByteBuf), retain(int), retain(), touch(), touch(Object), setProtocolVersion and
-// setStatus only narrow the return type and are inherited (see IHttpContent and IHttpResponse).
 public interface IFullHttpResponse : IHttpResponse, IFullHttpMessage
 {
 }

@@ -277,7 +277,6 @@ public class FastThreadLocalTest : IDisposable
 
         try
         {
-            // CLR test adaptation: jump to the boundary rather than allocating over two billion objects.
             field.SetValue(null, ARRAY_LIST_CAPACITY_MAX_SIZE - 2);
 
             while ((int)field.GetValue(null) < ARRAY_LIST_CAPACITY_MAX_SIZE)

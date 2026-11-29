@@ -25,21 +25,6 @@ namespace Netty.NET.Handler.Codec.Socksx.V5;
 /**
  * The default {@link Socks5InitialRequest}.
  */
-// CLR: Socks5AuthMethod... is params Socks5AuthMethod[] and Iterable is IEnumerable; List is IList and
-// Collections.unmodifiableList is a ReadOnlyCollection<T> wrapper (see
-// Netty.NET.Handler.Codec.Socks.SocksInitRequest). checkNonEmpty(list, "list") throws ArgumentException
-// (IllegalArgumentException) before the list is wrapped. AbstractCollection.toString() writes "the collection's
-// elements..., enclosed in square brackets ("[]")" separated by ", "
-// (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/AbstractCollection.html), while a
-// ReadOnlyCollection keeps Object.ToString(), so the list is appended as '[' + AppendJoin(", ", list) + ']'
-// ("Concatenates and appends the members of a collection, using the specified separator between each member",
-// https://learn.microsoft.com/en-us/dotnet/api/system.text.stringbuilder.appendjoin?view=net-10.0).
-// CLR: a Java instance method that is not final can be overridden (JLS 8.4.3.3: "A method can be declared final to
-// prevent subclasses from overriding or hiding it", https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html), while
-// in C# "By default, methods are non-virtual. You can't override a non-virtual method"
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/virtual), so the accessors of this
-// non-final class are virtual (Socks5ClientEncoderTest overrides username()/password() of
-// DefaultSocks5PasswordAuthRequest).
 public class DefaultSocks5InitialRequest : AbstractSocks5Message, ISocks5InitialRequest
 {
 

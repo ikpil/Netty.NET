@@ -29,14 +29,11 @@ namespace Netty.NET.Handler.Codec.Http2;
  * <p>
  * See {@link InboundHttp2ToHttpAdapter} to get translation from HTTP/2 frames to HTTP/1.x objects.
  */
-// CLR: the protected constructors are protected internal, because HttpToHttp2ConnectionHandlerBuilder creates the
-// handler through Java's package access (as Http2ConnectionHandler's constructors). write(ctx, msg, promise) is
-// WriteAsync(ctx, msg, cancellationToken), whose returned Task replaces the promise : the handler creates the
-// promise (Http2CodecUtil.NewPromise, a TaskCompletionSource) that SimpleChannelPromiseAggregator completes and
-// returns its Task, and a message that is not HTTP is passed on with ctx.WriteAsync(msg, cancellationToken). The
-// token is not used otherwise (Java has none). The Write*Async Tasks of the encoder are discarded, as Java ignores
-// the returned futures. HttpMessage, HttpContent, LastHttpContent and FullHttpMessage are the codec-http
-// I-prefixed interfaces whose content() is the Content property.
+// The protected constructors are protected internal, because HttpToHttp2ConnectionHandlerBuilder creates the handler
+// through Java's package access (as Http2ConnectionHandler's constructors). write(ctx, msg, promise) is
+// WriteAsync(ctx, msg, cancellationToken), whose returned Task replaces the promise : the handler creates the promise
+// (Http2CodecUtil.NewPromise, a TaskCompletionSource) that SimpleChannelPromiseAggregator completes and returns its
+// Task, and a message that is not HTTP is passed on with ctx.WriteAsync(msg, cancellationToken).
 public class HttpToHttp2ConnectionHandler : Http2ConnectionHandler
 {
 

@@ -26,8 +26,6 @@ namespace Netty.NET.Resolver.Dns;
 /**
  * Default implementation of a {@link DnsCnameCache}.
  */
-// CLR: EventLoop is the Transport IEventLoop; checkNotNull/checkPositive/checkPositiveOrZero are Common's ObjectUtil and
-// IllegalArgumentException is ArgumentException (numbers in the message use the invariant culture).
 public sealed class DefaultDnsCnameCache : IDnsCnameCache
 {
     private readonly int minTtl;

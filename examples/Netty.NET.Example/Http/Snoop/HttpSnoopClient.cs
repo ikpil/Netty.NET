@@ -33,17 +33,6 @@ namespace Netty.NET.Example.Http.Snoop;
  * A simple HTTP client that prints out the content of the HTTP response to
  * {@link System#out} to test {@link HttpSnoopServer}.
  */
-// CLR: java.net.URI is System.Uri. A Uri is always absolute here (new Uri(string) rejects a relative reference), so
-// getScheme() and getHost() keep the source's fallbacks for a missing (null or empty) value; getPort() is -1 for a URI
-// without an explicit port, which is a Uri whose IsDefaultPort is true, and getRawPath() is AbsolutePath (the escaped
-// path). main blocks on connect(...).sync() and closeFuture().sync(); it is the async Main, which awaits the
-// Task<IChannel> of ConnectAsync (Channel ch is its result) and the channel's CloseFuture (docs/transport-porting.md:
-// sync() is awaiting the Task). ch.writeAndFlush returns a Task, discarded as Java discards the future, and
-// group.shutdownGracefully() is ShutdownGracefullyAsync(). The SSL context is built by the JDK (SslStream) provider:
-// OPENSSL and tcnative are library-not-ported (docs/handler-porting.md). The deprecated
-// io.netty.handler.codec.http.ClientCookieEncoder shares the simple name, so the cookie package's encoder is named by a
-// using alias. String.equalsIgnoreCase is an OrdinalIgnoreCase comparison and System.err.println is
-// Console.Error.WriteLine.
 public sealed class HttpSnoopClient
 {
     internal static readonly string URL = ExampleLauncher.GetProperty("url", "http://127.0.0.1:8080/");

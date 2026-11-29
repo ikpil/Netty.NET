@@ -32,13 +32,9 @@ namespace Netty.NET.Handler.IpFilter;
  * Use this class to create rules for {@link RuleBasedIpFilter} that group IP addresses into subnets.
  * Supports both, IPv4 and IPv6.
  */
-// CLR: InetAddress is IPAddress and InetSocketAddress is IPEndPoint; instanceof Inet4Address/Inet6Address is
-// AddressFamily.InterNetwork/InterNetworkV6. The JDK never makes an Inet6Address of an IPv4-mapped literal, and
-// the NIO channels report the IPv4 peers of a dual-mode socket in IPv4 form (AbstractNioChannel.Normalize in
-// Transport), so the family test sees the remote addresses the JDK would. SocketUtils.addressByName
-// (InetAddress.getByName) is the DefaultNameResolver lookup that Transport's AbstractBootstrap uses for the same
-// call : it keeps the JDK literal rules (an IPv4-mapped literal becomes an IPv4 address) and reports
-// UnknownHostException as SocketException. Comparable<IpSubnetFilterRule> is IComparable<IpSubnetFilterRule>.
+// The JDK never makes an Inet6Address of an IPv4-mapped literal, and the NIO channels report the IPv4 peers of a
+// dual-mode socket in IPv4 form (AbstractNioChannel.Normalize in Transport), so the family test sees the remote
+// addresses the JDK would.
 public sealed class IpSubnetFilterRule : IIpFilterRule, IComparable<IpSubnetFilterRule>
 {
     private readonly IIpFilterRule filterRule;
@@ -50,17 +46,6 @@ public sealed class IpSubnetFilterRule : IIpFilterRule, IComparable<IpSubnetFilt
      * @param ipAddressWithCidr IP Address with CIDR notation, e.g. (192.168.0.0/16) or (2001:db8::/32)
      * @param ruleType {@link IpFilterRuleType} to use
      */
-    // CLR: String.split("/") works "as if by invoking the two-argument split method with the given expression and a
-    // limit argument of zero. Trailing empty strings are therefore not included in the resulting array"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html#split(java.lang.String)),
-    // and returns the whole string when the separator does not occur; string.Split('/') keeps the trailing empty
-    // strings, so they are removed after a split ("10.0.0.0/" has one part, as in Java). Integer.parseInt is int.Parse
-    // with a leading sign and the invariant culture; its NumberFormatException, an IllegalArgumentException subclass
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/NumberFormatException.html), is
-    // FormatException or OverflowException (https://learn.microsoft.com/en-us/dotnet/api/system.int32.parse?view=net-10.0),
-    // the mapping of docs/codec-base-porting.md (CharSequenceValueConverter). catch (UnknownHostException) is
-    // catch (SocketException); an invalid host name that Dns rejects with ArgumentException is not wrapped, which keeps
-    // it an ArgumentException as the wrapping IllegalArgumentException is in Java.
     public IpSubnetFilterRule(string ipAddressWithCidr, IpFilterRuleType ruleType)
     {
         try
@@ -103,7 +88,6 @@ public sealed class IpSubnetFilterRule : IIpFilterRule, IComparable<IpSubnetFilt
      * @param cidrPrefix CIDR Prefix
      * @param ruleType {@link IpFilterRuleType} to use
      */
-    // CLR: SocketUtils.addressByName and catch (UnknownHostException) as in the constructor above.
     public IpSubnetFilterRule(string ipAddress, int cidrPrefix, IpFilterRuleType ruleType)
     {
         try
@@ -132,14 +116,11 @@ public sealed class IpSubnetFilterRule : IIpFilterRule, IComparable<IpSubnetFilt
         filterRule = SelectFilterRule(ipAddress, cidrPrefix, ruleType);
     }
 
-    // CLR: An Inet4Address prints the dotted quad, as IPAddress.ToString() does. An Inet6Address prints
+    // An Inet4Address prints the dotted quad, as IPAddress.ToString() does. An Inet6Address prints
     // numericToTextFormat(ipaddress): the eight 16-bit groups as Integer.toHexString, separated by ':' and not
     // compressed, followed by '%' and the scope id when one was set (OpenJDK
     // https://raw.githubusercontent.com/openjdk/jdk17u/master/src/java.base/share/classes/java/net/Inet6Address.java),
-    // while IPAddress.ToString() prints the "IPv6 colon-hexadecimal notation" with "::" compression
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.ipaddress.tostring?view=net-10.0). The JDK text is
-    // built here so that getIpAddress() and toString() keep the Java result; a scope id of 0 counts as none,
-    // because IPAddress has no "scope set" flag.
+    // while IPAddress.ToString() prints the "IPv6 colon-hexadecimal notation" with "::" compression.
     private static string GetHostAddress(IPAddress address)
     {
         if (address.AddressFamily != AddressFamily.InterNetworkV6)
@@ -168,8 +149,6 @@ public sealed class IpSubnetFilterRule : IIpFilterRule, IComparable<IpSubnetFilt
         return sb.ToString();
     }
 
-    // CLR: IpFilterRuleType is a C# enum, a value type that cannot be null, so checkNotNull(ruleType, "ruleType") has
-    // no counterpart (see IpFilterRuleType.cs).
     private static IIpFilterRule SelectFilterRule(IPAddress ipAddress, int cidrPrefix, IpFilterRuleType ruleType)
     {
         ObjectUtil.CheckNotNull(ipAddress, "ipAddress");
@@ -255,7 +234,7 @@ public sealed class IpSubnetFilterRule : IIpFilterRule, IComparable<IpSubnetFilt
     /**
      * {@code true} if every address matched by {@code other} is also matched by this rule.
      */
-    // CLR: the IPv6 locals are parent6/child6 because a C# local may not share the name of a local in a nested block of
+    // The IPv6 locals are parent6/child6 because a C# local may not share the name of a local in a nested block of
     // the same method (CS0136), which the IPv4 branch's parent/child are.
     internal bool Contains(IpSubnetFilterRule other)
     {
@@ -276,8 +255,6 @@ public sealed class IpSubnetFilterRule : IIpFilterRule, IComparable<IpSubnetFilt
     /**
      * IPv4 addresses are compared as unsigned values, so 128.0.0.0 and above sort after 127.255.255.255.
      */
-    // CLR: C# int is a signed 32-bit two's-complement value like Java int, so x ^ int.MinValue flips the sign bit as in
-    // the source, and Int32.CompareTo has the sign of Integer.compare.
     private static int CompareInt(int x, int y)
     {
         return (x ^ int.MinValue).CompareTo(y ^ int.MinValue);
@@ -288,15 +265,12 @@ public sealed class IpSubnetFilterRule : IIpFilterRule, IComparable<IpSubnetFilt
         return "IpSubnetFilterRule(" + ipAddress + ", " + RuleType() + ')';
     }
 
-    // CLR: C# does not open a nested class's private members to the enclosing class, which the source reads
-    // (networkAddress, subnetMask, ipToInt, the constructors), so those members are internal.
     internal sealed class Ip4SubnetFilterRule : IIpFilterRule
     {
         internal readonly int networkAddress;
         internal readonly int subnetMask;
         private readonly IpFilterRuleType ruleType;
 
-        // CLR: String.format("%d") is the invariant-culture decimal text.
         internal Ip4SubnetFilterRule(IPAddress ipAddress, int cidrPrefix, IpFilterRuleType ruleType)
         {
             if (cidrPrefix < 0 || cidrPrefix > 32)
@@ -328,12 +302,6 @@ public sealed class IpSubnetFilterRule : IIpFilterRule, IComparable<IpSubnetFilt
             return ruleType;
         }
 
-        // CLR: C# masks the shift count of a long with 0x3F and of an int with 0x1F, as Java does
-        // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/bitwise-and-shift-operators),
-        // and the unchecked long-to-int conversion keeps the low 32 bits ("the source value is truncated by discarding
-        // its "extra" most significant bits",
-        // https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/numeric-conversions), so the
-        // masks equal the Java ints, including the negative ones (prefix 1..32) and 0 for prefix 0.
         private static int PrefixToSubnetMask(int cidrPrefix)
         {
             /*
@@ -350,16 +318,6 @@ public sealed class IpSubnetFilterRule : IIpFilterRule, IComparable<IpSubnetFilt
         }
     }
 
-    // CLR: java.math.BigInteger is System.Numerics.BigInteger. Java's operations "behave as if BigIntegers were
-    // represented in two's-complement notation" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/math/BigInteger.html),
-    // and the CLR & works "as if they were both in two's complement representation with virtual sign extension"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.numerics.biginteger.op_bitwiseand?view=net-10.0) while << "preserves
-    // the sign of the original BigInteger value" (https://learn.microsoft.com/en-us/dotnet/api/system.numerics.biginteger.op_leftshift?view=net-10.0),
-    // so MINUS_ONE << n is -2^n and every mask, network address and comparison equals the Java value.
-    // new BigInteger(1, octets) (a positive big-endian magnitude) is new BigInteger(octets, isUnsigned: true,
-    // isBigEndian: true) (https://learn.microsoft.com/en-us/dotnet/api/system.numerics.biginteger.-ctor?view=net-10.0),
-    // and getAddress() is GetAddressBytes(), "a copy of the IPAddress as an array of bytes in network order"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.ipaddress.getaddressbytes?view=net-10.0).
     internal sealed class Ip6SubnetFilterRule : IIpFilterRule
     {
         private static readonly BigInteger MINUS_ONE = new BigInteger(-1);
@@ -368,7 +326,6 @@ public sealed class IpSubnetFilterRule : IIpFilterRule, IComparable<IpSubnetFilt
         internal readonly BigInteger subnetMask;
         private readonly IpFilterRuleType ruleType;
 
-        // CLR: String.format("%d") is the invariant-culture decimal text.
         internal Ip6SubnetFilterRule(IPAddress ipAddress, int cidrPrefix, IpFilterRuleType ruleType)
         {
             if (cidrPrefix < 0 || cidrPrefix > 128)

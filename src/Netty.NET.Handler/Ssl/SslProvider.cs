@@ -22,14 +22,8 @@ namespace Netty.NET.Handler.Ssl;
 /**
  * An enumeration of SSL/TLS protocol providers.
  */
-// CLR: a Java enum with methods is a sealed class whose constants are its static readonly instances, as codec-base
-// Base64Dialect ports one (src/Netty.NET.Handler.Codec/Base64Codec/Base64Dialect.cs): a C# enum cannot carry the static
-// support probes that Java call sites reach as SslProvider.isAlpnSupported(...). ToString() returns the constant name
-// (Enum.toString()); the switch statements compare the instances. SslStream is the only TLS engine (owner decision
-// 2026-11-24, docs/handler-ssl-design.md): JDK stands for it, and OPENSSL/OPENSSL_REFCNT, whose OpenSsl (netty-tcnative)
-// is library-not-ported, report as unavailable. The java.security.Provider parameters have no BCL counterpart and are
-// dropped, as SslUtils.IsTLSv13SupportedByJDK()/IsTLSv13EnabledByJDK() dropped them (the provider == null branch is kept):
-// isTlsv13Supported(SslProvider, Provider) is not ported, its Javadoc is the one of isTlsv13Supported(SslProvider).
+// SslStream is the only TLS engine: JDK stands for it, and OPENSSL/OPENSSL_REFCNT, whose OpenSsl (netty-tcnative) is
+// library-not-ported, report as unavailable.
 public sealed class SslProvider
 {
     /**
@@ -86,9 +80,6 @@ public sealed class SslProvider
      * Returns {@code true} if the specified {@link SslProvider} supports
      * <a href="https://tools.ietf.org/html/rfc8446">TLS 1.3</a>, {@code false} otherwise.
      */
-    // CLR: the JDK answer is SslUtils.IsTLSv13SupportedByJDK(), the in-memory SslStream probe of wave 1; OpenSsl is
-    // library-not-ported, so OPENSSL/OPENSSL_REFCNT answer false. java.lang.Error for an unexpected constant is
-    // UnreachableException, as codec-base LengthFieldPrepender maps it.
     public static bool IsTlsv13Supported(SslProvider sslProvider)
     {
         if (sslProvider == JDK)
@@ -107,8 +98,6 @@ public sealed class SslProvider
      * Returns {@code true} if the specified {@link SslProvider} supports the specified {@link SslContextOption},
      * {@code false} otherwise.
      */
-    // CLR: SslContextOption<?> is the non-generic SslContextOption base; OpenSsl.isOptionSupported is library-not-ported,
-    // so OPENSSL/OPENSSL_REFCNT answer false.
     public static bool IsOptionSupported(SslProvider sslProvider, SslContextOption option)
     {
         if (sslProvider == JDK)
@@ -128,7 +117,6 @@ public sealed class SslProvider
      * Returns {@code true} if the specified {@link SslProvider} enables
      * <a href="https://tools.ietf.org/html/rfc8446">TLS 1.3</a> by default, {@code false} otherwise.
      */
-    // CLR: without the Provider parameter (see the class comment); the JDK answer is SslUtils.IsTLSv13EnabledByJDK().
     internal static bool IsTlsv13EnabledByDefault(SslProvider sslProvider)
     {
         if (sslProvider == JDK)

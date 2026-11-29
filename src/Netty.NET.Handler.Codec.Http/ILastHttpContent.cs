@@ -23,16 +23,10 @@ namespace Netty.NET.Handler.Codec.Http;
 /**
  * The last {@link HttpContent} which has trailing headers.
  */
-// CLR: the Java interface takes the I prefix (owner rule). The narrowing re-declarations of copy(), duplicate(),
-// retainedDuplicate(), replace(ByteBuf), retain(int), retain(), touch() and touch(Object) are inherited from
-// IByteBufHolder (see IHttpContent). The interface constant EMPTY_LAST_CONTENT is a static readonly field of the
-// interface and its anonymous class is the named nested class EmptyLastHttpContent
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface), which implements the
-// IByteBufHolder and IReferenceCounted members, which those shared interfaces re-declare with other return types,
-// explicitly, as codec-stomp's ILastStompContentSubframe does. Its @Deprecated getDecoderResult() override is not
-// ported (see IHttpObject). UnsupportedOperationException is NotSupportedException, and DecoderResult.SUCCESS is reached
-// through global:: because the simple name DecoderResult is the method inside the nested class
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/namespace-alias-qualifier).
+// The interface constant EMPTY_LAST_CONTENT is a static readonly field of the interface and its anonymous class is
+// the named nested class EmptyLastHttpContent, which implements the IByteBufHolder and IReferenceCounted members,
+// which those shared interfaces re-declare with other return types, explicitly, as codec-stomp's
+// ILastStompContentSubframe does. Its @Deprecated getDecoderResult() override is not ported (see IHttpObject).
 public interface ILastHttpContent : IHttpContent
 {
 

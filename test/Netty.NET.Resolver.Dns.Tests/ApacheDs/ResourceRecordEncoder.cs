@@ -1,14 +1,5 @@
-// CLR: test-only stand-in for org.apache.directory.server.dns.io.encoder.ResourceRecordEncoder of apacheds-protocol-dns
-// 2.0.0.AM27:
+// Test fixture adapted from org.apache.directory.server.dns.io.encoder.ResourceRecordEncoder of apacheds-protocol-dns 2.0.0.AM27.
 // https://github.com/apache/directory-server/blob/2.0.0.AM27/protocol-dns/src/main/java/org/apache/directory/server/dns/io/encoder/ResourceRecordEncoder.java
-// The abstract base of the per-type record encoders, which TestDnsServer's TestAAAARecordEncoder extends. The Java
-// methods are virtual by default, so the public/protected ones are virtual here and putResourceRecordData stays
-// abstract. putDomainName splits the name with String.split("\\.") semantics (trailing empty labels are dropped, so
-// "a.b." and "a.b" encode alike and "." is the root name;
-// https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html) and writes every label length and
-// char with a (byte) cast, which keeps the low 8 bits in C# as in Java (unchecked conversion,
-// https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/numeric-conversions); the same holds
-// for putCharacterString. No label compression is written, as in the source.
 
 using System.Collections.Generic;
 
@@ -108,8 +99,6 @@ public abstract class ResourceRecordEncoder : IRecordEncoder
         }
     }
 
-    // CLR: String.split("\\.") with a zero limit: the parts between the dots, with the trailing empty strings removed;
-    // a string without a dot is returned whole.
     internal static string[] SplitLabels(string domainName)
     {
         List<string> labels = new List<string>(domainName.Split('.'));

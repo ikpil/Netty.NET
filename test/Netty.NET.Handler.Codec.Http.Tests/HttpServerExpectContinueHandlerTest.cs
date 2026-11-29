@@ -20,9 +20,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Http.Tests;
 
-// CLR: the anonymous HttpServerExpectContinueHandler subclasses are the named nested classes CustomAcceptHandler and
-// RejectingHandler. Messages are read with ReadInbound<T>/ReadOutbound<T>, and inboundMessages() is the
-// InboundMessages() queue of the Transport EmbeddedChannel (its Count is 0 when the request was swallowed).
 public class HttpServerExpectContinueHandlerTest
 {
 

@@ -144,7 +144,6 @@ public class ReadOnlyMemoryByteBufTest
         }
     }
 
-    // CLR: supplemental copy contract over views, marks, ranges and an opaque managed MemoryManager (kind 2).
     [Theory]
     [InlineData(0)] [InlineData(1)] [InlineData(2)]
     public void CopiesKeepCreatorAndStoragePolicyButAreWritableAndIndependent(int kind)

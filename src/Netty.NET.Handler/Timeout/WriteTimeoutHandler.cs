@@ -57,16 +57,9 @@ namespace Netty.NET.Handler.Timeout;
  * @see ReadTimeoutHandler
  * @see IdleStateHandler
  */
-// CLR: a TimeSpan replaces the (long, TimeUnit) pair and the timeout is scheduled in 100 ns TimeSpan ticks,
-// rounded up (as IdleStateHandler). The ChannelPromise of write(ctx, msg, promise) is the Task that ctx.WriteAsync
-// returns, so the timeout is scheduled right after the write is handed to the next handler instead of right before
-// it; a write that has already completed then cancels the timeout through its listener at once, as a listener
-// added to a completed promise runs at once. Future<?> is the CancellationTokenSource of the scheduled work
-// (cancel(false) is Cancel()). The listener is a Task continuation on Common's EventExecutorTaskScheduler over
-// ctx.executor() (src/Netty.NET.Common/Concurrent/EventExecutorTaskScheduler.cs), which notifies it as
-// DefaultPromise.notifyListeners() does (at once on the event loop, otherwise through execute);
-// operationComplete() keeps the Java hand-off to the executor for a listener that runs elsewhere
-// (https://github.com/netty/netty/issues/11053).
+// A TimeSpan replaces the (long, TimeUnit) pair and the timeout is scheduled in 100 ns TimeSpan ticks, rounded up (as
+// IdleStateHandler). The ChannelPromise of write(ctx, msg, promise) is the Task that ctx.WriteAsync returns, so the
+// timeout is scheduled right after the write is handed to the next handler instead of right before it.
 public class WriteTimeoutHandler : ChannelOutboundHandlerAdapter
 {
     private static readonly long MIN_TIMEOUT_NANOS = TimeSpan.TicksPerMillisecond * 100;
@@ -80,7 +73,6 @@ public class WriteTimeoutHandler : ChannelOutboundHandlerAdapter
 
     private bool closed;
 
-    // CLR: the TaskScheduler of the write listeners, created with the first scheduled timeout.
     private TaskScheduler listenerScheduler;
 
     /**
@@ -101,8 +93,6 @@ public class WriteTimeoutHandler : ChannelOutboundHandlerAdapter
      * @param unit
      *        the {@link TimeUnit} of {@code timeout}
      */
-    // CLR: the TimeSpan carries its unit, so checkNotNull(unit, "unit") has no counterpart; a positive TimeSpan converts
-    // to nanoseconds with saturation, as TimeUnit.toNanos does.
     public WriteTimeoutHandler(TimeSpan timeout)
     {
         if (timeout <= TimeSpan.Zero)
@@ -116,7 +106,6 @@ public class WriteTimeoutHandler : ChannelOutboundHandlerAdapter
         }
     }
 
-    // CLR: there is no void promise to unvoid(); see the class comment for the order of write and scheduleTimeout.
     public override Task WriteAsync(IChannelHandlerContext ctx, object msg, CancellationToken cancellationToken)
     {
         Task promise = ctx.WriteAsync(msg, cancellationToken);
@@ -129,7 +118,6 @@ public class WriteTimeoutHandler : ChannelOutboundHandlerAdapter
         return promise;
     }
 
-    // CLR: the Java asserts are Debug.Assert.
     public override void HandlerRemoved(IChannelHandlerContext ctx)
     {
         Debug.Assert(ctx.Executor.InEventLoop());
@@ -147,7 +135,6 @@ public class WriteTimeoutHandler : ChannelOutboundHandlerAdapter
         }
     }
 
-    // CLR: the scheduled Task answers scheduledFuture.isDone() (a rejected schedule completes it at once).
     private void ScheduleTimeout(IChannelHandlerContext ctx, Task promise)
     {
         // Schedule a timeout.
@@ -160,7 +147,7 @@ public class WriteTimeoutHandler : ChannelOutboundHandlerAdapter
         {
             AddWriteTimeoutTask(task);
 
-            // CLR: the listener scheduler is created once, and its lambda captures a copy of ctx declared in that block,
+            // The listener scheduler is created once, and its lambda captures a copy of ctx declared in that block,
             // so the later writes allocate no closure (see EventExecutorTaskScheduler).
             if (listenerScheduler == null)
             {
@@ -234,8 +221,6 @@ public class WriteTimeoutHandler : ChannelOutboundHandlerAdapter
         }
     }
 
-    // CLR: Runnable and ChannelFutureListener are the Run() and OperationComplete(Task) methods; the inner class reaches
-    // the handler through an explicit reference (WriteTimeoutHandler.this).
     private sealed class WriteTimeoutTask
     {
         private readonly WriteTimeoutHandler handler;
@@ -255,7 +240,6 @@ public class WriteTimeoutHandler : ChannelOutboundHandlerAdapter
             this.promise = promise;
         }
 
-        // CLR: catch (Throwable t) is catch (Exception t).
         public void Run()
         {
             // Was not written yet so issue a write timeout

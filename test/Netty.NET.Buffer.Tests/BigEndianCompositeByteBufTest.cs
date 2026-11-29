@@ -30,11 +30,8 @@ public class BigEndianCompositeByteBufTest : AbstractCompositeByteBufTest
     [Fact]
     public override void TestInternalNioBufferAfterRelease()
     {
-        // CLR: the original expects UnsupportedOperationException because a multi-component
-        // CompositeByteBuf.internalNioBuffer is unsupported before any accessibility check. The CLR
-        // AsMemory replacement checks accessibility first (ByteBuf.AsMemory) and only rejects ranges that
-        // span components (CompositeByteBuf.GetMemoryCore, NotSupportedException); the released one-byte
-        // range lies in one component, so the released composite fails with IllegalReferenceCountException.
+        // The released one-byte range lies in one component, so the released composite fails with
+        // IllegalReferenceCountException.
         TestInternalNioBufferAfterRelease0<IllegalReferenceCountException>();
     }
 }

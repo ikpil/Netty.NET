@@ -24,14 +24,6 @@ namespace Netty.NET.Handler.Codec.Dns;
  *
  * @see DefaultDnsRecordEncoder
  */
-// CLR: Java protected also admits the package: IDnsRecordDecoder.DEFAULT and the tests construct the decoder and call
-// decodeRecord(String, ...) and decodeName0(ByteBuf), so these members are protected internal ("accessible from the
-// current assembly or from types that are derived from the containing class",
-// https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/protected-internal), as codec-base's
-// LineBasedFrameDecoder.Decode. The final decodeQuestion/decodeRecord are non-virtual. <T extends DnsRecord> is
-// T : IDnsRecord; the unchecked Java cast of the record is a checked C# cast that throws InvalidCastException for a
-// mismatched T, and "no record" is default(T), null for every record type. readUnsignedShort()/readUnsignedInt()
-// return the unsigned ushort/uint of the Buffer port, widened to int/long. 'throws Exception' has no C# counterpart.
 public class DefaultDnsRecordDecoder : IDnsRecordDecoder
 {
 

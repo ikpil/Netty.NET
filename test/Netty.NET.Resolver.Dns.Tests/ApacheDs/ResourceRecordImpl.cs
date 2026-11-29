@@ -1,17 +1,5 @@
-// CLR: test-only stand-in for org.apache.directory.server.dns.messages.ResourceRecordImpl of apacheds-protocol-dns
-// 2.0.0.AM27:
+// Test fixture adapted from org.apache.directory.server.dns.messages.ResourceRecordImpl of apacheds-protocol-dns 2.0.0.AM27.
 // https://github.com/apache/directory-server/blob/2.0.0.AM27/protocol-dns/src/main/java/org/apache/directory/server/dns/messages/ResourceRecordImpl.java
-// Map<String, Object> is IDictionary<string, object>, kept by reference as in the source (ResourceRecordModifier
-// hands its own map to every entry it builds). get(id) looks up Strings.toLowerCaseAscii(id) and casts the value to
-// String (InvalidCastException here as ClassCastException there; a missing key gives null). equals keeps the source
-// shape: any ResourceRecord passes the instanceof check and is then cast to ResourceRecordImpl, the names compare
-// with equalsIgnoreCase (OrdinalIgnoreCase, the same for the ASCII names DNS uses), the type and class by reference
-// and the attribute maps with java.util.AbstractMap.equals (same size and every key mapped to an equal value).
-// hashCode is the same sum of the name, type and class hash codes (case-sensitive, as in the source); C#'s string and
-// object hash codes differ from Java's, which only changes the iteration order of a HashSet, unspecified on both
-// platforms (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/HashSet.html,
-// https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.hashset-1?view=net-10.0). toString prints
-// the map in the java.util.AbstractMap form ({key=value, ...}).
 
 using System;
 using System.Collections.Generic;

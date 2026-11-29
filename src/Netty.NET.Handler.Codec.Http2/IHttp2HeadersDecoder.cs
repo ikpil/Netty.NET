@@ -20,7 +20,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Decodes HPACK-encoded headers blocks into {@link Http2Headers}.
  */
-// CLR: the nested interface Configuration takes the I prefix.
 public interface IHttp2HeadersDecoder
 {
     /**

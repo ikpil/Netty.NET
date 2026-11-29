@@ -25,16 +25,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Http.Tests;
 
-// CLR: the static initializer is the static constructor. File is FileInfo, FileOutputStream a FileStream,
-// ByteArrayInputStream and Channels.newChannel(InputStream) are MemoryStream, and File.deleteOnExit() is the
-// AppDomain.ProcessExit deletion that handler's ChunkedWriteHandlerTest uses for the same temporary file
-// (test/Netty.NET.Handler.Tests/Stream/ChunkedWriteHandlerTest.cs; docs/handler-porting.md, java.io and NIO).
-// RuntimeException is Exception. ChannelFuture is Task: writeAndFlush(...) is WriteAndFlushAsync and
-// isDone()/isSuccess() are IsCompleted/IsCompletedSuccessfully. ByteBufAllocator.DEFAULT is the Buffer port's
-// IByteBufAllocator.Default. The @Deprecated readChunk(ChannelHandlerContext) overrides of the test inputs are not
-// ported with the interface member (src/Netty.NET.Handler/Stream/IChunkedInput.cs). assertInstanceOf(type, value,
-// message) is AssertM.True of an `is` test with the message, assertThrows(IOException.class, input::close) is
-// Assert.Throws<IOException>, and ChunkedInput<?>... is params object[] (the inputs are written as messages).
 #pragma warning disable xUnit1051 // The source's writeAndFlush(...) observes no test cancellation.
 public class HttpChunkedInputTest
 {
@@ -282,7 +272,6 @@ public class HttpChunkedInputTest
         }
     }
 
-    // CLR: File.deleteOnExit() (see the class comment).
     private static void DeleteOnExit(FileInfo file)
     {
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>

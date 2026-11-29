@@ -28,12 +28,6 @@ namespace Netty.NET.Testsuite.Http2;
  * An HTTP/2 Server that responds to requests with a Hello World. Once started, you can test the
  * server with the example client.
  */
-// CLR: run() and main(String[]) block on bind(port).sync() and closeFuture().sync(); they are RunAsync() and the async
-// Main, which await the Task of BindAsync and the channel's CloseFuture (docs/transport-porting.md: sync() is awaiting
-// the Task). group.shutdownGracefully() is ShutdownGracefullyAsync(), whose Task is discarded as Java discards the
-// future. NioServerSocketChannel.class is Channel<NioServerSocketChannel>(). Integer.parseInt is int.Parse with an
-// optional sign and the invariant culture (codec-http's HttpResponseDecoder). The package-private constructor and run()
-// are internal.
 public sealed class Http2Server
 {
 

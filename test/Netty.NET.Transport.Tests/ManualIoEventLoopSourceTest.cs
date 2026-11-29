@@ -110,7 +110,6 @@ public class ManualIoEventLoopSourceTest
         using SemaphoreSlim semaphore = new SemaphoreSlim(0);
         ManualIoEventLoop eventLoop = new ManualIoEventLoop(thread, new TestIoHandlerFactory(semaphore));
 
-        // CLR: InvalidOperationException replaces IllegalStateException.
         Assert.Throws<InvalidOperationException>(() => eventLoop.RunNow());
         Assert.Throws<InvalidOperationException>(() => eventLoop.Run(10));
     }
@@ -208,7 +207,6 @@ public class ManualIoEventLoopSourceTest
         NonIoNow,
     }
 
-    // CLR: the enum method runWith becomes a static helper.
     private static int RunWith(RunMode mode, ManualIoEventLoop el, long timeoutNs)
     {
         switch (mode)
@@ -288,7 +286,6 @@ public class ManualIoEventLoopSourceTest
         _ = eventLoop.ShutdownGracefullyAsync();
     }
 
-    // CLR: drives a caller-owned loop to termination for the supplemental tests that share it.
     internal static void Terminate(ManualIoEventLoop loop)
     {
         var termination = loop.StopAsync();
@@ -318,7 +315,6 @@ public class ManualIoEventLoopSourceTest
         }
     }
 
-    // CLR: the executor -> new TestIoHandler(semaphore) lambdas become a factory class.
     private sealed class TestIoHandlerFactory(SemaphoreSlim semaphore) : IIoHandlerFactory
     {
         public IIoHandler NewHandler(IThreadAwareExecutor ioExecutor)
@@ -388,10 +384,7 @@ public class ManualIoEventLoopSourceTest
                 if (context.DeadlineNanos() != -1)
                 {
                     long delay = context.DelayNanos(SystemTimer.NanoTime());
-                    // CLR: Semaphore.tryAcquire(delay, NANOSECONDS) returns false only after the whole timeout elapsed.
-                    // SemaphoreSlim.Wait has millisecond resolution and a Windows timed wait can end before the
-                    // high-resolution clock reaches the deadline (testRun failed once at its >= waitTime assertion),
-                    // so wait again for the remainder until a permit arrives or the deadline passed.
+                    // Semaphore.tryAcquire(delay, NANOSECONDS) returns false only after the whole timeout elapsed.
                     long deadline = SystemTimer.NanoTime() + delay;
 
                     for (long remaining = delay; remaining > 0; remaining = deadline - SystemTimer.NanoTime())

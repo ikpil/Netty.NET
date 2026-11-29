@@ -46,13 +46,8 @@ public static class InsecureTrustManagerFactory
     // This needs to be X509ExtendedTrustManager so hostname verification is skipped as well.
     // Otherwise the JDK will internally wrap it with AbstractTrustManagerWrapper and add hostname verification
     // by itself.
-    // CLR: the anonymous X509ExtendedTrustManager tm is the static Verify method with checkClientTrusted/
-    // checkServerTrusted: the callback receives the hostname verification result as
-    // SslPolicyErrors.RemoteCertificateNameMismatch and accepts it like every other error, so hostname verification is
-    // skipped as well. The sender is the authenticating SslStream (measured), whose IsServer tells whether the peer is a
-    // client (checkClientTrusted) or a server (checkServerTrusted); chain[0] is the remote certificate, and the
-    // Socket/SSLEngine overloads, which only forward, and getAcceptedIssuers() have no callback counterpart. A missing
-    // remote certificate (null), for which JSSE does not call the trust manager, is accepted too.
+    // chain[0] is the remote certificate, and the Socket/SSLEngine overloads, which only forward, and
+    // getAcceptedIssuers() have no callback counterpart.
     private static bool Verify(object sender, X509Certificate certificate, X509Chain chain, SslPolicyErrors sslPolicyErrors)
     {
         if (certificate != null)

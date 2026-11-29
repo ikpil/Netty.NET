@@ -34,11 +34,8 @@ public static class ResourcesUtil
      */
     public static FileInfo GetFile(Type resourceClass, string fileName)
     {
-        // CLR: Class.getResource resolves fileName against the class's package on the class
-        // path and returns a URL whose path Java must URL-decode. CLR test resources are content
-        // files deployed next to the assembly of resourceClass, and Assembly.Location is already
-        // a file-system path, so no URL decoding (and no UnsupportedEncodingException fallback)
-        // applies. A missing file yields a FileInfo whose Exists is false instead of Java's NPE.
+        // CLR test resources are content files deployed next to the assembly of resourceClass, and Assembly.Location
+        // is already a file-system path, so no URL decoding (and no UnsupportedEncodingException fallback) applies.
         Assembly assembly = resourceClass.Assembly;
 
         string assemblyLocation = assembly.Location;

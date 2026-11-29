@@ -43,8 +43,6 @@ namespace Netty.NET.Transport.Channels;
  */
 public abstract class SimpleUserEventChannelHandler<T> : ChannelInboundHandlerAdapter
 {
-    // CLR: the reified type argument and Type.IsInstanceOfType replace TypeParameterMatcher.find/get
-    // (https://learn.microsoft.com/dotnet/api/system.type.isinstanceoftype).
     private readonly Type matcher;
     private readonly bool _autoRelease;
 
@@ -84,7 +82,6 @@ public abstract class SimpleUserEventChannelHandler<T> : ChannelInboundHandlerAd
     protected SimpleUserEventChannelHandler(Type eventType, bool autoRelease)
     {
         ArgumentNullException.ThrowIfNull(eventType);
-        // CLR: Class<? extends I> is checked at run time.
         if (!typeof(T).IsAssignableFrom(eventType))
             throw new ArgumentException($"{eventType} is not assignable to {typeof(T)}", nameof(eventType));
 

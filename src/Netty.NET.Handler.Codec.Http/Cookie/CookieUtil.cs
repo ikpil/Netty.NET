@@ -23,14 +23,6 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Codec.Http.Cookie;
 
-// CLR: BitSet.get(int) is false for a bit that was never set, also past the set's size (it "grows as needed" and
-// all bits are initially false,
-// https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/BitSet.html), whereas BitArray.Get(int)
-// throws ArgumentOutOfRangeException when the index is not less than the number of elements
-// (https://learn.microsoft.com/en-us/dotnet/api/system.collections.bitarray.get?view=net-10.0), so
-// firstInvalidOctet checks the length first (as codec-base DateFormatter.IsDelim does). IllegalArgumentException
-// is ArgumentException. StringBuilder.append(long) is the invariant-culture text of the number (Java text
-// conversions keep Java results, docs/codec-compression-porting.md).
 internal static class CookieUtil
 {
 
@@ -109,10 +101,6 @@ internal static class CookieUtil
         return bits;
     }
 
-    // CLR: InternalThreadLocalMap.get().stringBuilder() is a JVM allocation cache that the Common port retired;
-    // its cookie users take an operation-owned StringBuilder. The callers in this namespace name the method
-    // CookieUtil.StringBuilder(), because a using static import of it would be ambiguous with the
-    // System.Text.StringBuilder type.
     internal static StringBuilder StringBuilder()
     {
         return new StringBuilder();
@@ -243,6 +231,5 @@ internal static class CookieUtil
         return value;
     }
 
-    // CLR: the private constructor and its comment; a static class has no constructor.
     // Unused
 }

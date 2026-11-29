@@ -29,7 +29,6 @@ namespace Netty.NET.Resolver;
 /**
      * Can't be instantiated.
      */
-// CLR: a static class cannot be instantiated.
 public static class HostsFileParser
 {
     /**
@@ -104,7 +103,6 @@ public static class HostsFileParser
 
     private static HostsFileEntries HostsFileEntries(HostsFileEntriesProvider provider)
     {
-        // CLR: inside this class the simple name HostsFileEntries binds to this method, so the type is qualified.
         return ReferenceEquals(provider, HostsFileEntriesProvider.Empty) ? Netty.NET.Resolver.HostsFileEntries.Empty :
                 new HostsFileEntries(ToMapWithSingleValue(provider.Ipv4Entries()), ToMapWithSingleValue(provider.Ipv6Entries()));
     }

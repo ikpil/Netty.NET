@@ -25,8 +25,6 @@ namespace Netty.NET.Example.Http2.Tiles;
  * Used during protocol negotiation, the main function of this handler is to
  * return the HTTP/1.1 or HTTP/2 handler once the protocol has been negotiated.
  */
-// CLR: the protected constructor is also reached from Http2Server in the same Java package (Java's protected includes
-// package access), so it is protected internal. IllegalStateException is InvalidOperationException.
 public class Http2OrHttpHandler : ApplicationProtocolNegotiationHandler
 {
 

@@ -24,7 +24,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: The static imports are SslUtils-qualified names.
 public class SslUtilsTest
 {
 
@@ -74,7 +73,6 @@ public class SslUtilsTest
         }
         catch (Exception e) when (e is AuthenticationException || e is IOException)
         {
-            // CLR: the capture stream ends after the ClientHello was written.
         }
 
         return engine;
@@ -105,7 +103,6 @@ public class SslUtilsTest
         buf.Release();
     }
 
-    // CLR: buf.nioBuffer() exposes the readable bytes, which is ByteBuf.ReadableMemory.
     [Fact]
     public void ShouldGetPacketLengthOfGmsslProtocolFromByteBuffer()
     {
@@ -120,8 +117,6 @@ public class SslUtilsTest
         buf.Release();
     }
 
-    // CLR: the DTLS versions are negative short constants; their int values are the InlineData, and WriteShort writes the
-    // low 16 bits as writeShort does.
     [Theory]
     [InlineData((int) SslUtils.DTLS_1_0)]
     [InlineData((int) SslUtils.DTLS_1_2)]
@@ -187,8 +182,6 @@ public class SslUtilsTest
         buf.Release();
     }
 
-    // CLR: (byte) 0x82 is the unsigned System.Byte 0x82 (owner decision: Java byte values are C# byte); the buffer holds the
-    // same octets.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -220,8 +213,6 @@ public class SslUtilsTest
         Assert.False(SslUtils.IsValidHostNameForSNI("test"), "SNI has to be FQDN");
     }
 
-    // CLR: the ByteBuffer that SSLEngine.wrap fills: Write keeps the ciphertext SslStream writes, Read reports the end of
-    // the stream.
     private sealed class CaptureStream : System.IO.Stream
     {
         private readonly MemoryStream written = new MemoryStream();

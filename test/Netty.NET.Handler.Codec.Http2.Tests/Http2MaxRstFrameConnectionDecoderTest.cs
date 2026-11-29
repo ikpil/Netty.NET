@@ -18,7 +18,6 @@ using System;
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
-// CLR: the inherited tests of AbstractDecoratingHttp2ConnectionDecoderTest run for this class; Class is Type.
 public class Http2MaxRstFrameConnectionDecoderTest : AbstractDecoratingHttp2ConnectionDecoderTest
 {
 

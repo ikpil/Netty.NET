@@ -28,16 +28,6 @@ namespace Netty.NET.Handler.Codec.Compression;
  *
  * See <a href="https://en.wikipedia.org/wiki/Bzip2">Bzip2</a>.
  */
-// CLR: The package-private processInput/processOutput override the internal members of InputBufferingDecompressor;
-// status() is Status_() (owner decision 2026-11-23: a method named Status cannot be declared next to the nested
-// Status enum, "The type 'type name' already contains a definition for 'identifier'",
-// https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0102, as HAProxyTLV.type() is Type_() in
-// docs/codec-haproxy-porting.md). For the same reason the static builder() is Builder_(): the class also declares
-// the nested class Builder. A class does not inherit the nested types of its interfaces, so Status and
-// AbstractDecompressorBuilder are written IDecompressor.Status and IDecompressor.AbstractDecompressorBuilder. C#
-// has no throws clauses; catch (Throwable t) {; throw t; } is catch (Exception) {; throw; }, which rethrows the
-// same exception object. ObjectUtil.checkPositive is the Common ObjectUtil.CheckPositive. IllegalStateException is
-// InvalidOperationException.
 [UnstableApi]
 public sealed class Bzip2Decompressor : InputBufferingDecompressor
 {
@@ -97,14 +87,6 @@ public sealed class Bzip2Decompressor : InputBufferingDecompressor
         this.outputBufferSize = builder.outputBufferSize;
     }
 
-    // CLR: the state machine is Bzip2Decoder.decode's, with the same C# adaptations (see the comment there): each
-    // "// fall through" is followed by goto case
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/selection-statements), the labeled
-    // break loop is goto saveStateCheck (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/jump-statements),
-    // the fields are written this.blockDecompressor/this.huffmanStageDecoder before the sections that declare the
-    // same-named locals (https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0841), Integer.bitCount is
-    // BitOperations.PopCount, and buf.readByte() - '0' gives an invalid block size for every byte of 0x80 or more in
-    // both languages (byte-sign spot without an observable difference).
     internal override void ProcessInput(ByteBuf buf)
     {
         reader.SetByteBuf(buf);
@@ -451,11 +433,6 @@ public sealed class Bzip2Decompressor : InputBufferingDecompressor
         return new Builder();
     }
 
-    // CLR: outputBufferSize(int) is OutputBufferSize(int), next to the field outputBufferSize; build(ByteBufAllocator)
-    // is Build(IByteBufAllocator) and returns the IDecompressor. The private field outputBufferSize is internal: the
-    // enclosing Bzip2Decompressor reads it, and "You can access private members only within the body of the class or the
-    // struct where you declare them" (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/private),
-    // while Java lets the enclosing class read a private member of its nested class.
     [UnstableApi]
     public sealed class Builder : IDecompressor.AbstractDecompressorBuilder
     {

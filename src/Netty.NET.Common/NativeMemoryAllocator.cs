@@ -128,7 +128,6 @@ public sealed class NativeMemoryAllocator
             long current = Volatile.Read(ref _reservedBytes);
             if (bytes > MaximumBytes - current)
             {
-                // CLR: the CAS loop rejects excess capacity without publishing an over-limit count.
                 throw new OutOfDirectMemoryError(string.Create(CultureInfo.InvariantCulture,
                     $"failed to allocate {bytes} byte(s) of direct memory (used: {current}, max: {MaximumBytes})"));
             }

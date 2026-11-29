@@ -37,33 +37,10 @@ namespace Netty.NET.Handler.Codec.Http.Tests;
 #pragma warning disable CS0612, CS0618 // determineWrapper(String) and HttpContentCompressor(int, int, int, int) are @Deprecated without a replacement and ported with [Obsolete]; the source tests call them.
 #pragma warning disable xUnit1051 // The source's bind/connect/close/writeAndFlush calls observe no test cancellation.
 
-// CLR: the protected determineWrapper(String)/determineEncoding(String), which Java tests call through package access,
-// are reached through the nested TestCompressor (as handler's tests reach a protected member through a forwarder,
-// docs/handler-porting.md); ZlibWrapper is a C# enum, so the returned null wrapper is ZlibWrapper?. assertInstanceOf is
-// Assert.IsAssignableFrom and AssertJ's isNotInstanceOf is Assert.False(o is IX); ByteBufUtil.hexDump is
-// ByteBufUtil.HexDump; CharsetUtil.US_ASCII and StandardCharsets.UTF_8 are Encoding.ASCII/UTF8
-// (docs/codec-smtp-porting.md). brotli4j's DirectDecompress (a test-only cross-check, owner decision 2026-11-24) is the
-// BCL System.IO.Compression.BrotliDecoder.Decompress, whose OperationStatus.Done means "source was successfully and
-// completely decompressed into destination", Java's DecoderJNI.Status.DONE
-// (https://learn.microsoft.com/en-us/dotnet/api/system.io.compression.brotlidecoder.decompress?view=net-10.0); the
-// BrotliDecoder struct is written in full because the simple name binds to codec-compression's BrotliDecoder, and the
-// BrotliEncoder of HttpContentCompressor is codec-compression's port on the BCL encoder (quality 4, window 22,
-// docs/codec-compression-porting.md). The @EnabledIf("isBrotliAvailable") tests always run because Brotli.IsAvailable()
-// is always true. testExecutorPreserveOrdering: MultiThreadIoEventLoopGroup/LocalIoHandler/LocalChannel/ServerBootstrap
-// /Bootstrap are the Transport ports, sync() is awaiting the Task, ChannelInitializer<LocalChannel> is the named nested
-// ServerInitializer/ClientInitializer, the anonymous ChannelOutboundHandlerAdapter/ChannelInboundHandlerAdapter are
-// named nested classes, BlockingQueue.poll(1, SECONDS) is BlockingCollection.TryTake with a one-second timeout, and the
-// @Deprecated pipeline.addLast(EventExecutorGroup, ChannelHandler...) (not ported, docs/transport-porting.md) is
-// addLast(group, null, handler), whose null name is generated as in Java. UUID.randomUUID() is Guid.NewGuid().
-// AssembledHttpResponse implements IHttpContent; its narrowed retain/touch return AssembledHttpResponse and the
-// IByteBufHolder/IReferenceCounted members are implemented explicitly (see DefaultHttpContent);
-// UnsupportedOperationException is NotSupportedException, IllegalStateException InvalidOperationException.
-// CompositeByteBuf.addComponent(true, buf) is AddComponent(buf, true), the parameter order of the Buffer port
-// (src/Netty.NET.Buffer/CompositeByteBuf.cs).
+// Use the BCL decoder as an independent check of the channel encoder. Brotli is available on every supported runtime.
 public class HttpContentCompressorTest
 {
 
-    // CLR: exposes the protected determineWrapper/determineEncoding to the tests.
     private sealed class TestCompressor : HttpContentCompressor
     {
         internal TestCompressor() : base()
@@ -539,7 +516,6 @@ public class HttpContentCompressorTest
         }
     }
 
-    // CLR: BlockingQueue.poll(1, TimeUnit.SECONDS), null on timeout.
     private static IHttpObject Poll(BlockingCollection<IHttpObject> responses)
     {
         return responses.TryTake(out IHttpObject o, TimeSpan.FromSeconds(1)) ? o : null;
@@ -916,7 +892,6 @@ public class HttpContentCompressorTest
         return Brotli.IsAvailable();
     }
 
-    // CLR: brotli4j's DirectDecompress.decompress(bytes) with its result status and data (see the class comment).
     private static string DecompressBrotli(ByteBuf contentBuf)
     {
         byte[] compressed = ByteBufUtil.GetBytes(contentBuf);

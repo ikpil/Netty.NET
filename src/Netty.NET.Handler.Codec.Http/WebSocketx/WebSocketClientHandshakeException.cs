@@ -22,8 +22,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
  *  <p><b>IMPORTANT</b>: This exception does not contain any {@link ReferenceCounted} fields
  *  e.g. {@link FullHttpResponse}, so no special treatment is needed.
  */
-// CLR: HttpResponse is IHttpResponse (the core message interfaces); serialVersionUID is JVM serialization metadata and
-// has no counterpart.
 public sealed class WebSocketClientHandshakeException : WebSocketHandshakeException
 {
 

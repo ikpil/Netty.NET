@@ -34,16 +34,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Tests.Flow;
 
-// CLR: the static @BeforeAll init() and @AfterAll destroy() run from the class fixture BeforeAllAndAfterAll, which
-// xUnit creates before the first test of the class and disposes after the last one
-// (https://xunit.net/docs/shared-context, "Class Fixtures"). The Transport port's bootstrap API is asynchronous, so
-// bind(...)/connect(...).syncUninterruptibly() wait for BindAsync/ConnectAsync, a test's writeAndFlush(...).sync() and
-// close().syncUninterruptibly() are awaited and eventLoop().submit(callable).get() is an awaited SubmitAsync.
-// CountDownLatch is CountdownEvent (https://learn.microsoft.com/dotnet/api/system.threading.countdownevent),
-// LinkedBlockingQueue is ConcurrentQueue, AtomicInteger/AtomicReference are the Common types, and
-// java.util.concurrent.Exchanger, which has no BCL counterpart, is the nested Exchanger below. The anonymous handlers
-// are named nested classes. readerIndex(int) is the ReaderIndex setter, refCnt() is RefCnt, EMPTY_BUFFER is
-// EmptyBuffer, Arrays.asList is a List<object>, and IdleStateHandler(delayMillis, 0, 0, MILLISECONDS) takes TimeSpans.
 public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.BeforeAllAndAfterAll>
 {
     private static IEventLoopGroup GROUP;
@@ -692,7 +682,6 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
         Assert.False(channel.Finish());
     }
 
-    // CLR: Queue.poll() returns null when the queue is empty.
     private static IdleStateEvent Poll(ConcurrentQueue<IdleStateEvent> queue)
     {
         return queue.TryDequeue(out IdleStateEvent evt) ? evt : null;
@@ -1403,11 +1392,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
         }
     }
 
-    // CLR: java.util.concurrent.Exchanger, "A synchronization point at which threads can pair and swap elements within
-    // pairs" whose timed exchange throws TimeoutException "if the specified waiting time elapses before another thread
-    // enters the exchange" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/Exchanger.html),
-    // has no BCL counterpart; this two-party version is a Monitor wait over a single slot. The tests exchange once per
-    // instance, and the interrupt case has no counterpart.
+    // The tests exchange once per instance, and the interrupt case has no counterpart.
     private sealed class Exchanger<V> where V : class
     {
         private readonly object gate = new object();

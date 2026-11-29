@@ -24,9 +24,6 @@ namespace Netty.NET.Handler.Codec.Dns;
 /**
  * Decodes a {@link DatagramPacket} into a {@link DatagramDnsQuery}.
  */
-// CLR: @ChannelHandler.Sharable is [Sharable]; Class<?> is Type; List<Object> out is IList<object> @out;
-// packet.content()/sender()/recipient() are the DatagramPacket properties Content/Sender/Recipient of the
-// Transport port.
 [Sharable]
 public class DatagramDnsQueryDecoder : MessageToMessageDecoder<DatagramPacket>
 {

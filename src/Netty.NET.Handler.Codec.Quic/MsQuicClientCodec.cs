@@ -22,13 +22,7 @@ using Netty.NET.Common.Concurrent;
 
 namespace Netty.NET.Handler.Codec.Quic;
 
-// CLR-only: the client codec that QuicClientCodecBuilder.Build() returns, the counterpart of the JNI unit
-// QuicheQuicClientCodec (jvm-only-replaced). Binding its QuicEndpointChannel only records the local address, which a
-// QuicChannelBootstrap uses as QuicClientConnectionOptions.LocalEndPoint (System.Net.Quic binds one UDP socket per
-// client connection). connectQuicChannel validates the QuicSslEngine of the sslEngineProvider and starts
-// QuicConnection.ConnectAsync for the channel (MsQuicChannel.ConnectNow); as in Java, the parent's connect completes at
-// once and the QuicChannel's connect completes with the handshake. The SSL task executor is not used: msquic runs the
-// TLS handshake on its own threads.
+// The SSL task executor is not used: msquic runs the TLS handshake on its own threads.
 [SupportedOSPlatform("windows")]
 [SupportedOSPlatform("linux")]
 [SupportedOSPlatform("macos")]

@@ -325,7 +325,6 @@ public sealed class MqttMessageBuilders
         }
     }
 
-    // CLR: the Java interface takes the I prefix (owner rule) and stays nested.
     public interface IPropertiesInitializer<T>
     {
         void Apply(T builder);
@@ -339,10 +338,6 @@ public sealed class MqttMessageBuilders
         private MqttProperties properties = MqttProperties.NO_PROPERTIES;
         private ConnAckPropertiesBuilder propsBuilder;
 
-        // CLR: a Java private constructor is usable "from within the body of the top level class" that encloses it
-        // (https://docs.oracle.com/javase/specs/jls/se17/html/jls-6.html#jls-6.6.1), so connAck() can call it; a C# private
-        // member is accessible "only within the body of the class" that declares it
-        // (https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/private), so the constructor is internal.
         internal ConnAckBuilder()
         {
         }

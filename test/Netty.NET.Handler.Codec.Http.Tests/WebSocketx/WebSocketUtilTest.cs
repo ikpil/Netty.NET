@@ -22,10 +22,6 @@ using Netty.NET.Handler.Codec.Http.WebSocketx;
 
 namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx;
 
-// CLR: the package-private WebSocketUtil is internal and reached through InternalsVisibleTo. The codec-base Base64 is
-// Netty.NET.Handler.Codec.Base64Codec.Base64 (docs/codec-base-porting.md), EmptyArrays.EMPTY_BYTES is the Common
-// EmptyArrays.EMPTY_BYTES, String.getBytes(UTF_8) is Encoding.UTF8.GetBytes and new String(bytes, UTF_8) is
-// Encoding.UTF8.GetString (CharsetUtil.UTF_8 is Encoding.UTF8, docs/codec-smtp-porting.md).
 public class WebSocketUtilTest
 {
 

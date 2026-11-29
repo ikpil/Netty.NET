@@ -22,9 +22,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Utility methods for creating {@link Http2Connection.PropertyKey}s.
  */
-// CLR: AtomicInteger is an int updated with Interlocked, getAndIncrement() is Interlocked.Increment - 1,
-// decrementAndGet() Interlocked.Decrement and get() Volatile.Read. The count in the message uses the invariant
-// culture.
 internal static class Http2ConnectionPropertyKeys
 {
 
@@ -76,8 +73,6 @@ internal static class Http2ConnectionPropertyKeys
     {
         internal readonly int index;
 
-        // CLR: Java's private constructor is internal: the enclosing class cannot reach a private member of a nested
-        // class in C#.
         internal GlobalPropertyKey(int index)
         {
             this.index = index;

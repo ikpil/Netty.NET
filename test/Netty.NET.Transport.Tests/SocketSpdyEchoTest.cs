@@ -30,13 +30,9 @@ namespace Netty.NET.Transport.Tests;
 public class SocketSpdyEchoTest : AbstractSocketTest
 {
 
-    // CLR: the unseeded java.util.Random is an unseeded System.Random, as in codec-http's SpdyFrameDecoderTest: only
-    // random 32-bit values matter, so nextInt() is NextInt() below, the low 32 bits of NextInt64() (all int values, as
-    // Java's). Only the test thread draws from it (createFrames), and the harness classes run one at a time.
     private static readonly Random random = new Random();
     internal const int ignoredBytes = 20;
 
-    // CLR: random.nextInt(): all 32-bit values.
     private static int NextInt()
     {
         return unchecked((int) random.NextInt64());
@@ -157,9 +153,6 @@ public class SocketSpdyEchoTest : AbstractSocketTest
         await Run(TestContext.Current, TestSpdyEcho0);
     }
 
-    // CLR: xUnit1024 forbids helper overloads with the test names, hence the 0 suffix on the source's
-    // testSpdyEcho(sb, cb[, version, autoRead]) and testSpdyEchoNotAutoRead(sb, cb), which are private here because
-    // xUnit1013 flags public non-test methods on a test class.
     private async Task TestSpdyEcho0(ServerBootstrap sb, Bootstrap cb)
     {
         logger.Info("Testing against SPDY v3.1");
@@ -184,10 +177,6 @@ public class SocketSpdyEchoTest : AbstractSocketTest
 
         ByteBuf frames;
 
-        // CLR: SpdyVersion is a sealed class with static readonly instances (the Java enum, see SpdyVersion.cs), and a
-        // case label's constant pattern takes only "any constant expression" (an enum value, a const field, ...;
-        // https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/patterns), so case SPDY_3_1 is a
-        // var pattern with a when case guard on the instance. IllegalArgumentException is ArgumentException.
         switch (version)
         {
         case var v when v == SpdyVersion.SPDY_3_1:
@@ -203,8 +192,6 @@ public class SocketSpdyEchoTest : AbstractSocketTest
         SpdyEchoTestServerHandler sh = new SpdyEchoTestServerHandler(autoRead);
         SpdyEchoTestClientHandler ch = new SpdyEchoTestClientHandler(frames.Copy(), autoRead);
 
-        // CLR: the anonymous ChannelInitializer<SocketChannel> body is an ActionChannelInitializer delegate, as in
-        // SocketEchoSourceTest.
         sb.ChildHandler(new ActionChannelInitializer<IChannel>(channel =>
         {
             channel.Pipeline.AddLast(
@@ -219,7 +206,6 @@ public class SocketSpdyEchoTest : AbstractSocketTest
         IChannel cc = await cb.ConnectAsync(sc.LocalAddress);
         _ = cc.WriteAndFlushAsync(frames);
 
-        // CLR: Thread.sleep(50) is an awaited Task.Delay(50), as in SocketEchoSourceTest.
         while (ch.counter < frames.WriterIndex - ignoredBytes)
         {
             if (sh.exception.Get() != null)

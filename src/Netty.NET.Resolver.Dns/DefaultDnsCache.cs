@@ -34,9 +34,6 @@ namespace Netty.NET.Resolver.Dns;
  * Default implementation of {@link DnsCache}, backed by a {@link ConcurrentMap}.
  * If any additional {@link DnsRecord} is used, no caching takes place.
  */
-// CLR: InetAddress is IPAddress, Throwable is Exception, EventLoop the Transport IEventLoop and List<? extends
-// DnsCacheEntry> IReadOnlyList<IDnsCacheEntry>; checkNotNull/checkPositiveOrZero are Common's ObjectUtil and
-// IllegalArgumentException is ArgumentException. Numbers in toString() and messages use the invariant culture.
 public class DefaultDnsCache : IDnsCache
 {
 
@@ -204,9 +201,6 @@ public class DefaultDnsCache : IDnsCache
                 .ToString();
     }
 
-    // CLR: System.identityHashCode is RuntimeHelpers.GetHashCode; cause.toString() is
-    // ThrowableUtil.ThrowableToString and InetAddress.toString() ("hostname/literal") is IPAddress.ToString(), the
-    // literal, because IPAddress carries no host name.
     private sealed class DefaultDnsCacheEntry : IDnsCacheEntry
     {
         private readonly string hostname;
@@ -301,21 +295,11 @@ public class DefaultDnsCache : IDnsCache
         return StringUtil.EndsWith(hostname, '.') ? hostname : hostname + '.';
     }
 
-    // CLR: MemberwiseClone of an Exception instance, invoked through reflection because it is protected on object.
     private static readonly MethodInfo MEMBERWISE_CLONE =
             typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic);
 
     private static Exception CopyThrowable(Exception error)
     {
-        // CLR: UnknownHostException is Common's UnknownHostException. The anonymous UnknownHostException subclass
-        // only overrides fillInStackTrace(), which the JDK constructors call to record the stack
-        // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html); a CLR exception
-        // records its stack trace when it is thrown and a new one has none
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.exception.stacktrace?view=net-10.0), so the copy is
-        // a plain UnknownHostException with the same message, and initCause(error.getCause()) is its (string,
-        // Exception) constructor. setStackTrace(error.getStackTrace()) is
-        // ExceptionDispatchInfo.SetRemoteStackTrace with the original's stack trace text when it was thrown
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.runtime.exceptionservices.exceptiondispatchinfo.setremotestacktrace?view=net-10.0).
         if (error.GetType() == typeof(UnknownHostException))
         {
             // Fast-path as this is the only type of Throwable that our implementation ever add to the cache.
@@ -332,26 +316,15 @@ public class DefaultDnsCache : IDnsCache
         try
         {
             // Throwable is Serializable so lets just do a deep copy.
-            // CLR: Java serialization (ObjectOutputStream/ObjectInputStream) has no counterpart: from .NET 9 the in-box
-            // BinaryFormatter "throws exceptions on use"
-            // (https://learn.microsoft.com/en-us/dotnet/standard/serialization/binaryformatter-security-guide). The copy is
-            // Object.MemberwiseClone, "a shallow copy by creating a new object, and then copying the nonstatic fields"
-            // (https://learn.microsoft.com/en-us/dotnet/api/system.object.memberwiseclone?view=net-10.0): a new exception
-            // of the same type with the same message, inner exception and stack trace. The purpose of the copy (a caller
-            // that adds suppressed exceptions must not change the cached one) holds because Common's
-            // ThrowableUtil.AddSuppressed keys the suppressed list by exception identity; the Exception.Data dictionary,
-            // when the original has one, is shared by the shallow copy.
+            // Copy cached failures so a caller attaching suppressed exceptions cannot affect subsequent lookups.
             return (Exception) MEMBERWISE_CLONE.Invoke(error, null);
         }
         catch (Exception e) when (e is TargetInvocationException || e is MemberAccessException)
         {
-            // CLR: new IllegalStateException(e) is InvalidOperationException with the cause's Throwable.toString() text.
             throw new InvalidOperationException(ThrowableUtil.ThrowableToString(e), e);
         }
     }
 
-    // CLR: AbstractList<DnsCacheEntry> is IReadOnlyList<IDnsCacheEntry>. AbstractList.hashCode() and equals(Object) (an
-    // element-wise comparison with another List) are kept with an IReadOnlyList<IDnsCacheEntry> as the CLR list.
     private sealed class DnsCacheEntryList : IReadOnlyList<IDnsCacheEntry>
     {
         private readonly IReadOnlyList<IDnsCacheEntry> entries;
@@ -391,7 +364,6 @@ public class DefaultDnsCache : IDnsCache
         public override int GetHashCode()
         {
             // Just delegate to super to make checkstyle happy
-            // CLR: AbstractList.hashCode(): 31 * h + element hash over the elements.
             int hashCode = 1;
 
             foreach (IDnsCacheEntry e in this)
@@ -413,7 +385,6 @@ public class DefaultDnsCache : IDnsCache
             return o is IReadOnlyList<IDnsCacheEntry> other && ListEquals(this, other);
         }
 
-        // CLR: List.equals(Object): the same size and pairwise equal elements in order.
         private static bool ListEquals(IReadOnlyList<IDnsCacheEntry> a, IReadOnlyList<IDnsCacheEntry> b)
         {
             if (ReferenceEquals(a, b))

@@ -62,7 +62,6 @@ public class RoundRobinInetAddressResolver : InetNameResolver
             return inetAddresses[RandomIndex(numAddresses)];
         }
 
-        // CLR: UnknownHostException is Common's UnknownHostException.
         throw new UnknownHostException(inetHost);
     }
 
@@ -75,7 +74,6 @@ public class RoundRobinInetAddressResolver : InetNameResolver
             // create a copy to make sure that it's modifiable random access collection
             var result = new IPAddress[inetAddresses.Count];
             // rotate by different distance each time to force round robin distribution
-            // CLR: Collections.rotate(result, distance) moves element i to (i + distance) % size.
             int distance = RandomIndex(inetAddresses.Count);
 
             for (int i = 0; i < result.Length; i++)

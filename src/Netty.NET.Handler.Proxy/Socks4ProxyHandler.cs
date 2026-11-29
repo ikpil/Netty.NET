@@ -24,9 +24,6 @@ namespace Netty.NET.Handler.Proxy;
  * Handler that establishes a blind forwarding proxy tunnel using
  * <a href="https://www.openssh.com/txt/socks4.protocol">SOCKS4</a> protocol.
  */
-// CLR: SocketAddress is EndPoint; "InetSocketAddress raddr = destinationAddress()" is
-// ProxyHandler.CastToInetSocketAddress, raddr.isUnresolved() is a DnsEndPoint whose Host is getHostString(), and
-// raddr.getAddress().getHostAddress() is ProxyHandler.GetHostAddress of the IPEndPoint's Address (the JDK text).
 public sealed class Socks4ProxyHandler : ProxyHandler
 {
     private const string PROTOCOL = "socks4";

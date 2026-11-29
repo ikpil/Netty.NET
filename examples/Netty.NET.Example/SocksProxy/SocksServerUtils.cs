@@ -21,9 +21,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Example.SocksProxy;
 
-// CLR: ChannelFutureListener.CLOSE is a continuation of the write Task on the channel's event loop
-// (EventExecutorTaskScheduler, the timing of DefaultPromise.notifyListeners()) that closes the channel whatever the
-// outcome. Unpooled.EMPTY_BUFFER is Unpooled.EmptyBuffer.
 public sealed class SocksServerUtils
 {
 

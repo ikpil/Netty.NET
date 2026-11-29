@@ -20,14 +20,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: xUnit creates a new test class instance for every test, so the @BeforeEach setUp() runs from the constructor
-// (https://xunit.net/docs/shared-context) and is private (xUnit1013 asks public methods of a test class to be tests).
-// readOutbound() is ReadOutbound<ByteBuf>() and the Buffer port's addComponent(true, buffer) is AddComponent(buffer,
-// true). The short byte[] initializers keep the bit patterns of the Java byte literals: negative values are
-// unchecked((byte) ...) and char literals are cast to byte, because only int constants in range convert implicitly
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types); the long
-// signed literal of testInputBufferOverseek is an sbyte array that Bytes() reinterprets as System.Byte values, as the
-// codec-dns tests do (test/Netty.NET.Handler.Codec.Dns.Tests/DnsResponseTest.cs).
 public class SnappyFrameEncoderTest
 {
     private EmbeddedChannel channel;

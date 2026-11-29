@@ -21,8 +21,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Smtp.Tests;
 
-// CLR: CharSequence is ICharSequence (see SmtpUtils), so the Java String arguments are passed as
-// StringCharSequence; readOutbound() states its type argument.
 public class SmtpRequestEncoderTest
 {
 

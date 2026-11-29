@@ -60,18 +60,14 @@ public class CompositeByteBufConsolidationTest
             }
     }
 
-    // CLR: allocator-owned sources over heap/native pooled/unpooled factories replace wrappedBuffer.
     private static void AddSource(Storage storage, CompositeByteBuf buf, List<ByteBuf> sources, params byte[] data)
     {
         ByteBuf source = storage.Allocator.Buffer(data.Length, data.Length).WriteBytes(data);
         sources.Add(source);
         buf.AddComponent(source);
-        // CLR: AddComponent without increaseWriterIndex leaves the writer at zero.
         Assert.Equal(0, buf.WriterIndex);
     }
 
-    // CLR: contiguous Memory and MemoryMarshal.TryGetArray replace hasArray()/array()/arrayOffset(). Native storage
-    // has no array; pooled heap memory can start inside its array, so only unpooled heap requires offset zero.
     private static void AssertSingleConsolidatedComponent(CompositeByteBuf buf, bool pooled, bool direct)
     {
         Assert.Equal(6, buf.Capacity);
@@ -118,7 +114,6 @@ public class CompositeByteBufConsolidationTest
 
             Assert.Equal(1, buf.NumComponents);
             AssertSingleConsolidatedComponent(buf, pooled, direct);
-            // CLR: the replaced sources are released.
             Assert.All(sources, source => Assert.Equal(0, source.RefCnt));
         }
         finally
@@ -142,13 +137,11 @@ public class CompositeByteBufConsolidationTest
             AddSource(storage, buf, sources, 1);
             AddSource(storage, buf, sources, 2, 3);
             AddSource(storage, buf, sources, 4, 5, 6);
-            // CLR: each source is still its own component before consolidate().
             Assert.Equal(3, buf.NumComponents);
             Assert.Same(buf, buf.Consolidate());
 
             Assert.Equal(1, buf.NumComponents);
             AssertSingleConsolidatedComponent(buf, pooled, direct);
-            // CLR: the replaced sources are released.
             Assert.All(sources, source => Assert.Equal(0, source.RefCnt));
         }
         finally
@@ -173,16 +166,13 @@ public class CompositeByteBufConsolidationTest
             AddSource(storage, buf, sources, 2, 3);
             AddSource(storage, buf, sources, 4, 5, 6);
             AddSource(storage, buf, sources, 7, 8, 9, 10);
-            // CLR: each source is still its own component before consolidate(1, 2).
             Assert.Equal(4, buf.NumComponents);
             Assert.Same(buf, buf.Consolidate(1, 2));
 
             Assert.Equal(3, buf.NumComponents);
-            // CLR: readable component bytes replace the equality with freshly wrapped buffers.
             Assert.Equal(new byte[] { 1 }, buf.Component(0).ReadableMemory.ToArray());
             Assert.Equal(new byte[] { 2, 3, 4, 5, 6 }, buf.Component(1).ReadableMemory.ToArray());
             Assert.Equal(new byte[] { 7, 8, 9, 10 }, buf.Component(2).ReadableMemory.ToArray());
-            // CLR: the layout, storage kind and bytes are unchanged; only the two replaced sources are released.
             Assert.Equal(10, buf.Capacity);
             Assert.Equal(0, buf.ReaderIndex);
             Assert.Equal(0, buf.WriterIndex);
@@ -224,7 +214,7 @@ public class CompositeByteBufConsolidationTest
 
             // NOTE: hard-coding 6 here, since it seems like addComponent doesn't bump the writer index.
             // I'm unsure as to whether or not this is correct behavior
-            // CLR: Java's merged nioBuffer is replaced by an explicit owned copy before borrowing Memory.
+            // Java's merged nioBuffer is replaced by an explicit owned copy before borrowing Memory.
             copy = composite.Copy(0, 6);
             Assert.Equal(6, copy.ReadableMemory.Length);
             Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6 }, copy.ReadableMemory.ToArray());
@@ -254,8 +244,6 @@ public class CompositeByteBufConsolidationTest
 
         try
         {
-            // CLR: the original truncated eight-byte factory contributes 1/2/3/2 real bytes.
-            // Empty separators are omitted here so the native variation also has an all-native component set.
             foreach (int size in new[] { 1, 2, 3, 2 })
                 composite.AddComponent(storage.Allocator.Buffer(size, size).WriteZero(size), true);
 

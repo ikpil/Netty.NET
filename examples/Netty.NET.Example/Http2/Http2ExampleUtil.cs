@@ -25,11 +25,6 @@ namespace Netty.NET.Example.Http2;
 /**
  * Utility methods used by the example client and server.
  */
-// CLR: the class only holds statics, so it is a static class (the private constructor of the final class has no
-// counterpart). InputStream is System.IO.Stream and IOException is System.IO.IOException; ByteBuf.writeBytes(InputStream,
-// int) is WriteBytes(Stream, int), which returns -1 at the end of the stream as in Java. Integer.parseInt is int.Parse with
-// an optional sign and the invariant culture (codec-http's HttpResponseDecoder). QueryStringDecoder.parameters() is
-// Parameters(), an IDictionary whose missing key is not found by TryGetValue (Map.get returns null).
 public static class Http2ExampleUtil
 {
 

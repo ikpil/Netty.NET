@@ -90,9 +90,6 @@ public class JsonObjectDecoder : ByteToMessageDecoder
             return;
         }
 
-        // CLR: a C# local's scope is its whole block and it cannot be used before its declarator
-        // (https://learn.microsoft.com/dotnet/csharp/language-reference/language-specification/basic-concepts#77-scopes),
-        // so the field that the source reads as 'idx' before declaring the local below is written this.idx.
         if (this.idx > @in.ReaderIndex && lastReaderIndex != @in.ReaderIndex)
         {
             this.idx = @in.ReaderIndex + (this.idx - lastReaderIndex);
@@ -285,12 +282,6 @@ public class JsonObjectDecoder : ByteToMessageDecoder
         openBraces = 0;
     }
 
-    // CLR: the source calls Character.isWhitespace with a byte, which widens to the int code point overload with sign
-    // extension (JLS 5.1.2: https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.2), so 0x80-0xFF are
-    // negative and never white space. Java white space below 0x80 is U+0009-U+000D, U+001C-U+001F and the space separator
-    // U+0020 (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Character.html#isWhitespace(int)).
-    // char.IsWhiteSpace differs: it excludes U+001C-U+001F and includes U+0085 and U+00A0
-    // (https://learn.microsoft.com/dotnet/api/system.char.iswhitespace), so the Java rule is written out here.
     private static bool IsWhitespace(byte c)
     {
         return c is >= 0x09 and <= 0x0D or >= 0x1C and <= 0x20;

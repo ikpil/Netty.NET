@@ -20,8 +20,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: A Java String passed as a CharSequence is a StringCharSequence (Cs), because a C# string is not an
-// ICharSequence.
 public class QpackStaticTableTest
 {
     [Fact]

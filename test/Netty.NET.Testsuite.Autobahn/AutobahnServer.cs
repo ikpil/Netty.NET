@@ -28,13 +28,6 @@ namespace Netty.NET.Testsuite.Autobahn;
  * A Web Socket echo server for running the
  * <a href="http://autobahn.ws/testsuite/">autobahn test suite</a>
  */
-// CLR: run() and main(String[]) block on bind(port).sync() and f.channel().closeFuture().sync(); they are RunAsync()
-// and the async Main, which await the Task<IChannel> of BindAsync (ChannelFuture f; f.channel() is its result) and the
-// channel's CloseFuture (docs/transport-porting.md: sync() is awaiting the Task). group.shutdownGracefully() is
-// ShutdownGracefullyAsync(), whose Task is discarded as Java discards the future. NioServerSocketChannel.class is
-// Channel<NioServerSocketChannel>() and PooledByteBufAllocator.DEFAULT is PooledByteBufAllocator.Default.
-// System.out.println is Console.WriteLine. Integer.parseInt is int.Parse with an optional sign and the invariant culture
-// (codec-http's HttpResponseDecoder).
 public class AutobahnServer
 {
 

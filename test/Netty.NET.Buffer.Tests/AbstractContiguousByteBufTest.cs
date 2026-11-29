@@ -16,9 +16,6 @@
 
 namespace Netty.NET.Buffer.Tests;
 
-// CLR: the original capacity bodies call newBuffer with a finite maxCapacity. Fixtures whose original
-// newBuffer assumes maxCapacity == Integer.MAX_VALUE (composite, slice, wrapped address) skip them in
-// the source; the CLR selects them structurally by not inheriting this class.
 public abstract class AbstractContiguousByteBufTest : AbstractSingleRegionByteBufTest
 {
     [Fact]

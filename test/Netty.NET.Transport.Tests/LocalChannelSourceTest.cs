@@ -54,13 +54,11 @@ public class LocalChannelSourceTest
             var e = await Assert.ThrowsAnyAsync<ClosedChannelException>(() => client.WriteAndFlushAsync(new object()));
             // Ensure that the actual write attempt on a closed channel was never made by asserting that
             // the ClosedChannelException has been created by AbstractUnsafe rather than transport implementations.
-            // CLR: AbstractUnsafe is folded into AbstractChannel; its origin is the first, remote stack frame.
             if (!string.IsNullOrEmpty(e.StackTrace))
             {
                 Assert.StartsWith("   at " + typeof(AbstractChannel).FullName + ".", e.StackTrace);
             }
 
-            // CLR: also observe the transport override itself.
             Assert.Equal(0, client.WriteAttempts);
         }
         finally
@@ -169,9 +167,8 @@ public class LocalChannelSourceTest
             Task connect = null;
             var asserted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             client.Pipeline.AddLast(new CheckConnectCompletion(() => connect, asserted));
-            // CLR: a native consumer Task is obtained when starting the operation, rather than supplied
-            // beforehand as a mutable ChannelPromise. Start on the channel owner to capture that actual
-            // operation Task before the asynchronous local handshake; executor submission has its own Task.
+            // A native consumer Task is obtained when starting the operation, rather than supplied beforehand as a
+            // mutable ChannelPromise.
             IChannel copy = client;
             // Connect to the server
             await client.EventLoop.SubmitAsync(() =>
@@ -240,7 +237,7 @@ public class LocalChannelSourceTest
                 _ = server.CloseAsync();
                 return client.CloseAsync();
             }).WaitAsync(TimeSpan.FromSeconds(5));
-            // CLR: await the native bootstrap's asynchronous result propagation after the source close order.
+            // Await the native bootstrap's asynchronous result propagation after the source close order.
             await Assert.ThrowsAnyAsync<ClosedChannelException>(() => connection.WaitAsync(TimeSpan.FromSeconds(5)));
             Assert.True(connection.IsCompleted);
         }
@@ -367,7 +364,6 @@ public class LocalChannelSourceTest
 
     private static (LocalChannel Channel, Task<IChannel> Completion) ConnectPendingClient(IEventLoopGroup group)
     {
-        // CLR: capture the actual channel through its factory instead of exposing a fake ChannelFuture.channel().
         var channel = new LocalChannel();
         return (channel, new Bootstrap().Group(group).ChannelFactory(() => channel).Handler(new TestHandler()).ConnectAsync(TestAddress));
     }
@@ -660,7 +656,6 @@ public class LocalChannelSourceTest
         var queued = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var readCompletes = System.Threading.Channels.Channel.CreateUnbounded<int>();
         var connectFutures = new List<Task<IChannel>>();
-        // CLR: Task<IChannel> exposes the channel on completion, so capture allocated clients for failure cleanup.
         var clients = new ConcurrentQueue<LocalChannel>();
         var cb = new Bootstrap().Group(groups.Shared).ChannelFactory(() =>
         {
@@ -791,7 +786,7 @@ public class LocalChannelSourceTest
                 return;
             }
 
-            // CLR: a Task continuation does not confer ownership of the original executor.
+            // A Task continuation does not confer ownership of the original executor.
             await ctx.Executor.SubmitAsync(() => ctx.Read()).ConfigureAwait(false);
         }
     }
@@ -890,7 +885,6 @@ public class LocalChannelSourceTest
 
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
         {
-            // CLR: surface original callback assertion failures to the awaiting test as well as the pipeline.
             completed.TrySetException(cause);
             ctx.FireExceptionCaught(cause);
             _ = ctx.CloseAsync();
@@ -1012,7 +1006,6 @@ public class LocalChannelSourceTest
             // Connect to the server
             client = await clientBootstrap.ConnectAsync(server.LocalAddress).WaitAsync(TimeSpan.FromSeconds(10));
             var error = await Assert.ThrowsAsync<SocketException>(() => client.ConnectAsync(server.LocalAddress));
-            // CLR: SocketError.IsConnected stands for AlreadyConnectedException.
             Assert.Equal(SocketError.IsConnected, error.SocketErrorCode);
             await client.CloseAsync();
             Assert.Null(cause);

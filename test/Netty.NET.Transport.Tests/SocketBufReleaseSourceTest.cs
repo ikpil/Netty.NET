@@ -37,7 +37,6 @@ public class SocketBufReleaseSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestBufRelease0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestBufRelease test name.
     private async Task TestBufRelease0(ServerBootstrap sb, Bootstrap cb)
     {
         BufWriterHandler serverHandler = new BufWriterHandler();
@@ -66,11 +65,6 @@ public class SocketBufReleaseSourceTest : AbstractSocketTest
     private class BufWriterHandler : SimpleChannelInboundHandler<object>
     {
 
-        // CLR: CountDownLatch(1) is a TaskCompletionSource: countDown() is TrySetResult(), which returns false
-        // instead of failing once the Task is complete, as countDown() does nothing at a zero count
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.taskcompletionsource.trysetresult,
-        // https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CountDownLatch.html), and
-        // await() awaits its Task.
         private readonly TaskCompletionSource latch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         private ByteBuf buf;
         internal readonly TaskCompletionSource<IChannel> channelFuture =
@@ -84,9 +78,6 @@ public class SocketBufReleaseSourceTest : AbstractSocketTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             byte[] data = new byte[1024];
-            // CLR: ThreadLocalRandom.current() is Random.Shared, as in TestsuitePermutation.RandomBufferType;
-            // NextBytes "Fills the elements of a specified array of bytes with random numbers"
-            // (https://learn.microsoft.com/en-us/dotnet/api/system.random.nextbytes).
             Random.Shared.NextBytes(data);
 
             buf = ctx.Alloc().Buffer();

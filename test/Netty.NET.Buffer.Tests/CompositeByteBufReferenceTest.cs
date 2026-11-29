@@ -50,7 +50,6 @@ public class CompositeByteBufReferenceTest
             }
     }
 
-    // CLR: heap/native pooled/unpooled factories; a final cleanup releases whatever a failed assertion left.
     private static void ReleaseAll(params ByteBuf[] buffers)
     {
         foreach (ByteBuf buffer in buffers)
@@ -77,7 +76,6 @@ public class CompositeByteBufReferenceTest
             buf.AddComponents(c1, c2, c3);
 
             Assert.Equal(1, buf.RefCnt);
-            // CLR: AddComponents without increaseWriterIndex leaves the writer at zero.
             Assert.Equal(0, buf.WriterIndex);
 
             // Ensure that c[123]'s refCount did not change.
@@ -89,7 +87,6 @@ public class CompositeByteBufReferenceTest
             Assert.Equal(2, buf.Component(1).RefCnt);
             Assert.Equal(3, buf.Component(2).RefCnt);
 
-            // CLR: the caller claims are released first, leaving only the transferred claims.
             Assert.False(c3.Release(2));
             Assert.False(c2.Release());
             Assert.All(new[] { c1, c2, c3 }, c => Assert.Equal(1, c.RefCnt));
@@ -127,7 +124,6 @@ public class CompositeByteBufReferenceTest
             Assert.Equal(1, c1.RefCnt);
             Assert.Equal(2, c2.RefCnt);
             Assert.Equal(3, c3.RefCnt);
-            // CLR: the borrowed components report the same claims.
             Assert.Equal(1, bufA.Component(0).RefCnt);
             Assert.Equal(2, bufA.Component(1).RefCnt);
             Assert.Equal(3, bufA.Component(2).RefCnt);
@@ -146,7 +142,6 @@ public class CompositeByteBufReferenceTest
 
             Assert.True(c3.Release(2));
             Assert.True(c2.Release());
-            // CLR: every claim is gone.
             Assert.All(new[] { c1, c2, c3 }, c => Assert.Equal(0, c.RefCnt));
         }
         finally
@@ -170,10 +165,8 @@ public class CompositeByteBufReferenceTest
         {
             Assert.Equal(1, buf.RefCnt);
 
-            // CLR: List<ByteBuf> through the IEnumerable overload replaces ArrayList/Iterable.
             var components = new List<ByteBuf> { c1, c2, c3 };
             buf.AddComponents(components);
-            // CLR: the composite claim and writer are unchanged.
             Assert.Equal(1, buf.RefCnt);
             Assert.Equal(0, buf.WriterIndex);
 
@@ -186,7 +179,6 @@ public class CompositeByteBufReferenceTest
             Assert.Equal(2, buf.Component(1).RefCnt);
             Assert.Equal(3, buf.Component(2).RefCnt);
 
-            // CLR: the caller claims are released first, leaving only the transferred claims.
             Assert.False(c3.Release(2));
             Assert.False(c2.Release());
             Assert.All(new[] { c1, c2, c3 }, c => Assert.Equal(1, c.RefCnt));
@@ -249,7 +241,6 @@ public class CompositeByteBufReferenceTest
             Assert.Equal(1, buf.RefCnt);
             cbuf.AddComponent(buf);
             Assert.Equal(1, buf.RefCnt);
-            // CLR: the empty source still takes a component slot without contributing bytes.
             Assert.Equal(1, cbuf.NumComponents);
             Assert.Equal(0, cbuf.Capacity);
             Assert.Equal(0, cbuf.WriterIndex);
@@ -283,7 +274,6 @@ public class CompositeByteBufReferenceTest
             Assert.Equal(1, buf.RefCnt);
             Assert.Equal(1, buf2.RefCnt);
             Assert.Equal(1, buf3.RefCnt);
-            // CLR: empty sources keep their slots; only the four written bytes count.
             Assert.Equal(3, cbuf.NumComponents);
             Assert.Equal(4, cbuf.Capacity);
             Assert.Equal(0, cbuf.WriterIndex);
@@ -322,14 +312,13 @@ public class CompositeByteBufReferenceTest
 
             Assert.Same(Unpooled.EmptyBuffer, cbuf.InternalComponent(1));
             Assert.NotSame(Unpooled.EmptyBuffer, cbuf.InternalComponentAtOffset(1));
-            // CLR: the empty slot consumes no byte offset, as testInsertEmptyBufferInMiddle checks.
             Assert.Equal(2, cbuf.Capacity);
             Assert.Equal(3, cbuf.NumComponents);
             var dest = new byte[2];
             cbuf.GetBytes(0, dest);
             Assert.Equal(new byte[] { 1, 2 }, dest);
             cbuf.Release();
-            // CLR: the sources are released while the immutable empty singleton stays live.
+            // The sources are released while the immutable empty singleton stays live.
             Assert.Equal(0, buf1.RefCnt);
             Assert.Equal(0, buf3.RefCnt);
             Assert.Equal(1, Unpooled.EmptyBuffer.RefCnt);
@@ -370,12 +359,11 @@ public class CompositeByteBufReferenceTest
             cbuf.GetBytes(0, dest);
 
             Assert.Equal(new byte[] { 1, 2 }, dest);
-            // CLR: the inserted slot keeps the empty singleton, as testAddEmptyBufferInMiddle checks.
             Assert.Same(Unpooled.EmptyBuffer, cbuf.InternalComponent(1));
             Assert.NotSame(Unpooled.EmptyBuffer, cbuf.InternalComponentAtOffset(1));
 
             cbuf.Release();
-            // CLR: the sources are released while the immutable empty singleton stays live.
+            // The sources are released while the immutable empty singleton stays live.
             Assert.Equal(0, buf1.RefCnt);
             Assert.Equal(0, buf2.RefCnt);
             Assert.Equal(1, Unpooled.EmptyBuffer.RefCnt);

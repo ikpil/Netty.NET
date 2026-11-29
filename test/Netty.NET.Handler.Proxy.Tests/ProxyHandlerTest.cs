@@ -43,18 +43,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Proxy.Tests;
 
-// CLR: InetSocketAddress.createUnresolved(host, port) is DnsEndPoint and SocketUtils.socketAddress of a literal is
-// new IPEndPoint(IPAddress.Parse(...), port). The static initializers and the static block run in their textual
-// order in the static constructor. TestItem is public because a theory's parameter type must be as accessible as
-// the method. The X509Bundle key pair is the certificate's AsymmetricAlgorithm, as in handler's
-// CipherSuiteCanaryTest; InsecureTrustManagerFactory.INSTANCE is its RemoteCertificateValidationCallback.
-// LinkedBlockingQueue is ConcurrentQueue, CountDownLatch is CountdownEvent (see CountDown) and
-// java.lang.AssertionError is xUnit's FailException. AssertJ's isInstanceOf and JUnit's assertInstanceOf are
-// Assert.IsAssignableFrom; String.valueOf(e) is the Java toString() text, Common's
-// ThrowableUtil.ThrowableToString. java.net.ConnectException is the Transport's
-// SocketException(SocketError.ConnectionRefused) (src/Netty.NET.Transport/Channels/Local/LocalChannel.cs). The
-// lifecycle methods are private (xUnit1013), assertEquals(1, size()) is Assert.Single (xUnit2013) and the channel
-// operations receive TestContext.Current.CancellationToken (xUnit1051).
 public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixture>, IDisposable
 {
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(ProxyHandlerTest));
@@ -169,8 +157,6 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
         };
     }
 
-    // CLR: Collections.shuffle(list, rnd) swaps, for i from size down to 2, element i - 1 with element
-    // rnd.nextInt(i); the same walk draws from System.Random, so a seed reproduces a C# order, not the Java order.
     public static IEnumerable<object[]> TestItems()
     {
 
@@ -567,7 +553,6 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
         }
     }
 
-    // CLR: register().sync().channel() awaits the registration Task<IChannel>.
     [Theory]
     [MemberData(nameof(ProxyTypes))]
     public async Task TestPendingWritesFailedWhenConnectionToProxyFails(string type)
@@ -652,14 +637,14 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
         }
     }
 
-    // CLR: Future.await(timeout, unit): true when the future completed in time, whatever its outcome (as in handler's
+    // Future.await(timeout, unit): true when the future completed in time, whatever its outcome (as in handler's
     // SSLEngineTest).
     private static async Task<bool> Await(Task future, TimeSpan timeout)
     {
         return await Task.WhenAny(future, Task.Delay(timeout)) == future;
     }
 
-    // CLR: future.cause(): the exception of a faulted Task (the first inner exception of its AggregateException), a
+    // future.cause(): the exception of a faulted Task (the first inner exception of its AggregateException), a
     // TaskCanceledException for a canceled Task (Java's CancellationException) and null otherwise.
     private static Exception Cause(Task future)
     {
@@ -675,10 +660,6 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
         return null;
     }
 
-    // CLR: CountDownLatch.countDown() does nothing once the count is zero, while CountdownEvent.Signal() throws
-    // InvalidOperationException when "The current instance is already set"
-    // (https://learn.microsoft.com/dotnet/api/system.threading.countdownevent.signal), as in handler's
-    // FlowControlHandlerTest; the latch is counted down on the channel's event loop.
     private static void CountDown(CountdownEvent latch)
     {
         if (latch.CurrentCount > 0)
@@ -745,8 +726,6 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
         }
     }
 
-    // CLR: the write listener runs on the channel's event loop through Common's EventExecutorTaskScheduler
-    // (DefaultPromise.notifyListeners).
     private sealed class FailureTestHandler : SimpleChannelInboundHandler<object>
     {
 
@@ -802,8 +781,6 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
         }
     }
 
-    // CLR: logger.warn("{}: failure", type, f.cause()) passes the cause as the last argument, which the logger prints as
-    // the throwable, as SLF4J does.
     public abstract class TestItem
     {
         internal readonly string name;
@@ -874,12 +851,6 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
         }
     }
 
-    // CLR: b.connect(destination).channel() returns the channel of the pending ChannelFuture at once, whose
-    // closeFuture() is then awaited whatever the connect outcome. Bootstrap.ConnectAsync yields the channel only from a
-    // successful Task<IChannel>, but it calls the channel factory synchronously before its first await
-    // (src/Netty.NET.Transport/Bootstrapping/Bootstrap.cs), so channel(NioSocketChannel.class) is a factory that
-    // captures the new channel, as Transport's SocketCloseForciblySourceTest does. The anonymous ChannelInitializer is the
-    // Transport's ActionChannelInitializer.
     private sealed class SuccessTestItem : TestItem
     {
 
@@ -952,7 +923,6 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
         }
     }
 
-    // CLR: see SuccessTestItem for connect(...).channel().
     private sealed class FailureTestItem : TestItem
     {
 
@@ -997,7 +967,6 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
         }
     }
 
-    // CLR: see SuccessTestItem and FailureTestItem; the waits are TimeSpan.FromMilliseconds(TIMEOUT * 2).
     private sealed class TimeoutTestItem : TestItem
     {
 

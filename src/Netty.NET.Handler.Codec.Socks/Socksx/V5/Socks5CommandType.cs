@@ -23,9 +23,6 @@ namespace Netty.NET.Handler.Codec.Socksx.V5;
 /**
  * The type of {@link Socks5CommandRequest}.
  */
-// CLR: Comparable<T> is IComparable<T>, and GetHashCode/CompareTo use (sbyte) byteValue to return the signed Java
-// results over the unsigned System.Byte (see Netty.NET.Handler.Codec.Socksx.V4.Socks4CommandStatus for the evidence);
-// ToString appends byteValue & 0xFF with the invariant culture.
 public class Socks5CommandType : IComparable<Socks5CommandType>
 {
 

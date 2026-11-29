@@ -27,13 +27,9 @@ namespace Netty.NET.Handler.Codec.Dns;
 /**
  * A skeletal implementation of {@link DnsMessage}.
  */
-// CLR: the non-final Java methods are virtual, and the subclasses narrow their return types with C# 9 covariant
-// overrides: "an overriding method can declare a more derived return type the method it overrides"
-// (https://learn.microsoft.com/en-us/dotnet/standard/generics/covariance-and-contravariance); the same covariant
-// overrides narrow retain()/touch() of AbstractReferenceCounted. equals/hashCode are Equals/GetHashCode. A source IndexOutOfBoundsException is ArgumentOutOfRangeException with the
-// source text (List<T> indexers throw ArgumentOutOfRangeException as well), IllegalArgumentException is
-// ArgumentException and checkNotNull throws ArgumentNullException (docs/codec-base-porting.md, Shared CLR
-// adaptations). Numbers in text use the invariant culture (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
+// A source IndexOutOfBoundsException is ArgumentOutOfRangeException with the source text (List<T> indexers throw
+// ArgumentOutOfRangeException as well), IllegalArgumentException is ArgumentException and checkNotNull throws
+// ArgumentNullException (docs/codec-base-porting.md, Shared CLR adaptations).
 public abstract class AbstractDnsMessage : AbstractReferenceCounted, IDnsMessage
 {
 
@@ -66,10 +62,6 @@ public abstract class AbstractDnsMessage : AbstractReferenceCounted, IDnsMessage
     /**
      * Creates a new instance with the specified {@code id} and {@code opCode}.
      */
-    // CLR: the Java field initializer leakDetector.track(this) runs before the constructor body; a C# instance field
-    // initializer "cannot reference the instance being created"
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/classes#15563-instance-field-initialization),
-    // so the tracker is created first in the constructor that every other constructor chains to.
     protected AbstractDnsMessage(int id, DnsOpCode opCode)
     {
         leak = leakDetector.Track(this);
@@ -82,7 +74,6 @@ public abstract class AbstractDnsMessage : AbstractReferenceCounted, IDnsMessage
         return id & 0xFFFF;
     }
 
-    // CLR: the (short) narrowing keeps the low 16 bits as Java does (unchecked, so a checked build does not throw).
     public virtual IDnsMessage SetId(int id)
     {
         this.id = unchecked((short) id);
@@ -230,8 +221,6 @@ public abstract class AbstractDnsMessage : AbstractReferenceCounted, IDnsMessage
         return SetRecord<T>(SectionOrdinal(section), index, record);
     }
 
-    // CLR: List.set(index, element) returns the replaced element; the List<T> indexer does not, so the old element is
-    // read first.
     private T SetRecord<T>(int section, int index, IDnsRecord record) where T : IDnsRecord
     {
         CheckQuestion(section, record);
@@ -352,7 +341,6 @@ public abstract class AbstractDnsMessage : AbstractReferenceCounted, IDnsMessage
         return RemoveRecord<T>(SectionOrdinal(section), index);
     }
 
-    // CLR: List.remove(int) returns the removed element; List<T>.RemoveAt does not, so it is read first.
     private T RemoveRecord<T>(int section, int index) where T : IDnsRecord
     {
         object records = SectionAt(section);
@@ -445,7 +433,6 @@ public abstract class AbstractDnsMessage : AbstractReferenceCounted, IDnsMessage
         return (IDnsMessage) base.Retain(increment);
     }
 
-    // CLR: the Java assert is Debug.Assert, evaluated in Debug builds as Java asserts are with -ea.
     protected override void Deallocate()
     {
         Clear();
@@ -496,10 +483,6 @@ public abstract class AbstractDnsMessage : AbstractReferenceCounted, IDnsMessage
         return Id() * 31 + (this is IDnsQuery? 0 : 1);
     }
 
-    // CLR: java.lang.Error for an impossible section number is UnreachableException, "thrown when the program executes
-    // an instruction that was thought to be unreachable"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.unreachableexception?view=net-10.0), as in
-    // codec-base's LengthFieldPrepender.
     private object SectionAt(int section)
     {
         switch (section)
@@ -538,7 +521,6 @@ public abstract class AbstractDnsMessage : AbstractReferenceCounted, IDnsMessage
         }
     }
 
-    // CLR: A C# enum value cannot be null, so the checkNotNull of the source has nothing to check.
     private static int SectionOrdinal(DnsSection section)
     {
         return (int) section;

@@ -128,11 +128,7 @@ public class PoolArenaTest
     [Fact]
     public void TestAllocationCounter()
     {
-        // CLR: the source fixture calls the @Deprecated tinyCacheSize constructor; the CLR keeps it as an
-        // [Obsolete] overload (src/Netty.NET.Buffer/PooledByteBufAllocator.cs), so the call is kept verbatim.
 #pragma warning disable CS0618
-        // CLR: PooledByteBufAllocator is IDisposable (src/Netty.NET.Buffer/PooledByteBufAllocator.cs); disposal after
-        // the original assertions returns the native chunk the JVM fixture leaves to its Cleaner.
         using PooledByteBufAllocator allocator = new PooledByteBufAllocator(
                 true,   // preferDirect
                 0,      // nHeapArena
@@ -187,11 +183,6 @@ public class PoolArenaTest
         // This causes the internal reused ByteBuffer duplicate limit to be set to 128
         pooledDst.WriteBytes(new ReadOnlySpan<byte>(new byte[128]));
         // Ensure internal ByteBuffer duplicate limit is properly reset (used in memoryCopy non-Unsafe case)
-        // CLR: PoolArena.memoryCopy(T src, int srcOffset, PooledByteBuf<T> dst, int length) has no CLR member: the
-        // reallocation copy is inlined in the PooledByteBuf.Capacity setter as Memory<byte>.Span.CopyTo
-        // (src/Netty.NET.Buffer/PooledByteBuf.cs) and no NIO duplicate with a cached position/limit exists. The
-        // same transfer (all 512 bytes of the source region from offset 0 into the destination region at its
-        // offset) runs through the public absolute copy right after the 128-byte write.
         pooledSrc.GetBytes(0, pooledDst, 0, 512);
 
         src.Release();

@@ -35,11 +35,6 @@ namespace Netty.NET.Handler.Codec.Http;
  * This may be a good alternative to {@link DefaultHttpHeaders} if your have a fixed set of headers which will not
  * change.
  */
-// CLR: @UnstableApi has no counterpart. The String overloads wrap their names and values in StringCharSequence
-// because a C# string is not an ICharSequence. Map.Entry and Iterator are the codec-base IEntry and IIterator.
-// NoSuchElementException and the read-only IllegalStateException of an iterator are InvalidOperationException,
-// UnsupportedOperationException is NotSupportedException (the codec-base IIterator contract). The static import
-// CharSequenceValueConverter.INSTANCE is the codec-base converter.
 public sealed class ReadOnlyHttpHeaders : HttpHeaders
 {
     private readonly ICharSequence[] nameValuePairs;
@@ -314,7 +309,6 @@ public sealed class ReadOnlyHttpHeaders : HttpHeaders
         throw new NotSupportedException("read only");
     }
 
-    // CLR: java.util.AbstractMap.SimpleImmutableEntry<String, String> (equals/hashCode/toString of Map.Entry).
     private sealed class ImmutableEntry : IEntry<string, string>
     {
         private readonly string key;
@@ -357,8 +351,6 @@ public sealed class ReadOnlyHttpHeaders : HttpHeaders
         }
     }
 
-    // CLR: the inner classes read ReadOnlyHttpHeaders.this.nameValuePairs, which they receive instead. MoveNext()/Current
-    // are the IEnumerator<T> form of hasNext()/next() (the codec-base IIterator).
     private sealed class ReadOnlyIterator : IEntry<ICharSequence, ICharSequence>,
             IIterator<IEntry<ICharSequence, ICharSequence>>
     {

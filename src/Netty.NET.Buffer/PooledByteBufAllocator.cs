@@ -46,8 +46,6 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
 {
     private readonly ThreadCleanup _threadCleanup;
 
-    // CLR: the process settings are snapshotted once, like the source's static DEFAULT_* fields; the shared Default
-    // and the omitted constructor arguments use them. Snapshotting alone allocates no arenas.
     private static class Configuration
     {
         internal static readonly RuntimeDefaults Value = new();
@@ -173,8 +171,6 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
 
             // Determine reasonable default for nHeapArena and nDirectArena.
             // Assuming each arena has 3 chunks, the pool should not consume more than 50% of max memory.
-            // CLR: GCMemoryInfo.TotalAvailableMemoryBytes (GCHeapHardLimit, a container limit or physical memory) is
-            // the counterpart of Runtime.maxMemory().
             long maxMemory = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
 
             /*
@@ -343,13 +339,6 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
     {
     }
 
-    // CLR: the native memory source, pool selection and per-instance overrides of the process-wide
-    // DEFAULT_MAX_CACHED_BUFFER_CAPACITY, DEFAULT_CACHE_TRIM_INTERVAL and DEFAULT_CACHE_TRIM_INTERVAL_MILLIS have no
-    // source constructor. These two constructors keep the source's longest positional order (pageSize, maxOrder,
-    // smallCacheSize, normalCacheSize, useCacheForAllThreads, directMemoryCacheAlignment) and append the CLR-only
-    // settings, so a source-shaped prefix keeps its meaning; an omitted (null) argument takes the DEFAULT_* value
-    // the source's shorter constructors pass. Calls matching a source signature exactly bind to the source overloads
-    // above. poolHeap/poolDirect select DEFAULT_NUM_*_ARENA or zero arenas for a storage kind.
     public PooledByteBufAllocator(bool preferDirect = false, bool poolHeap = true, bool poolDirect = true,
         int? pageSize = null, int? maxOrder = null, int? smallCacheSize = null, int? normalCacheSize = null,
         bool? useCacheForAllThreads = null, int? directMemoryCacheAlignment = null,
@@ -417,7 +406,6 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
 
         // The source passes cache sizes to PoolThreadCache unchecked: nonpositive sizes disable that cache, and the
         // DEFAULT_* capacity/trim values are only validated once an eligible thread actually creates caches.
-        // CLR: explicit overrides of those process-wide values are validated here.
         if (maxCachedBufferCapacity is int capacity)
             ArgumentOutOfRangeException.ThrowIfNegative(capacity, nameof(maxCachedBufferCapacity));
 
@@ -486,7 +474,6 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
             buf = new UnpooledHeapByteBuf(this, initialCapacity, maxCapacity);
         }
 
-        // CLR: detector callbacks run after allocation; the buffer owns its reservation.
         BufferAllocatorEventSource.Log.Allocated(buf);
 
         return ToLeakAwareBuffer(buf);
@@ -634,10 +621,8 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
         return text.ToString();
     }
 
-    // CLR: physical-thread affinity must not flow with ExecutionContext/AsyncLocal.
-    // The allocator owns this registry; no thread-local root retains the allocator.
-    // Weak thread identity prevents retaining terminated Thread objects and protects
-    // against managed thread ID reuse. Each binding owns its optional region caches.
+    // Keep bindings on the allocator rather than in thread-local roots. Weak thread identities avoid retaining dead
+    // threads and confusing reused IDs.
     // CLR: allocation reads the registry without the allocator lock, as the source reads its FastThreadLocal;
     // creation and removal stay serialized by _sync.
     private readonly ConcurrentDictionary<int, ThreadBinding> _threadBindings = new();
@@ -697,8 +682,6 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
         {
             // The Thread is used by an EventExecutor, let's use the cache as the chances are good that we
             // will allocate a lot!
-            // CLR: explicit constructor sizes remain opt-in. Runtime defaults follow
-            // the original eligibility rules; mapped executors permit periodic trim.
             if (_cacheTrimPeriod > TimeSpan.Zero && executor != null)
                 binding.StartTrimming(executor, _cacheTrimPeriod);
 
@@ -716,8 +699,7 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
         return binding;
     }
 
-    // CLR: a cleanup registration must not root the allocator through its arena/binding.
-    // Both links are weak. The allocator registry keeps active bindings alive until detach.
+    // Keep cleanup registration links weak so registering a cache cannot root its allocator.
     private sealed class ThreadCleanup(PooledByteBufAllocator allocator) : FastThreadLocal<WeakReference<ThreadBinding>>
     {
         private readonly WeakReference<PooledByteBufAllocator> _allocator = new(allocator);
@@ -950,11 +932,8 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
         {
             // As free() may be called either by the finalizer or by FastThreadLocal.onRemoval(...) we need to ensure
             // we only call this one time.
-            // CLR: removing the registration under the allocator Monitor makes detach
-            // exactly once, replacing the Java finalizer/AtomicBoolean strategy.
-            // CLR: cancellation removes queued housekeeping and releases captured
-            // cache/allocator references. A callback already transferred to a ready
-            // queue cannot revive the closed cache or initialize another binding.
+            // A callback already transferred to a ready queue cannot revive the closed cache or initialize another
+            // binding.
             try
             {
                 _trimCancellation?.Cancel();

@@ -22,7 +22,6 @@ namespace Netty.NET.Transport.Tests;
 #pragma warning disable CS0618 // The original fixture exercises the deprecated InternetProtocolFamily.
 public class InternetProtocolFamilyTest
 {
-    // CLR: Common replaces NetUtil.LOCALHOST4/LOCALHOST6 with IPAddress.Loopback/IPv6Loopback.
     [Fact]
     public void Ipv4ShouldHaveLocalhostOfIpV4()
     {

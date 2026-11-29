@@ -18,7 +18,6 @@ using System.Net;
 
 namespace Netty.NET.Transport.Channels.Embedded;
 
-// CLR: serialVersionUID is JVM serialization metadata and has no counterpart.
 internal sealed class EmbeddedSocketAddress : EndPoint
 {
     public override string ToString()

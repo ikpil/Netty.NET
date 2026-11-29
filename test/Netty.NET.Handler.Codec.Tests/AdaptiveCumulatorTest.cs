@@ -24,7 +24,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Tests;
 
-// CLR: JUnit @Nested classes are public nested xUnit test classes.
 public class AdaptiveCumulatorTest
 {
     public class CumulateTests
@@ -35,7 +34,6 @@ public class AdaptiveCumulatorTest
 
         private readonly IByteBufAllocator alloc = new UnpooledByteBufAllocator(false);
         private AdaptiveCumulator cumulator;
-        // CLR: UnsupportedOperationException is NotSupportedException.
         private readonly NotSupportedException throwingCumulatorError = new NotSupportedException();
 
         private ByteBuf contiguous;
@@ -185,7 +183,6 @@ public class AdaptiveCumulatorTest
             }
         }
 
-        // CLR: the anonymous allocator is a named nested class.
         private sealed class ThrowingAllocator(Exception expectedError) : AbstractByteBufAllocator(false)
         {
             protected override ByteBuf NewHeapBuffer(int initialCapacity, int maxCapacity)
@@ -202,8 +199,6 @@ public class AdaptiveCumulatorTest
         }
     }
 
-    // CLR: @TestInstance(PER_CLASS) only lets the source use instance methods as @MethodSource; xUnit member data is
-    // static, so the data constants are const.
     public class ShouldComposeTests
     {
         private const string DATA_INITIAL = "0123";
@@ -732,8 +727,6 @@ public class AdaptiveCumulatorTest
         }
     }
 
-    // CLR: the source's two anonymous CompositeByteBuf subclasses that release the added buffer and throw are one
-    // named nested class.
     private sealed class ReleasingThrowingCompositeByteBuf(
             IByteBufAllocator alloc, int maxNumComponents, Exception error, params ByteBuf[] buffers)
         : CompositeByteBuf(alloc, false, maxNumComponents, buffers)

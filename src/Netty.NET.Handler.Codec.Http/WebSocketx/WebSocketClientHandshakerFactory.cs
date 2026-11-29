@@ -22,8 +22,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
 /**
  * Creates a new {@link WebSocketClientHandshaker} of desired protocol version.
  */
-// CLR: java.net.URI is System.Uri (see WebSocketClientHandshaker). The static import of WebSocketVersion.* is a using
-// static of the WebSocketVersion constants, which are compared by reference as the Java enum constants are.
 public sealed class WebSocketClientHandshakerFactory
 {
 

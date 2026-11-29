@@ -22,7 +22,6 @@ namespace Netty.NET.Transport.Channels.Sockets;
 /**
  * {@link ProtocolFamily} implementation that is used by the different transport implementations.
  */
-// CLR: java.net.ProtocolFamily has no CLR interface; System.Net.Sockets.AddressFamily is the platform family.
 public enum SocketProtocolFamily
 {
     /**
@@ -39,8 +38,6 @@ public enum SocketProtocolFamily
     Unix,
 }
 
-// CLR: a C# enum cannot declare methods. C# 14 extension members keep the original call shapes:
-// family.ToJdkFamily() and SocketProtocolFamily.Of(family).
 public static class SocketProtocolFamilyExtensions
 {
     extension(SocketProtocolFamily @this)
@@ -52,7 +49,6 @@ public static class SocketProtocolFamilyExtensions
          * @return the JDK {@link ProtocolFamily}.
          * @throws UnsupportedOperationException if it can't be converted.
          */
-        // CLR: the runtime-known family is AddressFamily; UnsupportedOperationException maps to NotSupportedException.
         public AddressFamily ToJdkFamily()
         {
             switch (@this)
@@ -82,7 +78,7 @@ public static class SocketProtocolFamilyExtensions
          * @return          the {@link SocketProtocolFamily}.
          * @throws          UnsupportedOperationException if it can't be converted.
          */
-        // CLR: an enum cannot implement ProtocolFamily, so the SocketProtocolFamily identity branch has no input.
+        // An enum cannot implement ProtocolFamily, so the SocketProtocolFamily identity branch has no input.
         public static SocketProtocolFamily Of(AddressFamily family)
         {
             switch (family)

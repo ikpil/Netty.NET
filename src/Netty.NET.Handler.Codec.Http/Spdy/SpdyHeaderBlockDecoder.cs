@@ -24,8 +24,6 @@ namespace Netty.NET.Handler.Codec.Spdy;
  * @see SpdyHeaderBlockRawDecoder
  * @see SpdyHeaderBlockZlibDecoder
  */
-// CLR: ByteBufAllocator is IByteBufAllocator and SpdyHeadersFrame is ISpdyHeadersFrame; "throws Exception" has no
-// counterpart.
 public abstract class SpdyHeaderBlockDecoder
 {
 

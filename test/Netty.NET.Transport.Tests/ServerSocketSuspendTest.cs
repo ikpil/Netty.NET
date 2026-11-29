@@ -29,16 +29,12 @@ public class ServerSocketSuspendTest : AbstractServerSocketTest
     private const int NUM_CHANNELS = 10;
     private const long TIMEOUT = 3000000000L;
 
-    // CLR: JUnit's @Disabled marks a test that "is currently disabled and should not be executed"
-    // (https://docs.junit.org/current/api/org.junit.jupiter.api/org/junit/jupiter/api/Disabled.html); xUnit's
-    // FactAttribute.Skip is the "skip reason for the test", so it carries the source annotation's reason.
     [Fact(Skip = "Need to investigate why it fails on osx")]
     public async Task TestSuspendAndResumeAccept()
     {
         await Run(TestContext.Current, TestSuspendAndResumeAccept0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestSuspendAndResumeAccept test name.
     private async Task TestSuspendAndResumeAccept0(ServerBootstrap sb)
     {
         AcceptedChannelCounter counter = new AcceptedChannelCounter(NUM_CHANNELS);
@@ -49,21 +45,19 @@ public class ServerSocketSuspendTest : AbstractServerSocketTest
 
         IChannel sc = await sb.BindAsync();
 
-        // CLR: java.net.Socket is a System.Net.Sockets.Socket stream socket.
         List<Socket> sockets = new List<Socket>();
 
         try
         {
-            // CLR: Stopwatch timestamps replace System.nanoTime(); elapsed TimeSpan ticks are 100 ns each, so the
-            // comparisons below stay in TIMEOUT's nanoseconds.
+            // elapsed TimeSpan ticks are 100 ns each, so the comparisons below stay in TIMEOUT's nanoseconds.
             long startTime = Stopwatch.GetTimestamp();
 
             for (int i = 0; i < NUM_CHANNELS; i ++)
             {
                 Socket s = new Socket(SocketType.Stream, ProtocolType.Tcp);
 
-                // CLR: SocketUtils.connect(s, address, 10000) connects with a 10000 ms timeout; the CLR connect
-                // observes a CancellationToken that a CancellationTokenSource cancels after 10000 ms instead.
+                // The CLR connect observes a CancellationToken that a CancellationTokenSource cancels after 10000 ms
+                // instead.
                 using (CancellationTokenSource timeout = new CancellationTokenSource(10000))
                 {
                     await s.ConnectAsync(sc.LocalAddress, timeout.Token);
@@ -97,7 +91,6 @@ public class ServerSocketSuspendTest : AbstractServerSocketTest
             {
                 Socket s = new Socket(SocketType.Stream, ProtocolType.Tcp);
 
-                // CLR: Socket.connect(address, 10000) is the same bounded connect as above.
                 using (CancellationTokenSource timeout = new CancellationTokenSource(10000))
                 {
                     await s.ConnectAsync(sc.LocalAddress, timeout.Token);
@@ -123,7 +116,6 @@ public class ServerSocketSuspendTest : AbstractServerSocketTest
     private sealed class AcceptedChannelCounter : ChannelInboundHandlerAdapter
     {
 
-        // CLR: CountdownEvent replaces CountDownLatch.
         internal readonly CountdownEvent latch;
 
         internal AcceptedChannelCounter(int nChannels)

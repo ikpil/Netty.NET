@@ -29,11 +29,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Http.Tests;
 
-// CLR: ChannelPromise is Task : InStackFrameHandler's write(ctx, msg, promise) is WriteAsync, whose deferred
-// ctx.write(msg, promise) completes a TaskCompletionSource that stands for the promise from the deferred write's
-// Task (TrySetFromTask, the PromiseNotifier mapping of docs/common-task-composition.md), and
-// promise.addListener(...) is a synchronous continuation of that Task; eventLoop().execute(Runnable) is
-// Execute(Action), which EmbeddedChannel runs in FlushOutbound() (RunPendingTasks).
 #pragma warning disable xUnit1051 // The source's write(...) observes no test cancellation.
 public class HttpServerUpgradeHandlerTest
 {

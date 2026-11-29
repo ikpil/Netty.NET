@@ -25,13 +25,6 @@ namespace Netty.NET.Handler.Codec.Socksx.V5;
 /**
  * Encodes a client-side {@link Socks5Message} into a {@link ByteBuf}.
  */
-// CLR: the Class argument is a Type (MessageToByteEncoder in codec-base), @Sharable is [Sharable], instanceof is the is
-// operator and StringUtil.simpleClassName is StringUtil.SimpleClassName. List is IList; the RandomAccess marker
-// ("used by List implementations to indicate that they support fast (generally constant time) random access",
-// https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/RandomAccess.html) has no counterpart because
-// IList<T> is "a collection of objects that can be individually accessed by index"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.ilist-1?view=net-10.0), so the indexed loop
-// of the RandomAccess branch is the only loop. Numbers in messages use the invariant culture.
 [Sharable]
 public class Socks5ClientEncoder : MessageToByteEncoder<ISocks5Message>
 {

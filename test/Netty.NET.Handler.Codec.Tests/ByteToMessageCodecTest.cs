@@ -28,7 +28,6 @@ public class ByteToMessageCodecTest
     [Fact]
     public void TestSharable()
     {
-        // CLR: IllegalStateException is InvalidOperationException.
         Assert.Throws<InvalidOperationException>(() => new InvalidByteToMessageCodec());
     }
 
@@ -60,7 +59,6 @@ public class ByteToMessageCodecTest
         Assert.Null(ch.ReadOutbound());
     }
 
-    // CLR: Integer is int.
     private sealed class IntegerCodec : ByteToMessageCodec<int>
     {
         protected override void Encode(IChannelHandlerContext ctx, int msg, ByteBuf @out)

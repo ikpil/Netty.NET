@@ -38,29 +38,14 @@ namespace Netty.NET.PkiTesting;
  * @implNote The CRLs will have the same very short life times, to minimize caching effects in tests.
  * This currently means the time in the "this update" and "next update" fields are set to the same value.
  */
-// CLR: com.sun.net.httpserver.HttpServer is System.Net.HttpListener, "a simple, programmatically controlled HTTP
-// protocol listener" (https://learn.microsoft.com/en-us/dotnet/api/system.net.httplistener?view=net-10.0), which serves
-// URI prefixes ("composed of a scheme (http or https), a host, an optional port, and an optional path"; a listener on
-// http://127.0.0.1:<port>/ and http://localhost:<port>/ starts without administrator rights on this host). The
-// requests are handled one after the other by one dispatch loop, as the default executor of HttpServer "uses the
-// thread which was created by the start() method"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/jdk.httpserver/com/sun/net/httpserver/HttpServer.html).
-// nextUpdate differs from @implNote: the Windows chain engine treats a CRL whose nextUpdate equals thisUpdate as
-// expired (X509Chain reported OfflineRevocation and RevocationStatusUnknown on this host), so nextUpdate is ten
-// seconds after thisUpdate; with that, a revoked certificate is reported Revoked and a CRL that has expired is fetched
-// again (measured with X509Chain and X509RevocationMode.Online on this host). Each issuer still has its own CRL path,
-// so a test's CRL is fetched after its revocations. X509Certificate map keys compare encoded forms (Certificate.equals,
-// https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/security/cert/Certificate.html), so the issuers
-// map is keyed by the SHA-256 hash of the certificate's encoding; Provider is not ported (see Algorithms).
+// Give CRLs a positive validity interval. Windows considers a CRL expired when nextUpdate equals thisUpdate.
 public sealed class RevocationServer
 {
     private static volatile RevocationServer instance;
-    // CLR: synchronized (RevocationServer.class) locks a private object, the C# convention for a type-wide lock.
     private static readonly object INSTANCE_LOCK = new object();
 
     private readonly HttpListener crlServer;
     private readonly string crlBaseAddress;
-    // CLR: AtomicInteger is an int updated with Interlocked.Increment.
     private int issuerCounter;
     private readonly ConcurrentDictionary<string, CrlInfo> issuers;
     private readonly ConcurrentDictionary<string, CrlInfo> paths;
@@ -96,10 +81,9 @@ public sealed class RevocationServer
     private RevocationServer()
     {
         // Use the JDK built-in HttpServer to avoid any circular dependencies with Netty itself.
-        // CLR: HttpListener is the BCL HTTP server. Its prefixes need an explicit port, so the random port that
-        // HttpServer.create(new InetSocketAddress(loopback, 0), 0) binds is taken from a loopback socket bound to port 0
-        // and then registered; the listener starts here, so a port taken in between is replaced, as binding does in
-        // HttpServer.create.
+        // HttpListener is the BCL HTTP server. Its prefixes need an explicit port, so the random port that
+        // HttpServer.create(new InetSocketAddress(loopback, 0), 0) binds is taken from a loopback socket bound to
+        // port 0 and then registered.
         crlServer = StartListener(out int port);
         crlBaseAddress = "http://localhost:" + port;
         issuerCounter = 0;
@@ -167,13 +151,6 @@ public sealed class RevocationServer
 
     private void Start()
     {
-        // CLR: HttpServer.start() starts its dispatcher thread, which is a daemon thread only when the starting thread is
-        // one ("is a daemon thread if and only if the creating thread is a daemon",
-        // https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Thread.html), hence the ForkJoin pool. A
-        // .NET thread does not inherit that state: "Threads that belong to the managed thread pool ... are background
-        // threads" and "a background thread does not keep the managed execution environment running"
-        // (https://learn.microsoft.com/en-us/dotnet/standard/threading/foreground-and-background-threads), so the dispatch
-        // loop always runs on the thread pool and the isDaemon() branch has no counterpart.
         // It's important the CRL server creates a daemon thread,
         // because it's a singleton and won't be stopped except by terminating the JVM.
         // Threads in the ForkJoin common pool are always daemon, and JUnit 5 initializes
@@ -181,7 +158,7 @@ public sealed class RevocationServer
         Task.Run(DispatchAsync);
     }
 
-    // CLR: HttpServer's dispatcher calls the handler for each exchange and closes the exchange when the handler throws;
+    // HttpServer's dispatcher calls the handler for each exchange and closes the exchange when the handler throws;
     // the loop does the same with HttpListenerResponse.Abort(), and ends when the listener is closed.
     private async Task DispatchAsync()
     {
@@ -275,8 +252,6 @@ public sealed class RevocationServer
         return null;
     }
 
-    // CLR: IllegalStateException is InvalidOperationException; Signed is the CRL builder's signature generator (see
-    // CertificateList).
     private static byte[] GenerateCrl(CrlInfo info)
     {
         X509Bundle issuer = info.issuer;

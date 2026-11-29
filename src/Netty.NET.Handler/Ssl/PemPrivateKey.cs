@@ -36,17 +36,10 @@ namespace Netty.NET.Handler.Ssl;
  * @see #valueOf(byte[])
  * @see #valueOf(ByteBuf)
  */
-// CLR: java.security.PrivateKey is AsymmetricAlgorithm in this port (ssl design decision 3, docs/handler-ssl-design.md),
-// an abstract class ("Represents the abstract base class from which all implementations of asymmetric algorithms must
-// inherit", https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.asymmetricalgorithm?view=net-10.0).
 // The class already derives from AbstractReferenceCounted, and C# has single class inheritance, so it is a reference
-// counted holder of the PEM bytes that is not an AsymmetricAlgorithm. Of the PrivateKey (Key) members only getFormat(),
-// which returns a value, is kept as GetFormat(); getEncoded() and getAlgorithm(), which only throw
-// UnsupportedOperationException, have no base to implement and are not ported. destroy()/isDestroyed() of
-// javax.security.auth.Destroyable, which release and inspect the reference count, are Destroy()/IsDestroyed(). The
-// OpenSslContext of the Javadoc is library-not-ported (ssl design decision 4); this holder only feeds it.
-// serialVersionUID is JVM serialization metadata and has no counterpart. The IByteBufHolder members follow PemValue.
-// CharsetUtil.US_ASCII is Encoding.ASCII (docs/codec-smtp-porting.md).
+// counted holder of the PEM bytes that is not an AsymmetricAlgorithm. getEncoded() and getAlgorithm(), which only
+// throw UnsupportedOperationException, have no base to implement and are not ported. destroy()/isDestroyed() of
+// javax.security.auth.Destroyable, which release and inspect the reference count, are Destroy()/IsDestroyed().
 public sealed class PemPrivateKey : AbstractReferenceCounted, IPemEncoded
 {
 

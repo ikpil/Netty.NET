@@ -37,12 +37,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
  * {@link ChannelInboundHandler#userEventTriggered(ChannelHandlerContext, Object)} and check if the event was of type
  * {@link ClientHandshakeStateEvent#HANDSHAKE_ISSUED} or {@link ClientHandshakeStateEvent#HANDSHAKE_COMPLETE}.
  */
-// CLR: java.net.URI is System.Uri (see WebSocketClientHandshaker). ClientHandshakeStateEvent is a simple C# enum. The
-// static imports of the WebSocketClientProtocolConfig DEFAULT_* constants and of
-// WebSocketServerProtocolConfig.DEFAULT_HANDSHAKE_TIMEOUT_MILLIS are using static, and checkNotNull is the Common
-// ObjectUtil.CheckNotNull. Class.getName() of the handler names is Type.FullName. ctx.close() is CloseAsync() with the
-// Task discarded, and buildHandshakeException narrows the return type with a C# 9 covariant override. The public
-// methods are virtual because the Java class is not final.
 public class WebSocketClientProtocolHandler : WebSocketProtocolHandler
 {
     private readonly WebSocketClientHandshaker handshaker;

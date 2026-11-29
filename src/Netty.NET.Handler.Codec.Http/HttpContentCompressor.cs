@@ -33,9 +33,7 @@ namespace Netty.NET.Handler.Codec.Http;
  * information on how this handler modifies the message, please refer to
  * {@link HttpContentEncoder}.
  */
-// CLR: No zstd encoder is configured, so content negotiation leaves zstd unavailable. The BCL zlib encoder
-// supports only the default window size and memory level.
-// Quality values use invariant float parsing. Java numeric suffixes and hexadecimal float forms fall back to zero.
+// Content negotiation skips zstd because the compressor has no zstd encoder configured.
 public class HttpContentCompressor : HttpContentEncoder
 {
 
@@ -542,11 +540,6 @@ public class HttpContentCompressor : HttpContentEncoder
         return null;
     }
 
-    // CLR: java.lang.Float.parseFloat(String): leading and trailing whitespace is ignored as Java trims it
-    // (String.trim), an invalid number is the FormatException (NumberFormatException). OverflowException cannot
-    // occur: "In.NET Core 3.0 and later, values that are too large to represent are rounded to PositiveInfinity or
-    // NegativeInfinity" (https://learn.microsoft.com/en-us/dotnet/api/system.single.parse?view=net-10.0), as
-    // Java's parseFloat returns infinity.
     private static float ParseFloat(string s)
     {
         return float.Parse(HttpUtil.TrimJava(s), NumberStyles.Float, CultureInfo.InvariantCulture);

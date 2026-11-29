@@ -28,11 +28,6 @@ namespace Netty.NET.Handler.Traffic;
  * other channel's TrafficCounters. In particular, there are no scheduler for those
  * channel's TrafficCounters because it is managed by this one.
  */
-// CLR: ScheduledExecutorService is IEventExecutorGroup and ScheduledFuture<?> the CancellationTokenSource of the
-// periodic work, as in TrafficCounter; the synchronized overrides lock this, the monitor of TrafficCounter's
-// synchronized methods. channelQueues.values() is the ConcurrentDictionary Values copy ("The property returns a copy of
-// all the values", https://learn.microsoft.com/dotnet/api/system.collections.concurrent.concurrentdictionary-2.values),
-// where Java iterates a weakly consistent view; both visit every channel present when the iteration starts.
 public class GlobalChannelTrafficCounter : TrafficCounter
 {
     /**
@@ -52,7 +47,6 @@ public class GlobalChannelTrafficCounter : TrafficCounter
      * Class to implement monitoring at fix delay.
      * This version is Mixed in the way it mixes Global and Channel counters.
      */
-    // CLR: the Runnable is a class with Run(), scheduled as the Run method group.
     private class MixedTrafficMonitoringTask
     {
         /**

@@ -28,10 +28,6 @@ namespace Netty.NET.Handler.Codec.Socksx.V5;
  * On successful decode, this decoder will forward the received data to the next handler, so that
  * other handler can remove or replace this decoder later.
  */
-// CLR: List<Object> out is IList<object> @out and 'in' is @in. A plain ByteToMessageDecoder throws no REPLAY signal,
-// so catch (Exception) needs no Signal filter. The version is printed as the signed Java byte ((sbyte) version,
-// invariant culture; see Socks5CommandRequestDecoder); getUnsignedByte is GetByte (unsigned System.Byte).
-// EmptyArrays.EMPTY_BYTES is the Common EmptyArrays.EMPTY_BYTES.
 public sealed class Socks5PrivateAuthRequestDecoder : ByteToMessageDecoder
 {
 

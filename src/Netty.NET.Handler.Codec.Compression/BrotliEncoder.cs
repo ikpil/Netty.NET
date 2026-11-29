@@ -31,17 +31,6 @@ namespace Netty.NET.Handler.Codec.Compression;
  * <p>
  * See <a href="https://github.com/google/brotli">brotli</a>.
  */
-// CLR: brotli4j's BrotliEncoderChannel is replaced by the BCL System.IO.Compression.BrotliEncoder struct (written
-// with its namespace, because this class has the same simple name). brotli4j's Encoder.Parameters is
-// BrotliOptions, which holds the quality, window and mode (see BrotliOptions): the constructor
-// BrotliEncoder(Encoder.Parameters parameters, boolean isSharable) takes the BrotliOptions that holds the
-// parameters (Java's brotliOptions.parameters()), so a non-sharable encoder can still be created, and
-// BrotliEncoder(Encoder.Parameters) is not ported: with that type it would be BrotliEncoder(BrotliOptions), which
-// already exists with the same behaviour. @ChannelHandler.Sharable is [Sharable] and isSharable() is the Transport
-// port's IsSharable property, as codec-base's DatagramPacketDecoder overrides it. ChannelFuture/ChannelPromise are
-// Task and TaskCompletionSource, close(ctx, promise) is CloseAsync(ctx, cancellationToken) returning the promise's
-// Task, and ctx.newSucceededFuture() is a completed Task. AttributeKey and the channel attributes are the Common
-// AttributeKey<T>/IAttribute<T>, as in codec-mqtt's MqttCodecUtil. C# has no throws clauses.
 [Sharable]
 public sealed class BrotliEncoder : MessageToByteEncoder<ByteBuf>
 {
@@ -66,8 +55,6 @@ public sealed class BrotliEncoder : MessageToByteEncoder<ByteBuf>
      * @param brotliOptions {@link BrotliOptions} to use and
      *                      {@link #isSharable()} set to {@code true}
      */
-    // CLR: Java's this(brotliOptions.parameters()) goes through BrotliEncoder(Encoder.Parameters) to this(parameters,
-    // true); here it calls BrotliEncoder(BrotliOptions, bool) directly (see the class comment).
     public BrotliEncoder(BrotliOptions brotliOptions) : this(brotliOptions, true)
     {
     }
@@ -88,8 +75,6 @@ public sealed class BrotliEncoder : MessageToByteEncoder<ByteBuf>
      * @param parameters {@link Encoder.Parameters} to use
      * @param isSharable Set to {@code true} if this instance is shared else set to {@code false}
      */
-    // CLR: parameters is the BrotliOptions that holds the encoder parameters (see the class comment); the Java
-    // name is kept. checkNotNull's NullPointerException is ArgumentNullException.
     public BrotliEncoder(BrotliOptions parameters, bool isSharable) : base(typeof(ByteBuf))
     {
         this.parameters = ObjectUtil.CheckNotNull(parameters, "Parameters");
@@ -199,35 +184,18 @@ public sealed class BrotliEncoder : MessageToByteEncoder<ByteBuf>
      * {@link Writer} is the implementation of {@link WritableByteChannel} which encodes
      * Brotli data and stores it into {@link ByteBuf}.
      */
-    // CLR: java.nio.channels.WritableByteChannel has no BCL counterpart; Writer keeps its members write(ByteBuffer),
-    // isOpen() and close() without the interface, and java.nio.ByteBuffer is ReadOnlySpan<byte>. brotli4j's
-    // BrotliEncoderChannel compresses what write(ByteBuffer) receives and hands every compressed chunk to the
-    // destination channel, this Writer
-    // (https://raw.githubusercontent.com/hyperxpro/Brotli4j/v1.23.0/brotli4j/src/main/java/com/aayushatharva/brotli4j/encoder/Encoder.java,
-    // pushOutput); here the BCL encoder compresses into outputBuffer and each chunk is passed to Write in the same way.
-    // The BCL encoder is a mutable struct, so the field is not readonly (a readonly field would hand each call a copy).
-    // ClosedChannelException is the Transport ClosedChannelException; the private constructor and the fields that the
-    // enclosing class reads are internal, because a C# enclosing class cannot read the private members of its nested
-    // class.
+    // Keep the mutable BCL encoder in a writable field so each call updates the same encoder state.
     private sealed class Writer
     {
 
         internal ByteBuf writableBuffer;
         private System.IO.Compression.BrotliEncoder brotliEncoderChannel;
-        // CLR: the buffer that receives the BCL encoder's output, 16384 bytes, the intermediate buffer size of brotli4j's
-        // BrotliEncoderChannel (DEFAULT_BUFFER_SIZE,
-        // https://raw.githubusercontent.com/hyperxpro/Brotli4j/v1.23.0/brotli4j/src/main/java/com/aayushatharva/brotli4j/encoder/BrotliEncoderChannel.java).
         private readonly byte[] outputBuffer = new byte[16384];
         private readonly IChannelHandlerContext ctx;
         internal readonly TaskCompletionSource closeFuture;
         private bool closeInitiated;
         private bool isClosed;
 
-        // CLR: new BrotliEncoderChannel(this, parameters) is new System.IO.Compression.BrotliEncoder(quality, window),
-        // which throws ArgumentOutOfRangeException for a quality outside 0..11 or a window outside 10..24 and IOException
-        // when the native encoder cannot be created
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.io.compression.brotliencoder.-ctor?view=net-10.0). The
-        // mode is not passed (see BrotliMode). ctx.newPromise() is a TaskCompletionSource (see EncoderUtil).
         internal Writer(BrotliOptions parameters, IChannelHandlerContext ctx)
         {
             brotliEncoderChannel = new System.IO.Compression.BrotliEncoder(parameters.quality, parameters.window);
@@ -235,19 +203,7 @@ public sealed class BrotliEncoder : MessageToByteEncoder<ByteBuf>
             this.closeFuture = new TaskCompletionSource();
         }
 
-        // CLR: brotliEncoderChannel.write(nioBuffer) is Compress(source, outputBuffer, ..., isFinalBlock: false), which
-        // lets "the encoder to postpone the production of output until it has processed enough input"
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.io.compression.brotliencoder.compress?view=net-10.0), and
-        // brotliEncoderChannel.flush() is Flush(outputBuffer, ...), which "ensures that output is produced for all the
-        // processed input" (https://learn.microsoft.com/en-us/dotnet/api/system.io.compression.brotliencoder.flush?view=net-10.0).
-        // Both are repeated while they return DestinationTooSmall: "The input is partially processed, up to what could
-        // fit into the destination buffer" (https://learn.microsoft.com/en-us/dotnet/api/system.buffers.operationstatus?view=net-10.0).
-        // Compress returns Done once it consumed the whole source and has no output left, and InvalidData when the
-        // native encoder fails
-        // (https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/src/libraries/System.IO.Compression.Brotli/src/System/IO/Compression/enc/BrotliEncoder.cs),
-        // where brotli4j throws IOException("encoding failed"). The position of the borrowed ByteBuffer is the number of
-        // consumed bytes (CompressionUtil.SafeReadableNioBuffer returns a ReadOnlyMemory<byte>). The rethrow of
-        // catch (Exception e) { ...; throw e; } is throw;.
+        // Compression can buffer output. Flush drains the processed input without marking the final block.
         internal void Encode(ByteBuf msg, bool preferDirect)
         {
             try
@@ -325,8 +281,6 @@ public sealed class BrotliEncoder : MessageToByteEncoder<ByteBuf>
             return !isClosed;
         }
 
-        // CLR: the anonymous Runnable is a lambda passed to IExecutor.Execute(Action), and IllegalStateException
-        // is InvalidOperationException.
         public void Close()
         {
             if (closeInitiated)

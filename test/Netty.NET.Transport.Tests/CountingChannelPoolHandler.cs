@@ -24,7 +24,7 @@ namespace Netty.NET.Transport.Tests;
 internal sealed class CountingChannelPoolHandler : IChannelPoolHandler
 {
     private int _channelCount, _acquiredCount, _releasedCount;
-    // CLR: observe the asynchronous cancellation cleanup before asserting the original counters.
+    // Observe the asynchronous cancellation cleanup before asserting the original counters.
     internal readonly TaskCompletionSource SecondRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public void ChannelCreated(IChannel channel)
     {

@@ -104,8 +104,6 @@ public class ObjectCleanerTest
         ObjectCleaner.Register(temporaryObject, () =>
         {
             // NOOP
-            // CLR adaptation: inspect the actual cleanup worker after collection;
-            // the thread pool does not create a dedicated named polling thread.
             Thread thread = Thread.CurrentThread;
             callbackThread.SetResult((thread.IsBackground, thread.IsThreadPoolThread));
         });

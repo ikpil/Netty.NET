@@ -66,12 +66,8 @@ public sealed class Signal : Exception, IConstant<Signal>
     }
 
     // Suppress a warning since the method doesn't need synchronization
-    // CLR: Java initCause has no native counterpart. Only the private registry
-    // constructor creates this marker and it never supplies an InnerException.
 
     // Suppress a warning since the method doesn't need synchronization
-    // CLR: expose empty signal diagnostics as Java fillInStackTrace does. The
-    // runtime still captures throw state; this does not eliminate CLR throw cost.
     public override string StackTrace => string.Empty;
 
     public int Id => constant.Id;

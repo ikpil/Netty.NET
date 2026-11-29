@@ -23,13 +23,6 @@ namespace Netty.NET.Handler.Codec.Socksx.V4;
 /**
  * The status of {@link Socks4CommandResponse}.
  */
-// CLR: Comparable<T> is IComparable<T> (CompareTo "indicates whether the position of the current instance in the sort
-// order is before, after, or the same", https://learn.microsoft.com/en-us/dotnet/api/system.icomparable-1?view=net-10.0);
-// hashCode/equals/toString are the BCL GetHashCode/Equals/ToString. The byte value is the unsigned System.Byte (owner
-// decision, docs/common-clr-design.md) where the Java byte is signed ("For byte, from -128 to 127, inclusive",
-// https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.2.1), so GetHashCode and CompareTo use
-// (sbyte) byteValue to return the Java results (0x80-0xFF hash and order as -128..-1). ToString keeps
-// byteValue & 0xFF (unsigned in both) and appends it with the invariant culture.
 public class Socks4CommandStatus : IComparable<Socks4CommandStatus>
 {
 

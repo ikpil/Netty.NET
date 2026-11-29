@@ -31,15 +31,9 @@ namespace Netty.NET.Handler.Codec.Http2.Tests;
 /**
  * Tests for {@link Http2MaxRstFrameLimitEncoder}.
  */
-// CLR: @Mock fields and MockitoAnnotations.initMocks are Moq mocks created in the constructor, which runs the
-// @BeforeEach setup(); @AfterEach teardown() is Dispose() (https://xunit.net/docs/shared-context).
-// when/thenAnswer/ verify/atLeast/times are Moq Setup(...).Returns, Verify(..., Times.AtLeast(n)/Times.Exactly(n))
-// (https://github.com/devlooped/moq/wiki/Quickstart); the answers receive the promise argument directly, so
-// handlePromise takes the TaskCompletionSource where Java takes the InvocationOnMock and the argument index.
 // ChannelPromise is TaskCompletionSource (newPromise() is a new TaskCompletionSource; setSuccess() is SetResult())
 // and ChannelFuture is Task, whose IsCompletedSuccessfully is isSuccess(). ctx.close() is
-// CloseAsync(CancellationToken) and channel.unsafe() and the ctx.newPromise() stub have no counterpart. MockTicker
-// is the Common MockTicker and ticker.advance(1, SECONDS) is Advance(TimeSpan.FromSeconds(1)).
+// CloseAsync(CancellationToken) and channel.unsafe() and the ctx.newPromise() stub have no counterpart.
 public class Http2MaxRstFrameLimitEncoderTest : IDisposable
 {
 
@@ -185,8 +179,6 @@ public class Http2MaxRstFrameLimitEncoderTest : IDisposable
 
     private void VerifyFlushAndClose(int invocations, bool failed)
     {
-        // CLR: Mockito's atLeast(0) holds for any number of calls; Moq's Times.AtLeast requires a count of at least 1,
-        // so the flush check runs only for a positive count.
         if (invocations > 0)
         {
             ctxMock.Verify(c => c.Flush(), Times.AtLeast(invocations));

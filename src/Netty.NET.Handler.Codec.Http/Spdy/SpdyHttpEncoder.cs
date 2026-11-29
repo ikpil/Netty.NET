@@ -362,7 +362,6 @@ public class SpdyHttpEncoder : MessageToMessageEncoder<IHttpObject>
         return false;
     }
 
-    // CLR: a String passed where Java takes a CharSequence, wrapped in the Common StringCharSequence (null stays null).
     private static ICharSequence Of(string value)
     {
         return value == null ? null : new StringCharSequence(value);

@@ -23,7 +23,6 @@ namespace Netty.NET.Handler.Codec.Http;
  * HttpMessageDecoderResult}. It may simply produce a regular {@link DecoderResult}. This result is intended for
  * successful {@link HttpMessage} decoder results.
  */
-// CLR: SIGNAL_SUCCESS is the protected codec-base DecoderResult field.
 public sealed class HttpMessageDecoderResult : DecoderResult
 {
 

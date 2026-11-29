@@ -32,10 +32,6 @@ using static Netty.NET.Transport.Channels.Internal.ChannelUtils;
 
 namespace Netty.NET.Transport.Channels.Nio;
 
-// CLR: NioSocketChannel and NioDomainSocketChannel each repeat the doReadBytes/doWriteBytes/doWriteFileRegion,
-// doConnect/doFinishConnect and shutdown members over their own java.nio SocketChannel. Both CLR channels drive the
-// same non-blocking System.Net.Sockets.Socket operations, so those members are implemented once here, in their
-// common base; each subclass keeps its own gathering doWrite(ChannelOutboundBuffer).
 /**
  * {@link AbstractNioChannel} base class for {@link Channel}s that operate on bytes.
  */
@@ -48,11 +44,9 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
 
     private readonly Action _flushTask;
     private bool _inputClosedSeenErrorOnRead;
-    // CLR: SocketChannel.socket().isInputShutdown() has no Socket query; the channel records shutdownInput().
     private volatile bool _inputShutdown;
-    // CLR: NioSocketChannelConfig.maxBytesPerGatheringWrite, shared by the TCP and Unix domain configs.
+    // NioSocketChannelConfig.maxBytesPerGatheringWrite, shared by the TCP and Unix domain configs.
     private int _maxBytesPerGatheringWrite = int.MaxValue;
-    // CLR: bytes a non-DefaultFileRegion produced into its Stream target that the socket did not accept yet.
     private FileRegionStream _fileRegionTarget;
 
     /**
@@ -105,7 +99,6 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
         });
     }
 
-    // CLR: NioSocketChannel and NioDomainSocketChannel both return isInputShutdown().
     protected virtual bool IsInputShutdown0()
     {
         return IsInputShutdown;
@@ -172,7 +165,6 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
                     }
                     catch (Exception)
                     {
-                        // CLR: Exception has no addSuppressed; the read failure stays the reported cause.
                     }
                 }
                 else
@@ -187,7 +179,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
 
             // If oom will close the read event, release connection.
             // See https://github.com/netty/netty/issues/10434
-            // CLR: a SocketException is not an IOException, so both close on read.
+            // A SocketException is not an IOException, so both close on read.
             if (close ||
                     cause is OutOfMemoryException ||
                     cause is LeakPresenceDetector.AllocationProhibitedException ||
@@ -270,10 +262,6 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
         }
     }
 
-    // CLR: Winsock stops reporting a socket whose receive side was shut down as readable, while the JDK keeps
-    // reporting the EOF that read() turns into ChannelInputShutdownReadComplete. A read requested after
-    // shutdownInput() therefore runs once on the event loop instead of waiting for a selection that never comes.
-    // https://learn.microsoft.com/windows/win32/api/winsock/nf-winsock-shutdown
     protected override void DoBeginRead()
     {
         base.DoBeginRead();
@@ -341,7 +329,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
         }
         else if (msg is IFileRegion region)
         {
-            // CLR: bytes a custom region already produced are flushed before the region counts as transferred.
+            // Flush queued region bytes before marking the transfer complete.
             if (region.Transferred() >= region.Count() && !HasPendingFileRegionBytes())
             {
                 @in.Remove();
@@ -364,7 +352,6 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
         else
         {
             // Should not reach here.
-            // CLR: InvalidOperationException replaces java.lang.Error.
             throw new InvalidOperationException("Unexpected message type: " + StringUtil.ClassName(msg));
         }
 
@@ -392,7 +379,6 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
         IncompleteWrite(writeSpinCount < 0);
     }
 
-    // CLR: ByteBuf storage is managed, so heap buffers are not copied into direct buffers.
     protected override object FilterOutboundMessage(object msg)
     {
         if (msg is ByteBuf)
@@ -435,10 +421,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
      * @param region        the {@link FileRegion} from which the bytes should be written
      * @return amount       the amount of written bytes
      */
-    // CLR: FileRegion.transferTo(WritableByteChannel, long) accepts partial writes. A DefaultFileRegion transfers
-    // one positional file chunk with a non-blocking send; any other region writes into a Stream, which has no partial
-    // write result, so the bytes the socket does not accept are kept and sent first on the next attempt (the
-    // io_uring transport queues non-DefaultFileRegion chunks the same way).
+    // Stream.Write cannot report a partial send. Queue the unsent bytes from a custom region for the next attempt.
     protected virtual long DoWriteFileRegion(IFileRegion region)
     {
         if (HasPendingFileRegionBytes())
@@ -465,9 +448,6 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
     /**
      * Read bytes into the given {@link ByteBuf} and return the amount.
      */
-    // CLR: ByteBuf.WriteBytes(Socket, int) reports EOF as 0, like WouldBlock, so the channel receives directly
-    // into the writable range to keep the Java -1 EOF result of byteBuf.writeBytes(javaChannel(),...).
-    // https://learn.microsoft.com/dotnet/api/system.net.sockets.socket.receive
     protected virtual int DoReadBytes(ByteBuf byteBuf)
     {
         IRecvByteBufAllocator.IHandle allocHandle = RecvBufAllocHandle();
@@ -520,7 +500,6 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
         // Check first if the key is still valid as it may be canceled as part of the deregistration
         // from the EventLoop
         // See https://github.com/netty/netty/issues/2104
-        // CLR: a deregistered channel has no registration, which the JDK reports as an invalid key.
         if (registration == null || !registration.IsValid())
         {
             return;
@@ -535,7 +514,6 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
         // Check first if the key is still valid as it may be canceled as part of the deregistration
         // from the EventLoop
         // See https://github.com/netty/netty/issues/2104
-        // CLR: a deregistered channel has no registration, which the JDK reports as an invalid key.
         if (registration == null || !registration.IsValid())
         {
             return;
@@ -596,9 +574,6 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
     private readonly List<ArraySegment<byte>> _gatheringSegments = new();
 
     /// <summary>The non-blocking gathering SocketChannel.write(ByteBuffer[], int, int) counterpart.</summary>
-    // CLR: Socket.Send(IList<ArraySegment<byte>>) gathers array-backed memory; other memory is staged into one pooled
-    // array so a single send call still covers the vector.
-    // https://learn.microsoft.com/dotnet/api/system.net.sockets.socket.send
     internal virtual long WriteSocket(ReadOnlyMemory<byte>[] buffers, int offset, int length)
     {
         List<ArraySegment<byte>> segments = _gatheringSegments;
@@ -673,8 +648,6 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
         Bind(JavaChannel(), localAddress);
     }
 
-    // CLR: SocketUtils.bind(SocketChannel, SocketAddress), kept apart as Connect is so that NioSocketChannel can record
-    // the bound address as SocketChannelImpl.bind does.
     internal virtual void Bind(Socket socket, EndPoint localAddress)
     {
         socket.Bind(localAddress);
@@ -690,7 +663,6 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
 
     protected override bool DoConnect(EndPoint remoteAddress, EndPoint localAddress)
     {
-        // CLR: SocketError.IsConnected stands for AlreadyConnectedException.
         if (IsActive)
         {
             throw new SocketException((int)SocketError.IsConnected);
@@ -727,9 +699,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
         }
     }
 
-    // CLR: SocketUtils.connect(SocketChannel, SocketAddress). A non-blocking Socket.Connect reports a pending
-    // connect as WouldBlock (InProgress on some platforms) where SocketChannel.connect returns false.
-    // https://learn.microsoft.com/dotnet/api/system.net.sockets.socket.connect
+    // WouldBlock and InProgress mean the non-blocking socket connection is pending.
     internal virtual bool Connect(Socket socket, EndPoint remoteAddress)
     {
         try
@@ -743,9 +713,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
         }
     }
 
-    // CLR: SocketChannel.finishConnect() throws the pending connect's failure. For a selected non-blocking
-    // Socket.Connect the failure is the SO_ERROR value, and Socket.Connected completes the connected state.
-    // https://learn.microsoft.com/windows/win32/winsock/sol-socket-socket-options
+    // SocketChannel.finishConnect() throws the pending connect's failure.
     protected override void DoFinishConnect()
     {
         int error = (int)JavaChannel().GetSocketOption(SocketOptionLevel.Socket, SocketOptionName.Error);
@@ -833,8 +801,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
         }
     }
 
-    // CLR: the Stream target of a non-DefaultFileRegion. Each write is offered to the non-blocking socket; what the
-    // socket does not accept is kept and sent before any later data, so Stream.Write never needs a partial result.
+    // Send any queued bytes before accepting more data from the region.
     private sealed class FileRegionStream(AbstractNioByteChannel channel) : Stream
     {
         private readonly Queue<byte[]> _pending = new();

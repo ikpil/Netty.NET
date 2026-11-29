@@ -27,10 +27,6 @@ namespace Netty.NET.Handler.Codec.Http;
  * Encodes an {@link HttpRequest} or an {@link HttpContent} into
  * a {@link ByteBuf}.
  */
-// CLR: buf.writeCharSequence(uri, UTF_8) is ByteBufUtil.WriteUtf8, the Buffer port's counterpart of Java's
-// ByteBufUtil.writeUtf8 path of writeCharSequence (an unpaired surrogate becomes '?', where Encoding.UTF8 would write
-// U+FFFD); a StringBuilder is a CharSequence in Java, so the URI with the inserted slash is written from its text.
-// String.indexOf/lastIndexOf are the ordinal string methods.
 public class HttpRequestEncoder : HttpObjectEncoder<IHttpRequest>
 {
     private const char SLASH = '/';

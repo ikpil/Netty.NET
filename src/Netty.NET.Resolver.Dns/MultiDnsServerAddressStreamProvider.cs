@@ -23,8 +23,6 @@ namespace Netty.NET.Resolver.Dns;
  * A {@link DnsServerAddressStreamProvider} which iterates through a collection of
  * {@link DnsServerAddressStreamProvider} until the first non-{@code null} result is found.
  */
-// CLR: List<DnsServerAddressStreamProvider> is IList<IDnsServerAddressStreamProvider> and toArray(...) ToArray();
-// providers.clone() of the varargs array is a copy of the array (Array.Clone is shallow, like the JDK array clone).
 public sealed class MultiDnsServerAddressStreamProvider : IDnsServerAddressStreamProvider
 {
     private readonly IDnsServerAddressStreamProvider[] providers;

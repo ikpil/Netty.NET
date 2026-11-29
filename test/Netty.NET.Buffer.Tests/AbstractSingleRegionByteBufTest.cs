@@ -19,11 +19,7 @@ using System.Threading.Tasks;
 
 namespace Netty.NET.Buffer.Tests;
 
-// CLR: the original single-NIO-region assumption (assumeTrue(buffer.nioBufferCount() == 1)) selects the
-// providers whose root is one memory region: the six contiguous roots and the slice, duplicate and
-// wrapped-address views. Composite has a different testInternalNioBuffer override, ported in
-// CompositeByteBufGatheringTest. The four bodies are inherited by every concrete fixture whose original
-// newBuffer satisfies the assumption, instead of a runtime JUnit-style assumption skip.
+// Inherit these tests only in fixtures that expose a single memory region.
 public abstract class AbstractSingleRegionByteBufTest : AbstractByteBufTest
 {
     private static readonly SemaphoreSlim InternalBorrowGrowthGate = new(1, 1);

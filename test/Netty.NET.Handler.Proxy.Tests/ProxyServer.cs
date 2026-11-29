@@ -32,16 +32,9 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Proxy.Tests;
 
-// CLR: SocketAddress is EndPoint and InetSocketAddress is IPEndPoint or, unresolved, DnsEndPoint.
-// SocketUtils.socketAddress(host, port) of the literal hosts the intermediaries receive (the next proxy's numeric
-// address) is new IPEndPoint(IPAddress.Parse(host), port), as in the handler and codec ports. LinkedBlockingQueue
-// is ConcurrentQueue and ArrayDeque is Queue. PlatformDependent.throwException(t) rethrows the recorded exception
-// with its stack trace (ExceptionDispatchInfo). The listeners on the backend connect and the terminal write run on
-// the event loop of the frontend channel through Common's EventExecutorTaskScheduler
-// (DefaultPromise.notifyListeners), and ChannelFutureListener.CLOSE closes future.channel() when the write
-// completes. The inner (non-static) classes IntermediaryHandler and TerminalHandler take the enclosing ProxyServer
-// as a constructor argument, as a C# nested class has no enclosing instance. IllegalStateException is
-// InvalidOperationException.
+// The listeners on the backend connect and the terminal write run on the event loop of the frontend channel through
+// Common's EventExecutorTaskScheduler (DefaultPromise.notifyListeners), and ChannelFutureListener.CLOSE closes
+// future.channel() when the write completes.
 internal abstract class ProxyServer
 {
     protected readonly IInternalLogger logger;
@@ -145,8 +138,6 @@ internal abstract class ProxyServer
     /**
      * Logs all recorded exceptions and raises the last one so that the caller can fail.
      */
-    // CLR: As in the source, the loop only ends when t is null, so the final check never raises; the recorded
-    // exceptions are logged.
     public void CheckExceptions()
     {
         Exception t;
@@ -183,7 +174,6 @@ internal abstract class ProxyServer
         return address is DnsEndPoint unresolved ? unresolved.Port : ((IPEndPoint) address).Port;
     }
 
-    // CLR: SocketUtils.socketAddress(hostname, port) of a literal host (see the class comment).
     internal static EndPoint SocketAddress(string hostname, int port)
     {
         return new IPEndPoint(IPAddress.Parse(hostname), port);
@@ -202,8 +192,6 @@ internal abstract class ProxyServer
             this.server = server;
         }
 
-        // CLR: the field is this.finished, because the method also declares a local finished, which C# does not let
-        // the field's simple name precede (CS0844).
         protected sealed override void ChannelRead0(IChannelHandlerContext ctx, object msg)
         {
             if (this.finished)
@@ -339,8 +327,6 @@ internal abstract class ProxyServer
             this.server = server;
         }
 
-        // CLR: the field is this.finished, because the method also declares a local finished, which C# does not let
-        // the field's simple name precede (CS0844).
         protected sealed override void ChannelRead0(IChannelHandlerContext ctx, object msg)
         {
             if (this.finished)

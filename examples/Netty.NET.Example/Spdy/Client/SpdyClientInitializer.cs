@@ -22,9 +22,6 @@ using static Netty.NET.Handler.Codec.Spdy.SpdyVersion;
 
 namespace Netty.NET.Example.Spdy.Client;
 
-// CLR: SocketChannel is ISocketChannel and ChannelPipeline is IChannelPipeline. The public initChannel(SocketChannel)
-// widens the protected ChannelInitializer.initChannel; a C# override cannot change the accessibility of the virtual
-// method, so it stays protected. The codec-http spdy package is Netty.NET.Handler.Codec.Spdy, as in Java.
 public class SpdyClientInitializer : ChannelInitializer<ISocketChannel>
 {
     private const int MAX_SPDY_CONTENT_LENGTH = 1024 * 1024; // 1 MB

@@ -27,23 +27,12 @@ namespace Netty.NET.Resolver.Dns;
 /**
  * Default implementation of {@link AuthoritativeDnsServerCache}, backed by a {@link ConcurrentMap}.
  */
-// CLR: InetSocketAddress is EndPoint (IPEndPoint resolved, DnsEndPoint unresolved; docs/handler-porting.md Addresses)
-// and Comparator<InetSocketAddress> is IComparer<EndPoint>. getHostString() "Returns the hostname, or the String form of
-// the address if it doesn't have a hostname"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/net/InetSocketAddress.html): it is the Host of a
-// DnsEndPoint and the address text of an IPEndPoint, because IPAddress carries no host name (see GetHostString). A
-// resolved name server therefore replaces an unresolved entry only when the DnsEndPoint host is that address text,
-// where the JDK also matches the host name of an InetAddress created with InetAddress.getByAddress(host, bytes).
-// equalsIgnoreCase is an ordinal case-insensitive comparison. Numbers in toString() and messages use the invariant
-// culture.
 public class DefaultAuthoritativeDnsServerCache : IAuthoritativeDnsServerCache
 {
 
     private readonly int minTtl;
     private readonly int maxTtl;
     private readonly IComparer<EndPoint> comparator;
-    // CLR: the anonymous Cache<InetSocketAddress> subclass is the named nested NameServerCache; it reads the enclosing
-    // instance's comparator when it sorts, so the constructor creates it with this instance.
     private readonly Cache<EndPoint> resolveCache;
 
     private sealed class NameServerCache : Cache<EndPoint>
@@ -65,13 +54,6 @@ public class DefaultAuthoritativeDnsServerCache : IAuthoritativeDnsServerCache
             return string.Equals(GetHostString(entry), GetHostString(otherEntry), StringComparison.OrdinalIgnoreCase);
         }
 
-        // CLR: Collections.sort(entries, comparator) "is guaranteed to be stable"
-        // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Collections.html), while
-        // List<T>.Sort "performs an unstable sort"
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.sort?view=net-10.0); the
-        // entries are sorted with Enumerable.OrderBy, which "performs a stable sort"
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.orderby?view=net-10.0), and written
-        // back into the list.
         protected override void SortEntries(string hostname, List<EndPoint> entries)
         {
             IComparer<EndPoint> comparator = parent.comparator;
@@ -172,8 +154,6 @@ public class DefaultAuthoritativeDnsServerCache : IAuthoritativeDnsServerCache
         return maxTtl;
     }
 
-    // CLR: InetSocketAddress.getHostString() (see the class comment): the host of an unresolved DnsEndPoint, the address
-    // text of an IPEndPoint, and null for any other EndPoint.
     private static string GetHostString(EndPoint address)
     {
         switch (address)

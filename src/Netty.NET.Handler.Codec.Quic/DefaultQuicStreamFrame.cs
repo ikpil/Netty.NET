@@ -18,11 +18,6 @@ using Netty.NET.Buffer;
 
 namespace Netty.NET.Handler.Codec.Quic;
 
-// CLR: DefaultByteBufHolder is the Buffer port's DefaultByteBufHolder, whose content() is the Content property and
-// contentToString() ContentToString(). The overrides that narrow the IByteBufHolder results to QuicStreamFrame (copy,
-// duplicate, retainedDuplicate, replace, retain, touch) are covariant class overrides, as codec-haproxy HAProxyTLV
-// narrows them (https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/override). equals/hashCode are
-// Equals/GetHashCode with the Java arithmetic; getClass() is GetType(). toString() keeps Java's boolean text (true/false).
 public sealed class DefaultQuicStreamFrame : DefaultByteBufHolder, IQuicStreamFrame
 {
 

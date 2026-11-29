@@ -55,9 +55,6 @@ public class DefaultFullBinaryMemcacheRequest : DefaultBinaryMemcacheRequest
                                             ByteBuf content) : base(key, extras)
     {
         this.content = ObjectUtil.CheckNotNull(content, "content");
-        // CLR: Java sign-extends the signed byte extrasLength() in this sum (JLS 5.6, 5.1.2:
-        // https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.6); (sbyte) keeps the Java total for the
-        // System.Byte value (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types).
         SetTotalBodyLength(KeyLength() + (sbyte) ExtrasLength() + content.ReadableBytes);
     }
 

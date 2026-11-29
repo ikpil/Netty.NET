@@ -19,15 +19,6 @@ using System.Threading.Tasks;
 
 namespace Netty.NET.Buffer.Tests;
 
-// CLR: the original extends BigEndianUnsafeDirectByteBufTest, whose only addition is the
-// PlatformDependent.hasUnsafe() selection of sun.misc.Unsafe direct buffers (JVM-only; the CLR has
-// one native direct provider, exercised by BigEndianDirectByteBufTest). The original
-// PlatformDependent.useDirectBufferNoCleaner() precondition always holds for CLR raw native memory.
-// Its newBuffer assumes maxCapacity == Integer.MAX_VALUE, which skips the five finite-capacity bodies
-// and the inherited testMaxFastWritableBytes, so this fixture inherits AbstractSingleRegionByteBufTest;
-// testIsContiguous, which the original inherits from BigEndianDirectByteBufTest, is declared here.
-// ArgumentOutOfRangeException replaces IndexOutOfBoundsException and IllegalArgumentException
-// (ByteBuf.CheckNewCapacity) in the overrides that expect the inherited body to fail.
 public class WrappedUnpooledUnsafeByteBufTest : AbstractSingleRegionByteBufTest
 {
     public WrappedUnpooledUnsafeByteBufTest()
@@ -37,11 +28,8 @@ public class WrappedUnpooledUnsafeByteBufTest : AbstractSingleRegionByteBufTest
 
     protected override ByteBuf NewBuffer(int length, int maxCapacity)
     {
-        // CLR: inherited bodies only reach this factory with the maximum capacity, so the original
-        // Assumptions.assumeTrue(maxCapacity == Integer.MAX_VALUE) is an assertion here.
         Assert.Equal(int.MaxValue, maxCapacity);
 
-        // CLR: a bounded direct buffer supplies the fully readable range.
         return Unpooled.DirectBuffer(length, length).SetIndex(0, length);
     }
 

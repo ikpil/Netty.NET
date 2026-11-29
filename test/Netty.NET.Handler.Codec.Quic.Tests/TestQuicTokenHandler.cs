@@ -19,15 +19,7 @@ using Netty.NET.Buffer;
 
 namespace Netty.NET.Handler.Codec.Quic.Tests;
 
-// CLR: QuicTokenHandler is IQuicTokenHandler and InetSocketAddress IPEndPoint. The checks
-// assertEquals(ByteOrder.BIG_ENDIAN, out.order()) and assertEquals(ByteOrder.BIG_ENDIAN, token.order()) read
-// ByteBuf.order(), which is @Deprecated ("use the Little Endian accessors, e.g. {@code getShortLE}, {@code getIntLE}
-// instead of creating a buffer with swapped {@code endianness}") and not ported: a Netty.NET ByteBuf has no byte order of
-// its own (big-endian accessors with explicit LE variants, docs/buffer-porting.md), so every buffer the handler receives
-// is big-endian and the checks have no counterpart; @SuppressWarnings("deprecation") goes with them. The msquic server
-// codec builder reports a token handler of its own as unsupported (msquic validates addresses with its own retry
-// tokens, docs/codec-classes-quic-porting.md), so only QuicChannelConnectTest's CLR-inapplicable token validation test
-// would use this handler.
+// The MsQuic backend validates its own retry tokens and does not use this handler.
 internal sealed class TestQuicTokenHandler : IQuicTokenHandler
 {
     public static readonly IQuicTokenHandler INSTANCE = new TestQuicTokenHandler();

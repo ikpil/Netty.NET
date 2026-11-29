@@ -25,14 +25,6 @@ using Netty.NET.Handler.Codec.Http.Multipart;
 namespace Netty.NET.Handler.Codec.Http.Tests.Multipart;
 
 /** {@link AbstractMemoryHttpData} test cases. */
-// CLR: File is FileInfo, FileOutputStream/FileInputStream are FileStream instances (FileMode.Create truncates as
-// FileOutputStream does) and FileInputStream.available() of a file is Length - Position, the bytes a seekable
-// stream has left. ByteArrayInputStream is MemoryStream and ByteBufInputStream the Buffer port's
-// ByteBufInputStream (a Stream). ThreadLocalRandom.nextBytes is Random.Shared.NextBytes and SecureRandom is
-// RandomNumberGenerator (nextInt(bound) is GetInt32(bound), nextBytes is Fill); only the sizes matter.
-// UnsupportedOperationException is NotSupportedException. assertEquals(buf.readerIndex(), 0) is written
-// literal-first, Assert.Equal(expected, actual), as the xUnit analyzer requires (xUnit2000,
-// https://xunit.net/xunit.analyzers/rules/xUnit2000).
 public class AbstractMemoryHttpDataTest
 {
 
@@ -224,7 +216,6 @@ public class AbstractMemoryHttpDataTest
         }
     }
 
-    // CLR: File.deleteOnExit() (see the class comment).
     private static void DeleteOnExit(FileInfo file)
     {
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>

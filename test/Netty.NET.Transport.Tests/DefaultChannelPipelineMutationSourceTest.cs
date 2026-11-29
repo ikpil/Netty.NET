@@ -124,7 +124,6 @@ public class DefaultChannelPipelineMutationSourceTest
         Assert.Same(handler, pipeline.Get("handler1"));
         var replacement = NewHandler();
         pipeline.Replace("handler1", null, replacement);
-        // CLR: StringUtil.SimpleClassName spells the nested type Outer+Inner where the JVM uses Outer$Inner.
         Assert.Same(replacement, pipeline.Get("DefaultChannelPipelineMutationSourceTest+TestHandler#0"));
         Assert.Null(pipeline.Get("handler1"));
     }

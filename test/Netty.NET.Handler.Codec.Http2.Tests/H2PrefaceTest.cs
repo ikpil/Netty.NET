@@ -111,7 +111,6 @@ public class H2PrefaceTest
         }
     }
 
-    // CLR: the anonymous ChannelInitializer<SocketChannel> of the backend server.
     private sealed class BackendInitializer : ChannelInitializer<ISocketChannel>
     {
         private readonly StreamRequestResponseListener streamRequestResponseListener;
@@ -137,7 +136,6 @@ public class H2PrefaceTest
         }
     }
 
-    // CLR: the anonymous ChannelInitializer<SocketChannel> of the client.
     private sealed class ClientInitializer : ChannelInitializer<ISocketChannel>
     {
         private readonly StreamRequestResponseListener streamRequestResponseListener;

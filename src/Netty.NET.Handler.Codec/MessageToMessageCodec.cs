@@ -101,8 +101,6 @@ public abstract class MessageToMessageCodec<INBOUND_IN, OUTBOUND_IN> : ChannelDu
         public override bool IsSharable => codec.IsSharable;
     }
 
-    // CLR: the reified type arguments and Type.IsInstanceOfType replace TypeParameterMatcher.find/get, as in
-    // SimpleChannelInboundHandler (https://learn.microsoft.com/dotnet/api/system.type.isinstanceoftype).
     private readonly Type inboundMsgMatcher;
     private readonly Type outboundMsgMatcher;
 

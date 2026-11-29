@@ -239,7 +239,6 @@ public class MultiThreadIoEventLoopGroupSourceTest
         }
     }
 
-    // CLR: CountdownEvent replaces CountDownLatch.
     internal static void StartAllExecutors(MultiThreadIoEventLoopGroup group)
     {
         using CountdownEvent latch = new CountdownEvent(group.ExecutorCount());
@@ -298,7 +297,6 @@ public class MultiThreadIoEventLoopGroupSourceTest
         Assert.Fail("Timed out waiting for " + expectedSuspendedCount + " executor(s) to suspend.");
     }
 
-    // CLR: shared with ScalableEventLoopGroupContractTest; a NIO-backed auto-scaling group of two workers.
     internal static MultiThreadIoEventLoopGroup NewGroup(int minimum = 0)
     {
         return new(2, (Action<Action>)null, new AutoScalingEventExecutorChooserFactory(

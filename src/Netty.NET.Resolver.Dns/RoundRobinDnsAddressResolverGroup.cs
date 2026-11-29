@@ -27,9 +27,6 @@ namespace Netty.NET.Resolver.Dns;
  * multiple are provided by the nameserver. This is ideal for use in applications that use a pool of connections, for
  * which connecting to a single resolved address would be inefficient.
  */
-// CLR: the constructors and types follow DnsAddressResolverGroup (Class<? extends DatagramChannel> is a Type and
-// ChannelFactory<? extends DatagramChannel> Func<IDatagramChannel>); the final override is a sealed override and
-// asAddressResolver() is Resolver's InetNameResolver.AsAddressResolver(). "throws Exception" has no counterpart.
 public class RoundRobinDnsAddressResolverGroup : DnsAddressResolverGroup
 {
 

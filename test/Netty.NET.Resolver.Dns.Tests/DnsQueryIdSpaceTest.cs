@@ -82,7 +82,6 @@ public class DnsQueryIdSpaceTest
         Assert.True(notSame);
     }
 
-    // CLR: java.util.LinkedHashSet<Integer> (see the class comment).
     private sealed class LinkedHashSet
     {
         private readonly HashSet<int> set = new HashSet<int>();

@@ -36,19 +36,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
  * A very large portion of this code was taken from the Netty 3.2 HTTP example.
  * </p>
  */
-// CLR: the static imports HttpMethod.GET and HttpVersion.HTTP_1_1 are using static of the core HttpMethod and
-// HttpVersion. java.util.regex.Pattern is System.Text.RegularExpressions.Regex with the same patterns, and
-// matcher(s).replaceAll("") is Regex.Replace(s, ""), which "in a specified input string, replaces all strings that
-// match" (https://learn.microsoft.com/en-us/dotnet/api/system.text.regularexpressions.regex.replace?view=net-10.0).
-// Long.parseLong is core's HttpUtil.ParseLong (NumberFormatException is FormatException); the long division by a zero
-// space count throws DivideByZeroException where Java throws ArithmeticException, and the (int) cast keeps the low 32
-// bits as in Java (unchecked conversion). The Buffer port has no array() (docs/buffer-porting.md, Array extraction), so
-// the 16-byte challenge array that Java wraps and reads back with input.array() is kept in a local and handed to
-// WebSocketUtil.Md5. The CharSequence returned by headers.get(UPGRADE) is a string: AsciiString.contentEqualsIgnoreCase
-// wraps it in the Common StringCharSequence. Set.toString() of headers().names() prints "[a, b]", which the message
-// builds with string.Join. The [Obsolete] uri() (see WebSocketServerHandshaker) is still the Location value, so its two
-// calls disable CS0612 with that reason. The close overrides write the frame and complete the caller's promise with
-// TrySetFromTask, as writeAndFlush(frame, promise) does.
 public class WebSocketServerHandshaker00 : WebSocketServerHandshaker
 {
 
@@ -261,7 +248,6 @@ public class WebSocketServerHandshaker00 : WebSocketServerHandshaker
         return Notify(ctx.WriteAndFlushAsync(frame), promise);
     }
 
-    // CLR: the write future completes the caller's promise, as writeAndFlush(msg, promise) does in Java.
     private static Task Notify(Task future, TaskCompletionSource promise)
     {
         _ = future.ContinueWith(f => promise.TrySetFromTask(f), CancellationToken.None,
@@ -269,7 +255,6 @@ public class WebSocketServerHandshaker00 : WebSocketServerHandshaker
         return promise.Task;
     }
 
-    // CLR: the String returned by headers().get(UPGRADE) as the CharSequence argument of contentEqualsIgnoreCase.
     private static ICharSequence UpgradeHeader(IFullHttpRequest req)
     {
         string upgrade = req.Headers().Get(HttpHeaderNames.UPGRADE);

@@ -22,10 +22,6 @@ namespace Netty.NET.Common.Internal;
  * {@link OutOfMemoryError} that is throws if {@link PlatformDependent#allocateDirect(int)} can not allocate
  * a new {@link ByteBuffer} due memory restrictions.
  */
-// CLR: OutOfMemoryError maps to System.OutOfMemoryException, which is not sealed, so callers
-// that handle any out-of-memory condition still catch it. NativeMemoryAllocator's reservation
-// limit (the CLR counterpart of PlatformDependent.incrementMemoryCounter and
-// DIRECT_MEMORY_LIMIT) throws it with the source message. serialVersionUID has no CLR purpose.
 public sealed class OutOfDirectMemoryError : OutOfMemoryException
 {
     internal OutOfDirectMemoryError(string s)

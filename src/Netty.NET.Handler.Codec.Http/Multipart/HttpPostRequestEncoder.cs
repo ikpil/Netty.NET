@@ -1348,7 +1348,6 @@ public class HttpPostRequestEncoder : IChunkedInput<IHttpContent>
         return globalProgress;
     }
 
-    // CLR: URLEncoder.encode(String, String) (see the class comment).
     private static string UrlEncode(string s, Encoding charset)
     {
         StringBuilder @out = new StringBuilder(s.Length);

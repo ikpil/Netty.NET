@@ -29,9 +29,6 @@ namespace Netty.NET.Transport.Channels.Sockets;
  * A {@link io.netty.channel.ServerChannel} implementation which uses
  * NIO selector based implementation to support UNIX Domain Sockets. This is only supported when using Java 16+.
  */
-// CLR: a System.Net.Sockets.Socket of AddressFamily.Unix replaces the java.nio ServerSocketChannel opened with
-// StandardProtocolFamily.UNIX; accepts are non-blocking Socket.Accept calls on OP_ACCEPT readiness.
-// https://learn.microsoft.com/dotnet/api/system.net.sockets.socket.accept
 public class NioServerDomainSocketChannel : AbstractNioMessageChannel, IServerChannel
 {
     private volatile bool bound;
@@ -39,8 +36,6 @@ public class NioServerDomainSocketChannel : AbstractNioMessageChannel, IServerCh
     // Package-private for testing.
     internal static Socket NewChannel()
     {
-        // CLR: SelectorProviderUtil.newDomainSocketChannel(provider) is a Socket of AddressFamily.Unix; there is no
-        // Java 16 version gate (https://learn.microsoft.com/dotnet/api/system.net.sockets.unixdomainsocketendpoint).
         try
         {
             return new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
@@ -101,9 +96,6 @@ public class NioServerDomainSocketChannel : AbstractNioMessageChannel, IServerCh
         return 0;
     }
 
-    // CLR: SocketUtils.accept(ServerSocketChannel). A non-blocking Socket.Accept reports no pending connection as
-    // WouldBlock where ServerSocketChannel.accept returns null.
-    // https://learn.microsoft.com/dotnet/api/system.net.sockets.socket.accept
     internal static Socket Accept(Socket serverSocketChannel)
     {
         try

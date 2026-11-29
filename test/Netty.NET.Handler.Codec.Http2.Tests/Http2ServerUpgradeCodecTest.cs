@@ -21,10 +21,8 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
-// CLR: The Strings that headers().set(...) takes are the String overloads. @Sharable is [Sharable].
-// testUpgradeToHttp2MultiplexCodec only exercises the deprecated, not ported Http2MultiplexCodecBuilder; its
-// replacement (Http2FrameCodecBuilder with Http2MultiplexHandler) is TestUpgradeToHttp2FrameCodecWithMultiplexer,
-// so it has no C# method (recorded as CLR-inapplicable in the manifest).
+// The Strings that headers().set(...) takes are the String overloads. @Sharable is [Sharable].
+// testUpgradeToHttp2MultiplexCodec only exercises the deprecated, not ported Http2MultiplexCodecBuilder.
 public class Http2ServerUpgradeCodecTest
 {
 

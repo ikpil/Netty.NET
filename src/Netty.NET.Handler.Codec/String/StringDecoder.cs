@@ -46,7 +46,6 @@ namespace Netty.NET.Handler.Codec.String;
  * }
  * </pre>
  */
-// CLR: java.nio.charset.Charset is System.Text.Encoding, as in ByteBuf.ToString(Encoding charset).
 [Sharable]
 public class StringDecoder : MessageToMessageDecoder<ByteBuf>
 {
@@ -56,10 +55,7 @@ public class StringDecoder : MessageToMessageDecoder<ByteBuf>
     /**
      * Creates a new instance with the current system character set.
      */
-    // CLR: Charset.defaultCharset() is UTF-8 unless changed in an implementation specific manner
-    // (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/charset/Charset.html#defaultCharset());
-    // Encoding.Default always returns a UTF8Encoding on.NET Core and later
-    // (https://learn.microsoft.com/dotnet/api/system.text.encoding.default).
+    // Encoding.Default always returns a UTF8Encoding on.NET Core and later.
     public StringDecoder() : this(Encoding.Default)
     {
     }

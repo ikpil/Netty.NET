@@ -19,7 +19,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx.Extensions;
 /**
  * Handshakes a client extension with the server.
  */
-// CLR: the Java interface takes the I prefix (owner rule).
 public interface IWebSocketClientExtensionHandshaker
 {
 

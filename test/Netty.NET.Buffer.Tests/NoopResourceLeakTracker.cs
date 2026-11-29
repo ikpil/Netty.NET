@@ -18,10 +18,6 @@ using Netty.NET.Common.Concurrent;
 
 namespace Netty.NET.Buffer.Tests;
 
-// CLR: java.util.concurrent.atomic.AtomicBoolean is ported as Netty.NET.Common.Concurrent.AtomicBoolean
-// (src/Netty.NET.Common/Concurrent/AtomicBoolean.cs: Get/CompareAndSet over Interlocked). The JVM
-// serialVersionUID field has no CLR counterpart because the type is never serialized
-// (https://learn.microsoft.com/en-us/dotnet/standard/serialization/binaryformatter-security-guide).
 internal sealed class NoopResourceLeakTracker<T> : AtomicBoolean, IResourceLeakTracker<T>
 {
     public void Record()

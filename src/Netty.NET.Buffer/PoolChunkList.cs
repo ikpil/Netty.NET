@@ -65,8 +65,6 @@ internal sealed class PoolChunkList : IPoolChunkListMetric
         //       freeBytes = 16777216 == freeMaxThreshold: 16777216, usage = 0 < minUsage: 1, chunkSize: 16777216
         //     At the same time we want to have zero thresholds in case of (maxUsage == 100) and (minUsage == 100).
         //
-        // CLR: Java narrows out-of-range doubles by saturation, including qInit/q100.
-        // Preserve that conversion explicitly under both checked and unchecked builds.
         _freeMinThreshold = maxUsage == 100 ? 0 : Saturate(chunkSize * (100.0 - maxUsage + 0.99999999) / 100L);
         _freeMaxThreshold = minUsage == 100 ? 0 : Saturate(chunkSize * (100.0 - minUsage + 0.99999999) / 100L);
     }
@@ -234,7 +232,6 @@ internal sealed class PoolChunkList : IPoolChunkListMetric
             }
         }
 
-        // CLR: detached chunks do not retain stale list/neighbor references.
         cur.Parent = null;
         cur.Prev = cur.Next = null;
     }

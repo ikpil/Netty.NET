@@ -22,8 +22,6 @@ namespace Netty.NET.Handler.Codec;
  * @param <K> the type of the header name.
  * @param <V> the type of the header value.
  */
-// CLR: HashingStrategy<K> is IEqualityComparer<K>, and the NameValidator/ValueValidator interfaces are on the
-// non-generic DefaultHeaders class (see DefaultHeaders.cs).
 public sealed class DefaultHeadersImpl<K, V> : DefaultHeaders<K, V, DefaultHeadersImpl<K, V>>
     where K : class
     where V : class

@@ -32,9 +32,6 @@ namespace Netty.NET.Handler.Codec.Http2;
  * And will update pipeline once it detect the connection is starting HTTP/2 by
  * prior knowledge or not.
  */
-// CLR: ChannelHandler is IChannelHandler, List<Object> out is IList<object> @out and checkNotNull's
-// NullPointerException is ArgumentNullException; ctx.pipeline() and ctx.name() are the Pipeline and Name
-// properties, and the pipeline's remove(handler) returns the pipeline as in Java.
 public sealed class CleartextHttp2ServerUpgradeHandler : ByteToMessageDecoder
 {
     private static readonly ByteBuf CONNECTION_PREFACE = UnreleasableBuffer(ConnectionPrefaceBuf()).AsReadOnly();
@@ -102,8 +99,6 @@ public sealed class CleartextHttp2ServerUpgradeHandler : ByteToMessageDecoder
      */
     public sealed class PriorKnowledgeUpgradeEvent
     {
-        // CLR: private in Java, where the enclosing class may read a nested class's private members; internal
-        // here, because C# does not open a nested class's private members to the enclosing class.
         internal static readonly PriorKnowledgeUpgradeEvent INSTANCE = new PriorKnowledgeUpgradeEvent();
 
         private PriorKnowledgeUpgradeEvent()

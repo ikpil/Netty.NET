@@ -34,15 +34,6 @@ public interface IHttp2Headers : IHeaders<ICharSequence, ICharSequence, IHttp2He
     /**
      * HTTP/2 pseudo-headers names.
      */
-    // CLR: the Java enum with a constructor, fields and methods is a sealed class with static readonly instances, as
-    // codec-base Base64Dialect and codec-http HttpStatusClass (docs/codec-base-porting.md): "You can't define a method
-    // inside the definition of an enumeration type"
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/enum). The implicit values()
-    // is Values() (a new array per call, as Java's values() clones), and ToString() returns the constant name.
-    // String.contentEquals(CharSequence) is the private ContentEquals(string, ICharSequence). The identity checks
-    // ":method" == header compare a String literal with the CharSequence; a C# string is never an ICharSequence, so
-    // they cannot succeed and are left out, and the contentEquals checks after them decide. isPseudoHeader(String)
-    // reaches getPseudoHeader(CharSequence) through a StringCharSequence, as Java passes the String as a CharSequence.
     public sealed class PseudoHeaderName
     {
         /**
@@ -90,7 +81,6 @@ public interface IHttp2Headers : IHeaders<ICharSequence, ICharSequence, IHttp2He
             this.requestOnly = requestOnly;
         }
 
-        // CLR: Java's implicit values().
         public static PseudoHeaderName[] Values()
         {
             return new[] { METHOD, SCHEME, AUTHORITY, PATH, STATUS, PROTOCOL };
@@ -283,7 +273,6 @@ public interface IHttp2Headers : IHeaders<ICharSequence, ICharSequence, IHttp2He
      *   1. All pseudo headers (order not specified).
      *   2. All non-pseudo headers (in insertion order).
      */
-    // CLR: inherited IHeaders.Iterator() (see the type comment).
 
     /**
      * Equivalent to {@link #getAll(Object)} but no intermediate list is generated.

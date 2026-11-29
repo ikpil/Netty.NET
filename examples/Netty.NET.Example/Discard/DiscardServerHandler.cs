@@ -21,8 +21,6 @@ namespace Netty.NET.Example.Discard;
 /**
  * Handles a server-side channel.
  */
-// CLR: channelRead0 is protected as the abstract SimpleChannelInboundHandler.ChannelRead0 it overrides (an override
-// cannot change the accessibility). cause.printStackTrace() writes Exception.ToString() to Console.Error.
 public class DiscardServerHandler : SimpleChannelInboundHandler<object>
 {
 

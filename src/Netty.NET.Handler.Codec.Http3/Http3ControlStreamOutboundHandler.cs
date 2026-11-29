@@ -26,9 +26,7 @@ using static Netty.NET.Handler.Codec.Http3.Http3CodecUtils;
 
 namespace Netty.NET.Handler.Codec.Http3;
 
-// CLR: The Long fields sentMaxPushId/sendGoAwayId are long?; ids print with the invariant culture. ChannelHandler
-// is IChannelHandler and Http3SettingsFrame IHttp3SettingsFrame. assert is Debug.Assert; isSharable() overrides
-// the IsSharable property. The @Nullable (org.jetbrains.annotations) annotations have no counterpart.
+// The @Nullable (org.jetbrains.annotations) annotations have no counterpart.
 internal sealed class Http3ControlStreamOutboundHandler
         : Http3FrameTypeDuplexValidationHandler<IHttp3ControlStreamFrame>
 {

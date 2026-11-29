@@ -22,13 +22,6 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Codec.Dns.Tests;
 
-// CLR: the char literals of the byte[] initializers are cast to byte, which Java narrows implicitly. The tests
-// reach the protected encodeName of the same package through its protected internal C# declaration.
-// SocketUtils.addressByName of a literal is IPAddress.Parse and InetAddress.getAddress() is GetAddressBytes();
-// 'address instanceof Inet4Address' is AddressFamily.InterNetwork. ThreadLocalRandom.current() is Random.Shared,
-// "a thread-safe Random instance that may be used concurrently from any thread"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.random.shared?view=net-10.0). readUnsignedByte() is
-// ByteBuf.ReadByte(), which returns the unsigned System.Byte.
 public class DefaultDnsRecordEncoderTest
 {
 
@@ -105,8 +98,6 @@ public class DefaultDnsRecordEncoderTest
         TestEncodeName0(new byte[] { 0 }, ".");
     }
 
-    // CLR: the private helper overload testEncodeName(byte[], String) is TestEncodeName0 because xUnit1024 forbids a
-    // helper overload with the name of a test method (as codec-base's ReleaseWhenMergeCumulateThrowsInExpand0).
     private static void TestEncodeName0(byte[] expected, string name)
     {
         DefaultDnsRecordEncoder encoder = new DefaultDnsRecordEncoder();
@@ -139,7 +130,6 @@ public class DefaultDnsRecordEncoderTest
         TestOptEcsRecordIp(IPAddress.Parse("::FF"));
     }
 
-    // CLR: Byte.SIZE is 8 (the bits of a byte).
     private static void TestOptEcsRecordIp(IPAddress address)
     {
         int addressBits = address.GetAddressBytes().Length * 8;
@@ -150,9 +140,6 @@ public class DefaultDnsRecordEncoderTest
         }
     }
 
-    // CLR: Byte.MAX_VALUE is the signed Java maximum 127, which is sbyte.MaxValue (byte.MaxValue is 255,
-    // https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types).
-    // getUnsignedInt returns uint and is compared as long, the Java result type.
     private static void TestIp(IPAddress address, int prefix)
     {
         int lowOrderBitsToPreserve = prefix % 8;

@@ -1,10 +1,5 @@
-// CLR: test-only stand-in for org.apache.mina.core.session.IoSession of Apache MINA 2.2.3 (the MINA version that
-// apacheds-protocol-dns 2.0.0.AM27 pins; mina.core.version in
-// https://github.com/apache/directory-server/blob/2.0.0.AM27/pom.xml):
+// Test fixture adapted from org.apache.mina.core.session.IoSession of Apache MINA 2.2.3 (the MINA version that apacheds-protocol-dns 2.0.0.AM27 pins; mina.core.version in https://github.com/apache/directory-server/blob/2.0.0.AM27/pom.xml).
 // https://github.com/apache/mina/blob/2.2.3/mina-core/src/main/java/org/apache/mina/core/session/IoSession.java
-// The interface takes the I prefix and keeps the members the stand-in's UDP sessions need. write(Object) returns no
-// WriteFuture and closeNow() no CloseFuture: the stand-in writes and closes synchronously on the acceptor thread, and
-// no caller waits on either future. SocketAddress is EndPoint.
 
 using System.Net;
 

@@ -20,8 +20,6 @@ namespace Netty.NET.Buffer.Tests;
  */
 public class PooledBigEndianHeapByteBufTest : AbstractPooledByteBufTest
 {
-    // CLR: a scoped allocator over the fixture's NativeMemoryAllocator replaces the JVM-global
-    // PooledByteBufAllocator.DEFAULT, so AbstractByteBufTest.Dispose can release it and prove zero reservations.
     public PooledBigEndianHeapByteBufTest()
     {
         Init(new PooledByteBufAllocator(false, maxOrder: 4, smallCacheSize: 0, nativeAllocator: Native));

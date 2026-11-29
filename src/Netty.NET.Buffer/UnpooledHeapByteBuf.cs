@@ -23,7 +23,6 @@ namespace Netty.NET.Buffer;
  * {@link UnpooledByteBufAllocator#heapBuffer(int, int)}, {@link Unpooled#buffer(int)} and
  * {@link Unpooled#wrappedBuffer(byte[])} instead of calling the constructor explicitly.
  */
-// CLR: Memory<byte> replaces Java ByteBuffer; allocation policy is carried by IByteBufAllocator.
 public class UnpooledHeapByteBuf : AbstractReferenceCountedByteBuf
 {
     private byte[] _array;

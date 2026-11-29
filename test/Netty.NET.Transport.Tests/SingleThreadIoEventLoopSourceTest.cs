@@ -44,13 +44,11 @@ public class SingleThreadIoEventLoopSourceTest
                 new TestIoHandlerFactory(e => new TestIoHandler(e)));
         loop.SetIoRatio(50);
         Assert.Equal(50, loop.GetIoRatio());
-        // CLR: ArgumentException replaces IllegalArgumentException (ObjectUtil.checkInRange).
         Assert.Throws<ArgumentException>(() => loop.SetIoRatio(0));
         Assert.Throws<ArgumentException>(() => loop.SetIoRatio(101));
         loop.ShutdownGracefullyAsync();
     }
 
-    // CLR: the local class TestIoHandler2 of the Java method is a nested class.
     private class TestIoHandler2 : TestIoHandler
     {
         internal TestIoHandler2(IThreadAwareExecutor executor) : base(executor)
@@ -95,12 +93,6 @@ public class SingleThreadIoEventLoopSourceTest
         group.ShutdownGracefullyAsync();
     }
 
-    // CLR: TestIoHandler.run blocks on its semaphore until wakeup(); shutdownGracefully() releases one permit,
-    // and the quiet-period pass of confirmShutdown() only queues WAKEUP_TASK, so the next run() never returns and
-    // the loop thread outlives the test, in Java as well. The forked JVM of the Java build exits regardless; the
-    // xUnit v3 runner waits for foreground threads and then reports a fatal error, so the loop threads of these
-    // tests are background threads.
-    // https://learn.microsoft.com/dotnet/api/system.threading.thread.isbackground
     private sealed class BackgroundThreadFactory(IThreadFactory threadFactory) : IThreadFactory
     {
         public Thread NewThread(Action r)
@@ -117,7 +109,6 @@ public class SingleThreadIoEventLoopSourceTest
 
         public Thread NewThread(Action r)
         {
-            // CLR: a background thread for the reason given on BackgroundThreadFactory.
             Thread thread = new Thread(() => r()) { IsBackground = true };
             Threads.Add(thread);
             return thread;
@@ -161,7 +152,6 @@ public class SingleThreadIoEventLoopSourceTest
         await loop.ShutdownGracefullyAsync();
     }
 
-    // CLR: the TestIoHandler::new method references become a factory delegate.
     private sealed class TestIoHandlerFactory(Func<IThreadAwareExecutor, IIoHandler> newHandler) : IIoHandlerFactory
     {
         public IIoHandler NewHandler(IThreadAwareExecutor ioExecutor)

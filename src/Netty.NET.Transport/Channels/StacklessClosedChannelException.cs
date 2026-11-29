@@ -22,7 +22,6 @@ namespace Netty.NET.Transport.Channels;
 /**
  * Cheap {@link ClosedChannelException} that does not fill in the stacktrace.
  */
-// CLR: serialVersionUID is JVM serialization metadata and has no counterpart.
 [UnstableApi]
 public sealed class StacklessClosedChannelException : ClosedChannelException
 {
@@ -46,7 +45,6 @@ public sealed class StacklessClosedChannelException : ClosedChannelException
         return ThrowableUtil.UnknownStackTrace(new StacklessClosedChannelException(), clazz, method);
     }
 
-    // CLR: replaces newInstance(clazz, method).initCause(cause); InnerException can only be set at construction.
     public static StacklessClosedChannelException NewInstance(Type clazz, string method, Exception cause)
     {
         return ThrowableUtil.UnknownStackTrace(new StacklessClosedChannelException(cause), clazz, method);

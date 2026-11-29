@@ -22,7 +22,6 @@ namespace Netty.NET.Handler.Codec.Http;
 /**
  * Provides some utility methods for HTTP message implementations.
  */
-// CLR: StringBuilder.setLength is the Length setter, and Map.Entry is the codec-base IEntry.
 internal static class HttpMessageUtil
 {
 

@@ -21,7 +21,6 @@ namespace Netty.NET.Resolver.Dns;
 /**
  * Used to generate new instances of {@link DnsQueryLifecycleObserver}.
  */
-// CLR: DnsQuestion is codec-dns IDnsQuestion.
 public interface IDnsQueryLifecycleObserverFactory
 {
     /**

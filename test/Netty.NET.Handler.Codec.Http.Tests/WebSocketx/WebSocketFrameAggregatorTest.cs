@@ -23,10 +23,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx;
 
-// CLR: the static initializer is the static constructor and System.arraycopy is Array.Copy. String.getBytes(UTF_8) is
-// Encoding.UTF8.GetBytes (CharsetUtil.UTF_8 is Encoding.UTF8, docs/codec-smtp-porting.md), Integer.MAX_VALUE is
-// int.MaxValue, assertArrayEquals is Assert.Equal over the arrays, and assertThrows(TooLongFrameException.class, ...)
-// is Assert.ThrowsAny<TooLongFrameException> (JUnit accepts subtypes too). readInbound() is ReadInbound<T>().
 public class WebSocketFrameAggregatorTest
 {
     private static readonly byte[] content1 = Encoding.UTF8.GetBytes("Content1");

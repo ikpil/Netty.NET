@@ -23,9 +23,6 @@ namespace Netty.NET.Handler.Codec.Quic;
  * A {@link QuicResetTokenGenerator} which creates new reset token by using the connection id by signing the given input
  * using <a href="https://www.ietf.org/archive/id/draft-ietf-quic-transport-29.html#section-10.4.2">HMAC algorithms</a>.
  */
-// CLR: the package-private class is internal. java.nio.ByteBuffer is ReadOnlyMemory<byte> (see
-// IQuicConnectionIdGenerator), a struct that cannot be null, so checkNotNull(cid) has no counterpart and remaining() is
-// Length.
 internal sealed class HmacSignQuicResetTokenGenerator : IQuicResetTokenGenerator
 {
     internal static readonly IQuicResetTokenGenerator INSTANCE = new HmacSignQuicResetTokenGenerator();

@@ -26,11 +26,6 @@ namespace Netty.NET.Handler.Codec.Socksx.V5;
 /**
  * The default {@link Socks5CommandResponse}.
  */
-// CLR: java.net.IDN is the shared Netty.NET.Common.Internal.IDN over IdnMapping with the IDN results;
-// IllegalArgumentException is ArgumentException and numbers in messages use the invariant culture (see
-// Netty.NET.Handler.Codec.Socks.SocksCmdRequest); StringUtil.simpleClassName is StringUtil.SimpleClassName,
-// StringBuilder.append(int) appends a non-negative port and a null bndAddr is appended as "null" (see
-// Netty.NET.Handler.Codec.Socksx.V4.DefaultSocks4CommandResponse).
 public sealed class DefaultSocks5CommandResponse : AbstractSocks5Message, ISocks5CommandResponse
 {
 

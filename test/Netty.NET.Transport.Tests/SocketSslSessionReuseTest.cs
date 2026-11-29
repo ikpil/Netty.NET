@@ -31,24 +31,11 @@ using static Netty.NET.Transport.Tests.TestsuitePermutation;
 
 namespace Netty.NET.Transport.Tests;
 
-// CLR: the TLS engine is SslStream behind SslHandler, which has no SSLEngine facade, so SslContext.newEngine(...)
-// and sessionContext() are not ported; new SslHandler(engine) over an engine of a context is that context's
-// NewHandler(alloc[, peerHost, peerPort]), whose source body is new SslHandler(newEngine(alloc[, peerHost,
-// peerPort]), startTls) (handler/src/main/java/io/netty/handler/ssl/ SslContext.java), and the engines'
-// setUseClientMode(...) calls have no counterpart, because JdkSslContext gives every engine its own mode
-// (configureAndWrapEngine calls setUseClientMode(isClient())). @ParameterizedTest with @MethodSource is [Theory]
-// with [MemberData], and the @Timeout(value, MILLISECONDS) the Timeout of the [Theory];
-// DisableDiscoveryEnumeration builds the builders when the theory runs, as JUnit calls the method source for each
-// test (as AbstractEncoderTest of codec-compression). The certificate is the pkitesting bundle of the source; an
-// exception of the static constructor fails every test as TypeInitializationException, the counterpart of
-// ExceptionInInitializerError, so the try/catch is not repeated (as BrotliDecoderTest of codec-compression).
 #pragma warning disable xUnit1069 // The xUnit Timeout bounds the Runner body, whose waits have no timeout in the source.
 #pragma warning disable xUnit1051 // The source's bind/connect/write/close calls do not observe the test cancellation.
 public class SocketSslSessionReuseTest : AbstractSocketTest
 {
 
-    // CLR: new hides the harness's instance logger, as the source's private static field hides the protected field of
-    // AbstractComboTestsuiteTest.
     private static new readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(SocketSslSessionReuseTest));
 
     private static readonly FileInfo CERT_FILE;
@@ -77,10 +64,6 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
         };
     }
 
-    // CLR: jdkAndOpenSSL() only serves testSslSessionTrustManagerResumption, which is CLR-inapplicable (transport
-    // porting manifest), and its second row is SslProvider.OPENSSL (netty-tcnative, library-not-ported), so it is not
-    // ported.
-
     [Theory(Timeout = 30000)]
     [MemberData(nameof(JdkOnly), DisableDiscoveryEnumeration = true)]
     public async Task TestSslSessionReuse(SslContextBuilder serverCtx, SslContextBuilder clientCtx)
@@ -88,36 +71,17 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
         await Run(TestContext.Current, (serverBootstrap, bootstrap) => TestSslSessionReuse0(sb, cb, serverCtx, clientCtx));
     }
 
-    // CLR: xUnit1024 forbids overloading the TestSslSessionReuse test name, hence the 0 suffix; private because xUnit1013
-    // flags public non-test methods on a test class. The source's run() passes serverCtx.build() and clientCtx.build();
-    // this body takes the builders and builds the contexts after setting the protocols (see below).
     private static async Task TestSslSessionReuse0(ServerBootstrap sb, Bootstrap cb,
                                                    SslContextBuilder serverCtxBldr, SslContextBuilder clientCtxBldr)
     {
         ReadAndDiscardHandler sh = new ReadAndDiscardHandler(true, true);
         ReadAndDiscardHandler ch = new ReadAndDiscardHandler(false, true);
         string[] protocols = { "TLSv1", "TLSv1.1", "TLSv1.2" };
-        // CLR: engine.setEnabledProtocols(protocols) on every engine of the two contexts is the builders'
-        // protocols(protocols), which JdkSslContext applies to each engine it creates (configureAndWrapEngine calls
-        // engine.setEnabledProtocols(protocols)), as testSslSessionTrustManagerResumption of the source sets them; the
-        // engine settings are internal to SslHandler here (SslHandler.ServerOptions()/ClientOptions()).
         SslContext serverCtx = serverCtxBldr.Protocols(protocols).Build();
         SslContext clientCtx = clientCtxBldr.Protocols(protocols).Build();
-        // CLR: clientCtx.sessionContext() (SSLSessionContext) is not ported and SslStream reports no session id (see the
-        // class comment). With the protocols above the session is a TLS 1.2 or older one, whose id the client learns from
-        // the ServerHello: "If a match is found ... the server will respond with the same value as was supplied by the
-        // client", "Otherwise, this field will contain a different value identifying the new session", and "The server may
-        // return an empty session_id to indicate that the session will not be cached and therefore cannot be resumed"
-        // (RFC 5246 7.4.1.3, https://www.rfc-editor.org/rfc/rfc5246.txt). So the client session context is
-        // ClientSessionContext, which records the non-empty ServerHello session ids the client channels receive, read
-        // before the client SslHandler; getIds() enumerates them, as the JSSE client cache enumerates the ids of its
-        // sessions. Measured on Windows (SChannel): the second ServerHello repeats the 32-byte id of the first, and as
-        // SChannel resumes sessions across the connections of one process (docs/handler-ssl-design.md, Known
-        // differences), the first connection of the next allocator permutation already resumes it, where each JSSE
-        // context has its own cache; the assertion compares the ids before and after the second connection either way.
+        // SslStream does not expose the session ID needed to verify TLS 1.2 session reuse.
         ClientSessionContext clientSessionContext = new ClientSessionContext();
 
-        // CLR: the anonymous ChannelInitializer bodies are ActionChannelInitializer delegates, as in SocketEchoSourceTest.
         sb.ChildHandler(new ActionChannelInitializer<IChannel>(sch =>
         {
             SslHandler engine = serverCtx.NewHandler(sch.Alloc());
@@ -129,7 +93,6 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
 
         cb.Handler(new ActionChannelInitializer<IChannel>(sch =>
         {
-            // CLR: InetSocketAddress is IPEndPoint.
             IPEndPoint serverAddr = (IPEndPoint) sc.LocalAddress;
             SslHandler engine = clientCtx.NewHandler(sch.Alloc(), serverAddr.Address.ToString(), serverAddr.Port);
 
@@ -158,7 +121,7 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
         }
         finally
         {
-            // CLR: awaitUninterruptibly() waits without rethrowing a failure, as ConfigureAwaitOptions.SuppressThrowing
+            // awaitUninterruptibly() waits without rethrowing a failure, as ConfigureAwaitOptions.SuppressThrowing
             // (as DatagramMulticastSourceTest).
             await sc.CloseAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
@@ -174,27 +137,14 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
         await future;
     }
 
-    // CLR: assertEquals(expected, actual, message) of two Sets compares them with Set.equals; xUnit's Assert.Equal has no
-    // message argument, so the sets are compared with SetEquals and the message keeps the JUnit text.
     private static void AssertEquals(ISet<string> expected, ISet<string> actual, string message)
     {
         Assert.True(expected.SetEquals(actual), message + " ==> expected: <[" + string.Join(", ", expected) +
                 "]> but was: <[" + string.Join(", ", actual) + "]>");
     }
 
-    // CLR: testSslSessionTrustManagerResumption is CLR-inapplicable (transport porting manifest): its subject is
-    // the ResumableX509ExtendedTrustManager callback resumeServerTrusted(chain, engine), which JSSE calls instead
-    // of checkServerTrusted when a session is resumed, and the SSLSession value it stores (putValue("key",
-    // "value") on the handshake session or the resumed session, read back with
-    // engine().getSession().getValue("key") on SslHandshakeCompletionEvent.SUCCESS).
-    // ResumableX509ExtendedTrustManager is jvm-only-replaced, SslStream has no session object with values, and
-    // SslHandler.engine() is internal. Its OPENSSL row (jdkAndOpenSSL()) is library-not-ported. Its helpers
-    // (SessionSettingTrustManager, the anonymous ReadAndDiscardHandler subclass with its sessionValue queue) are
-    // not ported, as in SSLEngineTest of the handler tests (mustCallResumeTrustedOnSessionResumption).
+    // SslStream exposes neither a trust callback specific to resumption nor a session object for retaining values.
 
-    // CLR: ExecutionException wraps the failure of a task for Future.get(); its counterpart is AggregateException, which
-    // "is used extensively in the Task Parallel Library (TPL)" to report a task's failure
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.aggregateexception?view=net-10.0).
     private static void RethrowHandlerExceptions(ReadAndDiscardHandler sh, ReadAndDiscardHandler ch)
     {
         if (sh.exception.Get() != null && !(sh.exception.Get() is IOException))
@@ -215,7 +165,6 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
         }
     }
 
-    // CLR: Enumeration<byte[]> is IEnumerator<byte[]> (hasMoreElements()/nextElement() are MoveNext()/Current).
     private static ISet<string> SessionIdSet(IEnumerator<byte[]> sessionIds)
     {
         ISet<string> idSet = new HashSet<string>();

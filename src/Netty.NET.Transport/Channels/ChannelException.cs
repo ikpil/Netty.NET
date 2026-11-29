@@ -22,7 +22,6 @@ namespace Netty.NET.Transport.Channels;
 /**
  * A {@link RuntimeException} which is thrown when an I/O operation fails.
  */
-// CLR: serialVersionUID is JVM serialization metadata and has no counterpart.
 public class ChannelException : Exception
 {
     /**
@@ -49,17 +48,12 @@ public class ChannelException : Exception
     /**
      * Creates a new exception.
      */
-    // CLR: RuntimeException(Throwable) has "a detail message of (cause==null ? null : cause.toString())"
-    // (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/RuntimeException.html), the Java
-    // text that ThrowableUtil.ThrowableToString builds.
     public ChannelException(Exception cause) : base(ThrowableUtil.ThrowableToString(cause), cause)
     {
     }
 
     protected ChannelException(string message, Exception cause, bool shared) : base(message, cause)
     {
-        // CLR: Exception has no suppression/writableStackTrace constructor flags; the stack trace is recorded only when
-        // an instance is thrown (https://learn.microsoft.com/dotnet/api/system.exception.stacktrace).
         Debug.Assert(shared);
     }
 

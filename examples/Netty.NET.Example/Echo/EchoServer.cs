@@ -29,13 +29,6 @@ namespace Netty.NET.Example.Echo;
 /**
  * Echoes back any received data from a client.
  */
-// CLR: System.getProperty is ExampleLauncher.GetProperty (the -Dname=value arguments)
-// and Integer.parseInt is int.Parse with an optional sign and the invariant culture. main blocks on bind(PORT).sync() and
-// closeFuture().sync(); the async Main awaits the Task<IChannel> of BindAsync (ChannelFuture f; f.channel() is its
-// result) and the channel's CloseFuture (docs/transport-porting.md: sync() is awaiting the Task).
-// group.shutdownGracefully() is ShutdownGracefullyAsync(), whose Task is discarded as Java discards the future.
-// NioServerSocketChannel.class is Channel<NioServerSocketChannel>(), and the anonymous ChannelInitializer is an
-// ActionChannelInitializer whose delegate is initChannel.
 public sealed class EchoServer
 {
 

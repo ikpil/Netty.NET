@@ -23,23 +23,6 @@ using Netty.NET.Common.Collections;
 
 namespace Netty.NET.Handler.Codec.Http.WebSocketx.Extensions;
 
-// CLR: the final class with a private constructor is a public sealed class; the package-private isWebsocketUpgrade and
-// computeMergeExtensionsHeaderValue are internal. List is IList (ArrayList is List, Collections.emptyList() an empty
-// array), Map is IDictionary: LinkedHashMap is the Common LinkedHashMap (insertion order, put replaces the value of an
-// existing key) and Collections.emptyMap() is ImmutableDictionary<string, string>.Empty
-// (https://learn.microsoft.com/en-us/dotnet/api/system.collections.immutable.immutabledictionary-2.empty?view=net-10.0).
-// String.split(regex) with the literal "," or ";" keeps Java's result in Split: "Trailing empty strings are therefore
-// not included in the resulting array", and "If the expression does not match any part of the input then the resulting
-// array has just one element, namely this string"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html#split(java.lang.String)), where
-// string.Split keeps trailing empty entries. trim() removes the chars up to U+0020 and is core's HttpUtil.TrimJava.
-// java.util.regex.Pattern is System.Text.RegularExpressions.Regex with the same pattern; Matcher.matches() is a match
-// of the whole input (the pattern is anchored by ^ and $ and the input is trimmed), and group(n), which "returns null"
-// when "the group specified failed to match any part of the input sequence"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/regex/Matcher.html), is the group's Value
-// only when Group.Success is true ("true if at least one substring was captured by this group",
-// https://learn.microsoft.com/en-us/dotnet/api/system.text.regularexpressions.group.success?view=net-10.0).
-// StringBuilder.setLength(n) is the Length setter.
 public sealed class WebSocketExtensionUtil
 {
 

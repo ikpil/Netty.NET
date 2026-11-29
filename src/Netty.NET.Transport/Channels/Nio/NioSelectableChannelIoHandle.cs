@@ -24,10 +24,6 @@ namespace Netty.NET.Transport.Channels.Nio;
  * {@link IoHandle} can be used together with {@link NioIoHandler} and so have events dispatched for
  * the {@link SelectableChannel}.
  */
-// CLR: S is a System.Net.Sockets.Socket, which the select()-based NioIoHandler accepts like a JDK SelectableChannel.
-// java.nio.channels.SelectionKey is jvm-only-replaced: the subclass receives the ready NioIoOps of the event, the
-// key state that a selected key reports through readyOps().
-// https://learn.microsoft.com/dotnet/api/system.net.sockets.socket.select
 public abstract class NioSelectableChannelIoHandle<S> : IIoHandle, INioIoHandle where S : Socket
 {
     private readonly S _channel;

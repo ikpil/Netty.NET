@@ -29,36 +29,15 @@ namespace Netty.NET.Transport.Tests;
 #pragma warning disable xUnit1051 // The source waits for and closes its channels independently of the test cancellation.
 public class SocketGatheringWriteSourceTest : AbstractSocketTest
 {
-    // CLR: xUnit's Fact.Timeout is an int number of milliseconds, so the source's long constant is an int constant.
     private const int TIMEOUT = 120000;
 
-    // CLR: Random.Shared ("a thread-safe Random instance that may be used concurrently from any thread",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.random.shared) replaces the shared java.util.Random, whose
-    // instances are threadsafe (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Random.html);
-    // testGatheringWriteSameEventLoop draws from it on an event loop.
     private static readonly Random random = Random.Shared;
     internal static readonly byte[] data = new byte[1048576];
 
     static SocketGatheringWriteSourceTest()
     {
-        // CLR: a System.Random seeded with random.Next() replaces new SplittableRandom(random.nextLong()) (the
-        // Random(int Seed) constructor takes a 32-bit seed), and
-        // Random.NextBytes ("Fills the elements of a specified array of bytes with random numbers",
-        // https://learn.microsoft.com/en-us/dotnet/api/system.random.nextbytes) replaces
-        // PlatformDependent.splittableRandomNextBytes.
         new Random(random.Next()).NextBytes(data);
     }
-
-    // CLR: the source's @AfterAll compressHeapDumps() calls TestUtils.compressHeapDumps(), which xz-compresses the
-    // *.hprof files written by TestUtils.dump(...) through HotSpotDiagnosticMXBean.dumpHeap ("Dumps the heap to
-    // the outputFile file in the same format as the hprof heap dump",
-    // https://docs.oracle.com/en/java/javase/21/docs/api/jdk.management/com/sun/management/HotSpotDiagnosticMXBean.html).
-    // That bean is the "Diagnostic management interface for the HotSpot Virtual Machine"; a.NET process dump is
-    // collected from outside the process with dotnet-dump instead ("a way to collect and analyze dumps on Windows,
-    // Linux, and macOS without any native debugger involved",
-    // https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-dump). This port's TestUtils therefore only
-    // keeps testMethodName(TestInfo) (see TestUtils.cs), so neither the dump nor this @AfterAll compression step
-    // is ported and no xUnit class fixture replaces it.
 
     [Fact(Timeout = TIMEOUT)]
     public async Task TestGatheringWrite()
@@ -66,7 +45,6 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestGatheringWrite0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestGatheringWrite test name.
     private async Task TestGatheringWrite0(ServerBootstrap sb, Bootstrap cb)
     {
         await TestGatheringWrite0(sb, cb, data, false, true);
@@ -78,7 +56,6 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestGatheringWriteNotAutoRead0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestGatheringWriteNotAutoRead test name.
     private async Task TestGatheringWriteNotAutoRead0(ServerBootstrap sb, Bootstrap cb)
     {
         await TestGatheringWrite0(sb, cb, data, false, false);
@@ -90,7 +67,6 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestGatheringWriteWithComposite0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestGatheringWriteWithComposite test name.
     private async Task TestGatheringWriteWithComposite0(ServerBootstrap sb, Bootstrap cb)
     {
         await TestGatheringWrite0(sb, cb, data, true, true);
@@ -102,7 +78,6 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestGatheringWriteWithCompositeNotAutoRead0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestGatheringWriteWithCompositeNotAutoRead test name.
     private async Task TestGatheringWriteWithCompositeNotAutoRead0(ServerBootstrap sb, Bootstrap cb)
     {
         await TestGatheringWrite0(sb, cb, data, true, false);
@@ -115,10 +90,8 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestGatheringWriteBig0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestGatheringWriteBig test name.
     private async Task TestGatheringWriteBig0(ServerBootstrap sb, Bootstrap cb)
     {
-        // CLR: SplittableRandom(random.nextLong()) and splittableRandomNextBytes are replaced as for data above.
         Random rng = new Random(random.Next());
         byte[] bigData = new byte[1024 * 1024 * 50];
         rng.NextBytes(bigData);
@@ -141,7 +114,6 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
         IChannel sc = await sb.BindAsync();
         IChannel cc = await cb.ConnectAsync(sc.LocalAddress);
 
-        // CLR: a System.Random seeded from random replaces new SplittableRandom(random.nextLong()).
         Random rng = new Random(random.Next());
 
         for (int i = 0; i < data.Length;)
@@ -167,8 +139,6 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
         }
 
         Task cf = cc.WriteAndFlushAsync(Unpooled.EmptyBuffer);
-        // CLR: Channel.voidPromise() has no counterpart because every outbound operation returns its own Task
-        // (IChannel.cs), so assertNotEquals(cc.voidPromise(), cf) checks that writeAndFlush returned that Task.
         Assert.NotNull(cf);
 
         try
@@ -218,7 +188,6 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestGatheringWriteSameEventLoop0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestGatheringWriteSameEventLoop test name.
     private async Task TestGatheringWriteSameEventLoop0(ServerBootstrap sb, Bootstrap cb)
     {
         // Ensure all clients are on the same EventLoop.
@@ -228,15 +197,9 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
         }
         catch (NotSupportedException)
         {
-            // CLR: NotSupportedException ("thrown when an invoked method is not supported",
-            // https://learn.microsoft.com/en-us/dotnet/api/system.notsupportedexception) is the
-            // UnsupportedOperationException counterpart, and xUnit v3's Assert.Skip ("support dynamically skipping a
-            // test at runtime", https://xunit.net/docs/getting-started/v3/whats-new) replaces TestAbortedException; it
-            // takes no cause.
             Assert.Skip("Not supported by this EventLoopGroup: " + cb.Config.Group);
         }
 
-        // CLR: AtomicInteger.getAndIncrement() is Interlocked.Increment(ref...) - 1 on these fields.
         int sHandlersIdx = 0;
         int cHandlersIdx = 0;
         TestServerHandler[] sHandlers = new TestServerHandler[] {
@@ -248,7 +211,6 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
                 new TestHandler(true)
         };
 
-        // CLR: ActionChannelInitializer carries the initChannel body of the source's anonymous ChannelInitializer.
         cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
                 ch.Pipeline.AddLast(cHandlers[Interlocked.Increment(ref cHandlersIdx) - 1])));
 
@@ -332,8 +294,6 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
         return completed == future;
     }
 
-    // CLR: completes the up-front promise with the outcome of the write Task, as the promise passed to
-    // writeAndFlush(msg, promise) would have been completed.
     private static async Task Cascade(Task future, TaskCompletionSource promise)
     {
         try
@@ -369,7 +329,7 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
 
             if (received.ReadableBytes >= expectedBytes)
             {
-                // CLR: SetResult throws when already completed, as Promise.setSuccess(null) does.
+                // SetResult throws when already completed, as Promise.setSuccess(null) does.
                 doneReadingPromise.SetResult();
             }
         }
@@ -382,9 +342,6 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
 
         public override void ChannelInactive(IChannelHandlerContext ctx)
         {
-            // CLR: InvalidOperationException ("thrown when a method call is invalid for the object's current state",
-            // https://learn.microsoft.com/en-us/dotnet/api/system.invalidoperationexception) is the
-            // IllegalStateException counterpart.
             doneReadingPromise.TrySetException(new InvalidOperationException("server closed!"));
             base.ChannelInactive(ctx);
         }
@@ -394,7 +351,6 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
     {
         private readonly bool autoRead;
         internal volatile IChannel channel;
-        // CLR: AtomicReference<Throwable>.compareAndSet(null, cause) is Interlocked.CompareExchange on this field.
         internal Exception exception;
 
         internal TestHandler(bool autoRead)

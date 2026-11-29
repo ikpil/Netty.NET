@@ -46,9 +46,6 @@ namespace Netty.NET.Transport.Channels.Sockets;
  * </tr>
  * </table>
  */
-// CLR: setAllowHalfClosure and the ChannelConfig setters that Java re-declares here only to narrow
-// the return type to SocketChannelConfig are inherited unchanged; a C# interface cannot narrow an
-// inherited member's return type without hiding it.
 public interface ISocketChannelConfig : IDuplexChannelConfig
 {
     /**

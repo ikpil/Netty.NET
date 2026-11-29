@@ -27,18 +27,6 @@ using static Netty.NET.Handler.Codec.Http2.Http2FrameCodecBuilder;
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
-// CLR: the Local transport is the Transport port (MultiThreadIoEventLoopGroup with LocalIoHandler.NewFactory(),
-// LocalServerChannel, LocalChannel, docs/transport-porting.md, Tests); sync()/syncUninterruptibly() on a
-// ChannelFuture is awaiting its Task, and Promise<Http2StreamChannel> is TaskCompletionSource<IHttp2StreamChannel>
-// (src/Netty.NET.Handler.Codec.Http2/Http2StreamChannelBootstrap.cs, docs/codec-http-porting.md, Shared CLR
-// adaptations). getClass().getName() is GetType().FullName. The anonymous ChannelInitializer bodies are
-// ActionChannelInitializer delegates, CountDownLatch is CountdownEvent and await(timeout) Wait(timeout,
-// TestContext.Current.CancellationToken), and Mockito's mock/when(...).thenReturn are Moq
-// Mock<T>/Setup(...).Returns. Future.get() throws ExecutionException with the cause, awaiting the Task throws the
-// cause itself, so assertThrows(ExecutionException) with assertInstanceOf(T, e.getCause()) is
-// Assert.ThrowsAnyAsync<T>, and assertInstanceOf is Assert.IsAssignableFrom (same section). InterruptedException
-// is ThreadInterruptedException, which Thread.Interrupt() raises in a blocked thread
-// (https://learn.microsoft.com/en-us/dotnet/api/system.threading.thread.interrupt?view=net-10.0).
 public class Http2StreamChannelBootstrapTest
 {
 
@@ -125,7 +113,7 @@ public class Http2StreamChannelBootstrapTest
         }));
     }
 
-    // CLR: close().syncUninterruptibly() is awaiting the close Task, so the helper returns a Task.
+    // close().syncUninterruptibly() is awaiting the close Task, so the helper returns a Task.
     private static async Task SafeClose(IChannel channel)
     {
         if (channel != null)
@@ -141,16 +129,6 @@ public class Http2StreamChannelBootstrapTest
         }
     }
 
-    // CLR: the @Deprecated open0(ChannelHandlerContext, Promise), whose @deprecated text names open() and
-    // open(Promise), is not ported as a public member
-    // (src/Netty.NET.Handler.Codec.Http2/Http2StreamChannelBootstrap.cs: its body is the private Open0 that
-    // OpenAsync runs), so the test reaches the same body through the named replacement OpenAsync(promise): the
-    // mocked channel's pipeline returns the mocked context for Context(typeof(Http2MultiplexHandler)), which is
-    // how open(Promise) finds the context that the source passes to open0 directly, and the mocked executor
-    // reports InEventLoop(), so OpenAsync runs Open0 at once, as the direct call does. new
-    // DefaultPromise<Http2StreamChannel>(mock(EventExecutor.class)) is a TaskCompletionSource;
-    // IllegalStateException is InvalidOperationException (Http2ChannelDuplexHandler.NewStream throws it when no
-    // Http2FrameCodec was found).
     [Fact]
     public void Open0FailsPromiseOnHttp2MultiplexHandlerError()
     {

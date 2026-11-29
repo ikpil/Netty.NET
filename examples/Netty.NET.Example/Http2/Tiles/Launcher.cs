@@ -34,11 +34,6 @@ namespace Netty.NET.Example.Http2.Tiles;
  * version 1.0.2 or greater.
  * </p>
  */
-// CLR: main(String[]) blocks on http.start().sync(); it is the async Main, which awaits StartAsync() of both servers and
-// then the HTTP server's CloseFuture (docs/transport-porting.md: sync() is awaiting the Task). The JDK provider is
-// SslStream (OpenSsl is library-not-ported, docs/handler-porting.md). EventLoopGroup is IEventLoopGroup;
-// e.printStackTrace() writes the exception to Console.Error and group.shutdownGracefully() is
-// ShutdownGracefullyAsync(), whose Task is discarded as Java discards the future.
 public sealed class Launcher
 {
 

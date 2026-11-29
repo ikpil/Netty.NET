@@ -29,8 +29,6 @@ public class DuplicatedByteBufTest : AbstractContiguousByteBufTest
 
     protected override ByteBuf NewBuffer(int length, int maxCapacity)
     {
-        // CLR: the fixture's unpooled heap allocator stands in for Unpooled.buffer, as in BigEndianHeapByteBufTest,
-        // and the internal ByteBufView duplicate constructor replaces the deprecated DuplicatedByteBuf constructor.
         ByteBuf wrapped = Allocator.HeapBuffer(length, maxCapacity);
         ByteBuf buffer = new ByteBufView(wrapped);
         Assert.Equal(wrapped.WriterIndex, buffer.WriterIndex);
@@ -38,8 +36,6 @@ public class DuplicatedByteBufTest : AbstractContiguousByteBufTest
         return buffer;
     }
 
-    // CLR: the inherited AbstractByteBufTest.testMaxFastWritableBytes is declared per finite-capacity
-    // fixture in this port (see BigEndianHeapByteBufTest); the original runs it on the duplicate too.
     [Fact]
     public void TestMaxFastWritableBytes()
     {
@@ -57,7 +53,6 @@ public class DuplicatedByteBufTest : AbstractContiguousByteBufTest
     [Fact]
     public void ShouldNotAllowNullInConstructor()
     {
-        // CLR: ArgumentNullException replaces NullPointerException.
         Assert.Throws<ArgumentNullException>(() =>
         {
             new ByteBufView(null);

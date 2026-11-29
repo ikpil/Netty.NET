@@ -21,13 +21,10 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Codec.Quic;
 
-// CLR-only: the IQuicStreamChannelConfig of MsQuicStreamChannel, the counterpart of the JNI unit
-// QuicheQuicStreamChannelConfig (jvm-only-replaced), with its behavior: half-closure is allowed by default and only a
-// bidirectional stream supports changing it (ALLOW_HALF_CLOSURE is an option of bidirectional streams only), and
-// READ_FRAMES selects IQuicStreamFrame reads. The DirectIoByteBufAllocator wrapper only gave quiche direct memory and is
-// not ported (jvm-only-replaced), so the allocator is the configured one. Java's setOption(READ_FRAMES, value) sets the
-// value and then returns super.setOption(...), which is false for an option the base config does not know; here SetValue
-// returns true, because the option is set.
+// The IQuicStreamChannelConfig of MsQuicStreamChannel, the counterpart of the JNI unit QuicheQuicStreamChannelConfig
+// (jvm-only-replaced), with its behavior: half-closure is allowed by default and only a bidirectional stream supports
+// changing it (ALLOW_HALF_CLOSURE is an option of bidirectional streams only), and READ_FRAMES selects
+// IQuicStreamFrame reads.
 internal sealed class MsQuicStreamChannelConfig : DefaultChannelConfig, IQuicStreamChannelConfig
 {
     private volatile bool allowHalfClosure = true;

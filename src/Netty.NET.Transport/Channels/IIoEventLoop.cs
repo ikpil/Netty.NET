@@ -35,8 +35,6 @@ public interface IIoEventLoop : IEventLoop, IIoEventLoopGroup
         return this;
     }
 
-    // CLR: IEventLoop and IEventLoopGroup both declare register(Channel); redeclaring it removes the ambiguity for
-    // callers that hold an IIoEventLoop.
     new Task RegisterAsync(IChannel channel, CancellationToken cancellationToken = default);
 
     /**
@@ -45,7 +43,6 @@ public interface IIoEventLoop : IEventLoop, IIoEventLoopGroup
      * @param handle        the {@link IoHandle} to register.
      * @return              the {@link Future} that is notified once the operations completes.
      */
-    // CLR: Task<IIoRegistration> replaces Future<IoRegistration>.
     new Task<IIoRegistration> RegisterAsync(IIoHandle handle);
 
     // Force sub-classes to implement.

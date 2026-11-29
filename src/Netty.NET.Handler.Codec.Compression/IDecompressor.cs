@@ -31,19 +31,6 @@ namespace Netty.NET.Handler.Codec.Compression;
  * This API is still in progress as part of the decompression migration tracked by
  * <a href="https://github.com/netty/netty/issues/16743">#16743</a>.
  */
-// CLR: the Java interface takes the I prefix and @UnstableApi is the Common [UnstableApi] attribute. The interface keeps
-// the Java close() method as Close(), as Transport's IIoHandle does for AutoCloseable. Decompressors are used in
-// try-with-resources, which calls close() "automatically when exiting a try-with-resources block"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/AutoCloseable.html); the C# counterpart is the
-// using statement, which disposes "the acquired IDisposable instance" when control leaves its block
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/using). The interface therefore extends
-// IDisposable and implements IDisposable.Dispose() as a call of Close(); an interface implements a member of a base
-// interface with the explicit interface implementation syntax
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface). Implementations implement
-// Close(), not Dispose(). status() is Status_(): a method named Status cannot be declared next to the nested Status
-// enum ("The type 'type name' already contains a definition for 'identifier'",
-// https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0102), and the nested type keeps its Java name, as
-// HAProxyTLV.type() is Type_() in docs/codec-haproxy-porting.md. C# has no throws clauses.
 [UnstableApi]
 public interface IDecompressor : IDisposable
 {
@@ -82,7 +69,6 @@ public interface IDecompressor : IDisposable
      */
     void Close();
 
-    // CLR: the using statement's Dispose() closes the decompressor (see the interface comment).
     void IDisposable.Dispose()
     {
         Close();
@@ -112,9 +98,6 @@ public interface IDecompressor : IDisposable
         COMPLETE,
     }
 
-    // CLR: the abstract class nested in the interface stays nested (C# interfaces may declare nested types,
-    // https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface); its build(ByteBufAllocator)
-    // takes the Buffer port's IByteBufAllocator.
     [UnstableApi]
     public abstract class AbstractDecompressorBuilder
     {

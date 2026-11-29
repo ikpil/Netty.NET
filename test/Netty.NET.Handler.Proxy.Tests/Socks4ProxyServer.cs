@@ -24,8 +24,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Proxy.Tests;
 
-// CLR: see ProxyServer for the address and helper mappings. The SOCKS4 message interfaces take the I prefix;
-// pipeline.remove(Class) is Remove<T>(). The inner handler classes take this server as a constructor argument.
 internal sealed class Socks4ProxyServer : ProxyServer
 {
     internal Socks4ProxyServer(bool useSsl, TestMode testMode, EndPoint destination)

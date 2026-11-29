@@ -18,7 +18,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Resolver.Dns;
 
-// CLR: EventLoop is the Transport IEventLoop.
 public sealed class NoopDnsCnameCache : IDnsCnameCache
 {
 

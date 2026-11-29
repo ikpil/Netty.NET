@@ -22,8 +22,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Translates HTTP/1.x object reads into HTTP/2 frames.
  */
-// CLR: FullHttpMessage is IFullHttpMessage, whose content() is the Content property; "throws
-// Http2Exception"/"throws Exception" have no checked-exception counterpart.
 public class InboundHttpToHttp2Adapter : ChannelInboundHandlerAdapter
 {
     private readonly IHttp2Connection connection;

@@ -34,9 +34,6 @@ public class SocketAutoReadSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestAutoReadOffDuringReadOnlyReadsOneTime0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestAutoReadOffDuringReadOnlyReadsOneTime test name, so the source's
-    // runner body and its private (readOutsideEventLoopThread, sb, cb) overload are both named
-    // TestAutoReadOffDuringReadOnlyReadsOneTime0.
     private async Task TestAutoReadOffDuringReadOnlyReadsOneTime0(ServerBootstrap sb, Bootstrap cb)
     {
         await TestAutoReadOffDuringReadOnlyReadsOneTime0(true, sb, cb);
@@ -72,7 +69,6 @@ public class SocketAutoReadSourceTest : AbstractSocketTest
             clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
 
             // 3 bytes means 3 independent reads for TestRecvByteBufAllocator
-            // CLR: the source does not wait for these writes; their returned Tasks are not observed either.
             _ = clientChannel.WriteAndFlushAsync(RandomBufferType(clientChannel.Alloc(), new byte[3], 0, 3));
             await serverInitializer.autoReadHandler.AssertSingleRead();
 
@@ -197,8 +193,6 @@ public class SocketAutoReadSourceTest : AbstractSocketTest
      */
     private sealed class TestRecvByteBufAllocator : IRecvByteBufAllocator
     {
-        // CLR: the source's covariant ExtendedHandle newHandle() returns IRecvByteBufAllocator.IHandle here, and its
-        // anonymous ExtendedHandle is the nested ExtendedHandle class.
         public IRecvByteBufAllocator.IHandle NewHandle()
         {
             return new ExtendedHandle();

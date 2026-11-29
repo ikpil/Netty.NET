@@ -18,7 +18,6 @@ using System.Threading.Tasks;
 
 namespace Netty.NET.Transport.Channels.Sockets;
 
-// CLR: a Task reports completion; caller-supplied ChannelPromise overloads are folded into each operation.
 /**
  * A duplex {@link Channel} that has two sides that can be shutdown independently.
  */

@@ -26,9 +26,6 @@ namespace Netty.NET.Handler.Codec.Http2;
  * application-specific processing. Note that frames of an unknown type (i.e. HTTP/2 extensions)
  * will skip all protocol checks and be given directly to the listener for processing.
  */
-// CLR: Closeable keeps close() as Close() and implements IDisposable.Dispose() with it (docs/handler-porting.md:
-// "Closeable keeps close() as Close() and implements IDisposable.Dispose() with it").
-// CLR: List<Object> out is IList<object> @out.
 public interface IHttp2ConnectionDecoder : IDisposable
 {
 

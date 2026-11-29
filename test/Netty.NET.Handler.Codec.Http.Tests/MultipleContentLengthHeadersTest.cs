@@ -22,9 +22,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Http.Tests;
 
-// CLR: IllegalArgumentException is ArgumentException, so assertInstanceOf is
-// Assert.IsAssignableFrom<ArgumentException>; AssertJ's assertThat(list).contains(x) and
-// assertThat(message).contains(s) are Assert.Contains.
 public class MultipleContentLengthHeadersTest
 {
 

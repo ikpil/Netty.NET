@@ -28,8 +28,6 @@ namespace Netty.NET.Handler.Codec;
 // every fault, into the aggregate promise.
 internal static class ExecutorPromiseCombiner
 {
-    // CLR: the combined Task of a new promise for the WriteAsync overrides, whose returned Task replaces the caller's
-    // promise. The promise runs its continuations asynchronously, as the Transport's write Tasks it stands for do.
     internal static Task Combine(IChannelHandlerContext ctx, IReadOnlyList<Task> futures)
     {
         TaskCompletionSource promise = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -37,7 +35,6 @@ internal static class ExecutorPromiseCombiner
         return promise.Task;
     }
 
-    // CLR: completes promise with the combined outcome of futures.
     internal static void Combine(IChannelHandlerContext ctx, IReadOnlyList<Task> futures, TaskCompletionSource promise)
     {
         Task[] snapshot = [.. futures];
@@ -70,12 +67,10 @@ internal static class ExecutorPromiseCombiner
             this.promise = promise;
         }
 
-        // CLR: runs on the executor, one completion at a time.
         internal void OperationComplete()
         {
             if (++doneCount == futures.Length)
             {
-                // CLR: every future has completed, so Task.WhenAll returns a completed Task.
                 promise.TrySetFromTask(Task.WhenAll(futures));
             }
         }

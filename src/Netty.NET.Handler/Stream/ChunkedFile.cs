@@ -28,15 +28,6 @@ namespace Netty.NET.Handler.Stream;
  * <a href="https://en.wikipedia.org/wiki/Zero-copy">zero-copy file transfer</a>
  * such as {@code sendfile()}, you might want to use {@link FileRegion} instead.
  */
-// CLR: java.io.File is FileInfo (docs/common-clr-design.md; Transport DefaultFileRegion takes a FileInfo) and
-// RandomAccessFile is FileStream (the type Transport DefaultFileRegion takes for a file, docs/transport-porting.md);
-// new RandomAccessFile(file, "r") opens a read-only FileStream. file.length() is FileStream.Length, file.seek(offset)
-// is Seek(offset, SeekOrigin.Begin) ("Sets the file-pointer offset, measured from the beginning of this file",
-// https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/RandomAccessFile.html), and
-// file.getChannel().isOpen() is FileStream.CanRead, which is "false if the stream is closed or was opened with
-// write-only access" (https://learn.microsoft.com/en-us/dotnet/api/system.io.filestream.canread?view=net-10.0); a
-// RandomAccessFile is always readable ("r" or "rw"). The @Deprecated readChunk(ChannelHandlerContext) is not ported
-// with ChunkedInput's (see IChunkedInput). The public members are virtual because the Java class is not final.
 public class ChunkedFile : IChunkedInput<ByteBuf>
 {
 

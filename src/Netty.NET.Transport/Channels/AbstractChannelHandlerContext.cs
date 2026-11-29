@@ -28,22 +28,12 @@ using Netty.NET.Common.Internal.Logging;
 namespace Netty.NET.Transport.Channels;
 
 /// <summary>A handler's position in the pipeline. Inbound events travel forward; outbound operations travel backward.</summary>
-// CLR dispatch: every invocation below keeps the source shape (head check, then the handler interface). The source's
-// extra instanceof ChannelInboundHandlerAdapter/ChannelDuplexHandler/ChannelOutboundHandlerAdapter branches only
-// work around HotSpot's secondary-supers cache (JDK-8180450). A C# call through the adapter class would also bypass a
-// handler that re-implements the interface explicitly (C# interface re-implementation,
-// https://learn.microsoft.com/dotnet/csharp/language-reference/language-specification/interfaces), so the CLR
-// dispatches through the interface. Outbound operations return the Task that replaces their ChannelPromise
-// (https://learn.microsoft.com/dotnet/api/system.threading.tasks.taskcompletionsource); a CancellationToken is the
-// only producer-side input, so isNotValidPromise checks its cancellation.
+// A CancellationToken is the only producer-side input, so isNotValidPromise checks its cancellation.
 internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, IResourceLeakHint
 {
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(AbstractChannelHandlerContext));
     internal volatile AbstractChannelHandlerContext Next;
     internal volatile AbstractChannelHandlerContext Prev;
-
-    // CLR: Interlocked.CompareExchange on _handlerState replaces the AtomicIntegerFieldUpdater HANDLER_STATE_UPDATER
-    // (https://learn.microsoft.com/dotnet/api/system.threading.interlocked.compareexchange).
 
     /**
      * {@link ChannelHandler#handlerAdded(ChannelHandlerContext)} is about to be called.
@@ -83,8 +73,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
 
     private volatile int _handlerState = INIT;
 
-    // CLR: the handler instance replaces Class<? extends ChannelHandler>; the mask binds the handler's interface
-    // methods without invoking them. HeadContext and TailContext are their own handler and pass null.
     internal AbstractChannelHandlerContext(DefaultChannelPipeline pipeline, IEventExecutor executor, string name, IChannelHandler handler)
     {
         _name = ObjectUtil.CheckNotNull(name, "name");
@@ -134,7 +122,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    // CLR: interface dispatch after the head check (see the class comment).
                     IChannelHandler handler = next.Handler;
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
@@ -176,7 +163,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    // CLR: interface dispatch after the head check (see the class comment).
                     IChannelHandler handler = next.Handler;
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
@@ -218,7 +204,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    // CLR: interface dispatch after the head check (see the class comment).
                     IChannelHandler handler = next.Handler;
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
@@ -260,7 +245,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    // CLR: interface dispatch after the head check (see the class comment).
                     IChannelHandler handler = next.Handler;
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
@@ -364,7 +348,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    // CLR: interface dispatch after the head check (see the class comment).
                     IChannelHandler handler = next.Handler;
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
@@ -408,7 +391,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    // CLR: interface dispatch after the head check (see the class comment).
                     IChannelHandler handler = next.Handler;
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
@@ -450,7 +432,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    // CLR: interface dispatch after the head check (see the class comment).
                     IChannelHandler handler = next.Handler;
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
@@ -492,7 +473,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    // CLR: interface dispatch after the head check (see the class comment).
                     IChannelHandler handler = next.Handler;
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
@@ -522,9 +502,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         return this;
     }
 
-    // CLR: bind(localAddress) and bind(localAddress, promise) are one Task-returning operation; the returned Task is
-    // the promise. Across executors the operation is re-invoked from this context, as the source runnable does, and
-    // its Task completes the promise returned here.
     public Task BindAsync(EndPoint localAddress, CancellationToken cancellationToken = default)
     {
         ObjectUtil.CheckNotNull(localAddress, "localAddress");
@@ -545,7 +522,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    // CLR: interface dispatch after the head check (see the class comment).
                     IChannelHandler handler = next.Handler;
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
@@ -590,7 +566,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    // CLR: interface dispatch after the head check (see the class comment).
                     IChannelHandler handler = next.Handler;
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
@@ -639,7 +614,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    // CLR: interface dispatch after the head check (see the class comment).
                     IChannelHandler handler = next.Handler;
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
@@ -682,7 +656,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    // CLR: interface dispatch after the head check (see the class comment).
                     IChannelHandler handler = next.Handler;
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
@@ -725,7 +698,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    // CLR: interface dispatch after the head check (see the class comment).
                     IChannelHandler handler = next.Handler;
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
@@ -741,8 +713,8 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                 }
             }
 
-            // CLR: forwards from next as the other operations do. The pinned source calls deregister(promise) on this
-            // context here, which would select the same not-yet-invokable next context again.
+            // The pinned source calls deregister(promise) on this context here, which would select the same
+            // not-yet-invokable next context again.
             return next.DeregisterAsync(cancellationToken);
         }
 
@@ -763,7 +735,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    // CLR: interface dispatch after the head check (see the class comment).
                     IChannelHandler handler = next.Handler;
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
@@ -793,7 +764,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         return this;
     }
 
-    // CLR: write(msg) and write(msg, promise) are one Task-returning operation.
     public Task WriteAsync(object msg, CancellationToken cancellationToken = default)
     {
         return Write(msg, false, cancellationToken);
@@ -812,7 +782,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    // CLR: interface dispatch after the head check (see the class comment).
                     IChannelHandler handler = next.Handler;
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
@@ -836,14 +805,12 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         }
         else
         {
-            // CLR: a null promise is channel().voidPromise() (see SafeExecute).
             SafeExecute(executor, GetInvokeTasks().flushTask, null, null, false);
         }
 
         return this;
     }
 
-    // CLR: writeAndFlush(msg) and writeAndFlush(msg, promise) are one Task-returning operation.
     public Task WriteAndFlushAsync(object msg, CancellationToken cancellationToken = default)
     {
         return Write(msg, true, cancellationToken);
@@ -868,7 +835,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                         // DON'T CHANGE
                         // Duplex handlers implements both out/in interfaces causing a scalability issue
                         // see https://bugs.openjdk.org/browse/JDK-8180450
-                        // CLR: interface dispatch after the head check (see the class comment).
                         IChannelHandler handler = next.Handler;
                         DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                         if (handler == headContext)
@@ -892,7 +858,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                             // DON'T CHANGE
                             // Duplex handlers implements both out/in interfaces causing a scalability issue
                             // see https://bugs.openjdk.org/browse/JDK-8180450
-                            // CLR: interface dispatch after the head check (see the class comment).
                             IChannelHandler handler = next.Handler;
                             DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                             if (handler == headContext)
@@ -937,8 +902,8 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
     {
         ObjectUtil.CheckNotNull(msg, "msg");
 
-        // CLR: IsNotValidPromise only reads the CancellationToken and cannot throw, so the source's
-        // release-and-rethrow guard for its RuntimeException has nothing to guard.
+        // IsNotValidPromise only reads the CancellationToken and cannot throw, so the source's release-and-rethrow
+        // guard for its RuntimeException has nothing to guard.
         if (IsNotValidPromise(cancellationToken))
         {
             ReferenceCountUtil.Release(msg);
@@ -948,15 +913,12 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         return true;
     }
 
-    // CLR: Every CLR operation returns an observable Task, so there is no VoidChannelPromise whose failure is only
-    // logged.
+    // Every CLR operation returns an observable Task, so there is no VoidChannelPromise whose failure is only logged.
     private static Task NotifyOutboundHandlerException(Exception cause)
     {
         return Task.FromException(cause);
     }
 
-    // CLR: the ChannelPromise checks (already done, foreign channel, VoidChannelPromise, CloseFuture) guard producer
-    // arguments that the Task-returning operations do not take; the CancellationToken carries the cancellation.
     private static bool IsNotValidPromise(CancellationToken cancellationToken)
     {
         // Check if the promise was cancelled and if so signal that the processing of the operation
@@ -1009,8 +971,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         _handlerState = REMOVE_COMPLETE;
     }
 
-    // CLR: CS0420 does not apply to Interlocked, which performs its own full-fence access
-    // (https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-messages/cs0420).
 #pragma warning disable CS0420
     internal bool SetAddComplete()
     {
@@ -1092,8 +1052,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         return Channel.HasAttr(key);
     }
 
-    // CLR: an instance member, because a null promise stands for channel().voidPromise(), whose setFailure fires
-    // exceptionCaught through the pipeline of a registered channel (VoidChannelPromise(channel, true)).
     private bool SafeExecute(IEventExecutor executor, Action runnable,
         TaskCompletionSource promise, object msg, bool lazy)
     {
@@ -1177,8 +1135,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         return '\'' + _name + "' will handle the message from this point.";
     }
 
-    // CLR: Java prints simpleClassName(ChannelHandlerContext.class); the C# interface carries the I prefix, so the
-    // Java interface name is kept as text.
     public override string ToString()
     {
         return "ChannelHandlerContext" + '(' + _name + ", " + Channel + ')';
@@ -1195,7 +1151,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         return tasks;
     }
 
-    // CLR: the pooled WriteTask uses the Common Recycler (Recycler.Create), and its Runnable is the cached run delegate.
     internal sealed class WriteTask
     {
         private static readonly Recycler<WriteTask> RECYCLER = Recycler.Create<WriteTask>(handle => new WriteTask(handle));
@@ -1220,7 +1175,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         private AbstractChannelHandlerContext ctx;
         private object msg;
         private TaskCompletionSource promise;
-        // CLR: the operation's CancellationToken travels with the write, as its ChannelPromise does.
         private CancellationToken cancellationToken;
         private int size; // sign bit controls flush
 
@@ -1298,7 +1252,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         }
     }
 
-    // CLR: the cached Runnables are Action delegates.
     internal sealed class Tasks
     {
         internal readonly Action fireChannelReadCompleteTask;

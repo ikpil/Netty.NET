@@ -26,11 +26,8 @@ using Netty.NET.Transport.Channels.Local;
 
 namespace Netty.NET.Resolver.Dns.Tests;
 
-// CLR: InetSocketAddress is EndPoint: new InetSocketAddress(InetAddress.getByAddress(host, bytes), port) is an
-// IPEndPoint of new IPAddress(bytes), which carries no host name, and createUnresolved a DnsEndPoint.
-// loop.schedule(Callable, 1, SECONDS).get() is loop.ScheduleAsync(Func, TimeSpan) awaited. A recorded error is
-// rethrown with ExceptionDispatchInfo. shutdownGracefully() is ShutdownGracefullyAsync() without waiting, as in
-// the source.
+// A recorded error is rethrown with ExceptionDispatchInfo. shutdownGracefully() is ShutdownGracefullyAsync() without
+// waiting, as in the source.
 public class DefaultAuthoritativeDnsServerCacheTest
 {
 
@@ -124,11 +121,6 @@ public class DefaultAuthoritativeDnsServerCacheTest
         }
     }
 
-    // CLR-adapted: the source caches createUnresolved("ns1", 53) and later a resolved address whose InetAddress carries
-    // the host name "ns1" (InetAddress.getByAddress("ns1", 10.0.0.1)), so getHostString() matches and the resolved entry
-    // replaces the unresolved one in place. IPAddress carries no host name and an IPEndPoint's host string is its address
-    // text, so the unresolved entry is the DnsEndPoint of host "10.0.0.1": the in-place replacement by an equal host
-    // string, the sizes and the order are checked as in the source.
     [Fact]
     public void TestUnresolvedReplacedByResolved()
     {

@@ -20,11 +20,8 @@ using System.Net;
 
 namespace Netty.NET.Resolver.Dns;
 
-// CLR: Collections.shuffle(addresses, ThreadLocalRandom.current()) "traverses the list backwards, from the last element
-// up to the second, repeatedly swapping a randomly selected element into the "current position""
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Collections.html); the same swap walk runs over
-// Random.Shared, the ThreadLocalRandom mapping of this port (the JDK sequence is not reproduced). The covariant
-// duplicate() is the public ShuffledDnsServerAddressStream Duplicate() with an explicit interface implementation.
+// The same swap walk runs over Random.Shared, the ThreadLocalRandom mapping of this port (the JDK sequence is not
+// reproduced).
 internal sealed class ShuffledDnsServerAddressStream : IDnsServerAddressStream
 {
 

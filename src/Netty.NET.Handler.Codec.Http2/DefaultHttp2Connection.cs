@@ -35,22 +35,7 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Simple implementation of {@link Http2Connection}.
  */
-// CLR: IntObjectMap<Http2Stream>/IntObjectHashMap are Dictionary<int, IHttp2Stream>. The inner (non-static)
-// classes DefaultStream, ConnectionStream, DefaultEndpoint, ActiveStreams, DefaultPropertyKey and
-// PropertyKeyRegistry receive the connection explicitly, because a C# nested class has no enclosing instance.
-// close(Promise<Void>) is CloseAsync(TaskCompletionSource) and returns the promise's Task;
-// PromiseNotifier.cascade(closePromise, promise) is a synchronous continuation of closePromise that copies its
-// outcome with TrySetFromTask (the PromiseNotifier mapping of docs/common-task-composition.md); the cascade's back
-// propagation of a cancelled promise has no counterpart. There is no void promise, so the branch that replaces a
-// void closePromise cannot apply and is left out. The iterator of close() is the Dictionary enumerator:
-// Iterator.remove() is Dictionary.Remove of the current key, which "may be safely called without invalidating
-// active enumerators" (.NET Core 3.0+;
-// https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.remove?view=net-10.0), so
-// close(Iterator) and removeStream(stream, Iterator) take the enumerator only as the marker that the removal
-// happens during that iteration. java.util.LinkedHashSet is Common's LinkedHashSet and ArrayDeque is Queue. A Java
-// switch on the State enum class is an if/else chain on reference equality (see IHttp2Stream.State). Throwable is
-// Exception and the "Caught Throwable" log messages are kept. Numbers concatenated into messages use the invariant
-// culture.
+// Removing the current stream is safe during Dictionary enumeration.
 public class DefaultHttp2Connection : IHttp2Connection
 {
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(DefaultHttp2Connection));
@@ -88,7 +73,6 @@ public class DefaultHttp2Connection : IHttp2Connection
      */
     public DefaultHttp2Connection(bool server, int maxReservedStreams)
     {
-        // CLR: the field initializers of propertyKeyRegistry and connectionStream need this connection.
         propertyKeyRegistry = new PropertyKeyRegistry();
         connectionStream = new ConnectionStream_(this);
         activeStreams = new ActiveStreams(this, listeners);
@@ -360,8 +344,6 @@ public class DefaultHttp2Connection : IHttp2Connection
         }
         else
         {
-            // CLR: itr.remove(): the current key is removed from the Dictionary, which keeps the enumerator valid
-            // (see the class comment).
             streamMap.Remove(stream.Id());
             removed = true;
         }
@@ -701,8 +683,6 @@ public class DefaultHttp2Connection : IHttp2Connection
         /**
          * Provides the lazy initialization for the {@link DefaultStream} data map.
          */
-        // CLR: Arrays.copyOf(values, n) is Array.Resize, which copies the elements into a new array of length n
-        // (n is larger than the old length here).
         private sealed class PropertyMap
         {
             private readonly DefaultHttp2Connection connection;
@@ -835,8 +815,6 @@ public class DefaultHttp2Connection : IHttp2Connection
     /**
      * Stream class representing the connection, itself.
      */
-    // CLR: ConnectionStream_: the nested class cannot share the name of the connectionStream() method
-    // (ConnectionStream(), an IHttp2Connection member; CS0102, owner rule: trailing underscore).
     internal sealed class ConnectionStream_ : DefaultStream
     {
         internal ConnectionStream_(DefaultHttp2Connection connection) : base(connection, 0, CONNECTION_STREAM_ID, State.IDLE)
@@ -996,8 +974,6 @@ public class DefaultHttp2Connection : IHttp2Connection
             return numActiveStreams < maxActiveStreams;
         }
 
-        // CLR: Java narrows the return type to DefaultStream; the interface member returns IHttp2Stream and is
-        // implemented explicitly with the DefaultStream method.
         public DefaultStream CreateStream(int streamId, bool halfClosed)
         {
             State state = ActiveState(streamId, State.IDLE, IsLocal(), halfClosed);
@@ -1203,7 +1179,6 @@ public class DefaultHttp2Connection : IHttp2Connection
         }
     }
 
-    // CLR: the members of DefaultEndpoint<F> that use F (see DefaultEndpoint).
     internal sealed class DefaultEndpoint<F> : DefaultEndpoint, IHttp2Connection.IEndpoint<F>
         where F : class, IHttp2FlowController
     {
@@ -1418,7 +1393,6 @@ public class DefaultHttp2Connection : IHttp2Connection
     /**
      * Implementation of {@link PropertyKey} that specifies the index position of the property.
      */
-    // CLR: the inner class keeps its connection (DefaultHttp2Connection.this).
     internal sealed class DefaultPropertyKey : IHttp2Connection.IPropertyKey
     {
         private readonly DefaultHttp2Connection connection;
@@ -1444,7 +1418,6 @@ public class DefaultHttp2Connection : IHttp2Connection
     /**
      * A registry of all stream property keys known by this connection.
      */
-    // CLR: newKey() receives the connection that the inner DefaultPropertyKey belongs to.
     internal sealed class PropertyKeyRegistry
     {
         /**

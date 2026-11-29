@@ -27,14 +27,10 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Codec.Tests;
 
-// CLR: SocketUtils.socketAddress(host, port) builds an InetSocketAddress; SocketUtils is replaced by native socket
-// operations and a numeric host is an IPAddress in an IPEndPoint.
 public class DatagramPacketDecoderTest : IDisposable
 {
     private EmbeddedChannel channel;
 
-    // CLR: xUnit creates a new test class instance for every test, so the @BeforeEach setUp() runs from the
-    // constructor and the @AfterEach tearDown() from Dispose() (https://xunit.net/docs/shared-context).
     public DatagramPacketDecoderTest()
     {
         SetUp();
@@ -79,7 +75,6 @@ public class DatagramPacketDecoderTest : IDisposable
         TestIsSharable0(true);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestIsSharable test name.
     private static void TestIsSharable0(bool sharable)
     {
         MessageToMessageDecoder<ByteBuf> wrapped = new TestMessageToMessageDecoder(sharable);

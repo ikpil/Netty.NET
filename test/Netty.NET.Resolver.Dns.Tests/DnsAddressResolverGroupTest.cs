@@ -32,20 +32,7 @@ namespace Netty.NET.Resolver.Dns.Tests;
 
 #pragma warning disable xUnit1051 // The resolver calls run without the test's cancellation token, as the source's futures do.
 
-// CLR: the apacheds imports are the ApacheDs stand-in (owner decision 2026-11-25, see TestDnsServer). AddressResolver is
-// IAddressResolver<IPEndPoint> and resolve(SocketAddress) is ResolveAsync(EndPoint); InetSocketAddress.createUnresolved
-// is DnsEndPoint and getAddress() IPEndPoint.Address (docs/handler-porting.md, Addresses). loop.newPromise() is a
-// TaskCompletionSource created with RunContinuationsAsynchronously, setSuccess/setFailure SetResult/SetException and
-// promise.sync()/get() an awaited Task (core notes, Promise/Future). The FutureListener is a continuation on Common's
-// EventExecutorTaskScheduler over the configured loop: a Task has no executor of its own (SimpleNameResolver: "Tasks do
-// not impose executor affinity on their consumers"), so the continuation is put on the event loop that notifies the
-// listeners of the resolver's future in Java (DefaultPromise.notifyListeners on the resolver's executor, which
-// DnsAddressResolverGroup.newResolver picks as the configured loop); future.cause() is DnsNameResolver.Cause and
-// future.get() the Task's result. The anonymous SocketAddress subclass is the nested TestSocketAddress (an EndPoint the
-// resolver does not support; serialVersionUID has no counterpart), and the anonymous RecordStore is the nested
-// HostnameRecordStore, which captures the source's final locals. Collections.singleton is ImmutableHashSet.Create,
-// equalsIgnoreCase is OrdinalIgnoreCase, assertInstanceOf is Assert.IsAssignableFrom and assertSame Assert.Same.
-// close() is Dispose() and shutdownGracefully() is ShutdownGracefullyAsync() without waiting, as in the source.
+// Schedule the listener on the resolver's configured event loop. A Task carries no executor affinity.
 public class DnsAddressResolverGroupTest
 {
     [Fact]
@@ -178,7 +165,7 @@ public class DnsAddressResolverGroupTest
         return inetSocketAddress.Address;
     }
 
-    // CLR: Future.await(): waits for the Task without observing its result or failure.
+    // Future.await(): waits for the Task without observing its result or failure.
     private static async Task AwaitUninterruptibly(Task future)
     {
         try

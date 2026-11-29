@@ -23,10 +23,6 @@ using static Netty.NET.Handler.Codec.Http.WebSocketx.Extensions.Compression.Defl
 
 namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx.Extensions.Compression;
 
-// CLR: the static import of DeflateFrameServerExtensionHandshaker.* is a using static. WebSocketServerExtension.RSV1 is
-// the constant IWebSocketExtension.RSV1, assertInstanceOf is Assert.IsAssignableFrom, assertThrows(T.class, Executable)
-// is Assert.ThrowsAny<T> with a lambda for the anonymous Executable, and IllegalArgumentException is ArgumentException.
-// Collections.emptyMap() is ImmutableDictionary<string, string>.Empty and HashMap is Dictionary.
 public class DeflateFrameServerExtensionHandshakerTest
 {
 

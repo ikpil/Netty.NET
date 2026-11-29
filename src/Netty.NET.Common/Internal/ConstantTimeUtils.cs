@@ -105,8 +105,6 @@ public static class ConstantTimeUtils
             return 1;
         }
 
-        // CLR adaptation: validate equal-length slices before calling the BCL's
-        // fixed-time primitive. Its timing contract depends on length, not bytes.
         return CryptographicOperations.FixedTimeEquals(
             bytes1.AsSpan(startPos1, length), bytes2.AsSpan(startPos2, length)) ? 1 : 0;
     }

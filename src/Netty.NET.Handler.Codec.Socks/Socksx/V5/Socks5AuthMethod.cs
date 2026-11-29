@@ -23,11 +23,6 @@ namespace Netty.NET.Handler.Codec.Socksx.V5;
 /**
  * The authentication method of SOCKS5.
  */
-// CLR: Comparable<T> is IComparable<T>, and GetHashCode/CompareTo use (sbyte) byteValue to return the signed Java
-// results over the unsigned System.Byte (see Netty.NET.Handler.Codec.Socksx.V4.Socks4CommandStatus for the evidence):
-// UNACCEPTED (0xFF) and the private methods (0x80-0xFE) hash and compare as -1 and -128..-2, below NO_AUTH, as in the
-// source. The byte switch label (byte) 0xFF is the unsigned constant 0xFF, and b & 0xFF is the same 0-255 value in
-// both; numbers in names and ToString use the invariant culture.
 public class Socks5AuthMethod : IComparable<Socks5AuthMethod>
 {
 

@@ -22,8 +22,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
 /**
  * Web Socket text frame.
  */
-// CLR: The Java overrides that narrow the return types of WebSocketFrame are C# 9 covariant overrides (see
-// WebSocketFrame).
 public class TextWebSocketFrame : WebSocketFrame
 {
 

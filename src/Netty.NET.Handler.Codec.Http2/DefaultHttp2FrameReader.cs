@@ -28,18 +28,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * A {@link Http2FrameReader} that supports all frame types defined by the HTTP/2 specification.
  */
-// CLR: Configuration is IHttp2FrameReader.IConfiguration. The inner (non-static) classes HeadersContinuation and
-// HeadersBlockBuilder reach the reader's fields through an explicit reference to the reader (a C# nested class has
-// no implicit outer instance), and the anonymous HeadersContinuation subclasses of readHeadersFrame and
-// readPushPromiseFrame are the private nested PriorityHeadersContinuation, HeadersContinuationWithoutPriority and
-// PushPromiseHeadersContinuation, which receive the values the Java closures capture. The frame type is a
-// System.Byte, so the switches on it and the listener calls get the unsigned octet; where Java formats the signed
-// byte into an exception message (%s of the frame type), the octet is passed as sbyte to keep Java's text for types
-// 0x80-0xFF. readUnsignedByte() is the Buffer port's unsigned ReadByte(), writerIndex(int) is the WriterIndex property
-// and readUnsignedInt() returns uint, widened to long as in Java. The readFrame catch clauses keep their order;
-// RuntimeException and Throwable are both CLR Exceptions, so one catch (Exception) sets readError and rethrows
-// (throw; keeps the stack, as PlatformDependent.throwException does). IllegalArgumentException is ArgumentException,
-// whose Message is the message Http2Settings.Put gives it. The overridable Java methods are virtual.
 public class DefaultHttp2FrameReader : IHttp2FrameReader, IHttp2FrameSizePolicy, IHttp2FrameReader.IConfiguration
 {
     private const int FRAGMENT_THRESHOLD = MAX_FRAME_SIZE_LOWER_BOUND / 2;
@@ -803,9 +791,6 @@ public class DefaultHttp2FrameReader : IHttp2FrameReader, IHttp2FrameSizePolicy,
      * multiple frames. The implementation of this interface will perform the final callback to the
      * {@link Http2FrameListener} once the end of headers is reached.
      */
-    // CLR: headersBlockBuilder() is HeadersBlockBuilder(): a member of the reader's nested types cannot be called
-    // like the nested HeadersBlockBuilder type it is used with (CS0102 inside the outer type's scope; owner rule:
-    // trailing underscore). The reader reference replaces the implicit outer instance.
     private abstract class HeadersContinuation
     {
         private readonly HeadersBlockBuilder builder;
@@ -858,8 +843,6 @@ public class DefaultHttp2FrameReader : IHttp2FrameReader, IHttp2FrameSizePolicy,
      * Utility class to help with construction of the headers block that may potentially span
      * multiple frames.
      */
-    // CLR: the inner class gets the reader as a constructor argument (a C# nested class has no implicit outer
-    // instance); the constructor is internal because the reader creates it (Java's implicit constructor).
     protected class HeadersBlockBuilder
     {
         private readonly DefaultHttp2FrameReader reader;

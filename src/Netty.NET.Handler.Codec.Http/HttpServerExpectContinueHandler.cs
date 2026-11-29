@@ -45,13 +45,11 @@ namespace Netty.NET.Handler.Codec.Http;
  *  </pre>
  * </blockquote>
  */
-// CLR: the static initializer is the static constructor. ChannelFutureListener.CLOSE_ON_FAILURE is a Task continuation
+// The static initializer is the static constructor. ChannelFutureListener.CLOSE_ON_FAILURE is a Task continuation
 // that closes the channel when the write did not succeed (src/Netty.NET.Transport/Bootstrapping/AbstractBootstrap.cs
-// records the same mapping); it runs on the channel's executor (Common's EventExecutorTaskScheduler over ctx.Executor;
-// docs/handler-porting.md, Listener timing), at once when the write completes on the event loop, as a Java listener
-// does. The protected Java methods are protected virtual.
-// FullHttpResponse.retainedDuplicate() narrows its return type only in Java; the C# interface inherits
-// IByteBufHolder.RetainedDuplicate() (see IHttpContent), so the result is cast to IHttpResponse.
+// records the same mapping); it runs on the channel's executor (Common's EventExecutorTaskScheduler over
+// ctx.Executor; docs/handler-porting.md, Listener timing), at once when the write completes on the event loop, as a
+// Java listener does.
 public class HttpServerExpectContinueHandler : ChannelInboundHandlerAdapter
 {
 

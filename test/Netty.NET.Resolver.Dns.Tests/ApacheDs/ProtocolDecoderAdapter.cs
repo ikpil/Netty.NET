@@ -1,7 +1,5 @@
-// CLR: test-only stand-in for org.apache.mina.filter.codec.ProtocolDecoderAdapter of Apache MINA 2.2.3:
+// Test fixture adapted from org.apache.mina.filter.codec.ProtocolDecoderAdapter of Apache MINA 2.2.3.
 // https://github.com/apache/mina/blob/2.2.3/mina-core/src/main/java/org/apache/mina/filter/codec/ProtocolDecoderAdapter.java
-// The abstract class leaves decode to subclasses (abstract here, as C# requires the interface member to be declared)
-// and makes finishDecode and dispose virtual no-ops.
 
 namespace Netty.NET.Resolver.Dns.Tests.ApacheDs;
 

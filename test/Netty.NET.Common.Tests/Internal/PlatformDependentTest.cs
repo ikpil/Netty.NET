@@ -192,9 +192,6 @@ public class PlatformDependentTest
     [Fact]
     void Java25MustHaveCleanerImplAvailable()
     {
-        // CLR adaptation: validate the actual native owner instead of a JDK
-        // cleaner provider. Exact original scenario/comment mapping is recorded
-        // in docs/common-native-memory.md.
         var allocator = new NativeMemoryAllocator();
 
         using (var owner = allocator.Allocate(16, clear: true))

@@ -29,27 +29,8 @@ namespace Netty.NET.Common;
 // java.nio.charset.Charset.forName(String) that the codec modules share.
 public static class CharsetUtil
 {
-    // CLR: Charset.forName(String), which "Returns a charset object for the named charset", given by its canonical
-    // name or an alias
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/charset/Charset.html#forName(java.lang.String)).
-    // "Charset names are not case-sensitive", and "Every implementation of the Java platform is required to support"
-    // US-ASCII, ISO-8859-1, UTF-8, UTF-16BE, UTF-16LE and UTF-16 (same page), under the canonical names and aliases of
-    // the java.base table (https://docs.oracle.com/en/java/javase/17/intl/supported-encodings.html), for example "UTF8"
-    // and "ISO8859_1". Encoding.GetEncoding accepts "Any value returned by the WebName property" and the names .NET
-    // knows (https://learn.microsoft.com/en-us/dotnet/api/system.text.encoding.getencoding?view=net-10.0); it rejects
-    // "UTF8" and "ISO8859_1" with ArgumentException and maps "UTF-16" to the little-endian Encoding.Unicode (measured
-    // on .NET 10), so these names are looked up here first, ignoring case. UTF-16 "defaults to big-endian if there is
-    // no byte-order mark" when decoding and "writes a big-endian byte-order mark" when encoding (Charset page); the
-    // big-endian UnicodeEncoding used for it neither interprets nor writes a byte-order mark in GetString/GetBytes
-    // (docs/common-clr-design.md, UTF-16). The exceptions follow the OpenJDK lookup: a null name throws
-    // IllegalArgumentException("Null charset name"), which is ArgumentException (not ArgumentNullException, which
-    // stands for NullPointerException); checkName throws IllegalCharsetNameException for the empty string or a
-    // character other than the ASCII letters, digits and "-+:_." (those five not first; Charset names section of the
-    // Charset page). OpenJDK checks the name only when no charset matches it, but the names and aliases of the table
-    // are legal and the Charset constructor checks those of the other charsets, so checking it first gives the same
-    // result and keeps the case-insensitive table lookup to ASCII names. Any other name goes to Encoding.GetEncoding(string), whose ArgumentException ("name is not a valid code
-    // page name", "not supported by the underlying platform") stands for UnsupportedCharsetException. Both Java
-    // exceptions are IllegalArgumentExceptions, so a catch of either one, or of both, is catch (ArgumentException).
+    // Resolve Java charset aliases before asking .NET for an encoding. Java UTF-16 defaults to big-endian, while .NET
+    // UTF-16 defaults to little-endian.
     public static Encoding ForName(string charsetName)
     {
         if (charsetName == null)
@@ -66,8 +47,6 @@ public static class CharsetUtil
         return Encoding.GetEncoding(charsetName);
     }
 
-    // CLR: The generated exception passes String.valueOf(name) to super as its detail message
-    // (make/scripts/genExceptions.sh).
     private static void CheckName(string s)
     {
         int n = s.Length;
@@ -118,8 +97,6 @@ public static class CharsetUtil
 
     private static readonly Dictionary<string, Encoding> STANDARD_CHARSETS = NewStandardCharsets();
 
-    // CLR: the canonical java.nio names and the aliases of the java.base table; the java.io/java.lang canonical names
-    // (ASCII, ISO8859_1, UTF8, UnicodeBigUnmarked, UnicodeLittleUnmarked) are among them.
     private static Dictionary<string, Encoding> NewStandardCharsets()
     {
         Dictionary<string, Encoding> map = new Dictionary<string, Encoding>(StringComparer.OrdinalIgnoreCase);

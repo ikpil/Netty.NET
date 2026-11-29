@@ -34,9 +34,6 @@ public class TypeParameterMatcherTest
     public class C { }
     public class CC : C { }
 
-    // CLR adaptation: named subclasses carry Java anonymous-class superclass
-    // metadata. The raw binding uses object; constructed CLR generic arguments are
-    // retained, including those belonging to an enclosing class.
     private sealed class AnonymousQ : TypeQ<BBB> { }
     private class T { }
     private class U<E> { private E a; }

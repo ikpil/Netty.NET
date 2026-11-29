@@ -27,15 +27,9 @@ using static Netty.NET.Buffer.Tests.AbstractByteBufTest.StaticImports;
 
 namespace Netty.NET.Buffer.Tests;
 
-// CLR: java.nio.ByteBuffer is replaced by Memory<byte> (src/Netty.NET.Buffer/ReadOnlyMemoryByteBuf.cs).
-// put/putInt/putShort/putLong become explicit big-endian writes, flip()/position()/limit() select the
-// [position, limit) slice, and asReadOnlyBuffer() is the implicit Memory<T> to ReadOnlyMemory<T> conversion
-// (https://learn.microsoft.com/en-us/dotnet/api/system.memory-1.op_implicit?view=net-10.0).
-// ReadOnlyBufferException maps to NotSupportedException and IndexOutOfBoundsException to
-// ArgumentOutOfRangeException, as in ReadOnlyByteBufTest.cs.
 public class ReadOnlyDirectByteBufferBufTest : IDisposable
 {
-    // CLR: allocateDirect storage is owned native memory; every owner is freed after the test.
+    // every owner is freed after the test.
     private readonly NativeMemoryAllocator _native = new();
     private readonly List<NativeMemoryOwner> _owners = new();
 
@@ -49,7 +43,6 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
         return AllocateDirect(size);
     }
 
-    // CLR: ByteBuffer.allocateDirect zero-fills its content, so the native memory is cleared.
     protected Memory<byte> AllocateDirect(int size)
     {
         NativeMemoryOwner owner = _native.Allocate(size, clear: true);
@@ -254,7 +247,6 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
         {
             Assert.Throws<NotSupportedException>(() =>
             {
-                // CLR: String.getBytes() uses the platform charset; this ASCII text has the same UTF-8 bytes.
                 buf.SetBytes(0, Encoding.UTF8.GetBytes("test"));
             });
         }
@@ -378,7 +370,6 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
     {
         byte[] bytes = { (byte)'a', (byte)'b', (byte)'c', (byte)'d', (byte)'e', (byte)'f', (byte)'g' };
         // Ensure destination buffer is bigger then what is in the ByteBuf.
-        // CLR: a heap ByteBuffer destination transfers its remaining() bytes; a Span transfers its length.
         byte[] nioBuffer = new byte[bytes.Length + 1];
         Memory<byte> source = Allocate(bytes.Length);
         bytes.CopyTo(source.Span);
@@ -433,7 +424,6 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
     {
         Memory<byte> nioBuffer = Allocate(16);
         BinaryPrimitives.WriteInt64BigEndian(nioBuffer.Span, 1);
-        // CLR: flip() sets limit 8 and position(1) starts the captured range at index 1.
         ByteBuf buf = Buffer(nioBuffer[1..8]);
 
         ByteBuf slice = buf.Slice();
@@ -477,10 +467,8 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
             byte[] bytes = new byte[1024];
             Random.Shared.NextBytes(bytes);
             output.Write(bytes);
-            // CLR: flush the FileStream before reading through the mapping.
             output.Flush();
             input = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            // CLR: read the mapping into bounded managed memory.
             map = MemoryMappedFile.CreateFromFile(input, null, 0, MemoryMappedFileAccess.Read,
                 HandleInheritability.None, true);
             view = map.CreateViewAccessor(0, input.Length, MemoryMappedFileAccess.Read);
@@ -490,7 +478,6 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
 
             b1 = Buffer(m);
 
-            // CLR: duplicate().position(2).limit(4) selects the range [2, 4) of the same mapping.
             ReadOnlyMemory<byte> dup = m;
             dup = dup[2..4];
 
@@ -566,7 +553,6 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
         Slice
     }
 
-    // CLR: @EnumSource supplies every DerivedParam value.
     [Theory]
     [InlineData(DerivedParam.None)]
     [InlineData(DerivedParam.Duplicate)]
@@ -601,7 +587,6 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
         }
     }
 
-    // CLR: the original @Timeout(30) bound is enforced inside the shared AbstractByteBufTest helper.
     [Fact]
     public void TestDuplicateReadGatheringByteChannelMultipleThreads()
     {
@@ -621,7 +606,6 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
         }
     }
 
-    // CLR: the original @Timeout(30) bound is enforced inside the shared AbstractByteBufTest helper.
     [Fact]
     public void TestSliceReadGatheringByteChannelMultipleThreads()
     {
@@ -641,7 +625,6 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
         }
     }
 
-    // CLR: the original @Timeout(30) bound is enforced inside the shared AbstractByteBufTest helper.
     [Fact]
     public void TestDuplicateReadOutputStreamMultipleThreads()
     {
@@ -661,7 +644,6 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
         }
     }
 
-    // CLR: the original @Timeout(30) bound is enforced inside the shared AbstractByteBufTest helper.
     [Fact]
     public void TestSliceReadOutputStreamMultipleThreads()
     {
@@ -719,7 +701,6 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
         }
     }
 
-    // CLR: the original @Timeout(30) bound is enforced inside the shared AbstractByteBufTest helper.
     [Fact]
     public void TestToStringMultipleThreads1()
     {
@@ -739,7 +720,6 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
         }
     }
 
-    // CLR: the original @Timeout(60) bound is enforced inside the shared AbstractByteBufTest helper.
     [Fact]
     public void TestCopyMultipleThreads()
     {

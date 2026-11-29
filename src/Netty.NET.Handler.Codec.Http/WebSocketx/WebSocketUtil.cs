@@ -24,15 +24,7 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
 /**
  * A utility class mainly for use by web sockets
  */
-// CLR: IncrementalHash has no reset() member, so GetHashAndReset() with the result dropped stands for reset().
-// CreateHash throws CryptographicException when "hashAlgorithm is not a known hash algorithm"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.incrementalhash.createhash?view=net-10.0),
-// which stands for NoSuchAlgorithmException; Java's InternalError (a JVM error) is InvalidOperationException with
-// the Java message. ThreadLocalRandom.current() is Random.Shared, a "thread-safe Random instance that may be used
-// concurrently from any thread" (https://learn.microsoft.com/en-us/dotnet/api/system.random.shared?view=net-10.0):
-// nextBytes is NextBytes and nextDouble() is NextDouble(), which "Returns a random floating-point number that is
-// greater than or equal to 0.0, and less than 1.0"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.random.nextdouble?view=net-10.0). assert is Debug.Assert.
+// IncrementalHash has no reset() member, so GetHashAndReset() with the result dropped stands for reset().
 internal sealed class WebSocketUtil
 {
 

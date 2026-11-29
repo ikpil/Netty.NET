@@ -27,15 +27,10 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Codec.Tests;
 
-// CLR: AddressedEnvelope is IAddressedEnvelope and InetSocketAddress is IPEndPoint;
-// SocketUtils.socketAddress(host, port) is replaced by native socket operations, where a numeric host is an
-// IPAddress in an IPEndPoint.
 public class DatagramPacketEncoderTest : IDisposable
 {
     private EmbeddedChannel channel;
 
-    // CLR: xUnit creates a new test class instance for every test, so the @BeforeEach setUp() runs from the
-    // constructor and the @AfterEach tearDown() from Dispose() (https://xunit.net/docs/shared-context).
     public DatagramPacketEncoderTest()
     {
         SetUp();
@@ -73,7 +68,6 @@ public class DatagramPacketEncoderTest : IDisposable
         TestEncode0(true);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestEncode test name.
     private void TestEncode0(bool senderIsNull)
     {
         IPEndPoint recipient = new IPEndPoint(IPAddress.Parse("127.0.0.1"), 10000);

@@ -85,8 +85,6 @@ public class NioIoHandlerSourceTest
         handler.Destroy();
     }
 
-    // CLR: the anonymous ThreadAwareExecutor, IoHandlerContext and NioSelectableChannelIoHandle of the Java method
-    // become nested classes.
     private sealed class MainThreadExecutor(Thread current, ConcurrentQueue<Action> tasks) : IThreadAwareExecutor
     {
         public bool IsExecutorThread(Thread thread)

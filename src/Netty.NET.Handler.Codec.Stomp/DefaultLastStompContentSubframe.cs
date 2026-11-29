@@ -21,9 +21,6 @@ namespace Netty.NET.Handler.Codec.Stomp;
 /**
  * The default implementation for the {@link LastStompContentSubframe}.
  */
-// CLR: covariant override returns as in DefaultStompContentSubframe
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override); retain() narrows to
-// DefaultLastStompContentSubframe as in the source.
 public class DefaultLastStompContentSubframe : DefaultStompContentSubframe, ILastStompContentSubframe
 {
 

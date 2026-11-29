@@ -23,11 +23,6 @@ namespace Netty.NET.Handler.Codec.Http2;
  *
  * @param <T>   the type of the value which is valid for the {@link ChannelOption}
  */
-// CLR: the Java class is a generic subclass of ChannelOption<T> whose only members are a private constructor and the
-// constant, so nothing can create or extend it. A static field of a generic C# class needs a type argument at every
-// use, so the constant lives on a static class, as the Transport keeps its built-in options on the non-generic
-// ChannelOption ("the registry and built-in fields live on a non-generic base",
-// src/Netty.NET.Transport/Channels/ChannelOption.cs); valueOf(String) is ChannelOption.ValueOf<T>(string).
 public static class Http2StreamChannelOption
 {
 

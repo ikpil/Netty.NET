@@ -76,7 +76,6 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         byte[] dst = new byte[4];
         buffer.SetInt(0, 0x01020304);
-        // CLR: AsSpan rejects this array range before GetBytes can be invoked.
         Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetBytes(0, dst.AsSpan(-1, 4)));
 
         // No partial copy is expected.
@@ -91,7 +90,6 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         byte[] dst = new byte[4];
         buffer.SetInt(0, 0x01020304);
-        // CLR: AsSpan rejects this array range before GetBytes can be invoked.
         Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetBytes(0, dst.AsSpan(1, 4)));
 
         // No partial copy is expected.
@@ -557,7 +555,6 @@ public abstract class AbstractByteBufTest : IDisposable
                                 throw new TimeoutException("The original concurrent channel timeout expired.");
 
                             // Never happens
-                            // CLR: unexpected I/O errors reach the outer worker catch immediately.
                             buf.ReadBytes(channel.Socket, buf.ReadableBytes);
                         }
 
@@ -587,7 +584,7 @@ public abstract class AbstractByteBufTest : IDisposable
                     catch (Exception cause)
                     {
                         // ignore
-                        // CLR: preserve coordinator failures as well as the original worker failure.
+                        // Preserve coordinator failures as well as the original worker failure.
                         errors.Enqueue(cause);
                     }
                 }
@@ -705,8 +702,6 @@ public abstract class AbstractByteBufTest : IDisposable
         using var start = new SemaphoreSlim(0);
         using var finish = new SemaphoreSlim(0);
         var tasks = new List<Task>();
-        // CLR: the supplemental index check compares with each factory's initial indices (a slice factory
-        // returns a full writer index).
         int[] readerIndices = new int[bufs.Length], writerIndices = new int[bufs.Length];
         Exception failure = null;
 
@@ -869,7 +864,6 @@ public abstract class AbstractByteBufTest : IDisposable
         {
             errors.Enqueue(cause);
 
-            // CLR: interruption wakes managed waits; publishing the error also stops the read loops.
             foreach (Thread thread in threads)
                 if (thread.IsAlive)
                 {
@@ -1023,7 +1017,6 @@ public abstract class AbstractByteBufTest : IDisposable
                         while (buf.IsReadable())
                         {
                             // Never happens
-                            // CLR: an unexpected IOException is reported by the outer worker catch.
                             buf.ReadBytes(output, buf.ReadableBytes);
                         }
 
@@ -1052,7 +1045,6 @@ public abstract class AbstractByteBufTest : IDisposable
                     catch (Exception cause)
                     {
                         // ignore
-                        // CLR: retain barrier failures as well so no worker exception is lost.
                         errors.Enqueue(cause);
                     }
                 }
@@ -2085,8 +2077,6 @@ public abstract class AbstractByteBufTest : IDisposable
         return BinaryPrimitives.ReadInt64BigEndian(bits);
     }
 
-    // CLR: the inherited derived-view contents, capacity and release-original bodies of the original
-    // AbstractByteBufTest, run against every concrete fixture's NewBuffer as in the source.
     [Fact]
     public void TestRetainedSliceContents()
     {
@@ -2219,7 +2209,6 @@ public abstract class AbstractByteBufTest : IDisposable
         TestDuplicateCapacityChange0(true);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestDuplicateCapacityChange test name.
     private void TestDuplicateCapacityChange0(bool retainedDuplicate)
     {
         ByteBuf buf = NewBuffer(8);
@@ -2243,7 +2232,6 @@ public abstract class AbstractByteBufTest : IDisposable
         }
     }
 
-    // CLR: xUnit1024 forbids overloading the TestSliceContents test name.
     private void TestSliceContents0(bool retainedSlice)
     {
         ByteBuf buf = NewBuffer(8).ResetWriterIndex();
@@ -2434,7 +2422,6 @@ public abstract class AbstractByteBufTest : IDisposable
         Assert.Equal(0, dup3.RefCnt);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestDuplicateContents test name.
     private void TestDuplicateContents0(bool retainedDuplicate)
     {
         ByteBuf buf = NewBuffer(8).ResetWriterIndex();
@@ -2478,8 +2465,7 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestSliceEndianness()
     {
-        // CLR: CLR ByteBuf has no mutable order() facade. Known bytes let explicit BE/LE accessors show that
-        // each slice reads the parent's wire bytes in both byte orders.
+        // CLR ByteBuf has no mutable order() facade.
         byte[] bytes = new byte[buffer.Capacity];
         random.NextBytes(bytes);
 
@@ -2496,7 +2482,6 @@ public abstract class AbstractByteBufTest : IDisposable
 
     private static void AssertSliceEndianness(byte[] bytes, ByteBuf slice, int offset, int length)
     {
-        // CLR: explicit BE/LE accessors replace the mutable Java order identities.
         Assert.Equal(BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(offset, 4)), slice.GetInt(0));
         Assert.Equal(BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(offset, 4)), slice.GetIntLE(0));
         Assert.Equal(0, slice.ReaderIndex);
@@ -2509,8 +2494,6 @@ public abstract class AbstractByteBufTest : IDisposable
         byte[] bytes = { 1, 2, 3, 4 };
         byte[] bytesReversed = { 4, 3, 2, 1 };
 
-        // CLR: there is no order(LITTLE_ENDIAN/BIG_ENDIAN) facade; buf1/buf2 are read through explicit LE
-        // accessors and buf3/buf4 through BE accessors, while comparison uses the fixed byte content.
         ByteBuf buf1 = NewBuffer(4).Clear().WriteBytes(bytes);
         ByteBuf buf2 = NewBuffer(4).Clear().WriteBytes(bytesReversed);
         ByteBuf buf3 = NewBuffer(4).Clear().WriteBytes(bytes);
@@ -2825,9 +2808,6 @@ public abstract class AbstractByteBufTest : IDisposable
         return buffer;
     }
 
-    // CLR: the inherited released-buffer, derived-view lifetime, unreleasable-wrapper and refCnt bodies of
-    // the original AbstractByteBufTest, run against every concrete fixture's NewBuffer as in the source.
-    // ByteBufLifetimeFixtureTest keeps the same bodies over its eight-provider/three-entry-form matrix.
     [Fact]
     public void TestGetBytesAfterRelease()
     {
@@ -3182,7 +3162,6 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestNioBufferAfterRelease()
     {
-        // CLR: bounded borrows replace JVM NIO, array and permanent-address exposure.
         ByteBuf buffer = ReleasedBuffer();
         Assert.Throws<IllegalReferenceCountException>(() => buffer.AsReadOnlyMemory(buffer.ReaderIndex, buffer.ReadableBytes));
     }
@@ -3190,7 +3169,6 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestNioBufferAfterRelease1()
     {
-        // CLR: bounded borrows replace JVM NIO, array and permanent-address exposure.
         Assert.Throws<IllegalReferenceCountException>(() => ReleasedBuffer().AsReadOnlyMemory(0, 1));
     }
 
@@ -3200,18 +3178,15 @@ public abstract class AbstractByteBufTest : IDisposable
         TestInternalNioBufferAfterRelease0<IllegalReferenceCountException>();
     }
 
-    // CLR: the expected exception type is a generic argument instead of a Class<? extends Throwable>.
     protected void TestInternalNioBufferAfterRelease0<T>() where T : Exception
     {
         ByteBuf releasedBuffer = ReleasedBuffer();
-        // CLR: bounded borrows replace JVM NIO, array and permanent-address exposure.
         Assert.Throws<T>(() => releasedBuffer.AsMemory(releasedBuffer.ReaderIndex, 1));
     }
 
     [Fact]
     public void TestNioBuffersAfterRelease()
     {
-        // CLR: bounded borrows replace JVM NIO, array and permanent-address exposure.
         ByteBuf buffer = ReleasedBuffer();
         Assert.Throws<IllegalReferenceCountException>(() => buffer.AsReadOnlySequence(buffer.ReaderIndex, buffer.ReadableBytes));
     }
@@ -3219,21 +3194,18 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestNioBuffersAfterRelease2()
     {
-        // CLR: bounded borrows replace JVM NIO, array and permanent-address exposure.
         Assert.Throws<IllegalReferenceCountException>(() => ReleasedBuffer().AsReadOnlySequence(0, 1));
     }
 
     [Fact]
     public void TestArrayAfterRelease()
     {
-        // CLR: bounded borrows replace JVM NIO, array and permanent-address exposure.
         Assert.Throws<IllegalReferenceCountException>(() => ReleasedBuffer().AsMemory(0, 0));
     }
 
     [Fact]
     public void TestMemoryAddressAfterRelease()
     {
-        // CLR: bounded borrows replace JVM NIO, array and permanent-address exposure.
         Assert.Throws<IllegalReferenceCountException>(() =>
         {
             using var pin = ReleasedBuffer().AsReadOnlyMemory(0, 0).Pin();
@@ -3885,7 +3857,6 @@ public abstract class AbstractByteBufTest : IDisposable
         int writerIndex = buffer.WriterIndex;
         buffer.GetBytes(1, window.Span);
 
-        // CLR: immutable range bounds replace ByteBuffer position/limit; no synthetic cursor is advanced.
         Assert.Equal((byte)0, dst[0]);
         Assert.Equal((byte)2, dst[1]);
         Assert.Equal((byte)3, dst[2]);
@@ -4027,7 +3998,6 @@ public abstract class AbstractByteBufTest : IDisposable
             buffer.Clear();
             Assert.False(buffer.IsReadable());
             ReadOnlySequence<byte> sequence = buffer.ReadableSequence;
-            // CLR: an empty sequence is one logical empty range, without a Java array or cursor object.
             Assert.True(sequence.IsSingleSegment);
             Assert.True(sequence.First.IsEmpty);
         }
@@ -4480,11 +4450,10 @@ public abstract class AbstractByteBufTest : IDisposable
 
     protected void AssertOriginalToByteBuffer3()
     {
-        // CLR: AbstractContiguousByteBufTest selects the providers of assumeTrue(buffer.nioBufferCount() == 1).
         Assert.True(buffer.IsContiguous);
 
-        // CLR: neither ByteBuf nor ReadOnlyMemory has a byte-order property. Explicit BE/LE reads of the
-        // borrowed readable region must agree with the buffer's own explicit BE/LE accessors.
+        // Explicit BE/LE reads of the borrowed readable region must agree with the buffer's own explicit BE/LE
+        // accessors.
         buffer.Clear().WriteInt(0x01020304);
         ReadOnlySpan<byte> region = buffer.ReadableMemory.Span;
         Assert.Equal(buffer.GetInt(0), BinaryPrimitives.ReadInt32BigEndian(region));
@@ -4699,12 +4668,8 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         ByteBuf buf = Unpooled.Buffer(8, 16);
 
-        // CLR: Unpooled.Buffer never returns a SimpleLeakAwareByteBuf here and every CLR ByteBuf
-        // derives from ByteBuf, so the original unwrap and AbstractByteBuf assumption always hold.
         try
         {
-            // CLR: _internalNioBuffer exposes capacity (internalNioBuffer(0, capacity)), not just the
-            // currently empty readable region; a bounded Memory and SequenceReader replace the ByteBuffer.
             var reader = new SequenceReader<byte>(new ReadOnlySequence<byte>(buf.AsReadOnlyMemory(0, buf.Capacity)));
             Assert.Equal(0, reader.Consumed);
             Assert.True(reader.Remaining >= 8);
@@ -6701,11 +6666,8 @@ public abstract class AbstractByteBufTest : IDisposable
         Assert.Equal(0, buf.RefCnt);
     }
 
-    // CLR: string and ReadOnlySpan<char> replace CharBuffer/CharSequence; ReadString serves both
-    // readCharSequence and readString. CLR Encoding writes the exact byte length without an automatic
-    // BOM, so Encoding.BigEndianUnicode stands in for CharsetUtil.UTF_16
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.text.encoding.bigendianunicode?view=net-10.0).
-    // ByteBufTextSourceTest keeps the additional five-provider CLR wire/cursor checks.
+    // CLR Encoding writes the exact byte length without an automatic BOM, so Encoding.BigEndianUnicode stands in for
+    // CharsetUtil.UTF_16.
     private static readonly Encoding UTF_16 = Encoding.BigEndianUnicode;
 
     [Fact]
@@ -6844,7 +6806,6 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestSetUsAsciiCharSequenceNoExpand()
     {
-        // CLR: ArgumentOutOfRangeException replaces IndexOutOfBoundsException.
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
             TestSetCharSequenceNoExpand(Encoding.ASCII);
@@ -6854,7 +6815,6 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestSetUtf8CharSequenceNoExpand()
     {
-        // CLR: ArgumentOutOfRangeException replaces IndexOutOfBoundsException.
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
             TestSetCharSequenceNoExpand(Encoding.UTF8);
@@ -6864,7 +6824,6 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestSetIso88591CharSequenceNoExpand()
     {
-        // CLR: ArgumentOutOfRangeException replaces IndexOutOfBoundsException.
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
             TestSetCharSequenceNoExpand(Encoding.Latin1);
@@ -6874,7 +6833,6 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestSetUtf16CharSequenceNoExpand()
     {
-        // CLR: ArgumentOutOfRangeException replaces IndexOutOfBoundsException.
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
             TestSetCharSequenceNoExpand(UTF_16);
@@ -7023,7 +6981,6 @@ public abstract class AbstractByteBufTest : IDisposable
         const string sequence = "ÖÄÜ€";
         int maxBytes = ByteBufUtil.Utf8MaxBytes(sequence);
         Assert.True(buffer.WritableBytes < maxBytes);
-        // CLR: ArgumentOutOfRangeException replaces IndexOutOfBoundsException.
         Assert.Throws<ArgumentOutOfRangeException>(() => buffer.SetCharSequence(0, sequence, Encoding.UTF8));
         buffer.Release();
     }
@@ -7451,11 +7408,6 @@ public abstract class AbstractByteBufTest : IDisposable
         }
     }
 
-    // CLR: ReadOnlyDirectByteBufferBufTest statically imports these AbstractByteBufTest helpers
-    // (assertReadyOnlyNioBuffer*, testBytesInArrayMultipleThreads, testCopyMultipleThreads0,
-    // testReadGatheringByteChannelMultipleThreads, testReadOutputStreamMultipleThreads and
-    // testToStringMultipleThreads0). The single CLR bodies stay in AbstractByteBufTest; this nested type
-    // gives them the original static-import names without duplicating them or clashing with test names.
     internal static class StaticImports
     {
         internal static void AssertReadyOnlyNioBuffer(ByteBuf buffer)

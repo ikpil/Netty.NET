@@ -23,31 +23,9 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: owner decision 2026-11-23: brotli4j's BrotliOutputStream, which produces the reference data, is the BCL
-// BrotliStream, which compresses "streams by using the Brotli data format specification"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.io.compression.brotlistream?view=net-10.0).
-// new BrotliOutputStream(os) uses new Encoder.Parameters(), whose quality and window are -1, so brotli4j leaves them at
-// the native defaults BROTLI_DEFAULT_QUALITY 11 and BROTLI_DEFAULT_WINDOW 22
-// (https://raw.githubusercontent.com/hyperxpro/Brotli4j/v1.23.0/natives/src/main/cpp/encoder_jni.cc,
-// https://raw.githubusercontent.com/hyperxpro/Brotli4j/v1.23.0/brotli/include/brotli/encode.h). The BrotliStream
-// therefore gets BrotliCompressionOptions with Quality 11 ("The range is from 0 to 11", default 4,
-// https://learn.microsoft.com/en-us/dotnet/api/system.io.compression.brotlicompressionoptions.quality?view=net-10.0);
-// its window is the BCL default 22 (BrotliUtils.WindowBits_Default,
-// https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/src/libraries/System.IO.Compression.Brotli/src/System/IO/Compression/BrotliUtils.cs).
-// ByteArrayOutputStream is MemoryStream and close() is Stream.Close(), which also closes the MemoryStream (leaveOpen is
-// false); ToArray() "works when the MemoryStream is closed"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.io.memorystream.toarray?view=net-10.0). xUnit creates a new
-// test class instance for every test, so the @BeforeEach initChannel() runs from the constructor and the @AfterEach destroyChannel() from Dispose() (https://xunit.net/docs/shared-context); both are
-// private, because xUnit1013 asks public methods of a test class to be tests (as in ByteBufChecksumTest). The static
-// @BeforeAll setUp() runs from the static constructor, after the static field initializers (as the Java class
-// initializer runs before @BeforeAll), and an exception there fails every test as TypeInitializationException, the
-// counterpart of ExceptionInInitializerError, so the try/catch is not repeated. The static @MethodSource factories
-// smallData()/largeData() are member data whose rows hold the heap and the direct buffer (object[] rows), with
-// DisableDiscoveryEnumeration so that the buffers are only created when the theory runs, as in AbstractEncoderTest.
-// SplittableRandom is not ported: new SplittableRandom(RANDOM.nextLong()) is new Random(RANDOM.Next()), nextInt(100) is
-// Next(100), and (byte) rng.nextInt() keeps the low eight bits of Next(), as in AbstractCompressionTest; the conditional
-// casts its 0 to byte, because C# gives i % 4 != 0 ? 0 : (byte) x the type int. readInbound() is ReadInbound<ByteBuf>()
-// and the Buffer port's addComponent(true, buffer) is AddComponent(buffer, true).
+// The static @BeforeAll setUp() runs from the static constructor, after the static field initializers (as the Java
+// class initializer runs before @BeforeAll), and an exception there fails every test as TypeInitializationException,
+// the counterpart of ExceptionInInitializerError, so the try/catch is not repeated.
 public class BrotliDecoderTest : IDisposable
 {
 
@@ -171,10 +149,6 @@ public class BrotliDecoderTest : IDisposable
         decompressed.Release();
     }
 
-    // CLR: the loop's compressedBuf and the later compressedBuf are one local declared before the loop, because C#
-    // reports a nested local of the same name "regardless of the textual order of the variable declarations"
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0136); written and length are declared on one line as in
-    // the source.
     private void TestDecompressionOfBatchedFlow(ByteBuf expected, ByteBuf data)
     {
         int compressedLength = data.ReadableBytes;

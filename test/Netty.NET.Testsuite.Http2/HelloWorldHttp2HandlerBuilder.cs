@@ -19,10 +19,6 @@ using static Netty.NET.Handler.Logging.LogLevel;
 
 namespace Netty.NET.Testsuite.Http2;
 
-// CLR: the public build() override widens the protected AbstractHttp2ConnectionHandlerBuilder.build(); a C# override
-// cannot change the accessibility of the virtual method, so it is a public member declared new that calls base, as
-// codec-http2's Http2ConnectionHandlerBuilder. Http2ConnectionDecoder/Http2ConnectionEncoder take the I prefix and
-// HelloWorldHttp2Handler.class is typeof(HelloWorldHttp2Handler). The package-private constructor is internal.
 public sealed class HelloWorldHttp2HandlerBuilder
         : AbstractHttp2ConnectionHandlerBuilder<HelloWorldHttp2Handler, HelloWorldHttp2HandlerBuilder>
 {

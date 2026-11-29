@@ -21,11 +21,6 @@ using Netty.NET.Handler.Codec;
 
 namespace Netty.NET.Handler.Codec.Stomp;
 
-// CLR: CharSequence is ICharSequence and the codec-base DefaultHeaders<K, V, T> and HeadersUtils keep their Java
-// members (docs/codec-base-porting.md, Headers); the static imports AsciiString.CASE_SENSITIVE_HASHER and
-// CASE_INSENSITIVE_HASHER are the Common AsciiString IEqualityComparer<ICharSequence> fields. contains(name, value)
-// overrides the virtual DefaultHeaders.Contains(K, V), and copy() narrows the virtual DefaultHeaders.Copy() with a
-// covariant override return (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override).
 public class DefaultStompHeaders
         : DefaultHeaders<ICharSequence, ICharSequence, IStompHeaders>, IStompHeaders
 {

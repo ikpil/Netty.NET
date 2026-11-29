@@ -20,7 +20,6 @@ public interface IScheduledWork
 
     long GetId();
 
-    // CLR: Java setId returns this for chaining at its single call site; no caller uses it.
     void SetId(long id);
 
     void SetConsumed();

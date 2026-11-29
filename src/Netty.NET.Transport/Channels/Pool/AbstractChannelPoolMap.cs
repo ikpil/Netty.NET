@@ -90,7 +90,7 @@ public abstract class AbstractChannelPoolMap<TKey, TPool> : IChannelPoolMap<TKey
         return true;
     }
 
-    // CLR: every pool exposes native CloseAsync. No blocking GlobalEventExecutor bridge is needed.
+    // No blocking GlobalEventExecutor bridge is needed.
     /**
      * If the pool implementation supports asynchronous close, then use it to avoid a blocking close call in case
      * the ChannelPoolMap operations are called from an EventLoop.

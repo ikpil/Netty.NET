@@ -30,12 +30,6 @@ namespace Netty.NET.Handler.Codec.Compression;
  *
  * See <a href="https://en.wikipedia.org/wiki/Bzip2">Bzip2</a>.
  */
-// CLR: ChannelFuture and ChannelPromise are Task : the outbound close(ctx, promise) is CloseAsync(ctx,
-// cancellationToken), and the encoder's own close() and close(ChannelPromise) fold into the one Task-returning
-// CloseAsync(CancellationToken), as EmbeddedChannel folds close() and close(promise). isClosed() is IsClosed(),
-// ctx() is Ctx() next to the field ctx, and the private enum State is a nested C# enum. IllegalArgumentException
-// and IllegalStateException are ArgumentException and InvalidOperationException; the number in the constructor
-// message uses the invariant culture. The volatile fields stay volatile.
 public class Bzip2Encoder : MessageToByteEncoder<ByteBuf>
 {
     /**
@@ -107,12 +101,6 @@ public class Bzip2Encoder : MessageToByteEncoder<ByteBuf>
         streamBlockSize = blockSizeMultiplier * BASE_BLOCK_SIZE;
     }
 
-    // CLR: the Java switch falls through from state to state; C# switch sections cannot, so each "// fall through" is
-    // followed by goto case ("To imitate the fall-through behavior and pass control to other switch section, you can use
-    // the goto statement", https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/selection-statements).
-    // The local blockCompressor of WRITE_DATA is in scope in the whole C# switch block, so INIT_BLOCK writes the field as
-    // this.blockCompressor ("Cannot use local variable 'name' before it is declared",
-    // https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0841).
     protected override void Encode(IChannelHandlerContext ctx, ByteBuf @in, ByteBuf @out)
     {
         if (finished)
@@ -205,13 +193,8 @@ public class Bzip2Encoder : MessageToByteEncoder<ByteBuf>
      * The given {@link ChannelFuture} will be notified once the operation
      * completes and will also be returned.
      */
-    // CLR: close() and close(promise) are the one Task-returning CloseAsync: close() passed ctx().newPromise(), so a call
-    // without a token is close(). The promise is the returned Task. On the event loop it is the Task of the footer write
-    // (finishEncode returns ctx.writeAndFlush(footer, promise)); otherwise a TaskCompletionSource stands for the promise,
-    // the anonymous Runnable is a lambda, and PromiseNotifier.cascade(f, promise) copies the outcome of f with
-    // TaskCompletionSource.TrySetFromTask, which copies "the completion status (including exception or cancellation
-    // information)" (https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.taskcompletionsource.trysetfromtask?view=net-10.0;
-    // the PromiseNotifier mapping of docs/common-task-composition.md, as in EncoderUtil).
+    // close() and close(promise) are the one Task-returning CloseAsync: close() passed ctx().newPromise(), so a call
+    // without a token is close().
     public Task CloseAsync(CancellationToken cancellationToken = default)
     {
         IChannelHandlerContext ctx = Ctx();
@@ -233,7 +216,6 @@ public class Bzip2Encoder : MessageToByteEncoder<ByteBuf>
         }
     }
 
-    // CLR: close(ctx, promise) is CloseAsync(ctx, cancellationToken), whose returned Task is the promise;
     // ctx.newPromise() is a fresh promise that the caller's close cannot cancel, so the footer write gets
     // CancellationToken.None, and EncoderUtil.closeAfterFinishEncode takes the token of this close.
     public override Task CloseAsync(IChannelHandlerContext ctx, CancellationToken cancellationToken)
@@ -242,8 +224,6 @@ public class Bzip2Encoder : MessageToByteEncoder<ByteBuf>
         return EncoderUtil.CloseAfterFinishEncode(ctx, f, cancellationToken);
     }
 
-    // CLR: finishEncode(ctx, promise) returns the Task of the write that the promise would have tracked;
-    // promise.setSuccess() for an already finished encoder is the completed Task.
     private Task FinishEncode(IChannelHandlerContext ctx, CancellationToken cancellationToken)
     {
         if (finished)

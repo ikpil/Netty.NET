@@ -36,7 +36,6 @@ public class DatagramUnicastInetSourceTest : DatagramUnicastSourceTest
         await Run(TestContext.Current, (bootstrap, bootstrap2) => TestBindWithPortOnly0(bootstrap2));
     }
 
-    // CLR: xUnit1024 forbids overloading the TestBindWithPortOnly test name.
     private static async Task TestBindWithPortOnly0(Bootstrap cb)
     {
         IChannel channel = null;
@@ -95,13 +94,10 @@ public class DatagramUnicastInetSourceTest : DatagramUnicastSourceTest
             case WrapType.NONE:
                 return cc.WriteAsync(new DatagramPacket(buf.Retain(), (IPEndPoint) remote));
             default:
-                // CLR: java.lang.Error is UnreachableException, as in DatagramUnicastSourceTest.Write.
                 throw new UnreachableException("Unexpected wrap type: " + wrapType);
         }
     }
 
-    // CLR: C# has no anonymous classes, so the source's anonymous handlers are the private classes below; the
-    // ChannelHandlerAdapter subclass with an empty body is EmptyChannelHandlerAdapter.
     private sealed class EmptyChannelHandlerAdapter : ChannelHandlerAdapter
     {
     }

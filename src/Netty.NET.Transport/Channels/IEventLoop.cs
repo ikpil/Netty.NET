@@ -32,7 +32,5 @@ public interface IEventLoop : IOrderedEventExecutor, IEventLoopGroup
         return this;
     }
 
-    // CLR: IOrderedEventExecutor and IEventLoopGroup are both reachable; redeclaring register(Channel) here gives
-    // callers that hold an IEventLoop one member.
     new Task RegisterAsync(IChannel channel, CancellationToken cancellationToken = default);
 }

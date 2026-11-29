@@ -183,8 +183,6 @@ public sealed class HostsFileEntriesProvider
             if (charsets.Length == 0)
                 charsets = new[] { Encoding.Default };
 
-            // CLR: FileInfo caches Exists; refresh so each call checks the file system like File.exists().
-            // Exists is false for a directory, as file.exists() && file.isFile() requires.
             file.Refresh();
 
             if (file.Exists)
@@ -193,7 +191,6 @@ public sealed class HostsFileEntriesProvider
                 {
                     ArgumentNullException.ThrowIfNull(charset);
 
-                    // CLR: decode the whole file like InputStreamReader (see Decode for the BOM rules).
                     using (var reader = new StringReader(Decode(File.ReadAllBytes(file.FullName), charset)))
                     {
                         HostsFileEntriesProvider entries = Parse(reader);
@@ -226,7 +223,6 @@ public sealed class HostsFileEntriesProvider
                         line = line[..commentPosition];
 
                     // skip empty lines
-                    // CLR: Java trim removes code units <= U+0020, not all Unicode whitespace.
                     int start = 0, end = line.Length;
 
                     while (start < end && line[start] <= ' ')
@@ -260,9 +256,6 @@ public sealed class HostsFileEntriesProvider
                     {
                         string hostname = lineParts[i];
                         string hostnameLower = hostname.ToLowerInvariant();
-                        // CLR: getByAddress(hostname, ipBytes) creates one address per name. IPAddress is mutable
-                        // (ScopeId), so names never share an instance. An IPv4-mapped literal becomes IPv4 as
-                        // InetAddress.getByAddress does.
                         var address = new IPAddress(ipBytes);
                         if (address.IsIPv4MappedToIPv6)
                         {
@@ -320,7 +313,6 @@ public sealed class HostsFileEntriesProvider
 
             if (OperatingSystem.IsWindows())
             {
-                // CLR: as System.getenv("SystemRoot") + path, a missing variable yields the "null" path segment.
                 hostsFile = new FileInfo((Environment.GetEnvironmentVariable("SystemRoot") ?? "null") + WINDOWS_HOSTS_FILE_RELATIVE_PATH);
                 if (!hostsFile.Exists)
                 {

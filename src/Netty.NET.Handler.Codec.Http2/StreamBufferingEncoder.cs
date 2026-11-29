@@ -48,16 +48,6 @@ namespace Netty.NET.Handler.Codec.Http2;
  * drop-in decorator of {@link DefaultHttp2ConnectionEncoder}.
  * </p>
  */
-// CLR: The Task-returning methods take the Async suffix, and promise.setFailure(e)/setSuccess() returning the
-// promise are SetException(e)/SetResult() followed by the promise's Task. TreeMap<Integer, PendingStream> is a
-// SortedDictionary<int, PendingStream> : pollFirstEntry() takes and removes the first (smallest) key, and the
-// removing iterator of cancelGoAwayStreams walks a snapshot of the values in key order and removes each cancelled
-// stream by its id. ArrayDeque<Frame> is a Queue<Frame>, iterated in insertion order. The anonymous
-// Http2ConnectionAdapter is the private nested GoAwayAndCloseListener, and the inner HeadersFrame/DataFrame
-// classes get the encoder as a constructor argument (a C# nested class has no implicit outer instance).
-// serialVersionUID has no counterpart; byte[].clone() is Array.Clone(). GoAwayDetail is internal instead of
-// private because the internal Http2GoAwayException(GoAwayDetail) constructor takes it (a parameter type cannot be
-// less accessible than its method, CS0051). close() overrides the virtual DecoratingHttp2FrameWriter.Close().
 public class StreamBufferingEncoder : DecoratingHttp2ConnectionEncoder
 {
 
@@ -346,7 +336,6 @@ public class StreamBufferingEncoder : DecoratingHttp2ConnectionEncoder
         }
     }
 
-    // CLR: TreeMap.pollFirstEntry(): removes and returns the entry with the smallest key.
     private KeyValuePair<int, PendingStream> PollFirstEntry()
     {
         KeyValuePair<int, PendingStream> first = pendingStreams.First();

@@ -21,9 +21,6 @@ namespace Netty.NET.Handler.Codec.Spdy;
 /**
  * Callback interface for {@link SpdyFrameDecoder}.
  */
-// CLR: the Java interface takes the I prefix (owner rule). The default method readUnknownFrame is a default interface
-// member (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface), called through the
-// interface as Java calls it. The Java byte priority and flags are CLR bytes (the wire octets).
 public interface ISpdyFrameDecoderDelegate
 {
 

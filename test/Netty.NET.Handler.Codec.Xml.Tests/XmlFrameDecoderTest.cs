@@ -27,10 +27,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Xml.Tests;
 
-// CLR: Arrays.asList is Collectives.AsList and Collections.singletonList is Collectives.SingletonList
-// (src/Netty.NET.Common/Collections/Collectives.cs, as codec-base EmptyHeadersTest uses them), so the List<String>
-// parameter of the helper is IReadOnlyList<string>, the type both return; the helper only iterates it. Foo.class
-// is typeof(Foo) and cause.getClass() is cause.GetType().
 public class XmlFrameDecoderTest
 {
 
@@ -332,11 +328,6 @@ public class XmlFrameDecoderTest
         TestDecodeWithXml("<aa><!x></aa>", "<aa><!x></aa>");
     }
 
-    // CLR: String.substring(beginIndex, endIndex) "begins at the specified beginIndex and extends to the character at
-    // index endIndex - 1" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html), while
-    // Substring(startIndex, length) takes "The number of characters in the substring"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.string.substring?view=net-10.0); with beginIndex 0 both
-    // arguments are 59. substring(59) is Substring(59).
     [Fact]
     public void MustDecodeRemainingDataAfterCumulationCompaction()
     {
@@ -424,19 +415,7 @@ public class XmlFrameDecoderTest
         TestDecodeWithXml(Collectives.SingletonList(xml), expected);
     }
 
-    // CLR: getClass().getClassLoader().getResource(path) is the manifest resource of the test assembly with the same
-    // logical name (the csproj embeds codec-xml's sample-0N.xml as io/netty/handler/codec/xml/sample-0N.xml), read with
-    // Assembly.GetManifestResourceStream, which returns "The manifest resource; or null if no resources were specified
-    // during compilation or if the resource is not visible to the caller"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.reflection.assembly.getmanifestresourcestream?view=net-10.0),
-    // so null still throws the IllegalArgumentException (ArgumentException). Files.readAllBytes is Stream.CopyTo a
-    // MemoryStream ("Reads the bytes from the current stream and writes them to another stream",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.io.stream.copyto?view=net-10.0). StandardCharsets.UTF_8.decode
-    // "always replaces malformed-input and unmappable-character sequences"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/charset/Charset.html) and Encoding.UTF8
-    // "uses replacement fallback" (https://learn.microsoft.com/en-us/dotnet/api/system.text.encoding.utf8?view=net-10.0),
-    // so the bytes decode with Encoding.UTF8.GetString. The URISyntaxException/IOException declarations have no C#
-    // counterpart.
+    // Load fixtures by their original resource names from the test assembly.
     private string Sample(string number)
     {
         string path = "io/netty/handler/codec/xml/sample-" + number + ".xml";

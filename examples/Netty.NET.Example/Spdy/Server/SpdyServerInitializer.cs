@@ -22,9 +22,6 @@ namespace Netty.NET.Example.Spdy.Server;
 /**
  * Sets up the Netty pipeline
  */
-// CLR: SocketChannel is ISocketChannel and ChannelPipeline is IChannelPipeline. The public initChannel(SocketChannel)
-// widens the protected ChannelInitializer.initChannel; a C# override cannot change the accessibility of the virtual
-// method, so it stays protected.
 public class SpdyServerInitializer : ChannelInitializer<ISocketChannel>
 {
     private readonly SslContext sslCtx;

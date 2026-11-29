@@ -25,7 +25,6 @@ namespace Netty.NET.Handler.Codec.Socks;
  * Use this with {@link SocksInitRequest}, {@link SocksInitResponse}, {@link SocksAuthRequest},
  * {@link SocksAuthResponse}, {@link SocksCmdRequest} and {@link SocksCmdResponse}
  */
-// CLR: the Class argument is a Type (MessageToByteEncoder in codec-base); @ChannelHandler.Sharable is [Sharable].
 [Sharable]
 public class SocksMessageEncoder : MessageToByteEncoder<SocksMessage>
 {
@@ -33,7 +32,6 @@ public class SocksMessageEncoder : MessageToByteEncoder<SocksMessage>
     {
     }
 
-    // CLR: @SuppressWarnings("deprecation") is a CS0618 suppression around the call of the [Obsolete] EncodeAsByteBuf.
     protected override void Encode(IChannelHandlerContext ctx, SocksMessage msg, ByteBuf @out)
     {
 #pragma warning disable CS0618

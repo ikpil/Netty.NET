@@ -25,15 +25,7 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Quic;
 
-// CLR-only: the QUIC codec that QuicCodecBuilder.Build() returns, the counterpart of the JNI unit QuicheQuicCodec
-// (jvm-only-replaced). In Java the codec is the handler of a DatagramChannel and runs QUIC in user space on its
-// datagrams; msquic owns the UDP socket, so the codec is the handler of a QuicEndpointChannel and holds what System.Net.Quic
-// needs: the connection settings (MsQuicConfig), the sslEngineProvider and, for a server, the handler, options and
-// attributes of the accepted QuicChannels. It is not sharable (one codec per endpoint, as Java's), tracks the QuicChannels
-// of its endpoint and closes them when the endpoint closes or the codec is removed (handlerRemoved: forceClose()), and
-// turns the connect(MsQuicChannelAddress) of a client QuicChannel into a connection (connectQuicChannel). The datagram
-// machinery of QuicheQuicCodec (connection ID routing, flush strategy, segmented packets, token handling) belongs to
-// msquic: a non-default local connection ID length or FlushStrategy reports NotSupportedException (MsQuicConfig).
+// MsQuic owns the UDP socket. Removing the codec closes the connections it tracks for that endpoint.
 [SupportedOSPlatform("windows")]
 [SupportedOSPlatform("linux")]
 [SupportedOSPlatform("macos")]

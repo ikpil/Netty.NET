@@ -21,15 +21,7 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Manager for the state of an HTTP/2 connection with the remote end-point.
  */
-// CLR: the nested interfaces Listener, Endpoint and PropertyKey take the I prefix (IListener, IEndpoint,
-// IPropertyKey). Endpoint<F extends Http2FlowController> is split in two: the wildcard type Endpoint<?> /
-// Endpoint<? extends Http2FlowController> (the result of opposite() and a local variable of the decoder) is the
-// non-generic IEndpoint with every member that does not use F, and IEndpoint<F> : IEndpoint adds flowController()
-// and flowController(F). C# has no wildcard types, and IEndpoint<F> cannot be covariant because F is also a
-// parameter type ("For an interface, covariant type parameters can be used as the return types of the interface's
-// methods, and contravariant type parameters can be used as the parameter types of the interface's methods",
-// https://learn.microsoft.com/en-us/dotnet/standard/generics/covariance-and-contravariance). Future<Void> close(
-// Promise<Void>) is CloseAsync(TaskCompletionSource), which returns the promise's Task.
+// Expose the non-generic endpoint for callers that do not need its flow-controller type.
 public interface IHttp2Connection
 {
     /**
@@ -241,7 +233,6 @@ public interface IHttp2Connection
         IEndpoint Opposite();
     }
 
-    // CLR: the members of Endpoint<F> that use F (see the type comment).
     public interface IEndpoint<F> : IEndpoint where F : IHttp2FlowController
     {
         /**

@@ -28,9 +28,8 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Buffer;
 
-// CLR: delegate each data/structural call to the wrapped composite so its internal
-// virtual calls cannot record the same public access twice. Views use the simple
-// composite's factory to preserve the original referent and shared tracker.
+// Delegate to the wrapped composite so internal virtual calls do not record the same access twice.
+// Views keep the original referent and share its leak tracker.
 internal sealed class AdvancedLeakAwareCompositeByteBuf : SimpleLeakAwareCompositeByteBuf
 {
     internal AdvancedLeakAwareCompositeByteBuf(CompositeByteBuf wrapped, IResourceLeakTracker<ByteBuf> leak)

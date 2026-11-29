@@ -25,10 +25,6 @@ namespace Netty.NET.Example.Discard;
 /**
  * Handles a client-side channel.
  */
-// CLR: channelRead0 is protected as the abstract SimpleChannelInboundHandler.ChannelRead0 it overrides ("An override
-// declaration can't change the accessibility of the virtual method",
-// https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override). cause.printStackTrace() writes
-// Exception.ToString() (the type, message and stack trace) to Console.Error.
 public class DiscardClientHandler : SimpleChannelInboundHandler<object>
 {
 
@@ -63,7 +59,6 @@ public class DiscardClientHandler : SimpleChannelInboundHandler<object>
         _ = ctx.CloseAsync();
     }
 
-    // CLR: The field is unused, as in the source.
 #pragma warning disable CS0649 // Never assigned, as in the source.
     internal long counter;
 #pragma warning restore CS0649
@@ -72,11 +67,8 @@ public class DiscardClientHandler : SimpleChannelInboundHandler<object>
     {
         // Flush the outbound buffer to the socket.
         // Once flushed, generate the same amount of traffic again.
-        // CLR: addListener(trafficGenerator) is a continuation of the write Task on the context's event loop
-        // (EventExecutorTaskScheduler, the timing of DefaultPromise.notifyListeners()). Java notifies a listener of a
-        // promise that is already done at once, but only MAX_LISTENER_STACK_DEPTH (8) levels deep before it hands the
-        // notification to the executor; the scheduler has no such bound, so a write Task that already completed runs
-        // the listener through ctx.Executor.Execute and the stack does not grow with every write.
+        // The scheduler has no such bound, so a write Task that already completed runs the listener through
+        // ctx.Executor.Execute and the stack does not grow with every write.
         Task future = ctx.WriteAndFlushAsync(content.RetainedDuplicate());
         if (future.IsCompleted)
         {

@@ -31,13 +31,6 @@ namespace Netty.NET.Example.IpFilter;
 /**
  * Discards any incoming data from a blacklisteded IP address subnet and accepts the rest.
  */
-// CLR: System.getProperty is ExampleLauncher.GetProperty (the -Dname=value arguments)
-// and Integer.parseInt is int.Parse with an optional sign and the invariant culture. main blocks on bind(PORT).sync() and
-// closeFuture().sync(); the async Main awaits the Task<IChannel> of BindAsync (ChannelFuture f; f.channel() is its
-// result) and the channel's CloseFuture (docs/transport-porting.md: sync() is awaiting the Task).
-// group.shutdownGracefully() is ShutdownGracefullyAsync(), whose Task is discarded as Java discards the future.
-// ArrayList is List, the anonymous ChannelInitializer is an ActionChannelInitializer and the anonymous
-// SimpleChannelInboundHandler the nested ReceivedDataHandler class.
 public sealed class IpSubnetFilterExample
 {
 

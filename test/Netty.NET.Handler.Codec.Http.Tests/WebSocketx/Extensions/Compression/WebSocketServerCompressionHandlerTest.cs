@@ -23,11 +23,9 @@ using static Netty.NET.Handler.Codec.Http.WebSocketx.Extensions.Compression.PerM
 
 namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx.Extensions.Compression;
 
-// CLR: the static imports of PerMessageDeflateServerExtensionHandshaker.* and WebSocketExtensionTestUtil.* are using
-// static directives. List is IList, Map.get(key) is the indexer (the key is present in every case; a missing key would
-// fail with KeyNotFoundException instead of the assertion) and isEmpty() is Count == 0; pipeline().get(Class) is
-// Pipeline.Get<T>(). The handshakers negotiate the window sizes only; no frame is compressed, so the 10-bit server
-// window of testServerWindowSizeSuccess, which needs jzlib to encode, is never used (see DeflateEncoder).
+// The static imports of PerMessageDeflateServerExtensionHandshaker.* and WebSocketExtensionTestUtil.* are using
+// static directives. List is IList, Map.get(key) is the indexer (the key is present in every case; a missing key
+// would fail with KeyNotFoundException instead of the assertion) and isEmpty() is Count == 0.
 public class WebSocketServerCompressionHandlerTest
 {
 

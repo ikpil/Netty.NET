@@ -65,8 +65,6 @@ public class ReadOnlyByteBufTest
     [Fact]
     public void TestUnmodifiableBufferDoesNotThrowClassCastException()
     {
-        // CLR: a duplicated view over a wrapper that is not one of the library's buffer classes replaces
-        // new DuplicatedByteBuf(mock(ByteBuf.class)).
         ByteBuf root = Unpooled.Buffer(1);
 
         try
@@ -157,9 +155,8 @@ public class ReadOnlyByteBufTest
         }
     }
 
-    // CLR: replaces mock(ByteBuf.class). The read-only view keeps its own null/range/lifetime checks, so real
-    // destinations replace the null arguments and the parent capacity (47 = 23 + 24) covers every stubbed range;
-    // the overridden parent members return the source's stubbed values and record the forwarded coordinates.
+    // replaces mock(ByteBuf.class). The read-only view keeps its own null/range/lifetime checks, so real destinations
+    // replace the null arguments and the parent capacity (47 = 23 + 24) covers every stubbed range.
     private sealed class StubParent() : UnpooledHeapByteBuf(47, 65536)
     {
         internal readonly List<string> Calls = [];
@@ -305,14 +302,12 @@ public class ReadOnlyByteBufTest
         Assert.Throws<NotSupportedException>(() => Unpooled.EmptyBuffer.AsReadOnly().SetBytes(0, (Stream)null, 0));
     }
 
-    // CLR: Socket replaces ScatteringByteChannel.
     [Fact]
     public void ShouldRejectSetBytes2()
     {
         Assert.Throws<NotSupportedException>(() => Unpooled.EmptyBuffer.AsReadOnly().SetBytes(0, (Socket)null, 0));
     }
 
-    // CLR: the byte array range is a ReadOnlySpan; an empty range of an empty array stands for (byte[]) null, 0, 0.
     [Fact]
     public void ShouldRejectSetBytes3()
     {
@@ -325,7 +320,6 @@ public class ReadOnlyByteBufTest
         Assert.Throws<NotSupportedException>(() => Unpooled.EmptyBuffer.AsReadOnly().SetBytes(0, (ByteBuf)null, 0, 0));
     }
 
-    // CLR: ReadOnlySpan replaces the NIO ByteBuffer; an empty span stands for (ByteBuffer) null.
     [Fact]
     public void ShouldRejectSetBytes5()
     {
@@ -374,8 +368,6 @@ public class ReadOnlyByteBufTest
         EnsureWritableIntStatusShouldFailButNotThrow0(true);
     }
 
-    // CLR: xUnit1024 rejects a test overloading the source helper ensureWritableIntStatusShouldFailButNotThrow(boolean),
-    // so the helper carries a 0 suffix.
     private static void EnsureWritableIntStatusShouldFailButNotThrow0(bool force)
     {
         ByteBuf buf = Unpooled.Buffer(1);
@@ -468,8 +460,8 @@ public class ReadOnlyByteBufTest
         buffer.Release();
     }
 
-    // CLR supplements below: native storage, ownership, coordinate and mutation contracts that the source fixture
-    // covers only through its JVM buffer types.
+    // Native storage, ownership, coordinate and mutation contracts that the source fixture covers only through its
+    // JVM buffer types.
 
     [Theory]
     [InlineData(false)]
@@ -1094,7 +1086,6 @@ public class ReadOnlyByteBufTest
         Assert.Equal(0, native.ReservedBytes);
     }
 
-    // CLR supplement: the asynchronous stream and socket forms report the same rejection through their ValueTask.
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

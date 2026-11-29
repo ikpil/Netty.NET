@@ -233,8 +233,6 @@ public class HttpStaticFileServerHandler : SimpleChannelInboundHandler<IFullHttp
         }
     }
 
-    // CLR: Report(...) forwards each progress report of the observed write to operationProgressed; an unknown
-    // total (null) is the source's negative total.
     private sealed class TransferProgressListener : IProgress<ChannelWriteProgress>
     {
         private readonly IChannel channel;

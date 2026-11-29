@@ -37,17 +37,7 @@ namespace Netty.NET.Handler.Ssl.Ocsp;
  * using OCSP. Once TLS handshake is completed, {@link SslHandshakeCompletionEvent#SUCCESS} is fired, validator
  * will perform certificate validation using OCSP over HTTP/1.1 with the server's certificate issuer OCSP responder.
  */
-// CLR: ctx.pipeline().get(SslHandler.class).engine().getSession().getPeerCertificates() is the internal
-// SslHandler.PeerCertificates() (the remote certificate followed by its issuers; SslHandler.engine() is not public,
-// docs/handler-ssl-design.md, and InternalsVisibleTo opens the accessor to this assembly), and X509Certificate is
-// X509Certificate2. Promise<BasicOCSPResp> from ctx.executor().newPromise() is a TaskCompletionSource<BasicOcspResp>
-// whose listener runs on Common's EventExecutorTaskScheduler over ctx.Executor, so it runs on the event loop as the
-// DefaultPromise listener does. BasicOCSPResp, SingleResp and RevokedStatus are the CLR-only replacements of
-// OcspAsn1.cs; java.util.Date is DateTimeOffset, System.currentTimeMillis() is DateTimeOffset.UtcNow, and before/after
-// are the < and > operators. OCSPException is CryptographicException and IllegalStateException
-// InvalidOperationException. AttributeKey<Boolean> is AttributeKey<object> holding a boxed bool, as resolver-dns's
-// DNS_PIPELINE_ATTRIBUTE (AttributeKey<T> requires a reference type). ChannelPromise is the returned Task of each
-// outbound operation (docs/transport-porting.md). The checked "throws Exception" clauses have no counterpart.
+// Run the validation continuation on the channel's event loop before it changes pipeline state.
 public class OcspServerCertificateValidator : ByteToMessageDecoder, IChannelOutboundHandler
 {
     /**
@@ -153,7 +143,6 @@ public class OcspServerCertificateValidator : ByteToMessageDecoder, IChannelOutb
         this.dnsNameResolver = ObjectUtil.CheckNotNull(dnsNameResolver, "DnsNameResolver");
     }
 
-    // CLR: ioTransport.datagramChannel()/socketChannel() are the Func factories DnsNameResolverBuilder takes.
     protected static DnsNameResolver CreateDefaultResolver(IoTransport ioTransport)
     {
         return new DnsNameResolverBuilder()
@@ -163,9 +152,6 @@ public class OcspServerCertificateValidator : ByteToMessageDecoder, IChannelOutb
                 .Build();
     }
 
-    // CLR-only: the tests call the protected static createDefaultResolver through package access (static import); a test
-    // assembly cannot reach a protected member, so this internal forwarder serves them through InternalsVisibleTo, as
-    // handler-proxy's HttpProxyHandler.InvokeNewInitialMessage does.
     internal static DnsNameResolver InvokeCreateDefaultResolver(IoTransport ioTransport)
     {
         return CreateDefaultResolver(ioTransport);
@@ -225,8 +211,6 @@ public class OcspServerCertificateValidator : ByteToMessageDecoder, IChannelOutb
                             DateTimeOffset now = DateTimeOffset.UtcNow;
                             DateTimeOffset nowLower = now - TimeSpan.FromMilliseconds(CLOCK_SKEW_TOLERANCE_MILLIS);
                             DateTimeOffset nowUpper = now + TimeSpan.FromMilliseconds(CLOCK_SKEW_TOLERANCE_MILLIS);
-                            // CLR: thisUpdate == null has no counterpart: thisUpdate is a required GeneralizedTime
-                            // of the SingleResponse, which SingleResp always reads as a DateTimeOffset.
                             if (nowUpper < thisUpdate ||
                                 nowLower > (nextUpdate == null ? thisUpdate : nextUpdate.Value))
                             {

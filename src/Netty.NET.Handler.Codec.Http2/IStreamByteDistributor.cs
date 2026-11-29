@@ -19,7 +19,6 @@ namespace Netty.NET.Handler.Codec.Http2;
  * An object (used by remote flow control) that is responsible for distributing the bytes to be
  * written across the streams in the connection.
  */
-// CLR: the nested interfaces StreamState and Writer take the I prefix.
 public interface IStreamByteDistributor
 {
 

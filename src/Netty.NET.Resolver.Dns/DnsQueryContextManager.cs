@@ -23,20 +23,6 @@ using Netty.NET.Common;
 
 namespace Netty.NET.Resolver.Dns;
 
-// CLR: The name server address of a query is resolved, so InetSocketAddress is IPEndPoint and the "assert
-// !nameServerAddr.isUnresolved()" checks have no counterpart: an IPEndPoint is always resolved. Map/HashMap is
-// Dictionary and IntObjectHashMap the BCL Dictionary<int, V>; put(k, v) returns the replaced value, so the
-// asserted puts read the old value with TryGetValue before the indexer stores the new one. synchronized (map) is
-// lock (map) and the synchronized methods of DnsQueryContextMap lock (this), the monitor Java uses. instanceof
-// Inet4Address/Inet6Address is the AddressFamily; isLoopbackAddress() is IPAddress.IsLoopback ("Indicates whether
-// the specified IP address is the loopback address",
-// https://learn.microsoft.com/en-us/dotnet/api/system.net.ipaddress.isloopback?view=net-10.0). The BCL has no
-// isIPv4CompatibleAddress(); Inet6Address names "::d.d.d.d" "the general forms of... an IPv4-compatible IPv6
-// address" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/net/Inet6Address.html), so
-// IsIPv4CompatibleAddress tests the first twelve bytes for zero. InetAddress.getByAddress(bytes) is new
-// IPAddress(bytes); its UnknownHostException (wrong length) is the ArgumentException of the constructor
-// (https://learn.microsoft.com/en-us/dotnet/api/system.net.ipaddress.-ctor?view=net-10.0) and java.lang.Error is
-// InvalidOperationException, as infra's DnsAddressDecoder maps them. assert is Debug.Assert.
 internal sealed class DnsQueryContextManager
 {
 
@@ -198,7 +184,6 @@ internal sealed class DnsQueryContextManager
         }
     }
 
-    // CLR: Inet6Address.isIPv4CompatibleAddress(): the IPv6 address ::d.d.d.d (the first twelve bytes are zero).
     private static bool IsIPv4CompatibleAddress(IPAddress a6)
     {
         byte[] b6 = a6.GetAddressBytes();

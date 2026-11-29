@@ -30,10 +30,6 @@ namespace Netty.NET.Transport.Channels.Sockets;
  * </tr>
  * </table>
  */
-// CLR: the ChannelConfig setters that Java re-declares here only to narrow the return type
-// (setMaxMessagesPerRead, setWriteSpinCount, setAllocator, setRecvByteBufAllocator, setAutoRead,
-// setAutoClose, setMessageSizeEstimator, setWriteBufferWaterMark) are inherited from IChannelConfig
-// unchanged. A C# interface cannot narrow an inherited member's return type without hiding it.
 public interface IDuplexChannelConfig : IChannelConfig
 {
     /**

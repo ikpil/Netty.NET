@@ -146,7 +146,6 @@ public class ByteBufOutputStreamTest : IDisposable
         Assert.Throws<EndOfStreamException>(() => input.ReadFully(text));
         // Ownership was transferred to the ByteBufOutputStream, before we close we must retain the underlying
         // buffer.
-        // CLR: the transferred reference belongs to the input adapter here; output is borrowed.
         buffer.Retain();
 
         try

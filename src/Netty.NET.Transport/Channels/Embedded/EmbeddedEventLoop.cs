@@ -60,8 +60,6 @@ public sealed class EmbeddedEventLoop : AbstractScheduledEventExecutor, IEventLo
 
     public long RunScheduledTasks()
     {
-        // CLR: getCurrentTimeNanos() is [Obsolete] in favor of ticker() and returns ticker().nanoTime(); read the
-        // ticker directly instead of overriding the obsolete member.
         long time = ticker.NanoTime();
 
         for (; ; )
@@ -86,7 +84,6 @@ public sealed class EmbeddedEventLoop : AbstractScheduledEventExecutor, IEventLo
         return ticker;
     }
 
-    // CLR: an override cannot widen protected to internal access, so the package-private override is this wrapper.
     internal void CancelTasks()
     {
         CancelScheduledTasks();
@@ -97,8 +94,7 @@ public sealed class EmbeddedEventLoop : AbstractScheduledEventExecutor, IEventLo
         throw new NotSupportedException();
     }
 
-    // CLR: terminationFuture() throws UnsupportedOperationException; the property returns a faulted Task so that
-    // generic executor plumbing reading the property does not throw.
+    // The property returns a faulted Task so that generic executor plumbing reading the property does not throw.
     private readonly Task _unsupported = Task.FromException(new NotSupportedException("Embedded loops are manually driven."));
 
     public override Task TerminationFuture => _unsupported;

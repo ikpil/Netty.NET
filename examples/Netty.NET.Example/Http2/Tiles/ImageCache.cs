@@ -25,19 +25,15 @@ namespace Netty.NET.Example.Http2.Tiles;
 /**
  * Caches the images to avoid reading them every time from the disk.
  */
-// CLR: getClass().getResourceAsStream(name) resolves name against the class's package in the class path
-// (io/netty/example/http2/tiles/). The tile images are copied byte for byte to
-// examples/Netty.NET.Example/Resources/io/netty/example/http2/tiles/ and embedded in the assembly under that Java resource
-// name (EmbeddedResource with LogicalName io/netty/example/http2/tiles/%(Filename)%(Extension)), so the stream is
-// Assembly.GetManifestResourceStream of the package path and the name, which returns null for a missing resource as
-// getResourceAsStream does. Map/HashMap are IDictionary/Dictionary (imageBank.get of a missing name returns null, as
-// Map.get); IOException is System.IO.IOException and e.printStackTrace() writes the exception to Console.Error.
+// The tile images are copied byte for byte to examples/Netty.NET.Example/Resources/io/netty/example/http2/tiles/ and
+// embedded in the assembly under that Java resource name (EmbeddedResource with LogicalName
+// io/netty/example/http2/tiles/%(Filename)%(Extension)), so the stream is Assembly.GetManifestResourceStream of the
+// package path and the name, which returns null for a missing resource as getResourceAsStream does.
 public sealed class ImageCache
 {
 
     public static ImageCache INSTANCE = new ImageCache();
 
-    // CLR-only: the class path directory of the Java package, the prefix of the embedded resource names.
     private const string RESOURCE_PACKAGE = "io/netty/example/http2/tiles/";
 
     private readonly IDictionary<string, ByteBuf> imageBank = new Dictionary<string, ByteBuf>(200);

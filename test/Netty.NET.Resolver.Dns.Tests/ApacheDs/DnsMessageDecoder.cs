@@ -1,28 +1,5 @@
-// CLR: test-only stand-in for org.apache.directory.server.dns.io.decoder.DnsMessageDecoder of apacheds-protocol-dns
-// 2.0.0.AM27:
+// Test fixture adapted from org.apache.directory.server.dns.io.decoder.DnsMessageDecoder of apacheds-protocol-dns 2.0.0.AM27.
 // https://github.com/apache/directory-server/blob/2.0.0.AM27/protocol-dns/src/main/java/org/apache/directory/server/dns/io/decoder/DnsMessageDecoder.java
-// with the record decoders it maps (io/decoder/RecordDecoder.java, AddressRecordDecoder.java, IPv6RecordDecoder.java,
-// NameServerRecordDecoder.java and MailExchangeRecordDecoder.java), which are private nested types here because no
-// caller outside this decoder uses them. The behaviour the resolver tests meet is kept exactly:
-// - a name is read label by label and a '.' is appended only when the byte after a label is not zero, so a query for
-//   "netty.io." is decoded as "netty.io" (no trailing dot) and the root name as "";
-// - a compression pointer computes its offset as "length & ~(0xc0) << 8", where the shift binds first in Java and in
-//   C#, so the offset is always 0 and only the low pointer byte is used, as in the source;
-// - getLabel appends (char) of the Java signed byte, which sign-extends a byte above 0x7F to ﾀ..￿ (JLS 5.1.4,
-//   https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html); the C# byte is cast to sbyte first so the
-//   conversion to char sign-extends the same way (unchecked integral conversion, sign extension for a signed source,
-//   https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/numeric-conversions);
-// - the four counts are read with getShort() (signed): a count above 0x7FFF makes new ArrayList<>(count) throw
-//   IllegalArgumentException, as new List<T>(count) throws ArgumentOutOfRangeException here; the record data length is
-//   a signed short too (a negative length fails the byte[] allocation in both runtimes);
-// - RecordType.convert/RecordClass.convert throw for an unknown value, and a record type other than A, NS, MX and AAAA
-//   throws IllegalArgumentException (ArgumentException), so a query that carries an EDNS OPT record (class = UDP
-//   payload size) is not decoded and the server sends no response (the MINA session closes on the exception).
-// InetAddress.getByAddress(bytes) is new IPAddress(bytes), which accepts the same 4- and 16-byte lengths and throws
-// ArgumentException where Java throws UnknownHostException; the source's IPv4-mapped 16-byte to Inet4Address
-// conversion is not reproduced (only the decoded request reaches these decoders, and the resolver sends no address
-// records in a query). The SLF4J logger is Common's InternalLoggerFactory logger; "throws IOException" is only
-// documented.
 
 using System;
 using System.Collections.Generic;
@@ -195,7 +172,6 @@ public class DnsMessageDecoder
     {
         for (int jj = 0; jj < labelLength; jj++)
         {
-            // CLR: (char) of the Java signed byte sign-extends (see the header).
             char character = (char)(sbyte)byteBuffer.Get();
             domainName.Append(character);
         }
@@ -241,7 +217,6 @@ public class DnsMessageDecoder
         return ResponseCode.Convert((byte)(header & 0x0F));
     }
 
-    // CLR: io/decoder/RecordDecoder.java.
     private interface IRecordDecoder
     {
         /**
@@ -256,7 +231,6 @@ public class DnsMessageDecoder
         IDictionary<string, object> Decode(IoBuffer byteBuffer, short length);
     }
 
-    // CLR: io/decoder/AddressRecordDecoder.java.
     private sealed class AddressRecordDecoder : IRecordDecoder
     {
         public IDictionary<string, object> Decode(IoBuffer byteBuffer, short length)
@@ -270,7 +244,6 @@ public class DnsMessageDecoder
         }
     }
 
-    // CLR: io/decoder/IPv6RecordDecoder.java.
     private sealed class IPv6RecordDecoder : IRecordDecoder
     {
         public IDictionary<string, object> Decode(IoBuffer byteBuffer, short length)
@@ -284,7 +257,6 @@ public class DnsMessageDecoder
         }
     }
 
-    // CLR: io/decoder/NameServerRecordDecoder.java.
     private sealed class NameServerRecordDecoder : IRecordDecoder
     {
         public IDictionary<string, object> Decode(IoBuffer byteBuffer, short length)
@@ -296,7 +268,6 @@ public class DnsMessageDecoder
         }
     }
 
-    // CLR: io/decoder/MailExchangeRecordDecoder.java.
     private sealed class MailExchangeRecordDecoder : IRecordDecoder
     {
         public IDictionary<string, object> Decode(IoBuffer byteBuffer, short length)

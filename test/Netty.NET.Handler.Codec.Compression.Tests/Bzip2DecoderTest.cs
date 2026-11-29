@@ -25,14 +25,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: the inherited AbstractDecoderTest tests run for this class (createChannel and compress are the overrides
-// CreateChannel and Compress). The anonymous Executables are lambdas and this::destroyChannel is the method group
-// DestroyChannel; assertThrows with a message is Assert.Throws from Xunit.v3.AssertMessages (DecompressionException
-// has no subclasses, so the exact-type check of Assert.Throws accepts what JUnit accepts). The (byte) casts of the DATA
-// initializer are unsigned byte literals with the same bits; Arrays.copyOf(DATA, DATA.length) "Copies the specified
-// array" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Arrays.html) and is DATA.Clone().
-// readInbound() is ReadInbound<ByteBuf>(), assertArrayEquals is Assert.Equal on byte arrays, and the numbers written with
-// writeLong/writeMedium/writeInt and the char literals of writeByte are the same values.
 public class Bzip2DecoderTest : AbstractDecoderTest
 {
 
@@ -317,15 +309,7 @@ public class Bzip2DecoderTest : AbstractDecoderTest
         Assert.Throws<DecompressionException>(DestroyChannel);
     }
 
-    // CLR: commons-compress BZip2CompressorOutputStream(os, MIN_BLOCK_SIZE) is SharpZipLib's
-    // BZip2OutputStream(Stream, int blockSize), the independent bzip2 implementation of the C# tests. Its block
-    // size has the same meaning: "Valid block sizes are in the range 1..9, with 1 giving the lowest compression
-    // and 9 the highest" (BZip2OutputStream constructor remarks,
-    // https://raw.githubusercontent.com/icsharpcode/SharpZipLib/v1.4.2/src/ICSharpCode.SharpZipLib/BZip2/BZip2OutputStream.cs).
-    // write(byte[]) is Write(data, 0, data.Length), and close() is Dispose, which on its first call ends the
-    // block, writes the end-of-stream marker with the combined CRC and closes the underlying stream (IsStreamOwner
-    // "The default value is true"). ByteArrayOutputStream is MemoryStream; ToArray "works when the MemoryStream is
-    // closed" (https://learn.microsoft.com/en-us/dotnet/api/system.io.memorystream.toarray?view=net-10.0).
+    // Use SharpZipLib to produce input independently of the decoder under test.
     protected override byte[] Compress(byte[] data)
     {
         MemoryStream os = new MemoryStream();

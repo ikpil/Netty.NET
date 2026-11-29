@@ -21,9 +21,8 @@ using Netty.NET.Common;
 
 namespace Netty.NET.Buffer;
 
-// CLR: preserve every native allocation and pooled reservation while a growing composite write may
-// consolidate/release components whose memory aliases the caller's span.
-// A root lease is a value type; only a composite allocates a group of leases.
+// preserve every native allocation and pooled reservation while a growing composite write may consolidate/release
+// components whose memory aliases the caller's span.
 internal readonly struct BufferMemoryLease : IDisposable
 {
     private readonly MemoryHandle _handle;
@@ -40,7 +39,7 @@ internal readonly struct BufferMemoryLease : IDisposable
         _children = children;
     }
 
-    // CLR: pooled heap reservations must survive reuse as well as GC collection.
+    // Pooled heap reservations must survive reuse as well as GC collection.
     internal BufferMemoryLease(IDisposable reservation)
     {
         _reservation = reservation;

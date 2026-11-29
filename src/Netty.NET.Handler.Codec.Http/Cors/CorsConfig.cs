@@ -26,17 +26,6 @@ namespace Netty.NET.Handler.Codec.Http.Cors;
 /**
  * Configuration for Cross-Origin Resource Sharing (CORS).
  */
-// CLR: Set<T> is ISet<T>; LinkedHashSet is the Common LinkedHashSet (insertion order: origin() returns the first
-// configured origin). IllegalStateException is InvalidOperationException. toString() keeps the Java text: booleans
-// print as true/false, the sets as AbstractCollection.toString ("[a, b]",
-// https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/AbstractCollection.html) and the map as
-// AbstractMap.toString ("{k=v}",
-// https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/AbstractMap.html), through the private
-// CLR helpers JavaString/CollectionToString/MapToString; a Func value prints its delegate type name where Java
-// prints the Callable's class name and identity hash. The @Deprecated members whose @deprecated text names a
-// replacement (isShortCurcuit(), withAnyOrigin(), withOrigin(String), withOrigins(String...) and the nested
-// Builder, replaced by isShortCircuit() and CorsConfigBuilder) are not ported; DateValueGenerator ("Removed
-// without alternatives.") is ported with [Obsolete].
 public sealed class CorsConfig
 {
 
@@ -302,7 +291,6 @@ public sealed class CorsConfig
         return value ? "true" : "false";
     }
 
-    // CLR: AbstractCollection.toString() (String.valueOf of each element: null prints as "null").
     private static string CollectionToString<T>(IEnumerable<T> c)
     {
         return "[" + string.Join(", ", c.Select(e => e == null ? "null" : e.ToString())) + "]";
@@ -317,9 +305,7 @@ public sealed class CorsConfig
     /**
      * @deprecated Removed without alternatives.
      */
-    // CLR: @deprecated names no replacement, so it is ported with [Obsolete]. Callable<Date> is a class with
-    // Call() returning DateTimeOffset (see CorsConfigBuilder); new Date() is the current instant at millisecond
-    // precision. The "throws Exception" clause has no C# counterpart.
+    // @deprecated names no replacement, so it is ported with [Obsolete].
     [Obsolete("Removed without alternatives.")]
     public sealed class DateValueGenerator
     {

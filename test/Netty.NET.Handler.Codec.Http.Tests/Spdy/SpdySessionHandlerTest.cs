@@ -29,14 +29,6 @@ namespace Netty.NET.Handler.Codec.Http.Tests.Spdy;
 
 #pragma warning disable xUnit1051 // The source's writeAndFlush(...)/close() calls observe no test cancellation.
 
-// CLR: the static initializer of closeMessage is the static constructor. assertInstanceOf is Assert.IsAssignableFrom
-// (https://raw.githubusercontent.com/xunit/assert.xunit/main/TypeAsserts.cs) and assertThrows, which also accepts a
-// subclass, is Assert.ThrowsAny (IllegalArgumentException is ArgumentException, docs/codec-base-porting.md).
-// List.containsAll is Enumerable.All over List.Contains. The Strings passed as CharSequence header names and values are
-// wrapped by the core test helper HttpHeadersTestUtils.Of (StringCharSequence). The private static nested EchoHandler
-// is a private sealed ChannelInboundHandlerAdapter; ctx.writeAndFlush(msg)/ctx.close() are
-// WriteAndFlushAsync/CloseAsync with the Task discarded, as the Java futures are. Map.Entry<CharSequence, CharSequence>
-// is the codec-base IEntry<ICharSequence, ICharSequence>. The Java byte priority (byte) 0 is the CLR byte 0.
 public class SpdySessionHandlerTest
 {
 

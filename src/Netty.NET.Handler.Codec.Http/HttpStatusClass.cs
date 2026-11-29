@@ -22,13 +22,6 @@ namespace Netty.NET.Handler.Codec.Http;
 /**
  * The class of HTTP status.
  */
-// CLR: a Java enum with a constructor, fields, methods and a constant-specific class body is a class with static
-// readonly instances, as codec-base Base64Dialect and handler LogLevel (docs/codec-base-porting.md,
-// docs/handler-porting.md): "You can't define a method inside the definition of an enumeration type"
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/enum). The UNKNOWN constant's
-// class body (an anonymous subclass in Java) is the private nested UnknownHttpStatusClass that overrides the virtual
-// contains(int). ToString() returns the constant name as Enum.toString() does; the implicit values()/valueOf(String)
-// members are not added (no caller). The package-private defaultReasonPhrase() is internal.
 public class HttpStatusClass
 {
     /**
@@ -129,7 +122,6 @@ public class HttpStatusClass
     private readonly int min;
     private readonly int max;
     private readonly AsciiString defaultReasonPhrase;
-    // CLR: the constant name that java.lang.Enum keeps for name() and toString().
     private readonly string name;
 
     private HttpStatusClass(string name, int min, int max, string defaultReasonPhrase)

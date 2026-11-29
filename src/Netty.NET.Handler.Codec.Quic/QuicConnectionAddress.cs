@@ -25,16 +25,7 @@ namespace Netty.NET.Handler.Codec.Quic;
 /**
  * A {@link QuicConnectionAddress} that can be used to connect too.
  */
-// CLR: SocketAddress is EndPoint (as Transport's LocalAddress). java.nio.ByteBuffer is ReadOnlyMemory<byte> (see
-// IQuicConnectionIdGenerator); the id is held as a private copy of its bytes (Java keeps a read-only view of the caller's
-// buffer, so later writes by the caller would show through; a copy does not), and id() returns a read-only view of it.
-// Quiche.QUICHE_MAX_CONN_ID_LEN, a constant read through JNI, is the RFC 9000 maximum Quic.MAX_CONN_ID_LEN (20, "In QUIC
-// version 1, this value MUST NOT exceed 20 bytes", https://www.rfc-editor.org/rfc/rfc9000.html#section-17.2), and
-// Quic.ensureAvailability() stays at the top of the constructor. equals compares the bytes as ByteBuffer.equals does;
-// EPHEMERAL has no id (Java's equals dereferences the null id and throws NullPointerException), so it is equal only to
-// itself here. hashCode keeps the Java value: Objects.hash of ByteBuffer.hashCode, which folds the remaining bytes from
-// the last to the first as signed Java bytes; System.identityHashCode is RuntimeHelpers.GetHashCode.
-// IllegalArgumentException is ArgumentException.
+// Snapshot the caller's bytes. Compute the Java hash from signed bytes in reverse order.
 public sealed class QuicConnectionAddress : EndPoint
 {
 

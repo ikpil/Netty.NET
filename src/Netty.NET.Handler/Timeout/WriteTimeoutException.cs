@@ -20,7 +20,6 @@ namespace Netty.NET.Handler.Timeout;
  * A {@link TimeoutException} raised by {@link WriteTimeoutHandler} when a write operation
  * cannot finish in a certain period of time.
  */
-// CLR: serialVersionUID is JVM serialization metadata and has no counterpart.
 public sealed class WriteTimeoutException : TimeoutException
 {
     public static readonly WriteTimeoutException INSTANCE = new WriteTimeoutException(true);

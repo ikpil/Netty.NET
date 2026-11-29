@@ -30,19 +30,6 @@ using static Netty.NET.Handler.Codec.Stomp.IStompHeaders;
 
 namespace Netty.NET.Example.Stomp.WebSocket;
 
-// CLR: @Sharable is the [Sharable] attribute, and channelRead0 is protected as the abstract
-// SimpleChannelInboundHandler.ChannelRead0 it overrides (an override cannot change the accessibility). The static
-// import of StompHeaders.* is using static IStompHeaders (the header name constants are static fields of the
-// interface), and the Java interfaces StompFrame and Set are IStompFrame and ISet. ConcurrentMap/ConcurrentHashMap is
-// ConcurrentDictionary: get(key), which returns null for a missing key, is TryGetValue, and putIfAbsent, which returns
-// the previous value or null, is GetOrAdd, whose result is the previous value unless it is the set just added. The
-// headers hold ICharSequence values (codec-stomp), so a String value is wrapped in the Common StringCharSequence.
-// closeFuture().addListener is a continuation of the channel's CloseFuture on its event loop (EventExecutorTaskScheduler,
-// the timing of DefaultPromise.notifyListeners()), and ChannelFutureListener.CLOSE a continuation of the write Task
-// that closes the context's channel whatever the outcome. In onUnsubscribe, Iterator.remove() is HashSet.Remove followed
-// at once by the return, so the enumerator never advances after the change. String.contains is an ordinal Contains,
-// UUID.randomUUID().toString() is Guid.NewGuid().ToString() (the same lowercase 8-4-4-4-12 form), Integer.toString is
-// ToString with the invariant culture, and CharsetUtil.UTF_8 is Encoding.UTF8.
 [Sharable]
 public class StompChatHandler : SimpleChannelInboundHandler<IStompFrame>
 {
@@ -228,14 +215,11 @@ public class StompChatHandler : SimpleChannelInboundHandler<IStompFrame>
         return messageFrame;
     }
 
-    // CLR: chatDestinations.get(key), which returns null when the map holds no value for the key.
     private ISet<StompSubscription> Get(string destination)
     {
         return chatDestinations.TryGetValue(destination, out ISet<StompSubscription> subscriptions) ? subscriptions : null;
     }
 
-    // CLR: addListener(ChannelFutureListener.CLOSE) on a ctx.writeAndFlush future, which closes future.channel(),
-    // the context's channel.
     private static void CloseOnComplete(IChannelHandlerContext ctx, Task future)
     {
         IChannel channel = ctx.Channel;

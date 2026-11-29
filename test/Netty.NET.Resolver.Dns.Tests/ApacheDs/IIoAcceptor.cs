@@ -1,7 +1,3 @@
-// CLR: IoService.dispose() is IDisposable.Dispose() (the resolver-dns mapping of close() to Dispose()); bind()
-// throws IOException when the socket cannot be bound; getLocalAddress() returns null while nothing is bound.
-// SocketAddress is EndPoint. getSessionConfig() is declared by IDatagramAcceptor, the only acceptor of the
-// stand-in.
 
 using System;
 using System.Net;

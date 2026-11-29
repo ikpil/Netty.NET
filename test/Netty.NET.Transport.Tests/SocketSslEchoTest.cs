@@ -31,22 +31,11 @@ using static Netty.NET.Transport.Tests.TestsuitePermutation;
 
 namespace Netty.NET.Transport.Tests;
 
-// CLR: the TLS engine is SslStream. @ParameterizedTest with @MethodSource("data") is [Theory] with
-// [MemberData(nameof(Data))] and @Timeout(30000 ms) its Timeout, as in the handler ssl tests; the JUnit
-// display-name pattern has no counterpart, xUnit names a case by its arguments. Each case runs through the
-// testsuite harness (both allocators x the NIO socket combination). Two dimensions of data() shrink, each
-// explained where data() builds its rows: the OPENSSL contexts (library-not-ported) and the delegated-task
-// executor rows (SslHandler(SSLEngine, Executor) is not ported); the CLIENT_INITIATED and SERVER_INITIATED rows
-// are generated and skipped with the reason (see TestSslEcho). SslHandler.engine() is the internal Engine() of
-// Netty.NET.Handler, which opens its internals to this assembly as to Netty.NET.Handler.Tests; logStats logs its
-// negotiated cipher suite (see CipherSuite and the renegotiation checks).
 #pragma warning disable xUnit1069 // The xUnit Timeout bounds the Runner body, whose polling loops and future waits have no timeout in the source.
 #pragma warning disable xUnit1051 // The source's bind/connect/write/close calls and polling sleeps do not observe the test cancellation.
 public class SocketSslEchoTest : AbstractSocketTest
 {
 
-    // CLR: the source's static logger hides the inherited instance field logger of AbstractComboTestsuiteTest, which
-    // C# states with the new modifier.
     private new static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(SocketSslEchoTest));
 
     private const int FIRST_MESSAGE_SIZE = 16384;
@@ -60,9 +49,6 @@ public class SocketSslEchoTest : AbstractSocketTest
     // (as BrotliDecoderTest notes).
     static SocketSslEchoTest()
     {
-        // CLR: PlatformDependent.splittableRandomNextBytes(new SplittableRandom(random.nextLong()), data) is a Random
-        // seeded from the shared random filling the array, as in SocketEchoSourceTest
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.random.nextbytes).
         new Random(random.Next()).NextBytes(data);
 
         X509Bundle cert = new CertificateBuilder()
@@ -74,8 +60,6 @@ public class SocketSslEchoTest : AbstractSocketTest
         KEY_FILE = cert.ToTempPrivateKeyPem();
     }
 
-    // CLR: public instead of protected: the nested types are parameter types of the public theory TestSslEcho, and C#
-    // rejects a parameter type less accessible than its method (CS0051).
     public enum RenegotiationType
     {
         NONE, // no renegotiation
@@ -125,11 +109,6 @@ public class SocketSslEchoTest : AbstractSocketTest
                                             .EndpointIdentificationAlgorithm(null)
                                             .Build());
 
-        // CLR: SslProvider.OPENSSL is library-not-ported (netty-tcnative; owner decision 2026-11-24,
-        // docs/handler-ssl-design.md) and OpenSsl.isAvailable() has no counterpart, so the OPENSSL server and client
-        // contexts that the source adds when OpenSSL is available, and the warning it logs otherwise, are not ported;
-        // the JDK pair remains, as in ParameterizedSslHandlerTest and CloseNotifyTest.
-
         List<object[]> @params = new List<object[]>();
 
         foreach (SslContext sc in serverContexts)
@@ -158,18 +137,16 @@ public class SocketSslEchoTest : AbstractSocketTest
                             r = new Renegotiation(rt, cc.CipherSuites()[cc.CipherSuites().Count - 1]);
                             break;
                         default:
-                            // CLR: java.lang.Error is UnreachableException, as SslContext maps it.
                             throw new UnreachableException("Unexpected renegotiation type: " + rt);
                     }
 
                     for (int i = 0; i < 32; i++)
                     {
-                        // CLR: bits 16 and 8 are serverUsesDelegatedTaskExecutor and clientUsesDelegatedTaskExecutor,
+                        // bits 16 and 8 are serverUsesDelegatedTaskExecutor and clientUsesDelegatedTaskExecutor,
                         // which make the source build new SslHandler(ctx.newEngine(alloc), delegatedTaskExecutor).
                         // SslStream has no delegated tasks, so SslContext.newEngine and the Executor constructors of
                         // SslHandler are not ported (class comments of src/Netty.NET.Handler/Ssl/SslContext.cs and
-                        // SslHandler.cs); the rows that set either bit are not generated and the theory has no such
-                        // parameters, as CipherSuiteCanaryTest drops its delegate rows (docs/handler-porting.md).
+                        // SslHandler.cs).
                         if ((i & 16) != 0 || (i & 8) != 0)
                         {
                             continue;
@@ -212,22 +189,11 @@ public class SocketSslEchoTest : AbstractSocketTest
     private bool useChunkedWriteHandler;
     private bool useCompositeByteBuf;
 
-    // CLR: the field initializers of clientHandler and serverHandler create inner-class handlers bound to this
-    // instance; a C# field initializer cannot reference the instance ("A field initializer cannot reference the
-    // non-static field, method, or property", https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0236), and a C#
-    // nested class reaches its containing instance only when it is passed in ("To access the containing type, pass it
-    // as an argument to the constructor of the nested type",
-    // https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/nested-types), so the
-    // constructor creates them with this.
     public SocketSslEchoTest()
     {
         clientHandler = new EchoClientHandler(this, clientRecvCounter, clientNegoCounter, clientException);
         serverHandler = new EchoServerHandler(this, serverRecvCounter, serverNegoCounter, serverException);
     }
-
-    // CLR: the source's @AfterAll compressHeapDumps() calls TestUtils.compressHeapDumps(), which xz-compresses the
-    // heap dumps that TestUtils.dump(...) writes through the JVM-only HotSpotDiagnosticMXBean; this port's TestUtils
-    // does not port them (see TestUtils.cs and SocketGatheringWriteSourceTest), so no class fixture replaces it.
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(Data))]
@@ -241,18 +207,8 @@ public class SocketSslEchoTest : AbstractSocketTest
         this.autoRead = autoRead;
         this.useChunkedWriteHandler = useChunkedWriteHandler;
         this.useCompositeByteBuf = useCompositeByteBuf;
-        // CLR: SslHandler renegotiates on SslStream, which renegotiates only as a server, through
-        // SslStream.NegotiateClientCertificateAsync ("Negotiates the client certificate on the authenticated
-        // connection", https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslstream.negotiateclientcertificateasync?view=net-10.0).
-        // A client renegotiate() fails the new handshake with NotSupportedException and closes the channel, and a server
-        // renegotiation fails with AuthenticationException ("Received data during renegotiation.") when application
-        // data arrives before the client answered on TLS 1.2 (docs/handler-porting.md, "Measurements and platform
-        // limits"): SslStream's ReceiveHandshakeFrameAsync throws for a TlsContentType.AppData record "if (_isRenego &&
-        // SslProtocol != SslProtocols.Tls13)"
-        // (https://raw.githubusercontent.com/dotnet/runtime/main/src/libraries/System.Net.Security/src/System/Net/Security/SslStream.IO.cs).
-        // This test renegotiates while the client keeps sending: measured on Windows (2026-11-24), all 8
-        // SERVER_INITIATED rows failed that way after about 520 KiB, with the client about 450 KiB ahead. Both
-        // renegotiation types are therefore skipped like the source's OpenSslEngine rows, which it does not generate.
+        // SslStream rejects TLS 1.2 renegotiation when application data arrives mid-handshake, so the data-transfer
+        // test cannot exercise that mode.
         Assert.SkipWhen(renegotiation.type == RenegotiationType.CLIENT_INITIATED,
                 "SslStream renegotiates only as a server; a client SslHandler.Renegotiate() fails with NotSupportedException");
         Assert.SkipWhen(renegotiation.type == RenegotiationType.SERVER_INITIATED,
@@ -261,18 +217,13 @@ public class SocketSslEchoTest : AbstractSocketTest
         await Run(TestContext.Current, TestSslEcho0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestSslEcho test name.
     private async Task TestSslEcho0(ServerBootstrap sb, Bootstrap cb)
     {
-        // CLR: Executors.newCachedThreadPool() only serves the delegated-task SslHandler of the rows that are not
-        // generated (see Data()), so no executor is created, shut down or awaited.
         Reset();
 
         sb.ChildOption(ChannelOption.AUTO_READ, autoRead);
         cb.Option(ChannelOption.AUTO_READ, autoRead);
 
-        // CLR: the anonymous ChannelInitializer bodies are ActionChannelInitializer delegates, as in
-        // SocketEchoSourceTest; without delegated-task executors the handlers are always ctx.newHandler(sch.alloc()).
         sb.ChildHandler(new ActionChannelInitializer<IChannel>(sch =>
         {
             serverChannel = sch;
@@ -290,8 +241,8 @@ public class SocketSslEchoTest : AbstractSocketTest
             sch.Pipeline.AddLast("serverHandler", serverHandler);
         }));
 
-        // CLR: CountDownLatch(1) is a TaskCompletionSource: countDown() is TrySetResult(), which returns false instead
-        // of failing once the Task is complete, and await() awaits its Task (as SocketBufReleaseSourceTest).
+        // CountDownLatch(1) is a TaskCompletionSource: countDown() is TrySetResult(), which returns false instead of
+        // failing once the Task is complete, and await() awaits its Task (as SocketBufReleaseSourceTest).
         TaskCompletionSource clientHandshakeEventLatch =
                 new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         cb.Handler(new ActionChannelInitializer<IChannel>(sch =>
@@ -326,8 +277,6 @@ public class SocketSslEchoTest : AbstractSocketTest
 
         bool needsRenegotiation = renegotiation.type == RenegotiationType.CLIENT_INITIATED;
         Task<IChannel> renegoFuture = null;
-        // CLR: new SplittableRandom(random.nextLong()) is a Random seeded from the shared random; Next(maxValue) keeps
-        // nextInt(bound)'s exclusive upper bound (as SocketFixedLengthEchoTest).
         Random rng = new Random(random.Next());
 
         while (clientSendCounter.Get() < data.Length)
@@ -338,7 +287,6 @@ public class SocketSslEchoTest : AbstractSocketTest
 
             if (useCompositeByteBuf)
             {
-                // CLR: the Buffer port's addComponent(true, buf) is AddComponent(buf, true).
                 buf = Unpooled.CompositeBuffer().AddComponent(buf, true);
             }
 
@@ -349,10 +297,9 @@ public class SocketSslEchoTest : AbstractSocketTest
             if (needsRenegotiation && clientSendCounterVal >= data.Length / 2)
             {
                 needsRenegotiation = false;
-                // CLR: clientSslHandler.engine().setEnabledCipherSuites(new String[] { renegotiation.cipherSuite
-                // }) has no counterpart: SslStream takes its cipher suites only as the CipherSuitesPolicy of the
-                // options handed to AuthenticateAsClientAsync, which Windows does not support. This branch is not
-                // reached: TestSslEcho skips the CLIENT_INITIATED rows.
+                // clientSslHandler.engine().setEnabledCipherSuites(new String[] { renegotiation.cipherSuite }) has no
+                // counterpart: SslStream takes its cipher suites only as the CipherSuitesPolicy of the options handed
+                // to AuthenticateAsClientAsync, which Windows does not support.
                 renegoFuture = clientSslHandler.Renegotiate();
                 LogStats("CLIENT RENEGOTIATES");
                 Assert.NotSame(renegoFuture, clientHandshakeFuture);
@@ -360,7 +307,6 @@ public class SocketSslEchoTest : AbstractSocketTest
         }
 
         // Ensure all data has been exchanged.
-        // CLR: Thread.sleep(50) is an awaited Task.Delay(50), as in SocketEchoSourceTest.
         while (clientRecvCounter.Get() < data.Length)
         {
             if (serverException.Get() != null)
@@ -422,11 +368,9 @@ public class SocketSslEchoTest : AbstractSocketTest
         }
 
         // When renegotiation is done, at least the initiating side should be notified.
-        // CLR: assertThat(x).isIn(1, 2) is Assert.Contains(x, new[] { 1, 2 }). The source also asserts that the
-        // initiating side's session uses renegotiation.cipherSuite, the cipher suite it enabled before renegotiating
-        // (engine().getSession().getCipherSuite()). SslStream cannot change its cipher suites on an authenticated
-        // stream (they are the CipherSuitesPolicy of the authentication options, unsupported on Windows), so that
-        // assertion is not ported (the renegotiation rows are skipped, see TestSslEcho).
+        // SslStream cannot change its cipher suites on an authenticated stream (they are the CipherSuitesPolicy of
+        // the authentication options, unsupported on Windows), so that assertion is not ported (the renegotiation
+        // rows are skipped, see TestSslEcho).
         try
         {
             switch (renegotiation.type)
@@ -470,8 +414,6 @@ public class SocketSslEchoTest : AbstractSocketTest
         serverSslHandler = null;
     }
 
-    // CLR: AtomicInteger has no ToString override, so the counters are logged through Get() (the source's toString()).
-    // engine().getSession().getCipherSuite() is CipherSuite(handler) below.
     internal void LogStats(string message)
     {
         logger.Debug(
@@ -485,15 +427,7 @@ public class SocketSslEchoTest : AbstractSocketTest
                 CipherSuite(serverSslHandler));
     }
 
-    // CLR-only helper: the session cipher suite is NegotiatedCipherSuite ("Gets the cipher suite that was negotiated for
-    // this connection",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslstream.negotiatedciphersuite?view=net-10.0)
-    // of the SslStream that the internal SslHandler.Engine() returns (Netty.NET.Handler opens its internals to this
-    // assembly). It throws InvalidOperationException before the stream is authenticated and ObjectDisposedException
-    // after the handler disposed it (measured), where an SSLEngine's session "reports an invalid cipher suite of
-    // "SSL_NULL_WITH_NULL_NULL"" until the initial handshake has completed
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/net/ssl/SSLEngine.html#getSession()); the
-    // log shows that name in both cases. TlsCipherSuite names are the IANA names that JSSE reports.
+    // Inspect the negotiated cipher after authentication and before the TLS stream is disposed.
     private static string CipherSuite(SslHandler handler)
     {
         try
@@ -526,8 +460,6 @@ public class SocketSslEchoTest : AbstractSocketTest
         }
     }
 
-    // CLR: the inner (non-static) handler classes read the enclosing test's fields; C# nested classes take the
-    // enclosing instance as the outer constructor parameter (see the constructor above).
     [Sharable]
     private abstract class EchoHandler : SimpleChannelInboundHandler<ByteBuf>
     {
@@ -605,8 +537,6 @@ public class SocketSslEchoTest : AbstractSocketTest
         {
             if (!outer.autoRead)
             {
-                // CLR: handshakeFuture().addListener(future -> ctx.read()) is a ContinueWith continuation, which runs
-                // whatever the outcome (https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.continuewith);
                 // ctx.Read() hands the read to the event loop when called from another thread, as in Java.
                 _ = ctx.Pipeline.Get<SslHandler>().HandshakeFuture().ContinueWith(future => ctx.Read(),
                         TaskScheduler.Default);

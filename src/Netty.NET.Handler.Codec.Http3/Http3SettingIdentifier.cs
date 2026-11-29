@@ -19,11 +19,9 @@ using System.Collections.ObjectModel;
 
 namespace Netty.NET.Handler.Codec.Http3;
 
-// CLR: the Java enum with a constructor, a field and methods is a sealed class with static readonly instances, as
-// codec-http2 Http2Error; the implicit values() is Values() and ToString() returns the constant name. LOOKUP,
-// Collections.unmodifiableMap of the stream collected with Collectors.toMap(id, identity), is a ReadOnlyDictionary
-// over a Dictionary filled from Values() (a duplicate id throws in both: IllegalStateException in Java,
-// ArgumentException from Dictionary.Add). fromId returns null for an unknown id, as Map.get does (TryGetValue).
+// LOOKUP, Collections.unmodifiableMap of the stream collected with Collectors.toMap(id, identity), is a
+// ReadOnlyDictionary over a Dictionary filled from Values() (a duplicate id throws in both: IllegalStateException in
+// Java, ArgumentException from Dictionary.Add). fromId returns null for an unknown id, as Map.get does (TryGetValue).
 // The @Nullable annotation has no counterpart (no nullable annotation context).
 public sealed class Http3SettingIdentifier
 {
@@ -106,8 +104,6 @@ public sealed class Http3SettingIdentifier
         this.id = id;
     }
 
-    // CLR: Collections.unmodifiableMap(Arrays.stream(values()).collect(Collectors.toMap(Http3SettingIdentifier::id,
-    // Function.identity()))).
     private static IReadOnlyDictionary<long, Http3SettingIdentifier> NewLookup()
     {
         Dictionary<long, Http3SettingIdentifier> map = new Dictionary<long, Http3SettingIdentifier>();
@@ -120,7 +116,6 @@ public sealed class Http3SettingIdentifier
         return new ReadOnlyDictionary<long, Http3SettingIdentifier>(map);
     }
 
-    // CLR: Java's implicit values().
     public static Http3SettingIdentifier[] Values()
     {
         return new[]

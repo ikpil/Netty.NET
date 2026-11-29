@@ -129,7 +129,6 @@ public class ByteBufDiscardSourceTest
             }
         }
 
-        // CLR: independent managed bytes replace the original allocated comparison buffer.
         byte[] copy = ByteBufUtil.GetBytes(buffer, 0, capacity);
 
         if (scenario == DiscardCase.SmallPrefix)

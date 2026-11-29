@@ -19,7 +19,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Dns;
 
-// CLR: @ChannelHandler.Sharable is [Sharable]; Class<?> is Type; 'out' is @out.
 [Sharable]
 public sealed class TcpDnsQueryEncoder : MessageToByteEncoder<IDnsQuery>
 {

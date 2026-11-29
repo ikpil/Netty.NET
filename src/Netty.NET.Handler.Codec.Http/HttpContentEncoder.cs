@@ -49,19 +49,11 @@ namespace Netty.NET.Handler.Codec.Http;
  * so that this handler can intercept HTTP responses before {@link HttpObjectEncoder}
  * converts them into {@link ByteBuf}s.
  */
-// CLR: MessageToMessageCodec<HttpRequest, HttpObject> is the codec-base MessageToMessageCodec<IHttpRequest, IHttpObject>
+// MessageToMessageCodec<HttpRequest, HttpObject> is the codec-base MessageToMessageCodec<IHttpRequest, IHttpObject>
 // with the message types typeof(IHttpRequest)/typeof(IHttpObject) (docs/codec-base-porting.md, Type matching). The
 // queued Accept-Encoding values are the String values of the request headers (or the String constants IDENTITY,
-// ZERO_LENGTH_HEAD and ZERO_LENGTH_CONNECT, which Java types as CharSequence), so the queue holds strings and isPassthru
-// keeps Java's reference comparison with ReferenceEquals; ArrayDeque.poll() is Queue.TryDequeue (null when empty) and
-// StringUtil.join(",", list) is string.Join. The switch section AWAIT_HEADERS falls through into AWAIT_CONTENT after its
-// try/finally, so the fall-through is a goto case after the finally block ("control can't fall through from one switch
-// section to the next", https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/selection-statements);
-// a break inside the try still runs the finally block. ByteBufHolder is IByteBufHolder (Content property),
-// EmbeddedChannel.readOutbound() is ReadOutbound<ByteBuf>(), IllegalStateException is InvalidOperationException, catch
-// (Throwable) is catch (Exception) and assert is Debug.Assert (docs/codec-base-porting.md). In the exception messages
-// Class.getName() is Type.FullName and Class.getSimpleName() is Type.Name of the C# interface (IHttpResponse,
-// IHttpContent); the pipeline depth prints with the invariant culture.
+// ZERO_LENGTH_HEAD and ZERO_LENGTH_CONNECT, which Java types as CharSequence), so the queue holds strings and
+// isPassthru keeps Java's reference comparison with ReferenceEquals.
 public abstract class HttpContentEncoder : MessageToMessageCodec<IHttpRequest, IHttpObject>
 {
     public const int DEFAULT_MAX_PIPELINE_DEPTH = 128;

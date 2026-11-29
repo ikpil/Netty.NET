@@ -25,17 +25,8 @@ using static Netty.NET.Buffer.AdaptivePoolingAllocator;
 
 namespace Netty.NET.Buffer.Tests;
 
-// CLR: The class is sealed and its capacity queries are not virtual. Holding 7, 8 or 0 segment claims reproduces
-// each stub exactly: remainingCapacity 512/0/4096 of capacity 4096 with the stubbed
-// hasRemainingCapacity/hasFullCapacity values. A stubbed capacity change becomes a real external segment return,
-// and verify(chunk[, mode]).markToDeallocate() becomes the chunk's retirement flag, which only
-// Chunk.MarkToDeallocate sets (src/Netty.NET.Buffer/AdaptivePoolingAllocator.cs). Mockito:
-// https://javadoc.io/doc/org.mockito/mockito-core/latest/org/mockito/Mockito.html
 public class SizeClassedChunkCacheTest : IDisposable
 {
-    // CLR: the source reads these AdaptivePoolingAllocator class-initializer statics; the CLR pool carries them per
-    // instance and AdaptiveByteBufAllocator supplies the same defaults from the same system properties
-    // (src/Netty.NET.Buffer/AdaptiveByteBufAllocator.cs). SizeClassedChunkCache.Create takes that pool.
     private static readonly int CHUNK_REUSE_QUEUE = Math.Max(2, SystemPropertyUtil.GetInt(
             "io.netty.allocator.chunkReuseQueueCapacity", (int)Math.Min(int.MaxValue, 2L * NettyRuntime.AvailableProcessors())));
     private static readonly long CHUNK_PURGE_POLLS_THREAD_LOCAL = Math.Max(1, SystemPropertyUtil.GetLong(
@@ -158,7 +149,6 @@ public class SizeClassedChunkCacheTest : IDisposable
         }
 
         {
-            // CLR: braces scope the source's second `polled` local, which C# rejects in the enclosing method scope (CS0136).
             SizeClassedChunk polled = cache.ForcePurge();
             Assert.Same(workingSet, polled);
         }
@@ -611,8 +601,6 @@ public class SizeClassedChunkCacheTest : IDisposable
         }
 
         int threadCount = 4;
-        // CLR: CountdownEvent replaces java.util.concurrent.CountDownLatch and Interlocked.CompareExchange replaces
-        // AtomicReference.compareAndSet (https://learn.microsoft.com/dotnet/api/system.threading.countdownevent).
         using CountdownEvent startLatch = new CountdownEvent(1);
         using CountdownEvent doneLatch = new CountdownEvent(threadCount);
         Exception error = null;
@@ -745,15 +733,12 @@ public class SizeClassedChunkCacheTest : IDisposable
         Assert.False(accepted, "offer should be rejected when cache is at capacity");
     }
 
-    // CLR: new AdaptivePoolingAllocator.ThreadLocalSizeClassedChunkCache(chunkSize) of the source; the CLR
-    // constructor also takes the per-instance settings the source reads from statics.
     private static ThreadLocalSizeClassedChunkCache NewThreadLocalSizeClassedChunkCache(int chunkSize)
     {
         return new(chunkSize, CHUNK_PURGE_POLLS_THREAD_LOCAL, CHUNK_PURGE_THRESHOLD,
             THREAD_LOCAL_CACHE_MAX_BYTES, THREAD_LOCAL_CACHE_MIN_BYTES);
     }
 
-    // CLR: a real chunk standing in for a Mockito stub; `allocated` of its eight 512-byte segments stay claimed.
     private SizeClassedChunk Mock(int allocated)
     {
         var chunk = new SizeClassedChunk(new UnpooledHeapByteBuf(4096, 4096), _registry, 512);
@@ -769,7 +754,6 @@ public class SizeClassedChunkCacheTest : IDisposable
         return chunk;
     }
 
-    // CLR: an external thread's segment return is what gives a chunk capacity again.
     private void ReturnSegment(SizeClassedChunk chunk)
     {
         AdaptiveChunkAllocation claim = _claims[chunk].Dequeue();
@@ -783,7 +767,6 @@ public class SizeClassedChunkCacheTest : IDisposable
     private static readonly FieldInfo HeadField = typeof(ThreadLocalSizeClassedChunkCache).GetField("_head", BindingFlags.Instance | BindingFlags.NonPublic);
     private static readonly FieldInfo TailField = typeof(ThreadLocalSizeClassedChunkCache).GetField("_tail", BindingFlags.Instance | BindingFlags.NonPublic);
 
-    // CLR: verify(chunk).markToDeallocate(); only Chunk.MarkToDeallocate sets the retirement flag.
     private static bool MarkedToDeallocate(Chunk chunk)
     {
         return (int)RetiredField.GetValue(chunk) != 0;
@@ -804,7 +787,6 @@ public class SizeClassedChunkCacheTest : IDisposable
         return (int)TailField.GetValue(cache);
     }
 
-    // CLR: Java string concatenation renders ints culture-independently.
     private static string Text(FormattableString message)
     {
         return message.ToString(CultureInfo.InvariantCulture);

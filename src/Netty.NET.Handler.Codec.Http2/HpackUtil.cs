@@ -35,11 +35,6 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Codec.Http2;
 
-// CLR: The private constructor keeps its comment, so it stays a class with static members.
-// AsciiString.array()/arrayOffset() are the Common AsciiString Array()/ArrayOffset() (the backing array, no copy);
-// ConstantTimeUtils and PlatformDependent.equalsConstantTime are the Common ports (Netty.NET.Common.Internal). The
-// simple enum IndexType is a C# enum. HUFFMAN_CODE_LENGTHS holds code lengths 5..30, so the Java byte and
-// System.Byte values match.
 internal sealed class HpackUtil
 {
     /**

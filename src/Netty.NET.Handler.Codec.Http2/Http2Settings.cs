@@ -26,21 +26,8 @@ namespace Netty.NET.Handler.Codec.Http2;
  * the spec for the SETTINGS frame. Permits storage of arbitrary key/value pairs but provides helper
  * methods for standard settings.
  */
-// CLR: CharObjectHashMap<Long> is the BCL Dictionary<char, long>, so the inherited map members keep their BCL
-// names (Count, ContainsKey, TryGetValue, Remove, Clear, enumeration of KeyValuePair<char, long>); Java's
-// get(char) returning null when absent is TryGetValue (the private Get here). The overridden put(char, Long) is
-// Put(char, long), which verifies the value as Java does; the Dictionary indexer and Add are not virtual, so they
-// store without verification. The Java Long/Integer/Boolean getters that return null when the setting is absent
-// return long?/int?/bool?, and the value is a long, so checkNotNull(value) has nothing to check. Dictionary
-// enumerates in insertion order where CharObjectHashMap enumerates in hash-slot order, so the order of the entries
-// in toString() and in a written SETTINGS frame may differ from Java's (a SETTINGS frame holds each identifier
-// once; owner decision 2026-11-25). The load factor of CharObjectHashMap has no Dictionary counterpart: the
-// constructor checks its range as CharObjectHashMap does and passes only the capacity. toString() keeps the
-// CharObjectHashMap text "{key=value,...}" with keyToString(char) for the keys. Integer.toHexString is the
-// invariant "x" format.
 public sealed class Http2Settings : Dictionary<char, long>
 {
-    // CLR: CharObjectHashMap.DEFAULT_LOAD_FACTOR, which DEFAULT_CAPACITY uses.
     private const float DEFAULT_LOAD_FACTOR = 0.5f;
 
     /**
@@ -57,7 +44,6 @@ public sealed class Http2Settings : Dictionary<char, long>
 
     public Http2Settings(int initialCapacity, float loadFactor) : base(initialCapacity)
     {
-        // CLR: the load factor check of the CharObjectHashMap(int, float) constructor.
         if (loadFactor <= 0.0f || loadFactor > 1.0f)
         {
             throw new ArgumentException("loadFactor must be > 0 and <= 1");
@@ -226,7 +212,6 @@ public sealed class Http2Settings : Dictionary<char, long>
     /**
      * Clears and then copies the given settings into this object.
      */
-    // CLR: putAll(settings) of CharObjectHashMap calls put(key, value) for each entry, so the copied values are verified.
     public Http2Settings CopyFrom(Http2Settings settings)
     {
         Clear();
@@ -255,7 +240,6 @@ public sealed class Http2Settings : Dictionary<char, long>
         return unchecked((int) value.Value);
     }
 
-    // CLR: CharObjectHashMap.get(char), which returns null for a missing key.
     private long? Get(char key)
     {
         return TryGetValue(key, out long value) ? value : null;
@@ -333,8 +317,6 @@ public sealed class Http2Settings : Dictionary<char, long>
         }
     }
 
-    // CLR: CharObjectHashMap.keyToString(char), overridden in Java; a private method here because Dictionary has no
-    // such hook (it serves ToString()).
     private static string KeyToString(char key)
     {
         switch (key)
@@ -359,8 +341,6 @@ public sealed class Http2Settings : Dictionary<char, long>
         }
     }
 
-    // CLR: CharObjectHashMap.toString(): "{}" when empty, otherwise "{" + keyToString(key) + "=" + value joined with
-    // ", " + "}", in Dictionary order.
     public override string ToString()
     {
         if (Count == 0)
@@ -386,8 +366,6 @@ public sealed class Http2Settings : Dictionary<char, long>
         return sb.Append('}').ToString();
     }
 
-    // CLR: CharObjectHashMap.equals(Object): a char map with the same size and an equal value for each key
-    // (Dictionary keeps Object.Equals, reference equality); DefaultHttp2SettingsFrame compares its settings with it.
     public override bool Equals(object obj)
     {
         if (ReferenceEquals(this, obj))
@@ -414,8 +392,6 @@ public sealed class Http2Settings : Dictionary<char, long>
         return true;
     }
 
-    // CLR: CharObjectHashMap.hashCode(): the size XOR-ed with every key (the hash of a char key is its value), which
-    // does not depend on the order of the entries.
     public override int GetHashCode()
     {
         int hash = Count;
@@ -434,7 +410,6 @@ public sealed class Http2Settings : Dictionary<char, long>
                 .MaxConcurrentStreams(DEFAULT_MAX_CONCURRENT_STREAMS);
     }
 
-    // CLR: Java string concatenation of a long (Long.toString), invariant culture.
     private static string Str(long value)
     {
         return value.ToString(CultureInfo.InvariantCulture);

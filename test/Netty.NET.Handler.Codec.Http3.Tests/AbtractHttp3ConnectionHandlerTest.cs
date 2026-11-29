@@ -21,15 +21,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: the abstract JUnit fixture (its name keeps the original spelling) is an abstract xUnit class whose [Fact]s run
-// for each derived class, as codec-http2's AbstractDecoratingHttp2ConnectionDecoderTest.
-// assertBidirectionalStreamHandled takes the internal EmbeddedQuicChannel, so it is private protected (a protected
-// member of a public class may not expose an internal type, CS0051). The handler callbacks are called directly on the
-// handler with the first context, as in Java (handlerAdded, channelRegistered, channelActive, channelRead,
-// channelInactive, channelUnregistered and handlerRemoved are the IChannelHandler/IChannelInboundHandler members);
-// pipeline().firstContext() is the FirstContext property and pipeline().get(Class) is Get<T>(). createStream(...).get()
-// is an await of CreateStreamAsync with TestContext.Current.CancellationToken (the test methods that call it are async
-// Task); QuicStreamChannel is IQuicStreamChannel. The throws clauses have no counterpart.
 public abstract class AbtractHttp3ConnectionHandlerTest
 {
 

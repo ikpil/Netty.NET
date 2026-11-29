@@ -22,10 +22,9 @@ namespace Netty.NET.Handler.Codec.Compression;
  * Standard Compression Options for {@link BrotliOptions},
  * {@link GzipOptions} and {@link DeflateOptions}
  */
-// CLR: the final class is sealed. Not ported: the @Deprecated brotli(Encoder.Parameters), whose @deprecated text
-// names brotli(int, int, BrotliMode), and zstd()/zstd(int, int, int), which return the library-not-ported
-// ZstdOptions: zstd-jni has no BCL counterpart on.NET 10. Their Javadoc is recorded in
-// docs/codec-compression-porting-manifest.json.
+// Not ported: the @Deprecated brotli(Encoder.Parameters), whose @deprecated text names brotli(int, int, BrotliMode),
+// and zstd()/zstd(int, int, int), which return the library-not-ported ZstdOptions: zstd-jni has no BCL counterpart
+// on.NET 10.
 public sealed class StandardCompressionOptions
 {
     private StandardCompressionOptions()
@@ -50,10 +49,6 @@ public sealed class StandardCompressionOptions
      * @param mode    optimizes the compression algorithm based on the type of input data.
      * @throws NullPointerException If {@link BrotliMode} is {@code null}
      */
-    // CLR: BrotliMode is a C# enum (a value type), so it cannot be null and checkNotNull(mode, "mode") has no
-    // counterpart. The brotli4j Encoder.Parameters built from quality/window/mode.adapt() is the internal
-    // BrotliOptions(quality, window, mode) constructor; the BCL BrotliEncoder takes quality and window only, so the
-    // mode is kept but not applied (BrotliMode, docs/codec-compression-porting.md).
     public static BrotliOptions Brotli(int quality, int window, BrotliMode mode)
     {
         ObjectUtil.CheckInRange(quality, 0, 11, "quality");

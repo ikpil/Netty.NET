@@ -21,11 +21,8 @@ namespace Netty.NET.Handler.Codec;
 /**
  * {@link UnsupportedOperationException} will be thrown from all {@link ValueConverter} methods.
  */
-// CLR: UnsupportedOperationException is NotSupportedException.
 public sealed class UnsupportedValueConverter<V> : IValueConverter<V>
 {
-    // CLR: the raw-typed INSTANCE and the unchecked cast in instance() become one instance per closed generic type;
-    // the converter has no state, so every instance behaves the same.
     private static readonly UnsupportedValueConverter<V> INSTANCE = new UnsupportedValueConverter<V>();
     private UnsupportedValueConverter()
     {

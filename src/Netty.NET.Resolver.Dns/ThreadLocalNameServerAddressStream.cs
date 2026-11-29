@@ -22,8 +22,6 @@ namespace Netty.NET.Resolver.Dns;
 /**
  * A thread local based address stream for a specific hostname.
  */
-// CLR: FastThreadLocal is Common's FastThreadLocal<V>; its anonymous subclass with initialValue() is the named nested
-// ProviderThreadLocal, which reads the enclosing stream's provider and hostname. InetSocketAddress is EndPoint.
 internal sealed class ThreadLocalNameServerAddressStream : IDnsServerAddressStream
 {
 

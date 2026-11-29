@@ -21,7 +21,6 @@ namespace Netty.NET.Handler.Codec;
 /**
  * A set of commonly used delimiters for {@link DelimiterBasedFrameDecoder}.
  */
-// CLR: the char literals of the byte[] initializers are cast to byte, which Java narrows implicitly.
 public sealed class Delimiters
 {
     /**

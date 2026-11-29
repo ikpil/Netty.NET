@@ -22,7 +22,6 @@ namespace Netty.NET.Common;
  * An {@link IllegalStateException} which is raised when a user attempts to access a {@link ReferenceCounted} whose
  * reference count has been decreased to 0 (and consequently freed).
  */
-// CLR: InvalidOperationException preserves a catchable ownership-failure type and native InnerException semantics.
 public class IllegalReferenceCountException : InvalidOperationException
 {
     public IllegalReferenceCountException()
@@ -50,9 +49,6 @@ public class IllegalReferenceCountException : InvalidOperationException
     {
     }
 
-    // CLR: IllegalStateException(Throwable) has "a detail message of (cause==null ? null : cause.toString())"
-    // (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/IllegalStateException.html), the
-    // Java text that ThrowableUtil.ThrowableToString builds.
     public IllegalReferenceCountException(Exception cause) : base(Internal.ThrowableUtil.ThrowableToString(cause), cause)
     {
     }

@@ -28,18 +28,11 @@ using static Netty.NET.Handler.Codec.Http3.Http3FrameValidationUtils;
 
 namespace Netty.NET.Handler.Codec.Http3;
 
-// CLR: QuicStreamChannel is codec-quic's IQuicStreamChannel; ChannelPromise is TaskCompletionSource and
-// promise.setFailure(e) is SetException. BooleanSupplier is Func<bool>. The lambda listener of
-// whenDecoderStreamAvailable is an Action<Task<IQuicStreamChannel>>, future.isSuccess() IsCompletedSuccessfully.
-// HttpUtil.normalizeAndGetContentLength is codec-http's NormalizeAndGetContentLength over the IList<ICharSequence>
-// of getAll. throws Http3Exception has no counterpart; the numbers of the messages print with the invariant
-// culture.
 internal static class Http3RequestStreamValidationUtils
 {
     internal const long CONTENT_LENGTH_NOT_MODIFIED = -1;
     internal const long INVALID_FRAME_READ = -2;
 
-    // CLR: the private constructor of the final class is the static class itself.
     // No instances
 
     /**

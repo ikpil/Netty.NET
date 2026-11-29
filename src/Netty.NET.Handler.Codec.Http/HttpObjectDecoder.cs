@@ -139,31 +139,7 @@ namespace Netty.NET.Handler.Codec.Http;
  * This recommendation stands even when both peers in the HTTP exchange are trusted,
  * as it helps with defence-in-depth.
  */
-// CLR: the deprecated validateHeaders field is used here, which javac does not report inside the same outermost class
-// (JLS 9.6.4.6: https://docs.oracle.com/javase/specs/jls/se17/html/jls-9.html#jls-9.6.4.6) while C# reports every
-// reference to an [Obsolete] member (CS0618: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/cs0618),
-// so the warning is disabled for this file, as codec-stomp's StompSubframeDecoder does.
 #pragma warning disable CS0618
-// CLR: the five @Deprecated constructors whose @deprecated texts name HttpObjectDecoder(HttpDecoderConfig) are not
-// ported (owner decision 2026-11-16); the deprecated validateHeaders field names no replacement and is ported with
-// [Obsolete]. The switch sections that fall through end with goto case, and a try block that falls through into the
-// next state jumps after it ("control can't fall through from one switch section to the next",
-// https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/selection-statements;
-// docs/codec-compression-porting.md). Runnable is Action and the anonymous Runnables/ByteProcessor are lambdas; the
-// ByteProcessor parameter of forEachByte is Func<byte, bool> (Common ByteProcessor). AtomicBoolean is the Common
-// AtomicBoolean, whose Set is lazySet. ByteBuf.array()/arrayOffset() of the heap scratch buffer are the array segment of
-// the line's readable memory (LineArray; docs/buffer-porting.md, Array extraction), copied when the storage is not a
-// managed array. Java byte sign (Java byte sign rule): SP_LENIENT_BYTES, LATIN_WHITESPACE and ISO_CONTROL_OR_WHITESPACE
-// are indexed by the signed Java byte + 128, so every lookup reads the octet as sbyte; Character.isWhitespace(byte) and
-// Character.isISOControl(byte) widen the signed byte to an int code point, so the negative bytes (0x80-0xFF) are neither
-// whitespace nor control in those tables, and the Java loops stop before Byte.MAX_VALUE (0x7F stays false); the hex
-// text and decimal of an octet in exception messages print the signed value. new String(bytes, 0, start, length) (one
-// char per octet, hibyte 0) is Encoding.Latin1.GetString, String.trim() is HttpUtil.TrimJava and Long.parseLong is
-// HttpUtil.ParseLong. Character.isISOControl(int) and Character.isWhitespace(int) keep the Java definitions in
-// IsISOControl/IsJavaWhitespace (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Character.html).
-// IllegalArgumentException is ArgumentException, IllegalStateException InvalidOperationException, assert
-// Debug.Assert. The inner class LineParser reads HttpObjectDecoder.this.currentState through the decoder it receives.
-// HttpMessage/HttpResponse/HttpContent/LastHttpContent are the I-prefixed interfaces.
 public abstract class HttpObjectDecoder : ByteToMessageDecoder
 {
     public const int DEFAULT_MAX_INITIAL_LINE_LENGTH = 4096;
@@ -796,7 +772,6 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
         return chunk;
     }
 
-    // CLR: ByteBuf.array() with arrayOffset() + readerIndex() of a parsed line (see the class comment).
     private static byte[] LineArray(ByteBuf line, out int start)
     {
         ReadOnlyMemory<byte> memory = line.AsReadOnlyMemory(line.ReaderIndex, line.ReadableBytes);
@@ -1448,21 +1423,16 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
         }
     }
 
-    // CLR: Character.isWhitespace(int) for the code points of the static initializers (-128..126): only the ASCII
-    // whitespace characters '\t', '\n', '\u000B', '\f', '\r', '\u001C'-'\u001F' and ' ' qualify, a negative value is
-    // not a code point.
     private static bool IsJavaWhitespace(int codePoint)
     {
         return codePoint == ' ' || codePoint >= 0x09 && codePoint <= 0x0D || codePoint >= 0x1C && codePoint <= 0x1F;
     }
 
-    // CLR: Character.isISOControl(int): "codePoint <= 0x9F && (codePoint >= 0x7F || (codePoint >>> 5 == 0))".
     private static bool IsISOControl(int codePoint)
     {
         return codePoint <= 0x9F && (codePoint >= 0x7F || (codePoint >>> 5) == 0);
     }
 
-    // CLR: Integer.toHexString of the sign-extended Java byte (e.g. "ffffff80" for 0x80).
     private static string ToHexString(byte b)
     {
         return ((int) unchecked((sbyte) b)).ToString("x", CultureInfo.InvariantCulture);

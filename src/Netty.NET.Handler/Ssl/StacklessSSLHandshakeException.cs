@@ -23,7 +23,7 @@ namespace Netty.NET.Handler.Ssl;
 /**
  * A {@link SSLHandshakeException} that does not fill in the stack trace.
  */
-// CLR: SSLHandshakeException is AuthenticationException, as in SslHandshakeTimeoutException (ssl design decision 3,
+// SSLHandshakeException is AuthenticationException, as in SslHandshakeTimeoutException (ssl design decision 3,
 // docs/handler-ssl-design.md). serialVersionUID is JVM serialization metadata and has no counterpart.
 internal sealed class StacklessSSLHandshakeException : AuthenticationException
 {

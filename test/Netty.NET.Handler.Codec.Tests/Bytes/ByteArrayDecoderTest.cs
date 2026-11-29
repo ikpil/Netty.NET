@@ -26,8 +26,6 @@ public class ByteArrayDecoderTest
 {
     private EmbeddedChannel ch;
 
-    // CLR: xUnit creates a new test class instance for every test, so the @BeforeEach setUp() runs from the
-    // constructor (https://xunit.net/docs/shared-context).
     public ByteArrayDecoderTest()
     {
         SetUp();
@@ -42,7 +40,6 @@ public class ByteArrayDecoderTest
     public void TestDecode()
     {
         byte[] b = new byte[2048];
-        // CLR: ThreadLocalRandom.current() is Random.Shared (https://learn.microsoft.com/dotnet/api/system.random.shared).
         Random.Shared.NextBytes(b);
         ch.WriteInbound(WrappedBuffer(b));
         Assert.Equal(b, ch.ReadInbound<byte[]>());

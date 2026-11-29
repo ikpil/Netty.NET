@@ -22,8 +22,6 @@ namespace Netty.NET.Handler.Timeout;
  * A {@link TimeoutException} when no data was either read or written within a
  * certain period of time.
  */
-// CLR: serialVersionUID is JVM serialization metadata and has no counterpart. The package-private constructors are
-// internal.
 public class TimeoutException : ChannelException
 {
     internal TimeoutException()
@@ -35,10 +33,5 @@ public class TimeoutException : ChannelException
     }
 
     // Suppress a warning since the method doesn't need synchronization
-    // CLR: Throwable.fillInStackTrace() has no CLR counterpart. Its override returns this without recording frames, so
-    // a Java TimeoutException never carries a stack trace; the CLR records the trace of an exception when it is thrown
-    // and StackTrace is virtual, so returning null keeps that result
-    // (https://learn.microsoft.com/dotnet/api/system.exception.stacktrace: "If no stack trace is available ... the value
-    // is null"; "The StackTrace property is overridden in classes that require control over the stack trace content").
     public override string StackTrace => null;
 }

@@ -26,11 +26,6 @@ namespace Netty.NET.Handler.Codec.Http.Tests.Spdy;
 
 #pragma warning disable xUnit2013 // assertEquals(n, collection.size()) of the source stays Assert.Equal(n, Count).
 
-// CLR: The test helper deflate(byte[]) uses java.util.zip.Deflater(BEST_COMPRESSION) with the zlib wrapper; its
-// BCL counterpart is a ZLibStream with ZLibCompressionOptions.CompressionLevel 9, which "gives best compression"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.io.compression.zlibcompressionoptions.compressionlevel?view=net-10.0),
-// over a MemoryStream (ByteArrayOutputStream), finished by Dispose. The (byte) casts of the header bytes keep the
-// octets.
 public class SpdyHeaderBlockZlibDecoderTest : IDisposable
 {
 

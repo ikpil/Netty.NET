@@ -29,7 +29,6 @@ internal sealed class EthernetPacket
     /**
      * MAC Address: 00:00:5E:00:53:FF
      */
-    // CLR: the signed Java byte -1 is the unsigned C# byte 0xFF (an unchecked cast keeps the bits Java writes).
     private static readonly byte[] DUMMY_DESTINATION_MAC_ADDRESS = unchecked(new byte[]{0, 0, 94, 0, 83, (byte) -1});
 
     /**

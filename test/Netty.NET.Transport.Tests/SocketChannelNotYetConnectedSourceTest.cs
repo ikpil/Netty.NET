@@ -40,7 +40,6 @@ public class SocketChannelNotYetConnectedSourceTest : AbstractClientSocketTest
         await Run(TestContext.Current, TestShutdownNotYetConnected0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestShutdownNotYetConnected test name.
     private async Task TestShutdownNotYetConnected0(Bootstrap cb)
     {
         ISocketChannel ch = (ISocketChannel) await cb.Handler(new ChannelInboundHandlerAdapter())
@@ -63,10 +62,6 @@ public class SocketChannelNotYetConnectedSourceTest : AbstractClientSocketTest
     private static void CheckThrowable(Exception cause)
     {
         // Depending on OIO / NIO both are ok
-        // CLR: java.nio.channels.NotYetConnectedException has no BCL type; the CLR socket reports the condition as
-        // SocketException with SocketError.NotConnected, "The application tried to send or receive data, and the
-        // Socket is not connected" (https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socketerror), so
-        // the source's SocketException branch accepts it.
         if (!(cause is SocketException))
         {
             ExceptionDispatchInfo.Throw(cause);
@@ -98,7 +93,7 @@ public class SocketChannelNotYetConnectedSourceTest : AbstractClientSocketTest
         });
     }
 
-    // CLR: supplemental helper, not part of the source: ChannelOutputShutdownContractTest runs the same read-before-
+    // Supplemental helper, not part of the source: ChannelOutputShutdownContractTest runs the same read-before-
     // connect scenario with AUTO_READ disabled on its own event-loop group and allocator.
     internal static async Task ReadBeforeConnect(bool adaptive, bool autoRead)
     {

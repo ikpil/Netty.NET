@@ -19,9 +19,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Testsuite.Autobahn;
 
-// CLR: SocketChannel is ISocketChannel. The public initChannel(SocketChannel) widens the protected
-// ChannelInitializer.initChannel; a C# override cannot change the accessibility of the virtual method, so it stays
-// protected.
 public class AutobahnServerInitializer : ChannelInitializer<ISocketChannel>
 {
     protected override void InitChannel(ISocketChannel ch)

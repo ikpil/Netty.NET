@@ -100,8 +100,6 @@ public sealed class UnpooledByteBufAllocator : AbstractByteBufAllocator, IByteBu
         return _disableLeakDetector ? buffer : ToLeakAwareBuffer(buffer);
     }
 
-    // CLR: one optional counter sink replaces Java's provider-specific instrumented subclasses.
-    // Only allocator factories supply it; directly constructed or wrapped storage stays uncharged.
     internal sealed class UnpooledByteBufAllocatorMetric : IByteBufAllocatorMetric
     {
         private long _heapBytes;

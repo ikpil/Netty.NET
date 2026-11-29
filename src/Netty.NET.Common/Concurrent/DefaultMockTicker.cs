@@ -28,9 +28,7 @@ namespace Netty.NET.Common.Concurrent;
 public sealed class DefaultMockTicker : MockTicker
 {
     // The lock is fair, so waiters get to process condition signals in the order they (the waiters) queued up.
-    // CLR: Monitor alone is not fair. The explicit tick queue lets existing
-    // sleepers observe each advance in registration order before a new phase,
-    // observer or advance can pass them. This is clock policy, not a fair mutex.
+    // Monitor alone is not fair.
     private readonly object _lock = new object();
     private long _nanoTime;
     private readonly HashSet<Thread> sleepers = new HashSet<Thread>(ReferenceEqualityComparer.Instance);

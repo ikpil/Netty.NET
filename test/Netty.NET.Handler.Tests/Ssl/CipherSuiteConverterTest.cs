@@ -19,9 +19,6 @@ using Netty.NET.Handler.Ssl;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: @Isolated runs the class alone because it clears the process-wide converter cache; the xUnit counterpart is a
-// collection with DisableParallelization (https://xunit.net/docs/running-tests-in-parallel), as the Buffer tests port
-// @Isolated (test/Netty.NET.Buffer.Tests/AdaptiveByteBufAllocatorGrowthTest.cs).
 [CollectionDefinition(nameof(CipherSuiteConverterCollection), DisableParallelization = true)]
 public sealed class CipherSuiteConverterCollection;
 
@@ -320,7 +317,6 @@ public class CipherSuiteConverterTest
         TestUnknownJavaCiphersToOpenSSL0("");
     }
 
-    // CLR: xUnit1024 forbids overloading the TestUnknownOpenSSLCiphersToJava test name.
     private static void TestUnknownOpenSSLCiphersToJava0(string openSslCipherSuite)
     {
         CipherSuiteConverter.ClearCache();
@@ -329,7 +325,6 @@ public class CipherSuiteConverterTest
         Assert.Null(CipherSuiteConverter.ToJava(openSslCipherSuite, "SSL"));
     }
 
-    // CLR: xUnit1024 forbids overloading the TestUnknownJavaCiphersToOpenSSL test name.
     private static void TestUnknownJavaCiphersToOpenSSL0(string javaCipherSuite)
     {
         CipherSuiteConverter.ClearCache();

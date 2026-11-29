@@ -21,8 +21,6 @@ namespace Netty.NET.Handler.Codec.Redis;
 /**
  * A default implementation for {@link LastBulkStringRedisContent}.
  */
-// CLR: covariant override returns as in DefaultBulkStringRedisContent
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override).
 [UnstableApi]
 public sealed class DefaultLastBulkStringRedisContent : DefaultBulkStringRedisContent
         , ILastBulkStringRedisContent

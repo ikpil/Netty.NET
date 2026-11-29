@@ -289,7 +289,6 @@ public class HashedWheelTimer : ITimer, IDisposable
         // Prevent overflow.
         if (duration >= long.MaxValue / _wheel.Length)
         {
-            // CLR: String.format formats with the default locale; CurrentCulture is its counterpart.
             throw new ArgumentException(string.Create(CultureInfo.CurrentCulture, $"tickDuration: {tickDuration} (expected: 0 < tickDuration in nanos < {long.MaxValue / _wheel.Length}"));
         }
 

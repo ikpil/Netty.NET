@@ -28,8 +28,6 @@ namespace Netty.NET.Common.Tests.Concurrent;
 // and consumers receive only the Task. Method names retain upstream scenario identity.
 public class DefaultPromiseTest
 {
-    // CLR adaptation: a StackOverflowException terminates the process and cannot be used to discover stack depth.
-    // Both original chain shapes are exercised at 20,000 promises, inside and outside the executor thread.
     private static int StackOverflowTestDepth()
     {
         return 20000;

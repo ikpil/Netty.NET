@@ -29,24 +29,8 @@ namespace Netty.NET.Handler.Codec.Compression;
 /**
  * Decompress a {@link ByteBuf} using the inflate algorithm.
  */
-// CLR: java.util.zip.Inflater is the internal stand-in Inflater (Inflater.cs, owner decision 2026-11-23) over the
-// BCL DeflateStream/ZLibStream, and DataFormatException is the InvalidDataException those streams throw. The GZIP
-// wrapper creates it with exactRemaining (one byte per Read), so that getRemaining() is exact at the end of the
-// deflate body and the trailer is read from the right offset; ZLIB and NONE feed whole buffers (see Inflater.cs
-// for the measured throughput). The BCL streams have no dictionary API; the stand-in implements
-// needsDictionary/setDictionary on them, so a stream with the zlib FDICT flag decodes with the configured
-// dictionary as in Java (after the dictionary the stand-in reads the deflate data one byte per Read).
-// java.util.zip.CRC32 is System.IO.Hashing.Crc32, wrapped by ByteBufChecksum.WrapChecksum. Deflater.DEFLATED is
-// the stand-in Deflater's constant. The @Deprecated constructors name their replacements and are not ported; their
-// comments are recorded in the manifest. checkNotNull(wrapper) has no counterpart because ZlibWrapper is a C# enum
-// (a value type). The Buffer port has no hasArray()/array()/arrayOffset(); borrowed memory and
-// MemoryMarshal.TryGetArray replace them, see TryGetArray and ArrayOf below. readByte() returns the unsigned byte
-// in the Buffer port (owner decision), so the signed Java value of magic0 is restored with (sbyte). C# switch
-// sections cannot fall through, so each "fall through" is a goto case ("To imitate the fall-through behavior and
-// pass control to other switch section, you can use the goto statement",
-// https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/selection-statements). assert is
-// Debug.Assert, IllegalStateException is InvalidOperationException, and numbers in exception messages use the
-// invariant culture.
+// Deflater.DEFLATED is the stand-in Deflater's constant. The @Deprecated constructors name their replacements and are
+// not ported.
 public class JdkZlibDecoder : ZlibDecoder
 {
     private const int FHCRC = 0x02;
@@ -642,7 +626,6 @@ public class JdkZlibDecoder : ZlibDecoder
      * You can lookup the details in the ZLIB RFC:
      * <a href="https://tools.ietf.org/html/rfc1950#section-2.2">RFC 1950</a>.
      */
-    // CLR: getShort returns the signed short in the Buffer port too, so cmf_flg % 31 sees the Java value.
     private static bool LooksLikeZlib(short cmf_flg)
     {
         return (cmf_flg & 0x7800) == 0x7800 &&
@@ -662,10 +645,6 @@ public class JdkZlibDecoder : ZlibDecoder
         ctx.FireChannelReadComplete();
     }
 
-    // CLR: hasArray(), array() and arrayOffset() + readerIndex of the readable range: one segment backed by a managed
-    // array (AsReadOnlySequence and MemoryMarshal.TryGetArray, docs/buffer-porting.md, Array extraction). As the Buffer
-    // port records, a range in one array of a composite buffer also takes this branch where Java's hasArray() is false;
-    // both branches give the inflater the same bytes.
     private static bool TryGetArray(ByteBuf @in, out ArraySegment<byte> array)
     {
         ReadOnlySequence<byte> range = @in.AsReadOnlySequence(@in.ReaderIndex, @in.ReadableBytes);
@@ -678,9 +657,6 @@ public class JdkZlibDecoder : ZlibDecoder
         return false;
     }
 
-    // CLR: array() and arrayOffset() + index of the heap output buffer: the array segment that starts at buffer index
-    // index. Like array(), it throws NotSupportedException (Java: UnsupportedOperationException) when the range is not
-    // backed by one managed array; the buffers come from heapBuffer(...).
     private static ArraySegment<byte> ArrayOf(ByteBuf buf, int index, int length)
     {
         ReadOnlySequence<byte> range = buf.AsReadOnlySequence(index, length);

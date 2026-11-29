@@ -43,10 +43,6 @@ namespace Netty.NET.Handler.Codec.Http;
  * so that this handler can intercept HTTP requests after {@link HttpObjectDecoder}
  * converts {@link ByteBuf}s into HTTP requests.
  */
-// CLR: MessageToMessageDecoder<HttpObject> with HttpObject.class is the codec-base
-// MessageToMessageDecoder<IHttpObject> with typeof(IHttpObject). The inner class ByteBufForwarder writes
-// HttpContentDecoder.this.needRead through the decoder it receives, and isSharable() is the IsSharable property of
-// ChannelHandlerAdapter. The protected ctx field keeps its Java name.
 public abstract class HttpContentDecoder : MessageToMessageDecoder<IHttpObject>
 {
 

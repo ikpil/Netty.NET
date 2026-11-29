@@ -30,19 +30,8 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Quic;
 
-// CLR-only: the server codec that QuicServerCodecBuilder.Build() returns, the counterpart of the JNI unit
-// QuicheQuicServerCodec (jvm-only-replaced). Binding its QuicEndpointChannel starts a QuicListener on the address
-// (QuicListener.ListenAsync); the endpoint's LocalAddress is the listener's LocalEndPoint (the port the system chose for
-// port 0). For each new connection msquic asks for its options (QuicListenerOptions.ConnectionOptionsCallback, on an
-// msquic thread): the codec creates the server QuicChannel there, applies the builder's handler, options and attributes
-// (Quic.setupChannel), asks the sslEngineProvider for its QuicSslEngine (which must be a server engine of this
-// implementation, else IllegalArgumentException as in Java), selects the SNI context of the client's server name when the
-// context has an SNI mapping, and returns the QuicServerConnectionOptions of the builder's settings with the engine's
-// SslServerAuthenticationOptions. The endpoint's read() accepts the next connection (QuicListener.AcceptConnectionAsync,
-// which completes after the handshake), and the accepted QuicChannel goes through the endpoint's pipeline as
-// channelRead, where this codec registers it with the endpoint's event loop (channelActive, then
-// SslHandshakeCompletionEvent.SUCCESS), as QuicheQuicServerCodec registers the channels it creates. A connection whose
-// handshake fails never becomes a QuicChannel (the listener drops it); it is logged.
+// MsQuic requests connection options off the event loop. Register each accepted channel on the endpoint's loop after
+// the handshake.
 //
 // The listener needs its ALPN list before any connection (QuicListenerOptions.ApplicationProtocols, at least one):
 // binding creates the QuicChannel of the first connection and its QuicSslEngine in advance, and the listener uses that

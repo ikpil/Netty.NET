@@ -21,7 +21,6 @@ namespace Netty.NET.Resolver.Dns;
 /**
  * A cache for {@code CNAME}s.
  */
-// CLR: EventLoop is the Transport IEventLoop.
 public interface IDnsCnameCache
 {
 

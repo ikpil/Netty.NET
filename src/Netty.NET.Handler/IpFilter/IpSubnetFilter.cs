@@ -46,9 +46,6 @@ namespace Netty.NET.Handler.IpFilter;
  * </p>
  *
  */
-// CLR: InetSocketAddress is IPEndPoint and instanceof Inet4Address/Inet6Address is the AddressFamily test (see
-// IpSubnetFilterRule.cs). The null "no common rule type" state of the enum fields is IpFilterRuleType? (see
-// IpFilterRuleType.cs).
 [Sharable]
 public class IpSubnetFilter : AbstractRemoteAddressFilter<IPEndPoint>
 {
@@ -222,9 +219,6 @@ public class IpSubnetFilter : AbstractRemoteAddressFilter<IPEndPoint>
         return acceptIfNotFound;
     }
 
-    // CLR: the tests call the protected accept(...) through Java package access; C# protected access is limited to
-    // derived classes and an override cannot change its accessibility, so this internal forwarder serves the
-    // friend test assembly, like MessageToMessageDecoder.InvokeDecode in codec-base.
     internal bool InvokeAccept(IChannelHandlerContext ctx, IPEndPoint remoteAddress)
     {
         return Accept(ctx, remoteAddress);
@@ -237,13 +231,6 @@ public class IpSubnetFilter : AbstractRemoteAddressFilter<IPEndPoint>
      *     <li> Sort the list again </li>
      * </ol>
      */
-    // CLR: Collections.sort "is guaranteed to be stable: equal elements will not be reordered as a result of the sort"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Collections.html#sort(java.util.List,java.util.Comparator)),
-    // and Enumerable.OrderBy "performs a stable sort"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.orderby?view=net-10.0), so the rules are
-    // iterated in the order Java sorts the local list in place, which decides the parent rule named in the overlap
-    // message. The anonymous Comparator is a Comparison delegate wrapped by Comparer<T>.Create, and the Iterator's
-    // hasNext()/next() are MoveNext()/Current.
     private static IpSubnetFilterRule[] SortAndFilter(List<IpSubnetFilterRule> rules)
     {
         // Equal network addresses: broader subnet first, so it becomes the parent of the narrower one.

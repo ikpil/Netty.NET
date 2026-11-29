@@ -197,13 +197,10 @@ public class ByteBufComparisonSourceTest
         byte[] bytes = [1, 2, 3, 4];
         byte[] bytesReversed = [4, 3, 2, 1];
 
-        // CLR: Storage.Dispose replaces the finally block that releases the four buffers.
         using var first = new Storage(provider, 4);
         using var second = new Storage(provider, 4);
         using var third = new Storage(provider, 4);
         using var fourth = new Storage(provider, 4);
-        // CLR: there is no order(LITTLE_ENDIAN/BIG_ENDIAN) facade; buf1/buf2 are read through explicit LE
-        // accessors and buf3/buf4 through BE accessors, while comparison uses the fixed byte content.
         ByteBuf buf1 = first.Root.Clear().WriteBytes(bytes);
         ByteBuf buf2 = second.Root.Clear().WriteBytes(bytesReversed);
         ByteBuf buf3 = third.Root.Clear().WriteBytes(bytes);
@@ -217,7 +214,6 @@ public class ByteBufComparisonSourceTest
         Assert.Equal(buf1.CompareTo(buf3), buf2.CompareTo(buf4));
         Assert.Equal(buf3.CompareTo(buf1), buf4.CompareTo(buf2));
 
-        // CLR: comparison does not consume or release.
         foreach (ByteBuf buffer in new[] { buf1, buf2, buf3, buf4 })
         {
             Assert.Equal(0, buffer.ReaderIndex);

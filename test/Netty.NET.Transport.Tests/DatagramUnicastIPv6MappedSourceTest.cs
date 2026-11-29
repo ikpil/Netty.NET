@@ -26,12 +26,6 @@ public class DatagramUnicastIPv6MappedSourceTest : DatagramUnicastIPv6SourceTest
     protected override EndPoint NewSocketAddress()
     {
         // Explicit use IPv4 wildcard for bind while the channel is using SocketProtocolFamily.INET6.
-        // CLR: InetAddress.getByAddress(byte[]) throws UnknownHostException "if IP address is of illegal length"
-        // (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/InetAddress.html); IPAddress(byte[])
-        // throws ArgumentException when "address contains a bad IP address"
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.net.ipaddress.-ctor). IllegalStateException is
-        // InvalidOperationException, "thrown when a method call is invalid for the object's current state"
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.invalidoperationexception).
         try
         {
             return new IPEndPoint(new IPAddress(new byte[] {0, 0 , 0, 0}), 0);

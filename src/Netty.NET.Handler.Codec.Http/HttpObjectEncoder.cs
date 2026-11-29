@@ -51,18 +51,10 @@ public static class HttpObjectEncoder
  * To implement the encoder of such a derived protocol, extend this class and
  * implement all abstract methods properly.
  */
-// CLR: H extends HttpMessage is the constraint H : IHttpMessage. write(ctx, msg, promise) is WriteAsync(ctx, msg,
-// cancellationToken), whose Task replaces the promise; as in codec-base MessageToMessageEncoder, there is no void
-// promise, so writeVoidPromise has no counterpart, and PromiseCombiner is codec-base's ExecutorPromiseCombiner,
-// which completes the returned Task on the event loop when the last write completes as the Java combiner does (a
-// Task.WhenAll of the Transport write Tasks completed later on a thread-pool thread;
-// src/Netty.NET.Handler.Codec/ExecutorPromiseCombiner.cs). The reused out list is the field @out. FileRegion is
-// the Transport IFileRegion. java.lang.Error is UnreachableException, IllegalStateException is
-// InvalidOperationException and assert is Debug.Assert; the switch sections that fall through end with goto case.
-// In encodeFullHttpMessage a local named state is declared after the field is read, so the field is this.state
-// (CS0841: https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0841). Long.SIZE - Long.numberOfLeadingZeros is
-// 64 - BitOperations.LeadingZeroCount((ulong) x). LeakPresenceDetector.staticInitializer is the Common
-// LeakPresenceDetector.StaticInitializer.
+// as in codec-base MessageToMessageEncoder, there is no void promise, so writeVoidPromise has no counterpart, and
+// PromiseCombiner is codec-base's ExecutorPromiseCombiner, which completes the returned Task on the event loop when
+// the last write completes as the Java combiner does (a Task.WhenAll of the Transport write Tasks completed later on
+// a thread-pool thread; src/Netty.NET.Handler.Codec/ExecutorPromiseCombiner.cs).
 public abstract class HttpObjectEncoder<H> : MessageToMessageEncoder<object>
     where H : IHttpMessage
 {
@@ -822,10 +814,6 @@ public abstract class HttpObjectEncoder<H> : MessageToMessageEncoder<object>
 
     protected abstract void EncodeInitialLine(ByteBuf buf, H message);
 
-    // CLR: Java protected also admits the package, and HttpRequestEncoderTest calls encodeInitialLine(...) through
-    // it. C# protected access needs an instance of the calling class (CS1540), so the tests reach it through this
-    // internal forwarder (InternalsVisibleTo), as codec-base MessageToMessageEncoder.InvokeEncode and handler
-    // IpSubnetFilter.InvokeAccept do.
     internal void InvokeEncodeInitialLine(ByteBuf buf, H message)
     {
         EncodeInitialLine(buf, message);

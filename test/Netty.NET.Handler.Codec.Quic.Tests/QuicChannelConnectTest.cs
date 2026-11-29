@@ -32,20 +32,7 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Quic.Tests;
 
-// CLR: the methods whose scenario System.Net.Quic supports on loopback; the others are recorded CLR-inapplicable
-// with their reasons in docs/codec-native-quic-porting-manifest.json, and their original comments follow the
-// class. @ParameterizedTest @MethodSource("newSslTaskExecutors") is a theory over
-// AbstractQuicTest.NewSslTaskExecutors(); Future.await().cause() is the exception of the awaited Task, get() and
-// sync() are awaits. new DatagramSocket() (a wildcard UDP socket that no QUIC server answers) is a UdpClient on
-// the IPv4 loopback, because msquic sends to the address it is given and 0.0.0.0 is not a destination on Windows.
-// TestQuicTokenHandler (a token handler of its own) is reported unsupported by the msquic server codec builder,
-// which validates addresses with msquic's retry tokens, so the scenarios that only need a working server use
-// InsecureQuicTokenHandler. AlreadyConnectedException is SocketException(SocketError.IsConnected) and SSLException
-// AuthenticationException (the Transport and handler mappings); an X509TrustManager whose checkServerTrusted
-// throws CertificateException is a RemoteCertificateValidationCallback that returns false
-// (TrustManagerFactoryWrapper is not needed), for the extended and the plain trust manager alike; the
-// X509ExtendedKeyManager without a client alias is a LocalCertificateSelectionCallback that selects no
-// certificate. fail() is Assert.Fail and BlockingQueue take() waits at most the test timeout.
+// Send to loopback because Windows cannot send a QUIC packet to the wildcard address.
 public class QuicChannelConnectTest : AbstractQuicTest
 {
 
@@ -227,7 +214,6 @@ public class QuicChannelConnectTest : AbstractQuicTest
         await TestTrustManagerFailureOnTheClient0(executor, false, TestContext.Current.CancellationToken);
     }
 
-    // CLR: the private overload is TestTrustManagerFailureOnTheClient0 (xUnit rejects an overloaded test method name).
     private static async Task TestTrustManagerFailureOnTheClient0(IExecutor executor, bool extended,
                                                                  CancellationToken cancellationToken)
     {
@@ -347,7 +333,7 @@ public class QuicChannelConnectTest : AbstractQuicTest
     private static async Task TestConnectMutualAuthSuccess(IExecutor executor, MutalAuthTestMode mode,
                                                            CancellationToken cancellationToken)
     {
-        // CLR: the server's QuicChannel handler records its channelActive, and the client closes only after it (see
+        // The server's QuicChannel handler records its channelActive, and the client closes only after it (see
         // ServerActiveHandler).
         ServerActiveHandler serverActive = new ServerActiveHandler();
         IChannel server = await QuicTestUtils.NewServer(QuicTestUtils.NewQuicServerBuilder(executor,
@@ -676,7 +662,7 @@ public class QuicChannelConnectTest : AbstractQuicTest
         }
     }
 
-    // CLR-only helper: Future.await().cause(), the failure of the completed Task (null when it succeeded).
+    // Future.await().cause(), the failure of the completed Task (null when it succeeded).
     private static async Task<Exception> Cause(Task future, CancellationToken cancellationToken)
     {
         try
@@ -694,7 +680,6 @@ public class QuicChannelConnectTest : AbstractQuicTest
         }
     }
 
-    // CLR-only helper: CountDownLatch.countDown() does nothing once the count is zero, where CountdownEvent.Signal throws.
     private static void CountDown(CountdownEvent latch)
     {
         lock (latch)

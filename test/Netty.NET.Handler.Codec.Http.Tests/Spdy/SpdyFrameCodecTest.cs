@@ -21,10 +21,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Http.Tests.Spdy;
 
-// CLR: the anonymous SpdyFrameCodec subclass is the private nested UnknownFrameCodec; field initializers cannot read
-// instance fields (CS0236, https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0236), so the channel is created in
-// the constructor from the codec field. CharsetUtil.UTF_8 is Encoding.UTF8 (docs/codec-base-porting.md) and
-// UnpooledByteBufAllocator.DEFAULT is UnpooledByteBufAllocator.Default. The Java byte (byte) 13 is the CLR byte 13.
 public class SpdyFrameCodecTest
 {
     private readonly SpdyFrameCodec codec = new UnknownFrameCodec();

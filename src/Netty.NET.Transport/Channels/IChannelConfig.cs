@@ -72,7 +72,6 @@ public interface IChannelConfig
      * being transferred.
      */
     // Just a type alias
-    // CLR: use the standard IProgress interface rather than another channel-specific listener alias.
     IProgress<ChannelWriteProgress> WriteProgress { get; set; }
 
 
@@ -89,7 +88,6 @@ public interface IChannelConfig
     /**
      * Return the value of the given {@link ChannelOption}
      */
-    // CLR: TryGet distinguishes an unsupported option from a supported default-valued bool/int.
     bool TryGetOption<T>(ChannelOption<T> option, out T value);
 
     /**

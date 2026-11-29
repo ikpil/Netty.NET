@@ -1,15 +1,5 @@
-// CLR: test-only stand-in for org.apache.mina.filter.codec.ProtocolCodecFilter of Apache MINA 2.2.3:
+// Test fixture adapted from org.apache.mina.filter.codec.ProtocolCodecFilter of Apache MINA 2.2.3.
 // https://github.com/apache/mina/blob/2.2.3/mina-core/src/main/java/org/apache/mina/filter/codec/ProtocolCodecFilter.java
-// Kept: the factory constructor; messageReceived passes a non-IoBuffer message on, asks the factory for a decoder per
-// buffer, decodes while the buffer has bytes left, flushes the decoded messages to the next filter after each decode
-// and, when decode throws, flushes what was decoded, fires exceptionCaught (DnsProtocolHandler then closes the
-// session, so no response is sent) and stops; filterWrite passes an IoBuffer on, asks the factory for an encoder per
-// write, and writes every encoded message, or an empty buffer when the encoder wrote nothing (TestDnsServer's encoder
-// writes nothing when filterMessage returns null, so no datagram is sent). Not reproduced: the
-// ProtocolDecoderException/ProtocolEncoderException wrappers with their hex dump (the handler only logs the cause and
-// closes the session), the RecoverableProtocolDecoderException retry (no decoder here throws one), the thread-local
-// outputs (one output per call) and the constructors taking encoder/decoder instances or classes, which no caller
-// uses.
 
 using System;
 using System.Collections.Generic;
@@ -72,7 +62,6 @@ public class ProtocolCodecFilter : IIoFilter
                 // Fire the exceptionCaught event.
                 decoderOut.Flush(nextFilter, session);
                 nextFilter.ExceptionCaught(session, e);
-                // CLR: MINA retries only after a RecoverableProtocolDecoderException that moved the position.
                 break;
             }
         }

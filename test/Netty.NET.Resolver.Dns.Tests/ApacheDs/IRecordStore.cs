@@ -1,6 +1,3 @@
-// CLR: C# has no checked exceptions, so "throws DnsException" is only documented: DomainNameService turns a
-// DnsException, or a null or empty set (NAME_ERROR), into the response code. A C# lambda does not convert to an
-// interface, so a Java lambda RecordStore is a class implementing IRecordStore.
 
 using System.Collections.Generic;
 

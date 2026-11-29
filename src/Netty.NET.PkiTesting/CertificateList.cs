@@ -21,17 +21,8 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace Netty.NET.PkiTesting;
 
-// CLR: Java assembles the TBSCertList with Bouncy Castle and RevocationServer signs it with Signed. The BCL's
-// CertificateRevocationListBuilder encodes and signs the CRL in one call with an X509SignatureGenerator
-// (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.certificaterevocationlistbuilder.build?view=net-10.0),
-// so getEncoded takes the Signed generator and returns the signed CRL. Differences of the BCL encoding, all within
-// RFC 5280 5.1 (https://www.rfc-editor.org/rfc/rfc5280): the builder always writes nextUpdate ("Conforming CRL issuers
-// MUST include the nextUpdate field in all CRLs"), so nextUpdate is not optional; it omits revokedCertificates when
-// no certificate is revoked, where Java writes an empty SEQUENCE; and it adds the CRL Number and Authority Key
-// Identifier extensions, which Java does not write. The CRL number is the thisUpdate time in Unix milliseconds,
-// "a monotonically increasing sequence number" (RFC 5280 5.2.3), and the Authority Key Identifier names the issuer
-// certificate by its issuer and serial number, because CertificateBuilder writes no Subject Key Identifier.
-// Instant is DateTimeOffset, and the Map.Entry<BigInteger, Instant> pairs are KeyValuePair<BigInteger, DateTimeOffset>.
+// Use a Unix millisecond timestamp for the CRL sequence number. Identify the authority by issuer and serial because
+// the certificate builder omits the subject key identifier.
 internal sealed class CertificateList
 {
     private readonly X509Bundle issuer;
@@ -54,8 +45,6 @@ internal sealed class CertificateList
         X509Certificate2 cert = issuer.GetCertificate();
 
         // Version 2
-        // CLR: the builder writes the version (v2, INTEGER 1), the signature AlgorithmIdentifier from the generator, the
-        // issuer name and the times; Signed(X509Bundle) uses the algorithm of cert.getSigAlgOID() as Java does.
         foreach (KeyValuePair<BigInteger, DateTimeOffset> revokedCert in revokedCerts)
         {
             vec.AddEntry(revokedCert.Key.ToByteArray(isUnsigned: false, isBigEndian: true), revokedCert.Value);

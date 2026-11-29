@@ -21,9 +21,6 @@ namespace Netty.NET.Example.SecureChat;
 /**
  * Handles a client-side channel.
  */
-// CLR: the public channelRead0 override widens the protected SimpleChannelInboundHandler.channelRead0; a C# override cannot
-// change the accessibility of the virtual method, so it stays protected. cause.printStackTrace() writes the exception to
-// Console.Error and ctx.close() is CloseAsync(), whose Task is discarded.
 public class SecureChatClientHandler : SimpleChannelInboundHandler<string>
 {
 

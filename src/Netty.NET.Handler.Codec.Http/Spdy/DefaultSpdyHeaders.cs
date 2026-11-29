@@ -21,9 +21,6 @@ using Netty.NET.Handler.Codec;
 
 namespace Netty.NET.Handler.Codec.Spdy;
 
-// CLR: The static imports AsciiString.CASE_SENSITIVE_HASHER and CASE_INSENSITIVE_HASHER are the Common AsciiString
-// IEqualityComparer fields. The nested INSTANCE hides CharSequenceValueConverter.INSTANCE as the Java field does
-// (new modifier, https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/new-modifier).
 public class DefaultSpdyHeaders : DefaultHeaders<ICharSequence, ICharSequence, ISpdyHeaders>, ISpdyHeaders
 {
     private static readonly DefaultHeaders.INameValidator<ICharSequence> SpdyNameValidator = new SpdyNameValidator_();

@@ -28,13 +28,6 @@ namespace Netty.NET.Handler.Codec.Quic;
 /**
  * Allows to bootstrap outgoing {@link QuicStreamChannel}s.
  */
-// CLR: Future<QuicStreamChannel> is Task<IQuicStreamChannel>; create() used parent.eventLoop().newPromise(), and both
-// create overloads are CreateAsync with a CancellationToken, as IQuicChannel.CreateStreamAsync. The option and attribute
-// maps are the Dictionary shapes of Quic (Map<ChannelOption<?>, Object> and the attribute entries with their typed
-// setters, see Quic); option(option, value) and attr(key, value) take T as Transport's Bootstrap does (AttributeKey<T>
-// needs a reference type T). checkNotNull(type) has no counterpart for the QuicStreamType enum (a value type cannot be
-// null). IllegalStateException is InvalidOperationException. The package-private constructor is internal; @Nullable has
-// no counterpart.
 public sealed class QuicStreamChannelBootstrap
 {
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(QuicStreamChannelBootstrap));

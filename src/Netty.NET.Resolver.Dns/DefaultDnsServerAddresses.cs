@@ -20,10 +20,6 @@ using System.Text;
 
 namespace Netty.NET.Resolver.Dns;
 
-// CLR: InetSocketAddress is EndPoint; an address prints as EndPoint.ToString() ("192.168.1.2:80",
-// https://learn.microsoft.com/en-us/dotnet/api/system.net.ipendpoint.tostring?view=net-10.0) where the JDK prints
-// InetSocketAddress.toString() ("/192.168.1.2:80"), as recorded in docs/handler-porting.md (Addresses).
-// buf.setLength(buf.length() - 2) is StringBuilder.Length -= 2.
 internal abstract class DefaultDnsServerAddresses : DnsServerAddresses
 {
 

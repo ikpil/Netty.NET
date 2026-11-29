@@ -31,8 +31,7 @@ namespace Netty.NET.Transport.Channels;
  *
  * <h3>Not all transports support it</h3>
  */
-// CLR: Stream is the portable fallback target, not a guarantee of OS zero-copy.
-// A future socket backend may specialize file transfer. Callers retain the region until the operation finishes.
+// Keep the region retained until the write completes. A Stream destination gives no OS zero-copy guarantee.
 public interface IFileRegion : IReferenceCounted
 {
     /**
@@ -54,7 +53,6 @@ public interface IFileRegion : IReferenceCounted
      * peer. If the channel is closed or the write fails after queuing, the reported value may
      * overstate the number of bytes actually delivered.
      */
-    // CLR: the misspelled deprecated alias is folded into the correctly spelled method.
     long Transferred();
 
     /**

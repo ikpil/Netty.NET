@@ -45,9 +45,6 @@ namespace Netty.NET.Common.Internal;
 public static class PlatformDependent
 {
     // only static method supported
-    // CLR: a static class replaces the private constructor; Microsoft Learn ("Static classes and static
-    // class members") describes a static class as a class with only static members and a private
-    // constructor whose instantiation the compiler forbids.
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(PlatformDependent));
 
     // constants borrowed from murmur3
@@ -77,7 +74,6 @@ public static class PlatformDependent
     public static readonly bool BIG_ENDIAN_NATIVE_ORDER = ByteOrder.NativeOrder() == ByteOrder.BIG_ENDIAN;
 
     // For specifications, see https://www.freedesktop.org/software/systemd/man/os-release.html
-    // CLR: package-private in Java; internal (OsClassifiersTest reaches it through InternalsVisibleTo).
     internal static void AddFilesystemOsClassifiers(ICollection<string> availableClassifiers)
     {
         if (ProcessOsReleaseFile("/etc/os-release", availableClassifiers))
@@ -99,8 +95,7 @@ public static class PlatformDependent
             {
                 try
                 {
-                    // CLR: BoundedInputStream keeps the source 8 KiB read limit; an oversized file fails
-                    // with IOException, is logged below and still counts as present.
+                    // An oversized file fails with IOException, is logged below and still counts as present.
                     using var stream = new BoundedInputStream(File.OpenRead(osReleaseFileName));
                     using var reader = new StreamReader(stream, Encoding.UTF8);
 
@@ -147,7 +142,6 @@ public static class PlatformDependent
         return false;
     }
 
-    // CLR: package-private in Java; internal (OsClassifiersTest reaches it through InternalsVisibleTo).
     internal static bool AddPropertyOsClassifiers(ICollection<string> availableClassifiers)
     {
         // empty: -Dio.netty.osClassifiers (no distro specific classifiers for native libs)
@@ -306,8 +300,6 @@ public static class PlatformDependent
         ArgumentNullException.ThrowIfNull(dst);
 
         int count = checked((int)length);
-        // CLR adaptation: bounded CopyTo also supports overlapping ranges. No
-        // JVM object-header offset, native pin or manual safe-point loop is needed.
         src.AsSpan(srcIndex, count).CopyTo(dst.AsSpan(dstIndex, count));
     }
 
@@ -531,8 +523,6 @@ public static class PlatformDependent
                 return f;
             }
 
-            // CLR: java.io.tmpdir is the JVM temporary directory; its CLR counterpart is Path.GetTempPath()
-            // (Windows GetTempPath2/GetTempPath, Unix $TMPDIR or /tmp/), not an environment key of that name.
             f = ToDirectory(Path.GetTempPath());
             if (f != null)
             {
@@ -744,7 +734,6 @@ public static class PlatformDependent
     }
 
     //replaces value.toLowerCase(Locale.US).replaceAll("[^a-z0-9]+", "") to avoid regexp overhead
-    // CLR: like the source loop's Character.toLowerCase, char.ToLowerInvariant is locale-independent.
     private static string Normalize(string value)
     {
         StringBuilder sb = new StringBuilder(value.Length);
@@ -924,7 +913,6 @@ public static class PlatformDependent
         // OpenJDK is used, which means `Unsafe` will actually work as expected.
 
         // Android sets this property to Dalvik, regardless of whether it actually is.
-        // CLR adaptation: detect the OS directly, independent of JVM properties.
         bool isAndroid = OperatingSystem.IsAndroid();
         if (isAndroid)
         {

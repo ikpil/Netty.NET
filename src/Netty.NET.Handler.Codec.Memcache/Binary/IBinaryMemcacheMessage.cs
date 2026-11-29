@@ -30,8 +30,6 @@ namespace Netty.NET.Handler.Codec.Memcache.Binary;
  * @see BinaryMemcacheRequest
  * @see BinaryMemcacheResponse
  */
-// CLR: the Java byte fields (magic, opcode, extras length, data type) are System.Byte, as ByteBuf.readByte()
-// (owner decision, docs/codec-memcache-porting.md, Byte values).
 [UnstableApi]
 public interface IBinaryMemcacheMessage : IMemcacheMessage
 {
@@ -178,11 +176,8 @@ public interface IBinaryMemcacheMessage : IMemcacheMessage
     /**
      * Increases the reference count by {@code 1}.
      */
-    // CLR: retain() is re-declared only to narrow the return type, so it is inherited from IReferenceCounted, not
-    // repeated.
 
     /**
      * Increases the reference count by the specified {@code increment}.
      */
-    // CLR: retain(int), touch() and touch(Object) are inherited from IReferenceCounted for the same reason.
 }

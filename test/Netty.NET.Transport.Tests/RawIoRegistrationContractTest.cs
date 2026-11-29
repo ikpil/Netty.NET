@@ -10,7 +10,6 @@ using Netty.NET.Transport.Channels.Nio;
 
 namespace Netty.NET.Transport.Tests;
 
-// CLR supplemental: raw INioIoHandle registrations on the select()-based NioIoHandler.
 #pragma warning disable xUnit1051 // Independent teardown.
 public class RawIoRegistrationContractTest
 {

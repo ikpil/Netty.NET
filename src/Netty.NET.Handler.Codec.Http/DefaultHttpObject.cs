@@ -18,11 +18,7 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Codec.Http;
 
-// CLR: inside this class the simple name DecoderResult is the decoderResult() method in an expression, so
-// DecoderResult.SUCCESS is reached through global::, as codec-stomp's DefaultStompContentSubframe does
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/namespace-alias-qualifier). The
-// @Deprecated getDecoderResult() is not ported (see IHttpObject). Java methods are virtual unless final, so the public
-// members are virtual; equals/hashCode are Equals/GetHashCode.
+// The @Deprecated getDecoderResult() is not ported (see IHttpObject).
 public class DefaultHttpObject : IHttpObject
 {
 

@@ -52,16 +52,9 @@ public class SocketRstSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestSoLingerZeroCausesOnlyRstOnClose0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestSoLingerZeroCausesOnlyRstOnClose test name.
     private async Task TestSoLingerZeroCausesOnlyRstOnClose0(ServerBootstrap sb, Bootstrap cb)
     {
         var cancellation = TestContext.Current.CancellationToken;
-        // CLR: AtomicReference is a StrongBox ("Holds a reference to a value",
-        // https://learn.microsoft.com/en-us/dotnet/api/system.runtime.compilerservices.strongbox-1); compareAndSet(null, x)
-        // is Interlocked.CompareExchange and get() is Volatile.Read. Each CountDownLatch(1) is a TaskCompletionSource,
-        // "the producer side of a Task unbound to a delegate"
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.taskcompletionsource): countDown() is
-        // TrySetResult() and await() awaits its Task.
         StrongBox<IChannel> serverChannelRef = new StrongBox<IChannel>();
         StrongBox<Exception> throwableRef = new StrongBox<Exception>();
         TaskCompletionSource latch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -91,8 +84,6 @@ public class SocketRstSourceTest : AbstractSocketTest
 
         // Verify the client received a RST.
         Exception cause = Volatile.Read(ref throwableRef.Value);
-        // CLR: assertInstanceOf(IOException.class, cause,...) is Assert.IsAssignableFrom, which "Verifies that an
-        // object is of the given type or a derived type" (xunit.v3.assert 4.0.2) and reports the actual type.
         SocketException socketCause = Assert.IsAssignableFrom<SocketException>(cause);
 
         AssertRstOnCloseException(socketCause, cc);
@@ -104,7 +95,6 @@ public class SocketRstSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestNoRstIfSoLingerOnClose0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestNoRstIfSoLingerOnClose test name.
     private async Task TestNoRstIfSoLingerOnClose0(ServerBootstrap sb, Bootstrap cb)
     {
         var cancellation = TestContext.Current.CancellationToken;
@@ -128,7 +118,6 @@ public class SocketRstSourceTest : AbstractSocketTest
         await latch.Task.WaitAsync(cancellation);
 
         // The server has SO_LINGER=0 and so it must send a RST when close is called.
-        // CLR: the source repeats this comment although this scenario keeps the default SO_LINGER; no option is added.
         _ = Volatile.Read(ref serverChannelRef.Value).CloseAsync();
 
         // Wait for the client to get channelInactive.
@@ -138,9 +127,6 @@ public class SocketRstSourceTest : AbstractSocketTest
         Assert.Null(Volatile.Read(ref throwableRef.Value));
     }
 
-    // CLR: one named class carries the bodies of the source's two identical anonymous handlers; C# anonymous types
-    // "can't add methods, events, or custom operators"
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/anonymous-types).
     private sealed class ClientHandler(StrongBox<Exception> throwableRef, TaskCompletionSource latch2)
             : ChannelInboundHandlerAdapter
     {

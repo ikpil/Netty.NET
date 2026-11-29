@@ -28,14 +28,6 @@ namespace Netty.NET.Transport.Channels.Nio;
 /**
  * {@link IoHandler} implementation which register the {@link IoHandle}'s to a {@link Selector}.
  */
-// CLR: java.nio.channels.Selector/SelectionKey/SelectorProvider are jvm-only-replaced. The private SocketSelector
-// below plays the Selector role with Socket.Select over the registered sockets and a self-connected loopback UDP
-// socket as its wakeup pipe, the design of OpenJDK's select()-based WindowsSelectorImpl (fd sets plus a wakeup
-// socket pair). Readiness is reported exactly as SelectionKey ready ops: OP_READ/OP_ACCEPT from the read set,
-// OP_WRITE/OP_CONNECT from the write set and a failed non-blocking connect from the error set.
-// https://learn.microsoft.com/dotnet/api/system.net.sockets.socket.select
-// https://learn.microsoft.com/windows/win32/api/winsock2/nf-winsock2-select
-// https://github.com/openjdk/jdk/blob/master/src/java.base/windows/classes/sun/nio/ch/WindowsSelectorImpl.java
 public sealed class NioIoHandler : IIoHandler
 {
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(NioIoHandler));
@@ -53,8 +45,6 @@ public sealed class NioIoHandler : IIoHandler
     // - https://bugs.openjdk.java.net/browse/JDK-6427854 for first few dev (unreleased) builds of JDK 7
     // - https://bugs.openjdk.java.net/browse/JDK-6527572 for JDK prior to 5.0u15-rev and 6u10
     // - https://github.com/netty/netty/issues/203
-    // CLR: io.netty.noKeySetOptimization only selects the JDK SelectedSelectionKeySet reflection hack, which has no
-    // counterpart; the selected set below is already an array-backed list.
     static NioIoHandler()
     {
         int selectorAutoRebuildThreshold = SystemPropertyUtil.GetInt("io.netty.selectorAutoRebuildThreshold", 512);
@@ -97,8 +87,6 @@ public sealed class NioIoHandler : IIoHandler
         _selector = OpenSelector();
     }
 
-    // CLR: ChannelException wraps the SocketException of the wakeup socket as it wraps the IOException of
-    // SelectorProvider.openSelector().
     private static SocketSelector OpenSelector()
     {
         try
@@ -111,7 +99,7 @@ public sealed class NioIoHandler : IIoHandler
         }
     }
 
-    // CLR: a cancelled registration leaves the selector's key set at once, so no cancelled keys are subtracted.
+    // A cancelled registration leaves the selector's key set at once, so no cancelled keys are subtracted.
     internal int NumRegistered()
     {
         return _selector.Keys().Count;
@@ -185,7 +173,6 @@ public sealed class NioIoHandler : IIoHandler
         }
     }
 
-    // CLR: ArgumentException replaces IllegalArgumentException.
     private static INioIoHandle NioHandle(IIoHandle handle)
     {
         if (handle is INioIoHandle nioIoHandle)
@@ -206,8 +193,6 @@ public sealed class NioIoHandler : IIoHandler
         throw new ArgumentException("IoOps of type " + StringUtil.SimpleClassName(ops) + " not supported");
     }
 
-    // CLR: the SelectionKey attachment is the registration's current interest set as NioIoOps, the key state
-    // (interestOps()) that the transport reads from it.
     internal sealed class DefaultNioRegistration : IIoRegistration
     {
         private readonly AtomicBoolean _canceled = new AtomicBoolean();
@@ -247,7 +232,7 @@ public sealed class NioIoHandler : IIoHandler
             return (T)(object)NioIoOps.ValueOf(_interestOps);
         }
 
-        // CLR: a JDK key becomes invalid when it is cancelled or its channel is closed.
+        // A JDK key becomes invalid when it is cancelled or its channel is closed.
         public bool IsValid()
         {
             return !_canceled.Get() && SocketSelector.IsOpen(_handle.SelectableChannel());
@@ -315,8 +300,8 @@ public sealed class NioIoHandler : IIoHandler
         }
     }
 
-    // CLR: InvalidOperationException stands for java.nio.channels.IllegalBlockingModeException, which register()
-    // throws for a channel that is still in blocking mode.
+    // InvalidOperationException stands for java.nio.channels.IllegalBlockingModeException, which register() throws
+    // for a channel that is still in blocking mode.
     public IIoRegistration Register(IIoHandle handle)
     {
         INioIoHandle nioHandle = NioHandle(handle);
@@ -353,7 +338,6 @@ public sealed class NioIoHandler : IIoHandler
                     // fall-through to SELECT since the busy-wait is not supported with NIO
 
                     case ISelectStrategy.SELECT:
-                        // CLR: Common's AtomicBoolean.Set(bool) returns the previous value, as getAndSet(boolean).
                         Select(context, _wakenUp.Set(false));
 
                         // 'wakenUp.compareAndSet(false, true)' is always evaluated
@@ -395,7 +379,6 @@ public sealed class NioIoHandler : IIoHandler
                         break;
                 }
             }
-            // CLR: a SocketException of Socket.Select is the IOException of Selector.select.
             catch (Exception e) when (e is System.IO.IOException or SocketException)
             {
                 // If we receive an IOException here its because the Selector is messed up. Let's rebuild
@@ -471,7 +454,6 @@ public sealed class NioIoHandler : IIoHandler
         }
     }
 
-    // CLR: processSelectedKeysPlain only serves a JDK selector whose key set could not be instrumented.
     private int ProcessSelectedKeysOptimized()
     {
         List<DefaultNioRegistration> selectedKeys = _selector.SelectedKeys;
@@ -518,8 +500,7 @@ public sealed class NioIoHandler : IIoHandler
 
         if (!registration.IsValid())
         {
-            // CLR: the JDK drops a key cancelled by deregistration from the selected set at the next selection
-            // operation; only a key invalidated by closing its channel reaches this close.
+            // Only a key invalidated by closing its channel reaches this close.
             if (registration.IsCanceled())
             {
                 return;
@@ -634,7 +615,7 @@ public sealed class NioIoHandler : IIoHandler
                 // - a scheduled task is ready for processing
                 break;
             }
-            // CLR: Thread.interrupted() has no counterpart in the select()-based wait; a CLR interrupt would raise
+            // Thread.interrupted() has no counterpart in the select()-based wait; a CLR interrupt would raise
             // ThreadInterruptedException only from a blocking managed wait, which Socket.Select is not.
 
             long time = NanoTime();
@@ -744,8 +725,6 @@ public sealed class NioIoHandler : IIoHandler
      * @param selectStrategyFactory     the {@link SelectStrategyFactory} to use.
      * @return factory                  the {@link IoHandlerFactory}.
      */
-    // CLR: SelectorProvider is jvm-only-replaced, so newFactory(SelectorProvider) and the provider argument of this
-    // overload have no counterpart.
     public static IIoHandlerFactory NewFactory(ISelectStrategyFactory selectStrategyFactory)
     {
         ObjectUtil.CheckNotNull(selectStrategyFactory, "selectStrategyFactory");
@@ -766,9 +745,6 @@ public sealed class NioIoHandler : IIoHandler
         }
     }
 
-    // CLR: the select()-based counterpart of the JDK Selector, used only by its owning NioIoHandler thread except
-    // for Wakeup(). Registered sockets are selected through Socket.Select; the wakeup socket is a self-connected
-    // loopback UDP socket that Wakeup() makes readable, as WindowsSelectorImpl makes its wakeup pipe readable.
     internal sealed class SocketSelector
     {
         private readonly Dictionary<Socket, DefaultNioRegistration> _keys = new(ReferenceEqualityComparer.Instance);
@@ -819,8 +795,8 @@ public sealed class NioIoHandler : IIoHandler
             return _keys.TryGetValue(socket, out DefaultNioRegistration key) ? key : null;
         }
 
-        // CLR: InvalidOperationException stands for the IllegalArgumentException/CancelledKeyException a JDK
-        // selector raises when a channel is registered twice.
+        // InvalidOperationException stands for the IllegalArgumentException/CancelledKeyException a JDK selector
+        // raises when a channel is registered twice.
         internal void Register(Socket socket, DefaultNioRegistration registration)
         {
             if (_closed)

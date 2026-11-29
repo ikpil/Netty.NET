@@ -25,9 +25,6 @@ namespace Netty.NET.Handler.Codec.Stomp;
  * The multimap data structure for the STOMP header names and values. It also provides the constants for the standard
  * STOMP header names and values.
  */
-// CLR: The interface constants are static readonly fields of the interface
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface), and List<String> is
-// IList<string>.
 public interface IStompHeaders : IHeaders<ICharSequence, ICharSequence, IStompHeaders>
 {
 

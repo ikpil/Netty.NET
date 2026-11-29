@@ -39,8 +39,6 @@ public sealed class MqttSubscribePayload
         return topicSubscriptions;
     }
 
-    // CLR: StringBuilder.append(Object) writes a null element as "null"
-    // (https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.11).
     public override string ToString()
     {
         StringBuilder builder = new StringBuilder(StringUtil.SimpleClassName(this)).Append('[');

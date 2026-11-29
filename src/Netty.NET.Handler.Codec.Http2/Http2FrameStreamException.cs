@@ -22,8 +22,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * An HTTP/2 exception for a specific {@link Http2FrameStream}.
  */
-// CLR: the checked Java exception is a CLR Exception; serialVersionUID is JVM serialization metadata and has no
-// counterpart; Throwable is Exception and cause.getMessage() is cause.Message.
 public sealed class Http2FrameStreamException : Exception
 {
     private readonly Http2Error error;

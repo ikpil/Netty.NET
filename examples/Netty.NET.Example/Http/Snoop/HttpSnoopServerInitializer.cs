@@ -20,9 +20,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Example.Http.Snoop;
 
-// CLR: SocketChannel is ISocketChannel and ChannelPipeline is IChannelPipeline. The public initChannel(SocketChannel)
-// widens the protected ChannelInitializer.initChannel; a C# override cannot change the accessibility of the virtual
-// method, so it stays protected.
 public class HttpSnoopServerInitializer : ChannelInitializer<ISocketChannel>
 {
     private readonly SslContext sslCtx;

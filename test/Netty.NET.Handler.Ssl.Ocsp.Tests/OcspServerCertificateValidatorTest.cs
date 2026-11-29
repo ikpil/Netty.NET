@@ -36,14 +36,6 @@ using HttpVersion = Netty.NET.Handler.Codec.Http.HttpVersion;
 
 namespace Netty.NET.Handler.Ssl.Ocsp.Tests;
 
-// CLR: the Bouncy Castle builders are the CLR-only builders of OcspTestBuilders.cs (see OcspClientTest), and OCSPException
-// is CryptographicException. ChannelFuture.sync() awaits the Task; channel() is the Task's result, closeFuture() the
-// channel's CloseFuture Task and awaitUninterruptibly(timeout) Task.Wait(timeout). CountDownLatch is CountdownEvent and
-// await(timeout) Wait(timeout). The anonymous ChannelInitializer classes are Transport's ActionChannelInitializer, and
-// the anonymous handlers are nested classes. NetUtil.LOCALHOST4 is IPAddress.Loopback; InetSocketAddress is IPEndPoint.
-// The checked "throws Exception" clauses have no counterpart. @Timeout(value = 60, unit = SECONDS) is the [Fact]
-// Timeout in milliseconds. assertInstanceOf(OCSPException.class, x) is Assert.IsAssignableFrom<CryptographicException>,
-// which also accepts a derived type.
 public class OcspServerCertificateValidatorTest : AbstractOcspTest
 {
     private const string OID_AUTHORITY_INFORMATION_ACCESS = "1.3.6.1.5.5.7.1.1";
@@ -66,8 +58,6 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
 
     private static readonly long NEXT_UPDATE_AHEAD_MILLIS = (long) TimeSpan.FromHours(1).TotalMilliseconds;
 
-    // CLR: the test needs the internet, as the Java test does. The anonymous SimpleChannelInboundHandler<Object> is the
-    // nested ValidationEventHandler; AtomicBoolean is Common's. eventLoopGroup.shutdownGracefully() discards the Task.
     [Fact]
     public async Task ConnectUsingHttpAndValidateCertificateUsingOcspTest()
     {
@@ -268,11 +258,6 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
         return ValidateCertificate(spec, true, token, assertions);
     }
 
-    // CLR: Consumer<ValidationOutcome> is Action<ValidationOutcome>, and the CancellationToken parameter carries the
-    // test's TestContext.Current.CancellationToken to the binds, the connect and the waits. The busy wait sleeps with
-    // Task.Delay, and System.nanoTime() deadlines are a Stopwatch. AtomicReference/AtomicInteger are Common's. sync()
-    // and syncUninterruptibly() await the Tasks; the SslContexts are released with ReferenceCountUtil, as in handler's
-    // tests.
     private async Task ValidateCertificate(ResponseSpec spec, bool closeAndThrowIfNotValid, CancellationToken token,
                                            Action<ValidationOutcome> assertions)
     {
@@ -413,14 +398,9 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
         }
     }
 
-    // CLR: on Windows, SslStreamCertificateContext.Create adds the certificates passed with the server certificate to
-    // the current user's intermediate certification authority store (CurrentUser\CA), with or without offline, so that
-    // SChannel can send them, and nothing removes them. Every run left its throwaway "CN=OcspIssuerCA" there; once
-    // dozens with that subject and different keys had accumulated, X509Chain.Build of the next server certificate
-    // (which, as in the source, has no authority key identifier) threw "An unknown chain building error occurred" in
-    // the server context (measured 2026-11-27: 71 such certificates, the 6 tests of this class that build a server
-    // context failing; a unique issuer subject built). The source's JSSE context writes to no store, so the test
-    // removes the issuer it created; its random key makes the thumbprint unique to this run.
+    // On Windows, SslStreamCertificateContext.Create adds the certificates passed with the server certificate to the
+    // current user's intermediate certification authority store (CurrentUser\CA), with or without offline, so that
+    // SChannel can send them, and nothing removes them.
     private static void RemoveFromCurrentUserCaStore(X509Certificate2 certificate)
     {
         if (!OperatingSystem.IsWindows())
@@ -439,7 +419,7 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
         }
     }
 
-    // CLR: ChannelFutureListener.CLOSE on the writeAndFlush Task closes the channel when the write completes.
+    // ChannelFutureListener.CLOSE on the writeAndFlush Task closes the channel when the write completes.
     private sealed class OcspResponderHandler : SimpleChannelInboundHandler<IFullHttpRequest>
     {
         private readonly AtomicInteger ocspRequests;
@@ -516,7 +496,6 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
             ReferenceCountUtil.Release(msg);
         }
 
-        // CLR: CountDownLatch.countDown() does nothing once the count is zero, while CountdownEvent.Signal() throws.
         private static void CountDown(CountdownEvent latch)
         {
             if (!latch.IsSet)
@@ -536,8 +515,6 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
     /**
      * Build a signed OCSP response for the given certificate, as described by the given {@link ResponseSpec}.
      */
-    // CLR: ocspResponse is OcspResponse_: a method named OcspResponse would hide the OcspResponse type in this
-    // class, as pkitesting's algorithm(Algorithm) is Algorithm_(Algorithm).
     private static byte[] OcspResponse_(X509Bundle issuer, X509Certificate2 certificate,
                                         ResponseSpec spec)
     {
@@ -586,10 +563,6 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
         }
     }
 
-    // CLR: a Java enum field starts as null, while a C# enum field starts as its zero value, which is
-    // OcspResponse.Status.VALID; so status holds the boxed OcspResponse.Status, null until a verdict arrives, and the
-    // assertions compare boxed values (assertEquals/assertNotEquals use equals). Every field keeps its volatile
-    // modifier. ChannelFuture is the channel's CloseFuture Task and Throwable is Exception.
     private sealed class ValidationOutcome
     {
         internal volatile object status;

@@ -56,10 +56,7 @@ public class StringEncoder : MessageToMessageEncoder<IEnumerable<char>>
     /**
      * Creates a new instance with the current system character set.
      */
-    // CLR: Charset.defaultCharset() is UTF-8 unless changed in an implementation specific manner
-    // (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/charset/Charset.html#defaultCharset());
-    // Encoding.Default always returns a UTF8Encoding on.NET Core and later
-    // (https://learn.microsoft.com/dotnet/api/system.text.encoding.default).
+    // Encoding.Default always returns a UTF8Encoding on.NET Core and later.
     public StringEncoder() : this(Encoding.Default)
     {
     }
@@ -83,10 +80,6 @@ public class StringEncoder : MessageToMessageEncoder<IEnumerable<char>>
         @out.Add(ByteBufUtil.EncodeString(ctx.Alloc(), chars, charset));
     }
 
-    // CLR: CharBuffer.wrap(msg) is a read-only buffer with the content of the character sequence
-    // (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/CharBuffer.html#wrap(java.lang.CharSequence));
-    // ByteBufUtil.EncodeString takes a ReadOnlySpan<char>, so a string is used as is and any other sequence is
-    // collected into a string.
     private static string Wrap(IEnumerable<char> msg)
     {
         return msg as string ?? string.Concat(msg);

@@ -17,9 +17,6 @@ using Netty.NET.Buffer;
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
-// CLR: equals/hashCode are Equals/GetHashCode; assertEquals(a, b) of two frames is Assert.Equal on the frame type,
-// which calls Equals, and assertNotEquals of two hash codes is Assert.NotEqual. @SuppressWarnings has no counterpart.
-// The private nested TestStreamFrame overrides the abstract Name() of AbstractHttp2StreamFrame.
 public class Http2DefaultFramesTest
 {
 

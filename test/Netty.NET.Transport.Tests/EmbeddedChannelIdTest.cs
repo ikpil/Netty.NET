@@ -28,7 +28,6 @@ public class EmbeddedChannelIdTest
         // test that a deserialized instance works the same as a normal instance (issue #2869)
         IChannelId normalInstance = EmbeddedChannelId.Instance;
         using var buf = new MemoryStream();
-        // CLR: serialize the concrete value with the BCL JSON contract; stream ownership stays with this test.
         JsonSerializer.Serialize(buf, (EmbeddedChannelId)normalInstance, ChannelIdJsonContext.Default.EmbeddedChannelId);
         buf.Position = 0;
         IChannelId deserializedInstance = JsonSerializer.Deserialize(buf, ChannelIdJsonContext.Default.EmbeddedChannelId);

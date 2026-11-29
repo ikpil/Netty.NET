@@ -19,10 +19,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx.Extensions;
 /**
  * Created once the handshake phase is done.
  */
-// CLR: the Java interface takes the I prefix (owner rule). Its int fields are implicitly public static final constants;
-// a C# interface may declare constants
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface), but implementing classes do
-// not inherit static members, so they write IWebSocketExtension.RSV1.
 public interface IWebSocketExtension
 {
 

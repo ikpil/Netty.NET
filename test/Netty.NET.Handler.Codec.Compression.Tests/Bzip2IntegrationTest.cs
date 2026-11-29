@@ -19,11 +19,9 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: the inherited AbstractIntegrationTest tests run for this class (createEncoder and createDecoder are the overrides
-// CreateEncoder and CreateDecoder). SplittableRandom is not ported (as in AbstractIntegrationTest and the Transport
-// testsuite ports, test/Netty.NET.Transport.Tests/SocketEchoSourceTest.cs): new SplittableRandom(rand.nextLong()) is a
-// Random seeded from the shared rand, and PlatformDependent.splittableRandomNextBytes(...) is its NextBytes. The tests
-// need random data of the given sizes (500, 1100 and 2300 bytes give 3, 4 and 5 Huffman tables), not particular bytes.
+// SplittableRandom is not ported (as in AbstractIntegrationTest and the Transport testsuite ports,
+// test/Netty.NET.Transport.Tests/SocketEchoSourceTest.cs): new SplittableRandom(rand.nextLong()) is a Random seeded
+// from the shared rand, and PlatformDependent.splittableRandomNextBytes(...) is its NextBytes.
 public class Bzip2IntegrationTest : AbstractIntegrationTest
 {
 

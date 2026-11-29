@@ -39,26 +39,19 @@ public abstract class AbstractDatagramTest : AbstractComboTestsuiteTest<Bootstra
         bootstrap2.Option(ChannelOption.ALLOCATOR, allocator);
     }
 
-    // CLR: java.net.SocketAddress/InetSocketAddress are System.Net.EndPoint/IPEndPoint.
     protected virtual EndPoint NewSocketAddress()
     {
         switch (SocketInternetProtocalFamily())
         {
-            // CLR: inside this class the simple name SocketProtocolFamily binds to the SocketProtocolFamily() method
-            // (the source's socketProtocolFamily() differs from the enum only by case), so enum members are qualified.
             case Channels.Sockets.SocketProtocolFamily.Inet:
                 return new IPEndPoint(NetUtil.LOCALHOST4, 0);
             case Channels.Sockets.SocketProtocolFamily.Inet6:
                 return new IPEndPoint(NetUtil.LOCALHOST6, 0);
             default:
-                // CLR: java.lang.AssertionError has no BCL type; UnreachableException is "thrown when the program
-                // executes an instruction that was thought to be unreachable"
-                // (https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.unreachableexception).
                 throw new UnreachableException();
         }
     }
 
-    // CLR: Inet4Address/Inet6Address are one IPAddress type; AddressFamily distinguishes them.
     protected virtual bool IsSupported(SocketProtocolFamily family, IPAddress address)
     {
         switch (family)

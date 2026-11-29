@@ -30,19 +30,9 @@ namespace Netty.NET.Resolver.Dns.Tests;
 
 #pragma warning disable xUnit1051 // The resolver calls run without the test's cancellation token, as the source's futures do.
 
-// CLR: @Isolated runs the class alone, which matters because it sets the process-wide
-// DnsNameResolver.resolveLocalhostWithoutDns; a collection with DisableParallelization is "guaranteed not to run in
-// parallel against any other test" (https://xunit.net/docs/running-tests-in-parallel), as handler's LoggingHandlerTest
-// maps @Isolated.
 [CollectionDefinition(nameof(IsolatedDnsNameResolverTestCollection), DisableParallelization = true)]
 public sealed class IsolatedDnsNameResolverTestCollection;
 
-// CLR: The static imports of DnsNameResolverTest.DOMAINS_ALL/newResolver and TestDnsServer.newARecord are using
-// static directives (the members are internal, the package access of the source). RecordStore and the ApacheDs
-// types are the stand-in, and Collections.singleton/emptySet are ImmutableHashSet.Create/ImmutableHashSet.Empty.
-// resolve(h).syncUninterruptibly().getNow() is an awaited ResolveAsync and close() Dispose() (core notes);
-// getHostAddress() of the IPv4 answer is IPAddress.ToString(); AssertJ's
-// assumeThat(PlatformDependent.isWindows()).isFalse() is Assert.SkipWhen (xUnit v3 dynamic skip).
 [Collection(nameof(IsolatedDnsNameResolverTestCollection))]
 public class IsolatedDnsNameResolverTest : IClassFixture<IsolatedDnsNameResolverTest.BeforeAndAfterAll>
 {
@@ -69,7 +59,6 @@ public class IsolatedDnsNameResolverTest : IClassFixture<IsolatedDnsNameResolver
         }
     }
 
-    // CLR: @BeforeAll captureSetting() and @AfterAll restoreSetting() (see the class header).
     public sealed class BeforeAndAfterAll : IDisposable
     {
         public BeforeAndAfterAll()

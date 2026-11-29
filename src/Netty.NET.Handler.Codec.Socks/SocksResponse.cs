@@ -29,8 +29,6 @@ public abstract class SocksResponse : SocksMessage
 {
     private readonly SocksResponseType responseType;
 
-    // CLR: SocksResponseType is a C# enum (a value type), so checkNotNull(responseType, "responseType") has no
-    // counterpart; see SocksMessage.
     protected SocksResponse(SocksResponseType responseType) : base(SocksMessageType.RESPONSE)
     {
         this.responseType = responseType;

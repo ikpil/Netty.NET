@@ -112,7 +112,6 @@ public class CompositeByteBufDiscardTest
         // the slices returned by readRetainedSlice are of type
         // PooledSlicedByteBuf, which maintains an independent refcount
         // (so that we can be sure to cover this case)
-        // CLR: additionally verify the shared-counter unpooled alternative.
         ByteBuf buffer = s.Allocator.Buffer(); // 1
         buffer.WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 });
         // use readRetainedSlice this time - produces different kind of slices
@@ -255,8 +254,6 @@ public class CompositeByteBufDiscardTest
         TestDiscardCorrectlyUpdatesLastAccessed(pooled, direct, false);
     }
 
-    // CLR: bounded binary search replaces the JVM last-access cache; the original sequence still checks
-    // the component reads and releases after each discard.
     private static void TestDiscardCorrectlyUpdatesLastAccessed(bool pooled, bool direct, bool discardSome)
     {
         bool some = discardSome;

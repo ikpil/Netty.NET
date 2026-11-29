@@ -21,10 +21,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: it declares no test; the four theories of AbstractHttp3FrameTypeValidationHandlerTest run for it with both data
-// rows, and the two inbound ones skip their cases (assumeTrue(isInbound) is Assert.SkipUnless), because the handler
-// validates outbound frames only. Arrays.asList is a List initializer and Unpooled.EMPTY_BUFFER is
-// Unpooled.EmptyBuffer.
 public class Http3PushStreamServerValidationHandlerTest :
         AbstractHttp3FrameTypeValidationHandlerTest<IHttp3PushStreamFrame>
 {

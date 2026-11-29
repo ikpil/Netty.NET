@@ -1,17 +1,5 @@
-// CLR: test-only stand-in for org.apache.directory.server.dns.DnsServer of apacheds-protocol-dns 2.0.0.AM27, with the
-// transport members of its base classes DirectoryBackedService and AbstractProtocolService (apacheds-protocol-shared):
+// Test fixture adapted from org.apache.directory.server.dns.DnsServer of apacheds-protocol-dns 2.0.0.AM27, with the transport members of its base classes DirectoryBackedService and AbstractProtocolService (apacheds-protocol-shared).
 // https://github.com/apache/directory-server/blob/2.0.0.AM27/protocol-dns/src/main/java/org/apache/directory/server/dns/DnsServer.java
-// https://github.com/apache/directory-server/blob/2.0.0.AM27/protocol-shared/src/main/java/org/apache/directory/server/protocol/shared/AbstractProtocolService.java
-// Kept: the protected transports set (a HashSet), setTransports(Transport...) that adds every transport and calls
-// init() on one without an acceptor, getTransports() as an array copy of the set, stop() that disposes the acceptor
-// of every transport, and toString. Java's HashSet of identity-hashed transports has no defined order, nor has the
-// BCL HashSet (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/HashSet.html,
-// https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.hashset-1?view=net-10.0); with one transport,
-// as TestDnsServer starts it, getTransports()[0] is that transport on both. start() reads the records from the LDAP
-// directory (JndiRecordStoreImpl over getDirectoryService()), which the stand-in does not have, so the virtual Start()
-// throws NotSupportedException and TestDnsServer overrides it, as it does in Java. The service id/name, search base and
-// directory service of DirectoryBackedService/AbstractProtocolService and serialVersionUID are not reproduced; the
-// SLF4J logger is Common's InternalLoggerFactory logger.
 
 using System;
 using System.Collections.Generic;

@@ -26,9 +26,6 @@ namespace Netty.NET.Transport.Channels.Sockets;
  * UNIX Domain Sockets. This is only supported when using Java 16+.
  */
 /// <summary>A stream channel for Unix domain sockets provided by the CLR.</summary>
-// CLR: a System.Net.Sockets.Socket of AddressFamily.Unix replaces the java.nio SocketChannel opened with
-// StandardProtocolFamily.UNIX; the stream operations live in AbstractNioByteChannel, shared with NioSocketChannel.
-// https://learn.microsoft.com/dotnet/api/system.net.sockets.unixdomainsocketendpoint
 public sealed class NioDomainSocketChannel : AbstractNioByteChannel, IDuplexChannel
 {
     /**
@@ -83,7 +80,6 @@ public sealed class NioDomainSocketChannel : AbstractNioByteChannel, IDuplexChan
         return null;
     }
 
-    // CLR: NioDomainSocketChannel repeats the gathering doWrite of NioSocketChannel, as in Java.
     protected override void DoWrite(ChannelOutboundBuffer @in)
     {
         int writeSpinCount = Config.GetWriteSpinCount();

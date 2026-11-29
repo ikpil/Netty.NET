@@ -132,13 +132,12 @@ public class Bootstrap : AbstractBootstrap
     public Bootstrap Channel(
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] Type channelClass)
     {
-        // CLR: check separately so the trimming annotation on channelClass reaches the reflective factory (IL2072).
+        // Check separately so the trimming annotation on channelClass reaches the reflective factory (IL2072).
         ObjectUtil.CheckNotNull(channelClass, "channelClass");
 
         return ChannelFactory(new ReflectiveChannelFactory<IChannel>(channelClass).NewChannel);
     }
 
-    // CLR: the generic form supplies the class at compile time and uses the same reflective factory.
     public Bootstrap Channel<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] T>()
         where T : IChannel, new()
     {
@@ -193,7 +192,6 @@ public class Bootstrap : AbstractBootstrap
     /**
      * @see #localAddress(SocketAddress)
      */
-    // CLR: new InetSocketAddress(inetPort) is the wildcard address; as in BindAsync(int), the wildcard is IPAddress.Any.
     public Bootstrap LocalAddress(int inetPort)
     {
         return LocalAddress(new IPEndPoint(IPAddress.Any, inetPort));
@@ -357,7 +355,6 @@ public class Bootstrap : AbstractBootstrap
         return RegisteredChannelAsync(regFuture, channel);
     }
 
-    // CLR: Task<IChannel> stands for the registration ChannelFuture whose channel() is the new channel.
     internal static async Task<IChannel> RegisteredChannelAsync(Task regFuture, IChannel channel)
     {
         await regFuture.ConfigureAwait(false);
@@ -456,7 +453,7 @@ public class Bootstrap : AbstractBootstrap
      */
     private Task<IChannel> DoResolveAndConnectAsync(EndPoint remoteAddress, EndPoint localAddress, CancellationToken cancellationToken)
     {
-        // CLR: an already cancelled token fails the operation before a channel is created.
+        // An already cancelled token fails the operation before a channel is created.
         if (cancellationToken.IsCancellationRequested)
         {
             return Task.FromCanceled<IChannel>(cancellationToken);
@@ -665,7 +662,7 @@ public class Bootstrap : AbstractBootstrap
 
     private Task<IChannel> DoBind(EndPoint localAddress, CancellationToken cancellationToken)
     {
-        // CLR: an already cancelled token fails the operation before a channel is created.
+        // An already cancelled token fails the operation before a channel is created.
         if (cancellationToken.IsCancellationRequested)
         {
             return Task.FromCanceled<IChannel>(cancellationToken);
@@ -692,7 +689,6 @@ public class Bootstrap : AbstractBootstrap
     }
 
     // Holder to avoid NoClassDefFoundError in case netty-resolver dependency is excluded (e.g. some address families do not need name resolution)
-    // CLR: the holder keeps the configured AddressResolverGroup<T> and adapts its typed resolver to EndPoint.
     internal sealed class ExternalAddressResolver
     {
         internal static readonly ExternalAddressResolver Default = new ExternalAddressResolver(
@@ -746,7 +742,6 @@ public class Bootstrap : AbstractBootstrap
             internal override Task<EndPoint> Resolve(EndPoint address, CancellationToken cancellationToken)
             {
                 Task<T> resolved = resolver.ResolveAsync(address, cancellationToken);
-                // CLR: Task<T> is not covariant; a completed result keeps the immediate (isDone) path.
                 return resolved.IsCompletedSuccessfully
                     ? Task.FromResult<EndPoint>(resolved.Result)
                     : resolved.ContinueWith(static t => (EndPoint)t.GetAwaiter().GetResult(), CancellationToken.None,

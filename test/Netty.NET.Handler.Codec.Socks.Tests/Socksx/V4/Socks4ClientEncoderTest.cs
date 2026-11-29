@@ -20,8 +20,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Socks.Tests.Socksx.V4;
 
-// CLR: AssertJ assertThatThrownBy(...).isInstanceOf(C.class).hasMessageContaining(s) is Assert.ThrowsAny<C>
-// (instanceof also accepts subclasses) and Assert.Contains(s, e.Message).
 public class Socks4ClientEncoderTest
 {
     [Fact]

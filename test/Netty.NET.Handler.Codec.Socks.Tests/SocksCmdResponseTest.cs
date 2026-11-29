@@ -22,9 +22,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Socks.Tests;
 
-// CLR: NullPointerException from checkNotNull is ArgumentNullException and IllegalArgumentException is
-// ArgumentException. The short port widens to int for the ReadUnsignedShort comparison. encodeAsByteBuf is
-// [Obsolete] (SocksMessage.cs), so its calls suppress CS0618.
 public class SocksCmdResponseTest
 {
     [Fact]

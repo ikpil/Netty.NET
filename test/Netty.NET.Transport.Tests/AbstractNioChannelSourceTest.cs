@@ -42,7 +42,6 @@ public class AbstractNioChannelSourceTest
             Assert.False(channel.IsRegistered);
             // Before the fix this threw a NullPointerException (or AssertionError with -ea) because
             // removeReadOp() dereferenced the now-null registration via registration().
-            // CLR: ClearReadPending clears the socket backend demand without a SelectionKey/Unsafe facade.
             Assert.Null(Record.Exception(channel.ClearReadPending));
         }
         finally

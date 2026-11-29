@@ -29,22 +29,12 @@ namespace Netty.NET.Handler.Codec.Memcache;
  * empty {@link LastMemcacheContent} is issued to make the upstream parsing
  * easier.
  */
-// CLR: copy(), duplicate(), retainedDuplicate(), replace(ByteBuf), retain(), retain(int), touch() and
-// touch(Object) are re-declared only to narrow the return type, so they are inherited from IByteBufHolder, not
-// repeated.
 [UnstableApi]
 public interface ILastMemcacheContent : IMemcacheContent
 {
 
-    // CLR: the interface constant is a static readonly field of the interface and the anonymous class is the named
-    // nested class EmptyLastMemcacheContent; C# interfaces may declare static fields and nested types
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface).
     public static readonly ILastMemcacheContent EMPTY_LAST_CONTENT = new EmptyLastMemcacheContent();
 
-    // CLR: the IByteBufHolder and IReferenceCounted members, which those shared interfaces re-declare with other
-    // return types, are explicit implementations that forward to the public members, as Transport DatagramPacket
-    // does (https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/interfaces/explicit-interface-implementation).
-    // UnsupportedOperationException is NotSupportedException (docs/codec-base-porting.md, Shared CLR adaptations).
     private sealed class EmptyLastMemcacheContent : ILastMemcacheContent
     {
         public ILastMemcacheContent Copy()
@@ -89,8 +79,6 @@ public interface ILastMemcacheContent : IMemcacheContent
 
         public ByteBuf Content => Unpooled.EmptyBuffer;
 
-        // CLR: inside this class the simple name DecoderResult is this method in an expression, so the DecoderResult
-        // type is reached through global:: (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/namespace-alias-qualifier).
         public DecoderResult DecoderResult()
         {
             return global::Netty.NET.Handler.Codec.DecoderResult.SUCCESS;

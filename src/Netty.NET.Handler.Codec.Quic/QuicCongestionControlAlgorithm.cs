@@ -19,9 +19,8 @@ namespace Netty.NET.Handler.Codec.Quic;
 /**
  * Available congestion control algorithms to use.
  */
-// CLR: a Java enum without fields or methods is a C# enum. System.Net.Quic does not let the application choose the
-// congestion control algorithm : the type keeps its Java API and the msquic codec builders (stage 2) report a
-// choice as unsupported.
+// System.Net.Quic does not let the application choose the congestion control algorithm : the type keeps its Java API
+// and the msquic codec builders (stage 2) report a choice as unsupported.
 public enum QuicCongestionControlAlgorithm
 {
     RENO,

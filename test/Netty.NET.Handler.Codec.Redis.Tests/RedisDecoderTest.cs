@@ -28,12 +28,6 @@ namespace Netty.NET.Handler.Codec.Redis.Tests;
 /**
  * Verifies the correct functionality of the {@link RedisDecoder} and {@link RedisArrayAggregator}.
  */
-// CLR: xUnit creates a new test class instance for every test, so the @BeforeEach setup() runs from the constructor
-// and the @AfterEach teardown() from Dispose() (https://xunit.net/docs/shared-context). assertInstanceOf is
-// Assert.IsAssignableFrom (https://raw.githubusercontent.com/xunit/assert.xunit/main/TypeAsserts.cs), the anonymous
-// Executables are lambdas, Integer.toString(int) is the invariant-culture decimal text
-// (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring), and the char arguments of writeByte(int) are
-// passed as their int values.
 public class RedisDecoderTest : IDisposable
 {
 
@@ -289,11 +283,6 @@ public class RedisDecoderTest : IDisposable
         ReferenceCountUtil.Release(msg);
     }
 
-    // CLR: the AssertJ chain assertThatThrownBy(...).isInstanceOf(DecoderException.class).rootCause()
-    // .isInstanceOf(CodecException.class).hasMessageContaining("100") is Assert.ThrowsAny<DecoderException> (isInstanceOf
-    // accepts subtypes), Exception.GetBaseException() for the innermost cause, which "returns the Exception that is the
-    // root cause of one or more subsequent exceptions" (https://learn.microsoft.com/en-us/dotnet/api/system.exception.getbaseexception),
-    // Assert.IsAssignableFrom and Assert.Contains on the message.
     [Fact]
     public void ShouldErrorOnTooLargeArray()
     {

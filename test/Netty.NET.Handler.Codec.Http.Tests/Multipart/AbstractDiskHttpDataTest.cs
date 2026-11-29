@@ -27,10 +27,6 @@ namespace Netty.NET.Handler.Codec.Http.Tests.Multipart;
 /**
  * {@link AbstractDiskHttpData} test cases
  */
-// CLR: File is FileInfo and FileOutputStream a FileStream (FileMode.Create truncates as FileOutputStream does).
-// UTF_8 is Encoding.UTF8. The test subclass returns default for getHttpDataType(), because the C# enum
-// HttpDataType cannot be null; the test does not call it. getBaseDirectory()/deleteOnExit() are protected internal
-// in the port (see AbstractDiskHttpData), so this friend assembly overrides them as protected internal.
 public class AbstractDiskHttpDataTest
 {
 
@@ -136,7 +132,6 @@ public class AbstractDiskHttpDataTest
         }
     }
 
-    // CLR: File.deleteOnExit() (see the class comment).
     private static void DeleteOnExit(FileInfo file)
     {
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>

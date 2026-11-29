@@ -49,7 +49,6 @@ public class SocketStringEchoTest : AbstractSocketTest
 
             while (sb.Length < eLen)
             {
-                // CLR: String.format("%03X/%x.", i, j++) is the X3/x hexadecimal format with the default locale.
                 sb.Append(string.Format(CultureInfo.CurrentCulture, "{0:X3}/{1:x}.", i, j++));
             }
 
@@ -76,9 +75,6 @@ public class SocketStringEchoTest : AbstractSocketTest
         await Run(TestContext.Current, TestStringEcho0);
     }
 
-    // CLR: xUnit1024 forbids helper overloads with the test names, hence the 0 suffix on the source's
-    // testStringEcho(sb, cb[, autoRead]) and testStringEchoNotAutoRead(sb, cb), which are private here because
-    // xUnit1013 flags public non-test methods on a test class.
     private async Task TestStringEcho0(ServerBootstrap sb, Bootstrap cb)
     {
         await TestStringEcho0(sb, cb, true);
@@ -100,14 +96,11 @@ public class SocketStringEchoTest : AbstractSocketTest
         sb.ChildOption(ChannelOption.AUTO_READ, autoRead);
         cb.Option(ChannelOption.AUTO_READ, autoRead);
 
-        // CLR: an ImmediateEventExecutor Promise<Void> is a TaskCompletionSource whose Task replaces sync().
         TaskCompletionSource serverDonePromise = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource clientDonePromise = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         StringEchoHandler sh = new StringEchoHandler(autoRead, serverDonePromise);
         StringEchoHandler ch = new StringEchoHandler(autoRead, clientDonePromise);
 
-        // CLR: the anonymous ChannelInitializer bodies are ActionChannelInitializer delegates, as in
-        // SocketEchoSourceTest.
         sb.ChildHandler(new ActionChannelInitializer<IChannel>(sch =>
         {
             sch.Pipeline.AddLast("framer", new DelimiterBasedFrameDecoder(512, Delimiters.LineDelimiter()));
@@ -181,7 +174,6 @@ public class SocketStringEchoTest : AbstractSocketTest
             }
         }
 
-        // CLR: IllegalStateException is InvalidOperationException; tryFailure/setSuccess are TrySetException/TrySetResult.
         protected override void ChannelRead0(IChannelHandlerContext ctx, string msg)
         {
             if (!data[dataIndex].Equals(msg))

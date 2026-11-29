@@ -25,7 +25,6 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Buffer;
 
-// CLR: Memory<byte> shares the allocation kernel across heap and native storage.
 // Buffer and chunk lifecycle events are published after allocator/cache/arena locks.
 internal abstract class PoolArena : IDisposable, IPoolArenaMetric
 {
@@ -132,8 +131,7 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
             var chunk = storage?.Chunk ?? new PoolChunk(SizeClass, _smallSubpagePools);
             if (sizeIdx <= SizeClass.SmallMaxSizeIdx && chunk.CalculateRunSize(sizeIdx) < 0)
             {
-                // CLR: tiny chunk geometries can be shorter than the small class's
-                // LCM run. Use a dedicated reservation, never a truncated slot.
+                // Use a dedicated reservation when the chunk is too short for the small class's minimum run.
                 return AllocateHuge(SizeClass.DirectMemoryCacheAlignment == 0 ? capacity : normalized);
             }
 
@@ -194,7 +192,7 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
              * Synchronize on the head. This is needed as {@link PoolChunk#allocateSubpage(int)} and
              * {@link PoolChunk#free(long)} may modify the doubly linked list as well.
              */
-            // CLR: AllocateSmall owns that scoped head lock, inside the arena lock.
+            // Take the size-class head lock inside the arena lock.
             return chunk.AllocateSmall(sizeIdx, out owner);
         }
 
@@ -288,7 +286,6 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
     }
 
     /** Creates a special chunk that is not pooled. */
-    // CLR: a dedicated ChunkStorage has no PoolChunk run/subpage bookkeeping.
     private Allocation AllocateHuge(int capacity)
     {
         /* unpooled buffers are never allocated out of the thread-local cache */
@@ -354,8 +351,7 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
         }
 
         // Cache the allocation if possible.
-        // CLR: a logical lease returns before an arena handle does. Drop the
-        // arena lock before trying the original allocation's cache.
+        // Drop the arena lock before trying the original allocation's cache.
         if (allocation.Cache?.Add(allocation) == true)
         {
             // cached so not free it.
@@ -401,8 +397,8 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
     {
         Debug.Assert(System.Threading.Monitor.IsEntered(_sync));
         ChunkStorage storage = _chunks[chunk];
-        // CLR: after explicit shutdown, active storage stays in the metric registry
-        // until its last region lease returns, even though it has left the lists.
+        // After explicit shutdown, active storage stays in the metric registry until its last region lease returns,
+        // even though it has left the lists.
         if (_disposed && storage.ActiveAllocations != 0)
         {
             return;
@@ -429,7 +425,6 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
         Debug.Assert(storage.ActiveAllocations == 0 && chunk.FreeBytes == chunk.ChunkSize);
 
         // Rely on GC. But keep one chunk for reuse.
-        // CLR: the arena Monitor makes the original AtomicReference unnecessary.
         if (!_direct && _lastDestroyedChunk == null)
             // The check-and-set does not need to be atomic.
             _lastDestroyedChunk = storage;
@@ -442,9 +437,8 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
         }
     }
 
-    // CLR: closing an arena stops new reservations. Live buffers and internal
-    // operation leases keep their storage usable until the last reservation returns.
-    // Native owners release physical memory; outstanding native pins defer that free.
+    // Closing the arena stops new reservations. Active leases and native pins keep their storage usable until
+    // released.
     public void Dispose()
     {
         using var events = BufferAllocatorEventSource.Log.BeginOperation();
@@ -583,10 +577,9 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
     /**
      * Accounting of pinned memory – memory that is currently in use by ByteBuf instances.
      */
-    // CLR: aggregate the original per-chunk pinned accounting at the owning arena.
+    // Aggregate the original per-chunk pinned accounting at the owning arena.
     private long _chunkAllocations, _chunkDeallocations, _activeBytesHuge, _pinnedBytes;
     // Huge chunks are exact-sized for the buffers they were allocated to.
-    // CLR: huge reservations include normalized size, excluding native alignment headroom.
 
     // Number of thread caches backed by this arena.
     private int _threadBindings;
@@ -805,8 +798,7 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
      * Return an estimate of the number of bytes that are currently pinned to buffer instances, by the arena. The
      * pinned memory is not accessible for use by any other allocation, until the buffers using have all been released.
      */
-    // CLR: internal operation leases also hold reservations. Raw native pins alone
-    // preserve physical storage but do not contribute to this logical count.
+    // Raw native pins alone preserve physical storage but do not contribute to this logical count.
     public long NumPinnedBytes
     {
         get

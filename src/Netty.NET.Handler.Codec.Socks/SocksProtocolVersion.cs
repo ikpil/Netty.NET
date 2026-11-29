@@ -26,11 +26,9 @@ public sealed class SocksProtocolVersion
     public static readonly SocksProtocolVersion SOCKS5 = new SocksProtocolVersion(nameof(SOCKS5), (byte) 0x05);
     public static readonly SocksProtocolVersion UNKNOWN = new SocksProtocolVersion(nameof(UNKNOWN), (byte) 0xff);
 
-    // CLR: the constants in declaration order, returned as a new array by Values() as values() does.
     private static readonly SocksProtocolVersion[] VALUES = { SOCKS4a, SOCKS5, UNKNOWN };
 
     private readonly byte b;
-    // CLR: the constant name that java.lang.Enum keeps for name() and toString().
     private readonly string name;
 
     private SocksProtocolVersion(string name, byte b)

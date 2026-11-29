@@ -45,8 +45,7 @@ public sealed class ReadOnlyMemoryByteBuf : AbstractReferenceCountedByteBuf
         _allocator = allocator;
         // Use buffer as the super class will slice the passed in ByteBuffer which means the memoryAddress
         // may be different if the position != 0.
-        // CLR: the captured ReadOnlyMemory already includes its source offset; native
-        // ownership is recognized on that range, and addresses are borrowed only through pins.
+        // native ownership is recognized on that range, and addresses are borrowed only through pins.
         _memory = memory;
         _direct = NativeMemoryOwner.TryGetOwner(memory, out _);
         SetIndex(0, memory.Length);
@@ -90,7 +89,6 @@ public sealed class ReadOnlyMemoryByteBuf : AbstractReferenceCountedByteBuf
         CheckIndex(index, length);
 
         // Always duplicate the buffer so it's safe to call copy from multiple threads.
-        // CLR: a local immutable range replaces Java's per-copy ByteBuffer cursor.
         ReadOnlyMemory<byte> source = _memory.Slice(index, length);
         // The original optimized native provider retains this captured range's maximum.
         // Managed/opaque memory follows the original generic read-only provider's factory default.

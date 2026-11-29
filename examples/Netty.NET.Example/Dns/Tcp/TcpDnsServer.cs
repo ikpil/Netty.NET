@@ -26,18 +26,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Example.Dns.Tcp;
 
-// CLR: bootstrap.bind(DNS_SERVER_PORT).channel() takes the channel without waiting for the bind; BindAsync yields the
-// channel only as the result of its Task, so the async Main awaits it. Executors.newSingleThreadScheduledExecutor()
-// .schedule(Runnable, 1000, TimeUnit.MILLISECONDS) runs the anonymous Runnable once, a second later, on another thread;
-// Task.Run over an awaited one-second Task.Delay does that on the thread pool. clientQuery() blocks on connect(...).sync(),
-// writeAndFlush(query).sync() and close().sync(); ClientQueryAsync awaits those Tasks (docs/transport-porting.md: sync()
-// is awaiting the Task), and closeFuture().await(10, TimeUnit.SECONDS) is Task.WhenAny over the CloseFuture and a
-// ten-second Task.Delay. channel.closeFuture().sync() is awaiting the CloseFuture, channel.close() and
-// group.shutdownGracefully() discard their Tasks as Java discards the futures, and e.printStackTrace() writes
-// Exception.ToString() to Console.Error. The anonymous ChannelInitializers are ActionChannelInitializers, the anonymous
-// SimpleChannelInboundHandlers the nested QueryHandler and ResponseHandler classes, and byte[]... is params byte[][].
-// The Java interfaces DnsQuery, DnsQuestion, DnsRecord and DnsRawRecord are IDnsQuery, IDnsQuestion, IDnsRecord and
-// IDnsRawRecord, and recordAt infers its type argument in Java (RecordAt<IDnsQuestion> here).
 public sealed class TcpDnsServer
 {
     private const string QUERY_DOMAIN = "www.example.com";

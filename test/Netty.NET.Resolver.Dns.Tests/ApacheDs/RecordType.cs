@@ -1,14 +1,5 @@
-// CLR: test-only stand-in for org.apache.directory.server.dns.messages.RecordType of apacheds-protocol-dns 2.0.0.AM27:
+// Test fixture adapted from org.apache.directory.server.dns.messages.RecordType of apacheds-protocol-dns 2.0.0.AM27.
 // https://github.com/apache/directory-server/blob/2.0.0.AM27/protocol-dns/src/main/java/org/apache/directory/server/dns/messages/RecordType.java
-// The source is a Java enum with a short value that implements EnumConverter<Short> (util/EnumConverter.java) and
-// converts back through ReverseEnumMap (util/ReverseEnumMap.java); a Java enum with fields and methods is a sealed
-// class with static readonly instances (owner porting rule 1, as codec-base Base64Dialect), so a switch over it is
-// "case var _ when x == RecordType.A" as in codec-haproxy HAProxyMessage, and == stays the reference comparison of
-// enum constants. convert() is Convert(), the static convert(value) is Convert(short) over a Dictionary built in
-// declaration order (ReverseEnumMap.get throws IllegalArgumentException for an unknown value, ArgumentException
-// here), and name(), ordinal(), values() and toString() keep the java.lang.Enum results. Two constants share a value
-// in the source (ATMA(34) and CERT(34)); ReverseEnumMap puts them in declaration order into a HashMap, so
-// convert((short) 34) returns CERT, as the map here does.
 
 using System;
 using System.Collections.Generic;
@@ -237,7 +228,6 @@ public sealed class RecordType
      */
     public static bool IsResourceRecord(RecordType resourceType)
     {
-        // CLR: the source switch over OPT, TKEY, TSIG, IXFR, AXFR, MAILB, MAILA and ANY compares the instances.
         return !(resourceType == OPT || resourceType == TKEY || resourceType == TSIG || resourceType == IXFR ||
                  resourceType == AXFR || resourceType == MAILB || resourceType == MAILA || resourceType == ANY);
     }

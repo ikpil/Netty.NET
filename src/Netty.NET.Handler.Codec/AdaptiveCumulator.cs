@@ -24,7 +24,6 @@ namespace Netty.NET.Handler.Codec;
  * "Adaptive" cumulator: cumulate {@link ByteBuf}s by dynamically switching
  * between merge and compose strategies.
  */
-// CLR: Cumulator is the nested ByteToMessageDecoder.ICumulator interface.
 public sealed class AdaptiveCumulator : ByteToMessageDecoder.ICumulator
 {
     private readonly int composeMinSize;

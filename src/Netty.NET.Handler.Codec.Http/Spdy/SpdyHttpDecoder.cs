@@ -32,16 +32,8 @@ namespace Netty.NET.Handler.Codec.Spdy;
  * Decodes {@link SpdySynStreamFrame}s, {@link SpdySynReplyFrame}s,
  * and {@link SpdyDataFrame}s into {@link FullHttpRequest}s and {@link FullHttpResponse}s.
  */
-// CLR: MessageToMessageDecoder<SpdyFrame> is the codec-base MessageToMessageDecoder<ISpdyFrame> with a typeof(...)
-// matcher; the HTTP message types are the core I-prefixed interfaces and HttpHeadersFactory is
-// IHttpHeadersFactory. IntObjectMap<Long> is Dictionary<int, long>. The two @Deprecated constructors with
-// validateHeaders, whose @deprecated texts name SpdyHttpDecoder(SpdyVersion, int, Map, HttpHeadersFactory,
-// HttpHeadersFactory), are not ported. Java protected constructors are protected internal, because SpdyHttpCodec
-// (same package) calls them and the tests construct the decoder with them (InternalsVisibleTo). catch (Throwable)
-// is catch (Exception); the writeAndFlush(...) futures are discarded Tasks. Map.Entry<CharSequence, CharSequence>
-// is the codec-base IEntry<ICharSequence, ICharSequence>. setInt(PRIORITY, priority()) widens the CLR byte, the
-// same value 0-7 as the Java byte (setPriority rejects other values). Numbers in exception texts use the invariant
-// culture.
+// The two @Deprecated constructors with validateHeaders, whose @deprecated texts name SpdyHttpDecoder(SpdyVersion,
+// int, Map, HttpHeadersFactory, HttpHeadersFactory), are not ported.
 public class SpdyHttpDecoder : MessageToMessageDecoder<ISpdyFrame>
 {
 

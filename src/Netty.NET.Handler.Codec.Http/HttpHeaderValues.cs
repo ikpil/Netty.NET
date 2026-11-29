@@ -21,7 +21,6 @@ namespace Netty.NET.Handler.Codec.Http;
 /**
  * Standard HTTP header values.
  */
-// CLR: the final class with a private constructor is a static class.
 public static class HttpHeaderValues
 {
     /**

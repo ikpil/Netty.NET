@@ -32,7 +32,6 @@ public class ImmediateExecutorTest
     [Fact]
     public void TestExecuteNonNullRunnable()
     {
-        // CLR: run the fresh, uncanceled Task once through the native Action hook.
         var task = new Task(() =>
         {
             // NOOP
@@ -40,7 +39,6 @@ public class ImmediateExecutorTest
         ImmediateExecutor.INSTANCE.Execute(() => task.RunSynchronously());
         Assert.True(task.IsCompleted);
         Assert.False(task.IsCanceled);
-        // CLR: an operation with no result returns Task, without a fabricated Void value.
         task.GetAwaiter().GetResult();
         Assert.True(task.IsCompletedSuccessfully);
     }

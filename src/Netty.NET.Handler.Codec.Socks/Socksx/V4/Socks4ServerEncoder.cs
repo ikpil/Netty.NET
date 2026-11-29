@@ -23,7 +23,6 @@ namespace Netty.NET.Handler.Codec.Socksx.V4;
 /**
  * Encodes a {@link Socks4CommandResponse} into a {@link ByteBuf}.
  */
-// CLR: the Class argument is a Type (MessageToByteEncoder in codec-base) and @Sharable is [Sharable].
 [Sharable]
 public sealed class Socks4ServerEncoder : MessageToByteEncoder<ISocks4CommandResponse>
 {

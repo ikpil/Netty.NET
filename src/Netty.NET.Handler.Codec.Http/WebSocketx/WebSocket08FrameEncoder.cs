@@ -66,15 +66,9 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
  * href="https://github.com/joewalnes/webbit">webbit</a> and modified.
  * </p>
  */
-// CLR: encode overrides the codec-base MessageToMessageEncoder<WebSocketFrame>.Encode (List<Object> out is
-// IList<object> @out) and super(WebSocketFrame.class) is base(typeof(WebSocketFrame)). WebSocketFrameEncoder and
-// WebSocketFrameMaskGenerator are IWebSocketFrameEncoder and IWebSocketFrameMaskGenerator. The Buffer port has no
-// ByteBuf.order(): buffers are always big-endian and byte order is chosen by explicit BE/LE accessors, so the
-// source and destination orders of the masking loop always match and the LITTLE_ENDIAN mask reversal, which Java
-// needs only for deprecated swapped buffers, has no counterpart. The masked byte loop XORs the unsigned octet with
-// the mask byte; WriteByte keeps the low eight bits, as Java does with the sign-extended byte.
-// getClass().getName() is GetType().FullName, UnsupportedOperationException is NotSupportedException, the int
-// constants are const, and numbers in messages use the invariant culture.
+// The Buffer port has no ByteBuf.order(): buffers are always big-endian and byte order is chosen by explicit BE/LE
+// accessors, so the source and destination orders of the masking loop always match and the LITTLE_ENDIAN mask
+// reversal, which Java needs only for deprecated swapped buffers, has no counterpart.
 public class WebSocket08FrameEncoder : MessageToMessageEncoder<WebSocketFrame>, IWebSocketFrameEncoder
 {
 
@@ -219,7 +213,7 @@ public class WebSocket08FrameEncoder : MessageToMessageEncoder<WebSocketFrame>, 
 
                             // If the byte order of our buffers it little endian we have to bring our mask
                             // into the same format, because getInt() and writeInt() will use a reversed byte order
-                            // CLR: never the case in the Buffer port (big-endian buffers only).
+                            // Never the case in the Buffer port (big-endian buffers only).
 
                             for (int lim = end - 7; i < lim; i += 8)
                             {

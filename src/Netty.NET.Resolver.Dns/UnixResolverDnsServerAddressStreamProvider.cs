@@ -31,37 +31,13 @@ namespace Netty.NET.Resolver.Dns;
  * <a href="https://developer.apple.com/legacy/library/documentation/Darwin/Reference/ManPages/man5/resolver.5.html">
  * /etc/resolver</a> to respect the system default domain servers.
  */
-// CLR: File is FileInfo (as Resolver's HostsFileEntriesProvider maps it): getName() is Name, isFile() is Exists ("false if
-// the file does not exist or if the file is a directory",
-// https://learn.microsoft.com/en-us/dotnet/api/system.io.fileinfo.exists?view=net-10.0), File.toString() "the pathname string" is FileInfo.ToString(), "the original path that was passed to the
-// FileInfo constructor" (https://learn.microsoft.com/en-us/dotnet/api/system.io.fileinfo.tostring?view=net-10.0), and
-// new File(dir).listFiles(), which returns null when the path is not a directory or an I/O error occurs
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/File.html), is ListFiles (DirectoryInfo.GetFiles,
-// files only; the source skips directories with isFile()). FileReader/BufferedReader are a FileStream and a StreamReader
-// (UTF-8, where FileReader uses the platform default charset), closed in the same finally blocks. Map/HashMap are
-// Dictionary<string, DnsServerAddresses> (owner decision 2026-11-19): values().iterator().next() takes the first
-// inserted value, where HashMap takes the first in hash order; this only matters for a resolv.conf whose domain lines
-// map more than one domain and none is the file name. List<InetSocketAddress> is List<EndPoint>; SocketUtils.socketAddress
-// is DnsServerAddresses.SocketAddress and isUnresolved() a DnsEndPoint. A scoped IPv6 literal whose scope names no
-// interface ("fe80::1%nonexisting") is unresolved in the JDK and filtered below, while Resolver's DefaultNameResolver
-// parses it with IPAddress.TryParse into a resolved address. System.getenv is Environment.GetEnvironmentVariable (null
-// when unset, https://learn.microsoft.com/en-us/dotnet/api/system.environment.getenvironmentvariable?view=net-10.0).
-// Integer.parseInt accepts an optional sign and decimal digits only
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Integer.html): it is int.Parse with
-// NumberStyles.AllowLeadingSign and the invariant culture, whose FormatException/OverflowException
-// (https://learn.microsoft.com/en-us/dotnet/api/system.int32.parse?view=net-10.0) stand for NumberFormatException; as
-// NumberFormatException extends IllegalArgumentException
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/NumberFormatException.html), the
-// catch (IllegalArgumentException) of parse also catches them. Pattern.split is SplitWhitespace. String.trim() is
-// ResolvConf.JavaTrim; startsWith/contains are ordinal. IllegalArgumentException is ArgumentException; Java's checked
-// IOException clauses have no counterpart.
+// If no resolver file matches a domain, use the first domain configured in that file. A scoped IPv6 literal with an
+// unknown interface name can resolve here even though the JDK filters it.
 public sealed class UnixResolverDnsServerAddressStreamProvider : IDnsServerAddressStreamProvider
 {
     private static readonly IInternalLogger logger =
             InternalLoggerFactory.GetInstance(typeof(UnixResolverDnsServerAddressStreamProvider));
 
-    // CLR: Java's \s is [ \t\n\x0B\f\r] (ASCII white space), while the.NET \s also matches Unicode white space, so
-    // the class is written out.
     private static readonly Regex WHITESPACE_PATTERN = new Regex("[ \\t\\n\\x0B\\f\\r]+");
     private static readonly string RES_OPTIONS = Environment.GetEnvironmentVariable("RES_OPTIONS");
 
@@ -170,7 +146,6 @@ public sealed class UnixResolverDnsServerAddressStreamProvider : IDnsServerAddre
     {
     }
 
-    // CLR: new File(dir).listFiles() (see the class comment).
     private static FileInfo[] ListFiles(string dir)
     {
         try
@@ -188,8 +163,6 @@ public sealed class UnixResolverDnsServerAddressStreamProvider : IDnsServerAddre
     {
         for (;;)
         {
-            // CLR: String.indexOf(ch, 1) returns -1 when 1 is past the end, while String.IndexOf(char, int) throws for
-            // a start index greater than the length, so the empty host name is checked first.
             int i = hostname.Length == 0 ? -1 : hostname.IndexOf('.', 1);
             if (i < 0 || i == hostname.Length - 1)
             {
@@ -377,7 +350,6 @@ public sealed class UnixResolverDnsServerAddressStreamProvider : IDnsServerAddre
         PutIfAbsent(domainToNameServerStreamMap, domainName, addrs);
     }
 
-    // CLR: Map.put returns the previous value; TryGetValue reads it before the indexer stores the new one.
     private static void PutIfAbsent(Dictionary<string, DnsServerAddresses> domainToNameServerStreamMap,
                                     string domainName,
                                     DnsServerAddresses addresses)
@@ -563,15 +535,11 @@ public sealed class UnixResolverDnsServerAddressStreamProvider : IDnsServerAddre
                 : searchDomains;
     }
 
-    // CLR: Integer.parseInt (see the class comment).
     private static int ParseInt(string s)
     {
         return int.Parse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
     }
 
-    // CLR: WHITESPACE_PATTERN.split(input): without a match the result is the input itself, and otherwise "trailing
-    // empty strings are therefore not included in the resulting array"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html), while Regex.Split keeps them.
     private static string[] SplitWhitespace(string input)
     {
         if (!WHITESPACE_PATTERN.IsMatch(input))

@@ -23,8 +23,6 @@ namespace Netty.NET.Transport.Channels.Sockets;
 /**
  * The message container that is used for {@link DatagramChannel} to communicate with the remote peer.
  */
-// CLR: Java overrides retain/touch only for the covariant return type; the C# members hide the envelope's members
-// with the DatagramPacket return type and the IByteBufHolder members are implemented explicitly.
 public class DatagramPacket : DefaultAddressedEnvelope<ByteBuf, IPEndPoint>, IByteBufHolder
 {
     /**

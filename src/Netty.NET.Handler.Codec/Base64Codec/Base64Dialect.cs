@@ -27,15 +27,6 @@ namespace Netty.NET.Handler.Codec.Base64Codec;
  * <a href="http://iharder.sourceforge.net/current/java/base64/">Robert Harder's Public Domain
  * Base64 Encoder/Decoder</a>.
  */
-// CLR: a C# enum is a value type defined by named constants of an integral type, and no method can be defined inside
-// it (https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/enum), so it cannot carry the
-// constructor and the per-dialect tables. A Java enum constant is an instance of its class, created with the
-// constructor arguments that follow it, and the class has no other instances (JLS 8.9, 8.9.1:
-// https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.9), so the constants are the static readonly
-// instances of a sealed class with a private constructor. Like the Java reference, a Base64Dialect variable can be
-// null, which keeps the checkNotNull(dialect, "dialect") checks of Base64 meaningful. ToString() returns the constant
-// name as Enum.toString() does (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Enum.html#toString());
-// the implicit values()/valueOf(String) members are not added.
 public sealed class Base64Dialect
 {
     /**
@@ -207,10 +198,8 @@ public sealed class Base64Dialect
             }, true);
 
     internal readonly byte[] alphabet;
-    // CLR: sbyte keeps the signed Java byte values of the decodabet markers (-9, -5, -1).
     internal readonly sbyte[] decodabet;
     internal readonly bool breakLinesByDefault;
-    // CLR: the constant name that java.lang.Enum keeps for name() and toString().
     private readonly string name;
 
     private Base64Dialect(string name, byte[] alphabet, sbyte[] decodabet, bool breakLinesByDefault)

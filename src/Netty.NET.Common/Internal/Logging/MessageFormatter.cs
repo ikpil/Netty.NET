@@ -112,7 +112,6 @@ namespace Netty.NET.Common.Internal.Logging;
  */
 public static class MessageFormatter
 {
-    // CLR: const (as Java's static final char); it is unused in the source as well.
     private const char DELIM_START = '{';
     private static readonly string DELIM_STR = "{}";
     private static readonly char ESCAPE_CHAR = '\\';
@@ -190,8 +189,6 @@ public static class MessageFormatter
             return new FormattingTuple(null, throwable);
         }
 
-        // CLR: String.indexOf is an ordinal UTF-16 search; String.IndexOf(string) defaults to a
-        // culture-sensitive comparison, so Ordinal is explicit here and below.
         int j = messagePattern.IndexOf(DELIM_STR, StringComparison.Ordinal);
         if (j == -1)
         {
@@ -256,7 +253,6 @@ public static class MessageFormatter
         if (!objClass.IsArray)
         {
             // Prevent String instantiation for some number types
-            // CLR adaptation: formatting is culture-independent, but boxes are handled by the shared formatter.
             SafeObjectAppend(sbuf, o);
         }
         else
@@ -324,8 +320,6 @@ public static class MessageFormatter
         {
             Console.Error.WriteLine("SLF4J: Failed ToString() invocation on an object of type ["
                                     + o.GetType().FullName + ']');
-            // CLR: Throwable.printStackTrace() prints the throwable text and its frames, which is
-            // Exception.ToString().
             Console.Error.WriteLine(t.ToString());
 
             sbuf.Append("[FAILED ToString()]");

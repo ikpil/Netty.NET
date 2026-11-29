@@ -19,7 +19,6 @@ using Netty.NET.Handler.Codec.Socksx.V5;
 
 namespace Netty.NET.Handler.Codec.Socks.Tests.Socksx.V5;
 
-// CLR: IllegalArgumentException from checkNonEmpty is ArgumentException.
 public class DefaultSocks5InitialRequestTest
 {
     [Fact]

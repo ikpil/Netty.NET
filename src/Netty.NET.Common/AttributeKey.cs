@@ -74,7 +74,6 @@ public class AttributeKey
  * @param <T>   the type of the {@link Attribute} which can be accessed via this {@link AttributeKey}.
  */
 // 'T' is used only at compile time
-// CLR adaptation: the registry is shared, but generic value types remain checked.
 public class AttributeKey<T> : AbstractConstant<AttributeKey<T>>, IAttributeKey where T : class
 {
     /**

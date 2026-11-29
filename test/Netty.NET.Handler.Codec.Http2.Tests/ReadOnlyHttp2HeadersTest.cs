@@ -21,12 +21,6 @@ using static Netty.NET.Handler.Codec.Http2.Tests.DefaultHttp2HeadersTest;
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
-// CLR: a Java String passed as a CharSequence is a StringCharSequence built by the private Cs(string) (a C# string is
-// not an ICharSequence; docs/codec-http-porting.md, Shared CLR adaptations). assertThrows(T.class) is
-// Assert.ThrowsAny<T> with the CLR exception: IllegalArgumentException is ArgumentException,
-// UnsupportedOperationException is NotSupportedException and NoSuchElementException is InvalidOperationException (the
-// codec-base IIterator contract, docs/codec-base-porting.md, Headers). Iterator and Map.Entry are the codec-base
-// IIterator and IEntry; iterator()/valueIterator are Iterator()/ValueIterator.
 public class ReadOnlyHttp2HeadersTest
 {
     [Fact]
@@ -35,8 +29,6 @@ public class ReadOnlyHttp2HeadersTest
         Assert.ThrowsAny<ArgumentException>(() => ReadOnlyHttp2Headers.Trailers(false, new AsciiString[] { null }));
     }
 
-    // CLR: Java's NullPointerException comes from otherHeaders.length on the null array (a dereference, not a
-    // checkNotNull), whose CLR counterpart is NullReferenceException.
     [Fact]
     public void NullTrailersNotAllowed()
     {

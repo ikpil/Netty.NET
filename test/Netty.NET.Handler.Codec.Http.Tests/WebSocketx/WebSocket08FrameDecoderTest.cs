@@ -21,9 +21,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx;
 
-// CLR: Mockito's mock(ChannelHandlerContext.class) and verify(ctx).fireChannelInactive() are a Moq
-// Mock<IChannelHandlerContext> and ctx.Verify(c => c.FireChannelInactive()). Set<Integer>/HashSet is HashSet<int>
-// (removeAll is ExceptWith).
 public class WebSocket08FrameDecoderTest
 {
 

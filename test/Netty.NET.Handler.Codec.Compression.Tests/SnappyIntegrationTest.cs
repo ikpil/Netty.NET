@@ -20,12 +20,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: the inherited tests of AbstractIntegrationTest run for this class as JUnit runs them; createEncoder() and
-// createDecoder() implement its abstract members. The signed byte[] literal of test1002 is an sbyte array that Bytes()
-// reinterprets as System.Byte values, as the codec-dns tests do (test/Netty.NET.Handler.Codec.Dns.Tests/DnsResponseTest.cs).
-// catch (Throwable t) { ...; throw t; } is catch (Exception) { ...; throw; }, and System.out.println is
-// Console.WriteLine, which "Writes the specified string value, followed by the current line terminator, to the standard
-// output stream" (https://learn.microsoft.com/en-us/dotnet/api/system.console.writeline?view=net-10.0).
 public class SnappyIntegrationTest : AbstractIntegrationTest
 {
 
@@ -127,12 +121,9 @@ public class SnappyIntegrationTest : AbstractIntegrationTest
         }
     }
 
-    // CLR: SplittableRandom is not ported (see AbstractIntegrationTest). The seeds name the data that once failed, but
-    // that data came from java.util.Random(seed).nextBytes: upstream commit 9a469345987dc731ef67d2a61ceff8ccbe4067ad
-    // (#16808, in the pinned E:\workspace\netty history) switched this method to SplittableRandom, so the Java test no
-    // longer reproduces those bytes either. A System.Random created "using the specified seed value"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.random.-ctor?view=net-10.0) with the low 32 bits of the seed
-    // keeps the data deterministic per test; NextBytes fills it.
+    // The seeds name the data that once failed, but that data came from java.util.Random(seed).nextBytes: upstream
+    // commit 9a469345987dc731ef67d2a61ceff8ccbe4067ad (#16808, in the pinned E:\workspace\netty history) switched
+    // this method to SplittableRandom, so the Java test no longer reproduces those bytes either.
     private void TestWithSeed(long seed)
     {
         byte[] data = new byte[16 * 1048576];

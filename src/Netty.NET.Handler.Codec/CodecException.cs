@@ -22,8 +22,6 @@ namespace Netty.NET.Handler.Codec;
 /**
  * An {@link Exception} which is thrown by a codec.
  */
-// CLR: RuntimeException is Exception (as ChannelException); serialVersionUID is JVM serialization metadata and has no
-// counterpart.
 public class CodecException : Exception
 {
     /**
@@ -50,9 +48,6 @@ public class CodecException : Exception
     /**
      * Creates a new instance.
      */
-    // CLR: RuntimeException(Throwable) has "a detail message of (cause==null ? null : cause.toString())"
-    // (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/RuntimeException.html), the text of
-    // Common's ThrowableUtil.ThrowableToString (Exception.ToString() also appends the stack trace).
     public CodecException(Exception cause) : base(ThrowableUtil.ThrowableToString(cause), cause)
     {
     }

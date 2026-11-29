@@ -32,7 +32,6 @@ internal static class ChannelHandlerMask
     private const int MaskAllInbound = MaskExceptionCaught | MaskOnlyInbound;
     internal const int MaskOnlyOutbound = MaskBind | MaskConnect | MaskDisconnect | MaskClose | MaskDeregister | MaskRead | MaskWrite | MaskFlush;
     private const int MaskAllOutbound = MaskExceptionCaught | MaskOnlyOutbound;
-    // CLR: immutable masks share a weak-key cache. Neither the cached value nor its factory retains a handler instance.
     private static readonly ConditionalWeakTable<Type, CachedMask> Masks = new();
     private sealed class CachedMask(int value) { internal readonly int Value = value; }
     /**
@@ -53,8 +52,6 @@ internal static class ChannelHandlerMask
     {
         int mask = MaskExceptionCaught;
 
-        // CLR: a bound interface delegate identifies the actual virtual or explicit implementation, including in NativeAOT.
-        // The source Class parameter remains the cache/type discriminator; the representative instance is not invoked.
         try
         {
             if (typeof(IChannelInboundHandler).IsAssignableFrom(handlerType))
@@ -157,8 +154,8 @@ internal static class ChannelHandlerMask
         catch (Exception e)
         {
             // Should never reach here.
-            // CLR: ExceptionDispatchInfo.Throw rethrows the original exception unchanged as PlatformDependent.throwException
-            // does (https://learn.microsoft.com/dotnet/api/system.runtime.exceptionservices.exceptiondispatchinfo.throw).
+            // ExceptionDispatchInfo.Throw rethrows the original exception unchanged as
+            // PlatformDependent.throwException does.
             ExceptionDispatchInfo.Throw(e);
         }
 

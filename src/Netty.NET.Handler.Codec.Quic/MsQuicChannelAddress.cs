@@ -18,10 +18,7 @@ using System.Net;
 
 namespace Netty.NET.Handler.Codec.Quic;
 
-// CLR-only: the counterpart of the JNI unit QuicheQuicChannelAddress (jvm-only-replaced). A client MsQuicChannel connects
-// by calling connect(...) on its parent, the QuicEndpointChannel, with this address, as QuicheQuicChannel does on its
-// DatagramChannel; the client codec in the parent's pipeline recognizes it and starts QuicConnection.ConnectAsync for
-// the channel. Every handler of the parent's pipeline sees the connect, so one can fail it (QuicChannelConnectTest
+// Every handler of the parent's pipeline sees the connect, so one can fail it (QuicChannelConnectTest
 // testConnectFailsInParentPipeline).
 internal sealed class MsQuicChannelAddress : EndPoint
 {

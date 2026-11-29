@@ -26,9 +26,6 @@ namespace Netty.NET.Handler.Codec.Smtp;
 /**
  * Default {@link SmtpResponse} implementation.
  */
-// CLR: The List equals/hashCode/toString used by the source go through
-// SmtpUtils.ListEquals/ListHashCode/ListToString. IllegalArgumentException is ArgumentException. Numbers in text
-// use the invariant culture (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
 [UnstableApi]
 public sealed class DefaultSmtpResponse : ISmtpResponse
 {

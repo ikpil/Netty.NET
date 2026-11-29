@@ -20,8 +20,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Socks.Tests;
 
-// CLR: String.getBytes() uses the platform charset; the ASCII user name and password give the same bytes with
-// Encoding.ASCII.
 public class SocksAuthRequestDecoderTest
 {
 

@@ -29,14 +29,6 @@ namespace Netty.NET.Example.SecureChat;
 /**
  * Simple SSL chat client modified from {@link TelnetClient}.
  */
-// CLR: System.getProperty is ExampleLauncher.GetProperty (the -Dname=value arguments) and Integer.parseInt is
-// int.Parse with an optional sign and the invariant culture. InsecureTrustManagerFactory.INSTANCE is the
-// RemoteCertificateValidationCallback that SslContextBuilder.TrustManager takes (the JDK provider is SslStream).
-// main(String[]) blocks; it is the async Main: connect(HOST, PORT).sync().channel() awaits ConnectAsync,
-// ch.closeFuture().sync() awaits CloseFuture and lastWriteFuture.sync() awaits the last write's Task
-// (ChannelFuture is Task, docs/transport-porting.md). The BufferedReader over System.in is Console.In, whose
-// ReadLine() returns null at the end of the input as readLine() does. NioSocketChannel.class is
-// Channel<NioSocketChannel>().
 public sealed class SecureChatClient
 {
 

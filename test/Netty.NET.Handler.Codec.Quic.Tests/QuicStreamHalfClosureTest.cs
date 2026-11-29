@@ -26,10 +26,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Codec.Quic.Tests;
 
-// CLR: @ParameterizedTest @MethodSource("newSslTaskExecutors") is a theory over AbstractQuicTest.NewSslTaskExecutors().
-// connect().get() and closeFuture().sync() are awaits; ChannelFutureListener.CLOSE is a continuation of the write Task
-// that closes the channel; BlockingQueue<Integer> is BlockingCollection<int>, whose take() waits at most the test
-// timeout.
 public class QuicStreamHalfClosureTest : AbstractQuicTest
 {
 

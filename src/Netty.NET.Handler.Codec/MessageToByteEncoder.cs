@@ -40,12 +40,8 @@ namespace Netty.NET.Handler.Codec;
  *     }
  * </pre>
  */
-// CLR: write(ctx, msg, promise) is WriteAsync(ctx, msg, cancellationToken), whose returned Task replaces the promise
-// (as in ChannelOutboundHandlerAdapter); ctx.write(m, promise) is returned as ctx.WriteAsync(m, cancellationToken).
 public abstract class MessageToByteEncoder<I> : ChannelOutboundHandlerAdapter
 {
-    // CLR: the reified type argument and Type.IsInstanceOfType replace TypeParameterMatcher.find/get, as in
-    // SimpleChannelInboundHandler (https://learn.microsoft.com/dotnet/api/system.type.isinstanceoftype).
     private readonly Type matcher;
     private readonly bool preferDirect;
 
@@ -90,7 +86,6 @@ public abstract class MessageToByteEncoder<I> : ChannelOutboundHandlerAdapter
         this.preferDirect = preferDirect;
     }
 
-    // CLR: Class<? extends I> is checked at run time, as in SimpleChannelInboundHandler.
     internal static Type CheckMessageType(Type messageType, Type bound, string name)
     {
         ArgumentNullException.ThrowIfNull(messageType, name);

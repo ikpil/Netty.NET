@@ -60,8 +60,6 @@ public sealed class AdaptiveByteBufAllocator : AbstractByteBufAllocator, IByteBu
     /// <param name="lowMemory">CLR: a per-instance override of the source's process-wide IS_LOW_MEM. Null uses
     /// AdaptivePoolingAllocator.IS_LOW_MEM.</param>
     /// <param name="nativeAllocator">CLR: the native memory source; null uses the shared one.</param>
-    // CLR: optional parameters replace the source's (), (preferDirect) and (preferDirect,
-    // useCacheForNonEventLoopThreads) constructors, keeping their argument order.
     public AdaptiveByteBufAllocator(bool? preferDirect = null, bool? useCacheForNonEventLoopThreads = null,
         bool? lowMemory = null, NativeMemoryAllocator nativeAllocator = null)
         : this(preferDirect ?? ByteBufUtil.PreferDirect,
@@ -150,7 +148,6 @@ public sealed class AdaptiveByteBufAllocator : AbstractByteBufAllocator, IByteBu
         }
     }
 
-    // CLR: nativeAllocator is the allocator's native reservation domain.
     private sealed class DirectChunkAllocator : AdaptivePoolingAllocator.IChunkAllocator
     {
         private readonly IByteBufAllocator _allocator;

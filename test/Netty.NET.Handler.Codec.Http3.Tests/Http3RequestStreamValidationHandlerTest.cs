@@ -28,26 +28,7 @@ using static Netty.NET.Handler.Codec.Http3.Tests.Http3TestUtils;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: the four theories of AbstractHttp3FrameTypeValidationHandlerTest run for this class too (super(true, true): both
-// inbound and outbound), with NewHandler and NewValidFrames overridden as in Java. The @ParameterizedTest methods with
-// @MethodSource("data") are [Theory]s with [MemberData(nameof(Data))] over the base class's public static Data() (the
-// rows true, false); the display-name patterns have no xUnit counterpart. The anonymous ChannelInitializer
-// <QuicStreamChannel> classes of newHandler(boolean) and newClientStream(BooleanSupplier) are the private nested classes
-// ServerValidatorInitializer and ClientValidatorInitializer over ChannelInitializer<IQuicStreamChannel>; like the
-// anonymous classes they read the test's qpackAttributes and decoder when the channel is initialized.
-// Http3RequestStreamValidationHandler.newServerValidator/newClientValidator, the state validators and QpackDecoder are
-// internal (package-private in Java) and reached through InternalsVisibleTo. BooleanSupplier is Func<bool>; the
-// AtomicBoolean of testGoawayReceivedAfterWritingHeaders, read by goAway::get, is a local bool captured by the lambda
-// () => goAway. assertThrows(Exception.class, ...) is Assert.ThrowsAny<Exception>, fail() is Assert.Fail(), and
-// assertEquals(Object, Object) of two frames compares with object.Equals (as Http3TestUtils.assertFrameEquals).
-// JUnit's fail() and failed assertions throw an Error that catch (Exception e) does not catch, while xUnit's assertion
-// exceptions are Exceptions, so the catch of testInformationalResponse is catch (Exception e) when e is not an
-// IAssertionException; catch (Throwable cause) of testHeadersFrame is catch (Exception cause), which catches both, and
-// "throw cause" is "throw". The Integer code.code compared with outputShutdownError() is an int? and
-// ReferenceCountUtil.release (static import) is ReferenceCountUtil.Release. A Java String passed as a CharSequence is a
-// StringCharSequence (Http3TestUtils.Cs). readInbound()/readOutbound() are ReadInbound<T>()/ReadOutbound<T>(),
-// refCnt() the RefCnt property, isActive() IsActive, and Unpooled.directBuffer() Unpooled.DirectBuffer(). The throws
-// clauses and @Nullable (org.jetbrains.annotations) have no counterpart.
+// Let assertion failures escape the test's ordinary exception handling.
 public class Http3RequestStreamValidationHandlerTest : Http3FrameTypeValidationHandlerTest
 {
     private readonly QpackDecoder decoder;

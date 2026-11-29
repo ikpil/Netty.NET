@@ -26,8 +26,6 @@ namespace Netty.NET.Handler.Codec.Dns;
 /**
  * Provides some utility methods for DNS message implementations.
  */
-// CLR: Numbers in text use the invariant culture
-// (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
 internal static class DnsMessageUtil
 {
 
@@ -172,14 +170,6 @@ internal static class DnsMessageUtil
         }
     }
 
-    // CLR: AddressedEnvelope<?, SocketAddress> is IAddressedEnvelope<object, EndPoint>, which the covariant
-    // IAddressedEnvelope<out T, out TAddress> matches for every reference content type
-    // (https://learn.microsoft.com/en-us/dotnet/standard/generics/covariance-and-contravariance). An address is appended
-    // with EndPoint.ToString(): IPEndPoint prints the address and port "(for example, 192.168.1.2:80)"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.ipendpoint.tostring?view=net-10.0), while Java's
-    // InetSocketAddress.toString() prints InetAddress.toString() (host name, '/', literal) and the port
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/net/InetSocketAddress.html), as in Transport's
-    // DefaultAddressedEnvelope.ToString().
     private static StringBuilder AppendAddresses(StringBuilder buf, IDnsMessage msg)
     {
 
@@ -379,7 +369,6 @@ internal static class DnsMessageUtil
         }
     }
 
-    // CLR: the nested Java interface takes the I prefix.
     internal interface IDnsQueryFactory
     {
         IDnsQuery NewQuery(int id, DnsOpCode dnsOpCode);

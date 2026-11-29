@@ -22,9 +22,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * The default {@link Http2WindowUpdateFrame} implementation.
  */
-// CLR: stream(Http2FrameStream) is a covariant override of AbstractHttp2StreamFrame.Stream; the non-final Java methods
-// are virtual. toString() keeps Java's text: a null stream prints "null" and numbers use the invariant culture
-// (Http2CodecUtil.ToJavaString).
 public class DefaultHttp2WindowUpdateFrame : AbstractHttp2StreamFrame, IHttp2WindowUpdateFrame
 {
 

@@ -27,11 +27,6 @@ namespace Netty.NET.Common;
 // Utility
 // CLR adaptation: MemoryMarshal reads/writes bounded native-order words,
 // including unaligned slices. JVM Unsafe capability does not select this path.
-// CLR: hence Java's scalar fallbacks for !PlatformDependent.isUnaligned()
-// (linearContainsUpperCase, linearContainsLowerCase, linearToLowerCase, linearToUpperCase)
-// have no separate method; their byte-at-a-time results equal the word path for every input.
-// CLR adaptation: a static class supplies the original non-instantiable utility.
-// CLR: Tests reach it through InternalsVisibleTo.
 internal static class AsciiStringUtil
 {
     /**
@@ -150,7 +145,6 @@ internal static class AsciiStringUtil
         }
 
         // this is equivalent to byteCount >= Byte.BYTES (i.e. whether byteCount is odd)
-        // CLR note: the mask tests the low bit (oddness), not byteCount's magnitude.
         if ((byteCount & sizeof(byte)) != 0)
         {
             dst[dstOffset + offset] = ToLowerCase(src[srcPos + offset]);

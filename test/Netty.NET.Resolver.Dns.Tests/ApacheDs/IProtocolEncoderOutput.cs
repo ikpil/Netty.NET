@@ -1,6 +1,5 @@
-// CLR: test-only stand-in for org.apache.mina.filter.codec.ProtocolEncoderOutput of Apache MINA 2.2.3:
+// Test fixture adapted from org.apache.mina.filter.codec.ProtocolEncoderOutput of Apache MINA 2.2.3.
 // https://github.com/apache/mina/blob/2.2.3/mina-core/src/main/java/org/apache/mina/filter/codec/ProtocolEncoderOutput.java
-// The interface takes the I prefix.
 
 namespace Netty.NET.Resolver.Dns.Tests.ApacheDs;
 

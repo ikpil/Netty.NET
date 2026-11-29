@@ -43,7 +43,6 @@ public sealed class MqttMessageIdAndPropertiesVariableHeader : MqttMessageIdVari
         return properties;
     }
 
-    // CLR: the int uses the invariant culture (https://learn.microsoft.com/dotnet/api/system.int32.tostring).
     public override string ToString()
     {
         return StringUtil.SimpleClassName(this) + "[" +

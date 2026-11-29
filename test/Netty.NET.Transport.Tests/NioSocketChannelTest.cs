@@ -266,9 +266,8 @@ public class NioSocketChannelTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             // Write a large enough data so that it is split into two loops.
-            // CLR: ChannelFutureListener.CLOSE runs inside the write that completes the first future. A Task
-            // continuation runs later, so the close is issued from the write-progress observer on the event loop
-            // as soon as the write loop moves past the first (completed) future.
+            // A Task continuation runs later, so the close is issued from the write-progress observer on the event
+            // loop as soon as the write loop moves past the first (completed) future.
             Task first = ctx.WriteAsync(ctx.Alloc().Buffer().WriteZero(1048576));
             futures.Enqueue(first);
             bool closing = false;

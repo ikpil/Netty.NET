@@ -22,15 +22,9 @@ using static Netty.NET.Handler.Codec.Http3.Tests.Http3TestUtils;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: the three tests of AbtractHttp3ConnectionHandlerTest run for this class too (xUnit runs inherited [Fact]s). The
-// override of assertBidirectionalStreamHandled is private protected, as the abstract member. The anonymous sharable
-// ChannelInboundHandlerAdapter REQUEST_HANDLER is the private nested class SharableRequestHandler, whose isSharable()
-// overrides the IsSharable property; pipeline().context(handler) is Pipeline.Context(handler). QpackSensitivityDetector
-// is the interface IQpackSensitivityDetector; the package-private qpackEncoder field and QpackEncoder.encodeHeaders,
-// QpackAttributes and Http3CodecUtils are internal and reached through InternalsVisibleTo. A Java String passed as a
-// CharSequence (Http3Headers.add) is a StringCharSequence (Http3TestUtils.Cs). UnpooledByteBufAllocator.DEFAULT is
-// UnpooledByteBufAllocator.Default; getByte(int) returns the unsigned CLR byte, and only bit 4 is read, so the sign of
-// Java's byte does not matter; >>> is the C# 11 unsigned right shift.
+// A Java String passed as a CharSequence (Http3Headers.add) is a StringCharSequence (Http3TestUtils.Cs).
+// UnpooledByteBufAllocator.DEFAULT is UnpooledByteBufAllocator.Default; getByte(int) returns the unsigned CLR byte,
+// and only bit 4 is read, so the sign of Java's byte does not matter.
 public class Http3ServerConnectionHandlerTest : AbtractHttp3ConnectionHandlerTest
 {
     private static readonly IChannelHandler REQUEST_HANDLER = new SharableRequestHandler();

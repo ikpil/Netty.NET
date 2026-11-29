@@ -27,11 +27,9 @@ public sealed class SocksCmdType
     public static readonly SocksCmdType UDP = new SocksCmdType(nameof(UDP), (byte) 0x03);
     public static readonly SocksCmdType UNKNOWN = new SocksCmdType(nameof(UNKNOWN), (byte) 0xff);
 
-    // CLR: the constants in declaration order, returned as a new array by Values() as values() does.
     private static readonly SocksCmdType[] VALUES = { CONNECT, BIND, UDP, UNKNOWN };
 
     private readonly byte b;
-    // CLR: the constant name that java.lang.Enum keeps for name() and toString().
     private readonly string name;
 
     private SocksCmdType(string name, byte b)

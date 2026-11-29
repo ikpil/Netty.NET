@@ -18,9 +18,6 @@ using Netty.NET.Buffer;
 
 namespace Netty.NET.Handler.Pcap;
 
-// CLR: The TCPFlag... varargs parameter is params TCPFlag[]. The (int) casts of the segment and acknowledgment
-// numbers keep the low 32 bits (unchecked, as Java's narrowing conversion), which is the unsigned 32-bit number
-// written on the wire.
 internal sealed class TCPPacket
 {
 
@@ -61,10 +58,6 @@ internal sealed class TCPPacket
         }
     }
 
-    // CLR: a C# enum cannot declare a constructor, field or method, so the Java enum with a value field and getFlag is
-    // a sealed class with static readonly instances in declaration order, the mapping of codec-base Base64Dialect
-    // (src/Netty.NET.Handler.Codec/Base64Codec/Base64Dialect.cs); ToString() returns the constant name as
-    // Enum.toString() does.
     internal sealed class TCPFlag
     {
         internal static readonly TCPFlag FIN = new TCPFlag(nameof(FIN), 1);

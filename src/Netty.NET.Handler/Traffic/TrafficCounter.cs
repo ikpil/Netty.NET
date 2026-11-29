@@ -34,18 +34,7 @@ namespace Netty.NET.Handler.Traffic;
  * receive or write operation.
  * </p>
  */
-// CLR: ScheduledExecutorService is IEventExecutorGroup, the executor family whose ScheduleAtFixedRateAsync
-// extension schedules on the executor's own queue
-// (src/Netty.NET.Common/Concurrent/EventExecutorSchedulingExtensions.cs); the Java EventExecutorGroup extends
-// ScheduledExecutorService. ScheduledFuture<?> is the CancellationTokenSource of the periodic work (as
-// AbstractNioChannel's connectTimeoutFuture); cancel(true) is Cancel(), which stops further runs but does not
-// interrupt a running one ("No worker is interrupted", EventExecutorSchedulingExtensions). AtomicLong is the
-// Common AtomicLong (getAndSet is Set, which returns the previous value). A volatile long field is a long read and
-// written through Volatile.Read/Volatile.Write, because C# volatile fields cannot be long
-// (https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/volatile). synchronized methods lock
-// this, the monitor a Java synchronized method uses, so that GlobalChannelTrafficCounter and other subclasses
-// share it (https://learn.microsoft.com/dotnet/csharp/language-reference/statements/lock). Numbers in toString()
-// use the invariant culture, because Java decimal text does not depend on a culture.
+// Share the counter's monitor with subclasses. Canceling the timer does not interrupt a callback already running.
 public class TrafficCounter
 {
 
@@ -142,7 +131,6 @@ public class TrafficCounter
     /**
      * Delay between two captures
      */
-    // CLR: the Common AtomicLong constructor takes an int initial value.
     internal readonly AtomicLong checkInterval = new AtomicLong(
             (int)AbstractTrafficShapingHandler.DEFAULT_CHECK_INTERVAL);
 
@@ -180,8 +168,6 @@ public class TrafficCounter
      * Class to implement monitoring at fix delay
      *
      */
-    // CLR: the inner Runnable is a class with Run() that reaches the counter through an explicit reference
-    // (TrafficCounter.this); it is scheduled as the Run method group.
     private sealed class TrafficMonitoringTask
     {
         private readonly TrafficCounter counter;
@@ -549,7 +535,7 @@ public class TrafficCounter
      *            the max time in ms to wait in case of excess of traffic.
      * @return the current time to wait (in ms) if needed for Read operation.
      */
-    // CLR: @Deprecated without a @deprecated tag names no replacement, so the method is ported with [Obsolete].
+    // @Deprecated without a @deprecated tag names no replacement, so the method is ported with [Obsolete].
     [Obsolete]
     public long ReadTimeToWait(long size, long limitTraffic, long maxTime)
     {
@@ -569,8 +555,6 @@ public class TrafficCounter
      * @param now the current time
      * @return the current time to wait (in ms) if needed for Read operation.
      */
-    // CLR: the second local time is time2: a C# local is in scope in its whole block, so it cannot share the name of the
-    // local declared in the nested if block (CS0136).
     public long ReadTimeToWait(long size, long limitTraffic, long maxTime, long now)
     {
         BytesRecvFlowControl(size);
@@ -646,7 +630,7 @@ public class TrafficCounter
      *            the max time in ms to wait in case of excess of traffic.
      * @return the current time to wait (in ms) if needed for Write operation.
      */
-    // CLR: @Deprecated without a @deprecated tag names no replacement, so the method is ported with [Obsolete].
+    // @Deprecated without a @deprecated tag names no replacement, so the method is ported with [Obsolete].
     [Obsolete]
     public long WriteTimeToWait(long size, long limitTraffic, long maxTime)
     {
@@ -666,8 +650,6 @@ public class TrafficCounter
      * @param now the current time
      * @return the current time to wait (in ms) if needed for Write operation.
      */
-    // CLR: the second local time is time2: a C# local is in scope in its whole block, so it cannot share the name of the
-    // local declared in the nested if block (CS0136).
     public long WriteTimeToWait(long size, long limitTraffic, long maxTime, long now)
     {
         BytesWriteFlowControl(size);

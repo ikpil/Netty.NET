@@ -51,7 +51,6 @@ public class AbstractScheduledEventExecutorTest
     public void TestScheduleRunnableNegative()
     {
         var executor = new TestScheduledEventExecutor();
-        // CLR: the smallest negative TimeSpan is -100 ns; both inputs clamp to zero.
         var future = executor.ScheduleAsync(TEST_RUNNABLE, TimeSpan.FromTicks(-1));
         Assert.Equal(0, executor.Head.DelayNanos());
         var ready = executor.PollScheduledTask();
@@ -108,7 +107,7 @@ public class AbstractScheduledEventExecutorTest
     public void TestScheduleWithFixedDelayZero()
     {
         var executor = new TestScheduledEventExecutor();
-        // CLR: retain the pinned upstream's -1 operand despite the method name.
+        // Retain the pinned upstream's -1 operand despite the method name.
         Assert.Throws<ArgumentOutOfRangeException>(() => executor.ScheduleWithFixedDelayAsync(TEST_RUNNABLE, TimeSpan.Zero, TimeSpan.FromDays(-1)));
     }
 

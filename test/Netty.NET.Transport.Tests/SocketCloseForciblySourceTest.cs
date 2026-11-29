@@ -32,7 +32,6 @@ public class SocketCloseForciblySourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestCloseForcibly0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestCloseForcibly test name.
     private async Task TestCloseForcibly0(ServerBootstrap sb, Bootstrap cb)
     {
         sb.Handler(new CloseForciblyHandler()).ChildHandler(new ChannelInboundHandlerAdapter());
@@ -60,17 +59,12 @@ public class SocketCloseForciblySourceTest : AbstractSocketTest
         await sc.CloseAsync();
     }
 
-    // CLR: a named class carries the body of the source's anonymous handler; C# anonymous types "can't add methods,
-    // events, or custom operators"
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/anonymous-types).
     private sealed class CloseForciblyHandler : ChannelInboundHandlerAdapter
     {
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             ISocketChannel childChannel = (ISocketChannel) msg;
             ((ISocketChannelConfig) childChannel.Config).SetSoLinger(0);
-            // CLR: this port folds AbstractUnsafe into AbstractChannel, so unsafe().closeForcibly() is
-            // AbstractChannel.CloseForcibly() (src/Netty.NET.Transport/Channels/AbstractChannel.cs).
             ((AbstractChannel) childChannel).CloseForcibly();
         }
     }

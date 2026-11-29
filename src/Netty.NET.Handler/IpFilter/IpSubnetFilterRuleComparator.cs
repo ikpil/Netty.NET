@@ -22,11 +22,6 @@ namespace Netty.NET.Handler.IpFilter;
 /**
  * This comparator is only used for searching.
  */
-// CLR: Comparator<Object> is IComparer<object>. Arrays.binarySearch(a, key, c) and Array.BinarySearch<object>(array,
-// value, comparer) both pass the array element first: the CLR search calls "comparer.Compare(array[i], value)" and
-// returns the complement of the insertion point when the value is not found (ArraySortHelper.InternalBinarySearch,
-// https://raw.githubusercontent.com/dotnet/runtime/main/src/libraries/System.Private.CoreLib/src/System/Collections/Generic/ArraySortHelper.cs),
-// so o1 is the IpSubnetFilterRule and o2 the IPEndPoint, as in Java.
 internal sealed class IpSubnetFilterRuleComparator : IComparer<object>
 {
     internal static readonly IpSubnetFilterRuleComparator INSTANCE = new IpSubnetFilterRuleComparator();

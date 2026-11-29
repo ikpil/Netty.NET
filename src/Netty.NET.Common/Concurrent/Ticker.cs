@@ -91,8 +91,6 @@ public abstract class Ticker
         Sleep(TimeUtil.MillisecondsToNanoseconds(delayMillis));
     }
 
-    // CLR: the original TimeUnit comment is retained above. This overload accepts
-    // native durations, with saturated integer conversion to the nanosecond clock.
     public virtual void Sleep(TimeSpan delay)
     {
         Sleep(TimeUtil.ToNanoseconds(delay));

@@ -25,12 +25,8 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
  * Auto-detects the version of the Web Socket protocol in use and creates a new proper
  * {@link WebSocketServerHandshaker}.
  */
-// CLR: the CharSequence returned by headers().get(SEC_WEBSOCKET_VERSION) is a string, so version.equals(String) is
-// string.Equals. ChannelFuture is Task and ChannelPromise is TaskCompletionSource (see WebSocketClientHandshaker);
-// the promise overload completes the caller's promise from the write Task with TrySetFromTask, and the
-// Task-returning methods take the Async suffix. The @Deprecated sendUnsupportedWebSocketVersionResponse(Channel),
-// whose @deprecated text names sendUnsupportedVersionResponse(Channel), is not ported. The public methods are
-// virtual because the Java class is not final.
+// The @Deprecated sendUnsupportedWebSocketVersionResponse(Channel), whose @deprecated text names
+// sendUnsupportedVersionResponse(Channel), is not ported.
 public class WebSocketServerHandshakerFactory
 {
 

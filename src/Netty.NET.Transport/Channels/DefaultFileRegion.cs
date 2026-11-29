@@ -208,10 +208,8 @@ public class DefaultFileRegion : AbstractReferenceCounted, IFileRegion
         return this;
     }
 
-    // CLR: the counterpart of transferTo(WritableByteChannel, long) for a non-blocking socket, where
-    // FileChannel.transferTo writes what the channel accepts. One positional chunk is read and offered to the
-    // socket; only the accepted bytes count as transferred and WouldBlock transfers zero bytes.
-    // https://learn.microsoft.com/dotnet/api/system.io.randomaccess.read
+    // Read at an explicit offset and count only the bytes accepted by the socket. WouldBlock leaves the offset
+    // unchanged.
     internal long TransferTo(Socket target, long position)
     {
         if (position < 0 || position > _count)

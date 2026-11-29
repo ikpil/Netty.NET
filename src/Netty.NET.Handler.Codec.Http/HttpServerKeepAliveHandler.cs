@@ -113,8 +113,8 @@ public class HttpServerKeepAliveHandler : ChannelDuplexHandler
                 throw;
             }
 
-            // CLR: the scheduler's lambda captures this branch's copy of ctx, so the other writes allocate no closure
-            // (see EventExecutorTaskScheduler).
+            // The scheduler's lambda captures this branch's copy of ctx, so the other writes allocate no closure (see
+            // EventExecutorTaskScheduler).
             IChannelHandlerContext listenerCtx = ctx;
             _ = future.ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously,

@@ -47,8 +47,6 @@ namespace Netty.NET.Handler.Codec;
  */
 public abstract class MessageToMessageDecoder<I> : ChannelInboundHandlerAdapter
 {
-    // CLR: the reified type argument and Type.IsInstanceOfType replace TypeParameterMatcher.find/get, as in
-    // SimpleChannelInboundHandler (https://learn.microsoft.com/dotnet/api/system.type.isinstanceoftype).
     private readonly Type matcher;
     private bool decodeCalled;
     private bool messageProduced;
@@ -109,8 +107,6 @@ public abstract class MessageToMessageDecoder<I> : ChannelInboundHandlerAdapter
         {
             throw;
         }
-        // CLR: Signal is an Exception here but a java.lang.Error in the source, which catch (Exception) does not
-        // wrap; the filter keeps it out, as in ReplayingDecoder.
         catch (Exception e) when (e is not Signal)
         {
             throw new DecoderException(e);
@@ -162,11 +158,6 @@ public abstract class MessageToMessageDecoder<I> : ChannelInboundHandlerAdapter
      */
     protected abstract void Decode(IChannelHandlerContext ctx, I msg, IList<object> @out);
 
-    // CLR: Java protected also admits the package, and DatagramPacketDecoder calls the wrapped decoder's
-    // decode(...) through it. C# protected access needs an instance of the calling class (CS1540), and a protected
-    // internal Decode would make every override in a friend assembly repeat protected internal (CS0507), so the
-    // package-level call goes through this internal forwarder
-    // (https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/protected-internal).
     internal void InvokeDecode(IChannelHandlerContext ctx, I msg, IList<object> @out)
     {
         Decode(ctx, msg, @out);

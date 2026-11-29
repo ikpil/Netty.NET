@@ -150,7 +150,6 @@ public class ByteToMessageDecoderTest
     [Fact]
     public void TestFireChannelReadCompleteOnInactive()
     {
-        // CLR: LinkedBlockingDeque is a BlockingCollection over a ConcurrentQueue.
         BlockingCollection<int> queue = new BlockingCollection<int>(new ConcurrentQueue<int>());
         ByteBuf buf = Unpooled.Buffer().WriteBytes(new byte[] { (byte) 'a', (byte) 'b' });
         EmbeddedChannel channel = new EmbeddedChannel(new TestDecoder((self, ctx, @in, @out) =>
@@ -311,7 +310,6 @@ public class ByteToMessageDecoderTest
 
     internal class WriteFailingByteBuf : UnpooledHeapByteBuf
     {
-        // CLR: java.lang.Error has no separate CLR hierarchy; a plain Exception instance plays its role.
         private readonly Exception error = new Exception();
         private int untilFailure;
 
@@ -369,7 +367,6 @@ public class ByteToMessageDecoderTest
         ReleaseWhenMergeCumulateThrowsInExpand0(3, false); // sentinel test case
     }
 
-    // CLR: xUnit1024 forbids a helper overload with the test's name, hence the 0 suffix.
     private void ReleaseWhenMergeCumulateThrowsInExpand0(int untilFailure, bool shouldFail)
     {
         ByteBuf oldCumulation = UnpooledByteBufAllocator.Default.HeapBuffer(8, 8).WriteZero(1);
@@ -407,7 +404,6 @@ public class ByteToMessageDecoderTest
         }
     }
 
-    // CLR: the anonymous allocator is a named nested class.
     private sealed class SingleBufferAllocator(ByteBuf newCumulation) : AbstractByteBufAllocator(false)
     {
         public override bool IsDirectBufferPooled => false;
@@ -568,7 +564,6 @@ public class ByteToMessageDecoderTest
     [Fact]
     public void TestDecodeLast()
     {
-        // CLR: AtomicBoolean is a captured bool (the channel runs every handler on the test thread).
         bool removeHandler = false;
         EmbeddedChannel channel = new EmbeddedChannel(new TestDecoder((self, ctx, @in, @out) =>
         {
@@ -799,8 +794,6 @@ public class ByteToMessageDecoderTest
         Assert.False(channel.FinishAndReleaseAll());
     }
 
-    // CLR: Each delegate gets the decoder itself for the source's 'this', internalBuffer() and
-    // super.decodeLast(...); fields of the anonymous classes are captured locals.
     private sealed class TestDecoder : ByteToMessageDecoder
     {
         private readonly Action<TestDecoder, IChannelHandlerContext, ByteBuf, IList<object>> decode;

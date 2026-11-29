@@ -22,13 +22,10 @@ namespace Netty.NET.Handler.Codec.Mqtt;
 /**
  * See <a href="https://public.dhe.ibm.com/software/dw/webservices/ws-mqtt/mqtt-v3r1.html#publish">MQTTV3.1/publish</a>
  */
-// CLR: VariableHeader() and Payload() narrow the return types with covariant overrides
-// (https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/override). ByteBufHolder.content() and
-// refCnt() are the IByteBufHolder.Content and IReferenceCounted.RefCnt properties of the Buffer port. C# covariant
-// returns apply to class overrides only and MqttMessage has no reference-counting members to override, so the methods
-// that narrow ByteBufHolder/ReferenceCounted results return MqttPublishMessage and the IByteBufHolder members of the
-// Buffer port and the IReferenceCounted members are implemented explicitly, as DatagramPacket does in Transport
-// (https://learn.microsoft.com/dotnet/csharp/programming-guide/interfaces/explicit-interface-implementation).
+// C# covariant returns apply to class overrides only and MqttMessage has no reference-counting members to override,
+// so the methods that narrow ByteBufHolder/ReferenceCounted results return MqttPublishMessage and the IByteBufHolder
+// members of the Buffer port and the IReferenceCounted members are implemented explicitly, as DatagramPacket does in
+// Transport.
 public class MqttPublishMessage : MqttMessage, IByteBufHolder
 {
     public MqttPublishMessage(

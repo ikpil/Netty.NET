@@ -20,8 +20,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Example.SocksProxy;
 
-// CLR: Unpooled.EMPTY_BUFFER is Unpooled.EmptyBuffer. writeAndFlush/close return Tasks that are discarded as Java
-// discards the futures, and cause.printStackTrace() writes Exception.ToString() to Console.Error.
 public sealed class RelayHandler : ChannelInboundHandlerAdapter
 {
 

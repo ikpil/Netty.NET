@@ -25,12 +25,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Example.Proxy;
 
-// CLR: System.getProperty is ExampleLauncher.GetProperty (the -Dname=value arguments)
-// and Integer.parseInt is int.Parse with an optional sign and the invariant culture. main blocks on
-// bind(LOCAL_PORT).sync().channel().closeFuture().sync(); the async Main awaits the Task<IChannel> of BindAsync and then
-// the channel's CloseFuture (docs/transport-porting.md: sync() is awaiting the Task). group.shutdownGracefully() is
-// ShutdownGracefullyAsync(), whose Task is discarded as Java discards the future. System.err.println is
-// Console.Error.WriteLine; string + char appends the character, as in Java.
 public sealed class HexDumpProxy
 {
 

@@ -22,8 +22,6 @@ using System.Text;
 
 namespace Netty.NET.Handler.Codec;
 
-// CLR: UnsupportedOperationException is NotSupportedException. The non-final Java methods are virtual.
-// IEquatable<T> routes generic equality to equals(Object), as in DefaultHeaders.
 public class EmptyHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
     where K : class
     where V : class
@@ -514,8 +512,6 @@ public class EmptyHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
         return GetEnumerator();
     }
 
-    // CLR: instanceof Headers with the Headers<?, ?, ?> cast is a test for headers that share K, V and the self type
-    // T, as in DefaultHeaders.equals(Object).
     public override bool Equals(object o)
     {
         if (!(o is IHeaders<K, V, T>))
@@ -537,7 +533,6 @@ public class EmptyHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
         return DefaultHeaders.HASH_CODE_SEED;
     }
 
-    // CLR: getClass().getSimpleName() is HeadersUtils.GetSimpleName(GetType()).
     public override string ToString()
     {
         return new StringBuilder(HeadersUtils.GetSimpleName(GetType())).Append('[').Append(']').ToString();
@@ -548,8 +543,6 @@ public class EmptyHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
         return (T) (object) this;
     }
 
-    // CLR: the iterator of an empty List: hasNext() is false, next() throws NoSuchElementException and remove()
-    // throws IllegalStateException (InvalidOperationException for both).
     private sealed class EmptyIterator<E> : IIterator<E>
     {
         public bool HasNext()

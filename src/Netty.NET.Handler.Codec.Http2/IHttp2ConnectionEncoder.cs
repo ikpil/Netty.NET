@@ -56,6 +56,4 @@ public interface IHttp2ConnectionEncoder : IHttp2FrameWriter
      * Writes the given data to the internal {@link Http2FrameWriter} without performing any
      * state checks on the connection/stream.
      */
-    // CLR: writeFrame(...) is re-declared with the signature of IHttp2FrameWriter.WriteFrameAsync only to document
-    // it, so the comment stays here and the member is inherited (a repeated interface member would hide it, CS0108).
 }

@@ -21,12 +21,6 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Codec.Socks.Tests;
 
-// CLR: NullPointerException from checkNotNull is ArgumentNullException and IllegalArgumentException is
-// ArgumentException. java.net.IDN is the shared Netty.NET.Common.Internal.IDN; CharBuffer.wrap(s) is a
-// CharSequence view whose equals compares the characters, so the strings are compared directly and
-// readCharSequence(...) is compared through ToString(). The short port widens to int for the ReadUnsignedShortBE
-// comparison, as assertEquals(int, int) does. encodeAsByteBuf is [Obsolete] (SocksMessage.cs), so its calls
-// suppress CS0618.
 public class SocksCmdRequestTest
 {
     [Fact]

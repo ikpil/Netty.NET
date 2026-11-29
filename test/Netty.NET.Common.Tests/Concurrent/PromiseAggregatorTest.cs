@@ -28,8 +28,6 @@ public class TaskAggregationOwnershipPortTest
     [Fact]
     public async Task TestNullAggregatePromise()
     {
-        // CLR: no required aggregate-producer argument exists. An optional owner uses
-        // TrySetFromTask and cannot overwrite its result.
         Task result = Task.WhenAll(Task.CompletedTask);
         var owner = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Assert.True(owner.TrySetFromTask(result));
@@ -84,8 +82,7 @@ public class TaskAggregationOwnershipPortTest
     [Fact]
     public async Task TestFailedFutureNoFailPending()
     {
-        // CLR: siblings remain unaffected; WhenAny supplies early observation and WhenAll
-        // retains the eventual aggregate failure.
+        // WhenAny supplies early observation and WhenAll retains the eventual aggregate failure.
         var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var second = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         Task all = Task.WhenAll(new Task[] { first.Task, second.Task });

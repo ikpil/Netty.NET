@@ -44,8 +44,6 @@ public static class RunInFastThreadLocalThreadExtension
         }
     }
 
-    // CLR adaptation: xUnit cases call this helper explicitly rather than using
-    // JUnit interception. ExceptionDispatchInfo preserves the worker's stack.
     public static void Run(Action invocation)
     {
         ArgumentNullException.ThrowIfNull(invocation);

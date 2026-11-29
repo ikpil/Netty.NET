@@ -31,9 +31,6 @@ public static class ObjectUtil
     private static readonly int INT_ZERO = 0;
     private static readonly short SHORT_ZERO = 0;
 
-    // CLR: numbers are rendered as Java string concatenation does (Integer/Long/Short.toString and
-    // Double/Float.toString), not with the current culture.
-
     public static T RequireNonNull<T>(T obj, string message) where T : class
     {
         if (obj == null)

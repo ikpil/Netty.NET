@@ -19,7 +19,6 @@ namespace Netty.NET.Handler.Codec.Http3;
 /**
  * Marker interface that is implemented by all HTTP3 frames.
  */
-// CLR: the interface takes the I prefix, as every interface of the codec ports.
 public interface IHttp3Frame
 {
     /**

@@ -32,13 +32,8 @@ namespace Netty.NET.Handler.Codec.Http;
  * <p>
  * Please refer to section <a href="https://tools.ietf.org/html/rfc7230#section-3.2.2">RFC 7230, 3.2.2</a>.
  */
-// CLR: The @Deprecated CombinedHttpHeaders(boolean validate) names
-// DefaultHttpHeadersFactory.withCombiningHeaders(boolean) and is not ported.
-// StringUtil.escapeCsv/unescapeCsvFields/trimOws take and return CharSequence in Java and string in the Common
-// port (CSV rules unchanged), so the values are converted with ToString() and wrapped in StringCharSequence; a
-// Java StringBuilder is a CharSequence, so the comma separated values are a StringCharSequence of the C#
-// StringBuilder's text. Collection is the non-generic ICollection (List<T> implements it); BiPredicate is Func;
-// IllegalArgumentException/IllegalStateException are ArgumentException/InvalidOperationException.
+// The @Deprecated CombinedHttpHeaders(boolean validate) names DefaultHttpHeadersFactory.withCombiningHeaders(boolean)
+// and is not ported.
 public class CombinedHttpHeaders : DefaultHttpHeaders
 {
     internal CombinedHttpHeaders(DefaultHeaders.INameValidator<ICharSequence> nameValidator,
@@ -388,7 +383,6 @@ public class CombinedHttpHeaders : DefaultHttpHeaders
                     .Append(value).ToString());
         }
 
-        // CLR: StringUtil.unescapeCsvFields(CharSequence) returns List<CharSequence>.
         private static IList<ICharSequence> UnescapeCsvFields(ICharSequence value)
         {
             List<string> fields = StringUtil.UnescapeCsvFields(value.ToString());

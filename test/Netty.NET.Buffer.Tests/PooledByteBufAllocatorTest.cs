@@ -29,7 +29,6 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Buffer.Tests;
 
-// CLR: the original fixture calls the deprecated tiny-cache constructors; Java only warns about them.
 #pragma warning disable CS0618
 public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByteBufAllocator>
 {
@@ -64,7 +63,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
     [Fact]
     public void TestRejectNegativeMaxOrder()
     {
-        // CLR: ArgumentOutOfRangeException replaces IllegalArgumentException.
         ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(
                 () => new PooledByteBufAllocator(true, 1, 1, 8192, -1, 0, 0, false));
 
@@ -92,8 +90,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
     {
         PooledByteBufAllocator allocator = NewAllocator(true);
         ByteBuf directBuffer = allocator.DirectBuffer();
-        // CLR: without sun.misc.Unsafe there is no PooledUnsafe* subclass; the hasUnsafe() == false branch is the only
-        // CLR storage class (src/Netty.NET.Buffer/PooledDirectByteBuf.cs, src/Netty.NET.Buffer/PooledHeapByteBuf.cs).
         AssertInstanceOf(directBuffer, typeof(PooledDirectByteBuf));
         directBuffer.Release();
 
@@ -114,7 +110,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         PooledByteBufAllocator unpooledAllocator = NewUnpooledAllocator();
         ioBuffer = unpooledAllocator.IoBuffer();
 
-        // CLR: PlatformDependent.canReliabilyFreeDirectBuffers() is always satisfied: native storage is owned and freed
+        // PlatformDependent.canReliabilyFreeDirectBuffers() is always satisfied: native storage is owned and freed
         // deterministically, and IoBuffer always chooses it (src/Netty.NET.Buffer/AbstractByteBufAllocator.cs).
         Assert.True(ioBuffer.IsDirect);
         ioBuffer.Release();
@@ -123,8 +119,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
     [Fact]
     public void TestWithoutUseCacheForAllThreads()
     {
-        // CLR: a FastThreadLocalThread is detected through the thread's FastThreadLocal scope, as Thread is sealed
-        // (src/Netty.NET.Common/Concurrent/FastThreadLocalThread.cs).
         Assert.False(FastThreadLocalThread.CurrentThreadHasFastThreadLocal());
 
         using PooledByteBufAllocator pool = new PooledByteBufAllocator(
@@ -262,7 +256,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         TestAllocNotNull0(allocator, 1);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestAllocNotNull test name.
     private static void TestAllocNotNull0(PooledByteBufAllocator allocator, int capacity)
     {
         ByteBuf buffer = allocator.HeapBuffer(capacity);
@@ -278,7 +271,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         using PooledByteBufAllocator allocator = new PooledByteBufAllocator(true, 1, 0, 8192, 11, 0, 0, 0);
         ByteBuf buffer = allocator.HeapBuffer(chunkSize);
         IReadOnlyList<IPoolArenaMetric> arenas = allocator.Metric.HeapArenas;
-        // CLR: xUnit2013 requires Assert.Single for the original one-element size check.
         Assert.Single(arenas);
         IReadOnlyList<IPoolChunkListMetric> lists = arenas[0].ChunkLists;
         Assert.Equal(6, lists.Count);
@@ -388,7 +380,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         }
     }
 
-    // CLR: @Timeout(value = 20, threadMode = SEPARATE_THREAD) becomes a 20-second WaitAsync on a separate task.
     [Fact]
     public async Task TestThreadCacheDestroyedByThreadCleaner()
     {
@@ -396,7 +387,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
                 .WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
     }
 
-    // CLR: @Timeout(value = 20, threadMode = SEPARATE_THREAD) becomes a 20-second WaitAsync on a separate task.
     [Fact]
     public async Task TestThreadCacheDestroyedAfterExitRun()
     {
@@ -414,7 +404,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
 
         Action task = () =>
         {
-            // CLR: the public HeapBuffer factory replaces the protected newHeapBuffer access.
             ByteBuf buf = allocator.HeapBuffer(1024, 1024);
 
             for (int i = 0; i < buf.Capacity; i++)
@@ -463,7 +452,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         Assert.True(Volatile.Read(ref threadCachesCreated));
     }
 
-    // CLR: A CLR Thread cannot be subclassed (src/Netty.NET.Common/Concurrent/FastThreadLocalThread.cs).
     private sealed class RunOverridingFastThreadLocalThread(Action task) : FastThreadLocalThread
     {
         public override void Run()
@@ -472,7 +460,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         }
     }
 
-    // CLR: @Timeout(30) becomes a 30-second WaitAsync on a separate task.
     [Fact]
     public async Task TestNumThreadCachesWithNoDirectArenas()
     {
@@ -496,7 +483,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         }, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
     }
 
-    // CLR: @Timeout(30) becomes a 30-second WaitAsync on a separate task.
     [Fact]
     public async Task TestNumThreadCachesAccountForDirectAndHeapArenas()
     {
@@ -520,7 +506,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         }, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
     }
 
-    // CLR: @Timeout(30) becomes a 30-second WaitAsync on a separate task.
     [Fact]
     public async Task TestThreadCacheToArenaMappings()
     {
@@ -569,7 +554,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
     {
         CountdownEvent latch = new CountdownEvent(1);
         CountdownEvent cacheLatch = new CountdownEvent(1);
-        // CLR: a TaskCompletionSource stands in for the FutureTask that reports the runnable's outcome.
         TaskCompletionSource task = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         FastThreadLocalThread t = new FastThreadLocalThread(() =>
         {
@@ -577,7 +561,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
             {
                 ByteBuf buf;
 
-                // CLR: the public factories replace the protected newDirectBuffer/newHeapBuffer access.
                 if (direct)
                 {
                     buf = allocator.DirectBuffer(1024, 1024);
@@ -627,7 +610,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         void Destroy();
     }
 
-    // CLR: the anonymous ThreadCache implementation.
     private sealed class DelegateThreadCache(Action destroy) : ThreadCache
     {
         public void Destroy()
@@ -681,7 +663,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         }
     }
 
-    // CLR: Stopwatch timestamps replace System.nanoTime(); the expiry is kept in TimeSpan ticks.
     private static bool IsExpired(long start, long expireTime)
     {
         return Stopwatch.GetElapsedTime(start).Ticks > expireTime;
@@ -698,7 +679,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         }
     }
 
-    // CLR: Thread is sealed, so the allocation thread owns a Thread instead of extending it.
     private sealed class AllocationThread
     {
 
@@ -827,8 +807,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
                 new PooledByteBufAllocator(true, 0, 1,
                         PooledByteBufAllocator.DefaultPageSize(), PooledByteBufAllocator.DefaultMaxOrder(),
                         128, 128, true);
-        // CLR: DEFAULT_MAX_CACHED_BUFFER_CAPACITY is a private per-allocator snapshot of the same
-        // io.netty.allocator.maxCachedBufferCapacity default (src/Netty.NET.Buffer/PooledByteBufAllocator.cs).
         int maxCachedBufferCapacity = (int)typeof(PooledByteBufAllocator)
                 .GetField("_maxCachedBufferCapacity", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(allocator)!;
         ByteBuf buffer = allocator.DirectBuffer(maxCachedBufferCapacity);
@@ -889,7 +867,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         }
     }
 
-    // CLR: xUnit1024 forbids overloading the TestUsedDirectMemory test name.
     private void TestUsedDirectMemory0(int initialCapacity)
     {
         PooledByteBufAllocator allocator = NewAllocator(true);
@@ -914,7 +891,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         Assert.Equal(0, allocator.PinnedDirectMemory);
 
         int[] capacities = new int[30];
-        // CLR: an unseeded System.Random replaces the unseeded SplittableRandom.
         Random rng = new Random();
 
         for (int i = 0; i < capacities.Length; i++)
@@ -963,7 +939,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         }
     }
 
-    // CLR: xUnit1024 forbids overloading the TestUsedHeapMemory test name.
     private void TestUsedHeapMemory0(int initialCapacity)
     {
         PooledByteBufAllocator allocator = NewAllocator(true);
@@ -989,7 +964,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         Assert.Equal(0, allocator.PinnedHeapMemory);
 
         int[] capacities = new int[30];
-        // CLR: an unseeded System.Random replaces the unseeded SplittableRandom.
         Random rng = new Random();
 
         for (int i = 0; i < capacities.Length; i++)
@@ -1072,7 +1046,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
 
         for (long index = 0; index < 10000; index++)
         {
-            // CLR: Random.Shared replaces ThreadLocalRandom.current().
             Random rnd = Random.Shared;
             int bufCount = rnd.Next(1, 100);
             List<ByteBuf> buffers = new List<ByteBuf>(bufCount);
@@ -1155,10 +1128,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
 
             ByteBuf buf = allocator.HeapBuffer();
             buffers.Add(buf);
-            // CLR: Java assert statements are Debug.Assert here, and a failed Debug.Assert terminates the test host
-            // instead of throwing AssertionError (https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.debug.assert?view=net-10.0).
-            // An exception escaping a CLR thread would also terminate the process, so every exception is captured
-            // and rethrown on the test thread.
             Exception assertionRef = null;
             ThreadStart capacityChangeTask = () =>
             {
@@ -1200,8 +1169,6 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
 }
 #pragma warning restore CS0618
 
-// CLR: supplemental pooled-allocator contracts that are not part of the original fixture; they run once instead of
-// once per concrete PooledByteBufAllocatorTest/AlignedPooledByteBufAllocatorTest instance.
 public class PooledByteBufAllocatorClrContractTest
 {
     // Like the source fixtures' new PooledByteBufAllocator(true, 1, 1, 8192, 9, 0, 0, 0): one arena per kind and no

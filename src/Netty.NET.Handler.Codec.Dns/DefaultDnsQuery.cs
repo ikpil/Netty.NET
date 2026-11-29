@@ -21,9 +21,6 @@ namespace Netty.NET.Handler.Codec.Dns;
 /**
  * The default {@link DnsQuery} implementation.
  */
-// CLR: the Java overrides narrow the return type to DnsQuery with C# 9 covariant overrides: "an overriding method can
-// declare a more derived return type the method it overrides"
-// (https://learn.microsoft.com/en-us/dotnet/standard/generics/covariance-and-contravariance).
 public class DefaultDnsQuery : AbstractDnsMessage, IDnsQuery
 {
 

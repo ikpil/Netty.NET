@@ -45,24 +45,7 @@ namespace Netty.NET.Handler.Traffic;
  * or start the monitoring, to change the checkInterval directly, or to have access to its values.</li>
  * </ul>
  */
-// CLR: shared adaptations of the traffic package:
-// - A volatile long field is a long read and written through Volatile.Read/Volatile.Write, because C# volatile fields
-//   cannot be long (https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/volatile).
-// - write(ctx, msg, promise) is WriteAsync and submitWrite returns the Task of the write (docs/codec-base-porting.md,
-//   "Outbound operations"). A write that is written at once returns ctx.WriteAsync's Task; a queued write keeps the
-//   promise as a TaskCompletionSource whose Task WriteAsync returned (NewPromise) and the caller's CancellationToken,
-//   which is handed to ctx.WriteAsync when the message is written (Write) and which cancels the queued promise at once,
-//   as promise.cancel() completes a Java promise (CancellationToken.UnsafeRegister,
-//   https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken.unsaferegister). The written Task's
-//   outcome completes the promise with TaskCompletionSource.TrySetFromTask (docs/common-task-composition.md).
-// - Package-private members that GlobalChannelTrafficShapingHandler overrides as protected (submitWrite,
-//   checkWaitReadTime, informReadOperation) are protected internal, because a C# override keeps the accessibility of
-//   the member it overrides (CS0507); a subclass in another assembly can therefore override submitWrite, which Java
-//   only allows inside the package.
-// - The method trafficCounter() hides the type TrafficCounter in expressions inside these classes, so static calls
-//   name the type as Traffic.TrafficCounter.
-// - Debug log messages keep the Java text of booleans ("true"/"false"; bool.ToString() gives "True",
-//   https://learn.microsoft.com/dotnet/api/system.boolean.tostring); numbers in toString() use the invariant culture.
+// Cancel the caller's queued write promise immediately even while the message is waiting for its scheduled write.
 public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
 {
     private static readonly IInternalLogger logger =
@@ -114,8 +97,6 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
      */
     protected long checkInterval = DEFAULT_CHECK_INTERVAL; // default 1 s
 
-    // CLR: AttributeKey<T> requires a reference type, so the Boolean attribute holds a boxed bool as object; the
-    // Runnable attribute holds an Action.
     internal static readonly AttributeKey<object> READ_SUSPENDED = AttributeKey<object>
             .ValueOf(typeof(AbstractTrafficShapingHandler).FullName + ".READ_SUSPENDED");
     internal static readonly AttributeKey<Action> REOPEN_TASK = AttributeKey<Action>.ValueOf(typeof(AbstractTrafficShapingHandler)
@@ -184,7 +165,6 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
      *            The maximum delay to wait in case of traffic excess.
      *            Must be positive.
      */
-    // CLR: as in Java, the constructor calls the virtual userDefinedWritabilityIndex() of the subclass.
     protected AbstractTrafficShapingHandler(long writeLimit, long readLimit, long checkInterval, long maxTime)
     {
         Volatile.Write(ref this.maxTime, ObjectUtil.CheckPositive(maxTime, "maxTime"));
@@ -454,8 +434,6 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
      * @param counter
      *            the TrafficCounter that computes its performance
      */
-    // CLR: protected internal, because TrafficCounter (another class of the package) calls it, as Java protected
-    // admits the package.
     protected internal virtual void DoAccounting(TrafficCounter counter)
     {
         // NOOP by default
@@ -464,8 +442,6 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
     /**
      * Class to implement setReadable at fix time
      */
-    // CLR: the Runnable is a class with Run(); it is stored in the REOPEN_TASK attribute and scheduled as the Run method
-    // group.
     internal sealed class ReopenReadTimerTask
     {
         internal readonly IChannelHandlerContext ctx;
@@ -536,8 +512,6 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
         channel.Config.SetAutoRead(true);
     }
 
-    // CLR: ctx.executor().schedule(reopenTask, wait, MILLISECONDS) is ScheduleAsync with TimeSpan.FromMilliseconds; the
-    // scheduled Task is not observed, as nothing observes the Java future.
     public override void ChannelRead(IChannelHandlerContext ctx, object msg)
     {
         long size = CalculateSize(msg);
@@ -663,7 +637,7 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
         return SubmitWrite(ctx, msg, size, 0, now, cancellationToken);
     }
 
-    // CLR: @Deprecated without a @deprecated tag names no replacement, so the method is ported with [Obsolete].
+    // @Deprecated without a @deprecated tag names no replacement, so the method is ported with [Obsolete].
     [Obsolete]
     protected Task SubmitWrite(IChannelHandlerContext ctx, object msg,
             long delay, CancellationToken cancellationToken)
@@ -684,7 +658,6 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
         promise.TrySetException(cause);
     }
 
-    // CLR: the promise of a queued write (see the class comment); a token that is already cancelled cancels it at once.
     internal static TaskCompletionSource NewPromise(CancellationToken cancellationToken)
     {
         TaskCompletionSource promise = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -716,9 +689,6 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
         }
     }
 
-    // CLR: ArrayDeque.pollFirst() of the LinkedList<T> that stands for the ArrayDeque of queued writes (the BCL has no
-    // double-ended array queue; LinkedList<T> adds and removes at both ends in O(1),
-    // https://learn.microsoft.com/dotnet/api/system.collections.generic.linkedlist-1).
     internal static T PollFirst<T>(LinkedList<T> deque) where T : class
     {
         LinkedListNode<T> first = deque.First;
@@ -731,7 +701,6 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
         return first.Value;
     }
 
-    // CLR: Java string conversion of a boolean ("true"/"false"); see the class comment.
     internal static string Text(bool value)
     {
         return value ? "true" : "false";
@@ -743,10 +712,8 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
         base.ChannelRegistered(ctx);
     }
 
-    // CLR: Channel.Unsafe is folded into AbstractChannel, whose OutboundBuffer is unsafe().outboundBuffer()
-    // (src/Netty.NET.Transport/Channels/AbstractChannel.cs). Java's outboundBuffer() is null once close() has started;
-    // the Transport port keeps a closed buffer instead, so a channel that is no longer open stands for the null buffer,
-    // as PendingBytesTracker does (src/Netty.NET.Transport/Channels/PendingBytesTracker.cs).
+    // The Transport port keeps a closed buffer instead, so a channel that is no longer open stands for the null
+    // buffer, as PendingBytesTracker does (src/Netty.NET.Transport/Channels/PendingBytesTracker.cs).
     internal void SetUserDefinedWritability(IChannelHandlerContext ctx, bool writable)
     {
         ChannelOutboundBuffer cob = ctx.Channel.IsOpen ? (ctx.Channel as AbstractChannel)?.OutboundBuffer : null;
@@ -817,7 +784,6 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
      * @param msg the msg for which the size should be calculated.
      * @return size the size of the msg or {@code -1} if unknown.
      */
-    // CLR: ByteBufHolder is IByteBufHolder (content() is the Content property) and FileRegion is IFileRegion.
     protected virtual long CalculateSize(object msg)
     {
         if (msg is ByteBuf)

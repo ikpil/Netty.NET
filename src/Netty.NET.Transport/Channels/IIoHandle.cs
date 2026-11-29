@@ -24,9 +24,6 @@ namespace Netty.NET.Transport.Channels;
  * All the methods are expected to be called from the {@link IoHandler} on which this {@link IoHandle}
  * was registered via {@link IoHandler#register(IoHandle)}.
  */
-// CLR: java.lang.AutoCloseable only enables try-with-resources; the IoHandler calls Close() directly, so the CLR
-// interface keeps the Java close() method instead of IDisposable.
-// https://learn.microsoft.com/dotnet/api/system.idisposable
 public interface IIoHandle
 {
     /**

@@ -20,7 +20,6 @@ using static Netty.NET.Handler.Codec.Http.HttpVersion;
 
 namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx;
 
-// CLR: The static import of HttpVersion.HTTP_1_1 is using static.
 public class WebSocketRequestBuilder
 {
 

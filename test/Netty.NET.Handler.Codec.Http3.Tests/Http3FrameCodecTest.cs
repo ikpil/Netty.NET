@@ -30,10 +30,6 @@ using static Netty.NET.Handler.Codec.Http3.Tests.Http3TestUtils;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: The initializer reads the test's current codec and QPACK attributes at registration time. Lightweight
-// stand-ins record Release calls for the frame ownership assertions.
-// Do not catch xUnit assertion exceptions in the handler-error path. The read-resumption tests await the executor
-// with the test cancellation token.
 public class Http3FrameCodecTest : IDisposable
 {
     private const int MAX_HEADER_SIZE = 1024;
@@ -163,7 +159,6 @@ public class Http3FrameCodecTest : IDisposable
         }
     }
 
-    // CLR: the NonStandardHttp3SettingsValidator lambda (id, v) -> false of setUp and newValidatedRequestStream.
     private sealed class NoNonStandardSettings : Http3Settings.INonStandardHttp3SettingsValidator
     {
         public bool Validate(long id, long value)
@@ -1349,9 +1344,6 @@ public class Http3FrameCodecTest : IDisposable
         return frame is IHttp3HeadersFrame || frame is IHttp3PushPromiseFrame;
     }
 
-    // CLR: mock(Http3UnknownFrame.class) with when(frame.type()).thenReturn(type), when(frame.touch()).thenReturn(frame)
-    // and when(frame.touch(any())).thenReturn(frame); the other members keep Mockito's default answers, and Release()
-    // counts its calls for verify(frame, times(1)).release() (see the class comment).
     private sealed class MockHttp3UnknownFrame : IHttp3UnknownFrame
     {
         private readonly long type;
@@ -1448,8 +1440,6 @@ public class Http3FrameCodecTest : IDisposable
         }
     }
 
-    // CLR: mock(Http3SettingsFrame.class) with when(frame.iterator()).thenReturn(Collections.singletonMap(key,
-    // 0L).entrySet().iterator()); the other members keep Mockito's default answers (see the class comment).
     private sealed class MockHttp3SettingsFrame : IHttp3SettingsFrame
     {
         private readonly IEnumerator<KeyValuePair<long, long>> iterator;

@@ -27,29 +27,8 @@ namespace Netty.NET.Handler.Codec.Http.Multipart;
 /**
  * Abstract Disk HttpData implementation
  */
-// CLR: java.io.File is FileInfo, and RandomAccessFile with its FileChannel is one FileStream (docs/handler-porting.md,
-// java.io and NIO). File.getPath() is FileInfo.FullName (the temporary files have absolute paths), and the
-// java.io.File operations whose results the code tests are the CLR-only helpers below: FileLength (File.length(), 0 for
-// a missing file), FileExists, CreateNewFile, DeleteFile and RenameFile (the boolean results of exists(),
-// createNewFile(), delete() and renameTo(File)), and OpenFile (the RandomAccessFile modes). PlatformDependent.createTempFile
-// is the Common PlatformDependent.CreateTempFile(string, string, DirectoryInfo) (docs/common-clr-design.md, Native
-// temporary-file creation). fileChannel.force(false) is FileStream.Flush(true), which "clears all intermediate file
-// buffers" (https://learn.microsoft.com/en-us/dotnet/api/system.io.filestream.flush?view=net-10.0), as the content of
-// the file is "written to the storage device" in Java
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/channels/FileChannel.html). A
-// FileChannel.read(ByteBuffer) of -1 at the end of the file is a Stream.Read of 0
-// (https://learn.microsoft.com/en-us/dotnet/api/system.io.stream.read?view=net-10.0), and the NIO ByteBuffers are byte
-// arrays. ByteBuf.getBytes(index, FileChannel, position, length) is ByteBuf.GetBytes(int, Stream, int), which writes
-// the whole range at the stream position, the channel position of the Java loop (the SafeFileHandle overload of the
-// Buffer port is not used, because reading FileStream.SafeFileHandle "automatically flushes the stream and sets the
-// current stream position to 0",
-// https://learn.microsoft.com/en-us/dotnet/api/system.io.filestream.safefilehandle?view=net-10.0). Integer.toString of
-// String.hashCode() keeps Java's s[0]*31^(n-1) + ... + s[n-1] value
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html), because string.GetHashCode()
-// "is not guaranteed to be stable" (https://learn.microsoft.com/en-us/dotnet/api/system.string.gethashcode?view=net-10.0).
-// getBaseDirectory() and deleteOnExit() are protected internal, because DefaultHttpDataFactoryTest calls them from the
-// package (Java protected admits the package; docs/codec-base-porting.md, Package access). IOException is
-// System.IO.IOException and IllegalArgumentException is ArgumentException.
+// Use the stream overload for buffer copies. Accessing SafeFileHandle can flush the stream and disrupt its position.
+// Keep the Java string hash for file names because .NET string hashes can vary across processes.
 public abstract class AbstractDiskHttpData : AbstractHttpData
 {
 
@@ -202,8 +181,6 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
         }
     }
 
-    // CLR: the Java loop repeats a partial channel write and stops on a negative count; ByteBuf.GetBytes(int, Stream,
-    // int) writes the whole remaining range, so the loop runs once (see the class comment).
     public override void AddContent(ByteBuf buffer, bool last)
     {
         if (buffer != null)
@@ -500,10 +477,6 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
         return false;
     }
 
-    // CLR: FileChannel.transferTo(position, count, target), which "does not modify this channel's position" and
-    // returns "The number of bytes, possibly zero, that were actually transferred"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/channels/FileChannel.html), is the
-    // private TransferTo helper. A close failure of RandomAccessFile.close() is a Dispose() IOException.
     public override bool RenameTo(FileInfo dest)
     {
         ObjectUtil.CheckNotNull(dest, "dest");
@@ -665,8 +638,6 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
         return this;
     }
 
-    // CLR: FileChannel.transferTo(position, count, target): reads up to count bytes from position without moving this
-    // stream's position and writes them at the target's position; 0 at the end of the file.
     private static long TransferTo(FileStream @in, long position, long count, FileStream target)
     {
         byte[] buffer = new byte[(int) Math.Min(count, 8192)];
@@ -696,7 +667,6 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
         return transferred;
     }
 
-    // CLR: String.hashCode() (see the class comment).
     private static int JavaHashCode(string s)
     {
         int h = 0;
@@ -709,19 +679,7 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
         return h;
     }
 
-    // CLR: RandomAccessFile(file, "r") is FileMode.Open with FileAccess.Read and RandomAccessFile(file, "rw") opens for
-    // reading and writing and "If the file does not already exist then an attempt will be made to create it"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/RandomAccessFile.html), which is
-    // FileMode.OpenOrCreate with FileAccess.ReadWrite, without truncation
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.io.filemode?view=net-10.0). The JDK opens files on Windows
-    // with FILE_SHARE_READ | FILE_SHARE_WRITE (OpenJDK src/java.base/windows/native/libjava/io_util_md.c,
-    // https://github.com/openjdk/jdk17u/blob/master/src/java.base/windows/native/libjava/io_util_md.c), so a file that a
-    // channel keeps open for writing can be read through a second channel; FileShare.ReadWrite "Allows subsequent opening
-    // of the file for reading or writing" (https://learn.microsoft.com/en-us/dotnet/api/system.io.fileshare?view=net-10.0).
-    // A FileChannel writes to the file without a user-space buffer, so another channel reads what was written; the
-    // FileStream buffer is disabled ("0 or 1 means that buffering should be disabled",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.io.filestreamoptions.buffersize?view=net-10.0), so that
-    // get()/getByteBuf() read the content that addContent wrote through the still open channel.
+    // Share files for reading and writing so another stream can read a temporary file that is still open.
     internal static FileStream OpenFile(FileInfo file, FileMode mode, FileAccess access)
     {
         return new FileStream(file.FullName, new FileStreamOptions
@@ -730,29 +688,18 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
         });
     }
 
-    // CLR: File.length() is "The length, in bytes, of the file denoted by this abstract pathname, or 0L if the file does
-    // not exist" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/File.html); FileInfo.Length throws
-    // FileNotFoundException when "The file does not exist"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.io.fileinfo.length?view=net-10.0), and FileInfo caches the
-    // state: "Call Refresh before attempting to get the attribute information, or the information will be outdated"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.io.filesysteminfo.refresh?view=net-10.0).
     internal static long FileLength(FileInfo file)
     {
         file.Refresh();
         return file.Exists ? file.Length : 0L;
     }
 
-    // CLR: File.exists() (see FileLength for the Refresh).
     internal static bool FileExists(FileInfo file)
     {
         file.Refresh();
         return file.Exists;
     }
 
-    // CLR: File.createNewFile() returns "true if the named file does not exist and was successfully created; false if
-    // the named file already exists" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/File.html);
-    // FileMode.CreateNew throws IOException "If the file already exists"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.io.filemode?view=net-10.0).
     internal static bool CreateNewFile(FileInfo file)
     {
         try
@@ -766,10 +713,6 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
         }
     }
 
-    // CLR: File.delete() returns "true if and only if the file or directory is successfully deleted; false otherwise"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/File.html); FileInfo.Delete does nothing
-    // for a missing file and throws IOException/UnauthorizedAccessException when it cannot delete it
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.io.fileinfo.delete?view=net-10.0).
     internal static bool DeleteFile(FileInfo file)
     {
         if (!FileExists(file))
@@ -793,9 +736,6 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
         return !FileExists(file);
     }
 
-    // CLR: File.renameTo(dest) returns "true if and only if the renaming succeeded; false otherwise"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/File.html). File.Move leaves the FileInfo of
-    // the source unchanged, as a java.io.File is immutable (FileInfo.MoveTo would retarget the instance).
     internal static bool RenameFile(FileInfo file, FileInfo dest)
     {
         try

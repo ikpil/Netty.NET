@@ -25,10 +25,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Http.Tests;
 
-// CLR: The Java messages of assertTrue/assertFalse use XunitAssertMessages.AssertM. Numbers concatenated into
-// request text use the invariant culture. A C# local is in scope in its whole block, so the method-level
-// buf/encoded of the Java HEAD checks, declared after loop-scoped locals of the same names, are
-// headBuf/headEncoded (CS0136: https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0136).
 public class HttpServerCodecTest
 {
 

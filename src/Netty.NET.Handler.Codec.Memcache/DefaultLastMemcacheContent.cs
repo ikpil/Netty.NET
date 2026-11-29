@@ -22,9 +22,6 @@ namespace Netty.NET.Handler.Codec.Memcache;
 /**
  * The default implementation for the {@link LastMemcacheContent}.
  */
-// CLR: covariant override returns as in DefaultMemcacheContent
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override); content() is the Content
-// property.
 [UnstableApi]
 public class DefaultLastMemcacheContent : DefaultMemcacheContent, ILastMemcacheContent
 {

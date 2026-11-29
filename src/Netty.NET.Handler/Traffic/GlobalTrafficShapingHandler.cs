@@ -70,12 +70,7 @@ namespace Netty.NET.Handler.Traffic;
  * Be sure to call {@link #release()} once this handler is not needed anymore to release all internal resources.
  * This will not shutdown the {@link EventExecutor} as it may be shared, so you need to do this by your own.
  */
-// CLR: ConcurrentMap<Integer, PerChannel>/ConcurrentHashMap is ConcurrentDictionary<int, PerChannel> (get is
-// TryGetValue, put the indexer, remove TryRemove) and channel.hashCode() is GetHashCode(); ArrayDeque<ToSend> is
-// LinkedList<ToSend>; AtomicLong is the Common AtomicLong; synchronized (perChannel) is lock (perChannel);
-// ScheduledExecutorService is IEventExecutorGroup and EventExecutor is IEventExecutor (see TrafficCounter);
-// java.nio.channels.ClosedChannelException is the Transport ClosedChannelException. See AbstractTrafficShapingHandler
-// for the queued promise and the protected maxTime read through Volatile.Read.
+// See AbstractTrafficShapingHandler for the queued promise and the protected maxTime read through Volatile.Read.
 [Sharable]
 public class GlobalTrafficShapingHandler : AbstractTrafficShapingHandler
 {
@@ -345,7 +340,6 @@ public class GlobalTrafficShapingHandler : AbstractTrafficShapingHandler
         }
     }
 
-    // CLR: ChannelPromise promise is the TaskCompletionSource and CancellationToken of the queued write.
     private sealed class ToSend
     {
         internal readonly long relativeTimeAction;

@@ -25,7 +25,6 @@ namespace Netty.NET.Handler.Codec.Http;
  * Encodes an {@link HttpResponse} or an {@link HttpContent} into
  * a {@link ByteBuf}.
  */
-// CLR: msg.getClass() == X.class is GetType() == typeof(X).
 public class HttpResponseEncoder : HttpObjectEncoder<IHttpResponse>
 {
 

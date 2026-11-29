@@ -28,17 +28,6 @@ namespace Netty.NET.Handler.Codec.Stomp;
  * empty {@link LastStompContentSubframe} is issued to make the upstream parsing
  * easier.
  */
-// CLR: copy(), duplicate(), retainedDuplicate(), replace(ByteBuf), retain(), retain(int), touch() and
-// touch(Object) are re-declared only to narrow the return type, so they are inherited from IByteBufHolder, not
-// repeated. The interface constant EMPTY_LAST_CONTENT is a static readonly field of the interface and its
-// anonymous class is the named nested class EmptyLastStompContentSubframe
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface), which implements the
-// IByteBufHolder and IReferenceCounted members, which those shared interfaces re-declare with other return types,
-// explicitly, as Transport DatagramPacket does
-// (https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/interfaces/explicit-interface-implementation).
-// UnsupportedOperationException is NotSupportedException, and DecoderResult.SUCCESS is reached through global::
-// because the simple name DecoderResult is the method inside the nested class
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/namespace-alias-qualifier).
 public interface ILastStompContentSubframe : IStompContentSubframe
 {
 

@@ -20,8 +20,6 @@ using Netty.NET.Handler.Ssl;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: the static extractSniHostname of the generic AbstractSniHandler<T> needs a type argument in C#
-// (AbstractSniHandler<object>).
 public class AbstractSniHandlerTest
 {
 

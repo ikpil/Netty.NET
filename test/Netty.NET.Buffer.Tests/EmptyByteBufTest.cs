@@ -71,7 +71,6 @@ public class EmptyByteBufTest
     public void TestArray()
     {
         var empty = new EmptyByteBuf(UnpooledByteBufAllocator.Default);
-        // CLR: array access is an optional MemoryMarshal projection, not a second ByteBuf storage API.
         Assert.True(MemoryMarshal.TryGetArray(empty.AsReadOnlyMemory(0, 0), out var array));
         Assert.NotNull(array.Array);
         Assert.Empty(array.Array);
@@ -83,7 +82,6 @@ public class EmptyByteBufTest
     public void TestNioBuffer()
     {
         var empty = new EmptyByteBuf(UnpooledByteBufAllocator.Default);
-        // CLR: value-type memory/sequence coordinates replace NIO object identity, position and limit.
         ReadOnlySequence<byte> sequence = empty.ReadableSequence;
         Assert.True(sequence.IsSingleSegment);
         Assert.Equal(0, sequence.Length);
@@ -141,8 +139,8 @@ public class EmptyByteBufTest
 
     private static void AssertEmptyMemoryPins(ByteBuf empty)
     {
-        // CLR: Memory.Empty has a null pin, so an empty sentinel needs no dummy native allocation.
-        // Simultaneous writable/read-only pins cover the original NIO/address agreement without JVM capability skips.
+        // Memory.Empty has a null pin, so an empty sentinel needs no dummy native allocation. Simultaneous
+        // writable/read-only pins cover the original NIO/address agreement without JVM capability skips.
         using (MemoryHandle writable = empty.AsMemory(0, 0).Pin())
         using (MemoryHandle readable = empty.ReadableMemory.Pin())
         {
@@ -184,8 +182,6 @@ public class EmptyByteBufTest
     public void TestGetCharSequence(string encodingName)
     {
         var empty = new EmptyByteBuf(UnpooledByteBufAllocator.Default);
-        // CLR: the source reads US-ASCII only; UTF-8 and UTF-16 rows are CLR additions. The ICharSequence content is
-        // compared through ToString().
         Encoding encoding = Encoding.GetEncoding(encodingName);
         Assert.Equal(string.Empty, empty.ReadCharSequence(0, encoding).ToString());
         Assert.Equal(0, empty.ReaderIndex);
@@ -199,10 +195,8 @@ public class EmptyByteBufTest
     public void TestReadString(string encodingName)
     {
         var empty = new EmptyByteBuf(UnpooledByteBufAllocator.Default);
-        // CLR: the source reads US-ASCII only; UTF-8 and UTF-16 rows are CLR additions.
         Encoding encoding = Encoding.GetEncoding(encodingName);
         Assert.Equal(string.Empty, empty.ReadString(0, encoding));
-        // CLR: the empty range also decodes to the empty string without moving the indices.
         Assert.Equal(string.Empty, empty.ToString(0, 0, encoding));
         Assert.Equal(0, empty.ReaderIndex);
         Assert.Equal(0, empty.WriterIndex);

@@ -24,13 +24,9 @@ namespace Netty.NET.Handler.Codec.Quic;
 /**
  * <a href="https://www.aumasson.jp/siphash/siphash.pdf">Siphash implementation</a>.
  */
-// CLR: java.nio.ByteBuffer is ReadOnlyMemory<byte> (see IQuicConnectionIdGenerator): it starts at the buffer's position,
-// so position is 0 and the absolute get(index)/getLong(index) read the span at that index. A ByteBuffer has a byte
-// order; macHash reverses a big-endian getLong so that every word is read little-endian, which is
+// macHash reverses a big-endian getLong so that every word is read little-endian, which is
 // BinaryPrimitives.ReadInt64LittleEndian here (ReadOnlyMemory has no byte order). get(index) is the signed Java byte,
-// widened with sign extension as in Java ((long)(sbyte)). Long.rotateLeft is long.RotateLeft, Long.BYTES sizeof(long),
-// the switch fall-through goto case, assert Debug.Assert and IllegalArgumentException/IllegalStateException are
-// ArgumentException/InvalidOperationException. The arithmetic wraps (unchecked), as Java's does.
+// widened with sign extension as in Java ((long)(sbyte)).
 internal sealed class SipHash
 {
 

@@ -71,10 +71,8 @@ namespace Netty.NET.Common.Concurrent;
  *
  * @param <V> the type of mapped values
  */
-// CLR: V is constrained to reference types. The Java V is always a reference type: a null val marks a logically
-// deleted node, CAS compares references, and the C# volatile modifier and Interlocked.CompareExchange<T> both need a
-// reference type. Iterable<IntEntry<V>> maps to IEnumerable<IntEntry>; the nested types use the map's V instead of
-// declaring their own type parameter (C# nested types already see the enclosing V).
+// The Java V is always a reference type: a null val marks a logically deleted node, CAS compares references, and the
+// C# volatile modifier and Interlocked.CompareExchange<T> both need a reference type.
 public class ConcurrentSkipListIntObjMultimap<V> : IEnumerable<ConcurrentSkipListIntObjMultimap<V>.IntEntry>
     where V : class
 {
@@ -293,19 +291,13 @@ public class ConcurrentSkipListIntObjMultimap<V> : IEnumerable<ConcurrentSkipLis
      * Comparisons:  c
      */
 
-    // CLR: Java's volatile head/val/next/right fields stay C# volatile fields, so every read of them is a volatile
-    // (acquire) read and every plain store a volatile (release) store, as Volatile.Read/Volatile.Write would do. Each
-    // HEAD/NEXT/VAL/RIGHT.compareAndSet(obj, expect, update) is Interlocked.CompareExchange(ref obj.field, update,
-    // expect) == expect (a full-fence, reference-comparing CAS). Java "break outer" from a labeled loop is
-    // "goto outer", whose label sits on the statement right after that loop (C# has no labeled break).
-
     /** No-key sentinel value */
     private readonly int _noKey;
     /** Lazily initialized topmost index of the skiplist. */
     private volatile /*XXX: Volatile only required for ARFU; remove if we can use VarHandle*/ Index _head;
     /** Element count */
-    // CLR: LongAdder (a striped counter that only reduces update contention) is a single long updated with
-    // Interlocked.Add and read with Interlocked.Read (atomic on 32-bit platforms too).
+    // LongAdder (a striped counter that only reduces update contention) is a single long updated with Interlocked.Add
+    // and read with Interlocked.Read (atomic on 32-bit platforms too).
     private long _adder;
 
     /**
@@ -385,8 +377,6 @@ public class ConcurrentSkipListIntObjMultimap<V> : IEnumerable<ConcurrentSkipLis
             return _key == intEntry._key && object.Equals(_value, intEntry._value);
         }
 
-        // CLR: IEquatable<T> routes generic equality (EqualityComparer<T>.Default, which xUnit consults before
-        // IComparable<T>) to the Java equals body above instead of the key-only compareTo below.
         public bool Equals(IntEntry other)
         {
             return Equals((object) other);
@@ -401,14 +391,11 @@ public class ConcurrentSkipListIntObjMultimap<V> : IEnumerable<ConcurrentSkipLis
 
         public override string ToString()
         {
-            // CLR: Java string concatenation prints an int with invariant digits and a null value as "null".
             return "IntEntry[" + _key.ToString(CultureInfo.InvariantCulture) + " => " + (_value?.ToString() ?? "null") + ']';
         }
 
         public int CompareTo(IntEntry o)
         {
-            // CLR: Java dereferences o and throws NullPointerException; the argument check reports it as
-            // ArgumentNullException.
             ArgumentNullException.ThrowIfNull(o);
 
             return _key.CompareTo(o._key);
@@ -809,9 +796,8 @@ public class ConcurrentSkipListIntObjMultimap<V> : IEnumerable<ConcurrentSkipLis
 
                 if (z != null)
                 {
-                    // CLR: ThreadLocalRandom.current().nextInt() draws from all 2^32 int values (negative ones
-                    // included, which the sign test on rnd below relies on). Random.Next() is never negative, so
-                    // 32 uniform bits come from the thread-safe Random.Shared.NextInt64(2^32) instead.
+                    // Random.Next() is never negative, so 32 uniform bits come from the thread-safe
+                    // Random.Shared.NextInt64(2^32) instead.
                     int lr = unchecked((int) Random.Shared.NextInt64(0x1_0000_0000L));
                     if ((lr & 0x3) == 0)         // add indices with 1/4 prob
                     {
@@ -1880,9 +1866,6 @@ public class ConcurrentSkipListIntObjMultimap<V> : IEnumerable<ConcurrentSkipLis
     /**
      * Base of iterator classes
      */
-    // CLR: java.util.Iterator<T> has no BCL counterpart with remove(), so Iter keeps the Java hasNext()/next()/remove()
-    // shape (returned by Iterator()) and also implements IEnumerator<T> for GetEnumerator()/foreach. Java's inner
-    // class reaches ConcurrentSkipListIntObjMultimap.this implicitly; the C# nested class receives the map instead.
     public abstract class Iter<T> : IEnumerator<T>
     {
         /** the last node returned by next() */
@@ -1906,7 +1889,6 @@ public class ConcurrentSkipListIntObjMultimap<V> : IEnumerable<ConcurrentSkipLis
             return next != null;
         }
 
-        // CLR: java.util.Iterator.next(), declared abstract here because C# has no Java-shaped iterator interface.
         public abstract T Next();
 
         /** Advances next to higher entry. */
@@ -1942,7 +1924,6 @@ public class ConcurrentSkipListIntObjMultimap<V> : IEnumerable<ConcurrentSkipLis
             lastReturned = null;
         }
 
-        // CLR: IEnumerator<T> over the same hasNext()/next() traversal (MoveNext = hasNext() then next()).
         public T Current => _current;
 
         object IEnumerator.Current => _current;
@@ -1979,8 +1960,6 @@ public class ConcurrentSkipListIntObjMultimap<V> : IEnumerable<ConcurrentSkipLis
             Node n;
             if ((n = next) == null)
             {
-                // CLR: NoSuchElementException maps to InvalidOperationException, the BCL error for reading past
-                // the end of a sequence.
                 throw new InvalidOperationException();
             }
 
@@ -2057,20 +2036,14 @@ public class ConcurrentSkipListIntObjMultimap<V> : IEnumerable<ConcurrentSkipLis
     }
 
     // VarHandle mechanics
-    // CLR: the JVM-only static initializer is not ported: it looked up VarHandle.acquireFence (or the
-    // acquireFenceFallback method) as the MethodHandle ACQUIRE_FENCE and created the AtomicReferenceFieldUpdater
-    // instances HEAD, NEXT, VAL and RIGHT through the cls(Class) cast helper and reflection. The CLR CASes the fields
-    // directly with Interlocked.CompareExchange and calls Volatile.ReadBarrier() in place of
-    // ACQUIRE_FENCE.invokeExact(), so neither the updaters, the reflection nor the
-    // ExceptionInInitializerError/LinkageError paths have a counterpart.
 
     /**
      * Orders LOADS before the fence, with LOADS and STORES after the fence.
      */
     private static void AcquireFence()
     {
-        // CLR: Volatile.ReadBarrier() (.NET 10) keeps reads before it from executing after any memory access that
-        // follows it, which is the VarHandle.acquireFence() contract.
+        // Volatile.ReadBarrier() (.NET 10) keeps reads before it from executing after any memory access that follows
+        // it, which is the VarHandle.acquireFence() contract.
         Volatile.ReadBarrier();
     }
 

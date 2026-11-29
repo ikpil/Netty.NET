@@ -21,8 +21,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Example.Stomp.WebSocket;
 
-// CLR: the Java interface SocketChannel is ISocketChannel; addLast(handler) chains through
-// IChannelPipeline.AddLast(params IChannelHandler[]), which returns the pipeline as addLast does.
 public class StompWebSocketChatServerInitializer : ChannelInitializer<ISocketChannel>
 {
 

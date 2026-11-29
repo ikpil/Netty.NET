@@ -28,22 +28,6 @@ using static Netty.NET.Handler.Codec.Http3.Tests.Http3TestUtils;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: @BeforeEach setUp() runs in the constructor and @AfterEach tearDown() is Dispose() (xUnit creates a test
-// class instance per test and disposes it after the test). The project has no Moq, so
-// mock(ChannelHandlerContext.class) with
-// when(serverControlStreamHandlerCtx.channel()).thenReturn(serverLocalControlStream) is the private nested class
-// MockChannelHandlerContext with Mockito's default answers: Channel returns the stubbed stream and every other
-// member does nothing and returns null, false or the default value.
-// writeAndFlush(maxPushIdFrame).addListener(CLOSE_ON_FAILURE) is Http3CodecUtils.CloseOnFailure(channel,
-// channel.WriteAndFlushAsync(...)) (docs/codec-http3-porting.md, Shared CLR adaptations: a Task has no channel()).
-// The Http3FrameCodecFactory lambda (__, encodeState, decodeState, ___) ->
-// clientConnectionHandler.newCodec(encodeState, decodeState) is the private nested class ClientCodecFactory, the
-// NonStandardHttp3SettingsValidator lambda (id, v) -> false the private nested class NoNonStandardSettings, the
-// LongFunction lambda __ -> new Http3PushStreamClientInitializer() {...} a Func<long, IChannelHandler> and
-// ChannelDuplexHandler::new the Func<IChannelHandler> () => new ChannelDuplexHandler(). Http3RequestStreamFrame...
-// is params IHttp3RequestStreamFrame[]; ReferenceCountUtil.retain(frame) is ReferenceCountUtil.Retain. alloc() is
-// Alloc(), readOutbound()/readInbound() are ReadOutbound<T>()/ReadInbound<T>() and isActive() the IsActive
-// property.
 public class Http3PushStreamTest : IDisposable
 {
     private Http3ServerConnectionHandler serverConnectionHandler;
@@ -141,8 +125,6 @@ public class Http3PushStreamTest : IDisposable
     [Fact]
     public async Task InvalidPushId()
     {
-        // CLR: get() in the test method is an await of the completed Task (xUnit1031), with the test's
-        // cancellation token (xUnit1051).
         EmbeddedQuicStreamChannel serverStream =
                 (EmbeddedQuicStreamChannel) await serverChannel.CreateStreamAsync(QuicStreamType.UNIDIRECTIONAL,
                         new NoopPushStreamServerInitializer(maxPushId + 1), TestContext.Current.CancellationToken);
@@ -161,7 +143,6 @@ public class Http3PushStreamTest : IDisposable
         }
     }
 
-    // CLR: the anonymous Http3PushStreamServerInitializer of invalidPushId().
     private sealed class NoopPushStreamServerInitializer : Http3PushStreamServerInitializer
     {
         internal NoopPushStreamServerInitializer(long pushId) : base(pushId)
@@ -252,7 +233,6 @@ public class Http3PushStreamTest : IDisposable
                 .GetAwaiter().GetResult();
     }
 
-    // CLR: the Http3FrameCodecFactory lambda of newClientStreamUninitialized().
     private sealed class ClientCodecFactory : Http3FrameCodec.IHttp3FrameCodecFactory
     {
         private readonly Http3ClientConnectionHandler clientConnectionHandler;
@@ -270,7 +250,6 @@ public class Http3PushStreamTest : IDisposable
         }
     }
 
-    // CLR: the NonStandardHttp3SettingsValidator lambda (id, v) -> false of newClientStreamUninitialized().
     private sealed class NoNonStandardSettings : Http3Settings.INonStandardHttp3SettingsValidator
     {
         public bool Validate(long id, long value)
@@ -295,7 +274,6 @@ public class Http3PushStreamTest : IDisposable
         return streamHeader;
     }
 
-    // CLR: mock(ChannelHandlerContext.class) with its stubbing (see the class comment).
     private sealed class MockChannelHandlerContext : IChannelHandlerContext
     {
         private readonly IChannel channel;

@@ -23,12 +23,8 @@ namespace Netty.NET.Handler.Codec;
  *
  * @param <T> the type of the protocol
  */
-// CLR: T is unconstrained so that a value-type protocol (for example a ported Java enum) can be detected; the
-// non-detected results then hold default(T), which is null for a reference type as in the source.
 public sealed class ProtocolDetectionResult<T>
 {
-    // CLR: the source shares one raw instance per state through an unchecked cast; a static field of a generic class
-    // exists once per constructed type, so each ProtocolDetectionResult<T> holds its own NEEDS_MORE_DATA and INVALID.
     private static readonly ProtocolDetectionResult<T> NEEDS_MORE_DATA =
             new ProtocolDetectionResult<T>(ProtocolDetectionState.NEEDS_MORE_DATA, default);
     private static readonly ProtocolDetectionResult<T> INVALID =
@@ -56,8 +52,6 @@ public sealed class ProtocolDetectionResult<T>
     /**
      * Returns a {@link ProtocolDetectionResult} which holds the detected protocol.
      */
-    // CLR: ObjectUtil.CheckNotNull requires a class type argument, so checkNotNull(protocol, "protocol") is written out
-    // with the same ArgumentNullException.
     public static ProtocolDetectionResult<T> Detected(T protocol)
     {
         if (protocol == null)

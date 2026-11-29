@@ -21,8 +21,6 @@ using Netty.NET.Handler.Codec;
 
 namespace Netty.NET.Handler.Codec.Tests;
 
-// CLR: CharsetUtil.ISO_8859_1 is Encoding.Latin1. getUnsignedByte(int) is GetByte(int), which returns the unsigned
-// octet, and readByte() returns the unsigned byte, so the int expectations compare as in the source.
 public class ReplayingDecoderByteBufTest
 {
     /**

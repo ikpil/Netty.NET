@@ -36,28 +36,7 @@ namespace Netty.NET.Handler.Codec.Http3;
  * add the {@link ChannelHandler} returned from {@link #controlStreamListener()} to the {@link QuicChannel} associated
  * with this manager.
  */
-// CLR: QuicChannel, QuicStreamChannel, QuicStreamChannelBootstrap and QuicStreamType are codec-quic's IQuicChannel,
-// IQuicStreamChannel, QuicStreamChannelBootstrap and the C# enum QuicStreamType; ChannelHandler/ChannelInboundHandler
-// are IChannelHandler/IChannelInboundHandler. Future<QuicStreamChannel> is Task<IQuicStreamChannel>:
-// newPushStream(pushId, handler) and the overload with a Promise<QuicStreamChannel> fold into
-// NewPushStreamAsync(pushId, handler), which returns the Task of CreateStreamAsync (the promise overload passed that
-// promise to createStream), and the overload with a bootstrap configurator and a promise is NewPushStreamAsync(pushId,
-// handler, configurator), which returns the Task of QuicStreamChannelBootstrap.CreateAsync (create(promise)), as
-// IQuicChannel.CreateStreamAsync folds its promise overload (docs/codec-classes-quic-porting.md).
-// UnaryOperator<QuicStreamChannelBootstrap> is Func<QuicStreamChannelBootstrap, QuicStreamChannelBootstrap>. The
-// ConcurrentMap<Long, Object> is a Dictionary<long, object> under a lock on it: computeIfPresent/compute (whose
-// function may remove the entry and runs once, with side effects), replace(key, old, new), put and remove are atomic as
-// on the ConcurrentHashMap; ConcurrentDictionary has no compute that may remove the entry. The volatile nextId with its
-// AtomicLongFieldUpdater is a long field read with Volatile.Read and incremented with Interlocked.Increment
-// (getAndIncrement). The anonymous ChannelInboundHandlerAdapter of controlStreamListener, the anonymous
-// Http3PushStreamServerInitializer and its anonymous ChannelInboundHandlerAdapter are the private nested classes
-// ControlStreamListenerHandler, PushStreamInitializerImpl and PushStreamStateHandler, which take the enclosing instance
-// and the captured locals. future.addListener(f -> ...) is an ExecuteSynchronously continuation on Common's
-// EventExecutorTaskScheduler over the channel's event loop, where Java notifies the listeners of the event loop
-// promise; writeAndFlush/close are WriteAndFlushAsync/CloseAsync, whose Tasks are not awaited. Objects.requireNonNull
-// is ArgumentNullException.ThrowIfNull; IllegalStateException is InvalidOperationException and IllegalArgumentException
-// ArgumentException; ids print with the invariant culture and an object state with its ToString(). evt ==
-// ChannelInputShutdownReadComplete.INSTANCE is a reference comparison; assert is Debug.Assert. The @Nullable
+// writeAndFlush/close are WriteAndFlushAsync/CloseAsync, whose Tasks are not awaited. The @Nullable
 // (org.jetbrains.annotations) annotations have no counterpart.
 public sealed class Http3ServerPushStreamManager
 {
@@ -143,8 +122,6 @@ public sealed class Http3ServerPushStreamManager
      * @param handler the {@link ChannelHandler} to add. Can be {@code null}.
      * @param promise to indicate creation of the push stream.
      */
-    // CLR: newPushStream(pushId, handler) created channel.eventLoop().newPromise() and called the promise overload,
-    // which is folded in here (see the type comment).
     public Task<IQuicStreamChannel> NewPushStreamAsync(long pushId, IChannelHandler handler)
     {
         ValidatePushId(pushId);
@@ -287,8 +264,6 @@ public sealed class Http3ServerPushStreamManager
                     return;
                 }
 
-                // CLR: pushStreams.computeIfPresent(pushId, (id, existing) ->...) under the lock (see the type
-                // comment).
                 lock (manager.pushStreams)
                 {
                     if (manager.pushStreams.TryGetValue(pushId, out object existing))
@@ -387,7 +362,6 @@ public sealed class Http3ServerPushStreamManager
             Debug.Assert(!stateUpdated);
             stateUpdated = true;
 
-            // CLR: pushStreams.compute(pushId, (id, existing) ->...) under the lock (see the type comment).
             lock (manager.pushStreams)
             {
                 manager.pushStreams.TryGetValue(pushId, out object existing);

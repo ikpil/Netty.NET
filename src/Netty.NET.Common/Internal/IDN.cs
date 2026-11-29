@@ -20,10 +20,6 @@ using System.Text;
 
 namespace Netty.NET.Common.Internal;
 
-// CLR: java.net.IDN.toASCII(String)/toUnicode(String) (flag 0: no ALLOW_UNASSIGNED, no USE_STD3_ASCII_RULES) for the
-// codec modules that call them (codec-dns AbstractDnsRecord; codec-socks SocksCmdRequest, SocksCmdResponse,
-// DefaultSocks4CommandRequest, DefaultSocks5CommandRequest, DefaultSocks5CommandResponse). Owner decision 2026-11-19:
-// one shared helper, public in the Internal namespace like JdkDecimal, instead of a copy per module.
 //
 // IDN "can handle both label and entire domain name, by assuming that labels in a domain name are always separated by
 // dots" (U+002E, U+3002, U+FF0E, U+FF61) and joins the converted labels with U+002E

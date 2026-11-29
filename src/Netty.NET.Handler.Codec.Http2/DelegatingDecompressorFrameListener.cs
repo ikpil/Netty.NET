@@ -33,27 +33,6 @@ namespace Netty.NET.Handler.Codec.Http2;
  * An HTTP2 frame listener that will decompress data frames according to the {@code content-encoding} header for each
  * stream. The decompression provided by this class will be applied to the data for the entire stream.
  */
-// CLR: the two @Deprecated constructors (connection, listener) and (connection, listener, strict), whose @deprecated
-// texts name the (..., int maxAllocation) overloads, are not ported (owner decision 2026-11-16); their comments are
-// recorded in the manifest. The inner class ConsumedBytesConverter receives the enclosing listener (a C# nested class
-// has no enclosing instance), the anonymous Http2ConnectionAdapter of the constructor is the nested
-// StreamRemovedListener, and the anonymous ChannelInboundHandlerAdapter of Http2Decompressor is the nested
-// DecompressorHandler, which reads and writes the decompressor's fields. The package-private decompressor(stream)
-// returns the private Http2Decompressor, so it is private ("The return type and parameter types of a method shall be
-// at least as accessible as the method itself", https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/
-// language-specification/basic-concepts, Accessibility constraints; only the class and its nested classes call it).
-// zstd-jni is library-not-ported (owner decision 2026-11-23; docs/codec-compression-porting.md), so Zstd and ZstdDecoder have no C# type and the "Zstd.isAvailable() && ZSTD"
-// branch is left out: a "zstd" content-encoding is passed through undecoded (null), as in Java when
-// Zstd.isAvailable() is false (codec-http's HttpContentDecompressor does the same, docs/codec-http-porting.md).
-// Brotli.IsAvailable() is always true (the BCL BrotliDecoder); new BrotliDecoder(maxAllocation) keeps the Java call,
-// which passes maxAllocation as the input buffer size (0 selects the default). EmbeddedChannel.builder() is new
-// EmbeddedChannel.Builder() (docs/codec-http-porting.md). java.nio.channels.ClosedChannelException is the Transport
-// ClosedChannelException, which EmbeddedChannel records for a closed channel as Java does. A Java assert is
-// Debug.Assert, Math.ceil is Math.Ceiling (the (int) conversion saturates in both, docs/codec-compression-porting.md),
-// Throwable is Exception, and "catch (Http2Exception e) { throw e; }" is "throw;". EmbeddedChannel rethrows the
-// exception a handler recorded unchanged (ExceptionDispatchInfo, src/Netty.NET.Transport/Channels/Embedded/
-// EmbeddedChannel.cs CheckException), so "t instanceof Http2Exception" sees the listener's exception as in Java.
-// "throws Http2Exception" has no checked-exception counterpart.
 public class DelegatingDecompressorFrameListener : Http2FrameListenerDecorator
 {
 

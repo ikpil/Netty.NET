@@ -16,9 +16,6 @@
 
 namespace Netty.NET.Handler.Codec.Stomp.Tests;
 
-// CLR: the String constants are static readonly fields, because a C# constant expression cannot concatenate a char
-// (the Java '\n' and '\0' operands); the Java octal escape \1 is the Unicode escape \u0001, as C# has no octal escapes
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/reference-types).
 public sealed class StompTestConstants
 {
     public static readonly string CONNECT_FRAME =

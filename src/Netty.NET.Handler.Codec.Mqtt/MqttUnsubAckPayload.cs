@@ -56,9 +56,6 @@ public sealed class MqttUnsubAckPayload
         this.unsubscribeReasonCodes = list.AsReadOnly();
     }
 
-    // CLR: the elements are short, a value type that "can't" be null
-    // (https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/value-types), so the per-element
-    // ObjectUtil.checkNotNull(v, "unsubscribeReasonCode") of the boxed Java Short has no counterpart.
     public MqttUnsubAckPayload(IEnumerable<short> unsubscribeReasonCodes)
     {
         ObjectUtil.CheckNotNull(unsubscribeReasonCodes, "unsubscribeReasonCodes");
@@ -95,7 +92,6 @@ public sealed class MqttUnsubAckPayload
         return unsubscribeReasonCodes;
     }
 
-    // CLR: appending a java.util.List writes AbstractCollection.toString() (see MqttSubAckPayload), built here.
     public override string ToString()
     {
         return new StringBuilder(StringUtil.SimpleClassName(this))

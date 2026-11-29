@@ -68,7 +68,6 @@ public class Http2HeadersTest
         }
     }
 
-    // CLR: new StringBuilder(CharSequence) as a CharSequence (see the class comment).
     private static ICharSequence NewStringBuilder(AsciiString value)
     {
         return new AppendableCharSequence(value.Length()).Append(value);

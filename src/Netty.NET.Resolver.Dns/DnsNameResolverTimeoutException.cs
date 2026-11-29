@@ -23,7 +23,6 @@ namespace Netty.NET.Resolver.Dns;
  * A {@link DnsNameResolverException} raised when {@link DnsNameResolver} failed to perform a successful query because
  * of an timeout. In this case you may want to retry the operation.
  */
-// CLR: InetSocketAddress is EndPoint and DnsQuestion codec-dns IDnsQuestion; serialVersionUID has no counterpart.
 public sealed class DnsNameResolverTimeoutException : DnsNameResolverException
 {
 

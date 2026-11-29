@@ -37,9 +37,6 @@ namespace Netty.NET.Transport.Channels.Sockets;
  * </tr>
  * </table>
  */
-// CLR: the ChannelConfig setters that Java re-declares here only to narrow the return type to
-// ServerSocketChannelConfig are inherited from IChannelConfig unchanged; a C# interface cannot
-// narrow an inherited member's return type without hiding it.
 public interface IServerSocketChannelConfig : IChannelConfig
 {
     /**

@@ -20,7 +20,6 @@ public class RetainedDuplicatedByteBufTest : DuplicatedByteBufTest
 {
     protected override ByteBuf NewBuffer(int length, int maxCapacity)
     {
-        // CLR: the fixture's unpooled heap allocator stands in for Unpooled.buffer, as in DuplicatedByteBufTest.
         ByteBuf wrapped = Allocator.HeapBuffer(length, maxCapacity);
         ByteBuf buffer = wrapped.RetainedDuplicate();
         wrapped.Release();

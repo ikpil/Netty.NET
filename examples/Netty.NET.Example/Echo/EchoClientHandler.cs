@@ -24,8 +24,6 @@ namespace Netty.NET.Example.Echo;
  * traffic between the echo client and server by sending the first message to
  * the server.
  */
-// CLR: ctx.writeAndFlush/write/close return Tasks that are discarded as Java discards the futures. capacity() is the
-// Capacity property. cause.printStackTrace() writes Exception.ToString() to Console.Error.
 public class EchoClientHandler : ChannelInboundHandlerAdapter
 {
 

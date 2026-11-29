@@ -19,7 +19,6 @@ namespace Netty.NET.Handler.Codec.Spdy;
 /**
  * A SPDY Protocol WINDOW_UPDATE Frame
  */
-// CLR: the Java interface takes the I prefix (owner rule).
 public interface ISpdyWindowUpdateFrame : ISpdyFrame
 {
 

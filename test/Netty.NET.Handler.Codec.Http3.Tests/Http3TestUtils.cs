@@ -23,14 +23,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: Hamcrest's assertThat(e, instanceOf(T.class)) is Assert.IsAssignableFrom<T> and errorCode() is ErrorCode().
-// The stream filter count of verifyClose is Enumerable.Count over CloseErrorCodes(), compared as a long, as
-// assertEquals(int, long, String) widens the int; expectedCode.code is the internal field. assertEquals of two
-// ByteBufs is Assert.Equal; assertEquals of two frames is Assert.Equal with object.Equals as the comparer, because
-// Java calls equals and xUnit would compare an enumerable frame (IHttp3SettingsFrame) element by element.
-// assertSame is Assert.Same, and ReferenceCounted is IReferenceCounted with the RefCnt property. The lambdas () ->
-// 0 of the functional frame interfaces are private nested classes whose Type() returns 0. A Java String passed as
-// a CharSequence (Http3Headers.add) is a StringCharSequence, because a C# string is not an ICharSequence.
 internal static class Http3TestUtils
 {
 
@@ -134,7 +126,6 @@ internal static class Http3TestUtils
         return new StringCharSequence(s);
     }
 
-    // CLR: the lambda () -> 0 of newHttp3Frame().
     private sealed class Http3Frame : IHttp3Frame
     {
         public long Type()
@@ -143,7 +134,6 @@ internal static class Http3TestUtils
         }
     }
 
-    // CLR: the lambda () -> 0 of newHttp3PushStreamFrame().
     private sealed class Http3PushStreamFrame : IHttp3PushStreamFrame
     {
         public long Type()
@@ -152,7 +142,6 @@ internal static class Http3TestUtils
         }
     }
 
-    // CLR: the lambda () -> 0 of newHttp3RequestStreamFrame().
     private sealed class Http3RequestStreamFrame : IHttp3RequestStreamFrame
     {
         public long Type()
@@ -161,7 +150,6 @@ internal static class Http3TestUtils
         }
     }
 
-    // CLR: the lambda () -> 0 of newHttp3ControlStreamFrame().
     private sealed class Http3ControlStreamFrame : IHttp3ControlStreamFrame
     {
         public long Type()

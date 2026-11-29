@@ -28,10 +28,6 @@ namespace Netty.NET.Handler.Codec.Socksx;
  * Detects the version of the current SOCKS connection and initializes the pipeline with
  * {@link Socks4ServerDecoder} or {@link Socks5InitialRequestDecoder}.
  */
-// CLR: List<Object> out is IList<object> @out and 'in' is @in (C# keywords); the switch over SocksVersion is an
-// if/else chain (see SocksVersion.cs); ctx.close() returns a Task, discarded as the source ignores the future (as
-// ChannelInitializer.ExceptionCaught in Transport). getByte returns the unsigned System.Byte (owner decision,
-// docs/common-clr-design.md), so versionVal & 0xFF logs the same 0-255 value as the source.
 public class SocksPortUnificationServerHandler : ByteToMessageDecoder
 {
 

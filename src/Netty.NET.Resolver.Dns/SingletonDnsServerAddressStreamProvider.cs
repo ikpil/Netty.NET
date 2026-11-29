@@ -21,7 +21,6 @@ namespace Netty.NET.Resolver.Dns;
 /**
  * A {@link DnsServerAddressStreamProvider} which always uses a single DNS server for resolution.
  */
-// CLR: InetSocketAddress is EndPoint (an unresolved DnsEndPoint is rejected by DnsServerAddresses.Singleton).
 public sealed class SingletonDnsServerAddressStreamProvider : UniSequentialDnsServerAddressStreamProvider
 {
     /**

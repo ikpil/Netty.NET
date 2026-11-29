@@ -19,19 +19,12 @@ using System.Globalization;
 
 namespace Netty.NET.Handler.Ssl.Ocsp;
 
-// CLR: java.util.Date is DateTimeOffset, and the optional nextUpdate is a nullable DateTimeOffset. status() is
-// Status_(): a method cannot share the name of the nested Status enum, as pkitesting's algorithm(Algorithm) is
-// Algorithm_(Algorithm). toString() formats the dates as Date.toString() does, "EEE MMM dd HH:mm:ss zzz yyyy"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Date.html#toString()), in UTC with the
-// invariant culture; a missing nextUpdate is "null", as Java string concatenation writes it.
 public class OcspResponse
 {
     private readonly Status status;
     private readonly DateTimeOffset thisUpdate;
     private readonly DateTimeOffset? nextUpdate;
 
-    // CLR: checkNotNull(status, "Status") and checkNotNull(thisUpdate, "ThisUpdate") have no counterpart: the enum and
-    // DateTimeOffset are value types, which cannot be null.
     public OcspResponse(Status status, DateTimeOffset thisUpdate, DateTimeOffset? nextUpdate)
     {
         this.status = status;

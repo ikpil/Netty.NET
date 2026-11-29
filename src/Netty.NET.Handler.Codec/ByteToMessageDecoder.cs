@@ -66,7 +66,6 @@ namespace Netty.NET.Handler.Codec;
  * is not released or added to the <tt>out</tt> {@link List}. Use derived buffers like {@link ByteBuf#readSlice(int)}
  * to avoid leaking memory.
  */
-// CLR: List<Object> out is IList<object> @out, and the 'in' parameter is @in (C# keywords).
 public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
 {
     /**
@@ -325,7 +324,6 @@ public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
     {
     }
 
-    // CLR: the parameter keeps the source name 'input' (the source renames ChannelInboundHandler's 'msg' here).
     public override void ChannelRead(IChannelHandlerContext ctx, object input)
     {
         if (decodeState == STATE_INIT)
@@ -348,7 +346,6 @@ public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
                     {
                         throw;
                     }
-                    // CLR: Signal is an Exception here but a java.lang.Error in the source, which catch (Exception) does not
         // wrap; the filter keeps it out, as in ReplayingDecoder.
         catch (Exception e) when (e is not Signal)
                     {
@@ -503,8 +500,6 @@ public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
         {
             throw;
         }
-        // CLR: Signal is an Exception here but a java.lang.Error in the source, which catch (Exception) does not
-        // wrap; the filter keeps it out, as in ReplayingDecoder.
         catch (Exception e) when (e is not Signal)
         {
             throw new DecoderException(e);
@@ -640,8 +635,6 @@ public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
         {
             throw;
         }
-        // CLR: Signal is an Exception here but a java.lang.Error in the source, which catch (Exception) does not
-        // wrap; the filter keeps it out, as in ReplayingDecoder.
         catch (Exception cause) when (cause is not Signal)
         {
             throw new DecoderException(cause);

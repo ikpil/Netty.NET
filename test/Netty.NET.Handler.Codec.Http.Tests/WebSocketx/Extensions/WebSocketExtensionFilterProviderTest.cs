@@ -18,7 +18,6 @@ using Netty.NET.Handler.Codec.Http.WebSocketx.Extensions;
 
 namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx.Extensions;
 
-// CLR: WebSocketExtensionFilterProvider/WebSocketExtensionFilter are the I-prefixed interfaces (owner rule).
 public class WebSocketExtensionFilterProviderTest
 {
 

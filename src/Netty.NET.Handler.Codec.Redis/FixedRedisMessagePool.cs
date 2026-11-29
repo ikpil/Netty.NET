@@ -24,18 +24,6 @@ namespace Netty.NET.Handler.Codec.Redis;
 /**
  * A default fixed redis message pool.
  */
-// CLR: Map/HashMap(initialCapacity, 1.0f) is Dictionary(capacity), whose lookups return null for a missing key
-// through GetValueOrDefault as HashMap.get does. HashMap "permits null values and the null key"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/HashMap.html) while Dictionary throws
-// ArgumentNullException for a null key
-// (https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.trygetvalue), so the
-// lookups by string or ByteBuf return null for a null key. ByteBuf keys use the content-based ByteBuf
-// Equals/GetHashCode, as in Java. LongObjectMap/LongObjectHashMap (io.netty.util.collection; owner decision
-// 2026-11-19 keeps Dictionary, docs/common-porting-manifest.json) is Dictionary<long, V>: the primitive maps exist
-// because "Type arguments may be either reference types or wildcards" (JLS 4.5.1:
-// https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.5.1), while the CLR creates a specialized
-// generic type for a value type argument, so Dictionary<long, V> stores long keys without boxing
-// (https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/generics/generics-in-the-run-time).
 // ByteBuf.array() has no C# ByteBuf counterpart, so new String(buffer.array()) decodes the same wrapped bytes with
 // ToString(Encoding.Default), the default charset as in codec-base (Charset.defaultCharset() is Encoding.Default).
 [UnstableApi]
@@ -47,10 +35,6 @@ public sealed class FixedRedisMessagePool : IRedisMessagePool
         OK, PONG, QUEUED
     }
 
-    // CLR: the Java enum with a constructor, a field and toString() is a sealed class with static readonly instances
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/enum,
-    // https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.9); Values() returns the constants in
-    // declaration order as the implicit Java values() does.
     public sealed class RedisErrorKey
     {
         public static readonly RedisErrorKey ERR = new RedisErrorKey("ERR");

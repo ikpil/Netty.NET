@@ -29,10 +29,6 @@ namespace Netty.NET.Handler.Codec.Http2.Tests;
 /**
  * Tests for {@link DefaultHttp2HeadersDecoder}.
  */
-// CLR: AssertJ isEqualToIgnoringCase(s) is Assert.Equal(s, actual, ignoreCase: true) on the text, and
-// isEqualTo(new AsciiString(bytes)) calls Equals, as AssertJ does. String.format("%09000d", 0) is
-// 0.ToString("D9000") (zero-padded to 9000 digits). getBytes(UTF_8) is Encoding.UTF8.GetBytes and byte[]... is
-// params byte[][]. The obs-text rows pass (byte) i for i in 0x80..0xFF, the same octets as Java's signed bytes.
 public class DefaultHttp2HeadersDecoderTest
 {
 
@@ -374,7 +370,6 @@ public class DefaultHttp2HeadersDecoderTest
         return @out;
     }
 
-    // CLR: a String passed as a CharSequence.
     private static ICharSequence Cs(string s)
     {
         return new StringCharSequence(s);

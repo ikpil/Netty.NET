@@ -2,7 +2,6 @@ using System;
 
 namespace Netty.NET.Common.Concurrent;
 
-// CLR: fire-and-forget admission uses Action; result-bearing work uses SubmitAsync.
 public interface IExecutor
 {
     /**

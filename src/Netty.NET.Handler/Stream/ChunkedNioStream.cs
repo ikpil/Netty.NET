@@ -25,16 +25,7 @@ namespace Netty.NET.Handler.Stream;
  * chunk by chunk.  Please note that the {@link ReadableByteChannel} must
  * operate in blocking mode.  Non-blocking mode channels are not supported.
  */
-// CLR: the NIO ReadableByteChannel is System.IO.Stream (owner decision: JVM-only NIO is replaced by the BCL; the tests'
-// Channels.newChannel(InputStream) adapts a stream, which is the Stream itself here). Stream.Read blocks: "If more than
-// zero bytes are requested, the implementation will not complete the operation until at least one byte of data can be
-// read" (https://learn.microsoft.com/en-us/dotnet/api/system.io.stream.read?view=net-10.0). in.isOpen() is
-// Stream.CanRead, which a closed stream reports as false (FileStream and MemoryStream: "If the stream is closed, this
-// property returns false", https://learn.microsoft.com/en-us/dotnet/api/system.io.filestream.canread?view=net-10.0,
-// https://learn.microsoft.com/en-us/dotnet/api/system.io.memorystream.canread?view=net-10.0). The NIO ByteBuffer is a
-// byte array with its fill position (byteBufferPosition): flip() and writeBytes(ByteBuffer) copy the filled prefix and
-// clear() resets the position. The @Deprecated readChunk(ChannelHandlerContext) is not ported with ChunkedInput's (see
-// IChunkedInput). The public members are virtual because the Java class is not final.
+// The @Deprecated readChunk(ChannelHandlerContext) is not ported with ChunkedInput's (see IChunkedInput).
 public class ChunkedNioStream : IChunkedInput<ByteBuf>
 {
 
@@ -47,7 +38,6 @@ public class ChunkedNioStream : IChunkedInput<ByteBuf>
      * Associated ByteBuffer
      */
     private readonly byte[] byteBuffer;
-    // CLR: the position of the ByteBuffer (the number of bytes read into it).
     private int byteBufferPosition;
 
     /**
@@ -135,7 +125,6 @@ public class ChunkedNioStream : IChunkedInput<ByteBuf>
             }
         }
 
-        // CLR: byteBuffer.flip(): the filled prefix is byteBuffer[0, byteBufferPosition).
         bool release = true;
         ByteBuf buffer = allocator.Buffer(byteBufferPosition);
 
@@ -165,12 +154,6 @@ public class ChunkedNioStream : IChunkedInput<ByteBuf>
         return offset;
     }
 
-    // CLR: in.read(byteBuffer) of the ReadableByteChannel: "An attempt is made to read up to r bytes from the channel,
-    // where r is the number of bytes remaining in the buffer", and it returns "The number of bytes read, possibly zero,
-    // or -1 if the channel has reached end-of-stream"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/channels/ReadableByteChannel.html). A full
-    // buffer reads nothing and returns 0; otherwise Stream.Read returns 0 only at the end of the stream (Stream.Read
-    // docs above), which is -1 here.
     private int Read()
     {
         int remaining = byteBuffer.Length - byteBufferPosition;

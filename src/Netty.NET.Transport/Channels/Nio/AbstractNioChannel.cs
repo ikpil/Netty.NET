@@ -28,12 +28,6 @@ using Netty.NET.Common.Internal.Logging;
 
 namespace Netty.NET.Transport.Channels.Nio;
 
-// CLR: the underlying channel is a non-blocking System.Net.Sockets.Socket, registered with NioIoHandler through
-// IIoEventLoop.RegisterAsync(IIoHandle) exactly as the Java channel registers its AbstractNioUnsafe. Interest is
-// submitted as NioIoOps and readiness arrives as INioIoEvent, so the read, write and connect paths keep the Java
-// non-blocking shape: Socket.Blocking = false and SocketError.WouldBlock stands for Java's 0/null results.
-// https://learn.microsoft.com/dotnet/api/system.net.sockets.socket.blocking
-// https://learn.microsoft.com/dotnet/api/system.net.sockets.socketerror
 /**
  * Abstract base class for {@link Channel} implementations which use a Selector based approach.
  */
@@ -64,14 +58,11 @@ public abstract class AbstractNioChannel : AbstractChannel
      * @param ch                the underlying {@link SelectableChannel} on which it operates
      * @param readOps           the ops to set to receive data from the {@link SelectableChannel}
      */
-    // CLR: the metadata argument replaces the metadata() override of each Java subclass.
     protected AbstractNioChannel(IChannel parent, Socket ch, int readOps, ChannelMetadata metadata)
         : this(parent, ch, NioIoOps.ValueOf(readOps), metadata)
     {
     }
 
-    // CLR: ChannelException wraps the SocketException of Socket.Blocking as it wraps the IOException of
-    // configureBlocking(false).
     protected AbstractNioChannel(IChannel parent, Socket ch, NioIoOps readOps, ChannelMetadata metadata)
         : base(parent, metadata)
     {
@@ -133,7 +124,6 @@ public abstract class AbstractNioChannel : AbstractChannel
         }
     }
 
-    // CLR: the transport-owned open flag also follows the socket, as ch.isOpen() does.
     public override bool IsOpen => base.IsOpen && NioIoHandler.SocketSelector.IsOpen(_ch);
 
     // CLR: AbstractUnsafe is folded into AbstractChannel; the NIO unsafe is the registered IoHandle.
@@ -162,7 +152,7 @@ public abstract class AbstractNioChannel : AbstractChannel
      * @deprecated No longer supported.
      * No longer supported.
      */
-    // CLR: ported although @Deprecated because its @deprecated text names no replacement.
+    // Ported although @Deprecated because its @deprecated text names no replacement.
     protected bool IsReadPending()
     {
         return ReadPending;
@@ -281,7 +271,6 @@ public abstract class AbstractNioChannel : AbstractChannel
                     Read();
                 }
             }
-            // CLR: an ObjectDisposedException from the closed socket stands for CancelledKeyException.
             catch (ObjectDisposedException)
             {
                 Close();
@@ -289,8 +278,6 @@ public abstract class AbstractNioChannel : AbstractChannel
         }
     }
 
-    // CLR: AbstractNioUnsafe.connect(SocketAddress, SocketAddress, ChannelPromise); the returned Task is the
-    // promise and the CancellationToken replaces promise cancellation.
     protected internal override Task ConnectTransportAsync(EndPoint remoteAddress, EndPoint localAddress, CancellationToken cancellationToken)
     {
         var promise = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -318,7 +305,6 @@ public abstract class AbstractNioChannel : AbstractChannel
             if (_connectPromise != null)
             {
                 // Already a connect in process.
-                // CLR: SocketError.AlreadyInProgress stands for ConnectionPendingException.
                 throw new SocketException((int)SocketError.AlreadyInProgress);
             }
 
@@ -404,7 +390,7 @@ public abstract class AbstractNioChannel : AbstractChannel
         {
             Pipeline.FireChannelActive();
 
-            // CLR: BeginRead holds a read() issued before activation until the channel is active.
+            // BeginRead holds a read() issued before activation until the channel is active.
             if (promiseSet)
             {
                 BeginReadIfRequestedBeforeActive();
@@ -491,8 +477,6 @@ public abstract class AbstractNioChannel : AbstractChannel
         return loop is IIoEventLoop ioEventLoop && ioEventLoop.IsCompatible(typeof(AbstractNioUnsafe));
     }
 
-    // CLR: doRegister(ChannelPromise) runs on the event loop, where IoEventLoop.register(IoHandle) completes
-    // synchronously; the completed Task replaces the future listener.
     protected override void DoRegister()
     {
         Debug.Assert(_registration == null);
@@ -611,7 +595,6 @@ public abstract class AbstractNioChannel : AbstractChannel
         return buf;
     }
 
-    // CLR: the Task-returning connect hook of AbstractChannel is replaced by doConnect/doFinishConnect.
     protected sealed override Task DoConnectAsync(EndPoint remote, EndPoint local, CancellationToken cancellationToken)
     {
         return Task.FromException(new NotSupportedException());
@@ -635,7 +618,6 @@ public abstract class AbstractNioChannel : AbstractChannel
         }
     }
 
-    // CLR: an IPv6 dual-mode socket reports IPv4 peers as IPv4-mapped IPv6 addresses; Java reports the IPv4 form.
     internal static EndPoint Normalize(EndPoint endpoint)
     {
         return endpoint is IPEndPoint ip && ip.Address.IsIPv4MappedToIPv6 ? new IPEndPoint(ip.Address.MapToIPv4(), ip.Port) : endpoint;

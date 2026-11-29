@@ -24,11 +24,6 @@ using static Netty.NET.Handler.Codec.Http.HttpVersion;
 
 namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx;
 
-// CLR: ChannelHandler... is params IChannelHandler[], ReferenceCounted is IReferenceCounted, Iterator<String> of
-// subprotocols() is the IEnumerator of the ISet (hasNext()/next() are MoveNext()/Current), assertThrows is
-// Assert.ThrowsAny and assertInstanceOf is Assert.IsAssignableFrom. Inside the class, the method
-// WebSocketVersion() hides the type in expressions, so the constant is written
-// Http.WebSocketx.WebSocketVersion.V13.
 public class WebSocketServerHandshaker13Test : WebSocketServerHandshakerTest
 {
 

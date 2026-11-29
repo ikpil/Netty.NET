@@ -20,7 +20,6 @@ namespace Netty.NET.Buffer.Tests;
 
 public class ReadOnlyByteBufferBufTest : ReadOnlyDirectByteBufferBufTest
 {
-    // CLR: ByteBuffer.allocate is a zero-filled managed array.
     protected override Memory<byte> Allocate(int size)
     {
         return new byte[size];
@@ -38,14 +37,11 @@ public class ReadOnlyByteBufferBufTest : ReadOnlyDirectByteBufferBufTest
         TestCopy0(false);
     }
 
-    // CLR: xUnit1024 forbids overloading the inherited TestCopy test, so the private testCopy(boolean) helper is TestCopy0.
     private static void TestCopy0(bool direct)
     {
         byte[] bytes = new byte[1024];
         Random.Shared.NextBytes(bytes);
 
-        // CLR: owned native memory or a managed array replaces allocateDirect/allocate, and the
-        // ReadOnlyMemory<byte> constructor parameter replaces asReadOnlyBuffer().
         var native = new NativeMemoryAllocator();
         using NativeMemoryOwner owner = direct ? native.Allocate(bytes.Length) : null;
         Memory<byte> nioBuffer = direct ? owner.Memory : new byte[bytes.Length];
@@ -57,7 +53,6 @@ public class ReadOnlyByteBufferBufTest : ReadOnlyDirectByteBufferBufTest
         Assert.Equal(buf, copy);
         Assert.Equal(buf.Alloc(), copy.Alloc());
         Assert.Equal(buf.IsDirect, copy.IsDirect);
-        // CLR: the storage policy is explicit; the copy is writable.
         Assert.Equal(direct, copy.IsDirect);
         Assert.False(copy.IsReadOnly);
 

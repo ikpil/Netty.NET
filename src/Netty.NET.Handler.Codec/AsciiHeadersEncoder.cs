@@ -63,7 +63,6 @@ public sealed class AsciiHeadersEncoder
     {
     }
 
-    // CLR: the enum parameters are value types and cannot be null, so their checkNotNull calls have no counterpart.
     public AsciiHeadersEncoder(ByteBuf buf, SeparatorType separatorType, NewlineType newlineType)
     {
         this.buf = ObjectUtil.CheckNotNull(buf, "buf");
@@ -71,7 +70,6 @@ public sealed class AsciiHeadersEncoder
         this.newlineType = newlineType;
     }
 
-    // CLR: Map.Entry is IEntry (see IHeaders.cs).
     public void Encode(IEntry<ICharSequence, ICharSequence> entry)
     {
         ICharSequence name = entry.GetKey();
@@ -85,8 +83,6 @@ public sealed class AsciiHeadersEncoder
         WriteAscii(buf, offset, name);
         offset += nameLen;
 
-        // CLR: java.lang.Error for an unexpected enum constant is InvalidOperationException; a C# enum variable can
-        // hold an undefined value, so the default branch is reachable.
         switch (separatorType)
         {
             case SeparatorType.COLON:
@@ -119,9 +115,6 @@ public sealed class AsciiHeadersEncoder
         buf.WriterIndex = offset;
     }
 
-    // CLR: CharsetUtil.US_ASCII is Encoding.ASCII, which also replaces a character above U+007F with '?'; it
-    // replaces each UTF-16 code unit of an unmappable surrogate pair, where Java's encoder writes one '?' per
-    // pair. setCharSequence takes the sequence's characters as a span.
     private static void WriteAscii(ByteBuf buf, int offset, ICharSequence value)
     {
         if (value is AsciiString)

@@ -66,10 +66,7 @@ public abstract class AbstractBinaryMemcacheDecoder<M>
         this.chunkSize = chunkSize;
     }
 
-    // CLR: a C# switch section cannot fall through to the next one, so each section that falls through in the
-    // source ends with goto case to the next state
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/selection-statements). The
-    // default branch throws UnreachableException for java.lang.Error, as codec-base LengthFieldPrepender does.
+    // The default branch throws UnreachableException for java.lang.Error, as codec-base LengthFieldPrepender does.
     // extrasLength() & 0xFF of the System.Byte value is the same unsigned length as of the Java signed byte.
     protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
     {
@@ -226,8 +223,6 @@ public abstract class AbstractBinaryMemcacheDecoder<M>
      * @param header the decoded header to validate.
      * @throws CorruptedFrameException if the lengths in the header are inconsistent.
      */
-    // CLR: the numbers of the messages use the invariant culture, because Java's decimal text does not depend on a
-    // culture while Int32.ToString() formats with the current culture (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
     private static void ValidateHeader(IBinaryMemcacheMessage header)
     {
         int totalBodyLength = header.TotalBodyLength();

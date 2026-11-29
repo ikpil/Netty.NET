@@ -19,8 +19,8 @@ namespace Netty.NET.Handler.Codec.Quic;
 /**
  * The type of a {@link QuicStreamChannel}.
  */
-// CLR: a Java enum without fields or methods is a C# enum (System.Net.Quic's own QuicStreamType has the same two
-// members, Unidirectional and Bidirectional; the msquic implementation of stage 2 maps between them).
+// A Java enum without fields or methods is a C# enum (System.Net.Quic's own QuicStreamType has the same two members,
+// Unidirectional and Bidirectional; the msquic implementation of stage 2 maps between them).
 public enum QuicStreamType
 {
 

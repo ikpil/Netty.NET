@@ -35,27 +35,6 @@ namespace Netty.NET.Handler.Codec.Http2.Tests;
 /**
  * Testing the {@link HttpToHttp2ConnectionHandler} for {@link FullHttpRequest} objects into HTTP/2 frames
  */
-// CLR: the @Mock listeners are Moq Mock<IHttp2FrameListener> (loose, as Mockito's mocks); doAnswer(...).when(...)
-// is Setup(...).Callback(...).Returns(0) (the Answer returns null for the int result, which Mockito's mock gives
-// as the default 0) and verify(..., never()/atLeastOnce()) is Verify(..., Times.Never()/AtLeastOnce())
-// (https://github.com/devlooped/moq/wiki/Quickstart); eq(headers) is the expected value itself, which Moq compares
-// with Equals (DefaultHttp2Headers keeps Java's equals); anyShort/anyBoolean/anyInt are It.IsAny.
-// @BeforeEach/@AfterEach are the field initializers and IAsyncLifetime.DisposeAsync, as
-// Http2ConnectionRoundtripTest does. write(msg, promise)/writeAndFlush(msg, promise) take no promise in the
-// Transport port; the returned Task replaces the promise, so the private Write/WriteAndFlush helpers complete the
-// test's promise (ctx().newPromise(), a TaskCompletionSource) from the WriteAsync/WriteAndFlushAsync Task with
-// Http2CodecUtil.Cascade (TrySetFromTask, the PromiseNotifier mapping of docs/common-task-composition.md) and
-// return the promise's Task, as Java returns the promise. awaitUninterruptibly(timeout) returns whether the future
-// completed and does not throw for a failed future, while Task.Wait(TimeSpan) throws an AggregateException when
-// "an exception was thrown during the execution of the task"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.wait?view=net-10.0), so
-// AwaitUninterruptibly waits with Task.WhenAny of the Task and a delay. isDone()/isSuccess()/cause() are
-// IsCompleted/IsCompletedSuccessfully/ Http2CodecUtil.Cause, and assertInstanceOf is Assert.IsAssignableFrom.
-// CountDownLatch is CountdownEvent (Http2TestUtil.FrameCountDown counts down at most to zero).
-// Collections.synchronizedList is a List<string> written under a lock. Unpooled.copiedBuffer(text, UTF_8) is
-// Unpooled.CopiedBuffer(text, Encoding.UTF8) and ByteBuf.toString(UTF_8) ToString(Encoding.UTF8). The anonymous
-// ChannelInitializer/ChannelInboundHandlerAdapter classes are nested classes; new LocalAddress(getClass()) is
-// LocalAddress(Type).
 public class HttpToHttp2ConnectionHandlerTest : IAsyncLifetime
 {
     private const int WAIT_TIME_SECONDS = 5;
@@ -730,21 +709,18 @@ public class HttpToHttp2ConnectionHandlerTest : IAsyncLifetime
         return Http2CodecUtil.NewPromise();
     }
 
-    // CLR: channel.write(msg, promise) (see the class comment).
     private Task Write(object msg, TaskCompletionSource promise)
     {
         Http2CodecUtil.Cascade(Ctx(), clientChannel.WriteAsync(msg), promise);
         return promise.Task;
     }
 
-    // CLR: channel.writeAndFlush(msg, promise) (see the class comment).
     private Task WriteAndFlush(object msg, TaskCompletionSource promise)
     {
         Http2CodecUtil.Cascade(Ctx(), clientChannel.WriteAndFlushAsync(msg), promise);
         return promise.Task;
     }
 
-    // CLR: Future.awaitUninterruptibly(timeout) (see the class comment).
     private static bool AwaitUninterruptibly(Task future, TimeSpan timeout)
     {
         return Task.WhenAny(future, Task.Delay(timeout)).GetAwaiter().GetResult() == future;

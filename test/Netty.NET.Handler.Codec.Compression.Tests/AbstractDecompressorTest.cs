@@ -22,25 +22,8 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: xUnit runs the inherited [Fact]/[Theory] methods of an abstract base class for each derived test class, as JUnit
-// does. @TestInstance(PER_CLASS) creates "a new test instance ... once per test class"
-// (https://docs.junit.org/current/writing-tests/test-instance-lifecycle.html), which lets the instance methods
-// smallData()/largeData() be @MethodSource factories ("Factory methods within the test class must be static unless the
-// test class is annotated with" PER_CLASS, https://docs.junit.org/current/writing-tests/parameterized-classes-and-tests.html).
-// xUnit member data must be a "public static member on the test class"
-// (https://raw.githubusercontent.com/xunit/xunit/main/src/xunit.v3.core/Attributes/MemberDataAttributeBase.cs) and is
-// read before an instance exists, while the data depends on the subclass's createCompressor(). The instance methods
-// smallData() and largeData() therefore keep their Java shape (subclasses call them), the static
-// SmallDataIndexes()/LargeDataIndexes() supply the index of the heap (0) and the direct (1) buffer of their result, and
-// each theory takes that buffer and releases the other one (DataAt). Decompressor is IDecompressor and try-with-resources
-// is a using statement over its Dispose(), which calls Close() (see IDecompressor); status() is Status_().
-// ByteBufAllocator.DEFAULT is IByteBufAllocator.Default, ChannelHandler is IChannelHandler, StandardCharsets.UTF_8 is
-// Encoding.UTF8, ch.close().isSuccess() is CloseAsync().IsCompletedSuccessfully (the EmbeddedChannel completes the close
-// before it returns), the Buffer port's addComponent(true, buffer) is AddComponent(buffer, true), and
-// rand.nextInt(100) is rand.Next(100). assertDoesNotThrow(decompressor::close) is Assert.Null(Record.Exception(...)),
-// which "Returns the exception that was thrown by the code; null, otherwise"
-// (https://raw.githubusercontent.com/xunit/assert.xunit/main/Record.cs), and the AssertionError of an unknown status is
-// Assert.Fail.
+// MemberData supplies buffer-kind indexes because compressor-specific data requires a fixture instance. Release the
+// unused buffer.
 public abstract class AbstractDecompressorTest : AbstractCompressionTest
 {
     protected static readonly ByteBuf WRAPPED_BYTES_SMALL = Unpooled.UnreleasableBuffer(
@@ -62,7 +45,6 @@ public abstract class AbstractDecompressorTest : AbstractCompressionTest
         return Data(CompressToByteArray(BYTES_LARGE));
     }
 
-    // CLR: the static member data of the theories: the indexes of the buffers that SmallData()/LargeData() return.
     public static IEnumerable<object[]> SmallDataIndexes()
     {
         yield return new object[] { 0 };
@@ -75,8 +57,6 @@ public abstract class AbstractDecompressorTest : AbstractCompressionTest
         yield return new object[] { 1 };
     }
 
-    // CLR: the buffer of one data row; the other buffers of the array, which JUnit passes to the other invocations, are
-    // released.
     private static ByteBuf DataAt(ByteBuf[] data, int dataIndex)
     {
         for (int i = 0; i < data.Length; i++)

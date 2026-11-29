@@ -19,9 +19,6 @@ using Netty.NET.Handler.Codec;
 
 namespace Netty.NET.Handler.Codec.Tests;
 
-// CLR: Arrays.asList is Collectives.AsList, Collections.emptyList() is an empty array (List equality is
-// element-wise in both), and Java byte is sbyte (see IValueConverter). assertEquals(double/float,..., delta) is
-// the tolerance overload of Assert.Equal.
 public class EmptyHeadersTest
 {
 

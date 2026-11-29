@@ -26,8 +26,6 @@ namespace Netty.NET.Common.Internal;
  */
 public static class SystemPropertyUtil
 {
-    // CLR: process environment variables replace JVM system properties. Names
-    // follow the host OS; numeric configuration must not depend on caller culture.
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(SystemPropertyUtil));
 
     /**
@@ -147,7 +145,6 @@ public static class SystemPropertyUtil
             return parsed;
         }
         // Ignore
-        // CLR: malformed/out-of-range configuration is a TryParse result, not an exception.
 
         logger.Warn(
             "Unable to parse the integer system property '{}':{} - using the default value: {}",
@@ -180,7 +177,6 @@ public static class SystemPropertyUtil
             return parsed;
         }
         // Ignore
-        // CLR: use the same invariant decimal grammar and explicit fallback as GetInt.
 
         logger.Warn(
             "Unable to parse the long integer system property '{}':{} - using the default value: {}",

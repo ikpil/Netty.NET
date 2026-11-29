@@ -19,20 +19,7 @@ using System.IO;
 
 namespace Netty.NET.Common.Internal;
 
-// CLR: java.net.UnknownHostException, "Thrown to indicate that the IP address of a host could not be determined"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/net/UnknownHostException.html). Owner decision
-// 2026-11-25 (user: "공용 타입 도입"): one shared type for Resolver, Transport and resolver-dns, public in the Internal
-// namespace like IDN, instead of SocketException(SocketError.HostNotFound), because resolver-dns records the reason of a
-// failed lookup as the cause (DnsErrorCauseException, a timeout, a transport setup failure) and the BCL SocketException
-// has no constructor that takes an inner exception
-// (https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socketexception.-ctor?view=net-10.0).
-// The Java class extends java.io.IOException, so this one extends System.IO.IOException, whose (String, Exception)
-// constructor keeps the cause (https://learn.microsoft.com/en-us/dotnet/api/system.io.ioexception?view=net-10.0); a catch
-// of SocketException does not see it. Java has the constructors () and (String) and sets a cause with initCause, which
-// "Initializes the cause of this throwable to the specified value"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html#initCause(java.lang.Throwable));
-// the (string, Exception) constructor stands for that call. Without a message, Exception.Message is the system default
-// where Java's getMessage() is null. Serializable has no counterpart.
+// This exception preserves the cause of a failed lookup. SocketException has no inner-exception constructor.
 public class UnknownHostException : IOException
 {
     public UnknownHostException()

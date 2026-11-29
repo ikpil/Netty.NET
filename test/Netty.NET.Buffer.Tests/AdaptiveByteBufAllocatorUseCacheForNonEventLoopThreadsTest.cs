@@ -48,8 +48,6 @@ public class AdaptiveByteBufAllocatorUseCacheForNonEventLoopThreadsTest : Adapti
                 Volatile.Write(ref throwable, e);
             }
         };
-        // CLR: FastThreadLocalThread owns its System.Threading.Thread, which cannot be subclassed
-        // (src/Netty.NET.Common/Concurrent/FastThreadLocalThread.cs).
         FastThreadLocalThread customizefastThreadLocalThread = new CustomizeFastThreadLocalThreadWithoutCleanupFastThreadLocals(task);
         customizefastThreadLocalThread.Thread.Start();
         customizefastThreadLocalThread.Thread.Join();
@@ -66,7 +64,6 @@ public class AdaptiveByteBufAllocatorUseCacheForNonEventLoopThreadsTest : Adapti
             this.runnable = ObjectUtil.CheckNotNull(runnable, "runnable");
         }
 
-        // CLR: CleansFastThreadLocals is the declaration hook behind willCleanupFastThreadLocals().
         public override bool CleansFastThreadLocals => false;
 
         public override void Run()

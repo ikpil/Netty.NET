@@ -19,9 +19,6 @@ using Netty.NET.Handler.Codec.Spdy;
 
 namespace Netty.NET.Handler.Codec.Http.Tests.Spdy;
 
-// CLR: a C# string is not an ICharSequence, so the String keys that Java passes to the CharSequence headers are the
-// Common StringCharSequence (the core codec-http mapping of a String passed as CharSequence), and the String value
-// "GET"/"/" is a StringCharSequence too; SpdyHeaders.HttpNames.METHOD.toString() is the AsciiString's text.
 public class DefaultSpdyHeadersTest
 {
 

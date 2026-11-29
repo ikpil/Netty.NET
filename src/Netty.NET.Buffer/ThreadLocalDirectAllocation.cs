@@ -23,8 +23,6 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Buffer;
 
-// CLR: a fresh memory facade invalidates old borrows; operation leases delay
-// reuse until their final return.
 internal sealed class ThreadLocalDirectAllocation : MemoryManager<byte>
 {
     private NativeMemoryOwner _owner;

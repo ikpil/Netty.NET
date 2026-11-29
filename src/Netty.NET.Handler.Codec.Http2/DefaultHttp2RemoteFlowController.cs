@@ -31,14 +31,6 @@ namespace Netty.NET.Handler.Codec.Http2;
  * This class is <strong>NOT</strong> thread safe. The assumption is all methods must be invoked from a single thread.
  * Typically this thread is the event loop thread for the {@link ChannelHandlerContext} managed by this class.
  */
-// CLR: the inner classes (FlowState, WritabilityMonitor, ListenerWritabilityMonitor and the anonymous
-// Http2ConnectionAdapter and Http2StreamVisitor, here the private nested StreamListener and
-// InitialWindowSizeVisitor) receive the controller explicitly, because a C# nested class has no enclosing
-// instance. The Deque<FlowControlled> of a FlowState is a LinkedList (peekLast is Last, offer AddLast,
-// peek/poll/remove the first node), because Queue<T> has no access to its tail.
-// ctx.channel().config().getWriteBufferLowWaterMark(), bytesBeforeUnwritable() and isWritable() are the Transport
-// members Config.GetWriteBufferLowWaterMark(), BytesBeforeUnwritable and IsWritable. Throwable is Exception,
-// RuntimeException is Exception and IllegalStateException is InvalidOperationException; assert is Debug.Assert.
 public class DefaultHttp2RemoteFlowController : IHttp2RemoteFlowController
 {
     private static readonly IInternalLogger logger =
@@ -527,7 +519,6 @@ public class DefaultHttp2RemoteFlowController : IHttp2RemoteFlowController
             return pendingWriteQueue.First?.Value;
         }
 
-        // CLR: Deque.poll(): removes and returns the head, or null when the queue is empty.
         private IHttp2RemoteFlowController.IFlowControlled Poll()
         {
             LinkedListNode<IHttp2RemoteFlowController.IFlowControlled> first = pendingWriteQueue.First;

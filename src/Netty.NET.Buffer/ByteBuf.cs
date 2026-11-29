@@ -276,19 +276,14 @@ namespace Netty.NET.Buffer;
  * Please refer to {@link ByteBufInputStream} and
  * {@link ByteBufOutputStream}.
  */
-// CLR: Memory/Span replace NIO views. Byte values are unsigned CLR octets;
-// explicit LE operations select wire order without a mutable ByteOrder facade.
-// This first stage implements indices, primitive/bulk access and shared views.
-// Memory and Span are borrowed, not retain tokens. Exclude release/reallocation
-// throughout their use; a saved Memory is a view of its original allocation.
+// explicit LE operations select wire order without a mutable ByteOrder facade. Memory and Span are borrowed, not
+// retain tokens.
 /**
  * All operations get and set as {@link ByteOrder#BIG_ENDIAN}.
  */
-// CLR: the helper's default wire order is BE; explicit LE methods share bounded scalar access.
 /**
  * A skeletal implementation of a buffer.
  */
-// CLR: ByteBuf combines the original abstract contract and its skeletal implementation.
 public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatable<ByteBuf>, IComparable<ByteBuf>
 {
     // A composite's physical contiguous borrow does not substitute for its logical bulk kernel.
@@ -374,8 +369,6 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         return other is null ? 1 : ByteBufUtil.Compare(this, other);
     }
 
-    // CLR: AbstractByteBuf's shared detector lives on the combined skeletal ByteBuf.
-    // Capture the configured factory at type initialization, before any buffer is created.
     internal static readonly ResourceLeakDetector<ByteBuf> LeakDetector =
         ResourceLeakDetectorFactory.Instance().NewResourceLeakDetector<ByteBuf>(typeof(ByteBuf));
     static ByteBuf()
@@ -393,8 +386,6 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
 
     private int _readerIndexValue, _writerIndexValue, _markedReaderIndexValue, _markedWriterIndexValue;
     private readonly ByteBuf _indexOwner;
-    // CLR: transparent wrappers share indices/marks without a second state allocation
-    // or hundreds of forwarding overrides. Ordinary buffers and derived views own theirs.
     private ref int _readerIndex => ref (_indexOwner ?? this)._readerIndexValue;
     private ref int _writerIndex => ref (_indexOwner ?? this)._writerIndexValue;
     private ref int _markedReaderIndex => ref (_indexOwner ?? this)._markedReaderIndexValue;
@@ -854,7 +845,6 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     {
         EnsureCanWrite();
         // using non-short-circuit & to reduce branching - this is a hot path and targetCapacity should rarely overflow
-        // CLR: subtraction-based bounds avoid overflowing targetCapacity, including in checked builds.
         if (minimumWritableBytes <= WritableBytes)
         {
             return;
@@ -997,7 +987,6 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
      * This is a simplified version of MathUtil.isOutOfBounds that does not check for capacity negative values.
      */
         // keep these as branches since would make it easier to be constant-folded
-        // CLR: subtraction avoids signed index + length overflow, including in checked builds.
         if (index < 0 || length < 0 || index > Capacity - length)
             throw new ArgumentOutOfRangeException(nameof(index));
     }
@@ -1039,7 +1028,6 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
      *         if the specified {@code index} is less than {@code 0} or
      *         {@code index + 1} is greater than {@code this.capacity}
      */
-    // CLR: byte already represents 0..255, so signed/unsigned Java octet APIs share this method.
     /// <remarks>Use unchecked((sbyte)value) when a signed Java byte value is required.</remarks>
     public virtual byte GetByte(int index)
     {
@@ -1581,7 +1569,6 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
      * @throws IndexOutOfBoundsException
      *         if {@code this.readableBytes} is less than {@code 1}
      */
-    // CLR: byte already represents 0..255, so signed/unsigned Java octet APIs share this method.
     /// <remarks>Use unchecked((sbyte)value) when a signed Java byte value is required.</remarks>
     // Relative primitives follow AbstractByteBuf storage kernels, bypassing public
     // absolute overrides. Floating-point and signed-medium methods compose the
@@ -2131,9 +2118,6 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
      *         if {@code dstIndex + length} is greater than
      *            {@code dst.length}
      */
-    // CLR: The original array range overload above uses array.AsSpan(offset, length);
-    // range creation validates array bounds before this method is invoked.
-    // CLR: The CLR destination is an explicit span range with no writer index.
     public virtual ByteBuf GetBytes(int index, Span<byte> destination)
     {
         CheckIndex(index, destination.Length);
@@ -2141,8 +2125,6 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         // We need to check if dst is ready-only so we not write something in it by using Unsafe.
         // Copy to direct memory
         // Copy to array
-        // CLR: Span<byte> represents a writable destination of either storage kind;
-        // ByteBuf destinations separately enforce their read-only guard in SetBytes.
         if (TryGetReadOnlyMemoryCore(index, destination.Length, out var memory))
         {
             memory.Span.CopyTo(destination);
@@ -2182,9 +2164,6 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
      *            {@code this.capacity}, or
      *         if {@code srcIndex + length} is greater than {@code src.length}
      */
-    // CLR: The original array range overload above uses array.AsSpan(offset, length);
-    // range creation validates array bounds before this method is invoked.
-    // CLR: The CLR source is an explicit span range with no reader index.
     public virtual ByteBuf SetBytes(int index, ReadOnlySpan<byte> source)
     {
         EnsureCanWrite();
@@ -2194,7 +2173,6 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         // See https://github.com/netty/netty/issues/10791
         // Copy from direct memory
         // Copy from array
-        // CLR: the validated span represents either source; no raw address or nullable array enters the copy.
         if (TryGetMemoryCore(index, source.Length, out var memory))
             source.CopyTo(memory.Span);
         else
@@ -2224,9 +2202,6 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
      *         if {@code length} is greater than {@code this.readableBytes}, or
      *         if {@code dstIndex + length} is greater than {@code dst.length}
      */
-    // CLR: The original array range overload above uses array.AsSpan(offset, length);
-    // range creation validates array bounds before this method is invoked.
-    // CLR: The CLR destination is an explicit span range; only this buffer reader advances.
     public virtual ByteBuf ReadBytes(Span<byte> destination)
     {
         CheckReadableBytes(destination.Length);
@@ -2257,9 +2232,6 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
      *         if the specified {@code srcIndex} is less than {@code 0}, or
      *         if {@code srcIndex + length} is greater than {@code src.length}
      */
-    // CLR: The original array range overload above uses array.AsSpan(offset, length);
-    // range creation validates array bounds before this method is invoked.
-    // CLR: The CLR source is an explicit span range; only this buffer writer advances.
     public virtual ByteBuf WriteBytes(ReadOnlySpan<byte> source)
     {
         using var lease = PinMemoryForWrite();
@@ -2668,7 +2640,6 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
             return name + "(freed)";
         }
 
-        // CLR: invariant formatting preserves Java's decimal metadata across caller cultures.
         string result = FormattableString.Invariant($"{name}(ridx: {_readerIndex}, widx: {_writerIndex}, cap: {Capacity}");
         int maximum = DiagnosticMaxCapacity;
         if (maximum != int.MaxValue)
@@ -2990,7 +2961,6 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
 
         // We can only use ReadOnlyAbstractByteBuf if we either have nothing to unwrap or the unwrapped buffer is of
         // type AbstractByteBuf. Otherwise we will produce a CCE later.
-        // CLR: the original factory rationale is retained; one bounded-memory view avoids subtype casts entirely.
         return IsReadOnly ? this : new ReadOnlyByteBuf(this);
     }
 
@@ -3046,8 +3016,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         }
     }
 
-    // CLR: contiguous borrows never copy. Segmented operations use bounded
-    // component transfers; words crossing a boundary use at most eight stack bytes.
+    // contiguous borrows never copy.
     protected virtual bool TryGetMemoryCore(int index, int length, out Memory<byte> memory)
     {
         memory = GetMemoryCore(index, length);
@@ -3070,15 +3039,12 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         source.CopyTo(GetMemoryCore(index, source.Length).Span);
     }
 
-    // CLR: publish staged input through the source's I/O kernel. Composite input
-    // skips empty components, while ordinary bulk setters preserve their dispatch.
     protected internal virtual void SetBytesFromIoCore(int index, ReadOnlySpan<byte> source)
     {
         SetBytes(index, source);
     }
 
     // fast-path for small writes to avoid thread-state change JDK's handling
-    // CLR: Span.Clear replaces the heap helper's manual batch/64-byte threshold strategy.
     protected virtual void SetZeroCore(int index, int length)
     {
         GetMemoryCore(index, length).Span.Clear();
@@ -3119,7 +3085,6 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
      * @see #nioBuffer()
      * @see #nioBuffer(int, int)
      */
-    // CLR: borrowed ReadOnlySequence segments replace the NIO buffer array.
     /// <summary>Returns borrowed segments sharing the buffer's content without retaining it.</summary>
     /// <remarks>The segment layout is captured. Exclude resize, component changes and
     /// release while using this sequence; it does not acquire native pins.</remarks>
@@ -3855,8 +3820,6 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
      * @throws IndexOutOfBoundsException
      *         if {@code length} is greater than {@code this.readableBytes}
      */
-    // CLR: as ReadString does, the readable range is checked first (the Javadoc's IndexOutOfBoundsException contract)
-    // and the reader advances only after decoding succeeds.
     public virtual ICharSequence ReadCharSequence(int length, Encoding charset)
     {
         CheckReadableBytes(length);
@@ -3911,7 +3874,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     {
         // Original charset fallback:
         // setBytes(...) will take care of checking the indices.
-        // CLR: the bounded memory lookup below validates the range before encoding.
+        // The bounded memory lookup below validates the range before encoding.
         if (TryGetMemory(index, length, out var memory))
             return encoding.GetBytes(text, memory.Span);
 

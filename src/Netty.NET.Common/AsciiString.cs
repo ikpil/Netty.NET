@@ -128,8 +128,6 @@ public sealed class AsciiString : ICharSequence, IEquatable<AsciiString>, ICompa
      * Create a copy of the underlying storage from {@code value}.
      * The copy will start at {@link ByteBuffer#position()} and copy {@link ByteBuffer#remaining()} bytes.
      */
-    // CLR adaptation: callers express ByteBuffer position/remaining as a memory
-    // slice. No stream position, capacity or seek policy is involved.
     public AsciiString(ReadOnlyMemory<byte> value)
         : this(value, true)
     {
@@ -152,8 +150,6 @@ public sealed class AsciiString : ICharSequence, IEquatable<AsciiString>, ICompa
      * if {@code copy} is {@code true} a copy will be made of the memory.
      * if {@code copy} is {@code false} the underlying storage will be shared, if possible.
      */
-    // CLR adaptation: array-backed memory can be shared; custom/native memory is
-    // copied into owned storage, like the original non-array ByteBuffer branch.
     // A shared array must remain valid and arrayChanged() must follow mutations.
     public AsciiString(ReadOnlyMemory<byte> value, int start, int length, bool copy)
     {
@@ -569,7 +565,6 @@ public sealed class AsciiString : ICharSequence, IEquatable<AsciiString>, ICompa
         {
             return 0;
         }
-        // CLR: the documented NullPointerException becomes ArgumentNullException.
         ArgumentNullException.ThrowIfNull(@string);
 
         int result;
@@ -589,14 +584,11 @@ public sealed class AsciiString : ICharSequence, IEquatable<AsciiString>, ICompa
         return length1 - length2;
     }
 
-    // CLR: IComparable<AsciiString> lets BCL sorting use the source Comparable<CharSequence> order.
     public int CompareTo(AsciiString @string)
     {
         return CompareTo((ICharSequence)@string);
     }
 
-    // CLR: the non-generic IComparable contract orders null first and rejects other types
-    // (Microsoft Learn, IComparable.CompareTo); character sequences use compareTo(CharSequence).
     public int CompareTo(object obj)
     {
         return obj switch
@@ -824,8 +816,6 @@ public sealed class AsciiString : ICharSequence, IEquatable<AsciiString>, ICompa
         return SubSequence(start, Length());
     }
 
-    // CLR: Java narrows CharSequence.subSequence to AsciiString covariantly; the CLR interface
-    // members are implemented explicitly so the public methods keep the AsciiString return type.
     ICharSequence ICharSequence.SubSequence(int start)
     {
         return SubSequence(start);
@@ -905,7 +895,7 @@ public sealed class AsciiString : ICharSequence, IEquatable<AsciiString>, ICompa
      */
     public int IndexOf(ICharSequence subString, int start)
     {
-        // CLR: a null subString fails with ArgumentNullException instead of Java's implicit NPE.
+        // A null subString fails with ArgumentNullException instead of Java's implicit NPE.
         ArgumentNullException.ThrowIfNull(subString);
 
         int subCount = subString.Length();
@@ -1003,7 +993,7 @@ public sealed class AsciiString : ICharSequence, IEquatable<AsciiString>, ICompa
      */
     public int LastIndexOf(ICharSequence subString, int start)
     {
-        // CLR: a null subString fails with ArgumentNullException instead of Java's implicit NPE.
+        // A null subString fails with ArgumentNullException instead of Java's implicit NPE.
         ArgumentNullException.ThrowIfNull(subString);
 
         int subCount = subString.Length();
@@ -1098,7 +1088,6 @@ public sealed class AsciiString : ICharSequence, IEquatable<AsciiString>, ICompa
 
     public bool RegionMatchesIgnoreCase(int thisStart, ICharSequence seq, int start, int count)
     {
-        // CLR: Contract.Requires is compiled only with CONTRACTS_FULL, so the documented null check is explicit.
         ArgumentNullException.ThrowIfNull(seq);
 
         int thisLen = _length;
@@ -1389,7 +1378,6 @@ public sealed class AsciiString : ICharSequence, IEquatable<AsciiString>, ICompa
      */
     public AsciiString[] Split(char delim)
     {
-        // CLR: InternalThreadLocalMap.arrayList() is a JVM allocation cache; a local list is used.
         List<AsciiString> res = new List<AsciiString>();
 
         int start = 0;
@@ -1570,11 +1558,7 @@ public sealed class AsciiString : ICharSequence, IEquatable<AsciiString>, ICompa
         return (char)((B2c(_value[startWithOffset]) << 8) | B2c(_value[startWithOffset + 1]));
     }
 
-    // CLR adaptation: parse logical byte spans without allocating a string. Keep
-    // Netty's radix 2..36 grammar (optional '-', no '+', whitespace or prefixes).
-    // Invalid slices/radices are argument errors; malformed numbers are format
-    // errors and representable-range failures are overflow errors. TryParse leaves
-    // zero on numeric failure and still rejects invalid arguments.
+    // TryParse leaves zero on numeric failure and still rejects invalid arguments.
     public short ParseShort()
     {
         return ParseShort(10);
@@ -1771,10 +1755,8 @@ public sealed class AsciiString : ICharSequence, IEquatable<AsciiString>, ICompa
         return IntegerParseResult.Success;
     }
 
-    // CLR adaptation: retain Java's floating-point input grammar, using invariant
-    // BCL byte-span conversion for decimals and exact binary rounding for hex.
-    // Parse throws FormatException for numeric failure; TryParse returns false
-    // and zero. Overflow/underflow produce signed infinity/zero, as in Java.
+    // retain Java's floating-point input grammar, using invariant BCL byte-span conversion for decimals and exact
+    // binary rounding for hex. Parse throws FormatException for numeric failure.
     public float ParseFloat()
     {
         return ParseFloatingPoint<float>(AsSpan());
@@ -2154,8 +2136,8 @@ public sealed class AsciiString : ICharSequence, IEquatable<AsciiString>, ICompa
      * Used for the constants (which already stored in the JVM's string table) and in cases
      * where the guaranteed use of the {@link #toString()} method.
      */
-    // CLR adaptation: native string input preserves identity only when its UTF-16
-    // characters agree with the stored single-byte content. ToString() is the observer.
+    // native string input preserves identity only when its UTF-16 characters agree with the stored single-byte
+    // content.
     public static AsciiString Cached(string value)
     {
         ArgumentNullException.ThrowIfNull(value);
@@ -2341,8 +2323,6 @@ public sealed class AsciiString : ICharSequence, IEquatable<AsciiString>, ICompa
     }
 
 
-    // CLR: Java's private nested CharEqualityComparator family (interface named with the CLR I prefix).
-    // GeneralCaseInsensitiveCharEqualityComparator is replaced by ordinal-ignore-case UTF-16 comparison.
     private interface ICharEqualityComparator
     {
         bool Equals(char a, char b);

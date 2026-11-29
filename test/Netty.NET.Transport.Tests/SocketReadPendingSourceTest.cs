@@ -35,7 +35,6 @@ public class SocketReadPendingSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestReadPendingIsResetAfterEachRead0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestReadPendingIsResetAfterEachRead test name.
     private async Task TestReadPendingIsResetAfterEachRead0(ServerBootstrap sb, Bootstrap cb)
     {
         IChannel serverChannel = null;
@@ -61,7 +60,6 @@ public class SocketReadPendingSourceTest : AbstractSocketTest
             clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
 
             // 4 bytes means 2 read loops for TestNumReadsRecvByteBufAllocator
-            // CLR: the source does not wait for this write; its returned Task is not observed either.
             _ = clientChannel.WriteAndFlushAsync(RandomBufferType(clientChannel.Alloc(), new byte[4], 0, 4));
 
             // 4 bytes means 2 read loops for TestNumReadsRecvByteBufAllocator
@@ -164,8 +162,6 @@ public class SocketReadPendingSourceTest : AbstractSocketTest
             this.numReads = numReads;
         }
 
-        // CLR: the source's covariant ExtendedHandle newHandle() returns IRecvByteBufAllocator.IHandle here, and its
-        // anonymous ExtendedHandle is the nested ExtendedHandle class, which reads numReads from its allocator.
         public IRecvByteBufAllocator.IHandle NewHandle()
         {
             return new ExtendedHandle(this);

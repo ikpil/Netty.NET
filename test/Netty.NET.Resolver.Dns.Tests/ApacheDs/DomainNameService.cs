@@ -1,13 +1,5 @@
-// CLR: test-only stand-in for org.apache.directory.server.dns.service.DomainNameService of apacheds-protocol-dns
-// 2.0.0.AM27:
+// Test fixture adapted from org.apache.directory.server.dns.service.DomainNameService of apacheds-protocol-dns 2.0.0.AM27.
 // https://github.com/apache/directory-server/blob/2.0.0.AM27/protocol-dns/src/main/java/org/apache/directory/server/dns/service/DomainNameService.java
-// The reply the tests receive is built here: every question's records come from RecordStore.getRecords; a null or
-// empty set throws DnsException(NAME_ERROR) (DnsProtocolHandler turns any DnsException into an empty reply with that
-// code); otherwise the reply is a RESPONSE/QUERY message with the request's transaction id, recursion-desired flag and
-// question list, response code NO_ERROR, AA/TC/RA/Z/AD clear, the records in the set's iteration order as the answer
-// section, and new empty lists as the authority and additional sections. The final class with a private constructor
-// is a static class; the debug monitors keep their text (the I18n error keys ERR_153..155 are plain messages) and run
-// only when debug logging is enabled, through Common's InternalLoggerFactory logger.
 
 using System;
 using System.Collections.Generic;

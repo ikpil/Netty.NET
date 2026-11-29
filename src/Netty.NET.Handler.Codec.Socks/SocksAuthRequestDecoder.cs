@@ -27,8 +27,6 @@ namespace Netty.NET.Handler.Codec.Socks;
  * Decodes {@link ByteBuf}s into {@link SocksAuthRequest}.
  * Before returning SocksRequest decoder removes itself from pipeline.
  */
-// CLR: the new State enum with base.State(), goto case for the Java fall-through and InvalidOperationException for
-// java.lang.Error, with the evidence given in SocksInitRequestDecoder.cs.
 public class SocksAuthRequestDecoder : ReplayingDecoder<SocksAuthRequestDecoder.State>
 {
 
@@ -67,7 +65,6 @@ public class SocksAuthRequestDecoder : ReplayingDecoder<SocksAuthRequestDecoder.
             }
             case State.READ_PASSWORD:
             {
-                // CLR: (sbyte) keeps the signed Java length (see READ_USERNAME).
                 int fieldLength = (sbyte) byteBuf.ReadByte();
                 string password = byteBuf.ReadString(fieldLength, Encoding.ASCII);
                 @out.Add(new SocksAuthRequest(username, password));

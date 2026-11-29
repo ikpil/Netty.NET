@@ -37,13 +37,9 @@ namespace Netty.NET.Resolver.Dns.Tests;
  * is made, {@code newQuery(-1, ...)} builds a bogus datagram with id 65535,
  * and {@code sendQuery()} actually writes it to the channel.
  */
-// CLR: channel.eventLoop().newPromise() is a TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>> (the
-// promise type of DnsQueryContext); isDone() is Task.IsCompleted and cause() the exception of the faulted Task.
-// new InetSocketAddress(InetAddress.getLoopbackAddress(), 53) is IPEndPoint(IPAddress.Loopback, 53) (127.0.0.1, the
-// loopback address InetAddress.getLoopbackAddress() returns when IPv4 is preferred). IllegalStateException is
-// InvalidOperationException. AssertJ's assertThat(x).as(format, args).isGreaterThanOrEqualTo(0) is Assert.True with the
-// formatted description; the JUnit asserts with messages use XunitAssertMessages.AssertM and assertInstanceOf is
-// IsAssignableFrom. readOutbound() is ReadOutbound() and finishAndReleaseAll() FinishAndReleaseAll().
+// isDone() is Task.IsCompleted and cause() the exception of the faulted Task. new
+// InetSocketAddress(InetAddress.getLoopbackAddress(), 53) is IPEndPoint(IPAddress.Loopback, 53) (127.0.0.1, the
+// loopback address InetAddress.getLoopbackAddress() returns when IPv4 is preferred).
 public class DnsQueryContextTest
 {
 

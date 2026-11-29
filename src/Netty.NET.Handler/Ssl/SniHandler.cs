@@ -79,7 +79,6 @@ public class SniHandler : AbstractSniHandler<SslContext>
      *
      * @param mapping the mapping of domain name to {@link SslContext}
      */
-    // CLR: the Mapping view of DomainNameMapping is its Map method group (null stays null, as the cast does).
     public SniHandler(DomainNameMapping<SslContext> mapping)
         : this(mapping == null ? null : (Func<string, SslContext>) mapping.Map)
     {
@@ -157,8 +156,6 @@ public class SniHandler : AbstractSniHandler<SslContext>
      *
      * @see AsyncMapping#map(Object, Promise)
      */
-    // CLR: map(hostname, ctx.executor().newPromise()) is MapAsync(hostname): the mapping owns the returned Task, and
-    // AbstractSniHandler continues on the channel's executor.
     protected override Task<SslContext> Lookup(IChannelHandlerContext ctx, string hostname)
     {
         return mapping.MapAsync(hostname);
@@ -203,10 +200,6 @@ public class SniHandler : AbstractSniHandler<SslContext>
      *
      * It's also possible for the hostname argument to be {@code null}.
      */
-    // CLR: ReferenceCountUtil.safeRelease(sslHandler.engine()) releases the engine of a handler that did not reach
-    // the pipeline; the engine is the SslStream the handler created (SslHandler.engine() is internal, owner
-    // decision 2026-11-24), whose Dispose "Releases the unmanaged resources used by the SslStream"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslstream?view=net-10.0).
     protected virtual void ReplaceHandler(IChannelHandlerContext ctx, string hostname, SslContext sslContext)
     {
         SslHandler sslHandler = null;
@@ -240,9 +233,7 @@ public class SniHandler : AbstractSniHandler<SslContext>
         return sslHandler;
     }
 
-    // CLR: promise.setFailure(cause)/setSuccess(context) are Task.FromException/Task.FromResult ("Task.FromResult/
-    // Task.FromException are sufficient for synchronous adapters", docs/common-native-async-mapping.md); catch (Throwable)
-    // is catch (Exception). The cancellation token is not used, as the synchronous mapping cannot be cancelled.
+    // The cancellation token is not used, as the synchronous mapping cannot be cancelled.
     private sealed class AsyncMappingAdapter : IAsyncMapping<string, SslContext>
     {
         private readonly Func<string, SslContext> mapping;

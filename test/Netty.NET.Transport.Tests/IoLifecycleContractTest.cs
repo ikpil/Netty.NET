@@ -182,8 +182,8 @@ public class IoLifecycleContractTest
             using var peer = new TcpClient();
             await peer.ConnectAsync((IPEndPoint)listener.LocalAddress, TestContext.Current.CancellationToken);
             await server.CloseFuture.WaitAsync(TestContext.Current.CancellationToken);
-            // CLR: AbstractUnsafe.close completes closeFuture before fireChannelInactiveAndDeregister runs as a
-            // later loop task (invokeLater), so wait for channelInactive before reading the loop-owned list.
+            // AbstractUnsafe.close completes closeFuture before fireChannelInactiveAndDeregister runs as a later loop
+            // task (invokeLater), so wait for channelInactive before reading the loop-owned list.
             await observer.Inactive.Task.WaitAsync(TestContext.Current.CancellationToken);
             Assert.Equal(new[] { "complete", "error", "inactive" }, observer.Events);
             Assert.Equal(1, server.Attempts);

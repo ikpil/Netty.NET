@@ -28,8 +28,6 @@ public class DefaultThreadFactoryTest
     {
         // install security manager that only allows parent thread groups to mess with descendant thread groups
         // so we can restore the security manager at the end of the test
-        // CLR: SecurityManager is unavailable. Verify the inherited identities and
-        // original task count directly; this does not test a JVM permission policy.
 
         // holder for the thread factory, plays the role of a global singleton
         DefaultThreadFactory factory = null;
@@ -109,8 +107,6 @@ public class DefaultThreadFactoryTest
     public void TestDefaultThreadFactoryInheritsThreadGroupFromSecurityManager()
     {
         // so we can restore the security manager at the end of the test
-        // CLR: no process-wide security manager or implicit security-manager group
-        // exists. The explicit-group constructor is verified independently above.
         throw new NotSupportedException("JVM SecurityManager is not available on the CLR.");
     }
 

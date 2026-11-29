@@ -42,16 +42,11 @@ public class DatagramConnectNotExistsSourceTest : AbstractClientSocketTest
         await Run(TestContext.Current, TestConnectNotExists0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestConnectNotExists test name.
     private async Task TestConnectNotExists0(Bootstrap cb)
     {
         // Currently not works on windows
         // See https://github.com/netty/netty/issues/11285
-        // CLR: assumeFalse is xUnit v3's Assert.SkipWhen, which "will skip the test if condition is true"
-        // (https://xunit.net/docs/getting-started/v3/whats-new).
         Assert.SkipWhen(PlatformDependent.IsWindows(), "assumeFalse(PlatformDependent.isWindows())");
-        // CLR: the ImmediateEventExecutor Promise<Throwable> is a TaskCompletionSource<Exception>; trySuccess is
-        // TrySetResult.
         TaskCompletionSource<Exception> promise =
                 new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
         cb.Handler(new ExceptionPromiseHandler(promise));
@@ -76,8 +71,8 @@ public class DatagramConnectNotExistsSourceTest : AbstractClientSocketTest
         }
         finally
         {
-            // CLR: a failed connect Task carries no channel; Bootstrap.ConnectAsync closes the channel of a failed
-            // connect itself, so only a connected channel is closed here, without waiting, as in the source.
+            // A failed connect Task carries no channel; Bootstrap.ConnectAsync closes the channel of a failed connect
+            // itself, so only a connected channel is closed here, without waiting, as in the source.
             if (future.IsCompletedSuccessfully)
             {
                 _ = future.Result.CloseAsync();
@@ -85,7 +80,6 @@ public class DatagramConnectNotExistsSourceTest : AbstractClientSocketTest
         }
     }
 
-    // CLR: C# has no anonymous classes.
     private sealed class ExceptionPromiseHandler(TaskCompletionSource<Exception> promise) : ChannelInboundHandlerAdapter
     {
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)

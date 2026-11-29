@@ -24,13 +24,10 @@ namespace Netty.NET.Example.Stomp;
 /**
  * STOMP client inbound handler implementation, which just passes received messages to listener
  */
-// CLR: the Java interfaces StompFrame and StompHeaders are IStompFrame and IStompHeaders, whose header name constants
-// are static fields of the interface. The headers hold ICharSequence values (codec-stomp), so a String value is wrapped
+// The Java interfaces StompFrame and StompHeaders are IStompFrame and IStompHeaders, whose header name constants are
+// static fields of the interface. The headers hold ICharSequence values (codec-stomp), so a String value is wrapped
 // in the Common StringCharSequence, as the codec-stomp tests do. "some payload".getBytes() encodes with the platform
-// default charset, UTF-8 since JDK 18 (JEP 400), so it is Encoding.UTF8.GetBytes. IllegalStateException is
-// InvalidOperationException, an enum's ToString() is its constant name as Enum.toString() is, writeAndFlush/close
-// discard their Tasks as Java discards the futures, and cause.printStackTrace() writes Exception.ToString() to
-// Console.Error.
+// default charset, UTF-8 since JDK 18 (JEP 400), so it is Encoding.UTF8.GetBytes.
 public class StompClientHandler : SimpleChannelInboundHandler<IStompFrame>
 {
 

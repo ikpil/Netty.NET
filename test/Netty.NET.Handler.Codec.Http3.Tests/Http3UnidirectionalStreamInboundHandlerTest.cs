@@ -24,19 +24,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: @AfterEach tearDown() is Dispose() (xUnit creates a test class instance per test case and disposes it after
-// the case). The display-name patterns have no xUnit counterpart. The private helper testPushStream(boolean,
-// long), which overloads a test name, is TestPushStream0 (xUnit1024; docs/codec-http-porting.md, Shared CLR
-// adaptations). The static imports of Http3CodecUtils' stream types are qualified, and QpackSensitivityDetector is
-// the interface IQpackSensitivityDetector. LongFunction<ChannelHandler> is Func<long, IChannelHandler>, the
-// Supplier lambdas of the QPACK handlers are Func<IChannelHandler>, the Http3FrameCodecFactory lambda (v, __, ___,
-// ____) -> new CodecHandler() is the private nested class CodecHandlerFactory, the
-// NonStandardHttp3SettingsValidator lambda (id, v) -> false the private nested class NoNonStandardSettings, and
-// the anonymous Http3PushStreamClientInitializer the private nested class CodecPushStreamClientInitializer.
-// Class<? extends ChannelHandler> is Type and pipeline().context(Class) is Pipeline.Context(Type) (it matches
-// subclasses, as Class.isAssignableFrom). parent.createStream(...).get() is the result of the completed Task of
-// CreateStreamAsync (GetAwaiter().GetResult()). ChannelHandlerAdapter is abstract in both. The throws clauses and
-// @Nullable (org.jetbrains.annotations) have no counterpart.
 public class Http3UnidirectionalStreamInboundHandlerTest : IDisposable
 {
 
@@ -164,7 +151,6 @@ public class Http3UnidirectionalStreamInboundHandlerTest : IDisposable
         TestPushStream0(server, 2);
     }
 
-    // CLR: testPushStream(boolean, long) (see the type comment).
     private void TestPushStream0(bool server, long maxPushId)
     {
         Setup(server);
@@ -325,7 +311,6 @@ public class Http3UnidirectionalStreamInboundHandlerTest : IDisposable
                         qpackDecoder), () => new QpackDecoderHandler(qpackEncoder));
     }
 
-    // CLR: the Http3FrameCodecFactory lambda (v, __, ___, ____) -> new CodecHandler() of newUniStreamInboundHandler.
     private sealed class CodecHandlerFactory : Http3FrameCodec.IHttp3FrameCodecFactory
     {
         public IChannelHandler NewCodec(IHttp3FrameTypeValidator validator, IHttp3RequestStreamCodecState encodeState,
@@ -336,7 +321,6 @@ public class Http3UnidirectionalStreamInboundHandlerTest : IDisposable
         }
     }
 
-    // CLR: the NonStandardHttp3SettingsValidator lambda (id, v) -> false of newUniStreamInboundHandler.
     private sealed class NoNonStandardSettings : Http3Settings.INonStandardHttp3SettingsValidator
     {
         public bool Validate(long id, long value)

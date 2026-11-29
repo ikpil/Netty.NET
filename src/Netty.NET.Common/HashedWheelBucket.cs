@@ -72,7 +72,6 @@ internal sealed class HashedWheelBucket
                 else
                 {
                     // The timeout was placed into a wrong slot. This should never happen.
-                    // CLR: String.format formats with the default locale; CurrentCulture is its counterpart.
                     throw new InvalidOperationException(string.Create(CultureInfo.CurrentCulture, $"timeout.deadline ({timeout._deadline}) > deadline ({deadline})"));
                 }
             }

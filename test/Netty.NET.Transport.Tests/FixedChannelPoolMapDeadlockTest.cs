@@ -37,8 +37,6 @@ public class FixedChannelPoolMapDeadlockTest
     [Fact]
     public async Task TestDeadlockOnAcquire()
     {
-        // CLR: each one-child group supplies the independent DefaultEventLoop used by the source.
-        // Native IEventLoop does not implement the source EventLoopGroup facade.
         var groups = Enumerable.Range(0, 4).Select(_ => new DefaultEventLoopGroup(1)).ToArray();
         var threadA1 = groups[0].Next();
         var threadA2 = groups[1].Next();

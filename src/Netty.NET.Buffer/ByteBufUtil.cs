@@ -236,15 +236,12 @@ public static class ByteBufUtil
         }
     }
 
-    // CLR: separate holders avoid a cycle when an allocator singleton initializes before
-    // the global selector. Utility calls alone need not construct any allocator.
     internal static IByteBufAllocator DefaultAllocator => DefaultAllocatorHolder.Instance;
     internal static bool PreferDirect => DirectPreference.Value;
 
     private static class DirectPreference
     {
         // We should always prefer direct buffers by default if we can use a Cleaner to release direct buffers.
-        // CLR: SafeHandle-backed native owners provide reliable release without JVM Cleaner detection.
         internal static readonly bool Value = !SystemPropertyUtil.GetBoolean("io.netty.noPreferDirect", false);
         static DirectPreference()
         {
@@ -585,7 +582,6 @@ public static class ByteBufUtil
             return 0;
         }
 
-        // CLR: materialize logical scalar bytes for aggregates; keep the contiguous storage Span search path.
         ReadOnlySpan<byte> input = needle.SupportsDirectSearch && needle.TryGetReadOnlyMemory(needle.ReaderIndex, needle.ReadableBytes, out var needleMemory)
             ? needleMemory.Span : SearchBytes(needle);
         ReadOnlySpan<byte> data = haystack.SupportsDirectSearch && haystack.TryGetReadOnlyMemory(haystack.ReaderIndex, haystack.ReadableBytes, out var haystackMemory)
@@ -667,7 +663,6 @@ public static class ByteBufUtil
         int length = i;
 
         // !ASCII is packed in a separate method to let the ASCII case be smaller
-        // CLR: keep the remainder in this method; no JVM inlining policy is reproduced.
         for (; i < text.Length; ++i)
         {
             char c = text[i];
@@ -675,7 +670,6 @@ public static class ByteBufUtil
             if (c < 0x800)
             {
                 // branchless version of: (c <= 127 ? 0:1) + 1
-                // CLR: use the direct conditional and checked arithmetic.
                 length = checked(length + (c <= 127 ? 1 : 2));
             }
             else if (char.IsSurrogate(c))
@@ -751,7 +745,6 @@ public static class ByteBufUtil
         ArgumentNullException.ThrowIfNull(buffer);
         ArgumentOutOfRangeException.ThrowIfNegative(reserveBytes);
 
-        // CLR: reject an undersized reservation before modifying storage; Java's unchecked path can overrun it.
         int length = Utf8Bytes(text);
         if (reserveBytes < length)
         {
@@ -795,14 +788,12 @@ public static class ByteBufUtil
     }
 
     // safe byte[] Fast-Path implementation
-    // CLR: the same wire kernel targets a bounded span for both managed and native storage.
     private static int EncodeUtf8(ReadOnlySpan<char> text, Span<byte> destination)
     {
         int written = 0;
 
         // We can use the _set methods as these not need to do any index checks and reference checks.
         // This is possible as we called ensureWritable(...) before.
-        // CLR: the bounded destination span replaces the unchecked Java _set methods.
         for (int i = 0; i < text.Length; ++i)
         {
             char c = text[i];
@@ -832,7 +823,6 @@ public static class ByteBufUtil
 
                 // Extra method is copied here to NOT allow inlining of writeUtf8
                 // and increase the chance to inline CharSequence::charAt instead
-                // CLR: no JVM inlining strategy is reproduced; the original comment records the source rationale.
                 char c2 = text[i];
                 if (!char.IsLowSurrogate(c2))
                 {
@@ -1127,11 +1117,10 @@ public static class ByteBufUtil
     }
 
     /* Separate class so that the expensive static initialization is only done when needed */
-    // CLR: BCL conversion and computed row padding replace HexUtil and its Java lookup tables.
     private static void AppendPrettyHexRow(StringBuilder dump, ReadOnlySpan<byte> bytes, int row, int absoluteIndex)
     {
         // Generate the lookup table for the start-offset header in each row (up to 64KiB).
-        // CLR: preserve the cached-vs-fallback label rule without caching row strings.
+        // Preserve the cached-vs-fallback label rule without caching row strings.
         int label = row < 4096 ? row * 16 : absoluteIndex;
         dump.Append(StringUtil.NEWLINE).Append('|').Append(label.ToString("x8", CultureInfo.InvariantCulture)).Append('|');
 
@@ -1173,9 +1162,7 @@ public static class ByteBufUtil
         ByteBuf.LeakDetector.SetLeakListener(leakListener);
     }
 
-    // CLR: ByteBuf's unsuffixed word operations are always big endian. Explicit LE methods
-    // replace Java's mutable byte-order facade. The unsigned 16-bit result uses ushort.
-    // Accessibility is an observation, not a retain token or a guarantee against a concurrent release.
+    // ByteBuf's unsuffixed word operations are always big endian.
     /**
      * @return whether the specified buffer has a nonzero ref count
      */
@@ -1356,7 +1343,6 @@ public static class ByteBufUtil
 /**
      * Aborts on a byte which is not a valid ASCII character.
      */
-    // CLR: Ascii.IsValid replaces the Java ByteProcessor's signed-byte check.
 /**
      * Returns {@code true} if the specified {@link ByteBuf} starting at {@code index} with {@code length} is valid
      * ASCII text, otherwise return {@code false}.
@@ -1421,8 +1407,6 @@ public static class ByteBufUtil
      */
     private static bool IsUtf8Text(ReadOnlySequence<byte> bytes)
     {
-        // CLR: Utf8.IsValid and the strict incremental decoder implement the original
-        // RFC 3629 rules. Original algorithm notes are retained below; no Java state machine is needed.
         // 1 byte
         // 2 bytes
         //

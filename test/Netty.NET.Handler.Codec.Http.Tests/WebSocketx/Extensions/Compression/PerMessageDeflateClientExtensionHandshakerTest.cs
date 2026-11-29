@@ -28,8 +28,6 @@ using static Netty.NET.Handler.Codec.Http.WebSocketx.Extensions.Compression.PerM
 
 namespace Netty.NET.Handler.Codec.Http.Tests.WebSocketx.Extensions.Compression;
 
-// CLR: The two text assertions pass the literal first, as xUnit expects the expected value first (analyzer
-// xUnit2000), where Java passes it second.
 public class PerMessageDeflateClientExtensionHandshakerTest
 {
 

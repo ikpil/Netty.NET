@@ -24,17 +24,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Resolver.Dns.Tests;
 
-// CLR: the static GROUP is created by the static field initializer and the @AfterAll shutdownEventLoopGroup() runs
-// from the class fixture AfterAll, which xUnit disposes after the last test of the class
-// (https://xunit.net/docs/shared-context, "Class Fixtures"; as handler's FlowControlHandlerTest);
-// shutdownGracefully() is ShutdownGracefullyAsync() without waiting, as in the source. @BeforeEach setUp() is the
-// constructor and @AfterEach tearDown() is Dispose(), which close() maps to. datagramChannelType(NioDatagramChannel.class)
-// is DatagramChannelType(typeof(NioDatagramChannel)). The static import of Cache.MAX_SUPPORTED_TTL_SECS is the const
-// Cache<object>.MAX_SUPPORTED_TTL_SECS (the generic class has one value for every type argument). AssertJ's
-// containsExactly is Assert.Equal over the sequences, isSameAs is Assert.Same, isInstanceOf Assert.IsAssignableFrom and
-// isEqualTo Assert.Equal. The test classes are public, as xUnit requires; the nested test doubles implement the I-prefixed
-// interfaces (InetAddress is IPAddress, InetSocketAddress EndPoint, Throwable Exception, EventLoop IEventLoop, DnsRecord
-// IDnsRecord) and UnsupportedOperationException is NotSupportedException.
 public class DnsNameResolverBuilderTest : IClassFixture<DnsNameResolverBuilderTest.AfterAll>, IDisposable
 {
     private static readonly IEventLoopGroup GROUP = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());

@@ -28,16 +28,6 @@ namespace Netty.NET.Handler.Codec.Spdy;
  * {@link HttpMessage} if one is not present. This makes it possible to just re-use plan handlers current used
  * for HTTP.
  */
-// CLR: MessageToMessageCodec<Object, HttpMessage> is the codec-base MessageToMessageCodec<object, IHttpMessage> with
-// typeof(...) matchers. The ArrayDeque<Integer> queue is a LinkedList<int>, because remove(Object) removes the first
-// occurrence of a value from the middle of the queue: LinkedList.Remove(T) "Removes the first occurrence of the
-// specified value"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.linkedlist-1.remove?view=net-10.0); poll()
-// returns the first value or null when the queue is empty
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ArrayDeque.html). ArrayDeque rejects a null
-// element with NullPointerException, which the unboxed add of a null getInt(...) result here keeps as
-// ArgumentNullException (the CheckNotNull mapping, docs/codec-base-porting.md). headers().getInt(name) returns int? as
-// the Java Integer.
 public class SpdyHttpResponseStreamIdHandler : MessageToMessageCodec<object, IHttpMessage>
 {
     private const int NO_ID = -1;

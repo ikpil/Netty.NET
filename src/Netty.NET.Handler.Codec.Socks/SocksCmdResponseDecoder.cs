@@ -28,9 +28,6 @@ namespace Netty.NET.Handler.Codec.Socks;
  * Decodes {@link ByteBuf}s into {@link SocksCmdResponse}.
  * Before returning SocksResponse decoder removes itself from pipeline.
  */
-// CLR: the new State enum with base.State(), goto case for the Java fall-through and InvalidOperationException for
-// java.lang.Error, with the evidence given in SocksInitRequestDecoder.cs; the switch over SocksAddressType is an
-// if/else chain (see SocksAddressType.cs).
 public class SocksCmdResponseDecoder : ReplayingDecoder<SocksCmdResponseDecoder.State>
 {
 

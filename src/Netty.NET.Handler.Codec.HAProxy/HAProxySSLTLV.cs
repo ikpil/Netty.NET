@@ -26,9 +26,6 @@ namespace Netty.NET.Handler.Codec.HAProxy;
  * Represents a {@link HAProxyTLV} of the type {@link HAProxyTLV.Type#PP2_TYPE_SSL}.
  * This TLV encapsulates other TLVs and has additional information like verification information and a client bitfield.
  */
-// CLR: java.util.List is IList<T> and Collections.unmodifiableList, an unmodifiable view, is a ReadOnlyCollection<T>
-// wrapper over the list (https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1.asreadonly). The
-// client bit field stays a byte (owner decision); the package-private constructor and contentNumBytes() are internal.
 public sealed class HAProxySSLTLV : HAProxyTLV
 {
 
@@ -127,9 +124,7 @@ public sealed class HAProxySSLTLV : HAProxyTLV
         return 5 + tlvNumBytes; // clientBit(1) + verify(4) + tlvs
     }
 
-    // CLR: typeByteValue and client are Java bytes, which string conversion prints signed (-128..127,
-    // https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.2.1); the C# bytes are unsigned, so they are
-    // printed through sbyte with the invariant culture to keep the Java text. Numbers use the invariant culture.
+    // The C# bytes are unsigned, so they are printed through sbyte with the invariant culture to keep the Java text.
     public override string ToString()
     {
         return StringUtil.SimpleClassName(this) +

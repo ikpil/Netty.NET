@@ -39,7 +39,6 @@ public class CompositeBufferGatheringWriteSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestSingleCompositeBufferWrite0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestSingleCompositeBufferWrite test name.
     private async Task TestSingleCompositeBufferWrite0(ServerBootstrap sb, Bootstrap cb)
     {
         IChannel serverChannel = null;
@@ -47,12 +46,8 @@ public class CompositeBufferGatheringWriteSourceTest : AbstractSocketTest
 
         try
         {
-            // CLR: CountDownLatch(1) is a TaskCompletionSource, and AtomicReference<Object> is a StrongBox<object>
-            // updated with Interlocked.
             TaskCompletionSource latch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             StrongBox<object> clientReceived = new StrongBox<object>();
-            // CLR: ActionChannelInitializer carries the initChannel body of each anonymous ChannelInitializer, and the
-            // anonymous handlers they add are the nested SingleCompositeBufferServerHandler and ClientHandler classes.
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
                     ch.Pipeline.AddLast(new SingleCompositeBufferServerHandler())));
             cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
@@ -102,7 +97,6 @@ public class CompositeBufferGatheringWriteSourceTest : AbstractSocketTest
     {
     }
 
-    // CLR: xUnit1024 forbids overloading the TestCompositeBufferPartialWriteDoesNotCorruptData test name.
     private async Task TestCompositeBufferPartialWriteDoesNotCorruptData0(ServerBootstrap sb, Bootstrap cb)
     {
         // The scenario is the following:
@@ -160,8 +154,6 @@ public class CompositeBufferGatheringWriteSourceTest : AbstractSocketTest
         }
     }
 
-    // CLR: the anonymous ChannelFutureListener becomes a continuation of the write Task (this port's outbound
-    // operations return Tasks, IChannel.cs); IsCompletedSuccessfully is ChannelFuture.isSuccess().
     private static void CloseOnFailure(Task future, IChannelHandlerContext ctx)
     {
         _ = future.ContinueWith(f =>
@@ -176,9 +168,6 @@ public class CompositeBufferGatheringWriteSourceTest : AbstractSocketTest
         }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
     }
 
-    // CLR: java.io.IOException covers the JDK's socket I/O failures, but a CLR SocketException derives from
-    // Win32Exception, not IOException (https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socketexception),
-    // so both types take the source's IOException branch, as AbstractNioByteChannel's read-error handling does.
     private static bool IsIOException(Exception cause)
     {
         return cause is IOException || cause is SocketException;
@@ -254,8 +243,6 @@ public class CompositeBufferGatheringWriteSourceTest : AbstractSocketTest
         }
     }
 
-    // CLR: one named class replaces the two anonymous client handlers, which differ only in the number of bytes they
-    // expect (EXPECTED_BYTES or expectedContent.readableBytes()).
     private sealed class ClientHandler(
             CompositeBufferGatheringWriteSourceTest owner, int expectedBytes,
             StrongBox<object> clientReceived, TaskCompletionSource latch) : ChannelInboundHandlerAdapter
@@ -346,8 +333,6 @@ public class CompositeBufferGatheringWriteSourceTest : AbstractSocketTest
     private static byte[] NewRandomBytes(int size)
     {
         byte[] bytes = new byte[size];
-        // CLR: Random.Shared ("a thread-safe Random instance that may be used concurrently from any thread",
-        // https://learn.microsoft.com/en-us/dotnet/api/system.random.shared) replaces ThreadLocalRandom.current().
         Random.Shared.NextBytes(bytes);
         return bytes;
     }

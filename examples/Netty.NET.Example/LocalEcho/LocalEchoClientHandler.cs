@@ -18,9 +18,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Example.LocalEcho;
 
-// CLR: channelRead0 is protected as the abstract SimpleChannelInboundHandler.ChannelRead0 it overrides (an override
-// cannot change the accessibility). System.out.println(Object) is Console.WriteLine(object), and
-// cause.printStackTrace() writes Exception.ToString() to Console.Error.
 public class LocalEchoClientHandler : SimpleChannelInboundHandler<object>
 {
 

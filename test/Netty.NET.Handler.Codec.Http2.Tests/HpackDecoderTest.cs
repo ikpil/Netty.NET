@@ -44,14 +44,6 @@ using static Netty.NET.Common.AsciiString;
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
-// CLR: @BeforeEach is the constructor ("xUnit creates a new instance of the test class for every test that is
-// run", docs/codec-http-porting.md, Shared CLR adaptations), which calls the Java-named setUp().
-// mock(Http2Headers.class) is a loose Moq mock (Mock<IHttp2Headers>, its Object passed to the decoder);
-// verify(mock, times(n)).add(a, b) is Verify(m => m.Add(Cs(a), Cs(b)), Times.Exactly(n)), verifyNoMoreInteractions
-// is VerifyNoOtherCalls, reset is Reset, and Moq matches the AsciiString arguments with Equals as Mockito does
-// (https://github.com/devlooped/moq/wiki/Quickstart, recorded in docs/codec-http-porting.md). @CsvSource rows are
-// InlineData rows; '' is the empty string. Integer.MAX_VALUE is int.MaxValue. Header equality calls Equals
-// directly.
 public class HpackDecoderTest
 {
 
@@ -267,7 +259,6 @@ public class HpackDecoderTest
     [Fact]
     public void TestLiteralHuffmanEncodedWithPaddingGreaterThan7Throws()
     {
-        // CLR: the Java byte literal -1 is the octet 0xFF, written as unchecked((byte) -1).
         byte[] input = {0, (byte) 0x81, unchecked((byte) -1)};
         ByteBuf @in = Unpooled.WrappedBuffer(input);
 
@@ -499,9 +490,6 @@ public class HpackDecoderTest
 
         Decode(sb.ToString());
         mockHeaders.Verify(m => m.Add(Of(":authority"), Of(value)));
-        // CLR: Mockito's loop over mockingDetails(...).getInvocations() marks the calls of authority() and of
-        // contains(":authority") as verified; Moq marks the invocations that a Verify matches as verified, and
-        // Times.AtMost(int.MaxValue) accepts any number of them.
         mockHeaders.Verify(m => m.Authority(), Times.AtMost(int.MaxValue));
         mockHeaders.Verify(m => m.Contains(Of(":authority")), Times.AtMost(int.MaxValue));
         mockHeaders.VerifyNoOtherCalls();
@@ -1024,13 +1012,11 @@ public class HpackDecoderTest
         }
     }
 
-    // CLR: AsciiString.of(CharSequence) with a String argument.
     private static AsciiString Of(string s)
     {
         return AsciiString.Of(new StringCharSequence(s));
     }
 
-    // CLR: a String passed as a CharSequence.
     private static ICharSequence Cs(string s)
     {
         return new StringCharSequence(s);

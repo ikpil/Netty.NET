@@ -42,24 +42,10 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: SslProvider.OPENSSL and OPENSSL_REFCNT are library-not-ported (netty-tcnative; owner decision 2026-11-24,
-// docs/handler-ssl-design.md) and OpenSsl.isAvailable() has no counterpart, so data() holds the JDK pair only.
-// @ParameterizedTest with @MethodSource is [Theory] with [MemberData], and @Timeout(value, MILLISECONDS) the
-// Timeout of the [Theory], which xUnit applies to async tests. Promise/Future/ChannelFuture are
-// TaskCompletionSource/Task : get() and syncUninterruptibly() are awaits, awaitUninterruptibly() an await that
-// suppresses the failure (ConfigureAwaitOptions.SuppressThrowing | ContinueOnCapturedContext, xUnit1030),
-// isSuccess() is IsCompletedSuccessfully and PromiseNotifier.cascade(future, promise) is a continuation that
-// copies the outcome with TrySetFromTask. The bootstrap API is asynchronous, new InetSocketAddress(0) is the
-// wildcard IPEndPoint and ConnectAddress(...) connects to it through the loopback address; Class<? extends
-// Channel> is a Type for Bootstrap.Channel(Type). SSLException is AuthenticationException (ssl design decision 3),
-// IllegalStateException InvalidOperationException, CountDownLatch CountdownEvent, AtomicBoolean the Common type
-// and ThreadLocalRandom.current() Random.Shared.
 #pragma warning disable xUnit1069 // The tests' helpers wait with TestContext.Current.CancellationToken themselves.
 public class ParameterizedSslHandlerTest
 {
 
-    // CLR: PARAMETERIZED_NAME is the JUnit display-name pattern of the @ParameterizedTest annotations; xUnit names theory
-    // cases by their arguments, so the constant only documents the original names.
     private const string PARAMETERIZED_NAME = "{index}: clientProvider={0}, {index}: serverProvider={1}";
 
     public static IEnumerable<object[]> Data()
@@ -103,9 +89,6 @@ public class ParameterizedSslHandlerTest
                 false, false, false);
     }
 
-    // CLR: new SslHandler(sslCtx.newEngine(alloc)) wraps an engine of the context without the context's startTls;
-    // newEngine is not ported, and the context's NewHandler(alloc, startTls: false) builds that SslHandler for the
-    // same fresh engine options, so the letHandlerCreate*Engine == false paths call it.
     private static async Task CompositeBufSizeEstimationGuaranteesSynchronousWrite(
             SslProvider serverProvider, SslProvider clientProvider,
             bool serverDisableWrapSize,
@@ -353,17 +336,8 @@ public class ParameterizedSslHandlerTest
         }
     }
 
-    // CLR: the anonymous SimpleTrustManagerFactory (a JCA SPI class that is jvm-only-replaced) hands out one
-    // X509TrustManager, which is a RemoteCertificateValidationCallback (ssl design decision 3, as
-    // InsecureTrustManagerFactory): the server's callback only sees client certificates, so it is checkClientTrusted,
-    // and a client-mode sender would be checkServerTrusted (decided by SslStream.IsServer, as InsecureTrustManagerFactory
-    // does). engineInit(KeyStore), engineInit(ManagerFactoryParameters) and getAcceptedIssuers() have no callback
-    // counterpart. A trust manager fails verification by throwing CertificateException, which JSSE turns into the alert;
-    // a validation callback fails it by returning false, after which SslStream creates the fatal alert
-    // (CreateFatalHandshakeAlertToken), while an exception thrown by the callback ends the handshake without one
-    // (https://raw.githubusercontent.com/dotnet/runtime/main/src/libraries/System.Net.Security/src/System/Net/Security/SslStream.Protocol.cs),
-    // so the failed check returns false. ResourcesUtil.getFile(getClass(), name) is the resource deployed next to the
-    // test assembly.
+    // Return false from the validation callback to send a fatal alert. Throwing ends authentication without that
+    // alert.
     [Theory(Timeout = 30000)]
     [MemberData(nameof(Data))]
     public async Task TestAlertProducedAndSend(SslProvider clientProvider, SslProvider serverProvider)
@@ -426,12 +400,10 @@ public class ParameterizedSslHandlerTest
     {
         if (sender is SslStream stream && stream.IsServer)
         {
-            // CLR: checkClientTrusted(x509Certificates, s).
             // Fail verification which should produce an alert that is send back to the client.
             return false;
         }
 
-        // CLR: checkServerTrusted(x509Certificates, s).
         // NOOP
         return true;
     }
@@ -519,8 +491,6 @@ public class ParameterizedSslHandlerTest
         await TestCloseNotify0(clientProvider, serverProvider, 0, false);
     }
 
-    // CLR: xUnit1024 forbids overloading a test name, so the helper testCloseNotify(...) ends in 0, as
-    // CipherSuiteConverterTest's helpers do. SignatureException is CryptographicException (ssl wave 1).
     private async Task TestCloseNotify0(SslProvider clientProvider, SslProvider serverProvider,
                                  long closeNotifyReadTimeout, bool timeout)
     {
@@ -849,10 +819,7 @@ public class ParameterizedSslHandlerTest
         return handler;
     }
 
-    // CLR: cause.printStackTrace(PrintStream) writes Throwable.toString() and the stack trace, which
-    // Exception.ToString() returns ("the name of the class that threw the current exception, the message,... and
-    // the stack trace", https://learn.microsoft.com/en-us/dotnet/api/system.exception.tostring?view=net-10.0); the
-    // ByteArrayOutputStream/PrintStream pair is a MemoryStream written through a StreamWriter,
+    // The ByteArrayOutputStream/PrintStream pair is a MemoryStream written through a StreamWriter,
     // out.toString(charsetName) decodes it with Encoding.GetEncoding(name), which throws ArgumentException for an
     // unknown name as toString(String) throws UnsupportedEncodingException.
     private sealed class ReentryWriteSslHandshakeHandler : SimpleChannelInboundHandler<ByteBuf>
@@ -941,7 +908,7 @@ public class ParameterizedSslHandlerTest
 
     // ---- CLR-only helpers -----------------------------------------------------------------------------------------
 
-    // CLR: group.next().newPromise(): a TaskCompletionSource whose continuations do not run inside the completing call.
+    // group.next().newPromise(): a TaskCompletionSource whose continuations do not run inside the completing call.
     private static TaskCompletionSource NewPromise()
     {
         return new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -958,7 +925,6 @@ public class ParameterizedSslHandlerTest
                 TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
     }
 
-    // CLR: Future.cause(): null on success or while pending; a cancelled Task's cause is a TaskCanceledException.
     private static Exception CauseOf(Task future)
     {
         if (future.IsFaulted)
@@ -969,15 +935,11 @@ public class ParameterizedSslHandlerTest
         return future.IsCanceled ? new TaskCanceledException(future) : null;
     }
 
-    // CLR: a boolean concatenated into a Java string is "true"/"false".
     private static string BoolText(bool value)
     {
         return value ? "true" : "false";
     }
 
-    // CLR: CountDownLatch.countDown() does nothing once the count is zero, while CountdownEvent.Signal() throws
-    // InvalidOperationException when "The current instance is already set"
-    // (https://learn.microsoft.com/dotnet/api/system.threading.countdownevent.signal), as FlowControlHandlerTest notes.
     private static void CountDown(CountdownEvent latch)
     {
         lock (latch)

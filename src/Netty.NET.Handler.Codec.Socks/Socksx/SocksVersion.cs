@@ -19,11 +19,6 @@ namespace Netty.NET.Handler.Codec.Socksx;
 /**
  * The version of SOCKS protocol.
  */
-// CLR: Java enum with a field and methods as a sealed class with static readonly constants and the constant-name
-// ToString(), with the evidence given in Netty.NET.Handler.Codec.Socks.SocksAddressType (SocksAddressType.cs); the
-// implicit values()/valueOf(String) are not used and not added. A switch over the constants is an if/else chain.
-// 0xff is the unsigned System.Byte 255 (owner decision, docs/common-clr-design.md); valueOf(byte) only compares for
-// equality.
 public sealed class SocksVersion
 {
     /**
@@ -60,7 +55,6 @@ public sealed class SocksVersion
     }
 
     private readonly byte b;
-    // CLR: the constant name that java.lang.Enum keeps for name() and toString().
     private readonly string name;
 
     private SocksVersion(string name, byte b)

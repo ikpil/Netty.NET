@@ -27,8 +27,6 @@ public class DatagramMulticastIPv6SourceTest : DatagramMulticastSourceTest
     {
         // Not works on windows atm.
         // See https://github.com/netty/netty/issues/11285
-        // CLR: assumeFalse is xUnit v3's Assert.SkipWhen, which "will skip the test if condition is true"
-        // (https://xunit.net/docs/getting-started/v3/whats-new).
         Assert.SkipWhen(PlatformDependent.IsWindows(), "assumeFalse(PlatformDependent.isWindows())");
         await base.TestMulticast0(sb, cb);
     }

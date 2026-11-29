@@ -29,7 +29,6 @@ namespace Netty.NET.Handler.Codec.Http2.Tests;
 /**
  * Utility class which allows easy writing of HTTP2 frames via {@link EmbeddedChannel#writeInbound(Object...)}.
  */
-// CLR: The write methods take the Async suffix of the C# frame writer.
 internal sealed class Http2FrameInboundWriter
 {
 
@@ -114,7 +113,6 @@ internal sealed class Http2FrameInboundWriter
         writer.WriteFrameAsync(ctx, frameType, streamId, flags, payload, NewPromise()).GetAwaiter().GetResult();
     }
 
-    // CLR: ctx.newPromise() of the context below, which returns channel.newPromise().
     private static TaskCompletionSource NewPromise()
     {
         return new TaskCompletionSource();

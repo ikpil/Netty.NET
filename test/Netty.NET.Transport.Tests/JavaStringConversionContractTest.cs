@@ -74,8 +74,6 @@ public class JavaStringConversionContractTest
         try
         {
             const string handler = "Netty.NET.Transport.Channels.ChannelInboundHandlerAdapter";
-            // CLR: simpleClassName spells the nested EmbeddedChannelPipeline Outer+Inner where the JVM prints
-            // EmbeddedChannel$EmbeddedChannelPipeline.
             Assert.Equal("EmbeddedChannel+EmbeddedChannelPipeline{(ChannelInboundHandlerAdapter#0 = " + handler
                          + "), (ChannelInboundHandlerAdapter#1 = " + handler + ")}", channel.Pipeline.ToString());
             Assert.Equal("ChannelHandlerContext(ChannelInboundHandlerAdapter#0, [id: 0xembedded, L:embedded - R:embedded])",

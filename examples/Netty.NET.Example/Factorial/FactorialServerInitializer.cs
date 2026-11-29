@@ -23,9 +23,6 @@ namespace Netty.NET.Example.Factorial;
 /**
  * Creates a newly configured {@link ChannelPipeline} for a server-side channel.
  */
-// CLR: SocketChannel is ISocketChannel and ChannelPipeline is IChannelPipeline. The public initChannel(SocketChannel)
-// widens the protected ChannelInitializer.initChannel; a C# override cannot change the accessibility of the virtual
-// method, so it stays protected.
 public class FactorialServerInitializer : ChannelInitializer<ISocketChannel>
 {
     private const int MAX_CONTENT_LENGTH = 65536;

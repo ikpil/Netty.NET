@@ -37,7 +37,6 @@ public abstract class AbstractAddressResolver<T> : IAddressResolver<T> where T :
      *                 by {@link #resolve(SocketAddress)}
      * @param addressType the type of the {@link SocketAddress} supported by this resolver
      */
-    // CLR: reified generics replace TypeParameterMatcher and its explicit Class overload.
     protected AbstractAddressResolver(IEventExecutor executor)
     {
         ArgumentNullException.ThrowIfNull(executor);
@@ -68,7 +67,6 @@ public abstract class AbstractAddressResolver<T> : IAddressResolver<T> where T :
      * Invoked by {@link #isResolved(SocketAddress)} to check if the specified {@code address} has been resolved
      * already.
      */
-    // CLR: the input can be DnsEndPoint even when the resolved T is IPEndPoint.
     protected abstract bool DoIsResolved(EndPoint address);
 
     public Task<T> ResolveAsync(EndPoint address, CancellationToken cancellationToken = default)

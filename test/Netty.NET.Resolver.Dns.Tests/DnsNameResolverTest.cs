@@ -50,62 +50,9 @@ namespace Netty.NET.Resolver.Dns.Tests;
 #pragma warning disable xUnit1051 // The resolver calls run without the test's cancellation token, as the source's futures do.
 #pragma warning disable xUnit1069 // @Timeout fails the test after the time; the resolver futures are not tied to the test's token, as in the source.
 
-// CLR: resolver-dns has no junit-platform.properties (only buffer, codec-http, codec-http2 and handler enable JUnit's
-// parallel mode), so the source runs its test classes one after another; xUnit runs test classes in parallel. This
-// class sets the process-wide DnsResolveContext.TRY_FINAL_CNAME_ON_ADDRESS_LOOKUPS, which every resolve reads, and its
-// timeouts are tight, so it runs in a collection with DisableParallelization, which is "guaranteed not to run in
-// parallel against any other test" (https://xunit.net/docs/running-tests-in-parallel), as handler's LoggingHandlerTest.
 [CollectionDefinition(nameof(DnsNameResolverTestCollection), DisableParallelization = true)]
 public sealed class DnsNameResolverTestCollection;
 
-// CLR: the apacheds-protocol-dns/MINA imports are the ApacheDs stand-in. The static fields and static blocks run
-// in their textual order in the static constructor; @BeforeAll init() and @AfterAll destroy() run from the class
-// fixture BeforeAndAfterAll, which xUnit creates before the first test of the class and disposes after the last
-// (https://xunit.net/docs/shared-context, "Class Fixtures"; as DnsNameResolverBuilderTest); shutdownGracefully()
-// is ShutdownGracefullyAsync() without waiting, as in the source. @ParameterizedTest
-// @EnumSource(DnsNameResolverChannelStrategy.class) is [Theory] [MemberData(nameof(ChannelStrategies))] over every
-// value of the C# enum (Enum.GetValues), and @Timeout(value, MILLISECONDS) is the theory's Timeout (xUnit fails an
-// async test that runs longer). The resolver API follows the resolver-dns mapping : resolve/resolveAll/query are
-// ResolveAsync/ResolveAllAsync/QueryAsync, syncUninterruptibly().getNow() is an awaited Task, close() is
-// Dispose(), future.cause() is DnsNameResolver.Cause(task) and awaitUninterruptibly() is the CLR-only
-// AwaitUninterruptibly helper; envelopes and records are released as in the source. java.net UnknownHostException
-// is Common's UnknownHostException. InetAddress is IPAddress, InetSocketAddress IPEndPoint (resolved) or
-// DnsEndPoint (unresolved), DnsRecord IDnsRecord, EventLoop IEventLoop, Throwable Exception,
-// ResolvedAddressTypes.IPV4_ONLY/... Ipv4Only/..., HashMap Dictionary, ConcurrentLinkedQueue ConcurrentQueue,
-// Collections.unmodifiableSet ImmutableHashSet. JUnit asserts with messages use XunitAssertMessages. A private
-// helper that overloads a test method name takes a trailing '_' (xUnit1024: test methods cannot have overloads).
-// CLR: inside a DnsNameResolver subclass the simple name ResolvedAddressTypes binds to the inherited
-// ResolvedAddressTypes() method, so the enum is written Netty.NET.Resolver.ResolvedAddressTypes there. The anonymous
-// DnsNameResolver subclasses use the internal (package-private) 25-argument constructor with
-// new ReflectiveChannelFactory<IDatagramChannel>(typeof(NioDatagramChannel)).NewChannel and
-// IHostsFileEntriesResolver.Default; newRedirectServerAddress is an internal override and newRedirectDnsServerStream a
-// protected internal override (core notes). getHostAddress() is the CLR-only GetHostAddress (the JDK text: uncompressed
-// IPv6 groups, as handler's IpSubnetFilterRule.GetHostAddress) and NetUtil.toAddressString NetUtil.ToAddressString.
-// assertThrows(T.class, executable) is Assert.ThrowsAnyAsync<T> over the awaited call (JUnit accepts subtypes;
-// docs/codec-http-porting.md: "assertThrows(T.class) is Assert.ThrowsAny<T>"), assertInstanceOf is
-// Assert.IsAssignableFrom, and AssertJ/JUnit size checks are Assert.Single/Empty/Contains (xUnit2013, xUnit2017).
-// Collections.singletonMap(k, v) is a one-entry dictionary, ConcurrentHashMap ConcurrentDictionary and
-// CopyOnWriteArrayList a ConcurrentQueue; group.shutdownGracefully(0, 0, SECONDS) of a test-local group is
-// ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero) without waiting.
-// CLR: the anonymous RecordStore, TestDnsServer, ChannelInboundHandlerAdapter,
-// DnsServerAddressStreamProvider and DnsServerResponseFeedbackAddressStream classes are named nested classes whose
-// constructors take the captured locals (C# anonymous types derive from Object and "can't add methods, events, or
-// custom operators", https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/anonymous-types,
-// as transport's SocketHalfClosedSourceTest records). Collections.singleton(...) and
-// Collections.emptySet()/emptyList() are ImmutableHashSet/ImmutableList, Collections.singletonMap(k, v) a one-entry
-// Dictionary<string, object>, LinkedHashSet Common's LinkedHashSet, ConcurrentLinkedQueue ConcurrentQueue
-// (poll() is TryDequeue, null when empty), AtomicBoolean/AtomicInteger/AtomicReference Common's (AtomicInteger.Set is
-// Interlocked.Exchange and returns the previous value, so getAndSet(0) is Set(0)); toLowerCase() is
-// ToLower(CultureInfo.CurrentCulture), as TestDnsServer maps it. InetAddress.getByAddress(bytes) is new IPAddress(bytes)
-// (https://learn.microsoft.com/en-us/dotnet/api/system.net.ipaddress.-ctor?view=net-10.0) and getHostAddress() of an
-// IPv4 address its ToString(). java.net.ServerSocket/Socket/DatagramSocket are BCL Sockets and the stream of a socket
-// is a NetworkStream over it; java.nio.ByteBuffer is the ApacheDs IoBuffer stand-in, which keeps the java.nio.Buffer
-// position/limit rules and big-endian order. ThreadInterruptedException is the CLR counterpart of InterruptedException
-// ("thrown when a Thread is interrupted while it is in a waiting state",
-// https://learn.microsoft.com/en-us/dotnet/api/system.threading.threadinterruptedexception?view=net-10.0) and
-// CountDownLatch is CountdownEvent ("signaled when its count reaches zero",
-// https://learn.microsoft.com/en-us/dotnet/api/system.threading.countdownevent?view=net-10.0), as handler-proxy's
-// ProxyHandlerTest maps it. getSuppressed() is Common's ThrowableUtil.GetSuppressed.
 [Collection(nameof(DnsNameResolverTestCollection))]
 public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAfterAll>
 {
@@ -359,7 +306,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
     }
 
-    // CLR: the values of @EnumSource(DnsNameResolverChannelStrategy.class).
     public static TheoryData<DnsNameResolverChannelStrategy> ChannelStrategies()
     {
         return new TheoryData<DnsNameResolverChannelStrategy>(Enum.GetValues<DnsNameResolverChannelStrategy>());
@@ -441,7 +387,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         _ = group.ShutdownGracefullyAsync();
     }
 
-    // CLR: @BeforeAll init() and @AfterAll destroy() (see the class header).
     public sealed class BeforeAndAfterAll : IDisposable
     {
         public BeforeAndAfterAll()
@@ -612,7 +557,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: resolver.resolveAll(key).getNow() of the assertion message is GetNow over the Task, null while it runs.
     [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestResolveA(DnsNameResolverChannelStrategy strategy)
@@ -696,8 +640,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         await TestNonCachedResolveEmptyHostName_(strategy, null);
     }
 
-    // CLR: SocketUtils.addressByName(inetHost) is InetAddress.getByName, which Resolver's DefaultNameResolver keeps
-    // with the JDK rules (null and "" are the loopback address; resolver-dns brief).
     private static async Task TestNonCachedResolveEmptyHostName_(DnsNameResolverChannelStrategy strategy,
                                                                  string inetHost)
     {
@@ -729,7 +671,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         await TestNonCachedResolveAllEmptyHostName_(strategy, null);
     }
 
-    // CLR: SocketUtils.allAddressesByName(inetHost) is InetAddress.getAllByName through DefaultNameResolver.
     private static async Task TestNonCachedResolveAllEmptyHostName_(DnsNameResolverChannelStrategy strategy,
                                                                     string inetHost)
     {
@@ -748,11 +689,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: assertEquals(unresolved, resolved.getHostName()) has no counterpart: IPAddress carries no host name (infra's
-    // DnsAddressDecoder drops the record name; infra notes "Host names"), so the results are keyed by the queried name,
-    // which the source asserts to be the host name. The type check compares IPAddress.AddressFamily with
-    // DnsNameResolver.AddressType(f) (Class<? extends InetAddress> is AddressFamily?, core notes). getHostAddress() is
-    // GetHostAddress.
     private static async Task<IDictionary<string, IPAddress>> TestResolve0(DnsNameResolver resolver,
                                                                             ISet<string> excludedDomains,
                                                                             DnsRecordType cancelledType)
@@ -805,9 +741,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         return results;
     }
 
-    // CLR: awaitUninterruptibly().getNow() of a successful query is the awaited envelope; ((ByteBufHolder)
-    // r).content() is the IByteBufHolder.Content of the record; StringBuilder.append(int) appends the decimal text
-    // (invariant culture).
     [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestQueryMx(DnsNameResolverChannelStrategy strategy)
@@ -948,7 +881,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: the interrupt flag of the negative lookup thread (see TestNegativeTtl).
     private sealed class InterruptFlag
     {
         private volatile bool value;
@@ -964,9 +896,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: assertThrows(Exception.class, () -> resolver.resolve(...).sync()) is Assert.ThrowsAny over the blocking
-    // wait of the Task (GetAwaiter().GetResult() rethrows the cause, as sync() does); this helper also runs on the
-    // negative lookup thread, which has no await. assertInstanceOf is Assert.IsAssignableFrom.
     private static UnknownHostException ResolveNonExistentDomain(DnsNameResolver resolver)
     {
         Exception e = Assert.ThrowsAny<Exception>(
@@ -1036,9 +965,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         await TestResolve0(strategy, ResolvedAddressTypes.Ipv6Only, NetUtil.LOCALHOST6, StringUtil.EMPTY_STRING);
     }
 
-    // CLR: AssertJ's assumeThat(x).isTrue()/isFalse()/isEqualTo/isNotEqualTo skip the test when the assumption does not
-    // hold; xUnit v3 skips dynamically with Assert.SkipUnless/SkipWhen (as infra's ReadSystem and handler's
-    // SniHandlerTest), with the assumption as the reason.
     [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestResolveLocalhostIpv4(DnsNameResolverChannelStrategy strategy)
@@ -1108,8 +1034,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         return output;
     }
 
-    // CLR: IPAddress is not an xUnit-serializable theory value, so the rows are enumerated when the theory runs
-    // (DisableDiscoveryEnumeration), as codec-http's DefaultHttpRequestTest does for its rows.
     [Theory]
     [MemberData(nameof(TestResolveLocalhostWithoutDNSArgs), DisableDiscoveryEnumeration = true)]
     public async Task TestResolveLocalhostWithoutDNSOrHostsFile(DnsNameResolverChannelStrategy strategy,
@@ -1379,8 +1303,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         await TestCNAMERecursiveResolveMultipleNameServers(strategy, false);
     }
 
-    // CLR: AtomicBoolean is Common's. assertEquals(firstName, resolvedAddress.getHostName()) has no counterpart
-    // (IPAddress carries no host name).
     private static async Task TestCNAMERecursiveResolveMultipleNameServers(DnsNameResolverChannelStrategy strategy,
                                                                            bool ipv4Preferred)
     {
@@ -1563,7 +1485,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         await TestResolveAll0(strategy, ResolvedAddressTypes.Ipv6Only, NetUtil.LOCALHOST6, null);
     }
 
-    // CLR: assertEquals(1, addresses.size()) is Assert.Single (xUnit2013).
     private static async Task TestResolveAll0(DnsNameResolverChannelStrategy strategy,
                                               ResolvedAddressTypes addressTypes, IPAddress expectedAddr, string name)
     {
@@ -1584,9 +1505,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: resolveAll(DnsQuestion) is ResolveAllAsync(IDnsQuestion) (Task<IReadOnlyList<IDnsRecord>>);
-    // awaitUninterruptibly().getNow() of a successful resolve is the awaited list; isGreaterThan(0) is
-    // Assert.True(count > 0) (infra's ResolvConfTest); ReferenceCountUtil.release is ReferenceCountUtil.Release.
     [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestResolveAllMx(DnsNameResolverChannelStrategy strategy)
@@ -1645,9 +1563,7 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: InetAddress.getByAddress("foo.com", bytes) is new IPAddress(bytes) (the host name has no place in
-    // IPAddress; infra notes "Host names"); the IPAddress constructor declares no UnknownHostException, so the
-    // catch that wraps it in an Error has no counterpart. The resolver is not closed, as in the source.
+    // The resolver is not closed, as in the source.
     [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestResolveAllHostsFile(DnsNameResolverChannelStrategy strategy)
@@ -1699,10 +1615,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         await TestResolveUnicode(strategy, false);
     }
 
-    // CLR: assertEquals(decode ? unicode : punycode, address.getHostName()) has no counterpart: decodeIdn only changes
-    // the host name the JDK stores in the resolved InetAddress, and IPAddress carries none (infra's DnsAddressDecoder
-    // drops the name and its IDN.toUnicode form). The resolution of the IDN names (queried in punycode) and the query
-    // observers are still verified; the decoded name itself is not observable.
     private static async Task TestResolveUnicode(DnsNameResolverChannelStrategy strategy, bool decode)
     {
         DnsNameResolver resolver = NewResolver(strategy, decode).Build();
@@ -1739,9 +1651,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         await SecondDnsServerShouldBeUsedBeforeCNAME(strategy, true);
     }
 
-    // CLR: new InetSocketAddress("127.0.0.1", 22) of a literal is new IPEndPoint(IPAddress.Parse("127.0.0.1"), 22)
-    // (resolver-dns brief); Collections.singleton(name) is ImmutableHashSet.Create; poll() is TryDequeue, size() Count,
-    // and assertEquals(1, size()) is Assert.Single (xUnit2013).
     private static async Task SecondDnsServerShouldBeUsedBeforeCNAME(
             DnsNameResolverChannelStrategy strategy, bool startDnsServer1)
     {
@@ -1902,7 +1811,7 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         await TestResolvesPreferredWhenNonPreferredFirst0(strategy, ResolvedAddressTypes.Ipv6Preferred);
     }
 
-    // CLR: The resolver is not closed, as in the source.
+    // The resolver is not closed, as in the source.
     private static async Task TestResolvesPreferredWhenNonPreferredFirst0(
             DnsNameResolverChannelStrategy strategy, ResolvedAddressTypes types)
     {
@@ -1973,7 +1882,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
 
         public ISet<IResourceRecord> GetRecords(QuestionRecord questionRecord)
         {
-            // CLR: NoSuchElementException is InvalidOperationException.
             if (!recordsIterator.MoveNext())
             {
                 throw new InvalidOperationException("no more records");
@@ -1983,15 +1891,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: the anonymous DnsNameResolver subclass is the nested RedirectToAuthorityDnsNameResolver (see
-    // MultipleNameServersDnsNameResolver); the local EventLoopGroup is shut down with ShutdownGracefullyAsync(0, 0)
-    // without waiting, as core's DnsNameResolverClientSubnetTest; getAddress().getHostAddress() is the IPEndPoint
-    // address text. assertEquals(expectedDnsName, redirectedEvent.nameServers.get(0).getHostName()) has no counterpart:
-    // the redirected name server is the IPEndPoint built from the glue A record of "dns4.some.record.netty.io." and
-    // IPAddress carries no host name (core notes, line 1557), so only the address of that name server is asserted, as
-    // the next source line does, and the local expectedDnsName ("dns4.some.record.netty.io.") that only that assertion
-    // reads is not declared. await().cause() is AwaitUninterruptibly then DnsNameResolver.Cause; cacheHits.get is
-    // GetValueOrDefault.
     private static async Task TestRecursiveResolveCache_(DnsNameResolverChannelStrategy strategy, bool cache)
     {
         string hostname = "some.record.netty.io";
@@ -2079,8 +1978,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: inside a DnsNameResolver subclass the simple name ResolvedAddressTypes binds to the inherited
-    // ResolvedAddressTypes() method, so the enum is written with its namespace.
     private sealed class RedirectToAuthorityDnsNameResolver : DnsNameResolver
     {
         private readonly TestDnsServer dnsServerAuthority;
@@ -2112,11 +2009,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: InetAddress.getHostAddress(): an Inet4Address prints the dotted quad, as IPAddress.ToString() does; an
-    // Inet6Address prints the eight 16-bit groups as Integer.toHexString, separated by ':' and not compressed, followed
-    // by '%' and the scope id when one was set, while IPAddress.ToString() compresses with "::". Built as handler's
-    // IpSubnetFilterRule.GetHostAddress (src/Netty.NET.Handler/IpFilter/IpSubnetFilterRule.cs, with the OpenJDK and
-    // Microsoft Learn sources) and handler-proxy's ProxyHandler.GetHostAddress.
     private static string GetHostAddress(IPAddress address)
     {
         if (address.AddressFamily != AddressFamily.InterNetworkV6)
@@ -2188,24 +2080,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         await TestFollowNsRedirects(strategy, new DefaultDnsCache(), new DefaultAuthoritativeDnsServerCache(), true);
     }
 
-    // CLR: InetAddress.getByAddress("some.record." + domain, bytes) keeps the host name inside the address; IPAddress
-    // has none (infra notes, Host names), so the name is the local expectedHostName and expected the IPAddress
-    // (Java's InetAddress.equals compares the address only). newRedirectServerAddress(InetAddress server) reads
-    // server.getHostName(), the name the resolver gave the address it resolved for the unresolved name server
-    // (DnsAddressDecoder); the C# IPAddress of the resolved ns1/ns2 address carries no name, so the redirect server
-    // records, for each A answer it sends, the answered address with its question name (nsHostNames), and the
-    // override looks the name up there (the address text, as a reverse lookup of an unknown address gives,
-    // otherwise). The anonymous RecordStore, TestDnsServer and DnsNameResolver subclasses are the nested
-    // FollowNsRedirectsAuthorityStore, FollowNsRedirectsServer and FollowNsRedirectsResolver; the resolver uses the
-    // package-private constructor, which is internal (core notes), with new
-    // ReflectiveChannelFactory<IDatagramChannel>(typeof(NioDatagramChannel)) .NewChannel and
-    // IHostsFileEntriesResolver.Default. new DatagramSocket(new InetSocketAddress(0)) is a BCL Socket bound to the
-    // wildcard address with an ephemeral port: Socket(SocketType, ProtocolType) "creates a dual-mode socket" when the
-    // OS supports IPv6 (https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socket.-ctor?view=net-10.0),
-    // like the JDK's dual-stack wildcard socket; nothing reads it, so a query to it times out. The try/catch of
-    // UnknownHostException around InetAddress.getByAddress has no counterpart (an IPEndPoint is built without a
-    // lookup). shutdownGracefully(0, 0, SECONDS) is ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero) without
-    // waiting. assertEquals(1, list.size()) is Assert.Single (xUnit2013).
     private async Task TestFollowNsRedirects(DnsNameResolverChannelStrategy strategy, IDnsCache cache,
                                              IAuthoritativeDnsServerCache authoritativeDnsServerCache,
                                              bool invalidNsFirst)
@@ -2368,7 +2242,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
                 }
             }
 
-            // CLR: remembers the name of every answered address (see TestFollowNsRedirects).
             foreach (IResourceRecord answer in message.GetAnswerRecords())
             {
                 string ipAddress = answer.Get(DnsAttribute.IP_ADDRESS);
@@ -2420,7 +2293,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
 
         internal override IPEndPoint NewRedirectServerAddress(IPAddress server)
         {
-            // CLR: server.getHostName() (see TestFollowNsRedirects).
             string serverHostName = nsHostNames.TryGetValue(server, out string name) ? name : server.ToString();
             if (serverHostName.StartsWith(ns1Name, StringComparison.Ordinal))
             {
@@ -2450,13 +2322,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         await TestMultipleAdditionalRecordsForSameNSRecord_(strategy, true);
     }
 
-    // CLR: new InetSocketAddress(InetAddress.getByAddress(ns1Name, bytes), DNS_PORT) is an IPEndPoint, which keeps
-    // no host name (infra notes, Host names), so the names the source gives the addresses are kept beside them in
-    // hostNames for the anonymous server's newARecord(InetSocketAddress), which reads address.getHostName();
-    // InetSocketAddress.equals compares the resolved address and port, as IPEndPoint.Equals does.
-    // CopyOnWriteArrayList is a ConcurrentQueue (only add and size are used), AtomicReference is Common's,
-    // Collections.reverse(list) is List<T>.Reverse() (in place), and resolveAll(...).await().cause() is
-    // AwaitUninterruptibly with DnsNameResolver.Cause. assertEquals(0, cached.size()) is Assert.Empty (xUnit2013).
     private static async Task TestMultipleAdditionalRecordsForSameNSRecord_(
             DnsNameResolverChannelStrategy strategy, bool reversed)
     {
@@ -2623,9 +2488,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: the anonymous DnsNameResolver subclasses of testMultipleAdditionalRecordsForSameNSRecord and
-    // testNSRecordsFromCache (the latter does not reverse, so it passes reversed = false); newRedirectDnsServerStream
-    // is protected internal (core notes).
     private sealed class RedirectStreamRecordingResolver : DnsNameResolver
     {
         private readonly bool reversed;
@@ -2669,9 +2531,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: as testMultipleAdditionalRecordsForSameNSRecord: the host names of the InetSocketAddress values are kept
-    // in hostNames, and the anonymous classes are the nested NSRecordsFromCacheServer,
-    // CachedAddressesAuthoritativeDnsServerCache and RedirectStreamRecordingResolver.
     [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestNSRecordsFromCache(DnsNameResolverChannelStrategy strategy)
@@ -2863,12 +2722,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
                 "google");
     }
 
-    // CLR: the lambda RecordStore is the nested SearchDomainRecordStore (a C# lambda does not convert to an
-    // interface); ThreadLocalRandom.current().nextInt(1, 10) is Random.Shared.Next(1, 10) (resolver-dns mapping; both
-    // exclude the upper bound). assertThat(address.getHostName()).startsWith(unresolved) has no counterpart: the JDK
-    // InetAddress carries the host name the resolver decoded it for, IPAddress carries none (infra's
-    // DnsAddressDecoder drops the name, infra notes "Host names"), so only the address prefix is asserted.
-    // assertThat(addresses.size()).isGreaterThan(0) is Assert.True(addresses.Count > 0) (as infra's ResolvConfTest).
     private static async Task TestRRNameContainsDifferentSearchDomain(DnsNameResolverChannelStrategy strategy,
                                                                 IReadOnlyList<string> searchDomains,
                                                                 string unresolved)
@@ -3083,10 +2936,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         await TestTimeoutOneQuery(strategy, ResolvedAddressTypes.Ipv6Preferred, RecordType.AAAA, RecordType.A);
     }
 
-    // CLR: the anonymous RecordStore is the nested TimeoutOneQueryStore; LinkedHashSet is Common's, toLowerCase()
-    // (the default locale) is ToLower(CultureInfo.CurrentCulture) as in TestDnsServer;
-    // assertTrue(list.contains(x)) is Assert.Contains (xUnit2017) and assertEquals(1, size()) is Assert.Single
-    // (xUnit2013).
     private static async Task TestTimeoutOneQuery(DnsNameResolverChannelStrategy strategy, ResolvedAddressTypes type,
                                                   RecordType recordType, RecordType dropType)
     {
@@ -3159,10 +3008,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: ChannelFactory<DatagramChannel> is Func<IDatagramChannel> and new ReflectiveChannelFactory<>(class) its
-    // NewChannel method group (core notes, Channels); two delegates are equal when they bind the same method of the
-    // same target (Delegate.Equals), so the assertions still tell the two factories apart. datagramChannelFactory()
-    // is the internal DatagramChannelFactory() getter.
     [Fact]
     public void TestDnsNameResolverBuilderCopy()
     {
@@ -3249,7 +3094,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
     // cname.netty.io.        9042   IN    CNAME    cname2.netty.io.
     // cname2.netty.io.       1312   IN    CNAME    cname3.netty.io.io.
     // cname3.netty.io.       20     IN    A        10.0.0.2
-    // CLR: the anonymous RecordStore is the nested CNAMEFollowInResponseStore and AtomicInteger is Common's.
     [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestCNAMEFollowInResponseWithoutExtraQuery(DnsNameResolverChannelStrategy strategy)
@@ -3384,8 +3228,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: resolver.cnameCache().cache(..., resolver.executor()) is CnameCache().Cache(..., resolver.Executor) and
-    // Long.MAX_VALUE long.MaxValue; assertThrows is Assert.ThrowsAnyAsync (as above).
     [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestCNAMELoopInCache(DnsNameResolverChannelStrategy strategy)
@@ -3437,8 +3279,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
                 () => TestSearchDomainQueryFailureCompletes(strategy, ResolvedAddressTypes.Ipv4Preferred));
     }
 
-    // CLR: singletonList(".") is a one-element list; resolve(...).syncUninterruptibly() is the awaited Task, so the
-    // UnknownHostException reaches the caller's Assert.ThrowsAnyAsync.
     private async Task TestSearchDomainQueryFailureCompletes(
             DnsNameResolverChannelStrategy strategy, ResolvedAddressTypes types)
     {
@@ -3457,9 +3297,7 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: each CountDownLatch(1) is a TaskCompletionSource completed by the cache's clear() (countDown) and awaited
-    // (await, through WaitAsync(TestContext.Current.CancellationToken) so the @Timeout ends it promptly, xUnit1069);
-    // the two anonymous DnsCache classes are the nested ClearLatchDnsCache. authoritativeDnsServerCache(DnsCache) is
+    // The two anonymous DnsCache classes are the nested ClearLatchDnsCache. authoritativeDnsServerCache(DnsCache) is
     // @Deprecated and not ported, so the adapter is built here (core notes, as testTimeoutNotCached).
     [Theory(Timeout = 2000)]
     [MemberData(nameof(ChannelStrategies))]
@@ -3548,10 +3386,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: Collections.singleton/singletonList are ImmutableHashSet.Create and a one-element list;
-    // doResolveAllCached and the searchDomains()/ndots()/ resolvedInternetProtocolFamiliesUnsafe() accessors are
-    // internal. HashMap.get is GetValueOrDefault; assertFalse(entries.isEmpty()) is Assert.NotEmpty and
-    // assertEquals(1, size()) Assert.Single (xUnit2013).
     [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestResolveACachedWithDotSearchDomain(DnsNameResolverChannelStrategy strategy)
@@ -3592,11 +3426,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: ConcurrentHashMap is ConcurrentDictionary (get is GetValueOrDefault, put the indexer), AtomicInteger is
-    // Common's, the anonymous RecordStore and DnsCnameCache are the nested CNameCachedStore and AssertingCnameCache;
-    // assertTrue(cond, message) keeps its message (XunitAssertMessages) and endsWith(".") is EndsWith('.') (ordinal).
-    // assertTrue(list.contains(x)) is Assert.Contains (xUnit2017) and assertEquals(1, size()) Assert.Single
-    // (xUnit2013).
     [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestCNameCached(DnsNameResolverChannelStrategy strategy)
@@ -3748,9 +3577,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: the lambda RecordStore and the anonymous DnsCnameCache are the nested CnameCacheBailiwickStore and
-    // MapCnameCache; new HashSet<>() is a HashSet, Collections.singletonMap(k, v) ImmutableDictionary.Empty.Add(k,
-    // v), ConcurrentHashMap ConcurrentDictionary and the local dnsServer hides the static field, as in the source.
     [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestCnameCacheBailiwick(DnsNameResolverChannelStrategy strategy)
@@ -3847,15 +3673,7 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: CLR-inapplicable (owner rule 2026-11-16: a test that only exercises a not-ported @Deprecated member). The
-    // test only constructs a DnsNameResolver through the public 17-argument constructor, which is @Deprecated ("Use
-    // {@link DnsNameResolverBuilder}") and not ported (core notes, Not-ported rows), with a null resolvedAddressTypes
-    // (netty PR 8445); ResolvedAddressTypes is a C# enum, which cannot be null, so the constructor's
-    // "resolvedAddressTypes != null ? resolvedAddressTypes : DEFAULT_RESOLVE_ADDRESS_TYPES" has no null branch
-    // (DnsNameResolver.cs). The body is kept, compiled and skipped, with the source's argument comments beside the values
-    // the deprecated constructor forwards to the package-private one (a null socket channel factory, no TCP retry,
-    // NoopDnsCnameCache.INSTANCE, no local address, a ThreadLocalNameServerAddressStream over the provider,
-    // completeOncePreferredResolved false, maxNumConsolidation 0 and ChannelPerResolver); close() is Dispose().
+    // This test is skipped because it verifies validation on the deprecated public constructor, which the port omits.
     [Fact(Skip = "CLR-inapplicable: the @Deprecated DnsNameResolver constructor is not ported and ResolvedAddressTypes " +
                  "cannot be null")]
     public void TestInstanceWithNullPreferredAddressType()
@@ -3888,8 +3706,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         ).Dispose();
     }
 
-    // CLR: InetSocketAddress.createUnresolved(address.getHostString(), port) is a DnsEndPoint; getHostString() of an
-    // IPEndPoint is its address text (infra's DefaultAuthoritativeDnsServerCache.GetHostString).
     private static DnsEndPoint Unresolved(IPEndPoint address)
     {
         return new DnsEndPoint(address.Address.ToString(), address.Port);
@@ -3943,8 +3759,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: the package-private class is internal (IsolatedDnsNameResolverTest casts to it); its observer type is
-    // internal too, because an internal field cannot expose a private type (CS0052).
     internal sealed class TestRecursiveCacheDnsQueryLifecycleObserverFactory
             : IDnsQueryLifecycleObserverFactory
     {
@@ -4278,8 +4092,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: getUnsignedByte(index) is the unsigned C# byte of GetByte and toString(index, length, UTF_8)
-    // ToString(index, length, Encoding.UTF8).
     private static IList<string> DecodeTxt(IDnsRecord record)
     {
         if (!(record is IDnsRawRecord))
@@ -4302,11 +4114,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         return list;
     }
 
-    // CLR: Collections.singletonList(InetAddress.getByAddress(name, bytes)) is a one-element IPAddress array: the JDK
-    // compares InetAddress instances by their address bytes only ("Two instances of InetAddress represent the same IP
-    // address if the length of the byte arrays returned by getAddress is the same for both, and each of the array
-    // components is the same", https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/net/Inet6Address.html),
-    // so the host name the expected address carries is not part of the comparison, and IPAddress has none.
     [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestNotIncludeDuplicates(DnsNameResolverChannelStrategy strategy)
@@ -4448,9 +4255,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: assertEquals(host, address.getHostName()) has no counterpart: IPAddress carries no host name, and infra's
-    // DnsAddressDecoder drops the record name (core notes, "host-name differences"); the address is asserted to be the
-    // IPv4 address of the A answer instead (the AAAA query is dropped by the server).
     [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestDropAAAA(DnsNameResolverChannelStrategy strategy)
@@ -4485,7 +4289,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: getHostName() as in testDropAAAA.
     [Theory(Timeout = 2000)]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestDropAAAAResolveFast(DnsNameResolverChannelStrategy strategy)
@@ -4520,7 +4323,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: The getHostName() assertion has no counterpart (see testDropAAAA).
     [Theory(Timeout = 2000)]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestDropAAAAResolveAllFast(DnsNameResolverChannelStrategy strategy)
@@ -4633,9 +4435,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         return modifier;
     }
 
-    // CLR: ChannelFactory<DatagramChannel> is Func<IDatagramChannel> (resolver-dns mapping) returning the one
-    // NioDatagramChannel; socketChannelType(NioSocketChannel.class) is SocketChannelType(typeof(NioSocketChannel)).
-    // The ServerSocket is a BCL TCP Socket (see startDnsServerAndCreateServerSocket); accept() blocks as in the source.
     private static async Task TestTruncated0(DnsNameResolverChannelStrategy strategy,
                                              bool tcpFallback, bool truncatedBecauseOfMtu)
     {
@@ -4852,11 +4651,8 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         await TestTcpFallbackWhenTimeout_(strategy, false);
     }
 
-    // CLR: new ServerSocket() + setReuseAddress(true) + bind(address) is a BCL TCP Socket with
-    // SocketOptionName.ReuseAddress, Bind and Listen (ServerSocket.bind also listens); getLocalSocketAddress() is
-    // LocalEndPoint. TestDnsServer.start throws System.IO.IOException when the UDP bind fails, as MINA does (the
-    // ApacheDs NioDatagramAcceptor). Assumptions.abort(message) is xUnit v3's Assert.Skip(message), as transport's
-    // DatagramUnicastSourceTest maps TestAbortedException.
+    // TestDnsServer.start throws System.IO.IOException when the UDP bind fails, as MINA does (the ApacheDs
+    // NioDatagramAcceptor).
     private static Socket StartDnsServerAndCreateServerSocket(TestDnsServer dns)
     {
         for (int i = 0;; i++)
@@ -4901,9 +4697,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: socketChannelType(NioSocketChannel.class, true) is SocketChannelType(typeof(NioSocketChannel), true);
-    // envelopeFuture.awaitUninterruptibly().cause() is AwaitUninterruptibly then DnsNameResolver.Cause, and
-    // error.getSuppressed() Common's ThrowableUtil.GetSuppressed.
     private async Task TestTcpFallbackWhenTimeout_(DnsNameResolverChannelStrategy strategy, bool tcpSuccess)
     {
         const string host = "somehost.netty.io";
@@ -5040,7 +4833,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         GC.KeepAlive(eventLoop);
     }
 
-    // CLR: the first anonymous TestDnsServer subclass of testCancelPromise.
     private sealed class CancelPromiseTestDnsServer : TestDnsServer
     {
         private readonly CancellationTokenSource promise;
@@ -5058,7 +4850,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: the second anonymous TestDnsServer subclass of testCancelPromise.
     private sealed class QuerySentTestDnsServer : TestDnsServer
     {
         private readonly AtomicBoolean isQuerySentToSecondServer;
@@ -5115,7 +4906,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: the first anonymous RecordStore of testCNAMERecursiveResolveDifferentNameServersForDomains.
     private sealed class DifferentNameServersRecordStore2 : IRecordStore
     {
         private readonly string firstName;
@@ -5158,7 +4948,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: the second anonymous RecordStore of testCNAMERecursiveResolveDifferentNameServersForDomains.
     private sealed class DifferentNameServersRecordStore3 : IRecordStore
     {
         private readonly string secondName;
@@ -5212,9 +5001,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: getHostAddress() of the IPv4 address is IPAddress.ToString(); assertEquals(hostname,
-    // resolvedAddress.getHostName()) has no counterpart: IPAddress carries no host name and infra's DnsAddressDecoder
-    // drops the record name (core notes, "host-name differences"), so only the address is asserted.
     private static void AssertResolvedAddress(IPAddress resolvedAddress, string ipAddr, string hostname)
     {
         Assert.Equal(ipAddr, resolvedAddress.ToString());
@@ -5270,7 +5056,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: the two anonymous RecordStores of testAllNameServers (the same body over their own counter).
     private sealed class CountingRecordStore : IRecordStore
     {
         private readonly AtomicInteger counter;
@@ -5419,7 +5204,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: TRY_FINAL_CNAME_ON_ADDRESS_LOOKUPS is core's internal static DnsResolveContext field (static import).
     [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestCNAMENotTriedOnAddressLookupsWhenDisabled(DnsNameResolverChannelStrategy strategy)
@@ -5444,8 +5228,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: future.await().cause() is AwaitUninterruptibly then DnsNameResolver.Cause (the local function AwaitCause);
-    // Collections.<String>emptyList() is ImmutableList<string>.Empty.
     private async Task TestFollowUpCNAME(DnsNameResolverChannelStrategy strategy, bool enabled)
     {
         AtomicInteger cnameQueries = new AtomicInteger();
@@ -5584,7 +5366,7 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: Future.getNow(): the result of a successfully completed Task, otherwise the default value (null).
+    // Future.getNow(): the result of a successfully completed Task, otherwise the default value (null).
     private static T GetNow<T>(Task<T> future)
     {
         return future.IsCompletedSuccessfully ? future.Result : default;
@@ -5604,7 +5386,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         TestResolveIpv6WithoutScopeId0(strategy, true);
     }
 
-    // CLR: (Inet6Address) InetAddress.getByAddress(bytes) is new IPAddress(bytes) of the 16 bytes.
     private void TestResolveIpv6WithoutScopeId0(DnsNameResolverChannelStrategy strategy, bool resolveAll)
     {
         DnsNameResolver resolver = NewResolver(strategy).Build();
@@ -5922,20 +5703,8 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: new DatagramSocket() binds the wildcard address with an ephemeral port on the JDK's default native socket,
-    // "an IPv6 socket which lets applications connect to, and accept connections from, both IPv4 and IPv6 hosts" when
-    // the OS has IPv6 (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/net/doc-files/net-properties.html):
-    // the counterpart is Socket(SocketType.Dgram, ProtocolType.Udp), a dual-mode socket when the OS supports IPv6
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socket.dualmode?view=net-10.0), bound to the
-    // wildcard of its family. Measured on Windows: an IPv4-only socket on 0.0.0.0:port does not keep the resolver's
-    // dual-mode channel from binding [::]:port, so the source's bind failure only appears with the dual-stack socket.
-    // isBound() is IsBound and getLocalSocketAddress() LocalEndPoint. java.net
-    // BindException ("Signals that an error occurred while attempting to bind a socket to a local address and port.
-    // Typically, the port is in use, or the requested local address could not be assigned",
-    // https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/net/BindException.html) is the SocketException
-    // with SocketError.AddressAlreadyInUse or AddressNotAvailable, as transport's DatagramUnicastSourceTest maps it;
-    // the UnknownHostException's getCause() is its InnerException (core notes: the transport-setup failure keeps the
-    // cause). assertThrows matches subclasses (ThrowsAnyAsync) and IllegalStateException is InvalidOperationException.
+    // Occupy the port with a dual-mode socket. On Windows an IPv4-only bind does not block the resolver's dual-mode
+    // bind.
     [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestAddressAlreadyInUse(DnsNameResolverChannelStrategy strategy)
@@ -6106,12 +5875,6 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // CLR: the package-private 25-argument DnsNameResolver constructor is core's internal one (core notes, "Public C#
-    // API"): new ReflectiveChannelFactory<DatagramChannel>(NioDatagramChannel.class) is the NewChannel method of
-    // ReflectiveChannelFactory<IDatagramChannel>(typeof(NioDatagramChannel)) and HostsFileEntriesResolver.DEFAULT
-    // IHostsFileEntriesResolver.Default; the local EventLoopGroup group hides the static field, as in the source, and
-    // shutdownGracefully(0, 0, SECONDS) is ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero) without waiting.
-    // address.getAddress() is GetAddressBytes() and assertArrayEquals Assert.Equal over the arrays.
     [Theory]
     [MemberData(nameof(ChannelStrategies))]
     public async Task TestCnameWithAAndAdditionalsAndAuthorities(DnsNameResolverChannelStrategy strategy)

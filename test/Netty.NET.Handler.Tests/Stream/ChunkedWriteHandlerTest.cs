@@ -29,20 +29,8 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Tests.Stream;
 
-// CLR: ChannelFuture/ChannelPromise are Task : ch.write/writeAndFlush are WriteAsync/ WriteAndFlushAsync,
-// isDone()/isSuccess() are IsCompleted/IsCompletedSuccessfully and cause() is the Task's inner exception;
-// assertInstanceOf is Assert.IsAssignableFrom (JUnit accepts subtypes) and RuntimeException is Exception.
-// syncUninterruptibly() is an await of the Task (which rethrows a failure), awaitUninterruptibly() an await with
-// ConfigureAwaitOptions.SuppressThrowing (with ContinueOnCapturedContext, as xUnit1030 requires in test methods),
-// addListener a ContinueWith continuation and CountDownLatch.await(10, SECONDS) a Task.WhenAny of the latch's
-// TaskCompletionSource and a 10 second delay, as in the Transport and codec tests. ch.newPromise() and
-// promise.cancel(false) are a CancellationTokenSource whose token is passed to the write and its Cancel(), after
-// which the write's Task is cancelled. AtomicInteger/AtomicBoolean locals are StrongBox<int>/StrongBox<bool>
-// updated with Interlocked/Volatile (as the Transport tests use StrongBox), and the AtomicInteger/AtomicBoolean
-// fields of the test inputs are int/bool fields updated the same way. The @Deprecated
-// readChunk(ChannelHandlerContext) overrides are not ported with the interface member (see IChunkedInput). The
-// test methods pass TestContext.Current.CancellationToken to the channel operations (xUnit1051), which the source
-// calls without a promise.
+// The @Deprecated readChunk(ChannelHandlerContext) overrides are not ported with the interface member (see
+// IChunkedInput).
 public class ChunkedWriteHandlerTest
 {
     private static readonly byte[] BYTES = new byte[1024 * 64];
@@ -152,7 +140,6 @@ public class ChunkedWriteHandlerTest
         FileInfo file = PlatformDependent.CreateTempFile("netty-chunk-truncated-", ".tmp", null);
         DeleteOnExit(file);
 
-        // CLR: new RandomAccessFile(file, "rw") is a read/write FileStream; raf.setLength(512) is SetLength(512).
         using (FileStream raf = new FileStream(file.FullName, FileMode.Open, FileAccess.ReadWrite))
         {
             raf.Write(BYTES, 0, 1024);
@@ -209,7 +196,7 @@ public class ChunkedWriteHandlerTest
         Action<Task> listener = future => Volatile.Write(ref listenerNotified.Value, true);
 
         EmbeddedChannel ch = new EmbeddedChannel(new ChunkedWriteHandler());
-        // CLR: addListener(listener).syncUninterruptibly(): the continuation is awaited, so the listener has run as a
+        // addListener(listener).syncUninterruptibly(): the continuation is awaited, so the listener has run as a
         // listener added to a done Java future has, and then the write itself is awaited.
         Task future = ch.WriteAndFlushAsync(input, TestContext.Current.CancellationToken);
         await future.ContinueWith(listener, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
@@ -622,15 +609,12 @@ public class ChunkedWriteHandlerTest
         Assert.Equal(BYTES.Length, read);
     }
 
-    // CLR: CountDownLatch.await(10, SECONDS) for a latch of one count.
     private static async Task<bool> AwaitLatch(TaskCompletionSource latch)
     {
         return await Task.WhenAny(latch.Task,
                 Task.Delay(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)) == latch.Task;
     }
 
-    // CLR: new RandomAccessFile(file, "r").getChannel() is a read-only FileStream, the channel type ChunkedNioFile
-    // takes in this port.
     private static FileStream OpenRead(FileInfo file)
     {
         return new FileStream(file.FullName, FileMode.Open, FileAccess.Read);
@@ -743,7 +727,6 @@ public class ChunkedWriteHandlerTest
         }
     }
 
-    // CLR: The Integer 0 and the Boolean false are boxed.
     private sealed class MessageInput : IChunkedInput<object>
     {
         private bool done;

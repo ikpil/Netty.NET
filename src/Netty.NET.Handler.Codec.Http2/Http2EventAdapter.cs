@@ -22,7 +22,6 @@ namespace Netty.NET.Handler.Codec.Http2;
  * This class brings {@link Http2Connection.Listener} and {@link Http2FrameListener} together to provide
  * NOOP implementation so inheriting classes can selectively choose which methods to override.
  */
-// CLR: Http2Connection.Listener is IHttp2Connection.IListener; the overridable Java methods are virtual.
 public class Http2EventAdapter : IHttp2Connection.IListener, IHttp2FrameListener
 {
     public virtual int OnDataRead(IChannelHandlerContext ctx, int streamId, ByteBuf data, int padding, bool endOfStream)

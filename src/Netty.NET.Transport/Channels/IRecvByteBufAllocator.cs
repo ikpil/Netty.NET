@@ -33,7 +33,6 @@ public interface IRecvByteBufAllocator
     /**
      * @deprecated Use {@link ExtendedHandle}.
      */
-    // CLR: retain the base contract for compatibility; the extended handle adds a native Func<bool> supplier.
     public interface IHandle
     {
         /**

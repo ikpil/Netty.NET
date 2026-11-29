@@ -21,9 +21,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Provides utility methods for accessing specific flags as defined by the HTTP/2 spec.
  */
-// CLR: ~mask is an int in C#, so the compound assignment casts it back to short (C# compound assignment needs the
-// operand to convert implicitly to the variable type). getClass() is GetType(); the short value is printed with the
-// invariant culture.
 public sealed class Http2Flags
 {
     public const short END_STREAM = 0x1;

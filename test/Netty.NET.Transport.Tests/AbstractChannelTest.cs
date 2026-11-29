@@ -193,7 +193,6 @@ public class AbstractChannelTest
 
     private static async Task AssertClosedChannelException(Task operation, IOException expected)
     {
-        // CLR: ThrowsAnyAsync is assertInstanceOf; the original cause identity is preserved.
         var cause = await Assert.ThrowsAnyAsync<ClosedChannelException>(() => operation);
         Assert.Same(expected, cause.InnerException);
     }

@@ -40,8 +40,6 @@ public class DatagramConnectedWriteExceptionSourceTest : AbstractClientSocketTes
         return SocketTestPermutation.INSTANCE.DatagramSocket();
     }
 
-    // CLR: @DisabledOnOs(OS.WINDOWS) disables the test on Windows; xUnit v3's Assert.SkipWhen "will skip the test if
-    // condition is true" (https://xunit.net/docs/getting-started/v3/whats-new).
     [Fact(Timeout = 10000)]
     public async Task TestWriteThrowsPortUnreachableException()
     {
@@ -49,12 +47,9 @@ public class DatagramConnectedWriteExceptionSourceTest : AbstractClientSocketTes
         await Run(TestContext.Current, TestWriteExceptionAfterServerStop);
     }
 
-    // CLR: the CountDownLatch is DatagramUnicastSourceTest.CountDownLatch and the AtomicReference<Throwable> a
+    // The CountDownLatch is DatagramUnicastSourceTest.CountDownLatch and the AtomicReference<Throwable> a
     // StrongBox<Exception> (see DatagramUnicastSourceTest). ChannelFuture.addListener is Task.ContinueWith, which
-    // "Creates a continuation that executes asynchronously when the target Task completes"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.continuewith); isSuccess() is
-    // IsCompletedSuccessfully and cause() the Task's exception. CharsetUtil.UTF_8 is Encoding.UTF8, and
-    // Thread.sleep is Task.Delay (https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.delay).
+    // "Creates a continuation that executes asynchronously when the target Task completes".
     protected virtual async Task TestWriteExceptionAfterServerStop(Bootstrap clientBootstrap)
     {
         CountDownLatch serverReceivedLatch = new CountDownLatch(1);
@@ -111,9 +106,6 @@ public class DatagramConnectedWriteExceptionSourceTest : AbstractClientSocketTes
 
             Assert.True(await writesCompleteLatch.Await(TimeSpan.FromSeconds(5)), "All writes should complete");
 
-            // CLR: xUnit's Assert.NotNull and Assert.IsType take no message, so the source's messages are kept on
-            // Assert.True. PortUnreachableException is SocketError.ConnectionRefused, as in
-            // DatagramConnectNotExistsSourceTest.
             Exception cause = Volatile.Read(ref writeException.Value);
             Assert.True(cause != null, "Should have captured a write exception");
 
@@ -129,7 +121,6 @@ public class DatagramConnectedWriteExceptionSourceTest : AbstractClientSocketTes
         }
     }
 
-    // CLR: C# has no anonymous classes.
     private sealed class ServerReceivedHandler(CountDownLatch serverReceivedLatch)
             : SimpleChannelInboundHandler<DatagramPacket>
     {

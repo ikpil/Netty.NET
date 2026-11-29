@@ -22,7 +22,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Interface that defines an object capable of producing HTTP/2 data frames.
  */
-// CLR: The Task-returning methods take the Async suffix and return the promise's Task.
 public interface IHttp2DataWriter
 {
     /**

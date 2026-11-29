@@ -34,10 +34,8 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Constants and utility method used for encoding/decoding HTTP2 frames.
  */
-// CLR: the final class with a private constructor is a static class. The String constants that Java types as
-// CharSequence are StringCharSequence values (a C# string is not an ICharSequence; docs/codec-http-porting.md,
-// Shared CLR adaptations). MILLISECONDS.convert(30, SECONDS) is TimeSpan.FromSeconds(30) in milliseconds.
-// ChannelPromise is TaskCompletionSource and ChannelFuture is Task. The members after verifyPadding (Format,
+// The String constants that Java types as CharSequence are StringCharSequence values (a C# string is not an
+// ICharSequence; docs/codec-http-porting.md, Shared CLR adaptations). The members after verifyPadding (Format,
 // ToJavaString, NewPromise, Write, WriteAndFlush, Close, Cascade, AddListener and Cause) are CLR-only internal
 // helpers of the package: they keep the Java text of String.format/String.valueOf and the timing of ctx.write(msg,
 // promise)/future.addListener(...) (see their comments).
@@ -210,8 +208,6 @@ public static class Http2CodecUtil
      * Creates a buffer containing the error message from the given exception. If the cause is
      * {@code null} returns an empty buffer.
      */
-    // CLR: getMessage() is the Message property, which is never null in .NET (an exception created without a message
-    // reports the CLR default text), so the null check keeps its Java shape only (as codec-http Utf8FrameValidator).
     public static ByteBuf ToByteBuf(IChannelHandlerContext ctx, Exception cause)
     {
         if (cause == null || cause.Message == null)
@@ -289,14 +285,8 @@ public static class Http2CodecUtil
      * Provides the ability to associate the outcome of multiple {@link ChannelPromise}
      * objects into a single {@link ChannelPromise} object.
      */
-    // CLR: DefaultChannelPromise is TaskCompletionSource, whose completion methods are not virtual, so the overridden
-    // setSuccess/trySuccess/setFailure/tryFailure are this class's own SetSuccess/TrySuccess/SetFailure/TryFailure,
-    // and newPromise() returns a new child promise instead of this: a synchronous continuation of the child's Task calls
-    // TrySuccess() or TryFailure(cause) on the aggregator, which is what Java's channel does when it completes the
-    // aggregator it was given. The child has no RunContinuationsAsynchronously, so the count is updated while the
-    // child completes, as Java's overridden methods run. The Channel and EventExecutor parameters have no use (a
-    // TaskCompletionSource has neither) and are kept for the Java signature. super.setSuccess(null)/setFailure(cause)
-    // are SetResult()/SetException(cause) and super.trySuccess/tryFailure are TrySetResult()/TrySetException(cause).
+    // Update the aggregate inline as each child completes, so the completion count is current before the write
+    // returns.
     internal sealed class SimpleChannelPromiseAggregator : TaskCompletionSource
     {
         private readonly TaskCompletionSource promise;
@@ -494,13 +484,6 @@ public static class Http2CodecUtil
         }
     }
 
-    // CLR: String.format(fmt, args) for the conversions this package uses
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Formatter.html): %s gives "null" for a
-    // null argument and otherwise "the argument's toString()" (ToJavaString, so booleans are true/false), %d formats
-    // "as a decimal integer" (with the invariant culture here, where Java applies the default locale's localization
-    // algorithm; the integers in these messages have no grouping), %b gives "false" for null, the value of a Boolean
-    // and "true" otherwise, and %% is "a literal '%'". A missing argument throws FormatException where Java throws
-    // MissingFormatArgumentException.
     internal static string Format(string format, params object[] args)
     {
         StringBuilder sb = new StringBuilder(format.Length + 16);
@@ -548,9 +531,6 @@ public static class Http2CodecUtil
         return sb.ToString();
     }
 
-    // CLR: String.valueOf(Object) for the values this package formats or concatenates: null is "null", a bool is
-    // true/false (Boolean.toString), IFormattable values (numbers) use the invariant culture, and anything else is
-    // ToString().
     internal static string ToJavaString(object o)
     {
         if (o == null)
@@ -578,23 +558,18 @@ public static class Http2CodecUtil
         return new TaskCompletionSource();
     }
 
-    // CLR: ctx.write(msg, promise): the promise completes with the outcome of the context's write Task (TrySetFromTask,
-    // the PromiseNotifier mapping of docs/common-task-composition.md); returns the promise's Task, as Java returns the
-    // promise.
     internal static Task Write(IChannelHandlerContext ctx, object msg, TaskCompletionSource promise)
     {
         Cascade(ctx, ctx.WriteAsync(msg), promise);
         return promise.Task;
     }
 
-    // CLR: ctx.writeAndFlush(msg, promise); see Write.
     internal static Task WriteAndFlush(IChannelHandlerContext ctx, object msg, TaskCompletionSource promise)
     {
         Cascade(ctx, ctx.WriteAndFlushAsync(msg), promise);
         return promise.Task;
     }
 
-    // CLR: ctx.close(promise); see Write.
     internal static Task Close(IChannelHandlerContext ctx, TaskCompletionSource promise)
     {
         Cascade(ctx, ctx.CloseAsync(), promise);
@@ -616,17 +591,16 @@ public static class Http2CodecUtil
                 new EventExecutorTaskScheduler(() => ctx.Executor));
     }
 
-    // CLR: future.addListener(listener): a continuation on Common's EventExecutorTaskScheduler over ctx.Executor, which
+    // future.addListener(listener): a continuation on Common's EventExecutorTaskScheduler over ctx.Executor, which
     // runs it at once when the future completes on the event loop and otherwise hands it to the executor
-    // (DefaultPromise.notifyListeners policy; docs/codec-http-porting.md, Listener timing). A listener added to a
-    // completed future runs at once on the event loop, as Java notifies it from addListener.
+    // (DefaultPromise.notifyListeners policy; docs/codec-http-porting.md, Listener timing).
     internal static void AddListener(IChannelHandlerContext ctx, Task future, Action<Task> listener)
     {
         _ = future.ContinueWith(listener, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
                 new EventExecutorTaskScheduler(() => ctx.Executor));
     }
 
-    // CLR: future.cause(): the exception of a faulted Task (the first inner exception of its AggregateException), a
+    // future.cause(): the exception of a faulted Task (the first inner exception of its AggregateException), a
     // TaskCanceledException for a canceled Task (Java's CancellationException) and null otherwise.
     internal static Exception Cause(Task future)
     {

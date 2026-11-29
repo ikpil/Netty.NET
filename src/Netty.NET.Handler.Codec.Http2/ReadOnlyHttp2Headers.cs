@@ -40,15 +40,6 @@ namespace Netty.NET.Handler.Codec.Http2;
  * This may be a good alternative to {@link DefaultHttp2Headers} if your have a fixed set of headers which will not
  * change.
  */
-// CLR: HashingStrategy is IEqualityComparer and AsciiString.hashCode(CharSequence) is AsciiString.HashCode.
-// AsciiString... is params AsciiString[]. UnsupportedOperationException is NotSupportedException and
-// NoSuchElementException is InvalidOperationException (the IIterator contract); IllegalArgumentException is
-// ArgumentException and the index in its message uses the invariant culture. String.valueOf(value) of the
-// contains* methods is the CharSequenceValueConverter text of the value (Java's true/false and Double.toString
-// text, invariant numbers), and value.toString() of containsObject is CharSequenceValueConverter.ConvertObject
-// (null throws NullReferenceException where Java throws the NullPointerException of the dereference). The inner
-// iterator classes read the enclosing instance's arrays, so their constructors take the ReadOnlyHttp2Headers.
-// assert is Debug.Assert.
 public sealed class ReadOnlyHttp2Headers : IHttp2Headers
 {
     private const byte PSEUDO_HEADER_TOKEN = (byte) ':';
@@ -867,7 +858,6 @@ public sealed class ReadOnlyHttp2Headers : IHttp2Headers
         private readonly ICharSequence name;
         private AsciiString[] current;
         private AsciiString next;
-        // CLR: the IEnumerator<T> side of the iterator (IIterator, docs/codec-base-porting.md, Headers).
         private ICharSequence enumeratorCurrent;
 
         internal ReadOnlyValueIterator(ReadOnlyHttp2Headers headers, ICharSequence name)
@@ -963,7 +953,6 @@ public sealed class ReadOnlyHttp2Headers : IHttp2Headers
         private AsciiString[] current;
         private AsciiString key;
         private AsciiString value;
-        // CLR: the IEnumerator<T> side of the iterator (IIterator, docs/codec-base-porting.md, Headers).
         private bool started;
 
         internal ReadOnlyIterator(ReadOnlyHttp2Headers headers)

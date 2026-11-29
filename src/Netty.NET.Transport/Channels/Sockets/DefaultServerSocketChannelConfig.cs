@@ -27,11 +27,9 @@ namespace Netty.NET.Transport.Channels.Sockets;
 /**
  * The default {@link ServerSocketChannelConfig} implementation.
  */
-// CLR: one implementation serves the TCP listener and the Unix domain listener. The domain
-// listener keeps its separate receive-buffer and backlog option set (Java's private
-// NioDomainServerSocketChannelConfig owns the backlog); Linux-only listener options, the Fast Open queue and
-// TCP_MD5SIG stay on the Linux TCP listener. Typed accessors use the CLR Socket owned by the
-// channel and wrap SocketException in ChannelException where the source wraps java.net.SocketException.
+// Linux-only listener options, the Fast Open queue and TCP_MD5SIG stay on the Linux TCP listener. Typed accessors use
+// the CLR Socket owned by the channel and wrap SocketException in ChannelException where the source wraps
+// java.net.SocketException.
 public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSocketChannelConfig
 {
     protected readonly Socket JavaSocket;
@@ -164,7 +162,6 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
         return base.SetValue(option, value);
     }
 
-    // CLR: SocketOptionName.ReuseAddress at the socket level is SO_REUSEADDR.
     public bool IsReuseAddress()
     {
         try
@@ -191,8 +188,6 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
         return this;
     }
 
-    // CLR: Socket.ReceiveBufferSize reads and writes SO_RCVBUF.
-    // https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socket.receivebuffersize
     public int GetReceiveBufferSize()
     {
         try
@@ -205,8 +200,6 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
         }
     }
 
-    // CLR: java.net.ServerSocket rejects a nonpositive size with IllegalArgumentException before
-    // the native call; Socket.ReceiveBufferSize only rejects negative values.
     public virtual IServerSocketChannelConfig SetReceiveBufferSize(int receiveBufferSize)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(receiveBufferSize);

@@ -66,8 +66,6 @@ internal sealed class NativeScheduledWork<T> : ITaskScheduledWork, IPriorityQueu
         PeriodNanos = period;
         _clock = clock;
         _canRun = canRun;
-        // CLR: ScheduledFutureTask.run checks executor().isShutdown() only before re-adding a
-        // periodic task; owners whose admission also gates execution pass one predicate for both.
         _canReschedule = canReschedule ?? canRun;
         _enqueue = enqueue;
         _remove = remove;

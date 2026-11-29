@@ -21,10 +21,6 @@ namespace Netty.NET.Transport.Tests;
 
 public class DatagramUnicastIPv6SourceTest : DatagramUnicastInetSourceTest
 {
-    // CLR: JUnit runs the static @BeforeAll assumeIpv6Supported() once before the class's tests and aborts them all
-    // when it throws TestAbortedException. "xUnit.net creates a new instance of the test class for every test that is
-    // run" (https://xunit.net/docs/shared-context), so the constructor runs the same probe before each inherited test,
-    // and Assert.Skip (https://xunit.net/docs/getting-started/v3/whats-new) there reports the test as skipped.
     public DatagramUnicastIPv6SourceTest()
     {
         AssumeIpv6Supported();

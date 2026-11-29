@@ -63,13 +63,11 @@ namespace Netty.NET.Buffer;
  *
  * @deprecated Do not use.
  */
-// CLR: one private view represents fixed slices or dynamic-capacity duplicates.
-// It delegates shared ownership to the parent and keeps independent indices.
 /**
  * A special {@link AbstractUnpooledSlicedByteBuf} that can make optimizations because it knows the sliced buffer is of
  * type {@link AbstractByteBuf}.
  */
-// CLR: bounded memory hooks provide the shared primitive path without that JVM subtype.
+// Bounded memory hooks provide the shared primitive path without that JVM subtype.
 /**
  * A derived buffer which exposes its parent's sub-region only.  It is
  * recommended to use {@link ByteBuf#slice()} and
@@ -78,20 +76,16 @@ namespace Netty.NET.Buffer;
  *
  * @deprecated Do not use.
  */
-// CLR: SlicedByteBuf's stored length and UnpooledSlicedByteBuf's capacity specialization
-// both use the fixed MaxCapacity below. Slice factories replace the deprecated public constructor.
 /**
  * {@link DuplicatedByteBuf} implementation that can do optimizations because it knows the duplicated buffer
  * is of type {@link AbstractByteBuf}.
  */
-// CLR: bounded scalar storage access replaces the optimized JVM duplicate subtype.
 internal sealed class ByteBufView : ByteBuf
 {
     private readonly ByteBuf _parent;
     /**
      * Returns the index with the needed adjustment.
      */
-    // CLR: each memory hook applies this adjustment inline.
     private readonly int _offset;
     private readonly bool _fixedCapacity;
     internal bool IsSlice => _fixedCapacity;
@@ -118,7 +112,6 @@ internal sealed class ByteBufView : ByteBuf
          * Called by the constructor before {@link #writerIndex(int)}.
          * @param length the {@code length} argument from the constructor.
          */
-        // CLR: the base constructor stores the length; no empty initLength override hook is needed.
         ArgumentNullException.ThrowIfNull(parent);
 
         _parent = parent;

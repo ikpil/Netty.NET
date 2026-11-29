@@ -19,8 +19,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: the char literals of the byte[] initializers are cast to byte, because only int constants in range convert
-// implicitly (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types).
 public class FastLzFrameDecoderTest
 {
 

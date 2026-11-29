@@ -46,9 +46,6 @@ public class NotSslRecordException : AuthenticationException
     {
     }
 
-    // CLR: SSLException(Throwable) has "a detail message of (cause==null ? null : cause.toString())"; Throwable.toString()
-    // is the class name, ": " and the message, Common's ThrowableUtil.ThrowableToString. AuthenticationException has no
-    // (Exception) constructor, so the (string, Exception) constructor carries both.
     public NotSslRecordException(Exception cause)
         : base(ThrowableUtil.ThrowableToString(cause), cause)
     {

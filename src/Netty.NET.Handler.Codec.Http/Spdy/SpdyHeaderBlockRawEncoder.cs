@@ -23,8 +23,6 @@ using static Netty.NET.Handler.Codec.Spdy.SpdyCodecUtil;
 
 namespace Netty.NET.Handler.Codec.Spdy;
 
-// CLR: IllegalArgumentException is ArgumentException. Encode is public as in Java (see SpdyHeaderBlockEncoder);
-// end() stays internal.
 public class SpdyHeaderBlockRawEncoder : SpdyHeaderBlockEncoder
 {
 

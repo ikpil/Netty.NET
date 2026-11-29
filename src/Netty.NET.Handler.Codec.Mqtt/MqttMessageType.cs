@@ -23,12 +23,6 @@ namespace Netty.NET.Handler.Codec.Mqtt;
 /**
  * MQTT Message Types.
  */
-// CLR: an enum with a field and methods is a sealed class with static readonly constants; Name(), Values() and
-// ToString() stand for the java.lang.Enum members (see MqttQoS). The static block is the static constructor, which
-// runs after the field initializers in textual order. AssertionError, a java.lang.Error for a broken invariant, is
-// UnreachableException, "thrown when the program executes an instruction that was thought to be unreachable"
-// (https://learn.microsoft.com/dotnet/api/system.diagnostics.unreachableexception), as codec-base maps the Error of
-// LengthFieldPrepender.
 public sealed class MqttMessageType
 {
     public static readonly MqttMessageType CONNECT = new MqttMessageType(nameof(CONNECT), 1);

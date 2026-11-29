@@ -29,37 +29,13 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Tests.Logging;
 
-// CLR: @Isolated runs the class "in isolation": a collection with DisableParallelization is "guaranteed not to run in
-// parallel against any other test" (https://xunit.net/docs/running-tests-in-parallel), which keeps the process-wide
-// logger factory of the test to itself, as the Common InternalLoggerFactoryTest does with its collection.
 [CollectionDefinition(nameof(LoggingHandlerTestCollection), DisableParallelization = true)]
 public sealed class LoggingHandlerTestCollection;
 
 /**
  * Verifies the correct functionality of the {@link LoggingHandler}.
  */
-// CLR: Netty.NET logs through Common's InternalLoggerFactory instead of SLF4J/logback, so the logback Logger of
-// LOGGER_NAME with its mocked Appender<ILoggingEvent> is a mocked IInternalLogger that a mocked
-// IInternalLoggerFactory returns for LOGGER_NAME (other names get the previous factory's loggers), installed with
-// InternalLoggerFactory.SetDefaultFactory as InternalLoggerFactoryTest in Common does. setup() installs it
-// (logger.addAppender(appender)) and teardown() restores the previous factory (logger.detachAppender(appender)); a
-// LoggingHandler reads its logger in its constructor, after setup(). One logging event is one
-// IInternalLogger.Log(level, msg) call (Log(level, msg, cause) for exceptionCaught), so
-// verify(appender).doAppend(argThat(matcher)) is Verify(Log(..., ArgThat(matcher)...), Times.Once()), where
-// ArgThat is a Moq custom matcher built with Match.Create (https://github.com/devlooped/moq/wiki/Quickstart). The
-// handler test class path has no logback-test.xml, so logback's default configuration applies, where "by default
-// the root logger is assigned the DEBUG level" (https://logback.qos.ch/manual/configuration.html); the mocked
-// logger reports the same enabled levels. beforeClass() detaches the root logger's console appender so that the
-// class does not print its events, and afterClass() re-attaches it: the mocked logger prints nothing, so only
-// Unpooled.buffer() remains and runs from the static constructor. InetSocketAddress(port) is the wildcard address
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/net/InetSocketAddress.html), IPAddress.Any,
-// and it prints as IPEndPoint.ToString(), "0.0.0.0:80", not Java's "0.0.0.0/0.0.0.0:80"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.net.ipendpoint.tostring?view=net-10.0), so the expected
-// texts of the connect and bind events use the CLR form. IllegalStateException is InvalidOperationException,
-// NullPointerException from checkNotNull is ArgumentNullException and getCanonicalName() is Type.FullName.
-// channel.config() is Config, write(msg, newPromise()) is WriteAsync(msg), close()/connect()/disconnect().await()
-// are awaits of operations that succeed, and readInbound() is ReadInbound<T>(). The channel operations receive
-// TestContext.Current.CancellationToken (xUnit1051).
+// Install the factory before creating the handler, which caches its logger. Restore the global factory on teardown.
 [Collection(nameof(LoggingHandlerTestCollection))]
 public class LoggingHandlerTest : IDisposable
 {
@@ -347,9 +323,6 @@ public class LoggingHandlerTest : IDisposable
     /**
      * A custom EasyMock matcher that matches on Logback messages.
      */
-    // CLR: ArgumentMatcher<ILoggingEvent> matches the logged message, the ILoggingEvent.getMessage() of the source.
-    // String.split("(?s)[\\r\\n]+")[0] is Regex.Split(...)[0], String.matches(regex) matches the whole string, so the
-    // pattern is anchored with \A(?:...)\z (Regex.IsMatch finds a match anywhere), and NEWLINE is StringUtil.NEWLINE.
     private sealed class RegexLogMatcher
     {
 
@@ -381,9 +354,6 @@ public class LoggingHandlerTest : IDisposable
         }
     }
 
-    // CLR: metadata() is the Metadata property, fixed by the AbstractChannel constructor, so the subclass passes
-    // hasDisconnect = true to the EmbeddedChannel(bool hasDisconnect, params IChannelHandler[]) constructor, which
-    // selects the same new ChannelMetadata(true).
     private sealed class DisconnectingEmbeddedChannel : EmbeddedChannel
     {
 

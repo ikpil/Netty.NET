@@ -22,15 +22,6 @@ namespace Netty.NET.Handler.Codec.HAProxy;
 /**
  * The command of an HAProxy proxy protocol header
  */
-// CLR: a Java enum with a field, a constructor and methods is a sealed class whose constants are static readonly
-// instances, as Base64Dialect in codec-base: a C# enum is a set of named integral constants and "You can't define a
-// method inside the definition of an enumeration type" (https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/enum),
-// while a Java enum class "has no instances other than those defined by its enum constants"
-// (https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.9). Name(), ToString() and Values() stand for
-// the java.lang.Enum members (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Enum.html) and
-// equality stays reference based. byteValue stays a byte (owner decision for Java byte protocol values); the masked
-// command is 0..15, so no sign-dependent text remains. Numbers in messages use the invariant culture
-// (https://learn.microsoft.com/dotnet/api/system.int32.tostring).
 public sealed class HAProxyCommand
 {
     /**

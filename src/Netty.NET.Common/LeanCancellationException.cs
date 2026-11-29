@@ -14,7 +14,6 @@ public class LeanCancellationException : TaskCanceledException
 
     public override string ToString()
     {
-        // CLR: CancellationException.class.getName() names the CLR counterpart type.
         return typeof(TaskCanceledException).FullName;
     }
 }

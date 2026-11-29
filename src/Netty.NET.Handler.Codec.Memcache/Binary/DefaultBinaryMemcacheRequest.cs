@@ -29,9 +29,6 @@ public class DefaultBinaryMemcacheRequest : AbstractBinaryMemcacheMessage, IBina
     /**
      * Default magic byte for a request.
      */
-    // CLR: (byte) 0x80 is the signed Java byte -128; as System.Byte (owner decision, docs/codec-memcache-porting.md,
-    // Byte values) the constant is 128 with the same bits on the wire
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types).
     public const byte REQUEST_MAGIC_BYTE = 0x80;
 
     private short reserved;

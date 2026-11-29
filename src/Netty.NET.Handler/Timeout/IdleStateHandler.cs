@@ -89,12 +89,6 @@ namespace Netty.NET.Handler.Timeout;
  * @see ReadTimeoutHandler
  * @see WriteTimeoutHandler
  */
-// CLR: a TimeSpan replaces each (long duration, TimeUnit unit) pair; a positive TimeSpan converts to nanoseconds
-// with saturation, as TimeUnit.toNanos does, and the nanosecond delays passed to the executor round up to the 100
-// ns TimeSpan tick ("The smallest unit of time is the tick, which is equal to 100 nanoseconds",
-// https://learn.microsoft.com/dotnet/api/system.timespan.ticks), so an idle task runs at most 99 ns after its Java
-// deadline and never before it. Future<?> is the CancellationTokenSource of the scheduled work, as
-// AbstractNioChannel's connectTimeoutFuture (src/Netty.NET.Transport/Channels/Nio/AbstractNioChannel.cs).
 public class IdleStateHandler : ChannelDuplexHandler
 {
     private static readonly long MIN_TIMEOUT_NANOS = TimeSpan.TicksPerMillisecond * 100;
@@ -128,12 +122,7 @@ public class IdleStateHandler : ChannelDuplexHandler
     private long lastPendingWriteBytes;
     private long lastFlushProgress;
     // Not create a new ChannelFutureListener per write operation to reduce GC pressure.
-    // CLR: the ChannelFutureListener is an Action<Task> continuation, assigned in the constructor because a field
-    // initializer cannot reference the instance (CS0236).
     private readonly Action<Task> writeListener;
-    // CLR: the TaskScheduler of writeListener, created in handlerAdded with the ticker: Common's
-    // EventExecutorTaskScheduler over ctx.Executor, which notifies it as DefaultPromise.notifyListeners() does
-    // (src/Netty.NET.Common/Concurrent/EventExecutorTaskScheduler.cs).
     private TaskScheduler writeListenerScheduler;
 
     /**
@@ -192,7 +181,6 @@ public class IdleStateHandler : ChannelDuplexHandler
      *        the {@link TimeUnit} of {@code readerIdleTime},
      *        {@code writeIdleTime}, and {@code allIdleTime}
      */
-    // CLR: the TimeSpan arguments carry their unit, so the TimeUnit parameter and its checkNotNull have no counterpart.
     public IdleStateHandler(bool observeOutput,
             TimeSpan readerIdleTime, TimeSpan writerIdleTime, TimeSpan allIdleTime)
     {
@@ -459,8 +447,6 @@ public class IdleStateHandler : ChannelDuplexHandler
     /**
      * Returns a {@link IdleStateEvent}.
      */
-    // CLR: the message prints first as Java does ("true"/"false"); bool.ToString() gives "True"/"False"
-    // (https://learn.microsoft.com/dotnet/api/system.boolean.tostring).
     protected virtual IdleStateEvent NewIdleStateEvent(IdleState state, bool first)
     {
         switch (state)
@@ -561,19 +547,16 @@ public class IdleStateHandler : ChannelDuplexHandler
         return false;
     }
 
-    // CLR: a positive TimeSpan as saturated nanoseconds (TimeUnit.toNanos saturates at Long.MAX_VALUE).
     private static long ToNanos(TimeSpan duration)
     {
         return duration.Ticks > long.MaxValue / 100 ? long.MaxValue : duration.Ticks * 100;
     }
 
-    // CLR: a nanosecond delay as a TimeSpan, rounded up to the next 100 ns tick (see the class comment).
     private static TimeSpan NanosToTimeSpan(long nanos)
     {
         return nanos <= 0 ? TimeSpan.Zero : TimeSpan.FromTicks(nanos / 100 + (nanos % 100 == 0 ? 0 : 1));
     }
 
-    // CLR: the abstract Runnable is a class with Run(); its instances are scheduled as the Run method group.
     private abstract class AbstractIdleTask
     {
 
@@ -597,7 +580,6 @@ public class IdleStateHandler : ChannelDuplexHandler
         protected abstract void Run(IChannelHandlerContext ctx);
     }
 
-    // CLR: the inner classes reach the handler through an explicit reference (IdleStateHandler.this).
     private sealed class ReaderIdleTimeoutTask : AbstractIdleTask
     {
         private readonly IdleStateHandler handler;
@@ -607,7 +589,6 @@ public class IdleStateHandler : ChannelDuplexHandler
             this.handler = handler;
         }
 
-        // CLR: catch (Throwable t) is catch (Exception t).
         protected override void Run(IChannelHandlerContext ctx)
         {
             long nextDelay = handler.readerIdleTimeNanos;

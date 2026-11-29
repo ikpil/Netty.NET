@@ -19,8 +19,6 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Codec.Http3;
 
-// CLR: the interface is IHttp3CancelPushFrame. The id prints with the invariant culture. getClass() !=
-// o.getClass() is GetType() != o.GetType().
 public sealed class DefaultHttp3CancelPushFrame : IHttp3CancelPushFrame
 {
     private readonly long id;

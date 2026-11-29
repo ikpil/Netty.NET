@@ -26,14 +26,6 @@ using Netty.NET.Transport.Channels.Local;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: SslProvider.OPENSSL is library-not-ported (netty-tcnative; owner decision 2026-11-24,
-// docs/handler-ssl-design.md), so classicalAlgorithms() keeps the JDK provider (SslStream) and drops the OpenSsl
-// rows. X509Bundle's toKeyManagerFactory()/toTrustManagerFactory() are its
-// SslStreamCertificateContext/X509ChainPolicy (pkitesting), which
-// SslContextBuilder.ForServer(SslStreamCertificateContext) and TrustManager(X509ChainPolicy) take (ssl context
-// wave); serverName(new SNIHostName("localhost")) is ServerName("localhost"), the SNI host name that SslStream
-// sends as TargetHost. Promise<SslHandshakeCompletionEvent> is a TaskCompletionSource
-// (setSuccess/setFailure/tryFailure are TrySet*), sync() an await, and the bootstrap API is asynchronous.
 public class PkiTestingTlsTest
 {
 
@@ -63,9 +55,6 @@ public class PkiTestingTlsTest
         return args;
     }
 
-    // CLR: interoperabilityParams() only feeds the CLR-inapplicable x25519MLKEM768Interoperability (see below), so it is
-    // not ported.
-
     /**
      * A TLS connection with just classical algorithms.
      */
@@ -93,9 +82,6 @@ public class PkiTestingTlsTest
         await TestTlsConnection(serverContext, clientContext);
     }
 
-    // CLR: @EnabledForJreRange(min = JAVA_15) enables the test where the JDK has EdDSA; the BCL has no Ed25519 key type
-    // (CertificateBuilder.Algorithm.ed25519.IsSupported() is false, docs/pkitesting-porting.md), so the test is skipped
-    // while that is so.
     [Fact]
     public async Task ConnectWithEd25519()
     {
@@ -159,11 +145,6 @@ public class PkiTestingTlsTest
      * servers to upgrade at the same time.
      */
 
-    // CLR: the String[] groups parameter and its branches set the named groups through the SSLParameters of
-    // handler.engine() and OpenSslParametersUtil.setNamesGroups (library-not-ported); only the CLR-inapplicable
-    // connectWithX25519MLKEM768 passes groups, so the helper has no groups parameter. The OpenSslSession named-group check
-    // of the client handler has no counterpart either (no OpenSslSession). group.shutdownGracefully(10, 1000,
-    // MILLISECONDS) takes TimeSpans.
     private async Task TestTlsConnection(SslContext serverContext, SslContext clientContext)
     {
         MultiThreadIoEventLoopGroup group = new MultiThreadIoEventLoopGroup(1, LocalIoHandler.NewFactory());

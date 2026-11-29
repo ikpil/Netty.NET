@@ -20,11 +20,10 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Quic;
 
-// CLR-only: the IQuicChannelConfig of MsQuicChannel, the counterpart of the JNI unit QuicheQuicChannelConfig
-// (jvm-only-replaced). The option dispatch of the Transport's DefaultChannelConfig is TryGetValue/SetValue. QLOG has no
-// System.Net.Quic counterpart, so setting it reports NotSupportedException (Quic.SetupChannel logs it as a failed option,
-// as for any option a channel rejects); SEGMENTED_DATAGRAM_PACKET_ALLOCATOR is not ported (the datagram writes belong to
-// msquic, docs/codec-classes-quic-porting.md).
+// The option dispatch of the Transport's DefaultChannelConfig is TryGetValue/SetValue. QLOG has no System.Net.Quic
+// counterpart, so setting it reports NotSupportedException (Quic.SetupChannel logs it as a failed option, as for any
+// option a channel rejects); SEGMENTED_DATAGRAM_PACKET_ALLOCATOR is not ported (the datagram writes belong to msquic,
+// docs/codec-classes-quic-porting.md).
 internal sealed class MsQuicChannelConfig : DefaultChannelConfig, IQuicChannelConfig
 {
     internal MsQuicChannelConfig(IChannel channel) : base(channel)

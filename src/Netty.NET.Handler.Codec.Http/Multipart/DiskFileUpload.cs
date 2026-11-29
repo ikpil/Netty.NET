@@ -25,13 +25,6 @@ namespace Netty.NET.Handler.Codec.Http.Multipart;
 /**
  * Disk FileUpload implementation that stores file into real files
  */
-// CLR: the public static fields keep their Java names (baseDirectory and deleteOnExitTemporaryFile stay mutable static
-// fields; the static final prefix/postfix are constants). java.io.File is FileInfo and getAbsolutePath() FullName.
-// Charset is Encoding and Charset.name() HttpPostBodyUtil.CharsetName; the boolean texts of toString() are Java's
-// "true"/"false". hashCode()/equals(Object)/toString() are GetHashCode()/Equals(object)/ToString(); ClassCastException is
-// InvalidCastException (as MemoryAttribute). getBaseDirectory() and deleteOnExit() are protected internal overrides (see
-// AbstractDiskHttpData); the narrowed copy/duplicate/retainedDuplicate/replace/retain/touch members are covariant
-// override returns.
 public class DiskFileUpload : AbstractDiskHttpData, IFileUpload
 {
     public static string baseDirectory;

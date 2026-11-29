@@ -21,10 +21,6 @@ using static Netty.NET.Handler.Codec.Mqtt.MqttConstant;
 
 namespace Netty.NET.Handler.Codec.Mqtt;
 
-// CLR: a Java switch over an enum constant becomes a switch whose case labels are case guards comparing with the
-// static readonly constants, because the constants are class instances and a case label is a pattern ("Specify a case
-// guard after the when keyword", https://learn.microsoft.com/dotnet/csharp/language-reference/statements/selection-statements);
-// the labels and their order are kept. The package-private class is internal.
 internal sealed class MqttCodecUtil
 {
     internal static readonly AttributeKey<MqttVersion> MQTT_VERSION_KEY =
@@ -105,7 +101,6 @@ internal sealed class MqttCodecUtil
             return true;
         }
 
-        // CLR: Java string conversion writes null as "null" (https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.11).
         throw new ArgumentException((mqttVersion?.ToString() ?? "null") + " is unknown mqtt version");
     }
 

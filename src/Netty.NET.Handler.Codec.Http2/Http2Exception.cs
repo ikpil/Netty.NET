@@ -27,13 +27,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Exception thrown when an HTTP/2 error was encountered.
  */
-// CLR: the checked Java exception is a CLR Exception; serialVersionUID is JVM serialization metadata and has no
-// counterpart. The constructors without a message call base(), so Message is the CLR default text where Java's
-// getMessage() is null. shutdownHint() is ShutdownHint_(): a member cannot share the name of the nested
-// ShutdownHint enum (CS0102, owner rule: trailing underscore); ShutdownHint is a C# enum, a value type, so
-// checkNotNull(shutdownHint) has nothing to check. String.format(fmt, args) is Http2CodecUtil.Format, which keeps
-// the Java text of the %d, %s and %b conversions that this package uses. Iterable<StreamException> is
-// IEnumerable<StreamException>, whose GetEnumerator() is iterator().
 public class Http2Exception : Exception
 {
     private readonly Http2Error error;
@@ -78,8 +71,6 @@ public class Http2Exception : Exception
         return ThrowableUtil.UnknownStackTrace(exception, clazz, method);
     }
 
-    // CLR: super(message, null, false, true): the CLR Exception has no suppression or writable-stack-trace switches;
-    // the stackless subclass freezes its trace instead.
     private Http2Exception(Http2Error error, string message, ShutdownHint shutdownHint, bool shared) : base(message)
     {
         Debug.Assert(shared);
@@ -204,8 +195,6 @@ public class Http2Exception : Exception
                     new HeaderListSizeException(id, error, FormatErrorMessage(fmt, args), onDecode);
     }
 
-    // CLR: Arrays.toString(args) is "[" + the String.valueOf text of each element joined with ", " + "]"
-    // (Http2CodecUtil.ToJavaString); String.format is Http2CodecUtil.Format.
     private static string FormatErrorMessage(string fmt, object[] args)
     {
         if (fmt == null)
@@ -381,9 +370,6 @@ public class Http2Exception : Exception
 
         // Override fillInStackTrace() so we not populate the backtrace via a native call and so leak the
         // Classloader.
-        // CLR: there is no fillInStackTrace(). The first non-null trace (the origin frame stored by
-        // ThrowableUtil.UnknownStackTrace) is frozen, so later throws or awaits do not add frames, as codec-http's
-        // SpdyProtocolException.StacklessSpdyProtocolException does.
         private string _stackTrace;
 
         public override string StackTrace => _stackTrace ??= base.StackTrace;

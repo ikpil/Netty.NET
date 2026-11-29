@@ -19,8 +19,6 @@ using Netty.NET.Handler.Codec.Socksx.V5;
 
 namespace Netty.NET.Handler.Codec.Socks.Tests.Socksx.V5;
 
-// CLR: NullPointerException from checkNotNull is ArgumentNullException and IllegalArgumentException is
-// ArgumentException.
 public class DefaultSocks5PasswordAuthRequestTest
 {
     [Fact]

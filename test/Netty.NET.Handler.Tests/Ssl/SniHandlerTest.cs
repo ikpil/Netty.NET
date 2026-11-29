@@ -40,22 +40,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// CLR: data() keeps the JDK provider (SslStream): OpenSSL (netty-tcnative) is library-not-ported (owner decision
-// 2026-11-24, docs/handler-ssl-design.md), so OpenSsl.isAvailable() is false and the OPENSSL/OPENSSL_REFCNT rows are not
-// added. @ParameterizedTest with @MethodSource is [Theory] with [MemberData]; @Timeout is the Timeout of the [Theory] in
-// milliseconds, which xUnit applies to async tests, so those tests return a Task (as CloseNotifyTest does). The SniHandler
-// constructors take Func<string, SslContext> for Mapping and DomainNameMapping<SslContext>
-// (src/Netty.NET.Handler/Ssl/SniHandler.cs); lookup(ctx, hostname) returns a Task<SslContext>, and
-// ctx.executor().newSucceededFuture(value) is Task.FromResult(value) (as SslClientHelloHandlerTest maps
-// ImmediateEventExecutor.newSucceededFuture). AtomicReference/AtomicBoolean/AtomicLong are the Netty.NET.Common.Concurrent
-// types, CountDownLatch is CountdownEvent (as FlowControlHandlerTest maps it), the anonymous handlers, allocator and
-// buffer are named nested classes and e.getCause() is InnerException. Mockito.mock(DomainNameMapping.class) is a Moq class
-// mock, whose constructor runs: DomainNameMapping rejects a null default value, so the mock gets a mock SslContext as its
-// default; the tests that use it never reach map(...). CachedSelfSignedCertificate (a cache of the @Deprecated
-// SelfSignedCertificate, not ported) is a pkitesting bundle of a self-signed "CN=localhost" RSA 2048 certificate (see
-// SslContextBuilderTest) and cert.key()/cert.cert() are its key pair and certificate. new SslHandler(ctx.newEngine(alloc,
-// host, -1)) is ctx.newHandler(alloc, host, -1) (owner decision 2: SslContext.newEngine is not ported).
-// java.lang.Error for an unexpected provider is UnreachableException, as SslContext maps it.
 public class SniHandlerTest
 {
 
@@ -70,9 +54,6 @@ public class SniHandlerTest
                 "myprotocol");
     }
 
-    // CLR: OpenSsl.isAlpnSupported() is SslProvider.IsAlpnSupported(provider), which answers for the library-not-ported
-    // OpenSsl (false); assumeTrue is Assert.SkipUnless. SslProvider is a sealed class (src/Netty.NET.Handler/Ssl/
-    // SslProvider.cs), so the switch compares the instances.
     private static void AssumeAlpnSupported(SslProvider provider)
     {
         if (provider == SslProvider.OPENSSL || provider == SslProvider.OPENSSL_REFCNT)
@@ -563,12 +544,9 @@ public class SniHandlerTest
         return Task.CompletedTask;
     }
 
-    // CLR: the NIO transport is Netty.NET.Transport.Channels.Nio/Sockets; bind(...)/connect(...)/close().sync() await
-    // BindAsync/ConnectAsync/CloseAsync and shutdownGracefully(100, 5000, MILLISECONDS).sync() awaits
-    // ShutdownGracefullyAsync with TimeSpans. new InetSocketAddress(0) is the wildcard IPEndPoint of port 0; the JDK
-    // connects to the loopback address when given the wildcard, a CLR Socket does not, so the client connects to the
-    // loopback address of the bound port (as FlowControlHandlerTest.NewClient replaces it). latch.await(5, SECONDS) is
-    // CountdownEvent.Wait(TimeSpan, CancellationToken).
+    // The JDK connects to the loopback address when given the wildcard, a CLR Socket does not, so the client connects
+    // to the loopback address of the bound port (as FlowControlHandlerTest.NewClient replaces it). latch.await(5,
+    // SECONDS) is CountdownEvent.Wait(TimeSpan, CancellationToken).
     [Theory]
     [MemberData(nameof(Data))]
     public async Task TestSniWithAlpnHandler(SslProvider provider)
@@ -756,7 +734,7 @@ public class SniHandlerTest
     }
 #pragma warning restore xUnit1069
 
-    // CLR: ReferenceCountUtil.release of a JdkSslContext, which is not reference counted, returns false, as in Java.
+    // ReferenceCountUtil.release of a JdkSslContext, which is not reference counted, returns false, as in Java.
     private static void ReleaseAll(params SslContext[] contexts)
     {
         foreach (SslContext ctx in contexts)
@@ -803,8 +781,6 @@ public class SniHandlerTest
         TestWithFragmentSize(provider, fragmentSize);
     }
 
-    // CLR: server.config().setAllocator(...) is Config.SetAllocator; fragments.remove(size - 1) takes and removes
-    // the last element.
     [Theory]
     [MemberData(nameof(Data))]
     public void TestTinyFragmentsAreAggregatedOnlyOnce(SslProvider provider)
@@ -890,15 +866,8 @@ public class SniHandlerTest
         TestWithFragmentSize(provider, maxFragmentSize, maxFragmentSize);
     }
 
-    // CLR: platform limit (measured on Windows 11 10.0.26300,.NET 10.0.8): the SChannel-based SslStream server
-    // rejects a ClientHello whose first TLS record carries only a few of its bytes. A raw SslStream server (no
-    // Netty) fed the same ClientHello re-fragmented with a first record of 1, 4 or 5 bytes fails with
-    // AuthenticationException (inner Win32Exception "The message received was unexpected or badly formatted") and
-    // writes a 7-byte alert, while first records of 10, 20, 30, 40 or 50 bytes and an unfragmented record are
-    // accepted (the server answers with its handshake flight). SniHandler itself aggregates the tiny fragments
-    // (testTinyFragmentsAreAggregatedOnlyOnce passes); the SslHandler it installs then hands the same records to
-    // SslStream, so testTinyFragments (1 to 4 bytes) and testTinyFirstFragment (1 byte) skip on Windows with this
-    // reason, as other measured SslStream platform limits do.
+    // SChannel can reject a ClientHello whose first TLS record contains only a few bytes. Start with a larger
+    // fragment to exercise the handler's reassembly.
     private void TestWithFragmentSize(SslProvider provider, int firstFragmentSize, int maxFragmentSize)
     {
         if (OperatingSystem.IsWindows() && firstFragmentSize <= 5)
@@ -978,8 +947,6 @@ public class SniHandlerTest
         }
     }
 
-    // CLR: readUnsignedByte() is ReadByte() (an unsigned System.Byte, owner decision) and readUnsignedShort() is
-    // ReadUnsignedShort(); Math.min is Math.Min.
     private static List<ByteBuf> Split(ByteBuf clientHello, int firstSize, int maxSize)
     {
         int type = clientHello.ReadByte();
@@ -1004,8 +971,6 @@ public class SniHandlerTest
         return result;
     }
 
-    // CLR: UnsupportedOperationException is NotSupportedException; (short)/(byte) casts of the written values have no
-    // counterpart, as the ByteBuf write methods take an int.
     [Fact]
     public void TestSniHandlerFailsOnTooBigClientHello()
     {
@@ -1179,7 +1144,6 @@ public class SniHandlerTest
         }
     }
 
-    // CLR: mock(DomainNameMapping.class).
     private static DomainNameMapping<SslContext> MockDomainNameMapping()
     {
         return new Mock<DomainNameMapping<SslContext>>(new Mock<SslContext>().Object).Object;

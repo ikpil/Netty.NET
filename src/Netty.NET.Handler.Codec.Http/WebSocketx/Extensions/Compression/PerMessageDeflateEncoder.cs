@@ -23,9 +23,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx.Extensions.Compression;
 /**
  * Per-message implementation of deflate compressor.
  */
-// CLR: WebSocketExtension.RSV1 is the constant of IWebSocketExtension and WebSocketExtensionFilter.NEVER_SKIP the
-// static field of IWebSocketExtensionFilter. IllegalStateException is InvalidOperationException; thrown from
-// AcceptOutboundMessage, it is wrapped in an EncoderException by MessageToMessageEncoder.WriteAsync, as in Java.
 internal class PerMessageDeflateEncoder : DeflateEncoder
 {
 

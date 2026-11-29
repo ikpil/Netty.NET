@@ -19,7 +19,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx.Extensions;
 /**
  * Created once the handshake phase is done.
  */
-// CLR: the Java interface takes the I prefix (owner rule).
 public interface IWebSocketClientExtension : IWebSocketExtension
 {
 

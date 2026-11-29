@@ -25,23 +25,7 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Quic;
 
-// CLR: the QUIC implementation is System.Net.Quic on msquic (owner decision 2026-11-27, docs/quic-design.md), so the
-// availability probe asks System.Net.Quic instead of loading quiche through JNI (Quiche.quiche_version()): QUIC is
-// available when the platform is Windows or Linux (the owner's platforms; the guard also satisfies the CA1416 platform
-// analyzer for the [SupportedOSPlatform] QuicListener/QuicConnection types) and QuicListener.IsSupported &&
-// QuicConnection.IsSupported ("Gets a value that indicates whether QUIC is supported on the current machine",
-// https://learn.microsoft.com/en-us/dotnet/api/system.net.quic.quiclistener.issupported?view=net-10.0), which needs
-// msquic (bundled on Windows 11 and Windows Server 2022, the libmsquic package on Linux). Otherwise the unavailability
-// cause is a PlatformNotSupportedException, and ensureAvailability() throws a PlatformNotSupportedException with that
-// cause where Java throws an UnsatisfiedLinkError with it (initCause). isVersionSupported asks
-// Quiche.quiche_version_is_supported; System.Net.Quic does not let the application choose the version, so QUIC version 1
-// (0x00000001, https://www.rfc-editor.org/rfc/rfc9000.html#section-15) is the one supported version. Throwable is
-// Exception. Map.Entry<ChannelOption<?>, Object>[] is KeyValuePair<ChannelOption, object>[] (as Transport's
-// Bootstrap.NewOptionsArray), and the attribute entries carry the value with a typed setter (value, apply), as
-// Transport's Bootstrap keeps them, because channel.attr(key).set(value) needs the generic AttributeKey<T>
-// (AbstractBootstrap.SetAttributes); HashMap/LinkedHashMap copies are Dictionary copies. The cast setOption of
-// config() is the untyped IChannelConfig.SetOptions of that one option (as AbstractBootstrap's setChannelOption). The constants MAX_DATAGRAM_SIZE and RESET_TOKEN_LEN keep their values; the static initializer is
-// the static constructor.
+// Availability requires a supported platform and both client and server QUIC support from the runtime.
 public sealed class Quic
 {
     internal static readonly KeyValuePair<ChannelOption, object>[] EMPTY_OPTION_ARRAY =
@@ -75,14 +59,12 @@ public sealed class Quic
         UNAVAILABILITY_CAUSE = cause;
     }
 
-    // CLR-only helper: the System.Net.Quic probe (see the class comment).
     private static bool IsQuicSupported()
     {
         return (OperatingSystem.IsWindows() || OperatingSystem.IsLinux()) &&
                 QuicListener.IsSupported && QuicConnection.IsSupported;
     }
 
-    // CLR-only: QUIC version 1 (see the class comment).
     private const int QUIC_VERSION_1 = 0x00000001;
 
     /**

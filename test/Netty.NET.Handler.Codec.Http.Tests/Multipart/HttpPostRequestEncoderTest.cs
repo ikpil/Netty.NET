@@ -28,16 +28,8 @@ using Assert = XunitAssertMessages.AssertM;
 namespace Netty.NET.Handler.Codec.Http.Tests.Multipart;
 
 /** {@link HttpPostRequestEncoder} test case. */
-// CLR: new File(getClass().getResource("/file-01.txt").toURI()) is ResourcesUtil.GetFile(typeof(...), "file-01.txt"):
-// the resources are deployed next to the test assembly (the lead's resource decision); File is FileInfo and
-// file.length() is AbstractDiskHttpData.FileLength. readChunk((ByteBufAllocator) null) is
-// ReadChunk((IByteBufAllocator) null). HttpRequest/HttpContent/LastHttpContent are the I-prefixed interfaces,
-// CharsetUtil.UTF_8 is Encoding.UTF8 and StringUtil.NEWLINE the Common StringUtil.NEWLINE. The static imports of
-// HttpMethod.POST/HttpVersion.HTTP_1_1 and HttpPostBodyUtil.chunkSize are written in full. assertInstanceOf(type,
-// value, message) is AssertM.True of an `is` test with the message, and content.unwrap() == content is
-// ReferenceEquals. LinkedHashMap<String, String> is a list of key/value pairs, which keeps the insertion order the
-// test relies on, and StringBuilder.setLength(n) is the Length property. new String(char[]) after Arrays.fill is
-// new string(char, count).
+// LinkedHashMap<String, String> is a list of key/value pairs, which keeps the insertion order the test relies on, and
+// StringBuilder.setLength(n) is the Length property. new String(char[]) after Arrays.fill is new string(char, count).
 public class HttpPostRequestEncoderTest
 {
 

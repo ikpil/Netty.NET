@@ -44,22 +44,7 @@ namespace Netty.NET.Example.Http.WebSocketx.Client;
  * You don't have to specify any arguments if you want to connect to the example WebSocket server,
  * as this is the default.
  */
-// CLR adaptations:
-// - java.net.URI is System.Uri. A Uri is always absolute here (new Uri(string) rejects a relative reference), so
-//   getScheme() and getHost() keep the source's fallbacks for a missing (null or empty) value; getPort() is -1 for a URI
-//   without an explicit port, which is a Uri whose IsDefaultPort is true.
-// - main blocks on connect(...).sync(), handshakeFuture().sync() and closeFuture().sync(); it is the async Main, which
-//   awaits those Tasks (docs/transport-porting.md: sync() is awaiting the Task); the handshake Task completes its
-//   awaiters asynchronously (WebSocketClientHandler), so the console loop does not run on the event loop.
-//   ch.writeAndFlush returns a Task, discarded as Java discards the future, and group.shutdownGracefully() is
-//   ShutdownGracefullyAsync().
-// - The anonymous ChannelInitializer<SocketChannel> is Transport's ActionChannelInitializer<ISocketChannel>
-//   (Netty.NET.Transport.Bootstrapping), whose delegate is the initChannel body.
-// - BufferedReader(InputStreamReader(System.in)).readLine() is Console.In.ReadLine(), which also returns null at the end
-//   of the input. String.toLowerCase() lower-cases with the default locale, which is ToLower(CultureInfo.CurrentCulture).
-// - The SSL context is built by the JDK (SslStream) provider: OPENSSL and tcnative are library-not-ported
-//   (docs/handler-porting.md). String.equalsIgnoreCase is an OrdinalIgnoreCase comparison and System.err.println is
-//   Console.Error.WriteLine.
+// Complete handshake awaiters asynchronously so console input never blocks the channel's event loop.
 public sealed class WebSocketClient
 {
     internal static readonly string URL = ExampleLauncher.GetProperty("url", "ws://127.0.0.1:8080/websocket");

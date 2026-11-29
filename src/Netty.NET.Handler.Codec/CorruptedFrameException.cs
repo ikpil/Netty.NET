@@ -22,7 +22,6 @@ namespace Netty.NET.Handler.Codec;
  * An {@link DecoderException} which is thrown when the received frame data could not be decoded by
  * an inbound handler.
  */
-// CLR: serialVersionUID is JVM serialization metadata and has no counterpart.
 public class CorruptedFrameException : DecoderException
 {
     /**

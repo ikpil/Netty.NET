@@ -19,8 +19,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx.Extensions.Compression;
 /**
  * Per-frame implementation of deflate decompressor.
  */
-// CLR: WebSocketExtension.RSV1 is the constant of IWebSocketExtension and WebSocketExtensionFilter.NEVER_SKIP the
-// static field of IWebSocketExtensionFilter.
 internal class PerFrameDeflateDecoder : DeflateDecoder
 {
 

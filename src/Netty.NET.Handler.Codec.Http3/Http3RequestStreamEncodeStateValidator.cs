@@ -23,11 +23,6 @@ using static Netty.NET.Handler.Codec.Http3.Http3FrameValidationUtils;
 
 namespace Netty.NET.Handler.Codec.Http3;
 
-// CLR: ChannelOutboundHandlerAdapter is the Transport's adapter, whose write returns a Task. write(ctx, msg,
-// promise) is WriteAsync(ctx, msg, cancellationToken): it creates the promise (Http3CodecUtils.NewPromise()), runs
-// the Java body and returns the promise's Task, and super.write(ctx, msg, promise) is Http3CodecUtils.Write(ctx,
-// msg, promise) (ChannelOutboundHandlerAdapter.write is ctx.write); as in Java, the promise of an unexpected frame
-// is left incomplete after the connection error.
 internal sealed class Http3RequestStreamEncodeStateValidator : ChannelOutboundHandlerAdapter,
         IHttp3RequestStreamCodecState
 {

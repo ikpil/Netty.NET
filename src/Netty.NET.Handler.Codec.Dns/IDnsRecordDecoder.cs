@@ -23,9 +23,6 @@ namespace Netty.NET.Handler.Codec.Dns;
  *
  * @see DatagramDnsResponseDecoder
  */
-// CLR: The interface field DEFAULT is a static readonly interface field (C# interfaces may declare static fields,
-// https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface). 'throws Exception' has
-// no C# counterpart; <T extends DnsRecord> is T : IDnsRecord (see IDnsMessage).
 public interface IDnsRecordDecoder
 {
 

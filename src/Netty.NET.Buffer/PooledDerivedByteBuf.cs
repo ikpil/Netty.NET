@@ -31,9 +31,6 @@ namespace Netty.NET.Buffer;
 /**
  * Abstract base class for derived {@link ByteBuf} implementations.
  */
-// CLR: one private memory view represents pooled slices/duplicates and their borrowed
-// derivatives. Retained instances use the atomic base counter; borrowed instances
-// delegate reference operations. Wrappers are never recycled or resurrected.
 internal sealed class PooledDerivedByteBuf : AbstractReferenceCountedByteBuf
 {
     private ByteBuf _root;
@@ -786,7 +783,7 @@ internal sealed class PooledDerivedByteBuf : AbstractReferenceCountedByteBuf
         // We need to first store a reference to the parent before recycle this instance. This is needed as
         // otherwise it is possible that the same AbstractPooledDerivedByteBuf is again obtained and init(...) is
         // called before we actually have a chance to call release(). This leads to call release() on the wrong parent.
-        // CLR: wrapper recycling is deliberately absent, while release still targets the immediate parent.
+        // Release the immediate parent, even when the wrapper itself is never recycled.
         ByteBuf parent = _parent;
         // Remove references to parent and root so that they can be GCed for leak detection [netty/netty#14247]
         _parent = _root = null;

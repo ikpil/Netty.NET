@@ -39,9 +39,6 @@ namespace Netty.NET.Handler.Codec;
  * <a href="https://sec-consult.com/blog/detail/smtp-smuggling-spoofing-e-mails-worldwide/">SMTP smuggling</a>.
  * Validating afterward the end of line pattern can be a possible mitigation.
  */
-// CLR: List<Object> out is IList<object> @out and 'in' is @in (C# keywords); numbers in messages use the invariant
-// culture (Int32.ToString() otherwise uses "the NumberFormatInfo object of the current culture",
-// https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
 public class LineBasedFrameDecoder : ByteToMessageDecoder
 {
     /** Maximum length of a frame we're willing to decode.  */
@@ -106,9 +103,6 @@ public class LineBasedFrameDecoder : ByteToMessageDecoder
      * @return  frame           the {@link ByteBuf} which represent the frame or {@code null} if no frame could
      *                          be created.
      */
-    // CLR: protected internal, since the source's protected also grants the package access that
-    // DelimiterBasedFrameDecoder uses ("accessible from the current assembly or from types that are derived from the
-    // containing class", https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/protected-internal).
     protected internal virtual object Decode(IChannelHandlerContext ctx, ByteBuf buffer)
     {
         int eol = FindEndOfLine(buffer);

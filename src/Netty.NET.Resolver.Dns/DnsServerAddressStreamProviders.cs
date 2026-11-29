@@ -27,24 +27,7 @@ namespace Netty.NET.Resolver.Dns;
 /**
  * Utility methods related to {@link DnsServerAddressStreamProvider}.
  */
-// CLR: the final utility class with a private constructor is a static class; the static initializer is a static
-// constructor and the Holder class a nested static class, whose static fields are initialized on first use. The macOS
-// provider lives in another module (resolver-dns-classes-macos, not ported); the reflective load is kept: the Java class
-// name is the assembly-qualified CLR name that module would get under the naming rule, and Class.forName is
-// Type.GetType(name, throwOnError: true), which throws TypeLoadException when the type is not found and
-// FileNotFoundException when "the assembly or one of its dependencies was not found"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.type.gettype?view=net-10.0) - together ClassNotFoundException.
-// getConstructor() is GetConstructor(Type.EmptyTypes), which returns null where Java throws NoSuchMethodException
-// (https://learn.microsoft.com/en-us/dotnet/api/system.type.getconstructor?view=net-10.0), so a null constructor throws
-// MissingMethodException; newInstance() is ConstructorInfo.Invoke, which reports an exception of the constructor as
-// TargetInvocationException (https://learn.microsoft.com/en-us/dotnet/api/system.reflection.constructorinfo.invoke?view=net-10.0)
-// where Java reports InvocationTargetException, and IllegalAccessException/InstantiationException are
-// MemberAccessException. AccessController.doPrivileged is deprecated for removal and "only useful in conjunction with
-// the Security Manager" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/security/AccessController.html);
-// .NET has no security manager, so the PrivilegedAction (an anonymous class) is the method LoadProviderClass, run
-// directly. The log text names the CLR module instead of the Maven artifact. Throwable is Exception and toString() is
-// ThrowableUtil.ThrowableToString. System.nanoTime() is SystemTimer.NanoTime() (docs/handler-porting.md) and the
-// AtomicLong a long field with Interlocked, because Common's AtomicLong has no long constructor.
+// Load the optional macOS resolver by name so the default provider has no assembly dependency on it.
 public static class DnsServerAddressStreamProviders
 {
 
@@ -166,8 +149,7 @@ public static class DnsServerAddressStreamProviders
         internal static readonly IDnsServerAddressStreamProvider DEFAULT_DNS_SERVER_ADDRESS_STREAM_PROVIDER =
                 new RefreshingDnsServerAddressStreamProvider();
 
-        // CLR: The volatile field's initializer calls the instance method provider(), so the constructor assigns
-        // it.
+        // The volatile field's initializer calls the instance method provider(), so the constructor assigns it.
         private sealed class RefreshingDnsServerAddressStreamProvider : IDnsServerAddressStreamProvider
         {
             private volatile IDnsServerAddressStreamProvider currentProvider;

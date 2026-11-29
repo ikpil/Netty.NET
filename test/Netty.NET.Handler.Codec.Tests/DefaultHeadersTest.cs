@@ -29,13 +29,6 @@ namespace Netty.NET.Handler.Codec.Tests;
 /**
  * Tests for {@link DefaultHeaders}.
  */
-// CLR: a Java String is a CharSequence. Iterator.next() past the end (NoSuchElementException) and remove() before
-// next() (IllegalStateException) throw InvalidOperationException (see IIterator), NullPointerException from
-// checkNotNull is ArgumentNullException, and the anonymous Executables are lambdas. Java byte is sbyte;
-// Double.MIN_VALUE and Float.MIN_VALUE, "the smallest positive nonzero value"
-// (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Double.html#MIN_VALUE), are
-// double.Epsilon and float.Epsilon ("the smallest positive Double value that is greater than zero",
-// https://learn.microsoft.com/dotnet/api/system.double.epsilon), not double.MinValue.
 public class DefaultHeadersTest
 {
 
@@ -61,7 +54,6 @@ public class DefaultHeadersTest
         return new TestDefaultHeaders();
     }
 
-    // CLR: the statically imported AsciiString.of(CharSequence) takes the String literal as a CharSequence.
     private static AsciiString Of(string str)
     {
         return AsciiString.Of(new StringCharSequence(str));
@@ -691,7 +683,6 @@ public class DefaultHeadersTest
         Assert.Equal(long.MaxValue, headers.GetTimeMillis(new StringCharSequence("name1"), long.MaxValue));
     }
 
-    // CLR: IllegalArgumentException is ArgumentException.
     private sealed class ThrowingValueConverter : IValueConverter<ICharSequence>
     {
         public ICharSequence ConvertObject(object value)
@@ -790,8 +781,6 @@ public class DefaultHeadersTest
         }
     }
 
-    // CLR: new StringBuilder("invalid"), a mutable CharSequence that is neither a String nor an AsciiString, is
-    // Netty's mutable AppendableCharSequence.
     [Fact]
     public void TestGetBooleanInvalidValue()
     {
@@ -831,7 +820,6 @@ public class DefaultHeadersTest
         Assert.True(headers.GetBoolean(new StringCharSequence("name3"), false));
     }
 
-    // CLR: assertThat(cookies).contains(values...) asserts that each value is present, in any order.
     [Fact]
     public void HandlingOfHeaderNameHashCollisions()
     {
@@ -865,9 +853,6 @@ public class DefaultHeadersTest
     /**
      * Split up cookies into individual cookie crumb headers.
      */
-    // CLR: package-private, but private here because TestDefaultHeaders is private. String.split("; ") with this
-    // literal pattern is string.Split("; ") (the input has no trailing empty strings for Java to drop), and the
-    // String crumbs are wrapped as StringCharSequence.
     private static void SimulateCookieSplitting(TestDefaultHeaders headers)
     {
         IIterator<ICharSequence> cookieItr = headers.ValueIterator(new StringCharSequence("Cookie"));
@@ -894,7 +879,6 @@ public class DefaultHeadersTest
         }
     }
 
-    // CLR: The unbound Object::equals reference is a lambda calling the first argument's Equals.
     [Fact]
     public void TestContainsAnyEquality()
     {
@@ -909,7 +893,6 @@ public class DefaultHeadersTest
         Assert.False(headers.ContainsAny(Of("unknown"), Of("value1"), equalsPredicate));
     }
 
-    // CLR: String.contains(CharSequence) reads the argument's toString().
     [Fact]
     public void TestContainsAnySubstringPredicate()
     {

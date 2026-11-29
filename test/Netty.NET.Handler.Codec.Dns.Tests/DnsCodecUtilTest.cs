@@ -20,8 +20,6 @@ using Netty.NET.Buffer;
 
 namespace Netty.NET.Handler.Codec.Dns.Tests;
 
-// CLR: Integer.MAX_VALUE is int.MaxValue and IllegalArgumentException is ArgumentException. The char literals of
-// the byte[] initializer are cast to byte, which Java narrows implicitly.
 public class DnsCodecUtilTest
 {
 

@@ -27,21 +27,6 @@ using static Netty.NET.Handler.Codec.Http3.Tests.Http3TestUtils;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: the four theories of AbstractHttp3FrameTypeValidationHandlerTest run for this class too, with both data rows;
-// the two inbound ones skip their cases (assumeTrue(isInbound) is Assert.SkipUnless), as JUnit aborts them. The
-// @ParameterizedTest methods with @MethodSource("data") are [Theory]s with [MemberData(nameof(Data))] over the base
-// class's data(); the display-name patterns have no xUnit counterpart. newHandler(boolean) narrows its return type to
-// Http3ControlStreamOutboundHandler in Java; that class is internal, and a protected member of a public class may not
-// expose it (CS0050), so the override returns IChannelHandler and testMaxPushIdCanBeIncreased casts the result. The
-// newStream(QuicStreamType, ChannelHandler) override is private protected, as the base member, and super.newStream is
-// base.NewStream. parent.close().get() is an await of CloseAsync with TestContext.Current.CancellationToken, so the
-// tests that call it are async Task. readOutbound() is ReadOutbound<T>()/ReadOutbound(); getByte(int) returns the
-// unsigned CLR byte for the byte overload of NumBytesForVariableLengthInteger (only bits 6 and 7 are read);
-// assertEquals(long, long) of the stream type compares longs; assertEquals(settingsFrame, settings) calls Equals
-// (object.Equals), as Java's equals does, because xUnit would compare the enumerable settings frames element by
-// element. sentMaxPushId() returns long? (Long), so assertEquals(Long.valueOf(8), ...) compares with (long?) 8.
-// assertThrows(Exception.class, ...) is Assert.ThrowsAny<Exception>. Arrays.asList is a List initializer and
-// Unpooled.buffer().writeLong(8) is Unpooled.Buffer().WriteLong(8). The throws clauses have no counterpart.
 public class Http3ControlStreamOutboundHandlerTest :
         AbstractHttp3FrameTypeValidationHandlerTest<IHttp3ControlStreamFrame>
 {

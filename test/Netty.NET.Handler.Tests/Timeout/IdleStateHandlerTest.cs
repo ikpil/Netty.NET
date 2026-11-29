@@ -26,14 +26,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Tests.Timeout;
 
-// CLR: the tests drive the EmbeddedChannel frozen clock as Java does (FreezeTime/AdvanceTimeBy/RunPendingTasks);
-// advanceTimeBy(n, unit) takes a TimeSpan and new IdleStateHandler(observeOutput, r, w, a, SECONDS) takes TimeSpan
-// arguments. TimeSpan counts 100 ns ticks ("The smallest unit of time is the tick, which is equal to 100
-// nanoseconds", https://learn.microsoft.com/dotnet/api/system.timespan.ticks), so anyNotIdle's delayInNanos / 2L +
-// 1L nanoseconds is rounded up to the next tick (500,000,100 ns), keeping the action strictly after half the idle
-// time. The functional interface Action is a delegate with the same name; AssertJ
-// assertThat(expected.length).isGreaterThanOrEqualTo(1) is Assert.True. ObservableChannel keeps the written
-// messages in its ChannelOutboundBuffer as the empty Java doWrite(ChannelOutboundBuffer) does (see the class).
 public class IdleStateHandlerTest
 {
 
@@ -206,7 +198,6 @@ public class IdleStateHandlerTest
         }
     }
 
-    // CLR: advanceTimeBy(n, NANOSECONDS) as a TimeSpan, rounded up to the next 100 ns tick (see the class comment).
     private static TimeSpan NanosToTimeSpan(long nanos)
     {
         return TimeSpan.FromTicks(nanos / 100 + (nanos % 100 == 0 ? 0 : 1));
@@ -378,12 +369,10 @@ public class IdleStateHandlerTest
         }
     }
 
-    // CLR: EmbeddedChannel writes through AbstractChannel's per-message drain, which removes a message from the
+    // EmbeddedChannel writes through AbstractChannel's per-message drain, which removes a message from the
     // ChannelOutboundBuffer once doWrite(msg)'s Task completes (src/Netty.NET.Transport/Channels/AbstractChannel.cs,
-    // DrainWritesAsync). A Task that stays pending keeps the drain at the first flushed message, so every flushed message
-    // stays in the buffer, as with the empty Java doWrite(ChannelOutboundBuffer). The drain retains the message while it
-    // waits; doClose() completes the Task so that the drain releases it once the channel closes. unsafe().outboundBuffer()
-    // is the OutboundBuffer property (Channel.Unsafe is folded into AbstractChannel).
+    // DrainWritesAsync). doClose() completes the Task so that the drain releases it once the channel closes.
+    // unsafe().outboundBuffer() is the OutboundBuffer property (Channel.Unsafe is folded into AbstractChannel).
     private sealed class ObservableChannel : EmbeddedChannel
     {
         private readonly TaskCompletionSource pendingWrite = new TaskCompletionSource();

@@ -31,10 +31,8 @@ namespace Netty.NET.Transport.Channels;
  * {@linkplain Channel#isWritable() writability} of the associated {@link Channel}, so that
  * the pending write operations are also considered to determine the writability.
  */
-// CLR: producers are native TaskCompletionSource instances, not ChannelPromise wrappers. Add(message)
-// returns a consumer Task; Add(message, producer) transfers completion responsibility to the queue until
-// Remove returns the producer or RemoveAndWrite hands the message to the invoker. Callers must serialize
-// queue access on its executor and must not independently complete a producer after handing off a write.
+// Callers must serialize queue access on its executor and must not independently complete a producer after handing
+// off a write.
 public sealed class PendingWriteQueue
 {
     private static readonly IInternalLogger Logger = InternalLoggerFactory.GetInstance(typeof(PendingWriteQueue));
@@ -42,7 +40,6 @@ public sealed class PendingWriteQueue
     //  - 16 bytes object header
     //  - 4 reference fields
     //  - 1 long fields
-    // CLR: retain the source's configurable accounting estimate; this is not a CLR object-layout assertion.
     private static readonly int PendingWriteOverhead = SystemPropertyUtil.GetInt("io.netty.transport.pendingWriteSizeOverhead", 64);
     private readonly IChannelOutboundInvoker _invoker;
     private readonly IEventExecutor _executor;
@@ -147,7 +144,6 @@ public sealed class PendingWriteQueue
         // The Java-specific AbstractReferenceCountedByteBuf fast path is represented by the CLR utility call below:
         // this save both checking against the ReferenceCounted interface
         // and makes better use of virtual calls vs interface ones
-        // CLR: ReferenceCountUtil dispatches to the native reference-counted object directly.
         ReferenceCountUtil.Touch(msg);
 
         if (cancellationToken.CanBeCanceled)
@@ -404,16 +400,8 @@ public sealed class PendingWriteQueue
         }
     }
 
-    // CLR: Java hands the ChannelPromise itself to write(msg, promise), so it completes when the write does. A write
-    // that completes later completes its producer through a continuation on Common's EventExecutorTaskScheduler over
-    // the queue's executor: the completing thread queues it to that scheduler before the operation's TrySetResult
-    // returns, even though the Transport's operation Tasks run their continuations asynchronously, and the scheduler
-    // runs it at once on the event loop and otherwise hands it to the executor (measured on .NET 10; the scheduler's
-    // comment cites TaskCreationOptions and TaskScheduler.QueueTask). An awaited continuation would instead run on a
-    // thread-pool thread and submit the completion, so the producer would complete later than in Java. When the
-    // executor rejects the hand-off, the continuation faults with a TaskSchedulerException whose inner exception is the
-    // rejection, without throwing into the completing thread (measured on .NET 10), and the producer fails with that
-    // rejection, as the earlier submission did.
+    // Schedule producer completion on the queue executor. An awaited continuation can delay completion until after
+    // the current event-loop turn.
     private void CompleteLater(Task operation, TaskCompletionSource producer)
     {
         Task completion = operation.ContinueWith(static (op, p) => Complete(op, (TaskCompletionSource) p), producer,
@@ -428,7 +416,6 @@ public sealed class PendingWriteQueue
             CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
     }
-    // CLR: created with the first write that completes later; the queue's executor does not change.
     private EventExecutorTaskScheduler _completionScheduler;
     private EventExecutorTaskScheduler CompletionScheduler()
     {
@@ -455,7 +442,6 @@ public sealed class PendingWriteQueue
     /**
      * Holds all meta-data and construct the linked-list structure.
      */
-    // CLR: ordinary managed entries replace JVM Recycler/ObjectPool handles.
     private sealed class Entry(object msg, long size, TaskCompletionSource producer, CancellationToken token)
     {
         internal readonly object Message = msg;

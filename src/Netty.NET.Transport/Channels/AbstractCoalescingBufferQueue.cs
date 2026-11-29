@@ -26,8 +26,6 @@ using Netty.NET.Common.Internal.Logging;
 
 namespace Netty.NET.Transport.Channels;
 
-// CLR: LinkedList supplies deque operations. The alternating entries are ByteBuf and native
-// TaskCompletionSource/Action<Task> completion metadata; no Promise or listener wrapper is exported.
 public abstract class AbstractCoalescingBufferQueue
 {
     private static readonly IInternalLogger Logger = InternalLoggerFactory.GetInstance(typeof(AbstractCoalescingBufferQueue));

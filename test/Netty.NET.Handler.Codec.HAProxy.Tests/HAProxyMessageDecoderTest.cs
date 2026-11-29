@@ -31,13 +31,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.HAProxy.Tests;
 
-// CLR: @BeforeEach setUp() runs from the constructor; buffer() is Unpooled.Buffer(), because inside the Netty.NET
-// namespaces the simple name Buffer binds to the Netty.NET.Buffer namespace; isEmpty() is Count == 0; anonymous Executable classes are lambdas passed to Assert.Throws,
-// whose exception type must match exactly (the thrown types are the asserted ones); assertThat(..).isInstanceOf is
-// Assert.IsAssignableFrom; CharsetUtil.US_ASCII is Encoding.ASCII; the static Unpooled imports are a using static
-// directive; ch.pipeline().names().size() is ch.Pipeline.Names().Count; HAProxyTLV.type() is Type_() (CS0102, see
-// HAProxyTLV). Java byte literals below zero in byte[] initializers are unchecked((byte) ...) and char literals are cast
-// to byte, which Java narrows implicitly. JUnit asserts with messages are XunitAssertMessages.AssertM.
 public class HAProxyMessageDecoderTest
 {
     private EmbeddedChannel ch;
@@ -1273,10 +1266,6 @@ public class HAProxyMessageDecoderTest
     }
 
     [Fact]
-    // CLR: ByteArrayOutputStream is MemoryStream (write(int) is WriteByte) and the big-endian ByteBuffer of two bytes is a
-    // byte[2] written with BinaryPrimitives.WriteInt16BigEndian
-    // (https://learn.microsoft.com/dotnet/api/system.buffers.binary.binaryprimitives.writeint16bigendian); clear() is
-    // Array.Clear.
     public void TestNestedTLV()
     {
         MemoryStream headerWriter = new MemoryStream();
@@ -1334,7 +1323,6 @@ public class HAProxyMessageDecoderTest
         Assert.Throws<HAProxyProtocolException>(() => ch.WriteInbound(data));
     }
 
-    // CLR: The stream and buffer mappings are those of testNestedTLV.
     [Theory]
     [InlineData(
             (short) 4)] // Use a length which is < 5.

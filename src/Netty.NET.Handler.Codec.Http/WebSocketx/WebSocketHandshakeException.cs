@@ -21,7 +21,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
 /**
  * Exception during handshaking process
  */
-// CLR: RuntimeException is Exception; serialVersionUID is JVM serialization metadata and has no counterpart.
 public class WebSocketHandshakeException : Exception
 {
 

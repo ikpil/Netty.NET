@@ -23,15 +23,6 @@ using Netty.NET.Handler.Codec.Http.Multipart;
 
 namespace Netty.NET.Handler.Codec.Http.Tests.Multipart;
 
-// CLR: File is FileInfo: new File(path).mkdirs() is DirectoryInfo.Create(), getAbsolutePath() FullName (startsWith
-// is StartsWith with StringComparison.Ordinal), and exists()/length() are
-// AbstractDiskHttpData.FileExists/FileLength, because FileInfo caches its state until Refresh().
-// FileOutputStream/FileInputStream are FileStream instances (FileMode.Create truncates as FileOutputStream does),
-// ByteBufInputStream is the Buffer port's (a Stream), and File.deleteOnExit() is the AppDomain.ProcessExit
-// deletion of handler's ChunkedWriteHandlerTest (test/Netty.NET.Handler.Tests/Stream/ChunkedWriteHandlerTest.cs).
-// The test methods with package access (no modifier in JUnit 5) are public, as xUnit requires.
-// assertEquals(buf.readerIndex(), 0) is written literal-first, Assert.Equal(expected, actual), as the xUnit
-// analyzer requires (xUnit2000, https://xunit.net/xunit.analyzers/rules/xUnit2000).
 public class DiskFileUploadTest
 {
     [Fact]
@@ -427,7 +418,6 @@ public class DiskFileUploadTest
         Assert.Equal(contentType, new DiskFileUpload("f", "f.txt", contentType, null, null, 0).GetContentType());
     }
 
-    // CLR: File.deleteOnExit() (see the class comment).
     private static void DeleteOnExit(FileInfo file)
     {
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>

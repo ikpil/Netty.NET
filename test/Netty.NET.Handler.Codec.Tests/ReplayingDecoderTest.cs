@@ -28,9 +28,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Tests;
 
-// CLR: ReplayingDecoder<Void> and the raw ReplayingDecoder are ReplayingDecoder<object> (C# needs a type
-// argument), and ReplayingDecoder<Integer> is ReplayingDecoder<int>. The char literals of the byte[] initializers
-// are cast to byte, which Java narrows implicitly.
 public class ReplayingDecoderTest
 {
     [Fact]
@@ -224,10 +221,6 @@ public class ReplayingDecoderTest
         }
     }
 
-    // CLR: the BlockingQueue<Integer> (a LinkedBlockingDeque) is a BlockingCollection<int>, whose "default collection
-    // type ... is ConcurrentQueue<T>" (FIFO) and whose Take blocks while it is empty
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.collections.concurrent.blockingcollection-1); take() is
-    // Take with the test's cancellation token (xUnit1051), which only ends a wait the source would block in forever.
     [Fact]
     public void TestFireChannelReadCompleteOnInactive()
     {
@@ -283,7 +276,7 @@ public class ReplayingDecoderTest
         }
     }
 
-    // CLR: AtomicReference<Error> is the Common port's AtomicReference<Exception>, and the AssertionError is xUnit's
+    // AtomicReference<Error> is the Common port's AtomicReference<Exception>, and the AssertionError is xUnit's
     // FailException, which Assert.Fail throws.
     [Fact]
     public void TestChannelInputShutdownEvent()
@@ -336,8 +329,6 @@ public class ReplayingDecoderTest
         }
     }
 
-    // CLR: ThreadLocalRandom.current() is Random.Shared, "a thread-safe Random instance that may be used concurrently
-    // from any thread" (https://learn.microsoft.com/en-us/dotnet/api/system.random.shared).
     [Fact]
     public void HandlerRemovedWillNotReleaseBufferIfDecodeInProgress()
     {

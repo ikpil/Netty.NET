@@ -31,13 +31,6 @@ namespace Netty.NET.Handler.Codec.Redis;
  * {@link RedisMessage} parts can be aggregated to {@link RedisMessage} using
  * {@link RedisArrayAggregator} or processed directly.
  */
-// CLR: RedisMessageType is a sealed class with static readonly constants (see RedisMessageType.cs), which are not
-// compile-time constants, so the two switch statements on a RedisMessageType are if/else chains comparing the
-// constants by reference (a switch case is a constant pattern,
-// https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/selection-statements). ByteProcessor is
-// Func<byte, bool> (the Buffer ForEachByte parameter) and the processor passes its Process method group, as codec-base
-// does. Numbers in messages use the invariant culture (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring),
-// and CharsetUtil.UTF_8/US_ASCII are Encoding.UTF8/Encoding.ASCII (docs/codec-base-porting.md).
 [UnstableApi]
 public sealed class RedisDecoder : ByteToMessageDecoder
 {
@@ -328,9 +321,6 @@ public sealed class RedisDecoder : ByteToMessageDecoder
         return true;
     }
 
-    // CLR: Java concatenates the signed bytes of the delimiter as -128..127; the System.Byte values of shortToBytes are
-    // cast to sbyte to keep that text (JLS 4.2.1: https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.2.1,
-    // https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types).
     private static void ReadEndOfLine(ByteBuf @in)
     {
         short delim = @in.ReadShort();

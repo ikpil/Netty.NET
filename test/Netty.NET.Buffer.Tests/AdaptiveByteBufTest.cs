@@ -307,7 +307,6 @@ public class AdaptiveByteBufTest
             Assert.Throws<ArgumentOutOfRangeException>(() => b.GetBytes(4, (SafeFileHandle)null, 0L, 8));
             using var stream = new MemoryStream(new byte[32]);
             // capacity 7，4+8=12 <= maxFastCapacity 32
-            // CLR: Stream supplies the portable ordinary-channel transfer here.
             Assert.Throws<ArgumentOutOfRangeException>(() => b.GetBytes(4, stream, 8));
             Assert.Throws<ArgumentOutOfRangeException>(() => b.SetBytes(4, stream, 8));
             Assert.Equal(Pattern(7), b.AsSpan(0, 7).ToArray());

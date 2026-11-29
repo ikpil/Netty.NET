@@ -19,18 +19,6 @@ using System.IO;
 
 namespace Netty.NET.Handler.Proxy;
 
-// CLR: java.net.ConnectException ("Signals that an error occurred while attempting to connect a socket to a remote
-// address and port", https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/net/ConnectException.html)
-// extends SocketException, which extends java.io.IOException. The CLR's System.Net.Sockets.SocketException has no
-// constructor that takes an inner exception (SocketException(), (int errorCode), (int errorCode, string? message),
-// https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socketexception.-ctor?view=net-10.0), so a subclass
-// could not keep the cause that ProxyConnectException(Throwable) and (String, Throwable) record with initCause. The
-// class therefore extends System.IO.IOException, the CLR counterpart of java.io.IOException ("The exception that is
-// thrown when an I/O error occurs", with IOException(String, Exception),
-// https://learn.microsoft.com/en-us/dotnet/api/system.io.ioexception?view=net-10.0), as the Transport's
-// ClosedChannelException does. A catch of SocketException does not see it. initCause(cause) is the innerException of
-// the base constructor; a constructor without a message passes none, so Exception.Message is the system's default
-// message where Java's getMessage() is null. serialVersionUID is JVM serialization metadata and has no counterpart.
 public class ProxyConnectException : IOException
 {
     public ProxyConnectException()

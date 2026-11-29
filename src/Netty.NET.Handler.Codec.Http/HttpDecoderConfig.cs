@@ -26,9 +26,6 @@ namespace Netty.NET.Handler.Codec.Http;
  * The {@link HttpDecoderConfig} objects are mutable to reduce allocation,
  * but also {@link Cloneable} in case a defensive copy is needed.
  */
-// CLR: Cloneable is ICloneable; clone() returns HttpDecoderConfig through MemberwiseClone() (Object.clone()'s
-// shallow field copy) and ICloneable.Clone() is implemented explicitly; CloneNotSupportedException cannot occur and
-// its AssertionError branch has no counterpart. HttpHeadersFactory is IHttpHeadersFactory.
 public sealed class HttpDecoderConfig : ICloneable
 {
     private int maxChunkSize = HttpObjectDecoder.DEFAULT_MAX_CHUNK_SIZE;

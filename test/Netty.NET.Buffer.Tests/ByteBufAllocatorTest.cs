@@ -25,8 +25,6 @@ namespace Netty.NET.Buffer.Tests;
 
 public abstract class ByteBufAllocatorTest : IDisposable
 {
-    // CLR: the pooled and adaptive allocators own arenas/chunks (IDisposable). Concrete NewAllocator factories register
-    // each allocator here and the fixture disposes them after the test; the JVM fixture leaves them to the GC.
     private readonly List<IDisposable> _allocators = new();
 
     protected TAllocator Track<TAllocator>(TAllocator allocator)
@@ -62,7 +60,6 @@ public abstract class ByteBufAllocatorTest : IDisposable
         TestBuffer0(false);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestBuffer test name.
     private void TestBuffer0(bool preferDirect)
     {
         IByteBufAllocator allocator = NewAllocator(preferDirect);
@@ -85,7 +82,6 @@ public abstract class ByteBufAllocatorTest : IDisposable
         TestBufferWithCapacity0(false, 8);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestBufferWithCapacity test name.
     private void TestBufferWithCapacity0(bool preferDirect, int maxCapacity)
     {
         IByteBufAllocator allocator = NewAllocator(preferDirect);
@@ -110,7 +106,6 @@ public abstract class ByteBufAllocatorTest : IDisposable
         TestHeapBuffer0(false);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestHeapBuffer test name.
     private void TestHeapBuffer0(bool preferDirect)
     {
         IByteBufAllocator allocator = NewAllocator(preferDirect);
@@ -155,7 +150,6 @@ public abstract class ByteBufAllocatorTest : IDisposable
         TestDirectBuffer0(false);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestDirectBuffer test name.
     private void TestDirectBuffer0(bool preferDirect)
     {
         IByteBufAllocator allocator = NewAllocator(preferDirect);
@@ -200,7 +194,6 @@ public abstract class ByteBufAllocatorTest : IDisposable
         TestCompositeBuffer0(false);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestCompositeBuffer test name.
     private void TestCompositeBuffer0(bool preferDirect)
     {
         IByteBufAllocator allocator = NewAllocator(preferDirect);
@@ -230,7 +223,6 @@ public abstract class ByteBufAllocatorTest : IDisposable
         TestCompositeHeapBuffer0(false);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestCompositeHeapBuffer test name.
     private void TestCompositeHeapBuffer0(bool preferDirect)
     {
         IByteBufAllocator allocator = NewAllocator(preferDirect);
@@ -253,7 +245,6 @@ public abstract class ByteBufAllocatorTest : IDisposable
         TestCompositeHeapBufferWithCapacity0(false, 8);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestCompositeHeapBufferWithCapacity test name.
     private void TestCompositeHeapBufferWithCapacity0(bool preferDirect, int maxNumComponents)
     {
         IByteBufAllocator allocator = NewAllocator(preferDirect);
@@ -276,7 +267,6 @@ public abstract class ByteBufAllocatorTest : IDisposable
         TestCompositeDirectBuffer0(false);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestCompositeDirectBuffer test name.
     private void TestCompositeDirectBuffer0(bool preferDirect)
     {
         IByteBufAllocator allocator = NewAllocator(preferDirect);
@@ -299,7 +289,6 @@ public abstract class ByteBufAllocatorTest : IDisposable
         TestCompositeDirectBufferWithCapacity0(false, 8);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestCompositeDirectBufferWithCapacity test name.
     private void TestCompositeDirectBufferWithCapacity0(bool preferDirect, int maxNumComponents)
     {
         IByteBufAllocator allocator = NewAllocator(preferDirect);
@@ -332,12 +321,8 @@ public abstract class ByteBufAllocatorTest : IDisposable
     }
 }
 
-// CLR: supplemental allocator-factory contracts that are not part of the original abstract fixture. They exercise the
-// unpooled allocator and a recording AbstractByteBufAllocator once, instead of once per concrete allocator fixture.
 public class ByteBufAllocatorClrContractTest
 {
-    // CLR: supplemental factory checks beyond the original assertBuffer: IoBuffer storage policy, explicit
-    // maximums, the creating allocator, fresh cursors and claim, default and explicit initial capacities.
     [Theory]
     [InlineData(false)] [InlineData(true)]
     public void FactoryBuffersKeepTheAllocatorCursorsAndClrIoPolicy(bool preferDirect)
@@ -385,8 +370,6 @@ public class ByteBufAllocatorClrContractTest
         Assert.False(a.IsDirectBufferPooled);
     }
 
-    // CLR: supplemental composite factory checks: the creating allocator, a second explicit limit, and the
-    // storage policy, allocator and copy of the first component allocated by growth.
     [Theory]
     [InlineData(false)] [InlineData(true)]
     public void CompositeFactoriesAllocateComponentsAfterGrowth(bool preferDirect)

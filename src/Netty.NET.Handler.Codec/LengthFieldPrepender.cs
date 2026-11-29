@@ -51,10 +51,6 @@ namespace Netty.NET.Handler.Codec;
  * +--------+----------------+
  * </pre>
  */
-// CLR: List<Object> out is IList<object> @out (a C# keyword); java.nio.ByteOrder is the Common port's
-// Netty.NET.Common.Internal.ByteOrder. IllegalArgumentException is ArgumentException, and numbers in messages use the
-// invariant culture (Int32.ToString() otherwise uses "the NumberFormatInfo object of the current culture",
-// https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
 [Sharable]
 public class LengthFieldPrepender : MessageToMessageEncoder<ByteBuf>
 {

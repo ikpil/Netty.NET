@@ -50,18 +50,11 @@ public sealed class ChannelOutboundBuffer
     //  - 2 int fields
     //  - 1 boolean field
     //  - padding
-    // CLR: the default keeps the source's estimate, so water marks and pending-byte accounting match the source;
-    // the system property overrides it as in the source.
     internal static readonly int CHANNEL_OUTBOUND_BUFFER_ENTRY_OVERHEAD =
             SystemPropertyUtil.GetInt("io.netty.transport.outboundBufferEntrySizeOverhead", 96);
 
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(ChannelOutboundBuffer));
 
-    // CLR: borrowed ReadOnlyMemory<byte> segments replace ByteBuffer views; the Nio channels gather them into
-    // Socket.Send(IList<ArraySegment<byte>>). A segment does not retain its buffer, so the thread-local array must
-    // not escape the transport's write iteration, exactly as the source array.
-    // https://learn.microsoft.com/dotnet/api/system.readonlymemory-1
-    // https://learn.microsoft.com/dotnet/api/system.buffers.readonlysequence-1
     private static readonly FastThreadLocal<ReadOnlyMemory<byte>[]> NIO_BUFFERS =
             new FastThreadLocalFunc<ReadOnlyMemory<byte>[]>(() => new ReadOnlyMemory<byte>[1024]);
 
@@ -83,19 +76,16 @@ public sealed class ChannelOutboundBuffer
 
     private bool inFail;
 
-    // CLR: Interlocked/Volatile on the field replace TOTAL_PENDING_SIZE_UPDATER.
     private long totalPendingSize;
 
-    // CLR: Interlocked/Volatile on the field replace UNWRITABLE_UPDATER.
     private int unwritable;
 
     private volatile Action fireChannelWritabilityChangedTask;
 
-    // CLR: the channel keeps this object after close, where the source drops its outboundBuffer reference. This
-    // flag stands for that null reference: no message or flush is admitted once output shutdown or close began.
+    // The channel keeps this object after close, where the source drops its outboundBuffer reference. This flag
+    // stands for that null reference: no message or flush is admitted once output shutdown or close began.
     private volatile bool _closed;
 
-    // CLR: public for transports and fixtures outside this assembly.
     public ChannelOutboundBuffer(IChannel channel)
     {
         ArgumentNullException.ThrowIfNull(channel);
@@ -105,7 +95,6 @@ public sealed class ChannelOutboundBuffer
 
     internal bool IsClosed => _closed;
 
-    // CLR: AbstractUnsafe.close(...) and shutdownOutput(...) set the source's outboundBuffer field to null first.
     internal void BeginOutputShutdown()
     {
         _closed = true;
@@ -165,7 +154,6 @@ public sealed class ChannelOutboundBuffer
         // See https://github.com/netty/netty/issues/1619
         IncrementPendingOutboundBytes(entry.pendingSize, false);
 
-        // CLR: the caller's token can cancel the write from now on, until addFlush() makes it uncancellable.
         promise.RegisterCancellation();
         return promise.Task;
     }
@@ -234,13 +222,11 @@ public sealed class ChannelOutboundBuffer
      * Increment the pending bytes which will be written at some point.
      * This method is thread-safe!
      */
-    // CLR: public for PendingBytesTracker and tests in other assemblies.
     public void IncrementPendingOutboundBytes(long size)
     {
         IncrementPendingOutboundBytes(size, true);
     }
 
-    // CLR: internal for AbstractChannelHandlerContext's write task; the source method is private.
     internal void IncrementPendingOutboundBytes(long size, bool invokeLater)
     {
         if (size == 0)
@@ -339,13 +325,10 @@ public sealed class ChannelOutboundBuffer
         Entry e = flushedEntry;
         Debug.Assert(e != null);
         WritePromise p = e.promise;
-        // CLR: unchecked keeps the source's long wraparound in checked builds.
         long progress = unchecked(e.progress + amount);
         e.progress = progress;
         Debug.Assert(p != null);
         // fast-path to save O(n) ChannelProgressivePromise's type check on OpenJDK
-        // CLR: a write queued without an IProgress observer is the DefaultChannelPromise/VoidChannelPromise case;
-        // there is no promise class to inspect.
         if (!p.IsProgressive)
         {
             return;
@@ -612,7 +595,6 @@ public sealed class ChannelOutboundBuffer
                     if (count == 1)
                     {
                         ReadOnlyMemory<byte> nioBuf = entry.buf;
-                        // CLR: an empty cached segment stands for the source's null reference (readableBytes > 0).
                         if (nioBuf.IsEmpty || nioBuf.Length < readableBytes)
                         {
                             // cache ByteBuffer as it may need to create a new ByteBuffer instance if its a
@@ -621,9 +603,6 @@ public sealed class ChannelOutboundBuffer
                         }
                         else
                         {
-                            // CLR: a ByteBuffer's position advances as the socket writes it, in step with
-                            // removeBytes(...); ReadOnlyMemory has no position, so the cached view keeps its unwritten
-                            // tail, which is the buffer's readable bytes.
                             nioBuf = nioBuf.Slice(nioBuf.Length - readableBytes);
                         }
 
@@ -662,8 +641,6 @@ public sealed class ChannelOutboundBuffer
             entry.bufs = nioBufs = NioBuffers(buf.ReadableSequence);
         }
 
-        // CLR: ByteBuffers written by an earlier gathering write have no remaining bytes; ReadOnlyMemory has no
-        // position, so the bytes written since the segments were cached are skipped from the front instead.
         long written = -buf.ReadableBytes;
 
         for (int i = 0; i < nioBufs.Length; i++)
@@ -692,8 +669,6 @@ public sealed class ChannelOutboundBuffer
         return nioBufferCount;
     }
 
-    // CLR: ByteBuf.nioBufferCount() is the number of segments of the borrowed readable sequence; a contiguous
-    // buffer has one.
     private static int NioBufferCountOf(ByteBuf buf, int index, int length)
     {
         if (buf.IsContiguous)
@@ -717,7 +692,6 @@ public sealed class ChannelOutboundBuffer
         return count;
     }
 
-    // CLR: ByteBuf.nioBuffers(): the segments of the borrowed readable sequence.
     private static ReadOnlyMemory<byte>[] NioBuffers(ReadOnlySequence<byte> sequence)
     {
         var segments = new List<ReadOnlyMemory<byte>>();
@@ -891,7 +865,7 @@ public sealed class ChannelOutboundBuffer
 
         if (invokeLater)
         {
-            // CLR: the source channel drops its buffer reference on close, so later tracker updates cannot notify.
+            // The source channel drops its buffer reference on close, so later tracker updates cannot notify.
             if (_closed)
             {
                 return;
@@ -909,7 +883,7 @@ public sealed class ChannelOutboundBuffer
             }
             catch (RejectedExecutionException)
             {
-                // CLR: queued byte accounting must still balance during shutdown.
+                // Queued byte accounting must still balance during shutdown.
             }
         }
         else if (channel.EventLoop.InEventLoop())
@@ -964,7 +938,6 @@ public sealed class ChannelOutboundBuffer
         }
     }
 
-    // CLR: InvalidOperationException replaces IllegalStateException.
     internal void Close(Exception cause, bool allowChannelOpen)
     {
         if (inFail)
@@ -1023,12 +996,10 @@ public sealed class ChannelOutboundBuffer
         Close(cause, false);
     }
 
-    // CLR: PromiseNotificationUtil.trySuccess(promise, null, logger) with the source log messages.
     private static void SafeSuccess(WritePromise promise)
     {
         // Only log if the given promise is not of type VoidChannelPromise as trySuccess(...) is expected to return
         // false.
-        // CLR: there is no VoidChannelPromise; every queued write owns its Task, so the logger is always used.
         if (!promise.TrySuccess())
         {
             Exception err = promise.Cause;
@@ -1045,12 +1016,10 @@ public sealed class ChannelOutboundBuffer
         }
     }
 
-    // CLR: PromiseNotificationUtil.tryFailure(promise, cause, logger) with the source log messages.
     private static void SafeFail(WritePromise promise, Exception cause)
     {
         // Only log if the given promise is not of type VoidChannelPromise as tryFailure(...) is expected to return
         // false.
-        // CLR: there is no VoidChannelPromise; every queued write owns its Task, so the logger is always used.
         if (!promise.TryFailure(cause))
         {
             Exception err = promise.Cause;
@@ -1177,7 +1146,6 @@ public sealed class ChannelOutboundBuffer
         {
             Entry entry = RECYCLER.Get();
             entry.msg = msg;
-            // CLR: unchecked keeps the source's int wraparound in checked builds.
             entry.pendingSize = unchecked(size + CHANNEL_OUTBOUND_BUFFER_ENTRY_OVERHEAD);
             entry.total = total;
             entry.promise = promise;
@@ -1228,12 +1196,6 @@ public sealed class ChannelOutboundBuffer
         }
     }
 
-    // CLR: ChannelPromise is replaced by the queued write's Task (Future/Promise -> Task/TaskCompletionSource). This
-    // producer is that promise: the caller's CancellationToken stands for promise.cancel(...) until setUncancellable(),
-    // which addFlush() calls, and the IProgress observer captured with the write stands for a
-    // ChannelProgressivePromise. Continuations run asynchronously, so no listener runs inside this buffer.
-    // https://learn.microsoft.com/dotnet/api/system.threading.tasks.taskcompletionsource
-    // https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken.unsaferegister
     private sealed class WritePromise : TaskCompletionSource
     {
         private const int CANCELLABLE = 0;

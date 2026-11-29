@@ -22,11 +22,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Socks.Tests.Socksx.V5;
 
-// CLR: Stream.generate(() -> x).limit(n) collected to a list or joined is Enumerable.Repeat(x, n) with ToList() or
-// string.Concat/string.Join. AssertJ assertThatThrownBy(...).isInstanceOf(C.class).hasMessageContaining(s) is
-// Assert.ThrowsAny<C> (instanceof also accepts subclasses) and Assert.Contains(s, e.Message);
-// assertThat(s).hasSize(n) is Assert.Equal(n, s.Length). Inside a class that declares DecoderResult() the
-// DecoderResult type is qualified in expressions (as TestMessage in codec-base MessageAggregatorTest).
 public class Socks5ClientEncoderTest
 {
     [Fact]

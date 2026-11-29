@@ -55,23 +55,7 @@ namespace Netty.NET.Handler.Pcap;
  *    </ul>
  * </p>
  */
-// CLR: java.io.OutputStream is System.IO.Stream (owner decision: JVM-only I/O is replaced by the BCL), always
-// written in full inside Netty.NET.Handler, where the simple name Stream is the sibling namespace.
-// InetSocketAddress is IPEndPoint. SocketChannel, ServerSocketChannel and DatagramChannel are the Transport
-// interfaces ISocketChannel, IServerSocketChannel and IDatagramChannel (docs/transport-porting.md, Interfaces
-// added; isConnected() is IsConnected). instanceof Inet4Address/Inet6Address is
-// AddressFamily.InterNetwork/InterNetworkV6: Java "will never return an IPv4-mapped address" and converts one
-// "into an IPv4 address"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/net/Inet6Address.html); the Transport
-// channels report IPv4-mapped endpoints in IPv4 form (AbstractNioChannel.Normalize), while a caller-supplied
-// IPEndPoint keeps the family it was created with. write(ctx, msg, promise) is WriteAsync(ctx, msg,
-// cancellationToken), whose returned Task replaces the promise. The AtomicReference<State> is a volatile State
-// field (get/set are volatile reads and writes) and compareAndSet is Interlocked.CompareExchange, as Interlocked
-// replaces Java's atomic updaters in Transport; inside this class the enum is written Pcap.State, because the
-// simple name State is the state() method here. Closeable keeps close() as Close() and IDisposable.Dispose() calls
-// it, as codec-compression's IDecompressor does for AutoCloseable. The two @Deprecated constructors, whose
-// @deprecated text names Builder, are not ported. builder() is Builder_(), because a method cannot share the name
-// of the nested Builder type.
+// Transport endpoints normalize IPv4-mapped addresses to IPv4. Caller-supplied endpoints retain their address family.
 public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
 {
 
@@ -305,7 +289,7 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
             {
                 ReferenceCountUtil.Release(msg);
 
-                // CLR: promise.setFailure(ex) and return: the returned Task fails with ex.
+                // promise.setFailure(ex) and return: the returned Task fails with ex.
                 return Task.FromException(ex);
             }
         }
@@ -669,8 +653,6 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
      * @param remote The remote address
      * @return The fixed local address
      */
-    // CLR: InetAddress.isAnyLocalAddress() is equality with IPAddress.Any or IPAddress.IPv6Any, as in the Transport
-    // AbstractChannel.IsAnyLocalAddress (internal to Transport).
     private static IPEndPoint GetLocalAddress(IChannel ch, IPEndPoint remote)
     {
         IPEndPoint local = (IPEndPoint) ch.LocalAddress;
@@ -864,9 +846,6 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
                     "forceTcpChannel or forceUdpChannel before registering the handler.");
     }
 
-    // CLR: Java prints booleans as true/false and numbers without a culture, so the booleans are the Java words
-    // and the numbers use the invariant culture; a null field prints "null" as Java string concatenation does. The
-    // addresses are IPEndPoint.ToString() (host:port), not InetSocketAddress's host/literal:port.
     public override string ToString()
     {
         return "PcapWriteHandler{" +
@@ -915,8 +894,6 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
         Close();
     }
 
-    // CLR: internal instead of private: the Builder's channelType field, which this class reads, has this type, and a
-    // field cannot be more accessible than its type (CS0052).
     internal enum ChannelType
     {
         TCP, UDP
@@ -930,8 +907,6 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
     /**
      * Builder for {@link PcapWriteHandler}
      */
-    // CLR: the fields and the constructor are internal because C# does not open a nested class's private members to the
-    // enclosing class, which reads the fields and constructs the builder.
     public sealed class Builder
     {
         internal bool captureZeroByte;
@@ -1043,9 +1018,6 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
         }
     }
 
-    // CLR: The static initializer is the static constructor; AssertionError is UnreachableException, "The
-    // exception that is thrown when the program executes an instruction that was thought to be unreachable"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.unreachableexception?view=net-10.0).
     private static class WildcardAddressHolder
     {
         internal static readonly IPAddress wildcard4; // 0.0.0.0

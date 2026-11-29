@@ -49,9 +49,6 @@ public sealed class SniCompletionEvent : SslCompletionEvent
         return hostname;
     }
 
-    // CLR: getClass().getSimpleName() is StringUtil.SimpleClassName(this); string concatenation of a null hostname gives
-    // "" where Java gives "null", so the null case is written out; the cause is Throwable.toString() (Common's
-    // ThrowableUtil.ThrowableToString).
     public override string ToString()
     {
         Exception cause = Cause();

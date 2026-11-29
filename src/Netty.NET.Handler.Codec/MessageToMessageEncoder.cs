@@ -45,11 +45,8 @@ namespace Netty.NET.Handler.Codec;
  * are of type {@link ReferenceCounted}. This is needed as the {@link MessageToMessageEncoder} will call
  * {@link ReferenceCounted#release()} on encoded messages.
  */
-// CLR: write(ctx, msg, promise) is WriteAsync(ctx, msg, cancellationToken), whose returned Task replaces the promise.
 public abstract class MessageToMessageEncoder<I> : ChannelOutboundHandlerAdapter
 {
-    // CLR: the reified type argument and Type.IsInstanceOfType replace TypeParameterMatcher.find/get, as in
-    // SimpleChannelInboundHandler (https://learn.microsoft.com/dotnet/api/system.type.isinstanceoftype).
     private readonly Type matcher;
 
     /**
@@ -101,7 +98,6 @@ public abstract class MessageToMessageEncoder<I> : ChannelOutboundHandlerAdapter
                 catch (Exception)
                 {
                     ReferenceCountUtil.SafeRelease(cast);
-                    // CLR: PlatformDependent.throwException(th) rethrows the original exception.
                     throw;
                 }
 
@@ -140,8 +136,6 @@ public abstract class MessageToMessageEncoder<I> : ChannelOutboundHandlerAdapter
                     {
                         // Check if we can use a voidPromise for our extra writes to reduce GC-Pressure
                         // See https://github.com/netty/netty/issues/2525
-                        // CLR: there is no void promise (a caller that ignores the result discards the Task), so
-                        // writeVoidPromise has no counterpart and the combined write is always used.
                         future = WritePromiseCombiner(ctx, @out);
                     }
                 }
@@ -183,11 +177,6 @@ public abstract class MessageToMessageEncoder<I> : ChannelOutboundHandlerAdapter
      */
     protected abstract void Encode(IChannelHandlerContext ctx, I msg, IList<object> @out);
 
-    // CLR: Java protected also admits the package, and DatagramPacketEncoder calls the wrapped encoder's
-    // encode(...) through it. C# protected access needs an instance of the calling class (CS1540), and a protected
-    // internal Encode would make every override in a friend assembly repeat protected internal (CS0507), so the
-    // package-level call goes through this internal forwarder
-    // (https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/protected-internal).
     internal void InvokeEncode(IChannelHandlerContext ctx, I msg, IList<object> @out)
     {
         Encode(ctx, msg, @out);

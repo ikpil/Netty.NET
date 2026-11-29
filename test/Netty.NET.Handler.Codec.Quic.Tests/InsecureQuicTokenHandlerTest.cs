@@ -20,12 +20,6 @@ using Netty.NET.Buffer;
 
 namespace Netty.NET.Handler.Codec.Quic.Tests;
 
-// CLR: QuicTokenHandler is IQuicTokenHandler and its nested TokenValidationResult IQuicTokenHandler.TokenValidationResult.
-// validateToken(token, address, dcid) is a default interface member, so it is called through IQuicTokenHandler (C# does
-// not expose a default member on the implementing class). Quiche.QUICHE_MAX_CONN_ID_LEN is Quic.MAX_CONN_ID_LEN (20),
-// ThreadLocalRandom.current() is Random.Shared, InetAddress.getByAddress(byte[]) is new IPAddress(byte[]) and
-// InetSocketAddress IPEndPoint. assertThat(x).isTrue()/isLessThanOrEqualTo(y) are Assert.True/Assert.InRange; ByteBuf
-// equality compares the readable bytes, as in Java.
 public class InsecureQuicTokenHandlerTest : AbstractQuicTest
 {
 

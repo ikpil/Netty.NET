@@ -1,9 +1,5 @@
-// CLR: test-only stand-in for org.apache.directory.server.dns.messages.ResourceRecordModifier of apacheds-protocol-dns
-// 2.0.0.AM27:
+// Test fixture adapted from org.apache.directory.server.dns.messages.ResourceRecordModifier of apacheds-protocol-dns 2.0.0.AM27.
 // https://github.com/apache/directory-server/blob/2.0.0.AM27/protocol-dns/src/main/java/org/apache/directory/server/dns/messages/ResourceRecordModifier.java
-// The HashMap of attributes is a Dictionary<string, object>; put(id, value) stores the value under
-// Strings.toLowerCaseAscii(id), and getEntry() passes this same map (not a copy) to every ResourceRecordImpl it builds,
-// as the source does.
 
 using System.Collections.Generic;
 

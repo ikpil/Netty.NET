@@ -26,9 +26,6 @@ namespace Netty.NET.Handler.Codec.Socksx.V5;
  * interface directly. Custom protocols should also implement their own encoder/decoder to handle the wire format.
  * </p>
  */
-// CLR: byte[].clone() is Array.Clone(), "a shallow copy", which copies the byte elements
-// (https://learn.microsoft.com/en-us/dotnet/api/system.array.clone?view=net-10.0); StringUtil.simpleClassName is
-// StringUtil.SimpleClassName.
 public sealed class DefaultSocks5PrivateAuthRequest : AbstractSocks5Message
     , ISocks5PrivateAuthRequest
 {

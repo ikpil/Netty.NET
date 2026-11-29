@@ -23,8 +23,6 @@ namespace Netty.NET.Handler.Codec.Http.Multipart;
  *
  * You <strong>MUST</strong> call {@link #destroy()} after completion to release all resources.
  */
-// CLR: the Java interface InterfaceHttpPostRequestDecoder takes the I prefix (owner rule). List<InterfaceHttpData> is
-// IList<IInterfaceHttpData> and HttpContent is IHttpContent; hasNext()/next() are HasNext()/Next().
 public interface IInterfaceHttpPostRequestDecoder
 {
     /**

@@ -19,10 +19,6 @@ using Moq;
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
-// CLR: the abstract JUnit fixture is an abstract xUnit class whose [Fact]s run for each derived class, as JUnit runs
-// the inherited tests per subclass. Class<? extends Http2FrameListener> is Type. Mockito's ArgumentCaptor and
-// then(answer) are a Moq Callback that stores the listener passed to frameListener(listener) and a Returns that reads
-// it. AssertJ assertThat(x).isNotInstanceOf(type) is Assert.False(type.IsInstanceOfType(x)).
 public abstract class AbstractDecoratingHttp2ConnectionDecoderTest
 {
 

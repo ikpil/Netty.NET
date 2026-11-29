@@ -18,7 +18,6 @@ using System.Threading;
 
 namespace Netty.NET.Common.Concurrent;
 
-// CLR adaptation: nested chooser support types are separate files, as for IEventExecutorChooser.
 /**
  * A container for the utilization metric of a single EventExecutor.
  * This object is intended to be created once and have its {@code utilization}

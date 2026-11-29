@@ -27,11 +27,9 @@ public sealed class SocksAuthScheme
     public static readonly SocksAuthScheme AUTH_PASSWORD = new SocksAuthScheme(nameof(AUTH_PASSWORD), (byte) 0x02);
     public static readonly SocksAuthScheme UNKNOWN = new SocksAuthScheme(nameof(UNKNOWN), (byte) 0xff);
 
-    // CLR: the constants in declaration order, returned as a new array by Values() as values() does.
     private static readonly SocksAuthScheme[] VALUES = { NO_AUTH, AUTH_GSSAPI, AUTH_PASSWORD, UNKNOWN };
 
     private readonly byte b;
-    // CLR: the constant name that java.lang.Enum keeps for name() and toString().
     private readonly string name;
 
     private SocksAuthScheme(string name, byte b)

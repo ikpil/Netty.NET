@@ -247,7 +247,7 @@ public class SimpleChannelPoolTest
             Assert.True(acquire.IsCanceled);
             health.SetResult(true);
             // Let the health check listener run on the EventLoop of the Channel.
-            // CLR: an executor barrier alone does not await native asynchronous continuation dispatch.
+            // An executor barrier alone does not await native asynchronous continuation dispatch.
             await handler.SecondRelease.Task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
             await channel.EventLoop.SubmitAsync(() =>
             {
@@ -306,8 +306,7 @@ public class SimpleChannelPoolTest
         }
     }
 
-    // CLR: shared setup only factors identical original bootstrap/server setup. Every test owns its
-    // event-loop group, server and cleanup; all original per-case operations/assertions remain above.
+    // shared setup only factors identical original bootstrap/server setup.
     internal sealed class Setup : IAsyncDisposable
     {
         internal readonly MultiThreadIoEventLoopGroup Group = new(2, LocalIoHandler.NewFactory());

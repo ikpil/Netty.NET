@@ -58,8 +58,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
  * Encodes a web socket frame into wire protocol version 13 format. V13 is essentially the same as V8.
  * </p>
  */
-// CLR: WebSocketFrameMaskGenerator is IWebSocketFrameMaskGenerator; everything else is inherited from
-// WebSocket08FrameEncoder.
 public class WebSocket13FrameEncoder : WebSocket08FrameEncoder
 {
 

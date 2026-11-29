@@ -22,8 +22,6 @@ namespace Netty.NET.Buffer.Tests;
 /**
  * An abstract test class for channel buffers
  */
-// CLR: selected original AbstractByteBufTest scenarios run against the native heap buffer.
-// Other original scenarios are inventoried as pending, not skipped or represented by stubs.
 public class HeapByteBufTest
 {
     private const int Capacity = 4096; // Must be even

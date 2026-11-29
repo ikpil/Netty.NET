@@ -238,7 +238,6 @@ public class PendingWriteQueueTest
         var queue = new PendingWriteQueue(channel.Pipeline.LastContext);
         var promise = new TaskCompletionSource();
         queue.Add(1L, promise);
-        // CLR: discarding a returned Task replaces voidPromise; the aggregate remains a native Task.WhenAll.
         _ = queue.Add(2L);
         queue.RemoveAndWriteAllAsync();
         Assert.True(channel.Finish());

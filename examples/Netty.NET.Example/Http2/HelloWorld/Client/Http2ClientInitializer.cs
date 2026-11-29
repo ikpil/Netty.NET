@@ -27,17 +27,6 @@ namespace Netty.NET.Example.Http2.HelloWorld.Client;
 /**
  * Configures the client pipeline to support HTTP/2 frames.
  */
-// CLR: SocketChannel is ISocketChannel, Http2Connection IHttp2Connection, ChannelPipeline IChannelPipeline, as in
-// codec-http2. The public initChannel(SocketChannel) widens the protected ChannelInitializer.initChannel; a C# override
-// cannot change the accessibility of the virtual method, so it stays protected. ch.newPromise() is a TaskCompletionSource
-// whose continuations run asynchronously, so the awaiting Main does not continue on the event loop when the settings
-// arrive (a ChannelPromise notifies its listeners on the channel's executor). The anonymous
-// ApplicationProtocolNegotiationHandler is the nested Http2NegotiationHandler, which reaches the initializer's
-// connectionHandler and configureEndOfPipeline as the anonymous class does through its enclosing instance; ctx.close()
-// is CloseAsync(), whose Task is discarded, and IllegalStateException is InvalidOperationException. In
-// UpgradeRequestHandler, InetSocketAddress is the EndPoint of the channel: getHostString() is the host of a DnsEndPoint
-// or null, and getAddress().getHostAddress()/getPort() are the IPEndPoint's Address and Port.
-// System.out.println is Console.WriteLine.
 public class Http2ClientInitializer : ChannelInitializer<ISocketChannel>
 {
     private static readonly Http2FrameLogger logger = new Http2FrameLogger(INFO, typeof(Http2ClientInitializer));
@@ -153,7 +142,6 @@ public class Http2ClientInitializer : ChannelInitializer<ISocketChannel>
     /**
      * A handler that triggers the cleartext upgrade to HTTP/2 by sending an initial HTTP request.
      */
-    // CLR: the inner (non-static) class takes its enclosing initializer explicitly.
     private sealed class UpgradeRequestHandler : ChannelInboundHandlerAdapter
     {
         private readonly Http2ClientInitializer initializer;

@@ -72,7 +72,6 @@ public sealed class MqttTopicSubscription
         return option;
     }
 
-    // CLR: Java string conversion writes null as "null" (https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.11).
     public override string ToString()
     {
         return new StringBuilder(StringUtil.SimpleClassName(this))

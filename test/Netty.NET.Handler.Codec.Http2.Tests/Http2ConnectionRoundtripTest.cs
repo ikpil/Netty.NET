@@ -35,25 +35,7 @@ namespace Netty.NET.Handler.Codec.Http2.Tests;
 /**
  * Tests the full HTTP/2 framing stack including the connection and preface handlers.
  */
-// CLR: the @Mock listeners are Moq Mock<IHttp2FrameListener> (loose, as Mockito's mocks); doAnswer/doThrow/when are
-// Setup(...).Returns/Callback/Throws and verify(..., never()/times(n)) is Verify(..., Times.Never()/Exactly(n))
-// (https://github.com/devlooped/moq/wiki/Quickstart); eq(headers) is the expected value itself, which Moq compares
-// with Equals (DefaultHttp2Headers keeps Java's equals). @BeforeEach/@AfterEach are the constructor and
-// IAsyncLifetime.DisposeAsync, which awaits the close Tasks and the graceful shutdown of the event loop groups
-// (syncUninterruptibly() is awaiting the Task). CountDownLatch is CountdownEvent and await(timeout) Wait(timeout);
-// AtomicReference/AtomicBoolean/AtomicInteger are locals written on the event loop and read after a latch, whose
-// Signal/Wait order the accesses. The anonymous Http2Runnable instances are the nested ActionRunnable over a lambda,
-// the anonymous ChannelInitializer/ChannelInboundHandlerAdapter/ChannelHandlerAdapter/ChannelOutboundHandlerAdapter
-// classes are nested classes, and a ChannelFuture listener is a synchronous Task continuation (the promises are
-// TaskCompletionSource values without RunContinuationsAsynchronously, so the continuation runs where the promise
-// completes, on the event loop, as Java's listener does). ctx.newPromise() is a new TaskCompletionSource
-// (Http2CodecUtil.NewPromise) and future.cause() is Http2CodecUtil.Cause(task). Future.get() throws
-// ExecutionException with the cause; awaiting the Task throws the cause itself, so assertThrows(ExecutionException)
-// with e.getCause() is Assert.ThrowsAnyAsync of the cause type (docs/codec-http-porting.md, Core test notes).
-// MultiThreadIoEventLoopGroup/LocalIoHandler/LocalServerChannel/LocalChannel/ServerBootstrap/Bootstrap are the
-// Transport ports used as codec-http's HttpContentCompressorTest does; new LocalAddress(getClass()) is
-// LocalAddress(Type). ByteArrayOutputStream is MemoryStream, ThreadLocalRandom.current().nextBytes is
-// Random.Shared.NextBytes and data.array() is ByteBufUtil.GetBytes(data). Thread.sleep is Thread.Sleep.
+// Use synchronous continuations so fixture promises notify listeners on the event loop that completes them.
 public class Http2ConnectionRoundtripTest : IAsyncLifetime
 {
 
@@ -597,7 +579,6 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
         return WriteOfEmptyReleasedBufferQueuedInFlowControllerShouldFail(WriteEmptyBufferMode.SECOND_WITH_TRAILERS);
     }
 
-    // CLR: the switch on the enum keeps Java's default branch; java.lang.Error is UnreachableException.
     private async Task WriteOfEmptyReleasedBufferQueuedInFlowControllerShouldFail(WriteEmptyBufferMode mode)
     {
         await BootstrapEnv(1, 1, 2, 1);
@@ -1323,7 +1304,6 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
         return Unpooled.WrappedBuffer(bytes);
     }
 
-    // CLR: the repeated "Verify that no errors have been received." checks.
     private void VerifyNoErrors()
     {
         serverListener.Verify(l => l.OnGoAwayRead(It.IsAny<IChannelHandlerContext>(), It.IsAny<int>(),
@@ -1336,8 +1316,6 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
                 It.IsAny<long>()), Times.Never());
     }
 
-    // CLR: CountDownLatch.countDown() does nothing when the count is already zero, where CountdownEvent.Signal()
-    // throws; the latches that a listener may count down more often than their count use this.
     private static void SignalIfPending(CountdownEvent latch)
     {
         try
@@ -1353,14 +1331,12 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
         }
     }
 
-    // CLR: future.addListener(listener) in the test: a synchronous continuation (see the type comment).
     private static void Listen(Task future, Action<Task> listener)
     {
         _ = future.ContinueWith(listener, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
                 TaskScheduler.Default);
     }
 
-    // CLR: an anonymous Http2Runnable over the lambda body.
     private sealed class ActionRunnable : IHttp2Runnable
     {
         private readonly Action action;

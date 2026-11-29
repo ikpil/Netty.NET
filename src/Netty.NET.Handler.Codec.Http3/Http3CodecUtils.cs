@@ -27,16 +27,6 @@ using static Netty.NET.Handler.Codec.Http3.Http3ErrorCode;
 
 namespace Netty.NET.Handler.Codec.Http3;
 
-// CLR: QuicChannel and QuicStreamChannel are the codec-quic interfaces IQuicChannel and IQuicStreamChannel,
-// QuicStreamType the C# enum. A returned ChannelFuture is a Task; quicChannel.close(true, code, buffer) and
-// shutdownOutput(code) are CloseAsync/ShutdownOutputAsync, whose Tasks are not awaited, as Java ignores the
-// futures. closeOnFailure(future) takes the channel of the write as its first argument, because a Task has no
-// channel() (ChannelFutureListener.CLOSE_ON_FAILURE closes future.channel(); docs/codec-http2-porting.md, Listener
-// timing). IllegalArgumentException is ArgumentException. The CLR-only helpers NewPromise, Write, WriteAndFlush,
-// Cascade, AddListener and Cause are the Http2CodecUtil helpers of codec-http2's port, copied because codec-http3
-// does not depend on codec-http2. The two numBytesForVariableLengthInteger overloads keep their name: the byte
-// overload is the one for a CLR byte argument (Java's signed byte; only bits 6 and 7 are read, so the sign does
-// not matter), callers pass a long variable to the other one.
 internal static class Http3CodecUtils
 {
 
@@ -295,8 +285,6 @@ internal static class Http3CodecUtils
      *
      * @param future {@link ChannelFuture} which if fails will close the channel.
      */
-    // CLR: channel is the channel of the future (see the type comment). The listener is a synchronous continuation, as
-    // Channel.close() may be called from any thread.
     internal static void CloseOnFailure(IChannel channel, Task future)
     {
         if (future.IsCompleted && !future.IsCompletedSuccessfully)
@@ -399,23 +387,19 @@ internal static class Http3CodecUtils
         }
     }
 
-    // CLR: ctx.newPromise(): a TaskCompletionSource without RunContinuationsAsynchronously, so a listener added
-    // with ExecuteSynchronously runs when the promise completes.
+    // ctx.newPromise(): a TaskCompletionSource without RunContinuationsAsynchronously, so a listener added with
+    // ExecuteSynchronously runs when the promise completes.
     internal static TaskCompletionSource NewPromise()
     {
         return new TaskCompletionSource();
     }
 
-    // CLR: ctx.write(msg, promise): the promise completes with the outcome of the context's write Task (TrySetFromTask,
-    // the PromiseNotifier mapping of docs/common-task-composition.md); returns the promise's Task, as Java returns the
-    // promise.
     internal static Task Write(IChannelHandlerContext ctx, object msg, TaskCompletionSource promise)
     {
         Cascade(ctx, ctx.WriteAsync(msg), promise);
         return promise.Task;
     }
 
-    // CLR: ctx.writeAndFlush(msg, promise); see Write.
     internal static Task WriteAndFlush(IChannelHandlerContext ctx, object msg, TaskCompletionSource promise)
     {
         Cascade(ctx, ctx.WriteAndFlushAsync(msg), promise);
@@ -437,17 +421,16 @@ internal static class Http3CodecUtils
                 new EventExecutorTaskScheduler(() => ctx.Executor));
     }
 
-    // CLR: future.addListener(listener): a continuation on Common's EventExecutorTaskScheduler over ctx.Executor, which
+    // future.addListener(listener): a continuation on Common's EventExecutorTaskScheduler over ctx.Executor, which
     // runs it at once when the future completes on the event loop and otherwise hands it to the executor
-    // (DefaultPromise.notifyListeners policy; docs/codec-http-porting.md, Listener timing). A listener added to a
-    // completed future runs at once on the event loop, as Java notifies it from addListener.
+    // (DefaultPromise.notifyListeners policy; docs/codec-http-porting.md, Listener timing).
     internal static void AddListener(IChannelHandlerContext ctx, Task future, Action<Task> listener)
     {
         _ = future.ContinueWith(listener, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
                 new EventExecutorTaskScheduler(() => ctx.Executor));
     }
 
-    // CLR: future.cause(): the exception of a faulted Task (the first inner exception of its AggregateException), a
+    // future.cause(): the exception of a faulted Task (the first inner exception of its AggregateException), a
     // TaskCanceledException for a canceled Task (Java's CancellationException) and null otherwise.
     internal static Exception Cause(Task future)
     {

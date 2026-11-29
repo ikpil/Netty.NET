@@ -22,10 +22,9 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Codec.Http;
 
-// CLR: HttpHeaders.EMPTY_HEADERS is @Deprecated and not ported (its @deprecated text names
-// EmptyHttpHeaders.INSTANCE), so there is no cyclic static initialization to break: the @Deprecated instance()
-// (whose @deprecated text names INSTANCE) and InstanceInitializer, which only serve that cycle, are not ported,
-// and INSTANCE is created directly. UnsupportedOperationException is NotSupportedException.
+// HttpHeaders.EMPTY_HEADERS is @Deprecated and not ported (its @deprecated text names EmptyHttpHeaders.INSTANCE), so
+// there is no cyclic static initialization to break: the @Deprecated instance() (whose @deprecated text names
+// INSTANCE) and InstanceInitializer, which only serve that cycle, are not ported, and INSTANCE is created directly.
 public class EmptyHttpHeaders : HttpHeaders
 {
     internal static readonly IIterator<IEntry<ICharSequence, ICharSequence>> EMPTY_CHARS_ITERATOR =
@@ -162,7 +161,6 @@ public class EmptyHttpHeaders : HttpHeaders
         return EMPTY_CHARS_ITERATOR;
     }
 
-    // CLR: Collections.emptyList().iterator().
     private sealed class EmptyIterator<E> : IIterator<E>
     {
         public bool HasNext()

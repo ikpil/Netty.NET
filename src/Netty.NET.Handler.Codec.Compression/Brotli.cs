@@ -18,15 +18,11 @@ using System;
 
 namespace Netty.NET.Handler.Codec.Compression;
 
-// CLR: Brotli runs on the BCL System.IO.Compression.BrotliEncoder/BrotliDecoder structs, which are part of the
-// shared framework since.NET Core 2.1
+// Brotli runs on the BCL System.IO.Compression.BrotliEncoder/BrotliDecoder structs, which are part of the shared
+// framework since.NET Core 2.1
 // (https://learn.microsoft.com/en-us/dotnet/api/system.io.compression.brotliencoder?view=net-10.0,
 // https://learn.microsoft.com/en-us/dotnet/api/system.io.compression.brotlidecoder?view=net-10.0), instead of
-// brotli4j (JNI). This class is the availability probe of brotli4j: the Java static initializer looks up
-// com.aayushatharva.brotli4j.Brotli4jLoader on the class path and asks it for the native library's unavailability
-// cause. There is no class path to probe and no native library to load here, so the static initializer, its logger
-// and the CNFE/cause fields are not ported: isAvailable() is always true, ensureAvailability() never throws and
-// cause() is always null. The Javadoc below still describes the brotli4j probe.
+// brotli4j (JNI).
 public sealed class Brotli
 {
 
@@ -35,7 +31,6 @@ public sealed class Brotli
      * @return true when brotli4j is in the classpath
      * and native library is available on this platform and could be loaded
      */
-    // CLR: always true, because the BCL Brotli encoder and decoder are always available (see the class comment).
     public static bool IsAvailable()
     {
         return true;
@@ -46,7 +41,6 @@ public sealed class Brotli
      * @throws Throwable a ClassNotFoundException if brotli4j is missing
      * or a UnsatisfiedLinkError if brotli4j native lib can't be loaded
      */
-    // CLR: never throws, because the BCL Brotli encoder and decoder are always available (see the class comment).
     public static void EnsureAvailability()
     {
     }
@@ -54,7 +48,6 @@ public sealed class Brotli
     /**
      * Returns {@link Throwable} of unavailability cause
      */
-    // CLR: always null, because the BCL Brotli encoder and decoder are always available (see the class comment).
     public static Exception Cause()
     {
         return null;

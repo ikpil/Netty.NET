@@ -18,7 +18,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Proxy.Tests;
 
-// CLR: @Sharable is the [Sharable] attribute of the Transport.
 [Sharable]
 internal sealed class UnresponsiveHandler : SimpleChannelInboundHandler<object>
 {

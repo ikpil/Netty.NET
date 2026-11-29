@@ -32,20 +32,6 @@ namespace Netty.NET.Handler.Codec.Http.Tests;
 #pragma warning disable xUnit1031 // Future.get() of the source: the EmbeddedChannel write has completed when WriteAndFlushAsync returns.
 #pragma warning disable xUnit1051 // The source's writeAndFlush(...) observes no test cancellation.
 
-// CLR: FileRegion is the Transport IFileRegion: transferTo(WritableByteChannel, long) is TransferTo(Stream, long) and
-// the misspelled deprecated transfered() is folded into Transferred() (src/Netty.NET.Transport/Channels/IFileRegion.cs),
-// so DummyLongFileRegion has no transfered(); inside Netty.NET.Handler.* the simple name Stream binds to the handler's
-// Stream namespace, so the BCL type is written System.IO.Stream (docs/handler-porting.md, Name lookup). Future.get() wraps the write failure in an ExecutionException;
-// Task.GetAwaiter().GetResult() throws the faulted task's exception itself ("The task completed in a Faulted state",
-// https://learn.microsoft.com/en-us/dotnet/api/system.runtime.compilerservices.taskawaiter.getresult?view=net-10.0),
-// so e.getCause() is the thrown EncoderException and e.getCause().getCause() its InnerException.
-// java.lang.OutOfMemoryError is System.OutOfMemoryException, an ordinary catchable Exception thrown by the test, which
-// HttpObjectEncoder wraps in EncoderException as Java wraps the Throwable; UnsupportedOperationException is
-// NotSupportedException (docs/codec-base-porting.md). channel.config().setAllocator(...) is Config.SetAllocator(...).
-// AbstractByteBufAllocator/UnpooledByteBufAllocator are the Buffer ports (newHeapBuffer/newDirectBuffer are
-// NewHeapBuffer/NewDirectBuffer, isDirectBufferPooled() the IsDirectBufferPooled property). ThrowingHeaders'
-// anonymous Iterator is the named nested ThrowingIterator (the codec-base IIterator). The Java messages of
-// assertFalse/assertEquals use XunitAssertMessages.AssertM. CharsetUtil.US_ASCII is Encoding.ASCII.
 public class HttpResponseEncoderTest
 {
     private const long INTEGER_OVERFLOW = (long) int.MaxValue + 1;

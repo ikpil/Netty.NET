@@ -29,7 +29,6 @@ internal sealed class SocksCommonTestUtils
         //NOOP
     }
 
-    // CLR: @SuppressWarnings("deprecation") is a CS0618 suppression around the call of the [Obsolete] EncodeAsByteBuf.
     public static void WriteMessageIntoEmbedder(EmbeddedChannel embedder, SocksMessage msg)
     {
         ByteBuf buf = Unpooled.Buffer();

@@ -25,8 +25,6 @@ namespace Netty.NET.Handler.Codec.Rtsp;
  * These are all defined as lowercase to support HTTP/2 requirements while also not
  * violating RTSP/1.x requirements.  New header names should always be lowercase.
  */
-// CLR: the final class with a private constructor is a static class of static readonly AsciiString constants
-// (AsciiString.cached is the Common AsciiString.Cached), as core HttpHeaderNames.
 public static class RtspHeaderNames
 {
     /**

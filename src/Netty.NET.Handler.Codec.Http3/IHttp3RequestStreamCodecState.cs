@@ -21,8 +21,6 @@ namespace Netty.NET.Handler.Codec.Http3;
  * href="https://quicwg.org/base-drafts/draft-ietf-quic-http.html#name-http-message-exchanges">
  * HTTP message exchange semantics</a>
  */
-// CLR: The interface constant NO_STATE is a static readonly interface field and its anonymous class is the private
-// nested class NoState, as codec-http2's IHttp2HeadersEncoder.NEVER_SENSITIVE.
 internal interface IHttp3RequestStreamCodecState
 {
     /**

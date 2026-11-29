@@ -21,10 +21,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * HTTP/2 DATA frame.
  */
-// CLR: ByteBufHolder is IByteBufHolder, whose content() is the read-only Content property. copy(), duplicate(),
-// retainedDuplicate(), replace(ByteBuf), retain(), retain(int), touch() and touch(Object) are re-declared only to
-// narrow the return type, so they are inherited from IByteBufHolder, not repeated; the classes narrow them with
-// covariant overrides.
 public interface IHttp2DataFrame : IHttp2StreamFrame, IByteBufHolder
 {
 

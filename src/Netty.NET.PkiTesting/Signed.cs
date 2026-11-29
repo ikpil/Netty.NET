@@ -21,18 +21,11 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.PkiTesting;
 
-// CLR: Java's Signed signs a DER to-be-signed structure (a TBSCertificate or a TBSCertList) with the named JCA signature
-// algorithm and wraps it as SEQUENCE { toBeSigned, AlgorithmIdentifier, BIT STRING signature }. In the BCL that wrapping
-// is done by CertificateRequest.Create and CertificateRevocationListBuilder.Build, which take an X509SignatureGenerator,
-// the "Base class for building encoded signatures as needed for X.509 certificates"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509signaturegenerator?view=net-10.0,
-// https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.certificaterequest.create?view=net-10.0,
-// https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.certificaterevocationlistbuilder.build?view=net-10.0).
 // Signed is therefore that generator: the builders pass the to-be-signed bytes to SignData, so the toBeSigned
-// constructor argument and getEncoded(Provider)/toInputStream(Provider) (the wrapping and the CertificateFactory input)
-// have no counterpart, and the JCA Provider is not ported (see Algorithms). The AlgorithmIdentifier keeps the Java
-// encoding, SEQUENCE { OID } without parameters, and the signature algorithm is the Java name, not the BCL builders'
-// HashAlgorithmName, which SignData and GetSignatureAlgorithmIdentifier ignore.
+// constructor argument and getEncoded(Provider)/toInputStream(Provider) (the wrapping and the CertificateFactory
+// input) have no counterpart, and the JCA Provider is not ported (see Algorithms). The AlgorithmIdentifier keeps the
+// Java encoding, SEQUENCE { OID } without parameters, and the signature algorithm is the Java name, not the BCL
+// builders' HashAlgorithmName, which SignData and GetSignatureAlgorithmIdentifier ignore.
 internal sealed class Signed : X509SignatureGenerator
 {
     private readonly string algorithmIdentifier;

@@ -34,13 +34,6 @@ namespace Netty.NET.Example.Http.WebSocketx.BenchmarkServer;
  * Open your browser at http://localhost:8080/, then the benchmark page will be loaded and a Web Socket connection will
  * be made automatically.
  */
-// CLR: System.getProperty is ExampleLauncher.GetProperty (the -Dname=value arguments)
-// and Integer.parseInt is int.Parse with an optional sign and the invariant culture. main blocks on bind(PORT).sync()
-// and closeFuture().sync(); it is the async Main, which awaits the Task<IChannel> of BindAsync (Channel ch is its
-// result) and the channel's CloseFuture (docs/transport-porting.md: sync() is awaiting the Task).
-// NioServerSocketChannel.class is Channel<NioServerSocketChannel>() and group.shutdownGracefully() is
-// ShutdownGracefullyAsync(), whose Task is discarded as Java discards the future. System.out.println is
-// Console.WriteLine.
 public sealed class WebSocketServer
 {
     internal static readonly bool SSL = ExampleLauncher.GetProperty("ssl") != null;

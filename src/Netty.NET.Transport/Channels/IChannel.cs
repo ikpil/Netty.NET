@@ -21,7 +21,7 @@ using System.Threading.Tasks;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
 namespace Netty.NET.Transport.Channels;
-// CLR: Tasks replace ChannelFuture/Promise; no public producer-completion facade is introduced.
+// no public producer-completion facade is introduced.
 /**
  * A nexus to a network socket or a component which is capable of I/O
  * operations such as read, write, connect, and bind.

@@ -32,16 +32,7 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * A {@link Http2FrameWriter} that supports all frame types defined by the HTTP/2 specification.
  */
-// CLR: The Task-returning methods take the Async suffix. ctx.write(msg, promise) is Http2CodecUtil.Write, which
-// completes the promise from the context's write Task (TrySetFromTask, docs/common-task-composition.md), and
-// promise.setFailure(t) returning the promise is SetException(t) followed by the promise's Task.
-// SimpleChannelPromiseAggregator.newPromise() returns a child promise and doneAllocatingPromises()/the aggregator
-// itself are used through their Task (see Http2CodecUtil). PlatformDependent.throwException(t) rethrows the caught
-// exception (throw;). Http2Settings is a Dictionary<char, long>, so the SETTINGS entries are written in Dictionary
-// (insertion) order where Java writes CharObjectHashMap's hash-slot order; entry.value().intValue() is the
-// unchecked int conversion of the long. (int) (0x80000000L | streamDependency) is computed with an explicit long
-// conversion of the (non-negative, verified) dependency and an unchecked narrowing, as Java's int widening and
-// narrowing do. The overridable Java methods are virtual.
+// PlatformDependent.throwException(t) rethrows the caught exception (throw;).
 public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy, IHttp2FrameWriter.IConfiguration
 {
     private const string STREAM_ID = "Stream ID";

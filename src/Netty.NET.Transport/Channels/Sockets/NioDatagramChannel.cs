@@ -39,9 +39,6 @@ namespace Netty.NET.Transport.Channels.Sockets;
  * @see AddressedEnvelope
  * @see DatagramPacket
  */
-// CLR: a non-blocking System.Net.Sockets.Socket (SocketType.Dgram, ProtocolType.Udp) replaces the java.nio
-// DatagramChannel; receive/send are non-blocking ReceiveFrom/SendTo calls on OP_READ/OP_WRITE readiness.
-// https://learn.microsoft.com/dotnet/api/system.net.sockets.socket.receivefrom
 public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
 {
     private readonly bool _linuxDualMode;
@@ -81,14 +78,13 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
      */
     public NioDatagramChannel(Socket socket) : base(null, ValidateDatagramSocket(socket), NioIoOps.READ, METADATA)
     {
-        // CLR: an IPv6 socket in dual mode carries IPv4 traffic; the Linux dual-mode membership path needs to know.
+        // The Linux dual-mode membership path needs to know.
         _linuxDualMode = OperatingSystem.IsLinux() && socket.AddressFamily == AddressFamily.InterNetworkV6 && socket.DualMode;
     }
 
     private static Socket ValidateDatagramSocket(Socket socket)
     {
         ArgumentNullException.ThrowIfNull(socket);
-        // CLR: the Java parameter type DatagramChannel is a run-time check on the socket type.
         if (socket.SocketType != SocketType.Dgram)
         {
             throw new ArgumentException("A datagram socket is required.", nameof(socket));
@@ -113,9 +109,7 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
      * Create a new instance using the given {@link SocketProtocolFamily}. If {@code null} is used it will depend
      * on the Operation Systems default which will be chosen.
      */
-    // CLR: null opens the OS default family as newSocket(provider) does (see the parameterless constructor). INET opens
-    // IPv4; INET6 opens IPv6 with IPv4-mapped traffic when IPv4 is available, as OpenJDK Net.socket0 clears
-    // IPV6_V6ONLY.
+    // INET6 opens IPv6 with IPv4-mapped traffic when IPv4 is available, as OpenJDK Net.socket0 clears IPV6_V6ONLY.
     public NioDatagramChannel(SocketProtocolFamily? protocolFamily)
         : this(NewSocketFamily(protocolFamily), NewSocketFamily(protocolFamily) == AddressFamily.InterNetworkV6 && Socket.OSSupportsIPv4)
     {
@@ -392,8 +386,6 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
 
     private static void CheckUnresolved(IAddressedEnvelope<object, EndPoint> envelope)
     {
-        // CLR: an unresolved InetSocketAddress is a DnsEndPoint here; SocketError.HostNotFound stands for
-        // UnresolvedAddressException (https://learn.microsoft.com/dotnet/api/system.net.dnsendpoint).
         if (envelope.Recipient is DnsEndPoint)
         {
             throw new SocketException((int)SocketError.HostNotFound);
@@ -406,7 +398,6 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         {
             CheckUnresolved(p);
             ByteBuf content = p.Content;
-            // CLR: preserve the segment size for the managed datagram send loop.
             if (IsSingleDirectBuffer(content) || p is SegmentedDatagramPacket)
             {
                 return p;
@@ -450,7 +441,6 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
      */
     private static bool IsSingleDirectBuffer(ByteBuf buf)
     {
-        // CLR: nioBufferCount() == 1 is a single-segment readable sequence (ByteBuf.ReadableSequence).
         return buf.IsDirect && buf.ReadableSequence.IsSingleSegment;
     }
 
@@ -475,7 +465,6 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         {
             return true;
         }
-        // CLR: DatagramChannel.write throws NotYetConnectedException; SocketError.NotConnected stands for it.
         if (remoteAddress == null && !IsConnected)
         {
             throw new SocketException((int)SocketError.NotConnected);
@@ -508,8 +497,6 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         return writtenBytes > 0;
     }
 
-    // CLR: javaChannel().send(ByteBuffer, SocketAddress)/write(ByteBuffer) as non-blocking SendTo/Send; WouldBlock
-    // sends zero bytes. A datagram is sent atomically, so a segmented payload is gathered into one borrow.
     private int SendDatagram(ReadOnlySequence<byte> sequence, EndPoint target)
     {
         byte[] staging = null;
@@ -672,7 +659,6 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         });
     }
 
-    // CLR: the single-address forms of DatagramChannel; this class adds an optional interface address.
     Task IDatagramChannel.JoinGroupAsync(IPAddress multicastAddress)
     {
         return JoinGroupAsync(multicastAddress, null);

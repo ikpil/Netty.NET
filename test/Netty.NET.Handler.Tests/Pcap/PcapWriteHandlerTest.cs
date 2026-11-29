@@ -32,15 +32,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Tests.Pcap;
 
-// CLR: InetSocketAddress is IPEndPoint and new InetSocketAddress(literal, port) parses the literal; OutputStream
-// is System.IO.Stream and ByteArrayOutputStream is MemoryStream; "...".getBytes() uses the default charset,
-// Encoding.Default; builder() is Builder_(). The Transport bootstrap API is asynchronous, so sync() is an await of
-// BindAsync/ConnectAsync/WriteAndFlushAsync/ CloseAsync/ShutdownGracefullyAsync followed by isSuccess() as
-// IsCompletedSuccessfully, and CountDownLatch is a TaskCompletionSource awaited for 5 seconds (as codec-haproxy's
-// HAProxyIntegrationTest). ByteBuf readByte()/readUnsignedShort()/readUnsignedInt() return System.Byte, ushort and
-// uint; the Java long/int expectations compare through Assert.Equal<long>/<int>, and the signed byte literals
-// ((byte) 0xff, -1 in a byte[] initializer, the int literal 0xa1b2c3d4) keep the bits Java compares. AssertJ's
-// assertThat(x).isGreaterThan(y) is Assert.True(x > y).
 public class PcapWriteHandlerTest
 {
 
@@ -1081,8 +1072,6 @@ public class PcapWriteHandlerTest
         outputStream.Close();
     }
 
-    // CLR: assertEquals(0xa1b2c3d4, byteBuf.readInt()): the Java hexadecimal int literal is negative, so the C# uint
-    // literal is converted unchecked to the same int bits.
     private static void VerifyGlobalHeaders(ByteBuf byteBuf)
     {
         Assert.Equal(unchecked((int) 0xa1b2c3d4), byteBuf.ReadInt()); // magic_number
@@ -1326,7 +1315,6 @@ public class PcapWriteHandlerTest
         Assert.True(udpPacket.Release());
     }
 
-    // CLR: CountDownLatch.await(timeout, SECONDS) for a latch of one count.
     private static async Task<bool> AwaitLatch(TaskCompletionSource latch, int seconds)
     {
         return await Task.WhenAny(latch.Task,
@@ -1341,9 +1329,6 @@ public class PcapWriteHandlerTest
         }
     }
 
-    // CLR: the anonymous ChannelInitializer<SocketChannel> of the echo server in tcpV4 (initChannel is protected in C#,
-    // which cannot widen an overridden member's access) and its anonymous ChannelInboundHandlerAdapter;
-    // ctx.writeAndFlush(buf) and ctx.close() are WriteAndFlushAsync and CloseAsync.
     private sealed class EchoServerInitializer : ChannelInitializer<ISocketChannel>
     {
         private readonly ByteBuf byteBuf;
@@ -1402,8 +1387,6 @@ public class PcapWriteHandlerTest
         }
     }
 
-    // CLR: the anonymous ChannelInitializer<SocketChannel> of the client in tcpV4 and its anonymous
-    // ChannelInboundHandlerAdapter.
     private sealed class ClientInitializer : ChannelInitializer<ISocketChannel>
     {
         private readonly ByteBuf payload;
@@ -1474,11 +1457,6 @@ public class PcapWriteHandlerTest
         }
     }
 
-    // CLR: the local class of writePcapGreaterThan4Gb. write(int) is WriteByte(byte) and write(byte[], int, int) is
-    // Write(byte[], int, int), which the span-based Stream.Write of ByteBuf.ReadBytes(Stream, int) reaches through the
-    // base implementation; ByteArrayOutputStream is MemoryStream and toByteArray() is ToArray(). The other abstract
-    // Stream members describe a write-only stream whose flush() does nothing, as OutputStream.flush() "does nothing"
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/OutputStream.html).
     private sealed class RecordingOutputStream : System.IO.Stream
     {
         private long bytesWritten;
@@ -1558,8 +1536,8 @@ public class PcapWriteHandlerTest
         }
     }
 
-    // CLR: The other abstract Stream members describe a write-only stream whose flush() and close() do nothing, as
-    // in OutputStream.
+    // The other abstract Stream members describe a write-only stream whose flush() and close() do nothing, as in
+    // OutputStream.
     private sealed class DiscardEverythingOutputStream : System.IO.Stream
     {
         public override void WriteByte(byte b)
@@ -1609,14 +1587,6 @@ public class PcapWriteHandlerTest
         }
     }
 
-    // CLR: an EmbeddedChannel that implements IDatagramChannel. The DatagramChannel methods with a ChannelPromise
-    // fold into the Task-returning IDatagramChannel methods, so the sixteen joinGroup/leaveGroup/block overrides
-    // are eight; UnsupportedOperationException is NotSupportedException. The localAddress()/remoteAddress()
-    // narrowings are covariant property overrides. Java's config() returns a DefaultDatagramChannelConfig over a
-    // new DatagramSocket because DatagramChannel narrows config() to DatagramChannelConfig; IDatagramChannel
-    // inherits Config unchanged and the Transport DefaultDatagramChannelConfig takes a NioDatagramChannel, so
-    // NewConfig() (the lazily read config() of the Transport port) keeps the EmbeddedChannel config. isConnected()
-    // is the IsConnected property of IDatagramChannel.
     private class EmbeddedDatagramChannel : EmbeddedChannel, IDatagramChannel
     {
         private readonly IPEndPoint local;

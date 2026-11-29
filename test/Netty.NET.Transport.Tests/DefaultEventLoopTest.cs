@@ -35,8 +35,6 @@ public class DefaultEventLoopTest : AbstractSingleThreadEventLoopTest
             IChannel ch = NewChannel();
             await loop.RegisterAsync(ch, TestContext.Current.CancellationToken);
 
-            // CLR: UnsupportedOperationException is NotSupportedException, "thrown when an invoked method is not
-            // supported" (https://learn.microsoft.com/en-us/dotnet/api/system.notsupportedexception).
             Assert.Throws<NotSupportedException>(() => loop.RegisteredChannelsIterator());
         }
         finally
@@ -68,7 +66,6 @@ public class DefaultEventLoopTest : AbstractSingleThreadEventLoopTest
 
     private sealed class SuspendableDefaultEventLoop : SingleThreadEventLoop
     {
-        // CLR: an Executor is an Action<Action> delegate.
         internal SuspendableDefaultEventLoop(IEventLoopGroup parent, Action<Action> executor)
             : base(parent, executor, true, true, DEFAULT_MAX_PENDING_TASKS,
                   RejectedExecutionHandlers.Reject())

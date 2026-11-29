@@ -28,10 +28,6 @@ namespace Netty.NET.Transport.Tests;
 
 #pragma warning disable xUnit1069 // The Runner body observes TestContext.Current.CancellationToken in its blocking waits.
 #pragma warning disable xUnit1051 // Peer socket operations and closes run independently of the test cancellation.
-// CLR: AbstractSocketShutdownOutputByPeerTest<Socket> and its concrete SocketShutdownOutputByPeerTest are this one
-// class. The peer socket of both concrete sources (java.net.Socket and the epoll LinuxSocket) is
-// System.Net.Sockets.Socket, so the type parameter has a single argument, and DomainSocketShutdownOutputByPeerSourceTest
-// (the EpollDomainSocketShutdownOutputByPeerTest counterpart) selects the epoll overrides through the Domain hook.
 public class SocketShutdownOutputByPeerSourceTest : AbstractServerSocketTest
 {
     [Fact(Timeout = 30000)]
@@ -40,7 +36,6 @@ public class SocketShutdownOutputByPeerSourceTest : AbstractServerSocketTest
         await Run(TestContext.Current, TestShutdownOutput0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestShutdownOutput test name.
     private async Task TestShutdownOutput0(ServerBootstrap sb)
     {
         var cancellation = TestContext.Current.CancellationToken;
@@ -93,7 +88,6 @@ public class SocketShutdownOutputByPeerSourceTest : AbstractServerSocketTest
         await Run(TestContext.Current, TestShutdownOutputWithoutOption0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestShutdownOutputWithoutOption test name.
     private async Task TestShutdownOutputWithoutOption0(ServerBootstrap sb)
     {
         var cancellation = TestContext.Current.CancellationToken;
@@ -140,9 +134,6 @@ public class SocketShutdownOutputByPeerSourceTest : AbstractServerSocketTest
         }
     }
 
-    // CLR: the DomainSocketShutdownOutputByPeerSourceTest subclass is the EpollDomainSocketShutdownOutputByPeerTest
-    // counterpart; Java overrides newFactories()/newSocketAddress() and the five peer operations there, this port
-    // selects the same overrides through the Domain hook.
     protected virtual bool Domain => false;
 
     protected override List<TestsuitePermutation.IBootstrapFactory<ServerBootstrap>> NewFactories()
@@ -182,7 +173,6 @@ public class SocketShutdownOutputByPeerSourceTest : AbstractServerSocketTest
     // Each Domain branch is the EpollDomainSocketShutdownOutputByPeerTest (LinuxSocket) override.
     protected virtual void ShutdownOutput(Socket s)
     {
-        // CLR: Socket.shutdownOutput() and LinuxSocket.shutdown(false, true) both shut down the send direction.
         s.Shutdown(SocketShutdown.Send);
     }
 
@@ -194,8 +184,7 @@ public class SocketShutdownOutputByPeerSourceTest : AbstractServerSocketTest
             return;
         }
 
-        // CLR: SocketUtils.connect(s, address, 10000) connects with a 10000 ms timeout; the CLR connect observes a
-        // CancellationToken that a CancellationTokenSource cancels after 10000 ms instead.
+        // The CLR connect observes a CancellationToken that a CancellationTokenSource cancels after 10000 ms instead.
         using CancellationTokenSource timeout = new CancellationTokenSource(10000);
         await s.ConnectAsync(address, timeout.Token);
     }
@@ -209,15 +198,10 @@ public class SocketShutdownOutputByPeerSourceTest : AbstractServerSocketTest
     {
         if (Domain)
         {
-            // CLR: the epoll override puts data into a four-byte direct buffer in native order and sends it.
-            // BitConverter.GetBytes(int) uses the machine byte order: "The order of bytes in the array returned by
-            // the GetBytes method overloads... depends on whether the computer architecture is little-endian or
-            // big-endian" (https://learn.microsoft.com/en-us/dotnet/api/system.bitconverter).
             s.Send(BitConverter.GetBytes(data));
             return;
         }
 
-        // CLR: OutputStream.write(int) writes the low-order eight bits of data as one byte.
         s.Send(new byte[] { (byte) data });
     }
 
@@ -225,31 +209,19 @@ public class SocketShutdownOutputByPeerSourceTest : AbstractServerSocketTest
     {
         if (Domain)
         {
-            // CLR: LinuxSocket.newSocketDomain() is an AF_UNIX stream socket.
             return DomainSocketSourceTest.NewSocket();
         }
 
-        // CLR: new java.net.Socket() is unconnected and takes its address family from the connect address. "If the
-        // operating system supports IPv6, this constructor creates a dual-mode socket; otherwise, it creates an IPv4
-        // socket" (Socket(SocketType, ProtocolType), https://learn.microsoft.com/en-us/dotnet/api/
-        // system.net.sockets.socket.-ctor), so it connects to IPv4 and IPv6 addresses alike.
         return new Socket(SocketType.Stream, ProtocolType.Tcp);
     }
 
     private sealed class TestHandler : SimpleChannelInboundHandler<ByteBuf>
     {
         internal volatile IDuplexChannel ch;
-        // CLR: the LinkedBlockingQueue<Byte> is an unbounded System.Threading.Channels channel; take() is
-        // ChannelReader<T>.ReadAsync, which "Asynchronously reads an item from the channel"
-        // (https://learn.microsoft.com/en-us/dotnet/core/extensions/channels).
         internal readonly System.Threading.Channels.Channel<byte> queue =
                 System.Threading.Channels.Channel.CreateUnbounded<byte>();
-        // CLR: each CountDownLatch(1) is a TaskCompletionSource, "the producer side of a Task unbound to a delegate"
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.taskcompletionsource): countDown() is
-        // TrySetResult(), await() awaits its Task and getCount() != 1 is Task.IsCompleted.
         internal readonly TaskCompletionSource halfClosure = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal readonly TaskCompletionSource closure = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        // CLR: the AtomicInteger is an int field updated with Interlocked.Increment and read with Volatile.Read.
         internal int halfClosureCount;
 
         public override void ChannelActive(IChannelHandlerContext ctx)

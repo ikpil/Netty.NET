@@ -29,8 +29,6 @@ namespace Netty.NET.Transport.Channels.Sockets;
  * A {@link io.netty.channel.socket.ServerSocketChannel} implementation which uses
  * NIO selector based implementation to accept new connections.
  */
-// CLR: System.Net.Sockets.Socket replaces the java.nio ServerSocketChannel; accepts are non-blocking Socket.Accept calls on OP_ACCEPT readiness.
-// https://learn.microsoft.com/dotnet/api/system.net.sockets.socket.accept
 public class NioServerSocketChannel : AbstractNioMessageChannel, IServerSocketChannel
 {
     private static Socket NewChannel(SocketProtocolFamily? family)
@@ -39,14 +37,14 @@ public class NioServerSocketChannel : AbstractNioMessageChannel, IServerSocketCh
 
         if (family == null)
         {
-            // CLR: provider.openServerSocketChannel() uses the OS default, which prefers IPv6 when available.
+            // provider.openServerSocketChannel() uses the OS default, which prefers IPv6 when available.
             addressFamily = Socket.OSSupportsIPv6 ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork;
         }
         else
         {
             addressFamily = family.Value.ToJdkFamily();
-            // CLR: ServerSocketChannel.open(family) rejects an unavailable family, and NioServerSocketChannel's
-            // IP-only socket() view rejects a Unix domain channel, both with UnsupportedOperationException.
+            // ServerSocketChannel.open(family) rejects an unavailable family, and NioServerSocketChannel's IP-only
+            // socket() view rejects a Unix domain channel, both with UnsupportedOperationException.
             if (addressFamily == AddressFamily.Unix ||
                 addressFamily == AddressFamily.InterNetworkV6 && !Socket.OSSupportsIPv6)
             {
@@ -81,7 +79,6 @@ public class NioServerSocketChannel : AbstractNioMessageChannel, IServerSocketCh
     /**
      * Create a new instance using the given {@link SelectorProvider} and protocol family (supported only since JDK 15).
      */
-    // CLR: there is no SelectorProvider; the CLR socket is opened directly for the family.
     public NioServerSocketChannel(SocketProtocolFamily? family) : this(NewChannel(family))
     {
     }
@@ -127,9 +124,6 @@ public class NioServerSocketChannel : AbstractNioMessageChannel, IServerSocketCh
         return 0;
     }
 
-    // CLR: SocketUtils.accept(ServerSocketChannel). A non-blocking Socket.Accept reports no pending connection as
-    // WouldBlock where ServerSocketChannel.accept returns null.
-    // https://learn.microsoft.com/dotnet/api/system.net.sockets.socket.accept
     internal static Socket Accept(Socket serverSocketChannel)
     {
         try

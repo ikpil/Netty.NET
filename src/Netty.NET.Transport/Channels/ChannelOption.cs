@@ -34,7 +34,6 @@ namespace Netty.NET.Transport.Channels;
  *
  * @param <T>   the type of the value which is valid for the {@link ChannelOption}
  */
-// CLR: the registry and built-in fields live on a non-generic base. A name cannot be rebound to a different T.
 public abstract class ChannelOption : AbstractConstant<ChannelOption>
 {
     internal abstract void ValidateValue(object value);

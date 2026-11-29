@@ -20,7 +20,6 @@ namespace Netty.NET.Handler.Codec.Compression;
  * {@link SnappyOptions} holds config for
  * Snappy compression.
  */
-// CLR: The public final class is sealed.
 public sealed class SnappyOptions : ICompressionOptions
 {
     // Will add config if Snappy supports this

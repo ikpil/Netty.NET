@@ -22,8 +22,6 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Codec.Compression;
 
-// CLR: String.format("%d") is string.Format with the invariant culture, because Java decimal text does not depend
-// on a culture.
 internal sealed class CompressionUtil
 {
 
@@ -49,17 +47,14 @@ internal sealed class CompressionUtil
         }
     }
 
-    // CLR: java.nio.ByteBuffer is ReadOnlyMemory<byte>, the Buffer port's nioBuffer(int, int) (AsReadOnlyMemory, see
-    // ReplayingDecoderByteBuf in docs/codec-base-porting.md); the callers only read the returned range.
     internal static ReadOnlyMemory<byte> SafeReadableNioBuffer(ByteBuf buffer)
     {
         return SafeNioBuffer(buffer, buffer.ReaderIndex, buffer.ReadableBytes);
     }
 
-    // CLR: ByteBuf.nioBufferCount() has no counterpart. AsReadOnlySequence (the Buffer port's nioBuffers(int, int)) is
-    // a single segment exactly when the range lies in one backing buffer, which is then borrowed as
-    // internalNioBuffer(index, length) does; a range spanning several components is copied, as nioBuffer(index,
-    // length) merges such a range into a new buffer (the same mapping as MqttDecoder.readStrictUtf8 of codec-mqtt).
+    // ByteBuf.nioBufferCount() has no counterpart. AsReadOnlySequence (the Buffer port's nioBuffers(int, int)) is a
+    // single segment exactly when the range lies in one backing buffer, which is then borrowed as
+    // internalNioBuffer(index, length) does.
     internal static ReadOnlyMemory<byte> SafeNioBuffer(ByteBuf buffer, int index, int length)
     {
         ReadOnlySequence<byte> nioBuffers = buffer.AsReadOnlySequence(index, length);

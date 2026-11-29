@@ -20,10 +20,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Dns;
 
-// CLR: the anonymous DnsResponseDecoder<SocketAddress> subclass is the named nested class TcpResponseDecoder over
-// EndPoint, the type of IChannel.RemoteAddress/LocalAddress (ctx.channel().remoteAddress() is
-// ctx.Channel.RemoteAddress); decode(ctx, in) and extractFrame override the codec-base LengthFieldBasedFrameDecoder
-// members, and 'in' is @in. 'throws Exception' has no C# counterpart.
 public sealed class TcpDnsResponseDecoder : LengthFieldBasedFrameDecoder
 {
 

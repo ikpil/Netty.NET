@@ -29,14 +29,6 @@ namespace Netty.NET.Example.Http.WebSocketx.BenchmarkServer;
 /**
  * Handles handshakes and messages
  */
-// CLR: FullHttpRequest/FullHttpResponse are IFullHttpRequest/IFullHttpResponse, content() is the Content property and
-// ctx.alloc() is ctx.Alloc(). The handshaker methods are HandshakeAsync/CloseAsync and sendUnsupportedVersionResponse
-// is SendUnsupportedVersionResponseAsync; their Tasks, and those of ctx.write(...), are discarded as Java discards the
-// futures. ChannelFutureListener.CLOSE on the write future is a synchronous Task continuation that closes the channel on
-// its event loop (Common's EventExecutorTaskScheduler), as codec-http's CorsHandler maps it; a Task has no channel, so
-// the channel is ctx.Channel. String.equals is the ordinal string.Equals. Java string concatenation writes a missing
-// Host header as "null", which getWebSocketLocation keeps. printStackTrace() writes the exception to Console.Error and
-// ctx.close() is CloseAsync().
 public class WebSocketServerHandler : SimpleChannelInboundHandler<object>
 {
     private const string WEBSOCKET_PATH = "/websocket";

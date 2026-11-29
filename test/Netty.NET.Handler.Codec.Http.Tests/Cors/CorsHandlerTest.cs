@@ -32,9 +32,6 @@ using static Netty.NET.Handler.Codec.Http.Cors.CorsConfigBuilder;
 
 namespace Netty.NET.Handler.Codec.Http.Tests.Cors;
 
-// CLR: HttpResponse/FullHttpRequest/FullHttpResponse/HttpContent/LastHttpContent are the I-prefixed interfaces.
-// The static imports of HttpHeaderValues.CLOSE/KEEP_ALIVE are qualified HttpHeaderValues.CLOSE/KEEP_ALIVE, because
-// a using static of HttpHeaderValues would also import names of HttpHeaderNames.
 public class CorsHandlerTest
 {
 

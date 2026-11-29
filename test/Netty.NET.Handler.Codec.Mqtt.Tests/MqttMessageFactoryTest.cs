@@ -22,7 +22,6 @@ using static Netty.NET.Handler.Codec.Mqtt.Tests.MqttTestUtils;
 
 namespace Netty.NET.Handler.Codec.Mqtt.Tests;
 
-// CLR: java.util.List/ArrayList is List<T>.
 public class MqttMessageFactoryTest
 {
     private const string SAMPLE_TOPIC = "a/b/c";

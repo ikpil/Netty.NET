@@ -388,7 +388,7 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
      * @return the {@link ChannelGroupFuture} instance that notifies when
      *         the operation is done for all channels
      */
-    // CLR: ported although @Deprecated because its @deprecated text names no replacement.
+    // Ported although @Deprecated because its @deprecated text names no replacement.
     public Task DeregisterAsync()
     {
         return DeregisterAsync(ChannelMatchers.All());
@@ -595,10 +595,8 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
         return string.Create(CultureInfo.InvariantCulture, $"{StringUtil.SimpleClassName(this)}(name: {Name}, size: {Count})");
     }
 
-    // CLR: the aggregate Task and the immutable channel-to-Task map jointly represent the source future.
-    // Use await/WaitAsync for completion. Task continuations do not inherit event-loop affinity, and native
-    // Task.Wait has no JVM deadlock guard; the channel owner must never synchronously wait for its own I/O.
-    // CLR: the group is the operation receiver; no second future wrapper stores another group reference.
+    // Use await/WaitAsync for completion. Task continuations do not inherit event-loop affinity, and native Task.Wait
+    // has no JVM deadlock guard.
     /**
      * Returns the {@link ChannelFuture} of the individual I/O operation which
      * is associated with the specified {@link Channel}.
@@ -612,7 +610,6 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
      * {@link Iterator} is unmodifiable, which means a {@link ChannelFuture}
      * cannot be removed from this future.
      */
-    // CLR: lookup uses the dictionary indexer/TryGetValue, and iteration uses its read-only Values.
     /**
      * Returns {@code true} if and only if the I/O operations associated with
      * this future were partially successful with some failure.
@@ -621,8 +618,6 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
      * Returns {@code true} if and only if the I/O operations associated with
      * this future have failed partially with some success.
      */
-    // CLR: partial success is 0 < successful Tasks < Count. Partial failure is
-    // 0 < completed non-successful Tasks < Count (including canceled child Tasks).
     /**
      * Creates a new instance.
      */
@@ -634,7 +629,6 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
         return new ReadOnlyDictionary<IChannel, Task>(new Dictionary<IChannel, Task>(tasks, ReferenceEqualityComparer.Instance));
     }
 
-    // CLR: aggregate success is Task.IsCompletedSuccessfully; the async method owns its completion producer.
     /**
      * The default {@link ChannelGroupFuture} implementation.
      */
@@ -679,10 +673,6 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
         }
     }
 
-    // CLR: ISet supplies the inherited set surface; Tasks and Func predicates replace JVM futures/matchers.
-    // ChannelGroup extends Set and Comparable. Use CLR interfaces and reference-based HashSet
-    // operations; all mutations still go through the group's Id admission and close-listener rules.
-    // Each operation has a membership snapshot, not an atomic transaction spanning multiple calls.
     public bool IsReadOnly => false;
     void ICollection<IChannel>.Add(IChannel item)
     {

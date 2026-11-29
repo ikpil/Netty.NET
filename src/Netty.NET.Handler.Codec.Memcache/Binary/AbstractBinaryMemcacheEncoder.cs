@@ -38,10 +38,6 @@ public abstract class AbstractBinaryMemcacheEncoder<M>
 
     protected override ByteBuf EncodeMessage(IChannelHandlerContext ctx, M msg)
     {
-        // CLR: Java sign-extends the signed byte extrasLength() in this sum (JLS 5.6, 5.1.2:
-        // https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.6), so an extras length of 128..255 lowers
-        // the initial capacity; (sbyte) keeps that value for the System.Byte length
-        // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types).
         ByteBuf buf = ctx.Alloc().Buffer(MINIMUM_HEADER_SIZE + (sbyte) msg.ExtrasLength()
             + msg.KeyLength());
 

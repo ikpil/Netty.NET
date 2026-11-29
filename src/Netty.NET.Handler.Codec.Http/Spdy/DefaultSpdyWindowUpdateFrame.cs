@@ -24,7 +24,6 @@ namespace Netty.NET.Handler.Codec.Spdy;
 /**
  * The default {@link SpdyWindowUpdateFrame} implementation.
  */
-// CLR: Java methods are virtual unless final; numbers are appended with the invariant culture.
 public class DefaultSpdyWindowUpdateFrame : ISpdyWindowUpdateFrame
 {
 

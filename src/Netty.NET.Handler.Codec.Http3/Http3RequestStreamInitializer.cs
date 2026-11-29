@@ -25,9 +25,6 @@ namespace Netty.NET.Handler.Codec.Http3;
  * Abstract base class that users can extend to init HTTP/3 request-streams. This initializer
  * will automatically add HTTP/3 codecs etc to the {@link ChannelPipeline} as well.
  */
-// CLR: ChannelInitializer<QuicStreamChannel> is Transport's ChannelInitializer<IQuicStreamChannel>; the protected final
-// override of initChannel is a protected sealed override. ch.parent().pipeline().get(Http3ConnectionHandler.class) is
-// Parent.Pipeline.Get<Http3ConnectionHandler>() and IllegalStateException is InvalidOperationException.
 public abstract class Http3RequestStreamInitializer : ChannelInitializer<IQuicStreamChannel>
 {
 

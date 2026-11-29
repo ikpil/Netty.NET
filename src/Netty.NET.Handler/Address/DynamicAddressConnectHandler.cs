@@ -29,8 +29,6 @@ namespace Netty.NET.Handler.Address;
  * This can be useful to for example bind to a specific {@link NetworkInterface} based on
  * the {@code remoteAddress}.
  */
-// CLR: SocketAddress is EndPoint and connect(ctx, remote, local, promise) is the Task-returning ConnectAsync; the
-// returned Task replaces the promise.
 public abstract class DynamicAddressConnectHandler : ChannelOutboundHandlerAdapter
 {
     // CLR: promise.setFailure(e) is the returned faulted Task. addListener(...) on the connect future is a synchronous

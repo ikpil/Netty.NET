@@ -26,12 +26,6 @@ using static Netty.NET.Example.HAProxy.HAProxyServer;
 
 namespace Netty.NET.Example.HAProxy;
 
-// CLR: import static HAProxyServer.* is using static, which brings HAProxyServer.PORT into scope. System.getProperty is
-// ExampleLauncher.GetProperty (the -Dname=value arguments). main blocks on
-// connect(...).sync(), each writeAndFlush(...).sync() and close().sync(); the async Main awaits those Tasks
-// (docs/transport-porting.md: sync() is awaiting the Task), and connect(...).sync().channel() is the result of
-// ConnectAsync. group.shutdownGracefully() is ShutdownGracefullyAsync(), whose Task is discarded as Java discards the
-// future. CharsetUtil.US_ASCII is Encoding.ASCII.
 public sealed class HAProxyClient
 {
 

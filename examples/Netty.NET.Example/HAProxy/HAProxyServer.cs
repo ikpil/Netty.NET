@@ -27,14 +27,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Example.HAProxy;
 
-// CLR: System.getProperty is ExampleLauncher.GetProperty (the -Dname=value arguments)
-// and Integer.parseInt is int.Parse with an optional sign and the invariant culture. main blocks on
-// bind(PORT).sync().channel().closeFuture().sync(); the async Main awaits the Task<IChannel> of BindAsync and then the
-// channel's CloseFuture (docs/transport-porting.md: sync() is awaiting the Task). group.shutdownGracefully() is
-// ShutdownGracefullyAsync(), whose Task is discarded as Java discards the future. The package-private static nested
-// HAProxyServerInitializer is an internal nested class; its initChannel is protected as the ChannelInitializer method it
-// overrides (an override cannot change the accessibility), and the anonymous raw SimpleChannelInboundHandler is the
-// nested MessageHandler over object.
 public sealed class HAProxyServer
 {
 

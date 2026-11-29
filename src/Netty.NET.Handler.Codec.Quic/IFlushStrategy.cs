@@ -21,11 +21,8 @@ namespace Netty.NET.Handler.Codec.Quic;
 /**
  * Allows to configure a strategy for when flushes should be happening.
  */
-// CLR: interface FlushStrategy is IFlushStrategy; DEFAULT is a static readonly interface field and afterNumBytes/
-// afterNumPackets are static interface methods returning a private implementation of the lambda. The builders take
-// it (QuicCodecBuilder.FlushStrategy), so the API is ported; System.Net.Quic (msquic) sends the datagrams itself,
-// so the msquic implementation accepts only DEFAULT and reports any other strategy as NotSupportedException when
-// the codec is built.
+// System.Net.Quic (msquic) sends the datagrams itself, so the msquic implementation accepts only DEFAULT and reports
+// any other strategy as NotSupportedException when the codec is built.
 public interface IFlushStrategy
 {
 
@@ -69,7 +66,6 @@ public interface IFlushStrategy
         return new LambdaFlushStrategy((numPackets, numBytes) => numPackets > packets);
     }
 
-    // CLR-only: the lambda of afterNumBytes/afterNumPackets.
     private sealed class LambdaFlushStrategy : IFlushStrategy
     {
         private readonly System.Func<int, int, bool> shouldFlushNow;

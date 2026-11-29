@@ -42,16 +42,6 @@ namespace Netty.NET.Example.Spdy.Server;
  * <a href="https://en.wikipedia.org/wiki/SPDY#Browser_support_and_usage">SPDY enabled web browser</a> by navigating
  * to <a href="https://localhost:8443/">https://localhost:8443/</a>
  */
-// CLR: run-example.sh is the Maven example module's launcher; this port runs the example with ExampleLauncher
-// ("spdy.server.SpdyServer"). System.getProperty is ExampleLauncher.GetProperty (the -Dname=value arguments) and Integer.parseInt is int.Parse with an optional sign and the invariant culture.
-// The self-signed certificate comes from PkiTesting's CertificateBuilder, as in the source; the SSL context is built by
-// the JDK (SslStream) provider, which negotiates ALPN through SslStream's application protocols: OPENSSL and tcnative
-// are library-not-ported (docs/handler-porting.md). The nested ApplicationProtocolConfig enums are named by using
-// aliases, as the Java imports name them. main blocks on bind(PORT).sync() and closeFuture().sync(); it is the async
-// Main, which awaits the Task<IChannel> of BindAsync (Channel ch is its result) and the channel's CloseFuture
-// (docs/transport-porting.md: sync() is awaiting the Task). NioServerSocketChannel.class is
-// Channel<NioServerSocketChannel>(), group.shutdownGracefully() is ShutdownGracefullyAsync(), whose Task is discarded as
-// Java discards the future, and System.err.println is Console.Error.WriteLine.
 public sealed class SpdyServer
 {
     internal static readonly int PORT = int.Parse(ExampleLauncher.GetProperty("port", "8443"), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);

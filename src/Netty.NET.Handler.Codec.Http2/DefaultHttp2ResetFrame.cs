@@ -23,9 +23,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * The default {@link Http2ResetFrame} implementation.
  */
-// CLR: stream(Http2FrameStream) is a covariant override of AbstractHttp2StreamFrame.Stream. toString() keeps Java's
-// text: a null stream prints "null" and numbers use the invariant culture (Http2CodecUtil.ToJavaString).
-// errorCode >>> 32 is the C# unsigned right shift.
 public sealed class DefaultHttp2ResetFrame : AbstractHttp2StreamFrame, IHttp2ResetFrame
 {
 

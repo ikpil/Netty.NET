@@ -28,24 +28,8 @@ namespace Netty.NET.Handler.Codec.Quic;
 /**
  * Builder for configuring a new SslContext for creation.
  */
-// CLR: the JSSE/JCA types map to the BCL types the SslStream options take, as the handler's SslContextBuilder maps them
-// (docs/handler-ssl-design.md, owner decision 3): X509Certificate is X509Certificate2, PrivateKey AsymmetricAlgorithm,
-// File FileInfo, TrustManagerFactory X509ChainPolicy, TrustManager RemoteCertificateValidationCallback (so
-// InsecureTrustManagerFactory.INSTANCE is the handler's callback), KeyManagerFactory SslStreamCertificateContext and
-// KeyManager ServerCertificateSelectionCallback (server) or LocalCertificateSelectionCallback (client); the
-// TrustManagerFactoryWrapper/KeyManagerFactoryWrapper of the single-manager overloads are not needed, the callback is kept
-// as it is. Mapping<? super String, ? extends QuicSslContext> is Func<string, QuicSslContext> (the SniHandler mapping).
-// keyManager(key, password, chain) builds the key store and the factory with SslContext's helpers (the PKCS #12 round
-// trip gives SChannel the persisted key it needs). build() creates the MsQuicSslContext of System.Net.Quic (the
-// counterpart of QuicheQuicSslContext). BoringSSL-only settings keep their API and report NotSupportedException from
-// Build() (owner decision 2026-11-27): early data (0-RTT) and key logging (BoringSSLKeylog, whose overload has no
-// counterpart because the BoringSSL types are not ported); the SslContextOptions (BoringSSLContextOption GROUPS,
-// SIGNATURE_ALGORITHMS, CLIENT_KEY_TYPES, SERVER_KEY_TYPES) are skipped by the context with a debug log, as quiche skips
-// an option it does not know. The session cache size and timeout are kept for the API; msquic caches sessions itself
-// (QuicClientSessionCache is jvm-only-replaced). SSLParameters.setEndpointIdentificationAlgorithm is the host name check
-// of the context's validation callback (a null or empty algorithm ignores RemoteCertificateNameMismatch).
-// UnsupportedOperationException, IllegalArgumentException and NullPointerException are NotSupportedException,
-// ArgumentException and ArgumentNullException; @Nullable has no counterpart.
+// The TrustManagerFactoryWrapper/KeyManagerFactoryWrapper of the single-manager overloads are not needed, the
+// callback is kept as it is. msquic caches sessions itself (QuicClientSessionCache is jvm-only-replaced).
 public sealed class QuicSslContextBuilder
 {
 
@@ -54,8 +38,6 @@ public sealed class QuicSslContextBuilder
      * This is used as a "dummy" implementation when SNI is used as we should always select an other
      * {@link QuicSslContext} based on the provided hostname.
      */
-    // CLR: the KeyManager is a ServerCertificateSelectionCallback that selects no certificate (null), which fails the
-    // handshake as an empty chain does.
     private static readonly ServerCertificateSelectionCallback SNI_KEYMANAGER = (sender, hostName) => null;
 
     /**
@@ -211,7 +193,6 @@ public sealed class QuicSslContextBuilder
     /**
      * Enable / disable the usage of early data.
      */
-    // CLR: 0-RTT early data is not exposed by System.Net.Quic; EarlyData(true) reports NotSupportedException from Build().
     public QuicSslContextBuilder EarlyData(bool enabled)
     {
         this.earlyData = enabled;
@@ -225,7 +206,6 @@ public sealed class QuicSslContextBuilder
      * <a href="https://developer.mozilla.org/en-US/docs/Mozilla/Projects/NSS/Key_Log_Format">
      *     NSS Key Log Format</a>. This is intended for debugging use with tools like Wireshark.
      */
-    // CLR: key logging is BoringSSL's; Keylog(true) reports NotSupportedException from Build().
     public QuicSslContextBuilder Keylog(bool enabled)
     {
         keylog = enabled;
@@ -238,7 +218,6 @@ public sealed class QuicSslContextBuilder
      * <a href="https://developer.mozilla.org/en-US/docs/Mozilla/Projects/NSS/Key_Log_Format">
      *     NSS Key Log Format</a>. This is intended for debugging use with tools like Wireshark.
      */
-    // CLR: keylog(BoringSSLKeylog) has no counterpart: BoringSSLKeylog is a JNI unit (jvm-only-replaced).
 
     /**
      * Trusted certificates for verifying the remote endpoint's certificate. The file should
@@ -352,8 +331,6 @@ public sealed class QuicSslContextBuilder
      *     password-protected
      * @param certChain an X.509 certificate chain
      */
-    // CLR: the KeyStore with its key entry and the KeyManagerFactory initialized from it are the SslStreamCertificateContext
-    // of SslContext.buildKeyManagerFactory (see the class comment); a null key or chain disables the key manager.
     public QuicSslContextBuilder KeyManager(
             AsymmetricAlgorithm key, string keyPassword, params X509Certificate2[] certChain)
     {
@@ -395,7 +372,6 @@ public sealed class QuicSslContextBuilder
      * {@link KeyManager} will be created, thus all the requirements specified in
      * {@link #keyManager(KeyManagerFactory, String)} also apply here.
      */
-    // CLR: the server's KeyManager (see the class comment).
     public QuicSslContextBuilder KeyManager(ServerCertificateSelectionCallback keyManager, string password)
     {
         KeyManager((SslStreamCertificateContext) null, password);
@@ -403,8 +379,6 @@ public sealed class QuicSslContextBuilder
         return this;
     }
 
-    // CLR-only: the client's KeyManager (keyManager(KeyManager, String) of a client builder), as the handler's
-    // SslContextBuilder splits it.
     public QuicSslContextBuilder KeyManager(LocalCertificateSelectionCallback keyManager, string password)
     {
         KeyManager((SslStreamCertificateContext) null, password);
@@ -444,7 +418,6 @@ public sealed class QuicSslContextBuilder
     /**
      * Sets the client authentication mode.
      */
-    // CLR: ClientAuth is an enum (a value type), so checkNotNull has no counterpart.
     public QuicSslContextBuilder ClientAuth(ClientAuth clientAuth)
     {
         if (!forServer)
@@ -478,7 +451,6 @@ public sealed class QuicSslContextBuilder
      */
     public QuicSslContext Build()
     {
-        // CLR: the BoringSSL-only settings (see the class comment).
         if (earlyData == true)
         {
             throw new NotSupportedException("earlyData(true) is not supported by System.Net.Quic (msquic)");
@@ -502,7 +474,6 @@ public sealed class QuicSslContextBuilder
         }
     }
 
-    // CLR: The prototype only gave the element type.
     private static KeyValuePair<SslContextOption, object>[] ToArray(
             IEnumerable<KeyValuePair<SslContextOption, object>> iterable)
     {

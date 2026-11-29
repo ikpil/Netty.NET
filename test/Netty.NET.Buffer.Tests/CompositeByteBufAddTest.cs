@@ -508,7 +508,6 @@ public class CompositeByteBufAddTest
         // the slices returned by readRetainedSlice are of type
         // PooledSlicedByteBuf, which maintains an independent refcount
         // (so that we can be sure to cover this case)
-        // CLR: the same ownership transfer uses shared native root counts; no pooled subtype is claimed.
         var allocator = new NativeMemoryAllocator(128);
         ByteBuf owner = Segment(new byte[] { 1, 2, 3, 4 }, true, allocator);
         // use mixture of slice and retained slice

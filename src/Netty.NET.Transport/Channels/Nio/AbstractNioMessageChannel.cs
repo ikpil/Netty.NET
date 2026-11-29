@@ -238,10 +238,6 @@ public abstract class AbstractNioMessageChannel : AbstractNioChannel
             // If the channel is not active anymore for whatever reason we should not try to continue reading.
             return true;
         }
-        // CLR: java.net.PortUnreachableException has no CLR type. Winsock reports an ICMP port unreachable for a UDP
-        // socket as WSAECONNRESET, which NioDatagramChannel keeps open.
-        // https://learn.microsoft.com/windows/win32/api/winsock/nf-winsock-recvfrom
-        // CLR: a SocketException is not an IOException, so both are tested.
         if (cause is IOException or SocketException)
         {
             // ServerChannel should not be closed even on IOException because it can often continue

@@ -26,8 +26,6 @@ namespace Netty.NET.Common.Internal;
  * {@link PriorityQueueNode} for the purpose of maintaining the index in the priority queue.
  * @param <T> The object that is maintained in the queue.
  */
-// CLR: This heap is for mutable reference nodes with indexed removal. Use the
-// BCL PriorityQueue<TElement, TPriority> for ordinary value/immutable entries.
 public sealed class DefaultPriorityQueue<T> : IPriorityQueue<T> where T : class
 {
     private readonly IComparer<T> _comparator;

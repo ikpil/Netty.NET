@@ -24,7 +24,5 @@ public interface IDnsQuestion : IDnsRecord
     /**
      * An unused property. This method will always return {@code 0}.
      */
-    // CLR: the Java re-declaration only documents the inherited member; a C# interface states it with 'new', and the
-    // single public TimeToLive() of an implementing class satisfies both declarations.
     new long TimeToLive();
 }

@@ -22,9 +22,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Socks.Tests.Socksx.V5;
 
-// CLR: Stream.generate(() -> x).limit(n) joined is string.Join/string.Concat over Enumerable.Repeat(x, n); AssertJ
-// assertThatThrownBy(...).isInstanceOf(C.class).hasMessageContaining(s) is Assert.ThrowsAny<C> and
-// Assert.Contains(s, e.Message); assertThat(s).hasSize(n) is Assert.Equal(n, s.Length).
 public class Socks5ServerEncoderTest
 {
     [Fact]

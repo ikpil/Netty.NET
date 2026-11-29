@@ -53,8 +53,6 @@ namespace Netty.NET.Handler.Ssl;
  * ...
  * </pre>
  */
-// CLR: Contexts create SslStream authentication options for each handler. SslStream does not expose
-// SSLSessionContext or a delegated-task executor, so those configuration hooks are unavailable.
 public abstract class SslContext
 {
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(SslContext));
@@ -72,11 +70,8 @@ public abstract class SslContext
      *     <li>{@code "NONE"} — don't enable endpoint verification by default; this is the Netty 4.1 behavior.</li>
      * </ul>
      */
-    // CLR: protected internal, as Java's protected also opens it to the package (SslContextBuilder reads it).
     protected internal static readonly string defaultEndpointVerificationAlgorithm;
 
-    // CLR: an explicit static constructor, so the property is read when the class is first used, as the Java class
-    // initializer reads it. equalsIgnoreCase is an OrdinalIgnoreCase comparison.
     static SslContext()
     {
         string defaultEndpointVerification = SystemPropertyUtil.Get(DEFAULT_ENDPOINT_VERIFICATION_ALGORITHM_PROPERTY);
@@ -127,8 +122,6 @@ public abstract class SslContext
         return DefaultProvider();
     }
 
-    // CLR: OpenSsl.isAvailable() is always false (OpenSsl is library-not-ported, owner decision 2026-11-24), so the
-    // default provider is JDK, the SslStream-based JdkSslContext.
     private static SslProvider DefaultProvider()
     {
         return SslProvider.JDK;
@@ -177,7 +170,6 @@ public abstract class SslContext
         throw new UnreachableException("Unexpected provider: " + provider);
     }
 
-    // CLR: see NewServerContextInternal.
     internal static SslContext NewClientContextInternal(
             SslProvider provider,
             X509Certificate2[] trustCert, X509ChainPolicy trustManagerFactory,
@@ -318,8 +310,6 @@ public abstract class SslContext
      * Create a new SslHandler.
      * @see #newHandler(ByteBufAllocator, String, int, boolean, Executor)
      */
-    // CLR: abstract for the reason given at NewHandler(alloc, startTls); the source body wraps newEngine(alloc, peerHost,
-    // peerPort).
     protected internal abstract SslHandler NewHandler(IByteBufAllocator alloc, string peerHost, int peerPort,
                                                       bool startTls);
 
@@ -339,17 +329,7 @@ public abstract class SslContext
      *                             {@code key}
      * @throws InvalidAlgorithmParameterException if decryption algorithm parameters are somehow faulty
      */
-    // CLR: @Deprecated without @deprecated text (no replacement named), so it is ported with [Obsolete].
-    // PKCS8EncodedKeySpec "represents the ASN.1 encoding of a private key" (PKCS #8 PrivateKeyInfo), which is the
-    // returned byte[]. The BCL decrypts a PKCS #8 EncryptedPrivateKeyInfo only while importing it into a key of
-    // its algorithm (AsymmetricAlgorithm.ImportEncryptedPkcs8PrivateKey, "imports the public/private keypair from
-    // a PKCS#8 EncryptedPrivateKeyInfo structure after decrypting with a char-based password",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.asymmetricalgorithm.importencryptedpkcs8privatekey?view=net-10.0),
-    // so EncryptedPrivateKeyInfo, getPBEAlgorithm (its comments are recorded), SecretKeyFactory/PBEKeySpec and
-    // Cipher are replaced by importing into RSA, DSA and then ECDsa and exporting the decrypted PKCS #8
-    // (ExportPkcs8PrivateKey); the last import failure (CryptographicException, the BCL report of every
-    // GeneralSecurityException above and of a malformed structure) is rethrown. Measured on this host: the PBES2
-    // (AES/3DES), PKCS #12 PBE-SHA1-3DES and PBES1-MD5-DES keys of the handler test resources all decrypt.
+    // @Deprecated without @deprecated text (no replacement named), so it is ported with [Obsolete].
     [Obsolete]
     protected internal static byte[] GenerateKeySpec(char[] password, byte[] key)
     {
@@ -381,8 +361,6 @@ public abstract class SslContext
         throw failure;
     }
 
-    // CLR: the KeyFactory algorithms of getPrivateKeyFromByteBuffer and GenerateKeySpec, in the source's order (RSA, DSA,
-    // EC); an EC private key is an ECDsa, the BCL type that signs with it (as an SslStream certificate key does).
     private static readonly Func<AsymmetricAlgorithm>[] KEY_FACTORIES =
     {
         () => RSA.Create(), () => DSA.Create(), () => ECDsa.Create(),
@@ -398,17 +376,6 @@ public abstract class SslContext
      * @param keyStoreType The KeyStore Type you want to use
      * @return generated {@link KeyStore}.
      */
-    // CLR: the KeyStore is the PKCS #12 encoding of an X509Certificate2Collection, as pkitesting X509Bundle.ToKeyStore
-    // builds it (src/Netty.NET.PkiTesting/X509Bundle.cs): setKeyEntry(ALIAS, key, password, certChain) is the leaf
-    // certificate combined with the key (CopyWithPrivateKey, "Combines a private key with a certificate containing the
-    // associated public key into a new instance that can access the private key",
-    // https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509certificate2.copywithprivatekey?view=net-10.0,
-    // and the RSA/DSA/ECDsa certificate extensions; the copy starts from the leaf's DER so a leaf that already has a key
-    // is accepted) followed by the rest of the chain, protected with the password. The keystore type only selects the
-    // JCA KeyStore implementation of the in-memory store (KeyStore.getDefaultType() is the keystore.type property,
-    // https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/security/KeyStore.html; SunJSSE's is PKCS12,
-    // JSSE Reference Guide table 8-1); the BCL carries the entry as PKCS #12 whatever the type, so keyStoreType is not
-    // used. KeyStoreException is CryptographicException.
     protected internal static byte[] BuildKeyStore(X509Certificate2[] certChain, AsymmetricAlgorithm key,
                                   char[] keyPasswordChars, string keyStoreType)
     {
@@ -423,7 +390,6 @@ public abstract class SslContext
         return ks.Export(X509ContentType.Pkcs12, keyPasswordChars == null ? null : new string(keyPasswordChars));
     }
 
-    // CLR: see BuildKeyStore.
     private static X509Certificate2 CopyWithPrivateKey(X509Certificate2 certificate, AsymmetricAlgorithm key)
     {
         switch (key)
@@ -447,9 +413,6 @@ public abstract class SslContext
         return ToPrivateKey(keyFile, keyPassword, true);
     }
 
-    // CLR: Bouncy Castle (BouncyCastleUtil, BouncyCastlePemReader) is library-not-ported; the BCL has its own PEM key
-    // readers, so the first attempt reads the PEM text with them (ReadPemPrivateKey) where the source asks Bouncy Castle,
-    // and tryBouncyCastle selects that attempt.
     internal static AsymmetricAlgorithm ToPrivateKey(FileInfo keyFile, string keyPassword, bool tryBouncyCastle)
     {
         if (keyFile == null)
@@ -541,12 +504,6 @@ public abstract class SslContext
         return ReadPemPrivateKey(pem, keyPassword);
     }
 
-    // CLR-only helper: the BCL PEM readers of RSA, DSA and ECDsa, ImportFromPem (PKCS #8 "PRIVATE KEY", PKCS #1 "RSA
-    // PRIVATE KEY", SEC 1 "EC PRIVATE KEY") and ImportFromEncryptedPem ("ENCRYPTED PRIVATE KEY" with the password), read
-    // the PEM text in the source's KeyFactory order and the first that succeeds is the key; null (fall back to the PKCS #8
-    // path) when the text has no private key label or no reader accepts it, as BouncyCastlePemReader returns null. Measured
-    // on this host: unencrypted PKCS #1 RSA keys are read, the legacy OpenSSL "Proc-Type: 4,ENCRYPTED" PKCS #1 keys and
-    // PKCS #1 DSA keys are not (Bouncy Castle reads them).
     private static AsymmetricAlgorithm ReadPemPrivateKey(string pem, string keyPassword)
     {
         if (pem.IndexOf("PRIVATE KEY-----", StringComparison.Ordinal) < 0)
@@ -636,7 +593,7 @@ public abstract class SslContext
      * @param trustManagerFactory The existing {@link TrustManagerFactory} that will be used if not {@code null}.
      * @return A {@link TrustManagerFactory} which contains the certificates in {@code certChainFile}
      */
-    // CLR: @Deprecated without @deprecated text (no replacement named), so it is ported with [Obsolete].
+    // @Deprecated without @deprecated text (no replacement named), so it is ported with [Obsolete].
     [Obsolete]
     protected internal static X509ChainPolicy BuildTrustManagerFactory(
             FileInfo certChainFile, X509ChainPolicy trustManagerFactory)
@@ -719,14 +676,8 @@ public abstract class SslContext
         return x509Certs;
     }
 
-    // CLR: the TrustManagerFactory is an X509ChainPolicy whose CustomTrustStore, which "Represents a collection of
-    // certificates replacing the default certificate trust", holds the certificates, with TrustMode CustomRootTrust and
-    // RevocationMode NoCheck (TrustManagerFactory.init(KeyStore) disables revocation checking), as pkitesting
-    // X509Bundle.ToTrustManagerFactory builds it (src/Netty.NET.PkiTesting/X509Bundle.cs;
-    // https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509chainpolicy?view=net-10.0).
-    // An existing factory is re-initialized as init(ks) re-initializes it: its trust store is replaced. The trusted
-    // certificate entries are the CustomTrustStore (the aliases have no counterpart), and the key store type, which only
-    // selects the JCA KeyStore implementation, is not used (see BuildKeyStore).
+    // The trusted certificate entries are the CustomTrustStore (the aliases have no counterpart), and the key store
+    // type, which only selects the JCA KeyStore implementation, is not used (see BuildKeyStore).
     protected internal static X509ChainPolicy BuildTrustManagerFactory(
             X509Certificate2[] certCollection, X509ChainPolicy trustManagerFactory, string keyStoreType)
     {
@@ -751,9 +702,6 @@ public abstract class SslContext
         return trustManagerFactory;
     }
 
-    // CLR: the KeyManagerFactory is an SslStreamCertificateContext. keyAlgorithm names the JCA KeyManagerFactory
-    // algorithm and kmf only selects the algorithm/provider of the factory that init(KeyStore, char[]) fills;
-    // SslStreamCertificateContext has neither and is created from the key store each time, so both are not used.
     protected internal static SslStreamCertificateContext BuildKeyManagerFactory(X509Certificate2[] certChainFile,
                                                     string keyAlgorithm, AsymmetricAlgorithm key,
                                                     string keyPassword, SslStreamCertificateContext kmf,
@@ -800,22 +748,14 @@ public abstract class SslContext
         }
 
         SslStreamCertificateContext context = SslStreamCertificateContext.Create(target, additionalCertificates, true);
-        // CLR: entries of one PKCS #12 load that carry the same private key share one key container, and finalizing any of
-        // them deletes it. A key store can hold the key entry's certificate twice: the handler test resource
-        // rsaValidations-server-keystore.p12 does (two "CN=west.int" entries, both with the key), and so does pkitesting's
-        // key store of a self-signed bundle. When the entry that is not the target was finalized, the SslStream server
-        // failed with SEC_E_UNKNOWN_CREDENTIALS (0x8009030D) in AcquireCredentialsHandle (measured 2026-11-26: 18 of 18
-        // JdkSslEngineTest.TestRSASSAPSS cases with a forced GC.Collect + WaitForPendingFinalizers after loading the key
-        // stores; intermittently in full test runs without, where the handshake raced the finalizer). The loaded entries are
-        // therefore kept as long as the context, as pkitesting's X509Bundle.ToKeyManagerFactory keeps them:
-        // ConditionalWeakTable "automatically removes the key/value entry as soon as no other references to a key exist
-        // outside the table"
-        // (https://learn.microsoft.com/en-us/dotnet/api/system.runtime.compilerservices.conditionalweaktable-2?view=net-10.0).
+        // When the entry that is not the target was finalized, the SslStream server failed with
+        // SEC_E_UNKNOWN_CREDENTIALS (0x8009030D) in AcquireCredentialsHandle (measured 2026-11-26: 18 of 18
+        // JdkSslEngineTest.TestRSASSAPSS cases with a forced GC.Collect + WaitForPendingFinalizers after loading the
+        // key stores; intermittently in full test runs without, where the handshake raced the finalizer).
         KEY_STORE_ENTRIES.AddOrUpdate(context, entries);
         return context;
     }
 
-    // CLR-only: the PKCS #12 entries loaded by BuildKeyManagerFactory, alive while their SslStreamCertificateContext is.
     private static readonly ConditionalWeakTable<SslStreamCertificateContext, X509Certificate2Collection> KEY_STORE_ENTRIES =
         new ConditionalWeakTable<SslStreamCertificateContext, X509Certificate2Collection>();
 

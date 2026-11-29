@@ -36,22 +36,15 @@ namespace Netty.NET.Common.Internal.Logging;
  */
 public abstract class InternalLoggerFactory : IInternalLoggerFactory
 {
-    // CLR: the field type is the IInternalLoggerFactory extension point so that any CLR logging
-    // provider (including the TraceSource default) can be installed; Java uses this abstract class.
     private static IInternalLoggerFactory defaultFactory;
 
     private static IInternalLoggerFactory NewDefaultFactory(string name)
     {
-        // CLR: the SLF4J, Log4J2 and Log4J probes (useSlf4JLoggerFactory, useLog4J2LoggerFactory,
-        // useLog4JLoggerFactory) bind JVM providers that are not-applicable; their original comments
-        // are archived in docs/common-jvm-source-exclusions.md. Only the final JDK step remains.
         return UseJdkLoggerFactory(name);
     }
 
     private static IInternalLoggerFactory UseJdkLoggerFactory(string name)
     {
-        // CLR: InternalDefaultLoggerFactory (System.Diagnostics.TraceSource) is the recorded
-        // replacement of JdkLoggerFactory.INSTANCE (java.util.logging).
         IInternalLoggerFactory f = new InternalDefaultLoggerFactory();
         f.NewInstance(name).Debug("Using System.Diagnostics.TraceSource as the default logging framework");
         return f;
@@ -98,7 +91,6 @@ public abstract class InternalLoggerFactory : IInternalLoggerFactory
         return GetInstance(clazz.FullName);
     }
 
-    // CLR: generic convenience overload of GetInstance(Type); no Java counterpart.
     public static IInternalLogger GetInstance<T>()
     {
         return GetInstance(typeof(T));
@@ -116,6 +108,5 @@ public abstract class InternalLoggerFactory : IInternalLoggerFactory
     /**
      * Creates a new logger instance with the specified name.
      */
-    // CLR: public rather than protected because it implements IInternalLoggerFactory.NewInstance.
     public abstract IInternalLogger NewInstance(string name);
 }

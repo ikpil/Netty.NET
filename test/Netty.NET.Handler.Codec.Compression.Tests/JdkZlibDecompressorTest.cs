@@ -24,32 +24,8 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: @ParameterizedClass with @MethodSource("wrappers") runs "all tests in a test class ... multiple times with
-// different arguments", here the elements of wrappers(), which the @Parameter field receives
-// (https://docs.junit.org/current/writing-tests/parameterized-classes-and-tests.html); the inherited
-// AbstractDecompressorTest tests run per element too. xUnit has no parameterized test classes, so the class is abstract,
-// the field is set by its constructor, and the nested classes ZLIB, GZIP and NONE pass the elements of Wrappers() in
-// order; xUnit runs the inherited [Fact]/[Theory] methods for each of them. assumeTrue(...) is Assert.SkipUnless, which
-// "Will skip the current test unless condition evaluates to true"
-// (https://raw.githubusercontent.com/xunit/assert.xunit/main/SkipAsserts.cs), as a failed JUnit assumption signals
-// "that the test should be aborted instead of marked as a failure"
-// (https://docs.junit.org/current/writing-tests/assumptions.html). Decompressor is IDecompressor, status() is Status_(), builder() is Builder_(),
-// ByteBufAllocator.DEFAULT is IByteBufAllocator.Default and ChannelHandler is IChannelHandler; try-with-resources is a
-// using statement over Dispose(), which calls Close(). assertDoesNotThrow(decompressor::close) is
-// Assert.Null(Record.Exception(decompressor.Close)), which "Returns the exception that was thrown by the code; null,
-// otherwise" (https://raw.githubusercontent.com/xunit/assert.xunit/main/Record.cs); fail(...) and the AssertionError of
-// an unknown status are Assert.Fail; the AssertionError of an unexpected wrapper in the value-returning compress(...) is a
-// thrown XunitException, the exception xUnit assertion failures derive from. IllegalArgumentException is ArgumentException. The Buffer port's
-// addComponent(true, buffer) is AddComponent(buffer, true). The java.util.zip helpers are the BCL streams (owner
-// decision 2026-11-23): GZIPOutputStream/GZIPInputStream are GZipStream, DeflaterOutputStream is ZLibStream, the raw
-// DeflaterOutputStream with new Deflater(Deflater.DEFAULT_COMPRESSION, true) is DeflateStream with
-// ZLibCompressionOptions.CompressionLevel -1, which "requests the default compression level"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.io.compression.zlibcompressionoptions.compressionlevel?view=net-10.0),
-// and InflaterInputStream with new Inflater(nowrap) is a DeflateStream or ZLibStream in CompressionMode.Decompress
-// (inflater.end() is its Dispose()); InputStream.read's -1 at the end is Stream.Read's 0, ByteArrayOutputStream is a
-// MemoryStream, System.arraycopy is Array.Copy, Arrays.fill is Array.Fill, Arrays.copyOf/copyOfRange are span copies and
-// CharsetUtil.UTF_8 is Encoding.UTF8. The helpers compress with the BCL, so the compressed bytes can differ from the
-// JDK's; the tests compare inflated data only.
+// Each wrapper runs the inherited fixture. Compare decompressed data because the compressors can emit different
+// bytes.
 public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
 {
     internal readonly ZlibWrapper wrapper;

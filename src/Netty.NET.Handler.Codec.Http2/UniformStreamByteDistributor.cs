@@ -30,12 +30,6 @@ namespace Netty.NET.Handler.Codec.Http2;
  * fewer streams may be written to in each call to {@link #distribute(int, Writer)}, doing this
  * should improve the goodput on each written stream.
  */
-// CLR: the Deque<State> is a LinkedList (pollFirst/addFirst/addLast/remove(Object) are the first node, AddFirst,
-// AddLast and Remove(T), which is O(n) as Deque.remove(Object) is). The private method state(Http2Stream) is State_():
-// it cannot share the name of the nested State class (CS0102, owner rule: trailing underscore). The inner State class
-// and the anonymous Http2ConnectionAdapter (the private nested StreamListener) receive the distributor explicitly,
-// because a C# nested class has no enclosing instance. Throwable is Exception; assert is Debug.Assert and its message
-// prints the boolean as true/false and the number with the invariant culture.
 public sealed class UniformStreamByteDistributor : IStreamByteDistributor
 {
     private readonly IHttp2Connection.IPropertyKey stateKey;
@@ -145,7 +139,6 @@ public sealed class UniformStreamByteDistributor : IStreamByteDistributor
         return totalStreamableBytes > 0;
     }
 
-    // CLR: Deque.pollFirst(): removes and returns the head, or null when the queue is empty.
     private State PollFirst()
     {
         LinkedListNode<State> first = queue.First;

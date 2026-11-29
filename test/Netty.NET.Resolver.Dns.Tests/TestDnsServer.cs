@@ -261,7 +261,6 @@ internal class TestDnsServer : DnsServer
         {
             protected override void PutResourceRecordData(IoBuffer ioBuffer, IResourceRecord resourceRecord)
             {
-                // CLR: Dictionary rejects a null key (see the header).
                 string ipAddress = resourceRecord.Get(DnsAttribute.IP_ADDRESS);
                 byte[] bytes = ipAddress == null ? null : BYTES.GetValueOrDefault(ipAddress);
                 if (bytes == null)

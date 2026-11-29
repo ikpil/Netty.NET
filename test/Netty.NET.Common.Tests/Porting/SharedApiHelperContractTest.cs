@@ -4,9 +4,7 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Common.Tests.Porting;
 
-// CLR: contracts of the two CLR-only helpers that the owner added on 2026-11-24 for the codec and handler modules,
-// CharsetUtil.ForName (Charset.forName) and ThrowableUtil.ThrowableToString (Throwable.toString()); no original test
-// covers them. The expected values are the Java results of the pinned Charset/Throwable documentation
+// The expected values are the Java results of the pinned Charset/Throwable documentation
 // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/charset/Charset.html,
 // https://docs.oracle.com/en/java/javase/17/intl/supported-encodings.html,
 // https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html#toString()).

@@ -25,13 +25,6 @@ namespace Netty.NET.Handler.Codec.Compression;
  * This is a simple conversion of the original C with two minor bugfixes applied (see "BUGFIX"
  * comments within the class). Documentation within the class is largely absent.
  */
-// CLR: The int arithmetic wraps as in Java (the projects are unchecked), ~, >> and >>>= are the same operators,
-// and the operator precedence of every expression (for example n >> 16 & 0xff + 16 in trLog) is the same in both
-// languages. Byte-sign notes: T is the block, a byte[] that Java reads signed and C# unsigned. Every ordering
-// comparison and index masks the value (T[x] & 0xff) and the others compare two bytes for equality, so both
-// languages sort identically. constructBWT and bwt store T[...] into the int[] SA (the bwtBlock): Java stores
-// -128..127, C# 0..255; the only reader, Bzip2MTFAndRLE2StageEncoder, masks it (bwtBlock[i] & 0xff), so the
-// transform output is the same (a byte-sign spot without an observable difference).
 internal sealed class Bzip2DivSufSort
 {
 
@@ -1327,10 +1320,6 @@ internal sealed class Bzip2DivSufSort
         }
     }
 
-    // CLR: the Java int literals 0xffff0000 and 0xff000000 are negative ints; in C# an unsuffixed hexadecimal literal above
-    // int.MaxValue is a uint ("the first of the following types in which its value can be represented: int, uint, long,
-    // ulong", https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types),
-    // so they are written unchecked((int) ...) to keep the Java int masks.
     private static int TrLog(int n)
     {
         return (n & unchecked((int) 0xffff0000)) != 0 ?

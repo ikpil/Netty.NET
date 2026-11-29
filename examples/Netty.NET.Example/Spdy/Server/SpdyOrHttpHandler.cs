@@ -25,9 +25,6 @@ namespace Netty.NET.Example.Spdy.Server;
  * Negotiates with the browser if SPDY or HTTP is going to be used. Once decided, the Netty pipeline is setup with
  * the correct handlers for the selected protocol.
  */
-// CLR: the protected constructor is protected internal: Java's protected also grants package access, which
-// SpdyServerInitializer (same package) uses; C# protected alone would not admit it. ChannelPipeline is IChannelPipeline,
-// String.equals is the ordinal string.Equals and IllegalStateException is InvalidOperationException.
 public class SpdyOrHttpHandler : ApplicationProtocolNegotiationHandler
 {
     private const int MAX_CONTENT_LENGTH = 1024 * 100;

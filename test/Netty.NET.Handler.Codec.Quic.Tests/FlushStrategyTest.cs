@@ -16,7 +16,6 @@
 
 namespace Netty.NET.Handler.Codec.Quic.Tests;
 
-// CLR: FlushStrategy is IFlushStrategy; afterNumBytes/afterNumPackets are its static members.
 public class FlushStrategyTest
 {
 

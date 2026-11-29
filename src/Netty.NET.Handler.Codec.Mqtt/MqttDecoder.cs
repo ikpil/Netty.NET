@@ -39,13 +39,6 @@ namespace Netty.NET.Handler.Codec.Mqtt;
  * <a href="https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html">v5.0</a>, depending on the
  * version specified in the CONNECT message that first goes through the channel.
  */
-// CLR: Buffer API shapes follow the Buffer and codec-base ports : readerIndex() is the ReaderIndex property,
-// readUnsignedByte() is ReadByte() (unsigned byte, owner decision), the byte[] reads are the Span overloads, and
-// List<Object> out is IList<object> @out. A switch over the MqttMessageType constants uses case guards (see
-// MqttCodecUtil). Signal is an Exception here but a java.lang.Error in the source, which catch (Exception) does
-// not catch, so every catch (Exception) has a "when (cause is not Signal)" filter. Numbers in messages use the
-// invariant culture, and null strings are written as "null" as Java string conversion does
-// (https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.11).
 public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
 {
 
@@ -54,9 +47,6 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
      * We start at READ_FIXED_HEADER, followed by
      * READ_VARIABLE_HEADER and finally READ_PAYLOAD.
      */
-    // CLR: package-private in the source; "The direct base class of a class type must be at least as accessible as the
-    // class type itself" (https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/restrictions-on-using-accessibility-levels),
-    // so the type argument of the public ReplayingDecoder<DecoderState> base is public.
     public enum DecoderState
     {
         READ_FIXED_HEADER,
@@ -75,10 +65,6 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
     // Lazily-initialised UTF-8 decoder reused across calls in the same channel/decoder
     // instance. ReplayingDecoder is invoked from a single thread per channel, so a non
     // thread-safe CharsetDecoder is safe to cache here.
-    // CLR: the CharsetDecoder with CodingErrorAction.REPORT is a UTF8Encoding whose throwOnInvalidBytes is true, which
-    // throws "an ArgumentException" for an invalid byte sequence
-    // (https://learn.microsoft.com/dotnet/api/system.text.utf8encoding.-ctor), as decode(ByteBuffer) throws a
-    // CharacterCodingException (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/charset/CharsetDecoder.html).
     private Encoding utf8Decoder;
     private int maxAllowedRemainingBytes;
 
@@ -115,11 +101,6 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
         this.strictUtf8Validation = strictUtf8Validation;
     }
 
-    // CLR: the Java fall-through between the states is goto case after each try statement, because "control can't
-    // fall through from one switch section to the next" and goto passes control to another section
-    // (https://learn.microsoft.com/dotnet/csharp/language-reference/statements/selection-statements). Error is
-    // UnreachableException (https://learn.microsoft.com/dotnet/api/system.diagnostics.unreachableexception), as codec-base
-    // maps the Error of LengthFieldPrepender.
     protected override void Decode(IChannelHandlerContext ctx, ByteBuf buffer, IList<object> @out)
     {
         switch (State())
@@ -224,10 +205,6 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
         }
     }
 
-    // CLR: the tests call the protected decode(...) through Java package access; C# protected access is limited to
-    // derived classes and an override cannot change its accessibility
-    // (https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/override), so this internal forwarder
-    // serves the friend test assembly, like MessageToMessageDecoder.InvokeDecode in codec-base.
     internal void InvokeDecode(IChannelHandlerContext ctx, ByteBuf buffer, IList<object> @out)
     {
         Decode(ctx, buffer, @out);
@@ -956,9 +933,8 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
      * UTF-8 Encoded String per MQTT 3.1.1 and MQTT 5.0.
      * Throws a {@link DecoderException} if the sequence is malformed or contains U+0000.
      */
-    // CLR: ByteBuf.nioBufferCount() has no counterpart. The decoder throws ArgumentException where the source
-    // catches CharacterCodingException, and Encoding.GetString keeps no state between calls, so
-    // CharsetDecoder.reset() has no counterpart.
+    // The decoder throws ArgumentException where the source catches CharacterCodingException, and Encoding.GetString
+    // keeps no state between calls, so CharsetDecoder.reset() has no counterpart.
     private string ReadStrictUtf8(ByteBuf buffer, int length)
     {
         if (length == 0)
@@ -1044,8 +1020,7 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
     {
         int min = 0;
         int max = 65535;
-        // CLR: readUnsignedByte() returns the unsigned value as a Java short and ReadByte() as a byte (owner decision);
-        // a short operand of | is sign-extended (warning CS0675), so the locals are byte, which widen without sign.
+        // A short operand of | is sign-extended (warning CS0675), so the locals are byte, which widen without sign.
         byte msbSize = buffer.ReadByte();
         byte lsbSize = buffer.ReadByte();
         int result = msbSize << 8 | lsbSize;
@@ -1087,10 +1062,6 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
         throw new DecoderException("MQTT protocol limits Remaining Length to 4 bytes");
     }
 
-    // CLR: the decoder reads the private fields of this nested class; Java permits that within the top level class
-    // (https://docs.oracle.com/javase/specs/jls/se17/html/jls-6.html#jls-6.6.1), while a C# private member is accessible
-    // "only within the body of the class" that declares it
-    // (https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/private), so the members are internal.
     private sealed class Result<T>
     {
 

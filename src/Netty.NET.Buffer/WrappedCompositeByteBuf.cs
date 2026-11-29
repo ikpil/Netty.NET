@@ -27,9 +27,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Netty.NET.Buffer;
 
-// CLR: share the component list and index owner for nonvirtual metadata. Public
-// virtual operations delegate to the original composite; storage/view/reference hooks
-// do not acquire an extra wrapper parent or close a leak tracker twice.
+// storage/view/reference hooks do not acquire an extra wrapper parent or close a leak tracker twice.
 internal class WrappedCompositeByteBuf : CompositeByteBuf
 {
     protected readonly CompositeByteBuf Wrapped;

@@ -18,12 +18,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * Builds an {@link InboundHttp2ToHttpAdapter}.
  */
-// CLR: the @Override methods widen protected members of AbstractInboundHttp2ToHttpAdapterBuilder to public; a C# override
-// "can't change the accessibility of the virtual method"
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override), so they are public members
-// declared new that call base ("you explicitly hide a member that a base class provides",
-// https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/new-modifier), as Http2ConnectionHandlerBuilder
-// does. The abstract build(...) is implemented with protected override; "throws Exception" has no counterpart.
 public sealed class InboundHttp2ToHttpAdapterBuilder
         : AbstractInboundHttp2ToHttpAdapterBuilder<InboundHttp2ToHttpAdapter, InboundHttp2ToHttpAdapterBuilder>
 {

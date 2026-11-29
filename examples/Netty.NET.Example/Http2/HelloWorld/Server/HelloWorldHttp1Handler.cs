@@ -29,15 +29,10 @@ namespace Netty.NET.Example.Http2.HelloWorld.Server;
 /**
  * HTTP handler that responds with a "Hello World"
  */
-// CLR: FullHttpRequest/FullHttpResponse are IFullHttpRequest/IFullHttpResponse and ctx.alloc() is ctx.Alloc(), as in
-// codec-http; Unpooled.EMPTY_BUFFER is Unpooled.EmptyBuffer. The public channelRead0 override widens the protected
-// SimpleChannelInboundHandler.channelRead0; a C# override cannot change the accessibility of the virtual method, so it
-// stays protected. ctx.write(msg) is WriteAsync, whose Task is discarded as Java discards the ChannelFuture;
-// ChannelFutureListener.CLOSE on the write future is a continuation of the write Task that closes ctx.Channel (a Task has
-// no channel), as codec-base's MessageAggregator maps it. cause.printStackTrace() writes the exception to Console.Error
-// (Exception.ToString() holds the type, the message and the stack trace), as codec-http2's LastInboundHandler. The
-// statically imported HttpHeaderValues.KEEP_ALIVE/CLOSE are qualified: C# using static imports every member, and
-// HttpHeaderNames.KEEP_ALIVE would make the simple name ambiguous.
+// ChannelFutureListener.CLOSE on the write future is a continuation of the write Task that closes ctx.Channel (a Task
+// has no channel), as codec-base's MessageAggregator maps it. cause.printStackTrace() writes the exception to
+// Console.Error (Exception.ToString() holds the type, the message and the stack trace), as codec-http2's
+// LastInboundHandler.
 public class HelloWorldHttp1Handler : SimpleChannelInboundHandler<IFullHttpRequest>
 {
     private readonly string establishApproach;

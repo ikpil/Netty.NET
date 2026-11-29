@@ -23,9 +23,6 @@ using static Netty.NET.Handler.Codec.Dns.DefaultDnsRecordDecoder;
 
 namespace Netty.NET.Handler.Codec.Dns;
 
-// CLR: the final utility class with a private constructor is an internal static class; its package-private members
-// are internal. CharsetUtil.UTF_8 is Encoding.UTF8, IllegalArgumentException is ArgumentException. Numbers in
-// messages use the invariant culture (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
 internal static class DnsCodecUtil
 {
 
@@ -104,11 +101,6 @@ internal static class DnsCodecUtil
         buf.WriteByte(0); // marks end of name field
     }
 
-    // CLR: String.split("\\.") works "as if by invoking the two-argument split method with the given expression and a
-    // limit argument of zero. Trailing empty strings are therefore not included in the resulting array", and "if the
-    // expression does not match any part of the input then the resulting array has just one element, namely this
-    // string" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html). string.Split keeps
-    // trailing empty strings, so they are removed here: "netty.io.." gives { "netty", "io" } as in Java.
     private static string[] Split(string name)
     {
         List<string> labels = new List<string>(name.Split('.'));
@@ -158,8 +150,6 @@ internal static class DnsCodecUtil
         return count;
     }
 
-    // CLR: readerIndex(int) is the ByteBuf.ReaderIndex property setter of the Buffer port, and readUnsignedByte()
-    // is ReadByte(), which returns the unsigned System.Byte.
     internal static string DecodeDomainName(ByteBuf @in)
     {
         int position = -1;
@@ -264,7 +254,7 @@ internal static class DnsCodecUtil
      * @param compression compressed data
      * @return decompressed data
      */
-    // CLR: catch (Throwable) with rethrow is catch (Exception) with throw.
+    // Catch (Throwable) with rethrow is catch (Exception) with throw.
     internal static ByteBuf DecompressDomainName(ByteBuf compression)
     {
         string domainName = DecodeDomainName(compression);

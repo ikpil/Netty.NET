@@ -24,12 +24,6 @@ using static Netty.NET.Handler.Codec.Http.Tests.HttpHeadersTestUtils;
 
 namespace Netty.NET.Handler.Codec.Http.Tests;
 
-// CLR: @ParameterizedTest @MethodSource(Stream<String>) is a [Theory] with MemberData rows; validUris() draws 1000
-// random seeds from an unseeded SplittableRandom, so its rows differ on every run: it is System.Random seeded from
-// a Random without a fixed seed (the exact sequence is not reproduced; the test does not depend on it), with
-// DisableDiscoveryEnumeration so that discovery does not fix one random row set. IllegalArgumentException is
-// ArgumentException; String.valueOf(int) is the invariant int text. The package-private test methods are public,
-// as xUnit requires.
 public class DefaultHttpRequestTest
 {
     public static IEnumerable<object[]> InvalidUris()

@@ -68,8 +68,6 @@ public class AllocatorStorageContractTest
     [MemberData(nameof(Providers))]
     public void TestUnsafeHeapBufferAndUnsafeDirectBuffer(int provider, bool preferDirect)
     {
-        // CLR: managed heap and owned native storage types replace the JVM safe/Unsafe subclasses. Providers 0/1
-        // are the original newUnpooledAllocator factories; provider 3 is the AdaptiveByteBufAllocatorTest override.
         using var s = new Storage(provider, preferDirect);
 
         foreach (bool direct in new[] { true, false })
@@ -159,7 +157,6 @@ public class AllocatorStorageContractTest
     {
         using var s = new Storage(provider, preferDirect);
         const int maximum = 100000;
-        // CLR: the public DirectBuffer factory replaces the protected newDirectBuffer access.
         ByteBuf buffer = s.Allocator.DirectBuffer(maximum, maximum);
 
         try
@@ -168,9 +165,7 @@ public class AllocatorStorageContractTest
             long reserved = s.Native.ReservedBytes;
             var metric = ((IByteBufAllocatorMetricProvider)s.Allocator).Metric;
             long used = metric.UsedDirectMemory;
-            // CLR: ArgumentOutOfRangeException replaces IllegalArgumentException.
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Capacity = maximum + 1);
-            // CLR: the rejected resize leaves storage, state, metric and native reservation unchanged.
             Assert.Equal(maximum, buffer.Capacity);
             Assert.Equal(maximum, buffer.MaxCapacity);
             Assert.Equal(0x5a, buffer.GetByte(0));
@@ -204,7 +199,6 @@ public class AllocatorStorageContractTest
 
             int srcStartIndex = size / 2;
             // The source is this buffer's own internal NIO buffer.
-            // CLR: ReadOnlyMemory/Span carries the exact source window without a NIO cursor.
             ReadOnlyMemory<byte> srcByteBuf = directBuffer.AsReadOnlyMemory(srcStartIndex, size - srcStartIndex);
             long reserved = s.Native.ReservedBytes;
             Assert.Same(directBuffer, directBuffer.SetBytes(0, srcByteBuf.Span));
@@ -219,7 +213,6 @@ public class AllocatorStorageContractTest
                 Assert.Equal((byte)i, directBuffer.GetByte(i));
             }
 
-            // CLR: capacity, indices, claim and native reservation stay unchanged.
             Assert.Equal(size, directBuffer.Capacity);
             Assert.Equal(size, directBuffer.MaxCapacity);
             Assert.Equal(0, directBuffer.ReaderIndex);
@@ -233,7 +226,6 @@ public class AllocatorStorageContractTest
         }
     }
 
-    // CLR: supplemental overlapping windows of the own-memory copy, in both directions.
     [Theory]
     [MemberData(nameof(CopyWindows))]
     public void OwnBorrowedMemoryCopiesOverlappingRanges(int provider, bool preferDirect, int window)

@@ -35,11 +35,6 @@ namespace Netty.NET.Example.Http2.Tiles;
  * arrived here. For further details, check {@link Http2OrHttpHandler} where the
  * pipeline is setup.
  */
-// CLR: FullHttpRequest/FullHttpResponse are IFullHttpRequest/IFullHttpResponse, ctx.alloc() is ctx.Alloc() and
-// Unpooled.EMPTY_BUFFER is Unpooled.EmptyBuffer; Integer.parseInt is int.Parse with an optional sign and the
-// invariant culture. ctx.executor().schedule(Runnable, latency, MILLISECONDS) is ctx.Executor.ScheduleAsync with a
-// TimeSpan of the latency (Common's EventExecutorSchedulingExtensions), whose Task is discarded as Java discards
-// the ScheduledFuture.
 public class Http2RequestHandler : SimpleChannelInboundHandler<IFullHttpRequest>
 {
 
@@ -88,7 +83,6 @@ public class Http2RequestHandler : SimpleChannelInboundHandler<IFullHttpRequest>
         SendResponse(ctx, streamId, latency, response, request);
     }
 
-    // CLR-only: the statically imported Integer.parseInt.
     private static int ParseInt(string s)
     {
         return int.Parse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);

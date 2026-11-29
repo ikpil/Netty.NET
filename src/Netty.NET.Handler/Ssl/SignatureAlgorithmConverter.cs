@@ -24,17 +24,9 @@ namespace Netty.NET.Handler.Ssl;
  * <a href="https://docs.oracle.com/javase/8/docs/technotes/guides/security/StandardNames.html#Signature">
  *     Java signature Algorithm names</a>.
  */
-// CLR: Pattern/Matcher are Regex/Match as in CipherSuiteConverter: matcher.matches() is a match of the pattern wrapped in
-// \A(?:...)\z, group(n) of a group that did not take part is null (Group.Success is false), and "." is written as the
-// class of the characters that are not Java line terminators, since the .NET "." only excludes \n
-// (https://learn.microsoft.com/en-us/dotnet/standard/base-types/character-classes-in-regular-expressions;
-// https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/regex/Pattern.html). toUpperCase(Locale.ROOT) is
-// ToUpperInvariant() and equalsIgnoreCase is an OrdinalIgnoreCase comparison; both agree with Java on the ASCII names
-// OpenSSL produces. The class is static: the private constructor only prevented instantiation.
 internal static class SignatureAlgorithmConverter
 {
 
-    // CLR: the Java "." (any character except the line terminators \n, \r, \u0085, \u2028 and \u2029).
     private const string DOT = "[^\\n\\r\\u0085\\u2028\\u2029]";
 
     // OpenSSL has 3 different formats it uses at the moment we will match against all of these.
@@ -98,7 +90,6 @@ internal static class SignatureAlgorithmConverter
         return null;
     }
 
-    // CLR: Matcher.group(n), which is null for a group that did not take part in the match.
     private static string Group(Match m, int group)
     {
         return m.Groups[group].Success ? m.Groups[group].Value : null;

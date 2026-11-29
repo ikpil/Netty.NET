@@ -25,8 +25,6 @@ namespace Netty.NET.Handler.Codec.Http;
  * specifies that chunk header lines must be terminated in a CR LF pair,
  * and that a lone LF octet is not allowed within the chunk header line.
  */
-// CLR: serialVersionUID has no counterpart, Throwable is Exception and the cause-only constructor keeps the
-// codec-base detail message.
 public sealed class InvalidChunkExtensionException : CorruptedFrameException
 {
 

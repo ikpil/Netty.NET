@@ -20,12 +20,9 @@ using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Codec.Spdy;
 
-// CLR: Throwable is Exception; serialVersionUID is JVM serialization metadata and has no counterpart. The
-// cause-only constructor keeps Java's detail message, cause.toString() (class name, ": ", message), through
-// Common's ThrowableUtil.ThrowableToString. Class<?> is Type and assert is Debug.Assert. The private shared
-// constructor calls super(message, null, false, true): the CLR Exception has no suppression or
-// writable-stack-trace switches, and a null message gives the CLR default message where Java's getMessage()
-// returns null (only PROTOCOL_EXCEPTION of SpdySessionHandler has one, and no code reads it).
+// The private shared constructor calls super(message, null, false, true): the CLR Exception has no suppression or
+// writable-stack-trace switches, and a null message gives the CLR default message where Java's getMessage() returns
+// null (only PROTOCOL_EXCEPTION of SpdySessionHandler has one, and no code reads it).
 public class SpdyProtocolException : Exception
 {
 
@@ -78,9 +75,6 @@ public class SpdyProtocolException : Exception
 
         // Override fillInStackTrace() so we not populate the backtrace via a native call and so leak the
         // Classloader.
-        // CLR: there is no fillInStackTrace(). The first non-null trace (the origin frame stored by
-        // ThrowableUtil.UnknownStackTrace) is frozen, so later throws or awaits do not add frames, as Common's
-        // GlobalEventExecutor.StacklessUnsupportedOperationException does.
         private string _stackTrace;
 
         public override string StackTrace => _stackTrace ??= base.StackTrace;

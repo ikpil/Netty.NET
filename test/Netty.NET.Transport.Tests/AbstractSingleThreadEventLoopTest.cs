@@ -36,8 +36,6 @@ public abstract class AbstractSingleThreadEventLoopTest
     protected const int SCALING_MIN_THREADS = 1;
     protected const int SCALING_MAX_THREADS = 2;
     protected const long SCALING_WINDOW_SECONDS = 100;
-    // CLR: TimeUnit is replaced by TimeSpan (JVM-only API family). MILLISECONDS is one millisecond, so the factory's
-    // TimeSpan window SCALING_WINDOW_UNIT * SCALING_WINDOW_SECONDS is the source's (100, MILLISECONDS) pair.
     protected static readonly TimeSpan SCALING_WINDOW_UNIT = TimeSpan.FromMilliseconds(1);
     protected const double SCALEDOWN_THRESHOLD = 0.2;
     protected const double SCALEUP_THRESHOLD = 0.9;
@@ -69,8 +67,6 @@ public abstract class AbstractSingleThreadEventLoopTest
                 Assert.Equal(0, await RegisteredChannels(loop));
             }
 
-            // CLR: syncUninterruptibly() rethrows a failure and returns the future; awaiting the Task (bounded by the
-            // test timeout's token) does the same, and isSuccess() is IsCompletedSuccessfully.
             Task future = loop.RegisterAsync(ch1);
             await future.WaitAsync(TestContext.Current.CancellationToken);
             Assert.True(future.IsCompletedSuccessfully);
@@ -110,8 +106,6 @@ public abstract class AbstractSingleThreadEventLoopTest
     // Only reliable if run from event loop
     private static Task<int> RegisteredChannels(SingleThreadEventLoop loop)
     {
-        // CLR: submit(Callable).get(1, SECONDS) is SubmitAsync bounded by WaitAsync, which throws TimeoutException
-        // where Future.get throws java.util.concurrent.TimeoutException.
         return loop.SubmitAsync(() => loop.RegisteredChannels()).WaitAsync(TimeSpan.FromSeconds(1));
     }
 
@@ -128,7 +122,6 @@ public abstract class AbstractSingleThreadEventLoopTest
     public async Task ShutdownGracefullyZeroQuietBeforeStart()
     {
         IEventLoopGroup group = NewEventLoopGroup();
-        // CLR: Future.await(200) reports whether the future completed, successfully or not, within 200 ms;
         // Task.WhenAny returns the shutdown Task only when it completed before the 200 ms delay.
         Task future = group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(2));
         Assert.Same(future, await Task.WhenAny(future, Task.Delay(200, TestContext.Current.CancellationToken)));
@@ -161,7 +154,6 @@ public abstract class AbstractSingleThreadEventLoopTest
     public async Task ShutdownGracefullyBeforeStart()
     {
         IEventLoopGroup group = NewEventLoopGroup();
-        // CLR: Future.await(500) as in ShutdownGracefullyZeroQuietBeforeStart.
         Task future = group.ShutdownGracefullyAsync(TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(1000));
         Assert.Same(future, await Task.WhenAny(future, Task.Delay(500, TestContext.Current.CancellationToken)));
     }
@@ -174,7 +166,6 @@ public abstract class AbstractSingleThreadEventLoopTest
 
         try
         {
-            // CLR: CountdownEvent replaces CountDownLatch.
             using CountdownEvent latch = new CountdownEvent(1);
             loop.Execute(() => latch.Signal());
 
@@ -191,8 +182,6 @@ public abstract class AbstractSingleThreadEventLoopTest
         }
         finally
         {
-            // CLR: the source leaves the group's other children open. They never start a thread, but each I/O child
-            // holds its NioIoHandler selector sockets, so the port shuts the group down after the assertions.
             _ = group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
         }
     }
@@ -200,7 +189,6 @@ public abstract class AbstractSingleThreadEventLoopTest
     [Fact(Timeout = 3000)]
     public async Task TestChannelsIteratorEmpty()
     {
-        // CLR: assumeTrue aborts the test as skipped; xUnit v3 Assert.SkipUnless does the same.
         Assert.SkipUnless(SupportsChannelIteration(), "Assumption failed: supportsChannelIteration()");
         IEventLoopGroup group = NewEventLoopGroup();
         SingleThreadEventLoop loop = (SingleThreadEventLoop) group.Next();
@@ -209,14 +197,9 @@ public abstract class AbstractSingleThreadEventLoopTest
         {
             await RunBlockingOn(loop, () =>
             {
-                // CLR: registeredChannelsIterator() returns IEnumerable<IChannel>, as IEventExecutorGroup.Iterator()
-                // does for EventExecutorGroup.iterator(); its IEnumerator's MoveNext()/Current carry hasNext()/next().
                 using IEnumerator<IChannel> iterator = loop.RegisteredChannelsIterator().GetEnumerator();
 
                 Assert.False(iterator.MoveNext());
-                // CLR: next() past the end throws NoSuchElementException. IEnumerator<T>.Current is undefined there,
-                // and the documented end-of-sequence contract is that MoveNext keeps returning false
-                // (https://learn.microsoft.com/en-us/dotnet/api/system.collections.ienumerator.movenext).
                 Assert.False(iterator.MoveNext());
             }).WaitAsync(TestContext.Current.CancellationToken);
         }
@@ -243,7 +226,6 @@ public abstract class AbstractSingleThreadEventLoopTest
 
             await RunBlockingOn(loop, () =>
             {
-                // CLR: IEnumerator over the IEnumerable<IChannel>, as in TestChannelsIteratorEmpty.
                 using IEnumerator<IChannel> iterator = loop.RegisteredChannelsIterator().GetEnumerator();
 
                 Assert.True(iterator.MoveNext());
@@ -262,7 +244,6 @@ public abstract class AbstractSingleThreadEventLoopTest
                 Assert.True(expected.Count == 0);
 
                 Assert.False(iterator.MoveNext());
-                // CLR: next() past the end, as in TestChannelsIteratorEmpty.
                 Assert.False(iterator.MoveNext());
             }).WaitAsync(TestContext.Current.CancellationToken);
         }
@@ -272,18 +253,12 @@ public abstract class AbstractSingleThreadEventLoopTest
         }
     }
 
-    // CLR: testChannelsIteratorRemoveThrows is not ported. It asserts Iterator.remove() throws
-    // UnsupportedOperationException; IEnumerator<T> has no remove member, so the returned sequence is read-only by
-    // its type. The disposition is recorded in the Transport manifest.
-
     [Fact]
     public async Task SchedulingAndCancellingTasks()
     {
         Action runnable = () =>
         {
         };
-        // CLR: a ScheduledFuture is cancelled through its own cancel(false); a scheduled Task is cancelled through the
-        // CancellationToken passed to the scheduling call, so each entry keeps its CancellationTokenSource.
         List<(Task Future, CancellationTokenSource Cancellation)> tasks = new List<(Task, CancellationTokenSource)>();
         IEventLoopGroup group = NewEventLoopGroup();
 
@@ -299,7 +274,6 @@ public abstract class AbstractSingleThreadEventLoopTest
 
                 if (tasks.Count > 500)
                 {
-                    // CLR: Random.Shared replaces PlatformDependent.threadLocalRandom().
                     tasks[Random.Shared.Next(tasks.Count)].Cancellation.Cancel();
                 }
             }
@@ -311,7 +285,7 @@ public abstract class AbstractSingleThreadEventLoopTest
 
             foreach (var task in tasks)
             {
-                // CLR: Future.await() waits without rethrowing; Task.WhenAny completes when the Task does.
+                // Future.await() waits without rethrowing; Task.WhenAny completes when the Task does.
                 await Task.WhenAny(task.Future);
             }
 
@@ -349,7 +323,6 @@ public abstract class AbstractSingleThreadEventLoopTest
             AssertEquals(SCALING_MAX_THREADS, CountActiveExecutors(group),
                          "Group should start with max threads active.");
 
-            // CLR: Stopwatch timestamps replace System.nanoTime().
             long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency * 5;
 
             while (CountActiveExecutors(group) > SCALING_MIN_THREADS && Stopwatch.GetTimestamp() < deadline)
@@ -381,7 +354,6 @@ public abstract class AbstractSingleThreadEventLoopTest
             AssertEquals(SCALING_MAX_THREADS, CountActiveExecutors(group),
                          "Group should start with max threads.");
 
-            // CLR: TimeUnit.SECONDS.toNanos(10) as Stopwatch ticks, as in the test above.
             long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency * 10;
 
             while (CountActiveExecutors(group) > SCALING_MIN_THREADS && Stopwatch.GetTimestamp() < deadline)
@@ -414,10 +386,9 @@ public abstract class AbstractSingleThreadEventLoopTest
                 Task future = suspendedLoop.SubmitAsync(() =>
                 {
                 });
-                // CLR: future.sync() blocks the test thread, which resumes as soon as the task completes. An awaited
-                // continuation is queued to the thread pool instead, and under full-suite load it can start more than
-                // the 100 ms scaling window later, when the monitor has already suspended the other idle executor.
-                // Blocking keeps the source's check right after the task.
+                // An awaited continuation is queued to the thread pool instead, and under full-suite load it can
+                // start more than the 100 ms scaling window later, when the monitor has already suspended the other
+                // idle executor. Blocking keeps the source's check right after the task.
                 future.Wait(TestContext.Current.CancellationToken);
             } while ((isSuspended = suspendedLoop.IsSuspended()) && i++ < 10);
 
@@ -431,8 +402,6 @@ public abstract class AbstractSingleThreadEventLoopTest
         }
     }
 
-    // CLR: xUnit's Assert.Equal has no message overload for integers; this keeps the source's
-    // assertEquals(expected, actual, message) diagnostic.
     private static void AssertEquals(int expected, int actual, string message)
     {
         Assert.True(expected == actual, message + " ==> expected: <" + expected.ToString(CultureInfo.InvariantCulture) +
@@ -443,7 +412,6 @@ public abstract class AbstractSingleThreadEventLoopTest
     {
         int activeCount = 0;
 
-        // CLR: EventExecutorGroup is Iterable<EventExecutor>.
         foreach (IEventExecutor executor in group.Iterator())
         {
             if (!executor.IsSuspended())
@@ -457,7 +425,6 @@ public abstract class AbstractSingleThreadEventLoopTest
 
     private static void StartAllExecutors(IEventLoopGroup group)
     {
-        // CLR: CountdownEvent replaces CountDownLatch.
         using CountdownEvent startLatch = new CountdownEvent(SCALING_MAX_THREADS);
 
         foreach (IEventExecutor executor in group.Iterator())
@@ -470,7 +437,6 @@ public abstract class AbstractSingleThreadEventLoopTest
 
     private static async Task RunBlockingOn(IEventLoop eventLoop, Action action)
     {
-        // CLR: a TaskCompletionSource replaces eventLoop.newPromise(); its continuations leave the event loop thread.
         TaskCompletionSource promise = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             eventLoop.Execute(() =>
             {
@@ -509,8 +475,6 @@ public abstract class AbstractSingleThreadEventLoopTest
 
     protected abstract IChannel NewChannel();
 
-    // CLR: Class<? extends ServerChannel> is a Type; the annotation lets ServerBootstrap.Channel(Type) keep the
-    // parameterless constructor under trimming.
     [return: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
     protected abstract Type ServerChannelClass();
 }

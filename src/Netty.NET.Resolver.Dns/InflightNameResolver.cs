@@ -24,20 +24,6 @@ using Netty.NET.Common.Internal;
 namespace Netty.NET.Resolver.Dns;
 
 // FIXME(trustin): Find a better name and move it to the 'resolver' module.
-// CLR: the package-private final class is internal sealed and implements Resolver's INameResolver<T> (Resolver API
-// policy, docs/resolver-porting-manifest.json contractPolicy): resolve(inetHost)/resolveAll(inetHost) are
-// ResolveAsync/ResolveAllAsync with a CancellationToken, and the resolve(inetHost, Promise) overloads fold into them;
-// close() is Dispose(). Future<List<T>> is Task<IReadOnlyList<T>> (SimpleNameResolver). The caller's Promise is a
-// TaskCompletionSource with RunContinuationsAsynchronously whose CancellationToken stands for Future.cancel(...)
-// (DnsNameResolver.NewPromise). ConcurrentMap is ConcurrentDictionary: putIfAbsent(k, v), which returns the previous
-// value or null, is GetOrAdd(k, v), which returns "the existing value for the key if the key is already in the
-// dictionary, or the new value" (https://learn.microsoft.com/en-us/dotnet/api/system.collections.concurrent.concurrentdictionary-2.getoradd?view=net-10.0),
-// so a returned value other than the caller's promise is the early promise; remove(k) is TryRemove. The delegate
-// resolves through its Task-returning methods, whose result is transferred to the promise as the delegate's own
-// promise would complete it; the listeners are continuations on Common's EventExecutorTaskScheduler over executor (the
-// DefaultPromise.notifyListeners() timing, src/Netty.NET.Common/Concurrent/EventExecutorTaskScheduler.cs). The
-// unchecked casts between Promise<U> and Promise<T>/Promise<List<T>> go through object. 'delegate' is the C# keyword,
-// so the field is @delegate.
 internal sealed class InflightNameResolver<T> : INameResolver<T>
 {
 
@@ -128,8 +114,8 @@ internal sealed class InflightNameResolver<T> : INameResolver<T>
         return promise;
     }
 
-    // CLR: delegate.resolve(inetHost, promise) completes the passed promise; the CLR delegate returns its Task, whose
-    // result is transferred to the promise at once when it is already complete and otherwise when it completes.
+    // The CLR delegate returns its Task, whose result is transferred to the promise at once when it is already
+    // complete and otherwise when it completes.
     private void Complete<V>(Task<V> future, TaskCompletionSource<V> promise)
     {
         if (future.IsCompleted)

@@ -18,12 +18,6 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Http3.Tests;
 
-// CLR: the abstract JUnit fixture is an abstract xUnit class whose [Fact]s run for each derived class, as codec-http2's
-// AbstractDecoratingHttp2ConnectionDecoderTest. Its derived classes (Http3ControlStreamFrameTypeValidatorTest,
-// Http3PushStreamFrameTypeValidatorTest, Http3RequestStreamFrameTypeValidatorTest) run its two tests each. The validator is the internal IHttp3FrameTypeValidator (package-private in Java), so
-// newValidator() is private protected: a protected member of a public class may not return an internal type (CS0050),
-// and private protected limits it to derived classes of this assembly. assertThrows(Http3Exception.class, ...) is
-// Assert.ThrowsAny<Http3Exception> (docs/codec-http-porting.md, Core test notes); the throws clause has no counterpart.
 public abstract class Http3FrameTypeValidatorTest
 {
 

@@ -73,18 +73,6 @@ namespace Netty.NET.Handler.Codec.Xml;
  * could probably allow for such type of message flow with
  * minor modifications.
  */
-// CLR: List<Object> out is IList<object> @out and 'in' is @in (C# keywords; docs/codec-base-porting.md), ByteBuf
-// readerIndex()/writerIndex()/readableBytes() are the Buffer port's properties and checkPositive is the Common
-// ObjectUtil.CheckPositive, which throws ArgumentException (IllegalArgumentException). ByteBuf.getByte returns an
-// unsigned System.Byte (owner decision), while the Java byte widens to int with sign extension ("A widening conversion
-// of a signed integer value to an integral type T simply sign-extends",
-// https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.2): bytes 0x80-0xFF are negative in Java and
-// 128-255 here. Every comparison of a read byte is with an ASCII constant ('<', '>', '/', '!', '?', '-', '[', ']', the
-// CDATA[ letters and the a-z/A-Z/':'/'_' name start ranges, all at most 0x7A), which a byte of 0x80-0xFF never equals
-// or falls into in either language, so the results are the Java results without a cast. Numbers in messages use the
-// invariant culture, because Int32/Int64.ToString() use "the NumberFormatInfo object of the current culture"
-// (https://learn.microsoft.com/en-us/dotnet/api/system.int64.tostring?view=net-10.0) while Java decimal text does not
-// depend on a culture.
 public class XmlFrameDecoder : ByteToMessageDecoder
 {
 
@@ -122,14 +110,6 @@ public class XmlFrameDecoder : ByteToMessageDecoder
         this.maxFrameLength = CheckPositive(maxFrameLength, "maxFrameLength");
     }
 
-    // CLR: the labeled "break scan" is "goto scan", whose label sits on the first statement after the scan loop,
-    // as the codec-compression port does : a labeled break exists only "Starting in C# 15" and "The goto statement
-    // transfers control to a statement that a label marks"
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/jump-statements); the plain
-    // break inside the switch only leaves the switch, as in Java. throw new Error() is UnreachableException: "The
-    // exception that is thrown when the program executes an instruction that was thought to be unreachable"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.unreachableexception?view=net-10.0), the
-    // java.lang.Error mapping of docs/codec-memcache-porting.md.
     protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
     {
         int bufferLength = @in.WriterIndex;
@@ -391,13 +371,10 @@ public class XmlFrameDecoder : ByteToMessageDecoder
         return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b == ':' || b == '_';
     }
 
-    // CLR: the source calls Character.isWhitespace with the byte, which widens with sign extension to the int code
-    // point overload (JLS 5.1.2, https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.1.2), so
-    // 0x80-0xFF are negative and never white space. Below 0x80 a Java whitespace character is U+0009-U+000D,
-    // U+001C-U+001F or a space separator (U+0020)
-    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Character.html#isWhitespace(int)),
-    // the rule codec-base's JsonObjectDecoder writes out instead of char.IsWhiteSpace, so this helper keeps the
-    // Java result for every unsigned byte value.
+    // Below 0x80 a Java whitespace character is U+0009-U+000D, U+001C-U+001F or a space separator (U+0020)
+    // (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Character.html#isWhitespace(int)), the
+    // rule codec-base's JsonObjectDecoder writes out instead of char.IsWhiteSpace, so this helper keeps the Java
+    // result for every unsigned byte value.
     private static bool IsWhitespace(byte b)
     {
         return b is >= 0x09 and <= 0x0D or >= 0x1C and <= 0x20;
@@ -419,12 +396,6 @@ public class XmlFrameDecoder : ByteToMessageDecoder
         CDATA
     }
 
-    // CLR: Java assigns the char constants to byte elements by a narrowing conversion of a constant expression ("if the
-    // variable is of type byte, short, or char, and the value of the constant expression is representable",
-    // https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.2), while the C# implicit constant expression
-    // conversion to byte covers only constants of type int and char converts to byte only explicitly
-    // (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/conversions), so each
-    // element is cast with (byte). The static final array is static readonly.
     private static readonly byte[] CDATA_START_SUFFIX = { (byte) 'C', (byte) 'D', (byte) 'A', (byte) 'T', (byte) 'A', (byte) '[' };
 
     /**

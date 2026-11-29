@@ -24,10 +24,6 @@ namespace Netty.NET.Example.Http2.HelloWorld.Frame.Client;
  * the main HTTP/2 response DATA/HEADERs, but in this example it's used purely to see whether
  * our request (for a specific stream id) has had a final response (for that same stream id).
  */
-// CLR: CountDownLatch is System.Threading.CountdownEvent (countDown() is Signal(), await(5, SECONDS) is Wait of a
-// 5 second TimeSpan) and InterruptedException is ThreadInterruptedException; Http2StreamFrame, Http2DataFrame and
-// Http2HeadersFrame take the I prefix, as in codec-http2. System.out.println/System.err.println are
-// Console.WriteLine/Console.Error.WriteLine, and getMessage() is Message.
 public sealed class Http2ClientStreamFrameResponseHandler : SimpleChannelInboundHandler<IHttp2StreamFrame>
 {
 

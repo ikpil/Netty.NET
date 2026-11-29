@@ -22,23 +22,11 @@ using Assert = XunitAssertMessages.AssertM;
 
 namespace Netty.NET.Handler.Codec.Protobuf.Tests;
 
-// CLR: readInbound() is ReadInbound<T>(), the JUnit assertions with a message use XunitAssertMessages.AssertM, and the
-// final local remaining is a plain local. buffer() is Unpooled.Buffer(), qualified because inside Netty.NET.* the
-// simple name Buffer binds to the namespace Netty.NET.Buffer (CS0118, checked with a scratch build). The Java byte
-// literal -2 is unchecked((byte) -2), the same eight bits 0xFE: "Constant expressions are evaluated by default in a
-// checked context" (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/checked-and-unchecked),
-// and the unchecked conversion keeps the low bits
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/numeric-conversions); (byte) 0x80
-// is the same bit pattern in both languages. Numbers in messages use the invariant culture, as the decoder's
-// TooLongFrameException message does (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
 public class ProtobufVarint32FrameDecoderTest
 {
 
     private EmbeddedChannel ch;
 
-    // CLR: xUnit creates a new test class instance for every test, so the @BeforeEach setUp() runs from the
-    // constructor (https://xunit.net/docs/shared-context); it is private because xUnit1013 reports public non-test
-    // methods on a test class.
     public ProtobufVarint32FrameDecoderTest()
     {
         SetUp();

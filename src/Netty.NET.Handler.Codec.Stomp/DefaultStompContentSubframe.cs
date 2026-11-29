@@ -22,10 +22,6 @@ namespace Netty.NET.Handler.Codec.Stomp;
 /**
  * The default {@link StompContentSubframe} implementation.
  */
-// CLR: the overrides of the virtual DefaultByteBufHolder members are C# covariant override returns
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override). Inside this class the simple
-// name DecoderResult is the decoderResult() method in an expression, so DecoderResult.SUCCESS is reached through
-// global:: (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/namespace-alias-qualifier).
 public class DefaultStompContentSubframe : DefaultByteBufHolder, IStompContentSubframe
 {
     private DecoderResult decoderResult = global::Netty.NET.Handler.Codec.DecoderResult.SUCCESS;

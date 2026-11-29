@@ -36,13 +36,11 @@ public sealed class SocksCmdStatus
             new SocksCmdStatus(nameof(ADDRESS_NOT_SUPPORTED), (byte) 0x08);
     public static readonly SocksCmdStatus UNASSIGNED = new SocksCmdStatus(nameof(UNASSIGNED), (byte) 0xff);
 
-    // CLR: the constants in declaration order, returned as a new array by Values() as values() does.
     private static readonly SocksCmdStatus[] VALUES = {
             SUCCESS, FAILURE, FORBIDDEN, NETWORK_UNREACHABLE, HOST_UNREACHABLE, REFUSED, TTL_EXPIRED,
             COMMAND_NOT_SUPPORTED, ADDRESS_NOT_SUPPORTED, UNASSIGNED };
 
     private readonly byte b;
-    // CLR: the constant name that java.lang.Enum keeps for name() and toString().
     private readonly string name;
 
     private SocksCmdStatus(string name, byte b)

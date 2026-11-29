@@ -24,11 +24,6 @@ using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Tests;
 
-// CLR: Mockito's spy(MockMessageAggregator.class) is a Moq mock with CallBase = true, which invokes the base
-// implementation when no setup overrides a member (https://github.com/devlooped/moq/wiki/Quickstart); the abstract
-// members without a setup return the default value, as the spy's do. The stubbed methods are protected, so they
-// are set up through Protected(), whose argument matching must use ItExpr; ItExpr.Is with Equals keeps the
-// equals() matching of when(agg.isStartMessage(first)).
 public class MessageAggregatorTest
 {
     private sealed class ReadCounter : ChannelOutboundHandlerAdapter
@@ -42,9 +37,6 @@ public class MessageAggregatorTest
         }
     }
 
-    // CLR: public rather than package-private: Moq proxies the type with Castle DynamicProxy in its own dynamic assembly
-    // (DynamicProxyGenAssembly2, https://github.com/devlooped/moq/wiki/Quickstart), which cannot derive from a
-    // non-public nested type.
     public abstract class MockMessageAggregator
         : MessageAggregator<IByteBufHolder, IByteBufHolder, IByteBufHolder, IByteBufHolder>
     {
@@ -125,8 +117,6 @@ public class MessageAggregatorTest
         {
         }
 
-        // CLR: inside this class the simple name DecoderResult is this method, so the DecoderResult type is qualified
-        // where it is used as an expression.
         public DecoderResult DecoderResult()
         {
             return global::Netty.NET.Handler.Codec.DecoderResult.SUCCESS;

@@ -23,11 +23,6 @@ using Netty.NET.Transport.Channels.Local;
 
 namespace Netty.NET.Handler.Codec.HAProxy.Tests;
 
-// CLR: the Transport port's bootstrap API is asynchronous, so sync() is an awaited BindAsync/ConnectAsync/
-// WriteAndFlushAsync/CloseAsync/ShutdownGracefullyAsync; the raw ChannelInitializer and the anonymous
-// SimpleChannelInboundHandler are the named nested classes ChildInitializer and MessageHandler; CountDownLatch is a
-// TaskCompletionSource awaited for 5 seconds (latch.await(5, SECONDS)) and AtomicReference a Volatile field.
-// LocalAddress(HAProxyIntegrationTest.class) is LocalAddress(typeof(HAProxyIntegrationTest)).
 public class HAProxyIntegrationTest
 {
 

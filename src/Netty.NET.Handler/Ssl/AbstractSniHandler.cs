@@ -32,17 +32,7 @@ namespace Netty.NET.Handler.Ssl;
  * The client will send host name in the handshake data so server could decide
  * which certificate to choose for the host name.</p>
  */
-// CLR: Future<T> is Task<T> (see SslClientHelloHandler). ScheduledFuture<?> of the timeout is the
-// CancellationTokenSource whose token was passed to ctx.Executor.ScheduleAsync (cancel(false) is Cancel()), as
-// IdleStateHandler keeps its timeouts (src/Netty.NET.Handler/Timeout/IdleStateHandler.cs); the scheduled Task is not
-// observed, as nothing observes the Java future. The anonymous Runnable is a lambda. in.toString(offset, length,
-// US_ASCII) takes ByteBufUtil.decodeString's US-ASCII fast path, new String(array, 0, offset, len), whose characters
-// are "(char)(((hibyte & 0xff) << 8) | (b & 0xff))"
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html), so every octet is decoded as
-// Latin-1 ("pinned ByteBufUtil.decodeString's deprecated ASCII fast path maps all octets as Latin-1. Encoding.Latin1
-// provides that mapping", docs/buffer-porting.md); Encoding.ASCII would give '?' for octets above 127.
-// toLowerCase(Locale.US) is ToLowerInvariant(), which maps the Latin-1 letters the same way (Locale.US has no special
-// casing). getUnsignedByte is GetByte, the unsigned System.Byte (owner decision).
+// Decode the host bytes as Latin-1 to preserve every octet. ASCII would replace bytes above 127.
 public abstract class AbstractSniHandler<T> : SslClientHelloHandler<T>
 {
 
@@ -268,10 +258,6 @@ public abstract class AbstractSniHandler<T> : SslClientHelloHandler<T>
         }
     }
 
-    // CLR: Future.cause() of a completed Task: the exception of a faulted Task (the single inner exception, as
-    // Transport AbstractBootstrap.Cause reads it), and for a cancelled Task, whose Java cause() is a
-    // CancellationException, a TaskCanceledException "with a reference to the Task that has been canceled"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.taskcanceledexception.-ctor?view=net-10.0).
     private static Exception Cause(Task future)
     {
         if (future.IsFaulted)

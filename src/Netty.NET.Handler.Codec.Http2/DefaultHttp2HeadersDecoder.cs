@@ -22,9 +22,6 @@ using static Netty.NET.Handler.Codec.Http2.Http2Exception;
 
 namespace Netty.NET.Handler.Codec.Http2;
 
-// CLR: Configuration is IHttp2HeadersDecoder.IConfiguration. The public members of the non-final class are
-// virtual, as is the protected non-final validateHeaderValues()/newHeaders(); the protected final members are
-// non-virtual. The float moving average uses the same single-precision arithmetic.
 public class DefaultHttp2HeadersDecoder : IHttp2HeadersDecoder, IHttp2HeadersDecoder.IConfiguration
 {
     private const float HEADERS_COUNT_WEIGHT_NEW = 1 / 5f;

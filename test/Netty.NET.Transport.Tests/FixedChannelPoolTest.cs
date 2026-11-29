@@ -248,7 +248,7 @@ public class FixedChannelPoolTest
         await t.Server.CloseAsync();
         await channel.CloseAsync();
         await pool.CloseAsync();
-        // CLR: observe the queued request's expected close failure instead of leaving an unobserved Task.
+        // Observe the queued request's expected close failure instead of leaving an unobserved Task.
         await Assert.ThrowsAsync<ClosedChannelException>(() => future);
     }
 
@@ -439,8 +439,7 @@ public class FixedChannelPoolTest
         await t.Server.CloseAsync();
     }
 
-    // CLR: source bootstrap(group) and Tuple own the same addresses/initializers here. Each test
-    // owns its group instead of a shared BeforeAll group, and shutdown is explicitly awaited.
+    // Each test owns its group instead of a shared BeforeAll group, and shutdown is explicitly awaited.
     internal sealed class BootstrapTuple : IAsyncDisposable
     {
         internal readonly MultiThreadIoEventLoopGroup Group;

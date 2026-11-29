@@ -26,8 +26,6 @@ namespace Netty.NET.Handler.Codec;
 /**
  * Provides utility methods related to {@link Headers}.
  */
-// CLR: a final class with only a private constructor and static methods is a static class. The wildcard
-// Headers<K, V, ?> parameters take the self type as a method type parameter T (see IHeaders.cs).
 public static class HeadersUtils
 {
     /**
@@ -62,8 +60,6 @@ public static class HeadersUtils
     /**
      * {@link Headers#iterator()} which converts each {@link Entry}'s key and value to a {@link String}.
      */
-    // CLR: Iterable.iterator() is IEnumerable<T>.GetEnumerator(), whose IEnumerator cannot remove(); a headers
-    // enumerator is the IIterator that iterator() returns, and its remove() is delegated (see StringEntryIterator).
     public static IIterator<IEntry<string, string>> IteratorAsString(
             IEnumerable<IEntry<ICharSequence, ICharSequence>> headers)
     {
@@ -103,10 +99,6 @@ public static class HeadersUtils
         }
     }
 
-    // CLR: Type.Name has no namespace or declaring type, but a generic type's name ends with a backtick and its
-    // arity (List<T> is "List`1",
-    // https://learn.microsoft.com/dotnet/framework/reflection-and-codedom/specifying-fully-qualified-type-names),
-    // which getSimpleName() does not have.
     internal static string GetSimpleName(Type type)
     {
         string name = type.Name;
@@ -125,8 +117,6 @@ public static class HeadersUtils
         return new DelegatingNameSet<T>(headers);
     }
 
-    // CLR: AbstractList derives every member from get(int) and size() (size() is Count) and rejects modification
-    // with UnsupportedOperationException, which is NotSupportedException here; IsReadOnly reports that.
     private sealed class StringList<V> : IList<string>
         where V : class
     {
@@ -218,10 +208,6 @@ public static class HeadersUtils
         }
     }
 
-    // CLR: the wrapped enumerator comes from Iterable.iterator(). When it is an IIterator (every IHeaders enumerator
-    // is), hasNext()/next()/remove() are delegated to it as in Java. Another IEnumerator has no hasNext(), so it is
-    // advanced ahead and the result kept until next() consumes it, and it cannot remove(): remove() then throws as
-    // Iterator.remove()'s default implementation does.
     private sealed class StringEntryIterator : IIterator<IEntry<string, string>>
     {
         private readonly IEnumerator<IEntry<ICharSequence, ICharSequence>> iter;
@@ -276,7 +262,6 @@ public static class HeadersUtils
             throw new NotSupportedException("remove");
         }
 
-        // CLR: IEnumerator<T> over the same hasNext()/next() traversal (MoveNext = hasNext() then next()).
         public IEntry<string, string> Current => _current;
 
         object IEnumerator.Current => _current;
@@ -303,7 +288,6 @@ public static class HeadersUtils
         }
     }
 
-    // CLR: a Java String is a CharSequence.
     private sealed class StringEntry : IEntry<string, string>
     {
         private readonly IEntry<ICharSequence, ICharSequence> entry;
@@ -391,7 +375,6 @@ public static class HeadersUtils
             throw new NotSupportedException("remove");
         }
 
-        // CLR: IEnumerator<T> over the same hasNext()/next() traversal (MoveNext = hasNext() then next()).
         public string Current => _current;
 
         object IEnumerator.Current => _current;
@@ -418,10 +401,6 @@ public static class HeadersUtils
         }
     }
 
-    // CLR: AbstractCollection<String> implements Set<String> with size(), isEmpty(), contains(Object) and iterator()
-    // (size() is Count). ISet<string> also requires modification members, which throw NotSupportedException as
-    // AbstractCollection.add does (IsReadOnly is true), and set comparisons, which have no member in the source and
-    // evaluate over an ordinal HashSet<string> of the enumerated names.
     private sealed class DelegatingNameSet<T> : ISet<string>
         where T : IHeaders<ICharSequence, ICharSequence, T>
     {

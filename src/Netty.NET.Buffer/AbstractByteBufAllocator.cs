@@ -77,8 +77,8 @@ public abstract class AbstractByteBufAllocator : IByteBufAllocator
 
     private static void ReleaseFailedLeakAwareAllocation(ByteBuf buffer, IResourceLeakTracker<ByteBuf> leak)
     {
-        // CLR: a failed factory result cannot reach the caller. Close any tracker and
-        // return the owned reservation without replacing the original detector failure.
+        // A failed factory result cannot reach the caller. Close any tracker and return the owned reservation without
+        // replacing the original detector failure.
         try
         {
             leak?.Close(buffer);
@@ -148,7 +148,6 @@ public abstract class AbstractByteBufAllocator : IByteBufAllocator
     public abstract bool IsDirectBufferPooled { get; }
 
     // 4 MiB page
-    // CLR: the shared capacity kernel owns this threshold; the allocator hook delegates to it.
     public virtual int CalculateNewCapacity(int minimumNewCapacity, int maxCapacity)
     {
         return ByteBuf.CalculateNewCapacity(minimumNewCapacity, maxCapacity);

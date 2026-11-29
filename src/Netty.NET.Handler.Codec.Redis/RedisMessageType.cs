@@ -21,13 +21,6 @@ namespace Netty.NET.Handler.Codec.Redis;
 /**
  * Type of <a href="https://redis.io/topics/protocol">RESP (REdis Serialization Protocol)</a>.
  */
-// CLR: a C# enum cannot carry the constructor, fields and methods ("You can't define a method inside the definition of
-// an enumeration type", https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/enum). A Java
-// enum constant is created with the constructor arguments that follow it and the class has no other instances
-// (JLS 8.9: https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.9), so the constants are static readonly
-// instances of a sealed class with a private constructor, and ToString() returns the constant name as Enum.toString()
-// does. The boxed Byte value is byte? (null for INLINE_COMMAND) and byteValue() is its Value; the prefixes are ASCII,
-// so their System.Byte values equal the Java bytes. The implicit values()/valueOf(String) members are not added.
 [UnstableApi]
 public sealed class RedisMessageType
 {

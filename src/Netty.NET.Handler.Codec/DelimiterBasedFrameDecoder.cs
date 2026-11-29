@@ -59,9 +59,6 @@ namespace Netty.NET.Handler.Codec;
  * +----------+
  * </pre>
  */
-// CLR: List<Object> out is IList<object> @out and 'in' is @in (C# keywords); the ByteBuf... varargs are params
-// ByteBuf[]. Numbers in messages use the invariant culture (Int32.ToString() otherwise uses "the NumberFormatInfo
-// object of the current culture", https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
 public class DelimiterBasedFrameDecoder : ByteToMessageDecoder
 {
     /** Size of the first window searched when more than one delimiter is configured. */
@@ -240,8 +237,6 @@ public class DelimiterBasedFrameDecoder : ByteToMessageDecoder
     /**
      * Return {@code true} if the current instance is a subclass of DelimiterBasedFrameDecoder
      */
-    // CLR: GetType() is "the exact runtime type of the current instance"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.object.gettype), as getClass() is.
     private bool IsSubclass()
     {
         return GetType() != typeof(DelimiterBasedFrameDecoder);
@@ -410,7 +405,6 @@ public class DelimiterBasedFrameDecoder : ByteToMessageDecoder
         }
     }
 
-    // CLR: IllegalArgumentException is ArgumentException.
     private static void ValidateDelimiter(ByteBuf delimiter)
     {
         ObjectUtil.CheckNotNull(delimiter, "delimiter");

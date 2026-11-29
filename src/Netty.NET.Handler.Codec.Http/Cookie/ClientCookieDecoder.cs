@@ -29,21 +29,6 @@ namespace Netty.NET.Handler.Codec.Http.Cookie;
  *
  * @see ClientCookieEncoder
  */
-// CLR: the labeled "break loop" is a goto to a label after the loop (as the core QueryStringDecoder). String.indexOf(ch,
-// from) is IndexOf(ch, from) (from is always inside the header here). String.regionMatches(true, ...) is string.Compare
-// with StringComparison.OrdinalIgnoreCase over the length (the number of characters compared is the lesser of the two
-// substring lengths and the length, https://learn.microsoft.com/en-us/dotnet/api/system.string.compare?view=net-10.0;
-// Java's regionMatches folds case without the locale,
-// https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html); the attribute name always has the
-// compared length. java.util.Date is DateTimeOffset (codec-base DateFormatter, which parses the header region through a
-// StringCharSequence view), Date.getTime() is ToUnixTimeMilliseconds() and System.currentTimeMillis() is
-// DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-// (https://learn.microsoft.com/en-us/dotnet/api/system.datetimeoffset.tounixtimemilliseconds?view=net-10.0, as handler's
-// PcapWriter). Long.parseLong is the core HttpUtil.ParseLong (NumberFormatException is FormatException); Java also throws
-// NumberFormatException for a null string ("The first argument is null", parseLong(String, int),
-// https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Long.html), where long.Parse throws
-// ArgumentNullException (https://learn.microsoft.com/en-us/dotnet/api/system.int64.parse?view=net-10.0), so setMaxAge
-// ignores both. The private nested CookieBuilder keeps its Java members (its package-private methods are internal).
 public sealed class ClientCookieDecoder : CookieDecoder
 {
 

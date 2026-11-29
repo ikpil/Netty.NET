@@ -24,14 +24,6 @@ namespace Netty.NET.Handler.Codec.Http.Tests.Cookie;
 using Netty.NET.Handler.Codec.Http.Cookie;
 using SameSite = Netty.NET.Handler.Codec.Http.Cookie.CookieHeaderNames.SameSite;
 
-// CLR: the cookie namespace is imported inside the test namespace, so that ClientCookieEncoder is the cookie type (see
-// ClientCookieEncoderTest). Cookie is ICookie and List<String>/Set<Character> are List<string>/HashSet<char>.
-// Pattern.compile(result).matcher(s).find() and group(1) are Regex.Match(s, result).Success and Groups[1].Value (the
-// pattern uses no syntax whose meaning differs). java.util.Date is DateTimeOffset (codec-base DateFormatter, whose
-// parseHttpDate takes the text as a StringCharSequence) and System.currentTimeMillis() is
-// DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(). "throws ParseException" has no counterpart. assertThat(s).contains(x) is
-// Assert.Contains(x, s), and toLowerCase() of the message is ToLowerInvariant() (the message is ASCII). Java's catch of
-// IllegalArgumentException is catch (ArgumentException).
 public class ServerCookieEncoderTest
 {
 

@@ -23,10 +23,6 @@ namespace Netty.NET.Example.Http2.Tiles;
 /**
  * Static and dynamically generated HTML for the example.
  */
-// CLR: the class only holds statics, so it is a static class (the private constructor of the final class has no
-// counterpart). System.getProperty is ExampleLauncher.GetProperty (the -Dname=value arguments); Random.Next()
-// returns a non-negative int and Math.Abs(int.MinValue) throws OverflowException, so the random number is
-// Math.Abs(Random.Next()). The static fields are initialized in textual order after IP, as in Java.
 public static class Html
 {
 

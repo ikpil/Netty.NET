@@ -32,16 +32,6 @@ namespace Netty.NET.Handler.Codec.Http2.Tests;
 /**
  * Tests for {@link DefaultHttp2ConnectionDecoder}.
  */
-// CLR: The fields hold the mocked objects and Mock.Get(x) reaches their Moq mocks;
-// when/doAnswer/verify/never/times are Setup(...).Returns/Callback, Verify(...), Times.Never()/Times.Exactly(n)
-// and verify(mock) without a count is Times.Once() (Mockito's default times(1)); verifyNoMoreInteractions is
-// VerifyNoOtherCalls(); isNull() is a null argument; ArgumentCaptor is a Callback that stores the argument
-// (https://github.com/devlooped/moq/wiki/Quickstart). The generic getProperty/setProperty stubs match any type
-// argument with It.IsAnyType and answer through InvocationFunc over a Dictionary with ReferenceEqualityComparer
-// (IdentityHashMap); AtomicInteger is an int updated with Interlocked. The decoder creates its own promises
-// (Http2CodecUtil.NewPromise()) and passes Task.CompletedTask for ctx.newSucceededFuture(), so the stubs of
-// ctx.newPromise()/newSucceededFuture()/write(...) have no counterpart and the verifications that compared the
-// stubbed promise or future match any TaskCompletionSource or any successfully completed Task.
 public class DefaultHttp2ConnectionDecoderTest
 {
     private const int STREAM_ID = 3;
@@ -105,8 +95,6 @@ public class DefaultHttp2ConnectionDecoderTest
         streamMock.Setup(s => s.State_()).Returns(IHttp2Stream.State.OPEN);
         streamMock.Setup(s => s.Open(It.IsAny<bool>())).Returns(stream);
 
-        // CLR: IdentityHashMap accepts the null key that the mocked connection's newKey() returns; the Dictionary
-        // stores it under a private sentinel object.
         Dictionary<object, object> properties = new Dictionary<object, object>(ReferenceEqualityComparer.Instance);
         object nullKey = new object();
         streamMock.Setup(s => s.GetProperty<It.IsAnyType>(It.IsAny<IHttp2Connection.IPropertyKey>()))
@@ -806,8 +794,6 @@ public class DefaultHttp2ConnectionDecoderTest
         InfoHeadersAndTrailersAllowed0(false, 10);
     }
 
-    // CLR: the overloaded private helper of the infoHeadersAndTrailersAllowed() test takes the suffix 0 (xUnit1024,
-    // docs/codec-http-porting.md, Core test notes).
     private void InfoHeadersAndTrailersAllowed0(bool eos, int infoHeaderCount)
     {
         for (int i = 0; i < infoHeaderCount; ++i)
@@ -1179,7 +1165,6 @@ public class DefaultHttp2ConnectionDecoderTest
         DataContentLengthInvalid0(true);
     }
 
-    // CLR: the private helper overloads the dataContentLengthInvalid() test, so it takes the suffix 0 (xUnit1024).
     private void DataContentLengthInvalid0(bool negative)
     {
         ByteBuf data = DummyData();

@@ -22,18 +22,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
-// CLR: Java ObjectOutputStream/ObjectInputStream serialization has no CLR counterpart; the Transport's channel-ID
-// tests use a concrete-type System.Text.Json round trip instead (test/Netty.NET.Transport.Tests/DefaultChannelIdTest.cs
-// and EmbeddedChannelIdTest.cs; docs/transport-porting-manifest.json, DefaultChannelId decision 2026-11-16: "The
-// concrete ID JSON converters carry the long text; Java binary serialization and arbitrary interface polymorphism are
-// not provided"). Http2StreamChannelId carries no JSON converter of its own (its serialVersionUID has no counterpart,
-// src/Netty.NET.Handler.Codec.Http2/Http2StreamChannelId.cs), so the test registers the concrete converter
-// Http2StreamChannelIdConverter in JsonSerializerOptions.Converters, which takes precedence over a [JsonConverter] on
-// the type ("Converter registration precedence",
-// https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/converters-how-to). It writes
-// Java's two serialized fields, parentId (through DefaultChannelId's own JSON contract, the long text) and id, and
-// reads them into a new instance. The JSON still goes through ByteBufOutputStream/ByteBufInputStream over
-// Unpooled.buffer() as in the source; close() is Dispose() (docs/buffer-porting.md, Input/Output stream adapter).
 public class Http2StreamChannelIdTest
 {
 
@@ -45,8 +33,6 @@ public class Http2StreamChannelIdTest
         IChannelId normalInstance = new Http2StreamChannelId(DefaultChannelId.NewInstance(), 0);
 
         ByteBuf buf = Unpooled.Buffer();
-        // CLR: System.IO.Stream is qualified: inside Netty.NET.Handler.* the simple name Stream binds to the
-        // Netty.NET.Handler.Stream namespace.
         System.IO.Stream outStream = new ByteBufOutputStream(buf);
 
         try
@@ -77,7 +63,6 @@ public class Http2StreamChannelIdTest
         Assert.Equal(normalInstance.AsShortText(), deserializedInstance.AsShortText());
     }
 
-    // CLR: the JsonSerializerOptions of the ObjectStream replacement (see the class comment).
     private static JsonSerializerOptions NewOptions()
     {
         JsonSerializerOptions options = new JsonSerializerOptions();
@@ -85,9 +70,6 @@ public class Http2StreamChannelIdTest
         return options;
     }
 
-    // CLR: the concrete JSON contract of Http2StreamChannelId (see the class comment): {"parentId": <DefaultChannelId
-    // long text>, "id": <int>}. The parent's long text is the stream ID's long text without its "/id" suffix
-    // (asLongText() is parentId.asLongText() + '/' + id), because the parentId field is private.
     private sealed class Http2StreamChannelIdConverter : JsonConverter<Http2StreamChannelId>
     {
         public override Http2StreamChannelId Read(ref Utf8JsonReader reader, Type typeToConvert,

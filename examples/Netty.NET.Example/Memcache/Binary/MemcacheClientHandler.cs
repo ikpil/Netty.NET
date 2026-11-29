@@ -23,12 +23,7 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Example.Memcache.Binary;
 
-// CLR: The pipeline turns an exception thrown by WriteAsync into a failed Task, as Java fails the promise. The
-// Java interfaces BinaryMemcacheRequest and FullBinaryMemcacheResponse are IBinaryMemcacheRequest and
-// IFullBinaryMemcacheResponse. String.getBytes(UTF_8) is Encoding.UTF8.GetBytes, startsWith is an ordinal
-// StartsWith, split(" ", 3) is Split(' ', 3) (at most three parts), IllegalArgumentException is ArgumentException
-// and IllegalStateException InvalidOperationException. cause.printStackTrace() writes Exception.ToString() to
-// Console.Error.
+// The pipeline turns an exception thrown by WriteAsync into a failed Task, as Java fails the promise.
 public class MemcacheClientHandler : ChannelDuplexHandler
 {
 

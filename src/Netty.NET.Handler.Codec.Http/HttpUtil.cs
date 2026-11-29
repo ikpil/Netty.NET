@@ -29,16 +29,8 @@ namespace Netty.NET.Handler.Codec.Http;
 /**
  * Utility methods useful in the HTTP context.
  */
-// CLR: Long.parseLong is ParseLong (long.Parse with an optional sign; NumberFormatException is FormatException,
-// also for an overflow, which long.Parse reports as OverflowException). InetSocketAddress is EndPoint: an
-// unresolved address is a DnsEndPoint and a resolved one an IPEndPoint, whose getHostString() is the Common
-// NetUtil.GetHostname (the numeric address, as an IPEndPoint keeps no host name; docs/handler-porting.md,
-// Addresses). method.getClass() != HttpMethod.class is GetType() != typeof(HttpMethod). The @Deprecated
-// getCharsetAsString(HttpMessage), whose @deprecated text names getCharsetAsSequence(HttpMessage), is not ported.
-// Java byte octets of AsciiString.array() are unsigned in C#; isValidTokenChar keeps the Java signed test with
-// (sbyte), so the octets 0x80-0xFF are still invalid. String.trim() (chars up to U+0020) is TrimJava; ParseLong
-// and TrimJava are internal CLR helpers that HttpObjectDecoder shares. IllegalArgumentException is
-// ArgumentException.
+// The @Deprecated getCharsetAsString(HttpMessage), whose @deprecated text names getCharsetAsSequence(HttpMessage), is
+// not ported. isValidTokenChar keeps the Java signed test with (sbyte), so the octets 0x80-0xFF are still invalid.
 public static class HttpUtil
 {
 
@@ -251,7 +243,7 @@ public static class HttpUtil
         throw new FormatException("header not found: " + HttpHeaderNames.CONTENT_LENGTH);
     }
 
-    // CLR: java.lang.Long.parseLong(String), which accepts an optional sign and decimal digits only and throws
+    // java.lang.Long.parseLong(String), which accepts an optional sign and decimal digits only and throws
     // NumberFormatException for anything else, including an overflow.
     internal static long ParseLong(string s)
     {
@@ -747,7 +739,6 @@ public static class HttpUtil
      * @return the normalized content length from the headers or {@code -1} if the fields were empty.
      * @throws IllegalArgumentException if the content-length fields are not valid
      */
-    // CLR: The list prints as Java's AbstractCollection.toString() ("[a, b]") in the exception messages.
     public static long NormalizeAndGetContentLength<T>(
             IList<T> contentLengthFields, bool isHttp10OrEarlier,
             bool allowDuplicateContentLengths)
@@ -834,7 +825,6 @@ public static class HttpUtil
         }
     }
 
-    // CLR: String.trim(), which removes the chars up to U+0020 from both ends.
     internal static string TrimJava(string value)
     {
         int start = 0;
@@ -1017,8 +1007,7 @@ public static class HttpUtil
     private const long TOKEN_CHARS_HIGH = 0x57ffffffc7fffffeL;
     private const long TOKEN_CHARS_LOW = 0x3ff6cfa00000000L;
 
-    // CLR: the Java byte is signed and the octets 0x80-0xFF are negative ("octet < 0"); the C# byte is unsigned, so
-    // the octet is read as sbyte to keep the Java test (Java byte sign rule).
+    // The C# byte is unsigned, so the octet is read as sbyte to keep the Java test (Java byte sign rule).
     internal static bool IsValidTokenChar(byte octet)
     {
         sbyte value = unchecked((sbyte) octet);

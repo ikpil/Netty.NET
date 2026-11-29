@@ -18,11 +18,6 @@ using Netty.NET.Buffer;
 
 namespace Netty.NET.Handler.Pcap;
 
-// CLR: the package-private final class is an internal sealed class with the private constructor. java.io.OutputStream
-// is System.IO.Stream; outputStream.write(byte[]) writes the whole array with Write(array, 0, length), as
-// OutputStream.write(byte[]) calls write(b, 0, b.length)
-// (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/OutputStream.html). "throws IOException" has no
-// C# counterpart.
 internal sealed class PcapHeaders
 {
 

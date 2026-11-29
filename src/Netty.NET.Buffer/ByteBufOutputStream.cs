@@ -211,8 +211,7 @@ public sealed class ByteBufOutputStream : Stream
         ThrowIfClosed();
         ArgumentNullException.ThrowIfNull(value);
 
-        // CLR: validate permission even for an empty string. Preserve per-character progress
-        // on capacity failure, rather than making the original loop transactional.
+        // Preserve per-character progress on capacity failure, rather than making the original loop transactional.
         _buffer.EnsureWritable(0);
 
         foreach (char character in value)
@@ -229,7 +228,6 @@ public sealed class ByteBufOutputStream : Stream
 
         // lazily-instantiated
         // Suppress a warning since the stream is closed in the close() method
-        // CLR: encode a complete frame directly; no lazily created DataOutputStream is needed.
         int length = 0;
 
         foreach (char character in value)

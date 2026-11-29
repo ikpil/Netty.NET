@@ -58,7 +58,6 @@ public class DefaultChannelIdTest
         IChannelId a = DefaultChannelId.NewInstance();
         IChannelId b;
         using var buf = new MemoryStream();
-        // CLR: use the concrete type's JSON contract with source-generated metadata instead of Java ObjectStreams.
         JsonSerializer.Serialize(buf, (DefaultChannelId)a, ChannelIdJsonContext.Default.DefaultChannelId);
         buf.Position = 0;
         b = JsonSerializer.Deserialize(buf, ChannelIdJsonContext.Default.DefaultChannelId);

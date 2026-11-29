@@ -22,8 +22,6 @@ namespace Netty.NET.Handler.Codec.Http.WebSocketx;
  * Defines the common schemes used for the WebSocket protocol as defined by
  * <a href="https://tools.ietf.org/html/rfc6455">rfc6455</a>.
  */
-// CLR: equals(Object) and hashCode() override Equals(object) and GetHashCode(); name() and port() are Name() and
-// Port(), as core's HttpScheme.
 public sealed class WebSocketScheme
 {
     /**

@@ -23,9 +23,6 @@ namespace Netty.NET.Example.Http.Upload;
 /**
  * Handler that just dumps the contents of the response from the server
  */
-// CLR: HttpObject/HttpResponse/HttpContent/LastHttpContent are the I-prefixed codec-http interfaces.
-// System.err.println is Console.Error.WriteLine, printStackTrace() writes the exception to Console.Error and
-// ctx.channel().close() is CloseAsync(), whose Task is discarded as Java discards the future.
 public class HttpUploadClientHandler : SimpleChannelInboundHandler<IHttpObject>
 {
     private bool readingChunks;

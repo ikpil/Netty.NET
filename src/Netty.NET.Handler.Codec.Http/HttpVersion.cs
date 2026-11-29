@@ -28,17 +28,7 @@ namespace Netty.NET.Handler.Codec.Http;
  * <a href="https://en.wikipedia.org/wiki/Real_Time_Streaming_Protocol">RTSP</a> and
  * <a href="https://en.wikipedia.org/wiki/Internet_Content_Adaptation_Protocol">ICAP</a>.
  */
-// CLR: Comparable<HttpVersion> is IComparable<HttpVersion> (CompareTo keeps its BCL name); String.compareTo is the
-// ordinal UTF-16 comparison string.CompareOrdinal. The reference comparisons text == HTTP_1_1_STRING are
-// ReferenceEquals (both languages intern string literals). toUpperCase(Locale.US) is ToUpperInvariant(),
-// "converted to uppercase using the casing rules of the invariant culture", so the Turkish dotted I is never
-// produced (https://learn.microsoft.com/en-us/dotnet/api/system.string.toupperinvariant?view=net-10.0).
-// Character.isISOControl ('\u0000' through '\u001F' or '\u007F' through '\u009F') is char.IsControl (the Unicode
-// control category, the same code points:
-// https://learn.microsoft.com/en-us/dotnet/api/system.char.iscontrol?view=net-10.0), and Character.isWhitespace
-// keeps the Java rule in IsJavaWhitespace, because char.IsWhiteSpace also accepts the no-break spaces that Java
-// excludes (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Character.html).
-// IllegalArgumentException is ArgumentException.
+// Keep Java's whitespace rule, which excludes nonbreaking spaces that char.IsWhiteSpace accepts.
 public class HttpVersion : IComparable<HttpVersion>
 {
 
@@ -205,8 +195,6 @@ public class HttpVersion : IComparable<HttpVersion>
         return false;
     }
 
-    // CLR: Character.isWhitespace(char): a space, line or paragraph separator other than the no-break spaces
-    // ' ', ' ' and ' ', or one of '\t', '\n', '\u000B', '\f', '\r', '\u001C'-'\u001F'.
     internal static bool IsJavaWhitespace(char c)
     {
         switch (c)

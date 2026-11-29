@@ -19,7 +19,6 @@ namespace Netty.NET.Handler.Codec.Socksx.V4;
 /**
  * An abstract {@link Socks4Message}.
  */
-// CLR: the final version() is a sealed override of AbstractSocksMessage.Version().
 public abstract class AbstractSocks4Message : AbstractSocksMessage, ISocks4Message
 {
     public sealed override SocksVersion Version()

@@ -30,10 +30,6 @@ namespace Netty.NET.Handler.Codec.Http;
  * <a href="https://en.wikipedia.org/wiki/Real_Time_Streaming_Protocol">RTSP</a> and
  * <a href="https://en.wikipedia.org/wiki/Internet_Content_Adaptation_Protocol">ICAP</a>.
  */
-// CLR: Comparable<HttpResponseStatus> is IComparable<HttpResponseStatus>. Integer.parseInt(String), which accepts
-// an optional sign and decimal digits only, is int.Parse with NumberStyles.AllowLeadingSign and the invariant
-// culture; the AsciiString overloads are the Common AsciiString.ParseInt members. The Java catch (Exception) that
-// rewraps a parse failure as IllegalArgumentException is catch (Exception) with ArgumentException.
 public class HttpResponseStatus : IComparable<HttpResponseStatus>
 {
 
@@ -521,7 +517,6 @@ public class HttpResponseStatus : IComparable<HttpResponseStatus>
         }
     }
 
-    // CLR: java.lang.Integer.parseInt(String) (static import).
     private static int ParseInt(string s)
     {
         return int.Parse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);

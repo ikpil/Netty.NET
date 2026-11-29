@@ -45,8 +45,6 @@ public class IdleStateEvent
      * @param state the {@link IdleStateEvent} which triggered the event.
      * @param first {@code true} if its the first idle event for the {@link IdleStateEvent}.
      */
-    // CLR: IdleState is a C# enum, a value type that cannot be null, so ObjectUtil.checkNotNull(state, "state") has no
-    // counterpart (https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/enum).
     protected IdleStateEvent(IdleState state, bool first)
     {
         this.state = state;
@@ -69,7 +67,6 @@ public class IdleStateEvent
         return first;
     }
 
-    // CLR: the enum's ToString() is its constant name, as the Java enum's toString()/name().
     public override string ToString()
     {
         return StringUtil.SimpleClassName(this) + '(' + state + (first ? ", first" : "") + ')';

@@ -22,15 +22,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Example.Stomp.WebSocket;
 
-// CLR: the source overrides the protected encode as public only to call it from StompWebSocketProtocolCodec; "An
-// override declaration can't change the accessibility of the virtual method"
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override), so Encode is a public new
-// member that calls base.Encode (the codec-http2 builders widen protected methods the same way,
-// docs/codec-http2-porting.md), and the encoder's own pipeline path still dispatches to StompSubframeEncoder.Encode,
-// which the source's override only forwards to. The convert methods narrow their object returns to WebSocketFrame
-// with C# 9 covariant override returns, as the source narrows them. The Java interfaces StompFrame,
-// StompHeadersSubframe, StompContentSubframe, LastStompContentSubframe, StompSubframe and StompHeaders are the
-// I-prefixed interfaces, List<Object> is IList<object>, and startsWith is an ordinal StartsWith.
 public class StompWebSocketFrameEncoder : StompSubframeEncoder
 {
 

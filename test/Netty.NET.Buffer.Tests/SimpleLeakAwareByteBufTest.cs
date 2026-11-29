@@ -27,12 +27,8 @@ public class SimpleLeakAwareByteBufTest : BigEndianHeapByteBufTest
     private readonly Type clazz;
     private readonly Queue<NoopResourceLeakTracker<ByteBuf>> trackers = new Queue<NoopResourceLeakTracker<ByteBuf>>();
 
-    // CLR: the base constructor runs the original init() (it allocates the fixture buffer through
-    // NewBuffer); the derived constructor body then performs this fixture's init() step.
     public SimpleLeakAwareByteBufTest()
     {
-        // CLR: a C# field initializer cannot call the instance method leakClass() (CS0236,
-        // https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0236), so it is assigned here.
         clazz = LeakClass();
         trackers.Clear();
     }
@@ -50,9 +46,6 @@ public class SimpleLeakAwareByteBufTest : BigEndianHeapByteBufTest
         return leakAwareBuf;
     }
 
-    // CLR: private protected keeps the original subclass hook while returning the internal
-    // SimpleLeakAwareByteBuf type from a public fixture (CS0051,
-    // https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/private-protected).
     private protected virtual SimpleLeakAwareByteBuf Wrap(ByteBuf buffer, IResourceLeakTracker<ByteBuf> tracker)
     {
         return new SimpleLeakAwareByteBuf(buffer, tracker);
@@ -168,13 +161,11 @@ public class SimpleLeakAwareByteBufTest : BigEndianHeapByteBufTest
         }
     }
 
-    // CLR: xUnit runs only public test methods, so the enum used as their parameter is public (CS0051).
     public enum ReleaseMechanism
     {
         RELEASE, RELEASE_COUNTED
     }
 
-    // CLR: @EnumSource supplies every constant; MemberData enumerates Enum.GetValues the same way.
     public static IEnumerable<object[]> ReleaseMechanisms()
     {
         foreach (ReleaseMechanism mechanism in Enum.GetValues<ReleaseMechanism>())
@@ -195,11 +186,6 @@ public class SimpleLeakAwareByteBufTest : BigEndianHeapByteBufTest
         Assert.Contains(nameof(OriginalCloseCall), StackTraceOf(irce));
     }
 
-    // CLR: AssertJ hasStackTraceContaining inspects Throwable.printStackTrace output, which also prints
-    // suppressed exceptions (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Throwable.html#printStackTrace()).
-    // Exception.ToString covers only the exception and its inner exceptions
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.exception.tostring?view=net-10.0), and the port keeps
-    // suppressed exceptions in ThrowableUtil (src/Netty.NET.Common/Internal/ThrowableUtil.cs), so they are appended.
     private static string StackTraceOf(Exception exception)
     {
         StringBuilder text = new StringBuilder(exception.ToString());
@@ -210,8 +196,6 @@ public class SimpleLeakAwareByteBufTest : BigEndianHeapByteBufTest
         return text.ToString();
     }
 
-    // CLR: NoInlining keeps this frame in the recorded close stack trace
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.runtime.compilerservices.methodimploptions?view=net-10.0).
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void OriginalCloseCall(ByteBuf buf, ReleaseMechanism mechanism)
     {
@@ -221,8 +205,6 @@ public class SimpleLeakAwareByteBufTest : BigEndianHeapByteBufTest
                 buf.Release();
                 break;
             case ReleaseMechanism.RELEASE_COUNTED:
-                // CLR: release() and release(int) are one ByteBuf.Release(int decrement = 1) method
-                // (src/Netty.NET.Buffer/ByteBuf.cs); the explicit count keeps the original call shape.
                 buf.Release(1);
                 break;
             default:

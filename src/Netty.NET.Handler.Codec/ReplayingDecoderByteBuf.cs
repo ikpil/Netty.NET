@@ -32,34 +32,15 @@ namespace Netty.NET.Handler.Codec;
 /**
  * Special {@link ByteBuf} implementation which is used by the {@link ReplayingDecoder}
  */
-// CLR: the C# ByteBuf merges the abstract ByteBuf and AbstractByteBuf. Its index members (readerIndex()/
-// readerIndex(int), writerIndex()/writerIndex(int), readableBytes(), writableBytes(), maxWritableBytes(),
-// maxCapacity(), isReadable(), isWritable(), setIndex, clear, mark/resetReaderIndex and mark/resetWriterIndex) are
-// non-virtual and read this instance's own index fields, and "You can't override a non-virtual or static method"
-// (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override). So this view keeps its own
-// indices in step with the wrapped buffer: PullIndices copies the wrapped reader index and keeps the writer index at
-// int.MaxValue (Capacity) while not terminated, or at the wrapped writer index once terminated. ReadableBytes,
-// IsReadable(), WritableBytes, MaxWritableBytes and IsWritable() then return what the Java overrides return, except
-// that once terminated WritableBytes/MaxWritableBytes/IsWritable() follow the wrapped capacity (Java: 0/0/false).
-// Remaining differences: WriterIndex reads int.MaxValue while not terminated (Java: the wrapped writer index);
-// MaxCapacity stays int.MaxValue (Java: capacity()); clear, setIndex, writerIndex(int), markWriterIndex and
-// resetWriterIndex change this view's indices instead of throwing; markReaderIndex/resetReaderIndex use this view's
-// mark (Java: the wrapped buffer's); and a reader index set through the ReaderIndex property or ResetReaderIndex()
-// reaches the wrapped buffer at the next operation that uses the wrapped reader index or when ReplayingDecoder calls
-// FlushReaderIndex (Java: at once, so an out-of-range index throws there).
 internal sealed class ReplayingDecoderByteBuf : ByteBuf
 {
-    // CLR: every closed ReplayingDecoder<S> reads the same pooled Signal (see ReplayingDecoder<S>.REPLAY).
     private static readonly Signal REPLAY = ReplayingDecoder<object>.REPLAY;
 
     private ByteBuf buffer;
     private bool terminated;
-    // CLR: the cached SwappedByteBuf of order(ByteOrder) is omitted with that deprecated method (see below).
 
-    // CLR: the reader index last copied between this view and the wrapped buffer (see FlushReaderIndex).
     private int syncedReaderIndex;
 
-    // CLR: @SuppressWarnings("checkstyle:StaticFinalBuffer") has no C# counterpart; its comment follows.
     // Unpooled.EMPTY_BUFFER is not writeable or readable.
     internal static readonly ReplayingDecoderByteBuf EMPTY_BUFFER = new ReplayingDecoderByteBuf(Unpooled.EmptyBuffer);
 
@@ -68,7 +49,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         EMPTY_BUFFER.Terminate();
     }
 
-    // CLR: the indices are bounded by Capacity, which is int.MaxValue while not terminated.
     internal ReplayingDecoderByteBuf() : base(int.MaxValue)
     {
     }
@@ -81,14 +61,12 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
     internal void SetCumulation(ByteBuf buffer)
     {
         this.buffer = buffer;
-        // CLR: this view's indices follow the new buffer (see the class comment).
         PullIndices();
     }
 
     internal void Terminate()
     {
         terminated = true;
-        // CLR: the writer index becomes the wrapped writer index (see the class comment).
         PullIndices();
     }
 
@@ -108,8 +86,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         set => throw Reject();
     }
 
-    // CLR: The source returns capacity().
-
     public override IByteBufAllocator Alloc()
     {
         return buffer.Alloc();
@@ -126,17 +102,13 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
 
     public override bool IsDirect => buffer.IsDirect;
 
-    // CLR: hasArray(), array(), arrayOffset(), hasMemoryAddress() and memoryAddress() have no ByteBuf counterpart; the
-    // Buffer port replaces them with borrowed Memory (MemoryMarshal.TryGetArray) and scoped pins.
-
-    // CLR: The source throws reject().
+    // The Buffer port replaces them with borrowed Memory (MemoryMarshal.TryGetArray) and scoped pins.
 
     public override bool Equals(object obj)
     {
         return ReferenceEquals(this, obj);
     }
 
-    // CLR: IEquatable<ByteBuf>.Equals is the same identity check as equals(Object).
     public override bool Equals(ByteBuf other)
     {
         return ReferenceEquals(this, other);
@@ -191,7 +163,7 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         return buffer.GetBoolean(index);
     }
 
-    // CLR: GetByte returns the unsigned octet, so it also is getUnsignedByte(int).
+    // GetByte returns the unsigned octet, so it also is getUnsignedByte(int).
     public override byte GetByte(int index)
     {
         CheckIndex(index, 1);
@@ -199,8 +171,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         return buffer.GetByte(index);
     }
 
-    // CLR: getBytes(int, byte[], int, int) and getBytes(int, byte[]) are this Span overload; the source's rejecting
-    // getBytes(int, ByteBuffer) has no separate CLR overload.
     public override ByteBuf GetBytes(int index, Span<byte> dst)
     {
         CheckIndex(index, dst.Length);
@@ -227,7 +197,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: GatheringByteChannel is Socket, as in the Buffer port; the Async overload is the same rejected operation.
     public override int GetBytes(int index, Socket @out, int length)
     {
         throw Reject();
@@ -239,7 +208,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: FileChannel is SafeFileHandle, as in the Buffer port; the Async overload is the same rejected operation.
     public override int GetBytes(int index, SafeFileHandle @out, long position, int length)
     {
         throw Reject();
@@ -251,7 +219,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: OutputStream is Stream, as in the Buffer port; the Async overload is the same rejected operation.
     public override ByteBuf GetBytes(int index, Stream @out, int length)
     {
         throw Reject();
@@ -411,7 +378,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
 
     public override int BytesBefore(byte value)
     {
-        // CLR: the wrapped buffer searches from its reader index (see FlushReaderIndex).
         FlushReaderIndex();
         int bytes = buffer.BytesBefore(value);
         if (bytes < 0)
@@ -424,7 +390,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
 
     public override int BytesBefore(int length, byte value)
     {
-        // CLR: the wrapped buffer's reader index is this view's (see FlushReaderIndex).
         FlushReaderIndex();
 
         return BytesBefore(buffer.ReaderIndex, length, value);
@@ -454,10 +419,8 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         }
     }
 
-    // CLR: ByteProcessor is Func<byte, bool> in the Buffer port (Netty.NET.Common.ByteProcessor holds the constants).
     public override int ForEachByte(Func<byte, bool> processor)
     {
-        // CLR: the wrapped buffer iterates its readable bytes (see FlushReaderIndex).
         FlushReaderIndex();
         int ret = buffer.ForEachByte(processor);
         if (ret < 0)
@@ -498,7 +461,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
     {
         if (terminated)
         {
-            // CLR: the wrapped buffer iterates its readable bytes (see FlushReaderIndex).
             FlushReaderIndex();
 
             return buffer.ForEachByteDesc(processor);
@@ -519,19 +481,12 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         return buffer.ForEachByteDesc(index, length, processor);
     }
 
-    // CLR: markReaderIndex() and markWriterIndex() are non-virtual (see the class comment); the source delegates the
-    // former to the wrapped buffer and throws reject() from the latter.
-
     // CLR: order() and order(ByteOrder) are not ported: ByteBuf.order is @deprecated "use the Little Endian
     // accessors, e.g. getShortLE, getIntLE instead of creating a buffer with swapped endianness", and the Buffer
     // port has explicit BE/LE accessors and no SwappedByteBuf.
 
-    // CLR: isReadable() is non-virtual; while not terminated this view's writer index is int.MaxValue, so it is true
-    // as the source's "!terminated || buffer.isReadable()" (see the class comment).
-
     public override bool IsReadable(int size)
     {
-        // CLR: the wrapped buffer counts from its reader index (see FlushReaderIndex).
         FlushReaderIndex();
         return !terminated || buffer.IsReadable(size);
     }
@@ -544,7 +499,7 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         return PullIndices(buffer.ReadBoolean());
     }
 
-    // CLR: ReadByte returns the unsigned octet, so it also is readUnsignedByte().
+    // ReadByte returns the unsigned octet, so it also is readUnsignedByte().
     public override byte ReadByte()
     {
         CheckReadableBytes(1);
@@ -552,8 +507,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         return PullIndices(buffer.ReadByte());
     }
 
-    // CLR: readBytes(byte[], int, int) and readBytes(byte[]) are this Span overload; the source's rejecting
-    // readBytes(ByteBuffer) has no separate CLR overload.
     public override ByteBuf ReadBytes(Span<byte> dst)
     {
         CheckReadableBytes(dst.Length);
@@ -586,7 +539,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         return this;
     }
 
-    // CLR: GatheringByteChannel is Socket, as in the Buffer port; the Async overload is the same rejected operation.
     public override int ReadBytes(Socket @out, int length)
     {
         throw Reject();
@@ -598,7 +550,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: FileChannel is SafeFileHandle, as in the Buffer port; the Async overload is the same rejected operation.
     public override int ReadBytes(SafeFileHandle @out, long position, int length)
     {
         throw Reject();
@@ -631,7 +582,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         return PullIndices(buffer.ReadRetainedSlice(length));
     }
 
-    // CLR: OutputStream is Stream, as in the Buffer port; the Async overload is the same rejected operation.
     public override ByteBuf ReadBytes(Stream @out, int length)
     {
         throw Reject();
@@ -641,9 +591,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
     {
         throw Reject();
     }
-
-    // CLR: readerIndex() and readerIndex(int readerIndex) are the non-virtual ReaderIndex property, which this view
-    // keeps equal to the wrapped reader index (see the class comment and FlushReaderIndex).
 
     public override int ReadInt()
     {
@@ -778,9 +725,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         return PullIndices(buffer.ReadString(length, charset));
     }
 
-    // CLR: resetReaderIndex() and resetWriterIndex() are non-virtual (see the class comment); the source delegates
-    // the former to the wrapped buffer and throws reject() from the latter.
-
     public override ByteBuf SetBoolean(int index, bool value)
     {
         throw Reject();
@@ -791,8 +735,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: setBytes(int, byte[], int, int), setBytes(int, byte[]) and setBytes(int, ByteBuffer) are this ReadOnlySpan
-    // overload.
     public override ByteBuf SetBytes(int index, ReadOnlySpan<byte> src)
     {
         throw Reject();
@@ -813,7 +755,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: InputStream is Stream, as in the Buffer port; the Async overload is the same rejected operation.
     public override int SetBytes(int index, Stream @in, int length)
     {
         throw Reject();
@@ -830,7 +771,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: ScatteringByteChannel is Socket, as in the Buffer port; the Async overload is the same rejected operation.
     public override int SetBytes(int index, Socket @in, int length)
     {
         throw Reject();
@@ -842,7 +782,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: FileChannel is SafeFileHandle, as in the Buffer port; the Async overload is the same rejected operation.
     public override int SetBytes(int index, SafeFileHandle @in, long position, int length)
     {
         throw Reject();
@@ -853,8 +792,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
     {
         throw Reject();
     }
-
-    // CLR: The source throws reject().
 
     public override ByteBuf SetInt(int index, int value)
     {
@@ -896,7 +833,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: the Buffer port's SetChar takes a char (setChar(int, int) in the source).
     public override ByteBuf SetChar(int index, char value)
     {
         throw Reject();
@@ -945,10 +881,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         return buffer.RetainedSlice(index, length);
     }
 
-    // CLR: nioBufferCount() has no ByteBuf counterpart. nioBuffer() and nioBuffers() are the non-virtual
-    // ReadableMemory and ReadableSequence properties, which range over ReadableBytes and so reach CheckIndex below
-    // (REPLAY while not terminated) instead of throwing reject().
-
     public override ReadOnlyMemory<byte> AsReadOnlyMemory(int index, int length)
     {
         CheckIndex(index, length);
@@ -963,7 +895,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         return buffer.AsReadOnlySequence(index, length);
     }
 
-    // CLR: internalNioBuffer(int, int) is AsMemory, the writable borrowed view of a range.
     public override Memory<byte> AsMemory(int index, int length)
     {
         CheckIndex(index, length);
@@ -983,8 +914,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: the widx part reads the wrapped writer index, which the source's writerIndex() returns (this view's
-    // WriterIndex is int.MaxValue while not terminated); numbers use the invariant culture.
     public override string ToString()
     {
         return StringUtil.SimpleClassName(this) + '(' +
@@ -1002,9 +931,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         return false;
     }
 
-    // CLR: writableBytes() and maxWritableBytes() are non-virtual; they are 0 while not terminated, as in the source
-    // (see the class comment).
-
     public override ByteBuf WriteBoolean(bool value)
     {
         throw Reject();
@@ -1015,7 +941,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: writeBytes(byte[], int, int), writeBytes(byte[]) and writeBytes(ByteBuffer) are this ReadOnlySpan overload.
     public override ByteBuf WriteBytes(ReadOnlySpan<byte> src)
     {
         throw Reject();
@@ -1036,7 +961,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: InputStream is Stream, as in the Buffer port; the Async overload is the same rejected operation.
     public override int WriteBytes(Stream @in, int length)
     {
         throw Reject();
@@ -1047,7 +971,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: ScatteringByteChannel is Socket, as in the Buffer port; the Async overload is the same rejected operation.
     public override int WriteBytes(Socket @in, int length)
     {
         throw Reject();
@@ -1058,7 +981,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: FileChannel is SafeFileHandle, as in the Buffer port; the Async overload is the same rejected operation.
     public override int WriteBytes(SafeFileHandle @in, long position, int length)
     {
         throw Reject();
@@ -1105,9 +1027,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: writerIndex() and writerIndex(int) are the non-virtual WriterIndex property (see the class comment); the
-    // source returns the wrapped writer index and throws reject() from the setter.
-
     public override ByteBuf WriteShort(int value)
     {
         throw Reject();
@@ -1118,7 +1037,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: the Buffer port's WriteChar takes a char (writeChar(int) in the source).
     public override ByteBuf WriteChar(char value)
     {
         throw Reject();
@@ -1134,7 +1052,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: CharSequence/Charset are ReadOnlySpan<char>/Encoding in the Buffer port.
     public override int SetCharSequence(int index, ReadOnlySpan<char> sequence, Encoding charset)
     {
         throw Reject();
@@ -1145,8 +1062,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: hides ByteBuf.CheckIndex (new modifier,
-    // https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/new-modifier).
     private new void CheckIndex(int index, int length)
     {
         if (index + length > buffer.WriterIndex)
@@ -1155,8 +1070,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         }
     }
 
-    // CLR: hides ByteBuf.CheckReadableBytes (new modifier); this view's reader index is pushed first, since the
-    // wrapped readable bytes are counted from the wrapped reader index (see FlushReaderIndex).
     private new void CheckReadableBytes(int readableBytes)
     {
         FlushReaderIndex();
@@ -1173,20 +1086,17 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
 
     public override int RefCnt => buffer.RefCnt;
 
-    // CLR: retain() and retain(int increment) are one method with a default argument in the Buffer port.
     public override ByteBuf Retain(int increment = 1)
     {
         throw Reject();
     }
 
-    // CLR: touch() and touch(Object hint) are one method with a default argument in the Buffer port.
     public override ByteBuf Touch(object hint = null)
     {
         buffer.Touch(hint);
         return this;
     }
 
-    // CLR: release() and release(int decrement) are one method with a default argument in the Buffer port.
     public override bool Release(int decrement = 1)
     {
         throw Reject();
@@ -1197,17 +1107,11 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: UnsupportedOperationException is NotSupportedException.
     private static NotSupportedException Reject()
     {
         return new NotSupportedException("not a replayable operation");
     }
 
-    // CLR: the Buffer port's storage hooks, which other buffers use when this buffer is the source of a copy. Reads
-    // check the range as getBytes(int, byte[], int, int) does and then use the wrapped buffer's public views (a derived
-    // class cannot reach the wrapped buffer's protected hooks, "only if the access occurs through a variable of the
-    // derived class type", https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/protected-internal);
-    // writes are rejected as the set*/write* operations are.
     protected override Memory<byte> GetMemoryCore(int index, int length)
     {
         throw Reject();
@@ -1259,7 +1163,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: a protected internal member overridden from another assembly is protected.
     protected override void SetBytesFromIoCore(int index, ReadOnlySpan<byte> source)
     {
         throw Reject();
@@ -1270,8 +1173,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    // CLR: copies the wrapped reader index to this view (clamped for a released buffer, whose capacity may have
-    // shrunk), and the writer index described in the class comment.
     private void PullIndices()
     {
         ByteBuf buffer = this.buffer;
@@ -1286,16 +1187,12 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         syncedReaderIndex = readerIndex;
     }
 
-    // CLR: PullIndices after a delegated read, returning the read's result.
     private T PullIndices<T>(T result)
     {
         PullIndices();
         return result;
     }
 
-    // CLR: copies this view's reader index to the wrapped buffer if it was set through the non-virtual ReaderIndex
-    // property or ResetReaderIndex() since the last copy (the source's readerIndex(int) and resetReaderIndex() update
-    // the wrapped buffer at once). ReplayingDecoder calls it before it reads the cumulation's reader index.
     internal void FlushReaderIndex()
     {
         int readerIndex = ReaderIndex;

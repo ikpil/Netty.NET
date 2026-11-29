@@ -22,10 +22,8 @@ namespace Netty.NET.Handler.Codec;
 /**
  * Thrown if an unsupported message is received by an codec.
  */
-// CLR: serialVersionUID is JVM serialization metadata and has no counterpart.
 public class UnsupportedMessageTypeException : CodecException
 {
-    // CLR: Class<?>... is params Type[].
     public UnsupportedMessageTypeException(
             object message, params Type[] expectedTypes)
         : base(Message(
@@ -49,7 +47,6 @@ public class UnsupportedMessageTypeException : CodecException
     {
     }
 
-    // CLR: the Java helper name hides the inherited Exception.Message property, hence 'new'.
     private static new string Message(
             string actualType, params Type[] expectedTypes)
     {

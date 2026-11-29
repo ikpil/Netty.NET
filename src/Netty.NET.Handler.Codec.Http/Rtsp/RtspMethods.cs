@@ -23,11 +23,6 @@ namespace Netty.NET.Handler.Codec.Rtsp;
 /**
  * The request getMethod of RTSP.
  */
-// CLR: the final class with a private constructor is a static class; the static initializer block is the static
-// constructor, which runs after the field initializers. HashMap<String, HttpMethod> is Dictionary<string, HttpMethod>
-// and get() is TryGetValue (null when absent). toUpperCase(Locale.US) is ToUpperInvariant, whose invariant casing never
-// maps 'i' to U+0130 (https://learn.microsoft.com/en-us/dotnet/api/system.string.toupperinvariant?view=net-10.0, the
-// mapping core HttpVersion uses). HttpMethod.toString() is ToString(), which returns the name as in Java.
 public static class RtspMethods
 {
 

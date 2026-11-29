@@ -33,12 +33,7 @@ namespace Netty.NET.Transport.Channels.Sockets;
 /**
  * The default {@link NioDatagramChannelConfig} implementation.
  */
-// CLR: DefaultDatagramChannelConfig and its NIO subclass NioDatagramChannelConfig are one class over
-// the CLR UDP Socket. Multicast TTL, interface and loopback follow the NIO channel-option forms
-// (IP_MULTICAST_TTL, IP_MULTICAST_IF) rather than java.net.MulticastSocket. The disabled-loopback
-// contract of DatagramChannelConfig is kept with !Socket.MulticastLoopback. Linux dual-mode sockets
-// mirror multicast TTL, loopback and traffic class to the IPv4 level. Typed accessors wrap
-// SocketException in ChannelException where the source wraps java.net.SocketException/IOException.
+// The disabled-loopback contract of DatagramChannelConfig is kept with !Socket.MulticastLoopback.
 #pragma warning disable CS0612, CS0618 // The source config supports the deprecated active-on-registration option.
 public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChannelConfig
 {
@@ -176,8 +171,6 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
         _activeOnOpen = activeOnOpen;
     }
 
-    // CLR: Socket.EnableBroadcast reads and writes SO_BROADCAST.
-    // https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socket.enablebroadcast
     public bool IsBroadcast()
     {
         try
@@ -218,27 +211,23 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
         return this;
     }
 
-    // CLR: DatagramSocket.getLocalAddress() is the wildcard address while unbound.
+    // DatagramSocket.getLocalAddress() is the wildcard address while unbound.
     private static bool IsAnyLocalAddress(EndPoint local)
     {
         return local is not IPEndPoint ip || AbstractChannel.IsAnyLocalAddress(ip.Address);
     }
 
-    // CLR: PlatformDependent.maybeSuperUser(); see AbstractChannel.MaybeSuperUser.
     private static bool MaybeSuperUser()
     {
         return AbstractChannel.MaybeSuperUser();
     }
 
-    // CLR: NioDatagramChannelConfig returns an address of the IP_MULTICAST_IF interface; the CLR
-    // socket uses the interface's first unicast address of the socket family.
     public IPAddress GetInterface()
     {
         NetworkInterface inf = GetNetworkInterface();
         return inf == null ? null : NioDatagramChannel.InterfaceAddress(inf, _javaSocket.AddressFamily);
     }
 
-    // CLR: NetworkInterface.getByInetAddress is the local interface owning the unicast address.
     public virtual IDatagramChannelConfig SetInterface(IPAddress interfaceAddress)
     {
         SetNetworkInterface(NioDatagramChannel.FindInterface(interfaceAddress)
@@ -246,8 +235,6 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
         return this;
     }
 
-    // CLR: !Socket.MulticastLoopback keeps the DatagramChannelConfig disabled-loopback contract.
-    // https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socket.multicastloopback
     public bool IsLoopbackModeDisabled()
     {
         try
@@ -288,8 +275,6 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
         }
     }
 
-    // CLR: IPv4 IP_MULTICAST_IF holds an interface address and IPv6 IPV6_MULTICAST_IF an interface
-    // index; both map back to a NetworkInterface. The unset value (any address or index 0) is null.
     internal NetworkInterface GetNetworkInterface0()
     {
         if (_javaSocket.AddressFamily == AddressFamily.InterNetwork)
@@ -330,7 +315,6 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
         return this;
     }
 
-    // CLR: SocketOptionName.ReuseAddress at the socket level is SO_REUSEADDR.
     public bool IsReuseAddress()
     {
         try
@@ -357,8 +341,6 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
         return this;
     }
 
-    // CLR: Socket.ReceiveBufferSize reads and writes SO_RCVBUF.
-    // https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socket.receivebuffersize
     public int GetReceiveBufferSize()
     {
         try
@@ -375,8 +357,6 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
     {
         try
         {
-            // CLR: DatagramSocket.setReceiveBufferSize rejects size <= 0 with IllegalArgumentException; the Socket
-            // property accepts 0 (https://learn.microsoft.com/dotnet/api/system.net.sockets.socket.receivebuffersize).
             if (receiveBufferSize <= 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(receiveBufferSize), receiveBufferSize, "Invalid receive size");
@@ -392,7 +372,6 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
         return this;
     }
 
-    // CLR: Socket.SendBufferSize reads and writes SO_SNDBUF.
     public int GetSendBufferSize()
     {
         try
@@ -409,7 +388,6 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
     {
         try
         {
-            // CLR: DatagramSocket.setSendBufferSize rejects size <= 0 with IllegalArgumentException.
             if (sendBufferSize <= 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(sendBufferSize), sendBufferSize, "Invalid send size");
@@ -425,9 +403,6 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
         return this;
     }
 
-    // CLR: SocketOptionName.MulticastTimeToLive is the multicast TTL (IP_MULTICAST_TTL or
-    // IPV6_MULTICAST_HOPS at the socket family level), not the unicast Socket.Ttl.
-    // https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socketoptionname
     public int GetTimeToLive()
     {
         try
@@ -440,7 +415,6 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
         }
     }
 
-    // CLR: the NIO IP_MULTICAST_TTL option rejects values outside 0..255 before the native call.
     public virtual IDatagramChannelConfig SetTimeToLive(int ttl)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(ttl);
@@ -478,7 +452,6 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
         }
     }
 
-    // CLR: the JDK socket rejects traffic classes outside 0..255 before the native call.
     public virtual IDatagramChannelConfig SetTrafficClass(int trafficClass)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(trafficClass);

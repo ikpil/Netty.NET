@@ -24,9 +24,6 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Quic.Tests;
 
-// CLR: The ImmediateEventExecutor promises are TaskCompletionSources (Promise<Throwable>.setSuccess(cause) is
-// TrySetResult(cause), PromiseNotifier a continuation that completes the promise like the write Task,
-// await().isSuccess() an awaited Task that completed successfully).
 public class QuicStreamTypeTest : AbstractQuicTest
 {
 

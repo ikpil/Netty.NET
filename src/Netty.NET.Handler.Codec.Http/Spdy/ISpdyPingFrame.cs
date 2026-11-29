@@ -19,7 +19,6 @@ namespace Netty.NET.Handler.Codec.Spdy;
 /**
  * A SPDY Protocol PING Frame
  */
-// CLR: the Java interface takes the I prefix (owner rule).
 public interface ISpdyPingFrame : ISpdyFrame
 {
 

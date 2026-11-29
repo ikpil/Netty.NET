@@ -22,7 +22,6 @@ namespace Netty.NET.Handler.Codec.Http2;
  * A {@link Http2FlowController} for controlling the flow of outbound {@code DATA} frames to the remote
  * endpoint.
  */
-// CLR: the nested interfaces FlowControlled and Listener take the I prefix.
 public interface IHttp2RemoteFlowController : IHttp2FlowController
 {
     /**

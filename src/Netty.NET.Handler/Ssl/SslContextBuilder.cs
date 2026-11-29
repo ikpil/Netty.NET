@@ -28,26 +28,10 @@ namespace Netty.NET.Handler.Ssl;
 /**
  * Builder for configuring a new SslContext for creation.
  */
-// CLR: the fluent API is kept with the JSSE/JCA parameter types mapped to the BCL types the SslStream options take
-// (owner decision 2026-11-24, docs/handler-ssl-design.md; as pkitesting X509Bundle maps them,
-// src/Netty.NET.PkiTesting/X509Bundle.cs): PrivateKey is AsymmetricAlgorithm, X509Certificate is X509Certificate2,
-// File/InputStream are FileInfo/System.IO.Stream, Iterable is IEnumerable, TrustManagerFactory is X509ChainPolicy (the
-// options' CertificateChainPolicy, "an optional customized policy for remote certificate validation",
-// https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslclientauthenticationoptions?view=net-10.0),
-// TrustManager is a RemoteCertificateValidationCallback, KeyManagerFactory is SslStreamCertificateContext (the options'
-// ServerCertificateContext/ClientCertificateContext) and KeyManager is the ServerCertificateSelectionCallback of a server
-// or the LocalCertificateSelectionCallback of a client (the two BCL delegates that pick the local certificate per
-// connection, https://learn.microsoft.com/en-us/dotnet/api/system.net.security.servercertificateselectioncallback?view=net-10.0,
-// https://learn.microsoft.com/en-us/dotnet/api/system.net.security.localcertificateselectioncallback?view=net-10.0). A
-// callback is kept in its own field next to the factory field (the JCA TrustManagerFactoryWrapper/KeyManagerFactoryWrapper
-// that wrap them are jvm-only-replaced) and setting either clears the other, as setting a factory clears the
-// certificates. SecureRandom is RandomNumberGenerator. The JCA java.security.Provider of sslContextProvider(Provider)
-// has no counterpart and OpenSslCredential (addCredential/addCredentials) is library-not-ported; their Javadoc is
-// recorded. SNIServerName is the host name string: only SNIHostName is supported, and SslStream sends the
-// SslClientAuthenticationOptions.TargetHost as the SNI name. KeyStore.getDefaultType() is "PKCS12" (the SunJSSE KeyStore,
-// JSSE Reference Guide table 8-1; the BCL writes PKCS #12, see SslContext.BuildKeyStore). Map.Entry[] of the options is
-// KeyValuePair<SslContextOption, object>[] and HashMap is Dictionary. Inside this class the method names SslProvider,
-// ClientAuth and ApplicationProtocolConfig hide the types of the same names in expressions, so those are qualified.
+// A callback is kept in its own field next to the factory field (the JCA
+// TrustManagerFactoryWrapper/KeyManagerFactoryWrapper that wrap them are jvm-only-replaced) and setting either clears
+// the other, as setting a factory clears the certificates. SNIServerName is the host name string: only SNIHostName is
+// supported, and SslStream sends the SslClientAuthenticationOptions.TargetHost as the SNI name.
 public sealed class SslContextBuilder
 {
 
@@ -204,13 +188,11 @@ public sealed class SslContextBuilder
     private SslProvider provider;
     private X509Certificate2[] trustCertCollection;
     private X509ChainPolicy trustManagerFactory;
-    // CLR: the TrustManager of trustManager(TrustManager), kept as the callback (see the class comment).
     private RemoteCertificateValidationCallback trustManager;
     private X509Certificate2[] keyCertChain;
     private AsymmetricAlgorithm key;
     private string keyPassword;
     private SslStreamCertificateContext keyManagerFactory;
-    // CLR: the KeyManager of keyManager(KeyManager), kept as the callback of its side (see the class comment).
     private ServerCertificateSelectionCallback serverKeyManager;
     private LocalCertificateSelectionCallback clientKeyManager;
     private IEnumerable<string> ciphers;
@@ -279,8 +261,6 @@ public sealed class SslContextBuilder
      * Trusted certificates for verifying the remote endpoint's certificate. The file should
      * contain an X.509 certificate collection in PEM format. {@code null} uses the system default.
      */
-    // CLR: IllegalArgumentException is ArgumentException; the file is printed as File.toString() prints its path
-    // (FileInfo.ToString()).
     public SslContextBuilder TrustManager(FileInfo trustCertCollectionFile)
     {
         try
@@ -576,11 +556,6 @@ public sealed class SslContextBuilder
      * {@link KeyManager} will be created, thus all the requirements specified in
      * {@link #keyManager(KeyManagerFactory keyManagerFactory)} also apply here.
      */
-    // CLR: a KeyManager chooses the server alias for a server and the client alias for a client; SslStream takes the
-    // first as SslServerAuthenticationOptions.ServerCertificateSelectionCallback and the second as
-    // SslClientAuthenticationOptions.LocalCertificateSelectionCallback, two delegate types, so keyManager(KeyManager) has
-    // this overload and KeyManager(LocalCertificateSelectionCallback). The KeyManagerFactoryWrapper (jvm-only-replaced) is
-    // not needed; the callback is kept as it is.
     public SslContextBuilder KeyManager(ServerCertificateSelectionCallback keyManager)
     {
         if (forServer)
@@ -601,9 +576,8 @@ public sealed class SslContextBuilder
         return this;
     }
 
-    // CLR: the client-side KeyManager; see KeyManager(ServerCertificateSelectionCallback). A server builder requires a
-    // ServerCertificateSelectionCallback, as a server KeyManager must choose a server alias, and a client builder
-    // rejects one.
+    // A server builder requires a ServerCertificateSelectionCallback, as a server KeyManager must choose a server
+    // alias, and a client builder rejects one.
     public SslContextBuilder KeyManager(LocalCertificateSelectionCallback keyManager)
     {
         if (forServer)
@@ -634,11 +608,8 @@ public sealed class SslContextBuilder
      * applied to the ciphers before use. If {@code ciphers} is {@code null}, then the default
      * cipher suites will be used.
      */
-    // CLR: SslStream restricts cipher suites with a CipherSuitesPolicy, which can only be created "if you're using Linux
-    // systems with OpenSSL 1.1.1 or higher or macOS" (PlatformNotSupportedException elsewhere,
-    // https://learn.microsoft.com/en-us/dotnet/api/system.net.security.ciphersuitespolicy.-ctor?view=net-10.0); on Windows
-    // a context built with non-null ciphers therefore fails in newHandler (see JdkSslContext), while null ciphers keep
-    // the operating system's choice.
+    // On Windows a context built with non-null ciphers therefore fails in newHandler (see JdkSslContext), while null
+    // ciphers keep the operating system's choice.
     public SslContextBuilder Ciphers(IEnumerable<string> ciphers, ICipherSuiteFilter cipherFilter)
     {
         this.cipherFilter = ObjectUtil.CheckNotNull(cipherFilter, "cipherFilter");
@@ -659,7 +630,6 @@ public sealed class SslContextBuilder
      * Set the size of the cache used for storing SSL session objects. {@code 0} to use the
      * default value.
      */
-    // CLR: kept for the API; SslStream has no session cache size setting, so JdkSslContext does not apply it.
     public SslContextBuilder SessionCacheSize(long sessionCacheSize)
     {
         this.sessionCacheSize = sessionCacheSize;
@@ -680,7 +650,6 @@ public sealed class SslContextBuilder
     /**
      * Sets the client authentication mode.
      */
-    // CLR: ClientAuth is an enum (a value type), so checkNotNull has no counterpart.
     public SslContextBuilder ClientAuth(ClientAuth clientAuth)
     {
         this.clientAuth = clientAuth;
@@ -740,8 +709,6 @@ public sealed class SslContextBuilder
      * @param secureRandom the source of randomness for {@link JdkSslContext}
      *
      */
-    // CLR: kept for the API; no SslStream option takes a random source (SslClientAuthenticationOptions and
-    // SslServerAuthenticationOptions properties), so JdkSslContext does not use it.
     public SslContextBuilder SecureRandom(RandomNumberGenerator secureRandom)
     {
         this.secureRandom = secureRandom;
@@ -758,10 +725,6 @@ public sealed class SslContextBuilder
      * @param algorithm either {@code "HTTPS"}, {@code "LDAPS"}, or {@code null} (disables hostname verification).
      * @see SSLParameters#setEndpointIdentificationAlgorithm(String)
      */
-    // CLR: SslStream checks the server certificate against SslClientAuthenticationOptions.TargetHost ("The name is used
-    // for server certificate validation") and reports a mismatch as SslPolicyErrors.RemoteCertificateNameMismatch; a
-    // non-null algorithm keeps that check (one host name check for "HTTPS" and "LDAPS" alike), null clears the flag (see
-    // JdkSslContext).
     public SslContextBuilder EndpointIdentificationAlgorithm(string algorithm)
     {
         endpointIdentificationAlgorithm = algorithm;
@@ -777,9 +740,6 @@ public sealed class SslContextBuilder
      * Currently, only the {@link SNIHostName} type is supported.
      * @param serverName The server name to include in the SNI extension.
      */
-    // CLR: SNIServerName/SNIHostName have no BCL type; the host name is a string (the only supported type, so the
-    // instanceof check has no counterpart) and the client sends it as TargetHost (see the class comment), which is also
-    // the name SslStream checks the server certificate against. UnsupportedOperationException is NotSupportedException.
     public SslContextBuilder ServerName(string serverName)
     {
         if (forServer)
@@ -798,7 +758,6 @@ public sealed class SslContextBuilder
      * <p>If {@link #sslProvider(SslProvider)} is set to {@link SslProvider#OPENSSL_REFCNT} then the caller is
      * responsible for releasing this object, or else native memory may leak.
      */
-    // CLR: SSLException is AuthenticationException (thrown by the internal factories).
     public SslContext Build()
     {
         if (forServer)
@@ -818,7 +777,6 @@ public sealed class SslContextBuilder
         }
     }
 
-    // CLR: the prototype array of toArray(Iterable, T[]) only gives the element type, which the generic method knows.
     private static T[] ToArray<T>(IEnumerable<T> iterable)
     {
         if (iterable == null)

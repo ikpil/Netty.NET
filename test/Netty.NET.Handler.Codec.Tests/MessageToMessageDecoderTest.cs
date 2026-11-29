@@ -57,7 +57,6 @@ public class MessageToMessageDecoderTest
 
     private sealed class ReadCountHandler : ChannelOutboundHandlerAdapter
     {
-        // CLR: AtomicInteger is an int updated with Interlocked.
         internal int readCount;
 
         public override void Read(IChannelHandlerContext ctx)

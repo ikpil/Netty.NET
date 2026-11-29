@@ -173,7 +173,7 @@ public class SingleThreadIoEventLoop : SingleThreadEventLoop, IIoEventLoop
         _ioHandler = ioHandlerFactory.NewHandler(this);
     }
 
-    // CLR: TimeUnit.MILLISECONDS.toNanos saturates at Long.MAX_VALUE instead of overflowing.
+    // TimeUnit.MILLISECONDS.toNanos saturates at Long.MAX_VALUE instead of overflowing.
     private static long TimeUnitMillisToNanos(long millis)
     {
         return millis > long.MaxValue / 1_000_000L ? long.MaxValue : millis * 1_000_000L;
@@ -263,9 +263,9 @@ public class SingleThreadIoEventLoop : SingleThreadEventLoop, IIoEventLoop
         } while (!ConfirmShutdown() && !CanSuspend());
     }
 
-    // CLR: an immediate shutdown (StopAsync, Java's deprecated shutdown()) can arrive after the loop body checked
+    // An immediate shutdown (StopAsync, Java's deprecated shutdown()) can arrive after the loop body checked
     // isShuttingDown(), so confirmShutdown() would finish without ioHandler.prepareToDestroy() and leave registered
-    // handles open. IoHandler.prepareToDestroy() may be called multiple times, so it also precedes the confirmation.
+    // handles open.
     protected override bool ConfirmShutdown()
     {
         if (IsShuttingDown() && InEventLoop())
@@ -334,7 +334,6 @@ public class SingleThreadIoEventLoop : SingleThreadEventLoop, IIoEventLoop
         return this;
     }
 
-    // CLR: Task<IIoRegistration> replaces Future<IoRegistration>; the TaskCompletionSource is the promise.
     public Task<IIoRegistration> RegisterAsync(IIoHandle handle)
     {
         var promise = new TaskCompletionSource<IIoRegistration>(TaskCreationOptions.RunContinuationsAsynchronously);

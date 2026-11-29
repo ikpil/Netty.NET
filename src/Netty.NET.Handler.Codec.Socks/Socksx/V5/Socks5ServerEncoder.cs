@@ -24,9 +24,6 @@ namespace Netty.NET.Handler.Codec.Socksx.V5;
 /**
  * Encodes a server-side {@link Socks5Message} into a {@link ByteBuf}.
  */
-// CLR: the Class argument is a Type (MessageToByteEncoder in codec-base), @Sharable is [Sharable], instanceof is the is
-// operator and StringUtil.simpleClassName is StringUtil.SimpleClassName; numbers in messages use the invariant
-// culture.
 [Sharable]
 public class Socks5ServerEncoder : MessageToByteEncoder<ISocks5Message>
 {

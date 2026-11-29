@@ -36,7 +36,6 @@ public class SocketMultipleConnectSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestMultipleConnect0);
     }
 
-    // CLR: xUnit1024 forbids overloading the TestMultipleConnect test name.
     private async Task TestMultipleConnect0(ServerBootstrap sb, Bootstrap cb)
     {
         IChannel sc = null;
@@ -50,9 +49,6 @@ public class SocketMultipleConnectSourceTest : AbstractSocketTest
             cb.Handler(new ChannelInboundHandlerAdapter());
             cc = await cb.RegisterAsync();
             await cc.ConnectAsync(sc.LocalAddress);
-            // CLR: java.nio.channels.AlreadyConnectedException has no BCL type; the CLR socket reports the same
-            // condition as SocketException with SocketError.IsConnected
-            // (https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socketerror).
             SocketException cause = await Assert.ThrowsAsync<SocketException>(() => cc.ConnectAsync(sc.LocalAddress));
             Assert.Equal(SocketError.IsConnected, cause.SocketErrorCode);
         }
@@ -88,7 +84,6 @@ public class SocketMultipleConnectSourceTest : AbstractSocketTest
         return factories;
     }
 
-    // CLR: shared helpers of the earlier per-test fixtures, still used by SocketConnectTimingContractTest.
     internal static IByteBufAllocator SelectAllocator(bool adaptive)
     {
         return adaptive ? new AdaptiveByteBufAllocator() : PooledByteBufAllocator.Default;

@@ -28,14 +28,11 @@ namespace Netty.NET.Handler.Codec.Http.Tests;
 
 #pragma warning disable xUnit1051 // The source's writeAndFlush(...) observes no test cancellation.
 
-// CLR: xUnit creates a new test class instance for every test, so the @BeforeEach setUp() runs from the
-// constructor (https://xunit.net/docs/shared-context). @ParameterizedTest @MethodSource is a [Theory] with
-// MemberData rows, and the static imports HttpHeaderValues.CLOSE/KEEP_ALIVE/MULTIPART_MIXED are written in full
-// because HttpUtil (also imported) has members named like them. writeAndFlush(msg) is WriteAndFlushAsync(msg)
-// whose Task is discarded, as the source discards the ChannelFuture; there is no void promise, so
-// writeAndFlush(msg, channel.voidPromise()) is the same discarded call. Messages are read with
-// ReadInbound<T>/ReadOutbound<T>; assertions with messages use XunitAssertMessages.AssertM. String.toUpperCase of
-// the AsciiString is AsciiString.ToUpperCase().
+// xUnit creates a new test class instance for every test, so the @BeforeEach setUp() runs from the constructor.
+// @ParameterizedTest @MethodSource is a [Theory] with MemberData rows, and the static imports
+// HttpHeaderValues.CLOSE/KEEP_ALIVE/MULTIPART_MIXED are written in full because HttpUtil (also imported) has members
+// named like them. writeAndFlush(msg) is WriteAndFlushAsync(msg) whose Task is discarded, as the source discards the
+// ChannelFuture.
 public class HttpServerKeepAliveHandlerTest
 {
     private const string REQUEST_KEEP_ALIVE = "REQUEST_KEEP_ALIVE";
@@ -149,8 +146,6 @@ public class HttpServerKeepAliveHandlerTest
         response.Headers().Set(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE);
         SetupMessageLength(response, setSelfDefinedMessageLength);
 
-        // CLR: writeAndFlush(response, channel.voidPromise()): the C# counterpart of a void promise is a write whose
-        // Task nobody observes (see the class comment).
         _ = channel.WriteAndFlushAsync(response);
         IHttpResponse writtenResponse = channel.ReadOutbound<IHttpResponse>();
 

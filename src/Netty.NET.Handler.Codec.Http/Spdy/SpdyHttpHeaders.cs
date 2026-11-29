@@ -22,8 +22,6 @@ namespace Netty.NET.Handler.Codec.Spdy;
  * Provides the constants for the header names and the utility methods
  * used by the {@link SpdyHttpDecoder} and {@link SpdyHttpEncoder}.
  */
-// CLR: the final classes with private constructors are static classes (the nested Names too) of static readonly
-// AsciiString constants (AsciiString.cached is the Common AsciiString.Cached).
 public static class SpdyHttpHeaders
 {
 

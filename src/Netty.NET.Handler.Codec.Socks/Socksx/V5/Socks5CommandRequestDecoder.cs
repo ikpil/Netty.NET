@@ -30,12 +30,6 @@ namespace Netty.NET.Handler.Codec.Socksx.V5;
  * other handler can remove or replace this decoder later.  On failed decode, this decoder will
  * discard the received data, so that other handler closes the connection later.
  */
-// CLR: List<Object> out is IList<object> @out and 'in' is @in; the new State enum, goto case and the
-// catch (Exception) when (e is not Signal) filter follow Netty.NET.Handler.Codec.Socksx.V4.Socks4ClientDecoder
-// (evidence there). The version byte is printed as the signed Java byte: readByte() is the unsigned System.Byte
-// (owner decision, docs/common-clr-design.md) where "For byte, from -128 to 127, inclusive"
-// (https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.2.1), so the message converts (sbyte) version
-// with the invariant culture; the != comparison with SOCKS5 (5) does not depend on the sign.
 public class Socks5CommandRequestDecoder : ReplayingDecoder<Socks5CommandRequestDecoder.State>
 {
 

@@ -253,7 +253,7 @@ public class FixedChannelPool : SimpleChannelPool
 
         // We need to create a new promise as we need to ensure the AcquireListener runs in the correct
         // EventLoop
-        // CLR: base AcquireAsync owns a separate native producer. Consumer cancellation never abandons it.
+        // Consumer cancellation never abandons it.
         Task<IChannel> acquisition;
 
         try
@@ -527,7 +527,7 @@ public class FixedChannelPool : SimpleChannelPool
         Interlocked.Exchange(ref _acquiredChannelCount, 0);
         // Ensure we dispatch this on another Thread as close0 will be called from the EventExecutor and we need
         // to ensure we will not block in a EventExecutor.
-        // CLR: base CloseAsync marshals channel operations and awaits them without blocking this executor.
+        // Base CloseAsync marshals channel operations and awaits them without blocking this executor.
         return _closeTask = base.CloseAsync();
     }
 
@@ -537,7 +537,7 @@ public class FixedChannelPool : SimpleChannelPool
     }
 
     // AcquireTask extends AcquireListener to reduce object creations and so GC pressure
-    // CLR: one request holds native producer/queue/deadline state instead of a promise-listener hierarchy.
+    // One request holds native producer/queue/deadline state instead of a promise-listener hierarchy.
     private sealed class AcquireRequest
     {
         internal readonly TaskCompletionSource<IChannel> Producer = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -548,7 +548,6 @@ public class FixedChannelPool : SimpleChannelPool
         internal bool Acquired;
         // We need to create a new promise as we need to ensure the AcquireListener runs in the correct
         // EventLoop.
-        // CLR: request producer ownership and executor dispatch are independent native concerns.
         internal AcquireRequest(CancellationToken token)
         {
             _registration = token.Register(() => Producer.TrySetCanceled(token));
@@ -578,6 +577,5 @@ public class FixedChannelPool : SimpleChannelPool
     }
 
     // Suppress a warning since the method doesn't need synchronization
-    // CLR: retain native exception stacks; the JVM fillInStackTrace override has no portable purpose.
     private sealed class AcquireTimeoutException() : TimeoutException("Acquire operation took longer then configured maximum time");
 }

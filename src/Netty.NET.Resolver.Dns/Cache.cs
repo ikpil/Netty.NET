@@ -30,17 +30,9 @@ namespace Netty.NET.Resolver.Dns;
  *
  * @param <E>
  */
-// CLR: ConcurrentMap<String, Entries> is ConcurrentDictionary<string, Entries>; ConcurrentMap.remove(key, value)
-// is TryRemove(KeyValuePair), which removes the entry only when "both the specified key and value" match
-// (https://learn.microsoft.com/en-us/dotnet/api/system.collections.concurrent.concurrentdictionary-2.tryremove?view=net-10.0);
-// putIfAbsent is GetOrAdd. The cached values are reference types (E : class) because the source tests them against
-// null. EventLoop is the Transport IEventLoop.
 internal abstract class Cache<E> where E : class
 {
-    // CLR: FUTURE_UPDATER (an AtomicReferenceFieldUpdater over Entries.expirationFuture) is
-    // Interlocked.CompareExchange and Interlocked.Exchange on that field and Volatile.Read for get.
 
-    // CLR: the anonymous ScheduledFuture is the named CancelledScheduledFuture (see ScheduledFuture below).
     private static readonly ScheduledFuture CANCELLED = new CancelledScheduledFuture();
 
     // Two years are supported by all our EventLoop implementations and so safe to use as maximum.
@@ -56,8 +48,6 @@ internal abstract class Cache<E> where E : class
     {
         while (!resolveCache.IsEmpty)
         {
-            // CLR: the entry set iterator with i.remove() is the ConcurrentDictionary enumerator, which tolerates
-            // concurrent removal, and TryRemove of the key.
             foreach (KeyValuePair<string, Entries> e in resolveCache)
             {
                 resolveCache.TryRemove(e.Key, out _);
@@ -88,8 +78,6 @@ internal abstract class Cache<E> where E : class
     /**
      * Cache a value for the given hostname that will automatically expire once the TTL is reached.
      */
-    // CLR: cache(...) is Cache_, because a member cannot have the name of its enclosing type (CS0542); the owner
-    // rule for such clashes (CS0102) is a trailing underscore.
     internal void Cache_(string hostname, E value, int ttl, IEventLoop loop)
     {
         resolveCache.TryGetValue(hostname, out Entries entries);
@@ -97,8 +85,6 @@ internal abstract class Cache<E> where E : class
         if (entries == null)
         {
             entries = new Entries(this, hostname);
-            // CLR: putIfAbsent returns the previous value or null; GetOrAdd returns the value now mapped, which is the
-            // new Entries when it was added.
             Entries oldEntries = resolveCache.GetOrAdd(hostname, entries);
             if (!ReferenceEquals(oldEntries, entries))
             {
@@ -137,9 +123,6 @@ internal abstract class Cache<E> where E : class
     protected abstract bool Equals(E entry, E otherEntry);
 
     // Directly extend AtomicReference for intrinsics and also to keep memory overhead low.
-    // CLR: AtomicReference<List<E>> is Common's AtomicReference<IReadOnlyList<E>> (Interlocked on one field); Runnable
-    // is Run(), which the loop schedules as an Action. The inner (non-static) class takes the enclosing Cache (Cache.this)
-    // as a constructor argument.
     private sealed class Entries : AtomicReference<IReadOnlyList<E>>
     {
         private readonly Cache<E> cache;
@@ -309,7 +292,6 @@ internal abstract class Cache<E> where E : class
             ClearAndCancel();
         }
 
-        // CLR: Collections.singletonList(e), an immutable one-element list.
         private static IReadOnlyList<E> SingletonList(E e)
         {
             return Array.AsReadOnly(new[] { e });
@@ -367,16 +349,13 @@ internal abstract class Cache<E> where E : class
             return true;
         }
 
-        // CLR: getDelay(TimeUnit.SECONDS): the remaining delay in whole seconds (TimeUnit.convert truncates), never
-        // negative, as the delayNanos of the executor's scheduled tasks.
         internal virtual long GetDelay()
         {
             return Math.Max(0, deadlineNanos - ticker.NanoTime()) / 1_000_000_000L;
         }
     }
 
-    // CLR: the anonymous ScheduledFuture of CANCELLED. Its compareTo, isCancelled, isDone and get overloads belong to the
-    // JDK Future/Delayed contracts that no CLR caller reads; only cancel and getDelay are kept.
+    // Only cancel and getDelay are kept.
     private sealed class CancelledScheduledFuture : ScheduledFuture
     {
         internal override bool Cancel(bool mayInterruptIfRunning)

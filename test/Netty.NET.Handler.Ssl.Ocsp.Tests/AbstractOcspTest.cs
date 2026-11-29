@@ -26,7 +26,6 @@ namespace Netty.NET.Handler.Ssl.Ocsp.Tests;
  * We can't use {@link IoTransport#DEFAULT} because that breaks leak detection. This base class creates a per-test
  * transport as a substitute.
  */
-// CLR: The NioSocketChannel::new and NioDatagramChannel::new method references are lambdas.
 public abstract class AbstractOcspTest : IAsyncLifetime
 {
     private IEventLoopGroup group;

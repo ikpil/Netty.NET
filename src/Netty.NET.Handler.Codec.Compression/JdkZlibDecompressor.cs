@@ -579,7 +579,6 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
      * You can lookup the details in the ZLIB RFC:
      * <a href="https://tools.ietf.org/html/rfc1950#section-2.2">RFC 1950</a>.
      */
-    // CLR: getShort returns the signed short in the Buffer port too, so cmf_flg % 31 sees the Java value.
     private static bool LooksLikeZlib(short cmf_flg)
     {
         return (cmf_flg & 0x7800) == 0x7800 &&
@@ -602,10 +601,6 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
         }
     }
 
-    // CLR: hasArray(), array() and arrayOffset() + readerIndex of the readable range: one segment backed by a managed
-    // array (AsReadOnlySequence and MemoryMarshal.TryGetArray, docs/buffer-porting.md, Array extraction). As the Buffer
-    // port records, a range in one array of a composite buffer also takes this branch where Java's hasArray() is false;
-    // both branches give the inflater the same bytes.
     private static bool TryGetArray(ByteBuf buf, out ArraySegment<byte> array)
     {
         ReadOnlySequence<byte> range = buf.AsReadOnlySequence(buf.ReaderIndex, buf.ReadableBytes);
@@ -618,9 +613,6 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
         return false;
     }
 
-    // CLR: array() and arrayOffset() + index of the heap output buffer: the array segment that starts at buffer index
-    // index. Like array(), it throws NotSupportedException (Java: UnsupportedOperationException) when the range is not
-    // backed by one managed array; the buffers come from heapBuffer(...).
     private static ArraySegment<byte> ArrayOf(ByteBuf buf, int index, int length)
     {
         ReadOnlySequence<byte> range = buf.AsReadOnlySequence(index, length);
@@ -638,8 +630,6 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
         return new Builder();
     }
 
-    // CLR: the private fields wrapper, dictionary and maxAllocation and the package-private decompressConcatenated
-    // are internal, because a C# enclosing class cannot read the private members of its nested class.
     [UnstableApi]
     public sealed class Builder : IDecompressor.AbstractDecompressorBuilder
     {

@@ -25,10 +25,6 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Proxy.Tests;
 
-// CLR: see ProxyServer for the address and helper mappings. Java's byte is the C# byte of the codec-socks port; the
-// SOCKS5 message interfaces take the I prefix. Arrays.equals(byte[], byte[]) is true for two null arrays or two arrays
-// with the same elements, which is the span SequenceEqual guarded for null. The inner handler classes take this
-// server as a constructor argument.
 internal sealed class Socks5ProxyServer : ProxyServer
 {
     private const string ENCODER = "encoder";
@@ -158,7 +154,6 @@ internal sealed class Socks5ProxyServer : ProxyServer
         return false;
     }
 
-    // CLR: Arrays.equals(byte[], byte[]) (see the class comment).
     private static bool ArraysEquals(byte[] a, byte[] a2)
     {
         if (a == a2)

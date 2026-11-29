@@ -21,8 +21,6 @@ namespace Netty.NET.Handler.Codec.Http2;
 /**
  * The default {@link Http2SettingsFrame} implementation.
  */
-// CLR: the non-final Java methods are virtual. settings.equals/hashCode are the Http2Settings Equals/GetHashCode
-// overrides, which keep CharObjectHashMap's content equality (see Http2Settings).
 public class DefaultHttp2SettingsFrame : IHttp2SettingsFrame
 {
 

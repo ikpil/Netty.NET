@@ -22,8 +22,6 @@ namespace Netty.NET.Handler.Codec;
 /**
  * Raised by {@link MessageAggregator} when aggregation fails due to an unexpected message sequence.
  */
-// CLR: IllegalStateException is InvalidOperationException (as IllegalReferenceCountException); serialVersionUID is JVM
-// serialization metadata and has no counterpart.
 public class MessageAggregationException : InvalidOperationException
 {
     public MessageAggregationException()
@@ -38,8 +36,6 @@ public class MessageAggregationException : InvalidOperationException
     {
     }
 
-    // CLR: IllegalStateException(Throwable) uses cause.toString() as the detail message (Common's
-    // ThrowableUtil.ThrowableToString).
     public MessageAggregationException(Exception cause) : base(ThrowableUtil.ThrowableToString(cause), cause)
     {
     }

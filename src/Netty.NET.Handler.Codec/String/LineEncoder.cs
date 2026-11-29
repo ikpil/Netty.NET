@@ -73,7 +73,6 @@ public class LineEncoder : MessageToMessageEncoder<IEnumerable<char>>
     /**
      * Creates a new instance with the specified line separator and character set.
      */
-    // CLR: value().getBytes(charset) is charset.GetBytes(value()).
     public LineEncoder(LineSeparator lineSeparator, Encoding charset) : base(typeof(IEnumerable<char>))
     {
         this.charset = ObjectUtil.CheckNotNull(charset, "charset");
@@ -87,10 +86,6 @@ public class LineEncoder : MessageToMessageEncoder<IEnumerable<char>>
         @out.Add(buffer);
     }
 
-    // CLR: CharBuffer.wrap(msg) is a read-only buffer with the content of the character sequence
-    // (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/CharBuffer.html#wrap(java.lang.CharSequence));
-    // ByteBufUtil.EncodeString takes a ReadOnlySpan<char>, so a string is used as is and any other sequence is
-    // collected into a string.
     private static string Wrap(IEnumerable<char> msg)
     {
         return msg as string ?? string.Concat(msg);

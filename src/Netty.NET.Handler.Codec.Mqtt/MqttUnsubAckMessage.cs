@@ -20,8 +20,6 @@ namespace Netty.NET.Handler.Codec.Mqtt;
  * See <a href="https://public.dhe.ibm.com/software/dw/webservices/ws-mqtt/mqtt-v3r1.html#unsuback">
  *     MQTTV3.1/unsuback</a>
  */
-// CLR: VariableHeader() and Payload() narrow the return types with covariant overrides, as the Java overrides do
-// (https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/override).
 public sealed class MqttUnsubAckMessage : MqttMessage
 {
     public MqttUnsubAckMessage(MqttFixedHeader mqttFixedHeader,

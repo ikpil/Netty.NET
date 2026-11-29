@@ -26,11 +26,6 @@ namespace Netty.NET.Handler.Codec.Dns;
 /**
  * The default {@code DnsRawRecord} implementation.
  */
-// CLR: content() and refCnt() are the IByteBufHolder.Content and IReferenceCounted.RefCnt properties of the Buffer port
-// ("read-only Content/ReferenceCount properties", docs/buffer-porting.md, Buffer holders and conversion). The public
-// members keep the Java return type DnsRawRecord; the IByteBufHolder and IReferenceCounted members with the wider
-// return types are implemented explicitly, as in Transport's DatagramPacket. Numbers in text use the invariant culture
-// (https://learn.microsoft.com/en-us/dotnet/api/system.int32.tostring).
 public class DefaultDnsRawRecord : AbstractDnsRecord, IDnsRawRecord
 {
 

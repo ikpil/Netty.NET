@@ -203,8 +203,6 @@ public interface IChannelHandler
  * This annotation is provided for documentation purpose, just like
  * <a href="http://www.javaconcurrencyinpractice.com/annotations/doc/">the JCIP annotations</a>.
  */
-// CLR: the nested Java annotation ChannelHandler.Sharable is the top-level attribute [Sharable]; Inherited = true
-// matches @Inherited (https://learn.microsoft.com/dotnet/api/system.attributeusageattribute.inherited).
 [AttributeUsage(AttributeTargets.Class, Inherited = true)]
 public sealed class SharableAttribute : Attribute
 {
