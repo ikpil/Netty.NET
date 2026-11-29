@@ -106,6 +106,7 @@ public sealed class Snappy
 
         int inIndex = @in.ReaderIndex;
         int baseIndex = inIndex;
+        int endIndex = baseIndex + length;
 
         int hashTableSize = MathUtil.FindNextPositivePowerOfTwo(length);
         hashTableSize = Math.Min(hashTableSize, MAX_HT_SIZE);
@@ -114,7 +115,7 @@ public sealed class Snappy
 
         int nextEmit = inIndex;
 
-        if (length - inIndex >= MIN_COMPRESSIBLE_BYTES)
+        if (length >= MIN_COMPRESSIBLE_BYTES)
         {
             int nextHash = Hash(@in, ++inIndex, shift);
 
@@ -133,7 +134,7 @@ public sealed class Snappy
                     nextIndex = inIndex + bytesBetweenHashLookups;
 
                     // We need at least 4 remaining bytes to read the hash
-                    if (nextIndex > length - 4)
+                    if (nextIndex > endIndex - 4)
                     {
                         goto outer;
                     }
@@ -155,7 +156,7 @@ public sealed class Snappy
                 do
                 {
                     int @base = inIndex;
-                    int matched = 4 + FindMatchingLength(@in, candidate + 4, inIndex + 4, length);
+                    int matched = 4 + FindMatchingLength(@in, candidate + 4, inIndex + 4, endIndex);
                     inIndex += matched;
                     int offset = @base - candidate;
                     EncodeCopy(@out, offset, matched);
@@ -163,7 +164,7 @@ public sealed class Snappy
                     insertTail = inIndex - 1;
                     nextEmit = inIndex;
 
-                    if (inIndex >= length - 4)
+                    if (inIndex >= endIndex - 4)
                     {
                         goto outer;
                     }
@@ -183,9 +184,9 @@ public sealed class Snappy
 
         outer:
         // If there are any remaining characters, write them out as a literal
-        if (nextEmit < length)
+        if (nextEmit < endIndex)
         {
-            EncodeLiteral(@in, @out, length - nextEmit);
+            EncodeLiteral(@in, @out, endIndex - nextEmit);
         }
     }
 
