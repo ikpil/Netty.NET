@@ -318,9 +318,6 @@ internal sealed class Http3ControlStreamInboundHandler
 
     private sealed class QPackEncoderStreamInitializer : AbstractQPackStreamInitializer
     {
-        private static readonly ClosedChannelException ENCODER_STREAM_INACTIVE =
-                ThrowableUtil.UnknownStackTrace(new ClosedChannelException(), typeof(ClosedChannelException),
-                        "streamClosed()");
         private readonly QpackEncoder encoder;
         private readonly long maxTableCapacity;
         private readonly long blockedStreams;
@@ -352,15 +349,12 @@ internal sealed class Http3ControlStreamInboundHandler
 
         protected override void StreamClosed(IChannelHandlerContext ctx)
         {
-            attributes.EncoderStreamInactive(ENCODER_STREAM_INACTIVE);
+            attributes.EncoderStreamInactive(StacklessClosedChannelException.NewInstance(typeof(QPackEncoderStreamInitializer), "StreamClosed()"));
         }
     }
 
     private sealed class QPackDecoderStreamInitializer : AbstractQPackStreamInitializer
     {
-        private static readonly ClosedChannelException DECODER_STREAM_INACTIVE =
-                ThrowableUtil.UnknownStackTrace(new ClosedChannelException(), typeof(ClosedChannelException),
-                        "streamClosed()");
         internal QPackDecoderStreamInitializer(QpackAttributes attributes)
             : base(Http3CodecUtils.HTTP3_QPACK_DECODER_STREAM_TYPE, attributes)
         {
@@ -373,7 +367,7 @@ internal sealed class Http3ControlStreamInboundHandler
 
         protected override void StreamClosed(IChannelHandlerContext ctx)
         {
-            attributes.DecoderStreamInactive(DECODER_STREAM_INACTIVE);
+            attributes.DecoderStreamInactive(StacklessClosedChannelException.NewInstance(typeof(QPackDecoderStreamInitializer), "StreamClosed()"));
         }
     }
 }
