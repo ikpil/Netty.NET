@@ -335,7 +335,10 @@ internal sealed class QpackEncoder
             }
 
             int nameIdx = index ^ QpackStaticTable.MASK_NAME_REF;
-            dynamicTblIdx = TryAddToDynamicTable(qpackAttributes, true, nameIdx, name, value);
+            if (dynamicTblIdx == DYNAMIC_TABLE_ENCODE_NOT_DONE)
+            {
+                dynamicTblIdx = TryAddToDynamicTable(qpackAttributes, true, nameIdx, name, value);
+            }
             if (dynamicTblIdx >= 0)
             {
                 if (dynamicTblIdx >= @base)
@@ -452,6 +455,18 @@ internal sealed class QpackEncoder
                     // Add to the table but do not use the entry in the header block to avoid blocking.
                     return DYNAMIC_TABLE_ENCODE_NOT_POSSIBLE;
                 }
+
+                blockedStreams++;
+            }
+            else if (!dynamicTable.IsKnownReceived(idx))
+            {
+                // The stream can block until the decoder acknowledges this entry.
+                if (MayNotBlockStream())
+                {
+                    return DYNAMIC_TABLE_ENCODE_NOT_POSSIBLE;
+                }
+
+                blockedStreams++;
             }
 
             if (idx >= @base)

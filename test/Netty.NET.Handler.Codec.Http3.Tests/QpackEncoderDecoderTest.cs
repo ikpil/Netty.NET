@@ -371,6 +371,57 @@ public class QpackEncoderDecoderTest : IDisposable
         VerifyDecodedHeader(name, value);
     }
 
+    [Fact]
+    public void UnacknowledgedEntryNotReferencedWithoutBlockedStreams()
+    {
+        Setup(128, 0);
+        stateSyncStrategyAckNextInsert = false;
+        ICharSequence name = Cs("foo");
+        ICharSequence value = Cs("bar");
+
+        encHeaders.Add(name, value);
+        Encode(@out, encHeaders);
+        Assert.Equal(1, encDynamicTable.InsertCount());
+        Decode(@out, decHeaders);
+        VerifyDecodedHeader(name, value);
+
+        ResetState();
+        encHeaders.Add(name, value);
+        Encode(@out, encHeaders);
+        Assert.Equal((byte)0, @out.GetByte(0));
+        Decode(@out, decHeaders);
+        VerifyDecodedHeader(name, value);
+
+        encoder.InsertCountIncrement(1);
+        ResetState();
+        encHeaders.Add(name, value);
+        Encode(@out, encHeaders);
+        VerifyRequiredInsertCount(1);
+        Assert.Equal((byte)(1 % (2 * maxEntries) + 1), @out.GetByte(0));
+        Decode(@out, decHeaders);
+        VerifyDecodedHeader(name, value);
+    }
+
+    [Fact]
+    public void UnacknowledgedEntryReferencesRespectMaxBlockedStreams()
+    {
+        Setup(128, 2);
+        int potentiallyBlocked = 0;
+        for (int i = 0; i < 3; i++)
+        {
+            ResetState();
+            encHeaders.Add(Cs("foo"), Cs("bar"));
+            Encode(@out, encHeaders);
+            if (@out.GetByte(0) != 0)
+            {
+                potentiallyBlocked++;
+            }
+        }
+
+        DrainAllSuspendedEncoderInstructions();
+        Assert.True(potentiallyBlocked <= 2);
+    }
+
     private void TestDynamicTableIndexedWithBlockedStreams(ICharSequence name, ICharSequence value)
     {
         encHeaders.Add(name, value);

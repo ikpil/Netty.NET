@@ -396,6 +396,11 @@ internal sealed class QpackEncoderDynamicTable
         throw new ArgumentException("Index " + idx.ToString(CultureInfo.InvariantCulture) + " not found");
     }
 
+    internal bool IsKnownReceived(int idx)
+    {
+        return idx <= knownReceived.index;
+    }
+
     internal bool RequiresDuplication(int idx, long size)
     {
         Debug.Assert(head != tail);
