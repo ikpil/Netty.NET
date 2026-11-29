@@ -56,6 +56,7 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
     private bool batchOpen;
     private bool readCompleteNeeded;
     private bool finReceived;
+    private bool inputReset;
     private bool hasStashedRead;
     private ByteBuf stashedBuffer;
     private int stashedBytes;
@@ -222,7 +223,7 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
 
     private void CloseIfDone()
     {
-        if (finSent && (finReceived || type == QuicStreamType.UNIDIRECTIONAL && localCreated))
+        if (finSent && (finReceived || inputReset || type == QuicStreamType.UNIDIRECTIONAL && localCreated))
         {
             _ = Close();
         }
@@ -682,10 +683,21 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
             }
         }
 
+        if (cause is QuicStreamResetException)
+        {
+            inputReset = true;
+            inputShutdown = true;
+            readable = false;
+        }
+
         EndBatch(true);
         pipeline.FireExceptionCaught(cause);
 
-        if (finReceived)
+        if (inputReset)
+        {
+            CloseIfDone();
+        }
+        else if (finReceived)
         {
             CloseOnRead(pipeline, readFrames);
         }
@@ -810,7 +822,7 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
         // If it's a unidirectional channel we can close it as there will be no fin that we can read
         // from the remote peer. If its an bidirectional channel we should only close the channel if we
         // also received the fin from the remote peer.
-        if (closeAfterFin && finSent && (type == QuicStreamType.UNIDIRECTIONAL || finReceived))
+        if (closeAfterFin && finSent && (type == QuicStreamType.UNIDIRECTIONAL || finReceived || inputReset))
         {
             closeAfterFin = false;
             // close the channel now
