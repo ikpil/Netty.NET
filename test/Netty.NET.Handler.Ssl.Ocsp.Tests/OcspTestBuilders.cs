@@ -90,6 +90,8 @@ internal sealed class BasicOcspRespBuilder
     private readonly List<(CertificateId Id, object Status, DateTimeOffset ThisUpdate, DateTimeOffset? NextUpdate)>
             responses = new List<(CertificateId, object, DateTimeOffset, DateTimeOffset?)>();
 
+    private IReadOnlyList<OcspExtension> responseExtensions;
+
     internal BasicOcspRespBuilder(RespId respId)
     {
         this.respId = respId;
@@ -105,6 +107,11 @@ internal sealed class BasicOcspRespBuilder
     {
         responses.Add((certId, status, thisUpdate, nextUpdate));
         return this;
+    }
+
+    internal void SetResponseExtensions(IReadOnlyList<OcspExtension> extensions)
+    {
+        responseExtensions = extensions;
     }
 
     internal BasicOcspResp Build(ContentSigner signer, X509Certificate2[] chain, DateTimeOffset producedAt)
@@ -153,6 +160,14 @@ internal sealed class BasicOcspRespBuilder
         }
 
         tbs.PopSequence();
+        if (responseExtensions?.Count > 0)
+        {
+            Asn1Tag extensionsTag = new Asn1Tag(TagClass.ContextSpecific, 1, true);
+            tbs.PushSequence(extensionsTag);
+            OcspExtension.WriteAll(tbs, responseExtensions);
+            tbs.PopSequence(extensionsTag);
+        }
+
         tbs.PopSequence();
         byte[] tbsResponseData = tbs.Encode();
 

@@ -15,9 +15,8 @@
  */
 
 using System;
+using System.Formats.Asn1;
 using System.Net;
-using System.Net.Security;
-using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading;
@@ -26,6 +25,7 @@ using Netty.NET.Buffer;
 using Netty.NET.Handler.Codec.Http;
 using Netty.NET.PkiTesting;
 using Netty.NET.Resolver.Dns;
+using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Nio;
 using Netty.NET.Transport.Channels.Sockets;
@@ -35,45 +35,105 @@ namespace Netty.NET.Handler.Ssl.Ocsp.Tests;
 
 public class OcspClientTest : AbstractOcspTest
 {
-    // CLR: HttpsURLConnection.getServerCertificates() is the chain an SslStream to the host builds for the server
-    // certificate (the remote certificate followed by its issuers), captured in its validation callback, which accepts
-    // the certificate when SslStream found no error, as the JDK's default trust does; disconnect() disposes the stream
-    // and the TcpClient. The test needs the internet, as the Java test does.
-    [Theory(Timeout = 60000)]
-    [InlineData("https://apple.com")]
-    public async Task SimpleOcspQueryTest(string urlString)
+    [Fact(Timeout = 60000)]
+    public async Task SimpleOcspQueryTest()
     {
-        Uri url = new Uri(urlString);
-        using TcpClient httpsConnection = new TcpClient();
-        await httpsConnection.ConnectAsync(url.Host, url.Port, TestContext.Current.CancellationToken);
-        X509Certificate2[] certs = null;
-        using SslStream stream = new SslStream(httpsConnection.GetStream(), false,
-                (sender, certificate, chain, errors) =>
-                {
-                    certs = new X509Certificate2[chain.ChainElements.Count];
+        X509Bundle issuer = new CertificateBuilder()
+                .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
+                .Subject("CN=TrustedRootCA")
+                .SetIsCertificateAuthority(true)
+                .BuildSelfSigned();
 
-                    for (int i = 0; i < certs.Length; i++)
+        CancellationToken token = TestContext.Current.CancellationToken;
+        IEventLoopGroup group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+        IChannel server = null;
+        try
+        {
+            // This test uses a local OCSP responder.
+            server = await new ServerBootstrap()
+                    .Group(group)
+                    .Channel<NioServerSocketChannel>()
+                    .ChildHandler(new ActionChannelInitializer<ISocketChannel>(channel =>
                     {
-                        certs[i] = X509CertificateLoader.LoadCertificate(chain.ChainElements[i].Certificate.RawData);
-                    }
+                        channel.Pipeline.AddLast(new HttpServerCodec());
+                        channel.Pipeline.AddLast(new HttpObjectAggregator(64 * 1024));
+                        channel.Pipeline.AddLast(new LocalOcspResponder(issuer));
+                    }))
+                    .BindAsync(IPAddress.Loopback, 0, token);
 
-                    return errors == SslPolicyErrors.None;
-                });
-        await stream.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = url.Host },
-                TestContext.Current.CancellationToken);
+            int port = ((IPEndPoint) server.LocalAddress).Port;
+            byte[] aia = AuthorityInformationAccess.OcspUri("http://" + IPAddress.Loopback + ':' + port + '/');
+            X509Bundle certificate = new CertificateBuilder()
+                    .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
+                    .Subject("CN=TargetServer")
+                    .AddExtensionOctetString("1.3.6.1.5.5.7.1.1", false, aia)
+                    .BuildIssuedBy(issuer);
 
-        // Pull server certificates for validation
-        X509Certificate2 serverCert = certs[0];
-        X509Certificate2 certIssuer = certs[1];
+            IoTransport transport = CreateDefaultTransport();
+            using DnsNameResolver resolver = OcspServerCertificateValidator.InvokeCreateDefaultResolver(transport);
+            TaskCompletionSource<BasicOcspResp> promise = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            OcspClient.Query(certificate.GetCertificate(), issuer.GetCertificate(), true, transport, resolver, promise);
+            BasicOcspResp response = await promise.Task.WaitAsync(TimeSpan.FromSeconds(10), token);
 
-        IoTransport transport = CreateDefaultTransport();
-        TaskCompletionSource<BasicOcspResp> promise = new TaskCompletionSource<BasicOcspResp>();
-        OcspClient.Query(serverCert, certIssuer, false,
-                transport, OcspServerCertificateValidator.InvokeCreateDefaultResolver(transport), promise);
-        BasicOcspResp basicOCSPResp = await promise.Task;
+            // A null status means the certificate is valid.
+            Assert.Null(Assert.Single(response.GetResponses()).GetCertStatus());
+        }
+        finally
+        {
+            if (server != null)
+            {
+                await server.CloseAsync();
+            }
 
-        // 'null' means certificate is valid
-        Assert.Null(basicOCSPResp.GetResponses()[0].GetCertStatus());
+            await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(1));
+        }
+    }
+
+    /** Responds to the client's OCSP request with a signed good status and the request nonce. */
+    private sealed class LocalOcspResponder(X509Bundle issuer) : SimpleChannelInboundHandler<IFullHttpRequest>
+    {
+        protected override void ChannelRead0(IChannelHandlerContext ctx, IFullHttpRequest request)
+        {
+            Assert.Equal(Netty.NET.Handler.Codec.Http.HttpMethod.POST, request.Method());
+            Assert.Equal("application/ocsp-request", request.Headers().GetAsString(HttpHeaderNames.CONTENT_TYPE));
+
+            byte[] bytes = new byte[request.Content.ReadableBytes];
+            request.Content.ReadBytes(bytes);
+            AsnReader tbsRequest = new AsnReader(bytes, AsnEncodingRules.DER).ReadSequence().ReadSequence();
+            AsnReader requests = tbsRequest.ReadSequence();
+            X509Certificate2 certificate = issuer.GetCertificate();
+            BasicOcspRespBuilder builder = new(new RespId(certificate.SubjectName));
+
+            while (requests.HasData)
+            {
+                builder.AddResponse(CertificateId.Read(requests.ReadSequence()), CertificateStatus.GOOD);
+            }
+
+            AsnReader extensions = tbsRequest.ReadSequence(new Asn1Tag(TagClass.ContextSpecific, 2, true));
+            builder.SetResponseExtensions(OcspExtension.ReadAll(extensions).FindAll(
+                    extension => extension.ExtnId == OcspObjectIdentifiers.IdPkixOcspNonce));
+
+            ContentSigner signer = new("SHA256withRSA", (AsymmetricAlgorithm) issuer.GetKeyPair());
+            BasicOcspResp response = builder.Build(signer, new[] { certificate }, DateTimeOffset.UtcNow);
+            byte[] encoded = OcspRespBuilder.Build(OcspResponseStatus.Successful, response);
+            IFullHttpResponse message = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1,
+                    HttpResponseStatus.OK, Unpooled.WrappedBuffer(encoded));
+            message.Headers().Set(HttpHeaderNames.CONTENT_TYPE, "application/ocsp-response");
+            message.Headers().SetInt(HttpHeaderNames.CONTENT_LENGTH, encoded.Length);
+            _ = SendResponseAsync(ctx, message);
+        }
+
+        private static async Task SendResponseAsync(IChannelHandlerContext ctx, IFullHttpResponse response)
+        {
+            try
+            {
+                await ctx.WriteAndFlushAsync(response);
+            }
+            finally
+            {
+                await ctx.CloseAsync();
+            }
+        }
     }
 
     [Fact]
