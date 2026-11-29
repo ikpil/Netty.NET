@@ -23,6 +23,22 @@ namespace Netty.NET.Handler.Codec.Http.Tests;
 
 public class HttpVersionParsingTest
 {
+    [Theory]
+    [InlineData("HTTP/2147483648.1")]
+    [InlineData("HTTP/1.2147483648")]
+    [InlineData("HTTP/4294967296.0")]
+    public void RejectsOverflowingVersionNumber(string text)
+    {
+        Assert.Throws<ArgumentException>(() => HttpVersion.ValueOf(text));
+    }
+
+    [Fact]
+    public void AcceptsMaximumVersionNumbers()
+    {
+        HttpVersion version = HttpVersion.ValueOf("HTTP/2147483647.2147483647");
+        Assert.Equal(int.MaxValue, version.MajorVersion());
+        Assert.Equal(int.MaxValue, version.MinorVersion());
+    }
 
     [Fact]
     public void TestStandardVersions()

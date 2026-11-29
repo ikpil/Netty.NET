@@ -35,6 +35,9 @@ public class HttpVersion : IComparable<HttpVersion>
     internal const string HTTP_1_0_STRING = "HTTP/1.0";
     internal const string HTTP_1_1_STRING = "HTTP/1.1";
 
+    private const int MaxIntDiv10 = int.MaxValue / 10;
+    private const int MaxIntMod10 = int.MaxValue % 10;
+
     /**
      * HTTP/1.0
      */
@@ -226,8 +229,13 @@ public class HttpVersion : IComparable<HttpVersion>
 
         for (int i = start; i < end; i++)
         {
-            char ch = text[i];
-            result = result * 10 + ToDecimal(ch);
+            int digit = ToDecimal(text[i]);
+            if (result > MaxIntDiv10 || (result == MaxIntDiv10 && digit > MaxIntMod10))
+            {
+                throw new ArgumentException("Invalid version number, too large: " + text);
+            }
+
+            result = result * 10 + digit;
         }
 
         return result;
