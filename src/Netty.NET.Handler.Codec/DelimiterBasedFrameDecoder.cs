@@ -355,13 +355,15 @@ public class DelimiterBasedFrameDecoder : ByteToMessageDecoder
         }
         else
         {
+            // Preserve a partial delimiter at the end of the buffer for the next read.
+            int frameBytes = readableBytes - PartialDelimiterLength(buffer);
             if (!discardingTooLongFrame)
             {
-                if (readableBytes > maxFrameLength)
+                if (frameBytes > maxFrameLength)
                 {
                     // Discard the content of the buffer until a delimiter is found.
-                    tooLongFrameLength = readableBytes;
-                    buffer.SkipBytes(readableBytes);
+                    tooLongFrameLength = frameBytes;
+                    buffer.SkipBytes(frameBytes);
                     discardingTooLongFrame = true;
                     scanOffset = 0;
 
@@ -380,13 +382,33 @@ public class DelimiterBasedFrameDecoder : ByteToMessageDecoder
             else
             {
                 // Still discarding the buffer since a delimiter is not found.
-                tooLongFrameLength += buffer.ReadableBytes;
-                buffer.SkipBytes(buffer.ReadableBytes);
+                tooLongFrameLength += frameBytes;
+                buffer.SkipBytes(frameBytes);
                 scanOffset = 0;
             }
 
             return null;
         }
+    }
+
+    private int PartialDelimiterLength(ByteBuf buffer)
+    {
+        int readableBytes = buffer.ReadableBytes;
+        int partialLength = 0;
+
+        foreach (ByteBuf delimiter in delimiters)
+        {
+            for (int length = Math.Min(delimiter.Capacity - 1, readableBytes); length > partialLength; length--)
+            {
+                if (ByteBufUtil.Equals(buffer, buffer.WriterIndex - length, delimiter, 0, length))
+                {
+                    partialLength = length;
+                    break;
+                }
+            }
+        }
+
+        return partialLength;
     }
 
     private void Fail(long frameLength)
