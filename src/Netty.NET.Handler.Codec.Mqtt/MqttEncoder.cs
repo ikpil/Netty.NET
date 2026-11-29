@@ -40,6 +40,9 @@ public sealed class MqttEncoder : MessageToMessageEncoder<MqttMessage>
 
     public static readonly MqttEncoder INSTANCE = new MqttEncoder();
 
+    // A Variable Byte Integer uses at most four bytes.
+    private const int MaxVariableLengthInt = 268_435_455;
+
     private MqttEncoder() : base(typeof(MqttMessage))
     {
     }
@@ -298,9 +301,11 @@ public sealed class MqttEncoder : MessageToMessageEncoder<MqttMessage>
 
         try
         {
-            ByteBuf buf = ctx.Alloc().Buffer(4 + propertiesBuf.ReadableBytes);
+            int variablePartSize = 2 + propertiesBuf.ReadableBytes;
+            int fixedHeaderBufferSize = 1 + GetVariableLengthInt(variablePartSize);
+            ByteBuf buf = ctx.Alloc().Buffer(fixedHeaderBufferSize + variablePartSize);
             buf.WriteByte(GetFixedHeaderByte1(message.FixedHeader()));
-            WriteVariableLengthInt(buf, 2 + propertiesBuf.ReadableBytes);
+            WriteVariableLengthInt(buf, variablePartSize);
             buf.WriteByte(message.VariableHeader().IsSessionPresent() ? 0x01 : 0x00);
             buf.WriteByte(message.VariableHeader().ConnectReturnCode().ByteValue());
             buf.WriteBytes(propertiesBuf);
@@ -859,6 +864,7 @@ public sealed class MqttEncoder : MessageToMessageEncoder<MqttMessage>
 
     private static void WriteVariableLengthInt(ByteBuf buf, int num)
     {
+        CheckVariableLengthInt(num);
         do
         {
             int digit = num & 0x7F;
@@ -905,8 +911,17 @@ public sealed class MqttEncoder : MessageToMessageEncoder<MqttMessage>
         buf.SetShort(writerIndex, utf8Length);
     }
 
+    private static void CheckVariableLengthInt(int num)
+    {
+        if (num < 0 || num > MaxVariableLengthInt)
+        {
+            throw new EncoderException($"Variable Byte Integer out of range: {num} (max: {MaxVariableLengthInt})");
+        }
+    }
+
     private static int GetVariableLengthInt(int num)
     {
+        CheckVariableLengthInt(num);
         if (num < 128)
         {
             return 1;
