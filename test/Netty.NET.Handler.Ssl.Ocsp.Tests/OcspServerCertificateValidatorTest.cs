@@ -25,7 +25,6 @@ using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Handler.Codec.Http;
-using Netty.NET.Handler.Ssl.Util;
 using Netty.NET.PkiTesting;
 using Netty.NET.Resolver.Dns;
 using Netty.NET.Transport.Bootstrapping;
@@ -58,70 +57,23 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
 
     private static readonly long NEXT_UPDATE_AHEAD_MILLIS = (long) TimeSpan.FromHours(1).TotalMilliseconds;
 
-    [Fact]
+    /**
+     * A fresh good response with a nextUpdate should keep the channel open.
+     */
+    [Fact(Timeout = 60000)]
     public async Task ConnectUsingHttpAndValidateCertificateUsingOcspTest()
     {
-        TaskCompletionSource<OcspResponse.Status> ocspStatus = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        IEventLoopGroup eventLoopGroup = new MultiThreadIoEventLoopGroup(NioIoHandler.NewFactory());
-        SslContext sslContext = SslContextBuilder.ForClient()
-                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
-                .Build();
-
-        try
+        ResponseSpec responseSpec = new ResponseSpec(
+                false /*revoked*/, FRESH_THIS_UPDATE_AGE_MILLIS, NEXT_UPDATE_AHEAD_MILLIS);
+        await ValidateCertificate(responseSpec, TestContext.Current.CancellationToken, outcome =>
         {
-            Bootstrap bootstrap = new Bootstrap()
-                    .Group(eventLoopGroup)
-                    .Channel<NioSocketChannel>()
-                    .Option(ChannelOption.TCP_NODELAY, true)
-                    .Handler(new ActionChannelInitializer<ISocketChannel>(ch =>
-                    {
-                        IChannelPipeline pipeline = ch.Pipeline;
-                        pipeline.AddLast(sslContext.NewHandler(ch.Alloc(), "apple.com", 443));
-                        pipeline.AddLast(new OcspServerCertificateValidator(false, CreateDefaultTransport()));
-                        pipeline.AddLast(new ValidationEventHandler(ocspStatus));
-                    }));
-
-            IChannel channelFuture = await bootstrap.ConnectAsync("apple.com", 443, TestContext.Current.CancellationToken);
-
-            // Wait for maximum of 1 minute for Ocsp validation to happen
-            OcspResponse.Status status = await ocspStatus.Task.WaitAsync(
-                    TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
-            Assert.Equal(OcspResponse.Status.VALID, status);
-
-            // Wait for Channel to be closed
-            await channelFuture.CloseFuture.WaitAsync(TestContext.Current.CancellationToken);
-        }
-        finally
-        {
-            _ = eventLoopGroup.ShutdownGracefullyAsync();
-            ReferenceCountUtil.Release(sslContext);
-        }
-    }
-
-    private sealed class ValidationEventHandler : SimpleChannelInboundHandler<object>
-    {
-        private readonly TaskCompletionSource<OcspResponse.Status> ocspStatus;
-
-        internal ValidationEventHandler(TaskCompletionSource<OcspResponse.Status> ocspStatus)
-        {
-            this.ocspStatus = ocspStatus;
-        }
-
-        protected override void ChannelRead0(IChannelHandlerContext ctx, object msg)
-        {
-            // NOOP
-        }
-
-        public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
-        {
-            if (evt is OcspValidationEvent)
-            {
-                OcspValidationEvent @event = (OcspValidationEvent) evt;
-
-                _ = ctx.CloseAsync();
-                ocspStatus.TrySetResult(@event.Response().GetStatus());
-            }
-        }
+            Assert.True(outcome.ocspRequests == 1, $"Expected one OCSP request, got {outcome.ocspRequests}. Status {outcome.status}. {outcome.failure}");
+            Assert.True(outcome.verdictReceived, "Must deliver verdict to the application");
+            Assert.Equal((object) OcspResponse.Status.VALID, outcome.status);
+            Assert.Null(outcome.failure);
+            Assert.False(outcome.channelClosedFuture.IsCompleted, "Channel must not be closed");
+            Assert.Equal(SERVER_PAYLOAD_LENGTH, outcome.bytesReceived);
+        });
     }
 
     /**
@@ -323,7 +275,7 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
             int tlsPort = ((IPEndPoint) tlsServer.LocalAddress).Port;
 
             clientSslContext = SslContextBuilder.ForClient()
-                    .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                    .TrustManager(issuer.GetCertificate())
                     .Build();
             SslContext clientSslCtx = clientSslContext;
 
@@ -429,7 +381,12 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, IFullHttpRequest msg)
         {
-            ocspRequests.IncrementAndGet();
+            // SChannel can make its own OCSP GET requests during TLS setup.
+            if (msg.Method().Equals(Netty.NET.Handler.Codec.Http.HttpMethod.POST))
+            {
+                ocspRequests.IncrementAndGet();
+            }
+
             IFullHttpResponse response = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1,
                     HttpResponseStatus.OK,
                     Unpooled.WrappedBuffer(ocspResponseBytes.Get()));
