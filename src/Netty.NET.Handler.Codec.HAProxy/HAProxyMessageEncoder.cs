@@ -75,14 +75,19 @@ public sealed class HAProxyMessageEncoder : MessageToByteEncoder<HAProxyMessage>
         @out.WriteBytes(TEXT_PREFIX);
         @out.WriteByte((byte) ' ');
         @out.WriteCharSequence(msg.ProxiedProtocol().Name(), Encoding.ASCII);
-        @out.WriteByte((byte) ' ');
-        @out.WriteCharSequence(ObjectUtil.CheckNotNull(msg.SourceAddress(), "sequence"), Encoding.ASCII);
-        @out.WriteByte((byte) ' ');
-        @out.WriteCharSequence(ObjectUtil.CheckNotNull(msg.DestinationAddress(), "sequence"), Encoding.ASCII);
-        @out.WriteByte((byte) ' ');
-        @out.WriteCharSequence(msg.SourcePort().ToString(CultureInfo.InvariantCulture), Encoding.ASCII);
-        @out.WriteByte((byte) ' ');
-        @out.WriteCharSequence(msg.DestinationPort().ToString(CultureInfo.InvariantCulture), Encoding.ASCII);
+        // "PROXY UNKNOWN" has no addresses and ports.
+        if (msg.ProxiedProtocol() != HAProxyProxiedProtocol.UNKNOWN)
+        {
+            @out.WriteByte((byte) ' ');
+            @out.WriteCharSequence(ObjectUtil.CheckNotNull(msg.SourceAddress(), "sequence"), Encoding.ASCII);
+            @out.WriteByte((byte) ' ');
+            @out.WriteCharSequence(ObjectUtil.CheckNotNull(msg.DestinationAddress(), "sequence"), Encoding.ASCII);
+            @out.WriteByte((byte) ' ');
+            @out.WriteCharSequence(msg.SourcePort().ToString(CultureInfo.InvariantCulture), Encoding.ASCII);
+            @out.WriteByte((byte) ' ');
+            @out.WriteCharSequence(msg.DestinationPort().ToString(CultureInfo.InvariantCulture), Encoding.ASCII);
+        }
+
         @out.WriteByte((byte) '\r');
         @out.WriteByte((byte) '\n');
     }
