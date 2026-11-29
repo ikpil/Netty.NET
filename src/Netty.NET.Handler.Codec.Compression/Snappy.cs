@@ -34,6 +34,7 @@ public sealed class Snappy
 
     private const int MAX_HT_SIZE = 1 << 14;
     private const int MIN_COMPRESSIBLE_BYTES = 15;
+    private const int MaxCopyOffset = ushort.MaxValue;
 
     // used as a return value to indicate that we haven't yet read our full preamble
     private const int PREAMBLE_NOT_FULL = -1;
@@ -141,13 +142,11 @@ public sealed class Snappy
 
                     nextHash = Hash(@in, nextIndex, shift);
 
-                    // equivalent to Short.toUnsignedInt
-                    // use unsigned short cast to avoid loss precision when 32767 <= length <= 65355
-                    candidate = baseIndex + (table[hash] & 0xffff);
+                    candidate = Candidate(table[hash], inIndex, baseIndex);
 
                     table[hash] = (short) (inIndex - baseIndex);
                 }
-                while (@in.GetInt(inIndex) != @in.GetInt(candidate));
+                while (!IsMatch(@in, inIndex, candidate));
 
                 EncodeLiteral(@in, @out, inIndex - nextEmit);
 
@@ -172,10 +171,10 @@ public sealed class Snappy
                     int prevHash = Hash(@in, insertTail, shift);
                     table[prevHash] = (short) (inIndex - baseIndex - 1);
                     int currentHash = Hash(@in, insertTail + 1, shift);
-                    candidate = baseIndex + (table[currentHash] & 0xFFFF);
+                    candidate = Candidate(table[currentHash], insertTail + 1, baseIndex);
                     table[currentHash] = (short) (inIndex - baseIndex);
                 }
-                while (@in.GetInt(insertTail + 1) == @in.GetInt(candidate));
+                while (IsMatch(@in, insertTail + 1, candidate));
 
                 nextHash = Hash(@in, insertTail + 2, shift);
                 ++inIndex;
@@ -188,6 +187,17 @@ public sealed class Snappy
         {
             EncodeLiteral(@in, @out, endIndex - nextEmit);
         }
+    }
+
+    // Restore the nearest earlier position from the low 16 bits stored in the table.
+    private static int Candidate(short entry, int index, int baseIndex)
+    {
+        return index - ((index - baseIndex - (ushort) entry) & MaxCopyOffset);
+    }
+
+    private static bool IsMatch(ByteBuf input, int index, int candidate)
+    {
+        return candidate < index && input.GetInt(index) == input.GetInt(candidate);
     }
 
     /**
