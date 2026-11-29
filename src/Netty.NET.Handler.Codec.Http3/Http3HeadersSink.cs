@@ -215,7 +215,7 @@ internal sealed class Http3HeadersSink
         {
             try
             {
-                 Validate(headers, name);
+                Validate(name, value);
             }
             catch (Http3HeadersValidationException ex)
             {
@@ -227,7 +227,7 @@ internal sealed class Http3HeadersSink
         headers.Add(name, value);
     }
 
-    private void Validate(IHttp3Headers headers, ICharSequence name)
+    private void Validate(ICharSequence name, ICharSequence value)
     {
         if (HasPseudoHeaderFormat(name))
         {
@@ -259,7 +259,29 @@ internal sealed class Http3HeadersSink
         }
         else
         {
+            if (HttpHeaderValidationUtil.ValidateToken(name) != -1)
+            {
+                throw new Http3HeadersValidationException($"Invalid header name '{name}'.");
+            }
+
+            if (HttpHeaderValidationUtil.IsConnectionHeader(name, true))
+            {
+                throw new Http3HeadersValidationException($"Illegal connection-specific header '{name}' encountered.");
+            }
+
+            if (HttpHeaderValidationUtil.IsTeNotTrailers(name, value))
+            {
+                throw new Http3HeadersValidationException("Only 'trailers' is allowed in the TE header.");
+            }
+
             previousType = HeaderType.REGULAR_HEADER;
+        }
+
+        int invalidIndex = HttpHeaderValidationUtil.ValidateValidHeaderValue(value);
+        if (invalidIndex != -1)
+        {
+            throw new Http3HeadersValidationException(
+                    $"Value of header '{name}' contains prohibited character 0x{(int) value.CharAt(invalidIndex):X2} at index {invalidIndex}.");
         }
     }
 
