@@ -68,10 +68,17 @@ public class InboundHttpToHttp2Adapter : ChannelInboundHandlerAdapter
             }
 
             message.Headers().Set(HttpConversionUtil.ExtensionHeaderNames.SCHEME.Text(), HttpScheme.HTTP.Name());
+            bool hasContent = message.Content.IsReadable();
+            bool hasTrailers = !message.TrailingHeaders().IsEmpty();
             IHttp2Headers messageHeaders;
+            IHttp2Headers trailers = null;
             try
             {
                 messageHeaders = HttpConversionUtil.ToHttp2Headers(message, true);
+                if (hasTrailers)
+                {
+                    trailers = HttpConversionUtil.ToHttp2Headers(message.TrailingHeaders(), true);
+                }
             }
             catch (ArgumentException e)
             {
@@ -80,8 +87,6 @@ public class InboundHttpToHttp2Adapter : ChannelInboundHandlerAdapter
                         "Failed to convert HTTP/1.x message to HTTP/2 headers: %s", e.Message);
             }
 
-            bool hasContent = message.Content.IsReadable();
-            bool hasTrailers = !message.TrailingHeaders().IsEmpty();
             listener.OnHeadersRead(
                     ctx, streamId, messageHeaders, 0, !(hasContent || hasTrailers));
 
@@ -92,8 +97,7 @@ public class InboundHttpToHttp2Adapter : ChannelInboundHandlerAdapter
 
             if (hasTrailers)
             {
-                IHttp2Headers headers = HttpConversionUtil.ToHttp2Headers(message.TrailingHeaders(), true);
-                listener.OnHeadersRead(ctx, streamId, headers, 0, true);
+                listener.OnHeadersRead(ctx, streamId, trailers, 0, true);
             }
 
             stream.CloseRemoteSide();

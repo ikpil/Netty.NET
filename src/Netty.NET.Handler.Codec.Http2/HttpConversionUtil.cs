@@ -25,7 +25,6 @@ using static Netty.NET.Handler.Codec.Http.HttpHeaderNames;
 using static Netty.NET.Handler.Codec.Http2.Http2Error;
 using static Netty.NET.Handler.Codec.Http2.Http2Exception;
 using static Netty.NET.Common.AsciiString;
-using static Netty.NET.Common.ByteProcessor;
 using static Netty.NET.Common.Internal.ObjectUtil;
 
 namespace Netty.NET.Handler.Codec.Http2;
@@ -606,32 +605,23 @@ public static class HttpConversionUtil
         {
             AsciiString lowerCased = AsciiString.Of(valuesIter.Next()).ToLowerCase();
 
-            try
+            int index = lowerCased.IndexOf(',', 0);
+            if (index != -1)
             {
-                int index = lowerCased.ForEachByte(FIND_COMMA);
-                if (index != -1)
-                {
-                    int start = 0;
+                int start = 0;
 
-                    do
-                    {
-                        result.Add(lowerCased.SubSequence(start, index, false).Trim(), EMPTY_STRING);
-                        start = index + 1;
-                    } while (start < lowerCased.Length() &&
-                             (index = lowerCased.ForEachByte(start, lowerCased.Length() - start, FIND_COMMA)) != -1);
-
-                    result.Add(lowerCased.SubSequence(start, lowerCased.Length(), false).Trim(), EMPTY_STRING);
-                }
-                else
+                do
                 {
-                    result.Add(lowerCased.Trim(), EMPTY_STRING);
-                }
+                    result.Add(lowerCased.SubSequence(start, index, false).Trim(), EMPTY_STRING);
+                    start = index + 1;
+                } while (start < lowerCased.Length() &&
+                         (index = lowerCased.IndexOf(',', start)) != -1);
+
+                result.Add(lowerCased.SubSequence(start, lowerCased.Length(), false).Trim(), EMPTY_STRING);
             }
-            catch (Exception e)
+            else
             {
-                // This is not expect to happen because FIND_COMMA never throws but must be caught
-                // because of the ByteProcessor interface.
-                throw new InvalidOperationException(ThrowableUtil.ThrowableToString(e), e);
+                result.Add(lowerCased.Trim(), EMPTY_STRING);
             }
         }
 
@@ -735,39 +725,30 @@ public static class HttpConversionUtil
 
     private static void SplitValidCookieHeader(IHttp2Headers @out, ICharSequence valueCs)
     {
-        try
+        AsciiString value = AsciiString.Of(valueCs);
+        // split up cookies to allow for better compression
+        // https://tools.ietf.org/html/rfc7540#section-8.1.2.5
+        int index = value.IndexOf(';', 0);
+        if (index != -1)
         {
-            AsciiString value = AsciiString.Of(valueCs);
-            // split up cookies to allow for better compression
-            // https://tools.ietf.org/html/rfc7540#section-8.1.2.5
-            int index = value.ForEachByte(FIND_SEMI_COLON);
-            if (index != -1)
-            {
-                int start = 0;
+            int start = 0;
 
-                do
-                {
-                    @out.Add(COOKIE, value.SubSequence(start, index, false));
-                    System.Diagnostics.Debug.Assert(index + 1 < value.Length());
-                    System.Diagnostics.Debug.Assert(value.CharAt(index + 1) == ' ');
-                    // skip 2 characters "; " (see https://tools.ietf.org/html/rfc6265#section-4.2.1)
-                    start = index + 2;
-                } while (start < value.Length() &&
-                        (index = value.ForEachByte(start, value.Length() - start, FIND_SEMI_COLON)) != -1);
-
-                System.Diagnostics.Debug.Assert(start < value.Length());
-                @out.Add(COOKIE, value.SubSequence(start, value.Length(), false));
-            }
-            else
+            do
             {
-                @out.Add(COOKIE, value);
-            }
+                @out.Add(COOKIE, value.SubSequence(start, index, false));
+                System.Diagnostics.Debug.Assert(index + 1 < value.Length());
+                System.Diagnostics.Debug.Assert(value.CharAt(index + 1) == ' ');
+                // skip 2 characters "; " (see https://tools.ietf.org/html/rfc6265#section-4.2.1)
+                start = index + 2;
+            } while (start < value.Length() &&
+                    (index = value.IndexOf(';', start)) != -1);
+
+            System.Diagnostics.Debug.Assert(start < value.Length());
+            @out.Add(COOKIE, value.SubSequence(start, value.Length(), false));
         }
-        catch (Exception e)
+        else
         {
-            // This is not expect to happen because FIND_SEMI_COLON never throws but must be caught
-            // because of the ByteProcessor interface.
-            throw new InvalidOperationException(ThrowableUtil.ThrowableToString(e), e);
+            @out.Add(COOKIE, value);
         }
     }
 
