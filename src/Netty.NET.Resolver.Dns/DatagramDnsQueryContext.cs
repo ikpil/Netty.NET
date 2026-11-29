@@ -33,9 +33,9 @@ internal sealed class DatagramDnsQueryContext : DnsQueryContext
                             long queryTimeoutMillis,
                             IDnsQuestion question, IDnsRecord[] additionals,
                             TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>> promise,
-                            Bootstrap socketBootstrap, bool retryWithTcpOnTimeout)
+                            Bootstrap socketBootstrap, bool retryWithTcpOnTimeout, DnsQueryProtection protection = null)
         : base(channel, nameServerAddr, queryContextManager, queryLifecycleObserver, maxPayLoadSize, recursionDesired,
-                queryTimeoutMillis, question, additionals, promise, socketBootstrap, retryWithTcpOnTimeout)
+                queryTimeoutMillis, question, additionals, promise, socketBootstrap, retryWithTcpOnTimeout, protection, null)
     {
     }
 

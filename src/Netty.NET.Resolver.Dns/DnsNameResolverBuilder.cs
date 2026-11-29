@@ -55,6 +55,8 @@ public sealed class DnsNameResolverBuilder
     private long queryTimeoutMillis = -1;
     private ResolvedAddressTypes resolvedAddressTypes = DnsNameResolver.DEFAULT_RESOLVE_ADDRESS_TYPES;
     private bool completeOncePreferredResolved;
+    private bool caseRandomizationEnabled;
+    private bool dnsCookiesEnabled;
     private bool recursionDesired = true;
     private int maxQueriesPerResolve = -1;
     private bool traceEnabled;
@@ -618,6 +620,28 @@ public sealed class DnsNameResolverBuilder
     }
 
     /**
+     * Randomizes the case of DNS names on UDP queries and requires replies to echo that case.
+     * Enable this for nameservers that preserve the question's case.
+     */
+    public DnsNameResolverBuilder CaseRandomizationEnabled(bool enabled)
+    {
+        caseRandomizationEnabled = enabled;
+        return this;
+    }
+
+    /**
+     * Sends a per-query client cookie with the UDP query's OPT record (RFC 7873).
+     * A nameserver that has echoed a cookie must echo it on subsequent responses.
+     * Only queries for which the resolver supplies the OPT record carry a cookie.
+     * Nameservers that require a server cookie and respond with BADCOOKIE are unsupported.
+     */
+    public DnsNameResolverBuilder DnsCookiesEnabled(bool enabled)
+    {
+        dnsCookiesEnabled = enabled;
+        return this;
+    }
+
+    /**
      * Returns a new {@link DnsNameResolver} instance.
      *
      * @return a {@link DnsNameResolver}
@@ -676,7 +700,9 @@ public sealed class DnsNameResolverBuilder
                 decodeIdn,
                 completeOncePreferredResolved,
                 maxNumConsolidation,
-                datagramChannelStrategy);
+                datagramChannelStrategy,
+                caseRandomizationEnabled,
+                dnsCookiesEnabled);
     }
 
     /**
@@ -761,6 +787,8 @@ public sealed class DnsNameResolverBuilder
         copiedBuilder.LocalAddress(localAddress);
         copiedBuilder.ConsolidateCacheSize(maxNumConsolidation);
         copiedBuilder.DatagramChannelStrategy(datagramChannelStrategy);
+        copiedBuilder.CaseRandomizationEnabled(caseRandomizationEnabled);
+        copiedBuilder.DnsCookiesEnabled(dnsCookiesEnabled);
         return copiedBuilder;
     }
 }

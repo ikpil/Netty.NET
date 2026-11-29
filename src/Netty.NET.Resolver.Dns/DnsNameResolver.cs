@@ -276,6 +276,7 @@ public class DnsNameResolver : InetNameResolver
     private readonly bool decodeIdn;
     private readonly IDnsQueryLifecycleObserverFactory dnsQueryLifecycleObserverFactory;
     private readonly bool completeOncePreferredResolved;
+    private readonly DnsQueryProtection queryProtection;
     private readonly IDnsResolveChannelProvider resolveChannelProvider;
     private readonly Bootstrap socketBootstrap;
     private readonly bool retryWithTcpOnTimeout;
@@ -315,7 +316,8 @@ public class DnsNameResolver : InetNameResolver
             int ndots,
             bool decodeIdn,
             bool completeOncePreferredResolved,
-            int maxNumConsolidation, DnsNameResolverChannelStrategy datagramChannelStrategy) : base(eventLoop)
+            int maxNumConsolidation, DnsNameResolverChannelStrategy datagramChannelStrategy,
+            bool caseRandomizationEnabled = false, bool dnsCookiesEnabled = false) : base(eventLoop)
     {
         IEventLoop listenerLoop = eventLoop;
         listenerScheduler = new EventExecutorTaskScheduler(() => listenerLoop);
@@ -345,6 +347,9 @@ public class DnsNameResolver : InetNameResolver
         this.decodeIdn = decodeIdn;
         this.completeOncePreferredResolved = completeOncePreferredResolved;
         this.retryWithTcpOnTimeout = retryWithTcpOnTimeout;
+        queryProtection = caseRandomizationEnabled || dnsCookiesEnabled
+                ? new DnsQueryProtection(caseRandomizationEnabled, dnsCookiesEnabled)
+                : null;
 
         if (socketChannelFactory == null)
         {
@@ -623,6 +628,16 @@ public class DnsNameResolver : InetNameResolver
     public bool IsRecursionDesired()
     {
         return recursionDesired;
+    }
+
+    public bool IsCaseRandomizationEnabled()
+    {
+        return queryProtection?.CaseRandomizationEnabled == true;
+    }
+
+    public bool IsDnsCookiesEnabled()
+    {
+        return queryProtection?.CookiesEnabled == true;
     }
 
     /**
@@ -1667,7 +1682,7 @@ public class DnsNameResolver : InetNameResolver
         DnsQueryContext queryContext = new DatagramDnsQueryContext(channel, nameServerAddr,
                 queryContextManager, queryLifecycleObserver, payloadSize,
                 IsRecursionDesired(), QueryTimeoutMillis(), question, additionals,
-                promise, socketBootstrap, retryWithTcpOnTimeout);
+                promise, socketBootstrap, retryWithTcpOnTimeout, queryProtection);
         queryContext.WriteQuery(flush);
     }
 

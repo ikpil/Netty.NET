@@ -45,7 +45,7 @@ public class DefaultDnsRecordEncoder : IDnsRecordEncoder
 
     private static readonly Type[] SUPPORTED_MESSAGES = new Type[] {
             typeof(IDnsQuestion), typeof(IDnsPtrRecord),
-            typeof(IDnsOptEcsRecord), typeof(IDnsOptPseudoRecord), typeof(IDnsRawRecord) };
+            typeof(IDnsOptEcsRecord), typeof(IDnsOptCookieRecord), typeof(IDnsOptPseudoRecord), typeof(IDnsRawRecord) };
 
     public virtual void EncodeRecord(IDnsRecord record, ByteBuf @out)
     {
@@ -60,6 +60,10 @@ public class DefaultDnsRecordEncoder : IDnsRecordEncoder
         else if (record is IDnsOptEcsRecord)
         {
             EncodeOptEcsRecord((IDnsOptEcsRecord) record, @out);
+        }
+        else if (record is IDnsOptCookieRecord cookie)
+        {
+            EncodeOptCookieRecord(cookie, @out);
         }
         else if (record is IDnsOptPseudoRecord)
         {
@@ -99,6 +103,21 @@ public class DefaultDnsRecordEncoder : IDnsRecordEncoder
     {
         EncodeRecord0(record, @out);
         @out.WriteShort(0);
+    }
+
+    private void EncodeOptCookieRecord(IDnsOptCookieRecord record, ByteBuf output)
+    {
+        byte[] cookie = record.ClientCookie();
+        if (cookie == null || cookie.Length != IDnsOptCookieRecord.ClientCookieLength)
+        {
+            throw new EncoderException("The DNS client cookie must be exactly eight bytes.");
+        }
+
+        EncodeRecord0(record, output);
+        output.WriteShort(4 + cookie.Length);
+        output.WriteShort(IDnsOptCookieRecord.OptionCode);
+        output.WriteShort(cookie.Length);
+        output.WriteBytes(cookie);
     }
 
     private void EncodeOptEcsRecord(IDnsOptEcsRecord record, ByteBuf @out)

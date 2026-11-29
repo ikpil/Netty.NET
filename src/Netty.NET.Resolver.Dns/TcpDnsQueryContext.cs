@@ -31,10 +31,11 @@ internal sealed class TcpDnsQueryContext : DnsQueryContext
                        int maxPayLoadSize, bool recursionDesired,
                        long queryTimeoutMillis,
                        IDnsQuestion question, IDnsRecord[] additionals,
-                       TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>> promise)
+                       TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>> promise,
+                       IDnsQuestion wireQuestion)
         : base(channel, nameServerAddr, queryContextManager, lifecycleObserver, maxPayLoadSize, recursionDesired,
                 // No retry via TCP.
-                queryTimeoutMillis, question, additionals, promise, null, false)
+                queryTimeoutMillis, question, additionals, promise, null, false, null, wireQuestion)
     {
     }
 

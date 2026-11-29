@@ -54,6 +54,10 @@ internal abstract class DnsQueryContext
     private readonly TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>> promise;
 
     private readonly IDnsQuestion question;
+    private readonly IDnsQuestion wireQuestion;
+    private readonly bool exactCaseMatch;
+    private readonly DnsQueryProtection protection;
+    private readonly byte[] clientCookie;
     private readonly IDnsRecord[] additionals;
     private readonly IDnsRecord optResource;
 
@@ -81,13 +85,23 @@ internal abstract class DnsQueryContext
                     IDnsRecord[] additionals,
                     TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>> promise,
                     Bootstrap socketBootstrap,
-                    bool retryWithTcpOnTimeout)
+                    bool retryWithTcpOnTimeout,
+                    DnsQueryProtection protection,
+                    IDnsQuestion wireQuestion)
     {
         this.channel = ObjectUtil.CheckNotNull(channel, "channel");
         this.queryContextManager = ObjectUtil.CheckNotNull(queryContextManager, "queryContextManager");
         this.queryLifecycleObserver = ObjectUtil.CheckNotNull(queryLifecycleObserver, "queryLifecycleObserver");
         this.nameServerAddr = ObjectUtil.CheckNotNull(nameServerAddr, "nameServerAddr");
         this.question = ObjectUtil.CheckNotNull(question, "question");
+        this.protection = protection;
+        if (wireQuestion == null && protection?.CaseRandomizationEnabled == true)
+        {
+            wireQuestion = DnsQueryProtection.RandomizeCase(question);
+        }
+
+        exactCaseMatch = wireQuestion != null;
+        this.wireQuestion = wireQuestion ?? question;
         this.additionals = ObjectUtil.CheckNotNull(additionals, "additionals");
         this.promise = ObjectUtil.CheckNotNull(promise, "promise");
         this.recursionDesired = recursionDesired;
@@ -102,7 +116,15 @@ internal abstract class DnsQueryContext
                 //  - https://datatracker.ietf.org/doc/html/rfc6891#section-6.1.1
                 !HasOptRecord(additionals))
         {
-            optResource = new OptPseudoRrRecord(maxPayLoadSize);
+            if (protection?.CookiesEnabled == true)
+            {
+                clientCookie = DnsQueryProtection.NewClientCookie();
+                optResource = new DefaultDnsOptCookieRecord(maxPayLoadSize, clientCookie);
+            }
+            else
+            {
+                optResource = new OptPseudoRrRecord(maxPayLoadSize);
+            }
         }
         else
         {
@@ -216,12 +238,11 @@ internal abstract class DnsQueryContext
                 RemoveFromContextManager(nameServerAddr);
             }
         }, CancellationToken.None, TaskContinuationOptions.None, listenerScheduler);
-        IDnsQuestion question = Question();
         IDnsQuery query = NewQuery(id, nameServerAddr);
 
         query.SetRecursionDesired(recursionDesired);
 
-        query.AddRecord(DnsSection.QUESTION, question);
+        query.AddRecord(DnsSection.QUESTION, wireQuestion);
 
         foreach (IDnsRecord record in additionals)
         {
@@ -236,7 +257,7 @@ internal abstract class DnsQueryContext
         if (logger.IsDebugEnabled())
         {
             logger.Debug("{} WRITE: {}, [{}: {}], {}",
-                    channel, Protocol(), id, nameServerAddr, question);
+                    channel, Protocol(), id, nameServerAddr, wireQuestion);
         }
 
         Task f = SendQuery(query, flush);
@@ -310,6 +331,11 @@ internal abstract class DnsQueryContext
      */
     internal void FinishSuccess(IAddressedEnvelope<IDnsResponse, IPEndPoint> envelope, bool truncated)
     {
+        FinishSuccess(envelope, truncated, true);
+    }
+
+    private void FinishSuccess(IAddressedEnvelope<IDnsResponse, IPEndPoint> envelope, bool truncated, bool validateCookie)
+    {
         // Check if the response was not truncated or if a fallback to TCP is possible.
         if (!truncated || !RetryWithTcp(envelope))
         {
@@ -319,10 +345,14 @@ internal abstract class DnsQueryContext
                 logger.Warn("{} Received a DNS response with invalid number of questions. Expected: 1, found: {}",
                         channel, envelope);
             }
-            else if (!Question().Equals(res.RecordAt<IDnsRecord>(DnsSection.QUESTION)))
+            else if (!MatchesQuestion(res.RecordAt<IDnsRecord>(DnsSection.QUESTION)))
             {
                 logger.Warn("{} Received a mismatching DNS response. Expected: [{}], found: {}",
-                        channel, Question(), envelope);
+                        channel, wireQuestion, envelope);
+            }
+            else if (validateCookie && clientCookie != null && !protection.ValidateCookie(nameServerAddr, res, clientCookie))
+            {
+                logger.Warn("{} Received a DNS response with a missing or invalid cookie: {}", channel, envelope);
             }
             else if (TrySuccess(envelope))
             {
@@ -331,6 +361,12 @@ internal abstract class DnsQueryContext
 
             envelope.Release();
         }
+    }
+
+    private bool MatchesQuestion(IDnsRecord responseQuestion)
+    {
+        return question.Equals(responseQuestion) &&
+                (!exactCaseMatch || string.Equals(wireQuestion.Name(), responseQuestion.Name(), StringComparison.Ordinal));
     }
 
     private bool TrySuccess(IAddressedEnvelope<IDnsResponse, IPEndPoint> envelope)
@@ -414,7 +450,8 @@ internal abstract class DnsQueryContext
                             TaskCreationOptions.RunContinuationsAsynchronously);
             TcpDnsQueryContext tcpCtx = new TcpDnsQueryContext(tcpCh,
                     (IPEndPoint) tcpCh.RemoteAddress, queryContextManager, queryLifecycleObserver, 0,
-                    recursionDesired, queryTimeoutMillis, Question(), additionals, promise);
+                    recursionDesired, queryTimeoutMillis, Question(), additionals, promise,
+                    exactCaseMatch ? wireQuestion : null);
             tcpCh.Pipeline.AddLast(TCP_ENCODER);
             tcpCh.Pipeline.AddLast(new TcpDnsResponseDecoder());
             tcpCh.Pipeline.AddLast(new TcpResponseHandler(this, tcpCtx));
@@ -423,7 +460,8 @@ internal abstract class DnsQueryContext
             {
                 if (future1.IsCompletedSuccessfully)
                 {
-                    FinishSuccess(future1.Result, false);
+                    // Cookies protect UDP replies. TCP validates the question and the connection.
+                    FinishSuccess(future1.Result, false, false);
                     // Release the original result.
                     ReferenceCountUtil.Release(originalResult);
                 }

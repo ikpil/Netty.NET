@@ -149,6 +149,8 @@ public class OcspServerCertificateValidator : ByteToMessageDecoder, IChannelOutb
                 .EventLoop(ioTransport.EventLoop())
                 .DatagramChannelFactory(ioTransport.DatagramChannel())
                 .SocketChannelFactory(ioTransport.SocketChannel())
+                .CaseRandomizationEnabled(true)
+                .DnsCookiesEnabled(true)
                 .Build();
     }
 
