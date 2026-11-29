@@ -23,6 +23,30 @@ namespace Netty.NET.Handler.Codec.Quic.Tests;
 
 public class SipHashTest
 {
+    // Vectors from the SipHash reference implementation using bytes FF, FE, FD, ...
+    [Theory]
+    [InlineData(1, 0xcad12f7b27ddb802UL)]
+    [InlineData(2, 0xee020a2ca42633c2UL)]
+    [InlineData(7, 0x8d2b24fa51917090UL)]
+    [InlineData(9, 0x9cfba5fed13d3760UL)]
+    public void HashesHighBitTailBytes(int count, ulong expected)
+    {
+        byte[] seed = new byte[16];
+        for (int i = 0; i < seed.Length; i++)
+        {
+            seed[i] = (byte) i;
+        }
+
+        byte[] input = new byte[count];
+        for (int i = 0; i < input.Length; i++)
+        {
+            input[i] = (byte) (0xff - i);
+        }
+
+        SipHash hash = new SipHash(2, 4, seed);
+        Assert.Equal(expected, unchecked((ulong) hash.MacHash(input)));
+    }
+
     [Fact]
     public void HashesCompleteWordsAtAnOffset()
     {

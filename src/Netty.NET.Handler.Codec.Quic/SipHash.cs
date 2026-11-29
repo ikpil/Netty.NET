@@ -106,25 +106,25 @@ internal sealed class SipHash
         switch (left)
         {
             case 7:
-                b |= (long) (sbyte) span[position + len + 6] << 48;
+                b |= (long) span[position + len + 6] << 48;
                 goto case 6;
             case 6:
-                b |= (long) (sbyte) span[position + len + 5] << 40;
+                b |= (long) span[position + len + 5] << 40;
                 goto case 5;
             case 5:
-                b |= (long) (sbyte) span[position + len + 4] << 32;
+                b |= (long) span[position + len + 4] << 32;
                 goto case 4;
             case 4:
-                b |= (long) (sbyte) span[position + len + 3] << 24;
+                b |= (long) span[position + len + 3] << 24;
                 goto case 3;
             case 3:
-                b |= (long) (sbyte) span[position + len + 2] << 16;
+                b |= (long) span[position + len + 2] << 16;
                 goto case 2;
             case 2:
-                b |= (long) (sbyte) span[position + len + 1] << 8;
+                b |= (long) span[position + len + 1] << 8;
                 goto case 1;
             case 1:
-                b |= (long) (sbyte) span[position + len];
+                b |= (long) span[position + len];
                 break;
             case 0:
                 break;
