@@ -14,6 +14,7 @@
  * under the License.
  */
 
+using System;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Handler.Codec.Http;
 
@@ -67,7 +68,18 @@ public class InboundHttpToHttp2Adapter : ChannelInboundHandlerAdapter
             }
 
             message.Headers().Set(HttpConversionUtil.ExtensionHeaderNames.SCHEME.Text(), HttpScheme.HTTP.Name());
-            IHttp2Headers messageHeaders = HttpConversionUtil.ToHttp2Headers(message, true);
+            IHttp2Headers messageHeaders;
+            try
+            {
+                messageHeaders = HttpConversionUtil.ToHttp2Headers(message, true);
+            }
+            catch (ArgumentException e)
+            {
+                // Failing the stream prevents an invalid h2c upgrade request from leaving it open.
+                throw Http2Exception.StreamError(streamId, Http2Error.PROTOCOL_ERROR, e,
+                        "Failed to convert HTTP/1.x message to HTTP/2 headers: %s", e.Message);
+            }
+
             bool hasContent = message.Content.IsReadable();
             bool hasTrailers = !message.TrailingHeaders().IsEmpty();
             listener.OnHeadersRead(
