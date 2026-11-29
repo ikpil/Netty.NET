@@ -402,10 +402,10 @@ public class JdkZlibDecoder : ZlibDecoder
                 }
 
                 // read magic numbers
-                int magic0 = unchecked((sbyte) @in.ReadByte());
-                int magic1 = unchecked((sbyte) @in.ReadByte());
+                int magic0 = @in.ReadByte();
+                int magic1 = @in.ReadByte();
 
-                if (magic0 != 31)
+                if (magic0 != 31 || magic1 != 139)
                 {
                     throw new DecompressionException("Input is not in the GZIP format");
                 }
