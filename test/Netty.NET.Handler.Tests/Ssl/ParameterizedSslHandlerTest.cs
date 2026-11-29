@@ -36,6 +36,7 @@ using Netty.NET.Handler.Ssl.Util;
 using Netty.NET.PkiTesting;
 using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
+using Netty.NET.Transport.Channels.Embedded;
 using Netty.NET.Transport.Channels.Local;
 using Netty.NET.Transport.Channels.Nio;
 using Netty.NET.Transport.Channels.Sockets;
@@ -87,6 +88,68 @@ public class ParameterizedSslHandlerTest
                 false, false, true);
         await CompositeBufSizeEstimationGuaranteesSynchronousWrite(serverProvider, clientProvider,
                 false, false, false);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(64 * 1024)]
+    public void WritesLargerThanATlsRecordWaitForHandshake(int wrapDataSize)
+    {
+        SelfSignedCertificateBundle certificate = CachedSelfSignedCertificate();
+        SslContext serverContext = SslContextBuilder.ForServer(certificate.Certificate(), certificate.PrivateKey()).Build();
+        SslContext clientContext = SslContextBuilder.ForClient()
+            .TrustManager(InsecureTrustManagerFactory.INSTANCE).Build();
+        SslHandler clientHandler = clientContext.NewHandler(IByteBufAllocator.Default);
+        clientHandler.SetWrapDataSize(wrapDataSize);
+        var client = new EmbeddedChannel(clientHandler);
+        var server = new EmbeddedChannel(serverContext.NewHandler(IByteBufAllocator.Default));
+
+        byte[] expected = new byte[40_000];
+        new Random(12345).NextBytes(expected);
+        ByteBuf received = Unpooled.Buffer(expected.Length);
+        try
+        {
+            Task write = client.WriteAndFlushAsync(Unpooled.WrappedBuffer(expected));
+            Assert.False(write.IsCompleted);
+
+            while (ForwardTlsRecords(client, server) | ForwardTlsRecords(server, client))
+            {
+                // Let the peers finish the handshake and deliver the pending application data.
+            }
+
+            Assert.True(clientHandler.HandshakeTask.IsCompletedSuccessfully);
+            Assert.True(write.IsCompletedSuccessfully);
+            while (server.ReadInbound<ByteBuf>() is { } buffer)
+            {
+                try
+                {
+                    received.WriteBytes(buffer);
+                }
+                finally
+                {
+                    buffer.Release();
+                }
+            }
+            Assert.Equal(expected, ByteBufUtil.GetBytes(received));
+        }
+        finally
+        {
+            received.Release();
+            client.FinishAndReleaseAll();
+            server.FinishAndReleaseAll();
+        }
+    }
+
+    private static bool ForwardTlsRecords(EmbeddedChannel from, EmbeddedChannel to)
+    {
+        from.RunPendingTasks();
+        bool forwarded = false;
+        while (from.ReadOutbound<ByteBuf>() is { } record)
+        {
+            to.WriteInbound(record);
+            forwarded = true;
+        }
+        return forwarded;
     }
 
     private static async Task CompositeBufSizeEstimationGuaranteesSynchronousWrite(

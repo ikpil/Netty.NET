@@ -1072,6 +1072,12 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                 // reader index so its included again in the next slice.
                 @in.ReaderIndex = @in.ReaderIndex - wrapBuf.ReadableBytes;
             }
+
+            if (result.BytesConsumed() == 0 && result.BytesProduced() == 0)
+            {
+                // Let the caller handle the handshake status before retrying this input.
+                break;
+            }
         } while (@in.ReadableBytes > 0);
 
         return result;
