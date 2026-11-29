@@ -100,9 +100,9 @@ public class DiskAttribute : AbstractDiskHttpData, IAttribute
     public DiskAttribute(string name, string value, Encoding charset,
                          string baseDir, bool deleteOnExit) : base(name, charset, 0) // Attribute have no default size
     {
-        SetValue(value);
         this.baseDir = baseDir == null ? baseDirectory : baseDir;
         this.deleteOnExit = deleteOnExit;
+        SetValue(value);
     }
 
     public override IInterfaceHttpData.HttpDataType GetHttpDataType()
