@@ -584,7 +584,14 @@ public sealed class Snappy
                 return NOT_ENOUGH_INPUT;
             }
 
-            length = @in.ReadIntLE();
+            // The encoded literal length minus one is unsigned.
+            uint literalLength = @in.ReadUnsignedIntLE();
+            if (literalLength >= int.MaxValue)
+            {
+                throw new DecompressionException($"Literal length too large: {(long) literalLength + 1}");
+            }
+
+            length = (int) literalLength;
             break;
         default:
             length = tag >> 2 & 0x3F;
