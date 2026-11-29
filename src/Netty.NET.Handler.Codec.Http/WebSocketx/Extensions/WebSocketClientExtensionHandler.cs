@@ -110,6 +110,7 @@ public class WebSocketClientExtensionHandler : ChannelDuplexHandler
                         }
                         else
                         {
+                            Netty.NET.Common.ReferenceCountUtil.Release(response);
                             throw new CodecException(
                                     "invalid WebSocket Extension handshake for \"" + extensionsHeader + '"');
                         }
