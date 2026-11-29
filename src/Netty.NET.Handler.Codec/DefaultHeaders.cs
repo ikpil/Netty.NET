@@ -552,9 +552,10 @@ public class DefaultHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
             DefaultHeaders<K, V, T2>.HeaderEntry e = defaultHeaders.head.after;
 
             if (defaultHeaders.hashingStrategy == hashingStrategy &&
-                    defaultHeaders.nameValidator == nameValidator)
+                    defaultHeaders.nameValidator == nameValidator &&
+                    defaultHeaders.valueValidator == valueValidator)
             {
-                // Fastest copy
+                // The same validators have already checked the source entries.
                 while (e != defaultHeaders.head)
                 {
                     Add0(e.hash, Index(e.hash), e.key, e.value);
@@ -1305,7 +1306,13 @@ public class DefaultHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
     private void Add0(int h, int i, K name, V value)
     {
         // Update the hash table.
-        entries[i] = NewHeaderEntry(h, name, value, entries[i]);
+        HeaderEntry entry = NewHeaderEntry(h, name, value, entries[i]);
+        if (valueValidator != DefaultHeaders.IValueValidator<V>.NO_VALIDATION)
+        {
+            entry.Origin = this;
+        }
+
+        entries[i] = entry;
         ++size;
     }
 
@@ -1638,7 +1645,7 @@ public class DefaultHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
     public virtual DefaultHeaders<K, V, T> Copy()
     {
         DefaultHeaders<K, V, T> copy = new DefaultHeaders<K, V, T>(
-                hashingStrategy, valueConverter, nameValidator, entries.Length);
+                hashingStrategy, valueConverter, nameValidator, entries.Length, valueValidator);
         copy.AddImpl(this);
         return copy;
     }
@@ -1807,6 +1814,8 @@ public class DefaultHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
          */
         protected internal HeaderEntry before, after;
 
+        internal DefaultHeaders<K, V, T> Origin { get; set; }
+
         protected internal HeaderEntry(int hash, K key)
         {
             this.hash = hash;
@@ -1867,6 +1876,7 @@ public class DefaultHeaders<K, V, T> : IHeaders<K, V, T>, IEquatable<T>
         public V SetValue(V value)
         {
             ObjectUtil.CheckNotNull(value, "value");
+            Origin?.ValidateValue(Origin.valueValidator, key, value);
 
             V oldValue = this.value;
             this.value = value;

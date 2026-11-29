@@ -202,18 +202,10 @@ public class CombinedHttpHeaders : DefaultHttpHeaders
 
             if (headers is CombinedHttpHeadersImpl)
             {
-                if (IsEmpty())
+                // Values are already escaped so don't escape again
+                foreach (IEntry<ICharSequence, ICharSequence> header in headers)
                 {
-                    // Can use the fast underlying copy
-                    AddImpl(headers);
-                }
-                else
-                {
-                    // Values are already escaped so don't escape again
-                    foreach (IEntry<ICharSequence, ICharSequence> header in headers)
-                    {
-                        AddEscapedValue(header.GetKey(), header.GetValue());
-                    }
+                    AddEscapedValue(header.GetKey(), header.GetValue());
                 }
             }
             else

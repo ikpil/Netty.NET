@@ -41,7 +41,7 @@ public sealed class ReadOnlyHttpHeaders : HttpHeaders
 
     /**
      * Create a new instance.
-     * @param validateHeaders {@code true} to validate the contents of each header name.
+     * @param validateHeaders {@code true} to validate the contents of each header name and value.
      * @param nameValuePairs An array of the structure {@code [<name,value>,<name,value>,...]}.
      *                      A copy will <strong>NOT</strong> be made of this array. If the contents of this array
      *                      may be modified externally you are responsible for passing in a copy.
@@ -68,9 +68,11 @@ public sealed class ReadOnlyHttpHeaders : HttpHeaders
 
     private static void ValidateHeaders(params ICharSequence[] keyValuePairs)
     {
+        DefaultHttpHeadersFactory factory = DefaultHttpHeadersFactory.HeadersFactory();
         for (int i = 0; i < keyValuePairs.Length; i += 2)
         {
-            DefaultHttpHeadersFactory.HeadersFactory().GetNameValidator().ValidateName(keyValuePairs[i]);
+            factory.GetNameValidator().ValidateName(keyValuePairs[i]);
+            factory.GetValueValidator().Validate(keyValuePairs[i + 1]);
         }
     }
 
