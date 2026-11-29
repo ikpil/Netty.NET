@@ -64,9 +64,10 @@ internal class WebSocketServerProtocolHandshakeHandler : ChannelInboundHandlerAd
 
             try
             {
+                bool secure = ctx.Pipeline.Get<SslHandler>() != null;
+                string host = req.Headers().Get(HttpHeaderNames.HOST);
                 WebSocketServerHandshaker handshaker = WebSocketServerHandshakerFactory.ResolveHandshaker(
-                        req,
-                        GetWebSocketLocation(ctx.Pipeline, req, serverConfig.WebsocketPath()),
+                        req, secure, host, serverConfig.WebsocketPath(),
                         serverConfig.Subprotocols(), serverConfig.DecoderConfig());
                 TaskCompletionSource localHandshakePromise = handshakePromise;
 
@@ -146,20 +147,6 @@ internal class WebSocketServerProtocolHandshakeHandler : ChannelInboundHandlerAd
         }
 
         return true;
-    }
-
-    private static string GetWebSocketLocation(IChannelPipeline cp, IHttpRequest req, string path)
-    {
-        string protocol = "ws";
-
-        if (cp.Get<SslHandler>() != null)
-        {
-            // SSL in use so use Secure WebSockets
-            protocol = "wss";
-        }
-
-        string host = req.Headers().Get(HttpHeaderNames.HOST);
-        return protocol + "://" + (host ?? "null") + path;
     }
 
     private void ApplyHandshakeTimeout()

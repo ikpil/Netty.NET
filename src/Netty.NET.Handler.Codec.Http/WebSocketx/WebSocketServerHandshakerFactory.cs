@@ -197,6 +197,44 @@ public class WebSocketServerHandshakerFactory
         }
     }
 
+    // Delay constructing the URI until a handshaker needs it.
+    internal static WebSocketServerHandshaker ResolveHandshaker(IHttpRequest req, bool secure, string host,
+            string path, string subprotocols, WebSocketDecoderConfig decoderConfig)
+    {
+        ObjectUtil.CheckNotNull(decoderConfig, "decoderConfig");
+        string version = req.Headers().Get(HttpHeaderNames.SEC_WEBSOCKET_VERSION);
+        if (version != null)
+        {
+            if (version.Equals(WebSocketVersion.V13.ToHttpHeaderValue()))
+            {
+                // Version 13 of the wire protocol - RFC 6455 (version 17 of the draft hybi specification).
+                return new WebSocketServerHandshaker13(
+                        secure, host, path, subprotocols, decoderConfig);
+            }
+            else if (version.Equals(WebSocketVersion.V08.ToHttpHeaderValue()))
+            {
+                // Version 8 of the wire protocol - version 10 of the draft hybi specification.
+                return new WebSocketServerHandshaker08(
+                        secure, host, path, subprotocols, decoderConfig);
+            }
+            else if (version.Equals(WebSocketVersion.V07.ToHttpHeaderValue()))
+            {
+                // Version 8 of the wire protocol - version 07 of the draft hybi specification.
+                return new WebSocketServerHandshaker07(
+                        secure, host, path, subprotocols, decoderConfig);
+            }
+            else
+            {
+                return null;
+            }
+        }
+        else
+        {
+            // Assume version 00 where version header was not specified
+            return new WebSocketServerHandshaker00(secure, host, path, subprotocols, decoderConfig);
+        }
+    }
+
     /**
      * Return that we need cannot support the web socket version
      */

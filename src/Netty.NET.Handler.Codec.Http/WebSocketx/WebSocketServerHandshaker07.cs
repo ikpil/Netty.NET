@@ -93,6 +93,12 @@ public class WebSocketServerHandshaker07 : WebSocketServerHandshaker
     {
     }
 
+    internal WebSocketServerHandshaker07(bool secure, string host, string path,
+            string subprotocols, WebSocketDecoderConfig decoderConfig)
+        : base(WebSocketVersion.V07, secure, host, path, subprotocols, decoderConfig)
+    {
+    }
+
     /**
      * <p>
      * Handle the web socket handshake for the web socket specification <a href=

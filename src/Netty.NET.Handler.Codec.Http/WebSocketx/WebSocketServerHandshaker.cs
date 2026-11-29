@@ -39,6 +39,9 @@ public abstract class WebSocketServerHandshaker
         InternalLoggerFactory.GetInstance(typeof(WebSocketServerHandshaker));
 
     private readonly string uri;
+    private readonly bool secure;
+    private readonly string host;
+    private readonly string path;
 
     private readonly string[] subprotocols;
 
@@ -92,7 +95,21 @@ public abstract class WebSocketServerHandshaker
     {
         this.version = version;
         this.uri = uri;
+        this.subprotocols = ParseSubprotocols(subprotocols);
+        this.decoderConfig = ObjectUtil.CheckNotNull(decoderConfig, "decoderConfig");
+    }
 
+    private protected WebSocketServerHandshaker(WebSocketVersion version, bool secure, string host, string path,
+            string subprotocols, WebSocketDecoderConfig decoderConfig)
+        : this(version, null, subprotocols, decoderConfig)
+    {
+        this.secure = secure;
+        this.host = host;
+        this.path = path;
+    }
+
+    private static string[] ParseSubprotocols(string subprotocols)
+    {
         if (subprotocols != null)
         {
             string[] subprotocolArray = Split(subprotocols, ',');
@@ -102,14 +119,10 @@ public abstract class WebSocketServerHandshaker
                 subprotocolArray[i] = HttpUtil.TrimJava(subprotocolArray[i]);
             }
 
-            this.subprotocols = subprotocolArray;
-        }
-        else
-        {
-            this.subprotocols = EmptyArrays.EMPTY_STRINGS;
+            return subprotocolArray;
         }
 
-        this.decoderConfig = ObjectUtil.CheckNotNull(decoderConfig, "decoderConfig");
+        return EmptyArrays.EMPTY_STRINGS;
     }
 
     /**
@@ -118,7 +131,7 @@ public abstract class WebSocketServerHandshaker
     [Obsolete]
     public virtual string Uri()
     {
-        return uri;
+        return path == null ? uri : (secure ? "wss://" : "ws://") + (host ?? "null") + path;
     }
 
     /**
