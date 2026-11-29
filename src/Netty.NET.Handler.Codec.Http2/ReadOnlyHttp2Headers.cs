@@ -603,7 +603,7 @@ public sealed class ReadOnlyHttp2Headers : IHttp2Headers
 
     public bool ContainsTimeMillis(ICharSequence name, long value)
     {
-        return Contains(name, CharSequenceValueConverter.INSTANCE.ConvertLong(value));
+        return Contains(name, CharSequenceValueConverter.INSTANCE.ConvertTimeMillis(value));
     }
 
     public int Size()
