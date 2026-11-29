@@ -135,6 +135,7 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
                 {
                     if (FileLength(file) == 0)
                     {
+                        SetCompleted();
                         return;
                     }
                     else
@@ -146,6 +147,7 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
                     }
                 }
 
+                SetCompleted();
                 return;
             }
 
