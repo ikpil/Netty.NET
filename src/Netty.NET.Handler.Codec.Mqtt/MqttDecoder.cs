@@ -59,7 +59,8 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
     private object variableHeader;
     private int bytesRemainingInVariablePart;
 
-    private readonly int maxBytesInMessage;
+    private volatile int maxBytesInMessage;
+    private int currentMaxBytesInMessage;
     private readonly int maxClientIdLength;
     private readonly bool strictUtf8Validation;
     // Lazily-initialised UTF-8 decoder reused across calls in the same channel/decoder
@@ -101,6 +102,17 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
         this.strictUtf8Validation = strictUtf8Validation;
     }
 
+    public int MaxBytesInMessage()
+    {
+        return maxBytesInMessage;
+    }
+
+    /** Updates the limit for the next message without changing a message already being decoded. */
+    public void SetMaxBytesInMessage(int maxBytesInMessage)
+    {
+        this.maxBytesInMessage = ObjectUtil.CheckPositive(maxBytesInMessage, nameof(maxBytesInMessage));
+    }
+
     protected override void Decode(IChannelHandlerContext ctx, ByteBuf buffer, IList<object> @out)
     {
         switch (State())
@@ -108,7 +120,8 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
             case DecoderState.READ_FIXED_HEADER:
                 try
             {
-                maxAllowedRemainingBytes = maxBytesInMessage;
+                currentMaxBytesInMessage = maxBytesInMessage;
+                maxAllowedRemainingBytes = currentMaxBytesInMessage;
                 int startOfFixed = buffer.ReaderIndex;
                 mqttFixedHeader = DecodeFixedHeader(ctx, buffer, maxAllowedRemainingBytes);
                 maxAllowedRemainingBytes -= buffer.ReaderIndex - startOfFixed;
@@ -136,7 +149,7 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
                 }
                 catch (Signal)
                 {
-                    if (bytesRemainingBeforeVariableHeader > maxBytesInMessage)
+                    if (bytesRemainingBeforeVariableHeader > currentMaxBytesInMessage)
                     {
                         // We couldn't parse the complete message, and it's already too large.
                         // Swallow the Signal (we don't need more data) and instead bail out
@@ -151,11 +164,11 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
                     }
                 }
 
-                if (bailOut || bytesRemainingBeforeVariableHeader > maxBytesInMessage)
+                if (bailOut || bytesRemainingBeforeVariableHeader > currentMaxBytesInMessage)
                 {
                     buffer.SkipBytes(ActualReadableBytes());
                     throw new TooLongFrameException("message length exceeds " +
-                            maxBytesInMessage.ToString(CultureInfo.InvariantCulture) + ": " +
+                            currentMaxBytesInMessage.ToString(CultureInfo.InvariantCulture) + ": " +
                             bytesRemainingBeforeVariableHeader.ToString(CultureInfo.InvariantCulture));
                 }
 
@@ -222,7 +235,7 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
         if (maxAllowedRemainingBytes < 0)
         {
             throw new TooLongFrameException("message length exceeds " +
-                    maxBytesInMessage.ToString(CultureInfo.InvariantCulture) + " bytes");
+                    currentMaxBytesInMessage.ToString(CultureInfo.InvariantCulture) + " bytes");
         }
     }
 
