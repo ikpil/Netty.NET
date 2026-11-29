@@ -395,6 +395,12 @@ public class JdkSslContext : SslContext
         engine.ApplicationProtocols = ApplicationProtocols();
         engine.CertificateChainPolicy = trustManagerFactory?.Clone();
         engine.RemoteCertificateValidationCallback = VerifyRemoteCertificate;
+        // Require fresh client authentication when the TLS provider cannot scope sessions to our policy.
+        if (clientAuth != ClientAuth.NONE || trustManagerFactory != null || trustManager != null || serverKeyManager != null)
+        {
+            engine.AllowTlsResume = false;
+        }
+
         engine.ServerCertificateContext = keyManagerFactory;
         engine.ServerCertificateSelectionCallback = serverKeyManager;
         return engine;
