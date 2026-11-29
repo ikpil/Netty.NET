@@ -45,6 +45,8 @@ internal sealed class QpackEncoderHandler : ByteToMessageDecoder
     // exceeds the maximum table capacity, so this also bounds the amount of data that decode(...) will ever
     // buffer for a single string literal while waiting for more bytes to arrive.
     private readonly long maxTableCapacity;
+    // Hold the decoded name while the value arrives in fragments.
+    private ICharSequence pendingName;
     private bool discard;
 
     internal QpackEncoderHandler(long? maxTableCapacity, QpackDecoder qpackDecoder)
@@ -65,6 +67,12 @@ internal sealed class QpackEncoderHandler : ByteToMessageDecoder
         if (discard)
         {
             @in.SkipBytes(@in.ReadableBytes);
+            return;
+        }
+
+        if (pendingName != null)
+        {
+            DecodeInsertLiteralValue(ctx, @in, Http3.GetQpackAttributes(ctx.Channel.Parent));
             return;
         }
 
@@ -190,23 +198,15 @@ internal sealed class QpackEncoderHandler : ByteToMessageDecoder
                     return;
                 }
 
-                ICharSequence name = DecodeStringLiteral(@in, nameHuffEncoded, nameLength);
-                ICharSequence value = DecodeLiteralValue(@in);
-                if (value == null)
-                {
-                    // Reset readerIndex
-                    @in.ReaderIndex = readerIndex;
-                    // Not enough readable bytes
-                    return;
-                }
-
-                qpackDecoder.InsertLiteral(decoderStream, name, value);
+                pendingName = DecodeStringLiteral(@in, nameHuffEncoded, nameLength);
             }
             catch (QpackException e)
             {
                 HandleDecodeFailure(ctx, e, "insertLiteral failed.");
+                return;
             }
 
+            DecodeInsertLiteralValue(ctx, @in, qpackAttributes);
             return;
         }
 
@@ -272,9 +272,35 @@ internal sealed class QpackEncoderHandler : ByteToMessageDecoder
         ctx.FireChannelInactive();
     }
 
+    private void DecodeInsertLiteralValue(IChannelHandlerContext ctx, ByteBuf input, QpackAttributes attributes)
+    {
+        if (!input.IsReadable())
+        {
+            return;
+        }
+
+        try
+        {
+            ICharSequence value = DecodeLiteralValue(input);
+            if (value == null)
+            {
+                return;
+            }
+
+            ICharSequence name = pendingName;
+            pendingName = null;
+            qpackDecoder.InsertLiteral(attributes.DecoderStream(), name, value);
+        }
+        catch (QpackException e)
+        {
+            HandleDecodeFailure(ctx, e, "insertLiteral failed.");
+        }
+    }
+
     private void HandleDecodeFailure(IChannelHandlerContext ctx, QpackException cause, string message)
     {
         discard = true;
+        pendingName = null;
         ConnectionError(ctx, new Http3Exception(QPACK_ENCODER_STREAM_ERROR, message, cause), true);
     }
 
@@ -292,7 +318,7 @@ internal sealed class QpackEncoderHandler : ByteToMessageDecoder
         CheckStringLiteralLength(valueHuffEncoded, valueLength);
         if (@in.ReadableBytes < valueLength)
         {
-            // Not enough readable bytes
+            @in.ReaderIndex = readerIndex;
             return null;
         }
 
