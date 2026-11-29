@@ -67,6 +67,8 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
     {
         childChannelInitializer = new TestChannelInitializer();
         parentChannel = new EmbeddedChannel();
+        // Released pooled buffers can be recycled before a test checks their reference count.
+        parentChannel.Config.SetAllocator(UnpooledByteBufAllocator.Default);
         frameInboundWriter = new Http2FrameInboundWriter(parentChannel);
         _ = parentChannel.ConnectAsync(new IPEndPoint(IPAddress.Any, 0));
         frameWriter = Http2TestUtil.MockedFrameWriter();
