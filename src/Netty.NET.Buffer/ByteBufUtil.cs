@@ -593,7 +593,7 @@ public static class ByteBufUtil
         }
         if (needle.ReadableBytes == 0)
         {
-            return 0;
+            return haystack.ReaderIndex;
         }
 
         ReadOnlySpan<byte> input = needle.SupportsDirectSearch && needle.TryGetReadOnlyMemory(needle.ReaderIndex, needle.ReadableBytes, out var needleMemory)
