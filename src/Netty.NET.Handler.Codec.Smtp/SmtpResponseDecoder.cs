@@ -92,6 +92,12 @@ public sealed class SmtpResponseDecoder : LineBasedFrameDecoder
             }
 
             int code = ParseCode(frame);
+            if (code < 0)
+            {
+                Reset();
+                throw NewDecoderException(buffer, readerIndex, readable);
+            }
+
             int separator = frame.ReadByte();
             ICharSequence detail = frame.IsReadable() ? new StringCharSequence(frame.ToString(Encoding.ASCII)) : null;
 
@@ -172,14 +178,21 @@ public sealed class SmtpResponseDecoder : LineBasedFrameDecoder
     }
 
     /**
-     * Parses the io.netty.handler.codec.smtp code without any allocation, which is three digits.
+     * Parses the three-digit SMTP response code without allocation.
+     *
+     * @return the code, or {@code -1} if one of the three bytes is not a digit.
      */
     private static int ParseCode(ByteBuf buffer)
     {
-        int first = ParseNumber(buffer.ReadByte()) * 100;
-        int second = ParseNumber(buffer.ReadByte()) * 10;
+        int first = ParseNumber(buffer.ReadByte());
+        int second = ParseNumber(buffer.ReadByte());
         int third = ParseNumber(buffer.ReadByte());
-        return first + second + third;
+        if (first < 0 || second < 0 || third < 0)
+        {
+            return -1;
+        }
+
+        return first * 100 + second * 10 + third;
     }
 
     // The unsigned System.Byte is reinterpreted as sbyte before the char conversion to keep that char.
