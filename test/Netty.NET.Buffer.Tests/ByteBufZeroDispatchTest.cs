@@ -327,10 +327,16 @@ public class ByteBufZeroDispatchTest
             Assert.Equal(owner.WriterIndex, buffer.WriterIndex);
 
             if (failure)
+            {
                 Assert.Equal(new byte[] { 10, 11, 12, 13, 14, 15, 16, 17 }, ByteBufUtil.GetBytes(owner, 0, 8));
+            }
             else
-            for (int i = write ? 3 : 1; i < (write ? 10 : 6); ++i)
-                Assert.Equal(0, owner.GetByte(i));
+            {
+                for (int i = write ? 3 : 1; i < (write ? 10 : 6); ++i)
+                {
+                    Assert.Equal(0, owner.GetByte(i));
+                }
+            }
 
             owner.SetIndex(0, Math.Min(11, owner.Capacity)).ResetReaderIndex().ResetWriterIndex();
             Assert.Equal(1, buffer.ReaderIndex);

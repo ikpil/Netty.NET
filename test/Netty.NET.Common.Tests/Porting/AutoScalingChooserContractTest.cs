@@ -226,10 +226,12 @@ public class AutoScalingChooserContractTest
             children = Enumerable.Range(0, max).Select(_ => new ManualExecutor(clock)).ToArray();
 
             if (initialTime != 0)
+            {
                 foreach (ManualExecutor child in children)
                 {
                     child.lastActivity = clock.NanoTime();
                 }
+            }
 
             var factory = new AutoScalingEventExecutorChooserFactory(min, max, TimeSpan.FromHours(1),
                 0.4, 0.6, rampUp, rampDown, patience);

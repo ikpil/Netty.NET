@@ -40,10 +40,12 @@ public class BoundedPoolQueueContractTest
         }
 
         if (!enqueue)
+        {
             for (int index = 0; index < 32; index++)
             {
                 Assert.Same(items[index], pool.Get());
             }
+        }
 
         // Hold the actual net10 ConcurrentQueue segment-transition lock to force the CLR-specific wait.
         // Reflection controls the schedule only; recycle/borrow use the ordinary public API.

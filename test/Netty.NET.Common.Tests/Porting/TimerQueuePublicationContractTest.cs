@@ -44,10 +44,12 @@ public class TimerQueuePublicationContractTest
                 timeouts[index] = timer.NewTimeout(task, TimeSpan.FromDays(1));
 
             if (cancellation)
+            {
                 for (int index = 0; index < 32; index++)
                 {
                     Assert.True(timeouts[index].Cancel());
                 }
+            }
 
             object queue = typeof(HashedWheelTimer).GetField(cancellation ? "_cancelledTimeouts" : "_timeouts",
                 BindingFlags.Instance | BindingFlags.NonPublic).GetValue(timer);

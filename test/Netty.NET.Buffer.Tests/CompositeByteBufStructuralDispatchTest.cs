@@ -62,11 +62,15 @@ public class CompositeByteBufStructuralDispatchTest
             foreach (ByteBuf buffer in _buffers)
             {
                 if (buffer is Trap trap)
+                {
                     foreach (ByteBuf rejected in trap.RejectedInputs)
+                    {
                         if (rejected.RefCnt > 0)
                         {
                             rejected.Release();
                         }
+                    }
+                }
 
                 if (buffer.RefCnt > 0)
                 {

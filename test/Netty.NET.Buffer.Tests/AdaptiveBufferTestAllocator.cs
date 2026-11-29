@@ -118,13 +118,17 @@ internal sealed class AdaptiveBufferTestAllocator : AbstractByteBufAllocator, ID
             AdaptiveChunkAllocation allocation = null;
 
             if (pooled)
+            {
                 foreach (var candidate in _chunks)
+                {
                     if (candidate.Direct == direct && candidate.Class == index &&
                         candidate.Chunk.RemainingCapacity >= fast &&
                         (allocation = candidate.Chunk.TryAllocate(fast)) != null)
                     {
                         break;
                     }
+                }
+            }
 
             if (allocation == null)
             {
