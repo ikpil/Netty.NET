@@ -74,8 +74,8 @@ public class NioEventLoopSourceTest
                     {
                         loop.Execute(task);
                         started.Set();
-                        // Keep the queue bounded while preserving the race with task removal.
-                        while (loop.PendingTasks() > MaxPendingTasks && !loop.IsShuttingDown())
+                        // Shutdown still accepts work until the loop stops completely.
+                        while (loop.PendingTasks() > MaxPendingTasks && !loop.IsShutdown())
                         {
                             Thread.Yield();
                         }
