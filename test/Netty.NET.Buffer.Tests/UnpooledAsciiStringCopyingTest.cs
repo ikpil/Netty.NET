@@ -35,12 +35,18 @@ public class UnpooledAsciiStringCopyingTest
     public static IEnumerable<object[]> Cases()
     {
         for (int kind = 0; kind < 6; ++kind)
-        for (int shape = 0; shape < 5; ++shape)
-        foreach (bool range in new[] { false, true })
-        foreach (bool offset in new[] { false, true })
+        {
+            for (int shape = 0; shape < 5; ++shape)
+            {
+                foreach (bool range in new[] { false, true })
+                {
+                    foreach (bool offset in new[] { false, true })
                     {
                         yield return [kind, shape, range, offset];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -173,6 +179,8 @@ public class UnpooledAsciiStringCopyingTest
         Assert.Throws<ArgumentNullException>(() => Unpooled.CopiedBuffer(text, 0, 0, null));
 
         foreach (var pair in new[] { (-1, 0), (3, 0), (0, -1), (1, int.MaxValue), (int.MaxValue, 1) })
+        {
             Assert.Throws<ArgumentOutOfRangeException>(() => Unpooled.CopiedBuffer(text, pair.Item1, pair.Item2, Encoding.UTF8));
+        }
     }
 }

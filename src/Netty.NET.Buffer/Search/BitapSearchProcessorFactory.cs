@@ -33,7 +33,9 @@ public class BitapSearchProcessorFactory : AbstractSearchProcessorFactory
     internal BitapSearchProcessorFactory(ReadOnlySpan<byte> needle)
     {
         if (needle.IsEmpty || needle.Length > 64)
+        {
             throw new ArgumentException("Search pattern length must be between 1 and 64 bytes.", nameof(needle));
+        }
 
         ulong bit = 1;
 

@@ -29,8 +29,10 @@ public class ByteBufMutationIterationSourceTest
         public Storage(int provider, int length)
         {
             if (provider >= 3)
+            {
                 _pool = new PooledByteBufAllocator(nativeAllocator: Native, maxOrder: 1,
-                    smallCacheSize: 0, normalCacheSize: 0);
+                                smallCacheSize: 0, normalCacheSize: 0);
+            }
 
             Root = provider switch
             {
@@ -76,10 +78,12 @@ public class ByteBufMutationIterationSourceTest
     public static IEnumerable<object[]> ZeroCases()
     {
         for (int provider = 0; provider < 5; ++provider)
-        foreach (ZeroCase scenario in Enum.GetValues<ZeroCase>())
+        {
+            foreach (ZeroCase scenario in Enum.GetValues<ZeroCase>())
             {
                 yield return [provider, scenario];
             }
+        }
     }
 
     [Theory]
@@ -95,24 +99,34 @@ public class ByteBufMutationIterationSourceTest
             ReleaseBuffer(buffer);
 
             if (scenario == ZeroCase.SetAfterRelease)
+            {
                 Assert.Throws<IllegalReferenceCountException>(() => buffer.SetZero(0, 1));
+            }
             else
+            {
                 Assert.Throws<IllegalReferenceCountException>(() => buffer.WriteZero(1));
+            }
 
             Assert.Equal(0, buffer.WriterIndex);
             return;
         }
 
         if (scenario == ZeroCase.Write)
+        {
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.WriteZero(-1));
+        }
 
         buffer.Clear();
 
         while (buffer.IsWritable())
+        {
             buffer.WriteByte(0xFF);
+        }
 
         if (scenario == ZeroCase.Write)
+        {
             buffer.Clear();
+        }
 
         var random = new Random(12345);
 
@@ -121,9 +135,13 @@ public class ByteBufMutationIterationSourceTest
             int length = Math.Min(buffer.Capacity - i, random.Next(32));
 
             if (scenario == ZeroCase.Set)
+            {
                 Assert.Same(buffer, buffer.SetZero(i, length));
+            }
             else
+            {
                 Assert.Same(buffer, buffer.WriteZero(length));
+            }
 
             i += length;
         }
@@ -143,10 +161,12 @@ public class ByteBufMutationIterationSourceTest
     public static IEnumerable<object[]> IterationCases()
     {
         for (int provider = 0; provider < 5; ++provider)
-        foreach (IterationCase scenario in Enum.GetValues<IterationCase>())
+        {
+            foreach (IterationCase scenario in Enum.GetValues<IterationCase>())
             {
                 yield return [provider, scenario];
             }
+        }
     }
 
     [Theory]
@@ -273,10 +293,12 @@ public class ByteBufMutationIterationSourceTest
     public static IEnumerable<object[]> ReleasedWriteCases()
     {
         for (int provider = 0; provider < 5; ++provider)
-        foreach (ReleasedWrite operation in Enum.GetValues<ReleasedWrite>())
+        {
+            foreach (ReleasedWrite operation in Enum.GetValues<ReleasedWrite>())
             {
                 yield return [provider, operation];
             }
+        }
     }
 
     [Theory]

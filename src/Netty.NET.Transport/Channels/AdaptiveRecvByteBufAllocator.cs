@@ -103,7 +103,9 @@ public class AdaptiveRecvByteBufAllocator : DefaultMaxMessagesRecvByteBufAllocat
             // the selector to check for more data. Going back to the selector can add significant latency for large
             // data transfers.
             if (bytes == AttemptedBytesRead())
+            {
                 _calculator.Record(bytes);
+            }
 
             base.LastBytesRead(bytes);
         }

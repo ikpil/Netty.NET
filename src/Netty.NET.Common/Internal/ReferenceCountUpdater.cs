@@ -60,9 +60,14 @@ public static class ReferenceCountUpdater
         {
             int current = Volatile.Read(ref count);
             if (current <= 0 || current > int.MaxValue - increment)
+            {
                 throw new IllegalReferenceCountException(current, increment);
+            }
+
             if (Interlocked.CompareExchange(ref count, current + increment, current) == current)
+            {
                 return;
+            }
         }
     }
 
@@ -75,9 +80,14 @@ public static class ReferenceCountUpdater
         {
             int current = Volatile.Read(ref count);
             if (current < decrement)
+            {
                 throw new IllegalReferenceCountException(current, -decrement);
+            }
+
             if (Interlocked.CompareExchange(ref count, current - decrement, current) == current)
+            {
                 return current == decrement;
+            }
         }
     }
 }

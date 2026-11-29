@@ -223,19 +223,25 @@ public class ChannelEventOrderContractTest
     private static void Record(List<string> events, string value)
     {
         lock (events)
+        {
             events.Add(value);
+        }
     }
 
     private static void Clear(List<string> events)
     {
         lock (events)
+        {
             events.Clear();
+        }
     }
 
     private static string[] Snapshot(List<string> events)
     {
         lock (events)
+        {
             return events.ToArray();
+        }
     }
 
     private static async Task WaitFor(IChannel channel, List<string> events, string value)

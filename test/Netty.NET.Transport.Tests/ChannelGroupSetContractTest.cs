@@ -67,7 +67,9 @@ public class ChannelGroupSetContractTest
         Assert.False(group.IsReadOnly);
 
         foreach (var channel in new[] { a, b, c, d })
+        {
             Mock.Get(channel).Verify(c => c.CloseAsync(It.IsAny<CancellationToken>()), Times.Never);
+        }
     }
 
     [Theory]
@@ -82,16 +84,24 @@ public class ChannelGroupSetContractTest
         group.Add(NewChannel());
 
         if (operation == "union")
+        {
             group.UnionWith(group);
+        }
 
         if (operation == "except")
+        {
             group.ExceptWith(group);
+        }
 
         if (operation == "intersect")
+        {
             group.IntersectWith(group);
+        }
 
         if (operation == "symmetric")
+        {
             group.SymmetricExceptWith(group);
+        }
 
         Assert.Equal(count, group.Count);
     }
@@ -216,9 +226,13 @@ public class ChannelGroupSetContractTest
         var channel = NewChannel();
 
         if (operation == "union")
+        {
             group.UnionWith(new[] { channel, channel });
+        }
         else
+        {
             group.SymmetricExceptWith(new[] { channel, channel });
+        }
 
         Assert.Contains(channel, group);
         // Union performs two original Add calls; symmetric difference deduplicates its set operand.
@@ -236,7 +250,9 @@ public class ChannelGroupSetContractTest
         close.SetResult();
 
         while (group.Contains(channel))
+        {
             await Task.Delay(1, TestContext.Current.CancellationToken);
+        }
 
         Assert.Empty(group);
     }

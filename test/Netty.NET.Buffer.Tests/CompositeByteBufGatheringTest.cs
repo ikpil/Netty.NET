@@ -126,7 +126,9 @@ public class CompositeByteBufGatheringTest : IDisposable
         int segments = 0;
 
         foreach (ReadOnlyMemory<byte> segment in buffer.ReadableSequence)
+        {
             ++segments;
+        }
 
         Assert.Equal(2, segments);
 
@@ -708,9 +710,13 @@ public class CompositeByteBufGatheringTest : IDisposable
             byte[] data = new byte[6];
 
             if (slice)
+            {
                 buf.GetBytes(0, data);
+            }
             else
+            {
                 buf.GetBytes(1, data);
+            }
 
             Assert.Equal(data, channel.WrittenBytes(6));
         }

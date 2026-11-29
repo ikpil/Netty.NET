@@ -178,7 +178,9 @@ public class ResourceLeakDetectorContractTest : IDisposable
             Assert.Contains(nameof(LiveResourceAndExplicitCloseSuppressReportsAndPreserveFirstCloseStack), close.StackTrace);
         }
         else
+        {
             Assert.Null(close);
+        }
 
         Assert.False(tracker.Close(resource));
         Assert.Same(close, tracker.GetCloseStackTraceIfAny());
@@ -186,7 +188,8 @@ public class ResourceLeakDetectorContractTest : IDisposable
         Assert.Same(close, tracker.GetCloseStackTraceIfAny());
         GC.KeepAlive(resource);
     }
-    private sealed class ThrowingHint : IResourceLeakHint {
+    private sealed class ThrowingHint : IResourceLeakHint
+    {
         public string ToHintString()
         {
             throw new InvalidOperationException();
@@ -307,7 +310,9 @@ public class ResourceLeakDetectorContractTest : IDisposable
         IResourceLeakTracker<object> first = null;
 
         for (int i = 0; i < 2; i++)
+        {
             first = CreateLeak(detector, out _);
+        }
 
         CollectUntil(detector.Flush, () => detector.Reports.Count == 1);
         GC.Collect();

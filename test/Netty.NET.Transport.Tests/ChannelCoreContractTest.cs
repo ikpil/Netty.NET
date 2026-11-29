@@ -273,7 +273,9 @@ public class ChannelCoreContractTest
             Assert.Equal(8, writes.Count);
 
             foreach (var write in writes)
+            {
                 Assert.Equal(SocketError.NotConnected, (await Assert.ThrowsAsync<SocketException>(() => write)).SocketErrorCode);
+            }
 
             Assert.Equal(1, maximumDepth);
             Assert.Equal(0, channel.OutboundBuffer.TotalPendingWriteBytes);

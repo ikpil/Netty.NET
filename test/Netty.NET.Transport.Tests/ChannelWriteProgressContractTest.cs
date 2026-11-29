@@ -424,12 +424,16 @@ public class ChannelWriteProgressContractTest
         public async ValueTask DisposeAsync()
         {
             if (_disposed)
+            {
                 return;
+            }
 
             _disposed = true;
 
             if (Channel != null)
+            {
                 await Channel.CloseAsync();
+            }
 
             Peer?.Dispose();
             _listener.Stop();

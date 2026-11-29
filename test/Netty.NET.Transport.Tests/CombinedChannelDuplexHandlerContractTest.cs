@@ -284,17 +284,25 @@ public class CombinedChannelDuplexHandlerContractTest
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             if (ReadCallback != null)
+            {
                 ReadCallback(ctx, msg);
+            }
             else
+            {
                 base.ChannelRead(ctx, msg);
+            }
         }
 
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
         {
             if (ErrorCallback != null)
+            {
                 ErrorCallback(ctx, cause);
+            }
             else
+            {
                 base.ExceptionCaught(ctx, cause);
+            }
         }
     }
     private sealed class CaptureOutbound : ChannelOutboundHandlerAdapter

@@ -41,7 +41,9 @@ public class DerivedByteBufStreamTest
             Async = asynchronous;
             Token = token;
             if (Fail)
+            {
                 throw new IOException("parent policy");
+            }
         }
     }
     private sealed class ObservedHeap(Observation o) : UnpooledHeapByteBuf(16, 64)
@@ -119,8 +121,10 @@ public class DerivedByteBufStreamTest
             Root.SetIndex(2, 14).MarkReaderIndex().MarkWriterIndex();
 
             if (kind is >= 5 and <= 9)
+            {
                 Owner = kind is 6 or 8 ? PooledDerivedByteBuf.NewDuplicate(Root, Root, 2, 14)
-                    : PooledDerivedByteBuf.NewSlice(Root, Root, 3, 10);
+                                : PooledDerivedByteBuf.NewSlice(Root, Root, 3, 10);
+            }
 
             View = kind switch
             {
@@ -159,12 +163,18 @@ public class DerivedByteBufStreamTest
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int kind = 0; kind < 11; kind++)
-        foreach (bool input in new[] { false, true })
-        foreach (bool asynchronous in new[] { false, true })
+        {
+            for (int kind = 0; kind < 11; kind++)
+            {
+                foreach (bool input in new[] { false, true })
+                {
+                    foreach (bool asynchronous in new[] { false, true })
                     {
                         yield return [direct, kind, input, asynchronous];
                     }
+                }
+            }
+        }
     }
     private sealed class Input() : MemoryStream(new byte[] { 91, 92, 93 })
     {
@@ -241,7 +251,9 @@ public class DerivedByteBufStreamTest
             expected[s.Offset + 3] = 92;
         }
         else
+        {
             Assert.Equal(expected.Skip(s.Offset + 2).Take(3), ((MemoryStream)stream).ToArray());
+        }
 
         Assert.Equal(expected, ByteBufUtil.GetBytes(s.Root, 0, 16));
         Assert.Equal(1, s.View.ReaderIndex);
@@ -267,7 +279,9 @@ public class DerivedByteBufStreamTest
             expected[s.Offset + 4] = 92;
         }
         else
+        {
             Assert.Equal(expected.Skip(s.Offset + 1).Take(3), ((MemoryStream)relative).ToArray());
+        }
 
         Assert.Equal(expected, ByteBufUtil.GetBytes(s.Root, 0, 16));
 
@@ -290,9 +304,13 @@ public class DerivedByteBufStreamTest
             await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => operation);
         }
         else if (input)
+        {
             Assert.Throws<ArgumentOutOfRangeException>(() => s.View.SetBytes(s.View.Capacity, stream, 1));
+        }
         else
+        {
             Assert.Throws<ArgumentOutOfRangeException>(() => s.View.GetBytes(s.View.Capacity, stream, 1));
+        }
 
         Assert.Equal(0, s.Observation.Calls);
 
@@ -373,12 +391,18 @@ public class DerivedByteBufStreamTest
     public static IEnumerable<object[]> PendingCases()
     {
         foreach (bool direct in new[] { false, true })
-        foreach (int kind in new[] { 0, 1, 2, 5, 6 })
-        foreach (bool input in new[] { false, true })
-                if (kind != 2 || !input)
+        {
+            foreach (int kind in new[] { 0, 1, 2, 5, 6 })
+            {
+                foreach (bool input in new[] { false, true })
                 {
-                    yield return [direct, kind, input];
+                    if (kind != 2 || !input)
+                    {
+                        yield return [direct, kind, input];
+                    }
                 }
+            }
+        }
     }
 
     [Theory]
@@ -408,9 +432,13 @@ public class DerivedByteBufStreamTest
         }
 
         if (input)
+        {
             Assert.Equal(2, await read);
+        }
         else
+        {
             Assert.Equal(Enumerable.Range(s.Offset + 1, 3).Select(i => (byte)i), stream.Written);
+        }
 
         Assert.Equal(input ? 1 : 4, s.View.ReaderIndex);
         Assert.Equal(input ? 5 : 4, s.View.WriterIndex);

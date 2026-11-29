@@ -47,7 +47,9 @@ namespace Netty.NET.Buffer.Tests;
 // existing ordinary-value matrix. A different nested call is an observable failure.
 public class WrappedByteBufDispatchTest
 {
-    private sealed class DispatchFailure : Exception { }
+    private sealed class DispatchFailure : Exception
+    {
+    }
     private sealed class Tracker : IResourceLeakTracker<ByteBuf>
     {
         internal ByteBuf Expected;
@@ -94,7 +96,9 @@ public class WrappedByteBufDispatchTest
                 ByteBuf b = allocator.Buffer(length, length);
 
                 for (int i = 0; i < length; ++i)
+                {
                     b.WriteByte(i + 1);
+                }
 
                 return b;
             }
@@ -128,18 +132,30 @@ public class WrappedByteBufDispatchTest
         public void Dispose()
         {
             if (LifetimeOwner.RefCnt > 0)
+            {
                 LifetimeOwner.Release();
+            }
 
             foreach (ByteBuf b in _components)
-            if (b.RefCnt > 0)
-                b.Release();
+            {
+                if (b.RefCnt > 0)
+                {
+                    b.Release();
+                }
+            }
 
             if (Peer.RefCnt > 0)
+            {
                 Peer.Release();
+            }
 
             foreach (ByteBuf b in Batch)
-            if (b.RefCnt > 0)
-                b.Release();
+            {
+                if (b.RefCnt > 0)
+                {
+                    b.Release();
+                }
+            }
 
             Stream.Dispose();
             Socket.Dispose();
@@ -148,7 +164,9 @@ public class WrappedByteBufDispatchTest
             Assert.Equal(0, Native.ReservedBytes);
         }
     }
-    private sealed class Wrapper(ByteBuf b) : WrappedByteBuf(b) { }
+    private sealed class Wrapper(ByteBuf b) : WrappedByteBuf(b)
+    {
+    }
     private sealed class Probe(IByteBufAllocator allocator, bool direct, ByteBuf[] components)
         : CompositeByteBuf(allocator, direct, 16, components)
     {
@@ -1080,11 +1098,15 @@ public class WrappedByteBufDispatchTest
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int form = 0; form < 10; ++form)
-        for (int operation = 0; operation < 118; ++operation)
+        {
+            for (int form = 0; form < 10; ++form)
+            {
+                for (int operation = 0; operation < 118; ++operation)
                 {
                     yield return [direct, form, operation];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -1659,11 +1681,15 @@ public class WrappedByteBufDispatchTest
     public static IEnumerable<object[]> KernelCases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int form = 0; form < 10; ++form)
-        for (int operation = 0; operation < 6; ++operation)
+        {
+            for (int form = 0; form < 10; ++form)
+            {
+                for (int operation = 0; operation < 6; ++operation)
                 {
                     yield return [direct, form, operation];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -1816,12 +1842,18 @@ public class WrappedByteBufDispatchTest
     public static IEnumerable<object[]> PendingCases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int form = 0; form < 10; ++form)
-        for (int operation = 0; operation < 6; ++operation)
-        for (int mode = 0; mode < 3; ++mode)
+        {
+            for (int form = 0; form < 10; ++form)
+            {
+                for (int operation = 0; operation < 6; ++operation)
+                {
+                    for (int mode = 0; mode < 3; ++mode)
                     {
                         yield return [direct, form, operation, mode];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -1840,7 +1872,9 @@ public class WrappedByteBufDispatchTest
         using var cancellation = new CancellationTokenSource();
 
         if (mode == 2)
+        {
             cancellation.Cancel();
+        }
 
         try
         {
@@ -1870,10 +1904,14 @@ public class WrappedByteBufDispatchTest
             {
                 // The wrapped operation owns index publication. The wrapper must not advance twice.
                 if (operation is 1 or 5)
+                {
                     root.WriterIndex += 2;
+                }
 
                 if (operation == 3)
+                {
                     root.ReaderIndex += 2;
+                }
 
                 root.Result.Complete(2);
                 Assert.Equal(2, await task);
@@ -1907,11 +1945,15 @@ public class WrappedByteBufDispatchTest
     public static IEnumerable<object[]> NestedCases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int form = 0; form < 3; ++form)
-        for (int operation = 0; operation < 10; ++operation)
+        {
+            for (int form = 0; form < 3; ++form)
+            {
+                for (int operation = 0; operation < 10; ++operation)
                 {
                     yield return [direct, form, operation];
                 }
+            }
+        }
     }
 
     [Theory]

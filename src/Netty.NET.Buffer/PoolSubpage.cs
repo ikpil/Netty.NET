@@ -49,7 +49,9 @@ internal sealed class PoolSubpage : IPoolSubpageMetric
     {
         ArgumentNullException.ThrowIfNull(sizeClass);
         if (headIndex < 0 || headIndex >= sizeClass.NSubpages)
+        {
             throw new ArgumentOutOfRangeException(nameof(headIndex));
+        }
 
         SizeClass = sizeClass;
         HeadIndex = headIndex;
@@ -64,12 +66,20 @@ internal sealed class PoolSubpage : IPoolSubpageMetric
         ArgumentNullException.ThrowIfNull(head);
         ArgumentNullException.ThrowIfNull(chunk);
         if (head.Chunk != null || !ReferenceEquals(head.SizeClass, chunk.SizeClass))
+        {
             throw new ArgumentException("The head must belong to this chunk's size-class domain.", nameof(head));
+        }
+
         if (runOffset < 0 || runSize <= 0 || runSize % chunk.PageSize != 0 ||
             (long)runOffset * chunk.PageSize + runSize > chunk.ChunkSize)
+        {
             throw new ArgumentOutOfRangeException(nameof(runSize));
+        }
+
         if (elemSize <= 0 || elemSize > runSize)
+        {
             throw new ArgumentOutOfRangeException(nameof(elemSize));
+        }
 
         Debug.Assert(Monitor.IsEntered(head.SyncRoot));
         Head = head;
@@ -95,7 +105,9 @@ internal sealed class PoolSubpage : IPoolSubpageMetric
         var heads = new PoolSubpage[sizes.NSubpages];
 
         for (int i = 0; i < heads.Length; i++)
+        {
             heads[i] = new PoolSubpage(i, sizes);
+        }
 
         return heads;
     }
@@ -107,7 +119,9 @@ internal sealed class PoolSubpage : IPoolSubpageMetric
     {
         Debug.Assert(Monitor.IsEntered(SyncRoot));
         if (_numAvail == 0 || !DoNotDestroy)
+        {
             return -1;
+        }
 
         int bitmapIdx = GetNextAvail();
         if (bitmapIdx < 0)
@@ -123,7 +137,9 @@ internal sealed class PoolSubpage : IPoolSubpageMetric
         _bitmap[q] |= 1UL << r;
 
         if (--_numAvail == 0)
+        {
             RemoveFromPool();
+        }
 
         return ToHandle(bitmapIdx);
     }
@@ -136,12 +152,16 @@ internal sealed class PoolSubpage : IPoolSubpageMetric
     {
         Debug.Assert(Monitor.IsEntered(SyncRoot));
         if (bitmapIdx < 0 || bitmapIdx >= _maxNumElems)
+        {
             throw new ArgumentOutOfRangeException(nameof(bitmapIdx));
+        }
 
         int q = bitmapIdx >> 6;
         int r = bitmapIdx & 63;
         if (!DoNotDestroy || (_bitmap[q] >> r & 1) == 0)
+        {
             throw new InvalidOperationException("The subpage slot is not allocated.");
+        }
 
         _bitmap[q] ^= 1UL << r;
         _nextAvail = bitmapIdx;
@@ -154,11 +174,15 @@ internal sealed class PoolSubpage : IPoolSubpageMetric
              * If they return true directly from here, then the rest of the code will be unreachable
              * and they will not actually be recycled. So return true only on maxNumElems > 1. */
             if (_maxNumElems > 1)
+            {
                 return true;
+            }
         }
 
         if (_numAvail != _maxNumElems)
+        {
             return true;
+        }
 
         // Subpage not in use (numAvail == maxNumElems)
         if (Prev == Next)
@@ -203,14 +227,18 @@ internal sealed class PoolSubpage : IPoolSubpageMetric
         {
             ulong bits = _bitmap[i];
             if (~bits == 0)
+            {
                 continue;
+            }
 
             int baseVal = i << 6;
 
             for (int j = 0; j < 64; j++, bits >>= 1)
             {
                 if ((bits & 1) != 0)
+                {
                     continue;
+                }
 
                 int val = baseVal | j;
                 return val < _maxNumElems ? val : -1;
@@ -269,7 +297,9 @@ internal sealed class PoolSubpage : IPoolSubpageMetric
             }
 
             lock (SyncRoot)
+            {
                 return _numAvail;
+            }
         }
     }
     public int ElementSize { get; }
@@ -286,7 +316,9 @@ internal sealed class PoolSubpage : IPoolSubpageMetric
             }
 
             lock (SyncRoot)
+            {
                 return DoNotDestroy;
+            }
         }
     }
 }

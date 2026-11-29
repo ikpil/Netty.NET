@@ -107,16 +107,22 @@ public abstract class SingleThreadEventLoop : SingleThreadEventExecutor, IEventL
         ArgumentNullException.ThrowIfNull(task);
 
         if (IsShutdown())
+        {
             Reject();
+        }
 
         if (!_tailTasks.TryEnqueue(task))
+        {
             Reject(task);
+        }
 
         if (WakesUpForTask(task))
         {
             bool inEventLoop = InEventLoop();
             if (!inEventLoop && IsSuspensionSupported())
+            {
                 StartThread();
+            }
 
             Wakeup(inEventLoop);
         }

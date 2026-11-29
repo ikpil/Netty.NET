@@ -82,7 +82,9 @@ public class KmpSearchProcessorFactory : AbstractSearchProcessorFactory
         public bool Process(byte value)
         {
             while (_currentPosition > 0 && _needle[_currentPosition] != value)
+            {
                 _currentPosition = _jumpTable[_currentPosition];
+            }
 
             if (_needle[_currentPosition] == value)
             {

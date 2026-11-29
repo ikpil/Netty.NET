@@ -181,7 +181,9 @@ public class RawIoRegistrationContractTest
             byte[] buffer = new byte[1];
 
             while (socket.Receive(buffer, 0, 1, SocketFlags.None, out SocketError error) == 1 && error == SocketError.Success)
+            {
                 Payloads.Add(buffer[0]);
+            }
 
             Events.Add("read");
         }

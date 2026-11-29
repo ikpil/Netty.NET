@@ -21,7 +21,9 @@ using Xunit;
 namespace Netty.NET.Common.Tests;
 
 [CollectionDefinition("Thread death watcher globals", DisableParallelization = true)]
-public class ThreadDeathWatcherGlobalsCollection { }
+public class ThreadDeathWatcherGlobalsCollection
+{
+}
 
 [Collection("Thread death watcher globals")]
 public class ThreadDeathWatcherTest

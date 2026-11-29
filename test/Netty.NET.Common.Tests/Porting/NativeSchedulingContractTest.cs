@@ -212,7 +212,9 @@ public class NativeSchedulingContractTest
         if (suppressFlow)
         {
             using (ExecutionContext.SuppressFlow())
+            {
                 task = executor.ScheduleAtFixedRateAsync(action, TimeSpan.Zero, TimeSpan.FromTicks(1), cancellation.Token);
+            }
         }
         else
         {
@@ -439,7 +441,9 @@ public class NativeSchedulingContractTest
         await executor.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero).WaitAsync(TimeSpan.FromSeconds(5));
 
         if (executor is UnorderedThreadPoolEventExecutor)
+        {
             Assert.True(await Task.Run(() => executor.AwaitTermination(TimeSpan.FromSeconds(5))));
+        }
     }
 
     [Theory]

@@ -220,10 +220,15 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         lock (_registrationGate)
         {
             if (_registered || _registering)
+            {
                 return Task.FromException(new InvalidOperationException("registered to an event loop already"));
+            }
+
             if (!IsCompatible(eventLoop))
+            {
                 return Task.FromException(
-                        new InvalidOperationException("incompatible event loop type: " + eventLoop.GetType().FullName));
+                                    new InvalidOperationException("incompatible event loop type: " + eventLoop.GetType().FullName));
+            }
 
             _eventLoop = eventLoop;
             // Clear any cached executors from prior event loop registrations.
@@ -265,7 +270,9 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
                     // Registration is committed before user lifecycle callbacks; those callbacks may
                     // deregister and register this channel again, as in AbstractChannel.register0.
                     lock (_registrationGate)
+                    {
                         _registering = false;
+                    }
 
                     // Ensure we call handlerAdded(...) before we actually notify the promise. This is needed as the
                     // user may already fire events through the pipeline in the ChannelFutureListener.
@@ -291,7 +298,9 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
 
                         // BeginRead holds a read() issued before activation until the channel is active.
                         if (_readBeforeActive)
+                        {
                             BeginRead();
+                        }
                     }
                 }).ConfigureAwait(false);
             }
@@ -326,8 +335,12 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
             finally
             {
                 lock (_registrationGate)
+                {
                     if (epoch == _registrationEpoch)
+                    {
                         _registering = false;
+                    }
+                }
             }
         }
     }
@@ -353,7 +366,9 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
             // A native completion queued before deregistration may reach the old worker after
             // registration has moved. Follow the current owner before touching transport state.
             if (!ReferenceEquals(loop, _eventLoop))
+            {
                 return OnLoopAsync(action);
+            }
 
             action();
             return Task.CompletedTask;
@@ -383,15 +398,21 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
             Clear();
         }
         else
+        {
             _ = OnLoopAsync(Clear);
+        }
     }
 
     protected internal void ExecuteOnLoop(Action action)
     {
         if (EventLoop.InEventLoop())
+        {
             action();
+        }
         else
+        {
             EventLoop.Execute(action);
+        }
     }
 
     /**
@@ -431,7 +452,9 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     protected void EnsureOpen()
     {
         if (!_open)
+        {
             throw NewClosedChannelException(_initialCloseCause, "ensureOpen(ChannelPromise)");
+        }
     }
 
     private static ClosedChannelException NewClosedChannelException(Exception cause, string method)
@@ -582,7 +605,9 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
                 bool published = error is OperationCanceledException canceled
                     ? completion.TrySetCanceled(canceled.CancellationToken) : completion.TrySetException(error);
                 if (!published)
+                {
                     OnUnhandledException(error);
+                }
             }
         }
     }
@@ -595,7 +620,9 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     protected internal virtual Task DisconnectTransportAsync(CancellationToken cancellationToken)
     {
         if (!Metadata.HasDisconnect())
+        {
             return Close();
+        }
 
         bool wasActive = IsActive;
         return Operation(() => DoDisconnectAsync(cancellationToken), () =>
@@ -919,7 +946,9 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     protected internal virtual void FlushTransport()
     {
         if (OutboundBuffer.IsClosed)
+        {
             return;
+        }
 
         OutboundBuffer.AddFlush();
         Flush0();
@@ -929,7 +958,9 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     {
         // Avoid re-entrance
         if (_writing || OutboundBuffer.IsEmpty)
+        {
             return;
+        }
 
         _writing = true;
 
@@ -1075,7 +1106,9 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     protected internal virtual void BeginRead()
     {
         if (!_open)
+        {
             return;
+        }
 
         if (!_active)
         {

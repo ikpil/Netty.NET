@@ -32,7 +32,9 @@ public class PlatformAndAddressContractTest
         }
 
         if (RuntimeInformation.ProcessArchitecture == Architecture.X64)
+        {
             Assert.Equal("x86_64", PlatformDependent.NormalizedArch());
+        }
 
         Assert.True(PlatformDependent.Tmpdir().Exists);
     }

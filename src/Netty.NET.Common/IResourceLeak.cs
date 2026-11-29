@@ -22,7 +22,8 @@ namespace Netty.NET.Common;
  * @deprecated please use {@link ResourceLeakTracker} as it may lead to false-positives.
  */
 [Obsolete]
-public interface IResourceLeak {
+public interface IResourceLeak
+{
     /**
      * Records the caller's current stack trace so that the {@link ResourceLeakDetector} can tell where the leaked
      * resource was accessed lastly. This method is a shortcut to {@link #record(Object) record(null)}.

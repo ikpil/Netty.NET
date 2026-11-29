@@ -165,7 +165,9 @@ public static class PlatformDependent
         int classifierCount = classifiers.Length;
 
         while (classifierCount > 0 && classifiers[classifierCount - 1].Length == 0)
+        {
             classifierCount--;
+        }
 
         Array.Resize(ref classifiers, classifierCount);
         if (classifiers.Length == 0)
@@ -332,7 +334,9 @@ public static class PlatformDependent
         ArgumentNullException.ThrowIfNull(bytes2);
         // Keep the existing empty result for nonpositive comparison lengths.
         if (length <= 0)
+        {
             return true;
+        }
 
         return bytes1.AsSpan(startPos1, length).SequenceEqual(bytes2.AsSpan(startPos2, length));
     }
@@ -348,7 +352,9 @@ public static class PlatformDependent
     {
         ArgumentNullException.ThrowIfNull(bytes);
         if (length <= 0)
+        {
             return true;
+        }
 
         return bytes.AsSpan(startPos, length).IndexOfAnyExcept((byte)0) < 0;
     }
@@ -590,17 +596,23 @@ public static class PlatformDependent
     private static DirectoryInfo ToDirectory(string path)
     {
         if (path == null)
+        {
             return null;
+        }
 
         var dir = new DirectoryInfo(path);
 
         try
         {
             if (!dir.Exists)
+            {
                 dir.Create();
+            }
 
             if (!dir.Attributes.HasFlag(FileAttributes.Directory))
+            {
                 return null;
+            }
 
             return dir;
         }
@@ -648,15 +660,22 @@ public static class PlatformDependent
         suffix ??= ".tmp";
         char[] invalidNameChars = Path.GetInvalidFileNameChars();
         if (prefix.IndexOfAny(invalidNameChars) >= 0)
+        {
             throw new ArgumentException("A temporary-file prefix must be a filename component.", nameof(prefix));
+        }
+
         if (suffix.IndexOfAny(invalidNameChars) >= 0)
+        {
             throw new ArgumentException("A temporary-file suffix must be a filename component.", nameof(suffix));
+        }
 
         string dirPath = directory?.FullName ?? Path.GetTempPath();
         var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
 
         if (!OperatingSystem.IsWindows())
+        {
             options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        }
 
         for (int attempt = 0; ; ++attempt)
         {

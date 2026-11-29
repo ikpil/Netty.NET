@@ -45,19 +45,23 @@ public class CompositeByteBufConsolidationTest
     public static IEnumerable<object[]> Providers()
     {
         foreach (bool pooled in new[] { false, true })
-        foreach (bool direct in new[] { false, true })
+        {
+            foreach (bool direct in new[] { false, true })
             {
                 yield return [pooled, direct];
             }
+        }
     }
 
     public static IEnumerable<object[]> Copies()
     {
         foreach (object[] provider in Providers())
-        foreach (bool indexed in new[] { false, true })
+        {
+            foreach (bool indexed in new[] { false, true })
             {
                 yield return [provider[0], provider[1], indexed];
             }
+        }
     }
 
     private static void AddSource(Storage storage, CompositeByteBuf buf, List<ByteBuf> sources, params byte[] data)
@@ -245,7 +249,9 @@ public class CompositeByteBufConsolidationTest
         try
         {
             foreach (int size in new[] { 1, 2, 3, 2 })
+            {
                 composite.AddComponent(storage.Allocator.Buffer(size, size).WriteZero(size), true);
+            }
 
             composite.WriterIndex = 0;
             composite.WriteZero(4);

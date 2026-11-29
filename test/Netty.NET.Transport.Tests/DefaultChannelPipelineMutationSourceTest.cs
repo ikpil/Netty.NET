@@ -173,16 +173,28 @@ public class DefaultChannelPipelineMutationSourceTest
         const string prefixX = "x";
 
         for (int i = 0; i < handlerNum; i++)
+        {
             if (i % 2 == 0)
+            {
                 pipeline.AddFirst(prefixX + i, handlers1[i]);
+            }
             else
+            {
                 pipeline.AddLast(prefixX + i, handlers1[i]);
+            }
+        }
 
         for (int i = 0; i < handlerNum; i++)
+        {
             if (i % 2 != 0)
+            {
                 pipeline.AddBefore(prefixX + i, i.ToString(), handlers2[i]);
+            }
             else
+            {
                 pipeline.AddAfter(prefixX + i, i.ToString(), handlers2[i]);
+            }
+        }
 
         VerifyContextNumber(pipeline, handlerNum * 2);
     }
@@ -203,9 +215,13 @@ public class DefaultChannelPipelineMutationSourceTest
             int i = ToInt(context.Name), j = Next(context);
 
             if (j != -1)
+            {
                 Assert.True(i < j);
+            }
             else
+            {
                 Assert.Null(context.Next.Next);
+            }
 
             context = context.Next;
         }
@@ -490,7 +506,9 @@ public class DefaultChannelPipelineMutationSourceTest
         pipeline.Remove(handler);
 
         if (error != null)
+        {
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+        }
     }
 
     [Fact]
@@ -503,7 +521,9 @@ public class DefaultChannelPipelineMutationSourceTest
         pipeline.Replace(handler, null, new ErrorChannelHandler(value => error = value));
 
         if (error != null)
+        {
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+        }
     }
 
     [Fact(Timeout = 3000)]
@@ -674,7 +694,9 @@ public class DefaultChannelPipelineMutationSourceTest
         return new();
     }
     [Sharable]
-    private sealed class TestHandler : ChannelDuplexHandler { }
+    private sealed class TestHandler : ChannelDuplexHandler
+    {
+    }
     private sealed class BufferedTestHandler : ChannelDuplexHandler
     {
         internal readonly Queue<object> InboundBuffer = new();
@@ -764,9 +786,13 @@ public class DefaultChannelPipelineMutationSourceTest
         private void AssertExecutor(IChannelHandlerContext ctx, TaskCompletionSource promise)
         {
             if (ReferenceEquals(executor, ctx.Executor))
+            {
                 promise.SetResult();
+            }
             else
+            {
                 promise.SetException(new InvalidOperationException("EventExecutor not the same"));
+            }
         }
     }
     private sealed class AddedSignal(TaskCompletionSource signal) : ChannelHandlerAdapter
@@ -796,23 +822,33 @@ public class DefaultChannelPipelineMutationSourceTest
         public override void HandlerAdded(IChannelHandlerContext ctx)
         {
             if (!Added.TrySetResult(true))
+            {
                 _error = new InvalidOperationException("handlerAdded(...) called multiple times: " + ctx.Name);
+            }
             else if (Removed.Task.IsCompletedSuccessfully && Removed.Task.Result)
+            {
                 _error = new InvalidOperationException("handlerRemoved(...) called before handlerAdded(...): " + ctx.Name);
+            }
         }
 
         public override void HandlerRemoved(IChannelHandlerContext ctx)
         {
             if (!Removed.TrySetResult(true))
+            {
                 _error = new InvalidOperationException("handlerRemoved(...) called multiple times: " + ctx.Name);
+            }
             else if (Added.Task.IsCompletedSuccessfully && !Added.Task.Result)
+            {
                 _error = new InvalidOperationException("handlerRemoved(...) called before handlerAdded(...): " + ctx.Name);
+            }
         }
 
         internal void CheckError()
         {
             if (_error != null)
+            {
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(_error).Throw();
+            }
         }
     }
     private sealed class CheckOrderHandler(Channel<CheckOrderHandler> addedQueue, Channel<CheckOrderHandler> removedQueue) : ChannelHandlerAdapter
@@ -838,13 +874,17 @@ public class DefaultChannelPipelineMutationSourceTest
         private void CheckExecutor(IChannelHandlerContext ctx)
         {
             if (!ctx.Executor.InEventLoop())
+            {
                 _error = new InvalidOperationException();
+            }
         }
 
         internal void CheckError()
         {
             if (_error != null)
+            {
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(_error).Throw();
+            }
         }
     }
     private static void AssertHandler(CheckOrderHandler actual, params CheckOrderHandler[] handlers)
@@ -882,13 +922,19 @@ public class DefaultChannelPipelineMutationSourceTest
         public async ValueTask DisposeAsync()
         {
             if (Peer != null)
+            {
                 await Peer.CloseAsync();
+            }
 
             if (Self != null)
+            {
                 await Self.CloseAsync();
+            }
 
             if (_server != null)
+            {
                 await _server.CloseAsync();
+            }
 
             await _group.StopAsync();
         }

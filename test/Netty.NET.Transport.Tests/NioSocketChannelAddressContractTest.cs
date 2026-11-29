@@ -221,10 +221,14 @@ public class NioSocketChannelAddressContractTest
     private static async Task CloseAll(MultiThreadIoEventLoopGroup group, IChannel client, IChannel server)
     {
         if (client != null)
+        {
             await client.CloseAsync();
+        }
 
         if (server != null)
+        {
             await server.CloseAsync();
+        }
 
         await group.StopAsync().WaitAsync(Timeout);
     }

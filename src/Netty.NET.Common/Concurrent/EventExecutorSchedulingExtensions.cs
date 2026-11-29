@@ -164,9 +164,14 @@ public static class EventExecutorSchedulingExtensions
 
         IEventExecutor executor = group is IEventExecutor child ? child : group.Next();
         if (executor is AbstractScheduledEventExecutor ordered)
+        {
             return ordered.ScheduleNative(function, delay, period, token);
+        }
+
         if (executor is UnorderedThreadPoolEventExecutor unordered)
+        {
             return unordered.ScheduleNative(function, delay, period, token);
+        }
 
         return Task.FromException<T>(new NotSupportedException("This executor does not support deadline scheduling."));
     }

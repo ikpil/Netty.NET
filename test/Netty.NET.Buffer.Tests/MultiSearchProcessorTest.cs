@@ -314,7 +314,9 @@ public class MultiSearchProcessorTest
         IMultiSearchProcessor processor = AbstractMultiSearchProcessorFactory.NewAhoCorasicSearchProcessorFactory(patterns).NewSearchProcessor();
 
         foreach (byte value in prefix)
+        {
             Assert.True(processor.Process(value));
+        }
 
         Assert.False(processor.Process(128));
         Assert.Equal(1, processor.GetFoundNeedleId());

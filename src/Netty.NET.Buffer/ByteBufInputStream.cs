@@ -150,7 +150,9 @@ public sealed class ByteBufInputStream : Stream
 
             int reader = _buffer.ReaderIndex;
             if (reader < _startIndex || reader > _endIndex)
+            {
                 throw new InvalidOperationException("The buffer reader index moved outside this stream's range.");
+            }
 
             return _endIndex - reader;
         }
@@ -417,7 +419,9 @@ public sealed class ByteBufInputStream : Stream
             else if ((first & 0xF0) == 0xE0)
             {
                 if (length - i < 2 || (bytes[i] & 0xC0) != 0x80 || (bytes[i + 1] & 0xC0) != 0x80)
+                {
                     throw new InvalidDataException("Malformed modified UTF-8.");
+                }
 
                 characters[written++] = (char)((first & 0x0F) << 12 | (bytes[i] & 0x3F) << 6 | bytes[i + 1] & 0x3F);
                 i += 2;

@@ -29,8 +29,10 @@ public class ByteBufComparisonSourceTest
         public Storage(int provider, int length)
         {
             if (provider >= 3)
+            {
                 _pool = new PooledByteBufAllocator(nativeAllocator: Native, maxOrder: 1,
-                    smallCacheSize: 0, normalCacheSize: 0);
+                                smallCacheSize: 0, normalCacheSize: 0);
+            }
 
             Root = provider switch
             {
@@ -140,9 +142,13 @@ public class ByteBufComparisonSourceTest
 
         // Prevent overflow / underflow
         if (value[0] == 0)
+        {
             ++value[0];
+        }
         else if (value[0] == 255)
+        {
             --value[0];
+        }
 
         buffer.SetIndex(0, value.Length).SetBytes(0, value);
         ByteBuf expected = Unpooled.WrappedBuffer(value);

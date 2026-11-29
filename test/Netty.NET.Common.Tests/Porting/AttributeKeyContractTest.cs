@@ -6,7 +6,9 @@ namespace Netty.NET.Common.Tests.Porting;
 
 public class AttributeKeyContractTest
 {
-    private sealed class Value { }
+    private sealed class Value
+    {
+    }
 
     [Fact]
     public void DifferentValueTypesShareUniqueIdsAndGlobalNames()

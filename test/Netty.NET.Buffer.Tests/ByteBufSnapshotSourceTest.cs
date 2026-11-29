@@ -30,8 +30,10 @@ public class ByteBufSnapshotSourceTest
         public Storage(int provider, int length)
         {
             if (provider >= 3)
+            {
                 _pool = new PooledByteBufAllocator(nativeAllocator: Native, maxOrder: 1,
-                    smallCacheSize: 0, normalCacheSize: 0);
+                                smallCacheSize: 0, normalCacheSize: 0);
+            }
 
             Root = provider switch
             {
@@ -71,10 +73,12 @@ public class ByteBufSnapshotSourceTest
     public static IEnumerable<object[]> SupplementalCases()
     {
         for (int provider = 0; provider < 5; ++provider)
-        foreach (SnapshotCase scenario in Enum.GetValues<SnapshotCase>())
+        {
+            foreach (SnapshotCase scenario in Enum.GetValues<SnapshotCase>())
             {
                 yield return [provider, scenario];
             }
+        }
     }
 
     [Theory]
@@ -126,7 +130,9 @@ public class ByteBufSnapshotSourceTest
         new Random(12345).NextBytes(bytes);
 
         for (int i = 0; i < bytes.Length; ++i)
+        {
             buffer.SetByte(i, bytes[i]);
+        }
 
         const int reader = capacity / 3, writer = capacity * 2 / 3;
         buffer.SetIndex(reader, writer);
@@ -188,7 +194,9 @@ public class ByteBufSnapshotSourceTest
         new Random(12345).NextBytes(bytes);
 
         for (int i = 0; i < bytes.Length; ++i)
+        {
             buffer.SetByte(i, bytes[i]);
+        }
 
         AssertSliceEndianness(bytes, buffer.Slice(0, buffer.Capacity), 0, capacity);
         AssertSliceEndianness(bytes, buffer.Slice(0, buffer.Capacity - 1), 0, capacity - 1);
@@ -210,11 +218,15 @@ public class ByteBufSnapshotSourceTest
     public static IEnumerable<object[]> IndexedCases()
     {
         for (int provider = 0; provider < 5; ++provider)
-        for (int form = 0; form < 2; ++form)
-        for (int range = 0; range < 3; ++range)
+        {
+            for (int form = 0; form < 2; ++form)
+            {
+                for (int range = 0; range < 3; ++range)
                 {
                     yield return [provider, form, range];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -225,7 +237,9 @@ public class ByteBufSnapshotSourceTest
         byte[] bytes = new byte[32];
 
         for (int i = 0; i < bytes.Length; ++i)
+        {
             bytes[i] = (byte)(i * 7);
+        }
 
         s.Root.SetBytes(0, bytes).SetIndex(5, 9).MarkReaderIndex().MarkWriterIndex();
         Assert.False(s.Root.IsReadOnly);
@@ -277,7 +291,9 @@ public class ByteBufSnapshotSourceTest
             Assert.Equal(writer, source.WriterIndex);
 
             if (form != 0)
+            {
                 s.Root.SetIndex(0, 32).ResetWriterIndex().ResetReaderIndex();
+            }
 
             Assert.Equal(5, s.Root.ReaderIndex);
             Assert.Equal(9, s.Root.WriterIndex);
@@ -300,7 +316,9 @@ public class ByteBufSnapshotSourceTest
         Assert.True(s.Root.Release());
 
         foreach ((int index, int length) in new[] { (0, 0), (0, 1), (8, 0) })
+        {
             Assert.Throws<IllegalReferenceCountException>(() => s.Root.Copy(index, length));
+        }
 
         Assert.Equal(0, s.Root.RefCnt);
     }

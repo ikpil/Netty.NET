@@ -21,7 +21,9 @@ namespace Netty.NET.Buffer.Tests;
 
 public class CompositeByteBufScalarKernelTest
 {
-    private sealed class ProbeFailure : Exception { }
+    private sealed class ProbeFailure : Exception
+    {
+    }
     private sealed class Observation
     {
         public readonly List<(string Method, int Index)> Visits = [];
@@ -234,12 +236,24 @@ public class CompositeByteBufScalarKernelTest
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int form = 0; form < 7; ++form)
-        for (int operation = 0; operation < 9; ++operation)
-        foreach (bool boundary in new[] { false, true })
-        foreach (bool relative in new[] { false, true })
-        foreach (bool write in new[] { false, true })
-            yield return [direct, form, operation, boundary, relative, write];
+        {
+            for (int form = 0; form < 7; ++form)
+            {
+                for (int operation = 0; operation < 9; ++operation)
+                {
+                    foreach (bool boundary in new[] { false, true })
+                    {
+                        foreach (bool relative in new[] { false, true })
+                        {
+                            foreach (bool write in new[] { false, true })
+                            {
+                                yield return [direct, form, operation, boundary, relative, write];
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     [Theory]

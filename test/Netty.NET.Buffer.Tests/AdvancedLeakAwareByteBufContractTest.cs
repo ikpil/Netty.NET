@@ -34,10 +34,12 @@ public class AdvancedLeakAwareByteBufContractTest
     public static IEnumerable<object[]> OperationCases()
     {
         for (int kind = 0; kind < 6; ++kind)
+        {
             for (int operation = 0; operation < 123; ++operation)
             {
                 yield return [kind, operation];
             }
+        }
     }
 
     [Theory]
@@ -61,7 +63,9 @@ public class AdvancedLeakAwareByteBufContractTest
             Assert.Equal(0, tracker.Closes);
 
             if (view != null && expectedView.Unwrap() != null && IsSharedView(operation))
+            {
                 Assert.IsType<AdvancedLeakAwareByteBuf>(view);
+            }
         }
         finally
         {
@@ -1146,9 +1150,13 @@ public class AdvancedLeakAwareByteBufContractTest
             async Task Run(ValueTask pending)
             {
                 if (cancel)
+                {
                     await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await pending);
+                }
                 else
+                {
                     await pending;
+                }
             }
 
             await Run(b.GetBytesAsync(3, stream, 8, token));
@@ -1157,12 +1165,18 @@ public class AdvancedLeakAwareByteBufContractTest
             Assert.Equal(2, tracker.Records);
 
             if (cancel)
+            {
                 Assert.Equal(2, b.ReaderIndex);
+            }
             else
+            {
                 Assert.Equal(10, b.ReaderIndex);
+            }
 
             if (cancel)
+            {
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await b.SetBytesAsync(3, stream, 8, token));
+            }
             else
             {
                 stream.Position = 0;
@@ -1172,7 +1186,9 @@ public class AdvancedLeakAwareByteBufContractTest
             Assert.Equal(3, tracker.Records);
 
             if (cancel)
+            {
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await b.WriteBytesAsync(stream, 8, token));
+            }
             else
             {
                 stream.Position = 0;

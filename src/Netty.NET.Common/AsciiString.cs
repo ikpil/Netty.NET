@@ -1452,7 +1452,9 @@ public sealed class AsciiString : ICharSequence, IEquatable<AsciiString>, ICompa
     public bool Equals(AsciiString other)
     {
         if (null == other)
+        {
             return false;
+        }
 
         if (ReferenceEquals(this, other))
         {
@@ -1473,7 +1475,9 @@ public sealed class AsciiString : ICharSequence, IEquatable<AsciiString>, ICompa
         }
 
         if (obj is AsciiString otherStr)
+        {
             return Equals(otherStr);
+        }
 
         return false;
     }
@@ -1667,7 +1671,10 @@ public sealed class AsciiString : ICharSequence, IEquatable<AsciiString>, ICompa
         return AsSpan().Slice(start, end - start);
     }
 
-    private enum IntegerParseResult { Success, Invalid, Overflow }
+    private enum IntegerParseResult
+    {
+        Success, Invalid, Overflow
+    }
 
     private static T ParseInteger<T>(ReadOnlySpan<byte> bytes, int radix)
         where T : IBinaryInteger<T>, IMinMaxValue<T>

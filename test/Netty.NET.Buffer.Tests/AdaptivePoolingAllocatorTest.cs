@@ -43,7 +43,9 @@ public class AdaptivePoolingAllocatorTest
     private static void AssertSizeClassOf(int expectedSizeClass, int previousSizeIncluded, int maxSizeIncluded)
     {
         for (int size = previousSizeIncluded; size <= maxSizeIncluded; size++)
+        {
             Assert.Equal(expectedSizeClass, AdaptivePoolingAllocator.SizeClassIndexOf(size));
+        }
     }
 
     private static readonly int[] Segments = [32, 64, 128, 256, 512, 640, 1024, 1152, 2048, 2304, 4096, 4352, 8192, 8704, 16384, 16896];
@@ -51,10 +53,12 @@ public class AdaptivePoolingAllocatorTest
     public static IEnumerable<object[]> FixedClassCases()
     {
         for (int index = 0; index < Segments.Length; index++)
+        {
             foreach (bool lowMemory in new[] { false, true })
             {
                 yield return [index, lowMemory];
             }
+        }
     }
 
     // Allocates through the pool and checks whether the reservation came from a pooled chunk.

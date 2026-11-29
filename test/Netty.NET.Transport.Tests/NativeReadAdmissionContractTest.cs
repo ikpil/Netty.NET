@@ -116,10 +116,14 @@ public class NativeReadAdmissionContractTest
         finally
         {
             if (child != null)
+            {
                 await child.CloseAsync(TestContext.Current.CancellationToken);
+            }
 
             if (server != null)
+            {
                 await server.CloseAsync(TestContext.Current.CancellationToken);
+            }
 
             await Stop(group);
         }
@@ -146,7 +150,9 @@ public class NativeReadAdmissionContractTest
             var oldLoop = channel.EventLoop;
             var next = group.Next();
             if (ReferenceEquals(next, oldLoop))
+            {
                 next = group.Next();
+            }
 
             Assert.NotSame(oldLoop, next);
             await channel.DeregisterAsync(TestContext.Current.CancellationToken);
@@ -184,7 +190,9 @@ public class NativeReadAdmissionContractTest
             _bytes.AddRange(msg.ReadableMemory.ToArray());
 
             if (_bytes.Count >= expectedLength)
+            {
                 received.TrySetResult(_bytes.ToArray());
+            }
         }
 
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)

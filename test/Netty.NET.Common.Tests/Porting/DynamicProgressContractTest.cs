@@ -42,7 +42,9 @@ public class DynamicProgressContractTest
         {
             ArgumentNullException.ThrowIfNull(task);
             if (Rejection != null)
+            {
                 throw Rejection;
+            }
 
             _queue.Enqueue(task);
         }
@@ -247,7 +249,9 @@ public class DynamicProgressContractTest
         reporter.Report(new TransferProgress(1));
 
         foreach (var task in new[] { reporter.NotificationsCompleted, first.NotificationsCompleted, second.NotificationsCompleted })
+        {
             Assert.Same(error, await Assert.ThrowsAsync<RejectedExecutionException>(async () => await task));
+        }
 
         Assert.False(source.Task.IsCompleted);
         source.SetResult();
@@ -349,7 +353,9 @@ public class DynamicProgressContractTest
             _ = pool.StopAsync();
 
             foreach (var task in new[] { reporter.NotificationsCompleted, first.NotificationsCompleted, second.NotificationsCompleted })
+            {
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await task.WaitAsync(TimeSpan.FromSeconds(5)));
+            }
 
             Assert.Equal(0, callbacks);
             Assert.Equal(terminal, source.Task.IsCompleted);

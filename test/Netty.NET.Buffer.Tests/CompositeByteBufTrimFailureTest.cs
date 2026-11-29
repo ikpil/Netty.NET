@@ -21,7 +21,9 @@ namespace Netty.NET.Buffer.Tests;
 
 public class CompositeByteBufTrimFailureTest
 {
-    private sealed class SliceFailure : Exception { }
+    private sealed class SliceFailure : Exception
+    {
+    }
     private sealed class Observation
     {
         internal readonly SliceFailure Failure = new();
@@ -35,12 +37,16 @@ public class CompositeByteBufTrimFailureTest
             o.Index = index;
             o.Length = length;
             if (o.Mode == 1)
+            {
                 throw o.Failure;
+            }
 
             ByteBuf result = base.Slice(index, length);
             // A borrowed slice has no new owner claim to release on failure.
             if (o.Mode == 2)
+            {
                 throw o.Failure;
+            }
 
             return result;
         }
@@ -75,13 +81,21 @@ public class CompositeByteBufTrimFailureTest
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool pooled in new[] { false, true })
-        foreach (bool direct in new[] { false, true })
-        for (int facade = 0; facade < 4; ++facade)
-        for (int tails = 0; tails < 3; ++tails)
-        for (int mode = 0; mode < 3; ++mode)
+        {
+            foreach (bool direct in new[] { false, true })
+            {
+                for (int facade = 0; facade < 4; ++facade)
+                {
+                    for (int tails = 0; tails < 3; ++tails)
+                    {
+                        for (int mode = 0; mode < 3; ++mode)
                         {
                             yield return [pooled, direct, facade, tails, mode];
                         }
+                    }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -94,7 +108,9 @@ public class CompositeByteBufTrimFailureTest
         ByteBuf raw = direct ? allocator.DirectBuffer(16, 16) : allocator.HeapBuffer(16, 16);
 
         for (int i = 0; i < 16; ++i)
+        {
             raw.WriteByte(i + 1);
+        }
 
         ByteBuf child = raw.RetainedSlice(2, 12);
         Assert.False(raw.Release());
@@ -132,7 +148,9 @@ public class CompositeByteBufTrimFailureTest
             observation.Mode = mode;
 
             if (mode == 0)
+            {
                 owner.Capacity = 7;
+            }
             else
             {
                 Assert.Same(observation.Failure, Assert.Throws<SliceFailure>(() => owner.Capacity = 7));
@@ -172,14 +190,22 @@ public class CompositeByteBufTrimFailureTest
         finally
         {
             if (owner.RefCnt > 0)
+            {
                 owner.Release();
+            }
 
             if (first.RefCnt > 0)
+            {
                 first.Release();
+            }
 
             foreach (ByteBuf b in trailing)
-            if (b.RefCnt > 0)
-                b.Release();
+            {
+                if (b.RefCnt > 0)
+                {
+                    b.Release();
+                }
+            }
 
             (allocator as IDisposable)?.Dispose();
             Assert.Equal(0, native.ReservedBytes);

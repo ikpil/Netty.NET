@@ -160,11 +160,19 @@ public class FixedChannelPool : SimpleChannelPool
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxConnections);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxPendingAcquires);
         if (action == null && acquireTimeout != Timeout.InfiniteTimeSpan)
+        {
             throw new ArgumentNullException(nameof(action));
+        }
+
         if (action != null && acquireTimeout < TimeSpan.Zero)
+        {
             throw new ArgumentOutOfRangeException(nameof(acquireTimeout));
+        }
+
         if (action != null && action != AcquireTimeoutAction.New && action != AcquireTimeoutAction.Fail)
+        {
             throw new ArgumentOutOfRangeException(nameof(action));
+        }
 
         _executor = bootstrap.NextEventLoop();
         _maxConnections = maxConnections;
@@ -185,9 +193,13 @@ public class FixedChannelPool : SimpleChannelPool
         try
         {
             if (_executor.InEventLoop())
+            {
                 Acquire0(request);
+            }
             else
+            {
                 _executor.Execute(() => Acquire0(request));
+            }
         }
         catch (Exception error)
         {
@@ -291,7 +303,9 @@ public class FixedChannelPool : SimpleChannelPool
         catch (Exception error)
         {
             if (channel != null)
+            {
                 await global::Netty.NET.Transport.Bootstrapping.Bootstrap.CleanupAsync(channel).ConfigureAwait(false);
+            }
 
             request.Fail(error);
         }
@@ -305,7 +319,9 @@ public class FixedChannelPool : SimpleChannelPool
         {
             // Since the pool is closed, we have no choice but to close the channel
             if (channel != null)
+            {
                 _ = global::Netty.NET.Transport.Bootstrapping.Bootstrap.CleanupAsync(channel);
+            }
 
             request.Fail(ClosedException());
             return;
@@ -314,9 +330,13 @@ public class FixedChannelPool : SimpleChannelPool
         if (failure != null)
         {
             if (request.Acquired)
+            {
                 DecrementAndRunTaskQueue();
+            }
             else
+            {
                 RunTaskQueue();
+            }
 
             request.Fail(failure);
         }
@@ -374,10 +394,14 @@ public class FixedChannelPool : SimpleChannelPool
                 // Other failures (for example an IllegalArgumentException thrown by the ChannelPoolHandler)
                 // must still give back the slot.
                 if (failure is not ChannelNotAcquiredFromPoolException)
+                {
                     DecrementAndRunTaskQueue();
+                }
 
                 if (failure != null)
+                {
                     System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+                }
             }).ConfigureAwait(false);
         }
         catch
@@ -390,7 +414,9 @@ public class FixedChannelPool : SimpleChannelPool
     private Task OnExecutorAsync(Action action)
     {
         if (!_executor.InEventLoop())
+        {
             return _executor.SubmitAsync(action);
+        }
 
         try
         {
@@ -444,7 +470,9 @@ public class FixedChannelPool : SimpleChannelPool
             // See https://docs.oracle.com/javase/7/docs/api/java/lang/System.html#nanoTime()
             // See https://github.com/netty/netty/issues/3705
             if (request == null || unchecked(nanoTime - request.ExpireNanoTime) < 0)
+            {
                 break;
+            }
 
             _pending.RemoveFirst();
             request.Node = null;
@@ -480,7 +508,9 @@ public class FixedChannelPool : SimpleChannelPool
                 await OnExecutorAsync(() =>
                 {
                     if (request.Node == null)
+                    {
                         return;
+                    }
 
                     _pending.Remove(request.Node);
                     request.Node = null;
@@ -510,7 +540,9 @@ public class FixedChannelPool : SimpleChannelPool
     {
         Debug.Assert(_executor.InEventLoop());
         if (_closed)
+        {
             return _closeTask ?? Task.CompletedTask;
+        }
 
         _closed = true;
 
@@ -569,7 +601,9 @@ public class FixedChannelPool : SimpleChannelPool
         {
             var cancellation = Interlocked.Exchange(ref TimeoutCancellation, null);
             if (cancellation == null)
+            {
                 return;
+            }
 
             cancellation.Cancel();
             cancellation.Dispose();

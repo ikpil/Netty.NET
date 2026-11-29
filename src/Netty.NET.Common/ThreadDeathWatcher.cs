@@ -208,6 +208,7 @@ public static class ThreadDeathWatcher
         private void FetchWatchees()
         {
             while (pendingEntries.TryDequeue(out Entry entry))
+            {
                 if (entry.isWatch)
                 {
                     watchees.Add(entry);
@@ -216,6 +217,7 @@ public static class ThreadDeathWatcher
                 {
                     watchees.Remove(entry);
                 }
+            }
         }
 
         private void NotifyWatchees()

@@ -52,8 +52,12 @@ public class UnpooledTextCopyingTest
     public static IEnumerable<object[]> EncodedCopies()
     {
         for (int kind = 0; kind < 7; ++kind)
+        {
             for (int shape = 0; shape < 5; ++shape)
+            {
                 yield return new object[] { kind, shape };
+            }
+        }
     }
 
     [Theory]

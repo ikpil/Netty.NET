@@ -256,7 +256,9 @@ public class NonStickyEventExecutorGroupTest
             // 1st call: initial task submission
             // 2nd call: reschedule after maxTaskExecutePerRun
             if (Interlocked.Increment(ref executeCount) == 2)
+            {
                 throw new RejectedExecutionException("Simulated queue full");
+            }
 
             underlying.Execute(command);
         }

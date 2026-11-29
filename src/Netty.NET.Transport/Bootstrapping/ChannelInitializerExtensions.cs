@@ -41,7 +41,9 @@ internal static class ChannelInitializerExtensions
         lock (Gate)
         {
             if (_entries.Any(e => ReferenceEquals(e.Extension, extension)))
+            {
                 throw new ArgumentException("Extension already registered.", nameof(extension));
+            }
 
             var copy = _entries.Append(entry).ToArray();
             Array.Sort(copy, (a, b) => ComparePriority(a.Priority, b.Priority));
@@ -95,7 +97,9 @@ internal static class ChannelInitializerExtensions
             }
 
             lock (Gate)
+            {
                 Volatile.Write(ref _entries, _entries.Where(e => !ReferenceEquals(e, removed)).ToArray());
+            }
         }
     }
 }

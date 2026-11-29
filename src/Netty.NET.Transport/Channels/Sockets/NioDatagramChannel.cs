@@ -148,10 +148,14 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             if (OperatingSystem.IsLinux())
             {
                 if (Socket.OSSupportsIPv4 && (family == AddressFamily.InterNetwork || dualMode))
+                {
                     DisableMulticastAll(SocketOptionLevel.IP, 49); // IP_MULTICAST_ALL
+                }
 
                 if (family == AddressFamily.InterNetworkV6)
+                {
                     DisableMulticastAll(SocketOptionLevel.IPv6, 29); // IPV6_MULTICAST_ALL
+                }
             }
         }
         catch
@@ -164,7 +168,9 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
     private static Socket NewSocket(AddressFamily family, bool dualMode)
     {
         if (dualMode && family != AddressFamily.InterNetworkV6)
+        {
             throw new ArgumentException("Dual mode requires an IPv6 socket.", nameof(family));
+        }
 
         try
         {
@@ -212,7 +218,9 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         token.ThrowIfCancellationRequested();
 
         if (JavaChannel().AddressFamily == AddressFamily.InterNetworkV6 && address is IPEndPoint ip && ip.Address.Equals(IPAddress.Any))
+        {
             address = new IPEndPoint(IPAddress.IPv6Any, ip.Port);
+        }
 
         JavaChannel().Bind(address);
         SetActive(true);
@@ -269,11 +277,17 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             // to a zero address removes its default peer without replacing the bound socket.
             // https://learn.microsoft.com/windows/win32/api/winsock2/nf-winsock2-connect
             if (OperatingSystem.IsWindows())
+            {
                 JavaChannel().Connect(new IPEndPoint(AnyAddress, 0));
+            }
             else if (OperatingSystem.IsLinux())
+            {
                 DisconnectLinux();
+            }
             else
+            {
                 JavaChannel().Disconnect(true);
+            }
 
             Volatile.Write(ref _connectedAddress, null);
             SetActive(JavaChannel().IsBound || ActiveOnRegistration);
@@ -291,7 +305,9 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         // https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/sun/nio/ch/DatagramChannelImpl.java
         byte[] unspecified = new byte[16]; // struct sockaddr with sa_family = AF_UNSPEC (0)
         if (ConnectNative(JavaChannel().SafeHandle, unspecified, (uint)unspecified.Length) != 0)
+        {
             throw new SocketException();
+        }
 
         try
         {
@@ -519,7 +535,9 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
                     ? JavaChannel().SendTo(memory.Span, SocketFlags.None, target)
                     : JavaChannel().Send(memory.Span, SocketFlags.None);
                 if (sent != memory.Length)
+                {
                     throw new IOException("A UDP datagram was only partially accepted.");
+                }
 
                 return sent;
             }
@@ -645,7 +663,9 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         {
             ArgumentNullException.ThrowIfNull(multicastAddress);
             if (multicastAddress.AddressFamily != AddressFamily.InterNetwork)
+            {
                 throw new NotSupportedException("Use the IPv6 interface-index or network-interface overload.");
+            }
 
             NetworkInterface networkInterface = interfaceAddress == null || interfaceAddress.Equals(IPAddress.Any)
                 ? ((DefaultDatagramChannelConfig)Config).GetNetworkInterface0() : FindInterface(interfaceAddress);
@@ -701,7 +721,9 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         {
             var family = address.AddressFamily;
             if (!SupportsGroupFamily(family))
+            {
                 throw new ArgumentException("Multicast group and socket families differ.", nameof(address));
+            }
 
             ChangeMembership(address, InterfaceIndex(networkInterface, family),
                 family == AddressFamily.InterNetworkV6 ? null : InterfaceAddress(networkInterface, family), join);
@@ -720,34 +742,58 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
 
         group = MembershipAddress(group);
         if (!SupportsGroupFamily(group.AddressFamily))
+        {
             throw new ArgumentException("Multicast group and socket families differ.", nameof(group));
+        }
+
         if (group.AddressFamily == AddressFamily.InterNetwork && address == null)
+        {
             throw new ArgumentException("IPv4 membership requires an interface address; the numeric-index overload is for IPv6.", nameof(address));
+        }
+
         if (!(group.IsIPv6Multicast || group.AddressFamily == AddressFamily.InterNetwork && group.GetAddressBytes()[0] is >= 224 and <= 239))
+        {
             throw new ArgumentException("A multicast address is required.", nameof(group));
+        }
+
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(index, uint.MaxValue);
 
         var key = (group, index, (IPAddress)null);
         if (join && _memberships.Keys.Any(k => k.Group.Equals(group) && k.Index == index && k.Source != null))
+        {
             throw new InvalidOperationException("Cannot join all sources while a source-specific membership exists.");
+        }
+
         if (join ? _memberships.ContainsKey(key) : !_memberships.ContainsKey(key))
+        {
             return;
+        }
 
         if (!join)
+        {
             address = _memberships[key].Address;
+        }
 
         var option = join ? SocketOptionName.AddMembership : SocketOptionName.DropMembership;
 
         if (group.AddressFamily == AddressFamily.InterNetworkV6)
+        {
             JavaChannel().SetSocketOption(SocketOptionLevel.IPv6, option, new IPv6MulticastOption(group, index));
+        }
         else
+        {
             JavaChannel().SetSocketOption(SocketOptionLevel.IP, option, new MulticastOption(group, address ?? IPAddress.Any));
+        }
 
         if (join)
+        {
             _memberships.Add(key, new Membership(address));
+        }
         else
+        {
             _memberships.Remove(key);
+        }
     }
 
     public Task JoinGroupAsync(IPAddress multicastAddress, NetworkInterface networkInterface, IPAddress source)
@@ -777,7 +823,10 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             int index = InterfaceIndex(networkInterface, group.AddressFamily);
             var key = (group, (long)index, source);
             if (join && _memberships.ContainsKey((group, index, null)))
+            {
                 throw new InvalidOperationException("Cannot join a source while an all-sources membership exists.");
+            }
+
             if (join ? _memberships.ContainsKey(key) : !_memberships.ContainsKey(key))
             {
                 return;
@@ -814,7 +863,9 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             sourceToBlock = MembershipAddress(sourceToBlock);
             int index = InterfaceIndex(networkInterface, multicastAddress.AddressFamily);
             if (_memberships.Keys.Any(k => k.Group.Equals(multicastAddress) && k.Index == index && k.Source != null))
+            {
                 throw new InvalidOperationException("A source-specific membership cannot block sources.");
+            }
 
             if (_memberships.TryGetValue((multicastAddress, index, null), out var membership) && !membership.Blocked.Contains(sourceToBlock))
             {
@@ -839,22 +890,34 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
     private void ValidateSource(IPAddress group, IPAddress source)
     {
         if (!SupportsGroupFamily(group.AddressFamily) || source.AddressFamily != group.AddressFamily)
+        {
             throw new NotSupportedException("Source filtering requires matching group and source families supported by the socket.");
+        }
 
         if (group.AddressFamily == AddressFamily.InterNetworkV6)
         {
             if (!group.IsIPv6Multicast)
+            {
                 throw new ArgumentException("A multicast address is required.", nameof(group));
+            }
+
             if (MembershipAddress(source).Equals(IPAddress.IPv6Any) || source.IsIPv6Multicast || source.IsIPv4MappedToIPv6)
+            {
                 throw new ArgumentException("An IPv6 unicast source address is required.", nameof(source));
+            }
 
             return;
         }
 
         if (group.GetAddressBytes()[0] is < 224 or > 239)
+        {
             throw new ArgumentException("A multicast address is required.", nameof(group));
+        }
+
         if (source.Equals(IPAddress.Any) || source.Equals(IPAddress.Broadcast) || source.GetAddressBytes()[0] is >= 224 and <= 239)
+        {
             throw new ArgumentException("A unicast source address is required.", nameof(source));
+        }
     }
 
     // The membership key already identifies the interface. Scoped and unscoped
@@ -878,7 +941,9 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         // https://learn.microsoft.com/windows/win32/api/ws2ipdef/ns-ws2ipdef-ip_mreq_source
         // https://github.com/torvalds/linux/blob/master/include/uapi/linux/in.h
         if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux())
+        {
             throw new PlatformNotSupportedException("Source membership layout has not been reviewed for this platform.");
+        }
 
         var request = new byte[12];
         group.GetAddressBytes().CopyTo(request, 0);
@@ -891,7 +956,9 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
     {
         bool windows = OperatingSystem.IsWindows();
         if (!windows && !OperatingSystem.IsLinux())
+        {
             throw new PlatformNotSupportedException("IPv6 source filtering is supported on Windows and Linux.");
+        }
 
         // GROUP_SOURCE_REQ has a native-endian uint followed by two 128-byte
         // sockaddr_storage values. Winsock aligns them to 8 and Linux to pointer size.
@@ -917,7 +984,9 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         void WriteAddress(IPAddress address, Span<byte> destination)
         {
             if (address.IsIPv6LinkLocal || (address.IsIPv6Multicast && (address.GetAddressBytes()[1] & 15) <= 2))
+            {
                 address = new IPAddress(address.GetAddressBytes(), index);
+            }
 
             SocketAddress serialized = new IPEndPoint(address, 0).Serialize();
             serialized.Buffer.Span[..serialized.Size].CopyTo(destination);

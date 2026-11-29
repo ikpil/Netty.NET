@@ -53,7 +53,9 @@ public class NetworkDefaultsContractTest
             Assert.Same(interfaces, Read(type, "NETWORK_INTERFACES"));
 
             for (int i = 0; i < interfaces.Count; i++)
+            {
                 Assert.Same(interfaces[i], ((IReadOnlyList<NetworkInterface>)Read(type, "NETWORK_INTERFACES"))[i]);
+            }
         });
     }
 

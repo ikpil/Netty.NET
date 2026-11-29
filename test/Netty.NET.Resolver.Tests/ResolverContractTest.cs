@@ -239,7 +239,9 @@ public class ResolverContractTest
             int first = Array.IndexOf(Addresses, rotated[0]);
 
             for (int i = 0; i < rotated.Count; i++)
+            {
                 Assert.Same(Addresses[(first + i) % Addresses.Length], rotated[i]);
+            }
 
             Assert.Equal(new[] { "192.0.2.1", "2001:db8::1", "192.0.2.2" }, Addresses.Select(a => a.ToString()));
         }

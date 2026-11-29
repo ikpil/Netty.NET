@@ -106,7 +106,9 @@ internal sealed class NativeScheduledWork<T> : ITaskScheduledWork, IPriorityQueu
     public void SetId(long id)
     {
         if (_id == 0)
+        {
             _id = id;
+        }
     }
 
     public void SetConsumed()

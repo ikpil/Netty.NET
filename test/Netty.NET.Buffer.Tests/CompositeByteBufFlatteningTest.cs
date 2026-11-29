@@ -45,10 +45,12 @@ public class CompositeByteBufFlatteningTest
     public static IEnumerable<object[]> Providers()
     {
         foreach (bool pooled in new[] { false, true })
-        foreach (bool direct in new[] { false, true })
+        {
+            foreach (bool direct in new[] { false, true })
             {
                 yield return [pooled, direct];
             }
+        }
     }
 
     [Theory]

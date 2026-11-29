@@ -356,12 +356,14 @@ public class HeapByteBufTest
                 try
                 {
                     foreach (ByteBuf derived in new[] { retainedDuplicate, retainedSlice })
+                    {
                         foreach (ByteBuf view in new[] { derived.Duplicate(), derived.Slice(), derived.Duplicate().Duplicate(), derived.Slice().Slice() })
                         {
                             AssertRetainedReadableSlice(view);
                             view.ReadByte();
                             AssertRetainedReadableSlice(view);
                         }
+                    }
                 }
                 finally
                 {

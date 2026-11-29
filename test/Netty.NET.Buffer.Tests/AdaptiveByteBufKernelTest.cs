@@ -25,7 +25,9 @@ namespace Netty.NET.Buffer.Tests;
 
 public class AdaptiveByteBufKernelTest
 {
-    private sealed class KernelFailure : Exception { }
+    private sealed class KernelFailure : Exception
+    {
+    }
     private sealed class Observation
     {
         public bool Enabled, Fail = true;
@@ -234,10 +236,14 @@ public class AdaptiveByteBufKernelTest
             Observation.Enabled = false;
 
             if (Buffer.RefCnt > 0)
+            {
                 Buffer.Release();
+            }
 
             if (Guard.RefCnt > 0)
+            {
                 Guard.Release();
+            }
 
             Allocator.Dispose();
             Assert.Equal(0, Allocator.Native.ReservedBytes);
@@ -246,11 +252,15 @@ public class AdaptiveByteBufKernelTest
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int profile = 0; profile < 5; ++profile)
-        for (int operation = 0; operation < 14; ++operation)
+        {
+            for (int profile = 0; profile < 5; ++profile)
+            {
+                for (int operation = 0; operation < 14; ++operation)
                 {
                     yield return [direct, profile, operation];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -264,11 +274,17 @@ public class AdaptiveByteBufKernelTest
         Func<byte, bool> visitor = _ => true;
 
         if (operation is 9 or 13)
+        {
             b.SetIndex(1, 3);
+        }
         else if (operation >= 10)
+        {
             b.SetIndex(3, 7);
+        }
         else
+        {
             b.SetIndex(1, 2);
+        }
 
         int reader = b.ReaderIndex, writer = b.WriterIndex;
         b.MarkReaderIndex().MarkWriterIndex();
@@ -344,10 +360,14 @@ public class AdaptiveByteBufKernelTest
             Assert.Equal(operation is 0 or 2 or 12 ? 1 : operation is 1 or 13 ? 8 : 4, call.Width);
 
             if (operation is 5 or 11)
+            {
                 Assert.Same(peer, call.Peer);
+            }
 
             if (operation is 6 or 7)
+            {
                 Assert.Same(visitor, call.Peer);
+            }
 
             Assert.Equal(reader, b.ReaderIndex);
             Assert.Equal(writer, b.WriterIndex);
@@ -367,11 +387,15 @@ public class AdaptiveByteBufKernelTest
     public static IEnumerable<object[]> Reallocations()
     {
         foreach (bool direct in new[] { false, true })
-        for (int profile = 0; profile < 5; ++profile)
-        for (int mode = 0; mode < 3; ++mode)
+        {
+            for (int profile = 0; profile < 5; ++profile)
+            {
+                for (int mode = 0; mode < 3; ++mode)
                 {
                     yield return [direct, profile, mode];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -454,12 +478,18 @@ public class AdaptiveByteBufKernelTest
     public static IEnumerable<object[]> Iterations()
     {
         foreach (bool direct in new[] { false, true })
-        for (int profile = 0; profile < 5; ++profile)
-        foreach (bool descending in new[] { false, true })
-        foreach (bool indexed in new[] { false, true })
+        {
+            for (int profile = 0; profile < 5; ++profile)
+            {
+                foreach (bool descending in new[] { false, true })
+                {
+                    foreach (bool indexed in new[] { false, true })
                     {
                         yield return [direct, profile, descending, indexed];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -501,12 +531,18 @@ public class AdaptiveByteBufKernelTest
     public static IEnumerable<object[]> Results()
     {
         foreach (bool direct in new[] { false, true })
-        for (int profile = 0; profile < 5; ++profile)
-        foreach (bool descending in new[] { false, true })
-        for (int result = 0; result < 4; ++result)
+        {
+            for (int profile = 0; profile < 5; ++profile)
+            {
+                foreach (bool descending in new[] { false, true })
+                {
+                    for (int result = 0; result < 4; ++result)
                     {
                         yield return [direct, profile, descending, result];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -532,10 +568,12 @@ public class AdaptiveByteBufKernelTest
     public static IEnumerable<object[]> Profiles()
     {
         foreach (bool direct in new[] { false, true })
-        for (int profile = 0; profile < 5; ++profile)
+        {
+            for (int profile = 0; profile < 5; ++profile)
             {
                 yield return [direct, profile];
             }
+        }
     }
 
     [Theory]
@@ -573,12 +611,18 @@ public class AdaptiveByteBufKernelTest
     public static IEnumerable<object[]> Callbacks()
     {
         foreach (bool direct in new[] { false, true })
-        for (int profile = 0; profile < 5; ++profile)
-        foreach (bool descending in new[] { false, true })
-        foreach (bool resize in new[] { false, true })
+        {
+            for (int profile = 0; profile < 5; ++profile)
+            {
+                foreach (bool descending in new[] { false, true })
+                {
+                    foreach (bool resize in new[] { false, true })
                     {
                         yield return [direct, profile, descending, resize];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -601,7 +645,9 @@ public class AdaptiveByteBufKernelTest
             if (seen.Count == 1)
             {
                 if (resize)
+                {
                     b.Capacity = old.Length + 1;
+                }
                 else
                 {
                     int capacity = b.Capacity, max = b.MaxCapacity;
@@ -635,12 +681,18 @@ public class AdaptiveByteBufKernelTest
     public static IEnumerable<object[]> Aliases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int profile = 0; profile < 5; ++profile)
-        foreach (bool typed in new[] { false, true })
-        foreach (bool reverse in new[] { false, true })
+        {
+            for (int profile = 0; profile < 5; ++profile)
+            {
+                foreach (bool typed in new[] { false, true })
+                {
+                    foreach (bool reverse in new[] { false, true })
                     {
                         yield return [direct, profile, typed, reverse];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -656,9 +708,13 @@ public class AdaptiveByteBufKernelTest
         s.Observation.Fail = false;
 
         if (typed)
+        {
             b.GetBytes(source, b, destination, 4);
+        }
         else
+        {
             b.GetBytes(source, b.AsSpan(destination, 4));
+        }
 
         Assert.Equal(expected, b.AsReadOnlyMemory(0, 8).ToArray());
         Assert.Equal(0, b.ReaderIndex);

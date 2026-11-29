@@ -197,7 +197,9 @@ internal class SimpleLeakAwareByteBuf : WrappedByteBuf
         }
 
         if (unwrapped is not PooledDerivedByteBuf { IsIndependent: true } pooled)
+        {
             return NewSharedLeakAwareByteBuf(derived);
+        }
 
         // Update the parent to point to this buffer so we correctly close the ResourceLeakTracker.
         pooled.SetParent(this);

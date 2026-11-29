@@ -220,7 +220,9 @@ public class ReceiveAllocatorContractTest
             () =>
             {
                 for (int i = 0; i < 10000; i++)
+                {
                     Assert.Contains(allocator.MaxBytesPerReadPair(), new[] { (20, 10), (40, 30) });
+                }
             });
     }
 

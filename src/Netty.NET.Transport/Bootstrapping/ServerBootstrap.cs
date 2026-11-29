@@ -54,13 +54,17 @@ public class ServerBootstrap : AbstractBootstrap
     internal KeyValuePair<ChannelOption, object>[] NewOptionsArray()
     {
         lock (_optionsGate)
+        {
             return _options.ToArray();
+        }
     }
 
     internal KeyValuePair<ChannelOption, object>[] NewChildOptionsArray()
     {
         lock (_optionsGate)
+        {
             return _childOptions.ToArray();
+        }
     }
 
     internal KeyValuePair<IAttributeKey, object>[] NewAttributesArray()
@@ -534,7 +538,9 @@ public class ServerBootstrap : AbstractBootstrap
             }
 
             foreach (var childAttr in _childAttrs)
+            {
                 childAttr(child);
+            }
 
             if (_extensions.Count != 0)
             {
@@ -577,9 +583,13 @@ public class ServerBootstrap : AbstractBootstrap
         {
             // CLR: AbstractChannel folds Unsafe.closeForcibly() into the channel.
             if (child is AbstractChannel unsafeChannel)
+            {
                 unsafeChannel.CloseForcibly();
+            }
             else
+            {
                 _ = child.CloseAsync();
+            }
 
             Logger.Warn("Failed to register an accepted channel: {}", child, t);
         }

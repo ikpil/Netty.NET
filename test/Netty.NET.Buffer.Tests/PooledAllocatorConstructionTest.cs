@@ -25,16 +25,22 @@ public class PooledAllocatorConstructionTest
     public static IEnumerable<object[]> ConstructionOptions()
     {
         foreach (bool preferDirect in new[] { false, true })
-        foreach (int alignment in new[] { 0, 64, 8192 })
-        for (int heap = 0; heap < 3; ++heap)
-        for (int direct = 0; direct < 3; ++direct)
         {
-            yield return [preferDirect, alignment, heap, direct, false];
+            foreach (int alignment in new[] { 0, 64, 8192 })
+            {
+                for (int heap = 0; heap < 3; ++heap)
+                {
+                    for (int direct = 0; direct < 3; ++direct)
+                    {
+                        yield return [preferDirect, alignment, heap, direct, false];
 
-            if (heap < 2 && direct < 2)
+                        if (heap < 2 && direct < 2)
                         {
                             yield return [preferDirect, alignment, heap, direct, true];
                         }
+                    }
+                }
+            }
         }
     }
 

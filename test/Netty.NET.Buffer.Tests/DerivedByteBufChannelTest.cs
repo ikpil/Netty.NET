@@ -49,9 +49,14 @@ public class DerivedByteBufChannelTest
             Async = asynchronous;
             Token = token;
             if (Fail)
+            {
                 throw new IOException("parent policy");
+            }
+
             if (DelegateToBase || Pending != null)
+            {
                 return 0;
+            }
 
             return Commit(root, index, length, input);
         }
@@ -217,8 +222,10 @@ public class DerivedByteBufChannelTest
             Root.SetIndex(2, 14).MarkReaderIndex().MarkWriterIndex();
 
             if (kind is >= 5 and <= 9)
+            {
                 Owner = kind is 6 or 8 ? PooledDerivedByteBuf.NewDuplicate(Root, Root, 2, 14)
-                    : PooledDerivedByteBuf.NewSlice(Root, Root, 3, 10);
+                                : PooledDerivedByteBuf.NewSlice(Root, Root, 3, 10);
+            }
 
             View = kind switch
             {
@@ -322,19 +329,29 @@ public class DerivedByteBufChannelTest
             File?.Dispose();
 
             if (_path != null)
+            {
                 System.IO.File.Delete(_path);
+            }
         }
     }
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool file in new[] { false, true })
-        foreach (bool direct in new[] { false, true })
-        for (int kind = 0; kind < 11; kind++)
-        foreach (bool input in new[] { false, true })
-        foreach (bool asynchronous in new[] { false, true })
+        {
+            foreach (bool direct in new[] { false, true })
+            {
+                for (int kind = 0; kind < 11; kind++)
+                {
+                    foreach (bool input in new[] { false, true })
+                    {
+                        foreach (bool asynchronous in new[] { false, true })
                         {
                             yield return [file, direct, kind, input, asynchronous];
                         }
+                    }
+                }
+            }
+        }
     }
 
     private static async Task<int> Transfer(ByteBuf b, Transport t, bool input, bool asynchronous,
@@ -405,7 +422,9 @@ public class DerivedByteBufChannelTest
             expected[s.Offset + 3] = 92;
         }
         else
+        {
             Assert.Equal(expected.Skip(s.Offset + 2).Take(2), s.Observation.Written);
+        }
 
         Assert.Equal(expected, ByteBufUtil.GetBytes(s.Root, 0, 16));
         Assert.Equal(1, s.View.ReaderIndex);
@@ -446,7 +465,9 @@ public class DerivedByteBufChannelTest
         if (file)
         {
             foreach (long position in new[] { -1L, long.MaxValue })
+            {
                 await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Transfer(s.View, t, input, asynchronous, TestContext.Current.CancellationToken, position: position));
+            }
 
             Assert.Equal(0, s.Observation.Calls);
             Assert.Equal(2, await Transfer(s.View, t, input, asynchronous, TestContext.Current.CancellationToken, position: (long)int.MaxValue + 123));
@@ -490,7 +511,9 @@ public class DerivedByteBufChannelTest
             expected[s.Offset + 4] = 92;
         }
         else
+        {
             Assert.Equal(expected.Skip(s.Offset + 1).Take(3), t.ReadOutput(3));
+        }
 
         Assert.Equal(expected, ByteBufUtil.GetBytes(s.Root, 0, 16));
         Assert.Equal(refs, s.Root.RefCnt);
@@ -508,13 +531,21 @@ public class DerivedByteBufChannelTest
     public static IEnumerable<object[]> PendingCases()
     {
         foreach (bool file in new[] { false, true })
-        foreach (bool direct in new[] { false, true })
-        foreach (int kind in new[] { 0, 1, 2, 5, 6 })
-        foreach (bool input in new[] { false, true })
-                    if (kind != 2 || !input)
+        {
+            foreach (bool direct in new[] { false, true })
+            {
+                foreach (int kind in new[] { 0, 1, 2, 5, 6 })
+                {
+                    foreach (bool input in new[] { false, true })
                     {
-                        yield return [file, direct, kind, input];
+                        if (kind != 2 || !input)
+                        {
+                            yield return [file, direct, kind, input];
+                        }
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -549,8 +580,12 @@ public class DerivedByteBufChannelTest
         Assert.Equal(14, s.Root.WriterIndex);
 
         if (input)
+        {
             Assert.Equal(new byte[] { 91, 92 }, ByteBufUtil.GetBytes(s.Root, s.Offset + 3, 2));
+        }
         else
+        {
             Assert.Equal(Enumerable.Range(s.Offset + 1, 2).Select(i => (byte)i), s.Observation.Written);
+        }
     }
 }

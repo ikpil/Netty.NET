@@ -30,7 +30,9 @@ internal abstract class PooledByteBuf : AbstractReferenceCountedByteBuf
     {
         ArgumentNullException.ThrowIfNull(arena);
         if (initialCapacity < 0 || initialCapacity > maxCapacity)
+        {
             throw new ArgumentOutOfRangeException(nameof(initialCapacity));
+        }
 
         _allocation = arena.AllocateMemory(initialCapacity, cache);
         _arena = _allocation.Arena;

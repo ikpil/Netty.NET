@@ -234,7 +234,9 @@ public sealed class ByteBufOutputStream : Stream
         {
             int width = character is > '\0' and < '\u0080' ? 1 : character <= '\u07FF' ? 2 : 3;
             if (width > ushort.MaxValue - length)
+            {
                 throw new InvalidDataException("The modified UTF-8 payload exceeds 65535 bytes.");
+            }
 
             length += width;
         }

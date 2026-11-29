@@ -28,11 +28,15 @@ public class SimpleLeakAwareCompositeByteBufContractTest
     public static IEnumerable<object[]> OperationCases()
     {
         for (int kind = 0; kind < 3; ++kind)
+        {
             for (int wrapper = 0; wrapper < 2; ++wrapper)
+            {
                 for (int operation = 0; operation < 123; ++operation)
                 {
                     yield return [kind, wrapper != 0, operation];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -976,7 +980,9 @@ public class SimpleLeakAwareCompositeByteBufContractTest
         CompositeByteBuf source = origin;
 
         for (int i = 0; i < layers; ++i)
+        {
             source = new WrappedCompositeByteBuf(source);
+        }
 
         var innerTracker = new Tracker(source);
         source = new SimpleLeakAwareCompositeByteBuf(source, innerTracker);
@@ -995,7 +1001,9 @@ public class SimpleLeakAwareCompositeByteBufContractTest
             Assert.Equal(25, destination.ReadableBytes);
 
             for (int i = 0; i < 25; ++i)
+            {
                 Assert.Equal(i + 5, destination.GetByte(i));
+            }
         }
         finally
         {
@@ -1019,11 +1027,17 @@ public class SimpleLeakAwareCompositeByteBufContractTest
         try
         {
             if (mutation == 0)
+            {
                 Assert.Throws<ArgumentException>(() => first.AddComponent(origin));
+            }
             else if (mutation == 1)
+            {
                 Assert.Throws<ArgumentException>(() => origin.AddComponents(new ByteBuf[] { sibling }));
+            }
             else
+            {
                 Assert.Throws<ArgumentException>(() => first.AddFlattenedComponents(sibling));
+            }
 
             Assert.Equal(1, origin.RefCnt);
             Assert.Equal(4, origin.NumComponents);

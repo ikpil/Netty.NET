@@ -95,7 +95,9 @@ internal sealed class PooledDerivedByteBuf : AbstractReferenceCountedByteBuf
     internal static PooledDerivedByteBuf NewSlice(ByteBuf root, ByteBuf parent, int index, int length)
     {
         if (index < 0 || length < 0 || index > root.Capacity - length)
+        {
             throw new ArgumentOutOfRangeException(nameof(index));
+        }
 
         return new(root, parent, index, length, 0, length, true, true);
     }

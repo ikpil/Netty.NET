@@ -423,7 +423,9 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
     public Task TestMixedFamilyMulticast(bool adaptive)
     {
         if (!OperatingSystem.IsLinux() || !Socket.OSSupportsIPv6)
+        {
             Assert.Skip("Requires a Linux dual-mode socket.");
+        }
 
         return RunMulticastAsync(adaptive, AddressFamily.InterNetworkV6, mixed: true);
     }

@@ -43,19 +43,23 @@ public class CompositeByteBufDiscardTest
     public static IEnumerable<object[]> Providers()
     {
         foreach (bool pooled in new[] { false, true })
-        foreach (bool direct in new[] { false, true })
+        {
+            foreach (bool direct in new[] { false, true })
             {
                 yield return [pooled, direct];
             }
+        }
     }
 
     public static IEnumerable<object[]> TailGrowths()
     {
         foreach (object[] provider in Providers())
-        foreach (bool littleEndian in new[] { false, true })
+        {
+            foreach (bool littleEndian in new[] { false, true })
             {
                 yield return [provider[0], provider[1], littleEndian];
             }
+        }
     }
 
     [Theory]
@@ -264,9 +268,13 @@ public class CompositeByteBufDiscardTest
         void Discard()
         {
             if (some)
+            {
                 composite.DiscardSomeReadBytes();
+            }
             else
+            {
                 composite.DiscardReadBytes();
+            }
         }
 
         try

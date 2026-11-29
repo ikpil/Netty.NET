@@ -527,5 +527,7 @@ public class EmptyHeadersTest
     {
         Assert.False(HEADERS.ValueIterator("name1").HasNext());
     }
-    private sealed class TestEmptyHeaders : EmptyHeaders<string, string, TestEmptyHeaders> { }
+    private sealed class TestEmptyHeaders : EmptyHeaders<string, string, TestEmptyHeaders>
+    {
+    }
 }

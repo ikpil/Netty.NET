@@ -97,9 +97,15 @@ public class ByteBufIterationDispatchTest
     public static IEnumerable<object[]> Cases()
     {
         for (int backing = 0; backing < 3; ++backing)
-        for (int facade = 0; facade < (backing == 2 ? 5 : 3); ++facade)
-        for (int operation = 0; operation < 4; ++operation)
-            yield return [backing, facade, operation];
+        {
+            for (int facade = 0; facade < (backing == 2 ? 5 : 3); ++facade)
+            {
+                for (int operation = 0; operation < 4; ++operation)
+                {
+                    yield return [backing, facade, operation];
+                }
+            }
+        }
     }
 
     private static int Scan(ByteBuf buffer, int operation, Func<byte, bool> processor,
@@ -149,7 +155,9 @@ public class ByteBufIterationDispatchTest
         Assert.Same(failure, Assert.Throws<InvalidOperationException>(() => Scan(buffer, operation, _ =>
         {
             if (++calls == 2)
+            {
                 throw failure;
+            }
 
             return true;
         })));

@@ -87,7 +87,9 @@ public class PipelineMaskAndTaskContractTest
 
             // Close completion precedes cross-executor destruction. Finish both owners' callbacks before stopping them.
             if (installed)
+            {
                 await Task.WhenAll(firstRemoved.Task, lastRemoved.Task).WaitAsync(TimeSpan.FromSeconds(5));
+            }
 
             await group.StopAsync();
             await executor.StopAsync();
@@ -117,7 +119,9 @@ public class PipelineMaskAndTaskContractTest
         {
             // Remove the handlers before closing so we don't intercept it.
             while (channel.Pipeline.LastContext != null)
+            {
                 channel.Pipeline.RemoveLast();
+            }
 
             await channel.CloseAsync();
             await group.StopAsync();
@@ -125,7 +129,9 @@ public class PipelineMaskAndTaskContractTest
         }
 
         for (int i = 0; i < 6; i++)
+        {
             Assert.True(await callbacks.Reader.ReadAsync(TestContext.Current.CancellationToken));
+        }
 
         Assert.False(callbacks.Reader.TryPeek(out _));
     }

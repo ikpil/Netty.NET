@@ -15,7 +15,9 @@ internal static class ChannelIdContractScenarios
     private static void Check(bool condition, string message)
     {
         if (!condition)
+        {
             throw new InvalidOperationException(message);
+        }
     }
 
     internal static void Run(int scenario)
@@ -106,12 +108,16 @@ internal static class ChannelIdContractScenarios
                 break;
             case 5:
                 foreach (string json in new[] { "0", "{}", "\"bad\"", "\"00000000-0000-0000-0000-000000000000\"" })
+                {
                     Reject(() => JsonSerializer.Deserialize(json, ChannelIdJsonContext.Default.DefaultChannelId));
+                }
 
                 break;
             case 6:
                 foreach (string json in new[] { "0", "{}", "\"other\"" })
+                {
                     Reject(() => JsonSerializer.Deserialize(json, ChannelIdJsonContext.Default.EmbeddedChannelId));
+                }
 
                 break;
             case 7:

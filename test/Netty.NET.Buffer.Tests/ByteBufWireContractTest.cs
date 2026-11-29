@@ -58,7 +58,9 @@ public class ByteBufWireContractTest
                 Array.Fill(expected, (byte)0xA5);
 
                 for (int i = 0; i < width; ++i)
+                {
                     expected[3 + i] = unchecked((byte)(bits >> ((littleEndian ? i : width - i - 1) * 8)));
+                }
 
                 Assert.Equal(expected, buffer.AsMemory(0, 13).ToArray());
                 long numeric = width switch

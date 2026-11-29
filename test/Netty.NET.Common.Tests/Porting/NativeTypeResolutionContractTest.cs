@@ -10,7 +10,9 @@ namespace Netty.NET.Common.Tests.Porting;
 [Collection("Thread-local globals")]
 public class NativeTypeResolutionContractTest : IDisposable
 {
-    public class GenericParent<T> { }
+    public class GenericParent<T>
+    {
+    }
 
     public NativeTypeResolutionContractTest()
     {

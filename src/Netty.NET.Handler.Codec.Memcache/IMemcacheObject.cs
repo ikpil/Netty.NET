@@ -23,4 +23,6 @@ namespace Netty.NET.Handler.Codec.Memcache;
  * Defines a common interface for all {@link MemcacheObject} implementations.
  */
 [UnstableApi]
-public interface IMemcacheObject : IDecoderResultProvider { }
+public interface IMemcacheObject : IDecoderResultProvider
+{
+}

@@ -44,10 +44,12 @@ public class CompositeByteBufLookupTest
     public static IEnumerable<object[]> Providers()
     {
         foreach (bool pooled in new[] { false, true })
-        foreach (bool direct in new[] { false, true })
+        {
+            foreach (bool direct in new[] { false, true })
             {
                 yield return [pooled, direct];
             }
+        }
     }
 
     /**
@@ -107,7 +109,9 @@ public class CompositeByteBufLookupTest
         try
         {
             foreach (byte[] data in IndexBytes)
+            {
                 composite.AddComponent(storage.Allocator.Buffer(data.Length, data.Length).WriteBytes(data), true);
+            }
 
             return composite;
         }
@@ -169,7 +173,9 @@ public class CompositeByteBufLookupTest
             Assert.Equal(12, buf.ToByteIndex(2));
 
             for (int cindex = 0; cindex < buf.NumComponents; ++cindex)
+            {
                 Assert.Equal(cindex, buf.ToComponentIndex(buf.ToByteIndex(cindex)));
+            }
 
             Assert.Throws<ArgumentOutOfRangeException>(() => buf.ToByteIndex(-1));
             // CLR rejects the missing component explicitly; pinned Java dereferences a null slot here.

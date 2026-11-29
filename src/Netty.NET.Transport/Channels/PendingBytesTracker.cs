@@ -46,7 +46,9 @@ internal sealed class PendingBytesTracker
             // See https://github.com/netty/netty/issues/3967
             var buffer = _pipeline.Owner.OutboundBuffer;
             if (_channel.IsOpen && !buffer.IsClosed)
+            {
                 return buffer;
+            }
 
             // Noop
             return null;

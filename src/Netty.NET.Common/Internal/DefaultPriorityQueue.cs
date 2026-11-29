@@ -131,10 +131,15 @@ public sealed class DefaultPriorityQueue<T> : IPriorityQueue<T> where T : class
             throw new ArgumentNullException(nameof(e));
         }
         if (e is not IPriorityQueueNode<T> node)
+        {
             throw new ArgumentException("Element must provide indexed queue membership.", nameof(e));
+        }
+
         if (node.PriorityQueueIndex(this) != -1)
+        {
             throw new ArgumentException("e.priorityQueueIndex(): " + node.PriorityQueueIndex(this).ToString(CultureInfo.InvariantCulture) +
-                    " (expected: " + (-1).ToString(CultureInfo.InvariantCulture) + ") + e: " + e);
+                            " (expected: " + (-1).ToString(CultureInfo.InvariantCulture) + ") + e: " + e);
+        }
 
         // Check that the array capacity is enough to hold values by doubling capacity.
         if (_size >= _queue.Length)

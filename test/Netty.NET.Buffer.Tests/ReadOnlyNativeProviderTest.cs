@@ -54,7 +54,9 @@ public class ReadOnlyNativeProviderTest
         using var owner = sourceNative.Allocate(48);
 
         for (int i = 0; i < 48; i++)
+        {
             owner.Memory.Span[i] = (byte)i;
+        }
 
         var targetNative = new NativeMemoryAllocator();
         IByteBufAllocator allocator = allocatorKind switch
@@ -136,7 +138,9 @@ public class ReadOnlyNativeProviderTest
         using var owner = native.Allocate(48);
 
         for (int i = 0; i < 48; i++)
+        {
             owner.Memory.Span[i] = unchecked((byte)(i * 17 + 128));
+        }
 
         ByteBuf source = Unpooled.WrappedBuffer((ReadOnlyMemory<byte>)owner.Memory.Slice(offset, 32)).SetIndex(2, 24);
         ByteBuf heap = Unpooled.Buffer(40, 40), direct = new UnpooledDirectByteBuf(40, 40, native);

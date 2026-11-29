@@ -11,9 +11,15 @@ public class SequenceComparisonContractTest
     public static IEnumerable<object[]> RepresentationPairs()
     {
         foreach (string culture in new[] { "", "en-US", "tr-TR" })
-        for (int left = 0; left < 3; left++)
-        for (int right = 0; right < 3; right++)
-            yield return new object[] { culture, left, right };
+        {
+            for (int left = 0; left < 3; left++)
+            {
+                for (int right = 0; right < 3; right++)
+                {
+                    yield return new object[] { culture, left, right };
+                }
+            }
+        }
     }
 
     private static ICharSequence Sequence(string text, int representation)
@@ -79,12 +85,14 @@ public class SequenceComparisonContractTest
     public void RegionBoundsRetainTheBridgeRulesWithoutOffsetOverflow(int leftStart, int rightStart, int length, bool expected)
     {
         for (int leftType = 0; leftType < 3; leftType++)
-        for (int rightType = 0; rightType < 3; rightType++)
         {
-            ICharSequence left = Sequence("abc", leftType), right = Sequence("abc", rightType);
-            Assert.Equal(expected, left.RegionMatches(leftStart, right, rightStart, length));
-            Assert.Equal(expected, left.RegionMatchesIgnoreCase(leftStart, right, rightStart, length));
-            Assert.Equal(expected, AsciiString.RegionMatches(left, true, leftStart, right, rightStart, length));
+            for (int rightType = 0; rightType < 3; rightType++)
+            {
+                ICharSequence left = Sequence("abc", leftType), right = Sequence("abc", rightType);
+                Assert.Equal(expected, left.RegionMatches(leftStart, right, rightStart, length));
+                Assert.Equal(expected, left.RegionMatchesIgnoreCase(leftStart, right, rightStart, length));
+                Assert.Equal(expected, AsciiString.RegionMatches(left, true, leftStart, right, rightStart, length));
+            }
         }
     }
 
@@ -106,13 +114,15 @@ public class SequenceComparisonContractTest
         }
 
         for (int left = 0; left < 256; left++)
-        for (int right = 0; right < 256; right++)
         {
-            bool expected = Fold(left) == Fold(right);
-            Assert.Equal(expected, bytes[left].ContentEqualsIgnoreCase(bytes[right]));
-            Assert.Equal(expected, bytes[left].ContentEqualsIgnoreCase(text[right]));
-            Assert.Equal(expected, AsciiString.ContentEqualsIgnoreCase(text[left], text[right]));
-            Assert.Equal(expected, AsciiString.RegionMatchesAscii(text[left], true, 0, text[right], 0, 1));
+            for (int right = 0; right < 256; right++)
+            {
+                bool expected = Fold(left) == Fold(right);
+                Assert.Equal(expected, bytes[left].ContentEqualsIgnoreCase(bytes[right]));
+                Assert.Equal(expected, bytes[left].ContentEqualsIgnoreCase(text[right]));
+                Assert.Equal(expected, AsciiString.ContentEqualsIgnoreCase(text[left], text[right]));
+                Assert.Equal(expected, AsciiString.RegionMatchesAscii(text[left], true, 0, text[right], 0, 1));
+            }
         }
 
         Assert.False(AsciiString.RegionMatchesAscii(new StringCharSequence("I"), true, 0, new StringCharSequence("İ"), 0, 1));
@@ -125,13 +135,15 @@ public class SequenceComparisonContractTest
     public void RegionsRespectSliceBoundariesIncludingSplitSurrogatePairs()
     {
         for (int leftType = 0; leftType < 3; leftType++)
-        for (int rightType = 0; rightType < 3; rightType++)
         {
-            ICharSequence left = Sequence("x\U00010400y", leftType), right = Sequence("!\U00010428?", rightType);
-            Assert.True(left.RegionMatchesIgnoreCase(1, right, 1, 2));
-            Assert.False(left.RegionMatches(1, right, 1, 2));
-            Assert.True(left.RegionMatchesIgnoreCase(1, right, 1, 1));
-            Assert.False(left.RegionMatchesIgnoreCase(2, right, 2, 1));
+            for (int rightType = 0; rightType < 3; rightType++)
+            {
+                ICharSequence left = Sequence("x\U00010400y", leftType), right = Sequence("!\U00010428?", rightType);
+                Assert.True(left.RegionMatchesIgnoreCase(1, right, 1, 2));
+                Assert.False(left.RegionMatches(1, right, 1, 2));
+                Assert.True(left.RegionMatchesIgnoreCase(1, right, 1, 1));
+                Assert.False(left.RegionMatchesIgnoreCase(2, right, 2, 1));
+            }
         }
     }
 

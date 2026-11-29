@@ -56,7 +56,9 @@ public class UnpooledHeapByteBuf : AbstractReferenceCountedByteBuf
 
         _bufferAllocator = allocator;
         if (initialCapacity < 0 || initialCapacity > maxCapacity)
+        {
             throw new ArgumentOutOfRangeException(nameof(initialCapacity));
+        }
 
         _array = new byte[initialCapacity];
         _metric = metric;

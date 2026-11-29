@@ -251,9 +251,11 @@ public class UnpooledTest
         finally
         {
             foreach (ByteBuf source in sources)
-            if (source.RefCnt > 0)
             {
-                source.Release();
+                if (source.RefCnt > 0)
+                {
+                    source.Release();
+                }
             }
         }
     }

@@ -79,7 +79,9 @@ public class SingleThreadIoEventLoopSourceTest
         }
     }
 
-    private sealed class AnonymousTestIoHandle : TestIoHandle { }
+    private sealed class AnonymousTestIoHandle : TestIoHandle
+    {
+    }
 
     [Fact]
     public void TestIsCompatible()

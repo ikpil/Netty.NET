@@ -27,12 +27,18 @@ public class PooledAllocatorBindingQueryTest
     public static IEnumerable<object[]> Cases()
     {
         for (int topology = 0; topology < 4; ++topology)
-        foreach (bool direct in new[] { false, true })
-        foreach (bool cached in new[] { false, true })
-        for (int trigger = 0; trigger < 3; ++trigger)
+        {
+            foreach (bool direct in new[] { false, true })
+            {
+                foreach (bool cached in new[] { false, true })
+                {
+                    for (int trigger = 0; trigger < 3; ++trigger)
                     {
                         yield return [topology, direct, cached, trigger];
                     }
+                }
+            }
+        }
     }
 
     [Theory]

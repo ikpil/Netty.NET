@@ -56,7 +56,9 @@ public class LocalTransportThreadModel2SourceTest
                 int target = i * MessagesPerConnection;
 
                 while (serverHandler.Count != target || clientHandler.Count != target)
+                {
                     await Task.Delay(50, token);
+                }
 
                 await CloseAsync(channel, clientHandler, token);
             }
@@ -139,7 +141,9 @@ public class LocalTransportThreadModel2SourceTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             for (int i = 0; i < MessagesPerConnection; i++)
+            {
                 _lastWrite = ctx.Channel.WriteAsync($"{name} {i}");
+            }
 
             ctx.Channel.Flush();
         }

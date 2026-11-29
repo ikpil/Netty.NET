@@ -285,7 +285,9 @@ public class DefaultChannelPipelineCompletionSourceTest
             Assert.Equal(0, _state);
 
             if (_error != null)
+            {
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(_error).Throw();
+            }
         }
     }
     private sealed class OutboundCalledHandler : ChannelOutboundHandlerAdapter

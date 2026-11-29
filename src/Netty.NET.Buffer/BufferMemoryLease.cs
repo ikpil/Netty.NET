@@ -48,11 +48,19 @@ internal readonly struct BufferMemoryLease : IDisposable
     internal static BufferMemoryLease ForBorrowedMemory(ReadOnlyMemory<byte> memory)
     {
         if (MemoryMarshal.TryGetMemoryManager<byte, AdaptivePoolingAllocator.AdaptiveChunkAllocation>(memory, out var adaptive))
+        {
             return adaptive.AcquireLease();
+        }
+
         if (MemoryMarshal.TryGetMemoryManager<byte, ThreadLocalDirectAllocation>(memory, out var threadLocal))
+        {
             return threadLocal.AcquireLease();
+        }
+
         if (NativeMemoryOwner.TryGetOwner(memory, out var owner))
+        {
             return new BufferMemoryLease(owner.AcquireStorageLease());
+        }
 
         return new BufferMemoryLease(memory.Pin());
     }

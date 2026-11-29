@@ -69,7 +69,9 @@ internal static class LinuxSocketOptions
             raw = unchecked((int)threshold);
         }
         else
+        {
             raw = value is bool enabled ? enabled ? 1 : 0 : (int)value;
+        }
 
         SetInt(socket, level, name, raw);
     }
@@ -81,9 +83,14 @@ internal static class LinuxSocketOptions
         byte[] bytes = new byte[address.Size];
         uint length = (uint)bytes.Length;
         if (GetSocketName(socket.SafeHandle, bytes, ref length) != 0)
+        {
             throw new SocketException();
+        }
+
         if (length != bytes.Length)
+        {
             throw new SocketException((int)SocketError.Fault);
+        }
 
         bytes.CopyTo(address.Buffer.Span);
         return (IPEndPoint)template.Create(address);

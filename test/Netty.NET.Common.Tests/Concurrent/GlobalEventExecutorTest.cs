@@ -24,7 +24,9 @@ using Xunit;
 namespace Netty.NET.Common.Tests.Concurrent;
 
 [CollectionDefinition("Global executor", DisableParallelization = true)]
-public class GlobalExecutorCollection { }
+public class GlobalExecutorCollection
+{
+}
 
 [Collection("Global executor")]
 public class GlobalEventExecutorTest

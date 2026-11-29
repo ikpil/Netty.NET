@@ -226,7 +226,9 @@ public class CompositeByteBufConstructionTest
         Assert.Throws<OutOfDirectMemoryError>(() => Construct(allocator, true, 1, inputs, enumerable));
 
         foreach (ByteBuf input in inputs)
+        {
             Assert.Equal(0, input.RefCnt);
+        }
 
         Assert.Equal(0, native.ReservedBytes);
         Assert.Equal(0, allocator.Metric.UsedDirectMemory);
@@ -265,9 +267,13 @@ public class CompositeByteBufConstructionTest
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
             if (enumerable)
+            {
                 _ = new CompositeByteBuf(allocator, true, 1, stream);
+            }
             else
+            {
                 _ = new CompositeByteBuf(allocator, true, 1, first, second);
+            }
         });
         Assert.Equal(0, first.RefCnt);
         Assert.Equal(0, second.RefCnt);

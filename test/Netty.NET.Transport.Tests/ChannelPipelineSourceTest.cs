@@ -184,7 +184,9 @@ public class ChannelPipelineSourceTest
         Interlocked.Increment(ref ready);
 
         while (Volatile.Read(ref ready) < 2)
+        {
             Thread.Yield();
+        }
     }
 
     private static void AssertPipelineLinked(IChannelPipeline channelPipeline, params string[] expectedNames)

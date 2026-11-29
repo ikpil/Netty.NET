@@ -50,10 +50,14 @@ public class AdaptiveThreadLocalChunkCacheTest
             Cache.Dispose();
 
             foreach (var c in Chunks)
+            {
                 c.Dispose();
+            }
 
             foreach (var a in Claims)
+            {
                 a.Release();
+            }
 
             Assert.Equal(0, Registry.TotalCapacity);
         }
@@ -188,7 +192,9 @@ public class AdaptiveThreadLocalChunkCacheTest
 
         // Initial ring size is 8 — offer 9 to trigger growth
         for (int i = 0; i < 9; i++)
+        {
             Assert.True(f.Cache.OfferChunk(f.Chunk()));
+        }
 
         Assert.Equal(16, f.Cache.RingLength);
         // Purge selects one, 8 remain — all should be retrievable
@@ -196,7 +202,9 @@ public class AdaptiveThreadLocalChunkCacheTest
         var selected = new HashSet<Chunk>();
 
         for (int i = 0; i < 8; i++)
+        {
             Assert.True(selected.Add(f.Cache.PollChunk(0)));
+        }
 
         Assert.Null(f.Cache.PollChunk(0));
         Assert.Equal(0, f.Cache.Count);
@@ -210,7 +218,9 @@ public class AdaptiveThreadLocalChunkCacheTest
 
         // Fill 6 slots of the initial ring (size=8), purge, drain to advance head
         for (int i = 0; i < advance; i++)
+        {
             f.Cache.OfferChunk(f.Chunk());
+        }
 
         Assert.NotNull(f.Cache.ForcePurge());
 
@@ -243,7 +253,9 @@ public class AdaptiveThreadLocalChunkCacheTest
         var idle = Enumerable.Range(0, 10).Select(_ => f.Chunk(0)).ToArray();
 
         foreach (var c in idle)
+        {
             Assert.True(f.Cache.OfferChunk(c));
+        }
 
         for (int i = 0; i < 4; i++)
         {
@@ -299,7 +311,9 @@ public class AdaptiveThreadLocalChunkCacheTest
         Assert.False(f.Cache.OfferChunk(chunk));
 
         foreach (var claim in f.Claims)
+        {
             claim.Release();
+        }
 
         Assert.True(chunk.IsDeallocated);
     }
@@ -314,7 +328,9 @@ public class AdaptiveThreadLocalChunkCacheTest
 
         // Fill to capacity
         for (int i = 0; i < max; i++)
+        {
             Assert.True(f.Cache.OfferChunk(f.Chunk()));
+        }
 
         // Next offer should be rejected
         Assert.False(f.Cache.OfferChunk(f.Chunk()));

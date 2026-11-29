@@ -31,7 +31,9 @@ public class ByteBufWritableKernelTest
         {
             ++Count;
             if (reject)
+            {
                 throw Error;
+            }
         }
     }
     private sealed class Heap(Calls calls, int initial, int maximum) : UnpooledHeapByteBuf(initial, maximum)
@@ -102,12 +104,18 @@ public class ByteBufWritableKernelTest
     public static IEnumerable<object[]> PrimitiveCases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int operation = 0; operation < 9; ++operation)
-        for (int scenario = 0; scenario < 3; ++scenario)
-        foreach (bool reject in new[] { false, true })
+        {
+            for (int operation = 0; operation < 9; ++operation)
+            {
+                for (int scenario = 0; scenario < 3; ++scenario)
+                {
+                    foreach (bool reject in new[] { false, true })
                     {
                         yield return [direct, operation, scenario, reject];
                     }
+                }
+            }
+        }
     }
 
     // AbstractByteBuf primitive writes call final ensureWritable0, independently
@@ -161,11 +169,15 @@ public class ByteBufWritableKernelTest
     public static IEnumerable<object[]> PublicCases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int scenario = 0; scenario < 3; ++scenario)
-        foreach (bool reject in new[] { false, true })
+        {
+            for (int scenario = 0; scenario < 3; ++scenario)
+            {
+                foreach (bool reject in new[] { false, true })
                 {
                     yield return [direct, scenario, reject];
                 }
+            }
+        }
     }
 
     [Theory]

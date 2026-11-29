@@ -43,7 +43,9 @@ public class ExecutorProgressContractTest
         {
             ArgumentNullException.ThrowIfNull(work);
             if (rejection != null)
+            {
                 throw rejection;
+            }
 
             _queue.Enqueue(work);
         }
@@ -403,7 +405,9 @@ public class ExecutorProgressContractTest
             await Task.WhenAll(Enumerable.Range(0, 4).Select(producer => Task.Run(() =>
             {
                 for (int index = 0; index < 200; ++index)
+                {
                     Assert.True(reporter.TryReport(producer * 1000 + index, -1));
+                }
             })));
             operation.SetResult();
             await reporter.NotificationsCompleted.WaitAsync(TimeSpan.FromSeconds(5));

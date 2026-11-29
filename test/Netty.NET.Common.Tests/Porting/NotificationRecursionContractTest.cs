@@ -57,7 +57,9 @@ public class NotificationRecursionContractTest
                 reporters[index] = new ExecutorProgress(ImmediateEventExecutor.INSTANCE, source.Task, _ => Visit(captured));
 
                 if (throughCompletion)
+                {
                     completions[index] = new ExecutorCompletion(ImmediateEventExecutor.INSTANCE, Task.CompletedTask);
+                }
             }
 
             reporters[0].Report(new TransferProgress(1, 2));

@@ -150,7 +150,7 @@ public class MessageFormatterTest
         Assert.Equal("Value {} is smaller than 1", result);
     }
 
-    class TestObject
+    private class TestObject
     {
         public override string ToString()
         {

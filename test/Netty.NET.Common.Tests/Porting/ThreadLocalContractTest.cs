@@ -191,6 +191,7 @@ public class ThreadLocalContractTest : IDisposable
         var locals = new RemovalLocal<string>[3];
 
         for (int index = 0; index < locals.Length; index++)
+        {
             locals[index] = new RemovalLocal<string>
             {
                 Removal = _ =>
@@ -202,6 +203,7 @@ public class ThreadLocalContractTest : IDisposable
                     }
                 }
             };
+        }
 
         void Work()
         {

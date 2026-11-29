@@ -64,9 +64,13 @@ public class IpPreferenceContractTest
         WithFreshNetUtil("true", "false", type =>
         {
             if (firstMember == "LOCALHOST4")
+            {
                 Assert.NotNull(type.GetProperty(nameof(NetUtil.LOCALHOST)).GetValue(null));
+            }
             else
+            {
                 Assert.NotNull(type.GetProperty(firstMember).GetValue(null));
+            }
 
             Environment.SetEnvironmentVariable(IPv4Key, "false");
             Environment.SetEnvironmentVariable(IPv6Key, "true");

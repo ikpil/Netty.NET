@@ -29,10 +29,12 @@ public class SearchProcessorTest
     public static IEnumerable<object[]> Layouts()
     {
         for (int algorithm = 0; algorithm < 3; algorithm++)
+        {
             for (int layout = 0; layout < 8; layout++)
             {
                 yield return new object[] { algorithm, layout };
             }
+        }
     }
 
     private static ISearchProcessorFactory Factory(int algorithm, byte[] needle)
@@ -166,17 +168,21 @@ public class SearchProcessorTest
         int pos = 0;
 
         for (int i = 1; i <= 64; i++)
+        {
             for (int j = 0; j < i; j++)
             {
                 haystackBytes[pos++] = (byte)i;
             }
+        }
 
         ByteBuf haystack = Unpooled.CopiedBuffer(haystackBytes);
 
         try
         {
             for (int start = 0; start < haystackBytes.Length - 64; start++)
+            {
                 Assert.Equal(start + 63, haystack.ForEachByte(Factory(algorithm, haystackBytes.AsSpan(start, 64).ToArray()).NewSearchProcessor().Process));
+            }
         }
         finally
         {

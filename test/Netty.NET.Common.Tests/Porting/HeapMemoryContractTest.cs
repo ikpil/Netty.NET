@@ -56,7 +56,9 @@ public class HeapMemoryContractTest
         byte[] snapshot = (byte[])data.Clone();
 
         for (int i = 0; i < count; i++)
+        {
             expected[destination + i] = snapshot[source + i];
+        }
 
         PlatformDependent.CopyMemory(data, source, data, destination, count);
         Assert.Equal(expected, data);

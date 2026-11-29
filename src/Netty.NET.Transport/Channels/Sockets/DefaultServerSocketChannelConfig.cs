@@ -49,7 +49,9 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
     protected override void AutoReadCleared()
     {
         if (Channel is AbstractChannel channel)
+        {
             channel.ClearReadPending();
+        }
     }
 
     private static readonly ChannelOption[] ListenerOptions = {
@@ -71,15 +73,25 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
         var values = new Dictionary<ChannelOption, object>(base.GetOptions());
 
         foreach (var option in SupportedSocketOptions)
+        {
             if (TryGetValue(option, out var value))
+            {
                 values[option] = value;
+            }
+        }
 
         foreach (var option in LinuxOptions)
+        {
             if (TryGetValue(option.Option, out var value))
+            {
                 values[option.Option] = value;
+            }
+        }
 
         if (IsLinuxTcp)
+        {
             values[ChannelOption.TCP_FASTOPEN] = Volatile.Read(ref _tcpFastOpen);
+        }
 
         return values;
     }
@@ -89,13 +101,21 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
         if (Array.IndexOf(SupportedSocketOptions, option) >= 0)
         {
             if (ReferenceEquals(option, ChannelOption.SO_RCVBUF))
+            {
                 value = GetReceiveBufferSize();
+            }
             else if (ReferenceEquals(option, ChannelOption.SO_REUSEADDR))
+            {
                 value = IsReuseAddress();
+            }
             else if (ReferenceEquals(option, ChannelOption.SO_BACKLOG))
+            {
                 value = GetBacklog();
+            }
             else
+            {
                 return base.TryGetValue(option, out value);
+            }
 
             return true;
         }
@@ -133,13 +153,21 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
         if (Array.IndexOf(SupportedSocketOptions, option) >= 0)
         {
             if (ReferenceEquals(option, ChannelOption.SO_RCVBUF))
+            {
                 SetReceiveBufferSize((int)value);
+            }
             else if (ReferenceEquals(option, ChannelOption.SO_REUSEADDR))
+            {
                 SetReuseAddress((bool)value);
+            }
             else if (ReferenceEquals(option, ChannelOption.SO_BACKLOG))
+            {
                 SetBacklog((int)value);
+            }
             else
+            {
                 return base.SetValue(option, value);
+            }
 
             return true;
         }
@@ -241,8 +269,12 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
     private (int Level, int Name)? FindLinuxOption(ChannelOption option)
     {
         foreach (var candidate in LinuxOptions)
+        {
             if (ReferenceEquals(option, candidate.Option))
+            {
                 return (candidate.Level, candidate.Name);
+            }
+        }
 
         return null;
     }

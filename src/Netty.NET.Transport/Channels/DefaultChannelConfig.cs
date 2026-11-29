@@ -69,8 +69,12 @@ public class DefaultChannelConfig : IChannelConfig
         var result = new Dictionary<ChannelOption, object>();
 
         foreach (var option in StandardOptions)
+        {
             if (TryGetValue(option, out var value))
+            {
                 result.Add(option, value);
+            }
+        }
 
         return result;
     }
@@ -88,7 +92,9 @@ public class DefaultChannelConfig : IChannelConfig
             pair.Key.ValidateValue(pair.Value);
 
             if (!SetValue(pair.Key, pair.Value))
+            {
                 all = false;
+            }
         }
 
         return all;
@@ -183,35 +189,65 @@ public class DefaultChannelConfig : IChannelConfig
     protected virtual bool SetValue(ChannelOption option, object value)
     {
         if (ReferenceEquals(option, ChannelOption.CONNECT_TIMEOUT_MILLIS))
+        {
             SetConnectTimeoutMillis((int)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.MAX_MESSAGES_PER_READ))
+        {
             SetMaxMessagesPerRead((int)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.WRITE_SPIN_COUNT))
+        {
             SetWriteSpinCount((int)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.ALLOCATOR))
+        {
             SetAllocator((IByteBufAllocator)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.RECVBUF_ALLOCATOR))
+        {
             SetRecvByteBufAllocator((IRecvByteBufAllocator)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.AUTO_READ))
+        {
             SetAutoRead((bool)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.AUTO_CLOSE))
+        {
             SetAutoClose((bool)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.WRITE_BUFFER_HIGH_WATER_MARK))
+        {
             SetWriteBufferHighWaterMark((int)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.WRITE_BUFFER_LOW_WATER_MARK))
+        {
             SetWriteBufferLowWaterMark((int)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.WRITE_BUFFER_WATER_MARK))
+        {
             SetWriteBufferWaterMark((WriteBufferWaterMark)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.MESSAGE_SIZE_ESTIMATOR))
+        {
             SetMessageSizeEstimator((IMessageSizeEstimator)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.SINGLE_EVENTEXECUTOR_PER_GROUP))
+        {
             _pinExecutor = (bool)value;
+        }
         else if (ReferenceEquals(option, ChannelOption.MAX_MESSAGES_PER_WRITE))
+        {
             SetMaxMessagesPerWrite((int)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.TCP_MD5SIG))
+        {
             throw new PlatformNotSupportedException("TCP_MD5SIG requires a Linux TCP socket.");
+        }
         else
+        {
             return false;
+        }
 
         return true;
     }
@@ -245,7 +281,9 @@ public class DefaultChannelConfig : IChannelConfig
     public IChannelConfig SetMaxMessagesPerRead(int value)
     {
         if (_receiveAllocator is not IMaxMessagesRecvByteBufAllocator allocator)
+        {
             throw new InvalidOperationException("getRecvByteBufAllocator() must return an object of type MaxMessagesRecvByteBufAllocator");
+        }
 
         allocator.MaxMessagesPerRead(value);
         return this;
@@ -349,9 +387,13 @@ public class DefaultChannelConfig : IChannelConfig
     {
         bool old = Interlocked.Exchange(ref _autoRead, value ? 1 : 0) == 1;
         if (value && !old)
+        {
             Channel.Read();
+        }
         else if (!value && old)
+        {
             AutoReadCleared();
+        }
 
         return this;
     }
@@ -388,10 +430,15 @@ public class DefaultChannelConfig : IChannelConfig
         {
             var old = Volatile.Read(ref _waterMark);
             if (value < old.Low())
+            {
                 throw new ArgumentOutOfRangeException(nameof(value), "writeBufferHighWaterMark cannot be less than " +
-                        "writeBufferLowWaterMark (" + old.Low() + "): " + value);
+                                    "writeBufferLowWaterMark (" + old.Low() + "): " + value);
+            }
+
             if (Interlocked.CompareExchange(ref _waterMark, new(old.Low(), value, false), old) == old)
+            {
                 return this;
+            }
         }
     }
 
@@ -408,10 +455,15 @@ public class DefaultChannelConfig : IChannelConfig
         {
             var old = Volatile.Read(ref _waterMark);
             if (value > old.High())
+            {
                 throw new ArgumentOutOfRangeException(nameof(value), "writeBufferLowWaterMark cannot be greater than " +
-                        "writeBufferHighWaterMark (" + old.High() + "): " + value);
+                                    "writeBufferHighWaterMark (" + old.High() + "): " + value);
+            }
+
             if (Interlocked.CompareExchange(ref _waterMark, new(value, old.High(), false), old) == old)
+            {
                 return this;
+            }
         }
     }
 

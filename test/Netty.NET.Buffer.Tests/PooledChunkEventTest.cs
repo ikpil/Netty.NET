@@ -54,7 +54,9 @@ public class PooledChunkEventTest
         Assert.True(direct ? record.Number("address") != 0 : record.Number("address") == 0);
 
         if (id == 4)
+        {
             Assert.False(record.Flag("threadLocal"));
+        }
     }
 
     [Theory]
@@ -70,7 +72,9 @@ public class PooledChunkEventTest
 
         // release all buffers
         foreach (ByteBuf buffer in buffers)
+        {
             buffer.Release();
+        }
 
         Assert.Equal(new[] { 4, 1, 1, 1, 1, 2, 2, 2, 2, 5 }, listener.Events.Select(e => e.Id));
         Check(listener.Events[^1], 5, 131072, direct, true);
@@ -95,13 +99,17 @@ public class PooledChunkEventTest
 
         // we still have 2 available segments in the chunk, so we should not allocate a new one
         for (int i = 0; i < 128; i++)
+        {
             Allocate(allocator, direct, size).Release();
+        }
 
         Assert.Single(listener.Events, e => e.Id == 4);
 
         // release all buffers
         foreach (ByteBuf buffer in buffers)
+        {
             buffer.Release();
+        }
 
         allocator.Dispose();
         Assert.Single(listener.Events, e => e.Id == 5);
@@ -119,7 +127,9 @@ public class PooledChunkEventTest
         Assert.Equal(2, listener.Events.Count(e => e.Id == 4));
 
         foreach (ByteBuf buffer in buffers)
+        {
             buffer.Release();
+        }
 
         Assert.Equal(2, listener.Events.Count(e => e.Id == 5));
         allocator.Dispose();
@@ -135,7 +145,9 @@ public class PooledChunkEventTest
         using var listener = Listen((EventKeywords)24);
 
         for (int i = 0; i < 128; i++)
+        {
             Allocate(allocator, direct, 128).Release();
+        }
 
         Check(Assert.Single(listener.Events), 4, 16384, direct, true);
         allocator.Dispose();
@@ -159,9 +171,13 @@ public class PooledChunkEventTest
         second.Release();
 
         if (direct)
+        {
             Assert.NotSame(oldChunk, newChunk);
+        }
         else
+        {
             Assert.Same(oldChunk, newChunk);
+        }
 
         Assert.Equal(new[] { 4, 5, 4, 5 }, listener.Events.Select(e => e.Id));
         allocator.Dispose();
@@ -182,7 +198,9 @@ public class PooledChunkEventTest
         Assert.Equal(direct ? (long)ManagedMemoryTest.Address(buffer.AsReadOnlyMemory(0, buffer.Capacity)) : 0, listener.Events[0].Number("address"));
 
         if (alignment != 0)
+        {
             Assert.True(listener.Events[0].Number("address") % alignment == 0);
+        }
 
         buffer.Release();
         Assert.Equal(new[] { 4, 1, 2, 5 }, listener.Events.Select(e => e.Id));
@@ -210,14 +228,22 @@ public class PooledChunkEventTest
         Assert.Equal(new[] { 4, 1, 2 }, listener.Events.Select(e => e.Id));
 
         if (operation == 0)
+        {
             Assert.True(allocator.TrimCurrentThreadCache());
+        }
         else if (operation == 1)
+        {
             Assert.True(allocator.ReleaseCurrentThreadBinding());
+        }
         else if (operation == 2)
+        {
             allocator.Dispose();
+        }
         // The scheduled trimming callback targets this cache method directly.
         else
+        {
             allocation.Cache.Trim();
+        }
 
         Assert.False(held);
         Assert.Equal(new[] { 4, 1, 2, 5 }, listener.Events.Select(e => e.Id));
@@ -319,7 +345,9 @@ public class PooledChunkEventTest
         listener.Callback = e =>
         {
             if (e.Id != 4 || nested)
+            {
                 return;
+            }
 
             nested = true;
             Allocate(allocator, true, 64).Release();
@@ -393,7 +421,9 @@ public class PooledChunkEventTest
         listener.Callback = _ => throw new InvalidOperationException("observer failure");
 
         for (int i = 0; i < 2; i++)
+        {
             Allocate(allocator, true, 20000).Release();
+        }
 
         Assert.Equal(new[] { 4, 5, 4, 5 }, listener.Events.Where(e => e.Id > 0).Select(e => e.Id));
         allocator.Dispose();

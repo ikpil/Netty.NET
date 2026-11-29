@@ -28,12 +28,18 @@ public class AllocatorLeakConstructionFailureTest
     public static IEnumerable<object[]> Cases()
     {
         for (int provider = 0; provider < 4; ++provider)
-        for (int method = 0; method < 7; ++method)
-        for (int mode = 0; mode < 2; ++mode)
-            if (provider != 0 || method != 1)
+        {
+            for (int method = 0; method < 7; ++method)
+            {
+                for (int mode = 0; mode < 2; ++mode)
+                {
+                    if (provider != 0 || method != 1)
                     {
                         yield return [provider, method, mode];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -105,7 +111,9 @@ public class AllocatorLeakConstructionFailureTest
             Assert.Same(state.Tracked, value);
             ++state.Closes;
             if (state.FailClose)
+            {
                 throw new InvalidOperationException("secondary close failure");
+            }
 
             return true;
         }
@@ -166,7 +174,9 @@ public class AllocatorLeakConstructionFailureTest
             finally
             {
                 if (factory.Tracked?.RefCnt > 0)
+                {
                     factory.Tracked.Release();
+                }
 
                 (allocator as IDisposable)?.Dispose();
                 Assert.Equal(0, native.ReservedBytes);

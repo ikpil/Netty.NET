@@ -34,7 +34,9 @@ internal sealed class CountingChannelPoolHandler : IChannelPoolHandler
     public void ChannelReleased(IChannel channel)
     {
         if (Interlocked.Increment(ref _releasedCount) == 2)
+        {
             SecondRelease.TrySetResult();
+        }
     }
 
     public void ChannelAcquired(IChannel channel)

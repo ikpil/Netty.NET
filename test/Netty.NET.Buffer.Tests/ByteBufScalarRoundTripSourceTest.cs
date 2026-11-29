@@ -30,8 +30,10 @@ public class ByteBufScalarRoundTripSourceTest
         public Storage(int provider, int length)
         {
             if (provider >= 3)
+            {
                 _pool = new PooledByteBufAllocator(nativeAllocator: Native, maxOrder: 1,
-                    smallCacheSize: 0, normalCacheSize: 0);
+                                smallCacheSize: 0, normalCacheSize: 0);
+            }
 
             Root = provider switch
             {
@@ -70,18 +72,24 @@ public class ByteBufScalarRoundTripSourceTest
     public static IEnumerable<object[]> WireCases()
     {
         for (int provider = 0; provider < 5; ++provider)
-        foreach (ScalarKind kind in Enum.GetValues<ScalarKind>())
-        foreach (bool sequential in new[] { false, true })
         {
-            if (sequential && kind is ScalarKind.Float or ScalarKind.Double)
+            foreach (ScalarKind kind in Enum.GetValues<ScalarKind>())
+            {
+                foreach (bool sequential in new[] { false, true })
+                {
+                    if (sequential && kind is ScalarKind.Float or ScalarKind.Double)
                     {
                         continue;
                     }
 
-            yield return [provider, kind, false, sequential];
+                    yield return [provider, kind, false, sequential];
 
-            if (kind is not (ScalarKind.SignedByte or ScalarKind.UnsignedByte))
-                yield return [provider, kind, true, sequential];
+                    if (kind is not (ScalarKind.SignedByte or ScalarKind.UnsignedByte))
+                    {
+                        yield return [provider, kind, true, sequential];
+                    }
+                }
+            }
         }
     }
 
@@ -357,7 +365,9 @@ public class ByteBufScalarRoundTripSourceTest
         buffer.SetZero(0, capacity);
 
         if (sequential)
+        {
             buffer.WriterIndex = 0;
+        }
 
         int width = Width(kind), step = kind == 9 ? 8 : width, end = capacity / step * step;
         byte[] expectedWire = new byte[capacity];
@@ -386,7 +396,9 @@ public class ByteBufScalarRoundTripSourceTest
             Assert.Equal(capacity - end, buffer.WritableBytes);
 
             if (width != 3)
+            {
                 Assert.False(buffer.IsWritable());
+            }
         }
 
         // Each runtime independently reseeds its own PRNG; full signed integer domains use random bytes.
@@ -405,10 +417,14 @@ public class ByteBufScalarRoundTripSourceTest
             long actual = Load(buffer, i, kind, little, sequential);
 
             if (kind == 9)
+            {
                 Assert.InRange(Math.Abs(BitConverter.Int32BitsToSingle((int)expected) - BitConverter.Int32BitsToSingle((int)actual)), 0, 0.01);
+            }
 
             if (kind == 10)
+            {
                 Assert.InRange(Math.Abs(BitConverter.Int64BitsToDouble(expected) - BitConverter.Int64BitsToDouble(actual)), 0, 0.01);
+            }
 
             Assert.Equal(expected, actual);
         }
@@ -445,7 +461,9 @@ public class ByteBufScalarRoundTripSourceTest
         byte[] expected = [0, 0, 1, 0, 127, 0, 128, 0, 255, 0, 0, 1, 255, 127, 0, 128, 255, 255];
 
         foreach (ushort value in values)
+        {
             s.Root.WriteShortLE(value);
+        }
 
         Assert.Equal(expected, ByteBufUtil.GetBytes(s.Root, 0, 18));
 

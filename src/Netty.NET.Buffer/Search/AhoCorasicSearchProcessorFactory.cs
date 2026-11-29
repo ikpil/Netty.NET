@@ -51,8 +51,12 @@ public class AhoCorasicSearchProcessorFactory : AbstractMultiSearchProcessorFact
         LinkSuffixes();
 
         for (int i = 0; i < _jumpTable.Length; i++)
+        {
             if (_matchForNeedleId[_jumpTable[i] >> BitsPerSymbol] >= 0)
+            {
                 _jumpTable[i] = -_jumpTable[i];
+            }
+        }
     }
 
     private static (int[] Jumps, int[] Matches) BuildTrie(byte[][] needles)
@@ -109,7 +113,9 @@ public class AhoCorasicSearchProcessorFactory : AbstractMultiSearchProcessorFact
             int u = suffixLinks[vPosition] == -1 ? 0 : suffixLinks[vPosition];
 
             if (_matchForNeedleId[vPosition] == -1)
+            {
                 _matchForNeedleId[vPosition] = _matchForNeedleId[u >> BitsPerSymbol];
+            }
 
             for (int ch = 0; ch < AlphabetSize; ch++)
             {
@@ -122,7 +128,9 @@ public class AhoCorasicSearchProcessorFactory : AbstractMultiSearchProcessorFact
                     queue.Enqueue(jumpV);
                 }
                 else
+                {
                     _jumpTable[vIndex] = jumpU != -1 ? jumpU : 0;
+                }
             }
         }
     }

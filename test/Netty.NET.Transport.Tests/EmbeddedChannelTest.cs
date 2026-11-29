@@ -146,7 +146,9 @@ public class EmbeddedChannelTest
         Assert.True(latch.Wait(TimeSpan.FromSeconds(3)));
 
         if (error != null)
+        {
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+        }
     }
 
     [Fact]
@@ -614,8 +616,12 @@ public class EmbeddedChannelTest
     private static void Release(params ByteBuf[] buffers)
     {
         foreach (var buffer in buffers)
-        if (buffer.RefCnt > 0)
-            buffer.Release();
+        {
+            if (buffer.RefCnt > 0)
+            {
+                buffer.Release();
+            }
+        }
     }
     private sealed class InboundActions : ChannelInboundHandlerAdapter
     {
@@ -630,41 +636,61 @@ public class EmbeddedChannelTest
         public override void ChannelReadComplete(IChannelHandlerContext ctx)
         {
             if (ReadComplete == null)
+            {
                 base.ChannelReadComplete(ctx);
+            }
             else
+            {
                 ReadComplete(ctx);
+            }
         }
 
         public override void ChannelInactive(IChannelHandlerContext ctx)
         {
             if (Inactive == null)
+            {
                 base.ChannelInactive(ctx);
+            }
             else
+            {
                 Inactive(ctx);
+            }
         }
 
         public override void ChannelRegistered(IChannelHandlerContext ctx)
         {
             if (Registered == null)
+            {
                 base.ChannelRegistered(ctx);
+            }
             else
+            {
                 Registered(ctx);
+            }
         }
 
         public override void ChannelUnregistered(IChannelHandlerContext ctx)
         {
             if (Unregistered == null)
+            {
                 base.ChannelUnregistered(ctx);
+            }
             else
+            {
                 Unregistered(ctx);
+            }
         }
 
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
         {
             if (ExceptionAction == null)
+            {
                 base.ExceptionCaught(ctx, cause);
+            }
             else
+            {
                 ExceptionAction(ctx, cause);
+            }
         }
     }
     private sealed class AddedHandler(Action<IChannelHandlerContext> callback) : ChannelHandlerAdapter
@@ -716,9 +742,13 @@ public class EmbeddedChannelTest
             }
 
             if (delayMillis == 0)
+            {
                 ctx.Executor.Execute(() => _ = WriteLater());
+            }
             else
+            {
                 ctx.Executor.ScheduleAsync(() => _ = WriteLater(), TimeSpan.FromMilliseconds(delayMillis));
+            }
 
             return completion.Task;
         }
@@ -756,17 +786,25 @@ public class EmbeddedChannelTest
         protected override void HandleInboundMessage(object msg)
         {
             if (inbound)
+            {
                 latch.Signal();
+            }
             else
+            {
                 base.HandleInboundMessage(msg);
+            }
         }
 
         protected override void HandleOutboundMessage(object msg)
         {
             if (!inbound)
+            {
                 latch.Signal();
+            }
             else
+            {
                 base.HandleOutboundMessage(msg);
+            }
         }
     }
     private sealed class ReentrantCloseHandler : ChannelInboundHandlerAdapter
@@ -789,7 +827,9 @@ public class EmbeddedChannelTest
         public override void HandlerRemoved(IChannelHandlerContext ctx)
         {
             if (_runningRead)
+            {
                 throw new InvalidOperationException("Reentrant handlerRemoved");
+            }
         }
     }
 }

@@ -41,7 +41,9 @@ internal sealed class LinuxTcpMd5Keys
 
         // The kernel may copy the listener's matching key to the accepted socket.
         if (accepted && socket.RemoteEndPoint is IPEndPoint peer)
+        {
             _peers.Add(Normalize(peer.Address));
+        }
     }
 
     internal void Replace(IReadOnlyDictionary<IPAddress, byte[]> newKeys)
@@ -59,7 +61,9 @@ internal sealed class LinuxTcpMd5Keys
                 ArgumentNullException.ThrowIfNull(address);
                 ArgumentNullException.ThrowIfNull(key);
                 if (key.Length is 0 or > MaxKeyLength)
+                {
                     throw new ArgumentException("A TCP MD5 key must contain between 1 and 80 bytes.", nameof(newKeys));
+                }
 
                 replacement.Add(Normalize(address), key);
             }
@@ -88,14 +92,20 @@ internal sealed class LinuxTcpMd5Keys
     private IPAddress Normalize(IPAddress peer)
     {
         if (peer.IsIPv4MappedToIPv6)
+        {
             peer = peer.MapToIPv4();
+        }
 
         if (peer.AddressFamily != _socket.AddressFamily)
         {
             if (peer.AddressFamily == AddressFamily.InterNetwork && _socket.AddressFamily == AddressFamily.InterNetworkV6 && _socket.DualMode)
+            {
                 peer = peer.MapToIPv6();
+            }
             else
+            {
                 throw new ArgumentException("The peer address family is incompatible with the socket.", nameof(peer));
+            }
         }
 
         return new IPAddress(peer.GetAddressBytes());
@@ -112,9 +122,14 @@ internal sealed class LinuxTcpMd5Keys
         try
         {
             if (SetSocketOption(_socket.SafeHandle, (int)SocketOptionLevel.Tcp, TcpMd5Sig, value, (uint)value.Length) == 0)
+            {
                 return;
+            }
+
             if (key.IsEmpty && Marshal.GetLastPInvokeError() == NoSuchEntry)
+            {
                 return;
+            }
 
             throw new SocketException();
         }

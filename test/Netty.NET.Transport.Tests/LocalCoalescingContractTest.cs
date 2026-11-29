@@ -26,7 +26,9 @@ public class LocalCoalescingContractTest
         {
             completionHeld.TrySetResult();
             if (!resume.Wait(TimeSpan.FromSeconds(5)))
+            {
                 throw new TimeoutException("Timed out releasing the delayed peer-read notification.");
+            }
         });
         IChannel server = null;
         var accepted = new TaskCompletionSource<IChannel>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -69,7 +71,9 @@ public class LocalCoalescingContractTest
             await sender.CloseAsync();
 
             if (server != null)
+            {
                 await server.CloseAsync();
+            }
 #pragma warning restore xUnit1051
             await Task.WhenAll(writers.StopAsync(), readers.StopAsync()).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         }
@@ -119,22 +123,32 @@ public class LocalCoalescingContractTest
         {
 #pragma warning disable xUnit1051 // Cleanup must complete even after test cancellation.
             if (client != null)
+            {
                 await client.CloseAsync();
+            }
 
             if (server != null)
+            {
                 await server.CloseAsync();
+            }
 #pragma warning restore xUnit1051
             await group.StopAsync().WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
             // Also release leaked references when running this regression against the broken baseline.
             while (first.RefCnt > 0)
+            {
                 first.Release();
+            }
 
             while (second.RefCnt > 0)
+            {
                 second.Release();
+            }
 
             while (last.RefCnt > 0)
+            {
                 last.Release();
+            }
         }
     }
 
@@ -160,7 +174,9 @@ public class LocalCoalescingContractTest
             _values.Add(msg is LocalChannelOwnershipContractTest.ReleaseHookMessage ? 1 : (int)msg);
 
             if (_values.Count == 2)
+            {
                 received.TrySetResult(_values.ToArray());
+            }
         }
     }
 }

@@ -81,7 +81,9 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             using var events = BufferAllocatorEventSource.Log.BeginOperation();
             ArgumentNullException.ThrowIfNull(allocate);
             if (initialCapacity < 0 || initialCapacity > maxCapacity)
+            {
                 throw new ArgumentOutOfRangeException(nameof(initialCapacity));
+            }
 
             _allocate = allocate;
             _reallocate = reallocate;
@@ -472,7 +474,9 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         internal BuddyChunk(ByteBuf @delegate, ChunkRegistry chunkRegistry) : base(@delegate, chunkRegistry, true)
         {
             if (Capacity < MIN_BUDDY_SIZE || Capacity > 8 * 1024 * 1024 || !BitOperations.IsPow2(Capacity))
+            {
                 throw new ArgumentOutOfRangeException("capacity");
+            }
 
             _freeListCapacity = Capacity / MIN_BUDDY_SIZE;
             int maxShift = BitOperations.TrailingZeroCount((uint)_freeListCapacity);
@@ -764,7 +768,9 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             ArgumentNullException.ThrowIfNull(@delegate);
             ArgumentNullException.ThrowIfNull(chunkRegistry);
             if (@delegate.RefCnt != 1)
+            {
                 throw new ArgumentException("The raw chunk delegate must have one live reference.", nameof(@delegate));
+            }
 
             _delegate = @delegate;
             _chunkRegistry = chunkRegistry;
@@ -2673,7 +2679,9 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             bool threadLocal = false) : base(@delegate, chunkRegistry, true)
         {
             if (Array.IndexOf(SIZE_CLASSES, segmentSize) < 0 || segmentSize > Capacity)
+            {
                 throw new ArgumentOutOfRangeException(nameof(segmentSize));
+            }
 
             _segmentSize = segmentSize;
             _segments = Capacity / segmentSize;
@@ -2733,7 +2741,9 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         private void CheckOwner()
         {
             if (_ownerThread != null && Thread.CurrentThread != _ownerThread)
+            {
                 throw new InvalidOperationException("Only the physical owner thread may allocate, inspect or retire this local chunk.");
+            }
         }
 
         internal override AdaptiveChunkAllocation TryAllocate(int startingCapacity)
@@ -2741,7 +2751,9 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             CheckOwner();
             ThrowIfRetired();
             if (startingCapacity < 0 || startingCapacity > _segmentSize)
+            {
                 throw new ArgumentOutOfRangeException(nameof(startingCapacity));
+            }
 
             int startIndex = NextAvailableSegmentOffset();
             if (startIndex == FREE_LIST_EMPTY)

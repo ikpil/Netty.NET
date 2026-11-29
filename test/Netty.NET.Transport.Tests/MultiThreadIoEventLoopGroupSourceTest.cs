@@ -319,16 +319,18 @@ public class MultiThreadIoEventLoopGroupSourceTest
             Thread.Sleep(20);
 
             if (!cancellation.IsCancellationRequested)
+            {
                 ThreadPool.QueueUserWorkItem(_ =>
-                {
-                    try
-                    {
-                        executor.Execute(Work);
-                    }
-                    catch (RejectedExecutionException)
-                    {
-                    }
-                });
+                            {
+                                try
+                                {
+                                    executor.Execute(Work);
+                                }
+                                catch (RejectedExecutionException)
+                                {
+                                }
+                            });
+            }
         }
     }
 }

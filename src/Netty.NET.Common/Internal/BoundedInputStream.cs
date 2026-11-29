@@ -29,9 +29,14 @@ public class BoundedStream : Stream
     public BoundedStream(Stream innerStream, long maxBytesRead)
     {
         if (innerStream == null)
+        {
             throw new ArgumentNullException(nameof(innerStream));
+        }
+
         if (maxBytesRead <= 0)
+        {
             throw new ArgumentException("maxBytesRead must be positive.", nameof(maxBytesRead));
+        }
 
         _innerStream = innerStream;
         _maxBytesRead = maxBytesRead;

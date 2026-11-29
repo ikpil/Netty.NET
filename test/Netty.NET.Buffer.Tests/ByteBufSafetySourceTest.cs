@@ -31,11 +31,15 @@ public class ByteBufSafetySourceTest
     public static IEnumerable<object[]> Cases()
     {
         for (int provider = 0; provider < 6; ++provider)
-        for (int form = 0; form < 4; ++form)
-        for (int operation = 0; operation < 16; ++operation)
+        {
+            for (int form = 0; form < 4; ++form)
+            {
+                for (int operation = 0; operation < 16; ++operation)
                 {
                     yield return [provider, form, operation];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -147,10 +151,14 @@ public class ByteBufSafetySourceTest
 
         foreach (string arg in new[] { typeof(ByteBufSafetySourceTest).Assembly.Location, "-method",
                      typeof(ByteBufSafetySourceTest).FullName + ".GuardProbe", "-noLogo", "-noAutoReporters", "-result-xml", report })
+        {
             start.ArgumentList.Add(arg);
+        }
 
         foreach (string property in properties)
+        {
             start.Environment[property] = enabled ? "true" : "false";
+        }
 
         using var process = new Process { StartInfo = start };
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

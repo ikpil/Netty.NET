@@ -156,7 +156,9 @@ public class BootstrapResolutionSourceTest
             await groupB.StopAsync();
         }
     }
-    private sealed class TestException : Exception { }
+    private sealed class TestException : Exception
+    {
+    }
     private sealed class FailingResolverGroup : AddressResolverGroup<EndPoint>
     {
         protected override IAddressResolver<EndPoint> NewResolver(IEventExecutor executor)

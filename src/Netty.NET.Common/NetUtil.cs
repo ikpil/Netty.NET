@@ -445,7 +445,9 @@ public static class NetUtil
     {
         ArgumentNullException.ThrowIfNull(ipAddress);
         if (ipAddress.AddressFamily != AddressFamily.InterNetwork)
+        {
             throw new ArgumentException("An IPv4 address is required.", nameof(ipAddress));
+        }
 
         Span<byte> octets = stackalloc byte[4];
         ipAddress.TryWriteBytes(octets, out _);
@@ -487,7 +489,9 @@ public static class NetUtil
     {
         ArgumentNullException.ThrowIfNull(bytes);
         if (length != 4 && length != 16)
+        {
             throw new ArgumentException("length: " + length.ToString(CultureInfo.InvariantCulture) + " (expected: 4 or 16)", nameof(length));
+        }
 
         return BytesToIpAddress(bytes.AsSpan(offset, length));
     }
@@ -1076,9 +1080,14 @@ public static class NetUtil
     {
         ArgumentNullException.ThrowIfNull(addr);
         if (addr is DnsEndPoint dnsAddress)
+        {
             return ToSocketAddressString(dnsAddress.Host, dnsAddress.Port);
+        }
+
         if (addr is not IPEndPoint ipAddress)
+        {
             throw new ArgumentException("Unsupported endpoint type.", nameof(addr));
+        }
 
         string port = ipAddress.Port.ToString(CultureInfo.InvariantCulture);
         StringBuilder sb;
@@ -1166,7 +1175,9 @@ public static class NetUtil
     {
         ArgumentNullException.ThrowIfNull(ip);
         if (ip.AddressFamily == AddressFamily.InterNetwork)
+        {
             return FormatNativeAddress(ip);
+        }
 
         if (ip.AddressFamily != AddressFamily.InterNetworkV6)
         {

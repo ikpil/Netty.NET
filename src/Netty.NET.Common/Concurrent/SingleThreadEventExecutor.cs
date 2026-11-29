@@ -819,7 +819,9 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
         using (UninterruptibleMonitor.Enter(_wakeupLock))
         {
             if (!IsTerminated())
+            {
                 _taskQueue.TryEnqueue(WAKEUP_ACTION);
+            }
         }
     }
 
@@ -827,7 +829,9 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
     {
         // Wakeup requests can race with the worker's final drain.
         using (UninterruptibleMonitor.Enter(_wakeupLock))
+        {
             _state.Set(ST_TERMINATED);
+        }
     }
 
     public override bool InEventLoop()
@@ -1730,7 +1734,9 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
             // CLR has no supported remote managed-thread stack API. Never substitute
             // the caller's stack for the requested thread; its owner can query itself.
             if (t != Thread.CurrentThread)
+            {
                 throw new NotSupportedException("Capturing another managed thread's stack is not supported by the CLR.");
+            }
 
             return new System.Diagnostics.StackTrace(1, true).GetFrames();
         }

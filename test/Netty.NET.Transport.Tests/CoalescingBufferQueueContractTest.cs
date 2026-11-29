@@ -92,7 +92,9 @@ public class CoalescingBufferQueueContractTest
             await base.DoWrite(msg).ConfigureAwait(false);
         }
     }
-    private sealed class EmptyHandler : ChannelHandlerAdapter { }
+    private sealed class EmptyHandler : ChannelHandlerAdapter
+    {
+    }
     private sealed class RejectableExecutor : AbstractEventExecutor
     {
         private readonly Thread _owner = Thread.CurrentThread;
@@ -110,7 +112,9 @@ public class CoalescingBufferQueueContractTest
         public override void Execute(Action task)
         {
             if (_stopped)
+            {
                 throw new RejectedExecutionException();
+            }
 
             task();
         }

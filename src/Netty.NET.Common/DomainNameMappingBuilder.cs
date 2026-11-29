@@ -128,10 +128,12 @@ public class DomainNameMappingBuilder<T> where T : class
                 hostname = NormalizeHostname(hostname);
 
                 foreach (var entry in entries)
+                {
                     if (Matches(entry.Key, hostname))
                     {
                         return entry.Value;
                     }
+                }
             }
 
             return _defaultValue;

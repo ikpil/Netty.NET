@@ -34,8 +34,10 @@ public static class ObjectUtil
     public static T RequireNonNull<T>(T obj, string message) where T : class
     {
         if (obj == null)
+        {
             throw new NullReferenceException(message);
-        
+        }
+
         return obj;
     }
 

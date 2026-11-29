@@ -97,7 +97,9 @@ public class CharacterSequenceComparerContractTest
                 Assert.Equal(a == b, sensitive.Equals(characters[b], bytes[a]));
 
                 if (equal)
+                {
                     Assert.Equal(insensitive.GetHashCode(bytes[a]), insensitive.GetHashCode(characters[b]));
+                }
             }
         }
     }

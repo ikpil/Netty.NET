@@ -41,7 +41,9 @@ public class TimerQueuePublicationContractTest
             Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
 
             for (int index = 0; index < (cancellation ? 33 : 32); index++)
+            {
                 timeouts[index] = timer.NewTimeout(task, TimeSpan.FromDays(1));
+            }
 
             if (cancellation)
             {
@@ -139,7 +141,9 @@ public class TimerQueuePublicationContractTest
             proceed.Set();
 
             if (publisher != null && (publisher.ThreadState & ThreadState.Unstarted) == 0)
+            {
                 Assert.True(publisher.Join(TimeSpan.FromSeconds(5)));
+            }
         }
     }
 }

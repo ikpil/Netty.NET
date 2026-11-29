@@ -24,7 +24,9 @@ using Xunit;
 namespace Netty.NET.Common.Tests;
 
 [CollectionDefinition("Leak detector globals", DisableParallelization = true)]
-public class LeakDetectorGlobalsCollection { }
+public class LeakDetectorGlobalsCollection
+{
+}
 
 [Collection("Leak detector globals")]
 public class ResourceLeakDetectorTest : IDisposable
@@ -64,11 +66,13 @@ public class ResourceLeakDetectorTest : IDisposable
                 bool CloseResources(bool checkClosed)
                 {
                     while (resources.TryDequeue(out LeakAwareResource value))
+                    {
                         if (!value.Close() && checkClosed)
                         {
                             Interlocked.CompareExchange(ref error, new InvalidOperationException("ResourceLeak.close() returned 'false' but expected 'true'"), null);
                             return true;
                         }
+                    }
 
                     return false;
                 }
@@ -121,7 +125,9 @@ public class ResourceLeakDetectorTest : IDisposable
         var elapsed = Stopwatch.StartNew();
 
         foreach (Thread thread in threads)
+        {
             Assert.True(thread.Join(TimeSpan.FromMilliseconds(ConcurrentUsageTimeoutMilliseconds) - elapsed.Elapsed));
+        }
 
         // Check if we had any leak reports in the ResourceLeakDetector itself
         DefaultResource.detector.AssertNoErrors();
@@ -185,7 +191,8 @@ public class ResourceLeakDetectorTest : IDisposable
         Assert.Equal(1, DefaultResource.detectorWithSetupHint.GetLeaksFound());
         DefaultResource.detectorWithSetupHint.AssertNoErrors();
     }
-    private sealed class BrokenHint : IResourceLeakHint {
+    private sealed class BrokenHint : IResourceLeakHint
+    {
         public string ToHintString()
         {
             throw new InvalidOperationException("expected failure");
@@ -221,11 +228,16 @@ public class ResourceLeakDetectorTest : IDisposable
             return true;
         }
     }
-    private interface Resource { bool Close(); }
+    private interface Resource
+    {
+        bool Close();
+    }
     private static void AssertNoErrors(Exception error)
     {
         if (error != null)
+        {
             ExceptionDispatchInfo.Capture(error).Throw();
+        }
     }
     private sealed class TestResourceLeakDetector<T> : ResourceLeakDetector<T> where T : class
     {

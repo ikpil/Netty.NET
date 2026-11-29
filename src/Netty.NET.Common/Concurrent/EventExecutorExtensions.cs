@@ -76,7 +76,9 @@ public static class EventExecutorExtensions
                 IEventExecutorGroup targetGroup = executor;
 
                 while (targetGroup is NonStickyEventExecutorGroup nonSticky)
+                {
                     targetGroup = nonSticky.DelegatedGroup;
+                }
 
                 IEventExecutor target = targetGroup as IEventExecutor ?? targetGroup.Next();
                 target.Execute(submitted);

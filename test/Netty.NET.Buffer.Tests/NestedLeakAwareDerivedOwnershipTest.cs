@@ -44,13 +44,21 @@ public class NestedLeakAwareDerivedOwnershipTest
     public static IEnumerable<object[]> Cases()
     {
         for (int provider = 0; provider < 6; ++provider)
-        for (int depth = 2; depth <= 3; ++depth)
-        for (int mask = 0; mask < 1 << depth; ++mask)
-        for (int factory = 0; factory < 4; ++factory)
-        foreach (bool parentFirst in new[] { false, true })
+        {
+            for (int depth = 2; depth <= 3; ++depth)
+            {
+                for (int mask = 0; mask < 1 << depth; ++mask)
+                {
+                    for (int factory = 0; factory < 4; ++factory)
+                    {
+                        foreach (bool parentFirst in new[] { false, true })
                         {
                             yield return [provider, depth, mask, factory, parentFirst];
                         }
+                    }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -67,7 +75,9 @@ public class NestedLeakAwareDerivedOwnershipTest
             ByteBuf b = direct ? allocator.DirectBuffer(count, 64) : allocator.HeapBuffer(count, 64);
 
             for (int i = 0; i < count; ++i)
+            {
                 b.WriteByte(i + 1);
+            }
 
             return b;
         }
@@ -102,15 +112,21 @@ public class NestedLeakAwareDerivedOwnershipTest
             IResourceLeakTracker<ByteBuf> childTracker = AllocatorLeakDetectionTest.Tracker(child);
 
             if (pooled)
+            {
                 Assert.All(trackers, t => Assert.NotSame(t, childTracker));
+            }
             else
+            {
                 Assert.Same(trackers[^1], childTracker);
+            }
 
             int[] records = trackers.ConvertAll(t => t.Records).ToArray();
             byte expected = child.GetByte(child.ReaderIndex);
 
             if (pooled)
+            {
                 Assert.Equal(records, trackers.ConvertAll(t => t.Records).ToArray());
+            }
 
             if (parentFirst)
             {
@@ -123,7 +139,9 @@ public class NestedLeakAwareDerivedOwnershipTest
                 Assert.Equal(expected, child.GetByte(child.ReaderIndex));
 
                 if (pooled)
+                {
                     Assert.Equal(records, trackers.ConvertAll(t => t.Records).ToArray());
+                }
 
                 Assert.True(child.Release());
                 childReleased = true;
@@ -147,10 +165,14 @@ public class NestedLeakAwareDerivedOwnershipTest
         finally
         {
             if (!childReleased && child is { RefCnt: > 0 })
+            {
                 child.Release();
+            }
 
             if (!parentReleased && parent.RefCnt > 0)
+            {
                 parent.Release();
+            }
 
             (allocator as IDisposable)?.Dispose();
             Assert.Equal(0, native.ReservedBytes);

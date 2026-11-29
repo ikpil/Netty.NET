@@ -242,7 +242,9 @@ public class BacklogContractTest
         protected override void Dispose(bool disposing)
         {
             if (disposing)
+            {
                 DisposeCount++;
+            }
 
             base.Dispose(disposing);
         }

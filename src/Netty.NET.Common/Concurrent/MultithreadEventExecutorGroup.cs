@@ -135,7 +135,9 @@ public abstract class MultithreadEventExecutorGroup : AbstractEventExecutorGroup
                 _ = termination.Exception;
 
                 if (Interlocked.Increment(ref terminatedChildren) == children.Length)
+                {
                     _terminationSource.SetResult();
+                }
             });
         }
 
@@ -314,7 +316,9 @@ public abstract class MultithreadEventExecutorGroup : AbstractEventExecutorGroup
             }
 
             if (breakLoop)
+            {
                 break;
+            }
         }
 
         return IsTerminated();

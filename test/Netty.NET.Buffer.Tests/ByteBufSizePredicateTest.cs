@@ -27,10 +27,12 @@ public class ByteBufSizePredicateTest
     public static IEnumerable<object[]> BackingAndViewCases()
     {
         for (int backing = 0; backing < 6; backing++)
+        {
             for (int view = 0; view < 6; view++)
             {
                 yield return [backing, view];
             }
+        }
     }
 
     [Theory]

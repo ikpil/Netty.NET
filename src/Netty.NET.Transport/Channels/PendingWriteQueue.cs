@@ -151,7 +151,9 @@ public sealed class PendingWriteQueue
             entry.Cancellation = cancellationToken.UnsafeRegister(_ =>
             {
                 if (Interlocked.CompareExchange(ref entry.Claim, 2, 0) != 0)
+                {
                     return;
+                }
 
                 void Cancel()
                 {
@@ -159,7 +161,9 @@ public sealed class PendingWriteQueue
                 }
 
                 if (_executor.InEventLoop())
+                {
                     Cancel();
+                }
                 else
                 {
                     try
@@ -174,7 +178,9 @@ public sealed class PendingWriteQueue
             }, null);
 
             if (Volatile.Read(ref entry.Claim) == 1)
+            {
                 entry.Cancellation.Dispose();
+            }
         }
     }
 
@@ -189,7 +195,9 @@ public sealed class PendingWriteQueue
     {
         AssertOwner();
         if (_head == null)
+        {
             return null;
+        }
 
         var tasks = new List<Task>();
 
@@ -237,9 +245,13 @@ public sealed class PendingWriteQueue
                 _tracker.DecrementPendingOutboundBytes(entry.Size);
 
                 if (cancelled)
+                {
                     entry.Producer.TrySetCanceled(entry.Token);
+                }
                 else
+                {
                     SafeFail(entry.Producer, cause);
+                }
 
                 entry = next;
             }
@@ -259,7 +271,9 @@ public sealed class PendingWriteQueue
 
         var entry = _head;
         if (entry == null)
+        {
             return;
+        }
 
         bool cancelled = StopCancellation(entry);
         ReferenceCountUtil.SafeRelease(entry.Message);
@@ -267,9 +281,13 @@ public sealed class PendingWriteQueue
         Unlink(entry);
 
         if (cancelled)
+        {
             entry.Producer.TrySetCanceled(entry.Token);
+        }
         else
+        {
             SafeFail(entry.Producer, cause);
+        }
     }
 
     /**
@@ -284,7 +302,9 @@ public sealed class PendingWriteQueue
         AssertOwner();
         var entry = _head;
         if (entry == null)
+        {
             return null;
+        }
 
         bool cancelled = StopCancellation(entry);
         Unlink(entry);
@@ -303,14 +323,18 @@ public sealed class PendingWriteQueue
         AssertOwner();
         var entry = _head;
         if (entry == null)
+        {
             return null;
+        }
 
         bool cancelled = StopCancellation(entry);
         ReferenceCountUtil.SafeRelease(entry.Message);
         Unlink(entry);
 
         if (cancelled)
+        {
             entry.Producer.TrySetCanceled(entry.Token);
+        }
 
         return entry.Producer;
     }
@@ -376,9 +400,13 @@ public sealed class PendingWriteQueue
         }
 
         if (operation.IsCompleted)
+        {
             Complete(operation, entry.Producer);
+        }
         else
+        {
             CompleteLater(operation, entry.Producer);
+        }
 
         return entry.Producer.Task;
     }
@@ -407,7 +435,9 @@ public sealed class PendingWriteQueue
         Task completion = operation.ContinueWith(static (op, p) => Complete(op, (TaskCompletionSource) p), producer,
             CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, CompletionScheduler());
         if (completion.IsCompleted && !completion.IsFaulted)
+        {
             return;
+        }
 
         _ = completion.ContinueWith(static (c, p) => SafeFail((TaskCompletionSource) p,
                 c.Exception.InnerException is TaskSchedulerException scheduling && scheduling.InnerException != null
@@ -431,7 +461,9 @@ public sealed class PendingWriteQueue
     private static void SafeFail(TaskCompletionSource producer, Exception cause)
     {
         if (!producer.TrySetException(cause))
+        {
             Logger.Warn("Failed to mark a producer as failure because it's done already: " + producer.Task, cause);
+        }
     }
 
     [Conditional("DEBUG")]

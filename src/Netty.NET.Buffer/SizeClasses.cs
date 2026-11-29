@@ -120,14 +120,25 @@ internal sealed class SizeClasses : ISizeClassesMetric
     internal SizeClasses(int pageSize, int pageShifts, int chunkSize, int directMemoryCacheAlignment)
     {
         if (pageSize < 4096 || !BitOperations.IsPow2(pageSize))
+        {
             throw new ArgumentOutOfRangeException(nameof(pageSize));
+        }
+
         if (pageShifts < 4 || pageShifts > 30)
+        {
             throw new ArgumentOutOfRangeException(nameof(pageShifts));
+        }
+
         if (chunkSize < pageSize || chunkSize > 1 << 30 || !BitOperations.IsPow2(chunkSize))
+        {
             throw new ArgumentOutOfRangeException(nameof(chunkSize));
+        }
+
         if (directMemoryCacheAlignment < 0 || directMemoryCacheAlignment > pageSize ||
             directMemoryCacheAlignment != 0 && !BitOperations.IsPow2(directMemoryCacheAlignment))
+        {
             throw new ArgumentOutOfRangeException(nameof(directMemoryCacheAlignment));
+        }
 
         int group = Log2(chunkSize) - LOG2_QUANTUM - LOG2_SIZE_CLASS_GROUP + 1;
 
@@ -169,7 +180,9 @@ internal sealed class SizeClasses : ISizeClassesMetric
         // Reject the resulting incomplete tables instead of exposing invalid size/page indices.
         short[] last = sizeClasses[nSizes - 1];
         if (CalculateSize(last[LOG2GROUP_IDX], last[NDELTA_IDX], last[LOG2DELTA_IDX]) != chunkSize)
+        {
             throw new ArgumentException("Alignment truncates the chunk size-class table.", nameof(directMemoryCacheAlignment));
+        }
 
         //chunkSize must be normalMaxSize
         Debug.Assert(chunkSize == normalMaxSize);
@@ -326,7 +339,9 @@ internal sealed class SizeClasses : ISizeClassesMetric
     public int SizeIdx2Size(int sizeIdx)
     {
         if (sizeIdx < 0 || sizeIdx >= NSizes)
+        {
             throw new ArgumentOutOfRangeException(nameof(sizeIdx));
+        }
 
         return sizeIdx2SizeTab[sizeIdx];
     }
@@ -334,7 +349,9 @@ internal sealed class SizeClasses : ISizeClassesMetric
     public int SizeIdx2SizeCompute(int sizeIdx)
     {
         if (sizeIdx < 0 || sizeIdx >= NSizes)
+        {
             throw new ArgumentOutOfRangeException(nameof(sizeIdx));
+        }
 
         int group = sizeIdx >> LOG2_SIZE_CLASS_GROUP;
         int mod = sizeIdx & (1 << LOG2_SIZE_CLASS_GROUP) - 1;
@@ -352,7 +369,9 @@ internal sealed class SizeClasses : ISizeClassesMetric
     public long PageIdx2Size(int pageIdx)
     {
         if (pageIdx < 0 || pageIdx >= NPSizes)
+        {
             throw new ArgumentOutOfRangeException(nameof(pageIdx));
+        }
 
         return pageIdx2SizeTab[pageIdx];
     }
@@ -360,7 +379,9 @@ internal sealed class SizeClasses : ISizeClassesMetric
     public long PageIdx2SizeCompute(int pageIdx)
     {
         if (pageIdx < 0 || pageIdx >= NPSizes)
+        {
             throw new ArgumentOutOfRangeException(nameof(pageIdx));
+        }
 
         int group = pageIdx >> LOG2_SIZE_CLASS_GROUP;
         int mod = pageIdx & (1 << LOG2_SIZE_CLASS_GROUP) - 1;

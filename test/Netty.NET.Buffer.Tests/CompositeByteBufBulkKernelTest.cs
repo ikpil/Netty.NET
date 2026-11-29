@@ -26,7 +26,9 @@ namespace Netty.NET.Buffer.Tests;
 
 public class CompositeByteBufBulkKernelTest
 {
-    private sealed class ProbeFailure : Exception { }
+    private sealed class ProbeFailure : Exception
+    {
+    }
     private sealed class Observation
     {
         public bool Fail = true;
@@ -36,7 +38,9 @@ public class CompositeByteBufBulkKernelTest
         {
             Visits.Add((method, index, length, other));
             if (Fail && Visits.Count >= FailAt)
+            {
                 throw new ProbeFailure();
+            }
         }
     }
     private sealed class HeapProbe : UnpooledHeapByteBuf
@@ -66,7 +70,9 @@ public class CompositeByteBufBulkKernelTest
             byte[] bytes = AsReadOnlyMemory(index, length).ToArray();
 
             for (int i = 0; i < bytes.Length; ++i)
+            {
                 bytes[i] ^= 0x5A;
+            }
 
             destination.SetBytes(destinationIndex, bytes);
             return this;
@@ -106,7 +112,9 @@ public class CompositeByteBufBulkKernelTest
             byte[] bytes = AsReadOnlyMemory(index, length).ToArray();
 
             for (int i = 0; i < bytes.Length; ++i)
+            {
                 bytes[i] ^= 0x5A;
+            }
 
             destination.SetBytes(destinationIndex, bytes);
             return this;
@@ -122,12 +130,18 @@ public class CompositeByteBufBulkKernelTest
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int form = 0; form < 7; ++form)
-        for (int operation = 0; operation < 9; ++operation)
-        foreach (bool boundary in new[] { false, true })
+        {
+            for (int form = 0; form < 7; ++form)
+            {
+                for (int operation = 0; operation < 9; ++operation)
+                {
+                    foreach (bool boundary in new[] { false, true })
                     {
                         yield return [direct, form, operation, boundary];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -167,17 +181,25 @@ public class CompositeByteBufBulkKernelTest
             };
 
             if (form >= 5)
+            {
                 retained = caller;
+            }
 
             int rootIndex = boundary ? 15 : 8, index = rootIndex - (form is 1 or 5 ? 4 : 0);
             bool relativeRead = operation is 4 or 5, relativeWrite = operation == 6;
 
             if (relativeRead)
+            {
                 caller.SetIndex(index, index + 4);
+            }
             else if (relativeWrite)
+            {
                 caller.SetIndex(1, index);
+            }
             else
+            {
                 caller.SetIndex(1, 2);
+            }
 
             caller.MarkReaderIndex().MarkWriterIndex();
             int reader = caller.ReaderIndex, writer = caller.WriterIndex;
@@ -231,11 +253,17 @@ public class CompositeByteBufBulkKernelTest
                 Assert.Equal(boundary ? 1 : 4, visit.Length);
 
                 if (operation is 1 or 2 or 5 or 6)
+                {
                     Assert.Same(external, visit.Other);
+                }
                 else if (operation == 8 && form != 4)
+                {
                     Assert.Equal(0, visit.Other.RefCnt);
+                }
                 else
+                {
                     Assert.Null(visit.Other);
+                }
             }
 
             Assert.Equal(reader, caller.ReaderIndex);
@@ -254,16 +282,24 @@ public class CompositeByteBufBulkKernelTest
         finally
         {
             if (retained?.RefCnt > 0)
+            {
                 retained.Release();
+            }
 
             if (owner?.RefCnt > 0)
+            {
                 owner.Release();
+            }
 
             if (first.RefCnt > 0)
+            {
                 first.Release();
+            }
 
             if (second.RefCnt > 0)
+            {
                 second.Release();
+            }
 
             external.Release();
             Assert.Equal(0, native.ReservedBytes);
@@ -273,13 +309,21 @@ public class CompositeByteBufBulkKernelTest
     public static IEnumerable<object[]> LaterFailures()
     {
         foreach (bool direct in new[] { false, true })
-        foreach (bool fixedComposite in new[] { false, true })
-        foreach (bool relative in new[] { false, true })
-        for (int operation = 0; operation < 3; ++operation)
-            if (!fixedComposite || operation != 1)
+        {
+            foreach (bool fixedComposite in new[] { false, true })
+            {
+                foreach (bool relative in new[] { false, true })
+                {
+                    for (int operation = 0; operation < 3; ++operation)
+                    {
+                        if (!fixedComposite || operation != 1)
                         {
                             yield return [direct, fixedComposite, relative, operation];
                         }
+                    }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -311,9 +355,13 @@ public class CompositeByteBufBulkKernelTest
                 : new CompositeByteBuf().AddComponent(first, true).AddComponent(second, true);
 
             if (relative)
+            {
                 owner.SetIndex(operation == 1 ? 1 : 14, operation == 1 ? 14 : 18);
+            }
             else
+            {
                 owner.SetIndex(1, 2);
+            }
 
             int reader = owner.ReaderIndex, writer = owner.WriterIndex;
             Assert.Throws<ProbeFailure>(() =>
@@ -321,23 +369,35 @@ public class CompositeByteBufBulkKernelTest
                 if (operation == 0)
                 {
                     if (relative)
+                    {
                         owner.ReadBytes(peer, 4, 4);
+                    }
                     else
+                    {
                         owner.GetBytes(14, peer, 4, 4);
+                    }
                 }
                 else if (operation == 1)
                 {
                     if (relative)
+                    {
                         owner.WriteBytes(peer, 2, 4);
+                    }
                     else
+                    {
                         owner.SetBytes(14, peer, 2, 4);
+                    }
                 }
                 else
                 {
                     if (relative)
+                    {
                         owner.Copy().Release();
+                    }
                     else
+                    {
                         owner.Copy(14, 4).Release();
+                    }
                 }
             });
             Assert.Equal(2, observation.Visits.Count);
@@ -355,7 +415,9 @@ public class CompositeByteBufBulkKernelTest
                 a[20] = peerBytes[3];
             }
             else if (!fixedComposite)
+            {
                 Assert.All(observation.Visits, visit => Assert.Equal(0, visit.Other.RefCnt));
+            }
 
             Assert.Equal(a, first.AsReadOnlyMemory(0, 32).ToArray());
             Assert.Equal(b, second.AsReadOnlyMemory(0, 32).ToArray());
@@ -367,13 +429,19 @@ public class CompositeByteBufBulkKernelTest
         finally
         {
             if (owner?.RefCnt > 0)
+            {
                 owner.Release();
+            }
 
             if (first.RefCnt > 0)
+            {
                 first.Release();
+            }
 
             if (second.RefCnt > 0)
+            {
                 second.Release();
+            }
 
             peer.Release();
             Assert.Equal(0, native.ReservedBytes);
@@ -383,11 +451,15 @@ public class CompositeByteBufBulkKernelTest
     public static IEnumerable<object[]> AliasFailures()
     {
         foreach (bool direct in new[] { false, true })
-        foreach (bool fixedComposite in new[] { false, true })
-        foreach (bool relative in new[] { false, true })
+        {
+            foreach (bool fixedComposite in new[] { false, true })
+            {
+                foreach (bool relative in new[] { false, true })
                 {
                     yield return [direct, fixedComposite, relative];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -440,13 +512,19 @@ public class CompositeByteBufBulkKernelTest
         finally
         {
             if (owner?.RefCnt > 0)
+            {
                 owner.Release();
+            }
 
             if (first.RefCnt > 0)
+            {
                 first.Release();
+            }
 
             if (second.RefCnt > 0)
+            {
                 second.Release();
+            }
 
             Assert.Equal(0, native.ReservedBytes);
         }
@@ -477,12 +555,18 @@ public class CompositeByteBufBulkKernelTest
     public static IEnumerable<object[]> Aliases()
     {
         foreach (bool direct in new[] { false, true })
-        foreach (bool wrapped in new[] { false, true })
-        for (int range = 0; range < 3; ++range)
-        for (int operation = 0; operation < 6; ++operation)
+        {
+            foreach (bool wrapped in new[] { false, true })
+            {
+                for (int range = 0; range < 3; ++range)
+                {
+                    for (int operation = 0; operation < 6; ++operation)
                     {
                         yield return [direct, wrapped, range, operation];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -556,11 +640,15 @@ public class CompositeByteBufBulkKernelTest
     public static IEnumerable<object[]> Outputs()
     {
         foreach (bool direct in new[] { false, true })
-        foreach (bool fixedComposite in new[] { false, true })
-        for (int endpoint = 0; endpoint < 6; ++endpoint)
+        {
+            foreach (bool fixedComposite in new[] { false, true })
+            {
+                for (int endpoint = 0; endpoint < 6; ++endpoint)
                 {
                     yield return [direct, fixedComposite, endpoint];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -593,16 +681,22 @@ public class CompositeByteBufBulkKernelTest
             byte[] expected = fixedComposite ? [15, 16, 33, 34] : [20, 21, 36, 37];
 
             for (int i = 0; i < expected.Length; ++i)
+            {
                 expected[i] ^= 0x5A;
+            }
 
             if (endpoint < 2)
             {
                 using var output = new MemoryStream();
 
                 if (endpoint == 0)
+                {
                     owner.GetBytes(14, output, 4);
+                }
                 else
+                {
                     await owner.GetBytesAsync(14, output, 4, cancellation);
+                }
 
                 Assert.Equal(expected, output.ToArray());
                 Assert.True(output.CanWrite);
@@ -667,16 +761,24 @@ public class CompositeByteBufBulkKernelTest
         finally
         {
             if (owner?.RefCnt > 0)
+            {
                 owner.Release();
+            }
 
             if (first.RefCnt > 0)
+            {
                 first.Release();
+            }
 
             if (second.RefCnt > 0)
+            {
                 second.Release();
+            }
 
             if (path != null)
+            {
                 File.Delete(path);
+            }
 
             Assert.Equal(0, native.ReservedBytes);
         }

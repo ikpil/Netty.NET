@@ -199,7 +199,9 @@ public class BoundedPoolQueueContractTest
             workers[producer] = Task.Run(() =>
             {
                 for (int index = first; index < items.Length; index += 4)
+                {
                     items[index].Handle.Recycle(items[index]);
+                }
             }, TestContext.Current.CancellationToken);
         }
 

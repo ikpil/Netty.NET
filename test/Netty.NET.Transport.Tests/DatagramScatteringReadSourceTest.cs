@@ -92,7 +92,9 @@ public class DatagramScatteringReadSourceTest
             var writes = new Task[numPackets];
 
             for (int i = 0; i < writes.Length; i++)
+            {
                 writes[i] = sender.WriteAsync(new DatagramPacket(allocator.DirectBuffer().WriteLong(i), (IPEndPoint)receiver.LocalAddress), token);
+            }
 
             sender.Flush();
             await Task.WhenAll(writes).WaitAsync(TimeSpan.FromSeconds(10), token);

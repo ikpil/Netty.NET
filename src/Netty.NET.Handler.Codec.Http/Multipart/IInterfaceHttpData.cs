@@ -24,7 +24,7 @@ namespace Netty.NET.Handler.Codec.Http.Multipart;
  */
 public interface IInterfaceHttpData : IComparable<IInterfaceHttpData>, IReferenceCounted
 {
-    enum HttpDataType
+    public enum HttpDataType
     {
         Attribute, FileUpload, InternalAttribute
     }

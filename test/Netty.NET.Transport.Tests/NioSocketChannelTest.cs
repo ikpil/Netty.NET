@@ -56,7 +56,9 @@ public class NioSocketChannelTest
         finally
         {
             if (server != null)
+            {
                 await server.CloseAsync();
+            }
 
             await group.StopAsync().WaitAsync(TimeSpan.FromSeconds(10));
         }
@@ -105,7 +107,9 @@ public class NioSocketChannelTest
             for (; ; )
             {
                 if (await s.GetStream().ReadAsync(buf, timeout.Token) == 0)
+                {
                     break;
+                }
 
                 // Wait a little bit so that the write attempts are split into multiple flush attempts.
                 await Task.Delay(10, timeout.Token);
@@ -127,7 +131,9 @@ public class NioSocketChannelTest
         finally
         {
             if (server != null)
+            {
                 await server.CloseAsync();
+            }
 
             await group.StopAsync().WaitAsync(TimeSpan.FromSeconds(10));
         }
@@ -175,10 +181,14 @@ public class NioSocketChannelTest
         finally
         {
             if (cc != null)
+            {
                 await cc.CloseAsync();
+            }
 
             if (sc != null)
+            {
                 await sc.CloseAsync();
+            }
 
             await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
         }
@@ -190,7 +200,9 @@ public class NioSocketChannelTest
         {
             // We was able to read something from the Channel after reregister.
             if (!latch.IsSet)
+            {
                 latch.Signal();
+            }
         }
 
         public override void ChannelActive(IChannelHandlerContext ctx)
@@ -198,9 +210,13 @@ public class NioSocketChannelTest
             var loop = group.Next();
 
             if (sameEventLoop)
+            {
                 _ = Deregister(ctx, loop);
+            }
             else
+            {
                 loop.Execute(() => _ = Deregister(ctx, loop));
+            }
         }
 
         private async Task Deregister(IChannelHandlerContext ctx, IEventLoop loop)

@@ -16,7 +16,9 @@ public class IpSpanContractTest
         Assert.False(methods.Any(m => m.GetParameters().Any(p => p.ParameterType == typeof(ICharSequence))));
 
         foreach (string name in new[] { "IsValidIpV4Address", "IsValidIpV6Address", "GetByName" })
+        {
             Assert.NotNull(typeof(NetUtil).GetMethod(name, new[] { typeof(ReadOnlySpan<char>) }));
+        }
 
         Assert.NotNull(typeof(NetUtil).GetMethod("GetByName", new[] { typeof(ReadOnlySpan<char>), typeof(bool) }));
     }

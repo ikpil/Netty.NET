@@ -360,7 +360,9 @@ public sealed class DefaultChannelId : IChannelId
         public override DefaultChannelId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             if (reader.TokenType != JsonTokenType.String || !TryParse(reader.GetString(), out DefaultChannelId id))
+            {
                 throw new JsonException("Expected a DefaultChannelId long text.");
+            }
 
             return id;
         }
@@ -376,7 +378,9 @@ public sealed class DefaultChannelId : IChannelId
             string[] parts = text?.Split('-');
             if (parts == null || parts.Length != 5 || parts[0].Length == 0 || parts[0].Length % 2 != 0 ||
                 parts[1].Length != 8 || parts[2].Length != 8 || parts[3].Length != 16 || parts[4].Length != 8)
+            {
                 return false;
+            }
 
             byte[] machineId;
 
@@ -393,7 +397,9 @@ public sealed class DefaultChannelId : IChannelId
                 !uint.TryParse(parts[2], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint sequence) ||
                 !ulong.TryParse(parts[3], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong timestamp) ||
                 !uint.TryParse(parts[4], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint random))
+            {
                 return false;
+            }
 
             id = new DefaultChannelId(machineId, (int)processId, (int)sequence, (long)timestamp, (int)random);
             return string.Equals(id.AsLongText(), text, StringComparison.Ordinal);

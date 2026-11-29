@@ -27,7 +27,9 @@ public class DatagramSourceAndReadErrorContractTest
     public async Task IPv6SourceMembershipUsesTheInterfaceAcrossScopedAddressForms(bool sourceSpecific)
     {
         if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux())
+        {
             Assert.Skip("The native IPv6 source option layout is defined for Windows and Linux.");
+        }
 
         if (!Socket.OSSupportsIPv6)
         {
@@ -92,7 +94,9 @@ public class DatagramSourceAndReadErrorContractTest
     public async Task SourceMembershipAndBlockingControlRealPackets(bool sourceSpecific, bool ipv6)
     {
         if (ipv6 && !OperatingSystem.IsLinux())
+        {
             Assert.Skip("IPv6 packet delivery is exercised on an IPv6-enabled Linux test network.");
+        }
 
         var family = ipv6 ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork;
         var iface = NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => n.OperationalStatus == OperationalStatus.Up && n.SupportsMulticast &&
@@ -305,9 +309,13 @@ public class DatagramSourceAndReadErrorContractTest
             events?.Enqueue("error");
 
             if (failure != null)
+            {
                 failure.TrySetResult(cause);
+            }
             else
+            {
                 ctx.FireExceptionCaught(cause);
+            }
         }
     }
 }

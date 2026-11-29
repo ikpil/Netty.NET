@@ -35,10 +35,14 @@ public class AsciiStringCaseConversionContractTest
             random.NextBytes(storage);
 
             if (length > 0)
+            {
                 storage[offset] = (byte)'A';
+            }
 
             if (length > 1)
+            {
                 storage[offset + length - 1] = (byte)'z';
+            }
 
             Verify(storage, offset, length);
         }
@@ -54,7 +58,9 @@ public class AsciiStringCaseConversionContractTest
 
             // 8-byte words, 4/2/1-byte tails, and an unaligned source slice.
             for (int length = 8; length <= 23; length++)
+            {
                 Verify(storage, 3, length);
+            }
         }
     }
 
@@ -62,12 +68,14 @@ public class AsciiStringCaseConversionContractTest
     public void EveryByteLaneMatchesOracleWithHighBitNeighbors()
     {
         for (int value = 0; value <= 255; value++)
+        {
             for (int lane = 0; lane < 8; lane++)
             {
                 byte[] storage = { 0xcc, 0xff, 0x80, 0x7f, 0xff, 0, 0x80, 0xff, 0x80, 0xcc };
                 storage[lane + 1] = (byte)value;
                 Verify(storage, 1, 8);
             }
+        }
     }
 
     private static void Verify(byte[] storage, int offset, int length)

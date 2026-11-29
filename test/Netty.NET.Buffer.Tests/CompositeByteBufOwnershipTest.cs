@@ -51,30 +51,40 @@ public class CompositeByteBufOwnershipTest
     public static IEnumerable<object[]> ReleaseOrders()
     {
         foreach (bool pooled in new[] { false, true })
-        foreach (bool direct in new[] { false, true })
-        foreach (bool rootFirst in new[] { false, true })
+        {
+            foreach (bool direct in new[] { false, true })
+            {
+                foreach (bool rootFirst in new[] { false, true })
                 {
                     yield return [pooled, direct, rootFirst];
                 }
+            }
+        }
     }
 
     public static IEnumerable<object[]> Factories()
     {
         foreach (bool pooled in new[] { false, true })
-        foreach (bool direct in new[] { false, true })
+        {
+            foreach (bool direct in new[] { false, true })
             {
                 yield return [pooled, direct];
             }
+        }
     }
 
     public static IEnumerable<object[]> Removals()
     {
         foreach (bool pooled in new[] { false, true })
-        foreach (bool direct in new[] { false, true })
-        foreach (int shape in new[] { 0, 1, 2 })
+        {
+            foreach (bool direct in new[] { false, true })
+            {
+                foreach (int shape in new[] { 0, 1, 2 })
                 {
                     yield return [pooled, direct, shape];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -248,7 +258,9 @@ public class CompositeByteBufOwnershipTest
             }
 
             for (int i = 0; i < count; ++i)
+            {
                 Assert.Equal(components[i].RefCnt, parts[i].RefCnt);
+            }
 
             Assert.All(components, component => Assert.Equal(pooled ? 1 : 1 + count, component.RefCnt));
             Assert.True(composite.Release());
@@ -257,7 +269,9 @@ public class CompositeByteBufOwnershipTest
             if (pooled)
             {
                 foreach (ByteBuf part in parts)
+                {
                     Assert.Throws<IllegalReferenceCountException>(() => part.GetByte(0));
+                }
             }
             else
             {
@@ -276,10 +290,12 @@ public class CompositeByteBufOwnershipTest
             }
 
             foreach (ByteBuf component in components)
+            {
                 if (pooled && component.RefCnt > 0)
                 {
                     component.Release(component.RefCnt);
                 }
+            }
 
             if (root.RefCnt > 0)
             {

@@ -357,11 +357,15 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
         {
             var address = base.LocalAddress;
             if (address is not IPEndPoint { Port: 0 } || !IsActive || !OperatingSystem.IsLinux())
+            {
                 return address;
+            }
 
             // Socket.LocalEndPoint may cache the address-only bind. Connect assigns the kernel port.
             if (Volatile.Read(ref _assignedLocalAddress) is { } assigned)
+            {
                 return assigned;
+            }
 
             assigned = Normalize(LinuxSocketOptions.GetLocalEndpoint(JavaChannel()));
             Volatile.Write(ref _assignedLocalAddress, assigned);

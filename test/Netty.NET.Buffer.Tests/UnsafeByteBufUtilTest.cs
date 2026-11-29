@@ -36,7 +36,9 @@ public class UnsafeByteBufUtilTest
         public Storage(int provider, int length, int maxOrder = 0)
         {
             if (provider is 1 or 2)
+            {
                 Pool = new PooledByteBufAllocator(true, pageSize: 4096, maxOrder: maxOrder, nativeAllocator: Native);
+            }
 
             Target = provider switch
             {
@@ -51,7 +53,9 @@ public class UnsafeByteBufUtilTest
         public void Dispose()
         {
             if (Target.RefCnt > 0)
+            {
                 Assert.True(Target.Release());
+            }
 
             Pool?.Dispose();
             Assert.Equal(0, Native.ReservedBytes);
@@ -67,7 +71,9 @@ public class UnsafeByteBufUtilTest
     {
         // Inspect storage behind optional leak facades; keep ownership/release on the original facade.
         while (buffer is not PooledByteBuf)
+        {
             buffer = Assert.IsAssignableFrom<ByteBuf>(buffer.Unwrap());
+        }
 
         return ((PooledByteBuf)buffer).Allocation;
     }
@@ -177,8 +183,12 @@ public class UnsafeByteBufUtilTest
         ];
 
         for (int provider = 0; provider < 3; ++provider)
-        foreach (int[] range in ranges)
-            yield return [provider, range[0], range[1], range[2], range[3], range[4]];
+        {
+            foreach (int[] range in ranges)
+            {
+                yield return [provider, range[0], range[1], range[2], range[3], range[4]];
+            }
+        }
     }
 
     [Theory]
@@ -202,10 +212,12 @@ public class UnsafeByteBufUtilTest
     public static IEnumerable<object[]> ZeroAlignments()
     {
         foreach (int provider in Enumerable.Range(0, 4))
-        foreach (int offset in Enumerable.Range(0, 8))
+        {
+            foreach (int offset in Enumerable.Range(0, 8))
             {
                 yield return [provider, offset];
             }
+        }
     }
 
     [Theory]
@@ -234,11 +246,15 @@ public class UnsafeByteBufUtilTest
     public static IEnumerable<object[]> StreamLengths()
     {
         foreach (int provider in Enumerable.Range(0, 4))
-        foreach (int length in new[] { 1024, 1025, 8192, 8193 })
-        foreach (bool fail in new[] { false, true })
+        {
+            foreach (int length in new[] { 1024, 1025, 8192, 8193 })
+            {
+                foreach (bool fail in new[] { false, true })
                 {
                     yield return [provider, length, fail];
                 }
+            }
+        }
     }
 
     private sealed class Output(bool fail) : MemoryStream
@@ -265,9 +281,13 @@ public class UnsafeByteBufUtilTest
         using var output = new Output(fail);
 
         if (fail)
+        {
             Assert.Throws<IOException>(() => s.Target.GetBytes(5, output, length));
+        }
         else
+        {
             Assert.Same(s.Target, s.Target.GetBytes(5, output, length));
+        }
 
         Assert.Equal(data.Skip(5).Take(fail ? 17 : length), output.ToArray());
         Assert.Equal(1, output.Calls);
@@ -283,10 +303,12 @@ public class UnsafeByteBufUtilTest
     public static IEnumerable<object[]> FactorySizes()
     {
         foreach (bool adaptive in new[] { false, true })
-        foreach (int length in new[] { 1, 128, 1048577 })
+        {
+            foreach (int length in new[] { 1, 128, 1048577 })
             {
                 yield return [adaptive, length];
             }
+        }
     }
 
     private static IByteBufAllocator Factory(bool adaptive, NativeMemoryAllocator native)

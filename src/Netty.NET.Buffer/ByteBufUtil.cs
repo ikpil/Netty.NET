@@ -344,7 +344,9 @@ public static class ByteBufUtil
                 if (buffer.TryGetMemory(0, length, out Memory<byte> memory) &&
                     MemoryMarshal.TryGetArray((ReadOnlyMemory<byte>)memory, out ArraySegment<byte> array) &&
                     array.Offset == 0 && array.Count == array.Array.Length)
+                {
                     return array.Array;
+                }
             }
             catch (NotSupportedException)
             {
@@ -435,11 +437,15 @@ public static class ByteBufUtil
         unchecked
         {
             for (int words = length >> 2; words > 0; words--, index += 4)
+            {
                 hash = 31 * hash + buffer.GetInt(index);
+            }
 
             // CLR byte is unsigned; Java byte contributes a signed value to the hash.
             for (int bytes = length & 3; bytes > 0; bytes--)
+            {
                 hash = 31 * hash + (sbyte)buffer.GetByte(index++);
+            }
         }
 
         return hash == 0 ? 1 : hash;
@@ -467,24 +473,32 @@ public static class ByteBufUtil
         EnsureComparisonAccessible(a);
         EnsureComparisonAccessible(b);
         if (a.WriterIndex - length < aStartIndex || b.WriterIndex - length < bStartIndex)
+        {
             return false;
+        }
 
         if (a.TryGetReadOnlyMemory(aStartIndex, length, out var aMemory) &&
             b.TryGetReadOnlyMemory(bStartIndex, length, out var bMemory))
+        {
             return aMemory.Span.SequenceEqual(bMemory.Span);
+        }
 
         // Explicit big-endian access also handles words crossing component boundaries.
         for (int words = length >> 3; words > 0; words--, aStartIndex += 8, bStartIndex += 8)
+        {
             if (a.GetLong(aStartIndex) != b.GetLong(bStartIndex))
             {
                 return false;
             }
+        }
 
         for (int bytes = length & 7; bytes > 0; bytes--)
+        {
             if (a.GetByte(aStartIndex++) != b.GetByte(bStartIndex++))
             {
                 return false;
             }
+        }
 
         return true;
     }
@@ -930,11 +944,13 @@ public static class ByteBufUtil
             int i = 0;
 
             foreach (ReadOnlyMemory<byte> segment in bytes)
+            {
                 foreach (byte value in segment.Span)
                 {
                     destination[i++] = digits[value >> 4];
                     destination[i++] = digits[value & 15];
                 }
+            }
         });
     }
 
@@ -1146,7 +1162,9 @@ public static class ByteBufUtil
     private static void CheckHexRange(int capacity, int index, int length)
     {
         if (index < 0 || length < 0 || index > capacity - length)
+        {
             throw new ArgumentOutOfRangeException(nameof(index));
+        }
     }
 
     /**
@@ -1323,7 +1341,9 @@ public static class ByteBufUtil
         ArgumentNullException.ThrowIfNull(buffer);
         ArgumentNullException.ThrowIfNull(encoding);
         if (index < 0 || length < 0 || index > buffer.WriterIndex - length)
+        {
             throw new ArgumentOutOfRangeException(nameof(index));
+        }
 
         ReadOnlySequence<byte> bytes = buffer.AsReadOnlySequence(index, length);
         // Only canonical CLR instances use shortcuts. Custom encodings, even with the
@@ -1354,10 +1374,12 @@ public static class ByteBufUtil
     private static bool IsAsciiText(ReadOnlySequence<byte> bytes)
     {
         foreach (ReadOnlyMemory<byte> segment in bytes)
+        {
             if (!Ascii.IsValid(segment.Span))
             {
                 return false;
             }
+        }
 
         return true;
     }
@@ -1458,7 +1480,9 @@ public static class ByteBufUtil
         try
         {
             foreach (ReadOnlyMemory<byte> segment in bytes)
+            {
                 ValidateTextChunk(decoder, segment.Span, scratch, false);
+            }
 
             // Flush even an empty range so an incomplete final sequence is rejected.
             ValidateTextChunk(decoder, ReadOnlySpan<byte>.Empty, scratch, true);
@@ -1478,7 +1502,9 @@ public static class ByteBufUtil
         {
             decoder.Convert(bytes, scratch, flush, out int bytesUsed, out int charsUsed, out completed);
             if (!completed && bytesUsed == 0 && charsUsed == 0)
+            {
                 throw new InvalidOperationException("The text decoder made no progress.");
+            }
 
             bytes = bytes[bytesUsed..];
         } while (!completed);

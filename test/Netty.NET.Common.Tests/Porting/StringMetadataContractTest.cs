@@ -8,7 +8,9 @@ namespace Netty.NET.Common.Tests.Porting;
 
 public class StringMetadataContractTest
 {
-    public class Holder<T> { }
+    public class Holder<T>
+    {
+    }
 
     [Theory]
     [InlineData(typeof(List<int>[]), "List[]")]

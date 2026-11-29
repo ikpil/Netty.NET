@@ -103,9 +103,13 @@ public abstract class ChannelInitializer<T> : ChannelInboundHandlerAdapter where
     private bool Initialize(IChannelHandlerContext ctx)
     {
         lock (_initializing)
+        {
             // Guard against re-entrance.
             if (!_initializing.Add(ctx))
+            {
                 return false;
+            }
+        }
 
         try
         {
@@ -120,7 +124,9 @@ public abstract class ChannelInitializer<T> : ChannelInboundHandlerAdapter where
         finally
         {
             if (!ctx.IsRemoved)
+            {
                 ctx.Pipeline.Remove(this);
+            }
         }
 
         return true;
@@ -129,7 +135,9 @@ public abstract class ChannelInitializer<T> : ChannelInboundHandlerAdapter where
     public override void HandlerRemoved(IChannelHandlerContext ctx)
     {
         lock (_initializing)
+        {
             _initializing.Remove(ctx);
+        }
     }
 
     private void RemoveState(IChannelHandlerContext ctx)
@@ -161,7 +169,9 @@ public abstract class ChannelInitializer<T> : ChannelInboundHandlerAdapter where
     public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
     {
         if (Logger.IsWarnEnabled())
+        {
             Logger.Warn("Failed to initialize a channel. Closing: " + ctx.Channel, cause);
+        }
 
         _ = ctx.CloseAsync();
     }

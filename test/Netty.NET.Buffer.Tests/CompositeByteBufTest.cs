@@ -150,20 +150,21 @@ public class CompositeByteBufTest
         byte[] expected = littleEndian ? new byte[] { 8, 7, 6, 5, 4, 3, 2, 1 } : new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 };
 
         foreach (int width in new[] { 2, 3, 4, 8 })
-        for (int split = 1; split < width; ++split)
         {
-            CompositeByteBuf buffer = new();
-
-            try
+            for (int split = 1; split < width; ++split)
             {
-                buffer.AddComponent(Segment(new byte[split], direct, allocator), true);
-                buffer.AddComponent(Unpooled.Buffer(0, 0));
-                buffer.AddComponent(Segment(new byte[width - split], direct, allocator), true);
+                CompositeByteBuf buffer = new();
 
-                switch (width)
+                try
                 {
-                    case 2:
-                        if (littleEndian)
+                    buffer.AddComponent(Segment(new byte[split], direct, allocator), true);
+                    buffer.AddComponent(Unpooled.Buffer(0, 0));
+                    buffer.AddComponent(Segment(new byte[width - split], direct, allocator), true);
+
+                    switch (width)
+                    {
+                        case 2:
+                            if (littleEndian)
                             {
                                 buffer.SetShortLE(0, 0x0708);
                             }
@@ -172,10 +173,10 @@ public class CompositeByteBufTest
                                 buffer.SetShort(0, 0x0102);
                             }
 
-                        Assert.Equal(littleEndian ? 0x0708 : 0x0102, littleEndian ? buffer.ReadUnsignedShortLE() : buffer.ReadUnsignedShort());
-                        break;
-                    case 3:
-                        if (littleEndian)
+                            Assert.Equal(littleEndian ? 0x0708 : 0x0102, littleEndian ? buffer.ReadUnsignedShortLE() : buffer.ReadUnsignedShort());
+                            break;
+                        case 3:
+                            if (littleEndian)
                             {
                                 buffer.SetMediumLE(0, 0x060708);
                             }
@@ -184,10 +185,10 @@ public class CompositeByteBufTest
                                 buffer.SetMedium(0, 0x010203);
                             }
 
-                        Assert.Equal(littleEndian ? 0x060708 : 0x010203, littleEndian ? buffer.ReadUnsignedMediumLE() : buffer.ReadUnsignedMedium());
-                        break;
-                    case 4:
-                        if (littleEndian)
+                            Assert.Equal(littleEndian ? 0x060708 : 0x010203, littleEndian ? buffer.ReadUnsignedMediumLE() : buffer.ReadUnsignedMedium());
+                            break;
+                        case 4:
+                            if (littleEndian)
                             {
                                 buffer.SetIntLE(0, 0x05060708);
                             }
@@ -196,10 +197,10 @@ public class CompositeByteBufTest
                                 buffer.SetInt(0, 0x01020304);
                             }
 
-                        Assert.Equal(littleEndian ? 0x05060708 : 0x01020304, littleEndian ? buffer.ReadIntLE() : buffer.ReadInt());
-                        break;
-                    case 8:
-                        if (littleEndian)
+                            Assert.Equal(littleEndian ? 0x05060708 : 0x01020304, littleEndian ? buffer.ReadIntLE() : buffer.ReadInt());
+                            break;
+                        case 8:
+                            if (littleEndian)
                             {
                                 buffer.SetLongLE(0, 0x0102030405060708);
                             }
@@ -208,18 +209,19 @@ public class CompositeByteBufTest
                                 buffer.SetLong(0, 0x0102030405060708);
                             }
 
-                        Assert.Equal(0x0102030405060708, littleEndian ? buffer.ReadLongLE() : buffer.ReadLong());
-                        break;
-                }
+                            Assert.Equal(0x0102030405060708, littleEndian ? buffer.ReadLongLE() : buffer.ReadLong());
+                            break;
+                    }
 
-                buffer.ReaderIndex = 0;
-                Assert.Equal(expected[..width], Bytes(buffer));
-                Assert.Equal(width, buffer.WriterIndex);
-                Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetLong(width - 1));
-            }
-            finally
-            {
-                buffer.Release();
+                    buffer.ReaderIndex = 0;
+                    Assert.Equal(expected[..width], Bytes(buffer));
+                    Assert.Equal(width, buffer.WriterIndex);
+                    Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetLong(width - 1));
+                }
+                finally
+                {
+                    buffer.Release();
+                }
             }
         }
 

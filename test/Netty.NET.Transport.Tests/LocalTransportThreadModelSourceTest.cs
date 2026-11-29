@@ -53,7 +53,9 @@ public class LocalTransportThreadModelSourceTest
             channel.Pipeline.AddLast(handlers[0]);
 
             for (int i = 1; i < handlers.Length; i++)
+            {
                 channel.Pipeline.AddLast(executors[i - 1], $"stage{i + 1}", handlers[i]);
+            }
 
             await clients.RegisterAsync(channel, token);
             await channel.ConnectAsync(server.LocalAddress, cancellationToken: token);
@@ -67,7 +69,9 @@ public class LocalTransportThreadModelSourceTest
                 channel.EventLoop.Execute(() =>
                 {
                     for (int i = start; i < start + elementsPerRound; i++)
+                    {
                         channel.Pipeline.FireChannelRead(i);
+                    }
                 });
             }
 
@@ -81,7 +85,9 @@ public class LocalTransportThreadModelSourceTest
                 lastExecutor.Execute(() =>
                 {
                     for (int i = start; i < start + elementsPerRound; i++)
+                    {
                         _ = channel.WriteAsync(i);
+                    }
 
                     channel.Flush();
                 });
@@ -102,10 +108,12 @@ public class LocalTransportThreadModelSourceTest
         while (handlers.Any(handler => (inbound ? handler.InboundCount : handler.OutboundCount) < total))
         {
             foreach (var handler in handlers)
+            {
                 if (handler.Error is { } error)
                 {
                     throw error;
                 }
+            }
 
             await Task.Delay(10, token);
         }
@@ -248,7 +256,9 @@ public class LocalTransportThreadModelSourceTest
     public async Task TestStagedExecutionMultiple()
     {
         for (int i = 0; i < 10; i++)
+        {
             await RunStagedExecutionAsync(TestContext.Current.CancellationToken);
+        }
     }
 
     private static async Task RunStagedExecutionAsync(CancellationToken token)

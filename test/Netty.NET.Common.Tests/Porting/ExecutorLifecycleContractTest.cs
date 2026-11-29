@@ -45,10 +45,14 @@ public class ExecutorLifecycleContractTest
         public override void Execute(Action command)
         {
             if (++executions == rejectExecution)
+            {
                 throw new RejectedExecutionException("Simulated queue full");
+            }
 
             if (queued)
+            {
                 tasks.Enqueue(command);
+            }
             else
             {
                 Run(command);

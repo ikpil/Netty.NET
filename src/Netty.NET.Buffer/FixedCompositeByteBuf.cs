@@ -36,7 +36,9 @@ internal sealed class FixedCompositeByteBuf : AbstractReferenceCountedByteBuf
 
         Component component = _components[FindComponent(index)];
         if (destination.Length <= component.EndOffset - index)
+        {
             component.Source.GetBytes(index - component.Offset, destination);
+        }
         else
         {
             // CLR snapshots preserve memmove semantics across aliased components.
@@ -55,7 +57,9 @@ internal sealed class FixedCompositeByteBuf : AbstractReferenceCountedByteBuf
         destination.EnsureCanWrite();
         destination.CheckIndex(destinationIndex, length);
         if (length == 0)
+        {
             return this;
+        }
 
         if (BulkRangesOverlap(this, index, destination, destinationIndex, length))
         {
@@ -72,7 +76,9 @@ internal sealed class FixedCompositeByteBuf : AbstractReferenceCountedByteBuf
             }
         }
         else
+        {
             GetBufferComponents(index, destination, destinationIndex, length);
+        }
 
         return this;
     }
@@ -141,7 +147,9 @@ internal sealed class FixedCompositeByteBuf : AbstractReferenceCountedByteBuf
 
             int length = source.ReadableBytes;
             if (length > int.MaxValue - offset)
+            {
                 throw new ArgumentException("The combined capacity exceeds Int32.MaxValue.", nameof(buffers));
+            }
 
             // Create a new component and store it in the array so it not create a new object
             // on the next access.
@@ -194,7 +202,9 @@ internal sealed class FixedCompositeByteBuf : AbstractReferenceCountedByteBuf
 
         Component component = _components[FindComponent(index)];
         if (length <= component.EndOffset - index)
+        {
             return component.Source.TryGetReadOnlyMemory(index - component.Offset, length, out memory);
+        }
 
         memory = default;
         return false;

@@ -29,8 +29,10 @@ public class ByteBufDiscardSourceTest
         public Storage(int provider, int length)
         {
             if (provider >= 3)
+            {
                 _pool = new PooledByteBufAllocator(nativeAllocator: Native, maxOrder: 1,
-                    smallCacheSize: 0, normalCacheSize: 0);
+                                smallCacheSize: 0, normalCacheSize: 0);
+            }
 
             Root = provider switch
             {
@@ -68,10 +70,12 @@ public class ByteBufDiscardSourceTest
     public static IEnumerable<object[]> SupplementalCases()
     {
         for (int provider = 0; provider < 5; ++provider)
-        foreach (DiscardCase scenario in Enum.GetValues<DiscardCase>())
+        {
+            foreach (DiscardCase scenario in Enum.GetValues<DiscardCase>())
             {
                 yield return [provider, scenario];
             }
+        }
     }
 
     [Theory]
@@ -185,8 +189,10 @@ public class ByteBufDiscardSourceTest
             Assert.Equal(capacity / 2, buffer.WriterIndex);
 
             for (int i = 0; i < capacity / 2; ++i)
+            {
                 Assert.Equal(copy[(capacity / 2 - 1 + i)..(capacity - 1)],
-                    ByteBufUtil.GetBytes(buffer, i, capacity / 2 - i));
+                                ByteBufUtil.GetBytes(buffer, i, capacity / 2 - i));
+            }
         }
 
         Assert.Equal(1, buffer.RefCnt);
@@ -195,11 +201,15 @@ public class ByteBufDiscardSourceTest
     public static IEnumerable<object[]> MarkCases()
     {
         for (int provider = 0; provider < 5; ++provider)
-        foreach (bool some in new[] { false, true })
-        for (int state = 0; state < 8; ++state)
+        {
+            foreach (bool some in new[] { false, true })
+            {
+                for (int state = 0; state < 8; ++state)
                 {
                     yield return [provider, some, state];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -230,9 +240,13 @@ public class ByteBufDiscardSourceTest
         byte[] expected = (byte[])bytes.Clone();
 
         if (provider == 2)
+        {
             expected = bytes[removed..];
+        }
         else if (removed != 0)
+        {
             bytes.AsSpan(reader, writer - reader).CopyTo(expected);
+        }
 
         byte[] unread = bytes[reader..writer];
         Assert.Same(buffer, some ? buffer.DiscardSomeReadBytes() : buffer.DiscardReadBytes());
@@ -262,7 +276,9 @@ public class ByteBufDiscardSourceTest
             Assert.Equal(4, sourceIndex);
             Assert.Equal(4, length);
             if (Fail)
+            {
                 throw Error;
+            }
         }
     }
     private sealed class Heap(Calls calls) : UnpooledHeapByteBuf(8, 8)

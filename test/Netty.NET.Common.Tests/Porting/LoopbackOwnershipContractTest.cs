@@ -151,10 +151,14 @@ public class LoopbackOwnershipContractTest
     private static void Mutate(IPAddress address, long scope)
     {
         if (address.AddressFamily == AddressFamily.InterNetworkV6)
+        {
             address.ScopeId = scope;
+        }
         else
+        {
             // Exercise the still-public native IPv4 setter without an obsolete-call warning.
             typeof(IPAddress).GetProperty("Address").SetValue(address, 0L);
+        }
     }
 
     // Mutations in the baseline must not poison the shared test process's NetUtil.

@@ -183,10 +183,12 @@ public class ByteBufDecoderPolicyTest
     public static IEnumerable<object[]> AllocatorCases()
     {
         foreach (bool preferDirect in new[] { false, true })
+        {
             for (int kind = 0; kind < 9; kind++)
             {
                 yield return new object[] { preferDirect, kind };
             }
+        }
     }
 
     private static (ByteBuf Buffer, ByteBuf Owner) Source(UnpooledByteBufAllocator allocator, int kind)
@@ -444,7 +446,9 @@ public class ByteBufDecoderPolicyTest
             Calls++;
             Requested = (initial, maximum);
             if (FailAllocation)
+            {
                 throw new InvalidOperationException("Deliberate allocation failure.");
+            }
 
             ByteBuf result = direct ? new UnpooledDirectByteBuf(this, initial + ExtraCapacity, maximum, Native)
                 : new UnpooledHeapByteBuf(this, initial + ExtraCapacity, maximum);

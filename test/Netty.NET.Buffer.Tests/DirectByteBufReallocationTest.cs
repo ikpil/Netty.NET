@@ -73,8 +73,12 @@ public class DirectByteBufReallocationTest
     public static IEnumerable<object[]> CapacityCases()
     {
         foreach (bool factory in new[] { false, true })
-        foreach (var (initial, target) in new[] { (0, 0), (0, 8), (8, 0), (8, 8), (8, 16), (16, 8), (16, 4), (16, 32) })
-            yield return new object[] { factory, initial, target };
+        {
+            foreach (var (initial, target) in new[] { (0, 0), (0, 8), (8, 0), (8, 8), (8, 16), (16, 8), (16, 4), (16, 32) })
+            {
+                yield return new object[] { factory, initial, target };
+            }
+        }
     }
 
     [Theory]

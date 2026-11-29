@@ -475,7 +475,9 @@ public class ByteBufStreamTransferTest
             Calls++;
 
             for (int i = 0; i < Math.Min(destination.Length, Math.Max(0, ReadCount)); i++)
+            {
                 destination[i] = (byte)(i + 1);
+            }
 
             Callback?.Invoke();
             if (Fail)
@@ -492,7 +494,9 @@ public class ByteBufStreamTransferTest
             Callback?.Invoke();
             Accepted = (Fail ? source[..1] : source).ToArray();
             if (Fail)
+            {
                 throw new IOException("Output failure after accepting a prefix.");
+            }
         }
 
         public override int Read(byte[] b, int offset, int count)

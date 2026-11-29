@@ -93,7 +93,9 @@ public class EncodingConstructorContractTest
                 Assert.Null(InternalThreadLocalMap.GetIfSet());
 
                 for (int i = 0; i < 6; i++)
+                {
                     _ = new AsciiString("Aé😀", CreateEncoding(i));
+                }
 
                 Assert.Null(InternalThreadLocalMap.GetIfSet());
             }

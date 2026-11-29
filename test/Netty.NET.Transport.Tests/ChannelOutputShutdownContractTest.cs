@@ -68,7 +68,9 @@ public class ChannelOutputShutdownContractTest
             else
             {
                 foreach (Exception error in new[] { firstCause, secondCause, thirdCause })
+                {
                     Assert.Same(cause, Assert.IsType<ChannelOutputShutdownException>(error).InnerException);
+                }
 
                 Assert.Equal(1, channel.OutputAttempts);
                 Assert.Equal(1, events.Count);
@@ -232,7 +234,9 @@ public class ChannelOutputShutdownContractTest
         public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
         {
             if (evt is ChannelOutputShutdownEvent)
+            {
                 Count++;
+            }
         }
     }
 }

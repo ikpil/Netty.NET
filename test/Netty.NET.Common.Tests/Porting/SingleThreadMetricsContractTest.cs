@@ -187,11 +187,13 @@ public class SingleThreadMetricsContractTest
         int calls = 0;
 
         for (int i = 0; i < 100; i++)
+        {
             executor.Execute(() =>
-            {
-                calls++;
-                executor.clock.Advance(5);
-            });
+                    {
+                        calls++;
+                        executor.clock.Advance(5);
+                    });
+        }
 
         Assert.True(executor.Drain(budget));
         Assert.Equal(expectedCalls, calls);

@@ -80,5 +80,7 @@ public class Http2ClientUpgradeCodecTest
     }
 
     [Sharable]
-    private sealed class HttpInboundHandler : ChannelInboundHandlerAdapter { }
+    private sealed class HttpInboundHandler : ChannelInboundHandlerAdapter
+    {
+    }
 }

@@ -85,11 +85,13 @@ public static class ResourceLeakDetector
         string text = levelStr.Trim();
 
         foreach (ResourceLeakDetectorLevel candidate in Enum.GetValues<ResourceLeakDetectorLevel>())
+        {
             if (string.Equals(text, candidate.ToString(), StringComparison.OrdinalIgnoreCase) ||
-                text == ((int)candidate).ToString(CultureInfo.InvariantCulture))
+                        text == ((int)candidate).ToString(CultureInfo.InvariantCulture))
             {
                 return candidate;
             }
+        }
 
         return DEFAULT_LEVEL;
     }
@@ -145,10 +147,12 @@ public static class ResourceLeakDetector
         // NoSuchMethodException.
         foreach (MethodInfo method in clz.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public |
                      BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+        {
             if (nameSet.Remove(method.Name) && nameSet.Count == 0)
             {
                 break;
             }
+        }
 
         if (nameSet.Count != 0)
         {

@@ -284,12 +284,18 @@ public class ByteBufSearchSourceTest
     public static IEnumerable<object[]> KernelCases()
     {
         foreach (int chunk in new[] { 1, 5, 16 })
-        for (int form = 0; form < 4; ++form)
-        foreach (bool descending in new[] { false, true })
-        foreach (byte value in new byte[] { 128, 7, 255 })
+        {
+            for (int form = 0; form < 4; ++form)
+            {
+                foreach (bool descending in new[] { false, true })
+                {
+                    foreach (byte value in new byte[] { 128, 7, 255 })
                     {
                         yield return [chunk, form, descending, value];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -370,7 +376,9 @@ public class ByteBufSearchSourceTest
             To = to;
             Value = value;
             if (outcome == 2)
+            {
                 throw Error;
+            }
 
             return outcome == 0 ? 6 : -1;
         }
@@ -393,11 +401,15 @@ public class ByteBufSearchSourceTest
     public static IEnumerable<object[]> DelegationCases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int overload = 0; overload < 3; ++overload)
-        for (int outcome = 0; outcome < 3; ++outcome)
+        {
+            for (int overload = 0; overload < 3; ++overload)
+            {
+                for (int outcome = 0; outcome < 3; ++outcome)
                 {
                     yield return [direct, overload, outcome];
                 }
+            }
+        }
     }
 
     [Theory]

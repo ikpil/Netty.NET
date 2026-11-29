@@ -51,8 +51,10 @@ public class DuplicatedByteBufFactoryTest
         public Storage(int provider, bool retained)
         {
             if (provider >= 3)
+            {
                 _pool = new PooledByteBufAllocator(nativeAllocator: _native, maxOrder: 1,
-                    smallCacheSize: 0, normalCacheSize: 0);
+                                smallCacheSize: 0, normalCacheSize: 0);
+            }
 
             Root = provider switch
             {
@@ -93,10 +95,12 @@ public class DuplicatedByteBufFactoryTest
     public static IEnumerable<object[]> Factories()
     {
         for (int provider = 0; provider < 5; ++provider)
-        foreach (bool retained in new[] { false, true })
+        {
+            foreach (bool retained in new[] { false, true })
             {
                 yield return [provider, retained];
             }
+        }
     }
 
     [Theory]

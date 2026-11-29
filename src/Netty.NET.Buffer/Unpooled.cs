@@ -95,7 +95,9 @@ public static class Unpooled
     {
         ArgumentNullException.ThrowIfNull(bytes);
         if (offset < 0 || length < 0 || offset > bytes.Length - length)
+        {
             throw new ArgumentOutOfRangeException(nameof(offset));
+        }
 
         return CopiedBuffer(bytes.AsSpan(offset, length));
     }
@@ -155,7 +157,9 @@ public static class Unpooled
         {
             ArgumentNullException.ThrowIfNull(array);
             if (array.Length > int.MaxValue - length)
+            {
                 throw new ArgumentException("The total length of the specified arrays is too big.", nameof(arrays));
+            }
 
             length += array.Length;
         }
@@ -211,7 +215,9 @@ public static class Unpooled
                 continue;
             }
             if (readable > int.MaxValue - length)
+            {
                 throw new ArgumentException("The total length of the specified buffers is too big.", nameof(buffers));
+            }
 
             length += readable;
         }
@@ -365,9 +371,14 @@ public static class Unpooled
             return EmptyBuffer;
         }
         if (MemoryMarshal.TryGetArray((ReadOnlyMemory<byte>)memory, out ArraySegment<byte> array))
+        {
             return WrappedBuffer(array.Array, array.Offset, array.Count);
+        }
+
         if (NativeMemoryOwner.TryGetOwner(memory, out _))
+        {
             return new UnpooledDirectByteBuf(UnpooledByteBufAllocator.Default, memory, memory.Length);
+        }
 
         return new WrappedMemoryByteBuf(memory);
     }
@@ -475,7 +486,9 @@ public static class Unpooled
         foreach (ReadOnlyMemory<byte> buffer in buffers)
         {
             if (buffer.Length > int.MaxValue - length)
+            {
                 throw new ArgumentException("The total length of the specified buffers is too big.", nameof(buffers));
+            }
 
             length += buffer.Length;
         }
@@ -943,7 +956,9 @@ public static class Unpooled
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(encoding);
         if (offset < 0 || length < 0 || offset > text.Length - length)
+        {
             throw new ArgumentOutOfRangeException(nameof(offset));
+        }
 
         return CopiedBuffer(text.AsSpan(offset, length), encoding);
     }
@@ -975,7 +990,9 @@ public static class Unpooled
         ArgumentNullException.ThrowIfNull(chars);
         ArgumentNullException.ThrowIfNull(encoding);
         if (offset < 0 || length < 0 || offset > chars.Length - length)
+        {
             throw new ArgumentOutOfRangeException(nameof(offset));
+        }
 
         return CopiedBuffer(chars.AsSpan(offset, length), encoding);
     }
@@ -1002,7 +1019,9 @@ public static class Unpooled
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(encoding);
         if (encoding.CodePage is not (65001 or 20127))
+        {
             return CopyEncodedText(text.ToString(0, text.Length()).AsSpan(), encoding);
+        }
 
         // Mimic the same behavior as other copiedBuffer implementations.
         ByteBuf copy = Buffer(text.Length());
@@ -1028,7 +1047,9 @@ public static class Unpooled
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(encoding);
         if (offset < 0 || length < 0 || offset > text.Length() - length)
+        {
             throw new ArgumentOutOfRangeException(nameof(offset));
+        }
 
         return CopiedBuffer(text.ToString(offset, offset + length).AsSpan(), encoding);
     }
@@ -1086,7 +1107,10 @@ public static class Unpooled
     {
         ArgumentNullException.ThrowIfNull(bytes);
         if (offset < 0 || length < 0 || offset > bytes.Length - length)
+        {
             throw new ArgumentOutOfRangeException(nameof(offset));
+        }
+
         if (length == 0)
         {
             return EmptyBuffer;

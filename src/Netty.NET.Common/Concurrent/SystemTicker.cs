@@ -19,7 +19,7 @@ using System.Threading;
 
 namespace Netty.NET.Common.Concurrent;
 
-sealed class SystemTicker : Ticker
+internal sealed class SystemTicker : Ticker
 {
     public static readonly SystemTicker INSTANCE = new SystemTicker();
     private static readonly long START_TIME = SystemTimer.NanoTime();

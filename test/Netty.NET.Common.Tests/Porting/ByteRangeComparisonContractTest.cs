@@ -113,7 +113,9 @@ public class ByteRangeComparisonContractTest
     public void NullStorageFailsExplicitlyIncludingEmptyRanges()
     {
         foreach (string operation in new[] { "Equality", "FixedTime", "UtilityFixedTime", "Zero", "Hash" })
+        {
             Assert.Throws<ArgumentNullException>(() => Invoke(operation, null, 0, 0));
+        }
 
         Assert.Throws<ArgumentNullException>(() => PlatformDependent.Equals(new byte[1], 0, null, 0, 0));
         Assert.Throws<ArgumentNullException>(() => PlatformDependent.EqualsConstantTime(new byte[1], 0, null, 0, 0));

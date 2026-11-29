@@ -154,10 +154,12 @@ public class FastThreadLocalTest : IDisposable
             }
 
             for (int i = 0; i < 2; i++)
+            {
                 foreach (Worker worker in workers.OrderBy(_ => Random.Shared.Next()))
                 {
                     worker.Semaphore.Release();
                 }
+            }
 
             await Task.WhenAll(workers.Select(worker => worker.Completion.Task)).WaitAsync(TimeSpan.FromSeconds(15));
         }
@@ -409,6 +411,8 @@ public sealed class CiOnlyFactAttribute : FactAttribute
     public CiOnlyFactAttribute()
     {
         if (Environment.GetEnvironmentVariable("CI") != "true")
+        {
             Skip = "Upstream CI-only test: deliberately allocates an oversized thread-local table.";
+        }
     }
 }

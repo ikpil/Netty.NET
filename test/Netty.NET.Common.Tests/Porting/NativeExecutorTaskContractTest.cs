@@ -28,7 +28,9 @@ public class NativeExecutorTaskContractTest
             ++Submissions;
             BeforeAdmission?.Invoke();
             if (Rejection != null)
+            {
                 throw Rejection;
+            }
 
             LastSubmission = command;
             _queue.Enqueue(command);
@@ -285,13 +287,17 @@ public class NativeExecutorTaskContractTest
             var operations = new Task<int>[8];
 
             for (int i = 0; i < operations.Length; ++i)
+            {
                 operations[i] = group.SubmitAsync(() => Thread.CurrentThread.ManagedThreadId);
+            }
 
             int[] threadIds = await Task.WhenAll(operations).WaitAsync(TimeSpan.FromSeconds(5));
             Assert.NotEqual(threadIds[0], threadIds[1]);
 
             for (int i = 2; i < threadIds.Length; ++i)
+            {
                 Assert.Equal(threadIds[i % 2], threadIds[i]);
+            }
         }
         finally
         {
@@ -889,12 +895,14 @@ public class NativeExecutorTaskContractTest
         Task<string> result;
 
         using (ExecutionContext.SuppressFlow())
+        {
             result = executor.SubmitAsync(() =>
-            {
-                string value = ambient.Value;
-                ambient.Value = "invocation";
-                return value;
-            });
+                    {
+                        string value = ambient.Value;
+                        ambient.Value = "invocation";
+                        return value;
+                    });
+        }
 
         ambient.Value = "executor";
         executor.RunNext();

@@ -65,7 +65,9 @@ public sealed class PendingWrite
     private void Claim()
     {
         if (Interlocked.Exchange(ref _active, 0) == 0)
+        {
             throw new InvalidOperationException("The pending write has already been recycled.");
+        }
     }
 
     private void ClearAndRecycle()

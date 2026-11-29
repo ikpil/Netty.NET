@@ -67,10 +67,12 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
             ChannelOption.IP_TOS, ChannelOption.DATAGRAM_CHANNEL_ACTIVE_ON_REGISTRATION, ChannelOption.UDP_GRO,
             ChannelOption.UDP_MAX_DATAGRAM_PAYLOAD_SIZE, ChannelOption.IP_RECVORIGDSTADDR, ChannelOption.IP_FREEBIND,
             ChannelOption.SO_REUSEPORT })
+        {
             if (TryGetValue(option, out var value))
             {
                 options[option] = value;
             }
+        }
 
         return options;
     }
@@ -78,45 +80,79 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
     protected override bool TryGetValue(ChannelOption option, out object value)
     {
         if (ReferenceEquals(option, ChannelOption.SO_BROADCAST))
+        {
             value = IsBroadcast();
+        }
         else if (ReferenceEquals(option, ChannelOption.SO_RCVBUF))
+        {
             value = GetReceiveBufferSize();
+        }
         else if (ReferenceEquals(option, ChannelOption.SO_SNDBUF))
+        {
             value = GetSendBufferSize();
+        }
         else if (ReferenceEquals(option, ChannelOption.SO_REUSEADDR))
+        {
             value = IsReuseAddress();
+        }
         else if (ReferenceEquals(option, ChannelOption.IP_MULTICAST_LOOP_DISABLED))
+        {
             value = IsLoopbackModeDisabled();
+        }
         else if (ReferenceEquals(option, ChannelOption.IP_MULTICAST_ADDR))
+        {
             value = GetInterface();
+        }
         else if (ReferenceEquals(option, ChannelOption.IP_MULTICAST_IF))
+        {
             value = GetNetworkInterface();
+        }
         else if (ReferenceEquals(option, ChannelOption.IP_MULTICAST_TTL))
+        {
             value = GetTimeToLive();
+        }
         else if (ReferenceEquals(option, ChannelOption.IP_TOS))
+        {
             value = GetTrafficClass();
+        }
         else if (ReferenceEquals(option, ChannelOption.DATAGRAM_CHANNEL_ACTIVE_ON_REGISTRATION))
+        {
             value = _activeOnOpen;
+        }
         else if (ReferenceEquals(option, ChannelOption.UDP_GRO))
+        {
             value = false;
+        }
         else if (ReferenceEquals(option, ChannelOption.UDP_MAX_DATAGRAM_PAYLOAD_SIZE))
+        {
             value = 0;
+        }
+
         /**
-         * Returns {@code true} if <a href="https://man7.org/linux/man-pages/man7/ip.7.html">IP_RECVORIGDSTADDR</a> is
-         * enabled, {@code false} otherwise.
-         */
+* Returns {@code true} if <a href="https://man7.org/linux/man-pages/man7/ip.7.html">IP_RECVORIGDSTADDR</a> is
+* enabled, {@code false} otherwise.
+*/
         else if (ReferenceEquals(option, ChannelOption.IP_RECVORIGDSTADDR))
+        {
             value = false;
+        }
+
         /**
-         * Returns {@code true} if <a href="https://man7.org/linux/man-pages/man7/ip.7.html">IP_FREEBIND</a> is enabled,
-         * {@code false} otherwise.
-         */
+* Returns {@code true} if <a href="https://man7.org/linux/man-pages/man7/ip.7.html">IP_FREEBIND</a> is enabled,
+* {@code false} otherwise.
+*/
         else if (ReferenceEquals(option, ChannelOption.IP_FREEBIND) && OperatingSystem.IsLinux())
+        {
             value = LinuxSocketOptions.GetFlag(_javaSocket, (int)SocketOptionLevel.IP, LinuxSocketOptions.IpFreeBind);
+        }
         else if (ReferenceEquals(option, ChannelOption.SO_REUSEPORT) && OperatingSystem.IsLinux())
+        {
             value = LinuxSocketOptions.GetFlag(_javaSocket, LinuxSocketOptions.SolSocket, LinuxSocketOptions.SoReusePort);
+        }
         else
+        {
             return base.TryGetValue(option, out value);
+        }
 
         return true;
     }
@@ -124,41 +160,74 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
     protected override bool SetValue(ChannelOption option, object value)
     {
         if (ReferenceEquals(option, ChannelOption.SO_BROADCAST))
+        {
             SetBroadcast((bool)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.SO_RCVBUF))
+        {
             SetReceiveBufferSize((int)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.SO_SNDBUF))
+        {
             SetSendBufferSize((int)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.SO_REUSEADDR))
+        {
             SetReuseAddress((bool)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.IP_MULTICAST_LOOP_DISABLED))
+        {
             SetLoopbackModeDisabled((bool)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.IP_MULTICAST_ADDR))
+        {
             SetInterface((IPAddress)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.IP_MULTICAST_IF))
+        {
             SetNetworkInterface((NetworkInterface)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.IP_MULTICAST_TTL))
+        {
             SetTimeToLive((int)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.IP_TOS))
+        {
             SetTrafficClass((int)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.DATAGRAM_CHANNEL_ACTIVE_ON_REGISTRATION))
+        {
             SetActiveOnOpen((bool)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.UDP_GRO))
+        {
             ((NioDatagramChannel)Channel).SetUdpGro((bool)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.UDP_MAX_DATAGRAM_PAYLOAD_SIZE))
+        {
             ((NioDatagramChannel)Channel).SetUdpSlotSize((int)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.IP_RECVORIGDSTADDR))
+        {
             ((NioDatagramChannel)Channel).SetReceiveOriginalDestination((bool)value);
+        }
+
         /**
-         * If {@code true} is used <a href="https://man7.org/linux/man-pages/man7/ip.7.html">IP_FREEBIND</a> is enabled,
-         * {@code false} for disable it. Default is disabled.
-         */
+* If {@code true} is used <a href="https://man7.org/linux/man-pages/man7/ip.7.html">IP_FREEBIND</a> is enabled,
+* {@code false} for disable it. Default is disabled.
+*/
         else if (ReferenceEquals(option, ChannelOption.IP_FREEBIND) && OperatingSystem.IsLinux())
+        {
             LinuxSocketOptions.SetFlag(_javaSocket, (int)SocketOptionLevel.IP, LinuxSocketOptions.IpFreeBind, (bool)value);
+        }
         else if (ReferenceEquals(option, ChannelOption.SO_REUSEPORT) && OperatingSystem.IsLinux())
+        {
             LinuxSocketOptions.SetFlag(_javaSocket, LinuxSocketOptions.SolSocket, LinuxSocketOptions.SoReusePort, (bool)value);
+        }
         else
+        {
             return base.SetValue(option, value);
+        }
 
         return true;
     }
@@ -166,7 +235,9 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
     private void SetActiveOnOpen(bool activeOnOpen)
     {
         if (Channel.IsRegistered)
+        {
             throw new InvalidOperationException("Can only changed before channel was registered");
+        }
 
         _activeOnOpen = activeOnOpen;
     }
@@ -295,8 +366,10 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
         try
         {
             if (_javaSocket.AddressFamily == AddressFamily.InterNetwork)
+            {
                 _javaSocket.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface,
-                    NioDatagramChannel.InterfaceAddress(networkInterface, AddressFamily.InterNetwork).GetAddressBytes());
+                                NioDatagramChannel.InterfaceAddress(networkInterface, AddressFamily.InterNetwork).GetAddressBytes());
+            }
             else
             {
                 _javaSocket.SetSocketOption(SocketOptionLevel.IPv6, SocketOptionName.MulticastInterface,
@@ -304,7 +377,9 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
 
                 if (_linuxDualMode && networkInterface.GetIPProperties().UnicastAddresses
                     .FirstOrDefault(info => info.Address.AddressFamily == AddressFamily.InterNetwork) is { } ipv4)
+                {
                     _javaSocket.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, ipv4.Address.GetAddressBytes());
+                }
             }
         }
         catch (SocketException e)
@@ -467,7 +542,9 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
                 SetMappedIPv4Option(SocketOptionName.TypeOfService, trafficClass);
             }
             else
+            {
                 _javaSocket.SetSocketOption(MulticastOptionLevel, SocketOptionName.TypeOfService, trafficClass);
+            }
         }
         catch (SocketException e)
         {

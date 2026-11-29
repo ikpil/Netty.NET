@@ -88,6 +88,8 @@ public class MacAddressCodecContractTest
         foreach (string input in new[] { "", "ab", "00:aa:11:bb:22", "00:aa:11:bb:22:cc:dd",
                      "00:aa-11:bb:22:cc", "00/aa/11/bb/22/cc", "00:aa:11:bb:22:cg",
                      "00:aa:11:bb:22: c", "00:aa:11:bb:22:ｃｃ", "00:aa:11:bb:22:cc:" })
+        {
             Assert.Throws<ArgumentException>(() => MacAddressUtil.ParseMAC(input));
+        }
     }
 }

@@ -44,7 +44,9 @@ public class PoolSubpageTest
         int order = 0;
 
         while (1 << order < count)
+        {
             order++;
+        }
 
         SizeClasses sizes = Sizes(order: order);
         var chunk = new PoolChunk(sizes);
@@ -57,7 +59,9 @@ public class PoolSubpageTest
             sub = new PoolSubpage(head, chunk, PoolChunk.RunOffset(run), count * 4096, 4096);
 
             for (int i = 0; i < count; i++)
+            {
                 Assert.Equal(i, PoolChunk.BitmapIdx(sub.Allocate()));
+            }
 
             Assert.Equal(-1L, sub.Allocate());
             Assert.Same(head, head.Next);
@@ -65,16 +69,22 @@ public class PoolSubpageTest
             sub.Free(count - 1);
 
             if (count > 1)
+            {
                 sub.Free(0);
+            }
 
             Assert.Same(sub, head.Next);
             Assert.Equal(count > 1 ? 0 : count - 1, PoolChunk.BitmapIdx(sub.Allocate()));
 
             if (count > 1)
+            {
                 Assert.Equal(count - 1, PoolChunk.BitmapIdx(sub.Allocate()));
+            }
 
             for (int i = 0; i < count; i++)
+            {
                 Assert.True(sub.Free(i));
+            }
 
             Assert.Equal(count, sub.NumAvailable);
             Assert.True(sub.IsDoNotDestroy);
@@ -111,8 +121,12 @@ public class PoolSubpageTest
     public static IEnumerable<object[]> Configurations()
     {
         foreach (int shifts in new[] { 12, 13, 16 })
+        {
             foreach (int alignment in new[] { 0, 64, 1 << shifts })
+            {
                 yield return new object[] { shifts, alignment };
+            }
+        }
     }
 
     private static int Gcd(int a, int b)
@@ -157,14 +171,18 @@ public class PoolSubpageTest
             int[] sorted = offsets.Order().ToArray();
 
             for (int i = 1; i < sorted.Length; i++)
+            {
                 Assert.True(sorted[i - 1] + elem <= sorted[i]);
+            }
 
             Assert.Equal(chunk.ChunkSize - 2 * expectedRun, chunk.FreeBytes);
             PoolSubpage first = chunk.SubpageAt(0);
             PoolSubpage second = chunk.SubpageAt(PoolChunk.RunOffset(handles[^1]));
 
             foreach (long h in handles)
+            {
                 chunk.FreeSmall(h);
+            }
 
             int cachedOffset = capacity == 1 ? 0 : expectedRun / sizes.PageSize;
             int releasedOffset = capacity == 1 ? expectedRun / sizes.PageSize : 0;
@@ -191,12 +209,16 @@ public class PoolSubpageTest
         long[] handles = new long[1024];
 
         for (int i = 0; i < handles.Length; i++)
+        {
             handles[i] = chunk.AllocateSmall(index, out _);
+        }
 
         int before = chunk.FreeBytes;
 
         foreach (long handle in handles)
+        {
             chunk.FreeSmall(handle);
+        }
 
         Assert.True(before < chunk.FreeBytes);
         Assert.Equal(chunk.ChunkSize - 8192, chunk.FreeBytes);
@@ -248,7 +270,9 @@ public class PoolSubpageTest
         }
 
         foreach (long handle in h)
+        {
             chunk.FreeSmall(handle);
+        }
     }
 
     [Fact]
@@ -293,7 +317,9 @@ public class PoolSubpageTest
         }
 
         foreach (long handle in new[] { -1L, 0, 1L << 33, (64L << 49) | (1L << 34) | (3L << 32) })
+        {
             Assert.Throws<ArgumentOutOfRangeException>(() => chunk.FreeSmall(handle));
+        }
 
         long valid = chunk.AllocateSmall(0, out _);
         int before = chunk.FreeBytes;
@@ -324,7 +350,9 @@ public class PoolSubpageTest
                 Assert.NotNull(owner);
 
                 lock (gate)
+                {
                     Assert.True(active.Add((owner, handle)));
+                }
 
                 Assert.InRange(owner.SubpageAt(PoolChunk.RunOffset(handle)).NumAvailable, 0, 4096 / 16);
 
@@ -340,13 +368,17 @@ public class PoolSubpageTest
         int reserved = 0;
 
         foreach (PoolSubpage head in heads)
+        {
             lock (head.SyncRoot)
+            {
                 if (head.Next != head)
                 {
                     Assert.Same(head, head.Next.Next);
                     Assert.Equal(head.Next.MaxNumElements, head.Next.NumAvailable);
                     reserved += head.Next.RunSize;
                 }
+            }
+        }
 
         Assert.Equal(chunks.Sum(c => c.ChunkSize) - reserved, chunks.Sum(c => c.FreeBytes));
     }

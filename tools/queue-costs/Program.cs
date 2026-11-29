@@ -60,10 +60,12 @@ foreach (int count in new[] { 64, 1024, 16384 })
         }
 
         foreach (Entry entry in expected)
+        {
             if (!ReferenceEquals(verified.Pop(), entry))
             {
                 throw new Exception("Remaining deadline order failed");
             }
+        }
 
         if (verified.Count != 0)
         {
@@ -173,7 +175,9 @@ foreach (int count in indexedOnly ? Array.Empty<int>() : new[] { 64, 1024, 4096 
             long ticks = Stopwatch.GetTimestamp() - start;
             long allocated = GC.GetAllocatedBytesForCurrentThread() - bytes;
             if (pool.PendingTaskCount != count - cancelCount || indices.Take(cancelCount).Any(i => !tasks[i].IsCanceled))
+            {
                 throw new Exception("Public cancellation ownership failed");
+            }
 
             if (round >= 0)
             {
@@ -260,8 +264,8 @@ static IQueue Create(string candidate)
         _ => new Tree()
     };
 }
-record Row(string Candidate, string Phase, int Count, double MedianNs, double MinNs, double MaxNs, double MedianBytes);
-sealed class Entry(int id, int offset) : IPriorityQueueNode<Entry>
+internal record Row(string Candidate, string Phase, int Count, double MedianNs, double MinNs, double MaxNs, double MedianBytes);
+internal sealed class Entry(int id, int offset) : IPriorityQueueNode<Entry>
 {
     int index = -1;
     internal int Id => id;
@@ -288,7 +292,7 @@ sealed class Entry(int id, int offset) : IPriorityQueueNode<Entry>
         index = value;
     }
 }
-interface IQueue
+internal interface IQueue
 {
     int Count { get; }
     void Add(Entry entry);
@@ -297,7 +301,7 @@ interface IQueue
 
     Entry Pop();
 }
-sealed class Heap(bool rebuild) : IQueue
+internal sealed class Heap(bool rebuild) : IQueue
 {
     readonly PriorityQueue<Entry, (long Deadline, long Sequence)> queue = new(PriorityComparer.Instance);
     public int Count => queue.Count;
@@ -328,15 +332,17 @@ sealed class Heap(bool rebuild) : IQueue
         queue.Clear();
 
         foreach (var item in items)
+        {
             if (!ReferenceEquals(item.Element, entry))
             {
                 queue.Enqueue(item.Element, item.Priority);
             }
+        }
 
         return true;
     }
 }
-sealed class IndexedHeap : IQueue
+internal sealed class IndexedHeap : IQueue
 {
     readonly DefaultPriorityQueue<Entry> queue = new(
         Comparer<Entry>.Create((a, b) => PriorityComparer.Instance.Compare(a.Priority, b.Priority)), 0);
@@ -356,7 +362,7 @@ sealed class IndexedHeap : IQueue
         return queue.Remove(entry);
     }
 }
-sealed class Tree : IQueue
+internal sealed class Tree : IQueue
 {
     readonly SortedSet<Entry> queue = new(Comparer<Entry>.Create((a, b) => PriorityComparer.Instance.Compare(a.Priority, b.Priority)));
     public int Count => queue.Count;
@@ -379,7 +385,7 @@ sealed class Tree : IQueue
         return entry;
     }
 }
-sealed class PriorityComparer : IComparer<(long Deadline, long Sequence)>
+internal sealed class PriorityComparer : IComparer<(long Deadline, long Sequence)>
 {
     internal static readonly PriorityComparer Instance = new();
     public int Compare((long Deadline, long Sequence) a, (long Deadline, long Sequence) b)
@@ -388,7 +394,7 @@ sealed class PriorityComparer : IComparer<(long Deadline, long Sequence)>
         return delta == 0 ? a.Sequence.CompareTo(b.Sequence) : delta < 0 ? -1 : 1;
     }
 }
-sealed class NoWorker : IThreadFactory
+internal sealed class NoWorker : IThreadFactory
 {
     public Thread NewThread(Action task)
     {

@@ -26,11 +26,15 @@ public class ByteBufDiagnosticsTest
     public static IEnumerable<object[]> StateCases()
     {
         for (int kind = 0; kind < 6; ++kind)
+        {
             for (int limit = 0; limit < (kind < 4 ? 2 : 1); ++limit)
+            {
                 for (int view = 0; view < 4; ++view)
                 {
                     yield return [kind, limit == 0, view];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -94,9 +98,14 @@ public class ByteBufDiagnosticsTest
         disposable = null;
         var a = new UnpooledByteBufAllocator(false, native);
         if (kind == 0)
+        {
             return new UnpooledHeapByteBuf(a, 16, max);
+        }
+
         if (kind == 1)
+        {
             return new UnpooledDirectByteBuf(a, 16, max, native);
+        }
 
         if (kind is 2 or 3)
         {
@@ -145,9 +154,13 @@ public class ByteBufDiagnosticsTest
             Assert.Equal(0, tracker.Closes);
 
             if (kind == 3)
+            {
                 root.Release();
+            }
             else
+            {
                 wrapper.Release();
+            }
 
             Assert.Equal(name + '(' + Parent("UnpooledHeapByteBuf(freed)") + ')', wrapper.ToString());
             Assert.Equal(kind is 2 or 4 ? 1 : 0, tracker.Records); // Only advanced Release records.
@@ -176,7 +189,9 @@ public class ByteBufDiagnosticsTest
         CompositeByteBuf wrapper = advanced ? new AdvancedLeakAwareCompositeByteBuf(root, tracker) : new SimpleLeakAwareCompositeByteBuf(root, tracker);
 
         if (nested)
+        {
             wrapper = new AdvancedLeakAwareCompositeByteBuf(wrapper, new Tracker());
+        }
 
         try
         {

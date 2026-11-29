@@ -169,7 +169,9 @@ public class SimpleLeakAwareByteBufTest : BigEndianHeapByteBufTest
     public static IEnumerable<object[]> ReleaseMechanisms()
     {
         foreach (ReleaseMechanism mechanism in Enum.GetValues<ReleaseMechanism>())
+        {
             yield return [mechanism];
+        }
     }
 
     [Theory]
@@ -191,7 +193,9 @@ public class SimpleLeakAwareByteBufTest : BigEndianHeapByteBufTest
         StringBuilder text = new StringBuilder(exception.ToString());
 
         foreach (Exception suppressed in ThrowableUtil.GetSuppressed(exception))
+        {
             text.Append(Environment.NewLine).Append("Suppressed: ").Append(StackTraceOf(suppressed));
+        }
 
         return text.ToString();
     }

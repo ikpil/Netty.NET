@@ -78,10 +78,12 @@ public class WorkerBootstrapContractTest
             release.Set();
 
             foreach (Thread thread in threads)
+            {
                 if (thread != null)
                 {
                     Assert.True(thread.Join(TimeSpan.FromSeconds(5)));
                 }
+            }
         }
     }
 
@@ -192,19 +194,21 @@ public class WorkerBootstrapContractTest
             Task<int>[] work = new Task<int>[12];
 
             for (int i = 0; i < work.Length; i++)
+            {
                 work[i] = executor.SubmitAsync(() =>
-                {
-                    Assert.Same(executor, ThreadExecutorMap.CurrentExecutor());
-                    Assert.True(executor.InEventLoop());
+                            {
+                                Assert.Same(executor, ThreadExecutorMap.CurrentExecutor());
+                                Assert.True(executor.InEventLoop());
 
-                    if (worker == null)
-                    {
-                        worker = Thread.CurrentThread;
-                    }
+                                if (worker == null)
+                                {
+                                    worker = Thread.CurrentThread;
+                                }
 
-                    Assert.Same(worker, Thread.CurrentThread);
-                    return ++counter;
-                }, TestContext.Current.CancellationToken);
+                                Assert.Same(worker, Thread.CurrentThread);
+                                return ++counter;
+                            }, TestContext.Current.CancellationToken);
+            }
 
             int[] results = await Task.WhenAll(work).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 

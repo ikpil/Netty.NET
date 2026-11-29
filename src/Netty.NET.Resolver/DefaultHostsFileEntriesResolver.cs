@@ -129,7 +129,9 @@ public sealed class DefaultHostsFileEntriesResolver : IHostsFileEntriesResolver
         result.AddRange(a);
 
         if (b != null)
+        {
             result.AddRange(b);
+        }
 
         return result;
     }

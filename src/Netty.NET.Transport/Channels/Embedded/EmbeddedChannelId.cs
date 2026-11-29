@@ -70,7 +70,9 @@ internal sealed class EmbeddedChannelId : IChannelId
         public override EmbeddedChannelId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             if (reader.TokenType != JsonTokenType.String || reader.GetString() != "embedded")
+            {
                 throw new JsonException("Expected the embedded channel identity.");
+            }
 
             return new EmbeddedChannelId();
         }

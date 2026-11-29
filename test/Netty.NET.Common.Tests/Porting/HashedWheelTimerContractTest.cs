@@ -269,7 +269,9 @@ public class HashedWheelTimerContractTest
             command =>
             {
                 if (Interlocked.Increment(ref submissions) == 1)
+                {
                     throw new RejectedExecutionException("executor rejected");
+                }
 
                 command();
             });
@@ -326,7 +328,9 @@ public class HashedWheelTimerContractTest
             var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
 
             while (Volatile.Read(ref release) == 0 && DateTime.UtcNow < deadline)
+            {
                 Thread.SpinWait(100);
+            }
         }), TimeSpan.Zero);
         Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
         bool restored = false;

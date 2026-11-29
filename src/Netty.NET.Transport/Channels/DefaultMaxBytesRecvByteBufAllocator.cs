@@ -58,7 +58,9 @@ public class DefaultMaxBytesRecvByteBufAllocator : IMaxBytesRecvByteBufAllocator
         lock (_gate)
         {
             if (maxBytesPerRead < _maxBytesPerIndividualRead)
+            {
                 throw new ArgumentOutOfRangeException(nameof(maxBytesPerRead));
+            }
 
             _maxBytesPerRead = maxBytesPerRead;
         }
@@ -80,7 +82,9 @@ public class DefaultMaxBytesRecvByteBufAllocator : IMaxBytesRecvByteBufAllocator
         lock (_gate)
         {
             if (maxBytesPerIndividualRead > _maxBytesPerRead)
+            {
                 throw new ArgumentOutOfRangeException(nameof(maxBytesPerIndividualRead));
+            }
 
             _maxBytesPerIndividualRead = maxBytesPerIndividualRead;
         }
@@ -91,7 +95,9 @@ public class DefaultMaxBytesRecvByteBufAllocator : IMaxBytesRecvByteBufAllocator
     public (int MaxBytesPerRead, int MaxBytesPerIndividualRead) MaxBytesPerReadPair()
     {
         lock (_gate)
+        {
             return (_maxBytesPerRead, _maxBytesPerIndividualRead);
+        }
     }
 
     public DefaultMaxBytesRecvByteBufAllocator MaxBytesPerReadPair(int maxBytesPerRead, int maxBytesPerIndividualRead)
@@ -129,7 +135,9 @@ public class DefaultMaxBytesRecvByteBufAllocator : IMaxBytesRecvByteBufAllocator
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(total);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(individual);
         if (total < individual)
+        {
             throw new ArgumentOutOfRangeException(nameof(individual));
+        }
     }
     private sealed class HandleImpl(DefaultMaxBytesRecvByteBufAllocator owner) : IRecvByteBufAllocator.IExtendedHandle
     {

@@ -34,11 +34,13 @@ public class NativeLibraryUtilContractTest
             using var process = Process.GetCurrentProcess();
 
             foreach (ProcessModule module in process.Modules)
+            {
                 if (string.Equals(Path.GetFileName(module.FileName), library, StringComparison.OrdinalIgnoreCase))
                 {
                     name = module.FileName;
                     break;
                 }
+            }
 
             Assert.True(Path.IsPathFullyQualified(name));
         }

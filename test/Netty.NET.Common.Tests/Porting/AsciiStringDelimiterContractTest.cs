@@ -110,7 +110,9 @@ public class AsciiStringDelimiterContractTest
         var fields = new List<string>();
 
         foreach (Range range in value.AsSpan().Split((byte)','))
+        {
             fields.Add(Encoding.Latin1.GetString(value.AsSpan()[range]));
+        }
 
         Assert.Equal(expected, fields.ToArray());
     }
@@ -140,7 +142,9 @@ public class AsciiStringDelimiterContractTest
             var actual = new List<(int Start, int Length)>();
 
             foreach (Range range in value.AsSpan().Split((byte)separator))
+            {
                 actual.Add(range.GetOffsetAndLength(value.Count));
+            }
 
             Assert.Equal(expected.ToArray(), actual.ToArray());
         }
@@ -192,7 +196,9 @@ public class AsciiStringDelimiterContractTest
         Assert.Equal(new[] { "é😀", "\0Ā" }, fields.ToArray());
 
         for (int i = 0; i < logical.Length; i++)
+        {
             Assert.Equal(logical.IndexOf(logical[i], i), value.IndexOf(logical[i], i));
+        }
 
         Assert.Equal(-1, value.IndexOf('!', 0));
         Assert.Equal(-1, value.IndexOf('é', int.MaxValue));

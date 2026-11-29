@@ -33,7 +33,10 @@ internal static class ChannelHandlerMask
     internal const int MaskOnlyOutbound = MaskBind | MaskConnect | MaskDisconnect | MaskClose | MaskDeregister | MaskRead | MaskWrite | MaskFlush;
     private const int MaskAllOutbound = MaskExceptionCaught | MaskOnlyOutbound;
     private static readonly ConditionalWeakTable<Type, CachedMask> Masks = new();
-    private sealed class CachedMask(int value) { internal readonly int Value = value; }
+    private sealed class CachedMask(int value)
+    {
+        internal readonly int Value = value;
+    }
     /**
      * Return the {@code executionMask}.
      */

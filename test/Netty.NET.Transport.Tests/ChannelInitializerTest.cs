@@ -69,12 +69,16 @@ public class ChannelInitializerTest : IAsyncLifetime
         var pipeline = new LocalChannel().Pipeline;
 
         if (registerFirst)
+        {
             await _group.RegisterAsync(pipeline.Channel);
+        }
 
         pipeline.AddFirst(new ThrowingInitializer(error, value => cause = value));
 
         if (!registerFirst)
+        {
             await _group.RegisterAsync(pipeline.Channel);
+        }
 
         await pipeline.Channel.CloseAsync();
         await pipeline.Channel.CloseFuture;
@@ -190,9 +194,13 @@ public class ChannelInitializerTest : IAsyncLifetime
             var handler = new ActionChannelInitializer<IChannel>(_ => called = true);
 
             if (first)
+            {
                 ch.Pipeline.AddFirst(handler);
+            }
             else
+            {
                 ch.Pipeline.AddLast(handler);
+            }
         }));
         channel.Finish();
         Assert.True(called);
@@ -246,7 +254,9 @@ public class ChannelInitializerTest : IAsyncLifetime
             Assert.Equal(invokeCount, completeCount);
 
             if (error != null)
+            {
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+            }
         }
         finally
         {

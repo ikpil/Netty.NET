@@ -43,7 +43,9 @@ public class ChannelOutboundBufferTest
         Assert.NotNull(buffers);
 
         foreach (var b in buffers)
+        {
             Assert.True(b.IsEmpty);
+        }
 
         Assert.Equal(0, buffer.NioBufferCount);
         Release(buffer);
@@ -98,10 +100,16 @@ public class ChannelOutboundBufferTest
         Assert.Equal(1, buffer.NioBufferCount);
 
         for (int i = 0; i < buffer.NioBufferCount; i++)
+        {
             if (i == 0)
+            {
                 Assert.True(buffers[i].Span.SequenceEqual(nioBuf.Span));
+            }
             else
+            {
                 Assert.True(buffers[i].IsEmpty);
+            }
+        }
 
         Release(buffer);
     }
@@ -114,7 +122,9 @@ public class ChannelOutboundBufferTest
         var buf = Unpooled.DirectBuffer().WriteBytes(Encoding.ASCII.GetBytes("buf1"));
 
         for (int i = 0; i < 64; i++)
+        {
             buffer.AddMessage(buf.Copy(), buf.ReadableBytes);
+        }
 
         Assert.Equal(0, buffer.NioBufferCount);
         buffer.AddFlush();
@@ -122,7 +132,9 @@ public class ChannelOutboundBufferTest
         Assert.Equal(64, buffer.NioBufferCount);
 
         for (int i = 0; i < buffer.NioBufferCount; i++)
+        {
             Assert.True(buffers[i].Span.SequenceEqual(buf.ReadableMemory.Span));
+        }
 
         Release(buffer);
         buf.Release();
@@ -137,7 +149,9 @@ public class ChannelOutboundBufferTest
         var buf = Unpooled.DirectBuffer().WriteBytes(Encoding.ASCII.GetBytes("buf1"));
 
         for (int i = 0; i < 65; i++)
+        {
             comp.AddComponent(buf.Copy(), true);
+        }
 
         buffer.AddMessage(comp, comp.ReadableBytes);
         Assert.Equal(0, buffer.NioBufferCount);
@@ -146,10 +160,16 @@ public class ChannelOutboundBufferTest
         Assert.Equal(65, buffer.NioBufferCount);
 
         for (int i = 0; i < buffer.NioBufferCount; i++)
+        {
             if (i < 65)
+            {
                 Assert.True(buffers[i].Span.SequenceEqual(buf.ReadableMemory.Span));
+            }
             else
+            {
                 Assert.True(buffers[i].IsEmpty);
+            }
+        }
 
         Release(buffer);
         buf.Release();
@@ -164,12 +184,16 @@ public class ChannelOutboundBufferTest
         var buf = Unpooled.DirectBuffer().WriteBytes(Encoding.ASCII.GetBytes("buf1"));
 
         for (int i = 0; i < 65; i++)
+        {
             comp.AddComponent(buf.Copy(), true);
+        }
 
         int segments = 0;
 
         foreach (var _ in comp.ReadableSequence)
+        {
             segments++;
+        }
 
         Assert.Equal(65, segments);
         buffer.AddMessage(comp, comp.ReadableBytes);
@@ -180,7 +204,9 @@ public class ChannelOutboundBufferTest
         Assert.True(buffer.NioBufferCount <= maxCount, "Should not be greater than maxCount");
 
         for (int i = 0; i < buffer.NioBufferCount; i++)
+        {
             Assert.True(buffers[i].Span.SequenceEqual(buf.ReadableMemory.Span));
+        }
 
         Release(buffer);
         buf.Release();
@@ -220,7 +246,9 @@ public class ChannelOutboundBufferTest
 
         // Ensure that the default value of a user-defined writability flag is true.
         for (int i = 1; i <= 30; i++)
+        {
             Assert.True(buffer.GetUserDefinedWritability(i));
+        }
 
         // Ensure that setting a user-defined writability flag to false affects channel.isWritable();
         buffer.SetUserDefinedWritability(1, false);
@@ -413,7 +441,9 @@ public class ChannelOutboundBufferTest
         Assert.False(channel.IsWritable);
 
         foreach (var cancellation in cancellations)
+        {
             cancellation.Cancel();
+        }
 
         buffer.AddFlush();
         Assert.Equal(1, writable);
@@ -425,23 +455,31 @@ public class ChannelOutboundBufferTest
         Assert.True(channel.IsWritable);
 
         foreach (var data in cancelledBuffers)
+        {
             Assert.Equal(0, data.RefCnt);
+        }
 
         Assert.Equal(1, live0.RefCnt);
 
         foreach (var data in liveBuffers)
+        {
             Assert.Equal(1, data.RefCnt);
+        }
 
         Assert.True(channel.CloseAsync().IsCompletedSuccessfully);
         Assert.Equal(0, live0.RefCnt);
 
         foreach (var data in liveBuffers)
+        {
             Assert.Equal(0, data.RefCnt);
+        }
 
         Assert.Equal(0, buffer.TotalPendingWriteBytes);
 
         foreach (var cancellation in cancellations)
+        {
             cancellation.Dispose();
+        }
     }
 
     [Fact]
@@ -551,7 +589,9 @@ public class ChannelOutboundBufferTest
         channel.Finish();
 
         while (channel.ReadOutbound<ByteBuf>() is { } message)
+        {
             message.Release();
+        }
     }
 
     private static void AssertOutbound(EmbeddedChannel channel, int expected)

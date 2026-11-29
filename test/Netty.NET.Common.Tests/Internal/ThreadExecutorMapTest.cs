@@ -24,7 +24,7 @@ namespace Netty.NET.Common.Tests.Internal;
 
 public class ThreadExecutorMapTest
 {
-    class TestEventExecutor : AbstractEventExecutor
+    private class TestEventExecutor : AbstractEventExecutor
     {
         public override void Shutdown()
         {

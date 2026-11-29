@@ -161,7 +161,9 @@ public class LocalServerChannel : AbstractServerChannel
         // Close connections that were queued but never accepted, so their connect attempt fails instead of
         // never completing.
         while (_inbound.TryDequeue(out var child))
+        {
             child.CloseForcibly();
+        }
     }
 
     /**

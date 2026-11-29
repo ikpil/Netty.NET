@@ -61,7 +61,9 @@ public class LinkedHashMap<TKey, TValue> : IDictionary<TKey, TValue>, IReadOnlyD
     public void Add(TKey key, TValue value)
     {
         if (key == null)
+        {
             throw new ArgumentNullException(nameof(key));
+        }
 
         if (_dictionary.TryGetValue(key, out var existingNode))
         {
@@ -92,7 +94,9 @@ public class LinkedHashMap<TKey, TValue> : IDictionary<TKey, TValue>, IReadOnlyD
     public bool Remove(TKey key)
     {
         if (key == null)
+        {
             throw new ArgumentNullException(nameof(key));
+        }
 
         if (_dictionary.Remove(key, out var node))
         {
@@ -106,7 +110,9 @@ public class LinkedHashMap<TKey, TValue> : IDictionary<TKey, TValue>, IReadOnlyD
     public bool TryGetValue(TKey key, out TValue value)
     {
         if (key == null)
+        {
             throw new ArgumentNullException(nameof(key));
+        }
 
         if (_dictionary.TryGetValue(key, out var node))
         {
@@ -128,9 +134,14 @@ public class LinkedHashMap<TKey, TValue> : IDictionary<TKey, TValue>, IReadOnlyD
     {
         ArgumentNullException.ThrowIfNull(array);
         if (arrayIndex < 0 || arrayIndex > array.Length)
+        {
             throw new ArgumentOutOfRangeException(nameof(arrayIndex));
+        }
+
         if (array.Length - arrayIndex < Count)
+        {
             throw new ArgumentException("The destination array is too small.", nameof(array));
+        }
 
         foreach (var pair in this)
         {
@@ -148,7 +159,9 @@ public class LinkedHashMap<TKey, TValue> : IDictionary<TKey, TValue>, IReadOnlyD
         get
         {
             if (TryGetValue(key, out TValue value))
+            {
                 return value;
+            }
 
             throw new KeyNotFoundException($"The key '{key}' was not found.");
         }

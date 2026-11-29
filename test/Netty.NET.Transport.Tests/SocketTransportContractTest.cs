@@ -51,10 +51,14 @@ public class SocketTransportContractTest
         finally
         {
             if (client != null)
+            {
                 await client.CloseAsync();
+            }
 
             if (server != null)
+            {
                 await server.CloseAsync();
+            }
 
             await group.StopAsync().WaitAsync(TimeSpan.FromSeconds(10));
         }
@@ -84,7 +88,9 @@ public class SocketTransportContractTest
         finally
         {
             if (channel != null)
+            {
                 await channel.CloseAsync();
+            }
 
             await group.StopAsync().WaitAsync(TimeSpan.FromSeconds(10));
         }
@@ -120,7 +126,9 @@ public class SocketTransportContractTest
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)
         {
             if (!ctx.Executor.InEventLoop())
+            {
                 throw new InvalidOperationException("Wrong event loop.");
+            }
 
             _ = ctx.WriteAndFlushAsync(msg.Retain());
         }
@@ -131,12 +139,16 @@ public class SocketTransportContractTest
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)
         {
             if (!ctx.Executor.InEventLoop())
+            {
                 throw new InvalidOperationException("Wrong event loop.");
+            }
 
             _bytes.AddRange(msg.ReadableMemory.ToArray());
 
             if (_bytes.Count >= size)
+            {
                 received.TrySetResult(_bytes.ToArray());
+            }
         }
 
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)

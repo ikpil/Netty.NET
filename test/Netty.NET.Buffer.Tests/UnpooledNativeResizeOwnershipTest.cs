@@ -23,7 +23,9 @@ namespace Netty.NET.Buffer.Tests;
 
 public class UnpooledNativeResizeOwnershipTest
 {
-    private sealed class Wrapper(ByteBuf b) : WrappedByteBuf(b) { }
+    private sealed class Wrapper(ByteBuf b) : WrappedByteBuf(b)
+    {
+    }
     private sealed class Tracker(ByteBuf expected) : IResourceLeakTracker<ByteBuf>
     {
         internal int Closes;
@@ -45,12 +47,18 @@ public class UnpooledNativeResizeOwnershipTest
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool borrowed in new[] { false, true })
-        foreach (bool pinned in new[] { false, true })
-        for (int facade = 0; facade < 5; ++facade)
-        foreach (int capacity in new[] { 2, 8, 12 })
+        {
+            foreach (bool pinned in new[] { false, true })
+            {
+                for (int facade = 0; facade < 5; ++facade)
+                {
+                    foreach (int capacity in new[] { 2, 8, 12 })
                     {
                         yield return [borrowed, pinned, facade, capacity];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -77,7 +85,9 @@ public class UnpooledNativeResizeOwnershipTest
         };
 
         if (facade == 4)
+        {
             b.SetIndex(1, 6).MarkReaderIndex().MarkWriterIndex().SetIndex(4, 12);
+        }
 
         ReadOnlyMemory<byte> old = root.AsReadOnlyMemory(0, 16);
         ReadOnlySpan<byte> captured = old.Span;
@@ -100,7 +110,9 @@ public class UnpooledNativeResizeOwnershipTest
             root.SetIndex(3, 14);
 
             if (facade == 4)
+            {
                 b.SetIndex(4, 12);
+            }
 
             pressure.Dispose();
             b.Capacity = capacity;
@@ -122,10 +134,14 @@ public class UnpooledNativeResizeOwnershipTest
                 Assert.Equal(1, external.Memory.Span[4]);
             }
             else
+            {
                 Assert.Throws<ObjectDisposedException>(() => old.Span.ToArray());
+            }
 
             if (pinned)
+            {
                 Assert.Equal(bytes, captured.ToArray());
+            }
 
             if (capacity < 6)
             {
@@ -158,7 +174,9 @@ public class UnpooledNativeResizeOwnershipTest
                 Assert.Equal((1, 6), (b.ReaderIndex, b.WriterIndex));
 
                 if (facade == 4)
+                {
                     root.ResetWriterIndex().ResetReaderIndex();
+                }
 
                 Assert.Equal((1, 6), (root.ReaderIndex, root.WriterIndex));
             }
@@ -176,7 +194,9 @@ public class UnpooledNativeResizeOwnershipTest
             pressure.Dispose();
 
             if (root.RefCnt > 0)
+            {
                 b.Release();
+            }
 
             external.Dispose();
             pin.Dispose();

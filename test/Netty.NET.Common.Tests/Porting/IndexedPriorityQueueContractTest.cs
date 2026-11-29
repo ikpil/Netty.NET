@@ -141,7 +141,9 @@ public class IndexedPriorityQueueContractTest
             Assert.Equal(alive.Count, snapshot.Length);
 
             for (int index = 0; index < snapshot.Length; ++index)
+            {
                 Assert.Equal(index, snapshot[index].PriorityQueueIndex(queue));
+            }
         }
 
         alive.Sort((a, b) => a.Priority.CompareTo(b.Priority));

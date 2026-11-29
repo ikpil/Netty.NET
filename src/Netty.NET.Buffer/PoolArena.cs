@@ -49,7 +49,9 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
         ArgumentNullException.ThrowIfNull(parent);
         ArgumentNullException.ThrowIfNull(sizeClass);
         if (!direct && sizeClass.DirectMemoryCacheAlignment != 0)
+        {
             throw new ArgumentException("Heap arenas do not align native addresses.", nameof(sizeClass));
+        }
 
         // Validate chunk geometry before any backing storage is reserved.
         _ = new PoolChunk(sizeClass);
@@ -113,7 +115,9 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
                 {
                     PoolSubpage subpage = head.Next;
                     if (subpage != head)
+                    {
                         return Bind(_chunks[subpage.Chunk], subpage.Allocate(), normalized, cache);
+                    }
                 }
             }
 
@@ -122,7 +126,9 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
                 _q000.TryAllocate(sizeIdx, out owner, out handle) ||
                 _qInit.TryAllocate(sizeIdx, out owner, out handle) ||
                 _q075.TryAllocate(sizeIdx, out owner, out handle))
+            {
                 return Bind(_chunks[owner], handle, normalized, cache);
+            }
 
             // Add a new chunk.
             ChunkStorage storage = _lastDestroyedChunk;
@@ -158,7 +164,9 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
             {
                 newHandle = AllocateHandle(chunk, sizeIdx, normalized, out newOwner);
                 if (newHandle < 0)
+                {
                     throw new InvalidOperationException("A new chunk could not satisfy its size class.");
+                }
             }
             catch
             {
@@ -389,7 +397,9 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
                 }
             }
             else if (!storage.Chunk.Parent.Free(storage.Chunk, handle))
+            {
                 DestroyChunk(storage.Chunk);
+            }
         }
     }
 
@@ -426,8 +436,10 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
 
         // Rely on GC. But keep one chunk for reuse.
         if (!_direct && _lastDestroyedChunk == null)
+        {
             // The check-and-set does not need to be atomic.
             _lastDestroyedChunk = storage;
+        }
         else
         {
             // destroyChunk not need to be called while holding the synchronized lock.
@@ -556,7 +568,9 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
                     text.Append(Environment.NewLine).Append(i.ToString(CultureInfo.InvariantCulture)).Append(": ");
 
                     for (PoolSubpage subpage = head.Next; subpage != null && subpage != head; subpage = subpage.Next)
+                    {
                         text.Append(subpage);
+                    }
                 }
             }
 
@@ -616,8 +630,12 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
                     }
 
                     lock (head.SyncRoot)
+                    {
                         for (PoolSubpage subpage = head.Next; subpage != head; subpage = subpage.Next)
+                        {
                             result.Add(subpage);
+                        }
+                    }
                 }
 
                 return result.AsReadOnly();

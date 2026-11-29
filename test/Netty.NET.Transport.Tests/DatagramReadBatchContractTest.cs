@@ -41,7 +41,9 @@ public class DatagramReadBatchContractTest
             Send(sender, channel, 4);
 
             if (autoRead)
+            {
                 PumpUntil(loop, () => capture.Batches.Count == 3);
+            }
             else
             {
                 for (int read = 1; read <= 5; read++)

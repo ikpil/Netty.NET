@@ -88,8 +88,10 @@ internal sealed class AdaptiveBufferTestAllocator : AbstractByteBufAllocator, ID
     {
         AdaptivePoolingAllocator pool = _pools[direct ? 1 : 0];
         if (!_threadLocal || index >= pool.SizeClassedMagazineGroups.Length)
+        {
             return (index < pool.SizeClassedMagazineGroups.Length
-                ? pool.SizeClassedMagazineGroups[index] : pool.LargeBufferMagazineGroup).Magazines[0];
+                        ? pool.SizeClassedMagazineGroups[index] : pool.LargeBufferMagazineGroup).Magazines[0];
+        }
 
         return _magazines[direct ? 1 : 0][index] ??= new Magazine(
             pool.SizeClassedMagazineGroups[index], false, Controller(direct, index));

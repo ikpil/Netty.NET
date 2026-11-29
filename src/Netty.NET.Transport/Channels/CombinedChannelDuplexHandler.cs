@@ -69,13 +69,21 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
     protected void Init(TInbound inboundHandler, TOutbound outboundHandler)
     {
         if (_inboundHandler != null)
+        {
             throw new InvalidOperationException("Init() cannot be invoked more than once.");
+        }
+
         ArgumentNullException.ThrowIfNull(inboundHandler);
         ArgumentNullException.ThrowIfNull(outboundHandler);
         if (inboundHandler is IChannelOutboundHandler)
+        {
             throw new ArgumentException("The inbound handler must not implement IChannelOutboundHandler.", nameof(inboundHandler));
+        }
+
         if (outboundHandler is IChannelInboundHandler)
+        {
             throw new ArgumentException("The outbound handler must not implement IChannelInboundHandler.", nameof(outboundHandler));
+        }
 
         _inboundHandler = inboundHandler;
         _outboundHandler = outboundHandler;
@@ -87,7 +95,9 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
     private void CheckAdded()
     {
         if (!_handlerAdded)
+        {
             throw new InvalidOperationException("Handler not added to pipeline yet.");
+        }
     }
 
     /**
@@ -111,7 +121,9 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
         if (_inboundHandler == null)
+        {
             throw new InvalidOperationException("Init() must be invoked before being added to a ChannelPipeline.");
+        }
 
         _outboundCtx = new DelegatingChannelHandlerContext(ctx, _outboundHandler);
         _inboundCtx = new InboundContext(ctx, _inboundHandler, this);
@@ -154,13 +166,19 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
             catch (Exception error)
             {
                 if (Logger.IsDebugEnabled())
+                {
                     Logger.Debug("An exception was thrown by a user handler's ExceptionCaught() while handling the following exception:", cause);
+                }
                 else if (Logger.IsWarnEnabled())
+                {
                     Logger.Warn("An exception '{}' [enable DEBUG level for full stacktrace] was thrown by a user handler's ExceptionCaught() while handling the following exception:", error, cause);
+                }
             }
         }
         else
+        {
             _outboundCtx.Ctx.FireExceptionCaught(cause);
+        }
     }
 
     public override void ChannelRegistered(IChannelHandlerContext ctx)
@@ -168,9 +186,13 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
         Debug.Assert(ReferenceEquals(ctx, _inboundCtx.Ctx));
 
         if (!_inboundCtx.Removed)
+        {
             _inboundHandler.ChannelRegistered(_inboundCtx);
+        }
         else
+        {
             _inboundCtx.FireChannelRegistered();
+        }
     }
 
     public override void ChannelUnregistered(IChannelHandlerContext ctx)
@@ -178,9 +200,13 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
         Debug.Assert(ReferenceEquals(ctx, _inboundCtx.Ctx));
 
         if (!_inboundCtx.Removed)
+        {
             _inboundHandler.ChannelUnregistered(_inboundCtx);
+        }
         else
+        {
             _inboundCtx.FireChannelUnregistered();
+        }
     }
 
     public override void ChannelActive(IChannelHandlerContext ctx)
@@ -188,9 +214,13 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
         Debug.Assert(ReferenceEquals(ctx, _inboundCtx.Ctx));
 
         if (!_inboundCtx.Removed)
+        {
             _inboundHandler.ChannelActive(_inboundCtx);
+        }
         else
+        {
             _inboundCtx.FireChannelActive();
+        }
     }
 
     public override void ChannelInactive(IChannelHandlerContext ctx)
@@ -198,9 +228,13 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
         Debug.Assert(ReferenceEquals(ctx, _inboundCtx.Ctx));
 
         if (!_inboundCtx.Removed)
+        {
             _inboundHandler.ChannelInactive(_inboundCtx);
+        }
         else
+        {
             _inboundCtx.FireChannelInactive();
+        }
     }
 
     public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
@@ -208,9 +242,13 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
         Debug.Assert(ReferenceEquals(ctx, _inboundCtx.Ctx));
 
         if (!_inboundCtx.Removed)
+        {
             _inboundHandler.ExceptionCaught(_inboundCtx, cause);
+        }
         else
+        {
             _inboundCtx.FireExceptionCaught(cause);
+        }
     }
 
     public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
@@ -218,9 +256,13 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
         Debug.Assert(ReferenceEquals(ctx, _inboundCtx.Ctx));
 
         if (!_inboundCtx.Removed)
+        {
             _inboundHandler.UserEventTriggered(_inboundCtx, evt);
+        }
         else
+        {
             _inboundCtx.FireUserEventTriggered(evt);
+        }
     }
 
     public override void ChannelRead(IChannelHandlerContext ctx, object msg)
@@ -228,9 +270,13 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
         Debug.Assert(ReferenceEquals(ctx, _inboundCtx.Ctx));
 
         if (!_inboundCtx.Removed)
+        {
             _inboundHandler.ChannelRead(_inboundCtx, msg);
+        }
         else
+        {
             _inboundCtx.FireChannelRead(msg);
+        }
     }
 
     public override void ChannelReadComplete(IChannelHandlerContext ctx)
@@ -238,9 +284,13 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
         Debug.Assert(ReferenceEquals(ctx, _inboundCtx.Ctx));
 
         if (!_inboundCtx.Removed)
+        {
             _inboundHandler.ChannelReadComplete(_inboundCtx);
+        }
         else
+        {
             _inboundCtx.FireChannelReadComplete();
+        }
     }
 
     public override void ChannelWritabilityChanged(IChannelHandlerContext ctx)
@@ -248,9 +298,13 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
         Debug.Assert(ReferenceEquals(ctx, _inboundCtx.Ctx));
 
         if (!_inboundCtx.Removed)
+        {
             _inboundHandler.ChannelWritabilityChanged(_inboundCtx);
+        }
         else
+        {
             _inboundCtx.FireChannelWritabilityChanged();
+        }
     }
 
     public override Task BindAsync(IChannelHandlerContext ctx, EndPoint localAddress, CancellationToken cancellationToken)
@@ -306,9 +360,13 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
         Debug.Assert(ReferenceEquals(ctx, _outboundCtx.Ctx));
 
         if (!_outboundCtx.Removed)
+        {
             _outboundHandler.Read(_outboundCtx);
+        }
         else
+        {
             _outboundCtx.Read();
+        }
     }
 
     public override void Flush(IChannelHandlerContext ctx)
@@ -316,9 +374,13 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
         Debug.Assert(ReferenceEquals(ctx, _outboundCtx.Ctx));
 
         if (!_outboundCtx.Removed)
+        {
             _outboundHandler.Flush(_outboundCtx);
+        }
         else
+        {
             _outboundCtx.Flush();
+        }
     }
 
     private sealed class InboundContext : DelegatingChannelHandlerContext
@@ -477,15 +539,21 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
         internal void Remove()
         {
             if (Executor.InEventLoop())
+            {
                 RemoveOnExecutor();
+            }
             else
+            {
                 Executor.Execute(RemoveOnExecutor);
+            }
         }
 
         private void RemoveOnExecutor()
         {
             if (Removed)
+            {
                 return;
+            }
 
             Removed = true;
 

@@ -79,6 +79,7 @@ public class AutoScalingChooserContractTest
                     start.SignalAndWait();
 
                     for (int i = 0; i < reports; ++i)
+                    {
                         if (taskTime)
                         {
                             executor.ReportTask(1);
@@ -87,6 +88,7 @@ public class AutoScalingChooserContractTest
                         {
                             executor.Report(1);
                         }
+                    }
                 }
                 catch (Exception error)
                 {
@@ -290,14 +292,18 @@ public class AutoScalingChooserContractTest
         Assert.Equal(0, active.IdleCycles());
 
         foreach (ManualExecutor child in h.children.Where(c => !c.suspended))
+        {
             child.activeTime = Period;
+        }
 
         h.Tick();
         Assert.Equal(3, h.chooser.ActiveExecutorCount());
         Assert.Equal(1, h.children[1].wakes);
 
         foreach (ManualExecutor child in h.children.Where(c => !c.suspended))
+        {
             child.activeTime = Period;
+        }
 
         h.Tick();
         Assert.Equal(4, h.chooser.ActiveExecutorCount());
@@ -379,12 +385,16 @@ public class AutoScalingChooserContractTest
         using var h = new Harness(1, 2, patience: 2);
 
         foreach (ManualExecutor child in h.children)
+        {
             child.activeTime = Period;
+        }
 
         h.Tick();
 
         for (int callback = 0; callback < 8; ++callback)
+        {
             h.Tick(1);
+        }
 
         Assert.Equal(2, h.chooser.ActiveExecutorCount());
         Assert.All(h.children, child => Assert.Equal(1, child.metricReads));

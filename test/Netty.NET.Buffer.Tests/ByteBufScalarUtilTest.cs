@@ -250,7 +250,9 @@ public class ByteBufScalarUtilTest
         }
 
         foreach (int code in new[] { int.MinValue, -1, 4, int.MaxValue })
+        {
             Assert.False(ByteBufUtil.EnsureWritableSuccess(code));
+        }
     }
 
     [Fact]

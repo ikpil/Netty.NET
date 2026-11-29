@@ -42,7 +42,9 @@ public static class ResourcesUtil
         string assemblyDir = Path.GetDirectoryName(assemblyLocation);
 
         if (assemblyDir == null)
+        {
             throw new InvalidOperationException("Unable to determine assembly directory.");
+        }
 
         return new FileInfo(Path.Combine(assemblyDir, fileName));
     }

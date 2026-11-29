@@ -29,8 +29,10 @@ public class ByteBufScalarSourceTest
         public Storage(int provider, int length)
         {
             if (provider >= 3)
+            {
                 _pool = new PooledByteBufAllocator(nativeAllocator: Native, maxOrder: 1,
-                    smallCacheSize: 0, normalCacheSize: 0);
+                                smallCacheSize: 0, normalCacheSize: 0);
+            }
 
             Root = provider switch
             {
@@ -123,10 +125,12 @@ public class ByteBufScalarSourceTest
     public static IEnumerable<object[]> ReleasedCases()
     {
         for (int provider = 0; provider < 5; ++provider)
-        for (int operation = 0; operation < ReleasedOperations.Length; ++operation)
+        {
+            for (int operation = 0; operation < ReleasedOperations.Length; ++operation)
             {
                 yield return [provider, operation];
             }
+        }
     }
 
     [Theory]
@@ -145,11 +149,15 @@ public class ByteBufScalarSourceTest
     public static IEnumerable<object[]> BoundaryCases()
     {
         for (int provider = 0; provider < 5; ++provider)
-        for (int operation = 0; operation < 6; ++operation)
-        foreach (bool negative in new[] { false, true })
+        {
+            for (int operation = 0; operation < 6; ++operation)
+            {
+                foreach (bool negative in new[] { false, true })
                 {
                     yield return [provider, operation, negative];
                 }
+            }
+        }
     }
 
     private static void GetBoundaryValue(ByteBuf buffer, int operation, int index)
@@ -293,37 +301,41 @@ public class ByteBufScalarSourceTest
         ulong[] values = [0, ulong.MaxValue, 0x8000000080008000UL, 0x0123456789abcdefUL, 0xfedcba9876543210UL];
 
         for (int operation = 0; operation < 9; ++operation)
-        foreach (ulong bits in values)
         {
-            int width = Width(operation);
-            byte[] expected = new byte[32];
+            foreach (ulong bits in values)
+            {
+                int width = Width(operation);
+                byte[] expected = new byte[32];
                 Array.Fill(expected, (byte)165);
-            s.Root.SetBytes(0, expected).SetIndex(2, 6).MarkReaderIndex().MarkWriterIndex();
+                s.Root.SetBytes(0, expected).SetIndex(2, 6).MarkReaderIndex().MarkWriterIndex();
 
-            for (int i = 0; i < width; ++i)
-                expected[15 + i] = unchecked((byte)(bits >> (8 * (LittleEndian(operation) ? i : width - i - 1))));
+                for (int i = 0; i < width; ++i)
+                {
+                    expected[15 + i] = unchecked((byte)(bits >> (8 * (LittleEndian(operation) ? i : width - i - 1))));
+                }
 
-            Set(s.Root, operation, bits);
-            Assert.Equal(expected, ByteBufUtil.GetBytes(s.Root, 0, 32));
-            ulong masked = width == 8 ? bits : bits & ((1UL << (width * 8)) - 1);
-            long numeric = width == 8 ? unchecked((long)bits) : width is 1 or 3 ? (long)masked
-                : (masked & (1UL << (width * 8 - 1))) == 0 ? (long)masked : (long)masked - (1L << (width * 8));
-            Assert.Equal(numeric, Get(s.Root, operation));
-            Assert.Equal(2, s.Root.ReaderIndex);
+                Set(s.Root, operation, bits);
+                Assert.Equal(expected, ByteBufUtil.GetBytes(s.Root, 0, 32));
+                ulong masked = width == 8 ? bits : bits & ((1UL << (width * 8)) - 1);
+                long numeric = width == 8 ? unchecked((long)bits) : width is 1 or 3 ? (long)masked
+                    : (masked & (1UL << (width * 8 - 1))) == 0 ? (long)masked : (long)masked - (1L << (width * 8));
+                Assert.Equal(numeric, Get(s.Root, operation));
+                Assert.Equal(2, s.Root.ReaderIndex);
                 Assert.Equal(6, s.Root.WriterIndex);
-            s.Root.SetIndex(15, 15 + width);
-            Assert.Equal(numeric, Read(s.Root, operation));
-            Assert.Equal(15 + width, s.Root.ReaderIndex);
+                s.Root.SetIndex(15, 15 + width);
+                Assert.Equal(numeric, Read(s.Root, operation));
+                Assert.Equal(15 + width, s.Root.ReaderIndex);
                 Assert.Equal(15 + width, s.Root.WriterIndex);
-            s.Root.SetIndex(15, 15 + width - 1);
-            Assert.Throws<ArgumentOutOfRangeException>(() => Read(s.Root, operation));
-            Assert.Equal(15, s.Root.ReaderIndex);
+                s.Root.SetIndex(15, 15 + width - 1);
+                Assert.Throws<ArgumentOutOfRangeException>(() => Read(s.Root, operation));
+                Assert.Equal(15, s.Root.ReaderIndex);
                 Assert.Equal(15 + width - 1, s.Root.WriterIndex);
-            s.Root.ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(2, s.Root.ReaderIndex);
+                s.Root.ResetReaderIndex().ResetWriterIndex();
+                Assert.Equal(2, s.Root.ReaderIndex);
                 Assert.Equal(6, s.Root.WriterIndex);
-            Assert.Equal(expected, ByteBufUtil.GetBytes(s.Root, 0, 32));
+                Assert.Equal(expected, ByteBufUtil.GetBytes(s.Root, 0, 32));
                 Assert.Equal(1, s.Root.RefCnt);
+            }
         }
     }
 

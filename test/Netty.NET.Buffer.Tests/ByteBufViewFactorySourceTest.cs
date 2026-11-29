@@ -33,8 +33,10 @@ public class ByteBufViewFactorySourceTest
         public Storage(int provider, int length)
         {
             if (provider >= 3)
+            {
                 _pool = new PooledByteBufAllocator(nativeAllocator: Native, maxOrder: 1,
-                    smallCacheSize: 0, normalCacheSize: 0);
+                                smallCacheSize: 0, normalCacheSize: 0);
+            }
 
             Root = provider switch
             {
@@ -74,19 +76,29 @@ public class ByteBufViewFactorySourceTest
     public static IEnumerable<object[]> RetainedProviders()
     {
         for (int provider = 0; provider < 5; ++provider)
-        foreach (bool retained in new[] { false, true })
+        {
+            foreach (bool retained in new[] { false, true })
             {
                 yield return [provider, retained];
             }
+        }
     }
 
     public static IEnumerable<object[]> NestedBoundsCases()
     {
         for (int provider = 0; provider < 5; ++provider)
-        foreach (bool initialRetained in new[] { false, true })
-        foreach (bool finalRetained in new[] { false, true })
-        foreach (bool invalidIndex in new[] { false, true })
-            yield return [provider, initialRetained, finalRetained, invalidIndex];
+        {
+            foreach (bool initialRetained in new[] { false, true })
+            {
+                foreach (bool finalRetained in new[] { false, true })
+                {
+                    foreach (bool invalidIndex in new[] { false, true })
+                    {
+                        yield return [provider, initialRetained, finalRetained, invalidIndex];
+                    }
+                }
+            }
+        }
     }
 
     // Supplemental ownership/mark checks use the original nested-slice helper's flag combinations.
@@ -165,10 +177,12 @@ public class ByteBufViewFactorySourceTest
     public static IEnumerable<object[]> ReleasedCases()
     {
         for (int provider = 0; provider < 5; ++provider)
-        foreach (ReleasedFactory factory in Enum.GetValues<ReleasedFactory>())
+        {
+            foreach (ReleasedFactory factory in Enum.GetValues<ReleasedFactory>())
             {
                 yield return [provider, factory];
             }
+        }
     }
 
     [Theory]
@@ -210,22 +224,28 @@ public class ByteBufViewFactorySourceTest
         (int Index, int Length)[] ranges = [(0, Capacity), (0, Capacity - 1), (1, Capacity - 1), (1, Capacity - 2)];
 
         for (int pass = 0; pass < 2; ++pass)
-        foreach (var range in ranges)
         {
-            ByteBuf slice = retained ? s.Root.RetainedSlice(range.Index, range.Length) : s.Root.Slice(range.Index, range.Length);
+            foreach (var range in ranges)
+            {
+                ByteBuf slice = retained ? s.Root.RetainedSlice(range.Index, range.Length) : s.Root.Slice(range.Index, range.Length);
 
-            try
-            {
-                if (pass == 0)
-                        Assert.Equal(0, slice.ReaderIndex);
-                else
-                        Assert.Equal(range.Length, slice.WriterIndex);
-            }
-            finally
-            {
-                if (retained)
+                try
                 {
-                    slice.Release();
+                    if (pass == 0)
+                    {
+                        Assert.Equal(0, slice.ReaderIndex);
+                    }
+                    else
+                    {
+                        Assert.Equal(range.Length, slice.WriterIndex);
+                    }
+                }
+                finally
+                {
+                    if (retained)
+                    {
+                        slice.Release();
+                    }
                 }
             }
         }
@@ -242,36 +262,38 @@ public class ByteBufViewFactorySourceTest
         using var s = new Storage(provider, Capacity);
 
         foreach (bool retainedDuplicate in new[] { false, true })
-        foreach (bool indexed in new[] { false, true })
         {
-            ByteBuf slice = retained
-                ? indexed ? s.Root.RetainedSlice(0, Capacity - 2) : s.Root.RetainedSlice()
-                : indexed ? s.Root.Slice(0, Capacity - 2) : s.Root.Slice();
-            ByteBuf duplicate = null;
-
-            try
+            foreach (bool indexed in new[] { false, true })
             {
-                duplicate = retainedDuplicate ? slice.RetainedDuplicate() : slice.Duplicate();
-                Assert.Equal(slice.Capacity, duplicate.Capacity);
+                ByteBuf slice = retained
+                    ? indexed ? s.Root.RetainedSlice(0, Capacity - 2) : s.Root.RetainedSlice()
+                    : indexed ? s.Root.Slice(0, Capacity - 2) : s.Root.Slice();
+                ByteBuf duplicate = null;
 
-                // Preserve the original release order, including an independent pooled duplicate.
-                if (retained)
+                try
+                {
+                    duplicate = retainedDuplicate ? slice.RetainedDuplicate() : slice.Duplicate();
+                    Assert.Equal(slice.Capacity, duplicate.Capacity);
+
+                    // Preserve the original release order, including an independent pooled duplicate.
+                    if (retained)
                     {
                         slice.Release();
                         slice = null;
                     }
-            }
-            finally
-            {
-                if (retained && slice != null)
+                }
+                finally
+                {
+                    if (retained && slice != null)
                     {
                         slice.Release();
                     }
 
-                if (retainedDuplicate)
+                    if (retainedDuplicate)
                     {
                         duplicate?.Release();
                     }
+                }
             }
         }
 

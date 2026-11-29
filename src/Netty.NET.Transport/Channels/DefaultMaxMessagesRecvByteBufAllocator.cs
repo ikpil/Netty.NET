@@ -140,7 +140,9 @@ public abstract class DefaultMaxMessagesRecvByteBufAllocator : IMaxMessagesRecvB
             _lastBytesRead = bytes;
 
             if (bytes > 0)
+            {
                 _totalBytesRead = unchecked(_totalBytesRead + bytes);
+            }
         }
 
         public int LastBytesRead()

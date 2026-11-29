@@ -199,7 +199,9 @@ public class NativeMemoryContractTest
                 Assert.Equal(replacement == null ? 0 : 16, allocator.ReservedBytes);
 
                 if (replacement != null)
+                {
                     Assert.True(replacement.Memory.Span.Slice(0, 8).IndexOfAnyExcept((byte)0xa3) < 0);
+                }
             }
             finally
             {

@@ -44,7 +44,9 @@ public class AllocatorChunkReuseTest(ITestOutputHelper output)
             long before = GC.GetAllocatedBytesForCurrentThread();
 
             for (int i = 0; i < Iterations; ++i)
+            {
                 allocator.HeapBuffer(BufferSize, BufferSize).Release();
+            }
 
             return GC.GetAllocatedBytesForCurrentThread() - before;
         }

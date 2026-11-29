@@ -39,12 +39,18 @@ public class PooledDerivedByteBufTest
     public static IEnumerable<object[]> NestedCases()
     {
         foreach (bool direct in new[] { false, true })
+        {
             foreach (bool firstSlice in new[] { false, true })
+            {
                 foreach (bool secondSlice in new[] { false, true })
+                {
                     foreach (bool childFirst in new[] { false, true })
                     {
                         yield return [direct, firstSlice, secondSlice, childFirst];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -97,13 +103,19 @@ public class PooledDerivedByteBufTest
         finally
         {
             if (second?.RefCnt > 0)
+            {
                 second.Release(second.RefCnt);
+            }
 
             if (first?.RefCnt > 0)
+            {
                 first.Release(first.RefCnt);
+            }
 
             if (root.RefCnt > 0)
+            {
                 root.Release(root.RefCnt);
+            }
 
             a.Dispose();
         }
@@ -427,13 +439,19 @@ public class PooledDerivedByteBufTest
         finally
         {
             if (child.RefCnt > 0)
+            {
                 child.Release();
+            }
 
             if (first.RefCnt > 0)
+            {
                 first.Release(first.RefCnt);
+            }
 
             if (root.RefCnt > 0)
+            {
                 wrapper.Release(root.RefCnt);
+            }
         }
     }
 
@@ -494,9 +512,13 @@ public class PooledDerivedByteBufTest
             ByteBuf fourth = doSlice2 ? third.Slice(third.ReaderIndex + 1, 1) : third.Duplicate();
 
             if (doSlice2)
+            {
                 Assert.Equal(new byte[] { doSlice1 ? (byte)4 : (byte)3 }, ByteBufUtil.GetBytes(fourth));
+            }
             else
+            {
                 Assert.Equal(0, third.CompareTo(fourth));
+            }
 
             // Cleanup the expected buffers used for testing.
             // CLR expectations are managed byte arrays, so there are no expected ByteBuf references to release.
@@ -516,13 +538,19 @@ public class PooledDerivedByteBufTest
         finally
         {
             if (second?.RefCnt > 0)
+            {
                 second.Release(second.RefCnt);
+            }
 
             if (first.RefCnt > 0)
+            {
                 first.Release(first.RefCnt);
+            }
 
             if (root.RefCnt > 0)
+            {
                 root.Release(root.RefCnt);
+            }
         }
     }
 

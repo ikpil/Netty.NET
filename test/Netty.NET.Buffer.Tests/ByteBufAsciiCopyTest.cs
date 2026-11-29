@@ -225,7 +225,9 @@ public class ByteBufAsciiCopyTest
 
             // Repeat the same aliasing contract through the absolute overload.
             for (int i = 0; i < data.Length; i++)
+            {
                 data[i] = (byte)i;
+            }
 
             ByteBufUtil.Copy(source, sourceIndex, b, destinationIndex, 9);
             Assert.Equal(expected, data);

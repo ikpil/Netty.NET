@@ -125,7 +125,9 @@ public class ByteBufOutputStreamTest : IDisposable
         Assert.Equal("Hello, World!", Encoding.Latin1.GetString(text));
 
         foreach (char character in "Hello, World!")
+        {
             Assert.Equal(character, input.ReadChar());
+        }
 
         Assert.Equal(42, input.ReadDouble());
         Assert.Equal(42, input.ReadSingle());
@@ -403,7 +405,9 @@ public class ByteBufOutputStreamTest : IDisposable
         await output.WriteAsync(bytes, 0, 1, TestContext.Current.CancellationToken);
 
         using (var writer = new BinaryWriter(output, Encoding.UTF8, true))
+        {
             writer.Write(0x04030201);
+        }
 
         Assert.Equal(Convert.FromHexString("02030101020304"), buffer.ReadableSequence.ToArray());
         await output.FlushAsync(TestContext.Current.CancellationToken);

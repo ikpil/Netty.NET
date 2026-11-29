@@ -41,7 +41,9 @@ public class DatagramMulticastConfigContractTest
             }
 
             foreach (int ttl in new[] { -1, 256, int.MaxValue })
+            {
                 Assert.Throws<ArgumentOutOfRangeException>(() => channel.Config.SetOption(ChannelOption.IP_MULTICAST_TTL, ttl));
+            }
 
             Assert.True(channel.Config.TryGetOption(ChannelOption.IP_MULTICAST_TTL, out configured));
             Assert.Equal(255, configured);

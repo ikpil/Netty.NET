@@ -80,7 +80,9 @@ public abstract class SimpleChannelInboundHandler<T> : ChannelInboundHandlerAdap
     {
         ArgumentNullException.ThrowIfNull(inboundMessageType);
         if (!typeof(T).IsAssignableFrom(inboundMessageType))
+        {
             throw new ArgumentException($"{inboundMessageType} is not assignable to {typeof(T)}", nameof(inboundMessageType));
+        }
 
         matcher = inboundMessageType;
         _autoRelease = autoRelease;

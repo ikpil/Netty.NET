@@ -166,20 +166,30 @@ internal sealed class PoolChunk : IPoolChunkMetric
     {
         ArgumentNullException.ThrowIfNull(sizeClass);
         if (sizeClass.PageSize != 1 << sizeClass.PageShifts)
+        {
             throw new ArgumentException("Page size and shift must describe the same pool geometry.", nameof(sizeClass));
+        }
         // The original allocator limits maxOrder to 14; larger offsets make signed handles negative.
         if (sizeClass.ChunkSize / sizeClass.PageSize > 1 << 14)
+        {
             throw new ArgumentException("A pooled chunk must contain at most 16384 pages.", nameof(sizeClass));
+        }
 
         if (smallSubpagePools != null)
         {
             if (smallSubpagePools.Length != sizeClass.NSubpages)
+            {
                 throw new ArgumentException("Incorrect number of subpage heads.", nameof(smallSubpagePools));
+            }
 
             for (int i = 0; i < smallSubpagePools.Length; i++)
+            {
                 if (smallSubpagePools[i] == null || smallSubpagePools[i].Chunk != null ||
-                    smallSubpagePools[i].HeadIndex != i || !ReferenceEquals(smallSubpagePools[i].SizeClass, sizeClass))
+                                smallSubpagePools[i].HeadIndex != i || !ReferenceEquals(smallSubpagePools[i].SizeClass, sizeClass))
+                {
                     throw new ArgumentException("Subpage heads must share this size-class domain.", nameof(smallSubpagePools));
+                }
+            }
         }
 
         _sizeClass = sizeClass;
@@ -220,7 +230,9 @@ internal sealed class PoolChunk : IPoolChunkMetric
         var queueArray = new PriorityQueue<int, int>[size];
 
         for (int i = 0; i < queueArray.Length; i++)
+        {
             queueArray[i] = new PriorityQueue<int, int>();
+        }
 
         return queueArray;
     }
@@ -286,14 +298,18 @@ internal sealed class PoolChunk : IPoolChunkMetric
         get
         {
             lock (_runsAvailLock)
+            {
                 return CalculateUsage(_freeBytes);
+            }
         }
     }
 
     private int CalculateUsage(int freeBytes)
     {
         if (freeBytes == 0)
+        {
             return 100;
+        }
 
         int freePercentage = (int)(freeBytes * 100L / ChunkSize);
         return freePercentage == 0 ? 99 : 100 - freePercentage;
@@ -302,7 +318,9 @@ internal sealed class PoolChunk : IPoolChunkMetric
     public override string ToString()
     {
         lock (_runsAvailLock)
+        {
             return FormattableString.Invariant($"Chunk({System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this):x}: {CalculateUsage(_freeBytes)}%, {ChunkSize - _freeBytes}/{ChunkSize})");
+        }
     }
 
     public int FreeBytes
@@ -310,14 +328,18 @@ internal sealed class PoolChunk : IPoolChunkMetric
         get
         {
             lock (_runsAvailLock)
+            {
                 return _freeBytes;
+            }
         }
     }
 
     internal long AllocateRun(int runSize)
     {
         if (runSize <= 0 || runSize > ChunkSize || runSize % PageSize != 0)
+        {
             throw new ArgumentOutOfRangeException(nameof(runSize));
+        }
 
         int pages = runSize >> PageShifts;
         int pageIdx = _sizeClass.Pages2PageIdx(pages);
@@ -327,7 +349,9 @@ internal sealed class PoolChunk : IPoolChunkMetric
             //find first queue which has at least one big enough run
             int queueIdx = RunFirstBestFit(pageIdx);
             if (queueIdx == -1)
+            {
                 return -1;
+            }
 
             //get run with min offset in this queue
             long handle = _runsAvail[queueIdx].Dequeue();
@@ -343,11 +367,17 @@ internal sealed class PoolChunk : IPoolChunkMetric
     private int RunFirstBestFit(int pageIdx)
     {
         if (_freeBytes == ChunkSize)
+        {
             return _sizeClass.NPSizes - 1;
+        }
 
         for (int i = pageIdx; i < _sizeClass.NPSizes; i++)
+        {
             if (_runsAvail[i].Count != 0)
+            {
                 return i;
+            }
+        }
 
         return -1;
     }
@@ -382,7 +412,9 @@ internal sealed class PoolChunk : IPoolChunkMetric
         int pages = RunPages(handle);
         if (handle < 0 || !IsUsed(handle) || !IsRun(handle) || BitmapIdx(handle) != 0 || pages == 0 ||
             offset + pages > ChunkSize / PageSize)
+        {
             throw new ArgumentOutOfRangeException(nameof(handle));
+        }
 
         int runSize = RunSize(PageShifts, handle);
 
@@ -415,7 +447,9 @@ internal sealed class PoolChunk : IPoolChunkMetric
             int runPages = RunPages(handle);
             long pastRun = GetAvailRunByOffset(runOffset - 1);
             if (pastRun == -1)
+            {
                 return handle;
+            }
 
             int pastOffset = RunOffset(pastRun);
             int pastPages = RunPages(pastRun);
@@ -428,7 +462,9 @@ internal sealed class PoolChunk : IPoolChunkMetric
                 handle = ToRunHandle(pastOffset, pastPages + runPages, 0);
             }
             else
+            {
                 return handle;
+            }
         }
     }
 
@@ -440,7 +476,9 @@ internal sealed class PoolChunk : IPoolChunkMetric
             int runPages = RunPages(handle);
             long nextRun = GetAvailRunByOffset(runOffset + runPages);
             if (nextRun == -1)
+            {
                 return handle;
+            }
 
             int nextOffset = RunOffset(nextRun);
             int nextPages = RunPages(nextRun);
@@ -453,7 +491,9 @@ internal sealed class PoolChunk : IPoolChunkMetric
                 handle = ToRunHandle(runOffset, runPages + nextPages, 0);
             }
             else
+            {
                 return handle;
+            }
         }
     }
 
@@ -507,7 +547,9 @@ internal sealed class PoolChunk : IPoolChunkMetric
     internal long AllocateSmall(int sizeIdx, out PoolChunk owner)
     {
         if (sizeIdx < 0 || sizeIdx > _sizeClass.SmallMaxSizeIdx)
+        {
             throw new ArgumentOutOfRangeException(nameof(sizeIdx));
+        }
 
         owner = null;
         PoolSubpage head = _smallSubpagePools[sizeIdx];
@@ -529,7 +571,9 @@ internal sealed class PoolChunk : IPoolChunkMetric
 
             long result = AllocateSubpage(sizeIdx, head);
             if (result >= 0)
+            {
                 owner = this;
+            }
 
             return result;
         }
@@ -538,7 +582,9 @@ internal sealed class PoolChunk : IPoolChunkMetric
     internal int CalculateRunSize(int sizeIdx)
     {
         if (sizeIdx < 0 || sizeIdx > _sizeClass.SmallMaxSizeIdx)
+        {
             throw new ArgumentOutOfRangeException(nameof(sizeIdx));
+        }
 
         int maxElements = 1 << PageShifts - SizeClasses.LOG2_QUANTUM;
         long runSize = 0;
@@ -577,12 +623,16 @@ internal sealed class PoolChunk : IPoolChunkMetric
         //allocate a new run
         int runSize = CalculateRunSize(sizeIdx);
         if (runSize < 0)
+        {
             return -1;
+        }
 
         //runSize must be multiples of pageSize
         long runHandle = AllocateRun(runSize);
         if (runHandle < 0)
+        {
             return -1;
+        }
 
         int runOffset = RunOffset(runHandle);
         Debug.Assert(_subpages[runOffset] == null);
@@ -614,11 +664,15 @@ internal sealed class PoolChunk : IPoolChunkMetric
     {
         int offset = RunOffset(handle);
         if (handle < 0 || !IsUsed(handle) || !IsSubpage(handle) || offset >= _subpages.Length)
+        {
             throw new ArgumentOutOfRangeException(nameof(handle));
+        }
 
         PoolSubpage subpage = _subpages[offset];
         if (subpage == null)
+        {
             throw new InvalidOperationException("The subpage run is not allocated.");
+        }
 
         PoolSubpage head = subpage.Head;
 
@@ -628,7 +682,10 @@ internal sealed class PoolChunk : IPoolChunkMetric
         {
             if (!ReferenceEquals(_subpages[offset], subpage) || !subpage.DoNotDestroy ||
                 RunPages(handle) != subpage.RunSize >> PageShifts)
+            {
                 throw new InvalidOperationException("The handle does not describe a live subpage run.");
+            }
+
             if (subpage.Free(BitmapIdx(handle)))
             {
                 //the subpage is still used, do not free it
@@ -647,7 +704,9 @@ internal sealed class PoolChunk : IPoolChunkMetric
     internal PoolSubpage SubpageAt(int runOffset)
     {
         if (runOffset < 0 || runOffset >= _subpages.Length)
+        {
             throw new ArgumentOutOfRangeException(nameof(runOffset));
+        }
 
         return _subpages[runOffset];
     }

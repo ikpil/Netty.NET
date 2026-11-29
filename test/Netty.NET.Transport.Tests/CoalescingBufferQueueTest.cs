@@ -332,7 +332,9 @@ public class CoalescingBufferQueueTest : IDisposable
         Assert.Equal(5, _queue.ReadableBytes);
 
         if (fail)
+        {
             _queue.ReleaseAndFailAll(new InvalidOperationException());
+        }
         else
         {
             var buffer = _queue.RemoveFirst(NewProducer());
@@ -363,9 +365,13 @@ public class CoalescingBufferQueueTest : IDisposable
         Assert.Equal(size, _queue.ReadableBytes);
 
         if (isEmpty)
+        {
             Assert.True(_queue.IsEmpty);
+        }
         else
+        {
             Assert.False(_queue.IsEmpty);
+        }
     }
 
     private string Dequeue(int count, TaskCompletionSource aggregate)
@@ -375,7 +381,9 @@ public class CoalescingBufferQueueTest : IDisposable
         ReferenceCountUtil.SafeRelease(removed);
         return text;
     }
-    private sealed class EmptyHandler : ChannelHandlerAdapter { }
+    private sealed class EmptyHandler : ChannelHandlerAdapter
+    {
+    }
     private sealed class ReleasingWriter : ChannelOutboundHandlerAdapter
     {
         public override Task WriteAsync(IChannelHandlerContext ctx, object msg, CancellationToken token)

@@ -98,7 +98,9 @@ public class PendingWriteQueueTest
         var buffers = new ByteBuf[count];
 
         for (int i = 0; i < count; i++)
+        {
             buffers[i] = buffer.RetainedDuplicate();
+        }
 
         Assert.True(channel.WriteOutbound(buffers));
         Assert.True(channel.Finish());
@@ -106,7 +108,9 @@ public class PendingWriteQueueTest
         await Task.WhenAll(handler.Observations).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         for (int i = 0; i < count; i++)
+        {
             AssertBuffer(channel, buffer);
+        }
 
         buffer.Release();
         Assert.Null(channel.ReadOutbound());
@@ -137,7 +141,9 @@ public class PendingWriteQueueTest
         var buffers = new ByteBuf[count];
 
         for (int i = 0; i < count; i++)
+        {
             buffers[i] = buffer.RetainedDuplicate();
+        }
 
         Assert.Throws<TestException>(() => Assert.False(channel.WriteOutbound(buffers)));
         Assert.False(channel.Finish());
@@ -370,7 +376,9 @@ public class PendingWriteQueueTest
         public override void ChannelWritabilityChanged(IChannelHandlerContext ctx)
         {
             if (Queue.Current is not ByteBuf message)
+            {
                 return;
+            }
 
             Assert.Equal(1, message.RefCnt);
             // This call will trigger another channelWritabilityChanged() event because the number of
@@ -391,7 +399,11 @@ public class PendingWriteQueueTest
             return ctx.WriteAndFlushAsync(msg, token);
         }
     }
-    private sealed class TestException : Exception { }
-    private sealed class EmptyHandler : ChannelHandlerAdapter { }
+    private sealed class TestException : Exception
+    {
+    }
+    private sealed class EmptyHandler : ChannelHandlerAdapter
+    {
+    }
 }
 #pragma warning restore xUnit1051

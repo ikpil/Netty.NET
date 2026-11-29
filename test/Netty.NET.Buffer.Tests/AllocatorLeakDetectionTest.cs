@@ -23,7 +23,9 @@ namespace Netty.NET.Buffer.Tests;
 
 // Level is a process-wide policy. These tests exclude concurrent collections and restore it.
 [CollectionDefinition(nameof(AllocatorLeakDetectionCollection), DisableParallelization = true)]
-public class AllocatorLeakDetectionCollection { }
+public class AllocatorLeakDetectionCollection
+{
+}
 
 [Collection(nameof(AllocatorLeakDetectionCollection))]
 public class AllocatorLeakDetectionTest : IDisposable
@@ -58,11 +60,16 @@ public class AllocatorLeakDetectionTest : IDisposable
     internal static IResourceLeakTracker<ByteBuf> Tracker(ByteBuf buffer)
     {
         if (buffer is SimpleLeakAwareByteBuf)
+        {
             return (IResourceLeakTracker<ByteBuf>)typeof(SimpleLeakAwareByteBuf)
-                .GetField("_leak", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(buffer);
+                        .GetField("_leak", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(buffer);
+        }
+
         if (buffer is SimpleLeakAwareCompositeByteBuf)
+        {
             return (IResourceLeakTracker<ByteBuf>)typeof(SimpleLeakAwareCompositeByteBuf)
-                .GetField("Leak", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(buffer);
+                        .GetField("Leak", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(buffer);
+        }
 
         return null;
     }
@@ -77,12 +84,18 @@ public class AllocatorLeakDetectionTest : IDisposable
     public static IEnumerable<object[]> FactoryCases()
     {
         for (int kind = 0; kind < 4; ++kind)
+        {
             foreach (bool prefer in new[] { false, true })
+            {
                 foreach (bool disabled in new[] { false, true })
+                {
                     for (int method = 0; method < 11; ++method)
                     {
                         yield return [kind, prefer, disabled, method];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -90,7 +103,9 @@ public class AllocatorLeakDetectionTest : IDisposable
     public void OriginalAllocatorFactoryScopeEmptySentinelsAndStoragePolicy(int kind, bool prefer, bool disabled, int method)
     {
         if (disabled)
+        {
             ResourceLeakDetector.SetLevel(ResourceLeakDetectorLevel.DISABLED);
+        }
 
         var native = new NativeMemoryAllocator();
         IByteBufAllocator allocator = Allocator(kind, prefer, native);
@@ -122,9 +137,13 @@ public class AllocatorLeakDetectionTest : IDisposable
             if (tracked)
             {
                 if (composite)
+                {
                     Assert.IsType<AdvancedLeakAwareCompositeByteBuf>(b);
+                }
                 else
+                {
                     Assert.IsType<AdvancedLeakAwareByteBuf>(b);
+                }
 
                 Assert.NotNull(b.Unwrap());
                 Assert.Null(b.Unwrap().Unwrap());
@@ -161,7 +180,9 @@ public class AllocatorLeakDetectionTest : IDisposable
                 b.Release();
 
                 if (tracker != null)
+                {
                     Assert.False(tracker.Close(referent));
+                }
             }
 
             (allocator as IDisposable)?.Dispose();
@@ -173,10 +194,12 @@ public class AllocatorLeakDetectionTest : IDisposable
     public static IEnumerable<object[]> ViewCases()
     {
         for (int shape = 0; shape < 6; ++shape)
+        {
             for (int view = 0; view < 9; ++view)
             {
                 yield return [shape, view];
             }
+        }
     }
 
     [Theory]
@@ -190,7 +213,9 @@ public class AllocatorLeakDetectionTest : IDisposable
         root.SetIndex(0, 0);
 
         for (int i = 0; i < 16; ++i)
+        {
             root.WriteByte(i);
+        }
 
         ByteBuf view = null;
         var tracker = Tracker(root);
@@ -222,7 +247,9 @@ public class AllocatorLeakDetectionTest : IDisposable
                 Assert.Equal(1, view.RefCnt);
             }
             else
+            {
                 Assert.Same(tracker, viewTracker);
+            }
 
             Assert.Equal(retained ? 2 : 1, root.RefCnt);
             Assert.Equal(!retained, root.Release());
@@ -233,20 +260,28 @@ public class AllocatorLeakDetectionTest : IDisposable
                 Assert.True(view.Release());
 
                 if (independent)
+                {
                     Assert.False(viewTracker.Close(viewReferent));
+                }
             }
             else
+            {
                 Assert.Throws<IllegalReferenceCountException>(() => view.GetByte(0));
+            }
 
             Assert.False(tracker.Close(referent));
         }
         finally
         {
             if (view != null && retained && view.RefCnt > 0)
+            {
                 view.Release();
+            }
 
             if (root.RefCnt > 0)
+            {
                 root.Release(root.RefCnt);
+            }
 
             (allocator as IDisposable)?.Dispose();
         }
@@ -357,10 +392,14 @@ public class AllocatorLeakDetectionTest : IDisposable
         finally
         {
             if (root.RefCnt > 0)
+            {
                 root.Release();
+            }
 
             if (copy?.RefCnt > 0)
+            {
                 copy.Release();
+            }
 
             (allocator as IDisposable)?.Dispose();
         }
@@ -387,7 +426,9 @@ public class AllocatorLeakDetectionTest : IDisposable
             Assert.True(native.ReservedBytes > 0);
 
             if (allocator is UnpooledByteBufAllocator unpooled)
+            {
                 Assert.Equal(0, unpooled.Metric.UsedDirectMemory);
+            }
         }
         finally
         {

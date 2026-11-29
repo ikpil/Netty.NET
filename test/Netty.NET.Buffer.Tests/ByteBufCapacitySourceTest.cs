@@ -30,11 +30,15 @@ public class ByteBufCapacitySourceTest
         public Storage(int provider, int length, int maximum)
         {
             if (provider == 2 && maximum != int.MaxValue)
+            {
                 throw new ArgumentOutOfRangeException(nameof(maximum));
+            }
 
             if (provider >= 3)
+            {
                 _pool = new PooledByteBufAllocator(nativeAllocator: Native, maxOrder: 1,
-                    smallCacheSize: 0, normalCacheSize: 0);
+                                smallCacheSize: 0, normalCacheSize: 0);
+            }
 
             Root = provider switch
             {
@@ -73,20 +77,22 @@ public class ByteBufCapacitySourceTest
     public static IEnumerable<object[]> SupplementalCases()
     {
         for (int provider = 0; provider < 5; ++provider)
-        foreach (CapacityCase scenario in Enum.GetValues<CapacityCase>())
         {
-            // The original composite fixture requires an unlimited maximum.
-            if (provider == 2 && (scenario is CapacityCase.AboveMaximum or CapacityCase.NegativeCapacity or CapacityCase.Decrease or CapacityCase.Increase || scenario is CapacityCase.DefaultFastWritable or CapacityCase.FastWritableAfterWrite))
+            foreach (CapacityCase scenario in Enum.GetValues<CapacityCase>())
+            {
+                // The original composite fixture requires an unlimited maximum.
+                if (provider == 2 && (scenario is CapacityCase.AboveMaximum or CapacityCase.NegativeCapacity or CapacityCase.Decrease or CapacityCase.Increase || scenario is CapacityCase.DefaultFastWritable or CapacityCase.FastWritableAfterWrite))
                 {
                     continue;
                 }
-            // The pooled fixture overrides the default fast-writable test.
-            if (provider >= 3 && scenario == CapacityCase.DefaultFastWritable)
+                // The pooled fixture overrides the default fast-writable test.
+                if (provider >= 3 && scenario == CapacityCase.DefaultFastWritable)
                 {
                     continue;
                 }
 
-            yield return [provider, scenario];
+                yield return [provider, scenario];
+            }
         }
     }
 

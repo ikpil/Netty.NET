@@ -253,7 +253,9 @@ public abstract class Recycler<T> where T : class
         }
 
         if (maxCapacityPerThread > 0 && useThreadLocalStorage)
+        {
             threadLocalPool = new PoolThreadLocal(maxCapacityPerThread, interval, chunkSize, unguarded);
+        }
         else
         {
             if (maxCapacityPerThread == 0)
@@ -296,7 +298,9 @@ public abstract class Recycler<T> where T : class
     internal void UnpinOwner()
     {
         if (localPool != null)
+        {
             localPool.Unpin();
+        }
     }
 
     /**
@@ -380,7 +384,9 @@ public abstract class Recycler<T> where T : class
                 throw new ArgumentException("object does not belong to handle");
             }
             if (Interlocked.Exchange(ref state, STATE_AVAILABLE) == STATE_AVAILABLE)
+            {
                 throw new InvalidOperationException("Object has been recycled already.");
+            }
 
             pool.Release(this);
         }
@@ -392,7 +398,9 @@ public abstract class Recycler<T> where T : class
                 throw new ArgumentException("object does not belong to handle");
             }
             if (Volatile.Read(ref state) == STATE_AVAILABLE)
+            {
                 throw new InvalidOperationException("Object has been recycled already.");
+            }
 
             Volatile.Write(ref state, STATE_AVAILABLE);
             pool.Release(this);

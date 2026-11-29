@@ -80,7 +80,9 @@ public sealed class NativeMemoryAllocator
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentOutOfRangeException.ThrowIfNegative(length);
         if (!ReferenceEquals(owner.Allocator, this))
+        {
             throw new ArgumentException("The owner belongs to another allocator.", nameof(owner));
+        }
 
         lock (owner.Sync)
         {

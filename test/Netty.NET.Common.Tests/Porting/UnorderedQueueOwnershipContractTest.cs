@@ -200,7 +200,9 @@ public class UnorderedQueueOwnershipContractTest
                 Assert.Equal(count - step - 1, executor.PendingTaskCount);
 
                 for (int i = 0; i < count; ++i)
+                {
                     Assert.Equal(canceled[i], operations[i].IsCompleted);
+                }
 
                 OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => operations[index]);
                 Assert.Equal(owners[index].Token, error.CancellationToken);

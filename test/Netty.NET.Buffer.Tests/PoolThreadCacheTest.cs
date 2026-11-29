@@ -83,7 +83,9 @@ public class PoolThreadCacheTest
         var originals = buffers.Select(b => PooledStorage(b).Allocation).ToArray();
 
         foreach (var b in buffers)
+        {
             b.Release();
+        }
 
         Assert.Equal(5, m.NumAllocations);
         Assert.Equal(1, m.NumDeallocations);
@@ -100,7 +102,9 @@ public class PoolThreadCacheTest
         Assert.Equal(5, m.NumAllocations);
 
         foreach (var b in reused)
+        {
             b.Release();
+        }
 
         a.ReleaseCurrentThreadBinding();
         Assert.Equal(5, m.NumDeallocations);
@@ -138,10 +142,14 @@ public class PoolThreadCacheTest
         var buffers = Enumerable.Range(0, 4).Select(_ => Allocate(a, direct, size)).ToArray();
 
         foreach (var b in buffers)
+        {
             b.Release();
+        }
 
         for (int i = 0; i < 4; ++i)
+        {
             Allocate(a, direct, size).Release();
+        }
 
         Assert.True(a.TrimCurrentThreadCache());
         Assert.Equal(0, m.NumDeallocations);
@@ -287,11 +295,13 @@ public class PoolThreadCacheTest
         ByteBuf live = null;
 
         using (var worker = new Worker())
+        {
             await worker.InvokeAsync(() =>
-            {
-                live = Allocate(a, direct, 48);
-                Allocate(a, direct, 64).Release();
-            });
+                    {
+                        live = Allocate(a, direct, 48);
+                        Allocate(a, direct, 64).Release();
+                    });
+        }
 
         var m = Arena(a, direct);
         Assert.Equal(2, m.NumActiveAllocations);
@@ -315,12 +325,16 @@ public class PoolThreadCacheTest
             Assert.True(start.Wait(TimeSpan.FromSeconds(10)));
 
             for (int i = w; i < buffers.Length; i += 8)
+            {
                 buffers[i].Release();
+            }
         })).ToArray();
         start.Set();
 
         for (int i = 0; i < 8; ++i)
+        {
             a.TrimCurrentThreadCache();
+        }
 
         a.Dispose();
         await Task.WhenAll(returns).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);

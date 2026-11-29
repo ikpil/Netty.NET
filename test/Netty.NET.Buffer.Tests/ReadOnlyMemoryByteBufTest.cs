@@ -151,7 +151,9 @@ public class ReadOnlyMemoryByteBufTest
         using var storage = new ExternalStorage(kind, 16);
 
         for (int i = 0; i < 16; i++)
+        {
             storage.Memory.Span[i] = (byte)i;
+        }
 
         var native = new NativeMemoryAllocator(128);
         var a = new UnpooledByteBufAllocator(true, native);
@@ -242,7 +244,9 @@ public class ReadOnlyMemoryByteBufTest
         using var storage = new ExternalStorage(kind, 8);
 
         for (int i = 0; i < 8; i++)
+        {
             storage.Memory.Span[i] = (byte)(i + 1);
+        }
 
         ByteBuf first = Unpooled.WrappedBuffer((ReadOnlyMemory<byte>)storage.Memory[..3]);
         ByteBuf second = Unpooled.WrappedBuffer((ReadOnlyMemory<byte>)storage.Memory[3..]);
@@ -278,7 +282,9 @@ public class ReadOnlyMemoryByteBufTest
         using var storage = new ExternalStorage(kind, 32);
 
         for (int i = 0; i < 32; i++)
+        {
             storage.Memory.Span[i] = (byte)i;
+        }
 
         var a = new UnpooledByteBufAllocator();
         ByteBuf b = new ReadOnlyMemoryByteBuf(a, storage.Memory);

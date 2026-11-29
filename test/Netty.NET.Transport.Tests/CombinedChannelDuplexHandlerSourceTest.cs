@@ -37,7 +37,9 @@ public class CombinedChannelDuplexHandlerSourceTest
         UserEventTriggered, ChannelWritabilityChanged, HandlerAdded, HandlerRemoved,
         Bind, Connect, Write, Flush, Read, Register, Deregister, Close, Disconnect
     }
-    private sealed class UninitializedCombined : CombinedChannelDuplexHandler<IChannelInboundHandler, IChannelOutboundHandler> { }
+    private sealed class UninitializedCombined : CombinedChannelDuplexHandler<IChannelInboundHandler, IChannelOutboundHandler>
+    {
+    }
     private sealed class SharableCombined : CombinedChannelDuplexHandler<IChannelInboundHandler, IChannelOutboundHandler>
     {
         public override bool IsSharable => true;
@@ -150,7 +152,9 @@ public class CombinedChannelDuplexHandlerSourceTest
 
             foreach (var evt in new[] { Event.Registered, Event.Active, Event.ChannelRead, Event.ChannelReadComplete,
                 Event.ExceptionCaught, Event.UserEventTriggered, Event.ChannelWritabilityChanged, Event.Inactive, Event.Unregistered })
+            {
                 Assert.Equal(evt, inboundHandler.PollEvent());
+            }
 
             handler.RemoveInboundHandler();
             Assert.Equal(Event.HandlerRemoved, inboundHandler.PollEvent());
@@ -184,7 +188,9 @@ public class CombinedChannelDuplexHandlerSourceTest
             await DoOutboundOperations(channel);
 
             foreach (var evt in new[] { Event.Bind, Event.Connect, Event.Write, Event.Flush, Event.Read, Event.Close, Event.Close, Event.Deregister })
+            {
                 Assert.Equal(evt, outboundHandler.PollEvent());
+            }
 
             handler.RemoveOutboundHandler();
             Assert.Equal(Event.HandlerRemoved, outboundHandler.PollEvent());

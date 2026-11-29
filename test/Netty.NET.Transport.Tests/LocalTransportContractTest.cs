@@ -38,10 +38,14 @@ public class LocalTransportContractTest
         finally
         {
             if (client != null)
+            {
                 await client.CloseAsync();
+            }
 
             if (server != null)
+            {
                 await server.CloseAsync();
+            }
 
             await group.StopAsync().WaitAsync(TimeSpan.FromSeconds(10));
         }

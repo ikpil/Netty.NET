@@ -244,7 +244,9 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
             channel.CloseFuture.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(() =>
             {
                 if (group.TryGetTarget(out var owner) && member.TryGetTarget(out var value))
+                {
                     owner.Remove(value);
+                }
             });
         }
 
@@ -260,7 +262,9 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
         //
         // See https://github.com/netty/netty/issues/4020
         if (_stayClosed && Volatile.Read(ref _closed) != 0)
+        {
             _ = channel.CloseAsync();
+        }
 
         return added;
     }
@@ -488,7 +492,9 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
         foreach (var channel in _channels.Values)
         {
             if (channel is IServerChannel || matcher != null && !matcher(channel))
+            {
                 continue;
+            }
 
             // Create a safe duplicate of the message to write it to a channel but not affect other writes.
             // See https://github.com/netty/netty/issues/1461
@@ -544,8 +550,12 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
     public DefaultChannelGroup Flush(Func<IChannel, bool> matcher)
     {
         foreach (var channel in _channels.Values)
-        if (channel is not IServerChannel && (matcher == null || matcher(channel)))
-            channel.Flush();
+        {
+            if (channel is not IServerChannel && (matcher == null || matcher(channel)))
+            {
+                channel.Flush();
+            }
+        }
 
         return this;
     }
@@ -557,7 +567,9 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
         foreach (var channel in _channels.Values.OrderBy(channel => channel is IServerChannel ? 0 : 1))
         {
             if ((!includeServers && channel is IServerChannel) || matcher != null && !matcher(channel))
+            {
                 continue;
+            }
 
             try
             {
@@ -640,7 +652,9 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
     {
         // Done on arrival?
         if (operations.Count == 0)
+        {
             return;
+        }
 
         try
         {
@@ -744,9 +758,11 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
         var keep = Members(other);
 
         foreach (var channel in ToArray())
-        if (!keep.Contains(channel))
         {
-            Remove(channel);
+            if (!keep.Contains(channel))
+            {
+                Remove(channel);
+            }
         }
     }
 
@@ -761,9 +777,11 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
         }
 
         foreach (var channel in Members(other))
-        if (!Remove(channel))
         {
-            Add(channel);
+            if (!Remove(channel))
+            {
+                Add(channel);
+            }
         }
     }
 

@@ -66,7 +66,9 @@ public class FixedCompositeByteBufTest
             Assert.Equal(expected, buffer.ReadableSequence.ToArray());
 
             for (int i = 0; i < expected.Length; ++i)
+            {
                 Assert.Equal(expected[i], buffer.GetByte(i));
+            }
 
             for (int i = 0; i <= expected.Length - 8; ++i)
             {

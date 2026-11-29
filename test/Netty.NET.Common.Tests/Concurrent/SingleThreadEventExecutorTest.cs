@@ -77,7 +77,9 @@ public class SingleThreadEventExecutorTest
         internal void Drain()
         {
             while (threads.TryTake(out var thread))
+            {
                 thread.Join();
+            }
         }
     }
     private class LoopExecutor : SingleThreadEventExecutor
@@ -152,7 +154,9 @@ public class SingleThreadEventExecutorTest
             Assert.True(latch.Wait(TimeSpan.FromSeconds(5)));
         }
     }
-    private sealed class LazyLatchTask : LatchTask { }
+    private sealed class LazyLatchTask : LatchTask
+    {
+    }
     private static void Shutdown(IEventExecutor executor)
     {
         executor.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero).WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();

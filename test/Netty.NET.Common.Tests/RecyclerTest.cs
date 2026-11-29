@@ -27,7 +27,10 @@ namespace Netty.NET.Common.Tests;
 
 public class RecyclerTest
 {
-    public enum OwnerType { NONE, PINNED, FAST_THREAD_LOCAL }
+    public enum OwnerType
+    {
+        NONE, PINNED, FAST_THREAD_LOCAL
+    }
     protected static bool IsPooling(OwnerType type)
     {
         return type != OwnerType.FAST_THREAD_LOCAL ||

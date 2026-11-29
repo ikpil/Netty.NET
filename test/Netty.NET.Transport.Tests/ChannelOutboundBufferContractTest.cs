@@ -212,7 +212,9 @@ public class ChannelOutboundBufferContractTest
         var texts = new string[count];
 
         for (int i = 0; i < count; i++)
+        {
             texts[i] = Encoding.ASCII.GetString(buffers[i].Span);
+        }
 
         return texts;
     }

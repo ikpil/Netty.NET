@@ -21,4 +21,6 @@ namespace Netty.NET.Handler.Codec.Stomp;
 /**
  * Defines a common interface for all {@link StompSubframe} implementations.
  */
-public interface IStompSubframe : IDecoderResultProvider { }
+public interface IStompSubframe : IDecoderResultProvider
+{
+}

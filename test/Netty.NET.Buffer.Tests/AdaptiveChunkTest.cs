@@ -31,11 +31,15 @@ public class AdaptiveChunkTest
     public static IEnumerable<object[]> FixedClasses()
     {
         foreach (int segment in AdaptivePoolingAllocator.GetSizeClasses())
+        {
             foreach (bool local in new[] { false, true })
+            {
                 foreach (bool direct in new[] { false, true })
                 {
                     yield return [segment, local, direct];
                 }
+            }
+        }
     }
 
     private static ByteBuf Storage(bool direct, int capacity, NativeMemoryAllocator native)
@@ -51,7 +55,9 @@ public class AdaptiveChunkTest
         int capacity;
 
         using (var pool = TestChunkAllocator.Pool())
+        {
             capacity = TestChunkAllocator.SizeClassController(pool, AdaptivePoolingAllocator.SizeClassIndexOf(segment)).ChunkSize;
+        }
 
         int count = capacity / segment, remainder = capacity % segment;
         var native = new NativeMemoryAllocator();
@@ -82,15 +88,21 @@ public class AdaptiveChunkTest
             Assert.False(chunk.HasRemainingCapacity);
 
             for (int i = 0; i < count; i++)
+            {
                 Assert.Equal((byte)(i % 251), live[i].Memory.Span[0]);
+            }
 
             Assert.Equal(!direct, MemoryMarshal.TryGetArray((ReadOnlyMemory<byte>)live[0].Memory, out var array));
 
             if (!direct)
+            {
                 Assert.Equal(live[0].Offset, array.Offset);
+            }
 
             for (int i = count - 1; i >= 0; i--)
+            {
                 live[i].Release();
+            }
 
             Assert.True(chunk.HasFullCapacity);
             Assert.Equal(count * segment, chunk.RemainingCapacity);
@@ -264,7 +276,9 @@ public class AdaptiveChunkTest
             AdaptiveChunkAllocation a;
 
             while ((a = chunk.TryAllocate(size)) != null)
+            {
                 live.Add(a);
+            }
         }
         finally
         {
@@ -299,7 +313,9 @@ public class AdaptiveChunkTest
         var live = new List<AdaptiveChunkAllocation>();
 
         for (int i = 0; i < 7; i++)
+        {
             live.Add(chunk.TryAllocate(16896));
+        }
 
         Exception error = null;
         var thread = new Thread(() =>
@@ -326,7 +342,9 @@ public class AdaptiveChunkTest
         external.Release();
 
         foreach (var a in live)
+        {
             a.Release();
+        }
 
         chunk.Dispose();
         Assert.Equal(0, registry.TotalCapacity);
@@ -352,7 +370,9 @@ public class AdaptiveChunkTest
             AdaptiveChunkAllocation a;
 
             while ((a = chunk.TryAllocate(size)) != null)
+            {
                 live.Add(a);
+            }
 
             using var start = new ManualResetEventSlim();
             Exception error = null;
@@ -368,7 +388,9 @@ public class AdaptiveChunkTest
                         start.Wait();
 
                         for (int j = worker; j < live.Count; j += threads.Length)
+                        {
                             live[j].Release();
+                        }
                     }
                     catch (Exception e)
                     {
@@ -382,7 +404,9 @@ public class AdaptiveChunkTest
             chunk.Dispose();
 
             foreach (var t in threads)
+            {
                 Assert.True(t.Join(TimeSpan.FromSeconds(10)));
+            }
 
             Assert.Null(error);
             Assert.True(chunk.IsDeallocated);

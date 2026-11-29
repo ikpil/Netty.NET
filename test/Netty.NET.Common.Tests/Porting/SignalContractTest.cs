@@ -15,7 +15,9 @@ public class SignalContractTest
         var lookups = new Task<Signal>[32];
 
         for (int i = 0; i < lookups.Length; i++)
+        {
             lookups[i] = Task.Run(() => Signal.ValueOf(name));
+        }
 
         Signal[] values = await Task.WhenAll(lookups);
 

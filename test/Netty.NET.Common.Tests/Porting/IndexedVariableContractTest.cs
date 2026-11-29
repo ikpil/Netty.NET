@@ -83,7 +83,9 @@ public class IndexedVariableContractTest : IDisposable
             Assert.Equal(60, failures);
 
             for (int index = Array.MaxLength - 4; index < Array.MaxLength; index++)
+            {
                 Assert.True(claimed.ContainsKey(index));
+            }
 
             Assert.Equal(Array.MaxLength, ReadIndex());
         }

@@ -32,14 +32,20 @@ public class ByteBufZeroDispatchTest
         public void Before(bool write, int index, int length)
         {
             if (write)
+            {
                 ++Write;
+            }
             else
+            {
                 ++Set;
+            }
 
             Index = index;
             Length = length;
             if (ThrowOperation || RejectSet && !write)
+            {
                 throw Error;
+            }
         }
     }
     private sealed class Tracker : IResourceLeakTracker<ByteBuf>
@@ -183,10 +189,12 @@ public class ByteBufZeroDispatchTest
     public static IEnumerable<object[]> OwnerCases()
     {
         foreach (bool direct in new[] { false, true })
-        foreach (int length in new[] { -1, 0, 1, 4, 7, 8, 9, 17, 62 })
+        {
+            foreach (int length in new[] { -1, 0, 1, 4, 7, 8, 9, 17, 62 })
             {
                 yield return [direct, length];
             }
+        }
     }
 
     // AbstractByteBuf.writeZero uses low-level storage writes, independently of setZero.
@@ -275,12 +283,18 @@ public class ByteBufZeroDispatchTest
     public static IEnumerable<object[]> FacadeCases()
     {
         for (int backing = 0; backing < 3; ++backing)
-        for (int facade = 0; facade < (backing == 2 ? 5 : 3); ++facade)
-        foreach (bool write in new[] { false, true })
-        foreach (bool failure in new[] { false, true })
+        {
+            for (int facade = 0; facade < (backing == 2 ? 5 : 3); ++facade)
+            {
+                foreach (bool write in new[] { false, true })
+                {
+                    foreach (bool failure in new[] { false, true })
                     {
                         yield return [backing, facade, write, failure];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -311,9 +325,13 @@ public class ByteBufZeroDispatchTest
             }
 
             if (failure)
+            {
                 Assert.Same(calls.Error, Assert.Throws<Failure>(() => Invoke()));
+            }
             else
+            {
                 Assert.Same(buffer, Invoke());
+            }
 
             Assert.Equal(write ? 1 : 0, calls.Write);
             Assert.Equal(write ? 0 : 1, calls.Set);

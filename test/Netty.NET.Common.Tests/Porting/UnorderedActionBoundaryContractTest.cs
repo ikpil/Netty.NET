@@ -266,7 +266,9 @@ public class UnorderedActionBoundaryContractTest
         await stopped.Owner.TerminationFuture.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         if (kind != "raw")
+        {
             Assert.True(stopped.Result.IsCanceled);
+        }
 
         Assert.Equal(0, stopped.Owner.PendingTaskCount);
 

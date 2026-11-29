@@ -29,8 +29,10 @@ public class ByteBufArraySourceTest
         public Storage(int provider, int length)
         {
             if (provider >= 3)
+            {
                 _pool = new PooledByteBufAllocator(nativeAllocator: Native, maxOrder: 1,
-                    smallCacheSize: 0, normalCacheSize: 0);
+                                smallCacheSize: 0, normalCacheSize: 0);
+            }
 
             Root = provider switch
             {
@@ -68,10 +70,12 @@ public class ByteBufArraySourceTest
     public static IEnumerable<object[]> SupplementalCases()
     {
         for (int provider = 0; provider < 5; ++provider)
-        foreach (ArrayCase scenario in Enum.GetValues<ArrayCase>())
+        {
+            foreach (ArrayCase scenario in Enum.GetValues<ArrayCase>())
             {
                 yield return [provider, scenario];
             }
+        }
     }
 
     [Theory]
@@ -125,9 +129,13 @@ public class ByteBufArraySourceTest
         if (scenario is ArrayCase.NegativeBufferIndex or ArrayCase.NegativeBufferIndexEmptyRange or ArrayCase.NegativeDestinationIndex or ArrayCase.DestinationRangeTooLong)
         {
             if (scenario == ArrayCase.NegativeBufferIndex)
+            {
                 Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetBytes(-1, Span<byte>.Empty));
+            }
             else if (scenario == ArrayCase.NegativeBufferIndexEmptyRange)
+            {
                 Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetBytes(-1, Array.Empty<byte>().AsSpan(0, 0)));
+            }
             else
             {
                 byte[] destination = new byte[4];
@@ -208,10 +216,12 @@ public class ByteBufArraySourceTest
     public static IEnumerable<object[]> SpanCases()
     {
         for (int provider = 0; provider < 5; ++provider)
-        for (int operation = 0; operation < 4; ++operation)
+        {
+            for (int operation = 0; operation < 4; ++operation)
             {
                 yield return [provider, operation];
             }
+        }
     }
 
     [Theory]
@@ -222,7 +232,9 @@ public class ByteBufArraySourceTest
         byte[] bytes = new byte[32];
 
         for (int i = 0; i < bytes.Length; ++i)
+        {
             bytes[i] = (byte)(i * 7);
+        }
 
         byte[] source = [99, 99, 83, 91, 113, 127, 99, 99];
         byte[] destination = [199, 199, 199, 199, 199, 199, 199, 199];
@@ -232,10 +244,14 @@ public class ByteBufArraySourceTest
         buffer.SetBytes(0, bytes).SetIndex(3, 25).MarkReaderIndex().MarkWriterIndex();
 
         if (operation == 2)
+        {
             buffer.SetIndex(15, 25);
+        }
 
         if (operation == 3)
+        {
             buffer.SetIndex(3, 15);
+        }
 
         int reader = buffer.ReaderIndex, writer = buffer.WriterIndex;
 
@@ -278,9 +294,13 @@ public class ByteBufArraySourceTest
         }
 
         if (operation is 0 or 2)
+        {
             Array.Copy(bytes, 15, expectedDestination, 2, 4);
+        }
         else
+        {
             Array.Copy(source, 2, expectedContent, 15, 4);
+        }
 
         Assert.Equal(expectedSource, source);
         Assert.Equal(expectedDestination, destination);

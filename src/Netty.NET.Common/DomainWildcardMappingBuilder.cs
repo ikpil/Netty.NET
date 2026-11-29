@@ -133,12 +133,16 @@ public class DomainWildcardMappingBuilder<T> where T : class
 
                 // Let's try an exact match first
                 if (map.TryGetValue(hostname, out var value))
+                {
                     return value;
+                }
 
                 // No exact match, let's try a wildcard match.
                 int index = hostname.IndexOf('.');
                 if (index != -1 && map.TryGetValue(hostname.Substring(index), out value))
+                {
                     return value;
+                }
             }
 
             return defaultValue;

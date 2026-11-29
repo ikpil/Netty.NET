@@ -38,7 +38,9 @@ public class AdaptiveBuddyTreeTest
         {
             AdaptiveChunkAllocation allocation = Owner.TryAllocate(size);
             if (allocation == null)
+            {
                 return -1;
+            }
 
             Assert.Equal(size, allocation.Length);
             _live.Add(allocation.Offset, allocation);
@@ -58,7 +60,9 @@ public class AdaptiveBuddyTreeTest
         public void Dispose()
         {
             foreach (var allocation in _live.Values)
+            {
                 allocation.Release();
+            }
 
             Owner.Dispose();
             Assert.True(Owner.IsDeallocated);
@@ -75,18 +79,24 @@ public class AdaptiveBuddyTreeTest
         int unit = BuddyChunk.MIN_BUDDY_SIZE;
 
         for (int offset = 0; offset < capacity; offset += unit)
+        {
             Assert.Equal(offset, tree.TryAllocate(unit));
+        }
 
         Assert.Equal(-1, tree.TryAllocate(unit));
         Assert.Equal(0, tree.RemainingCapacity);
 
         for (int offset = 0; offset < capacity; offset += 2 * unit)
+        {
             tree.Free(offset, unit);
+        }
 
         Assert.Equal(-1, tree.TryAllocate(2 * unit));
 
         for (int offset = unit; offset < capacity; offset += 2 * unit)
+        {
             tree.Free(offset, unit);
+        }
 
         Assert.Equal(capacity, tree.RemainingCapacity);
         Assert.Equal(0, tree.TryAllocate(capacity));
@@ -148,10 +158,12 @@ public class AdaptiveBuddyTreeTest
                     bool free = true;
 
                     for (int i = start; i < start + units; i++)
-                    if (occupied[i])
                     {
-                        free = false;
-                        break;
+                        if (occupied[i])
+                        {
+                            free = false;
+                            break;
+                        }
                     }
 
                     if (free)
@@ -173,13 +185,17 @@ public class AdaptiveBuddyTreeTest
             int used = 0;
 
             foreach (var item in live)
+            {
                 used += item.Size;
+            }
 
             Assert.Equal(capacity - used, t.RemainingCapacity);
         }
 
         foreach (var item in live)
+        {
             t.Free(item.Offset, item.Size);
+        }
 
         Assert.Equal(capacity, t.RemainingCapacity);
         Assert.Equal(0, t.TryAllocate(capacity));
@@ -206,7 +222,9 @@ public class AdaptiveBuddyTreeTest
         Assert.Equal(0, t.RemainingCapacity);
 
         foreach (var allocation in live)
+        {
             allocation.Release();
+        }
 
         Assert.True(t.Owner.HasUnprocessedFreelistEntries);
         Assert.Equal(8388608, t.RemainingCapacity);
@@ -263,7 +281,9 @@ public class AdaptiveBuddyTreeTest
 
         // Sizes that are not a claimable power of two find no buddy, as the source's search does.
         foreach (int size in new[] { -1, 0, 32767, 32769, 98304, int.MaxValue })
+        {
             Assert.Equal(-1, t.TryAllocate(size));
+        }
 
         Assert.Equal(131072, t.RemainingCapacity);
         Assert.Equal(0, t.TryAllocate(131072));

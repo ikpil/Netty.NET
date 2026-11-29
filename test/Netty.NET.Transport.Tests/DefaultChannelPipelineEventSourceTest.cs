@@ -96,18 +96,26 @@ public class DefaultChannelPipelineEventSourceTest
         finally
         {
             if (peer != null)
+            {
                 await peer.CloseAsync();
+            }
 
             if (self != null)
+            {
                 await self.CloseAsync();
+            }
 
             if (server != null)
+            {
                 await server.CloseAsync();
+            }
 
             await group.StopAsync();
 
             if (holder.RefCnt != 0)
+            {
                 holder.Release();
+            }
         }
     }
 
@@ -125,12 +133,18 @@ public class DefaultChannelPipelineEventSourceTest
         var context = fixture.Channel.Pipeline.Context(anchor);
 
         if (inEventLoop)
+        {
             await fixture.Channel.EventLoop.SubmitAsync(() => ExecuteInboundOperations(context));
+        }
         else
+        {
             ExecuteInboundOperations(context);
+        }
 
         foreach (string name in new[] { "channelRegistered", "channelUnregistered", "channelActive", "channelInactive", "channelRead", "channelReadComplete", "userEventTriggered", "channelWritabilityChanged", "exceptionCaught" })
+        {
             Assert.Equal(name, await events.Reader.ReadAsync(TestContext.Current.CancellationToken));
+        }
 
         Assert.False(events.Reader.TryPeek(out _));
         fixture.Channel.Pipeline.RemoveLast();
@@ -164,15 +178,21 @@ public class DefaultChannelPipelineEventSourceTest
         Task[] operations = null;
 
         if (inEventLoop)
+        {
             await fixture.Channel.EventLoop.SubmitAsync(() =>
-            {
-                operations = ExecuteOutboundOperations(context);
-            });
+                    {
+                        operations = ExecuteOutboundOperations(context);
+                    });
+        }
         else
+        {
             operations = ExecuteOutboundOperations(context);
+        }
 
         foreach (string name in new[] { "bind", "connect", "close", "deregister", "read", "write", "flush" })
+        {
             Assert.Equal(name, await events.Reader.ReadAsync(TestContext.Current.CancellationToken));
+        }
 
         Assert.False(events.Reader.TryPeek(out _));
         await Task.WhenAll(operations);
@@ -364,7 +384,9 @@ public class DefaultChannelPipelineEventSourceTest
                 });
 
                 if (error != null)
+                {
                     System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+                }
             }
         }
         finally
@@ -396,7 +418,9 @@ public class DefaultChannelPipelineEventSourceTest
             fixture.Channel.Config.SetOption(ChannelOption.SINGLE_EVENTEXECUTOR_PER_GROUP, false);
 
             if (!lateRegister)
+            {
                 await fixture.Register();
+            }
 
             fixture.Channel.Pipeline.AddFirst(new ChannelDuplexHandler());
             var signals = new List<TaskCompletionSource>(numHandlers);
@@ -409,7 +433,9 @@ public class DefaultChannelPipelineEventSourceTest
             }
 
             if (lateRegister)
+            {
                 await fixture.Register();
+            }
 
             for (int i = 0; i < numHandlers; i++)
             {
@@ -452,9 +478,13 @@ public class DefaultChannelPipelineEventSourceTest
         }
 
         if (executeInEventLoop)
+        {
             await fixture.Channel.EventLoop.SubmitAsync(Run);
+        }
         else
+        {
             Run();
+        }
 
         await done.Task.WaitAsync(token);
         await registration;
@@ -552,8 +582,12 @@ public class DefaultChannelPipelineEventSourceTest
             await _group.StopAsync();
         }
     }
-    private sealed class ContextAnchor : ChannelHandlerAdapter { }
-    private sealed class TestException : Exception { }
+    private sealed class ContextAnchor : ChannelHandlerAdapter
+    {
+    }
+    private sealed class TestException : Exception
+    {
+    }
     private sealed class ThrowReadComplete(TaskCompletionSource latch) : ChannelInboundHandlerAdapter
     {
         internal int Count;
@@ -565,7 +599,9 @@ public class DefaultChannelPipelineEventSourceTest
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
         {
             if (cause is TestException)
+            {
                 ctx.Executor.Execute(() => latch.TrySetResult());
+            }
 
             Count++;
             throw new Exception();
@@ -605,7 +641,9 @@ public class DefaultChannelPipelineEventSourceTest
             Called = true;
 
             if (msg is not string)
+            {
                 ctx.FireChannelRead(msg);
+            }
         }
     }
     private sealed class PeerReceiver(TaskCompletionSource<IChannel> peer) : ChannelInboundHandlerAdapter
@@ -740,9 +778,13 @@ public class DefaultChannelPipelineEventSourceTest
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
         {
             if (cause is ChannelPipelineException && ReferenceEquals(cause.InnerException, expected))
+            {
                 promise.SetResult();
+            }
             else
+            {
                 promise.SetException(new InvalidOperationException("cause not the expected instance"));
+            }
         }
     }
     private sealed class ThrowAddedRemoved(Exception addedException, Exception removedException, Action adding = null, TaskCompletionSource removed = null) : ChannelHandlerAdapter
@@ -751,17 +793,23 @@ public class DefaultChannelPipelineEventSourceTest
         {
             adding?.Invoke();
             if (addedException != null)
+            {
                 throw addedException;
+            }
         }
 
         public override void HandlerRemoved(IChannelHandlerContext ctx)
         {
             // Execute this later so we are sure the exception is handled first.
             if (removed != null)
+            {
                 ctx.Executor.Execute(() => removed.TrySetResult());
+            }
 
             if (removedException != null)
+            {
                 throw removedException;
+            }
         }
     }
     private sealed class BlockingAdded(ManualResetEventSlim unblock, TaskCompletionSource triggered) : ChannelInboundHandlerAdapter
@@ -796,7 +844,9 @@ public class DefaultChannelPipelineEventSourceTest
         public override void HandlerRemoved(IChannelHandlerContext ctx)
         {
             if (!_handlerAddedCalled)
+            {
                 error(new InvalidOperationException("handlerRemoved(...) called without handlerAdded(...) before"));
+            }
         }
     }
     private sealed class BadChannelHandler(TaskCompletionSource latch) : ChannelHandlerAdapter
@@ -817,7 +867,9 @@ public class DefaultChannelPipelineEventSourceTest
         public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
         {
             if (ReferenceEquals(evt, userEvent))
+            {
                 _ = ctx.WriteAsync(writeObject);
+            }
 
             ctx.FireUserEventTriggered(evt);
         }
@@ -832,7 +884,9 @@ public class DefaultChannelPipelineEventSourceTest
         public override Task WriteAsync(IChannelHandlerContext ctx, object msg, CancellationToken token)
         {
             if (ReferenceEquals(msg, writeObject))
+            {
                 done.TrySetResult();
+            }
 
             return ctx.WriteAsync(msg, token);
         }

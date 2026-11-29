@@ -44,16 +44,29 @@ public static class Arrays
     public static void Arraycopy<T>(T[] source, int sourceIndex, T[] destination, int destinationIndex, int length)
     {
         if (source == null)
+        {
             throw new ArgumentNullException(nameof(source));
+        }
+
         if (destination == null)
+        {
             throw new ArgumentNullException(nameof(destination));
+        }
         // System.arraycopy reports every range violation as ArrayIndexOutOfBoundsException.
         if (sourceIndex < 0 || destinationIndex < 0 || length < 0)
+        {
             throw new ArgumentOutOfRangeException(nameof(length), "Indices and length must be non-negative");
+        }
+
         if (length > source.Length - sourceIndex)
+        {
             throw new ArgumentOutOfRangeException(nameof(sourceIndex), "Source array is not long enough.");
+        }
+
         if (length > destination.Length - destinationIndex)
+        {
             throw new ArgumentOutOfRangeException(nameof(destinationIndex), "Destination array is not long enough.");
+        }
 
         Array.Copy(source, sourceIndex, destination, destinationIndex, length);
     }

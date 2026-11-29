@@ -246,7 +246,9 @@ public sealed class BufferAllocatorEventSource : EventSource
     private static long StorageAddress(ReadOnlyMemory<byte> memory)
     {
         if (MemoryMarshal.TryGetMemoryManager<byte, ThreadLocalDirectAllocation>(memory, out var storage, out int offset, out _))
+        {
             return storage.TryGetAddress(offset, out nint start) ? (long)start : 0;
+        }
 
         return NativeMemoryOwner.TryGetAddress(memory, out nint address) ? (long)address : 0;
     }
@@ -297,7 +299,9 @@ public sealed class BufferAllocatorEventSource : EventSource
         bool direct, long address, bool chunkPooled, bool chunkThreadLocal)
     {
         if (Enabled(Keywords.AllocateBuffer))
+        {
             WriteEvent(1, new object[] { allocatorType, size, maxFastCapacity, maxCapacity, direct, address, chunkPooled, chunkThreadLocal });
+        }
     }
 
     [Event(2, Level = EventLevel.Informational, Keywords = Keywords.FreeBuffer,
@@ -305,7 +309,9 @@ public sealed class BufferAllocatorEventSource : EventSource
     private void FreeBuffer(string allocatorType, int size, int maxFastCapacity, int maxCapacity, bool direct, long address)
     {
         if (Enabled(Keywords.FreeBuffer))
+        {
             WriteEvent(2, new object[] { allocatorType, size, maxFastCapacity, maxCapacity, direct, address });
+        }
     }
 
     [Event(3, Level = EventLevel.Informational, Keywords = Keywords.ReallocateBuffer,
@@ -314,7 +320,9 @@ public sealed class BufferAllocatorEventSource : EventSource
         bool direct, long address, int newCapacity)
     {
         if (Enabled(Keywords.ReallocateBuffer))
+        {
             WriteEvent(3, new object[] { allocatorType, size, maxFastCapacity, maxCapacity, direct, address, newCapacity });
+        }
     }
 
     // Original chunk metadata descriptions:
@@ -328,7 +336,9 @@ public sealed class BufferAllocatorEventSource : EventSource
     private void AllocateChunk(string allocatorType, int capacity, bool direct, long address, bool pooled, bool threadLocal)
     {
         if (Enabled(Keywords.AllocateChunk))
+        {
             WriteEvent(4, new object[] { allocatorType, capacity, direct, address, pooled, threadLocal });
+        }
     }
 
     [Event(5, Level = EventLevel.Informational, Keywords = Keywords.FreeChunk,
@@ -336,6 +346,8 @@ public sealed class BufferAllocatorEventSource : EventSource
     private void FreeChunk(string allocatorType, int capacity, bool direct, long address, bool pooled)
     {
         if (Enabled(Keywords.FreeChunk))
+        {
             WriteEvent(5, new object[] { allocatorType, capacity, direct, address, pooled });
+        }
     }
 }

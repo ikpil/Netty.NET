@@ -27,7 +27,9 @@ using Netty.NET.Common.Internal;
 namespace Netty.NET.Buffer.Tests;
 
 [CollectionDefinition(nameof(PooledBufferEventCollection), DisableParallelization = true)]
-public class PooledBufferEventCollection { }
+public class PooledBufferEventCollection
+{
+}
 
 [Collection(nameof(PooledBufferEventCollection))]
 public class PooledBufferEventTest
@@ -461,7 +463,9 @@ public class PooledBufferEventTest
         protected override void OnEventWritten(EventWrittenEventArgs args)
         {
             if (!ReferenceEquals(args.EventSource, _source))
+            {
                 return;
+            }
 
             var fields = args.PayloadNames.Zip(args.Payload).ToDictionary(x => x.First, x => x.Second);
             var record = new Record(args.EventId, args.EventName, fields);

@@ -206,8 +206,14 @@ public class ObjectCleanerNativeContractTest
         GC.KeepAlive(target);
     }
 
-    private sealed class Holder { internal object Target; }
-    private sealed class Counter { internal int Value; }
+    private sealed class Holder
+    {
+        internal object Target;
+    }
+    private sealed class Counter
+    {
+        internal int Value;
+    }
     private sealed class EqualTarget
     {
         public override bool Equals(object obj)

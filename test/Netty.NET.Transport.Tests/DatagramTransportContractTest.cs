@@ -41,7 +41,9 @@ public class DatagramTransportContractTest
         finally
         {
             if (channel != null)
+            {
                 await channel.CloseAsync();
+            }
 
             await group.StopAsync().WaitAsync(TimeSpan.FromSeconds(10));
         }
@@ -92,7 +94,9 @@ public class DatagramTransportContractTest
         finally
         {
             if (channel != null)
+            {
                 await channel.CloseAsync();
+            }
 
             await group.StopAsync().WaitAsync(TimeSpan.FromSeconds(10));
         }

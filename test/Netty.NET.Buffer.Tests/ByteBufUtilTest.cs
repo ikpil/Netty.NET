@@ -591,10 +591,12 @@ public class ByteBufUtilTest
         finally
         {
             foreach (ByteBuf copy in copies)
-        if (copy.RefCnt > 0)
-        {
-            copy.Release();
-        }
+            {
+                if (copy.RefCnt > 0)
+                {
+                    copy.Release();
+                }
+            }
         }
     }
 

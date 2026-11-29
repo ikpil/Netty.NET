@@ -950,7 +950,9 @@ public class ReadOnlyByteBufTest
             Assert.Equal(0x0302, view.GetShortLE(2));
 
             foreach (ByteBuf derived in new[] { view.Duplicate(), view.Slice(), view.Slice(2, 6) })
+            {
                 Assert.True(derived.IsReadOnly);
+            }
 
             foreach (bool force in new[] { false, true })
             {
@@ -975,14 +977,24 @@ public class ReadOnlyByteBufTest
     public static IEnumerable<object[]> DuplicateCapacityCases()
     {
         foreach (bool direct in new[] { false, true })
-        foreach (bool pooled in new[] { false, true })
-        foreach (bool readOnly in new[] { false, true })
-        foreach (bool retainSlice in new[] { false, true })
-        foreach (bool retainDuplicate in new[] { false, true })
-        for (int range = 0; range < 3; range++)
+        {
+            foreach (bool pooled in new[] { false, true })
+            {
+                foreach (bool readOnly in new[] { false, true })
+                {
+                    foreach (bool retainSlice in new[] { false, true })
+                    {
+                        foreach (bool retainDuplicate in new[] { false, true })
+                        {
+                            for (int range = 0; range < 3; range++)
                             {
                                 yield return [direct, pooled, readOnly, retainSlice, retainDuplicate, range];
                             }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -1151,7 +1163,9 @@ public class ReadOnlyByteBufTest
         try
         {
             for (int i = 0; i < 16; i++)
+            {
                 root.WriteByte(i);
+            }
 
             root.SetIndex(3, 13);
             ByteBuf view = root.AsReadOnly();

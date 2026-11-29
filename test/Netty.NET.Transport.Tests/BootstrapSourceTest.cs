@@ -205,7 +205,9 @@ public class BootstrapSourceTest
         }
     }
     [Sharable]
-    private sealed class DummyHandler : ChannelInboundHandlerAdapter { }
+    private sealed class DummyHandler : ChannelInboundHandlerAdapter
+    {
+    }
     private sealed class OptionOrderChannel(ConcurrentQueue<ChannelOption> options) : LocalChannel
     {
         protected override IChannelConfig NewConfig()

@@ -54,13 +54,15 @@ public sealed class ExecutorCompletion : IDisposable
         var weak = new WeakReference<ExecutorCompletion>(this);
 
         if (!operation.IsCompleted)
+        {
             operation.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(() =>
-            {
-                if (weak.TryGetTarget(out var observation))
-                {
-                    observation.OperationCompleted();
-                }
-            });
+                    {
+                        if (weak.TryGetTarget(out var observation))
+                        {
+                            observation.OperationCompleted();
+                        }
+                    });
+        }
     }
 
     /**
@@ -287,19 +289,25 @@ public sealed class ExecutorCompletion : IDisposable
         public void Run()
         {
             if (Interlocked.CompareExchange(ref _claim, 1, 0) == 0 && _owner.TryGetTarget(out var target))
+            {
                 target.Drain(this);
+            }
         }
 
         public void CancelForShutdown()
         {
             if (Interlocked.CompareExchange(ref _claim, 2, 0) == 0 && _owner.TryGetTarget(out var target))
+            {
                 target.DispatchFailed(this, null);
+            }
         }
 
         public void Reject(Exception error)
         {
             if (Interlocked.CompareExchange(ref _claim, 2, 0) == 0 && _owner.TryGetTarget(out var target))
+            {
                 target.DispatchFailed(this, error);
+            }
         }
     }
 }

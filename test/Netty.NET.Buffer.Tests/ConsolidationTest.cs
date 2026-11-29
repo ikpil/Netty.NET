@@ -41,13 +41,17 @@ public class ConsolidationTest
                 byte[] bytes = Encoding.ASCII.GetBytes(text);
 
                 if (padded)
+                {
                     bytes = new byte[] { 170 }.Concat(bytes).Append((byte)187).ToArray();
+                }
 
                 bool direct = kind == 1 || kind == 2 && Leaves.Count % 2 == 1;
                 ByteBuf b = direct ? new UnpooledDirectByteBuf(bytes.Length, bytes.Length, Native).WriteBytes(bytes) : Unpooled.WrappedBuffer(bytes);
 
                 if (padded)
+                {
                     b.SetIndex(1, bytes.Length - 1);
+                }
 
                 Leaves.Add(b);
                 return b;
@@ -81,7 +85,9 @@ public class ConsolidationTest
         public void Dispose()
         {
             if (Current.RefCnt > 0)
+            {
                 Current.Release();
+            }
 
             Assert.All(Leaves, leaf => Assert.Equal(0, leaf.RefCnt));
             Assert.All(Nodes, node => Assert.Equal(0, node.RefCnt));
@@ -170,7 +176,9 @@ public class ConsolidationTest
         try
         {
             foreach (ByteBuf leaf in graph.Leaves)
+            {
                 leaf.SetIndex(0, 1);
+            }
 
             Assert.Equal(graph.Expected, current.ToString(0, 20, Encoding.ASCII));
             graph.Leaves[0].SetByte(1, 'z');

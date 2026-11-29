@@ -118,7 +118,9 @@ public class NioEventLoopSourceTest
             // times before we see the right number of registered chanels.
             // CLR registration is tracked directly; keep the original polling/owner barrier.
             while ((registered = await RegisteredChannels(loop)) == 2)
+            {
                 await Task.Delay(50, TestContext.Current.CancellationToken);
+            }
 
             Assert.Equal(1, registered);
         }

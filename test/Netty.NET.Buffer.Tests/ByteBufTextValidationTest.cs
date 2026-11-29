@@ -67,10 +67,14 @@ public class ByteBufTextValidationTest
     public void OriginalUtf8AsciiAndGeneralDecoderVectors(int kind)
     {
         foreach (string hex in OriginalValidUtf8)
+        {
             Check(kind, hex, Encoding.UTF8, true);
+        }
 
         foreach (string hex in OriginalInvalidUtf8)
+        {
             Check(kind, hex, Encoding.UTF8, false);
+        }
 
         Check(kind, "0001377F", Encoding.ASCII, true);
         Check(kind, "80FF", Encoding.ASCII, false);
@@ -170,10 +174,14 @@ public class ByteBufTextValidationTest
             b.SetIndex(0, 4);
 
             foreach (var (index, length) in new[] { (4, 0), (0, 4), (1, 3) })
+            {
                 Assert.True(ByteBufUtil.IsText(b, index, length, Encoding.ASCII));
+            }
 
             foreach (var (index, length) in new[] { (4, 1), (-1, 2), (3, -1), (3, -2), (5, 0), (1, 5), (int.MaxValue, 1), (1, int.MaxValue) })
+            {
                 Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.IsText(b, index, length, Encoding.ASCII));
+            }
 
             b.SetIndex(2, 4).MarkReaderIndex().MarkWriterIndex();
             Assert.True(ByteBufUtil.IsText(b, Encoding.UTF8));

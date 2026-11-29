@@ -83,10 +83,12 @@ public class ByteBufEndianTest
     public static IEnumerable<object[]> Cases()
     {
         for (int kind = 0; kind < 7; kind++)
+        {
             foreach (bool little in new[] { false, true })
             {
                 yield return [kind, little];
             }
+        }
     }
 
     private sealed class Storage : IDisposable
@@ -124,7 +126,9 @@ public class ByteBufEndianTest
         public void Dispose()
         {
             if (Buffer.RefCnt > 0)
+            {
                 Buffer.Release();
+            }
 
             _pooled?.Dispose();
             _adaptive?.Dispose();
@@ -142,7 +146,9 @@ public class ByteBufEndianTest
         ulong value = 0;
 
         for (int i = 0; i < bytes.Length; i++)
+        {
             value = (value << 8) | bytes[little ? bytes.Length - 1 - i : i];
+        }
 
         int shift = 64 - bytes.Length * 8;
         return unchecked((long)(value << shift)) >> shift;
@@ -269,6 +275,7 @@ public class ByteBufEndianTest
         ByteBuf b = storage.Buffer;
 
         foreach (int width in new[] { 2, 3, 4, 8 })
+        {
             foreach (ulong value in new ulong[] { 0, 1, 0x7fffffffffffffff, 0x8000000000000000, ulong.MaxValue, 0x0123456789abcdef })
             {
                 byte[] expected = Wire(value, width, little);
@@ -279,7 +286,9 @@ public class ByteBufEndianTest
                 Assert.Equal(13, b.WriterIndex);
 
                 foreach (bool accessLittle in new[] { false, true })
+                {
                     Assert.Equal(Signed(expected, accessLittle), Get(b, 1, width, accessLittle));
+                }
 
                 ulong mask = width == 8 ? ulong.MaxValue : (1UL << (width * 8)) - 1;
                 ulong unsigned = width switch
@@ -300,6 +309,7 @@ public class ByteBufEndianTest
                 Assert.Equal(width + 2, b.WriterIndex);
                 Assert.Equal(1, b.RefCnt);
             }
+        }
     }
 
     [Theory] [MemberData(nameof(Cases))]
@@ -313,18 +323,26 @@ public class ByteBufEndianTest
             float value = BitConverter.Int32BitsToSingle(unchecked((int)bits));
 
             if (little)
+            {
                 b.SetFloatLE(1, value);
+            }
             else
+            {
                 b.SetFloat(1, value);
+            }
 
             Assert.Equal(Wire(bits, 4, little), ByteBufUtil.GetBytes(b, 1, 4));
             Assert.Equal(bits, unchecked((uint)BitConverter.SingleToInt32Bits(little ? b.GetFloatLE(1) : b.GetFloat(1))));
             b.Clear();
 
             if (little)
+            {
                 b.WriteFloatLE(value);
+            }
             else
+            {
                 b.WriteFloat(value);
+            }
 
             Assert.Equal(bits, unchecked((uint)BitConverter.SingleToInt32Bits(little ? b.ReadFloatLE() : b.ReadFloat())));
         }
@@ -334,18 +352,26 @@ public class ByteBufEndianTest
             double value = BitConverter.Int64BitsToDouble(unchecked((long)bits));
 
             if (little)
+            {
                 b.SetDoubleLE(1, value);
+            }
             else
+            {
                 b.SetDouble(1, value);
+            }
 
             Assert.Equal(Wire(bits, 8, little), ByteBufUtil.GetBytes(b, 1, 8));
             Assert.Equal(bits, unchecked((ulong)BitConverter.DoubleToInt64Bits(little ? b.GetDoubleLE(1) : b.GetDouble(1))));
             b.Clear();
 
             if (little)
+            {
                 b.WriteDoubleLE(value);
+            }
             else
+            {
                 b.WriteDouble(value);
+            }
 
             Assert.Equal(bits, unchecked((ulong)BitConverter.DoubleToInt64Bits(little ? b.ReadDoubleLE() : b.ReadDouble())));
         }
@@ -353,17 +379,25 @@ public class ByteBufEndianTest
         foreach (char unit in new[] { '\0', '\u0080', '\ud800', '\udfff', '\uffff' })
         {
             if (little)
+            {
                 b.SetShortLE(1, unit);
+            }
             else
+            {
                 b.SetChar(1, unit);
+            }
 
             Assert.Equal(unit, little ? (char)b.GetUnsignedShortLE(1) : b.GetChar(1));
             b.Clear();
 
             if (little)
+            {
                 b.WriteShortLE(unit);
+            }
             else
+            {
                 b.WriteChar(unit);
+            }
 
             Assert.Equal(unit, little ? (char)b.ReadUnsignedShortLE() : b.ReadChar());
         }

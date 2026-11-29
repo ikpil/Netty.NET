@@ -30,9 +30,15 @@ public class PoolChunkRunTest
     public static IEnumerable<object[]> Configurations()
     {
         foreach (int shifts in new[] { 12, 13, 16 })
+        {
             foreach (int order in new[] { 0, 4, 8, 14 })
+            {
                 foreach (int alignment in new[] { 0, 64 })
+                {
                     yield return new object[] { shifts, order, alignment };
+                }
+            }
+        }
     }
 
     [Fact]
@@ -132,7 +138,9 @@ public class PoolChunkRunTest
         long[] handles = Enumerable.Range(0, 16).Select(_ => chunk.AllocateRun(4096)).ToArray();
 
         foreach (int i in new[] { 10, 4, 8, 2 })
+        {
             chunk.FreeRun(handles[i]);
+        }
 
         foreach (int expected in new[] { 2, 4, 8, 10 })
         {
@@ -142,7 +150,9 @@ public class PoolChunkRunTest
         }
 
         foreach (long handle in handles)
+        {
             chunk.FreeRun(handle);
+        }
 
         Assert.Equal(chunk.ChunkSize, chunk.FreeBytes);
     }
@@ -154,7 +164,9 @@ public class PoolChunkRunTest
         long[] h = Enumerable.Range(0, 32).Select(_ => chunk.AllocateRun(4096)).ToArray();
 
         foreach (int i in new[] { 2, 8, 14, 20, 26 })
+        {
             chunk.FreeRun(h[i]);
+        }
 
         // Freeing 15 must remove offset 14 even though offset 2 is the minimum queue entry.
         chunk.FreeRun(h[15]);
@@ -163,8 +175,12 @@ public class PoolChunkRunTest
         var freed = new HashSet<int> { 2, 8, 14, 15, 20, 26 };
 
         for (int i = 0; i < h.Length; i++)
-        if (!freed.Contains(i))
-            chunk.FreeRun(h[i]);
+        {
+            if (!freed.Contains(i))
+            {
+                chunk.FreeRun(h[i]);
+            }
+        }
 
         chunk.FreeRun(merged);
         Assert.Equal(chunk.ChunkSize, chunk.FreeBytes);
@@ -177,14 +193,18 @@ public class PoolChunkRunTest
         long[] h = Enumerable.Range(0, 8).Select(_ => chunk.AllocateRun(4096)).ToArray();
 
         foreach (int i in new[] { 0, 2, 4, 6 })
+        {
             chunk.FreeRun(h[i]);
+        }
 
         Assert.Equal(4 * 4096, chunk.FreeBytes);
         Assert.Equal(-1L, chunk.AllocateRun(2 * 4096));
         Assert.Equal(50, chunk.Usage);
 
         foreach (int i in new[] { 1, 3, 5, 7 })
+        {
             chunk.FreeRun(h[i]);
+        }
 
         Assert.Equal(chunk.ChunkSize, chunk.FreeBytes);
     }
@@ -200,7 +220,9 @@ public class PoolChunkRunTest
         PoolChunk chunk = Create(8);
 
         if (freePages < 256)
+        {
             chunk.AllocateRun((256 - freePages) * 4096);
+        }
 
         Assert.Equal(expectedUsage, chunk.Usage);
         Assert.Equal(freePages * 4096, chunk.FreeBytes);
@@ -211,11 +233,17 @@ public class PoolChunkRunTest
         var values = new List<int>();
 
         for (int n = 1; n <= Math.Min(4, total); n++)
+        {
             values.Add(n);
+        }
 
         for (int basis = 4; basis < total; basis *= 2)
+        {
             for (int delta = 1; delta <= 4; delta++)
+            {
                 values.Add(basis + basis / 4 * delta);
+            }
+        }
 
         return values;
     }
@@ -236,7 +264,9 @@ public class PoolChunkRunTest
             int start = i;
 
             while (i < occupied.Length && !occupied[i])
+            {
                 i++;
+            }
 
             int floor = classes.FindLastIndex(n => n <= i - start);
             if (floor >= ceiling && floor < bestBucket)
@@ -268,7 +298,9 @@ public class PoolChunkRunTest
                 chunk.FreeRun(item.Handle);
 
                 for (int p = 0; p < item.Pages; p++)
+                {
                     occupied[item.Offset + p] = false;
+                }
 
                 live.RemoveAt(i);
             }
@@ -279,7 +311,9 @@ public class PoolChunkRunTest
                 long handle = chunk.AllocateRun(count << shifts);
 
                 if (expectedOffset < 0)
+                {
                     Assert.Equal(-1L, handle);
+                }
                 else
                 {
                     Assert.Equal(expectedOffset, PoolChunk.RunOffset(handle));
@@ -303,7 +337,9 @@ public class PoolChunkRunTest
         }
 
         foreach (var item in live)
+        {
             chunk.FreeRun(item.Handle);
+        }
 
         Assert.Equal(chunk.ChunkSize, chunk.FreeBytes);
         long whole = chunk.AllocateRun(chunk.ChunkSize);
@@ -326,7 +362,9 @@ public class PoolChunkRunTest
                 int offset = PoolChunk.RunOffset(handle);
 
                 lock (gate)
+                {
                     Assert.True(active.Add(offset));
+                }
 
                 Assert.InRange(chunk.FreeBytes, 0, chunk.ChunkSize);
 
@@ -369,10 +407,14 @@ public class PoolChunkRunTest
         PoolChunk chunk = Create();
 
         foreach (int size in new[] { -4096, 0, 1, 4095, 4097, chunk.ChunkSize + 4096 })
+        {
             Assert.Throws<ArgumentOutOfRangeException>(() => chunk.AllocateRun(size));
+        }
 
         foreach (long handle in new[] { -1L, 0L, 1L << 33, (1L << 34), (17L << 34) | (1L << 33), (1L << 34) | (1L << 33) | (1L << 32), (1L << 34) | (1L << 33) | 1 })
+        {
             Assert.Throws<ArgumentOutOfRangeException>(() => chunk.FreeRun(handle));
+        }
 
         Assert.Equal(chunk.ChunkSize, chunk.FreeBytes);
         long whole = chunk.AllocateRun(chunk.ChunkSize);

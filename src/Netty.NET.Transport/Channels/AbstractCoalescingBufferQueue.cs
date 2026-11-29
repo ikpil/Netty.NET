@@ -73,7 +73,9 @@ public abstract class AbstractCoalescingBufferQueue
         buffer.Touch();
 
         if (producer != null)
+        {
             _pairs.AddFirst(producer);
+        }
 
         _pairs.AddFirst(buffer);
         IncrementReadableBytes(buffer.ReadableBytes);
@@ -124,7 +126,9 @@ public abstract class AbstractCoalescingBufferQueue
         _pairs.AddLast(buffer);
 
         if (completion != null)
+        {
             _pairs.AddLast(completion);
+        }
 
         IncrementReadableBytes(buffer.ReadableBytes);
     }
@@ -133,7 +137,9 @@ public abstract class AbstractCoalescingBufferQueue
     {
         var first = _pairs.First;
         if (first == null)
+        {
             return null;
+        }
 
         _pairs.RemoveFirst();
         return first.Value;
@@ -148,12 +154,16 @@ public abstract class AbstractCoalescingBufferQueue
     {
         ArgumentNullException.ThrowIfNull(aggregateProducer);
         if (Poll() is not ByteBuf result)
+        {
             return null;
+        }
 
         DecrementReadableBytes(result.ReadableBytes);
 
         if (_pairs.First?.Value is TaskCompletionSource or Action<Task>)
+        {
             Attach(aggregateProducer, Poll());
+        }
 
         ReconcileReadableBytes();
         return result;
@@ -193,7 +203,9 @@ public abstract class AbstractCoalescingBufferQueue
             {
                 object entry = Poll();
                 if (entry == null)
+                {
                     break;
+                }
 
                 // fast-path vs abstract type
                 if (entry is ByteBuf buffer)
@@ -225,12 +237,16 @@ public abstract class AbstractCoalescingBufferQueue
                         result = bytes == 0 ? buffer : ComposeFirst(allocator, buffer, bufferBytes + bytes);
                     }
                     else
+                    {
                         result = Compose(allocator, result, buffer);
+                    }
 
                     entryBuffer = null;
                 }
                 else
+                {
                     Attach(aggregateProducer, entry);
+                }
             }
         }
         catch (Exception error)
@@ -242,7 +258,9 @@ public abstract class AbstractCoalescingBufferQueue
 
             // Poll the next element if it's a listener that belongs to the ByteBuf.
             if (_pairs.First?.Value is TaskCompletionSource or Action<Task>)
+            {
                 Attach(aggregateProducer, Poll());
+            }
 
             ReferenceCountUtil.SafeRelease(entryBuffer);
             ReferenceCountUtil.SafeRelease(result);
@@ -283,7 +301,9 @@ public abstract class AbstractCoalescingBufferQueue
     private static void NotifySafely(object completion, Task operation)
     {
         if (completion == null)
+        {
             return;
+        }
 
         try
         {
@@ -317,7 +337,9 @@ public abstract class AbstractCoalescingBufferQueue
         {
             object entry = Poll();
             if (entry == null)
+            {
                 break;
+            }
 
             try
             {
@@ -334,16 +356,22 @@ public abstract class AbstractCoalescingBufferQueue
             catch (Exception error)
             {
                 if (pending == null)
+                {
                     pending = error;
+                }
                 else
+                {
                     Logger.Info("Throwable being suppressed because another Throwable is already pending", error);
+                }
             }
         }
 
         _ = failed.Exception;
         ReconcileReadableBytes();
         if (pending != null)
+        {
             throw new InvalidOperationException("A buffer completion callback failed.", pending);
+        }
     }
 
     /**
@@ -355,7 +383,9 @@ public abstract class AbstractCoalescingBufferQueue
         ArgumentNullException.ThrowIfNull(destination);
 
         foreach (var entry in _pairs)
+        {
             destination._pairs.AddLast(entry);
+        }
 
         destination.IncrementReadableBytes(_readableBytes);
     }
@@ -409,15 +439,21 @@ public abstract class AbstractCoalescingBufferQueue
             catch (Exception error)
             {
                 if (pending == null)
+                {
                     pending = error;
+                }
                 else
+                {
                     Logger.Info("Throwable being suppressed because another Throwable is already pending", error);
+                }
             }
         }
 
         ReconcileReadableBytes();
         if (pending != null)
+        {
             throw new InvalidOperationException("Writing queued buffers failed.", pending);
+        }
 
         return Task.WhenAll(writes);
     }
@@ -453,7 +489,9 @@ public abstract class AbstractCoalescingBufferQueue
             if (completion != null)
             {
                 if (ctx.Executor.InEventLoop())
+                {
                     NotifySafely(completion, operation);
+                }
                 else
                 {
                     try
@@ -465,7 +503,9 @@ public abstract class AbstractCoalescingBufferQueue
                         // A completion bridge must never leave a native producer pending if its executor
                         // has already stopped. The returned write task also reports the dispatch failure.
                         if (completion is TaskCompletionSource producer)
+                        {
                             producer.TrySetException(error);
+                        }
 
                         throw;
                     }
@@ -568,7 +608,9 @@ public abstract class AbstractCoalescingBufferQueue
     {
         long next = (long)_readableBytes + increment;
         if (next > int.MaxValue)
+        {
             throw new InvalidOperationException("buffer queue length overflow: " + _readableBytes.ToString(CultureInfo.InvariantCulture) + " + " + increment.ToString(CultureInfo.InvariantCulture));
+        }
 
         _readableBytes = (int)next;
         _tracker?.IncrementPendingOutboundBytes(increment);

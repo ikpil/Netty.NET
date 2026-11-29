@@ -124,7 +124,9 @@ public class SocketHalfClosedContractTest
         var unflushedError = await Record.ExceptionAsync(() => unflushed);
 
         foreach (var buffer in buffers)
+        {
             Assert.Equal(0, buffer.RefCnt);
+        }
 
         await channel.EventLoop.SubmitAsync(() =>
         {

@@ -265,9 +265,13 @@ public class SocketFileRegionContractTest
         public async ValueTask DisposeAsync()
         {
             if (Channel != null)
+            {
                 await Channel.CloseAsync();
+            }
             else
+            {
                 OwnedSocket?.Dispose();
+            }
 
             Peer?.Dispose();
             _listener.Stop();

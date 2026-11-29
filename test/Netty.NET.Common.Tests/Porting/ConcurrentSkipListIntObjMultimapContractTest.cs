@@ -133,7 +133,9 @@ public class ConcurrentSkipListIntObjMultimapContractTest
             ConcurrentSkipListIntObjMultimap<object>.IntEntry entry;
 
             while ((entry = map.PollCeilingEntry(0)) != null)
-                Assert.True(claimed.TryAdd((int) entry.GetValue(), 0));
+            {
+                Assert.True(claimed.TryAdd((int)entry.GetValue(), 0));
+            }
         }, TestContext.Current.CancellationToken)).ToArray();
         await Task.WhenAll(consumers);
         Assert.Equal(2000, claimed.Count);
@@ -147,15 +149,21 @@ public class ConcurrentSkipListIntObjMultimapContractTest
         var map = new ConcurrentSkipListIntObjMultimap<object>(-1);
 
         for (int i = 0; i < 1000; i++)
+        {
             map.Put(i % 31, i);
+        }
 
         var owned = new ConcurrentDictionary<int, byte>();
         await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() =>
         {
             // Weakly consistent iteration: an entry is only a candidate until Remove(key, value) succeeds.
             foreach (var entry in map)
+            {
                 if (map.Remove(entry.GetKey(), entry.GetValue()))
-                    Assert.True(owned.TryAdd((int) entry.GetValue(), 0));
+                {
+                    Assert.True(owned.TryAdd((int)entry.GetValue(), 0));
+                }
+            }
         }, TestContext.Current.CancellationToken)));
         Assert.Equal(1000, owned.Count);
         Assert.True(map.IsEmpty());
@@ -191,13 +199,19 @@ public class ConcurrentSkipListIntObjMultimapContractTest
             {
                 var entry = map.PollFirstEntry();
                 if (entry != null)
-                    Assert.True(claimed.TryAdd((int) entry.GetValue(), 0));
+                {
+                    Assert.True(claimed.TryAdd((int)entry.GetValue(), 0));
+                }
                 // Recheck emptiness after publication finishes; an earlier
                 // failed take can precede the final published entry.
                 else if (publishing.IsCompleted && map.IsEmpty())
+                {
                     break;
+                }
                 else
+                {
                     await Task.Yield();
+                }
             }
         }, TestContext.Current.CancellationToken)).ToArray();
         await publishing;

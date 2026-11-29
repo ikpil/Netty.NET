@@ -120,7 +120,9 @@ internal static class NetUtilInitializations
             }
 
             if (null != loopbackAddr)
+            {
                 break;
+            }
         }
 
         // If failed to find the loopback interface from its INET address, fall back to isLoopback().
@@ -144,7 +146,9 @@ internal static class NetUtilInitializations
                         }
 
                         if (null != loopbackAddr)
+                        {
                             break;
+                        }
                     }
                 }
                 catch (NetworkInformationException e)

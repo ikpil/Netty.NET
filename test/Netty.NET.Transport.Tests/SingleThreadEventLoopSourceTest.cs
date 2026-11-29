@@ -42,13 +42,17 @@ public class SingleThreadEventLoopSourceTest : IAsyncLifetime
     public async ValueTask DisposeAsync()
     {
         foreach (var loop in new SingleThreadEventLoop[] { _a, _b, _c })
+        {
             if (!loop.IsShuttingDown())
             {
                 _ = loop.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
             }
+        }
 
         foreach (var loop in new SingleThreadEventLoop[] { _a, _b, _c })
+        {
             await loop.TerminationFuture.WaitAsync(TimeSpan.FromSeconds(10));
+        }
 
         Assert.Equal(1, _a.CleanedUp);
     }
@@ -234,7 +238,9 @@ public class SingleThreadEventLoopSourceTest : IAsyncLifetime
         var values = timestamps.ToArray();
 
         for (int i = 1; i < values.Length; i++)
+        {
             Assert.True(Stopwatch.GetElapsedTime(values[i - 1], values[i]) >= TimeSpan.FromMilliseconds(150));
+        }
     }
 
     [Fact(Timeout = 10000)]

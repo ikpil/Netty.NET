@@ -148,9 +148,13 @@ public class ByteBufComparisonTest
 
         // Prevent overflow / underflow
         if (value[0] == 0)
+        {
             value[0]++;
+        }
         else if (value[0] == 255)
+        {
             value[0]--;
+        }
 
         ByteBuf a = Owner(kind, value.ToArray());
 

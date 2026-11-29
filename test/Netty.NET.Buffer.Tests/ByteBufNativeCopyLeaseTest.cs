@@ -46,7 +46,9 @@ public class ByteBufNativeCopyLeaseTest
             Maximum = maxCapacity;
             Callback?.Invoke();
             if (FailAllocation)
+            {
                 throw Error;
+            }
 
             return Last = new Target(this, initialCapacity, maxCapacity);
         }
@@ -61,7 +63,9 @@ public class ByteBufNativeCopyLeaseTest
             allocator.Input = source.ToArray();
             base.WriteBytes(source);
             if (allocator.FailWrite)
+            {
                 throw allocator.Error;
+            }
 
             return this;
         }
@@ -124,11 +128,15 @@ public class ByteBufNativeCopyLeaseTest
     public static IEnumerable<object[]> PortableCases()
     {
         for (int form = 0; form < 7; ++form)
-        for (int range = 0; range < 5; ++range)
-        for (int failure = 0; failure < 3; ++failure)
+        {
+            for (int range = 0; range < 5; ++range)
+            {
+                for (int failure = 0; failure < 3; ++failure)
                 {
                     yield return [form, range, failure];
                 }
+            }
+        }
     }
 
     // UnpooledDirectByteBuf.copy duplicates a read source, then calls the allocator's
@@ -214,10 +222,12 @@ public class ByteBufNativeCopyLeaseTest
     public static IEnumerable<object[]> LeaseCases()
     {
         foreach (int form in new[] { 0, 2, 3, 4, 5, 6 })
-        for (int action = 0; action < 4; ++action)
+        {
+            for (int action = 0; action < 4; ++action)
             {
                 yield return [form, action];
             }
+        }
     }
 
     // CLR-specific lifetime contract: an already borrowed native span must stay

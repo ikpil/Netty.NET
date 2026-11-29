@@ -43,11 +43,13 @@ public class ByteVisitorContractTest
         };
 
         foreach (var predicate in predicates)
+        {
             for (int value = 0; value <= byte.MaxValue; value++)
             {
                 bool member = Array.IndexOf(predicate.Stops, (byte)value) >= 0;
                 Assert.Equal(predicate.Inverted ? member : !member, predicate.Visitor((byte)value));
             }
+        }
     }
 
     [Fact]

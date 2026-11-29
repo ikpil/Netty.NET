@@ -40,8 +40,10 @@ public class DirectByteBufTest : HeapByteBufTest
         try
         {
             foreach (ByteBuf buffer in new[] { direct, heap })
+            {
                 buffer.WriteByte(0xFF).WriteShortLE(0xFEDC).WriteMedium(0xABCDEF)
-                    .WriteIntLE(unchecked((int)0xFEDCBA98)).WriteLong(long.MinValue).WriteDoubleLE(-0.0);
+                                .WriteIntLE(unchecked((int)0xFEDCBA98)).WriteLong(long.MinValue).WriteDoubleLE(-0.0);
+            }
 
             Assert.True(direct.IsDirect);
             Assert.Equal(heap.ReadableMemory.ToArray(), direct.ReadableMemory.ToArray());

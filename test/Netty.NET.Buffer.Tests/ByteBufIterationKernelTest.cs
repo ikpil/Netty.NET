@@ -33,7 +33,9 @@ public class ByteBufIterationKernelTest
         {
             ++Indexed;
             if (RejectIndexed)
+            {
                 throw Error;
+            }
         }
 
         public byte Get()
@@ -108,12 +110,18 @@ public class ByteBufIterationKernelTest
     public static IEnumerable<object[]> OwnerCases()
     {
         foreach (bool direct in new[] { false, true })
-        foreach (bool descending in new[] { false, true })
-        foreach (bool indexed in new[] { false, true })
-        for (int scenario = 0; scenario < 6; ++scenario)
+        {
+            foreach (bool descending in new[] { false, true })
+            {
+                foreach (bool indexed in new[] { false, true })
+                {
+                    for (int scenario = 0; scenario < 6; ++scenario)
                     {
                         yield return [direct, descending, indexed, scenario];
                     }
+                }
+            }
+        }
     }
 
     // AbstractByteBuf's readable loops do not call the indexed virtual overload.
@@ -229,11 +237,15 @@ public class ByteBufIterationKernelTest
     public static IEnumerable<object[]> ViewCases()
     {
         foreach (bool direct in new[] { false, true })
-        foreach (bool descending in new[] { false, true })
-        for (int kind = 0; kind < 6; ++kind)
+        {
+            foreach (bool descending in new[] { false, true })
+            {
+                for (int kind = 0; kind < 6; ++kind)
                 {
                     yield return [direct, descending, kind];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -333,12 +345,18 @@ public class ByteBufIterationKernelTest
     public static IEnumerable<object[]> ReleaseCases()
     {
         foreach (bool direct in new[] { false, true })
-        foreach (bool descending in new[] { false, true })
-        foreach (bool indexed in new[] { false, true })
-        foreach (bool stop in new[] { false, true })
+        {
+            foreach (bool descending in new[] { false, true })
+            {
+                foreach (bool indexed in new[] { false, true })
+                {
+                    foreach (bool stop in new[] { false, true })
                     {
                         yield return [direct, descending, indexed, stop];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -364,9 +382,13 @@ public class ByteBufIterationKernelTest
             }
 
             if (stop)
+            {
                 Assert.Equal(descending ? indexed ? 5 : 6 : indexed ? 2 : 1, Invoke());
+            }
             else
+            {
                 Assert.Throws<IllegalReferenceCountException>(() => Invoke());
+            }
 
             Assert.Equal(1, visits);
             Assert.Equal(indexed ? 1 : 0, calls.Indexed);

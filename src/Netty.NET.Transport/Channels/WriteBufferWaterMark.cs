@@ -58,7 +58,9 @@ public sealed class WriteBufferWaterMark
         {
             ArgumentOutOfRangeException.ThrowIfNegative(low);
             if (high < low)
+            {
                 throw new ArgumentOutOfRangeException(nameof(high), "High water mark cannot be less than low water mark.");
+            }
         }
 
         _low = low;

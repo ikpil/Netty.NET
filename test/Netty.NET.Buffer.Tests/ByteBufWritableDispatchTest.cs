@@ -140,11 +140,15 @@ public class ByteBufWritableDispatchTest
     public static IEnumerable<object[]> Cases()
     {
         for (int backing = 0; backing < 3; backing++)
-        for (int facade = 0; facade < (backing == 2 ? 3 : 2); facade++)
-        for (int operation = 0; operation < 9; operation++)
+        {
+            for (int facade = 0; facade < (backing == 2 ? 3 : 2); facade++)
+            {
+                for (int operation = 0; operation < 9; operation++)
                 {
                     yield return [backing, facade, operation];
                 }
+            }
+        }
     }
 
     [Theory]

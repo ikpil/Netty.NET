@@ -29,11 +29,15 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
     public static IEnumerable<object[]> OperationCases()
     {
         for (int kind = 0; kind < 3; ++kind)
+        {
             for (int depth = 0; depth < 2; ++depth)
+            {
                 for (int op = 0; op < 152; ++op)
                 {
                     yield return [kind, depth, op];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -82,7 +86,9 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
     private static string Run(CompositeByteBuf cb, int op, out ByteBuf view)
     {
         if (op < 123)
+        {
             return Execute(cb, op, out view);
+        }
 
         view = null;
         string result = "ok";
@@ -149,9 +155,11 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
                     var s=new StringBuilder();
 
                     foreach(ByteBuf part in cb)
+                    {
                         s.Append(part.Capacity).Append(":").Append(ByteBufUtil.HexDump(part)).Append(";");
+                    }
 
-                    result=s.ToString();
+                    result =s.ToString();
                     break;
                 }
             case 133:
@@ -194,9 +202,11 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
                     var s=new StringBuilder();
 
                     foreach(ByteBuf part in cb.Decompose(3,22))
+                    {
                         s.Append(ByteBufUtil.HexDump(part)).Append(";");
+                    }
 
-                    result=s.ToString();
+                    result =s.ToString();
                     break;
                 }
             case 140:
@@ -568,9 +578,13 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
             async Task Run(ValueTask pending)
             {
                 if (cancel)
+                {
                     await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await pending);
+                }
                 else
+                {
                     await pending;
+                }
             }
 
             await Run(b.GetBytesAsync(3, stream, 8, token));
@@ -579,12 +593,18 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
             Assert.Equal(2, tracker.Records);
 
             if (cancel)
+            {
                 Assert.Equal(2, b.ReaderIndex);
+            }
             else
+            {
                 Assert.Equal(10, b.ReaderIndex);
+            }
 
             if (cancel)
+            {
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await b.SetBytesAsync(3, stream, 8, token));
+            }
             else
             {
                 stream.Position = 0;
@@ -594,7 +614,9 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
             Assert.Equal(3, tracker.Records);
 
             if (cancel)
+            {
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await b.WriteBytesAsync(stream, 8, token));
+            }
             else
             {
                 stream.Position = 0;

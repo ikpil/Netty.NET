@@ -19,7 +19,9 @@ public class AsciiStringHashContractTest
             byte[] bytes = new byte[length + 22];
 
             for (int i = 0; i < bytes.Length; i++)
+            {
                 bytes[i] = unchecked((byte)(i * 73 + length * 17 + 128));
+            }
 
             AsciiString view = new AsciiString(bytes, 11, length, false);
             Assert.Equal(expected[length], view.GetHashCode(), "length=" + length);

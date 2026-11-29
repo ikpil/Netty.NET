@@ -54,9 +54,13 @@ public class AbstractCoalescingBufferQueueTest
         Assert.Equal(bytes.Length, queue.ReadableBytes);
 
         if (write)
+        {
             await queue.WriteAndRemoveAllAsync(channel.Pipeline.LastContext);
+        }
         else
+        {
             queue.ReleaseAndFailAll(new ClosedChannelException());
+        }
 
         var buffer = queue.Remove(channel.Alloc(), 128, new TaskCompletionSource());
         Assert.False(buffer.IsReadable());
@@ -129,7 +133,9 @@ public class AbstractCoalescingBufferQueueTest
             return Unpooled.EmptyBuffer;
         }
     }
-    private sealed class EmptyHandler : ChannelHandlerAdapter { }
+    private sealed class EmptyHandler : ChannelHandlerAdapter
+    {
+    }
     private sealed class ReleasingWriter : ChannelOutboundHandlerAdapter
     {
         public override Task WriteAsync(IChannelHandlerContext ctx, object msg, CancellationToken token)

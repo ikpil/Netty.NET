@@ -292,26 +292,28 @@ public class ByteBufAllocatedUtilTest
         Encoding[] encodings = { Encoding.UTF8, Encoding.ASCII, Encoding.Latin1, Encoding.Unicode, Encoding.BigEndianUnicode, Encoding.UTF32 };
 
         foreach (Encoding encoding in encodings)
-        foreach (string text in new[] { "", "NettyRocks", "A\u00e9\ud83d\ude00", "\ud800" })
         {
-            byte[] expected = encoding.GetBytes(text);
+            foreach (string text in new[] { "", "NettyRocks", "A\u00e9\ud83d\ude00", "\ud800" })
+            {
+                byte[] expected = encoding.GetBytes(text);
                 ByteBuf b = ByteBufUtil.EncodeString(a, text, encoding, 3);
 
-            try
-            {
-                Assert.Equal(expected.Length + 3, a.RequestedCapacity);
+                try
+                {
+                    Assert.Equal(expected.Length + 3, a.RequestedCapacity);
                     Assert.Equal(expected.Length + 3, b.Capacity);
-                Assert.Equal(expected, ByteBufUtil.GetBytes(b));
+                    Assert.Equal(expected, ByteBufUtil.GetBytes(b));
                     Assert.Equal(3, b.WritableBytes);
-                Assert.Equal(0, b.ReaderIndex);
+                    Assert.Equal(0, b.ReaderIndex);
                     Assert.Equal(expected.Length, b.WriterIndex);
                     Assert.Same(a, b.Alloc());
-                b.WriteBytes(new byte[] { 13, 10, 0 });
+                    b.WriteBytes(new byte[] { 13, 10, 0 });
                     Assert.Equal(expected.Concat(new byte[] { 13, 10, 0 }), ByteBufUtil.GetBytes(b));
-            }
-            finally
-            {
-                b.Release();
+                }
+                finally
+                {
+                    b.Release();
+                }
             }
         }
 
@@ -444,7 +446,9 @@ public class ByteBufAllocatedUtilTest
             RequestedCapacity = initial;
             RequestedCapacities.Add(initial);
             if (FailAllocation)
+            {
                 throw new InvalidOperationException("Deliberate allocation failure.");
+            }
 
             int capacity = checked(initial + ExtraCapacity);
             ByteBuf b;
@@ -454,13 +458,17 @@ public class ByteBufAllocatedUtilTest
                 var composite = new CompositeByteBuf(this, false);
 
                 if (capacity > 0)
+                {
                     composite.AddComponent(Unpooled.WrappedBuffer(new byte[capacity / 2]), true)
-                    .AddComponent(Unpooled.WrappedBuffer(new byte[capacity - capacity / 2]), true);
+                                    .AddComponent(Unpooled.WrappedBuffer(new byte[capacity - capacity / 2]), true);
+                }
 
                 b = composite.SetIndex(0, 0);
             }
             else
+            {
                 b = direct ? new UnpooledDirectByteBuf(this, capacity, max, Native) : new UnpooledHeapByteBuf(this, capacity, max);
+            }
 
             Last = ReadOnly ? b.AsReadOnly() : b;
             return Last;

@@ -27,7 +27,9 @@ public class LinkedHashSet<T> : ISet<T> where T : notnull
         : this(0, comparer)
     {
         foreach (var item in collection)
+        {
             Add(item);
+        }
     }
 
     // --- Core operations ---
@@ -35,7 +37,9 @@ public class LinkedHashSet<T> : ISet<T> where T : notnull
     public bool Add(T item)
     {
         if (_dictionary.ContainsKey(item))
+        {
             return false;
+        }
 
         var node = _linkedList.AddLast(item);
         _dictionary[item] = node;
@@ -50,7 +54,9 @@ public class LinkedHashSet<T> : ISet<T> where T : notnull
     public bool Remove(T item)
     {
         if (!_dictionary.TryGetValue(item, out var node))
+        {
             return false;
+        }
 
         _dictionary.Remove(item);
         _linkedList.Remove(node);
@@ -173,7 +179,9 @@ public class LinkedHashSet<T> : ISet<T> where T : notnull
         foreach (var item in other)
         {
             if (!Remove(item))
+            {
                 Add(item);
+            }
         }
     }
 
@@ -195,8 +203,12 @@ public class LinkedHashSet<T> : ISet<T> where T : notnull
         }
 
         foreach (var item in _dictionary.Keys)
+        {
             if (!otherSet.Contains(item))
+            {
                 return false;
+            }
+        }
 
         return true;
     }
@@ -213,8 +225,12 @@ public class LinkedHashSet<T> : ISet<T> where T : notnull
         }
 
         foreach (var item in other)
+        {
             if (!_dictionary.ContainsKey(item))
+            {
                 return false;
+            }
+        }
 
         return true;
     }
@@ -237,8 +253,12 @@ public class LinkedHashSet<T> : ISet<T> where T : notnull
         }
 
         foreach (var item in _dictionary.Keys)
+        {
             if (!otherSet.Contains(item))
+            {
                 return false;
+            }
+        }
 
         return true;
     }
@@ -270,8 +290,12 @@ public class LinkedHashSet<T> : ISet<T> where T : notnull
         }
 
         foreach (var item in other)
+        {
             if (_dictionary.ContainsKey(item))
+            {
                 return true;
+            }
+        }
 
         return false;
     }
@@ -294,8 +318,12 @@ public class LinkedHashSet<T> : ISet<T> where T : notnull
         }
 
         foreach (var item in _dictionary.Keys)
+        {
             if (!otherSet.Contains(item))
+            {
                 return false;
+            }
+        }
 
         return true;
     }
@@ -319,7 +347,9 @@ public class LinkedHashSet<T> : ISet<T> where T : notnull
             if (seen.Add(item))
             {
                 if (!_dictionary.ContainsKey(item))
+                {
                     return (false, seen.Count); // early exit
+                }
             }
         }
 

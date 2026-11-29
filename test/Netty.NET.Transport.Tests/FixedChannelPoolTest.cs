@@ -85,10 +85,14 @@ public class FixedChannelPoolTest
             handler.ContinueAcquire();
 
             if (pool != null)
+            {
                 await pool.CloseAsync();
+            }
 
             if (handler.Channel != null)
+            {
                 await handler.Channel.CloseAsync();
+            }
         }
     }
 
@@ -128,10 +132,14 @@ public class FixedChannelPoolTest
         finally
         {
             if (pool != null)
+            {
                 await pool.CloseAsync();
+            }
 
             if (channel != null)
+            {
                 await channel.CloseAsync();
+            }
         }
     }
 
@@ -164,10 +172,14 @@ public class FixedChannelPoolTest
             handler.ContinueAcquire();
 
             if (pool != null)
+            {
                 await pool.CloseAsync();
+            }
 
             if (handler.Channel != null)
+            {
                 await handler.Channel.CloseAsync();
+            }
         }
     }
 
@@ -413,10 +425,14 @@ public class FixedChannelPoolTest
         var channels = new List<IChannel>();
 
         for (int i = 0; i < totalChannels; i++)
+        {
             channels.Add(await pool.AcquireAsync());
+        }
 
         for (int i = 0; i < totalChannels; i++)
+        {
             await pool.ReleaseAsync(channels[i]);
+        }
 
         // test logic
         for (int i = 0; i < totalChannels; i++)
@@ -424,9 +440,13 @@ public class FixedChannelPoolTest
             var channel = await pool.AcquireAsync();
 
             if (lastInFirstOutOrdering)
+            {
                 Assert.Same(channel, channels[totalChannels - 1 - i]);
+            }
             else
+            {
                 Assert.Same(channel, channels[i]);
+            }
         }
 
         // close all
@@ -463,7 +483,9 @@ public class FixedChannelPoolTest
         public async ValueTask DisposeAsync()
         {
             if (Server != null)
+            {
                 await Server.CloseAsync();
+            }
 
             await Group.StopAsync().WaitAsync(TimeSpan.FromSeconds(5));
         }
@@ -482,11 +504,15 @@ public class FixedChannelPoolTest
         public override void ChannelAcquired(IChannel channel)
         {
             if (Interlocked.CompareExchange(ref _channel, channel, null) != null)
+            {
                 return;
+            }
 
             _channelAcquired.TrySetResult();
             if (!_continueAcquire.Wait(TimeSpan.FromSeconds(5)))
+            {
                 throw new TimeoutException("Timed out waiting to continue acquire");
+            }
         }
 
         internal Task AwaitChannelAcquiredAsync()

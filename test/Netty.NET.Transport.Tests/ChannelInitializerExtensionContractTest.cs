@@ -10,7 +10,9 @@ using Netty.NET.Transport.Channels.Local;
 namespace Netty.NET.Transport.Tests;
 
 [CollectionDefinition("Initializer extensions", DisableParallelization = true)]
-public class InitializerExtensionCollection { }
+public class InitializerExtensionCollection
+{
+}
 
 #pragma warning disable xUnit1051 // Independent group cleanup.
 [Collection("Initializer extensions")]
@@ -197,7 +199,9 @@ public class ChannelInitializerExtensionContractTest
             Assert.False(channel.IsRegistered);
             calls.Add(name);
             if (throws)
+            {
                 throw new InvalidOperationException("extension failure");
+            }
         }
     }
     private sealed class ChildObserver(Action observed) : ChannelInitializerExtension

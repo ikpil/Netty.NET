@@ -114,19 +114,28 @@ public class DefaultFileRegion : AbstractReferenceCounted, IFileRegion
     public virtual long TransferTo(Stream target, long position)
     {
         if (position < 0 || position > _count)
+        {
             throw new ArgumentOutOfRangeException(nameof(position));
+        }
 
         long count = _count - position;
         if (count == 0)
+        {
             return 0;
+        }
+
         if (RefCnt == 0)
+        {
             throw new IllegalReferenceCountException(0);
+        }
 
         // Call open to make sure fc is initialized. This is a no-oop if we called it before.
         Open();
         ArgumentNullException.ThrowIfNull(target);
         if (position > long.MaxValue - _position)
+        {
             throw new IOException("File region offset exceeds Int64 range.");
+        }
 
         long offset = _position + position;
         long written = 0;
@@ -140,11 +149,15 @@ public class DefaultFileRegion : AbstractReferenceCounted, IFileRegion
             {
                 int length = (int)Math.Min(count - written, buffer.Length);
                 if (written > long.MaxValue - offset)
+                {
                     throw new IOException("File region offset exceeds Int64 range.");
+                }
 
                 int read = RandomAccess.Read(_file.SafeFileHandle, buffer.AsSpan(0, length), offset + written);
                 if (read == 0)
+                {
                     break;
+                }
 
                 target.Write(buffer.AsSpan(0, read));
                 written += read;
@@ -172,7 +185,9 @@ public class DefaultFileRegion : AbstractReferenceCounted, IFileRegion
     {
         FileStream file = _file;
         if (file == null)
+        {
             return;
+        }
 
         _file = null;
 
@@ -213,19 +228,28 @@ public class DefaultFileRegion : AbstractReferenceCounted, IFileRegion
     internal long TransferTo(Socket target, long position)
     {
         if (position < 0 || position > _count)
+        {
             throw new ArgumentOutOfRangeException(nameof(position));
+        }
 
         long count = _count - position;
         if (count == 0)
+        {
             return 0;
+        }
+
         if (RefCnt == 0)
+        {
             throw new IllegalReferenceCountException(0);
+        }
 
         // Call open to make sure fc is initialized. This is a no-oop if we called it before.
         Open();
         ArgumentNullException.ThrowIfNull(target);
         if (position > long.MaxValue - _position)
+        {
             throw new IOException("File region offset exceeds Int64 range.");
+        }
 
         int length = (int)Math.Min(count, SocketTransferChunkSize);
         byte[] buffer = ArrayPool<byte>.Shared.Rent(length);
@@ -239,9 +263,13 @@ public class DefaultFileRegion : AbstractReferenceCounted, IFileRegion
                 int sent = target.Send(buffer, 0, read, SocketFlags.None, out SocketError error);
 
                 if (error == SocketError.WouldBlock)
+                {
                     sent = 0;
+                }
                 else if (error != SocketError.Success)
+                {
                     throw new SocketException((int)error);
+                }
 
                 written = sent;
             }
@@ -276,7 +304,9 @@ public class DefaultFileRegion : AbstractReferenceCounted, IFileRegion
         long size = RandomAccess.GetLength(region._file.SafeFileHandle);
         // The requested end is independent of the relative transfer position. Compare without overflowing Int64.
         if (region._position > size || region._count > size - region._position)
+        {
             throw new IOException("Underlying file size " + size.ToString(CultureInfo.InvariantCulture) + " smaller then requested count "
-                + region._count.ToString(CultureInfo.InvariantCulture));
+                        + region._count.ToString(CultureInfo.InvariantCulture));
+        }
     }
 }

@@ -116,8 +116,10 @@ public class DerivedByteBufBulkTest
             Root.SetIndex(2, 14).MarkReaderIndex().MarkWriterIndex();
 
             if (kind is >= 5 and <= 9)
+            {
                 Owner = kind is 6 or 8 ? PooledDerivedByteBuf.NewDuplicate(Root, Root, 2, 14)
-                    : PooledDerivedByteBuf.NewSlice(Root, Root, 3, 10);
+                                : PooledDerivedByteBuf.NewSlice(Root, Root, 3, 10);
+            }
 
             View = kind switch
             {
@@ -187,7 +189,9 @@ public class DerivedByteBufBulkTest
         public void Dispose()
         {
             if (_owner != null)
+            {
                 Assert.True(_owner.Release());
+            }
         }
     }
     private static byte[] Snapshot(Storage s)
@@ -230,12 +234,18 @@ public class DerivedByteBufBulkTest
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int kind = 0; kind < 11; kind++)
-        foreach (bool input in new[] { false, true })
-        for (int storage = 0; storage < 4; storage++)
+        {
+            for (int kind = 0; kind < 11; kind++)
+            {
+                foreach (bool input in new[] { false, true })
+                {
+                    for (int storage = 0; storage < 4; storage++)
                     {
                         yield return [direct, kind, input, storage];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -263,9 +273,13 @@ public class DerivedByteBufBulkTest
         Observed(s, p, input, s.Offset + 2, 4);
 
         if (input)
+        {
             peer.AsSpan(4, 3).CopyTo(expected.AsSpan(s.Offset + 2));
+        }
         else
+        {
             expected.AsSpan(s.Offset + 2, 3).CopyTo(peer.AsSpan(4));
+        }
 
         Assert.Equal(expected, Snapshot(s));
         Assert.Equal(peer, p.Snapshot());
@@ -291,9 +305,13 @@ public class DerivedByteBufBulkTest
         Observed(s, p, input, s.Offset + (input ? 3 : 1), peerIndex);
 
         if (input)
+        {
             peer.AsSpan(peerIndex, 3).CopyTo(expected.AsSpan(s.Offset + 3));
+        }
         else
+        {
             expected.AsSpan(s.Offset + 1, 3).CopyTo(peer.AsSpan(peerIndex));
+        }
 
         Assert.Equal(expected, Snapshot(s));
         Assert.Equal(peer, p.Snapshot());
@@ -340,9 +358,13 @@ public class DerivedByteBufBulkTest
             s.Observation.Visits.Clear();
 
             if (input)
+            {
                 Assert.Throws<ArgumentNullException>(() => s.View.SetBytes(2, (ByteBuf)null, 0, 1));
+            }
             else
+            {
                 Assert.Throws<ArgumentNullException>(() => s.View.GetBytes(2, (ByteBuf)null, 0, 1));
+            }
 
             Assert.Empty(s.Observation.Visits);
             // Peer validation belongs to the parent overload, as in the original delegates.
@@ -375,13 +397,21 @@ public class DerivedByteBufBulkTest
     public static IEnumerable<object[]> AliasedCases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int kind = 0; kind < 11; kind++)
-        foreach (bool input in new[] { false, true })
-        foreach (bool buffer in new[] { false, true })
-        foreach (bool forward in new[] { false, true })
+        {
+            for (int kind = 0; kind < 11; kind++)
+            {
+                foreach (bool input in new[] { false, true })
+                {
+                    foreach (bool buffer in new[] { false, true })
+                    {
+                        foreach (bool forward in new[] { false, true })
                         {
                             yield return [direct, kind, input, buffer, forward];
                         }
+                    }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -398,7 +428,9 @@ public class DerivedByteBufBulkTest
         ByteBuf Copy()
         {
             if (buffer)
+            {
                 return input ? s.View.SetBytes(2, peer, 0, 3) : s.View.GetBytes(2, peer, 0, 3);
+            }
 
             return input ? s.View.SetBytes(2, s.Root.AsReadOnlySpan(peerIndex, 3))
                 : s.View.GetBytes(2, s.Root.AsSpan(peerIndex, 3));

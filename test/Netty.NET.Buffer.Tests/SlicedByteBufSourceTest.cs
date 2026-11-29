@@ -73,10 +73,12 @@ public class SlicedByteBufSourceTest
     public static IEnumerable<object[]> Cases()
     {
         for (int path = 0; path < 7; ++path)
-        foreach (int offset in new[] { 0, 3 })
+        {
+            foreach (int offset in new[] { 0, 3 })
             {
                 yield return [path, offset];
             }
+        }
     }
 
     [Theory]
@@ -96,7 +98,9 @@ public class SlicedByteBufSourceTest
             bool little = operation != 0 && (operation & 1) == 0;
 
             for (int i = 0; i < width; ++i)
+            {
                 expected[offset + 7 + i] = unchecked((byte)(value >> (8 * (little ? i : width - i - 1))));
+            }
 
             switch (operation)
             {

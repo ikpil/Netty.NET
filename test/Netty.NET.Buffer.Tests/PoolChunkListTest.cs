@@ -83,10 +83,12 @@ public class PoolChunkListTest
         finally
         {
             foreach (var b in buffers)
-        if (b.RefCnt != 0)
-        {
-            b.Release();
-        }
+            {
+                if (b.RefCnt != 0)
+                {
+                    b.Release();
+                }
+            }
         }
     }
 
@@ -167,9 +169,11 @@ public class PoolChunkListTest
         finally
         {
             foreach (var b in first.Concat(second))
-            if (b.RefCnt != 0)
             {
-                b.Release();
+                if (b.RefCnt != 0)
+                {
+                    b.Release();
+                }
             }
         }
 
@@ -205,10 +209,12 @@ public class PoolChunkListTest
         finally
         {
             foreach (var b in buffers)
-        if (b.RefCnt != 0)
-        {
-            b.Release();
-        }
+            {
+                if (b.RefCnt != 0)
+                {
+                    b.Release();
+                }
+            }
         }
 
         Assert.Equal(8192, chunk.ChunkSize - chunk.FreeBytes);

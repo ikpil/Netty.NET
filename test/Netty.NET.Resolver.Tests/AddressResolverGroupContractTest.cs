@@ -165,7 +165,9 @@ public class AddressResolverGroupContractTest
         protected override IAddressResolver<EndPoint> NewResolver(IEventExecutor executor)
         {
             if (FactoryFailure != null)
+            {
                 throw FactoryFailure;
+            }
 
             var resolver = new CountingResolver(executor, FailClose);
             Created.Add(resolver);
@@ -184,7 +186,9 @@ public class AddressResolverGroupContractTest
             CloseContext = RegistrationContext.Value;
             Closed.TrySetResult();
             if (failClose)
+            {
                 throw new Exception("close");
+            }
         }
     }
 }

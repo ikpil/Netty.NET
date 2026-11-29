@@ -25,9 +25,15 @@ public class SizeClassesTest
     public static IEnumerable<object[]> Configurations()
     {
         foreach (int pageShifts in new[] { 12, 13, 14 })
+        {
             foreach (int order in new[] { 0, 4, 9 })
+            {
                 foreach (int alignment in new[] { 0, 16, 64, 256, (1 << pageShifts) / 8, order == 0 ? 0 : (1 << pageShifts) / 2, order == 0 ? 0 : 1 << pageShifts }.Distinct())
+                {
                     yield return new object[] { pageShifts, order, alignment };
+                }
+            }
+        }
     }
 
     private static SizeClasses Original(int alignment = 0)
@@ -47,7 +53,9 @@ public class SizeClassesTest
         int[] expected = { alignment == 0 ? 16 : 64, alignment == 0 ? 16 : 64, 512, 1024, 1024, 1280 };
 
         for (int i = 0; i < requests.Length; i++)
+        {
             Assert.Equal(expected[i], sizes.SizeIdx2Size(sizes.Size2SizeIdx(requests[i])));
+        }
     }
 
     [Fact]
@@ -59,7 +67,9 @@ public class SizeClassesTest
         {
             int index = sizes.Size2SizeIdx(size);
             if (size > sizes.SizeIdx2Size(index) || index > 0 && size <= sizes.SizeIdx2Size(index - 1))
+            {
                 Assert.Fail($"Wrong minimal size class at {size}: {index}.");
+            }
         }
     }
 
@@ -77,10 +87,14 @@ public class SizeClassesTest
             Assert.True(bytes <= sizes.PageIdx2Size(ceiling));
 
             if (floor > 0 && pages < maximum)
+            {
                 Assert.True(bytes < sizes.PageIdx2Size(floor + 1));
+            }
 
             if (ceiling > 0)
+            {
                 Assert.True(bytes > sizes.PageIdx2Size(ceiling - 1));
+            }
         }
     }
 
@@ -90,7 +104,9 @@ public class SizeClassesTest
         SizeClasses sizes = Original();
 
         for (int i = 0; i < sizes.NSizes; i++)
+        {
             Assert.Equal(sizes.SizeIdx2SizeCompute(i), sizes.SizeIdx2Size(i));
+        }
     }
 
     [Fact]
@@ -99,7 +115,9 @@ public class SizeClassesTest
         SizeClasses sizes = Original();
 
         for (int i = 0; i < sizes.NPSizes; i++)
+        {
             Assert.Equal(sizes.PageIdx2SizeCompute(i), sizes.PageIdx2Size(i));
+        }
     }
 
     private static List<int> RawClasses(int chunkSize)
@@ -107,8 +125,12 @@ public class SizeClassesTest
         var values = new List<int> { 16, 32, 48, 64 };
 
         for (int basis = 64; basis < chunkSize; basis *= 2)
+        {
             for (int delta = 1; delta <= 4; delta++)
+            {
                 values.Add(basis + basis / 4 * delta);
+            }
+        }
 
         return values;
     }
@@ -141,12 +163,16 @@ public class SizeClassesTest
                 int aligned = Align(request, alignment), expected = raw.FindIndex(value => value >= aligned);
 
                 if (expected < 0)
+                {
                     expected = sizes.NSizes;
+                }
 
                 Assert.Equal(expected, sizes.Size2SizeIdx(request));
 
                 if (expected < sizes.NSizes)
+                {
                     Assert.Equal(Align(raw[expected], alignment), sizes.NormalizeSize(request));
+                }
             }
         }
 
@@ -164,7 +190,9 @@ public class SizeClassesTest
                 int ceiling = pages.FindIndex(value => value >= bytes), floor = pages.FindLastIndex(value => value <= bytes);
 
                 if (bytes > chunk)
+                {
                     ceiling = floor = sizes.NPSizes;
+                }
 
                 Assert.Equal(ceiling, sizes.Pages2PageIdx(count));
                 Assert.Equal(floor, sizes.Pages2PageIdxFloor(count));

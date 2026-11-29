@@ -31,7 +31,9 @@ public class UnpooledMemoryCopyingTest
         using var storage = new ExternalStorage(kind, 16);
 
         for (int i = 0; i < 16; i++)
+        {
             storage.Memory.Span[i] = (byte)i;
+        }
 
         ByteBuf source = Unpooled.WrappedBuffer(storage.Memory);
         source.SetIndex(1, 15).MarkReaderIndex().MarkWriterIndex();

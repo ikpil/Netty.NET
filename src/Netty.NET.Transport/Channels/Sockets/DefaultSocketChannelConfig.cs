@@ -52,7 +52,9 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
     protected override void AutoReadCleared()
     {
         if (Channel is AbstractChannel channel)
+        {
             channel.ClearReadPending();
+        }
     }
 
     private static readonly ChannelOption[] StreamOptions = {
@@ -80,15 +82,25 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         var values = new Dictionary<ChannelOption, object>(base.GetOptions());
 
         foreach (var option in SupportedSocketOptions)
+        {
             if (TryGetValue(option, out var value))
+            {
                 values[option] = value;
+            }
+        }
 
         foreach (var option in LinuxOptions)
+        {
             if (TryGetValue(option.Option, out var value))
+            {
                 values[option.Option] = value;
+            }
+        }
 
         if (IsTcpStream)
+        {
             values[ChannelOption.TCP_FASTOPEN_CONNECT] = Volatile.Read(ref _tcpFastOpenConnect);
+        }
 
         return values;
     }
@@ -98,23 +110,41 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         if (Array.IndexOf(SupportedSocketOptions, option) >= 0)
         {
             if (ReferenceEquals(option, ChannelOption.SO_RCVBUF))
+            {
                 value = GetReceiveBufferSize();
+            }
             else if (ReferenceEquals(option, ChannelOption.SO_SNDBUF))
+            {
                 value = GetSendBufferSize();
+            }
             else if (ReferenceEquals(option, ChannelOption.TCP_NODELAY))
+            {
                 value = IsTcpNoDelay();
+            }
             else if (ReferenceEquals(option, ChannelOption.SO_KEEPALIVE))
+            {
                 value = IsKeepAlive();
+            }
             else if (ReferenceEquals(option, ChannelOption.SO_REUSEADDR))
+            {
                 value = IsReuseAddress();
+            }
             else if (ReferenceEquals(option, ChannelOption.SO_LINGER))
+            {
                 value = GetSoLinger();
+            }
             else if (ReferenceEquals(option, ChannelOption.IP_TOS))
+            {
                 value = GetTrafficClass();
+            }
             else if (ReferenceEquals(option, ChannelOption.ALLOW_HALF_CLOSURE))
+            {
                 value = IsAllowHalfClosure();
+            }
             else
+            {
                 return base.TryGetValue(option, out value);
+            }
 
             return true;
         }
@@ -152,23 +182,41 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         if (Array.IndexOf(SupportedSocketOptions, option) >= 0)
         {
             if (ReferenceEquals(option, ChannelOption.SO_RCVBUF))
+            {
                 SetReceiveBufferSize((int)value);
+            }
             else if (ReferenceEquals(option, ChannelOption.SO_SNDBUF))
+            {
                 SetSendBufferSize((int)value);
+            }
             else if (ReferenceEquals(option, ChannelOption.TCP_NODELAY))
+            {
                 SetTcpNoDelay((bool)value);
+            }
             else if (ReferenceEquals(option, ChannelOption.SO_KEEPALIVE))
+            {
                 SetKeepAlive((bool)value);
+            }
             else if (ReferenceEquals(option, ChannelOption.SO_REUSEADDR))
+            {
                 SetReuseAddress((bool)value);
+            }
             else if (ReferenceEquals(option, ChannelOption.SO_LINGER))
+            {
                 SetSoLinger((int)value);
+            }
             else if (ReferenceEquals(option, ChannelOption.IP_TOS))
+            {
                 SetTrafficClass((int)value);
+            }
             else if (ReferenceEquals(option, ChannelOption.ALLOW_HALF_CLOSURE))
+            {
                 SetAllowHalfClosure((bool)value);
+            }
             else
+            {
                 return base.SetValue(option, value);
+            }
 
             return true;
         }
@@ -230,7 +278,9 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         try
         {
             if (OperatingSystem.IsLinux() && JavaSocket.AddressFamily == AddressFamily.InterNetworkV6)
+            {
                 return LinuxSocketOptions.GetInt(JavaSocket, (int)SocketOptionLevel.IPv6, LinuxIPv6TrafficClass);
+            }
 
             return (int)JavaSocket.GetSocketOption(SocketOptionLevel.IP, SocketOptionName.TypeOfService);
         }
@@ -393,10 +443,14 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
                 LinuxSocketOptions.SetInt(JavaSocket, (int)SocketOptionLevel.IPv6, LinuxIPv6TrafficClass, trafficClass);
 
                 if (JavaSocket.DualMode)
+                {
                     JavaSocket.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.TypeOfService, trafficClass);
+                }
             }
             else
+            {
                 JavaSocket.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.TypeOfService, trafficClass);
+            }
         }
         catch (SocketException e)
         {
@@ -424,8 +478,12 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
     private (int Level, int Name)? FindLinuxOption(ChannelOption option)
     {
         foreach (var candidate in LinuxOptions)
+        {
             if (ReferenceEquals(option, candidate.Option))
+            {
                 return (candidate.Level, candidate.Name);
+            }
+        }
 
         return null;
     }

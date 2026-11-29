@@ -35,10 +35,12 @@ public class AdaptiveByteBufTest
     public static IEnumerable<object[]> Configurations()
     {
         foreach (bool direct in new[] { false, true })
+        {
             foreach (bool lowMemory in new[] { false, true })
             {
                 yield return [direct, lowMemory];
             }
+        }
     }
 
     private static AdaptiveByteBuf Buffer(AdaptiveBufferTestAllocator allocator, bool direct, int capacity, int max)
@@ -271,7 +273,9 @@ public class AdaptiveByteBufTest
             Assert.Equal(!direct, MemoryMarshal.TryGetArray((ReadOnlyMemory<byte>)b.AsMemory(0, 32), out var array));
 
             if (!direct)
+            {
                 Assert.Equal(64, array.Offset);
+            }
 
             b.Clear();
             string text = "A\uD55C\U0001F600";

@@ -278,10 +278,12 @@ public class ReentrantChannelSourceTest
             }
 
             foreach (string expected in otherExpected)
+            {
                 if (expected == actual)
                 {
                     return;
                 }
+            }
 
             // Let the comparison fail with the first expectation.
             Assert.Equal(firstExpected, actual);
@@ -313,7 +315,9 @@ public class ReentrantChannelSourceTest
         public override Task CloseAsync(IChannelHandlerContext ctx, CancellationToken token)
         {
             if (!writability)
+            {
                 _log.Append("CLOSE\n");
+            }
 
             return ctx.CloseAsync(token);
         }
@@ -321,7 +325,9 @@ public class ReentrantChannelSourceTest
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
         {
             if (!writability)
+            {
                 _log.Append("EXCEPTION: ").Append(cause).Append('\n');
+            }
         }
 
         public override void ChannelWritabilityChanged(IChannelHandlerContext ctx)

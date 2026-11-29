@@ -44,7 +44,9 @@ public class CompositeByteBufIoEmptyComponentTest
             return base.SetBytes(index, source, sourceIndex, length);
         }
     }
-    private sealed class Wrapper(ByteBuf b) : WrappedByteBuf(b) { }
+    private sealed class Wrapper(ByteBuf b) : WrappedByteBuf(b)
+    {
+    }
     private sealed class Tracker(ByteBuf expected) : IResourceLeakTracker<ByteBuf>
     {
         internal int Closes;
@@ -83,7 +85,9 @@ public class CompositeByteBufIoEmptyComponentTest
                 ByteBuf b = direct ? Allocator.DirectBuffer(4, 4) : Allocator.HeapBuffer(4, 4);
 
                 for (int i = 0; i < 4; ++i)
+                {
                     b.WriteByte(start + i);
+                }
 
                 return b;
             }
@@ -122,7 +126,9 @@ public class CompositeByteBufIoEmptyComponentTest
         public void Dispose()
         {
             if (_lifetimeOwner.RefCnt > 0)
+            {
                 _lifetimeOwner.Release();
+            }
 
             (Allocator as IDisposable)?.Dispose();
             Assert.Equal(0, Native.ReservedBytes);
@@ -131,14 +137,24 @@ public class CompositeByteBufIoEmptyComponentTest
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool pooled in new[] { false, true })
-        foreach (bool direct in new[] { false, true })
-        for (int facade = 0; facade < 13; ++facade)
-        for (int input = 0; input < 3; ++input)
-        foreach (bool asynchronous in new[] { false, true })
-        foreach (bool relative in new[] { false, true })
+        {
+            foreach (bool direct in new[] { false, true })
+            {
+                for (int facade = 0; facade < 13; ++facade)
+                {
+                    for (int input = 0; input < 3; ++input)
+                    {
+                        foreach (bool asynchronous in new[] { false, true })
+                        {
+                            foreach (bool relative in new[] { false, true })
                             {
                                 yield return [pooled, direct, facade, input, asynchronous, relative];
                             }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -168,14 +184,20 @@ public class CompositeByteBufIoEmptyComponentTest
                 int count;
 
                 if (input == 0)
+                {
                     count = asynchronous ? relative ? await s.Owner.WriteBytesAsync(stream, length, token) : await s.Owner.SetBytesAsync(index, stream, length, token)
-                        : relative ? s.Owner.WriteBytes(stream, length) : s.Owner.SetBytes(index, stream, length);
+                                        : relative ? s.Owner.WriteBytes(stream, length) : s.Owner.SetBytes(index, stream, length);
+                }
                 else if (input == 1)
+                {
                     count = asynchronous ? relative ? await s.Owner.WriteBytesAsync(pair.Local, length, token) : await s.Owner.SetBytesAsync(index, pair.Local, length, token)
-                        : relative ? s.Owner.WriteBytes(pair.Local, length) : s.Owner.SetBytes(index, pair.Local, length);
+                                        : relative ? s.Owner.WriteBytes(pair.Local, length) : s.Owner.SetBytes(index, pair.Local, length);
+                }
                 else
+                {
                     count = asynchronous ? relative ? await s.Owner.WriteBytesAsync(file.SafeFileHandle, 3 + total, length, token) : await s.Owner.SetBytesAsync(index, file.SafeFileHandle, 3 + total, length, token)
-                        : relative ? s.Owner.WriteBytes(file.SafeFileHandle, 3 + total, length) : s.Owner.SetBytes(index, file.SafeFileHandle, 3 + total, length);
+                                        : relative ? s.Owner.WriteBytes(file.SafeFileHandle, 3 + total, length) : s.Owner.SetBytes(index, file.SafeFileHandle, 3 + total, length);
+                }
 
                 Assert.InRange(count, 1, length);
                 total += count;
@@ -191,7 +213,9 @@ public class CompositeByteBufIoEmptyComponentTest
             Assert.Equal(1, file.Position);
 
             if (input == 0)
+            {
                 Assert.Equal(8, stream.Position);
+            }
 
             s.Owner.ResetWriterIndex().ResetReaderIndex();
             Assert.Equal((s.Index, s.Index), (s.Owner.ReaderIndex, s.Owner.WriterIndex));
@@ -254,7 +278,9 @@ public class CompositeByteBufIoEmptyComponentTest
         internal void Send(byte[] bytes)
         {
             for (int i = 0; i < bytes.Length;)
+            {
                 i += Peer.Send(bytes.AsSpan(i));
+            }
         }
 
         public void Dispose()

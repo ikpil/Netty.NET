@@ -127,7 +127,9 @@ public class ByteBufLeakListenerTest : IDisposable
         finally
         {
             if (root.RefCnt > 0)
+            {
                 root.Release(root.RefCnt);
+            }
 
             (allocator as IDisposable)?.Dispose();
         }
@@ -185,7 +187,9 @@ public class ByteBufLeakListenerTest : IDisposable
         {
             // Only count this case's unique leak when unrelated collected buffers are drained.
             if (hint != null && !records.Contains(hint))
+            {
                 return;
+            }
 
             Calls++;
             ThreadId = Environment.CurrentManagedThreadId;

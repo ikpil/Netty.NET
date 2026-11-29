@@ -81,7 +81,9 @@ public class StringBoundaryContractTest
     public void SurrogatesAndCharacterSuffixesUseUtf16CodeUnits()
     {
         for (int codeUnit = 0; codeUnit <= char.MaxValue; codeUnit++)
+        {
             Assert.Equal(codeUnit >= 0xd800 && codeUnit <= 0xdfff, StringUtil.IsSurrogate((char)codeUnit));
+        }
 
         Assert.True(StringUtil.EndsWith("example.org.", '.'));
         Assert.False(StringUtil.EndsWith("example.org\uff0e", '.'));

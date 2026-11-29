@@ -181,7 +181,9 @@ public sealed class HostsFileEntriesProvider
             ArgumentNullException.ThrowIfNull(charsets);
 
             if (charsets.Length == 0)
+            {
                 charsets = new[] { Encoding.Default };
+            }
 
             file.Refresh();
 
@@ -220,20 +222,28 @@ public sealed class HostsFileEntriesProvider
                     // remove comment
                     int commentPosition = line.IndexOf('#');
                     if (commentPosition != -1)
+                    {
                         line = line[..commentPosition];
+                    }
 
                     // skip empty lines
                     int start = 0, end = line.Length;
 
                     while (start < end && line[start] <= ' ')
+                    {
                         start++;
+                    }
 
                     while (end > start && line[end - 1] <= ' ')
+                    {
                         end--;
+                    }
 
                     line = line[start..end];
                     if (line.Length == 0)
+                    {
                         continue;
+                    }
 
                     // split
                     var lineParts = WHITESPACES.Split(line);

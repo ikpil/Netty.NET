@@ -17,7 +17,9 @@ internal sealed class TimeProviderTicker : Ticker
         provider = timeProvider;
         frequency = provider.TimestampFrequency;
         if (frequency <= 0)
+        {
             throw new ArgumentOutOfRangeException(nameof(timeProvider), "TimestampFrequency must be positive.");
+        }
 
         startTimestamp = provider.GetTimestamp();
         initialNanos = SystemTimer.ScaleTimestamp(startTimestamp, SystemTimer.NanosecondsPerSecond, frequency);

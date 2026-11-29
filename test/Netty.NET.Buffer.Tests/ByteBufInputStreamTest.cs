@@ -110,7 +110,9 @@ public class ByteBufInputStreamTest : IDisposable
         encoded.WriteBytes(Encoding.Latin1.GetBytes("Hello, World!"));
 
         foreach (char value in "Hello, World!")
+        {
             encoded.WriteChar(value);
+        }
 
         encoded.WriteDouble(42).WriteFloat(42).WriteInt(42).WriteLong(42).WriteShort(42).WriteShort(49152);
         encoded.WriteShort(13).WriteBytes(Encoding.ASCII.GetBytes("Hello, World!"));
@@ -128,7 +130,9 @@ public class ByteBufInputStreamTest : IDisposable
         Assert.Equal("Hello, World!", Encoding.Latin1.GetString(bytes));
 
         foreach (char value in "Hello, World!")
+        {
             Assert.Equal(value, stream.ReadChar());
+        }
 
         Assert.Equal(42, stream.ReadDouble());
         Assert.Equal(42, stream.ReadSingle());
@@ -261,7 +265,9 @@ public class ByteBufInputStreamTest : IDisposable
         stream.Mark();
 
         foreach (string expected in new[] { "", "a", "", "b", "c", "d", "e" })
+        {
             Assert.Equal(expected, stream.ReadLine());
+        }
 
         Assert.Null(stream.ReadLine());
         stream.Reset();
@@ -382,7 +388,9 @@ public class ByteBufInputStreamTest : IDisposable
         Assert.Equal(expectedCodeUnits.Length / 4, actual.Length);
 
         for (int i = 0; i < actual.Length; ++i)
+        {
             Assert.Equal(Convert.ToUInt16(expectedCodeUnits.Substring(i * 4, 4), 16), actual[i]);
+        }
 
         Assert.Equal(0, stream.Available);
     }

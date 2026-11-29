@@ -29,7 +29,9 @@ public class NumericAddressFormattingContractTest
             Assert.Equal(reference.GetAddressBytes(), address.GetAddressBytes());
 
             if (address.AddressFamily == AddressFamily.InterNetworkV6)
+            {
                 Assert.Equal(reference.ScopeId, address.ScopeId);
+            }
         }
     }
 

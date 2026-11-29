@@ -266,7 +266,9 @@ internal sealed class PoolChunkList : IPoolChunkListMetric
     public override string ToString()
     {
         lock (_arena.SyncRoot)
+        {
             return _head == null ? "none" : string.Join(Environment.NewLine, this.Select(chunk => chunk.ToString()));
+        }
     }
 
     internal void Destroy()

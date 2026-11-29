@@ -44,11 +44,13 @@ public class DefaultResourceLeakDetectorFactory : ResourceLeakDetectorFactory
             bool inheritsDetector = false;
 
             for (Type current = type; current != null; current = current.BaseType)
+            {
                 if (current.IsGenericType && current.GetGenericTypeDefinition() == typeof(ResourceLeakDetector<>))
                 {
                     inheritsDetector = true;
                     break;
                 }
+            }
 
             if (!inheritsDetector)
             {
@@ -59,7 +61,9 @@ public class DefaultResourceLeakDetectorFactory : ResourceLeakDetectorFactory
             // Java erases T. A CLR provider can be a one-parameter generic definition,
             // closed for each requested T, or an already closed compatible subclass.
             if (type.ContainsGenericParameters && (!type.IsGenericTypeDefinition || type.GetGenericArguments().Length != 1))
+            {
                 throw new ArgumentException("A custom detector must be closed or have exactly one generic parameter.", nameof(name));
+            }
 
             // Generic definitions have no single initializer; initialize their closed
             // construction when a resource type is requested instead.
@@ -90,7 +94,9 @@ public class DefaultResourceLeakDetectorFactory : ResourceLeakDetectorFactory
         // An erased Java cast may succeed across T. CLR generic classes are invariant;
         // an incompatible closed provider follows the original failure/fallback path.
         if (!typeof(ResourceLeakDetector<T>).IsAssignableFrom(type))
+        {
             throw new InvalidCastException("The custom detector is incompatible with resource type " + typeof(T).FullName);
+        }
 
         RuntimeHelpers.RunClassConstructor(type.TypeHandle);
         return (ResourceLeakDetector<T>)constructor.Invoke(arguments);

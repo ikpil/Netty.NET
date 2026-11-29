@@ -101,7 +101,9 @@ public class FastThreadLocalThread
     public InternalThreadLocalMap ThreadLocalMap()
     {
         if (_current != this && logger.IsWarnEnabled())
+        {
             logger.Warn(new InvalidOperationException("It's not thread-safe to get 'threadLocalMap' which doesn't belong to the caller thread"));
+        }
 
         return _threadLocalMap;
     }
@@ -113,7 +115,9 @@ public class FastThreadLocalThread
     public void SetThreadLocalMap(InternalThreadLocalMap threadLocalMap)
     {
         if (_current != this && logger.IsWarnEnabled())
+        {
             logger.Warn(new InvalidOperationException("It's not thread-safe to set 'threadLocalMap' which doesn't belong to the caller thread"));
+        }
 
         _threadLocalMap = threadLocalMap;
     }

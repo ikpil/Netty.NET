@@ -45,7 +45,9 @@ public static class NativeLibraryUtil
         if (absolute)
         {
             if (!Path.IsPathFullyQualified(libName))
+            {
                 throw new ArgumentException("An absolute native library path is required.", nameof(libName));
+            }
 
             return NativeLibrary.Load(libName);
         }

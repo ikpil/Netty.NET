@@ -331,7 +331,9 @@ public class SimpleChannelPoolTest
         public async ValueTask DisposeAsync()
         {
             if (_server != null)
+            {
                 await _server.CloseAsync();
+            }
 
             await Group.StopAsync().WaitAsync(Timeout, TestContext.Current.CancellationToken);
         }

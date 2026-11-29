@@ -41,9 +41,14 @@ public static class SystemTimer
         // Wrap after scaling, as System.nanoTime does; a floating cast can lose
         // precision or turn a distant positive timestamp into long.MinValue.
         if (unitsPerSecond % frequency == 0)
+        {
             return unchecked(timestamp * (unitsPerSecond / frequency));
+        }
+
         if (frequency % unitsPerSecond == 0)
+        {
             return timestamp / (frequency / unitsPerSecond);
+        }
 
         return unchecked((long)((Int128)timestamp * unitsPerSecond / frequency));
     }

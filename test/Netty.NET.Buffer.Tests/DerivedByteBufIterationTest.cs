@@ -87,8 +87,10 @@ public class DerivedByteBufIterationTest
             Root.SetIndex(2, 14).MarkReaderIndex().MarkWriterIndex();
 
             if (kind is >= 5 and <= 9)
+            {
                 Owner = kind is 6 or 8 ? PooledDerivedByteBuf.NewDuplicate(Root, Root, 2, 14)
-                    : PooledDerivedByteBuf.NewSlice(Root, Root, 3, 10);
+                                : PooledDerivedByteBuf.NewSlice(Root, Root, 3, 10);
+            }
 
             View = kind switch
             {
@@ -126,11 +128,15 @@ public class DerivedByteBufIterationTest
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int kind = 0; kind < 11; ++kind)
-        foreach (bool descending in new[] { false, true })
+        {
+            for (int kind = 0; kind < 11; ++kind)
+            {
+                foreach (bool descending in new[] { false, true })
                 {
                     yield return [direct, kind, descending];
                 }
+            }
+        }
     }
 
     private static int Scan(ByteBuf b, bool descending, Func<byte, bool> p)
@@ -191,7 +197,9 @@ public class DerivedByteBufIterationTest
         Assert.Same(failure, Assert.Throws<InvalidOperationException>(() => Scan(s.View, descending, 2, 3, _ =>
         {
             if (++calls == 2)
+            {
                 throw failure;
+            }
 
             return true;
         })));
@@ -242,17 +250,23 @@ public class DerivedByteBufIterationTest
             Assert.Equal(0, s.Root.GetByte(0));
         }
         else
+        {
             Assert.Equal(1, s.Root.RefCnt);
+        }
     }
 
     public static IEnumerable<object[]> Results()
     {
         for (int kind = 0; kind < 11; ++kind)
-        foreach (bool descending in new[] { false, true })
-        foreach (int result in new[] { -2, -1, 1 })
+        {
+            foreach (bool descending in new[] { false, true })
+            {
+                foreach (int result in new[] { -2, -1, 1 })
                 {
                     yield return [kind, descending, result];
                 }
+            }
+        }
     }
 
     [Theory]

@@ -45,7 +45,9 @@ public class ExecutorCompletionContractTest
         {
             ArgumentNullException.ThrowIfNull(work);
             if (Rejection != null)
+            {
                 throw Rejection;
+            }
 
             LastWork = work;
             _queue.Enqueue(work);

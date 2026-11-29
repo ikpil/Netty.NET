@@ -41,7 +41,9 @@ public class ByteBufScalarCompositionTest
             Index = index;
             Argument = argument;
             if (fail)
+            {
                 throw Error;
+            }
         }
     }
 
@@ -458,12 +460,18 @@ public class ByteBufScalarCompositionTest
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int operation = 0; operation < 36; ++operation)
-        for (int sample = 0; sample < 6; ++sample)
-        foreach (bool failure in new[] { false, true })
+        {
+            for (int operation = 0; operation < 36; ++operation)
+            {
+                for (int sample = 0; sample < 6; ++sample)
+                {
+                    foreach (bool failure in new[] { false, true })
                     {
                         yield return [direct, operation, sample, failure];
                     }
+                }
+            }
+        }
     }
 
     private static object Invoke(ByteBuf b, Observation o, int operation)
@@ -530,12 +538,16 @@ public class ByteBufScalarCompositionTest
         try
         {
             if (failure)
+            {
                 Assert.Same(o.Error, Assert.Throws<Failure>(() => Invoke(buffer, o, operation)));
+            }
             else
             {
                 object result = Invoke(buffer, o, operation);
                 if (result is ByteBuf)
+                {
                     Assert.Same(operation is 13 or 15 or 33 or 35 ? Unpooled.EmptyBuffer : buffer, result);
+                }
                 else
                 {
                     long expected = operation switch

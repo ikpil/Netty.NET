@@ -331,25 +331,27 @@ public class ByteBufAllocatorClrContractTest
         Func<int, int, ByteBuf>[] factories = { (n, m) => a.Buffer(n, m), (n, m) => a.HeapBuffer(n, m), (n, m) => a.DirectBuffer(n, m), (n, m) => a.IoBuffer(n, m) };
 
         for (int kind = 0; kind < factories.Length; kind++)
-        foreach (int max in new[] { 8, int.MaxValue })
         {
-            ByteBuf b = factories[kind](1, max);
-
-            try
+            foreach (int max in new[] { 8, int.MaxValue })
             {
-                Assert.Equal(kind == 0 ? preferDirect : kind >= 2, b.IsDirect);
-                Assert.Equal(1, b.Capacity);
+                ByteBuf b = factories[kind](1, max);
+
+                try
+                {
+                    Assert.Equal(kind == 0 ? preferDirect : kind >= 2, b.IsDirect);
+                    Assert.Equal(1, b.Capacity);
                     Assert.Equal(max, b.MaxCapacity);
                     Assert.Same(a, b.Alloc());
-                Assert.Equal(0, b.ReaderIndex);
+                    Assert.Equal(0, b.ReaderIndex);
                     Assert.Equal(0, b.WriterIndex);
                     Assert.Equal(1, b.RefCnt);
-                b.WriteByte(255);
+                    b.WriteByte(255);
                     Assert.Equal(255, b.ReadByte());
-            }
-            finally
-            {
-                b.Release();
+                }
+                finally
+                {
+                    b.Release();
+                }
             }
         }
 
@@ -377,38 +379,45 @@ public class ByteBufAllocatorClrContractTest
         IByteBufAllocator a = new UnpooledByteBufAllocator(preferDirect);
 
         for (int kind = 0; kind < 3; kind++)
-        foreach (int max in new[] { 8, 16 })
         {
-            CompositeByteBuf b = kind switch { 0 => a.CompositeBuffer(max), 1 => a.CompositeHeapBuffer(max), _ => a.CompositeDirectBuffer(max) };
-
-            try
+            foreach (int max in new[] { 8, 16 })
             {
-                Assert.Same(a, b.Alloc());
-                    Assert.Equal(max, b.MaxNumComponents);
-                    Assert.Equal(0, b.NumComponents);
-                Assert.False(b.IsDirect);
-                    Assert.Equal(0, b.Capacity);
-                    Assert.Equal(int.MaxValue, b.MaxCapacity);
-                b.Capacity = 9;
-                Assert.Equal(kind == 0 ? preferDirect : kind == 2, b.IsDirect);
-                Assert.Same(a, b.Component(0).Alloc());
-                    b.WriteLong(0x0102030405060708);
-                ByteBuf copy = b.Copy();
+                CompositeByteBuf b = kind switch
+                {
+                    0 => a.CompositeBuffer(max),
+                    1 => a.CompositeHeapBuffer(max),
+                    _ => a.CompositeDirectBuffer(max)
+                };
 
                 try
+                {
+                    Assert.Same(a, b.Alloc());
+                    Assert.Equal(max, b.MaxNumComponents);
+                    Assert.Equal(0, b.NumComponents);
+                    Assert.False(b.IsDirect);
+                    Assert.Equal(0, b.Capacity);
+                    Assert.Equal(int.MaxValue, b.MaxCapacity);
+                    b.Capacity = 9;
+                    Assert.Equal(kind == 0 ? preferDirect : kind == 2, b.IsDirect);
+                    Assert.Same(a, b.Component(0).Alloc());
+                    b.WriteLong(0x0102030405060708);
+                    ByteBuf copy = b.Copy();
+
+                    try
                     {
                         Assert.Same(a, copy.Alloc());
                         Assert.Equal(b.IsDirect, copy.IsDirect);
                         Assert.Equal(ByteBufUtil.GetBytes(b), ByteBufUtil.GetBytes(copy));
                     }
+                    finally
+                    {
+                        copy.Release();
+                    }
+                }
                 finally
                 {
-                    copy.Release();
+                    b.Release();
                 }
-            }
-            finally
-            {
-                b.Release();
             }
         }
     }

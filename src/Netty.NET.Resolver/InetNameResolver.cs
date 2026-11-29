@@ -42,6 +42,8 @@ public abstract class InetNameResolver : SimpleNameResolver<IPAddress>
     public IAddressResolver<IPEndPoint> AsAddressResolver()
     {
         lock (_gate)
+        {
             return _addressResolver ??= new InetSocketAddressResolver(Executor, this);
+        }
     }
 }

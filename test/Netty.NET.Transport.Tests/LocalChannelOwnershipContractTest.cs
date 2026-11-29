@@ -49,10 +49,14 @@ public class LocalChannelOwnershipContractTest
         finally
         {
             if (client != null)
+            {
                 await client.CloseAsync();
+            }
 
             if (server != null)
+            {
                 await server.CloseAsync();
+            }
 
             await group.StopAsync();
         }
@@ -88,7 +92,9 @@ public class LocalChannelOwnershipContractTest
         finally
         {
             if (server != null)
+            {
                 await server.CloseAsync();
+            }
 
             await group.StopAsync();
         }
@@ -113,7 +119,9 @@ public class LocalChannelOwnershipContractTest
             await reader.Active.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
             for (int i = 0; i < messages; i++)
+            {
                 _ = client.WriteAsync(i);
+            }
 
             client.Flush();
             await reader.Done.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -127,10 +135,14 @@ public class LocalChannelOwnershipContractTest
         finally
         {
             if (client != null)
+            {
                 await client.CloseAsync();
+            }
 
             if (server != null)
+            {
                 await server.CloseAsync();
+            }
 
             await group.StopAsync();
         }
@@ -174,9 +186,11 @@ public class LocalChannelOwnershipContractTest
             var deadline = Stopwatch.StartNew();
 
             while (peer.IsRegistered && deadline.Elapsed < TimeSpan.FromSeconds(5))
+            {
                 await peer.EventLoop.SubmitAsync(() =>
-                {
-                });
+                            {
+                            });
+            }
 
             Assert.False(peer.IsRegistered);
             // Source ChannelInitializerTest requires registration, read and removal to survive an offloaded
@@ -193,10 +207,14 @@ public class LocalChannelOwnershipContractTest
             release.Set();
 
             if (client != null)
+            {
                 await client.CloseAsync();
+            }
 
             if (server != null)
+            {
                 await server.CloseAsync();
+            }
 
             await executor.StopAsync();
             await group.StopAsync();
@@ -239,10 +257,14 @@ public class LocalChannelOwnershipContractTest
         finally
         {
             if (client != null)
+            {
                 await client.CloseAsync();
+            }
 
             if (server != null)
+            {
                 await server.CloseAsync();
+            }
 
             await group.StopAsync();
         }
@@ -278,14 +300,18 @@ public class LocalChannelOwnershipContractTest
             Assert.Equal(new[] { "server", "client" }, await received.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
 
             if (reply != null)
+            {
                 await reply;
+            }
         }
         finally
         {
             await sender.CloseAsync();
 
             if (server != null)
+            {
                 await server.CloseAsync();
+            }
 
             await group.StopAsync();
         }
@@ -346,12 +372,16 @@ public class LocalChannelOwnershipContractTest
             await sender.CloseAsync();
 
             if (server != null)
+            {
                 await server.CloseAsync();
+            }
 
             await Task.WhenAll(writers.StopAsync(), readers.StopAsync());
 
             while (message.RefCnt > 0)
+            {
                 message.Release();
+            }
         }
     }
 
@@ -370,7 +400,9 @@ public class LocalChannelOwnershipContractTest
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             if (Equals("Hello World", msg))
+            {
                 Reads++;
+            }
         }
 
         public override void HandlerRemoved(IChannelHandlerContext ctx)
@@ -397,7 +429,9 @@ public class LocalChannelOwnershipContractTest
             Depths.Add(InternalThreadLocalMap.Get().LocalChannelReaderStackDepth());
 
             if (Depths.Count == expected)
+            {
                 Done.TrySetResult();
+            }
 
             ctx.Read();
         }
@@ -449,7 +483,9 @@ public class LocalChannelOwnershipContractTest
             events.Add(name);
 
             if (events.Count == 2)
+            {
                 received.TrySetResult(events.ToArray());
+            }
         }
     }
     private sealed class ReentrantRetainMessage(Action retained) : AbstractReferenceCounted
@@ -469,7 +505,9 @@ public class LocalChannelOwnershipContractTest
 
             // The first retain is doWrite publishing the message to the peer (peer.inboundBuffer.add(retain(msg))).
             if (Interlocked.Increment(ref _retains) == 1)
+            {
                 retained();
+            }
 
             return this;
         }

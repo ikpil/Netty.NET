@@ -73,7 +73,9 @@ public class MpscIntQueueContractTest
             Assert.False(queue.IsEmpty());
 
             for (int i = 1; i <= capacity; i++)
+            {
                 Assert.Equal(i, queue.Poll());
+            }
 
             Assert.True(queue.IsEmpty());
             Assert.Equal(0, queue.Size());
@@ -152,7 +154,9 @@ public class MpscIntQueueContractTest
         {
             supplierEntered.Set();
             if (!releaseSupplier.Wait(TimeSpan.FromSeconds(5)))
+            {
                 throw new TimeoutException();
+            }
 
             return ++next;
         }));
@@ -201,9 +205,13 @@ public class MpscIntQueueContractTest
                     deadline.Token.ThrowIfCancellationRequested();
 
                     if (bulk)
+                    {
                         queue.Fill(Math.Min(7, count - next), () => id * count + next++);
+                    }
                     else if (queue.Offer(id * count + next))
+                    {
                         next++;
+                    }
 
                     Thread.Yield();
                 }
@@ -295,7 +303,9 @@ public class MpscIntQueueContractTest
             Assert.True(producer.Wait(TimeSpan.FromSeconds(5)));
 
             if ((consumer.ThreadState & ThreadState.Unstarted) == 0)
+            {
                 Assert.True(consumer.Join(TimeSpan.FromSeconds(5)));
+            }
         }
 
         Assert.Null(failure);

@@ -58,7 +58,9 @@ public class ByteBufUtilitySourceTest
         public void Dispose()
         {
             if (Root.RefCnt > 0)
+            {
                 Root.Release();
+            }
 
             (Allocator as IDisposable)?.Dispose();
             Assert.Equal(0, Native.ReservedBytes);
@@ -73,12 +75,18 @@ public class ByteBufUtilitySourceTest
     public static IEnumerable<object[]> Cases()
     {
         for (int provider = 0; provider < 6; ++provider)
-        for (int form = 0; form < 5; ++form)
-        for (int text = 0; text < Texts.Length; ++text)
-        for (int mode = 0; mode < 6; ++mode)
+        {
+            for (int form = 0; form < 5; ++form)
+            {
+                for (int text = 0; text < Texts.Length; ++text)
+                {
+                    for (int mode = 0; mode < 6; ++mode)
                     {
                         yield return [provider, form, text, mode];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -97,7 +105,9 @@ public class ByteBufUtilitySourceTest
         int prefix = form >= 3 ? 1 : 0;
         // write some byte so we start writing with an offset.
         if (prefix != 0)
+        {
             b.WriteByte(1);
+        }
 
         b.MarkReaderIndex().MarkWriterIndex();
         string value = Texts[text];
@@ -117,15 +127,21 @@ public class ByteBufUtilitySourceTest
         Assert.Equal((0, prefix + written, 1), (b.ReaderIndex, b.WriterIndex, b.RefCnt));
 
         if (prefix != 0)
+        {
             Assert.Equal(1, b.GetByte(0));
+        }
 
         // Skip the previously written byte.
         Assert.Equal(expected, ByteBufUtil.GetBytes(b, prefix, written));
 
         if (mode <= 1)
+        {
             Assert.Equal(written, ByteBufUtil.Utf8Bytes(value));
+        }
         else if (mode >= 3)
+        {
             Assert.Equal(written, ByteBufUtil.Utf8Bytes(ascii));
+        }
 
         b.ResetWriterIndex().ResetReaderIndex();
         Assert.Equal((0, prefix), (b.ReaderIndex, b.WriterIndex));
@@ -145,10 +161,12 @@ public class ByteBufUtilitySourceTest
             byte[] input = new byte[2 + random.Next(5)], data = new byte[random.Next(16)], prefix = new byte[needleReaderIndex];
 
             foreach (byte[] bytes in new[] { input, data, prefix })
+            {
                 for (int i = 0; i < bytes.Length; ++i)
                 {
                     bytes[i] = (byte)random.Next(3);
                 }
+            }
 
             int expected = -1;
 

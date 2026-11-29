@@ -55,9 +55,13 @@ public class CompositeByteBufAddTest
                 .AddComponent(Unpooled.WrappedBuffer(new byte[] { 5 }), true);
 
             if (enumerable)
+            {
                 buffer.AddComponents(1, (IEnumerable<ByteBuf>)batch, increaseWriterIndex);
+            }
             else
+            {
                 buffer.AddComponents(1, batch, increaseWriterIndex);
+            }
 
             Assert.Equal(5, buffer.NumComponents);
             Assert.Equal(6, buffer.Capacity);
@@ -158,9 +162,13 @@ public class CompositeByteBufAddTest
         try
         {
             if (enumerable)
+            {
                 buffer.AddComponents((IEnumerable<ByteBuf>)batch, true);
+            }
             else
+            {
                 buffer.AddComponents(batch, true);
+            }
 
             Assert.Equal(new byte[] { 1 }, Bytes(buffer));
             Assert.Equal(0, dead.RefCnt);
@@ -190,9 +198,13 @@ public class CompositeByteBufAddTest
             Assert.Throws<IllegalReferenceCountException>(() =>
             {
                 if (enumerable)
+                {
                     buffer.AddComponents(stream, true);
+                }
                 else
+                {
                     buffer.AddComponents(batch, true);
+                }
             });
             Assert.Equal(1, buffer.NumComponents);
             Assert.Equal(2, buffer.WriterIndex);

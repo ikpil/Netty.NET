@@ -91,7 +91,9 @@ public class QueueSurfaceContractTest
         Assert.Equal("EmptyPriorityQueue", queue.ToString());
 
         foreach (string method in new[] { "Size", "Offer", "Poll", "Peek", "Element" })
+        {
             Assert.Null(queue.GetType().GetMethod(method));
+        }
 
         Assert.Null(queue.GetType().GetMethod("Remove", Type.EmptyTypes));
     }

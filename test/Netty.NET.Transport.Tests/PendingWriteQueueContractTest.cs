@@ -138,7 +138,9 @@ public class PendingWriteQueueContractTest
         finally
         {
             if (channel != null)
+            {
                 await channel.CloseAsync(TestContext.Current.CancellationToken);
+            }
 
             await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
         }
@@ -190,7 +192,9 @@ public class PendingWriteQueueContractTest
         finally
         {
             if (channel != null)
+            {
                 await channel.CloseAsync(TestContext.Current.CancellationToken);
+            }
 
             await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
         }

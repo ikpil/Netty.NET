@@ -591,17 +591,23 @@ public class AdaptiveByteBufAllocatorClrContractTest
         try
         {
             for (int i = 0; i < 513; i++)
+            {
                 live.Add(NewBuffer());
+            }
 
             Assert.Equal(262144, direct ? allocator.UsedDirectMemory : allocator.UsedHeapMemory);
 
             foreach (var b in live)
+            {
                 b.Release();
+            }
 
             live.Clear();
 
             for (int i = 0; i < 1024; i++)
+            {
                 live.Add(NewBuffer());
+            }
 
             Assert.Equal(262144, direct ? allocator.UsedDirectMemory : allocator.UsedHeapMemory);
         }
@@ -694,7 +700,9 @@ public class AdaptiveByteBufAllocatorClrContractTest
             long after = direct ? allocator.UsedDirectMemory : allocator.UsedHeapMemory;
 
             if (!pooled)
+            {
                 Assert.Equal(before, after);
+            }
 
             Assert.Equal(pooled ? buddy[i] : size, reservation.Length);
         }
@@ -720,7 +728,9 @@ public class AdaptiveByteBufAllocatorClrContractTest
             try
             {
                 for (int i = 0; i < sizes.Length; i++)
+                {
                     buffers[i] = direct ? allocator.DirectBuffer(sizes[i], sizes[i]) : allocator.HeapBuffer(sizes[i], sizes[i]);
+                }
 
                 random.Shuffle(buffers);
 
@@ -733,10 +743,14 @@ public class AdaptiveByteBufAllocatorClrContractTest
                 }
 
                 for (int i = 0; i < buffers.Length; i++)
+                {
                     buffers[i].AsSpan(0, buffers[i].Capacity).Fill((byte)(i + 1));
+                }
 
                 for (int i = 0; i < buffers.Length; i++)
+                {
                     Assert.True(buffers[i].AsSpan(0, buffers[i].Capacity).IndexOfAnyExcept((byte)(i + 1)) < 0);
+                }
             }
             finally
             {

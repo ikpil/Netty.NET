@@ -311,11 +311,15 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         ReadOnlySequence<byte> output = destination.BorrowCopySequence(destinationIndex, length);
 
         foreach (ReadOnlyMemory<byte> a in input)
-        foreach (ReadOnlyMemory<byte> b in output)
-            if (a.Span.Overlaps(b.Span))
+        {
+            foreach (ReadOnlyMemory<byte> b in output)
+            {
+                if (a.Span.Overlaps(b.Span))
                 {
                     return true;
                 }
+            }
+        }
 
         return false;
     }
@@ -612,7 +616,9 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     private void CheckIndices(int reader, int writer)
     {
         if (reader < 0 || reader > writer || writer > Capacity)
+        {
             throw new ArgumentOutOfRangeException(nameof(reader), "Expected 0 <= reader <= writer <= capacity.");
+        }
     }
 
     /**
@@ -760,7 +766,9 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         int consumed = _readerIndex;
 
         if (_readerIndex != _writerIndex)
+        {
             SetBytes(0, this, _readerIndex, ReadableBytes);
+        }
 
         _writerIndex -= consumed;
         AdjustMarkers(consumed);
@@ -850,7 +858,9 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
             return;
         }
         if (minimumWritableBytes > MaxCapacity - _writerIndex)
+        {
             throw new ArgumentOutOfRangeException(nameof(minimumWritableBytes));
+        }
 
         // Normalize the target capacity to the power of 2.
         int fastWritable = MaxFastWritableBytes;
@@ -961,7 +971,9 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     {
         EnsureAccessible();
         if (capacity < 0 || capacity > MaxCapacity)
+        {
             throw new ArgumentOutOfRangeException(nameof(capacity));
+        }
     }
 
     /**
@@ -988,7 +1000,9 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
      */
         // keep these as branches since would make it easier to be constant-folded
         if (index < 0 || length < 0 || index > Capacity - length)
+        {
             throw new ArgumentOutOfRangeException(nameof(index));
+        }
     }
 
     /// <summary>Returns writable borrowed memory for a contiguous range.</summary>
@@ -2174,9 +2188,13 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         // Copy from direct memory
         // Copy from array
         if (TryGetMemoryCore(index, source.Length, out var memory))
+        {
             source.CopyTo(memory.Span);
+        }
         else
+        {
             SetBytesCore(index, source.ToArray()); // Preserve overlap across component boundaries.
+        }
 
         return this;
     }
@@ -2293,7 +2311,9 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         if (source.SupportsDirectBulkCopy && SupportsDirectBulkCopy &&
             source.TryGetReadOnlyMemoryCore(sourceIndex, length, out var input) &&
             TryGetMemoryCore(index, length, out var output))
+        {
             input.Span.CopyTo(output.Span);
+        }
         else
         {
             byte[] bytes = new byte[length];
@@ -3133,7 +3153,9 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     {
         CheckIndex(index, width);
         if (TryGetReadOnlyMemoryCore(index, width, out var memory))
+        {
             return DecodeWord(memory.Span, littleEndian);
+        }
 
         Span<byte> bytes = stackalloc byte[8];
         GetBytesCore(index, bytes[..width]);
@@ -3159,7 +3181,9 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         CheckIndex(index, width);
 
         if (TryGetMemoryCore(index, width, out var memory))
+        {
             EncodeWord(memory.Span, value, littleEndian);
+        }
         else
         {
             Span<byte> bytes = stackalloc byte[8];
@@ -3572,7 +3596,9 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         {
             int count = source.Read(bytes.AsSpan(0, length));
             if (count < 0 || count > length)
+            {
                 throw new IOException("The stream returned an invalid byte count.");
+            }
 
             // A stream callback can resize storage. Resolve the destination again
             // after reading instead of keeping a borrowed native span across I/O.
@@ -3699,7 +3725,9 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         {
             int count = await source.ReadAsync(bytes.AsMemory(0, length), cancellationToken).ConfigureAwait(false);
             if (count < 0 || count > length)
+            {
                 throw new IOException("The stream returned an invalid byte count.");
+            }
 
             if (count != 0)
             {
@@ -3781,7 +3809,9 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     {
         ArgumentNullException.ThrowIfNull(charset);
         if (TryGetReadOnlyMemory(index, length, out var memory))
+        {
             return charset.GetString(memory.Span);
+        }
 
         byte[] bytes = new byte[length];
         GetBytesCore(index, bytes);
@@ -3876,7 +3906,9 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         // setBytes(...) will take care of checking the indices.
         // The bounded memory lookup below validates the range before encoding.
         if (TryGetMemory(index, length, out var memory))
+        {
             return encoding.GetBytes(text, memory.Span);
+        }
 
         byte[] bytes = new byte[length];
         int written = encoding.GetBytes(text, bytes);
@@ -3946,9 +3978,11 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
             {
                 // Match the original low-level search reads, independently of public GetByte overrides.
                 for (int i = fromIndex; i < toIndex; ++i)
-                if (ReadByteCore(i) == value)
                 {
-                    return i;
+                    if (ReadByteCore(i) == value)
+                    {
+                        return i;
+                    }
                 }
 
                 return -1;
@@ -3971,9 +4005,11 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         if (!SupportsDirectSearch || !TryGetReadOnlyMemory(toIndex, reverseLength, out var reverseMemory))
         {
             for (int i = fromIndex - 1; i >= toIndex; --i)
-            if (ReadByteCore(i) == value)
             {
-                return i;
+                if (ReadByteCore(i) == value)
+                {
+                    return i;
+                }
             }
 
             return -1;
@@ -4086,10 +4122,12 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         // Use the storage kernel independently of public GetByte/indexed iteration overrides.
         // Reacquire each byte: a callback can resize or release native storage. Never retain a span across callbacks.
         for (int i = start; i < end; ++i)
+        {
             if (!processor(ReadByteCore(i)))
             {
                 return i;
             }
+        }
 
         return -1;
     }
@@ -4127,10 +4165,12 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     internal virtual int ForEachByteDescending(int start, int end, Func<byte, bool> processor)
     {
         for (int i = start; i >= end; --i)
+        {
             if (!processor(ReadByteCore(i)))
             {
                 return i;
             }
+        }
 
         return -1;
     }

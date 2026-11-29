@@ -62,7 +62,9 @@ public class PlatformBootstrapContractTest
             var snapshot = new List<string>(items);
 
             if (expected != null)
+            {
                 Assert.Equal(expected.Length == 0 ? Array.Empty<string>() : expected.Split(','), items);
+            }
 
             Assert.Equal(snapshot.Count, new HashSet<string>(snapshot, StringComparer.Ordinal).Count);
             Assert.All(snapshot, item => Assert.Contains(item, new[] { "arch", "fedora", "suse" }));

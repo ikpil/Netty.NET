@@ -94,10 +94,18 @@ public class UnreleasableByteBufTest
     public static IEnumerable<object[]> RetainedViews()
     {
         for (int kind = 0; kind < 3; ++kind)
-        for (int shape = 0; shape < 3; ++shape)
-        foreach (bool initial in new[] { false, true })
-        foreach (bool final in new[] { false, true })
-            yield return new object[] { kind, shape, initial, final };
+        {
+            for (int shape = 0; shape < 3; ++shape)
+            {
+                foreach (bool initial in new[] { false, true })
+                {
+                    foreach (bool final in new[] { false, true })
+                    {
+                        yield return new object[] { kind, shape, initial, final };
+                    }
+                }
+            }
+        }
     }
 
     [Theory]

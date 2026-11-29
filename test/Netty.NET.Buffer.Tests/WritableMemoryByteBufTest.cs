@@ -231,7 +231,9 @@ public class WritableMemoryByteBufTest
         using NativeMemoryOwner owner = external.Allocate(12);
 
         for (int i = 0; i < 12; i++)
+        {
             owner.Memory.Span[i] = (byte)i;
+        }
 
         ByteBuf b = Unpooled.WrappedBuffer(owner.Memory.Slice(2, 8));
 

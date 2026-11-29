@@ -247,14 +247,20 @@ public abstract class AbstractPooledArenaByteBufTest
                     Assert.True(region.Offset >= 0 && region.Offset <= region.Memory.Length - region.ReservedLength);
 
                     foreach (var previous in buffers.Take(buffers.Count - 1))
+                    {
                         if (ReferenceEquals(previous.Allocation.Storage, region.Storage))
+                        {
                             Assert.True(previous.Allocation.Offset + previous.Allocation.ReservedLength <= region.Offset ||
-                                region.Offset + region.ReservedLength <= previous.Allocation.Offset);
+                                                        region.Offset + region.ReservedLength <= previous.Allocation.Offset);
+                        }
+                    }
                 }
             }
 
             for (int i = 0; i < buffers.Count; ++i)
+            {
                 Assert.All(buffers[i].AsSpan(0, buffers[i].Capacity).ToArray(), value => Assert.Equal((byte)i, value));
+            }
         }
         finally
         {

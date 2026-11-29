@@ -21,32 +21,78 @@ namespace Netty.NET.Common.Tests.Internal;
 
 public class TypeParameterMatcherTest
 {
-    public class TypeX<A, B, C> { private A a; private B b; private C c; }
-    public class TypeY<D, E, F> : TypeX<E, F, D> where D : C where E : A where F : B { }
-    public abstract class TypeZ<G, H> : TypeY<CC, G, H> where G : AA where H : BB { }
-    public class TypeQ<I> : TypeZ<AAA, I> where I : BBB { }
-    public class A { }
-    public class AA : A { }
-    public class AAA : AA { }
-    public class B { }
-    public class BB : B { }
-    public class BBB : BB { }
-    public class C { }
-    public class CC : C { }
+    public class TypeX<A, B, C>
+    {
+        private A a; private B b; private C c;
+    }
+    public class TypeY<D, E, F> : TypeX<E, F, D> where D : C where E : A where F : B
+    {
+    }
+    public abstract class TypeZ<G, H> : TypeY<CC, G, H> where G : AA where H : BB
+    {
+    }
+    public class TypeQ<I> : TypeZ<AAA, I> where I : BBB
+    {
+    }
+    public class A
+    {
+    }
+    public class AA : A
+    {
+    }
+    public class AAA : AA
+    {
+    }
+    public class B
+    {
+    }
+    public class BB : B
+    {
+    }
+    public class BBB : BB
+    {
+    }
+    public class C
+    {
+    }
+    public class CC : C
+    {
+    }
 
-    private sealed class AnonymousQ : TypeQ<BBB> { }
-    private class T { }
-    private class U<E> { private E a; }
-    private sealed class AnonymousPrivateU : U<T> { }
-    private sealed class AnonymousArrayU : U<byte[]> { }
-    private sealed class RawU : U<object> { }
+    private sealed class AnonymousQ : TypeQ<BBB>
+    {
+    }
+    private class T
+    {
+    }
+    private class U<E>
+    {
+        private E a;
+    }
+    private sealed class AnonymousPrivateU : U<T>
+    {
+    }
+    private sealed class AnonymousArrayU : U<byte[]>
+    {
+    }
+    private sealed class RawU : U<object>
+    {
+    }
     private sealed class V<E>
     {
-        private sealed class AnonymousInnerU : U<E> { }
+        private sealed class AnonymousInnerU : U<E>
+        {
+        }
         internal readonly U<E> u = new AnonymousInnerU();
     }
-    private abstract class W<E> { private E e; }
-    private sealed class X<T, E> : W<E> { private T t; }
+    private abstract class W<E>
+    {
+        private E e;
+    }
+    private sealed class X<T, E> : W<E>
+    {
+        private T t;
+    }
 
     [Fact]
     public void TestConcreteClass()

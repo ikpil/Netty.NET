@@ -124,12 +124,14 @@ public class ByteBufTextSearchTest
             buffer.WriteBytes(bytes);
 
             for (int value = 0; value <= byte.MaxValue; ++value)
+            {
                 for (int start = 0; start < bytes.Length; start += 17)
                 {
                     int end = Math.Min(start + 123, bytes.Length);
                     int first = -1, last = -1;
 
                     for (int i = start; i < end; ++i)
+                    {
                         if (bytes[i] == value)
                         {
                             if (first < 0)
@@ -139,10 +141,12 @@ public class ByteBufTextSearchTest
 
                             last = i;
                         }
+                    }
 
                     Assert.Equal(first, buffer.IndexOf(start, end, (byte)value));
                     Assert.Equal(last, buffer.IndexOf(end, start, (byte)value));
                 }
+            }
         }
         finally
         {
@@ -277,10 +281,12 @@ public class ByteBufTextSearchTest
     public static IEnumerable<object[]> TextEncodings()
     {
         foreach (bool direct in new[] { false, true })
+        {
             for (int kind = 0; kind < 6; ++kind)
             {
                 yield return new object[] { direct, kind };
             }
+        }
     }
 
     private static Encoding Encoder(int kind)
@@ -403,9 +409,13 @@ public class ByteBufTextSearchTest
         };
 
         foreach (bool direct in new[] { false, true })
+        {
             foreach (var item in cases)
+            {
                 // Transport numeric UTF-16 units: test discovery can replace lone surrogates in serialized strings.
                 yield return new object[] { direct, Array.ConvertAll(item.Text.ToCharArray(), c => (int)c), item.Bytes };
+            }
+        }
     }
 
     [Theory]

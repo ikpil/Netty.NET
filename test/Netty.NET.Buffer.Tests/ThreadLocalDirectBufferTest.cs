@@ -242,13 +242,17 @@ public class ThreadLocalDirectBufferTest
         ByteBuf b = cache.Rent();
 
         for (int i = 0; i < 256; i++)
+        {
             b.WriteByte(i);
+        }
 
         b.WriteBytes(b.AsReadOnlySpan(0, 64));
         Assert.Equal(320, b.WriterIndex);
 
         for (int i = 0; i < 64; i++)
+        {
             Assert.Equal((byte)i, b.GetByte(256 + i));
+        }
 
         Assert.Equal(b.Capacity, native.ReservedBytes);
         b.Release();

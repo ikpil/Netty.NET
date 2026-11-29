@@ -112,16 +112,22 @@ public class PipelineHandlerAdmissionContractTest
         public override void Execute(Action task)
         {
             if (Interlocked.Increment(ref _submissions) == 1)
+            {
                 _addition = task;
+            }
             else
+            {
                 _pool.Execute(task);
+            }
         }
 
         internal void ReleaseAddition()
         {
             var task = Interlocked.Exchange(ref _addition, null);
             if (task != null)
+            {
                 _pool.Execute(task);
+            }
         }
 
         public override bool IsShuttingDown()

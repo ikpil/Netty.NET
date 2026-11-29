@@ -107,10 +107,14 @@ public class PooledAllocatorDiagnosticsTest
             foreach (int size in new[] { 16, 64, 128, 768, 4096, 8192, 20000 })
             {
                 if (heaps > 0)
+                {
                     live.Add(allocator.HeapBuffer(size, size));
+                }
 
                 if (directs > 0)
+                {
                     live.Add(allocator.DirectBuffer(size, size));
+                }
             }
 
             string before = Model(allocator);
@@ -125,7 +129,9 @@ public class PooledAllocatorDiagnosticsTest
             }
 
             foreach (ByteBuf b in live)
+            {
                 b.Release();
+            }
 
             live.Clear();
             Assert.Equal(Model(allocator), Normalize(allocator.DumpStats()));
@@ -166,10 +172,12 @@ public class PooledAllocatorDiagnosticsTest
         finally
         {
             foreach (ByteBuf b in live)
-        if (b.RefCnt != 0)
-        {
-            b.Release();
-        }
+            {
+                if (b.RefCnt != 0)
+                {
+                    b.Release();
+                }
+            }
 
             allocator.Dispose();
         }
@@ -204,10 +212,12 @@ public class PooledAllocatorDiagnosticsTest
         finally
         {
             foreach (ByteBuf b in live)
-        if (b.RefCnt != 0)
-        {
-            b.Release();
-        }
+            {
+                if (b.RefCnt != 0)
+                {
+                    b.Release();
+                }
+            }
 
             allocator.Dispose();
         }
@@ -329,7 +339,9 @@ public class PooledAllocatorDiagnosticsTest
             Assert.Equal(2, Regex.Matches(report, "small subpages:").Count);
 
             if (i == 50)
+            {
                 allocator.Dispose();
+            }
         }
 
         Assert.True(worker.Join(TimeSpan.FromSeconds(10)));

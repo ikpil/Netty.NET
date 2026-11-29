@@ -37,7 +37,9 @@ public class ByteBufAbsoluteTransferDispatchTest
             PeerIndex = peerIndex;
             Length = length;
             if (FailureMode == 1)
+            {
                 throw Error;
+            }
         }
 
         public ByteBuf After(ByteBuf result)
@@ -56,7 +58,9 @@ public class ByteBufAbsoluteTransferDispatchTest
         public override ByteBuf GetBytes(int index, ByteBuf destination, int length)
         {
             if (!calls.Whole)
+            {
                 return base.GetBytes(index, destination, length);
+            }
 
             calls.Before(index, destination, -1, length);
             return destination;
@@ -65,7 +69,9 @@ public class ByteBufAbsoluteTransferDispatchTest
         public override ByteBuf SetBytes(int index, ByteBuf source, int length)
         {
             if (!calls.Whole)
+            {
                 return base.SetBytes(index, source, length);
+            }
 
             calls.Before(index, source, -1, length);
             return source;
@@ -89,7 +95,9 @@ public class ByteBufAbsoluteTransferDispatchTest
         public override ByteBuf GetBytes(int index, ByteBuf destination, int length)
         {
             if (!calls.Whole)
+            {
                 return base.GetBytes(index, destination, length);
+            }
 
             calls.Before(index, destination, -1, length);
             return destination;
@@ -98,7 +106,9 @@ public class ByteBufAbsoluteTransferDispatchTest
         public override ByteBuf SetBytes(int index, ByteBuf source, int length)
         {
             if (!calls.Whole)
+            {
                 return base.SetBytes(index, source, length);
+            }
 
             calls.Before(index, source, -1, length);
             return source;
@@ -120,11 +130,15 @@ public class ByteBufAbsoluteTransferDispatchTest
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool direct in new[] { false, true })
-        foreach (bool set in new[] { false, true })
-        for (int scenario = 0; scenario < 11; ++scenario)
+        {
+            foreach (bool set in new[] { false, true })
+            {
+                for (int scenario = 0; scenario < 11; ++scenario)
                 {
                     yield return [direct, set, scenario];
                 }
+            }
+        }
     }
 
     // AbstractByteBuf.setBytes(index, src, length) validates its own range before
@@ -185,7 +199,9 @@ public class ByteBufAbsoluteTransferDispatchTest
             byte[] expected = [90, 91, 92, 93, 94, 95, 96, 97];
 
             if (scenario is 1 or 3)
+            {
                 Array.Copy(new byte[] { 10, 11, 12, 13, 14, 15, 16, 17 }, set ? 2 : 1, expected, set ? 1 : 3, 2);
+            }
 
             Assert.Equal(expected, ByteBufUtil.GetBytes(destination, 0, 8));
             Assert.Equal(new byte[] { 10, 11, 12, 13, 14, 15, 16, 17 }, ByteBufUtil.GetBytes(source, 0, 8));

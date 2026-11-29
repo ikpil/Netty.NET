@@ -36,7 +36,9 @@ public static class ClassInitializerUtil
         {
             ArgumentNullException.ThrowIfNull(type);
             if (type.ContainsGenericParameters)
+            {
                 throw new ArgumentException("A closed runtime type is required for initialization.", nameof(types));
+            }
 
             try
             {

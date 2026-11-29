@@ -38,7 +38,9 @@ public class ByteBufAllocationWriteDispatchTest
             Length = length;
             Input = ByteBufUtil.GetBytes(source, index, length);
             if (Mode == 1)
+            {
                 throw Error;
+            }
         }
 
         public void Before(ReadOnlySpan<byte> source)
@@ -47,7 +49,9 @@ public class ByteBufAllocationWriteDispatchTest
             Length = source.Length;
             Input = source.ToArray();
             if (Mode == 1)
+            {
                 throw Error;
+            }
         }
 
         public ByteBuf After(ByteBuf receiver)
@@ -146,7 +150,9 @@ public class ByteBufAllocationWriteDispatchTest
             Maximum = maximum;
             DirectAllocation = direct;
             if (Observation.Mode == 5)
+            {
                 throw Observation.Error;
+            }
 
             return Last = direct ? new Direct(this, initial, maximum) : new Heap(this, initial, maximum);
         }
@@ -213,11 +219,15 @@ public class ByteBufAllocationWriteDispatchTest
     public static IEnumerable<object[]> WholeCopyCases()
     {
         for (int backing = 0; backing < 3; ++backing)
-        for (int facade = 0; facade < (backing == 2 ? 3 : 2); ++facade)
-        foreach (bool failure in new[] { false, true })
+        {
+            for (int facade = 0; facade < (backing == 2 ? 3 : 2); ++facade)
+            {
+                foreach (bool failure in new[] { false, true })
                 {
                     yield return [backing, facade, failure];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -274,12 +284,18 @@ public class ByteBufAllocationWriteDispatchTest
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool direct in new[] { false, true })
-        foreach (bool copy in new[] { false, true })
-        foreach (int length in new[] { -1, 0, 2, 5, 6 })
-        for (int mode = 0; mode < 6; ++mode)
+        {
+            foreach (bool copy in new[] { false, true })
+            {
+                foreach (int length in new[] { -1, 0, 2, 5, 6 })
+                {
+                    for (int mode = 0; mode < 6; ++mode)
                     {
                         yield return [direct, copy, length, mode];
                     }
+                }
+            }
+        }
     }
 
     // AbstractByteBuf.readBytes allocates and calls writeBytes(ByteBuf,index,length).

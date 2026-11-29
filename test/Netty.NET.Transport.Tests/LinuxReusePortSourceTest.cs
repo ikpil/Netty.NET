@@ -130,7 +130,9 @@ public class LinuxReusePortSourceTest
                 using var sender = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
 
                 while (!firstHandler.Received || !secondHandler.Received)
+                {
                     await sender.SendToAsync(bytes.AsMemory(), SocketFlags.None, address, deadline.Token);
+                }
             }, deadline.Token)));
             Assert.True(firstHandler.Received);
             Assert.True(secondHandler.Received);
@@ -158,11 +160,15 @@ public class LinuxReusePortSourceTest
         // Just ignore a parse error here and use 0.
         // CLR exposes numeric version components directly, including kernels with a fourth component.
         if (!OperatingSystem.IsLinux() || Environment.OSVersion.Version < new Version(3, 9))
+        {
             Assert.Skip("SO_REUSEPORT requires Linux 3.9 or later.");
+        }
     }
 
     [Sharable]
-    private sealed class DiscardHandler : ChannelInboundHandlerAdapter { }
+    private sealed class DiscardHandler : ChannelInboundHandlerAdapter
+    {
+    }
 
     [Sharable]
     private sealed class AcceptHandler : ChannelInboundHandlerAdapter

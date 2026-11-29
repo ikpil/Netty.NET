@@ -139,12 +139,14 @@ public class ByteProcessorTest
             buf.SetIndex(7, 249);
 
             for (int predicate = 0; predicate < Processors.Length; predicate++)
+            {
                 for (int start = 0; start <= bytes.Length; start += 16)
                 {
                     int length = Math.Min(37, bytes.Length - start);
                     int first = -1, last = -1;
 
                     for (int index = start; index < start + length; index++)
+                    {
                         if (Stops(predicate, bytes[index]))
                         {
                             if (first == -1)
@@ -154,10 +156,12 @@ public class ByteProcessorTest
 
                             last = index;
                         }
+                    }
 
                     Assert.Equal(first, buf.ForEachByte(start, length, Processors[predicate]));
                     Assert.Equal(last, buf.ForEachByteDesc(start, length, Processors[predicate]));
                 }
+            }
 
             Assert.Equal(bytes, ByteBufUtil.GetBytes(buf, 0, bytes.Length));
             Assert.Equal(7, buf.ReaderIndex);

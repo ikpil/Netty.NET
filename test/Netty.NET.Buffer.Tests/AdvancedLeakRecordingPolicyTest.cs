@@ -67,7 +67,9 @@ public class AdvancedLeakRecordingPolicyTest
 
         foreach (string argument in new[] { typeof(AdvancedLeakRecordingPolicyTest).Assembly.Location, "-method",
                      typeof(AdvancedLeakRecordingPolicyTest).FullName + ".RecordingPolicyProbe", "-noLogo", "-noAutoReporters", "-result-xml", report })
+        {
             start.ArgumentList.Add(argument);
+        }
 
         start.Environment[Property] = referenceOnly ? "true" : "false";
         using var process = new Process { StartInfo = start };
@@ -105,11 +107,15 @@ public class AdvancedLeakRecordingPolicyTest
     public static IEnumerable<object[]> Cases()
     {
         for (int provider = 0; provider < 4; ++provider)
-        for (int depth = 1; depth <= 2; ++depth)
-        for (int operation = 0; operation < 20; ++operation)
+        {
+            for (int depth = 1; depth <= 2; ++depth)
+            {
+                for (int operation = 0; operation < 20; ++operation)
                 {
                     yield return [provider, depth, operation];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -125,7 +131,9 @@ public class AdvancedLeakRecordingPolicyTest
             ByteBuf b = (provider & 1) != 0 ? allocator.DirectBuffer(count, 64) : allocator.HeapBuffer(count, 64);
 
             for (int i = 0; i < count; ++i)
+            {
                 b.WriteByte(i + 1);
+            }
 
             return b;
         }
@@ -234,7 +242,9 @@ public class AdvancedLeakRecordingPolicyTest
                 Assert.Equal(0, trackers[i].Closes);
 
                 if (operation == 13 && i == depth - 1)
+                {
                     Assert.Same(hint, trackers[i].Hint);
+                }
             }
 
             Assert.Equal((operation == 3 ? 3 : 2, operation == 4 ? 33 : 32, operation == 9 ? 2 : 1),

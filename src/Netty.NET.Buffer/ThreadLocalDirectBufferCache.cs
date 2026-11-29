@@ -41,7 +41,9 @@ internal sealed class ThreadLocalDirectBufferCache : IDisposable
     internal ByteBuf Rent()
     {
         if (!_thread.TryGetTarget(out Thread thread) || !ReferenceEquals(thread, Thread.CurrentThread))
+        {
             throw new InvalidOperationException("A direct-buffer cache belongs to its physical thread.");
+        }
 
         NativeMemoryOwner owner;
 

@@ -93,10 +93,14 @@ public class AdaptiveBuddyChunkCacheTest
             cache.Dispose();
 
             foreach (var a in allocations)
+            {
                 a.Release();
+            }
 
             foreach (var c in chunks)
+            {
                 c.Dispose();
+            }
         }
 
         Assert.Equal(0, registry.TotalCapacity);

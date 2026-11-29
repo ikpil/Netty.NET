@@ -83,7 +83,9 @@ public abstract class SimpleUserEventChannelHandler<T> : ChannelInboundHandlerAd
     {
         ArgumentNullException.ThrowIfNull(eventType);
         if (!typeof(T).IsAssignableFrom(eventType))
+        {
             throw new ArgumentException($"{eventType} is not assignable to {typeof(T)}", nameof(eventType));
+        }
 
         matcher = eventType;
         _autoRelease = autoRelease;

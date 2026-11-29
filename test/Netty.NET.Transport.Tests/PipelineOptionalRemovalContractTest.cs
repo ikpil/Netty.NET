@@ -68,7 +68,9 @@ public class PipelineOptionalRemovalContractTest
         Interlocked.Increment(ref ready);
 
         while (Volatile.Read(ref ready) < 2)
+        {
             Thread.Yield();
+        }
     }
     private sealed class RemovalCounter : ChannelInboundHandlerAdapter
     {

@@ -34,8 +34,10 @@ public class ByteBufTextSourceTest
         public Storage(int provider, int length, int maximum = int.MaxValue)
         {
             if (provider >= 3)
+            {
                 _pool = new PooledByteBufAllocator(nativeAllocator: Native, maxOrder: 1,
-                    smallCacheSize: 0, normalCacheSize: 0);
+                                smallCacheSize: 0, normalCacheSize: 0);
+            }
 
             Root = provider switch
             {
@@ -437,10 +439,12 @@ public class ByteBufTextSourceTest
     public static IEnumerable<object[]> EncodingCases()
     {
         for (int provider = 0; provider < 5; ++provider)
-        for (int charset = 0; charset < 4; ++charset)
+        {
+            for (int charset = 0; charset < 4; ++charset)
             {
                 yield return [provider, charset];
             }
+        }
     }
 
     private static Encoding Charset(int kind)

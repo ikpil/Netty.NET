@@ -142,10 +142,18 @@ public class ByteBufAllocatedReadDispatchTest
     public static IEnumerable<object[]> DispatchCases()
     {
         foreach (bool composite in new[] { false, true })
-        foreach (bool preferDirect in new[] { false, true })
-        foreach (int length in new[] { -1, 0, 2, 4 })
-        for (int kind = composite ? 5 : 0; kind <= (composite ? 7 : 4); kind++)
-            yield return [composite, preferDirect, length, kind];
+        {
+            foreach (bool preferDirect in new[] { false, true })
+            {
+                foreach (int length in new[] { -1, 0, 2, 4 })
+                {
+                    for (int kind = composite ? 5 : 0; kind <= (composite ? 7 : 4); kind++)
+                    {
+                        yield return [composite, preferDirect, length, kind];
+                    }
+                }
+            }
+        }
     }
 
     [Theory]

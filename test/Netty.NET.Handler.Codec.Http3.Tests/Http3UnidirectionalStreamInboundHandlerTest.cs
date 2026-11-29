@@ -337,5 +337,7 @@ public class Http3UnidirectionalStreamInboundHandlerTest : IDisposable
         }
     }
 
-    private sealed class CodecHandler : ChannelHandlerAdapter {  }
+    private sealed class CodecHandler : ChannelHandlerAdapter
+    {
+    }
 }

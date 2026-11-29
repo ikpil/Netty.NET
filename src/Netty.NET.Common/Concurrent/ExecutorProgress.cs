@@ -133,7 +133,9 @@ public sealed class ExecutorProgress : IProgress<TransferProgress>, IDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (_closed || _operation == null || _operation.IsCompleted)
+            {
                 throw new InvalidOperationException("The progress observation is complete; observe its source Task for late completion.");
+            }
 
             return AddObserver(progress, completed);
         }
@@ -471,19 +473,25 @@ public sealed class ExecutorProgress : IProgress<TransferProgress>, IDisposable
         public void Run()
         {
             if (Interlocked.CompareExchange(ref _claim, 1, 0) == 0 && _owner.TryGetTarget(out var target))
+            {
                 target.Drain();
+            }
         }
 
         public void CancelForShutdown()
         {
             if (Interlocked.CompareExchange(ref _claim, 2, 0) == 0 && _owner.TryGetTarget(out var target))
+            {
                 target.DispatchFailed(null);
+            }
         }
 
         public void Reject(Exception error)
         {
             if (Interlocked.CompareExchange(ref _claim, 2, 0) == 0 && _owner.TryGetTarget(out var target))
+            {
                 target.DispatchFailed(error);
+            }
         }
     }
 }

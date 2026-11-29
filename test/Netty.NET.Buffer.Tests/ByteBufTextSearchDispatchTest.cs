@@ -98,9 +98,15 @@ public class ByteBufTextSearchDispatchTest
     public static IEnumerable<object[]> Cases()
     {
         for (int backing = 0; backing < 3; ++backing)
-        for (int facade = 0; facade < (backing == 2 ? 5 : 3); ++facade)
-        for (int operation = 0; operation < 9; ++operation)
-            yield return [backing, facade, operation];
+        {
+            for (int facade = 0; facade < (backing == 2 ? 5 : 3); ++facade)
+            {
+                for (int operation = 0; operation < 9; ++operation)
+                {
+                    yield return [backing, facade, operation];
+                }
+            }
+        }
     }
 
     private static object Invoke(ByteBuf buffer, int operation, Encoding encoding)
@@ -153,7 +159,9 @@ public class ByteBufTextSearchDispatchTest
         int before = storage.Inner.Records;
 
         if (operation >= 4)
+        {
             Assert.Throws<ArgumentNullException>(() => Invoke(buffer, operation, null));
+        }
         else
         {
             switch (operation)
@@ -195,9 +203,13 @@ public class ByteBufTextSearchDispatchTest
             Assert.Throws<EncoderFallbackException>(() =>
             {
                 if (operation == 7)
+                {
                     buffer.SetCharSequence(2, "\ud800", strict);
+                }
                 else
+                {
                     buffer.WriteCharSequence("\ud800", strict);
+                }
             });
             Assert.Equal(before + 1, storage.Inner.Records);
             Assert.Equal(1, buffer.ReaderIndex);
@@ -215,9 +227,13 @@ public class ByteBufTextSearchDispatchTest
 
         // IndexOf has an original zero-capacity fast path, including owners cleared by release.
         if (operation == 0 && storage.Root.Capacity == 0)
+        {
             Assert.Equal(-1, Invoke(buffer, operation, Encoding.UTF8));
+        }
         else
+        {
             Assert.Throws<IllegalReferenceCountException>(() => Invoke(buffer, operation, Encoding.UTF8));
+        }
 
         Assert.Equal(before + 1, storage.Inner.Records);
     }
@@ -341,10 +357,12 @@ public class ByteBufTextSearchDispatchTest
     public static IEnumerable<object[]> Overrides()
     {
         for (int facade = 0; facade < 3; ++facade)
-        for (int operation = 0; operation < 9; ++operation)
+        {
+            for (int operation = 0; operation < 9; ++operation)
             {
                 yield return [facade, operation];
             }
+        }
     }
 
     [Theory]

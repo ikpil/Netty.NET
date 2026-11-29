@@ -80,9 +80,13 @@ public class DatagramMulticastIsolationContractTest
             await JoinAsync(other);
 
             if (sourceSpecific)
+            {
                 await member.LeaveGroupAsync(multicast, iface, source);
+            }
             else
+            {
                 await member.LeaveGroupAsync(target, iface);
+            }
 
             await SendAsync(2);
             Assert.Equal(2, await otherPackets.Reader.ReadAsync(cancellation));

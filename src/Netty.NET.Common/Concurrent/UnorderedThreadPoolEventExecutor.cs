@@ -162,7 +162,9 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
     public bool IsShuttingDown()
     {
         using (UninterruptibleMonitor.Enter(gate))
+        {
             return gracefulRequested || shutdownRequested;
+        }
     }
 
     public bool IsSuspended()
@@ -178,7 +180,9 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
     public bool IsShutdown()
     {
         using (UninterruptibleMonitor.Enter(gate))
+        {
             return shutdownRequested;
+        }
     }
 
     public bool IsTerminated()
@@ -297,7 +301,9 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
                 // CancelAsync requests the token now, but never invokes arbitrary
                 // registered code inline under this gate (including factory reentry).
                 using (ExecutionContext.IsFlowSuppressed() ? default : ExecutionContext.SuppressFlow())
+                {
                     notifications = stopSource.CancelAsync();
+                }
             }
 
             Work[] pending = queue.UnorderedItems.Select(item => item.Element).ToArray();
@@ -322,7 +328,9 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
         if (notifications != null)
         {
             using (ExecutionContext.IsFlowSuppressed() ? default : ExecutionContext.SuppressFlow())
+            {
                 _ = ObserveStopCallbacksAsync(notifications);
+            }
         }
     }
 
@@ -383,8 +391,10 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
                 // A lifecycle timer must work even with no worker (or a factory
                 // returning null), without retaining the caller's ExecutionContext.
                 using (ExecutionContext.IsFlowSuppressed() ? default : ExecutionContext.SuppressFlow())
+                {
                     gracefulTimer = new Timer(static state => ((UnorderedThreadPoolEventExecutor)state).CheckGracefulShutdown(),
-                        this, Timeout.Infinite, Timeout.Infinite);
+                                        this, Timeout.Infinite, Timeout.Infinite);
+                }
 
                 gracefulRequested = true;
                 PublishPoolState();
@@ -528,7 +538,9 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
             }
 
             if (work is NativeSubmissionBackend or NativeBackend)
+            {
                 throw new RejectedExecutionException("Executor has been shut down.");
+            }
 
             handler = rejectedHandler;
         }
@@ -730,7 +742,9 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
                                     // Factory code may reenter shutdown; a null
                                     // return then needs no replacement or failure.
                                     if (!EnsureWorker() && !stopping && (!shutdownRequested || queue.Count != 0))
+                                    {
                                         FailWorkerReplacement(new InvalidOperationException("Thread factory returned no replacement worker."));
+                                    }
                                 }
                                 catch (Exception failure)
                                 {
@@ -797,7 +811,9 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
         // Like the JDK run-state check, a saved rejection callback cannot start
         // another invocation after the pool has published its actual termination.
         using (UninterruptibleMonitor.Enter(gate))
+        {
             return !stopping && !termination.Task.IsCompleted && (!shutdownRequested || work.period == 0);
+        }
     }
 
     private void ReExecutePeriodic(Work work)
@@ -877,7 +893,9 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
             {
                 long headDelay = unchecked(head.deadline - now);
                 if (headDelay < 0 && unchecked(delay - headDelay) < 0)
+                {
                     delay = long.MaxValue + headDelay;
+                }
             }
 
             return unchecked(now + delay);
@@ -912,7 +930,9 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
             }
 
             if (submission is ICancelableNativeSubmission cancelable)
+            {
                 cancelable.SetCancellationRemoval(() => RemoveCanceledSubmission(backend));
+            }
 
             if (submission.IsCanceled)
             {

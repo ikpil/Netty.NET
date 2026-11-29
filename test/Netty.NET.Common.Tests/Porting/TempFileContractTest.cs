@@ -142,7 +142,9 @@ public class TempFileContractTest
                 FileInfo file = PlatformDependent.CreateTempFile("netty-", ".tmp", directory);
 
                 using (var stream = file.Open(FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                {
                     stream.WriteByte((byte)value);
+                }
 
                 files.Add(file);
             });
@@ -165,7 +167,9 @@ public class TempFileContractTest
     public void UnixPrivatePermissionsAreAppliedAtCreation()
     {
         if (OperatingSystem.IsWindows())
+        {
             return;
+        }
 
         WithDirectory(directory =>
         {

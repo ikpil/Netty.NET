@@ -423,7 +423,9 @@ public class UnpooledWrappingTest
         inputs[0] = leading;
 
         for (int i = 1; i < inputs.Length; ++i)
+        {
             inputs[i] = owner.RetainedDuplicate();
+        }
 
         try
         {

@@ -55,8 +55,12 @@ public class ByteBufRelativeTransferTest
     public static IEnumerable<object[]> BackingPairs()
     {
         for (int source = 0; source < 8; source++)
+        {
             for (int destination = 0; destination < 6; destination++)
+            {
                 yield return new object[] { source, destination };
+            }
+        }
     }
 
     [Theory]
@@ -206,7 +210,9 @@ public class ByteBufRelativeTransferTest
         try
         {
             if (operation is 1 or 3 or 5 or 7)
+            {
                 Assert.Throws<ArgumentOutOfRangeException>(() => Invoke(operation, source, destination, -1));
+            }
 
             ByteBuf readOnly = destination.AsReadOnly();
             Assert.Throws<NotSupportedException>(() => Invoke(operation, source, readOnly, 0));
@@ -242,8 +248,12 @@ public class ByteBufRelativeTransferTest
     public static IEnumerable<object[]> SelfPairs()
     {
         for (int kind = 0; kind < 6; kind++)
+        {
             for (int operation = 0; operation < 8; operation++)
+            {
                 yield return new object[] { kind, operation };
+            }
+        }
     }
 
     [Theory]

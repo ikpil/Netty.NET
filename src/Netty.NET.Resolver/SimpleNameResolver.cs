@@ -48,7 +48,9 @@ public abstract class SimpleNameResolver<T> : INameResolver<T>
     public Task<T> ResolveAsync(string inetHost, CancellationToken cancellationToken = default)
     {
         if (cancellationToken.IsCancellationRequested)
+        {
             return Task.FromCanceled<T>(cancellationToken);
+        }
 
         try
         {
@@ -67,7 +69,9 @@ public abstract class SimpleNameResolver<T> : INameResolver<T>
     public Task<IReadOnlyList<T>> ResolveAllAsync(string inetHost, CancellationToken cancellationToken = default)
     {
         if (cancellationToken.IsCancellationRequested)
+        {
             return Task.FromCanceled<IReadOnlyList<T>>(cancellationToken);
+        }
 
         try
         {

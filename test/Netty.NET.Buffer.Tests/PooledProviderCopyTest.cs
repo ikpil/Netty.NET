@@ -22,7 +22,9 @@ namespace Netty.NET.Buffer.Tests;
 
 public class PooledProviderCopyTest
 {
-    private sealed class CopyFailure : Exception { }
+    private sealed class CopyFailure : Exception
+    {
+    }
     private sealed class Observation(int mode)
     {
         internal readonly CopyFailure Failure = new();
@@ -38,10 +40,14 @@ public class PooledProviderCopyTest
             Length = length;
 
             if (mode == 2 && length > 0)
+            {
                 target.SetByte(0, 0xCC);
+            }
 
             if (mode != 0)
+            {
                 throw Failure;
+            }
         }
     }
     private sealed class HeapDestination(IByteBufAllocator allocator, Observation o, int size, int max)
@@ -94,12 +100,18 @@ public class PooledProviderCopyTest
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool direct in new[] { false, true })
-        foreach (int capacity in new[] { 13, 513, 4097, 17000, 131073 })
-        for (int view = 0; view < 4; ++view)
-        for (int mode = 0; mode < 3; ++mode)
+        {
+            foreach (int capacity in new[] { 13, 513, 4097, 17000, 131073 })
+            {
+                for (int view = 0; view < 4; ++view)
+                {
+                    for (int mode = 0; mode < 3; ++mode)
                     {
                         yield return [direct, capacity, view, mode];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -119,17 +131,23 @@ public class PooledProviderCopyTest
             byte[] data = new byte[capacity];
 
             for (int i = 0; i < capacity; ++i)
+            {
                 data[i] = (byte)(i % 251);
+            }
 
             root.SetBytes(0, data);
             guard.SetZero(0, capacity);
             root.SetIndex(3, 10).MarkReaderIndex().MarkWriterIndex();
 
             if (view == 2)
+            {
                 target = root.Slice(2, 9);
+            }
 
             if (view == 3)
+            {
                 target = root.RetainedSlice(2, 9);
+            }
 
             int reader = root.ReaderIndex, writer = root.WriterIndex, claims = root.RefCnt;
 
@@ -139,9 +157,13 @@ public class PooledProviderCopyTest
             }
 
             if (mode != 0)
+            {
                 Assert.Same(observation.Failure, Assert.Throws<CopyFailure>(() => Copy()));
+            }
             else
+            {
                 result = Copy();
+            }
 
             ByteBuf destination = Assert.Single(allocator.Created);
             Assert.Equal(direct, allocator.RequestedDirect);
@@ -178,14 +200,20 @@ public class PooledProviderCopyTest
         finally
         {
             if (view == 3 && !ReferenceEquals(target, root))
+            {
                 target.Release();
+            }
 
             root.Release();
             guard.Release();
 
             foreach (ByteBuf b in allocator.Created)
-            if (b.RefCnt > 0)
-                b.Release();
+            {
+                if (b.RefCnt > 0)
+                {
+                    b.Release();
+                }
+            }
 
             arena.Dispose();
             Assert.Equal(0, native.ReservedBytes);

@@ -76,7 +76,9 @@ internal static class NativeAotContractScenarios
     private static void Check(bool condition, string message)
     {
         if (!condition)
+        {
             throw new InvalidOperationException(message);
+        }
     }
 
     private static void Read(IChannelHandler handler, Func<int> reads, int expected)

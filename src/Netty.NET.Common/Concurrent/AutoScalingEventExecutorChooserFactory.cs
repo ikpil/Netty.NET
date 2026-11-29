@@ -305,8 +305,10 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
                 consistentlyBusyChildren = new List<SingleThreadEventExecutor>(chooser.factory.maxChildren);
 
                 if (chooser.executors.Length > 0)
+                {
                     nextCheckTimeNanos = unchecked(chooser.executors[0].Ticker().NanoTime() +
-                        chooser.factory.utilizationCheckPeriodNanos);
+                                        chooser.factory.utilizationCheckPeriodNanos);
+                }
             }
 
             public void Run()
@@ -336,7 +338,9 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
                 // Catch-up callbacks before the next boundary must not reset activity or count as consecutive idle
                 // cycles.
                 if (hasCheckTime && totalTime > 0 && unchecked(now - nextCheckTimeNanos) < 0)
+                {
                     return;
+                }
 
                 // Always update the timestamp for the next cycle.
                 // The original comment applies to accepted windows and invalid
@@ -373,7 +377,9 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
                     IEventExecutor child = chooser.executors[i];
                     bool suspended = child.IsSuspended();
                     if (!suspended)
+                    {
                         observedActive++;
+                    }
 
                     if (!(child is SingleThreadEventExecutor))
                     {

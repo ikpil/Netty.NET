@@ -44,19 +44,23 @@ public class CompositeByteBufReferenceTest
     public static IEnumerable<object[]> Providers()
     {
         foreach (bool pooled in new[] { false, true })
-        foreach (bool direct in new[] { false, true })
+        {
+            foreach (bool direct in new[] { false, true })
             {
                 yield return [pooled, direct];
             }
+        }
     }
 
     private static void ReleaseAll(params ByteBuf[] buffers)
     {
         foreach (ByteBuf buffer in buffers)
+        {
             if (buffer?.RefCnt > 0)
             {
                 buffer.Release(buffer.RefCnt);
             }
+        }
     }
 
     [Theory]

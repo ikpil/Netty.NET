@@ -29,10 +29,12 @@ public class ByteBufSocketTransferTest
     public static IEnumerable<object[]> Modes()
     {
         for (int kind = 0; kind < 6; kind++)
+        {
             foreach (bool async in new[] { false, true })
             {
                 yield return [kind, async];
             }
+        }
     }
 
     private static ValueTask<int> Get(ByteBuf b, bool async, int index, Socket s, int length, CancellationToken t)
@@ -63,7 +65,9 @@ public class ByteBufSocketTransferTest
         ByteBuf b = scope.Buffer;
 
         for (int i = 0; i < 24; i++)
+        {
             b.SetByte(i, 20 + i);
+        }
 
         b.SetIndex(2, 18).MarkReaderIndex().MarkWriterIndex();
         int sent = await Get(b, async, 7, pair.Local, 9, pair.Token);

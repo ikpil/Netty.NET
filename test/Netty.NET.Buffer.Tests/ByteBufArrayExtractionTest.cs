@@ -234,7 +234,9 @@ public class ByteBufArrayExtractionTest
             Assert.Same(Array.Empty<byte>(), ByteBufUtil.GetBytes(b, 8, 0, copy));
 
             foreach (var (index, length) in new[] { (-1, 0), (0, -1), (9, 0), (8, 1), (1, 8), (0, int.MaxValue), (int.MaxValue, 0) })
+            {
                 Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.GetBytes(b, index, length, copy));
+            }
         }
 
         b.Release();

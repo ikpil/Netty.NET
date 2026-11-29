@@ -63,10 +63,14 @@ public class PoolThreadCacheSchedulingTest
             var buffers = Enumerable.Range(0, 4).Select(_ => Allocate(a, direct, size)).ToArray();
 
             foreach (var b in buffers)
+            {
                 b.Release();
+            }
 
             for (int i = 0; i < 4; ++i)
+            {
                 Allocate(a, direct, size).Release();
+            }
         });
         Assert.Equal(1, executor.ScheduledCount);
         Assert.Equal(Period.Ticks * 100, executor.Head.DeadlineNanos());
@@ -111,9 +115,13 @@ public class PoolThreadCacheSchedulingTest
         using var a = NewAllocator(disablePeriod ? TimeSpan.Zero : Period);
 
         if (disablePeriod)
+        {
             Mapped(executor, () => Allocate(a, false, 48).Release());
+        }
         else
+        {
             Allocate(a, false, 48).Release();
+        }
 
         Assert.Equal(0, executor.ScheduledCount);
         executor.Advance(Period * 100);
@@ -146,9 +154,13 @@ public class PoolThreadCacheSchedulingTest
         using var a = NewAllocator();
 
         if (initiallyMapped)
+        {
             Mapped(first, () => Allocate(a, false, 48).Release());
+        }
         else
+        {
             Allocate(a, false, 48).Release();
+        }
 
         Mapped(second, () => Allocate(a, false, 48).Release());
         Assert.Equal(initiallyMapped ? 1 : 0, first.ScheduledCount);
@@ -220,7 +232,9 @@ public class PoolThreadCacheSchedulingTest
         var lease = useLease ? live.AcquireReadLease() : default;
 
         if (useLease)
+        {
             live.Release();
+        }
 
         IScheduledWork work = executor.Head;
         a.Dispose();
@@ -232,7 +246,9 @@ public class PoolThreadCacheSchedulingTest
         Assert.Equal(0, executor.RunDue());
 
         if (useLease)
+        {
             lease.Dispose();
+        }
         else
         {
             Assert.Equal(42, live.ReadInt());
@@ -586,7 +602,9 @@ public class PoolThreadCacheSchedulingTest
         protected override void ValidateScheduled(TimeSpan amount)
         {
             if (RejectSchedule)
+            {
                 throw new RejectedExecutionException("Test scheduling rejection");
+            }
         }
 
         public override bool IsShutdown()

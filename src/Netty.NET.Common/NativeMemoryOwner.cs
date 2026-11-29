@@ -92,7 +92,10 @@ public sealed class NativeMemoryOwner : IMemoryOwner<byte>
     public Memory<byte> GetAlignedMemory(int alignment)
     {
         if (alignment <= 0 || (alignment & (alignment - 1)) != 0)
+        {
             throw new ArgumentOutOfRangeException(nameof(alignment));
+        }
+
         if (alignment == 1)
         {
             return Memory;
@@ -119,7 +122,9 @@ public sealed class NativeMemoryOwner : IMemoryOwner<byte>
 
         // Called under Sync. Only aligned slices and address diagnostics need a stable address.
         if (!_stablePin.IsAllocated)
+        {
             _stablePin = GCHandle.Alloc(_storage, GCHandleType.Pinned);
+        }
 
         return _stablePin.AddrOfPinnedObject();
     }

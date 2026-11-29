@@ -100,8 +100,10 @@ public static class LeakPresenceDetector
         // for LeakPresenceDetector, this is cheap.
         ResourceLeakDetector<object> detector = ResourceLeakDetectorFactory.Instance().NewResourceLeakDetector<object>(typeof(object));
         if (detector is not LeakPresenceDetector<object> presence)
+        {
             throw new InvalidOperationException("LeakPresenceDetector not in use. Please register it using " +
-                "environment property io.netty.customResourceLeakDetector=" + typeof(LeakPresenceDetector<>).AssemblyQualifiedName);
+                        "environment property io.netty.customResourceLeakDetector=" + typeof(LeakPresenceDetector<>).AssemblyQualifiedName);
+        }
 
         //noinspection resource
         presence.ScopeForCheck().Check();
@@ -129,7 +131,9 @@ public static class LeakPresenceDetector
         internal void CheckOpen()
         {
             if (Volatile.Read(ref open) == 0)
+            {
                 throw new AllocationProhibitedException("Resource scope '" + (name ?? "null") + "' already closed");
+            }
         }
 
         internal void Track(object tracker)
@@ -166,8 +170,10 @@ public static class LeakPresenceDetector
 
             string message = "Possible memory leak detected for resource scope '" + (name ?? "null") + "'. ";
             if (count < 0)
+            {
                 throw new InvalidOperationException(message + "Resource count was negative: A resource previously reported as a leak was released " +
-                    "after all. Please ensure that that resource is released before its test finishes.");
+                                "after all. Please ensure that that resource is released before its test finishes.");
+            }
 
             if (TRACK_CREATION_STACK)
             {
@@ -235,11 +241,15 @@ public static class LeakPresenceDetector
                 if (message == null)
                 {
                     if (InStaticInitializerSlow(trace))
+                    {
                         message = "Resource created in static initializer. Please wrap the static initializer in " +
-                            "LeakPresenceDetector.staticInitializer so that this resource is excluded.";
+                                                "LeakPresenceDetector.staticInitializer so that this resource is excluded.";
+                    }
                     else
+                    {
                         message = "Resource created outside static initializer on thread '" +
-                            (thread.Name ?? thread.ManagedThreadId.ToString(CultureInfo.InvariantCulture)) + "' (" + thread.ThreadState + "), likely leak.";
+                                                (thread.Name ?? thread.ManagedThreadId.ToString(CultureInfo.InvariantCulture)) + "' (" + thread.ThreadState + "), likely leak.";
+                    }
                 }
 
                 return message;

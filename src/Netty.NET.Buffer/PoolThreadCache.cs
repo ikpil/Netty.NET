@@ -74,7 +74,9 @@ internal sealed class PoolThreadCache : IDisposable
         // Only check if there are caches in use.
         if ((_smallDirect != null || _normalDirect != null || _smallHeap != null || _normalHeap != null)
             && freeSweepAllocationThreshold < 1)
+        {
             throw new ArgumentOutOfRangeException(nameof(freeSweepAllocationThreshold));
+        }
     }
 
     private static RegionCache[] CreateSubPageCaches(int size, int count)
@@ -87,8 +89,10 @@ internal sealed class PoolThreadCache : IDisposable
         var caches = new RegionCache[count];
 
         for (int i = 0; i < count; ++i)
+        {
             // TODO: maybe use cacheSize / cache.length
             caches[i] = new RegionCache(size);
+        }
 
         return caches;
     }
@@ -106,7 +110,9 @@ internal sealed class PoolThreadCache : IDisposable
         var caches = new List<RegionCache>();
 
         for (int i = arena.SizeClass.NSubpages; i < arena.SizeClass.NSizes && arena.SizeClass.SizeIdx2Size(i) <= max; ++i)
+        {
             caches.Add(new RegionCache(size));
+        }
 
         return caches.ToArray();
     }
@@ -118,7 +124,9 @@ internal sealed class PoolThreadCache : IDisposable
         RegionCache[] caches;
 
         if (sizeIdx < arena.SizeClass.NSubpages)
+        {
             caches = arena.IsDirect ? _smallDirect : _smallHeap;
+        }
         else
         {
             // We need to subtract area.sizeClass.nSubpages as sizeIdx is the overall index for all sizes.
@@ -324,8 +332,10 @@ internal sealed class PoolThreadCache : IDisposable
             for (int i = 0; i < max; ++i)
             {
                 if (!_queue.TryDequeue(out Entry entry))
+                {
                     // all cleared
                     return;
+                }
 
                 // Capture entry state before we recycle the entry object.
                 entry.Arena.ReturnCached(entry.Storage, entry.Handle);

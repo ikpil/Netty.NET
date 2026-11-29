@@ -214,10 +214,14 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
                     milliseconds = SystemPropertyUtil.GetLong("io.netty.allocator.cacheTrimIntervalMillis", 0);
                 }
                 else
+                {
                     milliseconds = SystemPropertyUtil.GetLong("io.netty.allocation.cacheTrimIntervalMillis", 0);
+                }
             }
             else
+            {
                 milliseconds = SystemPropertyUtil.GetLong("io.netty.allocator.cacheTrimIntervalMillis", 0);
+            }
 
             // CLR TimeSpan has a narrower range than Java's long millisecond delays.
             TrimPeriod = milliseconds <= 0 ? TimeSpan.Zero : TimeSpan.FromTicks(
@@ -371,7 +375,10 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
         _useCacheForAllThreads = useCacheForAllThreads;
         if (directMemoryCacheAlignment < 0 ||
             directMemoryCacheAlignment != 0 && !BitOperations.IsPow2(directMemoryCacheAlignment))
+        {
             throw new ArgumentOutOfRangeException(nameof(directMemoryCacheAlignment));
+        }
+
         if (pageSize <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(pageSize));
@@ -390,10 +397,15 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
         }
 
         if (pageSize < 4096 || !BitOperations.IsPow2(pageSize))
+        {
             throw new ArgumentOutOfRangeException(nameof(pageSize));
+        }
+
         if (maxOrder < 0 || maxOrder > 14)
+        {
             throw new ArgumentOutOfRangeException(null,
-                "maxOrder: " + maxOrder.ToString(System.Globalization.CultureInfo.InvariantCulture) + " (expected: 0-14)");
+                        "maxOrder: " + maxOrder.ToString(System.Globalization.CultureInfo.InvariantCulture) + " (expected: 0-14)");
+        }
 
         // Ensure the resulting chunkSize does not overflow.
         long chunkSize = (long)pageSize << maxOrder;
@@ -407,10 +419,14 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
         // The source passes cache sizes to PoolThreadCache unchecked: nonpositive sizes disable that cache, and the
         // DEFAULT_* capacity/trim values are only validated once an eligible thread actually creates caches.
         if (maxCachedBufferCapacity is int capacity)
+        {
             ArgumentOutOfRangeException.ThrowIfNegative(capacity, nameof(maxCachedBufferCapacity));
+        }
 
         if (cacheTrimInterval is int interval)
+        {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(interval, nameof(cacheTrimInterval));
+        }
 
         if (cacheTrimPeriod < TimeSpan.Zero)
         {
@@ -444,7 +460,9 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
             var sizeClasses = new SizeClasses(pageSize, shifts, ChunkSize, directMemoryCacheAlignment);
 
             for (int i = 0; i < nDirectArena; ++i)
+            {
                 _directArenas[i] = new PoolDirectArena(this, sizeClasses, _nativeAllocator);
+            }
         }
 
         HeapArenas = Array.AsReadOnly<IPoolArenaMetric>(_heapArenas);
@@ -645,7 +663,9 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
 
         Thread thread = Thread.CurrentThread;
         if (_threadBindings.TryGetValue(thread.ManagedThreadId, out ThreadBinding binding) && binding.IsOwner(thread))
+        {
             return binding;
+        }
 
         lock (_sync)
         {
@@ -683,10 +703,14 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
             // The Thread is used by an EventExecutor, let's use the cache as the chances are good that we
             // will allocate a lot!
             if (_cacheTrimPeriod > TimeSpan.Zero && executor != null)
+            {
                 binding.StartTrimming(executor, _cacheTrimPeriod);
+            }
 
             if (_threadCleanup != null && FastThreadLocalThread.CurrentThreadWillCleanupFastThreadLocals())
+            {
                 _threadCleanup.Set(new WeakReference<ThreadBinding>(binding));
+            }
         }
         catch
         {
@@ -741,10 +765,12 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
         }
 
         for (int i = 1; i < arenas.Length; ++i)
+        {
             if (arenas[i].NumThreadCaches < minArena.NumThreadCaches)
             {
                 minArena = arenas[i];
             }
+        }
 
         return minArena;
     }
@@ -763,7 +789,9 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
         {
             Thread thread = Thread.CurrentThread;
             if (!_threadBindings.TryGetValue(thread.ManagedThreadId, out ThreadBinding binding) || !binding.IsOwner(thread))
+            {
                 return false;
+            }
 
             binding.Cache.Trim();
             return true;
@@ -803,7 +831,9 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
         {
             Thread thread = Thread.CurrentThread;
             if (!_threadBindings.TryGetValue(thread.ManagedThreadId, out ThreadBinding binding) || !binding.IsOwner(thread))
+            {
                 return false;
+            }
 
             _threadBindings.TryRemove(thread.ManagedThreadId, out _);
             binding.Detach();
@@ -831,10 +861,12 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
         List<int> removed = null;
 
         foreach (var pair in _threadBindings)
+        {
             if (!pair.Value.IsAlive)
             {
                 (removed ??= new List<int>()).Add(pair.Key);
             }
+        }
 
         if (removed == null)
         {

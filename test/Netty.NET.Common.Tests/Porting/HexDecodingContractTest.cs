@@ -83,7 +83,9 @@ public class HexDecodingContractTest
         Assert.Equal("length", Assert.Throws<ArgumentOutOfRangeException>(() => StringUtil.DecodeHexDump(slice, 4, 4)).ParamName);
 
         foreach (int length in new[] { -2, -1, 1, 3 })
+        {
             Assert.Equal("length: " + length, Assert.Throws<ArgumentException>(() => StringUtil.DecodeHexDump(slice, 0, length)).Message);
+        }
 
         Assert.Same(EmptyArrays.EMPTY_BYTES, StringUtil.DecodeHexDump((ICharSequence)null, int.MinValue, 0));
         Assert.Same(EmptyArrays.EMPTY_BYTES, StringUtil.DecodeHexDump(slice, int.MaxValue, 0));

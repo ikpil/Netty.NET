@@ -81,7 +81,9 @@ public class CompositeByteBufBoundaryTest : IDisposable
 
             // CLR preflight leaves a rejected array input caller-owned; single insertion can consume it.
             if (buffer.RefCnt > 0)
+            {
                 buffer.Release();
+            }
         }
 
     }
@@ -111,7 +113,9 @@ public class CompositeByteBufBoundaryTest : IDisposable
 
             // CLR preflight leaves a rejected array input caller-owned; single insertion can consume it.
             if (buffer.RefCnt > 0)
+            {
                 buffer.Release();
+            }
         }
 
     }
@@ -141,7 +145,9 @@ public class CompositeByteBufBoundaryTest : IDisposable
 
             // CLR preflight leaves a rejected array input caller-owned; single insertion can consume it.
             if (buffer.RefCnt > 0)
+            {
                 buffer.Release();
+            }
         }
 
     }

@@ -64,12 +64,14 @@ public class PlatformRuntimeContractTest
             new() { ["io.netty.noUnsafe"] = "false", ["io.netty.tryUnsafe"] = null,
                 ["org.jboss.netty.tryUnsafe"] = "false" }
         })
+        {
             WithFreshPlatform(settings, platform =>
-            {
-                // The former preference diagnostic is retired. JVM preferences must
-                // leave actual CLR allocation and arithmetic available.
-                AssertNativeMemoryAndHash(platform);
-            });
+                    {
+                        // The former preference diagnostic is retired. JVM preferences must
+                        // leave actual CLR allocation and arithmetic available.
+                        AssertNativeMemoryAndHash(platform);
+                    });
+        }
     }
 
     [Fact]
@@ -118,7 +120,9 @@ public class PlatformRuntimeContractTest
         finally
         {
             foreach (var setting in saved)
+            {
                 Environment.SetEnvironmentVariable(setting.Key, setting.Value);
+            }
 
             context.Unload();
         }
@@ -137,7 +141,9 @@ public class PlatformRuntimeContractTest
         byte[] bytes = new byte[30];
 
         for (int index = 0; index < bytes.Length; index++)
+        {
             bytes[index] = unchecked((byte)(index * 73 + 8 * 17 + 128));
+        }
 
         using (var owner = (IMemoryOwner<byte>)allocate.Invoke(allocator, new object[] { 8, false }))
         {

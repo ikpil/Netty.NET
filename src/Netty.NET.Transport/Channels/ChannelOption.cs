@@ -92,7 +92,9 @@ public abstract class ChannelOption : AbstractConstant<ChannelOption>
 
         var option = new ChannelOption<T>(NextId(), name);
         if (!Pool.TryAdd(name, option))
+        {
             throw new ArgumentException("Option name is already in use.", nameof(name));
+        }
 
         return option;
     }

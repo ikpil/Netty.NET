@@ -111,7 +111,9 @@ public class UnorderedWorkerFailureContractTest
             }
 
             foreach (Task result in new Task[] { deadline, repeating, forwarded, notification.NotificationCompleted, executor.TerminationFuture })
+            {
                 Assert.Same(failure, await Assert.ThrowsAnyAsync<Exception>(() => result.WaitAsync(TimeSpan.FromSeconds(5))));
+            }
 
             Assert.True(executor.IsShutdown());
             Assert.True(executor.IsTerminated());

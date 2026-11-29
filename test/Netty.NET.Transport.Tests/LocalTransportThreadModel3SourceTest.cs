@@ -34,14 +34,18 @@ public class LocalTransportThreadModel3SourceTest
     public async Task TestConcurrentAddRemoveInboundEventsMultiple()
     {
         for (int i = 0; i < 50; i++)
+        {
             await RunConcurrentAddRemoveAsync(true, TestContext.Current.CancellationToken);
+        }
     }
 
     [Fact(Timeout = 60000, Skip = "regression test")]
     public async Task TestConcurrentAddRemoveOutboundEventsMultiple()
     {
         for (int i = 0; i < 50; i++)
+        {
             await RunConcurrentAddRemoveAsync(false, TestContext.Current.CancellationToken);
+        }
     }
 
     [Fact(Timeout = 30000, Skip = "needs a fix")]
@@ -78,7 +82,9 @@ public class LocalTransportThreadModel3SourceTest
             }
 
             for (int i = 0; i < 5; i++)
+            {
                 channel.Pipeline.AddLast(executors[0], $"h{i + 1}", new EventForwarder());
+            }
 
             var recorder = new EventRecorder(inbound);
             channel.Pipeline.AddLast(executors[0], "recorder", recorder);
@@ -172,7 +178,9 @@ public class LocalTransportThreadModel3SourceTest
     }
 
     [Sharable]
-    private sealed class EventForwarder : ChannelDuplexHandler { }
+    private sealed class EventForwarder : ChannelDuplexHandler
+    {
+    }
 
     private sealed class EventRecorder(bool inbound) : ChannelDuplexHandler
     {
@@ -187,13 +195,17 @@ public class LocalTransportThreadModel3SourceTest
         public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
         {
             if (inbound)
+            {
                 Events.Enqueue(EventType.UserEvent);
+            }
         }
 
         public override void ChannelReadComplete(IChannelHandlerContext ctx)
         {
             if (inbound)
+            {
                 Events.Enqueue(EventType.MessageReceivedLast);
+            }
         }
 
         public override void ChannelInactive(IChannelHandlerContext ctx)
@@ -220,7 +232,9 @@ public class LocalTransportThreadModel3SourceTest
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             if (inbound)
+            {
                 Events.Enqueue(EventType.MessageReceived);
+            }
         }
 
         public override Task WriteAsync(IChannelHandlerContext ctx, object msg, CancellationToken token)
@@ -236,7 +250,9 @@ public class LocalTransportThreadModel3SourceTest
         public override void Read(IChannelHandlerContext ctx)
         {
             if (!inbound)
+            {
                 Events.Enqueue(EventType.Read);
+            }
         }
     }
 }

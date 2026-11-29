@@ -68,7 +68,9 @@ public static class ReflectionUtil
             Type[] parameters = definition.GetGenericArguments();
             int index = Array.FindIndex(parameters, parameter => parameter.Name == typeParamName);
             if (index < 0)
+            {
                 throw new InvalidOperationException("unknown type parameter '" + typeParamName + "': " + parametrizedSuperclass);
+            }
 
             Type actualType = genericSuperType.GetGenericArguments()[index];
             if (actualType.IsGenericParameter)

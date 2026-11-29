@@ -49,19 +49,23 @@ public class AllocatorStorageContractTest
     public static IEnumerable<object[]> Providers()
     {
         for (int provider = 0; provider < 4; ++provider)
-        foreach (bool preferDirect in new[] { false, true })
+        {
+            foreach (bool preferDirect in new[] { false, true })
             {
                 yield return [provider, preferDirect];
             }
+        }
     }
 
     public static IEnumerable<object[]> CopyWindows()
     {
         foreach (object[] p in Providers())
-        foreach (int window in new[] { 1, 2 })
+        {
+            foreach (int window in new[] { 1, 2 })
             {
                 yield return [p[0], p[1], window];
             }
+        }
     }
 
     [Theory]

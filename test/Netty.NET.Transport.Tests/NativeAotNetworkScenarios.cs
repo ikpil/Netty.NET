@@ -50,7 +50,9 @@ internal static class NativeAotNetworkScenarios
     private static void Check(bool condition, string message)
     {
         if (!condition)
+        {
             throw new InvalidOperationException(message);
+        }
     }
 
     private static byte[] Payload(int length)

@@ -15,4 +15,6 @@
  */
 namespace Netty.NET.Transport.Tests;
 
-public class DomainSocketReuseFdSourceTest : AbstractSocketReuseFdSourceTest { }
+public class DomainSocketReuseFdSourceTest : AbstractSocketReuseFdSourceTest
+{
+}

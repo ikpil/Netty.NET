@@ -76,7 +76,9 @@ public class AdaptiveByteBufAllocatorGrowthTest(AdaptiveByteBufAllocatorGrowthTe
     public static IEnumerable<object[]> Repetitions()
     {
         for (int repetition = 1; repetition <= 400; ++repetition)
+        {
             yield return [repetition];
+        }
     }
 
     [Theory]

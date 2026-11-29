@@ -216,9 +216,13 @@ public class ByteBufAsyncStreamTransferTest
             stream.Complete();
 
             if (cancel)
+            {
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+            }
             else
+            {
                 await Assert.ThrowsAsync<IOException>(() => pending.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+            }
 
             Assert.Equal(new byte[] { 1 }, stream.Accepted);
             Assert.Equal(1, b.ReaderIndex);
@@ -248,9 +252,13 @@ public class ByteBufAsyncStreamTransferTest
             stream.Complete();
 
             if (cancel)
+            {
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+            }
             else
+            {
                 await Assert.ThrowsAsync<IOException>(() => pending.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+            }
 
             Assert.Equal(new byte[8], Bytes(b, 0, 8));
             Assert.Equal(1, b.WriterIndex);
@@ -621,7 +629,9 @@ public class ByteBufAsyncStreamTransferTest
             Callback?.Invoke();
 
             for (int i = 0; i < Math.Min(destination.Length, Math.Max(0, Count)); i++)
+            {
                 destination.Span[i] = (byte)(i + 1);
+            }
 
             FailAfterCopy(cancellationToken);
             return Count;

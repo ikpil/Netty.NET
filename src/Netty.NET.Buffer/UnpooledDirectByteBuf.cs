@@ -73,7 +73,9 @@ public class UnpooledDirectByteBuf : AbstractReferenceCountedByteBuf
 
         _bufferAllocator = bufferAllocator;
         if (initialCapacity < 0 || initialCapacity > maxCapacity)
+        {
             throw new ArgumentOutOfRangeException(nameof(initialCapacity));
+        }
 
         _allocator = nativeAllocator ?? NativeMemoryAllocator.Shared;
         _owner = _allocator.Allocate(initialCapacity, clear: true);
@@ -108,9 +110,14 @@ public class UnpooledDirectByteBuf : AbstractReferenceCountedByteBuf
         // position/limit state. The owner stays borrowed until explicitly detached.
         ArgumentNullException.ThrowIfNull(bufferAllocator);
         if (!NativeMemoryOwner.TryGetOwner(initialBuffer, out _))
+        {
             throw new ArgumentException("The memory must be backed by NativeMemoryOwner.", nameof(initialBuffer));
+        }
+
         if (initialBuffer.Length > maxCapacity)
+        {
             throw new ArgumentOutOfRangeException(nameof(maxCapacity));
+        }
 
         _bufferAllocator = bufferAllocator;
         _allocator = nativeAllocator ?? NativeMemoryAllocator.Shared;

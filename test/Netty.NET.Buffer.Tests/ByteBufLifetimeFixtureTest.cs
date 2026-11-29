@@ -50,7 +50,9 @@ public class ByteBufLifetimeFixtureTest
             }
 
             if (_provider < 6)
+            {
                 return Part(capacity);
+            }
 
             CompositeByteBuf result = direct ? Allocator.CompositeDirectBuffer() : Allocator.CompositeHeapBuffer();
 
@@ -87,8 +89,12 @@ public class ByteBufLifetimeFixtureTest
     public static IEnumerable<object[]> StorageCases()
     {
         for (int provider = 0; provider < 8; ++provider)
+        {
             for (int form = 0; form < 3; ++form)
+            {
                 yield return [provider, form];
+            }
+        }
     }
 
     [Theory]
@@ -1393,7 +1399,9 @@ public class ByteBufLifetimeFixtureTest
                 reader?.Join();
 
                 if (buffer.RefCnt > 0)
+                {
                     buffer.Release();
+                }
             }
         }
     }

@@ -319,7 +319,9 @@ public class LocalChannelSourceTest
             await CloseChannel(server);
 
             if (connection != null)
+            {
                 await ObserveCompletion(connection, TimeSpan.FromSeconds(5));
+            }
         }
     }
 
@@ -394,9 +396,13 @@ public class LocalChannelSourceTest
         {
             // Ensure the promise was done before the handler method is triggered.
             if (connect()?.IsCompleted == true)
+            {
                 asserted.TrySetResult();
+            }
             else
+            {
                 asserted.TrySetException(new InvalidOperationException("connect promise should be done"));
+            }
         }
     }
     private sealed class CloseOnRead(TaskCompletionSource closed) : SimpleChannelInboundHandler<object>
@@ -448,13 +454,17 @@ public class LocalChannelSourceTest
             var owner = task.Method.DeclaringType;
             /* Only slow down the anonymous class in LocalChannel#doRegister() */
             if (owner == typeof(LocalChannel) || owner?.DeclaringType == typeof(LocalChannel))
+            {
                 base.Execute(() =>
-                {
-                    Assert.True(closeLatch.Wait(TimeSpan.FromSeconds(5)));
-                    task();
-                });
+                            {
+                                Assert.True(closeLatch.Wait(TimeSpan.FromSeconds(5)));
+                                task();
+                            });
+            }
             else
+            {
                 base.Execute(task);
+            }
         }
     }
 #pragma warning restore xUnit1051
@@ -668,7 +678,9 @@ public class LocalChannelSourceTest
         var sb = new ServerBootstrap().Group(groups.Shared).ChannelFactory(() => new QueuedLocalServer(() =>
         {
             if (Interlocked.Decrement(ref remaining) == 0)
+            {
                 queued.TrySetResult();
+            }
         })).Option(ChannelOption.AUTO_READ, false).Option(ChannelOption.MAX_MESSAGES_PER_READ, maxMessagesPerRead)
             .Handler(new ReadCompleteCounts(readCompletes.Writer)).ChildHandler(new ActionChannelInitializer<IChannel>(_ =>
             { /* NOOP */
@@ -680,7 +692,9 @@ public class LocalChannelSourceTest
             server = await sb.BindAsync(TestAddress);
 
             for (int i = 0; i < connections; i++)
+            {
                 connectFutures.Add(cb.ConnectAsync(TestAddress));
+            }
 
             await queued.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             server.Config.SetAutoRead(true);
@@ -692,7 +706,9 @@ public class LocalChannelSourceTest
         finally
         {
             foreach (var client in clients)
+            {
                 await CloseChannel(client);
+            }
 
             await CloseChannel(server);
         }
@@ -771,9 +787,13 @@ public class LocalChannelSourceTest
     {
         var write = ctx.WriteAndFlushAsync(msg);
         if (write.IsCompletedSuccessfully)
+        {
             ctx.Read();
+        }
         else
+        {
             _ = ReadAfterWriteAsync();
+        }
 
         async Task ReadAfterWriteAsync()
         {
@@ -807,7 +827,9 @@ public class LocalChannelSourceTest
         internal bool Signal()
         {
             if (--remaining > 0)
+            {
                 return true;
+            }
 
             completed.TrySetResult();
             return false;
@@ -823,7 +845,9 @@ public class LocalChannelSourceTest
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             if (counter.Signal())
+            {
                 WriteAndFlushReadOnSuccess(ctx, msg);
+            }
         }
     }
     private sealed class WriteTenMessages : ChannelInboundHandlerAdapter
@@ -831,7 +855,9 @@ public class LocalChannelSourceTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             for (int i = 0; i < 10; i++)
+            {
                 _ = ctx.WriteAsync(i);
+            }
 
             ctx.Flush();
         }
@@ -843,7 +869,9 @@ public class LocalChannelSourceTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             if (!autoRead)
+            {
                 ctx.Read();
+            }
 
             ctx.FireChannelActive();
         }
@@ -860,7 +888,9 @@ public class LocalChannelSourceTest
             Assert.Equal(1, _read);
 
             if (_remaining > 0 && --_remaining == 0)
+            {
                 completed.TrySetResult();
+            }
 
             if (_remaining > 0)
             {
@@ -875,10 +905,14 @@ public class LocalChannelSourceTest
                     }, TimeSpan.FromMilliseconds(100));
                 }
                 else
+                {
                     _read = 0;
+                }
             }
             else
+            {
                 _read = 0;
+            }
 
             ctx.FireChannelReadComplete();
         }
@@ -1264,7 +1298,9 @@ public class LocalChannelSourceTest
             await completion;
 
             if (peerWrite != null)
+            {
                 await peerWrite;
+            }
 
             Assert.False(client.IsOpen);
             Assert.False(peer.IsOpen);
@@ -1300,7 +1336,9 @@ public class LocalChannelSourceTest
         internal void Signal()
         {
             if (Interlocked.Decrement(ref _remaining) == 0)
+            {
                 _done.TrySetResult();
+            }
         }
 
         internal Task WaitAsync()
@@ -1314,9 +1352,13 @@ public class LocalChannelSourceTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             if (writeOnActive)
+            {
                 _ = ctx.WriteAndFlushAsync(expected.RetainedDuplicate());
+            }
             else
+            {
                 ctx.FireChannelActive();
+            }
         }
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
@@ -1335,7 +1377,9 @@ public class LocalChannelSourceTest
         public override void ChannelInactive(IChannelHandlerContext ctx)
         {
             if (inactive)
+            {
                 count.Signal();
+            }
 
             ctx.FireChannelInactive();
         }
@@ -1353,7 +1397,9 @@ public class LocalChannelSourceTest
                 _ = ctx.CloseAsync();
             }
             else
+            {
                 ctx.FireChannelRead(msg);
+            }
         }
 
         public override void ChannelInactive(IChannelHandlerContext ctx)

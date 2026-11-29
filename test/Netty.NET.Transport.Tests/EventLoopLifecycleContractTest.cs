@@ -95,6 +95,7 @@ public class EventLoopLifecycleContractTest
                 started.TrySetResult();
 
                 while (!release.IsSet)
+                {
                     try
                     {
                         release.Wait();
@@ -102,6 +103,7 @@ public class EventLoopLifecycleContractTest
                     catch (ThreadInterruptedException)
                     {
                     }
+                }
             });
             await started.Task.WaitAsync(TestContext.Current.CancellationToken);
             Action tail = () =>

@@ -23,7 +23,9 @@ namespace Netty.NET.Buffer.Tests;
 
 public class DerivedByteBufTextDispatchTest
 {
-    private sealed class TextFailure : Exception { }
+    private sealed class TextFailure : Exception
+    {
+    }
     private sealed class Observation
     {
         internal readonly TextFailure Failure = new();
@@ -110,9 +112,11 @@ public class DerivedByteBufTextDispatchTest
         public void Dispose()
         {
             for (int i = _owners.Count - 1; i >= 0; --i)
-            if (_owners[i].RefCnt > 0)
             {
-                _owners[i].Release();
+                if (_owners[i].RefCnt > 0)
+                {
+                    _owners[i].Release();
+                }
             }
 
             if (Root.RefCnt > 0)
@@ -126,14 +130,24 @@ public class DerivedByteBufTextDispatchTest
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int form = 0; form < 16; ++form)
-        for (int operation = 0; operation < 5; ++operation)
-        for (int encoding = 0; encoding < 3; ++encoding)
-        foreach (bool fail in new[] { false, true })
-        foreach (bool empty in new[] { false, true })
+        {
+            for (int form = 0; form < 16; ++form)
+            {
+                for (int operation = 0; operation < 5; ++operation)
+                {
+                    for (int encoding = 0; encoding < 3; ++encoding)
+                    {
+                        foreach (bool fail in new[] { false, true })
+                        {
+                            foreach (bool empty in new[] { false, true })
                             {
                                 yield return [direct, form, operation, encoding, fail, empty];
                             }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -145,7 +159,9 @@ public class DerivedByteBufTextDispatchTest
         c.Observation.Fail = fail;
 
         if (empty && operation != 0)
+        {
             c.View.SetIndex(9, 9).MarkReaderIndex().MarkWriterIndex();
+        }
 
         int reader = c.View.ReaderIndex, writer = c.View.WriterIndex, claims = c.Root.RefCnt;
         int index = operation is 0 or 3 ? empty ? c.View.Capacity : 2 : reader;
@@ -167,7 +183,9 @@ public class DerivedByteBufTextDispatchTest
 
         bool forward = c.Forward && operation is 0 or 2;
         if (forward && fail)
+        {
             Assert.Same(c.Observation.Failure, Assert.Throws<TextFailure>(() => Request()));
+        }
         else
         {
             string actual = Request();
@@ -183,7 +201,9 @@ public class DerivedByteBufTextDispatchTest
             Assert.Same(codec, call.Encoding);
         }
         else
+        {
             Assert.Empty(c.Observation.Calls);
+        }
 
         Assert.Equal(reader + (operation is 2 or 4 && !(forward && fail) ? length : 0), c.View.ReaderIndex);
         Assert.Equal(writer, c.View.WriterIndex);
@@ -195,11 +215,15 @@ public class DerivedByteBufTextDispatchTest
     public static IEnumerable<object[]> BoundsCases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int form = 0; form < 16; ++form)
-        for (int range = 0; range < 4; ++range)
+        {
+            for (int form = 0; form < 16; ++form)
+            {
+                for (int range = 0; range < 4; ++range)
                 {
                     yield return [direct, form, range];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -227,8 +251,12 @@ public class DerivedByteBufTextDispatchTest
     public static IEnumerable<object[]> Forms()
     {
         foreach (bool direct in new[] { false, true })
-        for (int form = 0; form < 16; ++form)
-            yield return [direct, form];
+        {
+            for (int form = 0; form < 16; ++form)
+            {
+                yield return [direct, form];
+            }
+        }
     }
 
     [Theory]

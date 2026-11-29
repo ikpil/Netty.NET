@@ -205,7 +205,9 @@ public class TcpFastOpenContractTest
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connecting);
             }
             else
+            {
                 await Assert.ThrowsAsync<ConnectTimeoutException>(() => connecting);
+            }
 
             await Assert.ThrowsAnyAsync<Exception>(() => write.WaitAsync(TimeSpan.FromSeconds(3), token));
             Assert.False(channel.IsOpen);

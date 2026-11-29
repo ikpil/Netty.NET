@@ -72,7 +72,9 @@ public class Bootstrap : AbstractBootstrap
     internal KeyValuePair<ChannelOption, object>[] NewOptionsArray()
     {
         lock (_optionsGate)
+        {
             return _options.ToArray();
+        }
     }
 
     internal KeyValuePair<IAttributeKey, object>[] NewAttributesArray()
@@ -314,7 +316,9 @@ public class Bootstrap : AbstractBootstrap
         var copy = new Bootstrap { _group = _group, _registrationLoop = _registrationLoop, _factory = _factory, _handler = _handler, _remote = _remote, _local = _local, _externalResolver = _externalResolver, _disableResolver = _disableResolver };
 
         foreach (var option in NewOptionsArray())
+        {
             copy._options.Add(option.Key, option.Value);
+        }
 
         foreach (var pair in _attributes)
         {
@@ -679,9 +683,13 @@ public class Bootstrap : AbstractBootstrap
         try
         {
             if (!channel.IsRegistered && channel is AbstractChannel native)
+            {
                 native.CloseForcibly();
+            }
             else
+            {
                 await channel.CloseAsync().ConfigureAwait(false);
+            }
         }
         catch
         {

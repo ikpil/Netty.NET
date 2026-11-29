@@ -118,7 +118,9 @@ public class AbstractEventLoopSourceTest
         await client.CloseFuture;
         await server.CloseAsync();
     }
-    private sealed class LoggingHandler : ChannelInboundHandlerAdapter { }
+    private sealed class LoggingHandler : ChannelInboundHandlerAdapter
+    {
+    }
     private sealed class ReRegisterHandler(MultiThreadIoEventLoopGroup group, bool throughChannel, Action<Exception> failed) : ChannelInboundHandlerAdapter
     {
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
@@ -222,7 +224,9 @@ public class AbstractEventLoopSourceTest
             await group.StopAsync();
         }
     }
-    private sealed class TestChannelHandler : ChannelDuplexHandler { }
+    private sealed class TestChannelHandler : ChannelDuplexHandler
+    {
+    }
     private sealed class TestChannelHandler2 : ChannelDuplexHandler
     {
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)

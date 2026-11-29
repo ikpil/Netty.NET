@@ -54,7 +54,9 @@ public class HeapByteBufProviderTest
                 Assert.NotEqual(b.Offset, c.Offset);
             }
             else
+            {
                 Assert.IsAssignableFrom<UnpooledHeapByteBuf>(Owner(Target));
+            }
         }
 
         public void Neighbors()
@@ -66,10 +68,12 @@ public class HeapByteBufProviderTest
         public void Dispose()
         {
             foreach (ByteBuf buffer in new[] { Left, Target, Right })
+            {
                 if (buffer.RefCnt > 0)
                 {
                     Assert.True(buffer.Release());
                 }
+            }
 
             (Allocator as IDisposable)?.Dispose();
             var metric = ((IByteBufAllocatorMetricProvider)Allocator).Metric;
@@ -91,10 +95,12 @@ public class HeapByteBufProviderTest
     public static IEnumerable<object[]> ScalarCases()
     {
         foreach (bool pooled in new[] { false, true })
-        foreach (int index in new[] { 0, 1, 7, 120 })
+        {
+            foreach (int index in new[] { 0, 1, 7, 120 })
             {
                 yield return [pooled, index];
             }
+        }
     }
 
     [Theory]
@@ -105,50 +111,62 @@ public class HeapByteBufProviderTest
         int[] widths = [1, 2, 2, 3, 3, 4, 4, 8, 8];
 
         foreach (ulong value in new ulong[] { 0, 0x1122334455667788, 0xffeeddcc8000fedc })
-        for (int operation = 0; operation < widths.Length; ++operation)
         {
-            byte[] expected = new byte[128];
+            for (int operation = 0; operation < widths.Length; ++operation)
+            {
+                byte[] expected = new byte[128];
                 Array.Fill(expected, (byte)0xcc);
-            s.Target.SetBytes(0, expected).SetIndex(3, 100).MarkReaderIndex().MarkWriterIndex();
-            int width = widths[operation];
+                s.Target.SetBytes(0, expected).SetIndex(3, 100).MarkReaderIndex().MarkWriterIndex();
+                int width = widths[operation];
                 bool little = operation != 0 && (operation & 1) == 0;
 
-            for (int i = 0; i < width; ++i)
-                expected[index + i] = unchecked((byte)(value >> (8 * (little ? i : width - i - 1))));
+                for (int i = 0; i < width; ++i)
+                {
+                    expected[index + i] = unchecked((byte)(value >> (8 * (little ? i : width - i - 1))));
+                }
 
-            ByteBuf receiver = operation switch
-            {
-                0 => s.Target.SetByte(index, unchecked((int)value)),
-                1 => s.Target.SetShort(index, unchecked((int)value)),
-                2 => s.Target.SetShortLE(index, unchecked((int)value)),
-                3 => s.Target.SetMedium(index, unchecked((int)value)),
-                4 => s.Target.SetMediumLE(index, unchecked((int)value)),
-                5 => s.Target.SetInt(index, unchecked((int)value)),
-                6 => s.Target.SetIntLE(index, unchecked((int)value)),
-                7 => s.Target.SetLong(index, unchecked((long)value)),
-                _ => s.Target.SetLongLE(index, unchecked((long)value))
-            };
-            Assert.Same(s.Target, receiver);
-            Assert.Equal(expected, ByteBufUtil.GetBytes(s.Target, 0, 128));
-            long read = operation switch
-            {
-                0 => s.Target.GetByte(index), 1 => s.Target.GetShort(index), 2 => s.Target.GetShortLE(index),
-                3 => s.Target.GetUnsignedMedium(index), 4 => s.Target.GetUnsignedMediumLE(index),
-                5 => s.Target.GetInt(index), 6 => s.Target.GetIntLE(index),
-                7 => s.Target.GetLong(index), _ => s.Target.GetLongLE(index)
-            };
-            long wanted = width switch
-            {
-                1 => unchecked((byte)value), 2 => unchecked((short)value), 3 => (long)(value & 0xffffff),
-                4 => unchecked((int)value), _ => unchecked((long)value)
-            };
-            Assert.Equal(wanted, read);
-            Assert.Equal(3, s.Target.ReaderIndex);
+                ByteBuf receiver = operation switch
+                {
+                    0 => s.Target.SetByte(index, unchecked((int)value)),
+                    1 => s.Target.SetShort(index, unchecked((int)value)),
+                    2 => s.Target.SetShortLE(index, unchecked((int)value)),
+                    3 => s.Target.SetMedium(index, unchecked((int)value)),
+                    4 => s.Target.SetMediumLE(index, unchecked((int)value)),
+                    5 => s.Target.SetInt(index, unchecked((int)value)),
+                    6 => s.Target.SetIntLE(index, unchecked((int)value)),
+                    7 => s.Target.SetLong(index, unchecked((long)value)),
+                    _ => s.Target.SetLongLE(index, unchecked((long)value))
+                };
+                Assert.Same(s.Target, receiver);
+                Assert.Equal(expected, ByteBufUtil.GetBytes(s.Target, 0, 128));
+                long read = operation switch
+                {
+                    0 => s.Target.GetByte(index),
+                    1 => s.Target.GetShort(index),
+                    2 => s.Target.GetShortLE(index),
+                    3 => s.Target.GetUnsignedMedium(index),
+                    4 => s.Target.GetUnsignedMediumLE(index),
+                    5 => s.Target.GetInt(index),
+                    6 => s.Target.GetIntLE(index),
+                    7 => s.Target.GetLong(index),
+                    _ => s.Target.GetLongLE(index)
+                };
+                long wanted = width switch
+                {
+                    1 => unchecked((byte)value),
+                    2 => unchecked((short)value),
+                    3 => (long)(value & 0xffffff),
+                    4 => unchecked((int)value),
+                    _ => unchecked((long)value)
+                };
+                Assert.Equal(wanted, read);
+                Assert.Equal(3, s.Target.ReaderIndex);
                 Assert.Equal(100, s.Target.WriterIndex);
-            s.Target.SetIndex(0, 128).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(3, s.Target.ReaderIndex);
+                s.Target.SetIndex(0, 128).ResetReaderIndex().ResetWriterIndex();
+                Assert.Equal(3, s.Target.ReaderIndex);
                 Assert.Equal(100, s.Target.WriterIndex);
-            s.Neighbors();
+                s.Neighbors();
+            }
         }
 
         Assert.Throws<ArgumentOutOfRangeException>(() => s.Target.GetLong(121));
@@ -158,10 +176,12 @@ public class HeapByteBufProviderTest
     public static IEnumerable<object[]> ZeroCases()
     {
         foreach (bool pooled in new[] { false, true })
-        foreach (int length in new[] { 0, 1, 7, 8, 63, 64, 65, 128, 129 })
+        {
+            foreach (int length in new[] { 0, 1, 7, 8, 63, 64, 65, 128, 129 })
             {
                 yield return [pooled, length];
             }
+        }
     }
 
     [Theory]
@@ -175,7 +195,9 @@ public class HeapByteBufProviderTest
         int index = length < 128 ? 1 : 0;
 
         if (length > 128)
+        {
             Assert.Throws<ArgumentOutOfRangeException>(() => s.Target.SetZero(index, length));
+        }
         else
         {
             Array.Clear(expected, index, length);

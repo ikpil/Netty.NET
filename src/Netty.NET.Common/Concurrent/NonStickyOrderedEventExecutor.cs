@@ -239,11 +239,15 @@ internal sealed class NonStickyOrderedEventExecutor : AbstractEventExecutor, IOr
         lock (_gate)
         {
             if (_stopped)
+            {
                 throw new RejectedExecutionException("Ordered executor has been stopped.");
+            }
 
             tasks.Enqueue(command);
             if (_reservation != null)
+            {
                 return;
+            }
 
             reservation = new RunnerReservation(this);
             _reservation = reservation;
@@ -254,7 +258,9 @@ internal sealed class NonStickyOrderedEventExecutor : AbstractEventExecutor, IOr
             // Actually it could happen that the runnable was picked up in between but we not care to much and just
             // execute ourself. At worst this will be a NOOP when run() is called.
             if (Dispatch(reservation))
+            {
                 Run(reservation);
+            }
         }
         catch (Exception error)
         {

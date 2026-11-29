@@ -117,10 +117,14 @@ public sealed class InternalThreadLocalMap
         {
             int index = Volatile.Read(ref nextIndex);
             if (index >= MAX_INDEXED_VARIABLE_COUNT || index < 0)
+            {
                 throw new InvalidOperationException("too many thread-local indexed variables");
+            }
             // The single non-generic counter never advances past the array bound.
             if (Interlocked.CompareExchange(ref nextIndex, index + 1, index) == index)
+            {
                 return index;
+            }
         }
     }
 
@@ -236,7 +240,9 @@ public sealed class InternalThreadLocalMap
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         if (index >= MAX_INDEXED_VARIABLE_COUNT)
+        {
             throw new ArgumentOutOfRangeException(nameof(index));
+        }
 
         uint capacity = BitOperations.RoundUpToPowerOf2((uint)index + 1);
         return (int)Math.Min(capacity, (uint)MAX_INDEXED_VARIABLE_COUNT);

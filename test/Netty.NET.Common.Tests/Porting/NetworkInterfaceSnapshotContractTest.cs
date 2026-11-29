@@ -119,7 +119,9 @@ public class NetworkInterfaceSnapshotContractTest
         Assert.Throws<NotSupportedException>(() => list.Clear());
 
         if (list.Count != 0)
+        {
             Assert.Throws<NotSupportedException>(() => list[0] = new NamedInterface("replacement"));
+        }
     }
 
     private static IEnumerable<NetworkInterface> FailAfter(NetworkInterface first)

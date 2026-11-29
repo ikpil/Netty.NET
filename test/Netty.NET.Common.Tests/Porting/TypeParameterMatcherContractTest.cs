@@ -20,21 +20,41 @@ public class TypeParameterMatcherContractTest : IDisposable
         FastThreadLocal.RemoveAll();
     }
 
-    private class Parent<E> { }
-    private sealed class Lists : Parent<List<string>> { }
-    private sealed class ListArrays : Parent<List<string>[]> { }
-    private sealed class ObjectArrays : Parent<object[]> { }
-    private class VariableArrays<T> : Parent<T[]> { }
-    private sealed class ConcreteVariableArrays : VariableArrays<string> { }
+    private class Parent<E>
+    {
+    }
+    private sealed class Lists : Parent<List<string>>
+    {
+    }
+    private sealed class ListArrays : Parent<List<string>[]>
+    {
+    }
+    private sealed class ObjectArrays : Parent<object[]>
+    {
+    }
+    private class VariableArrays<T> : Parent<T[]>
+    {
+    }
+    private sealed class ConcreteVariableArrays : VariableArrays<string>
+    {
+    }
     private class Outer<E>
     {
         // A nested declaration lets the resolver encounter a variable belonging to
         // a declaring class outside this instance's own superclass chain.
-        internal sealed class Inner : Parent<E> { }
+        internal sealed class Inner : Parent<E>
+        {
+        }
     }
-    private class Ancestor<A> { }
-    private class Middle<A> : Ancestor<int> { }
-    private sealed class Leaf : Middle<string> { }
+    private class Ancestor<A>
+    {
+    }
+    private class Middle<A> : Ancestor<int>
+    {
+    }
+    private sealed class Leaf : Middle<string>
+    {
+    }
 
     [Fact]
     public void ParameterizedTypesRetainTheirClrArgumentsIncludingInterfaceVariance()

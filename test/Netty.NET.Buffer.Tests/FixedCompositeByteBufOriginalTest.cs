@@ -59,8 +59,12 @@ public class FixedCompositeByteBufOriginalTest
         {
             // Composite/fixed owners were registered last and consume input claims.
             for (int i = _buffers.Count - 1; i >= 0; --i)
-            if (_buffers[i].RefCnt > 0)
-                _buffers[i].Release();
+            {
+                if (_buffers[i].RefCnt > 0)
+                {
+                    _buffers[i].Release();
+                }
+            }
 
             (_allocator as IDisposable)?.Dispose();
             Assert.Equal(0, Native.ReservedBytes);
@@ -279,12 +283,18 @@ public class FixedCompositeByteBufOriginalTest
         ByteBuf b;
 
         if (scenario == 0)
+        {
             b = s.Own(new CompositeByteBuf(s.Allocator, false)).AddComponent(first).AddComponent(second).SetIndex(1, 3);
+        }
         else
+        {
             b = s.Fixed(scenario == 2 ? [first] : [first, second]);
+        }
 
         if (scenario == 2)
+        {
             b.ReaderIndex = 1;
+        }
 
         b.MarkReaderIndex().MarkWriterIndex();
         int reader = b.ReaderIndex, writer = b.WriterIndex;
@@ -311,7 +321,9 @@ public class FixedCompositeByteBufOriginalTest
         Assert.Equal(0, first.ReaderIndex);
 
         if (second != null)
+        {
             Assert.Equal(0, second.ReaderIndex);
+        }
 
         b.ResetReaderIndex().ResetWriterIndex();
         Assert.Equal((reader, writer), (b.ReaderIndex, b.WriterIndex));
@@ -343,13 +355,15 @@ public class FixedCompositeByteBufOriginalTest
         ByteBuf copy = s.Own(s.Allocator.DirectBuffer(3)), copy2 = s.Own(s.Allocator.HeapBuffer(3));
 
         using (var copyStream = new ByteBufOutputStream(copy))
-        using (var copy2Stream = new ByteBufOutputStream(copy2))
         {
-            composite.GetBytes(0, copyStream, 3);
-            composite.GetBytes(0, copy2Stream, 3);
-            Assert.Equal(0, ByteBufUtil.Compare(copy, composite));
-            Assert.Equal(0, ByteBufUtil.Compare(copy2, composite));
-            Assert.Equal(0, ByteBufUtil.Compare(copy, copy2));
+            using (var copy2Stream = new ByteBufOutputStream(copy2))
+            {
+                composite.GetBytes(0, copyStream, 3);
+                composite.GetBytes(0, copy2Stream, 3);
+                Assert.Equal(0, ByteBufUtil.Compare(copy, composite));
+                Assert.Equal(0, ByteBufUtil.Compare(copy2, composite));
+                Assert.Equal(0, ByteBufUtil.Compare(copy, copy2));
+            }
         }
 
         AssertCopiedWithoutConsumingInputs(copy, composite, buf1, buf2, buf3);

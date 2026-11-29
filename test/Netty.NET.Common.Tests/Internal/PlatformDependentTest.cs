@@ -24,12 +24,12 @@ public class PlatformDependentTest
 {
     private static readonly Random r = new Random();
 
-    interface IEqualityChecker
+    private interface IEqualityChecker
     {
         bool Equals(byte[] bytes1, int startPos1, byte[] bytes2, int startPos2, int length);
     }
 
-    class EqualityChecker : IEqualityChecker
+    private class EqualityChecker : IEqualityChecker
     {
         private Func<byte[], int, byte[], int, int, bool> _invoker;
 

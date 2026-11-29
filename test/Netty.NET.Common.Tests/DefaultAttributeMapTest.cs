@@ -18,7 +18,9 @@ using System.Runtime.CompilerServices;
 using Netty.NET.Common;
 
 namespace Netty.NET.Common.Tests;
-public class DefaultAttributeMapTest {
+
+public class DefaultAttributeMapTest
+{
 
     private DefaultAttributeMap map;
 

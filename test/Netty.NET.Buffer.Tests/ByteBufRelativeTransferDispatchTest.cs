@@ -37,7 +37,9 @@ public class ByteBufRelativeTransferDispatchTest
             Index = index;
             Length = length;
             if (Mode is 1 or 5)
+            {
                 throw Error;
+            }
         }
 
         public ByteBuf After(ByteBuf result)
@@ -56,7 +58,9 @@ public class ByteBufRelativeTransferDispatchTest
         public override ByteBuf ReadBytes(ByteBuf destination, int length)
         {
             if (calls.Mode < 4)
+            {
                 return base.ReadBytes(destination, length);
+            }
 
             calls.Before(destination, -1, length);
             return destination;
@@ -65,7 +69,9 @@ public class ByteBufRelativeTransferDispatchTest
         public override ByteBuf WriteBytes(ByteBuf source, int length)
         {
             if (calls.Mode < 4)
+            {
                 return base.WriteBytes(source, length);
+            }
 
             calls.Before(source, -1, length);
             return source;
@@ -90,7 +96,9 @@ public class ByteBufRelativeTransferDispatchTest
         public override ByteBuf ReadBytes(ByteBuf destination, int length)
         {
             if (calls.Mode < 4)
+            {
                 return base.ReadBytes(destination, length);
+            }
 
             calls.Before(destination, -1, length);
             return destination;
@@ -99,7 +107,9 @@ public class ByteBufRelativeTransferDispatchTest
         public override ByteBuf WriteBytes(ByteBuf source, int length)
         {
             if (calls.Mode < 4)
+            {
                 return base.WriteBytes(source, length);
+            }
 
             calls.Before(source, -1, length);
             return source;
@@ -121,11 +131,15 @@ public class ByteBufRelativeTransferDispatchTest
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool direct in new[] { false, true })
-        foreach (bool write in new[] { false, true })
-        for (int scenario = 0; scenario < 9; ++scenario)
+        {
+            foreach (bool write in new[] { false, true })
+            {
+                for (int scenario = 0; scenario < 9; ++scenario)
                 {
                     yield return [direct, write, scenario];
                 }
+            }
+        }
     }
 
     // AbstractByteBuf's relative overload calls the indexed readBytes/writeBytes overload,

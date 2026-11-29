@@ -105,7 +105,9 @@ public class IoLifecycleContractTest
             await group.RegisterAsync(server);
 
             if (!bound)
+            {
                 await server.BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
+            }
 
             using var peer = new TcpClient();
             await peer.ConnectAsync((IPEndPoint)server.LocalAddress, TestContext.Current.CancellationToken);
@@ -142,7 +144,9 @@ public class IoLifecycleContractTest
                 .BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
 
             if (!autoRead)
+            {
                 listener.Read();
+            }
 
             // OP_ACCEPT readiness needs a pending connection; the first accept attempt then fails.
             using var peer = new TcpClient();
@@ -293,7 +297,9 @@ public class IoLifecycleContractTest
             First.TrySetResult();
 
             if (_total == expected)
+            {
                 ctx.Channel.Config.SetAutoRead(false);
+            }
         }
 
         private static async Task RegisterAndClose(IChannel child, IEventLoop owner)
@@ -308,7 +314,9 @@ public class IoLifecycleContractTest
             _batch = 0;
 
             if (_total == expected)
+            {
                 Done.TrySetResult();
+            }
         }
     }
 
@@ -383,7 +391,9 @@ public class IoLifecycleContractTest
             Events.Add("complete");
 
             if (_read == 2)
+            {
                 Done.TrySetResult();
+            }
         }
 
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)

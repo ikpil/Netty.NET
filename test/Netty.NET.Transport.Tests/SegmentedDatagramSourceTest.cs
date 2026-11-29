@@ -103,12 +103,16 @@ public class SegmentedDatagramSourceTest
                 var parts = Unpooled.CompositeBuffer(numBuffers);
 
                 for (int i = 0; i < numBuffers; i++)
+                {
                     parts.AddComponent(Unpooled.DirectBuffer(segmentSize).WriteZero(segmentSize), true);
+                }
 
                 buffer = parts;
             }
             else
+            {
                 buffer = Unpooled.DirectBuffer(bufferCapacity).WriteZero(bufferCapacity);
+            }
 
             await sender.WriteAndFlushAsync(new SegmentedDatagramPacket(buffer, segmentSize, (IPEndPoint)receiver.LocalAddress), token);
             await capture.Completed.Task.WaitAsync(TimeSpan.FromSeconds(10), token);

@@ -37,25 +37,27 @@ public class Bzip2EncoderTest : AbstractEncoderTest
         byte[] decompressed = new byte[originalLength];
 
         using (Stream @is = new ByteBufInputStream(compressed, true))
-        using (BZip2InputStream bzip2Is = new BZip2InputStream(@is))
         {
-
-            int remaining = originalLength;
-
-            while (remaining > 0)
+            using (BZip2InputStream bzip2Is = new BZip2InputStream(@is))
             {
-                int read = bzip2Is.Read(decompressed, originalLength - remaining, remaining);
-                if (read > 0)
-                {
-                    remaining -= read;
-                }
-                else
-                {
-                    break;
-                }
-            }
 
-            Assert.Equal(-1, bzip2Is.ReadByte());
+                int remaining = originalLength;
+
+                while (remaining > 0)
+                {
+                    int read = bzip2Is.Read(decompressed, originalLength - remaining, remaining);
+                    if (read > 0)
+                    {
+                        remaining -= read;
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+
+                Assert.Equal(-1, bzip2Is.ReadByte());
+            }
         }
 
         return Unpooled.WrappedBuffer(decompressed);

@@ -44,10 +44,12 @@ public class SimpleLeakAwareByteBufContractTest
     public static IEnumerable<object[]> ViewCases()
     {
         for (int kind = 0; kind < 7; kind++)
+        {
             for (int operation = 0; operation < 9; operation++)
             {
                 yield return [kind, operation];
             }
+        }
     }
 
     private static ByteBuf View(ByteBuf buffer, int operation)
@@ -128,7 +130,9 @@ public class SimpleLeakAwareByteBufContractTest
         try
         {
             if (copy is SimpleLeakAwareByteBuf)
+            {
                 Assert.NotSame(tracker, AllocatorLeakDetectionTest.Tracker(copy));
+            }
 
             Assert.Equal("010203040506", ByteBufUtil.HexDump(copy));
             Assert.True(buffer.Equals(copy));

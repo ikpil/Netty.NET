@@ -25,7 +25,10 @@ namespace Netty.NET.Buffer.Tests;
 
 public class CompositeByteBufIterationKernelTest
 {
-    private sealed class Observation { public int Gets, Iterations; }
+    private sealed class Observation
+    {
+        public int Gets, Iterations;
+    }
     private sealed class HeapProbe(Observation observation) : UnpooledHeapByteBuf(32, 64)
     {
         public override byte GetByte(int index)
@@ -101,7 +104,9 @@ public class CompositeByteBufIterationKernelTest
             };
 
             if (form >= 5)
+            {
                 Retained = View;
+            }
         }
 
         public byte[] Expected(int rootIndex, int length, bool logical)
@@ -113,16 +118,24 @@ public class CompositeByteBufIterationKernelTest
         public void Dispose()
         {
             if (Retained?.RefCnt > 0)
+            {
                 Retained.Release();
+            }
 
             if (Owner.RefCnt > 0)
+            {
                 Owner.Release();
+            }
 
             if (First.RefCnt > 0)
+            {
                 First.Release();
+            }
 
             if (Second.RefCnt > 0)
+            {
                 Second.Release();
+            }
 
             Assert.Equal(0, Native.ReservedBytes);
         }
@@ -130,13 +143,21 @@ public class CompositeByteBufIterationKernelTest
     public static IEnumerable<object[]> Iterations()
     {
         foreach (bool direct in new[] { false, true })
-        for (int form = 0; form < 7; ++form)
-        foreach (bool descending in new[] { false, true })
-        foreach (int rootIndex in new[] { 8, 14, 20 })
-        for (int mode = 0; mode < 3; ++mode)
+        {
+            for (int form = 0; form < 7; ++form)
+            {
+                foreach (bool descending in new[] { false, true })
+                {
+                    foreach (int rootIndex in new[] { 8, 14, 20 })
+                    {
+                        for (int mode = 0; mode < 3; ++mode)
                         {
                             yield return [direct, form, descending, rootIndex, mode];
                         }
+                    }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -159,7 +180,9 @@ public class CompositeByteBufIterationKernelTest
         IEnumerable<byte> expected = s.Expected(rootIndex, 5, logical);
 
         if (descending)
+        {
             expected = expected.Reverse();
+        }
 
         Assert.Equal(expected.Take(mode == 2 ? 3 : 5), visited);
         Assert.Equal(logical ? visited.Count : 0, s.Observation.Gets);
@@ -178,12 +201,18 @@ public class CompositeByteBufIterationKernelTest
     public static IEnumerable<object[]> Searches()
     {
         foreach (bool direct in new[] { false, true })
-        for (int form = 0; form < 7; ++form)
-        foreach (bool descending in new[] { false, true })
-        foreach (int rootIndex in new[] { 8, 14, 20 })
+        {
+            for (int form = 0; form < 7; ++form)
+            {
+                foreach (bool descending in new[] { false, true })
+                {
+                    foreach (int rootIndex in new[] { 8, 14, 20 })
                     {
                         yield return [direct, form, descending, rootIndex];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -222,12 +251,18 @@ public class CompositeByteBufIterationKernelTest
     public static IEnumerable<object[]> NestedCases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int form = 0; form < 8; ++form)
-        foreach (bool descending in new[] { false, true })
-        for (int mode = 0; mode < 3; ++mode)
+        {
+            for (int form = 0; form < 8; ++form)
+            {
+                foreach (bool descending in new[] { false, true })
+                {
+                    for (int mode = 0; mode < 3; ++mode)
                     {
                         yield return [direct, form, descending, mode];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -311,12 +346,18 @@ public class CompositeByteBufIterationKernelTest
     public static IEnumerable<object[]> CallbackCases()
     {
         foreach (bool direct in new[] { false, true })
-        foreach (bool fixedComposite in new[] { false, true })
-        foreach (bool descending in new[] { false, true })
-        for (int action = 0; action < 4; ++action)
+        {
+            foreach (bool fixedComposite in new[] { false, true })
+            {
+                foreach (bool descending in new[] { false, true })
+                {
+                    for (int action = 0; action < 4; ++action)
                     {
                         yield return [direct, fixedComposite, descending, action];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -331,7 +372,9 @@ public class CompositeByteBufIterationKernelTest
         {
             seen.Add(value);
             if (action == 0 && seen.Count == 2)
+            {
                 throw failure;
+            }
 
             if (seen.Count == 1)
             {
@@ -342,7 +385,9 @@ public class CompositeByteBufIterationKernelTest
                     s.First.SetByte(next, 0x33);
                 }
                 else if (action >= 2)
+                {
                     s.Owner.Release();
+                }
             }
 
             return action != 2 && (action != 1 || seen.Count < 2);
@@ -354,17 +399,25 @@ public class CompositeByteBufIterationKernelTest
         }
 
         if (action == 0)
+        {
             Assert.Same(failure, Assert.Throws<InvalidOperationException>(() => Visit()));
+        }
         else if (action == 3)
+        {
             Assert.Throws<IllegalReferenceCountException>(() => Visit());
+        }
         else
+        {
             Assert.Equal(action == 2 ? descending ? 5 : 2 : descending ? 4 : 3, Visit());
+        }
 
         Assert.Equal(action >= 2 ? 1 : 2, seen.Count);
         Assert.Equal(s.Expected(descending ? 5 : 2, 1, fixedComposite)[0], seen[0]);
 
         if (action == 1)
+        {
             Assert.Equal((byte)(0x33 ^ (fixedComposite ? 0x80 : 0)), seen[1]);
+        }
 
         if (action < 2)
         {
@@ -381,11 +434,15 @@ public class CompositeByteBufIterationKernelTest
     public static IEnumerable<object[]> SearchSessions()
     {
         foreach (bool direct in new[] { false, true })
-        foreach (bool fixedComposite in new[] { false, true })
-        for (int algorithm = 0; algorithm < 3; ++algorithm)
+        {
+            foreach (bool fixedComposite in new[] { false, true })
+            {
+                for (int algorithm = 0; algorithm < 3; ++algorithm)
                 {
                     yield return [direct, fixedComposite, algorithm];
                 }
+            }
+        }
     }
 
     [Theory]
@@ -411,12 +468,18 @@ public class CompositeByteBufIterationKernelTest
     public static IEnumerable<object[]> PooledSegments()
     {
         foreach (bool direct in new[] { false, true })
-        foreach (bool fixedComposite in new[] { false, true })
-        foreach (bool slice in new[] { false, true })
-        for (int operation = 0; operation < 6; ++operation)
+        {
+            foreach (bool fixedComposite in new[] { false, true })
+            {
+                foreach (bool slice in new[] { false, true })
+                {
+                    for (int operation = 0; operation < 6; ++operation)
                     {
                         yield return [direct, fixedComposite, slice, operation];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -494,11 +557,15 @@ public class CompositeByteBufIterationKernelTest
     public static IEnumerable<object[]> PatternPairs()
     {
         foreach (bool direct in new[] { false, true })
-        for (int needle = 0; needle < 7; ++needle)
-        for (int haystack = 0; haystack < 7; ++haystack)
+        {
+            for (int needle = 0; needle < 7; ++needle)
+            {
+                for (int haystack = 0; haystack < 7; ++haystack)
                 {
                     yield return [direct, needle, haystack];
                 }
+            }
+        }
     }
 
     private static void PutLogical(Storage storage, int index, byte value)
@@ -609,9 +676,13 @@ public class CompositeByteBufIterationKernelTest
         }
 
         if (last)
+        {
             Assert.Equal(-1, Visit());
+        }
         else
+        {
             Assert.Throws<IllegalReferenceCountException>(() => Visit());
+        }
 
         Assert.Equal(last ? 4 : 1, calls);
         Assert.Equal(0, s.Owner.RefCnt);
@@ -622,7 +693,9 @@ public class CompositeByteBufIterationKernelTest
     public static IEnumerable<object[]> HighCoordinateOperations()
     {
         for (int operation = 0; operation < 17; ++operation)
+        {
             yield return [operation];
+        }
     }
 
     [Theory]

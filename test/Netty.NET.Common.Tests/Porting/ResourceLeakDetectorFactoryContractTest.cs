@@ -161,7 +161,9 @@ public class ResourceLeakDetectorFactoryContractTest
     public void MissingUnrelatedInvalidArityAndInitializationFailuresFallBack()
     {
         foreach (var type in new[] { typeof(object), typeof(InvalidArity<,>), typeof(InitializationFailure) })
+        {
             Assert.IsType<ResourceLeakDetector<object>>(CreateFactory(type).NewResourceLeakDetector<object>(typeof(object), 1));
+        }
 
         Assert.IsType<ResourceLeakDetector<object>>(CreateFactory("Missing.Detector, Missing.Assembly").NewResourceLeakDetector<object>(typeof(object), 1));
         Assert.IsType<ResourceLeakDetector<object>>(CreateFactory((string)null).NewResourceLeakDetector<object>(typeof(object), 1));

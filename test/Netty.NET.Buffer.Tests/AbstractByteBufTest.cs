@@ -552,7 +552,9 @@ public abstract class AbstractByteBufTest : IDisposable
                         while (buf.IsReadable())
                         {
                             if (clock.Elapsed >= TimeSpan.FromSeconds(30))
+                            {
                                 throw new TimeoutException("The original concurrent channel timeout expired.");
+                            }
 
                             // Never happens
                             buf.ReadBytes(channel.Socket, buf.ReadableBytes);
@@ -676,7 +678,10 @@ public abstract class AbstractByteBufTest : IDisposable
         }
     }
 
-    public enum CharSequenceType { String, AsciiString }
+    public enum CharSequenceType
+    {
+        String, AsciiString
+    }
 
     [Theory]
     [InlineData("UTF-8", CharSequenceType.String)]
@@ -828,7 +833,9 @@ public abstract class AbstractByteBufTest : IDisposable
                     int counter = 3000;
 
                     while (errors.IsEmpty && counter-- > 0)
+                    {
                         Assert.Equal(expected, buffer.ToString(Encoding.Latin1));
+                    }
                 }
                 catch (Exception cause)
                 {
@@ -857,7 +864,9 @@ public abstract class AbstractByteBufTest : IDisposable
             {
                 TimeSpan remaining = timeout - clock.Elapsed;
                 if (remaining <= TimeSpan.Zero || !thread.Join(remaining))
+                {
                     throw new TimeoutException("Worker threads did not finish within the original test timeout.");
+                }
             }
         }
         catch (Exception cause)
@@ -865,10 +874,12 @@ public abstract class AbstractByteBufTest : IDisposable
             errors.Enqueue(cause);
 
             foreach (Thread thread in threads)
+            {
                 if (thread.IsAlive)
                 {
                     thread.Interrupt();
                 }
+            }
         }
         finally
         {
@@ -1346,8 +1357,12 @@ public abstract class AbstractByteBufTest : IDisposable
         {
             // Heap peers omitted by the Java GC-owned fixture also have CLR reference-counted facades.
             foreach (ByteBuf peer in _peers)
+            {
                 if (peer.RefCnt > 0)
+                {
                     peer.Release();
+                }
+            }
 
             (Allocator as IDisposable)?.Dispose();
             Assert.Equal(0, Native.ReservedBytes);
@@ -1948,16 +1963,24 @@ public abstract class AbstractByteBufTest : IDisposable
             short expected = unchecked((short)(NextSignedInt32() & 0xFFFF));
 
             if (testBigEndian)
+            {
                 BinaryPrimitives.WriteInt16BigEndian(reference, expected);
+            }
             else
+            {
                 BinaryPrimitives.WriteInt16LittleEndian(reference, expected);
+            }
 
             int bufferIndex = buffer.Capacity - 2;
 
             if (testBigEndian)
+            {
                 buffer.SetShort(bufferIndex, expected);
+            }
             else
+            {
                 buffer.SetShortLE(bufferIndex, expected);
+            }
 
             short referenceActual = testBigEndian ? BinaryPrimitives.ReadInt16BigEndian(reference)
                 : BinaryPrimitives.ReadInt16LittleEndian(reference);
@@ -1979,16 +2002,24 @@ public abstract class AbstractByteBufTest : IDisposable
             int expected = NextSignedInt32() & 0x00FFFFFF;
 
             if (testBigEndian)
+            {
                 BinaryPrimitives.WriteInt32BigEndian(reference, expected);
+            }
             else
+            {
                 BinaryPrimitives.WriteInt32LittleEndian(reference, expected);
+            }
 
             int bufferIndex = buffer.Capacity - 3;
 
             if (testBigEndian)
+            {
                 buffer.SetMedium(bufferIndex, expected);
+            }
             else
+            {
                 buffer.SetMediumLE(bufferIndex, expected);
+            }
 
             int referenceActual = testBigEndian ? BinaryPrimitives.ReadInt32BigEndian(reference)
                 : BinaryPrimitives.ReadInt32LittleEndian(reference);
@@ -2010,16 +2041,24 @@ public abstract class AbstractByteBufTest : IDisposable
             int expected = NextSignedInt32();
 
             if (testBigEndian)
+            {
                 BinaryPrimitives.WriteInt32BigEndian(reference, expected);
+            }
             else
+            {
                 BinaryPrimitives.WriteInt32LittleEndian(reference, expected);
+            }
 
             int bufferIndex = buffer.Capacity - 4;
 
             if (testBigEndian)
+            {
                 buffer.SetInt(bufferIndex, expected);
+            }
             else
+            {
                 buffer.SetIntLE(bufferIndex, expected);
+            }
 
             int referenceActual = testBigEndian ? BinaryPrimitives.ReadInt32BigEndian(reference)
                 : BinaryPrimitives.ReadInt32LittleEndian(reference);
@@ -2041,16 +2080,24 @@ public abstract class AbstractByteBufTest : IDisposable
             long expected = NextSignedInt64();
 
             if (testBigEndian)
+            {
                 BinaryPrimitives.WriteInt64BigEndian(reference, expected);
+            }
             else
+            {
                 BinaryPrimitives.WriteInt64LittleEndian(reference, expected);
+            }
 
             int bufferIndex = buffer.Capacity - 8;
 
             if (testBigEndian)
+            {
                 buffer.SetLong(bufferIndex, expected);
+            }
             else
+            {
                 buffer.SetLongLE(bufferIndex, expected);
+            }
 
             long referenceActual = testBigEndian ? BinaryPrimitives.ReadInt64BigEndian(reference)
                 : BinaryPrimitives.ReadInt64LittleEndian(reference);
@@ -3833,7 +3880,9 @@ public abstract class AbstractByteBufTest : IDisposable
                 reader?.Join();
 
                 if (buffer.RefCnt > 0)
+                {
                     buffer.Release();
+                }
             }
         }
     }
@@ -3920,7 +3969,9 @@ public abstract class AbstractByteBufTest : IDisposable
             buffer.GetBytes(i, window.Span);
 
             for (int j = valueOffset; j < valueOffset + BLOCK_SIZE; j++)
+            {
                 Assert.Equal(expectedValue[j], value[j]);
+            }
 
             // Preserve the selected external range, including bytes before and after it.
             Assert.Equal(before.AsSpan(0, valueOffset).ToArray(), value.AsSpan(0, valueOffset).ToArray());
@@ -3956,7 +4007,9 @@ public abstract class AbstractByteBufTest : IDisposable
             buffer.ReadBytes(window.Span);
 
             for (int j = valueOffset; j < valueOffset + BLOCK_SIZE; j++)
+            {
                 Assert.Equal(expectedValue[j], value[j]);
+            }
 
             // Span has no advancing cursor; the real ByteBuf must consume the entire selected range.
             Assert.Equal(i + BLOCK_SIZE, buffer.ReaderIndex);
@@ -3980,7 +4033,9 @@ public abstract class AbstractByteBufTest : IDisposable
             Assert.Equal(6, reader.Remaining);
 
             for (int i = 1; reader.TryRead(out byte actual); i++)
+            {
                 Assert.Equal(data[i], actual);
+            }
         }
         finally
         {
@@ -4445,7 +4500,9 @@ public abstract class AbstractByteBufTest : IDisposable
         buffer.WriteBytes(value);
 
         for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        {
             AssertRemainingEquals(value.AsSpan(i, BLOCK_SIZE), buffer.AsReadOnlyMemory(i, BLOCK_SIZE));
+        }
     }
 
     protected void AssertOriginalToByteBuffer3()

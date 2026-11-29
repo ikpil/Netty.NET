@@ -294,8 +294,10 @@ public class DerivedByteBufScalarTest
             Root.SetIndex(4, 60).MarkReaderIndex().MarkWriterIndex();
 
             if (kind is >= 5 and <= 9)
+            {
                 Owner = kind is 6 or 8 ? PooledDerivedByteBuf.NewDuplicate(Root, Root, 4, 60)
-                    : PooledDerivedByteBuf.NewSlice(Root, Root, 5, 40);
+                                : PooledDerivedByteBuf.NewSlice(Root, Root, 5, 40);
+            }
 
             View = kind switch
             {
@@ -340,7 +342,9 @@ public class DerivedByteBufScalarTest
         int width = Widths[type];
 
         for (int i = 0; i < width; i++)
+        {
             bits |= (ulong)bytes[index + i] << (8 * (Little(type) ? i : width - 1 - i));
+        }
 
         return bits;
     }
@@ -446,12 +450,18 @@ public class DerivedByteBufScalarTest
     public static IEnumerable<object[]> Cases()
     {
         foreach (bool direct in new[] { false, true })
-        for (int kind = 0; kind < 11; kind++)
-        for (int type = 0; type < 21; type++)
-        foreach (bool write in new[] { false, true })
+        {
+            for (int kind = 0; kind < 11; kind++)
+            {
+                for (int type = 0; type < 21; type++)
+                {
+                    foreach (bool write in new[] { false, true })
                     {
                         yield return [direct, kind, type, write];
                     }
+                }
+            }
+        }
     }
 
     [Theory]
@@ -481,7 +491,9 @@ public class DerivedByteBufScalarTest
             Encode(expected, s.Offset + 3, type, Written(type) ^ (forwards ? 0x35UL : 0));
         }
         else
+        {
             Assert.Equal(Result(bits ^ (forwards ? 0x35UL : 0), type), Read(s.View, type, 3, false));
+        }
 
         if (forwards)
         {
@@ -490,7 +502,9 @@ public class DerivedByteBufScalarTest
             Assert.Equal(s.Offset + 3, v.Index);
         }
         else
+        {
             Assert.Empty(s.Observation.Visits);
+        }
 
         Assert.Equal(expected, Snapshot(s));
         Assert.Equal(1, s.View.ReaderIndex);
@@ -511,7 +525,9 @@ public class DerivedByteBufScalarTest
             Encode(expected, s.Offset + 2, type, Written(type) ^ (relativeForwards ? 0x35UL : 0));
         }
         else
+        {
             Assert.Equal(Result(Decode(expected, s.Offset + 1, type), type), Read(s.View, type, 0, true));
+        }
 
         if (relativeForwards)
         {
@@ -520,7 +536,9 @@ public class DerivedByteBufScalarTest
             Assert.Equal(2, v.Index);
         }
         else
+        {
             Assert.Empty(s.Observation.Visits);
+        }
 
         Assert.Equal(expected, Snapshot(s));
         Assert.Equal(write ? 1 : 1 + width, s.View.ReaderIndex);
@@ -532,9 +550,13 @@ public class DerivedByteBufScalarTest
             s.Observation.Fail = true;
 
             if (write)
+            {
                 Assert.Throws<IOException>(() => Write(s.View, type, 3, false));
+            }
             else
+            {
                 Assert.Throws<IOException>(() => Read(s.View, type, 3, false));
+            }
 
             Assert.Single(s.Observation.Visits);
             Assert.Equal(expected, Snapshot(s));
@@ -557,9 +579,13 @@ public class DerivedByteBufScalarTest
         int invalid = s.View.Capacity - width + 1;
 
         if (write)
+        {
             Assert.Throws<ArgumentOutOfRangeException>(() => Write(s.View, type, invalid, false));
+        }
         else
+        {
             Assert.Throws<ArgumentOutOfRangeException>(() => Read(s.View, type, invalid, false));
+        }
 
         Assert.Empty(s.Observation.Visits);
         Assert.Equal(4, s.Root.ReaderIndex);
@@ -571,9 +597,13 @@ public class DerivedByteBufScalarTest
             Assert.Equal(1, s.Root.RefCnt);
 
             if (write)
+            {
                 Assert.Throws<IllegalReferenceCountException>(() => Write(s.View, type, 3, false));
+            }
             else
+            {
                 Assert.Throws<IllegalReferenceCountException>(() => Read(s.View, type, 3, false));
+            }
 
             Assert.Empty(s.Observation.Visits);
         }

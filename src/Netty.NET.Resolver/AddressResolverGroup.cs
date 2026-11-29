@@ -48,9 +48,14 @@ public abstract class AddressResolverGroup<T> : IDisposable where T : EndPoint
         lock (_resolvers)
         {
             if (executor.IsShuttingDown())
+            {
                 throw new InvalidOperationException("executor not accepting a task");
+            }
+
             if (_resolvers.TryGetValue(executor, out var r))
+            {
                 return r.Resolver;
+            }
 
             IAddressResolver<T> newResolver;
 
@@ -89,13 +94,17 @@ public abstract class AddressResolverGroup<T> : IDisposable where T : EndPoint
         lock (_resolvers)
         {
             foreach (var entry in _resolvers.Values)
+            {
                 rArray.Add(entry.Detach());
+            }
 
             _resolvers.Clear();
         }
 
         foreach (IAddressResolver<T> r in rArray)
+        {
             CloseResolver(r);
+        }
     }
 
     private void OnTermination(Entry entry)
@@ -105,7 +114,9 @@ public abstract class AddressResolverGroup<T> : IDisposable where T : EndPoint
         lock (_resolvers)
         {
             if (entry.Executor == null)
+            {
                 return;
+            }
 
             _resolvers.Remove(entry.Executor);
             resolver = entry.Detach();

@@ -48,8 +48,10 @@ public class SlicedByteBufFactoryTest
         public Storage(int provider, bool retained, int offset)
         {
             if (provider >= 3)
+            {
                 _pool = new PooledByteBufAllocator(nativeAllocator: _native, maxOrder: 1,
-                    smallCacheSize: 0, normalCacheSize: 0);
+                                smallCacheSize: 0, normalCacheSize: 0);
+            }
 
             Root = provider switch
             {
@@ -89,11 +91,15 @@ public class SlicedByteBufFactoryTest
     public static IEnumerable<object[]> Factories()
     {
         for (int provider = 0; provider < 5; ++provider)
-        foreach (bool retained in new[] { false, true })
-        foreach (int offset in new[] { 0, 3 })
+        {
+            foreach (bool retained in new[] { false, true })
+            {
+                foreach (int offset in new[] { 0, 3 })
                 {
                     yield return [provider, retained, offset];
                 }
+            }
+        }
     }
 
     [Theory]

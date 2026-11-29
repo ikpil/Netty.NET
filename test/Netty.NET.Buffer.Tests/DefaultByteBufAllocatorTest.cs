@@ -62,7 +62,9 @@ public class DefaultByteBufAllocatorTest
             Set("io.netty.allocator.lowMemory", null);
 
             foreach (string name in PooledConfigurationKeys)
+            {
                 Set(name, null);
+            }
 
             _common = _context.LoadFromAssemblyPath(typeof(NettyRuntime).Assembly.Location);
             _buffer = _context.LoadFromAssemblyPath(typeof(ByteBuf).Assembly.Location);
@@ -97,7 +99,9 @@ public class DefaultByteBufAllocatorTest
         internal object Track(object allocator)
         {
             lock (_allocators)
+            {
                 _allocators.Add(allocator);
+            }
 
             return allocator;
         }
@@ -118,7 +122,9 @@ public class DefaultByteBufAllocatorTest
         internal void CloseAllocators()
         {
             foreach (var allocator in _allocators)
+            {
                 (allocator as IDisposable)?.Dispose();
+            }
         }
 
         public void Dispose()
@@ -183,9 +189,13 @@ public class DefaultByteBufAllocatorTest
     public static IEnumerable<object[]> SelectionCases()
     {
         foreach (string kind in new string[] { null, "adaptive", "unpooled", "pooled", "unknown", "Adaptive", " pooled ", "" })
-        foreach (string noPrefer in new string[] { null, "true", "false" })
-            yield return new object[] { kind, noPrefer, kind == null || kind == "adaptive" ? "AdaptiveByteBufAllocator"
+        {
+            foreach (string noPrefer in new string[] { null, "true", "false" })
+            {
+                yield return new object[] { kind, noPrefer, kind == null || kind == "adaptive" ? "AdaptiveByteBufAllocator"
                 : kind == "unpooled" ? "UnpooledByteBufAllocator" : "PooledByteBufAllocator" };
+            }
+        }
     }
 
     [Theory]
@@ -199,7 +209,9 @@ public class DefaultByteBufAllocatorTest
         Assert.Same(allocator, scope.UtilityDefault);
 
         if (expected != "AdaptiveByteBufAllocator")
+        {
             Assert.Same(allocator, scope.Singleton(expected));
+        }
 
         bool direct = noPreferDirect != "true";
         CheckFactory(allocator, "Buffer", direct);
@@ -218,11 +230,17 @@ public class DefaultByteBufAllocatorTest
         using var scope = new Scope("adaptive", "true");
 
         if (first == "utility")
+        {
             Assert.Equal(0x04030201, scope.Type("ByteBufUtil").GetMethod("SwapInt").Invoke(null, new object[] { 0x01020304 }));
+        }
         else if (first == "adaptive")
+        {
             scope.Adaptive();
+        }
         else
+        {
             scope.Singleton(first == "unpooled" ? "UnpooledByteBufAllocator" : "PooledByteBufAllocator");
+        }
 
         Assert.Equal("AdaptiveByteBufAllocator", scope.Default.GetType().Name);
         Assert.Same(scope.Default, scope.UtilityDefault);
@@ -394,7 +412,9 @@ public class DefaultByteBufAllocatorTest
         Assert.Equal(chunk, Property<int>(Property<object>(allocator, "Metric"), "ChunkSize"));
 
         if (chunk < 1000000)
+        {
             CheckFactory(allocator, "DirectBuffer", true);
+        }
     }
 
     [Theory]
@@ -446,9 +466,13 @@ public class DefaultByteBufAllocatorTest
         };
 
         if (fast)
+        {
             FastScope(scope, run);
+        }
         else
+        {
             run();
+        }
 
         if (fast)
         {
@@ -456,7 +480,9 @@ public class DefaultByteBufAllocatorTest
             Assert.Equal(0, Property<int>(Property<object>(allocator, "Metric"), "NumThreadLocalCaches"));
         }
         else
+        {
             Assert.Equal(1, Property<int>(Property<object>(allocator, "Metric"), "NumThreadLocalCaches"));
+        }
     }
 
     [Theory]
@@ -510,9 +536,13 @@ public class DefaultByteBufAllocatorTest
         object allocator = scope.Default;
 
         if (eligible)
+        {
             FastScope(scope, () => Assert.Throws<TargetInvocationException>(() => Call(allocator, "HeapBuffer", 16, 16)));
+        }
         else
+        {
             CheckFactory(allocator, "HeapBuffer", false);
+        }
 
         Assert.Equal(eligible ? 0 : 1, Property<int>(Property<object>(allocator, "Metric"), "NumThreadLocalCaches"));
     }
@@ -526,9 +556,13 @@ public class DefaultByteBufAllocatorTest
         object allocator = scope.Default;
 
         if (eligible)
+        {
             FastScope(scope, () => Assert.Throws<TargetInvocationException>(() => Call(allocator, "HeapBuffer", 16, 16)));
+        }
         else
+        {
             CheckFactory(allocator, "HeapBuffer", false);
+        }
     }
 
     [Fact]
@@ -600,7 +634,9 @@ public class DefaultByteBufAllocatorTest
         Assert.Equal(enabled, again != null);
 
         if (again != null)
+        {
             Call(again, "Release", 1);
+        }
     }
 
     [Theory]
@@ -620,7 +656,9 @@ public class DefaultByteBufAllocatorTest
             Assert.Equal((byte)72, Call(next, "GetByte", 0));
             Call(next, "Release", 1);
             if (fail)
+            {
                 throw new InvalidOperationException("scope failure");
+            }
         };
         Exception error = Record.Exception(() => scope.CommonTypeCall("Concurrent.FastThreadLocalThread", "RunWithFastThreadLocal", action));
         Assert.Equal(fail, error != null);

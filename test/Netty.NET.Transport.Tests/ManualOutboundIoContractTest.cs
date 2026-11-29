@@ -151,7 +151,9 @@ public class ManualOutboundIoContractTest
                 loop.RunNow(-1);
 
                 if (peer.Poll(1000, SelectMode.SelectRead))
+                {
                     received += peer.Receive(buffer);
+                }
             }
 
             PumpUntil(loop, () => write.IsCompleted, TimeSpan.FromSeconds(5));

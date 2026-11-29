@@ -37,9 +37,13 @@ public class DatagramLifecycleContractTest
             Assert.Equal(iface.Id, actual.Id);
 
             if (ipv6)
+            {
                 Assert.Equal(iface.GetIPProperties().GetIPv6Properties().Index, (int)socket.GetSocketOption(SocketOptionLevel.IPv6, SocketOptionName.MulticastInterface));
+            }
             else
+            {
                 Assert.Equal(address, new IPAddress(socket.GetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, 4)));
+            }
 
             Assert.True(channel.Config.SetOption(ChannelOption.IP_MULTICAST_ADDR, address));
             Assert.True(channel.Config.TryGetOption(ChannelOption.IP_MULTICAST_ADDR, out var selected));
@@ -121,9 +125,13 @@ public class DatagramLifecycleContractTest
             await channel.JoinGroupAsync(multicast, iface);
 
             if (ipv6)
+            {
                 await channel.LeaveGroupAsync(multicast.Address, (long)iface.GetIPProperties().GetIPv6Properties().Index);
+            }
             else
+            {
                 await channel.LeaveGroupAsync(multicast.Address, iface.GetIPProperties().UnicastAddresses.First(a => a.Address.AddressFamily == family).Address);
+            }
 
             await channel.LeaveGroupAsync(multicast, iface);
             await channel.JoinGroupAsync(multicast, iface);
@@ -197,7 +205,9 @@ public class DatagramLifecycleContractTest
                 Assert.Equal(port, local.Port);
 
                 if (!wildcard || OperatingSystem.IsLinux())
+                {
                     Assert.Equal(!connected && wildcard ? any : loopback, local.Address);
+                }
 
                 Assert.True(channel.IsActive);
                 Assert.Equal(connected, ((NioDatagramChannel)channel).IsConnected);
@@ -314,9 +324,13 @@ public class DatagramLifecycleContractTest
             Assert.Equal(iface.Id, Get(config, ChannelOption.IP_MULTICAST_IF).Id);
 
             if (ipv6)
+            {
                 Assert.Equal(iface.GetIPProperties().GetIPv6Properties().Index, (int)socket.GetSocketOption(SocketOptionLevel.IPv6, SocketOptionName.MulticastInterface));
+            }
             else
+            {
                 Assert.Equal(address, new IPAddress(socket.GetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, 4)));
+            }
 
             Assert.Same(config, config.SetInterface(address));
             Assert.Equal(address, config.GetInterface());

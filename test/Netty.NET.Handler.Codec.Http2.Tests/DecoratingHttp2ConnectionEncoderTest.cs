@@ -44,5 +44,7 @@ public class DecoratingHttp2ConnectionEncoderTest
         encoder.Verify(e => e.ConsumeReceivedSettings(settings), Times.Exactly(1));
     }
 
-    public interface ITestHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2SettingsReceivedConsumer { }
+    public interface ITestHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2SettingsReceivedConsumer
+    {
+    }
 }

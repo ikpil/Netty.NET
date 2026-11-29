@@ -395,7 +395,9 @@ public class SocketConfigurationContractTest
             Assert.Equal(0x28, Get(config, ChannelOption.IP_TOS));
 
             if (family == AddressFamily.InterNetwork)
+            {
                 Assert.Equal(0x28, (int)socket.GetSocketOption(SocketOptionLevel.IP, SocketOptionName.TypeOfService));
+            }
         }
 
         Assert.Throws<ArgumentOutOfRangeException>(() => config.SetTrafficClass(256));
@@ -523,8 +525,10 @@ public class SocketConfigurationContractTest
             int read = base.DoReadMessages(buf);
 
             for (int i = start; i < buf.Count; i++)
+            {
                 ((Socket)typeof(AbstractNioChannel).GetMethod("JavaChannel", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .Invoke(buf[i], null)).NoDelay = noDelay;
+                                .Invoke(buf[i], null)).NoDelay = noDelay;
+            }
 
             return read;
         }

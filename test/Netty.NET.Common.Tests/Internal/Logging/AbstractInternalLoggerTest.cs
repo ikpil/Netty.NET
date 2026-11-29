@@ -38,7 +38,9 @@ public abstract class AbstractInternalLoggerTest<T>
     {
         result.TryGetValue(key, out var o);
         if (null == o)
+        {
             return default!;
+        }
 
         return (V)o;
     }

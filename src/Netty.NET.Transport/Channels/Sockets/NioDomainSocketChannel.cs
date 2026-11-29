@@ -169,7 +169,9 @@ public sealed class NioDomainSocketChannel : AbstractNioByteChannel, IDuplexChan
     {
         ArgumentNullException.ThrowIfNull(socket);
         if (socket.AddressFamily != AddressFamily.Unix || socket.SocketType != SocketType.Stream)
+        {
             throw new ArgumentException("A Unix domain stream socket is required.", nameof(socket));
+        }
 
         return socket;
     }

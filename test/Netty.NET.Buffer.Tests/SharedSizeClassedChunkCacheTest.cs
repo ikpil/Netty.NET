@@ -48,10 +48,14 @@ public class SharedSizeClassedChunkCacheTest
             Cache.Dispose();
 
             foreach (var c in Chunks)
+            {
                 c.Dispose();
+            }
 
             foreach (var a in Claims)
+            {
                 a.Release();
+            }
 
             Assert.Equal(0, Registry.TotalCapacity);
         }
@@ -102,7 +106,9 @@ public class SharedSizeClassedChunkCacheTest
         {
             var selected = f.Cache.ForcePurge();
             if (selected != null)
+            {
                 f.Cache.OfferChunk(selected);
+            }
         }
 
         Assert.True(idle.IsDeallocated);
@@ -153,13 +159,17 @@ public class SharedSizeClassedChunkCacheTest
         var excess = Enumerable.Range(0, 10).Select(_ => f.Chunk(0)).ToArray();
 
         foreach (var chunk in excess)
+        {
             Assert.True(f.Cache.OfferChunk(chunk));
+        }
 
         for (int i = 0; i < 6; i++)
         {
             var selected = f.Cache.ForcePurge();
             if (selected != null)
+            {
                 f.Cache.OfferChunk(selected);
+            }
         }
 
         Assert.All(excess, chunk => Assert.True(chunk.IsDeallocated));

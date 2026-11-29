@@ -238,7 +238,9 @@ public class SocketFileRegionWriteSpinCountContractTest
             Positions.Add(position);
             Assert.Equal(_transferred, position);
             if (transfer != null)
+            {
                 return transfer(this, target, position);
+            }
 
             target.WriteByte(42);
             _transferred++;
