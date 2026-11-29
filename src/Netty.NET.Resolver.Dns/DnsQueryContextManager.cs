@@ -117,7 +117,7 @@ internal sealed class DnsQueryContextManager
             {
                 // Also add the mapping for the IPv4-compatible IPv6 address.
                 IPAddress a4 = a;
-                if (IPAddress.IsLoopback(a4))
+                if (a4.Equals(NetUtil.LOCALHOST4))
                 {
                     extraAddress = new IPEndPoint(NetUtil.LOCALHOST6, port);
                 }
