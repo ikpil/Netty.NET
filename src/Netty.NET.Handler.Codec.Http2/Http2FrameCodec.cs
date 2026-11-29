@@ -291,6 +291,12 @@ public class Http2FrameCodec : Http2ConnectionHandler
             {
                 OnUpgradeEvent(ctx, upgrade.Retain());
                 IHttp2Stream stream = Connection().Stream(HTTP_UPGRADE_STREAM_ID);
+                if (stream == null)
+                {
+                    // The failed upgrade has already propagated its error through the pipeline.
+                    return;
+                }
+
                 if (stream.GetProperty<IHttp2FrameStream>(streamKey) == null)
                 {
                     // TODO: improve handler/stream lifecycle so that stream isn't active before handler added.
