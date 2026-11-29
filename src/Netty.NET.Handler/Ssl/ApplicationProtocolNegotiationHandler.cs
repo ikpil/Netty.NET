@@ -152,16 +152,21 @@ public abstract class ApplicationProtocolNegotiationHandler : ChannelInboundHand
                 }
                 else
                 {
-                    try
+                    // Timeouts and early closes may not produce a decoder exception.
+                    Exception cause = handshakeEvent.Cause();
+                    if (cause is SslHandshakeTimeoutException or ClosedChannelException)
                     {
-                        ctx.FireUserEventTriggered(evt);
-                    }
-                    finally
-                    {
-                        NotifyHandshakeFailure(ctx, handshakeEvent.Cause());
-                    }
+                        try
+                        {
+                            ctx.FireUserEventTriggered(evt);
+                        }
+                        finally
+                        {
+                            NotifyHandshakeFailure(ctx, cause);
+                        }
 
-                    return;
+                        return;
+                    }
                 }
             }
             catch (Exception cause)
@@ -226,7 +231,14 @@ public abstract class ApplicationProtocolNegotiationHandler : ChannelInboundHand
         if (!handshakeFailed)
         {
             handshakeFailed = true;
-            HandshakeFailure(ctx, cause);
+            try
+            {
+                HandshakeFailure(ctx, cause);
+            }
+            catch (Exception innerCause)
+            {
+                ExceptionCaught(ctx, innerCause);
+            }
         }
     }
 
