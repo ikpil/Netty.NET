@@ -178,16 +178,15 @@ public sealed class QuicHeaderParser : IDisposable
         switch (type)
         {
             case var _ when type == QuicPacketType.INITIAL:
-                // See
                 CheckReadable(offset, readable, sizeof(byte));
 
                 int numBytes = NumBytesForVariableLengthInteger(packet.GetByte(offset));
-                int len = (int) GetVariableLengthInteger(packet, offset, numBytes);
+                long len = GetVariableLengthInteger(packet, offset, numBytes);
                 offset += numBytes;
 
                 CheckReadable(offset, readable, len);
 
-                return packet.Slice(offset, len);
+                return packet.Slice(offset, (int) len);
             case var _ when type == QuicPacketType.RETRY:
                 // Exclude the integrity tag from the token.
                 // See https://www.rfc-editor.org/rfc/rfc9000.html#section-17.2.5
@@ -213,7 +212,7 @@ public sealed class QuicHeaderParser : IDisposable
         return buffer.Slice(offset, len);
     }
 
-    private static void CheckReadable(int offset, int readable, int needed)
+    private static void CheckReadable(int offset, int readable, long needed)
     {
         int r = readable - offset;
         if (r < needed)
