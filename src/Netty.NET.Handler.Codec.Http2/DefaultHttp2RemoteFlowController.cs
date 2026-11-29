@@ -112,7 +112,7 @@ public class DefaultHttp2RemoteFlowController : IHttp2RemoteFlowController
 
         public override void OnStreamHalfClosed(IHttp2Stream stream)
         {
-            if (IHttp2Stream.State.HALF_CLOSED_LOCAL == stream.State_())
+            if (IHttp2Stream.State.HALF_CLOSED_LOCAL == stream.StreamState)
             {
                 /*
                  * When this method is called there should not be any

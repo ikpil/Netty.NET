@@ -35,7 +35,7 @@ public class OcspResponse
     /**
      * The OCSP response status, saying if the certificate is valid or not.
      */
-    public Status Status_()
+    public Status GetStatus()
     {
         return status;
     }

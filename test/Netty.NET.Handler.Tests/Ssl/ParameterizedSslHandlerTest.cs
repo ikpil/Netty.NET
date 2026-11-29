@@ -590,8 +590,8 @@ public class ParameterizedSslHandlerTest
         {
             SslHandler handler = sslServerCtx.NewHandler(ch.Alloc());
             handler.SetCloseNotifyReadTimeoutMillis(closeNotifyReadTimeout);
-            Cascade(handler.SslCloseFuture(), serverPromise);
-            _ = handler.HandshakeFuture().ContinueWith(future =>
+            Cascade(handler.SslCloseTask, serverPromise);
+            _ = handler.HandshakeTask.ContinueWith(future =>
             {
                 if (!future.IsCompletedSuccessfully)
                 {
@@ -632,8 +632,8 @@ public class ParameterizedSslHandlerTest
 
             SslHandler handler = sslClientCtx.NewHandler(ch.Alloc());
             handler.SetCloseNotifyReadTimeoutMillis(closeNotifyReadTimeout);
-            Cascade(handler.SslCloseFuture(), clientPromise);
-            _ = handler.HandshakeFuture().ContinueWith(future =>
+            Cascade(handler.SslCloseTask, clientPromise);
+            _ = handler.HandshakeTask.ContinueWith(future =>
             {
                 if (future.IsCompletedSuccessfully)
                 {

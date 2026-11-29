@@ -37,13 +37,13 @@ internal sealed class DefensiveDecompressor : IDecompressor
         this.@delegate = ObjectUtil.CheckNotNull(@delegate, "delegate");
     }
 
-    public IDecompressor.Status Status_()
+    public IDecompressor.Status GetStatus()
     {
         CheckReady();
 
         try
         {
-            status = @delegate.Status_();
+            status = @delegate.GetStatus();
         }
         catch (Exception)
         {

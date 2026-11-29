@@ -116,9 +116,12 @@ public abstract class ProxyHandler : ChannelDuplexHandler
      * Returns a {@link Future} that is notified when the connection to the destination has been established
      * or the connection attempt has failed.
      */
-    public Task<IChannel> ConnectFuture()
+    public Task<IChannel> ConnectTask
     {
-        return connectPromise.Task;
+        get
+        {
+            return connectPromise.Task;
+        }
     }
 
     /**

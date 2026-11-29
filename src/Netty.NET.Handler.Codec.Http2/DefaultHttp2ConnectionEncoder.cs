@@ -135,7 +135,7 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
             stream = RequireStream(streamId);
 
             // Verify that the stream is in the appropriate state for sending DATA frames.
-            IHttp2Stream.State state = stream.State_();
+            IHttp2Stream.State state = stream.StreamState;
             if (state == IHttp2Stream.State.OPEN || state == IHttp2Stream.State.HALF_CLOSED_REMOTE)
             {
                 // Allowed sending DATA frames in these states.
@@ -143,7 +143,7 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
             else
             {
                 throw new InvalidOperationException("Stream " + ToJavaString(stream.Id()) + " in unexpected state " +
-                                                    stream.State_());
+                                                    stream.StreamState);
             }
         }
         catch (Exception e)
@@ -239,7 +239,7 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
             }
             else
             {
-                IHttp2Stream.State state = stream.State_();
+                IHttp2Stream.State state = stream.StreamState;
                 if (state == IHttp2Stream.State.RESERVED_LOCAL)
                 {
                     stream.Open(endOfStream);
@@ -251,7 +251,7 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
                 else
                 {
                     throw new InvalidOperationException("Stream " + ToJavaString(stream.Id()) + " in unexpected state " +
-                                                        stream.State_());
+                                                        stream.StreamState);
                 }
             }
 

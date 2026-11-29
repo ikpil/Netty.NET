@@ -579,8 +579,8 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
             Assert.True(await Await(writeFuture, TimeSpan.FromSeconds(5)));
             Assert.IsAssignableFrom<ProxyConnectException>(Cause(writeFuture));
             Assert.Equal(0, msg.RefCnt);
-            Assert.True(await Await(handler.ConnectFuture(), TimeSpan.FromSeconds(5)));
-            Assert.IsAssignableFrom<ProxyConnectException>(Cause(handler.ConnectFuture()));
+            Assert.True(await Await(handler.ConnectTask, TimeSpan.FromSeconds(5)));
+            Assert.IsAssignableFrom<ProxyConnectException>(Cause(handler.ConnectTask));
         }
         finally
         {
@@ -603,8 +603,8 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
         Assert.True(writeFuture.IsCompleted);
         Assert.IsAssignableFrom<ProxyConnectException>(Cause(writeFuture));
         Assert.Equal(0, msg.RefCnt);
-        Assert.True(handler.ConnectFuture().IsCompleted);
-        Assert.IsAssignableFrom<ProxyConnectException>(Cause(handler.ConnectFuture()));
+        Assert.True(handler.ConnectTask.IsCompleted);
+        Assert.IsAssignableFrom<ProxyConnectException>(Cause(handler.ConnectTask));
         Assert.False(ch.FinishAndReleaseAll());
     }
 
@@ -804,7 +804,7 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
                 {
                     ProxyHandler ph = (ProxyHandler) h;
                     string type = StringUtil.SimpleClassName(ph);
-                    Task<IChannel> f = ph.ConnectFuture();
+                    Task<IChannel> f = ph.ConnectTask;
                     if (!f.IsCompleted)
                     {
                         logger.Warn("{}: not done", type);
@@ -839,8 +839,8 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
                 if (h is ProxyHandler)
                 {
                     ProxyHandler ph = (ProxyHandler) h;
-                    Assert.True(ph.ConnectFuture().IsCompleted);
-                    Assert.Equal(ph.ConnectFuture().IsCompletedSuccessfully, success);
+                    Assert.True(ph.ConnectTask.IsCompleted);
+                    Assert.Equal(ph.ConnectTask.IsCompletedSuccessfully, success);
                 }
             }
         }

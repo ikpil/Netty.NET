@@ -836,7 +836,7 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
         clientListener.Setup(l => l.OnGoAwayRead(It.IsAny<IChannelHandlerContext>(), It.IsAny<int>(),
                 It.IsAny<long>(), It.IsAny<ByteBuf>())).Callback(() =>
         {
-            clientStream3State = http2Client.Connection().Stream(3).State_();
+            clientStream3State = http2Client.Connection().Stream(3).StreamState;
             SignalIfPending(clientGoAwayLatch);
         });
 

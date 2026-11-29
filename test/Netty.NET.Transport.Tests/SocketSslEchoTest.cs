@@ -210,7 +210,7 @@ public class SocketSslEchoTest : AbstractSocketTest
         // SslStream rejects TLS 1.2 renegotiation when application data arrives mid-handshake, so the data-transfer
         // test cannot exercise that mode.
         Assert.SkipWhen(renegotiation.type == RenegotiationType.CLIENT_INITIATED,
-                "SslStream renegotiates only as a server; a client SslHandler.Renegotiate() fails with NotSupportedException");
+                "SslStream renegotiates only as a server; a client SslHandler.RenegotiateAsync() fails with NotSupportedException");
         Assert.SkipWhen(renegotiation.type == RenegotiationType.SERVER_INITIATED,
                 "SslStream rejects application data received during a server renegotiation on TLS 1.2 " +
                 "(\"Received data during renegotiation.\"), and the client keeps sending while the server renegotiates");
@@ -266,7 +266,7 @@ public class SocketSslEchoTest : AbstractSocketTest
         IChannel sc = await sb.BindAsync();
         await cb.ConnectAsync(sc.LocalAddress);
 
-        Task<IChannel> clientHandshakeFuture = clientSslHandler.HandshakeFuture();
+        Task<IChannel> clientHandshakeFuture = clientSslHandler.HandshakeTask;
 
         // Wait for the handshake to complete before we flush anything. SslHandler should flush non-application data.
         await clientHandshakeFuture;
@@ -300,7 +300,7 @@ public class SocketSslEchoTest : AbstractSocketTest
                 // clientSslHandler.engine().setEnabledCipherSuites(new String[] { renegotiation.cipherSuite }) has no
                 // counterpart: SslStream takes its cipher suites only as the CipherSuitesPolicy of the options handed
                 // to AuthenticateAsClientAsync, which Windows does not support.
-                renegoFuture = clientSslHandler.Renegotiate();
+                renegoFuture = clientSslHandler.RenegotiateAsync();
                 LogStats("CLIENT RENEGOTIATES");
                 Assert.NotSame(renegoFuture, clientHandshakeFuture);
             }
@@ -538,7 +538,7 @@ public class SocketSslEchoTest : AbstractSocketTest
             if (!outer.autoRead)
             {
                 // ctx.Read() hands the read to the event loop when called from another thread, as in Java.
-                _ = ctx.Pipeline.Get<SslHandler>().HandshakeFuture().ContinueWith(future => ctx.Read(),
+                _ = ctx.Pipeline.Get<SslHandler>().HandshakeTask.ContinueWith(future => ctx.Read(),
                         TaskScheduler.Default);
             }
         }
@@ -615,7 +615,7 @@ public class SocketSslEchoTest : AbstractSocketTest
 
                 SslHandler sslHandler = ctx.Pipeline.Get<SslHandler>();
 
-                Task<IChannel> hf = sslHandler.HandshakeFuture();
+                Task<IChannel> hf = sslHandler.HandshakeTask;
                 Assert.True(hf.IsCompleted);
 
                 // CLR: sslHandler.engine().setEnabledCipherSuites(new String[] { renegotiation.cipherSuite }) has no
@@ -623,9 +623,9 @@ public class SocketSslEchoTest : AbstractSocketTest
                 // fixed by the authentication options (CipherSuitesPolicy, unsupported on Windows); the renegotiation
                 // keeps the negotiated cipher suite.
                 outer.LogStats("SERVER RENEGOTIATES");
-                renegoFuture = sslHandler.Renegotiate();
+                renegoFuture = sslHandler.RenegotiateAsync();
                 Assert.NotSame(renegoFuture, hf);
-                Assert.Same(renegoFuture, sslHandler.HandshakeFuture());
+                Assert.Same(renegoFuture, sslHandler.HandshakeTask);
                 Assert.False(renegoFuture.IsCompleted);
             }
         }

@@ -79,7 +79,7 @@ public sealed class SnappyFrameDecompressor : InputBufferingDecompressor
         }
     }
 
-    public override IDecompressor.Status Status_()
+    public override IDecompressor.Status GetStatus()
     {
         if (pendingOutput != null)
         {
@@ -344,7 +344,7 @@ public sealed class SnappyFrameDecompressor : InputBufferingDecompressor
     }
 
     [UnstableApi]
-    public static Builder Builder_()
+    public static Builder CreateBuilder()
     {
         return new Builder();
     }

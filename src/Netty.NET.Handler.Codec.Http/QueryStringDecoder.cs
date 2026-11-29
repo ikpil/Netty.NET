@@ -71,7 +71,7 @@ public class QueryStringDecoder
      * Creates a new decoder that decodes the specified URI. The decoder will
      * assume that the query string is encoded in UTF-8.
      */
-    public QueryStringDecoder(string uri) : this(Builder_(), uri)
+    public QueryStringDecoder(string uri) : this(CreateBuilder(), uri)
     {
     }
 
@@ -79,7 +79,7 @@ public class QueryStringDecoder
      * Creates a new decoder that decodes the specified URI encoded in the
      * specified charset.
      */
-    public QueryStringDecoder(string uri, bool hasPath) : this(Builder_().HasPath(hasPath), uri)
+    public QueryStringDecoder(string uri, bool hasPath) : this(CreateBuilder().HasPath(hasPath), uri)
     {
     }
 
@@ -87,7 +87,7 @@ public class QueryStringDecoder
      * Creates a new decoder that decodes the specified URI encoded in the
      * specified charset.
      */
-    public QueryStringDecoder(string uri, Encoding charset) : this(Builder_().Charset(charset), uri)
+    public QueryStringDecoder(string uri, Encoding charset) : this(CreateBuilder().Charset(charset), uri)
     {
     }
 
@@ -96,7 +96,7 @@ public class QueryStringDecoder
      * specified charset.
      */
     public QueryStringDecoder(string uri, Encoding charset, bool hasPath)
-        : this(Builder_().HasPath(hasPath).Charset(charset), uri)
+        : this(CreateBuilder().HasPath(hasPath).Charset(charset), uri)
     {
     }
 
@@ -105,7 +105,7 @@ public class QueryStringDecoder
      * specified charset.
      */
     public QueryStringDecoder(string uri, Encoding charset, bool hasPath, int maxParams)
-        : this(Builder_().HasPath(hasPath).Charset(charset).MaxParams(maxParams), uri)
+        : this(CreateBuilder().HasPath(hasPath).Charset(charset).MaxParams(maxParams), uri)
     {
     }
 
@@ -116,7 +116,7 @@ public class QueryStringDecoder
     public QueryStringDecoder(string uri, Encoding charset, bool hasPath,
                               int maxParams, bool semicolonIsNormalChar)
         : this(
-                Builder_()
+                CreateBuilder()
                         .HasPath(hasPath)
                         .Charset(charset)
                         .MaxParams(maxParams)
@@ -129,7 +129,7 @@ public class QueryStringDecoder
      * Creates a new decoder that decodes the specified URI. The decoder will
      * assume that the query string is encoded in UTF-8.
      */
-    public QueryStringDecoder(Uri uri) : this(Builder_(), uri)
+    public QueryStringDecoder(Uri uri) : this(CreateBuilder(), uri)
     {
     }
 
@@ -137,7 +137,7 @@ public class QueryStringDecoder
      * Creates a new decoder that decodes the specified URI encoded in the
      * specified charset.
      */
-    public QueryStringDecoder(Uri uri, Encoding charset) : this(Builder_().Charset(charset), uri)
+    public QueryStringDecoder(Uri uri, Encoding charset) : this(CreateBuilder().Charset(charset), uri)
     {
     }
 
@@ -146,7 +146,7 @@ public class QueryStringDecoder
      * specified charset.
      */
     public QueryStringDecoder(Uri uri, Encoding charset, int maxParams)
-        : this(Builder_().Charset(charset).MaxParams(maxParams), uri)
+        : this(CreateBuilder().Charset(charset).MaxParams(maxParams), uri)
     {
     }
 
@@ -155,7 +155,7 @@ public class QueryStringDecoder
      * specified charset.
      */
     public QueryStringDecoder(Uri uri, Encoding charset, int maxParams, bool semicolonIsNormalChar)
-        : this(Builder_().Charset(charset).MaxParams(maxParams).SemicolonIsNormalChar(semicolonIsNormalChar), uri)
+        : this(CreateBuilder().Charset(charset).MaxParams(maxParams).SemicolonIsNormalChar(semicolonIsNormalChar), uri)
     {
     }
 
@@ -548,7 +548,7 @@ public class QueryStringDecoder
         return len;
     }
 
-    public static Builder Builder_()
+    public static Builder CreateBuilder()
     {
         return new Builder();
     }

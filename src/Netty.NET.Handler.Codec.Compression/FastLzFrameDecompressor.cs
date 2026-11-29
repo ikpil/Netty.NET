@@ -128,7 +128,7 @@ public sealed class FastLzFrameDecompressor : InputBufferingDecompressor
         }
     }
 
-    public override IDecompressor.Status Status_()
+    public override IDecompressor.Status GetStatus()
     {
         switch (currentState)
         {
@@ -227,7 +227,7 @@ public sealed class FastLzFrameDecompressor : InputBufferingDecompressor
     }
 
     [UnstableApi]
-    public static Builder Builder_()
+    public static Builder CreateBuilder()
     {
         return new Builder();
     }

@@ -184,9 +184,12 @@ public class HAProxyTLV : DefaultByteBufHolder
     /**
      * Returns the {@link Type} of this TLV
      */
-    public Type Type_()
+    public Type TlvType
     {
-        return type;
+        get
+        {
+            return type;
+        }
     }
 
     /**
@@ -246,7 +249,7 @@ public class HAProxyTLV : DefaultByteBufHolder
     public override string ToString()
     {
         return StringUtil.SimpleClassName(this) +
-               "(type: " + Type_() +
+               "(type: " + TlvType +
                ", typeByteValue: " + ((sbyte) TypeByteValue()).ToString(System.Globalization.CultureInfo.InvariantCulture) +
                ", content: " + ContentToString() + ')';
     }

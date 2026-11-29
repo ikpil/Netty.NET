@@ -93,7 +93,7 @@ public sealed class HAProxyMessageEncoder : MessageToByteEncoder<HAProxyMessage>
         @out.WriteByte(V2_VERSION_BITMASK | msg.Command().ByteValue());
         @out.WriteByte(msg.ProxiedProtocol().ByteValue());
 
-        AddressFamily addressFamily = msg.ProxiedProtocol().AddressFamily_();
+        AddressFamily addressFamily = msg.ProxiedProtocol().Family;
 
         switch (addressFamily)
         {

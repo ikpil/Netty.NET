@@ -316,7 +316,7 @@ public class CleartextHttp2ServerUpgradeHandlerTest : IDisposable
         Assert.NotNull(http2ConnectionHandler.Connection().Stream(1));
 
         IHttp2Stream stream = http2ConnectionHandler.Connection().Stream(1);
-        Assert.Equal(State.HALF_CLOSED_REMOTE, stream.State_());
+        Assert.Equal(State.HALF_CLOSED_REMOTE, stream.StreamState);
         Assert.False(stream.IsHeadersSent());
 
         string expectedHttpResponse = "HTTP/1.1 101 Switching Protocols\r\n" +

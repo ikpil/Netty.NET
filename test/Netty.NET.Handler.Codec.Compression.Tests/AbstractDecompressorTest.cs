@@ -103,7 +103,7 @@ public abstract class AbstractDecompressorTest : AbstractCompressionTest
     {
         using (IDecompressor decompressor = CreateDecompressor().Build(IByteBufAllocator.Default))
         {
-            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
             decompressor.AddInput(data);
             ByteBuf decompressed = ReadDecompressed(decompressor);
 
@@ -213,7 +213,7 @@ public abstract class AbstractDecompressorTest : AbstractCompressionTest
 
     private static void FeedInput(IDecompressor decompressor, CompositeByteBuf decompressed, ByteBuf input)
     {
-        Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+        Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
         decompressor.AddInput(input);
         DrainOutput(decompressor, decompressed);
     }
@@ -224,7 +224,7 @@ public abstract class AbstractDecompressorTest : AbstractCompressionTest
 
         while (true)
         {
-            switch (decompressor.Status_())
+            switch (decompressor.GetStatus())
             {
                 case IDecompressor.Status.NEED_INPUT:
                     Assert.False(sentEof);
@@ -237,7 +237,7 @@ public abstract class AbstractDecompressorTest : AbstractCompressionTest
                 case IDecompressor.Status.COMPLETE:
                     return;
                 default:
-                    Assert.Fail("Unknown status: " + decompressor.Status_());
+                    Assert.Fail("Unknown status: " + decompressor.GetStatus());
                     break;
             }
         }
@@ -245,7 +245,7 @@ public abstract class AbstractDecompressorTest : AbstractCompressionTest
 
     private static void DrainOutput(IDecompressor decompressor, CompositeByteBuf decompressed)
     {
-        while (decompressor.Status_() == IDecompressor.Status.NEED_OUTPUT)
+        while (decompressor.GetStatus() == IDecompressor.Status.NEED_OUTPUT)
         {
             decompressed.AddComponent(decompressor.TakeOutput(), true);
         }
@@ -258,7 +258,7 @@ public abstract class AbstractDecompressorTest : AbstractCompressionTest
 
         using (IDecompressor decompressor = CreateDecompressor().Build(IByteBufAllocator.Default))
         {
-            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
             decompressor.AddInput(compressed);
 
             ByteBuf decompressed = ReadDecompressed(decompressor);

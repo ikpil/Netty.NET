@@ -152,7 +152,7 @@ public class DefaultHttp2LocalFlowControllerTest
         // Close the stream
         IHttp2Stream stream = connection.Stream(STREAM_ID);
         stream.Close();
-        Assert.Equal(State.CLOSED, stream.State_());
+        Assert.Equal(State.CLOSED, stream.StreamState);
         Assert.Null(connection.Stream(STREAM_ID));
 
         // The window update for the connection should made it through but not the update for the already closed

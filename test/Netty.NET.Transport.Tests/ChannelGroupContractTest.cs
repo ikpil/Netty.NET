@@ -247,7 +247,7 @@ public class ChannelGroupContractTest
         {
             group.Add(first);
             group.Add(removed);
-            Task snapshot = group.NewCloseFuture();
+            Task snapshot = group.CreateCloseTask();
             Assert.True(group.Remove(removed));
             group.Add(later);
             await first.CloseAsync();
@@ -383,7 +383,7 @@ public class ChannelGroupContractTest
         replacement.SetupGet(value => value.Id).Returns(original.Object.Id);
         var group = new DefaultChannelGroup();
         group.Add(original.Object);
-        Task snapshot = group.NewCloseFuture(out var operations);
+        Task snapshot = group.CreateCloseTask(out var operations);
         Assert.False(group.Remove(null));
         Assert.True(group.RemoveById(original.Object.Id));
         Assert.False(group.RemoveById(original.Object.Id));
@@ -405,7 +405,7 @@ public class ChannelGroupContractTest
             "close" => group.CloseAsync(out operations),
             "disconnect" => group.DisconnectAsync(out operations),
             "deregister" => group.DeregisterAsync(out operations),
-            "closeFuture" => group.NewCloseFuture(out operations),
+            "closeFuture" => group.CreateCloseTask(out operations),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
         return (completion, operations);
@@ -433,7 +433,7 @@ public class ChannelGroupContractTest
             "close" => group.CloseAsync(matcher),
             "disconnect" => group.DisconnectAsync(matcher),
             "deregister" => group.DeregisterAsync(matcher),
-            "closeFuture" => group.NewCloseFuture(matcher),
+            "closeFuture" => group.CreateCloseTask(matcher),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
     }

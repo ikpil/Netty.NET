@@ -128,7 +128,7 @@ public sealed class HAProxySSLTLV : HAProxyTLV
     public override string ToString()
     {
         return StringUtil.SimpleClassName(this) +
-               "(type: " + Type_() +
+               "(type: " + TlvType +
                ", typeByteValue: " + ((sbyte) TypeByteValue()).ToString(CultureInfo.InvariantCulture) +
                ", client: " + ((sbyte) Client()).ToString(CultureInfo.InvariantCulture) +
                ", verify: " + Verify().ToString(CultureInfo.InvariantCulture) +

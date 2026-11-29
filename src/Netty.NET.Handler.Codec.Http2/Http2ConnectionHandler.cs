@@ -795,7 +795,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
      */
     public virtual void CloseStreamLocal(IHttp2Stream stream, Task future)
     {
-        IHttp2Stream.State state = stream.State_();
+        IHttp2Stream.State state = stream.StreamState;
         if (state == IHttp2Stream.State.HALF_CLOSED_LOCAL || state == IHttp2Stream.State.OPEN)
         {
             stream.CloseLocalSide();
@@ -815,7 +815,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
      */
     public virtual void CloseStreamRemote(IHttp2Stream stream, Task future)
     {
-        IHttp2Stream.State state = stream.State_();
+        IHttp2Stream.State state = stream.StreamState;
         if (state == IHttp2Stream.State.HALF_CLOSED_REMOTE || state == IHttp2Stream.State.OPEN)
         {
             stream.CloseRemoteSide();
@@ -913,7 +913,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
         TaskCompletionSource promise = NewPromise();
         Task future = GoAwayAsync(ctx, http2Ex, NewPromise());
 
-        if (http2Ex.ShutdownHint_() == Http2Exception.ShutdownHint.GRACEFUL_SHUTDOWN)
+        if (http2Ex.ShutdownBehavior == Http2Exception.ShutdownHint.GRACEFUL_SHUTDOWN)
         {
             DoGracefulShutdown(ctx, future, promise);
         }
@@ -1061,7 +1061,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
 
         // If the remote peer is not aware of the steam, then we are not allowed to send a RST_STREAM
         // https://tools.ietf.org/html/rfc7540#section-6.4.
-        if (stream.State_() == IHttp2Stream.State.IDLE ||
+        if (stream.StreamState == IHttp2Stream.State.IDLE ||
             Connection().Local().Created(stream) && !stream.IsHeadersSent() && !stream.IsPushPromiseSent())
         {
             promise.SetResult();
@@ -1158,7 +1158,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
         long errorCode = cause != null ? cause.Error().Code() : NO_ERROR.Code();
         int lastKnownStream;
 
-        if (cause != null && cause.ShutdownHint_() == Http2Exception.ShutdownHint.HARD_SHUTDOWN)
+        if (cause != null && cause.ShutdownBehavior == Http2Exception.ShutdownHint.HARD_SHUTDOWN)
         {
             // The hard shutdown could have been triggered during header processing, before updating
             // lastStreamCreated(). Specifically, any connection errors encountered by Http2FrameReader or HPACK

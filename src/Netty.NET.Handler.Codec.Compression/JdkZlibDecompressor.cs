@@ -117,7 +117,7 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
         }
     }
 
-    public override IDecompressor.Status Status_()
+    public override IDecompressor.Status GetStatus()
     {
         if (finished)
         {
@@ -625,7 +625,7 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
     }
 
     [UnstableApi]
-    public static Builder Builder_()
+    public static Builder CreateBuilder()
     {
         return new Builder();
     }

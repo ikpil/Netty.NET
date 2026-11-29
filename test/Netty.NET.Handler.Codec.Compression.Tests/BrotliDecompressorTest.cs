@@ -19,11 +19,7 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
-// CLR: Decompressor is IDecompressor, status() is Status_() and builder() is Builder_() (see BrotliDecompressor);
-// ChannelHandler is IChannelHandler and ByteBufAllocator.DEFAULT is IByteBufAllocator.Default. try-with-resources is a
-// using statement whose Dispose() calls Close() (see IDecompressor); the decompressor is closed before the finally block
-// runs, as in Java, because the using statement sits inside the try. assertThrows is Assert.Throws, which requires the
-// exact type, and DecompressionException is what EndOfInput throws.
+// The using statement sits inside the try so the decompressor closes before the finally block runs.
 public class BrotliDecompressorTest : AbstractDecompressorTest
 {
     protected override IChannelHandler CreateCompressor()
@@ -33,7 +29,7 @@ public class BrotliDecompressorTest : AbstractDecompressorTest
 
     protected override IDecompressor.AbstractDecompressorBuilder CreateDecompressor()
     {
-        return BrotliDecompressor.Builder_();
+        return BrotliDecompressor.CreateBuilder();
     }
 
     [Fact]
@@ -45,11 +41,11 @@ public class BrotliDecompressorTest : AbstractDecompressorTest
         {
             using (IDecompressor decompressor = CreateDecompressor().Build(IByteBufAllocator.Default))
             {
-                Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+                Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
                 decompressor.AddInput(data[0]);
                 data[0] = null;
 
-                Assert.Equal(IDecompressor.Status.NEED_OUTPUT, decompressor.Status_());
+                Assert.Equal(IDecompressor.Status.NEED_OUTPUT, decompressor.GetStatus());
                 decompressor.TakeOutput().Release();
             }
         }
@@ -75,16 +71,16 @@ public class BrotliDecompressorTest : AbstractDecompressorTest
         {
             using (IDecompressor decompressor = CreateDecompressor().Build(IByteBufAllocator.Default))
             {
-                Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+                Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
                 decompressor.AddInput(truncated);
                 truncated = null;
 
-                while (decompressor.Status_() == IDecompressor.Status.NEED_OUTPUT)
+                while (decompressor.GetStatus() == IDecompressor.Status.NEED_OUTPUT)
                 {
                     decompressor.TakeOutput().Release();
                 }
 
-                Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+                Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
                 Assert.Throws<DecompressionException>(decompressor.EndOfInput);
             }
         }

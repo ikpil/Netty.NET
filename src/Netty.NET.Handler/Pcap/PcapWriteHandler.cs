@@ -899,7 +899,7 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
         TCP, UDP
     }
 
-    public static Builder Builder_()
+    public static Builder CreateBuilder()
     {
         return new Builder();
     }

@@ -364,7 +364,7 @@ public class DefaultHttp2ConnectionEncoderTest
 
         TaskCompletionSource promise = NewPromise();
         encoder.WriteHeadersAsync(ctx, PUSH_STREAM_ID, EmptyHttp2Headers.INSTANCE, 0, false, promise);
-        Assert.Equal(IHttp2Stream.State.HALF_CLOSED_REMOTE, Stream(PUSH_STREAM_ID).State_());
+        Assert.Equal(IHttp2Stream.State.HALF_CLOSED_REMOTE, Stream(PUSH_STREAM_ID).StreamState);
         writer.Verify(w => w.WriteHeadersAsync(ctx, PUSH_STREAM_ID, EmptyHttp2Headers.INSTANCE,
                 0, false, promise), Times.Once());
     }
@@ -611,7 +611,7 @@ public class DefaultHttp2ConnectionEncoderTest
         CreateStream(STREAM_ID, false);
         TaskCompletionSource promise = NewPromise();
         encoder.WritePushPromiseAsync(ctx, STREAM_ID, PUSH_STREAM_ID, EmptyHttp2Headers.INSTANCE, 0, promise);
-        Assert.Equal(IHttp2Stream.State.RESERVED_LOCAL, Stream(PUSH_STREAM_ID).State_());
+        Assert.Equal(IHttp2Stream.State.RESERVED_LOCAL, Stream(PUSH_STREAM_ID).StreamState);
         writer.Verify(w => w.WritePushPromiseAsync(ctx, STREAM_ID, PUSH_STREAM_ID,
                 EmptyHttp2Headers.INSTANCE, 0, promise), Times.Once());
     }
@@ -855,7 +855,7 @@ public class DefaultHttp2ConnectionEncoderTest
         IHttp2Stream stream = ReservePushStream(PUSH_STREAM_ID, parent);
         TaskCompletionSource promise = NewPromise();
         encoder.WriteHeadersAsync(ctx, PUSH_STREAM_ID, EmptyHttp2Headers.INSTANCE, 0, true, promise);
-        Assert.Equal(IHttp2Stream.State.HALF_CLOSED_REMOTE, stream.State_());
+        Assert.Equal(IHttp2Stream.State.HALF_CLOSED_REMOTE, stream.StreamState);
         Assert.True(promise.Task.IsCompletedSuccessfully);
         lifecycleManager.Verify(m => m.CloseStreamLocal(stream, promise.Task), Times.Once());
     }

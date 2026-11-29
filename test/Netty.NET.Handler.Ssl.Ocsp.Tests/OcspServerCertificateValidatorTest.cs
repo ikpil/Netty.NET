@@ -121,7 +121,7 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
             {
                 OcspValidationEvent @event = (OcspValidationEvent) evt;
 
-                ocspStatus.Set(@event.Response().Status_() == OcspResponse.Status.VALID);
+                ocspStatus.Set(@event.Response().GetStatus() == OcspResponse.Status.VALID);
                 _ = ctx.Channel.CloseAsync();
                 latch.Signal();
             }
@@ -262,7 +262,7 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
                                            Action<ValidationOutcome> assertions)
     {
         X509Bundle issuer = new CertificateBuilder()
-                .Algorithm_(CertificateBuilder.Algorithm.ecp256)
+                .WithAlgorithm(CertificateBuilder.Algorithm.ecp256)
                 .Subject("CN=OcspIssuerCA")
                 .SetIsCertificateAuthority(true)
                 .BuildSelfSigned();
@@ -300,7 +300,7 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
             byte[] aia = AuthorityInformationAccess.OcspUri(
                     "http://" + IPAddress.Loopback + ':' + ocspPort + '/');
             X509Bundle serverBundle = new CertificateBuilder()
-                    .Algorithm_(CertificateBuilder.Algorithm.ecp256)
+                    .WithAlgorithm(CertificateBuilder.Algorithm.ecp256)
                     .Subject("CN=localhost")
                     .AddSanDnsName("localhost")
                     .AddExtendedKeyUsageServerAuth()
@@ -464,7 +464,7 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
         {
             if (evt is OcspValidationEvent)
             {
-                outcome.status = ((OcspValidationEvent) evt).Response().Status_();
+                outcome.status = ((OcspValidationEvent) evt).Response().GetStatus();
                 CountDown(verdictLatch);
             }
 

@@ -381,7 +381,7 @@ public sealed class CertificateBuilder
      * @param algorithm The algorithm to use when generating the private key.
      * @return This certificate builder.
      */
-    public CertificateBuilder Algorithm_(Algorithm algorithm)
+    public CertificateBuilder WithAlgorithm(Algorithm algorithm)
     {
         ObjectUtil.CheckNotNull(algorithm, "algorithm");
         if (algorithm.parameterSpec == UNSUPPORTED_SPEC)
@@ -401,7 +401,7 @@ public sealed class CertificateBuilder
      */
     public CertificateBuilder Ecp256()
     {
-        return Algorithm_(Algorithm.ecp256);
+        return WithAlgorithm(Algorithm.ecp256);
     }
 
     /**
@@ -412,7 +412,7 @@ public sealed class CertificateBuilder
      */
     public CertificateBuilder Rsa2048()
     {
-        return Algorithm_(Algorithm.rsa2048);
+        return WithAlgorithm(Algorithm.rsa2048);
     }
 
     /**

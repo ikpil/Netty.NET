@@ -58,9 +58,12 @@ public class WebSocketClientHandler : SimpleChannelInboundHandler<object>
         this.handshaker = handshaker;
     }
 
-    public Task HandshakeFuture()
+    public Task HandshakeTask
     {
-        return handshakeFuture.Task;
+        get
+        {
+            return handshakeFuture.Task;
+        }
     }
 
     public override void HandlerAdded(IChannelHandlerContext ctx)

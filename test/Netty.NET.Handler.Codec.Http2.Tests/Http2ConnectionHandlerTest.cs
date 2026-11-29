@@ -708,7 +708,7 @@ public class Http2ConnectionHandlerTest : IDisposable
         stream.Setup(s => s.Id()).Returns(STREAM_ID);
         frameWriter.Setup(w => w.WriteRstStreamAsync(ctx.Object, STREAM_ID,
                 It.IsAny<long>(), It.IsAny<TaskCompletionSource>())).Returns(() => future);
-        stream.Setup(s => s.State_()).Returns(IHttp2Stream.State.CLOSED);
+        stream.Setup(s => s.StreamState).Returns(IHttp2Stream.State.CLOSED);
         stream.Setup(s => s.IsHeadersSent()).Returns(true);
         // The stream is "closed" but is still known about by the connection (connection().stream(..)
         // will return the stream). We should still write a RST_STREAM frame in this scenario.
@@ -721,7 +721,7 @@ public class Http2ConnectionHandlerTest : IDisposable
     public void WriteRstOnIdleStreamShouldNotWriteButStillSucceed()
     {
         handler = NewHandler();
-        stream.Setup(s => s.State_()).Returns(IHttp2Stream.State.IDLE);
+        stream.Setup(s => s.StreamState).Returns(IHttp2Stream.State.IDLE);
         _ = handler.ResetStreamAsync(ctx.Object, STREAM_ID, STREAM_CLOSED.Code(), promise);
         frameWriter.Verify(w => w.WriteRstStreamAsync(ctx.Object, STREAM_ID, It.IsAny<long>(),
                 It.IsAny<TaskCompletionSource>()), Times.Never());

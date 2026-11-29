@@ -302,7 +302,7 @@ public class StreamBufferingEncoderTest : IDisposable
 
         Assert.Equal(1, connection.NumActiveStreams());
         Assert.Equal(0, encoder.NumBufferedStreams());
-        Assert.Same(HALF_CLOSED_LOCAL, connection.Stream(3).State_());
+        Assert.Same(HALF_CLOSED_LOCAL, connection.Stream(3).StreamState);
     }
 
     [Fact]

@@ -241,7 +241,7 @@ public class SocketStartTlsTest : AbstractSocketTest, IClassFixture<SocketStartT
             if ("StartTlsResponse".Equals(msg))
             {
                 ctx.Pipeline.AddAfter("logger", "ssl", sslHandler);
-                handshakeFuture = sslHandler.HandshakeFuture();
+                handshakeFuture = sslHandler.HandshakeTask;
                 _ = ctx.WriteAndFlushAsync("EncryptedRequest\n");
                 return;
             }

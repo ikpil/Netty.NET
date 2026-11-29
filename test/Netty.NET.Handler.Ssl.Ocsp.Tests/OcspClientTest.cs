@@ -80,19 +80,19 @@ public class OcspClientTest : AbstractOcspTest
     public void ValidateSignatureWithIncludedChainSucceeds()
     {
         X509Bundle rootIssuer = new CertificateBuilder()
-                .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+                .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
                 .Subject("CN=SomeRootCA")
                 .SetIsCertificateAuthority(true)
                 .BuildSelfSigned();
 
         X509Bundle intermediateIssuer = new CertificateBuilder()
-                .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+                .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
                 .Subject("CN=SomeIntermediateCA")
                 .SetIsCertificateAuthority(true)
                 .BuildIssuedBy(rootIssuer);
 
         X509Bundle ocspResponder = new CertificateBuilder()
-                .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+                .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
                 .Subject("CN=SomeOCSPResponder")
                 .AddExtendedKeyUsageOcspSigning()
                 .BuildIssuedBy(intermediateIssuer);
@@ -115,26 +115,26 @@ public class OcspClientTest : AbstractOcspTest
     {
         // Build an unrelated responder chain so nothing is signed by the provided issuer (using RSA)
         X509Bundle issuerBundle = new CertificateBuilder()
-                .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+                .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
                 .Subject("CN=Issuer")
                 .SetIsCertificateAuthority(true)
                 .BuildSelfSigned();
 
         // Different CA
         X509Bundle otherRoot = new CertificateBuilder()
-                .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+                .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
                 .Subject("CN=SomeRootCA")
                 .SetIsCertificateAuthority(true)
                 .BuildSelfSigned();
 
         X509Bundle otherIntermediate = new CertificateBuilder()
-                .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+                .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
                 .Subject("CN=SomeIntermediateCA")
                 .SetIsCertificateAuthority(true)
                 .BuildIssuedBy(otherRoot);
 
         X509Bundle otherResponder = new CertificateBuilder()
-                .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+                .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
                 .Subject("CN=SomeResponder")
                 .BuildIssuedBy(otherIntermediate);
 
@@ -156,13 +156,13 @@ public class OcspClientTest : AbstractOcspTest
     public void ValidateDelegateResponderWithoutEkuMustThrow()
     {
         X509Bundle caRoot = new CertificateBuilder()
-            .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+            .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
             .Subject("CN=TrustedRootCA")
             .SetIsCertificateAuthority(true)
             .BuildSelfSigned();
 
         X509Bundle badActorCert = new CertificateBuilder()
-            .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+            .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
             .Subject("CN=BadActorServer")
             .BuildIssuedBy(caRoot);
 
@@ -182,7 +182,7 @@ public class OcspClientTest : AbstractOcspTest
     public void ValidateDirectResponderWithoutEkuMustNotThrow()
     {
         X509Bundle caRoot = new CertificateBuilder()
-            .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+            .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
             .Subject("CN=TrustedRootCA")
             .SetIsCertificateAuthority(true)
             .BuildSelfSigned();
@@ -199,13 +199,13 @@ public class OcspClientTest : AbstractOcspTest
     public void ValidateSignatureWithReissuedIssuerCertificateSucceeds()
     {
         X509Bundle caRoot = new CertificateBuilder()
-            .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+            .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
             .Subject("CN=TrustedRootCA")
             .SetIsCertificateAuthority(true)
             .BuildSelfSigned();
 
         X509Bundle reissuedCaRoot = new CertificateBuilder()
-            .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+            .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
             .Subject("CN=TrustedRootCA")
             .SetIsCertificateAuthority(true)
             .KeyPair(caRoot.GetKeyPair())
@@ -223,20 +223,20 @@ public class OcspClientTest : AbstractOcspTest
     public void ValidateSignatureWithIndirectlyIssuedResponderThrows()
     {
         X509Bundle caRoot = new CertificateBuilder()
-            .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+            .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
             .Subject("CN=TrustedRootCA")
             .SetIsCertificateAuthority(true)
             .BuildSelfSigned();
 
         // Chains up to caRoot, but did not issue the certificate in question.
         X509Bundle intermediateCa = new CertificateBuilder()
-            .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+            .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
             .Subject("CN=SomeIntermediateCA")
             .SetIsCertificateAuthority(true)
             .BuildIssuedBy(caRoot);
 
         X509Bundle indirectResponder = new CertificateBuilder()
-            .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+            .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
             .Subject("CN=IndirectOCSPResponder")
             .AddExtendedKeyUsageOcspSigning()
             .BuildIssuedBy(intermediateCa);
@@ -258,14 +258,14 @@ public class OcspClientTest : AbstractOcspTest
     public async Task TestCertIdBypass(string scenario)
     {
         X509Bundle caRoot = new CertificateBuilder()
-                .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+                .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
                 .Subject("CN=TrustedRootCA")
                 .SetIsCertificateAuthority(true)
                 .BuildSelfSigned();
 
         byte[] aia = AuthorityInformationAccess.OcspUri("http://localhost/");
         X509Bundle targetCert = new CertificateBuilder()
-                .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+                .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
                 .Subject("CN=TargetServer")
                 .AddExtensionOctetString("1.3.6.1.5.5.7.1.1", false, aia)
                 .BuildIssuedBy(caRoot);
@@ -349,7 +349,7 @@ public class OcspClientTest : AbstractOcspTest
                                                          X509Certificate2[] certChain)
     {
         X509Bundle dummyCert = new CertificateBuilder()
-                .Algorithm_(CertificateBuilder.Algorithm.rsa2048)
+                .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
                 .Subject("CN=DummyCert")
                 .SetIsCertificateAuthority(true)
                 .BuildSelfSigned();

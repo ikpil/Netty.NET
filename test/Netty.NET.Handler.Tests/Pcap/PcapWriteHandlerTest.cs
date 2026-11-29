@@ -81,7 +81,7 @@ public class PcapWriteHandlerTest
             Bootstrap client = new Bootstrap()
                     .Group(eventLoopGroup)
                     .Channel<NioDatagramChannel>()
-                    .Handler(PcapWriteHandler.Builder_()
+                    .Handler(PcapWriteHandler.CreateBuilder()
                             .SharedOutputStream(sharedOutputStream)
                             .WritePcapGlobalHeader(writeGlobalHeaders)
                             .Build(outputStream));
@@ -131,7 +131,7 @@ public class PcapWriteHandlerTest
 
             // We fake a client
             EmbeddedChannel embeddedChannel = new EmbeddedChannel(
-                    PcapWriteHandler.Builder_()
+                    PcapWriteHandler.CreateBuilder()
                             .ForceUdpChannel(clientAddr, serverAddr)
                             .Build(new ByteBufOutputStream(pcapBuffer))
             );
@@ -174,7 +174,7 @@ public class PcapWriteHandlerTest
 
             // We fake a client
             EmbeddedChannel embeddedChannel = new EmbeddedDatagramChannel(clientAddr, serverAddr);
-            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.Builder_()
+            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.CreateBuilder()
                     .Build(new ByteBufOutputStream(pcapBuffer)));
 
             Assert.True(embeddedChannel.WriteOutbound(payload.RetainedDuplicate()));
@@ -209,7 +209,7 @@ public class PcapWriteHandlerTest
 
             // We fake a client
             EmbeddedChannel embeddedChannel = new EmbeddedDatagramChannel(clientAddr, serverAddr);
-            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.Builder_()
+            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.CreateBuilder()
                     .Build(new ByteBufOutputStream(pcapBuffer)));
 
             Assert.True(embeddedChannel.WriteOutbound(payload.RetainedDuplicate()));
@@ -245,7 +245,7 @@ public class PcapWriteHandlerTest
         {
             // We fake a client
             EmbeddedChannel embeddedChannel = new EmbeddedDatagramChannel(clientAddr, serverAddr);
-            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.Builder_()
+            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.CreateBuilder()
                     .Build(new ByteBufOutputStream(pcapBuffer)));
 
             Assert.True(embeddedChannel.WriteOutbound(datagram.RetainedDuplicate()));
@@ -278,7 +278,7 @@ public class PcapWriteHandlerTest
 
             // We fake a client
             EmbeddedChannel embeddedChannel = new EmbeddedDatagramChannel(clientAddr, serverAddr);
-            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.Builder_()
+            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.CreateBuilder()
                     .CaptureZeroByte(true)
                     .Build(new ByteBufOutputStream(pcapBuffer)));
 
@@ -318,7 +318,7 @@ public class PcapWriteHandlerTest
 
             // We fake a client
             EmbeddedChannel embeddedChannel = new EmbeddedDatagramChannel(clientAddr, serverAddr);
-            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.Builder_()
+            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.CreateBuilder()
                     .Build(new ByteBufOutputStream(pcapBuffer)));
 
             Assert.True(embeddedChannel.WriteOutbound(payload.RetainedDuplicate()));
@@ -357,7 +357,7 @@ public class PcapWriteHandlerTest
         {
             // We fake a client
             EmbeddedChannel embeddedChannel = new EmbeddedDatagramChannel(clientAddr, serverAddr);
-            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.Builder_()
+            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.CreateBuilder()
                     .CaptureZeroByte(true)
                     .Build(new ByteBufOutputStream(pcapBuffer)));
 
@@ -400,7 +400,7 @@ public class PcapWriteHandlerTest
         {
             // We fake a client
             EmbeddedChannel embeddedChannel = new EmbeddedDatagramChannel(clientAddr, serverAddr);
-            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.Builder_()
+            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.CreateBuilder()
                     .Build(new ByteBufOutputStream(pcapBuffer)));
 
             Assert.True(embeddedChannel.WriteOutbound(outbound.RetainedDuplicate()));
@@ -442,7 +442,7 @@ public class PcapWriteHandlerTest
             CloseDetectingByteBufOutputStream outputStream = new CloseDetectingByteBufOutputStream(pcapBuffer);
             // We fake a client
             EmbeddedChannel embeddedChannel = new EmbeddedDatagramChannel(clientAddr, serverAddr);
-            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.Builder_()
+            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.CreateBuilder()
                     .Build(outputStream));
             embeddedChannel.Pipeline.FireExceptionCaught(exception);
 
@@ -578,7 +578,7 @@ public class PcapWriteHandlerTest
             IPEndPoint clientAddr = new IPEndPoint(IPAddress.Parse("2.2.2.2"), 3456);
 
             EmbeddedChannel embeddedChannel = new EmbeddedChannel(
-                    PcapWriteHandler.Builder_()
+                    PcapWriteHandler.CreateBuilder()
                             .ForceTcpChannel(serverAddr, clientAddr, false)
                             .Build(new ByteBufOutputStream(pcapBuffer))
             );
@@ -633,7 +633,7 @@ public class PcapWriteHandlerTest
             IPEndPoint clientAddr = new IPEndPoint(IPAddress.Parse("2.2.2.2"), 3456);
 
             EmbeddedChannel embeddedChannel = new EmbeddedChannel(
-                    PcapWriteHandler.Builder_()
+                    PcapWriteHandler.CreateBuilder()
                             .ForceTcpChannel(serverAddr, clientAddr, true)
                             .Build(new ByteBufOutputStream(pcapBuffer))
             );
@@ -687,7 +687,7 @@ public class PcapWriteHandlerTest
             IPEndPoint clientAddr = new IPEndPoint(IPAddress.Parse("2.2.2.2"), 3456);
 
             EmbeddedChannel embeddedChannel = new EmbeddedChannel(
-                    PcapWriteHandler.Builder_()
+                    PcapWriteHandler.CreateBuilder()
                             .ForceTcpChannel(serverAddr, clientAddr, false)
                             .Build(new ByteBufOutputStream(pcapBuffer))
             );
@@ -732,7 +732,7 @@ public class PcapWriteHandlerTest
             IPEndPoint clientAddr = new IPEndPoint(IPAddress.Parse("2.2.2.2"), 3456);
 
             EmbeddedChannel embeddedChannel = new EmbeddedChannel(
-                    PcapWriteHandler.Builder_()
+                    PcapWriteHandler.CreateBuilder()
                             .ForceTcpChannel(serverAddr, clientAddr, false)
                             .CaptureZeroByte(true) //Enable zero byte capture
                             .Build(new ByteBufOutputStream(pcapBuffer))
@@ -784,7 +784,7 @@ public class PcapWriteHandlerTest
             IPEndPoint clientAddr = new IPEndPoint(IPAddress.Parse("2.2.2.2"), 3456);
 
             EmbeddedChannel embeddedChannel = new EmbeddedChannel(
-                    PcapWriteHandler.Builder_()
+                    PcapWriteHandler.CreateBuilder()
                             .ForceTcpChannel(serverAddr, clientAddr, false)
                             .Build(new ByteBufOutputStream(pcapBuffer))
             );
@@ -826,7 +826,7 @@ public class PcapWriteHandlerTest
         CloseDetectingByteBufOutputStream outputStream = new CloseDetectingByteBufOutputStream(pcapBuffer);
         EmbeddedChannel embeddedChannel = new EmbeddedChannel(
                 new ExceptionOnActiveHandler(exception),
-                PcapWriteHandler.Builder_()
+                PcapWriteHandler.CreateBuilder()
                                 .ForceTcpChannel(serverAddr, clientAddr, false)
                                 .Build(outputStream)
         );
@@ -873,7 +873,7 @@ public class PcapWriteHandlerTest
         RecordingOutputStream outputStream = new RecordingOutputStream();
         EmbeddedChannel embeddedChannel = new EmbeddedChannel(
                 new DiscardingWritesAndFlushesHandler(), //Discard writes/flushes
-                PcapWriteHandler.Builder_()
+                PcapWriteHandler.CreateBuilder()
                                 .ForceTcpChannel(serverAddr, clientAddr, true)
                                 .Build(outputStream),
                 new DiscardingReadsHandler() //Discard reads
@@ -947,7 +947,7 @@ public class PcapWriteHandlerTest
             IPEndPoint serverAddr = new IPEndPoint(IPAddress.Parse("1.1.1.1"), 1234);
             IPEndPoint clientAddr = new IPEndPoint(IPAddress.Parse("2.2.2.2"), 3456);
 
-            PcapWriteHandler pcapWriteHandler = PcapWriteHandler.Builder_()
+            PcapWriteHandler pcapWriteHandler = PcapWriteHandler.CreateBuilder()
                     .ForceTcpChannel(serverAddr, clientAddr, true)
                     .Build(new DiscardEverythingOutputStream());
 
@@ -1002,7 +1002,7 @@ public class PcapWriteHandlerTest
         IPEndPoint clientAddr = new IPEndPoint(IPAddress.Parse("2.2.2.2"), 3456);
 
         DiscardingStatsOutputStream discardingStatsOutputStream = new DiscardingStatsOutputStream();
-        PcapWriteHandler pcapWriteHandler = PcapWriteHandler.Builder_()
+        PcapWriteHandler pcapWriteHandler = PcapWriteHandler.CreateBuilder()
                                                             .ForceTcpChannel(serverAddr, clientAddr, true)
                                                             .Build(discardingStatsOutputStream);
 
@@ -1350,7 +1350,7 @@ public class PcapWriteHandlerTest
         protected override void InitChannel(ISocketChannel ch)
         {
             IChannelPipeline p = ch.Pipeline;
-            p.AddLast(PcapWriteHandler.Builder_().SharedOutputStream(sharedOutputStream)
+            p.AddLast(PcapWriteHandler.CreateBuilder().SharedOutputStream(sharedOutputStream)
                     .WritePcapGlobalHeader(writeGlobalHeaders)
                     .Build(new ByteBufOutputStream(byteBuf)));
             p.AddLast(new EchoServerHandler(payload, serverLatch));

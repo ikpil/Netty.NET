@@ -128,7 +128,7 @@ public sealed class WebSocketClient
              }));
 
             IChannel ch = await b.ConnectAsync(uri.Host, port);
-            await handler.HandshakeFuture();
+            await handler.HandshakeTask;
 
             TextReader console = Console.In;
 

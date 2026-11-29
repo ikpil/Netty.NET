@@ -68,7 +68,7 @@ public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
 
     protected override IDecompressor.AbstractDecompressorBuilder CreateDecompressor()
     {
-        return JdkZlibDecompressor.Builder_().Wrapper(wrapper);
+        return JdkZlibDecompressor.CreateBuilder().Wrapper(wrapper);
     }
 
     [Fact]
@@ -76,20 +76,20 @@ public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
     {
         Assert.SkipUnless(wrapper == ZlibWrapper.GZIP, "wrapper == ZlibWrapper.GZIP");
         byte[] compressed = Gzip(Encoding.UTF8.GetBytes("complete gzip"));
-        IDecompressor decompressor = JdkZlibDecompressor.Builder_().Wrapper(ZlibWrapper.GZIP)
+        IDecompressor decompressor = JdkZlibDecompressor.CreateBuilder().Wrapper(ZlibWrapper.GZIP)
                 .Build(IByteBufAllocator.Default);
 
         try
         {
-            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
             decompressor.AddInput(Unpooled.WrappedBuffer(compressed));
 
-            while (decompressor.Status_() == IDecompressor.Status.NEED_OUTPUT)
+            while (decompressor.GetStatus() == IDecompressor.Status.NEED_OUTPUT)
             {
                 decompressor.TakeOutput().Release();
             }
 
-            Assert.Equal(IDecompressor.Status.COMPLETE, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.COMPLETE, decompressor.GetStatus());
         }
         finally
         {
@@ -101,9 +101,9 @@ public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
     public void TestCloseBeforeCompletionIsIdempotent()
     {
         Assert.SkipUnless(wrapper == ZlibWrapper.GZIP, "wrapper == ZlibWrapper.GZIP");
-        IDecompressor decompressor = JdkZlibDecompressor.Builder_().Wrapper(ZlibWrapper.GZIP)
+        IDecompressor decompressor = JdkZlibDecompressor.CreateBuilder().Wrapper(ZlibWrapper.GZIP)
                 .Build(IByteBufAllocator.Default);
-        Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+        Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
         decompressor.AddInput(Unpooled.WrappedBuffer(new byte[] { 31 }));
         Assert.Null(Record.Exception(decompressor.Close));
         Assert.Null(Record.Exception(decompressor.Close));
@@ -114,7 +114,7 @@ public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
     {
         Assert.SkipUnless(wrapper == ZlibWrapper.ZLIB, "wrapper == ZlibWrapper.ZLIB");
         byte[] compressed = Deflate(Encoding.UTF8.GetBytes("truncated zlib"));
-        AssertTruncated(JdkZlibDecompressor.Builder_().Wrapper(ZlibWrapper.ZLIB)
+        AssertTruncated(JdkZlibDecompressor.CreateBuilder().Wrapper(ZlibWrapper.ZLIB)
                 .Build(IByteBufAllocator.Default), compressed.AsSpan(0, compressed.Length - 1).ToArray());
     }
 
@@ -123,7 +123,7 @@ public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
     {
         Assert.SkipUnless(wrapper == ZlibWrapper.GZIP, "wrapper == ZlibWrapper.GZIP");
         byte[] compressed = Gzip(Encoding.UTF8.GetBytes("truncated gzip"));
-        AssertTruncated(JdkZlibDecompressor.Builder_().Wrapper(ZlibWrapper.GZIP)
+        AssertTruncated(JdkZlibDecompressor.CreateBuilder().Wrapper(ZlibWrapper.GZIP)
                 .Build(IByteBufAllocator.Default), compressed.AsSpan(0, compressed.Length - 1).ToArray());
     }
 
@@ -131,14 +131,14 @@ public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
     public void TestMalformedInputDoesNotLeakOutput()
     {
         Assert.SkipUnless(wrapper == ZlibWrapper.ZLIB, "wrapper == ZlibWrapper.ZLIB");
-        IDecompressor decompressor = JdkZlibDecompressor.Builder_().Wrapper(ZlibWrapper.ZLIB)
+        IDecompressor decompressor = JdkZlibDecompressor.CreateBuilder().Wrapper(ZlibWrapper.ZLIB)
                 .Build(IByteBufAllocator.Default);
 
         try
         {
-            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
             decompressor.AddInput(Unpooled.WrappedBuffer(new byte[] { 0, 0, 0, 0 }));
-            Assert.Equal(IDecompressor.Status.NEED_OUTPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_OUTPUT, decompressor.GetStatus());
             Assert.Throws<DecompressionException>(decompressor.TakeOutput);
         }
         finally
@@ -150,7 +150,7 @@ public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
     [Fact]
     public void TestNegativeMaxAllocationRejected()
     {
-        Assert.Throws<ArgumentException>(() => JdkZlibDecompressor.Builder_().MaxAllocation(-1));
+        Assert.Throws<ArgumentException>(() => JdkZlibDecompressor.CreateBuilder().MaxAllocation(-1));
     }
 
     [Fact]
@@ -164,15 +164,15 @@ public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
 
         try
         {
-            using (IDecompressor decompressor = JdkZlibDecompressor.Builder_().MaxAllocation(1)
+            using (IDecompressor decompressor = JdkZlibDecompressor.CreateBuilder().MaxAllocation(1)
                     .Build(IByteBufAllocator.Default))
             {
-                decompressor.Status_();
+                decompressor.GetStatus();
                 decompressor.AddInput(Unpooled.DirectBuffer(compressed.Length).WriteBytes(compressed));
 
                 for (;;)
                 {
-                    switch (decompressor.Status_())
+                    switch (decompressor.GetStatus())
                     {
                         case IDecompressor.Status.NEED_OUTPUT:
                             output.AddComponent(decompressor.TakeOutput(), true);
@@ -217,12 +217,12 @@ public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
         Assert.SkipUnless(wrapper == ZlibWrapper.GZIP, "wrapper == ZlibWrapper.GZIP");
         byte[] compressed = Gzip(Encoding.UTF8.GetBytes("bad magic"));
         compressed[1] = 0;
-        IDecompressor decompressor = JdkZlibDecompressor.Builder_().Wrapper(ZlibWrapper.GZIP)
+        IDecompressor decompressor = JdkZlibDecompressor.CreateBuilder().Wrapper(ZlibWrapper.GZIP)
                 .Build(IByteBufAllocator.Default);
 
         try
         {
-            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
             Assert.Throws<DecompressionException>(
                     () => decompressor.AddInput(Unpooled.WrappedBuffer(compressed)));
         }
@@ -242,7 +242,7 @@ public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
 
         Assert.Equal(data, JdkGunzip(gzipWithExtra));
         Assert.Equal(data, Decompress(
-                JdkZlibDecompressor.Builder_().Wrapper(ZlibWrapper.GZIP).Build(IByteBufAllocator.Default),
+                JdkZlibDecompressor.CreateBuilder().Wrapper(ZlibWrapper.GZIP).Build(IByteBufAllocator.Default),
                 gzipWithExtra));
     }
 
@@ -260,7 +260,7 @@ public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
         Array.Copy(secondGzip, 0, compressed, firstGzip.Length, secondGzip.Length);
 
         Assert.Equal(Encoding.UTF8.GetBytes("first streamsecond stream"), Decompress(
-                JdkZlibDecompressor.Builder_().Wrapper(ZlibWrapper.GZIP).DecompressConcatenated(true)
+                JdkZlibDecompressor.CreateBuilder().Wrapper(ZlibWrapper.GZIP).DecompressConcatenated(true)
                         .Build(IByteBufAllocator.Default), compressed));
     }
 
@@ -272,12 +272,12 @@ public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
         {
             using (IDecompressor ignored = decompressor)
             {
-                decompressor.Status_();
+                decompressor.GetStatus();
                 decompressor.AddInput(Unpooled.WrappedBuffer(compressed));
 
                 for (;;)
                 {
-                    switch (decompressor.Status_())
+                    switch (decompressor.GetStatus())
                     {
                         case IDecompressor.Status.NEED_INPUT:
                             decompressor.EndOfInput();
@@ -391,15 +391,15 @@ public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
     {
         try
         {
-            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
             decompressor.AddInput(Unpooled.WrappedBuffer(compressed));
 
-            while (decompressor.Status_() == IDecompressor.Status.NEED_OUTPUT)
+            while (decompressor.GetStatus() == IDecompressor.Status.NEED_OUTPUT)
             {
                 decompressor.TakeOutput().Release();
             }
 
-            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
             Assert.Throws<DecompressionException>(decompressor.EndOfInput);
         }
         finally

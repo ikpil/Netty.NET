@@ -77,7 +77,10 @@ public interface IHttp2Stream
     /**
      * Gets the state of this stream.
      */
-    State State_();
+    State StreamState
+    {
+        get;
+    }
 
     /**
      * Opens this stream, making it available via {@link Http2Connection#forEachActiveStream(Http2StreamVisitor)} and

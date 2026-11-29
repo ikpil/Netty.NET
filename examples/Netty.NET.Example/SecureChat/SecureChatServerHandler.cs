@@ -37,7 +37,7 @@ public class SecureChatServerHandler : SimpleChannelInboundHandler<string>
     {
         // Once session is secured, send a greeting and register the channel to the global channel
         // list so the channel received the messages from others.
-        _ = ctx.Pipeline.Get<SslHandler>().HandshakeFuture().ContinueWith(future =>
+        _ = ctx.Pipeline.Get<SslHandler>().HandshakeTask.ContinueWith(future =>
                 {
                     _ = ctx.WriteAndFlushAsync(
                             "Welcome to secure chat service!\n");

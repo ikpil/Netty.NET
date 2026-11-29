@@ -379,7 +379,7 @@ public class HttpProxyHandlerTest
         connectRequest.Release();
         channel.WriteInbound(Unpooled.CopiedBuffer("HTTP/1.1 200 OK\r\n\r\n", Encoding.ASCII));
 
-        Assert.True(handler.ConnectFuture().IsCompletedSuccessfully);
+        Assert.True(handler.ConnectTask.IsCompletedSuccessfully);
         Assert.True(writeFuture.IsCompletedSuccessfully);
         Assert.Null(channel.Pipeline.Get<HttpProxyHandler>());
         Assert.Same(msg, channel.ReadOutbound<object>());

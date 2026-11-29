@@ -147,7 +147,7 @@ public class InputBufferingDecompressorTest
         {
         }
 
-        public override IDecompressor.Status Status_()
+        public override IDecompressor.Status GetStatus()
         {
             if (statusException != null)
             {

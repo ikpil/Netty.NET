@@ -474,9 +474,12 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
      * @return the {@link Future} for the initial TLS handshake if {@link #renegotiate()} was not invoked.
      *         The {@link Future} for the most recent {@linkplain #renegotiate() TLS renegotiation} otherwise.
      */
-    public Task<IChannel> HandshakeFuture()
+    public Task<IChannel> HandshakeTask
     {
-        return handshakePromise.Task;
+        get
+        {
+            return handshakePromise.Task;
+        }
     }
 
     /**
@@ -485,7 +488,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
      * {@link Channel}. If you want to also close the {@link Channel} use {@link Channel#close()} or
      * {@link ChannelHandlerContext#close()}
      */
-    public Task CloseOutbound()
+    public Task CloseOutboundAsync()
     {
         IChannelHandlerContext ctx = this.ctx;
         TaskCompletionSource promise = NewUserPromise();
@@ -527,9 +530,12 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
      *
      * @see SSLEngine
      */
-    public Task<IChannel> SslCloseFuture()
+    public Task<IChannel> SslCloseTask
     {
-        return sslClosePromise.Task;
+        get
+        {
+            return sslClosePromise.Task;
+        }
     }
 
     protected override void HandlerRemoved0(IChannelHandlerContext ctx)
@@ -2174,7 +2180,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     /**
      * Performs TLS renegotiation.
      */
-    public Task<IChannel> Renegotiate()
+    public Task<IChannel> RenegotiateAsync()
     {
         IChannelHandlerContext ctx = this.ctx;
         if (ctx == null)
@@ -2182,14 +2188,14 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             throw new InvalidOperationException();
         }
 
-        return Renegotiate(NewChannelPromise());
+        return RenegotiateAsync(NewChannelPromise());
     }
 
     /**
      * Performs TLS renegotiation.
      */
     // In client mode beginHandshake() fails (see EngineBeginHandshake).
-    public Task<IChannel> Renegotiate(TaskCompletionSource<IChannel> promise)
+    public Task<IChannel> RenegotiateAsync(TaskCompletionSource<IChannel> promise)
     {
         ObjectUtil.CheckNotNull(promise, "promise");
 

@@ -589,12 +589,12 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
      * Returns the {@link ChannelGroupFuture} which will be notified when all {@link Channel}s that are part of this
      * {@link ChannelGroup}, at the time of calling, are closed.
      */
-    public Task NewCloseFuture(Func<IChannel, bool> matcher = null)
+    public Task CreateCloseTask(Func<IChannel, bool> matcher = null)
     {
-        return NewCloseFuture(out _, matcher);
+        return CreateCloseTask(out _, matcher);
     }
 
-    public Task NewCloseFuture(out IReadOnlyDictionary<IChannel, Task> operations, Func<IChannel, bool> matcher = null)
+    public Task CreateCloseTask(out IReadOnlyDictionary<IChannel, Task> operations, Func<IChannel, bool> matcher = null)
     {
         var tasks = _channels.Values.Where(channel => matcher == null || matcher(channel))
             .Select(channel => new KeyValuePair<IChannel, Task>(channel, channel.CloseFuture)).ToList();

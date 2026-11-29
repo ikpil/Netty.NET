@@ -29,7 +29,7 @@ public class DefensiveDecompressorTest
         DefensiveDecompressor decompressor = new DefensiveDecompressor(@delegate);
         ByteBuf input = Unpooled.Buffer(1).WriteByte(1);
 
-        Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+        Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
         decompressor.AddInput(input);
 
         Assert.Same(input, @delegate.input);
@@ -47,7 +47,7 @@ public class DefensiveDecompressorTest
         @delegate.output = output;
         DefensiveDecompressor decompressor = new DefensiveDecompressor(@delegate);
 
-        Assert.Equal(IDecompressor.Status.NEED_OUTPUT, decompressor.Status_());
+        Assert.Equal(IDecompressor.Status.NEED_OUTPUT, decompressor.GetStatus());
         Assert.Same(output, decompressor.TakeOutput());
         Assert.True(@delegate.takeOutputCalled);
         output.Release();
@@ -61,11 +61,11 @@ public class DefensiveDecompressorTest
         DefensiveDecompressor decompressor = new DefensiveDecompressor(@delegate);
         ByteBuf input = Unpooled.Buffer(1).WriteByte(1);
 
-        Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+        Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
         Assert.Throws<InvalidOperationException>(() => decompressor.TakeOutput());
 
         @delegate.status = IDecompressor.Status.NEED_OUTPUT;
-        Assert.Equal(IDecompressor.Status.NEED_OUTPUT, decompressor.Status_());
+        Assert.Equal(IDecompressor.Status.NEED_OUTPUT, decompressor.GetStatus());
         Assert.Throws<InvalidOperationException>(() => decompressor.AddInput(input));
 
         decompressor.Close();
@@ -78,8 +78,8 @@ public class DefensiveDecompressorTest
         @delegate.statusException = new DecompressionException("status failed");
         DefensiveDecompressor decompressor = new DefensiveDecompressor(@delegate);
 
-        Assert.Same(@delegate.statusException, Assert.Throws<DecompressionException>(() => decompressor.Status_()));
-        Assert.Throws<InvalidOperationException>(() => decompressor.Status_());
+        Assert.Same(@delegate.statusException, Assert.Throws<DecompressionException>(() => decompressor.GetStatus()));
+        Assert.Throws<InvalidOperationException>(() => decompressor.GetStatus());
         decompressor.Close();
     }
 
@@ -91,13 +91,13 @@ public class DefensiveDecompressorTest
         DefensiveDecompressor decompressor = new DefensiveDecompressor(@delegate);
         ByteBuf input = Unpooled.Buffer(1).WriteByte(1);
 
-        Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+        Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
         Assert.Same(@delegate.addInputException, Assert.Throws<DecompressionException>(
                 () =>
                 {
                     decompressor.AddInput(input);
                 }));
-        Assert.Throws<InvalidOperationException>(() => decompressor.Status_());
+        Assert.Throws<InvalidOperationException>(() => decompressor.GetStatus());
 
         input.Release();
         decompressor.Close();
@@ -112,7 +112,7 @@ public class DefensiveDecompressorTest
         decompressor.Close();
 
         Assert.True(@delegate.closeCalled);
-        Assert.Throws<InvalidOperationException>(() => decompressor.Status_());
+        Assert.Throws<InvalidOperationException>(() => decompressor.GetStatus());
 
         Assert.Null(Record.Exception(decompressor.Close));
     }
@@ -128,7 +128,7 @@ public class DefensiveDecompressorTest
         internal bool takeOutputCalled;
         internal bool closeCalled;
 
-        public IDecompressor.Status Status_()
+        public IDecompressor.Status GetStatus()
         {
             if (statusException != null)
             {

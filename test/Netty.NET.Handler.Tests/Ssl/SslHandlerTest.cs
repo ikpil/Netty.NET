@@ -78,7 +78,7 @@ public class SslHandlerTest
             Exception writeCause = failureRef.Get();
             Assert.NotNull(writeCause);
             Assert.IsAssignableFrom<AuthenticationException>(writeCause);
-            Exception cause = CauseOf(handler.HandshakeFuture());
+            Exception cause = CauseOf(handler.HandshakeTask);
             Assert.NotNull(cause);
             Assert.IsAssignableFrom<AuthenticationException>(cause);
         }
@@ -253,14 +253,14 @@ public class SslHandlerTest
 
         try
         {
-            while (!handler.HandshakeFuture().IsCompleted)
+            while (!handler.HandshakeTask.IsCompleted)
             {
                 await Task.Delay(10, TestContext.Current.CancellationToken);
                 // We need to run all pending tasks as the handshake timeout is scheduled on the EventLoop.
                 ch.RunPendingTasks();
             }
 
-            await handler.HandshakeFuture();
+            await handler.HandshakeTask;
         }
         finally
         {
@@ -276,23 +276,23 @@ public class SslHandlerTest
         AtomicReference<Exception> handshakeRef = new AtomicReference<Exception>();
         AtomicReference<Exception> closeRef = new AtomicReference<Exception>();
         EmbeddedChannel ch = new EmbeddedChannel(handler, new CompletionCauseHandler(handshakeRef, closeRef));
-        Assert.False(handler.HandshakeFuture().IsCompleted);
-        Assert.False(handler.SslCloseFuture().IsCompleted);
+        Assert.False(handler.HandshakeTask.IsCompleted);
+        Assert.False(handler.SslCloseTask.IsCompleted);
 
         ch.Pipeline.Remove(handler);
 
         try
         {
-            while (!handler.HandshakeFuture().IsCompleted || handshakeRef.Get() == null
-                    || !handler.SslCloseFuture().IsCompleted || closeRef.Get() == null)
+            while (!handler.HandshakeTask.IsCompleted || handshakeRef.Get() == null
+                    || !handler.SslCloseTask.IsCompleted || closeRef.Get() == null)
             {
                 await Task.Delay(10, TestContext.Current.CancellationToken);
                 // Continue running all pending tasks until we notified for everything.
                 ch.RunPendingTasks();
             }
 
-            Assert.Same(CauseOf(handler.HandshakeFuture()), handshakeRef.Get());
-            Assert.Same(CauseOf(handler.SslCloseFuture()), closeRef.Get());
+            Assert.Same(CauseOf(handler.HandshakeTask), handshakeRef.Get());
+            Assert.Same(CauseOf(handler.SslCloseTask), closeRef.Get());
         }
         finally
         {
@@ -535,7 +535,7 @@ public class SslHandlerTest
             SslHandler sslHandler = sslCtx.NewHandler(ch.Alloc());
             sslHandler.SetHandshakeTimeoutMillis(1000);
             ch.Pipeline.AddFirst(sslHandler);
-            AddListener(sslHandler.HandshakeFuture(), ch.EventLoop, future =>
+            AddListener(sslHandler.HandshakeTask, ch.EventLoop, future =>
             {
                 ch.Pipeline.Remove(sslHandler);
 
@@ -594,8 +594,8 @@ public class SslHandlerTest
 
         Assert.False(ch.FinishAndReleaseAll());
 
-        Assert.IsAssignableFrom<ClosedChannelException>(CauseOf(handler.HandshakeFuture()));
-        Assert.IsAssignableFrom<ClosedChannelException>(CauseOf(handler.SslCloseFuture()));
+        Assert.IsAssignableFrom<ClosedChannelException>(CauseOf(handler.HandshakeTask));
+        Assert.IsAssignableFrom<ClosedChannelException>(CauseOf(handler.SslCloseTask));
     }
 
     [Fact(Timeout = 5000)]
@@ -937,9 +937,9 @@ public class SslHandlerTest
                     .Handler(new CloseOnFailureClientInitializer(sslClientCtx, sslHandlerRef));
             cc = await b.ConnectAsync(sc.LocalAddress, TestContext.Current.CancellationToken);
             SslHandler handler = sslHandlerRef.Get();
-            await ((Task) handler.HandshakeFuture()).ConfigureAwait(
+            await ((Task) handler.HandshakeTask).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            Assert.False(handler.HandshakeFuture().IsCompletedSuccessfully);
+            Assert.False(handler.HandshakeTask.IsCompletedSuccessfully);
 
             await cc.CloseFuture;
         }
@@ -1050,9 +1050,9 @@ public class SslHandlerTest
                 throw error;
             }
 
-            await ((Task) sslHandler.HandshakeFuture()).ConfigureAwait(
+            await ((Task) sslHandler.HandshakeTask).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            Assert.IsAssignableFrom<AuthenticationException>(CauseOf(sslHandler.HandshakeFuture()));
+            Assert.IsAssignableFrom<AuthenticationException>(CauseOf(sslHandler.HandshakeTask));
         }
         finally
         {
@@ -1171,9 +1171,9 @@ public class SslHandlerTest
                     .ConnectAsync(ConnectAddress(sc.LocalAddress), TestContext.Current.CancellationToken);
             cc = await future;
 
-            await ((Task) sslHandler.HandshakeFuture()).ConfigureAwait(
+            await ((Task) sslHandler.HandshakeTask).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            Exception cause = CauseOf(sslHandler.HandshakeFuture());
+            Exception cause = CauseOf(sslHandler.HandshakeTask);
             Assert.IsAssignableFrom<AuthenticationException>(cause);
             Assert.Contains("timed out", cause.Message);
         }
@@ -1280,19 +1280,19 @@ public class SslHandlerTest
                     .Handler(new SilencedClientInitializer(clientSslHandler, typeof(AuthenticationException)))
                     .ConnectAsync(ConnectAddress(sc.LocalAddress), TestContext.Current.CancellationToken);
             IChannel cc = await future;
-            _ = clientSslHandler.HandshakeFuture().ContinueWith(f => cc.CloseAsync(), CancellationToken.None,
+            _ = clientSslHandler.HandshakeTask.ContinueWith(f => cc.CloseAsync(), CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-            await ((Task) clientSslHandler.HandshakeFuture()).ConfigureAwait(
+            await ((Task) clientSslHandler.HandshakeTask).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            Assert.False(clientSslHandler.HandshakeFuture().IsCompletedSuccessfully);
-            await ((Task) serverSslHandler.HandshakeFuture()).ConfigureAwait(
+            Assert.False(clientSslHandler.HandshakeTask.IsCompletedSuccessfully);
+            await ((Task) serverSslHandler.HandshakeTask).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
             // CLR: SslStream validates the server certificate after its TLS handshake completed, so the server's
             // handshake has succeeded when the client rejects the certificate (measured; the ssl-handler wave measured
             // the same for SslStream's default validation), where the JSSE client fails the handshake before the
             // server's completes. The client's fatal alert then fails the server's first read, which is the single
             // exception below.
-            Assert.True(serverSslHandler.HandshakeFuture().IsCompletedSuccessfully);
+            Assert.True(serverSslHandler.HandshakeTask.IsCompletedSuccessfully);
 
             object error = errorQueue.Take(TestContext.Current.CancellationToken);
             Assert.IsAssignableFrom<DecoderException>(error);
@@ -1456,14 +1456,14 @@ public class SslHandlerTest
                     .ConnectAsync(ConnectAddress(sc.LocalAddress), TestContext.Current.CancellationToken);
             cc = await future;
 
-            await ((Task) clientSslHandler.HandshakeFuture()).ConfigureAwait(
+            await ((Task) clientSslHandler.HandshakeTask).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            Exception clientCause = CauseOf(clientSslHandler.HandshakeFuture());
+            Exception clientCause = CauseOf(clientSslHandler.HandshakeTask);
             Assert.IsAssignableFrom<AuthenticationException>(clientCause);
             Assert.Null(clientCause.InnerException);
-            await ((Task) serverSslHandler.HandshakeFuture()).ConfigureAwait(
+            await ((Task) serverSslHandler.HandshakeTask).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            Exception serverCause = CauseOf(serverSslHandler.HandshakeFuture());
+            Exception serverCause = CauseOf(serverSslHandler.HandshakeTask);
             Assert.IsAssignableFrom<AuthenticationException>(serverCause);
             Assert.Null(serverCause.InnerException);
             await cc.CloseAsync(TestContext.Current.CancellationToken);

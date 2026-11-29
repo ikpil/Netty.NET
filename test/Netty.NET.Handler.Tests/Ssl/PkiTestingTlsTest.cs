@@ -63,7 +63,7 @@ public class PkiTestingTlsTest
     public async Task ConnectWithClassicalAlgorithms(SslProvider provider, CertificateBuilder.Algorithm algorithm)
     {
         X509Bundle cert = new CertificateBuilder()
-                .Algorithm_(algorithm)
+                .WithAlgorithm(algorithm)
                 .SetIsCertificateAuthority(true)
                 .Subject("CN=localhost")
                 .BuildSelfSigned();
@@ -88,7 +88,7 @@ public class PkiTestingTlsTest
         Assert.SkipUnless(CertificateBuilder.Algorithm.ed25519.IsSupported(),
                 "ed25519 is not supported by the BCL on this platform");
         X509Bundle cert = new CertificateBuilder()
-                .Algorithm_(CertificateBuilder.Algorithm.ed25519)
+                .WithAlgorithm(CertificateBuilder.Algorithm.ed25519)
                 .SetIsCertificateAuthority(true)
                 .Subject("CN=localhost")
                 .BuildSelfSigned();

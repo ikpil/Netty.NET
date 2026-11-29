@@ -56,7 +56,7 @@ public sealed class BrotliDecompressor : IDecompressor
         this.outputBuffer = new byte[Math.Min(builder.maxOutputChunkSize, MAX_OUTPUT_BUFFER_SIZE)];
     }
 
-    public IDecompressor.Status Status_()
+    public IDecompressor.Status GetStatus()
     {
         while (true)
         {
@@ -207,7 +207,7 @@ public sealed class BrotliDecompressor : IDecompressor
     }
 
     [UnstableApi]
-    public static Builder Builder_()
+    public static Builder CreateBuilder()
     {
         return new Builder();
     }

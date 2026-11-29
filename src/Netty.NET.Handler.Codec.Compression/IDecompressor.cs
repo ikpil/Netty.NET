@@ -40,7 +40,7 @@ public interface IDecompressor : IDisposable
      *
      * @return The current status
      */
-    Status Status_();
+    Status GetStatus();
 
     /**
      * Add a new input buffer. Only permitted for {@link Status#NEED_INPUT}.

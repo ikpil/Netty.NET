@@ -29,7 +29,7 @@ public class Bzip2DecompressorTest : AbstractDecompressorTest
 
     protected override IDecompressor.AbstractDecompressorBuilder CreateDecompressor()
     {
-        return Bzip2Decompressor.Builder_();
+        return Bzip2Decompressor.CreateBuilder();
     }
 
     [Fact]
@@ -37,10 +37,10 @@ public class Bzip2DecompressorTest : AbstractDecompressorTest
     {
         using (IDecompressor decompressor = CreateDecompressor().Build(IByteBufAllocator.Default))
         {
-            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
             decompressor.AddInput(Unpooled.WrappedBuffer(new byte[] { (byte) 'B', (byte) 'Z', (byte) 'h', (byte) '1' }));
 
-            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
             Assert.Throws<DecompressionException>(decompressor.EndOfInput);
         }
     }
@@ -57,7 +57,7 @@ public class Bzip2DecompressorTest : AbstractDecompressorTest
     {
         using (IDecompressor decompressor = CreateDecompressor().Build(IByteBufAllocator.Default))
         {
-            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
             Assert.Throws<DecompressionException>(() => decompressor.AddInput(
                     Unpooled.WrappedBuffer(Bzip2MalformedStreams.SelectorIndexOutOfRange())),
                     "incorrect selector index");

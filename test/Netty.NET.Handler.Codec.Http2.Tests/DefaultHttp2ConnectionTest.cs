@@ -216,19 +216,19 @@ public class DefaultHttp2ConnectionTest
         IHttp2Stream stream2 = client.Local().CreateStream(5, false);
         IHttp2Stream remoteStream = client.Remote().CreateStream(4, false);
 
-        Assert.Equal(State.OPEN, stream1.State_());
-        Assert.Equal(State.OPEN, stream2.State_());
+        Assert.Equal(State.OPEN, stream1.StreamState);
+        Assert.Equal(State.OPEN, stream2.StreamState);
 
         client.GoAwayReceived(3, 8, null);
 
-        Assert.Equal(State.OPEN, stream1.State_());
-        Assert.Equal(State.CLOSED, stream2.State_());
-        Assert.Equal(State.OPEN, remoteStream.State_());
+        Assert.Equal(State.OPEN, stream1.StreamState);
+        Assert.Equal(State.CLOSED, stream2.StreamState);
+        Assert.Equal(State.OPEN, remoteStream.StreamState);
         Assert.Equal(3, client.Local().LastStreamKnownByPeer());
         Assert.Equal(5, client.Local().LastStreamCreated());
         // The remote endpoint must not be affected by a received GOAWAY frame.
         Assert.Equal(-1, client.Remote().LastStreamKnownByPeer());
-        Assert.Equal(State.OPEN, remoteStream.State_());
+        Assert.Equal(State.OPEN, remoteStream.StreamState);
     }
 
     [Fact]
@@ -240,14 +240,14 @@ public class DefaultHttp2ConnectionTest
 
         server.GoAwaySent(3, 8, null);
 
-        Assert.Equal(State.OPEN, stream1.State_());
-        Assert.Equal(State.CLOSED, stream2.State_());
+        Assert.Equal(State.OPEN, stream1.StreamState);
+        Assert.Equal(State.CLOSED, stream2.StreamState);
 
         Assert.Equal(3, server.Remote().LastStreamKnownByPeer());
         Assert.Equal(5, server.Remote().LastStreamCreated());
         // The local endpoint must not be affected by a sent GOAWAY frame.
         Assert.Equal(-1, server.Local().LastStreamKnownByPeer());
-        Assert.Equal(State.OPEN, localStream.State_());
+        Assert.Equal(State.OPEN, localStream.StreamState);
     }
 
     [Fact]
@@ -255,25 +255,25 @@ public class DefaultHttp2ConnectionTest
     {
         IHttp2Stream stream = server.Local().CreateStream(2, false);
         Assert.Equal(2, stream.Id());
-        Assert.Equal(State.OPEN, stream.State_());
+        Assert.Equal(State.OPEN, stream.StreamState);
         Assert.Equal(1, server.NumActiveStreams());
         Assert.Equal(2, server.Local().LastStreamCreated());
 
         stream = server.Local().CreateStream(4, true);
         Assert.Equal(4, stream.Id());
-        Assert.Equal(State.HALF_CLOSED_LOCAL, stream.State_());
+        Assert.Equal(State.HALF_CLOSED_LOCAL, stream.StreamState);
         Assert.Equal(2, server.NumActiveStreams());
         Assert.Equal(4, server.Local().LastStreamCreated());
 
         stream = server.Remote().CreateStream(3, true);
         Assert.Equal(3, stream.Id());
-        Assert.Equal(State.HALF_CLOSED_REMOTE, stream.State_());
+        Assert.Equal(State.HALF_CLOSED_REMOTE, stream.StreamState);
         Assert.Equal(3, server.NumActiveStreams());
         Assert.Equal(3, server.Remote().LastStreamCreated());
 
         stream = server.Remote().CreateStream(5, false);
         Assert.Equal(5, stream.Id());
-        Assert.Equal(State.OPEN, stream.State_());
+        Assert.Equal(State.OPEN, stream.StreamState);
         Assert.Equal(4, server.NumActiveStreams());
         Assert.Equal(5, server.Remote().LastStreamCreated());
     }
@@ -283,27 +283,27 @@ public class DefaultHttp2ConnectionTest
     {
         IHttp2Stream stream = client.Remote().CreateStream(2, false);
         Assert.Equal(2, stream.Id());
-        Assert.Equal(State.OPEN, stream.State_());
+        Assert.Equal(State.OPEN, stream.StreamState);
         Assert.Equal(1, client.NumActiveStreams());
         Assert.Equal(2, client.Remote().LastStreamCreated());
 
         stream = client.Remote().CreateStream(4, true);
         Assert.Equal(4, stream.Id());
-        Assert.Equal(State.HALF_CLOSED_REMOTE, stream.State_());
+        Assert.Equal(State.HALF_CLOSED_REMOTE, stream.StreamState);
         Assert.Equal(2, client.NumActiveStreams());
         Assert.Equal(4, client.Remote().LastStreamCreated());
         Assert.True(stream.IsHeadersReceived());
 
         stream = client.Local().CreateStream(3, true);
         Assert.Equal(3, stream.Id());
-        Assert.Equal(State.HALF_CLOSED_LOCAL, stream.State_());
+        Assert.Equal(State.HALF_CLOSED_LOCAL, stream.StreamState);
         Assert.Equal(3, client.NumActiveStreams());
         Assert.Equal(3, client.Local().LastStreamCreated());
         Assert.True(stream.IsHeadersSent());
 
         stream = client.Local().CreateStream(5, false);
         Assert.Equal(5, stream.Id());
-        Assert.Equal(State.OPEN, stream.State_());
+        Assert.Equal(State.OPEN, stream.StreamState);
         Assert.Equal(4, client.NumActiveStreams());
         Assert.Equal(5, client.Local().LastStreamCreated());
     }
@@ -314,7 +314,7 @@ public class DefaultHttp2ConnectionTest
         IHttp2Stream stream = server.Remote().CreateStream(3, true);
         IHttp2Stream pushStream = server.Local().ReservePushStream(2, stream);
         Assert.Equal(2, pushStream.Id());
-        Assert.Equal(State.RESERVED_LOCAL, pushStream.State_());
+        Assert.Equal(State.RESERVED_LOCAL, pushStream.StreamState);
         Assert.Equal(1, server.NumActiveStreams());
         Assert.Equal(2, server.Local().LastStreamCreated());
     }
@@ -325,7 +325,7 @@ public class DefaultHttp2ConnectionTest
         IHttp2Stream stream = server.Remote().CreateStream(3, true);
         IHttp2Stream pushStream = server.Local().ReservePushStream(4, stream);
         Assert.Equal(4, pushStream.Id());
-        Assert.Equal(State.RESERVED_LOCAL, pushStream.State_());
+        Assert.Equal(State.RESERVED_LOCAL, pushStream.StreamState);
         Assert.Equal(1, server.NumActiveStreams());
         Assert.Equal(4, server.Local().LastStreamCreated());
     }
@@ -387,7 +387,7 @@ public class DefaultHttp2ConnectionTest
                 client.Local().CreateStream(int.MaxValue, true);
             });
         Assert.Equal(Http2Error.REFUSED_STREAM, expected.Error());
-        Assert.Equal(Http2Exception.ShutdownHint.GRACEFUL_SHUTDOWN, expected.ShutdownHint_());
+        Assert.Equal(Http2Exception.ShutdownHint.GRACEFUL_SHUTDOWN, expected.ShutdownBehavior);
     }
 
     [Fact]
@@ -511,7 +511,7 @@ public class DefaultHttp2ConnectionTest
     {
         IHttp2Stream stream = server.Remote().CreateStream(3, true);
         stream.Close();
-        Assert.Equal(State.CLOSED, stream.State_());
+        Assert.Equal(State.CLOSED, stream.StreamState);
         Assert.Equal(0, server.NumActiveStreams());
     }
 
@@ -520,7 +520,7 @@ public class DefaultHttp2ConnectionTest
     {
         IHttp2Stream stream = server.Remote().CreateStream(3, false);
         stream.CloseLocalSide();
-        Assert.Equal(State.HALF_CLOSED_LOCAL, stream.State_());
+        Assert.Equal(State.HALF_CLOSED_LOCAL, stream.StreamState);
         Assert.Equal(1, server.NumActiveStreams());
     }
 
@@ -529,7 +529,7 @@ public class DefaultHttp2ConnectionTest
     {
         IHttp2Stream stream = server.Remote().CreateStream(3, false);
         stream.CloseRemoteSide();
-        Assert.Equal(State.HALF_CLOSED_REMOTE, stream.State_());
+        Assert.Equal(State.HALF_CLOSED_REMOTE, stream.StreamState);
         Assert.Equal(1, server.NumActiveStreams());
     }
 
@@ -538,7 +538,7 @@ public class DefaultHttp2ConnectionTest
     {
         IHttp2Stream stream = server.Remote().CreateStream(3, true);
         stream.CloseLocalSide();
-        Assert.Equal(State.CLOSED, stream.State_());
+        Assert.Equal(State.CLOSED, stream.StreamState);
         Assert.Equal(0, server.NumActiveStreams());
     }
 

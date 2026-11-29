@@ -701,7 +701,7 @@ public class HAProxyMessageDecoderTest
 
         Assert.Equal(3, tlvs.Count);
         HAProxyTLV firstTlv = tlvs[0];
-        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL, firstTlv.Type_());
+        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL, firstTlv.TlvType);
         HAProxySSLTLV sslTlv = (HAProxySSLTLV) firstTlv;
         Assert.Equal(0, sslTlv.Verify());
         Assert.True(sslTlv.IsPP2ClientSSL());
@@ -710,14 +710,14 @@ public class HAProxyMessageDecoderTest
 
         HAProxyTLV secondTlv = tlvs[1];
 
-        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL_VERSION, secondTlv.Type_());
+        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL_VERSION, secondTlv.TlvType);
         ByteBuf secondContentBuf = secondTlv.Content;
         byte[] secondContent = new byte[secondContentBuf.ReadableBytes];
         secondContentBuf.ReadBytes(secondContent);
         Assert.Equal(Encoding.ASCII.GetBytes("TLSv1"), secondContent);
 
         HAProxyTLV thirdTLV = tlvs[2];
-        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL_CN, thirdTLV.Type_());
+        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL_CN, thirdTLV.TlvType);
         ByteBuf thirdContentBuf = thirdTLV.Content;
         byte[] thirdContent = new byte[thirdContentBuf.ReadableBytes];
         thirdContentBuf.ReadBytes(thirdContent);
@@ -783,7 +783,7 @@ public class HAProxyMessageDecoderTest
         // But "TLSv1" (SSL_VERSION) is a child of innerSSL (depth 2) — NOT flattened.
         Assert.Equal(3, tlvs.Count);
         HAProxyTLV firstTlv = tlvs[0];
-        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL, firstTlv.Type_());
+        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL, firstTlv.TlvType);
         HAProxySSLTLV sslTlv = (HAProxySSLTLV) firstTlv;
         Assert.Equal(0, sslTlv.Verify());
         Assert.True(sslTlv.IsPP2ClientSSL());
@@ -792,20 +792,20 @@ public class HAProxyMessageDecoderTest
 
         HAProxyTLV secondTlv = tlvs[1];
 
-        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL, secondTlv.Type_());
+        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL, secondTlv.TlvType);
         HAProxySSLTLV innerSslTlv = (HAProxySSLTLV) secondTlv;
 
         // The depth-2 leaf: SSL_VERSION "TLSv1" lives inside innerSslTlv
         Assert.Equal(1, innerSslTlv.EncapsulatedTLVs().Count);
         HAProxyTLV depth2Leaf = innerSslTlv.EncapsulatedTLVs()[0];
-        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL_VERSION, depth2Leaf.Type_());
+        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL_VERSION, depth2Leaf.TlvType);
         ByteBuf versionBuf = depth2Leaf.Content;
         byte[] versionContent = new byte[versionBuf.ReadableBytes];
         versionBuf.ReadBytes(versionContent);
         Assert.Equal(Encoding.ASCII.GetBytes("TLSv1"), versionContent);
 
         HAProxyTLV thirdTLV = tlvs[2];
-        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL_CN, thirdTLV.Type_());
+        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL_CN, thirdTLV.TlvType);
         ByteBuf thirdContentBuf = thirdTLV.Content;
         byte[] thirdContent = new byte[thirdContentBuf.ReadableBytes];
         thirdContentBuf.ReadBytes(thirdContent);

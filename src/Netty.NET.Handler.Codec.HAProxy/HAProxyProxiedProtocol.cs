@@ -143,17 +143,23 @@ public sealed class HAProxyProxiedProtocol
     /**
      * Returns the {@link AddressFamily} of this protocol and address family.
      */
-    public AddressFamily AddressFamily_()
+    public AddressFamily Family
     {
-        return addressFamily;
+        get
+        {
+            return addressFamily;
+        }
     }
 
     /**
      * Returns the {@link TransportProtocol} of this protocol and address family.
      */
-    public TransportProtocol TransportProtocol_()
+    public TransportProtocol Transport
     {
-        return transportProtocol;
+        get
+        {
+            return transportProtocol;
+        }
     }
 
     public string Name()

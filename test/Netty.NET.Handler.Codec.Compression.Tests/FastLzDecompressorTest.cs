@@ -32,6 +32,6 @@ public class FastLzDecompressorTest : AbstractDecompressorTest
 
     protected override IDecompressor.AbstractDecompressorBuilder CreateDecompressor()
     {
-        return FastLzFrameDecompressor.Builder_();
+        return FastLzFrameDecompressor.CreateBuilder();
     }
 }

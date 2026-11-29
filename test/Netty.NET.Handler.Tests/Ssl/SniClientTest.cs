@@ -119,7 +119,7 @@ public class SniClientTest
             Assert.Equal(sniHostName, await promise.Task);
 
             // After we are done with handshaking getHandshakeSession() should return null.
-            await handler.HandshakeFuture();
+            await handler.HandshakeTask;
             Assert.True(handler.Engine().IsAuthenticated);
 
             SniClientJava8TestUtil.AssertSSLSession(

@@ -938,7 +938,7 @@ public class Http2FrameCodec : Http2ConnectionHandler
         public IHttp2Stream.State State()
         {
             IHttp2Stream stream = this.stream;
-            return stream == null ? IHttp2Stream.State.IDLE : stream.State_();
+            return stream == null ? IHttp2Stream.State.IDLE : stream.StreamState;
         }
 
         public override string ToString()

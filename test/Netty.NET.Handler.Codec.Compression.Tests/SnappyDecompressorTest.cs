@@ -28,7 +28,7 @@ public class SnappyDecompressorTest : AbstractDecompressorTest
 
     protected override IDecompressor.AbstractDecompressorBuilder CreateDecompressor()
     {
-        return SnappyFrameDecompressor.Builder_();
+        return SnappyFrameDecompressor.CreateBuilder();
     }
 
     [Theory]
@@ -66,12 +66,12 @@ public class SnappyDecompressorTest : AbstractDecompressorTest
     [Fact]
     public void TestInvalidChecksumThrowsException()
     {
-        using (IDecompressor decompressor = SnappyFrameDecompressor.Builder_()
+        using (IDecompressor decompressor = SnappyFrameDecompressor.CreateBuilder()
                 .ValidateChecksums(true).Build(IByteBufAllocator.Default))
         {
             ByteBuf @in = UncompressedDataWithChecksum(0, 0, 0, 0);
 
-            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
             Assert.Throws<DecompressionException>(() => decompressor.AddInput(@in));
         }
     }
@@ -79,14 +79,14 @@ public class SnappyDecompressorTest : AbstractDecompressorTest
     [Fact]
     public void TestValidChecksumProducesOutput()
     {
-        using (IDecompressor decompressor = SnappyFrameDecompressor.Builder_()
+        using (IDecompressor decompressor = SnappyFrameDecompressor.CreateBuilder()
                 .ValidateChecksums(true).Build(IByteBufAllocator.Default))
         {
             ByteBuf @in = UncompressedDataWithChecksum(0x6f, -0x68, 0x2e, -0x47);
 
-            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
             decompressor.AddInput(@in);
-            Assert.Equal(IDecompressor.Status.NEED_OUTPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_OUTPUT, decompressor.GetStatus());
 
             ByteBuf expected = Unpooled.WrappedBuffer(new byte[] { (byte) 'n', (byte) 'e', (byte) 't', (byte) 't', (byte) 'y' });
             ByteBuf actual = decompressor.TakeOutput();
@@ -101,9 +101,9 @@ public class SnappyDecompressorTest : AbstractDecompressorTest
                 actual.Release();
             }
 
-            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
             decompressor.EndOfInput();
-            Assert.Equal(IDecompressor.Status.COMPLETE, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.COMPLETE, decompressor.GetStatus());
         }
     }
 
@@ -139,7 +139,7 @@ public class SnappyDecompressorTest : AbstractDecompressorTest
 
     private static void AssertInvalidChunkLength(bool validateChecksums, byte chunkType, int chunkLength)
     {
-        using (IDecompressor decompressor = SnappyFrameDecompressor.Builder_()
+        using (IDecompressor decompressor = SnappyFrameDecompressor.CreateBuilder()
                 .ValidateChecksums(validateChecksums).Build(IByteBufAllocator.Default))
         {
             ByteBuf @in = IByteBufAllocator.Default.Buffer(14 + chunkLength);
@@ -159,7 +159,7 @@ public class SnappyDecompressorTest : AbstractDecompressorTest
             @in.WriteMediumLE(chunkLength);
             @in.WriteZero(chunkLength);
 
-            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
             Assert.Throws<DecompressionException>(() => decompressor.AddInput(@in));
         }
     }
@@ -192,11 +192,11 @@ public class SnappyDecompressorTest : AbstractDecompressorTest
 
     private static void AssertTruncated(ByteBuf @in)
     {
-        using (IDecompressor decompressor = SnappyFrameDecompressor.Builder_().Build(IByteBufAllocator.Default))
+        using (IDecompressor decompressor = SnappyFrameDecompressor.CreateBuilder().Build(IByteBufAllocator.Default))
         {
-            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
             decompressor.AddInput(@in);
-            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.Status_());
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
             Assert.Throws<DecompressionException>(decompressor.EndOfInput);
         }
     }

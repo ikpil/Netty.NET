@@ -138,7 +138,7 @@ public sealed class WeightedFairQueueByteDistributor : IStreamByteDistributor
                 state.stream = stream;
             }
 
-            IHttp2Stream.State streamState = stream.State_();
+            IHttp2Stream.State streamState = stream.StreamState;
             if (streamState == IHttp2Stream.State.RESERVED_REMOTE || streamState == IHttp2Stream.State.RESERVED_LOCAL)
             {
                 state.SetStreamReservedOrActivated();

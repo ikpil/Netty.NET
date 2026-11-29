@@ -107,10 +107,10 @@ public class QueryStringDecoderTest
     [Fact]
     public void TestNonHtmlQuery()
     {
-        QueryStringDecoder d = QueryStringDecoder.Builder_().Build("/foo?abc=foo+bar");
+        QueryStringDecoder d = QueryStringDecoder.CreateBuilder().Build("/foo?abc=foo+bar");
         Assert.Equal("foo bar", d.Parameters()["abc"][0]);
 
-        d = QueryStringDecoder.Builder_().HtmlQueryDecoding(false).Build("/foo?abc=foo+bar");
+        d = QueryStringDecoder.CreateBuilder().HtmlQueryDecoding(false).Build("/foo?abc=foo+bar");
         Assert.Equal("foo+bar", d.Parameters()["abc"][0]);
     }
 

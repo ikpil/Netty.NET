@@ -147,7 +147,7 @@ public class Http2FrameCodecTest : IDisposable
 
         IHttp2Stream stream = frameCodec.Connection().Stream(1);
         Assert.NotNull(stream);
-        Assert.Equal(State.HALF_CLOSED_REMOTE, stream.State_());
+        Assert.Equal(State.HALF_CLOSED_REMOTE, stream.StreamState);
 
         Http2FrameStreamEvent @event = inboundHandler.ReadInboundMessageOrUserEvent<Http2FrameStreamEvent>();
         Assert.Equal(State.HALF_CLOSED_REMOTE, @event.Stream().State());
@@ -166,7 +166,7 @@ public class Http2FrameCodecTest : IDisposable
         Mock.Get(frameWriter).Verify(w => w.WriteRstStreamAsync(
                 EqFrameCodecCtx(), It.IsAny<int>(), It.IsAny<long>(), AnyChannelPromise()), Times.Never());
 
-        Assert.Equal(State.CLOSED, stream.State_());
+        Assert.Equal(State.CLOSED, stream.StreamState);
         @event = inboundHandler.ReadInboundMessageOrUserEvent<Http2FrameStreamEvent>();
         Assert.Equal(State.CLOSED, @event.Stream().State());
 
@@ -180,7 +180,7 @@ public class Http2FrameCodecTest : IDisposable
 
         IHttp2Stream stream = frameCodec.Connection().Stream(1);
         Assert.NotNull(stream);
-        Assert.Equal(State.HALF_CLOSED_REMOTE, stream.State_());
+        Assert.Equal(State.HALF_CLOSED_REMOTE, stream.StreamState);
 
         IHttp2StreamFrame inboundFrame = inboundHandler.ReadInbound<IHttp2StreamFrame>();
         IHttp2FrameStream stream2 = inboundFrame.Stream();
@@ -196,7 +196,7 @@ public class Http2FrameCodecTest : IDisposable
         Mock.Get(frameWriter).Verify(w => w.WriteRstStreamAsync(
                 EqFrameCodecCtx(), It.IsAny<int>(), It.IsAny<long>(), AnyChannelPromise()), Times.Never());
 
-        Assert.Equal(State.CLOSED, stream.State_());
+        Assert.Equal(State.CLOSED, stream.StreamState);
         Assert.True(channel.IsActive);
     }
 
@@ -248,7 +248,7 @@ public class Http2FrameCodecTest : IDisposable
 
         IHttp2Stream stream = frameCodec.Connection().Stream(1);
         Assert.NotNull(stream);
-        Assert.Equal(State.OPEN, stream.State_());
+        Assert.Equal(State.OPEN, stream.StreamState);
 
         IHttp2HeadersFrame inboundHeaders = inboundHandler.ReadInbound<IHttp2HeadersFrame>();
         IHttp2FrameStream stream2 = inboundHeaders.Stream();
@@ -292,7 +292,7 @@ public class Http2FrameCodecTest : IDisposable
 
         IHttp2Stream stream = frameCodec.Connection().Stream(3);
         Assert.NotNull(stream);
-        Assert.Equal(State.HALF_CLOSED_REMOTE, stream.State_());
+        Assert.Equal(State.HALF_CLOSED_REMOTE, stream.StreamState);
 
         IHttp2HeadersFrame inboundHeaders = inboundHandler.ReadInbound<IHttp2HeadersFrame>();
         Assert.NotNull(inboundHeaders);
@@ -305,7 +305,7 @@ public class Http2FrameCodecTest : IDisposable
         channel.WriteOutbound(new DefaultHttp2ResetFrame(314 /* non-standard error */).Stream(stream2));
         Mock.Get(frameWriter).Verify(w => w.WriteRstStreamAsync(EqFrameCodecCtx(), 3, 314L, AnyChannelPromise()),
                 Times.Once());
-        Assert.Equal(State.CLOSED, stream.State_());
+        Assert.Equal(State.CLOSED, stream.StreamState);
         Assert.True(channel.IsActive);
     }
 
@@ -339,7 +339,7 @@ public class Http2FrameCodecTest : IDisposable
 
         IHttp2Stream stream = frameCodec.Connection().Stream(3);
         Assert.NotNull(stream);
-        Assert.Equal(State.OPEN, stream.State_());
+        Assert.Equal(State.OPEN, stream.StreamState);
 
         IHttp2HeadersFrame expectedHeaders = new DefaultHttp2HeadersFrame(request, false, 31);
         IHttp2HeadersFrame actualHeaders = inboundHandler.ReadInbound<IHttp2HeadersFrame>();
@@ -360,7 +360,7 @@ public class Http2FrameCodecTest : IDisposable
         frameInboundWriter.WriteInboundHeaders(3, request, 31, false);
         IHttp2Stream stream = frameCodec.Connection().Stream(3);
         Assert.NotNull(stream);
-        Assert.Equal(State.OPEN, stream.State_());
+        Assert.Equal(State.OPEN, stream.StreamState);
 
         ByteBuf debugData = Bb("debug");
         ByteBuf expected = debugData.Copy();
@@ -372,7 +372,7 @@ public class Http2FrameCodecTest : IDisposable
         channel.WriteOutbound(goAwayFrame);
         Mock.Get(frameWriter).Verify(w => w.WriteGoAwayAsync(EqFrameCodecCtx(), 7,
                 NO_ERROR.Code(), expected, AnyChannelPromise()), Times.Once());
-        Assert.Equal(State.OPEN, stream.State_());
+        Assert.Equal(State.OPEN, stream.StreamState);
         Assert.True(channel.IsActive);
         expected.Release();
         debugData.Release();
@@ -497,7 +497,7 @@ public class Http2FrameCodecTest : IDisposable
 
         IHttp2Stream stream = frameCodec.Connection().Stream(5);
         Assert.NotNull(stream);
-        Assert.Equal(State.OPEN, stream.State_());
+        Assert.Equal(State.OPEN, stream.StreamState);
 
         ByteBuf debugData = Bb("debug");
         IHttp2GoAwayFrame goAwayFrame = new DefaultHttp2GoAwayFrame(NO_ERROR.Code(),
@@ -509,7 +509,7 @@ public class Http2FrameCodecTest : IDisposable
         Mock.Get(frameWriter).Verify(w => w.WriteGoAwayAsync(EqFrameCodecCtx(), int.MaxValue,
                 NO_ERROR.Code(), debugData, AnyChannelPromise()), Times.Once());
         debugData.Release();
-        Assert.Equal(State.OPEN, stream.State_());
+        Assert.Equal(State.OPEN, stream.StreamState);
         Assert.True(channel.IsActive);
     }
 
@@ -525,7 +525,7 @@ public class Http2FrameCodecTest : IDisposable
         channel.Pipeline.FireExceptionCaught(streamEx);
 
         Http2FrameStreamEvent @event = inboundHandler.ReadInboundMessageOrUserEvent<Http2FrameStreamEvent>();
-        Assert.Equal(Http2FrameStreamEvent.Type.State, @event.Type_());
+        Assert.Equal(Http2FrameStreamEvent.Type.State, @event.EventType);
         Assert.Equal(State.OPEN, @event.Stream().State());
         IHttp2HeadersFrame headersFrame = inboundHandler.ReadInboundMessageOrUserEvent<IHttp2HeadersFrame>();
         Assert.NotNull(headersFrame);
@@ -549,7 +549,7 @@ public class Http2FrameCodecTest : IDisposable
         frameCodec.OnError(frameCodec.ctx, true, streamEx);
 
         Http2FrameStreamEvent @event = inboundHandler.ReadInboundMessageOrUserEvent<Http2FrameStreamEvent>();
-        Assert.Equal(Http2FrameStreamEvent.Type.State, @event.Type_());
+        Assert.Equal(Http2FrameStreamEvent.Type.State, @event.EventType);
         Assert.Equal(State.OPEN, @event.Stream().State());
         IHttp2HeadersFrame headersFrame = inboundHandler.ReadInboundMessageOrUserEvent<IHttp2HeadersFrame>();
         Assert.NotNull(headersFrame);
@@ -1067,7 +1067,7 @@ public class Http2FrameCodecTest : IDisposable
 
         IHttp2Stream stream = frameCodec.Connection().Stream(streamId);
         Assert.NotNull(stream);
-        Assert.Equal(State.OPEN, stream.State_());
+        Assert.Equal(State.OPEN, stream.StreamState);
 
         AssertInboundStreamFrame(streamId, new DefaultHttp2HeadersFrame(request, false, 31));
     }

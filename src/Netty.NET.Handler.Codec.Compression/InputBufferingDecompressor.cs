@@ -33,7 +33,7 @@ public abstract class InputBufferingDecompressor : IDecompressor
         this.allocator = allocator;
     }
 
-    public abstract IDecompressor.Status Status_();
+    public abstract IDecompressor.Status GetStatus();
 
     public abstract void EndOfInput();
 
@@ -78,7 +78,7 @@ public abstract class InputBufferingDecompressor : IDecompressor
 
         try
         {
-            if (Status_() == IDecompressor.Status.NEED_INPUT && buf.IsReadable())
+            if (GetStatus() == IDecompressor.Status.NEED_INPUT && buf.IsReadable())
             {
                 ProcessInput(buf);
             }

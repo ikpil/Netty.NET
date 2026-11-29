@@ -1507,8 +1507,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 .SessionCacheSize(0)
                 .SessionTimeout(0);
 
-        if (serverApn.Protocol_() == ApplicationProtocolConfig.Protocol.NPN ||
-                serverApn.Protocol_() == ApplicationProtocolConfig.Protocol.NPN_AND_ALPN)
+        if (serverApn.NegotiationProtocol == ApplicationProtocolConfig.Protocol.NPN ||
+                serverApn.NegotiationProtocol == ApplicationProtocolConfig.Protocol.NPN_AND_ALPN)
         {
             // NPN is not really well supported with TLSv1.3 so force to use TLSv1.2
             // See https://github.com/openssl/openssl/issues/3665
@@ -1523,8 +1523,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 .SessionCacheSize(0)
                 .SessionTimeout(0);
 
-        if (clientApn.Protocol_() == ApplicationProtocolConfig.Protocol.NPN ||
-                clientApn.Protocol_() == ApplicationProtocolConfig.Protocol.NPN_AND_ALPN)
+        if (clientApn.NegotiationProtocol == ApplicationProtocolConfig.Protocol.NPN ||
+                clientApn.NegotiationProtocol == ApplicationProtocolConfig.Protocol.NPN_AND_ALPN)
         {
             // NPN is not really well supported with TLSv1.3 so force to use TLSv1.2
             // See https://github.com/openssl/openssl/issues/3665
@@ -1612,7 +1612,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
             IChannelPipeline p = ch.Pipeline;
 
             SslHandler sslHandler = test.serverSslCtx.NewHandler(ch.Alloc());
-            test.serverSslHandshakeFuture = sslHandler.HandshakeFuture();
+            test.serverSslHandshakeFuture = sslHandler.HandshakeTask;
             p.AddLast(sslHandler);
             p.AddLast(new MessageDelegatorChannelHandler(test.serverReceiver, test.serverLatch));
             p.AddLast(new SetupServerHandler(test));
@@ -1675,7 +1675,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
             SslHandler sslHandler = host != null ? test.clientSslCtx.NewHandler(alloc, host, port) :
                     test.clientSslCtx.NewHandler(alloc);
-            test.clientSslHandshakeFuture = sslHandler.HandshakeFuture();
+            test.clientSslHandshakeFuture = sslHandler.HandshakeTask;
 
             p.AddLast(sslHandler);
             p.AddLast(new MessageDelegatorChannelHandler(test.clientReceiver, test.clientLatch));
@@ -1883,7 +1883,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
             ReferenceCountUtil.Release(msg);
             // Simulate a request that the server's application logic will think is invalid.
             _ = ctx.WriteAndFlushAsync(ctx.Alloc().Buffer(1).WriteByte(102));
-            _ = ctx.Pipeline.Get<SslHandler>().Renegotiate();
+            _ = ctx.Pipeline.Get<SslHandler>().RenegotiateAsync();
         }
     }
 

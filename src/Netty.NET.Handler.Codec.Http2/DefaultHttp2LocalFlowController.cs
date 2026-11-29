@@ -325,7 +325,7 @@ public class DefaultHttp2LocalFlowController : IHttp2LocalFlowController
 
     private static bool IsClosed(IHttp2Stream stream)
     {
-        return stream.State_() == IHttp2Stream.State.CLOSED;
+        return stream.StreamState == IHttp2Stream.State.CLOSED;
     }
 
     /**

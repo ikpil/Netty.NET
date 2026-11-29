@@ -129,7 +129,7 @@ public abstract class RenegotiateTest
                     SslHandler handler = ctx.Pipeline.Get<SslHandler>();
 
                     renegotiate = true;
-                    _ = handler.Renegotiate().ContinueWith(future =>
+                    _ = handler.RenegotiateAsync().ContinueWith(future =>
                     {
                         if (!future.IsCompletedSuccessfully)
                         {

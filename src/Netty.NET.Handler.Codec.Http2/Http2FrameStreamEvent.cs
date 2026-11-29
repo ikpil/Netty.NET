@@ -39,9 +39,12 @@ public sealed class Http2FrameStreamEvent
         return stream;
     }
 
-    public Type Type_()
+    public Type EventType
     {
-        return type;
+        get
+        {
+            return type;
+        }
     }
 
     internal static Http2FrameStreamEvent StateChanged(IHttp2FrameStream stream)

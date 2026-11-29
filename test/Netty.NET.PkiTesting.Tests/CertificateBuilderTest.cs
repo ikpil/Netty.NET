@@ -61,7 +61,7 @@ public class CertificateBuilderTest
         Assert.SkipUnless(algorithm.SupportSigning(), algorithm + " does not support signing");
 
         X509Bundle bundle = BASE.Copy()
-                .Algorithm_(algorithm)
+                .WithAlgorithm(algorithm)
                 .SetIsCertificateAuthority(true)
                 .BuildSelfSigned();
         X509Certificate2 cert = bundle.GetCertificate();
@@ -104,7 +104,7 @@ public class CertificateBuilderTest
         Assert.SkipUnless(algorithm.IsSupported() && Algorithm.mlDsa44.IsSupported(),
                           "ML-KEM is only supported in Java 24 onwards");
         CertificateBuilder mlKemBuilder = BASE.Copy()
-                .Algorithm_(algorithm);
+                .WithAlgorithm(algorithm);
 
         // ML-KEM cannot be used to sign itself
         Assert.Throws<InvalidOperationException>(() =>
@@ -113,7 +113,7 @@ public class CertificateBuilderTest
         });
 
         CertificateBuilder mlDsaBuilder = BASE.Copy()
-                .Algorithm_(Algorithm.mlDsa44);
+                .WithAlgorithm(Algorithm.mlDsa44);
         X509Bundle issuer = mlDsaBuilder
                 .Subject("CN=issuer.netty.io, O=Netty")
                 .SetIsCertificateAuthority(true)
@@ -142,7 +142,7 @@ public class CertificateBuilderTest
         Assert.SkipWhen(algorithm.IsSupported(), "EdXxx are supported in recent Java version");
 
         CertificateBuilder mlDsaBuilder = BASE.Copy()
-                .Algorithm_(Algorithm.rsa2048);
+                .WithAlgorithm(Algorithm.rsa2048);
         X509Bundle issuer = mlDsaBuilder
                 .Subject("CN=issuer.netty.io, O=Netty")
                 .SetIsCertificateAuthority(true)
@@ -150,7 +150,7 @@ public class CertificateBuilderTest
 
         // edXxx are not supported by BouncyCastleJsseProvider
         Assert.Throws<NotSupportedException>(
-            () => BASE.Copy().Algorithm_(algorithm).BuildIssuedBy(issuer));
+            () => BASE.Copy().WithAlgorithm(algorithm).BuildIssuedBy(issuer));
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public class CertificateBuilderTest
     public void CreateCertIssuedByDifferentAlgorithmEcp384vsEcp256()
     {
         X509Bundle root = BASE.Copy()
-                .Algorithm_(Algorithm.ecp384)
+                .WithAlgorithm(Algorithm.ecp384)
                 .SetKeyUsage(true, KeyUsage.digitalSignature, KeyUsage.keyCertSign)
                 .SetIsCertificateAuthority(true)
                 .BuildSelfSigned();
@@ -211,7 +211,7 @@ public class CertificateBuilderTest
     {
         Assert.SkipUnless(Algorithm.ed25519.IsSupported(), "ed25519 is not supported by the BCL on this platform");
         X509Bundle root = BASE.Copy()
-                .Algorithm_(Algorithm.ed25519)
+                .WithAlgorithm(Algorithm.ed25519)
                 .SetKeyUsage(true, KeyUsage.digitalSignature, KeyUsage.keyCertSign)
                 .SetIsCertificateAuthority(true)
                 .BuildSelfSigned();
@@ -230,7 +230,7 @@ public class CertificateBuilderTest
     {
         Assert.SkipUnless(Algorithm.ed448.IsSupported(), "ed448 is not supported by the BCL on this platform");
         X509Bundle root = BASE.Copy()
-                .Algorithm_(Algorithm.ed448)
+                .WithAlgorithm(Algorithm.ed448)
                 .SetKeyUsage(true, KeyUsage.digitalSignature, KeyUsage.keyCertSign)
                 .SetIsCertificateAuthority(true)
                 .BuildSelfSigned();

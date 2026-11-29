@@ -99,7 +99,7 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
         ObjectUtil.CheckNotNull(proxiedProtocol, "proxiedProtocol");
         ObjectUtil.CheckNotNull(tlvs, "tlvs");
 
-        AddressFamily addrFamily = proxiedProtocol.AddressFamily_();
+        AddressFamily addrFamily = proxiedProtocol.Family;
 
         CheckAddress(sourceAddress, addrFamily, protocolVersion);
         CheckAddress(destinationAddress, addrFamily, protocolVersion);
@@ -198,7 +198,7 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
         int srcPort = 0;
         int dstPort = 0;
 
-        AddressFamily addressFamily = protAndFam.AddressFamily_();
+        AddressFamily addressFamily = protAndFam.Family;
 
         if (addressFamily == AddressFamily.AF_UNIX)
         {

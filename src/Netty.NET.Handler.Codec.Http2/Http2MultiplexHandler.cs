@@ -252,7 +252,7 @@ public sealed class Http2MultiplexHandler : Http2ChannelDuplexHandler
             Http2FrameStreamEvent @event = (Http2FrameStreamEvent) evt;
             Http2FrameCodec.DefaultHttp2FrameStream stream = (Http2FrameCodec.DefaultHttp2FrameStream) @event.Stream();
 
-            if (@event.Type_() == Http2FrameStreamEvent.Type.State)
+            if (@event.EventType == Http2FrameStreamEvent.Type.State)
             {
                 IHttp2Stream.State state = stream.State();
                 if (state == IHttp2Stream.State.HALF_CLOSED_LOCAL && stream.Id() != Http2CodecUtil.HTTP_UPGRADE_STREAM_ID)
