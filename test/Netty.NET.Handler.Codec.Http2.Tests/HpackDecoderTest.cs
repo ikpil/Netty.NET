@@ -846,6 +846,36 @@ public class HpackDecoderTest
         }
     }
 
+    [Theory]
+    [InlineData("bad:name")]
+    [InlineData("bad name")]
+    [InlineData("bad;name")]
+    [InlineData("Upper")]
+    public void ReceivedNonTokenHeaderNameIsRejected(string name)
+    {
+        ByteBuf input = Unpooled.Buffer(200);
+        try
+        {
+            HpackEncoder encoder = new HpackEncoder(true);
+            IHttp2Headers headers = new DefaultHttp2Headers(false);
+            headers.Add(Cs("foo"), Cs("bar"));
+            headers.Add(Cs(name), Cs("v"));
+            encoder.EncodeHeaders(1, input, headers, NEVER_SENSITIVE);
+
+            IHttp2Headers decoded = new DefaultHttp2Headers();
+            Http2Exception.StreamException error = Assert.ThrowsAny<Http2Exception.StreamException>(() =>
+            {
+                hpackDecoder.Decode(3, input, decoded, true);
+            });
+            Assert.Equal(3, error.StreamId());
+            Assert.Equal(PROTOCOL_ERROR, error.Error());
+        }
+        finally
+        {
+            input.Release();
+        }
+    }
+
     [Fact]
     public void PseudoHeaderAfterRegularHeader()
     {
