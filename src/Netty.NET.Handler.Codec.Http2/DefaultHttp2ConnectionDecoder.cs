@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
+using Netty.NET.Common;
 using Netty.NET.Common.Internal;
 using Netty.NET.Common.Internal.Logging;
 using Netty.NET.Handler.Codec.Http;
@@ -309,6 +310,37 @@ public class DefaultHttp2ConnectionDecoder : IHttp2ConnectionDecoder
      * <a href="https://www.rfc-editor.org/rfc/rfc9113.html#section-8.3">RFC 9113, 8.3</a>.
      * Trailers and informational (1xx) responses are handled by the caller and do not reach this method.
      */
+    private static void ValidatePseudoHeadersDirection(bool server, int streamId, IHttp2Headers headers)
+    {
+        // Pseudo-headers precede regular fields (RFC 9113 sections 8.1.1 and 8.3).
+        foreach (var entry in headers)
+        {
+            ICharSequence name = entry.GetKey();
+            if (!PseudoHeaderName.HasPseudoHeaderFormat(name))
+            {
+                break;
+            }
+
+            PseudoHeaderName pseudo = PseudoHeaderName.GetPseudoHeader(name);
+            if (pseudo == null)
+            {
+                throw StreamError(streamId, PROTOCOL_ERROR, "Undefined pseudo-header '%s' received.", name);
+            }
+
+            if (server && !pseudo.IsRequestOnly())
+            {
+                throw StreamError(streamId, PROTOCOL_ERROR,
+                        "Response-only pseudo-header '%s' received in request.", name);
+            }
+
+            if (!server && pseudo.IsRequestOnly())
+            {
+                throw StreamError(streamId, PROTOCOL_ERROR,
+                        "Request-only pseudo-header '%s' received in response.", name);
+            }
+        }
+    }
+
     private static void ValidateRequiredPseudoHeaders(bool server, int streamId, IHttp2Headers headers)
     {
         if (server)
@@ -546,6 +578,11 @@ public class DefaultHttp2ConnectionDecoder : IHttp2ConnectionDecoder
                 {
                     // Reject initial request/response HEADERS that omit a mandatory pseudo-header (RFC 9113, 8.3).
                     ValidateRequiredPseudoHeaders(connection.IsServer(), stream.Id(), headers);
+                }
+
+                if (decoder.validateHeaders)
+                {
+                    ValidatePseudoHeadersDirection(connection.IsServer(), streamId, headers);
                 }
 
                 // extract the content-length header
