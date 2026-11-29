@@ -65,7 +65,7 @@ public class DefaultHttp2RemoteFlowController : IHttp2RemoteFlowController
                                             IHttp2RemoteFlowController.IListener listener)
     {
         this.connection = CheckNotNull(connection, "connection");
-        this.streamByteDistributor = CheckNotNull(streamByteDistributor, "streamWriteDistributor");
+        this.streamByteDistributor = CheckNotNull(streamByteDistributor, nameof(streamByteDistributor));
 
         // Add a flow state for the connection.
         stateKey = connection.NewKey();

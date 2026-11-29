@@ -53,7 +53,7 @@ public class DefaultSocks5InitialRequest : AbstractSocks5Message, ISocks5Initial
 
     public DefaultSocks5InitialRequest(IEnumerable<Socks5AuthMethod> authMethods)
     {
-        ObjectUtil.CheckNotNull(authMethods, "authSchemes");
+        ObjectUtil.CheckNotNull(authMethods, nameof(authMethods));
 
         List<Socks5AuthMethod> list = new List<Socks5AuthMethod>();
 

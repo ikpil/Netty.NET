@@ -81,7 +81,7 @@ public sealed class NioIoHandler : IIoHandler
 
     private NioIoHandler(IThreadAwareExecutor executor, ISelectStrategy strategy)
     {
-        _executor = ObjectUtil.CheckNotNull(executor, "executionContext");
+        _executor = ObjectUtil.CheckNotNull(executor, nameof(executor));
         _selectStrategy = ObjectUtil.CheckNotNull(strategy, "selectStrategy");
         _selectNowSupplier = SelectNow;
         _selector = OpenSelector();

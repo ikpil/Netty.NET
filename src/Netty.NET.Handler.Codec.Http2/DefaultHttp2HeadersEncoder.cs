@@ -69,7 +69,7 @@ public class DefaultHttp2HeadersEncoder :
     internal DefaultHttp2HeadersEncoder(IHttp2HeadersEncoder.ISensitivityDetector sensitivityDetector,
                                         HpackEncoder hpackEncoder)
     {
-        this.sensitivityDetector = CheckNotNull(sensitivityDetector, "sensitiveDetector");
+        this.sensitivityDetector = CheckNotNull(sensitivityDetector, nameof(sensitivityDetector));
         this.hpackEncoder = CheckNotNull(hpackEncoder, "hpackEncoder");
     }
 
