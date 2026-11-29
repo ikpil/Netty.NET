@@ -940,7 +940,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     private void RemoveCompletedEncryptedWrites()
     {
         while (pendingEncryptedWrites != null && pendingEncryptedWrites.TryPeek(out var write) &&
-                write.Completion.IsCompletedSuccessfully)
+                write.Completion.IsCompleted)
         {
             pendingEncryptedWrites.Dequeue();
             pendingEncryptedBytes -= write.Bytes;
