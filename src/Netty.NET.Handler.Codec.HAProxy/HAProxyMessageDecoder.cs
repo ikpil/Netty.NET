@@ -210,7 +210,7 @@ public class HAProxyMessageDecoder : ByteToMessageDecoder
         // ensure we actually have the full header available
         if (n >= totalHeaderBytes)
         {
-            return totalHeaderBytes;
+            return buffer.ReaderIndex + totalHeaderBytes;
         }
         else
         {
@@ -257,6 +257,12 @@ public class HAProxyMessageDecoder : ByteToMessageDecoder
 
     protected sealed override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
     {
+        if (finished)
+        {
+            // A proxy header is decoded at most once per channel.
+            return;
+        }
+
         // determine the specification version
         if (version == -1)
         {
