@@ -168,6 +168,17 @@ public class BrotliDecoderTest : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void TestNonPositiveDefaultForwardThreshold(int threshold)
+    {
+        DestroyChannel();
+        channel = new EmbeddedChannel(new BrotliDecoder(8192, 0, threshold));
+
+        TestDecompression(WRAPPED_BYTES_SMALL, Unpooled.WrappedBuffer(COMPRESSED_BYTES_SMALL));
+    }
+
     private void TestDecompression(ByteBuf expected, ByteBuf data)
     {
         Assert.True(channel.WriteInbound(data));

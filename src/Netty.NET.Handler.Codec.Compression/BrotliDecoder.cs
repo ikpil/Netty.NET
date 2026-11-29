@@ -50,6 +50,7 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
 
     private readonly int inputBufferSize;
     private readonly int outputBufferSize;
+    private readonly int maxForwardBytes;
     private System.IO.Compression.BrotliDecoder decoder;
     private bool destroyed;
     private bool needsRead;
@@ -73,7 +74,7 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
      * @param inputBufferSize desired size of the input buffer in bytes
      */
     public BrotliDecoder(int inputBufferSize)
-            : this(inputBufferSize == 0 ? DEFAULT_INPUT_BUFFER_SIZE : inputBufferSize, DEFAULT_MAX_FORWARD_BYTES)
+            : this(inputBufferSize == 0 ? DEFAULT_INPUT_BUFFER_SIZE : inputBufferSize, 0, DEFAULT_MAX_FORWARD_BYTES)
     {
     }
 
@@ -84,9 +85,15 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
      *                         (produce multiple output buffers if exceeded)
      */
     public BrotliDecoder(int inputBufferSize, int outputBufferSize)
+        : this(inputBufferSize, ObjectUtil.CheckPositive(outputBufferSize, nameof(outputBufferSize)), DEFAULT_MAX_FORWARD_BYTES)
     {
-        this.inputBufferSize = ObjectUtil.CheckPositive(inputBufferSize, "inputBufferSize");
-        this.outputBufferSize = ObjectUtil.CheckPositive(outputBufferSize, "outputBufferSize");
+    }
+
+    internal BrotliDecoder(int inputBufferSize, int outputBufferSize, int defaultMaxForwardBytes)
+    {
+        this.inputBufferSize = ObjectUtil.CheckPositive(inputBufferSize, nameof(inputBufferSize));
+        maxForwardBytes = outputBufferSize > 0 ? outputBufferSize : defaultMaxForwardBytes;
+        this.outputBufferSize = maxForwardBytes > 0 ? maxForwardBytes : MAX_OUTPUT_BUFFER_SIZE;
     }
 
     /**
@@ -122,7 +129,7 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
         Pull();
         needsRead = false;
 
-        if (accumBuffer.ReadableBytes >= outputBufferSize)
+        if (accumBuffer.IsReadable() && accumBuffer.ReadableBytes >= maxForwardBytes)
         {
             ctx.FireChannelRead(accumBuffer);
             accumBuffer = null;
