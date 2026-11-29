@@ -29,6 +29,22 @@ internal static class DnsCodecUtil
     // See https://datatracker.ietf.org/doc/html/rfc1035#section-2.3.4
     internal const int MAX_DOMAIN_NAME_LENGTH = 255;
 
+    // The two-byte DNS over TCP message length is defined in RFC 7766 section 8.
+    private const int MaxTcpMessageLength = ushort.MaxValue;
+
+    internal static void SetTcpMessageLength(ByteBuf buffer)
+    {
+        int length = buffer.ReadableBytes - 2;
+        if (length > MaxTcpMessageLength)
+        {
+            throw new ArgumentException("DNS message length " + length.ToString(CultureInfo.InvariantCulture) +
+                    " exceeds the maximum of " + MaxTcpMessageLength.ToString(CultureInfo.InvariantCulture) +
+                    " bytes that can be sent over TCP");
+        }
+
+        buffer.SetShort(0, length);
+    }
+
     // A decoded name is at most 255 characters and every label contributes at least 2 ("x."), so a valid name has
     // at most 127 labels and therefore never needs to follow more compression pointers than that. Bounding the hops
     // per name keeps the decoding cost of each name constant instead of proportional to the message size.

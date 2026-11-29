@@ -48,7 +48,7 @@ public sealed class TcpDnsQueryEncoder : MessageToByteEncoder<IDnsQuery>
         encoder.Encode(msg, @out);
 
         // Now fill in the correct length based on the amount of data that we wrote the ByteBuf.
-        @out.SetShort(0, @out.ReadableBytes - 2);
+        DnsCodecUtil.SetTcpMessageLength(@out);
     }
 
     protected override ByteBuf AllocateBuffer(IChannelHandlerContext ctx, IDnsQuery msg,

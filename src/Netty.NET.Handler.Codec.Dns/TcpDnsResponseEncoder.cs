@@ -46,8 +46,16 @@ public sealed class TcpDnsResponseEncoder : MessageToMessageEncoder<IDnsResponse
         ByteBuf buf = ctx.Alloc().IoBuffer(1024);
 
         buf.WriterIndex = buf.WriterIndex + 2;
-        DnsMessageUtil.EncodeDnsResponse(encoder, response, buf);
-        buf.SetShort(0, buf.ReadableBytes - 2);
+        try
+        {
+            DnsMessageUtil.EncodeDnsResponse(encoder, response, buf);
+            DnsCodecUtil.SetTcpMessageLength(buf);
+        }
+        catch
+        {
+            buf.Release();
+            throw;
+        }
 
         @out.Add(buf);
     }
