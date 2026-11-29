@@ -17,6 +17,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Netty.NET.Common;
 using Netty.NET.Transport.Channels;
 using static Netty.NET.Common.Internal.ObjectUtil;
 
@@ -110,7 +111,7 @@ public class WebSocketClientExtensionHandler : ChannelDuplexHandler
                         }
                         else
                         {
-                            Netty.NET.Common.ReferenceCountUtil.Release(response);
+                            ReferenceCountUtil.Release(response);
                             throw new CodecException(
                                     "invalid WebSocket Extension handshake for \"" + extensionsHeader + '"');
                         }
