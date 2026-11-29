@@ -77,7 +77,7 @@ public class GlobalTrafficShapingHandler : AbstractTrafficShapingHandler
     /**
      * All queues per channel
      */
-    private readonly ConcurrentDictionary<int, PerChannel> channelQueues = new ConcurrentDictionary<int, PerChannel>();
+    private readonly ConcurrentDictionary<IChannelId, PerChannel> channelQueues = new ConcurrentDictionary<IChannelId, PerChannel>();
 
     /**
      * Global queues size
@@ -246,7 +246,7 @@ public class GlobalTrafficShapingHandler : AbstractTrafficShapingHandler
     {
         // ensure creation is limited to one thread per channel
         IChannel channel = ctx.Channel;
-        int key = channel.GetHashCode();
+        IChannelId key = channel.Id;
         channelQueues.TryGetValue(key, out PerChannel perChannel);
 
         if (perChannel == null)
@@ -271,7 +271,7 @@ public class GlobalTrafficShapingHandler : AbstractTrafficShapingHandler
     public override void HandlerRemoved(IChannelHandlerContext ctx)
     {
         IChannel channel = ctx.Channel;
-        int key = channel.GetHashCode();
+        IChannelId key = channel.Id;
         channelQueues.TryRemove(key, out PerChannel perChannel);
 
         if (perChannel != null)
@@ -314,7 +314,7 @@ public class GlobalTrafficShapingHandler : AbstractTrafficShapingHandler
 
     protected internal override long CheckWaitReadTime(IChannelHandlerContext ctx, long wait, long now)
     {
-        int key = ctx.Channel.GetHashCode();
+        IChannelId key = ctx.Channel.Id;
         channelQueues.TryGetValue(key, out PerChannel perChannel);
 
         if (perChannel != null)
@@ -331,7 +331,7 @@ public class GlobalTrafficShapingHandler : AbstractTrafficShapingHandler
 
     protected internal override void InformReadOperation(IChannelHandlerContext ctx, long now)
     {
-        int key = ctx.Channel.GetHashCode();
+        IChannelId key = ctx.Channel.Id;
         channelQueues.TryGetValue(key, out PerChannel perChannel);
 
         if (perChannel != null)
@@ -364,7 +364,7 @@ public class GlobalTrafficShapingHandler : AbstractTrafficShapingHandler
             CancellationToken cancellationToken)
     {
         IChannel channel = ctx.Channel;
-        int key = channel.GetHashCode();
+        IChannelId key = channel.Id;
         channelQueues.TryGetValue(key, out PerChannel perChannel);
 
         if (perChannel == null)

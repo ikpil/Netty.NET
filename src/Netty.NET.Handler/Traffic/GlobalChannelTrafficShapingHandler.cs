@@ -85,7 +85,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
     /**
      * All queues per channel
      */
-    internal readonly ConcurrentDictionary<int, PerChannel> channelQueues = new ConcurrentDictionary<int, PerChannel>();
+    internal readonly ConcurrentDictionary<IChannelId, PerChannel> channelQueues = new ConcurrentDictionary<IChannelId, PerChannel>();
 
     /**
      * Global queues size
@@ -496,7 +496,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
     {
         // ensure creation is limited to one thread per channel
         IChannel channel = ctx.Channel;
-        int key = channel.GetHashCode();
+        IChannelId key = channel.Id;
         channelQueues.TryGetValue(key, out PerChannel perChannel);
 
         if (perChannel == null)
@@ -505,7 +505,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
             perChannel.messagesQueue = new LinkedList<ToSend>();
             // Don't start it since managed through the Global one
             perChannel.channelTrafficCounter = new TrafficCounter(this, null, "ChannelTC" +
-                    ctx.Channel.GetHashCode().ToString(CultureInfo.InvariantCulture), Volatile.Read(ref checkInterval));
+                    ctx.Channel.Id.AsShortText(), Volatile.Read(ref checkInterval));
             perChannel.queueSize = 0L;
             perChannel.lastReadTimestamp = Traffic.TrafficCounter.MilliSecondFromNano();
             perChannel.lastWriteTimestamp = perChannel.lastReadTimestamp;
@@ -526,7 +526,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
     {
         trafficCounter.ResetCumulativeTime();
         IChannel channel = ctx.Channel;
-        int key = channel.GetHashCode();
+        IChannelId key = channel.Id;
         channelQueues.TryRemove(key, out PerChannel perChannel);
 
         if (perChannel != null)
@@ -577,7 +577,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
         {
             // compute the number of ms to wait before reopening the channel
             long waitGlobal = trafficCounter.ReadTimeToWait(size, GetReadLimit(), Volatile.Read(ref maxTime), now);
-            int key = ctx.Channel.GetHashCode();
+            IChannelId key = ctx.Channel.Id;
             channelQueues.TryGetValue(key, out PerChannel perChannel);
             long wait = 0;
 
@@ -657,7 +657,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
 
     protected internal override long CheckWaitReadTime(IChannelHandlerContext ctx, long wait, long now)
     {
-        int key = ctx.Channel.GetHashCode();
+        IChannelId key = ctx.Channel.Id;
         channelQueues.TryGetValue(key, out PerChannel perChannel);
 
         if (perChannel != null)
@@ -674,7 +674,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
 
     protected internal override void InformReadOperation(IChannelHandlerContext ctx, long now)
     {
-        int key = ctx.Channel.GetHashCode();
+        IChannelId key = ctx.Channel.Id;
         channelQueues.TryGetValue(key, out PerChannel perChannel);
 
         if (perChannel != null)
@@ -794,9 +794,9 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
     // either.
     private sealed class TrafficCounterIterator : IEnumerator<TrafficCounter>
     {
-        private readonly IEnumerator<KeyValuePair<int, PerChannel>> iter;
+        private readonly IEnumerator<KeyValuePair<IChannelId, PerChannel>> iter;
 
-        internal TrafficCounterIterator(IEnumerator<KeyValuePair<int, PerChannel>> iter)
+        internal TrafficCounterIterator(IEnumerator<KeyValuePair<IChannelId, PerChannel>> iter)
         {
             this.iter = iter;
         }
@@ -830,7 +830,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
         {
             // compute the number of ms to wait before continue with the channel
             long waitGlobal = trafficCounter.WriteTimeToWait(size, GetWriteLimit(), Volatile.Read(ref maxTime), now);
-            int key = ctx.Channel.GetHashCode();
+            IChannelId key = ctx.Channel.Id;
             channelQueues.TryGetValue(key, out PerChannel perChannel);
             long wait = 0;
 
@@ -886,7 +886,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
             CancellationToken cancellationToken)
     {
         IChannel channel = ctx.Channel;
-        int key = channel.GetHashCode();
+        IChannelId key = channel.Id;
         channelQueues.TryGetValue(key, out PerChannel perChannel);
 
         if (perChannel == null)
