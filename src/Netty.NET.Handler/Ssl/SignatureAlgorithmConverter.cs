@@ -58,7 +58,49 @@ internal static class SignatureAlgorithmConverter
         {
             return null;
         }
-        // EdDSA names carry no hash, so the pattern can't match them
+        // Match names reported by native TLS libraries before falling back to the regular expression.
+        switch (opensslName)
+        {
+            case "ecdsa_sha256":
+            case "ecdsa-with-SHA256":
+                return "SHA256withECDSA";
+            case "ecdsa_sha384":
+            case "ecdsa-with-SHA384":
+                return "SHA384withECDSA";
+            case "ecdsa_sha512":
+            case "ecdsa-with-SHA512":
+                return "SHA512withECDSA";
+            case "ecdsa-with-SHA224":
+                return "SHA224withECDSA";
+            case "ecdsa_sha1":
+            case "ecdsa-with-SHA1":
+                return "SHA1withECDSA";
+            case "rsa_pss_rsae_sha256":
+            case "rsa_pkcs1_sha256":
+            case "sha256WithRSAEncryption":
+                return "SHA256withRSA";
+            case "rsa_pss_rsae_sha384":
+            case "rsa_pkcs1_sha384":
+            case "sha384WithRSAEncryption":
+                return "SHA384withRSA";
+            case "rsa_pss_rsae_sha512":
+            case "rsa_pkcs1_sha512":
+            case "sha512WithRSAEncryption":
+                return "SHA512withRSA";
+            case "sha224WithRSAEncryption":
+                return "SHA224withRSA";
+            case "rsa_pkcs1_sha1":
+            case "sha1WithRSAEncryption":
+                return "SHA1withRSA";
+            case "dsa_with_SHA256":
+                return "SHA256withDSA";
+            case "rsassaPss":
+            case "dsaEncryption":
+            case "undefined":
+                return null;
+        }
+
+        // EdDSA names carry no hash, so the pattern can't match them.
         if ("ed25519".Equals(opensslName, StringComparison.OrdinalIgnoreCase))
         {
             return "Ed25519";
