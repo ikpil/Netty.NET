@@ -285,7 +285,15 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
                             "decompression failure, unable to set dictionary as none was specified");
                 }
 
-                inflater.SetDictionary(dictionary);
+                try
+                {
+                    inflater.SetDictionary(dictionary);
+                }
+                catch (ArgumentException e)
+                {
+                    // The dictionary ID in the stream header does not match the configured dictionary.
+                    throw new DecompressionException("decompression failure, dictionary mismatch", e);
+                }
             }
 
             if (inflater.Finished())
