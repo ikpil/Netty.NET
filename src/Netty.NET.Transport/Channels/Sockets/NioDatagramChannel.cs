@@ -477,10 +477,6 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         }
 
         int dataLen = data.ReadableBytes;
-        if (dataLen == 0)
-        {
-            return true;
-        }
         if (remoteAddress == null && !IsConnected)
         {
             throw new SocketException((int)SocketError.NotConnected);
@@ -509,8 +505,8 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             return true;
         }
 
-        int writtenBytes = SendDatagram(nioData, remoteAddress);
-        return writtenBytes > 0;
+        // Sending an empty datagram succeeds with zero bytes written.
+        return SendDatagram(nioData, remoteAddress) >= 0;
     }
 
     private int SendDatagram(ReadOnlySequence<byte> sequence, EndPoint target)
@@ -543,7 +539,7 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             }
             catch (SocketException e) when (e.SocketErrorCode == SocketError.WouldBlock)
             {
-                return 0;
+                return -1;
             }
         }
         finally

@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net;
@@ -215,6 +216,53 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         finally
         {
             await CloseChannel(server);
+        }
+    }
+
+    [Fact(Timeout = 15000)]
+    public async Task TestSendEmptyDatagramsInOneFlush()
+    {
+        await Run(TestContext.Current, async (serverBootstrap, clientBootstrap) =>
+        {
+            string[] messages = { "A", "", "B", "", "C", "END" };
+            ConcurrentQueue<string> received = new ConcurrentQueue<string>();
+            CountDownLatch latch = new CountDownLatch(messages.Length);
+            IChannel server = null;
+            IChannel client = null;
+            try
+            {
+                server = await serverBootstrap.Handler(new DatagramRecorder(received, latch)).BindAsync(NewSocketAddress());
+                client = await clientBootstrap.Handler(new NothingSentHandler()).BindAsync(NewSocketAddress());
+                EndPoint remote = server.LocalAddress is IPEndPoint inet ? ConvertAnyAddress(inet) : server.LocalAddress;
+
+                List<Task> writes = new List<Task>(messages.Length - 1);
+                for (int i = 0; i < messages.Length - 1; i++)
+                {
+                    writes.Add(client.WriteAsync(new DefaultAddressedEnvelope<ByteBuf, EndPoint>(Unpooled.CopiedBuffer(messages[i], Encoding.ASCII), remote)));
+                }
+
+                client.Flush();
+                await Task.WhenAll(writes);
+                await client.WriteAndFlushAsync(new DefaultAddressedEnvelope<ByteBuf, EndPoint>(Unpooled.CopiedBuffer(messages[^1], Encoding.ASCII), remote));
+
+                Assert.True(await latch.Await(TimeSpan.FromSeconds(10)));
+                Assert.Equal(messages, received.ToArray());
+            }
+            finally
+            {
+                await CloseChannel(client);
+                await CloseChannel(server);
+            }
+        });
+    }
+
+    private sealed class DatagramRecorder(ConcurrentQueue<string> received, CountDownLatch latch)
+        : SimpleChannelInboundHandler<IByteBufHolder>
+    {
+        protected override void ChannelRead0(IChannelHandlerContext ctx, IByteBufHolder msg)
+        {
+            received.Enqueue(msg.Content.ToString(Encoding.ASCII));
+            latch.CountDown();
         }
     }
 
