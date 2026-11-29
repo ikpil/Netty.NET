@@ -214,7 +214,7 @@ public class ByteBufOutputStreamTest : IDisposable
 
     [Theory]
     [InlineData(0)] [InlineData(1)] [InlineData(2)]
-    public void NumericTruncationAndIeeePayloadsAreExplicit(int kind)
+    public void NumericTruncationAndNaNCanonicalizationAreExplicit(int kind)
     {
         ByteBuf buffer = Owner(kind);
         using var output = new ByteBufOutputStream(buffer, true);
@@ -230,7 +230,7 @@ public class ByteBufOutputStreamTest : IDisposable
         output.WriteSingle(BitConverter.Int32BitsToSingle(int.MinValue));
         output.WriteDouble(signalingDouble);
         output.WriteDouble(BitConverter.Int64BitsToDouble(long.MinValue));
-        Assert.Equal(Convert.FromHexString("ffffff00007fa1234580000000fff0123456789abc8000000000000000"), buffer.ReadableSequence.ToArray());
+        Assert.Equal(Convert.FromHexString("ffffff00007fc00000800000007ff80000000000008000000000000000"), buffer.ReadableSequence.ToArray());
     }
 
     [Theory]

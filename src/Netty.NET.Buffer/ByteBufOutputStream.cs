@@ -175,14 +175,14 @@ public sealed class ByteBufOutputStream : Stream
     {
         ThrowIfClosed();
 
-        _buffer.WriteFloat(value);
+        _buffer.WriteInt(float.IsNaN(value) ? 0x7fc00000 : BitConverter.SingleToInt32Bits(value));
     }
 
     public void WriteDouble(double value)
     {
         ThrowIfClosed();
 
-        _buffer.WriteDouble(value);
+        _buffer.WriteLong(double.IsNaN(value) ? 0x7ff8000000000000L : BitConverter.DoubleToInt64Bits(value));
     }
 
     /// <summary>Writes the low eight bits of each UTF-16 code unit, without encoding fallback.</summary>
