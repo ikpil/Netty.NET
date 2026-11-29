@@ -780,7 +780,18 @@ public class DefaultHttp2ConnectionDecoder : IHttp2ConnectionDecoder
             IList<ICharSequence> contentLength = headers.GetAll(HttpHeaderNames.CONTENT_LENGTH);
             if (contentLength != null && contentLength.Count != 0)
             {
-                long cLength = HttpUtil.NormalizeAndGetContentLength(contentLength, false, true);
+                long cLength;
+                try
+                {
+                    cLength = HttpUtil.NormalizeAndGetContentLength(contentLength, false, true);
+                }
+                catch (ArgumentException e)
+                {
+                    throw StreamError(promisedStreamId, PROTOCOL_ERROR, e,
+                        "Promised request on stream %d for promised stream %d contains invalid content-length header",
+                        streamId, promisedStreamId);
+                }
+
                 if (cLength != -1 && cLength != 0)
                 {
                     throw StreamError(promisedStreamId, PROTOCOL_ERROR,
