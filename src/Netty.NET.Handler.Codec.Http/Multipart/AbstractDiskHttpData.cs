@@ -612,7 +612,13 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
 
             while (read < srcsize)
             {
-                read += fileChannel.Read(array, read, (int) srcsize - read);
+                int bytesRead = fileChannel.Read(array, read, (int) srcsize - read);
+                if (bytesRead == 0)
+                {
+                    throw new EndOfStreamException($"Unexpected end of file after {read} of {srcsize} bytes");
+                }
+
+                read += bytesRead;
             }
         }
         finally
