@@ -29,6 +29,8 @@ namespace Netty.NET.Transport.Tests;
 #pragma warning disable xUnit1051 // Original operation ordering and independent cleanup.
 public class NioEventLoopSourceTest
 {
+    private const int MaxPendingTasks = 1024;
+
     [Fact(Timeout = 5000)]
     public async Task TestScheduleBigDelayNotOverflow()
     {
@@ -62,7 +64,7 @@ public class NioEventLoopSourceTest
         for (int i = 0; i < 250; i++)
         {
             var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
-            var loop = group.Next();
+            var loop = (SingleThreadEventExecutor) group.Next();
             using var started = new ManualResetEventSlim();
             var thread = new Thread(() =>
             {
@@ -72,6 +74,11 @@ public class NioEventLoopSourceTest
                     {
                         loop.Execute(task);
                         started.Set();
+                        // Keep the queue bounded while preserving the race with task removal.
+                        while (loop.PendingTasks() > MaxPendingTasks && !loop.IsShuttingDown())
+                        {
+                            Thread.Yield();
+                        }
                     }
                 }
                 catch (Exception cause)
