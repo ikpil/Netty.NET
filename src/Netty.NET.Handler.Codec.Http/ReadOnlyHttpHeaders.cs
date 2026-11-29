@@ -532,7 +532,7 @@ public sealed class ReadOnlyHttpHeaders : HttpHeaders
             nameValuePairs = headers.nameValuePairs;
             this.name = name;
             nameHash = AsciiString.HashCode(name);
-            nextNameIndex = FindNextValue();
+            nextNameIndex = FindNextValue(0);
         }
 
         public bool HasNext()
@@ -548,7 +548,7 @@ public sealed class ReadOnlyHttpHeaders : HttpHeaders
             }
 
             string value = nameValuePairs[nextNameIndex + 1].ToString();
-            nextNameIndex = FindNextValue();
+            nextNameIndex = FindNextValue(nextNameIndex + 2);
             return value;
         }
 
@@ -557,9 +557,9 @@ public sealed class ReadOnlyHttpHeaders : HttpHeaders
             throw new NotSupportedException("read only");
         }
 
-        private int FindNextValue()
+        private int FindNextValue(int fromIndex)
         {
-            for (int i = nextNameIndex; i < nameValuePairs.Length; i += 2)
+            for (int i = fromIndex; i < nameValuePairs.Length; i += 2)
             {
                 ICharSequence roName = nameValuePairs[i];
                 if (nameHash == AsciiString.HashCode(roName) && ContentEqualsIgnoreCase(name, roName))
@@ -609,7 +609,7 @@ public sealed class ReadOnlyHttpHeaders : HttpHeaders
             nameValuePairs = headers.nameValuePairs;
             this.name = name;
             nameHash = AsciiString.HashCode(name);
-            nextNameIndex = FindNextValue();
+            nextNameIndex = FindNextValue(0);
         }
 
         public bool HasNext()
@@ -625,7 +625,7 @@ public sealed class ReadOnlyHttpHeaders : HttpHeaders
             }
 
             ICharSequence value = nameValuePairs[nextNameIndex + 1];
-            nextNameIndex = FindNextValue();
+            nextNameIndex = FindNextValue(nextNameIndex + 2);
             return value;
         }
 
@@ -634,9 +634,9 @@ public sealed class ReadOnlyHttpHeaders : HttpHeaders
             throw new NotSupportedException("read only");
         }
 
-        private int FindNextValue()
+        private int FindNextValue(int fromIndex)
         {
-            for (int i = nextNameIndex; i < nameValuePairs.Length; i += 2)
+            for (int i = fromIndex; i < nameValuePairs.Length; i += 2)
             {
                 ICharSequence roName = nameValuePairs[i];
                 if (nameHash == AsciiString.HashCode(roName) && ContentEqualsIgnoreCase(name, roName))
