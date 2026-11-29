@@ -358,6 +358,12 @@ public class SingleThreadIoEventLoop : SingleThreadEventLoop, IIoEventLoop
     private void RegisterForIo0(IIoHandle handle, TaskCompletionSource<IIoRegistration> promise)
     {
         Debug.Assert(InEventLoop());
+        if (IsShuttingDown())
+        {
+            promise.SetException(new RejectedExecutionException("IoEventLoop is shutting down"));
+            return;
+        }
+
         IIoRegistration registration;
 
         try
