@@ -265,7 +265,7 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
 
     public override void SetContent(FileInfo file)
     {
-        long size = FileLength(file);
+        long size = GetFileLength(file);
         CheckSize(size);
         this.size = size;
 
@@ -596,9 +596,9 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
      *
      * @return the array of bytes
      */
-    private static byte[] ReadFrom(FileInfo src)
+    private byte[] ReadFrom(FileInfo src)
     {
-        long srcsize = FileLength(src);
+        long srcsize = GetFileLength(src);
         if (srcsize > int.MaxValue)
         {
             throw new ArgumentException(
@@ -695,6 +695,11 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
         {
             Mode = mode, Access = access, Share = FileShare.ReadWrite, BufferSize = 0
         });
+    }
+
+    internal virtual long GetFileLength(FileInfo file)
+    {
+        return FileLength(file);
     }
 
     internal static long FileLength(FileInfo file)

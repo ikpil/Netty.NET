@@ -17,6 +17,7 @@
 using System;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Codec.Http.Multipart;
@@ -69,11 +70,45 @@ public class AbstractDiskHttpDataTest
         }
     }
 
+    [Fact(Timeout = 10_000)]
+    public async Task TestGetWhenFileIsShorterThanItsLength()
+    {
+        TestHttpData test = new TestHttpData("test", Encoding.UTF8, 0, reportedFileLength: 32);
+        FileInfo tmpFile = PlatformDependent.CreateTempFile(Guid.NewGuid().ToString(), ".tmp", null);
+
+        try
+        {
+            File.WriteAllBytes(tmpFile.FullName, new byte[16]);
+            // Simulate a file that is truncated after its length was obtained.
+            test.SetContent(tmpFile);
+            await Task.Run(() =>
+            {
+                Assert.Throws<EndOfStreamException>(() => test.Get());
+                Assert.Throws<EndOfStreamException>(() => test.GetByteBuf());
+                Assert.Throws<EndOfStreamException>(() => test.GetString());
+            }, TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            test.Delete();
+            Assert.True(File.Exists(tmpFile.FullName));
+            tmpFile.Delete();
+        }
+    }
+
     private sealed class TestHttpData : AbstractDiskHttpData
     {
+        private readonly long? reportedFileLength;
 
-        internal TestHttpData(string name, Encoding charset, long size) : base(name, charset, size)
+        internal TestHttpData(string name, Encoding charset, long size, long? reportedFileLength = null)
+            : base(name, charset, size)
         {
+            this.reportedFileLength = reportedFileLength;
+        }
+
+        internal override long GetFileLength(FileInfo file)
+        {
+            return reportedFileLength ?? base.GetFileLength(file);
         }
 
         protected override string GetDiskFilename()
