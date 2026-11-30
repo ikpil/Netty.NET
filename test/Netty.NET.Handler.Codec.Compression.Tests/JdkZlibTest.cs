@@ -538,6 +538,19 @@ public class JdkZlibTest : ZlibTest
     }
 
     [Fact]
+    public void TestGzipInvalidSecondMagicByteThrows()
+    {
+        byte[] compressed = Gzip(Encoding.UTF8.GetBytes("hello gzip"));
+        // Replace ID2 (0x8b) of the header.
+        compressed[1] = 0;
+
+        EmbeddedChannel ch = new EmbeddedChannel(new JdkZlibDecoder(ZlibWrapper.GZIP, int.MaxValue));
+        Assert.Throws<DecompressionException>(() => ch.WriteInbound(Unpooled.WrappedBuffer(compressed)));
+        // The remaining input is decoded again when the channel is closed.
+        Assert.Throws<DecompressionException>(() => ch.FinishAndReleaseAll());
+    }
+
+    [Fact]
     public void TestGzipFooterISizeMismatchThrows()
     {
         byte[] data = Encoding.UTF8.GetBytes("wrong size");
