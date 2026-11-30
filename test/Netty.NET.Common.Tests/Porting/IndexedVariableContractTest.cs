@@ -119,6 +119,7 @@ public class IndexedVariableContractTest : IDisposable
         Assert.Same(InternalThreadLocalMap.UNSET, map.IndexedVariable(32));
     }
 
+    // Netty's testInternalThreadLocalMapExpand checks that this index cannot overflow the array capacity.
     public static TheoryData<int, int> GrowthCases => new()
     {
         { 31, 32 }, { 32, 64 }, { 1023, 1024 },

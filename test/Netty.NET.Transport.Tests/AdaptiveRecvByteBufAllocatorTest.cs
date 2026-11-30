@@ -125,6 +125,7 @@ public class AdaptiveRecvByteBufAllocatorTest
                 (IRecvByteBufAllocator.IExtendedHandle)recvByteBufAllocator.NewHandle();
         handle.Reset(config);
         AllocReadExpected(handle, alloc, 81);
+        Assert.Equal(81, handle.Guess());
     }
 
     [Fact]

@@ -302,27 +302,6 @@ public class FastThreadLocalTest : IDisposable
         }
     }
 
-    [CiOnlyFact]
-    public void TestInternalThreadLocalMapExpand()
-    {
-        Exception throwable = null;
-        RunThread(() =>
-        {
-            int expand_threshold = 1 << 30;
-
-            try
-            {
-                InternalThreadLocalMap.Get().SetIndexedVariable(expand_threshold, null);
-            }
-            catch (Exception cause)
-            {
-                throwable = cause;
-            }
-        }, true);
-        // assert the expanded size is not overflowed to negative value
-        Assert.False(throwable is OverflowException);
-    }
-
     [Fact]
     public void TestFastThreadLocalSize()
     {
@@ -406,14 +385,3 @@ public class FastThreadLocalTest : IDisposable
 
 [CollectionDefinition("Thread-local globals", DisableParallelization = true)]
 public sealed class ThreadLocalGlobalsCollection;
-
-public sealed class CiOnlyFactAttribute : FactAttribute
-{
-    public CiOnlyFactAttribute()
-    {
-        if (Environment.GetEnvironmentVariable("CI") != "true")
-        {
-            Skip = "Upstream CI-only test: deliberately allocates an oversized thread-local table.";
-        }
-    }
-}

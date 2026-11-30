@@ -207,7 +207,8 @@ public class ByteBufFileTransferTest
         using var file = new TemporaryFile();
         SafeFileHandle closed = file.Handle;
         file.Stream.Dispose();
-        using var invalid = new SafeFileHandle(IntPtr.Zero, false);
+        using var invalid = new SafeFileHandle(new IntPtr(-1), ownsHandle: false);
+        Assert.True(invalid.IsInvalid);
         ByteBuf b = Owner(1).WriteByte(9);
 
         try

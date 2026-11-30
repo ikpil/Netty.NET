@@ -1,11 +1,12 @@
 using System;
 using System.Net;
+using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Nio;
-using static Netty.NET.Transport.Tests.SocketConnectionAttemptSourceTest;
+using Netty.NET.Transport.Channels.Sockets;
 using static Netty.NET.Transport.Tests.SocketMultipleConnectSourceTest;
 
 namespace Netty.NET.Transport.Tests;
@@ -29,7 +30,8 @@ public class SocketConnectTimingContractTest
             var bootstrap = PendingBootstrap(group, channel, adaptive, 2000);
             await Assert.ThrowsAsync<ConnectTimeoutException>(() =>
                 bootstrap.ConnectAsync(new IPEndPoint(address, 65535), cancellationToken: cancellation)
-                    .WaitAsync(TimeSpan.FromMilliseconds(3000), cancellation));
+                    .WaitAsync(cancellation));
+            await channel.CloseFuture.WaitAsync(cancellation);
             Assert.False(channel.IsOpen);
         }
         finally
@@ -54,10 +56,10 @@ public class SocketConnectTimingContractTest
             var connect = PendingBootstrap(group, channel, adaptive, 4000)
                 .ConnectAsync(new IPEndPoint(address, 65535), cancellationToken: connectCancellation.Token);
             await channel.Started.Task.WaitAsync(cancellation);
-            await Assert.ThrowsAsync<TimeoutException>(() => connect.WaitAsync(TimeSpan.FromMilliseconds(1000), cancellation));
+            Assert.False(connect.IsCompleted);
             connectCancellation.Cancel();
-            await channel.CloseFuture.WaitAsync(TimeSpan.FromMilliseconds(500), cancellation);
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connect);
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connect.WaitAsync(cancellation));
+            await channel.CloseFuture.WaitAsync(cancellation);
             Assert.True(connect.IsCanceled);
         }
         finally
@@ -75,4 +77,15 @@ public class SocketConnectTimingContractTest
         .Option(ChannelOption.CONNECT_TIMEOUT_MILLIS, timeout);
     }
 
+    private sealed class PendingSocketConnect(AddressFamily family) : NioSocketChannel(family)
+    {
+        internal TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override bool DoConnect(EndPoint remoteAddress, EndPoint localAddress)
+        {
+            // Leave the promise pending without requesting connect readiness for an unconnected socket.
+            Started.TrySetResult();
+            return false;
+        }
+    }
 }

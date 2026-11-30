@@ -121,24 +121,52 @@ public class ReceiveAllocatorContractTest
     [Theory]
     [InlineData(1)]
     [InlineData(15)]
-    public void AdaptiveAllocatorRejectsInitialBelowFirstSourceBucketWhenTheHandleIsCreated(int size)
+    public void AdaptiveAllocatorSupportsFixedSizesBelowTheFirstBucket(int size)
     {
-        // As in the source, the constructor accepts the bounds and AdaptiveCalculator fails with an array index
-        // error (ArrayIndexOutOfBoundsException) because no 16-byte bucket fits below the initial size.
-        var allocator = new AdaptiveRecvByteBufAllocator(size, size, size);
-        Assert.Throws<IndexOutOfRangeException>(() => allocator.NewHandle());
+        var handle = new AdaptiveRecvByteBufAllocator(size, size, size).NewHandle();
+        Assert.Equal(size, handle.Guess());
+
+        handle.AttemptedBytesRead(size);
+        handle.LastBytesRead(size);
+        handle.ReadComplete();
+
+        Assert.Equal(size, handle.Guess());
     }
 
-    [Fact]
-    public void AdaptiveAllocatorKeepsSourceRoundingForBoundsBetweenBuckets()
+    [Theory]
+    [InlineData(81, 95, 95)]
+    [InlineData(81, 81, 81)]
+    [InlineData(513, 1023, 1023)]
+    [InlineData(2049, 4095, 4095)]
+    [InlineData(80, 80, 80)]
+    [InlineData(81, 85, 95)]
+    [InlineData(81, 90, 95)]
+    [InlineData(513, 700, 1023)]
+    [InlineData(2049, 3000, 4095)]
+    public void AdaptiveAllocatorKeepsGuessesWithinBounds(int minimum, int initial, int maximum)
     {
-        // Pinned AdaptiveCalculator(81, 81, 81): the first guess is the minimum, growth rounds down to the 80 bucket.
-        var handle = new AdaptiveRecvByteBufAllocator(81, 81, 81).NewHandle();
-        Assert.Equal(81, handle.Guess());
-        handle.AttemptedBytesRead(81);
-        handle.LastBytesRead(81);
-        handle.ReadComplete();
-        Assert.Equal(80, handle.Guess());
+        var config = new Mock<IChannelConfig>().Object;
+        var allocator = new AdaptiveRecvByteBufAllocator(minimum, initial, maximum);
+        var growing = allocator.NewHandle();
+        var shrinking = allocator.NewHandle();
+        Assert.InRange(growing.Guess(), minimum, maximum);
+        Assert.InRange(shrinking.Guess(), minimum, maximum);
+
+        for (int i = 0; i < 10; i++)
+        {
+            growing.Reset(config);
+            int guess = growing.Guess();
+            growing.AttemptedBytesRead(guess);
+            growing.LastBytesRead(guess);
+            growing.ReadComplete();
+            Assert.InRange(growing.Guess(), minimum, maximum);
+
+            shrinking.Reset(config);
+            shrinking.AttemptedBytesRead(shrinking.Guess());
+            shrinking.LastBytesRead(0);
+            shrinking.ReadComplete();
+            Assert.InRange(shrinking.Guess(), minimum, maximum);
+        }
     }
 
     [Theory]

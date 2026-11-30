@@ -26,7 +26,7 @@ public class ResourceLeakDetectorContractTest : IDisposable
         internal readonly List<string> Reports = new();
         internal object Hint;
         internal bool Reporting = true;
-        internal int ListenerCalls;
+        internal readonly List<string> Notifications = new();
         internal int ReportThread;
         internal Detector(int sampling = 1) : base(typeof(object), sampling)
         {
@@ -57,7 +57,7 @@ public class ResourceLeakDetectorContractTest : IDisposable
         public void OnLeak(string type, string records)
         {
             Assert.Equal("Object", type);
-            ListenerCalls++;
+            Notifications.Add(records);
         }
 
         internal void Flush()
@@ -151,7 +151,7 @@ public class ResourceLeakDetectorContractTest : IDisposable
         Assert.Contains("retained-tracker", detector.Reports[0]);
         Assert.Contains(nameof(CreateLeak), detector.Reports[0]);
         Assert.Equal(Environment.CurrentManagedThreadId, detector.ReportThread);
-        Assert.Equal(1, detector.ListenerCalls);
+        Assert.Single(detector.Notifications);
         Assert.Equal("", tracker.ToString());
         detector.Flush();
         Assert.Single(detector.Reports);
@@ -302,37 +302,45 @@ public class ResourceLeakDetectorContractTest : IDisposable
         Assert.Same(close, tracker.GetCloseStackTraceIfAny());
     }
 
-    [Fact]
-    public void DuplicateCreationReportsAreSuppressedAndDisabledReportingDrainsNotifications()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void LeakListenerReceivesEveryDetectionIndependentlyOfLogging(bool loggingEnabled)
     {
-        var detector = new Detector();
+        var detector = new Detector { Reporting = loggingEnabled };
         detector.SetLeakListener(detector);
-        IResourceLeakTracker<object> first = null;
 
         for (int i = 0; i < 2; i++)
         {
-            first = CreateLeak(detector, out _);
+            CreateLeak(detector, out _);
         }
 
-        CollectUntil(detector.Flush, () => detector.Reports.Count == 1);
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        detector.Flush();
-        Assert.Single(detector.Reports);
-        Assert.Equal(1, detector.ListenerCalls);
-        detector.Reporting = false;
+        CollectUntil(detector.Flush, () => detector.Notifications.Count >= 2);
+
+        Assert.Equal(2, detector.Notifications.Count);
+        Assert.Equal(detector.Notifications[0], detector.Notifications[1]);
+        if (loggingEnabled)
+        {
+            Assert.Equal(detector.Notifications[0], Assert.Single(detector.Reports));
+        }
+        else
+        {
+            Assert.Empty(detector.Reports);
+        }
+    }
+
+    [Fact]
+    public void DisabledLoggingWithoutAListenerStillDrainsLeaks()
+    {
+        var detector = new Detector { Reporting = false };
         var discarded = CreateLeak(detector, out var resource);
         CollectUntil(detector.Flush, () => IsCollected(resource));
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        detector.Flush();
         Assert.False(((IResourceLeak)discarded).Close());
         Assert.NotEmpty(discarded.ToString());
+
         detector.Reporting = true;
         detector.Flush();
-        Assert.Single(detector.Reports);
-        GC.KeepAlive(first);
-        GC.KeepAlive(discarded);
+        Assert.Empty(detector.Reports);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

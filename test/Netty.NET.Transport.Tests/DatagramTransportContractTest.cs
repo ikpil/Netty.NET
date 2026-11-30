@@ -71,21 +71,21 @@ public class DatagramTransportContractTest
                     .AddComponent(Unpooled.CopiedBuffer(bytes.AsSpan(length / 2)), true)
                 : Unpooled.Buffer(Math.Max(1, length)).WriteBytes(bytes);
             await channel.WriteAndFlushAsync(new DatagramPacket(buffer, (IPEndPoint)peer.Client.LocalEndPoint));
-            // NioDatagramChannel.doWriteMessage completes an empty buffer without a native send.
-            // A following marker must therefore be the first received packet, including after an owned empty buffer.
-            byte[] expected = bytes;
-
+            // Check ordering and exactly-once delivery even when the payload is empty.
+            byte[] marker = [42];
             if (length == 0)
             {
-                expected = new byte[] { 42 };
-                await channel.WriteAndFlushAsync(new DatagramPacket(Unpooled.CopiedBuffer(expected), (IPEndPoint)peer.Client.LocalEndPoint));
+                await channel.WriteAndFlushAsync(new DatagramPacket(Unpooled.CopiedBuffer(marker),
+                    (IPEndPoint)peer.Client.LocalEndPoint));
             }
 
             var packet = await peer.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(10));
-            Assert.Equal(expected, packet.Buffer);
+            Assert.Equal(bytes, packet.Buffer);
 
             if (length == 0)
             {
+                var next = await peer.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(10));
+                Assert.Equal(marker, next.Buffer);
                 Assert.False(peer.Client.Poll(10_000, SelectMode.SelectRead));
             }
 

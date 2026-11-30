@@ -403,8 +403,12 @@ public class ByteBufTextSearchTest
             ("\ud800", new byte[] { 63 }), ("\udc00", new byte[] { 63 }),
             ("\udc00\ud800", new byte[] { 63, 63 }), ("\ud800\ud800", new byte[] { 63, 63 }),
             ("\udc00\udc00", new byte[] { 63, 63 }), ("\ud800A", new byte[] { 63, 65 }),
-            ("\ud800€B", new byte[] { 63, 0xac, 66 }), ("\ud800é", new byte[] { 63, 0xe9 }),
-            ("\ud800\udbff\udfff", new byte[] { 63, 63, 63 }),
+            ("\ud800€B", new byte[] { 63, 0xe2, 0x82, 0xac, 66 }),
+            ("\ud800é", new byte[] { 63, 0xc3, 0xa9 }),
+            ("a\ud800éb", new byte[] { 97, 63, 0xc3, 0xa9, 98 }),
+            ("a\ud800\u4e2db", new byte[] { 97, 63, 0xe4, 0xb8, 0xad, 98 }),
+            ("a\ud800\ud83d\ude00b", new byte[] { 97, 63, 0xf0, 0x9f, 0x98, 0x80, 98 }),
+            ("\ud800\udbff\udfff", new byte[] { 63, 0xf4, 0x8f, 0xbf, 0xbf }),
             ("\udbff\udfff", new byte[] { 0xf4, 0x8f, 0xbf, 0xbf })
         };
 
@@ -516,7 +520,7 @@ public class ByteBufTextSearchTest
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void NeedleSearchUsesReadableIndicesAndOriginalEmptyNullContracts(bool direct)
+    public void NeedleSearchUsesReadableIndicesAndHandlesEmptyOrNullBuffers(bool direct)
     {
         ByteBuf haystack = NewBuffer(direct);
         ByteBuf needle = NewBuffer(direct);
@@ -524,13 +528,14 @@ public class ByteBufTextSearchTest
         try
         {
             haystack.WriteBytes(new byte[] { 7, 8, 1, 2, 1, 2, 3, 8 });
+            Assert.Equal(0, ByteBufUtil.IndexOf(Unpooled.EmptyBuffer, haystack));
             haystack.SetIndex(2, 7);
             needle.WriteBytes(new byte[] { 9, 1, 2, 3, 9 });
             needle.SetIndex(1, 4);
             Assert.Equal(4, ByteBufUtil.IndexOf(needle, haystack));
             Assert.Equal(2, ByteBufUtil.IndexOf(needle.Slice(1, 1), haystack));
             Assert.Equal(-1, ByteBufUtil.IndexOf(needle.Slice(3, 2), haystack));
-            Assert.Equal(0, ByteBufUtil.IndexOf(Unpooled.EmptyBuffer, haystack));
+            Assert.Equal(2, ByteBufUtil.IndexOf(Unpooled.EmptyBuffer, haystack));
             Assert.Equal(-1, ByteBufUtil.IndexOf(needle, Unpooled.EmptyBuffer));
             Assert.Equal(-1, ByteBufUtil.IndexOf(null, haystack));
             Assert.Equal(-1, ByteBufUtil.IndexOf(needle, null));
@@ -538,6 +543,10 @@ public class ByteBufTextSearchTest
             Assert.Equal(2, haystack.ReaderIndex);
             Assert.Equal(7, haystack.WriterIndex);
             Assert.Equal(1, needle.ReaderIndex);
+
+            haystack.SetIndex(haystack.WriterIndex, haystack.WriterIndex);
+            Assert.Equal(7, ByteBufUtil.IndexOf(Unpooled.EmptyBuffer, haystack));
+            Assert.Equal(7, haystack.ReaderIndex);
         }
         finally
         {

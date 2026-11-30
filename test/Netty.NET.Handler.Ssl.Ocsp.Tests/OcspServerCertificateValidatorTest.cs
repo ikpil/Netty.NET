@@ -257,8 +257,9 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
 
             ocspResponseBytes.Set(OcspResponse_(issuer, serverBundle.GetCertificate(), spec));
 
+            // The client already trusts the issuer. Sending only the leaf keeps SChannel from persisting the test CA.
             serverSslContext = SslContextBuilder.ForServer((AsymmetricAlgorithm) serverBundle.GetKeyPair(),
-                    serverBundle.GetCertificatePathWithRoot()).Build();
+                    serverBundle.GetCertificatePath()).Build();
             SslContext serverSslCtx = serverSslContext;
             tlsServer = await new ServerBootstrap()
                     .Group(group)
@@ -342,28 +343,6 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
             ReferenceCountUtil.Release(clientSslContext);
             ReferenceCountUtil.Release(serverSslContext);
             await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(1));
-            RemoveFromCurrentUserCaStore(issuer.GetCertificate());
-        }
-    }
-
-    // On Windows, SslStreamCertificateContext.Create adds the certificates passed with the server certificate to the
-    // current user's intermediate certification authority store (CurrentUser\CA), with or without offline, so that
-    // SChannel can send them, and nothing removes them.
-    private static void RemoveFromCurrentUserCaStore(X509Certificate2 certificate)
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
-        using X509Store store = new X509Store(StoreName.CertificateAuthority, StoreLocation.CurrentUser);
-        store.Open(OpenFlags.ReadWrite | OpenFlags.OpenExistingOnly);
-
-        foreach (X509Certificate2 found in store.Certificates.Find(X509FindType.FindByThumbprint, certificate.Thumbprint,
-                                                                    false))
-        {
-            store.Remove(found);
-            found.Dispose();
         }
     }
 

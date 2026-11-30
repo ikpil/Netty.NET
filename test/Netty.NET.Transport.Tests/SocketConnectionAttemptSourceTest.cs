@@ -239,49 +239,6 @@ public class SocketConnectionAttemptSourceTest : AbstractClientSocketTest
                     typeof(SocketConnectionAttemptSourceTest)).Warn("Unexpected exception:", cause);
         }
     }
-
-    internal sealed class PendingSocketConnect(AddressFamily family) : NioSocketChannel(family)
-    {
-        internal readonly TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        internal readonly TaskCompletionSource Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        internal override bool Connect(Socket socket, EndPoint remoteAddress)
-        {
-            Started.TrySetResult();
-            IEventLoop loop = EventLoop;
-            _ = Release.Task.ContinueWith(_ =>
-            {
-                try
-                {
-                    loop.Execute(() =>
-                    {
-                        if (!IsOpen)
-                        {
-                            return;
-                        }
-
-                        try
-                        {
-                            BaseConnect(socket, remoteAddress);
-                        }
-                        catch (SocketException)
-                        {
-                            _ = CloseAsync();
-                        }
-                    });
-                }
-                catch (RejectedExecutionException)
-                {
-                }
-            }, TaskScheduler.Default);
-            return false;
-        }
-
-        private bool BaseConnect(Socket socket, EndPoint remoteAddress)
-        {
-            return base.Connect(socket, remoteAddress);
-        }
-    }
 }
 #pragma warning restore xUnit1051
 #pragma warning restore xUnit1069

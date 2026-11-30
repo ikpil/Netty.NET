@@ -76,6 +76,16 @@ public class QueryStringEncoderTest
     }
 
     [Fact]
+    public void TestUnpairedLeadingSurrogateEncoding()
+    {
+        var encoder = new QueryStringEncoder("/foo");
+        encoder.AddParam("a", "\ud800\u4e2d");
+        encoder.AddParam("b", "\ud800\ud83d\ude00");
+
+        Assert.Equal("/foo?a=%3F%E4%B8%AD&b=%3F%F0%9F%98%80", encoder.ToString());
+    }
+
+    [Fact]
     public void TestWhitespaceEncoding()
     {
         QueryStringEncoder e = new QueryStringEncoder("/foo");

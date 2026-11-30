@@ -246,7 +246,7 @@ public class DatagramWriteBudgetContractTest
     [InlineData(AddressFamily.InterNetwork, true)]
     [InlineData(AddressFamily.InterNetworkV6, false)]
     [InlineData(AddressFamily.InterNetworkV6, true)]
-    public void EmptyAndCancelledMessagesDoNotEmitNativePackets(AddressFamily family, bool connected)
+    public void EmptyDatagramsRequireADestinationAndCancelledWritesDoNotSend(AddressFamily family, bool connected)
     {
         var loop = new ManualIoEventLoop(Thread.CurrentThread, NioIoHandler.NewFactory());
         var sender = new NioDatagramChannel(family);
@@ -271,19 +271,38 @@ public class DatagramWriteBudgetContractTest
             }
 
             var bareEmpty = sender.WriteAsync(Unpooled.Buffer(0));
-            var addressedEmpty = sender.WriteAsync(new DatagramPacket(Unpooled.Buffer(0), target));
+            var addressedEmpty = sender.WriteAndFlushAsync(new DatagramPacket(Unpooled.Buffer(0), target));
+            PumpUntil(loop, () => bareEmpty.IsCompleted && addressedEmpty.IsCompleted);
+            if (connected)
+            {
+                bareEmpty.GetAwaiter().GetResult();
+            }
+            else
+            {
+                SocketException error = Assert.Throws<SocketException>(() => bareEmpty.GetAwaiter().GetResult());
+                Assert.Equal(SocketError.NotConnected, error.SocketErrorCode);
+            }
+
+            addressedEmpty.GetAwaiter().GetResult();
+            byte[] bytes = new byte[16];
+            for (int i = 0; i < (connected ? 2 : 1); i++)
+            {
+                Assert.True(receiver.Poll(2_000_000, SelectMode.SelectRead));
+                Assert.Equal(0, receiver.Receive(bytes));
+            }
+
+            Assert.False(receiver.Poll(10_000, SelectMode.SelectRead));
+
             var payload = Unpooled.Buffer(1).WriteByte(99);
             var cancelled = sender.WriteAsync(new DatagramPacket(payload, target), cancel.Token);
             cancel.Cancel();
             var sent = sender.WriteAndFlushAsync(new DatagramPacket(Unpooled.Buffer(1).WriteByte(42), target));
-            PumpUntil(loop, () => bareEmpty.IsCompleted && addressedEmpty.IsCompleted && sent.IsCompleted);
-            bareEmpty.GetAwaiter().GetResult();
-            addressedEmpty.GetAwaiter().GetResult();
+            PumpUntil(loop, () => sent.IsCompleted);
             sent.GetAwaiter().GetResult();
             Assert.True(cancelled.IsCanceled);
             Assert.Equal(0, payload.RefCnt);
+
             Assert.True(receiver.Poll(2_000_000, SelectMode.SelectRead));
-            byte[] bytes = new byte[16];
             Assert.Equal(1, receiver.Receive(bytes));
             Assert.Equal(42, bytes[0]);
             Assert.False(receiver.Poll(10_000, SelectMode.SelectRead));
