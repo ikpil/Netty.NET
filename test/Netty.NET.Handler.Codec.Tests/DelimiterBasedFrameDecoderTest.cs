@@ -137,6 +137,102 @@ public class DelimiterBasedFrameDecoderTest
         buf2.Release();
     }
 
+    [Fact]
+    public void TestMaxLengthFrameWithDelimiterSplitAcrossReads()
+    {
+        WithSplitDelimiterChannel(true, channel =>
+        {
+            // The frame has maxFrameLength bytes, the first delimiter byte is in the same read.
+            channel.WriteInbound(Ascii("ABCD#"));
+            channel.WriteInbound(Ascii("#ok##"));
+            AssertFrame(channel, "ABCD");
+            AssertFrame(channel, "ok");
+        });
+    }
+
+    [Fact]
+    public void TestDelimiterSplitAcrossReadsWhileDiscarding()
+    {
+        WithSplitDelimiterChannel(true, channel =>
+        {
+            // failFast raises the exception as soon as the frame is known to be too long.
+            Assert.Throws<TooLongFrameException>(() => channel.WriteInbound(Ascii("AAAAAAAAAA#")));
+
+            // The rest of the delimiter ends the discarded frame, the next frame must not be lost.
+            channel.WriteInbound(Ascii("#ok##"));
+            AssertFrame(channel, "ok");
+        });
+    }
+
+    [Fact]
+    public void TestDelimiterSplitAcrossReadsWhileDiscardingNoFailFast()
+    {
+        WithSplitDelimiterChannel(false, channel =>
+        {
+            channel.WriteInbound(Ascii("AAAAAAAAAA#"));
+
+            // The exception is raised once the delimiter ending the oversized frame is read.
+            Assert.Throws<TooLongFrameException>(() => channel.WriteInbound(Ascii("#ok##")));
+            channel.WriteInbound(Ascii("next##"));
+            AssertFrame(channel, "ok");
+            AssertFrame(channel, "next");
+        });
+    }
+
+    [Fact]
+    public void TestMaxFrameLengthEnforcedWithDelimiterSplitAcrossReads()
+    {
+        WithSplitDelimiterChannel(true, channel =>
+        {
+            // One byte more than maxFrameLength.
+            Assert.Throws<TooLongFrameException>(() => channel.WriteInbound(Ascii("ABCDE#")));
+            channel.WriteInbound(Ascii("#ok##"));
+            AssertFrame(channel, "ok");
+        });
+    }
+
+    private static void WithSplitDelimiterChannel(bool failFast, Action<EmbeddedChannel> verify)
+    {
+        ByteBuf delimiter = Ascii("##");
+        var channel = new EmbeddedChannel(new DelimiterBasedFrameDecoder(4, true, failFast, delimiter));
+        try
+        {
+            verify(channel);
+            Assert.Null(channel.ReadInbound());
+            Assert.False(channel.Finish());
+        }
+        finally
+        {
+            try
+            {
+                channel.FinishAndReleaseAll();
+            }
+            finally
+            {
+                delimiter.Release();
+            }
+        }
+    }
+
+    private static ByteBuf Ascii(string value)
+    {
+        return Unpooled.CopiedBuffer(value, Encoding.ASCII);
+    }
+
+    private static void AssertFrame(EmbeddedChannel channel, string expected)
+    {
+        ByteBuf frame = channel.ReadInbound<ByteBuf>();
+        Assert.NotNull(frame);
+        try
+        {
+            Assert.Equal(expected, frame.ToString(Encoding.ASCII));
+        }
+        finally
+        {
+            frame.Release();
+        }
+    }
+
     /**
      * A multi-byte, non-line delimiter that straddles the resumed-scan boundary must still be
      * found. This guards the scan-offset optimization added to fix the quadratic rescanning of
