@@ -17,7 +17,6 @@
 using System;
 using Netty.NET.Buffer;
 using Netty.NET.Transport.Channels;
-using SystemBrotliEncoder = System.IO.Compression.BrotliEncoder;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
@@ -64,40 +63,67 @@ public class BrotliDecompressorTest : AbstractDecompressorTest
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(int.MaxValue)]
-    public void HighlyCompressibleData(int chunkSize)
+    [InlineData(524288, 18, 1000000)]
+    [InlineData(524288, 18, 1)]
+    [InlineData(100000, 10, 1000000)]
+    [InlineData(100000, 10, 1)]
+    [InlineData(1048576, 10, 1000000)]
+    [InlineData(1048576, 10, 3)]
+    public void HighlyCompressibleData(int length, int window, int chunkSize)
     {
-        byte[] original = new byte[512 * 1024];
-        byte[] compressed = new byte[1024];
-        Assert.True(SystemBrotliEncoder.TryCompress(
-                original, compressed, out int written, 5, 10));
-
+        // A long run of zeros can require many windows of output after all input is consumed.
+        byte[] compressed = BrotliDecoderTest.CompressZeros(length, window);
         using IDecompressor decompressor = CreateDecompressor().Build(IByteBufAllocator.Default);
-        int totalOutput = 0;
-        for (int i = 0; i < written; i += chunkSize)
+        long decompressedLength = 0;
+        for (int i = 0; i < compressed.Length; i += chunkSize)
         {
             Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
-            int length = Math.Min(chunkSize, written - i);
-            decompressor.AddInput(Unpooled.WrappedBuffer(compressed, i, length));
+            int count = Math.Min(chunkSize, compressed.Length - i);
+            decompressor.AddInput(Unpooled.WrappedBuffer(compressed, i, count));
+            decompressedLength += DrainZeros(decompressor);
+        }
 
-            while (decompressor.GetStatus() == IDecompressor.Status.NEED_OUTPUT)
-            {
-                ByteBuf output = decompressor.TakeOutput();
-                try
-                {
-                    totalOutput += output.ReadableBytes();
-                    Assert.Equal(-1, output.ForEachByte(indexedByte => indexedByte == 0));
-                }
-                finally
-                {
-                    output.Release();
-                }
-            }
+        if (decompressor.GetStatus() == IDecompressor.Status.NEED_INPUT)
+        {
+            decompressor.EndOfInput();
+            decompressedLength += DrainZeros(decompressor);
         }
 
         Assert.Equal(IDecompressor.Status.COMPLETE, decompressor.GetStatus());
-        Assert.Equal(original.Length, totalOutput);
+        Assert.Equal(length, decompressedLength);
+    }
+
+    [Fact]
+    public void TruncatedHighlyCompressibleData()
+    {
+        byte[] compressed = BrotliDecoderTest.CompressZeros(1048576, 10);
+        using IDecompressor decompressor = CreateDecompressor().Build(IByteBufAllocator.Default);
+
+        Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
+        decompressor.AddInput(Unpooled.WrappedBuffer(compressed, 0, compressed.Length - 1));
+        DrainZeros(decompressor);
+        Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
+        Assert.Throws<DecompressionException>(decompressor.EndOfInput);
+    }
+
+    private static long DrainZeros(IDecompressor decompressor)
+    {
+        long length = 0;
+        while (decompressor.GetStatus() == IDecompressor.Status.NEED_OUTPUT)
+        {
+            ByteBuf output = decompressor.TakeOutput();
+            try
+            {
+                Assert.Equal(-1, output.ForEachByte(value => value == 0));
+                length += output.ReadableBytes();
+            }
+            finally
+            {
+                output.Release();
+            }
+        }
+
+        return length;
     }
 
     [Fact]

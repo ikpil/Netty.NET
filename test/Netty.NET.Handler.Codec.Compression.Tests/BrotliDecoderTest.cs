@@ -143,32 +143,36 @@ public class BrotliDecoderTest : IDisposable
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(int.MaxValue)]
-    public void TestDecompressionOfHighlyCompressibleData(int chunkSize)
+    [InlineData(524288, 18, 1000000)]
+    [InlineData(524288, 18, 1)]
+    [InlineData(100000, 10, 1000000)]
+    [InlineData(100000, 10, 1)]
+    [InlineData(1048576, 10, 1000000)]
+    [InlineData(1048576, 10, 3)]
+    public void TestDecompressionOfHighlyCompressibleData(int length, int window, int chunkSize)
     {
-        // A few input bytes can require many windows of output.
-        byte[] original = new byte[512 * 1024];
-        byte[] compressed = new byte[1024];
-        Assert.True(SystemBrotliEncoder.TryCompress(
-                original, compressed, out int written, 5, 10));
-
-        for (int i = 0; i < written; i += chunkSize)
+        // A long run of zeros can require many windows of output after all input is consumed.
+        byte[] compressed = CompressZeros(length, window);
+        long decompressedLength = 0;
+        for (int i = 0; i < compressed.Length; i += chunkSize)
         {
-            int length = Math.Min(chunkSize, written - i);
-            channel.WriteInbound(Unpooled.WrappedBuffer(compressed, i, length));
+            int count = Math.Min(chunkSize, compressed.Length - i);
+            channel.WriteInbound(Unpooled.WrappedBuffer(compressed, i, count));
+            decompressedLength += ReadZeros(channel);
         }
 
-        ByteBuf output = ReadDecompressed(channel);
-        try
-        {
-            Assert.Equal(original.Length, output.ReadableBytes());
-            Assert.Equal(-1, output.ForEachByte(indexedByte => indexedByte == 0));
-        }
-        finally
-        {
-            output.Release();
-        }
+        Assert.False(channel.Finish());
+        Assert.Equal(length, decompressedLength);
+    }
+
+    [Fact]
+    public void TestDecompressionOfTruncatedHighlyCompressibleData()
+    {
+        const int length = 1048576;
+        byte[] compressed = CompressZeros(length, 10);
+
+        channel.WriteInbound(Unpooled.WrappedBuffer(compressed, 0, compressed.Length - 1));
+        Assert.True(ReadZeros(channel) < length);
     }
 
     [Theory]
@@ -176,13 +180,12 @@ public class BrotliDecoderTest : IDisposable
     [InlineData(-1)]
     public void TestDecompressionWithNonPositiveDefaultMaxForwardBytes(int defaultMaxForwardBytes)
     {
-        byte[] original = new byte[1024 * 1024];
-        byte[] compressed = new byte[1024];
-        Assert.True(SystemBrotliEncoder.TryCompress(original, compressed, out int written, 11, 10));
+        const int length = 1048576;
+        byte[] compressed = CompressZeros(length, 10);
 
         DestroyChannel();
         channel = new EmbeddedChannel(new BrotliDecoder(8 * 1024, 0, defaultMaxForwardBytes));
-        Assert.True(channel.WriteInbound(Unpooled.WrappedBuffer(compressed, 0, written)));
+        Assert.True(channel.WriteInbound(Unpooled.WrappedBuffer(compressed)));
 
         int decompressedLength = 0;
         List<int> outputLengths = new List<int>();
@@ -191,11 +194,11 @@ public class BrotliDecoderTest : IDisposable
         {
             try
             {
-                int length = msg.ReadableBytes();
-                Assert.InRange(length, 1, BrotliDecoder.DEFAULT_OUTPUT_BUFFER_SIZE);
+                int count = msg.ReadableBytes();
+                Assert.InRange(count, 1, BrotliDecoder.DEFAULT_OUTPUT_BUFFER_SIZE);
                 Assert.Equal(-1, msg.ForEachByte(value => value == 0));
-                decompressedLength += length;
-                outputLengths.Add(length);
+                decompressedLength += count;
+                outputLengths.Add(count);
             }
             finally
             {
@@ -203,11 +206,38 @@ public class BrotliDecoderTest : IDisposable
             }
         }
 
-        Assert.Equal(original.Length, decompressedLength);
+        Assert.Equal(length, decompressedLength);
         // System.IO.Compression can fill the output buffer across Brotli windows.
         // Compare each forwarded buffer with the corresponding CLR decoder output.
-        Assert.Equal(NativeOutputLengths(compressed.AsSpan(0, written)), outputLengths);
+        Assert.Equal(NativeOutputLengths(compressed), outputLengths);
         Assert.False(channel.Finish());
+    }
+
+    internal static byte[] CompressZeros(int length, int window)
+    {
+        byte[] output = new byte[1024];
+        Assert.True(SystemBrotliEncoder.TryCompress(new byte[length], output, out int written, 11, window));
+        return output.AsSpan(0, written).ToArray();
+    }
+
+    private static long ReadZeros(EmbeddedChannel channel)
+    {
+        long length = 0;
+        ByteBuf output;
+        while ((output = channel.ReadInbound<ByteBuf>()) != null)
+        {
+            try
+            {
+                Assert.Equal(-1, output.ForEachByte(value => value == 0));
+                length += output.ReadableBytes();
+            }
+            finally
+            {
+                output.Release();
+            }
+        }
+
+        return length;
     }
 
     private static List<int> NativeOutputLengths(ReadOnlySpan<byte> compressed)
