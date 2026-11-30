@@ -58,7 +58,7 @@ public sealed class FileServer
              .Handler(new LoggingHandler(LogLevel.INFO))
              .ChildHandler(new ActionChannelInitializer<ISocketChannel>(ch =>
              {
-                 IChannelPipeline p = ch.Pipeline;
+                 IChannelPipeline p = ch.Pipeline();
 
                  if (sslCtx != null)
                  {
@@ -77,7 +77,7 @@ public sealed class FileServer
             IChannel f = await b.BindAsync(PORT);
 
             // Wait until the server socket is closed.
-            await f.CloseFuture;
+            await f.CloseFuture();
         }
         finally
         {

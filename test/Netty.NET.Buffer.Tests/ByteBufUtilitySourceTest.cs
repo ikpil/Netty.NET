@@ -57,7 +57,7 @@ public class ByteBufUtilitySourceTest
 
         public void Dispose()
         {
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Root.Release();
             }
@@ -124,7 +124,7 @@ public class ByteBufUtilitySourceTest
             _ => ByteBufUtil.ReserveAndWriteUtf8(b, ascii, expected.Length)
         };
         Assert.Equal(expected.Length, written);
-        Assert.Equal((0, prefix + written, 1), (b.ReaderIndex, b.WriterIndex, b.RefCnt));
+        Assert.Equal((0, prefix + written, 1), (b.ReaderIndex(), b.WriterIndex(), b.RefCnt()));
 
         if (prefix != 0)
         {
@@ -144,7 +144,7 @@ public class ByteBufUtilitySourceTest
         }
 
         b.ResetWriterIndex().ResetReaderIndex();
-        Assert.Equal((0, prefix), (b.ReaderIndex, b.WriterIndex));
+        Assert.Equal((0, prefix), (b.ReaderIndex(), b.WriterIndex()));
     }
 
     [Theory]
@@ -187,14 +187,14 @@ public class ByteBufUtilitySourceTest
             }
 
             ByteBuf needle = allocator.HeapBuffer(256).WriteBytes(prefix).WriteBytes(input);
-            needle.ReaderIndex = prefix.Length;
+            needle.ReaderIndex(prefix.Length);
             ByteBuf haystack = Unpooled.WrappedBuffer(data);
 
             try
             {
                 Assert.Equal(expected, ByteBufUtil.IndexOf(needle, haystack));
-                Assert.Equal(prefix.Length, needle.ReaderIndex);
-                Assert.Equal(0, haystack.ReaderIndex);
+                Assert.Equal(prefix.Length, needle.ReaderIndex());
+                Assert.Equal(0, haystack.ReaderIndex());
             }
             finally
             {

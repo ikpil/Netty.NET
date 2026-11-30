@@ -56,27 +56,27 @@ public class PooledAllocatorConstructionTest
             : new PooledByteBufAllocator(preferDirect, heap, direct,
                 pageSize: 4096, maxOrder: 4, directMemoryCacheAlignment: alignment, nativeAllocator: native);
         // The pool flags select the DEFAULT_NUM_*_ARENA counts; omitted cache sizes are the DEFAULT_* sizes.
-        Assert.Equal(convenience && heap != 0 ? PooledByteBufAllocator.DefaultNumHeapArena() : heap, allocator.Metric.NumHeapArenas);
-        Assert.Equal(convenience && direct != 0 ? PooledByteBufAllocator.DefaultNumDirectArena() : direct, allocator.Metric.NumDirectArenas);
-        Assert.Equal(Math.Max(4096, alignment) * 16, allocator.Metric.ChunkSize);
-        Assert.Equal(PooledByteBufAllocator.DefaultSmallCacheSize(), allocator.Metric.SmallCacheSize);
-        Assert.Equal(PooledByteBufAllocator.DefaultNormalCacheSize(), allocator.Metric.NormalCacheSize);
-        Assert.Equal(0, allocator.Metric.NumThreadLocalCaches);
+        Assert.Equal(convenience && heap != 0 ? PooledByteBufAllocator.DefaultNumHeapArena() : heap, allocator.Metric().NumHeapArenas());
+        Assert.Equal(convenience && direct != 0 ? PooledByteBufAllocator.DefaultNumDirectArena() : direct, allocator.Metric().NumDirectArenas());
+        Assert.Equal(Math.Max(4096, alignment) * 16, allocator.Metric().ChunkSize());
+        Assert.Equal(PooledByteBufAllocator.DefaultSmallCacheSize(), allocator.Metric().SmallCacheSize());
+        Assert.Equal(PooledByteBufAllocator.DefaultNormalCacheSize(), allocator.Metric().NormalCacheSize());
+        Assert.Equal(0, allocator.Metric().NumThreadLocalCaches());
         Assert.Equal(0, native.ReservedBytes);
-        Assert.Equal(direct != 0, allocator.IsDirectBufferPooled);
+        Assert.Equal(direct != 0, allocator.IsDirectBufferPooled());
         ByteBuf selected = allocator.Buffer(17, 64), h = allocator.HeapBuffer(17, 64), d = allocator.DirectBuffer(17, 64);
 
         try
         {
-            Assert.Equal(preferDirect, selected.IsDirect);
-            Assert.False(h.IsDirect);
-            Assert.True(d.IsDirect);
+            Assert.Equal(preferDirect, selected.IsDirect());
+            Assert.False(h.IsDirect());
+            Assert.True(d.IsDirect());
 
             foreach (ByteBuf buffer in new[] { selected, h, d })
             {
                 Assert.Same(allocator, buffer.Alloc());
-                Assert.Equal(17, buffer.Capacity);
-                Assert.Equal(64, buffer.MaxCapacity);
+                Assert.Equal(17, buffer.Capacity());
+                Assert.Equal(64, buffer.MaxCapacity());
                 buffer.WriteLongLE(0x0102030405060708L);
                 Assert.Equal(new byte[] { 8, 7, 6, 5, 4, 3, 2, 1 }, buffer.AsSpan(0, 8).ToArray());
             }
@@ -86,7 +86,7 @@ public class PooledAllocatorConstructionTest
                 Assert.Equal(0UL, (ulong)ManagedMemoryTest.Address(d.AsMemory(0, 17)) % (uint)alignment);
             }
 
-            Assert.Equal(heap + direct == 0 ? 0 : 1, allocator.Metric.NumThreadLocalCaches);
+            Assert.Equal(heap + direct == 0 ? 0 : 1, allocator.Metric().NumThreadLocalCaches());
         }
         finally
         {

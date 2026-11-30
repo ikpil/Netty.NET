@@ -75,12 +75,12 @@ public sealed class DefaultHttp2DataFrame : AbstractHttp2StreamFrame, IHttp2Data
         this.endStream = endStream;
         VerifyPadding(padding);
         this.padding = padding;
-        if (Content.ReadableBytes + (long) padding > int.MaxValue)
+        if (Content().ReadableBytes() + (long) padding > int.MaxValue)
         {
             throw new ArgumentException("content + padding must be <= Integer.MAX_VALUE");
         }
 
-        initialFlowControlledBytes = Content.ReadableBytes + padding;
+        initialFlowControlledBytes = Content().ReadableBytes() + padding;
     }
 
     public override DefaultHttp2DataFrame Stream(IHttp2FrameStream stream)
@@ -104,7 +104,10 @@ public sealed class DefaultHttp2DataFrame : AbstractHttp2StreamFrame, IHttp2Data
         return padding;
     }
 
-    public ByteBuf Content => ByteBufUtil.EnsureAccessible(content);
+    public ByteBuf Content()
+    {
+        return ByteBufUtil.EnsureAccessible(content);
+    }
 
     public int InitialFlowControlledBytes()
     {
@@ -113,17 +116,17 @@ public sealed class DefaultHttp2DataFrame : AbstractHttp2StreamFrame, IHttp2Data
 
     public DefaultHttp2DataFrame Copy()
     {
-        return Replace(Content.Copy());
+        return Replace(Content().Copy());
     }
 
     public DefaultHttp2DataFrame Duplicate()
     {
-        return Replace(Content.Duplicate());
+        return Replace(Content().Duplicate());
     }
 
     public DefaultHttp2DataFrame RetainedDuplicate()
     {
-        return Replace(Content.RetainedDuplicate());
+        return Replace(Content().RetainedDuplicate());
     }
 
     public DefaultHttp2DataFrame Replace(ByteBuf content)
@@ -131,7 +134,10 @@ public sealed class DefaultHttp2DataFrame : AbstractHttp2StreamFrame, IHttp2Data
         return new DefaultHttp2DataFrame(content, endStream, padding);
     }
 
-    public int RefCnt => content.RefCnt;
+    public int RefCnt()
+    {
+        return content.RefCnt();
+    }
 
     public bool Release()
     {
@@ -241,7 +247,7 @@ public sealed class DefaultHttp2DataFrame : AbstractHttp2StreamFrame, IHttp2Data
         }
 
         DefaultHttp2DataFrame other = (DefaultHttp2DataFrame) o;
-        return base.Equals(other) && content.Equals(other.Content)
+        return base.Equals(other) && content.Equals(other.Content())
             && endStream == other.endStream && padding == other.padding;
     }
 

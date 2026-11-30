@@ -30,13 +30,15 @@ public interface IAddressedEnvelope<out T, out TAddress> : IReferenceCounted whe
     /**
      * Returns the message wrapped by this envelope message.
      */
-    T Content { get; }
+    T Content();
+
     /**
      * Returns the address of the sender of this message.
      */
-    TAddress Sender { get; }
+    TAddress Sender();
+
     /**
      * Returns the address of the recipient of this message.
      */
-    TAddress Recipient { get; }
+    TAddress Recipient();
 }

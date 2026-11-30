@@ -97,7 +97,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         private AdaptiveChunkAllocation Allocate(int capacity)
         {
             AdaptiveChunkAllocation allocation = (_allocation != null && _reallocate != null
-                ? _reallocate(capacity, MaxCapacity, _allocation) : _allocate(capacity, MaxCapacity))
+                ? _reallocate(capacity, MaxCapacity(), _allocation) : _allocate(capacity, MaxCapacity()))
                 ?? throw new InvalidOperationException("The adaptive storage binding did not supply an allocation.");
             if (allocation.Length >= capacity)
             {
@@ -114,25 +114,25 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
             return _allocation.Allocator;
         }
-        public override bool IsDirect
-        {
-            get
-            {
-                EnsureAccessible();
 
-                return _allocation.IsDirect;
-            }
-        }
-        public override bool IsContiguous
+        public override bool IsDirect()
         {
-            get
-            {
-                EnsureAccessible();
+            EnsureAccessible();
 
-                return _allocation.Root.IsContiguous;
-            }
+            return _allocation.IsDirect;
         }
-        public override int MaxFastWritableBytes => Math.Min(_maxFastCapacity, MaxCapacity) - WriterIndex;
+
+        public override bool IsContiguous()
+        {
+            EnsureAccessible();
+
+            return _allocation.Root.IsContiguous();
+        }
+
+        public override int MaxFastWritableBytes()
+        {
+            return Math.Min(_maxFastCapacity, MaxCapacity()) - WriterIndex();
+        }
 
         // setBytes(...) will take care of checking the indices.
         protected override Memory<byte> GetMemoryCore(int index, int length)
@@ -147,50 +147,52 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             return _allocation.AcquireLease();
         }
 
-        public override int Capacity
+        public override int Capacity()
         {
-            get => _length;
-            set
+            return _length;
+        }
+
+        public override ByteBuf Capacity(int value)
+        {
+            using var events = BufferAllocatorEventSource.Log.BeginOperation();
+            CheckNewCapacity(value);
+
+            if (_length <= value && value <= _allocation.Length)
             {
-                using var events = BufferAllocatorEventSource.Log.BeginOperation();
-                CheckNewCapacity(value);
-
-                if (_length <= value && value <= _allocation.Length)
-                {
-                    _length = value;
-                    return;
-                }
-
-                if (value < _length)
-                {
-                    _length = value;
-                    TrimIndicesToCapacity(value);
-                    return;
-                }
-
-                // Reallocation required.
-                BufferAllocatorEventSource.Log.Reallocated(CaptureEvent(BufferAllocatorEventSource.Keywords.ReallocateBuffer), value);
-                AdaptiveChunkAllocation previous = _allocation;
-                AdaptiveChunkAllocation replacement = Allocate(value);
-
-                try
-                {
-                    // Copy before publishing the replacement. On failure the old region, contents and indexes must
-                    // remain usable.
-                    previous.Root.GetBytes(previous.Offset, replacement.Memory.Span[.._length]);
-                }
-                catch
-                {
-                    replacement.Release();
-                    throw;
-                }
-
-                _allocation = replacement;
-                _maxFastCapacity = replacement.Length;
                 _length = value;
-                BufferAllocatorEventSource.Log.Allocated(CaptureEvent(BufferAllocatorEventSource.Keywords.AllocateBuffer));
-                previous.Release();
+                return this;
             }
+
+            if (value < _length)
+            {
+                _length = value;
+                TrimIndicesToCapacity(value);
+                return this;
+            }
+
+            // Reallocation required.
+            BufferAllocatorEventSource.Log.Reallocated(CaptureEvent(BufferAllocatorEventSource.Keywords.ReallocateBuffer), value);
+            AdaptiveChunkAllocation previous = _allocation;
+            AdaptiveChunkAllocation replacement = Allocate(value);
+
+            try
+            {
+                // Copy before publishing the replacement. On failure the old region, contents and indexes must
+                // remain usable.
+                previous.Root.GetBytes(previous.Offset, replacement.Memory.Span[.._length]);
+            }
+            catch
+            {
+                replacement.Release();
+                throw;
+            }
+
+            _allocation = replacement;
+            _maxFastCapacity = replacement.Length;
+            _length = value;
+            BufferAllocatorEventSource.Log.Allocated(CaptureEvent(BufferAllocatorEventSource.Keywords.AllocateBuffer));
+            previous.Release();
+            return this;
         }
 
         public override ByteBuf Copy(int index, int length)
@@ -324,7 +326,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             }
         }
         internal IByteBufAllocator Allocator => _chunk.Allocator;
-        internal bool IsDirect => _chunk.IsDirect;
+        internal bool IsDirect => _chunk.IsDirect();
         internal bool IsPooled => _chunk.Pooled;
         internal bool IsThreadLocal { get; }
         internal bool CurrentThreadLocalAssociation => _chunk.IsThreadLocal;
@@ -474,12 +476,12 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
         internal BuddyChunk(ByteBuf @delegate, ChunkRegistry chunkRegistry) : base(@delegate, chunkRegistry, true)
         {
-            if (Capacity < MIN_BUDDY_SIZE || Capacity > 8 * 1024 * 1024 || !BitOperations.IsPow2(Capacity))
+            if (Capacity() < MIN_BUDDY_SIZE || Capacity() > 8 * 1024 * 1024 || !BitOperations.IsPow2(Capacity()))
             {
                 throw new ArgumentOutOfRangeException("capacity");
             }
 
-            _freeListCapacity = Capacity / MIN_BUDDY_SIZE;
+            _freeListCapacity = Capacity() / MIN_BUDDY_SIZE;
             int maxShift = BitOperations.TrailingZeroCount((uint)_freeListCapacity);
             Debug.Assert(maxShift <= 30); // The top 2 bits are used for marking.
             // At most half of tree (all leaf nodes) can be freed.
@@ -575,26 +577,26 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             Release();
         }
 
-        internal override int RemainingCapacity
+        internal override int RemainingCapacity()
         {
-            get
+            int capacityInFreeList = 0;
+
+            if (!_freeList.IsEmpty)
             {
-                int capacityInFreeList = 0;
-
-                if (!_freeList.IsEmpty)
+                // A concurrent snapshot, like weakPeekReduce, is not a transaction with allocation.
+                foreach (int entry in _freeList)
                 {
-                    // A concurrent snapshot, like weakPeekReduce, is not a transaction with allocation.
-                    foreach (int entry in _freeList)
-                    {
-                        capacityInFreeList += UnpackSize(entry);
-                    }
+                    capacityInFreeList += UnpackSize(entry);
                 }
-
-                return base.RemainingCapacity + capacityInFreeList;
             }
+
+            return base.RemainingCapacity() + capacityInFreeList;
         }
 
-        internal override bool HasUnprocessedFreelistEntries => !_freeList.IsEmpty;
+        internal override bool HasUnprocessedFreelistEntries()
+        {
+            return !_freeList.IsEmpty;
+        }
 
         internal override void ProcessFreelistEntries()
         {
@@ -702,7 +704,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
         public override string ToString()
         {
-            int capacity = Capacity;
+            int capacity = Capacity();
             int remaining = capacity - AllocatedBytes;
             return string.Create(CultureInfo.InvariantCulture,
                 $"BuddyChunk[capacity: {capacity}, remaining: {remaining}, free list: {_freeList.Count}]");
@@ -714,16 +716,19 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
     {
         private long _totalCapacity;
 
-        internal long TotalCapacity => Volatile.Read(ref _totalCapacity);
+        internal long TotalCapacity()
+        {
+            return Volatile.Read(ref _totalCapacity);
+        }
 
         internal void Add(Chunk chunk)
         {
-            Interlocked.Add(ref _totalCapacity, chunk.Capacity);
+            Interlocked.Add(ref _totalCapacity, chunk.Capacity());
         }
 
         internal void Remove(Chunk chunk)
         {
-            Interlocked.Add(ref _totalCapacity, -chunk.Capacity);
+            Interlocked.Add(ref _totalCapacity, -chunk.Capacity());
         }
     }
 
@@ -744,8 +749,18 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         // Thread-local magazines have no allocation lock, as in the source's event metadata.
         internal bool IsThreadLocal => _magazine != null ? _magazine.AllocationLock == null : FallbackThreadLocal;
         protected int AllocatedBytes;
-        internal int Capacity { get; }
-        internal bool IsDirect { get; }
+        private readonly int _capacity;
+        private readonly bool _isDirect;
+        internal int Capacity()
+        {
+            return _capacity;
+        }
+
+        internal bool IsDirect()
+        {
+            return _isDirect;
+        }
+
         internal bool Pooled { get; }
         internal int RefCnt => ReferenceCountUpdater.GetCount(ref _refCnt);
         internal ByteBuf Root => Storage;
@@ -768,15 +783,15 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         {
             ArgumentNullException.ThrowIfNull(@delegate);
             ArgumentNullException.ThrowIfNull(chunkRegistry);
-            if (@delegate.RefCnt != 1)
+            if (@delegate.RefCnt() != 1)
             {
                 throw new ArgumentException("The raw chunk delegate must have one live reference.", nameof(@delegate));
             }
 
             _delegate = @delegate;
             _chunkRegistry = chunkRegistry;
-            Capacity = @delegate.Capacity;
-            IsDirect = @delegate.IsDirect;
+            _capacity = @delegate.Capacity();
+            _isDirect = @delegate.IsDirect();
             Pooled = pooled;
         }
 
@@ -896,7 +911,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         {
             ThrowIfRetired();
             ArgumentOutOfRangeException.ThrowIfNegative(startingCapacity);
-            if (startingCapacity > Capacity - AllocatedBytes)
+            if (startingCapacity > Capacity() - AllocatedBytes)
             {
                 return null;
             }
@@ -920,9 +935,15 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             }
         }
 
-        internal virtual int RemainingCapacity => Capacity - AllocatedBytes;
+        internal virtual int RemainingCapacity()
+        {
+            return Capacity() - AllocatedBytes;
+        }
 
-        internal virtual bool HasUnprocessedFreelistEntries => false;
+        internal virtual bool HasUnprocessedFreelistEntries()
+        {
+            return false;
+        }
 
         internal virtual void ProcessFreelistEntries()
         {
@@ -935,7 +956,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
         bool OfferChunk(Chunk chunk);
 
-        bool IsEmpty { get; }
+        bool IsEmpty();
     }
 
     // Cached chunks are detached from magazines: no readInitInto can happen, so segment count
@@ -987,7 +1008,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
         public abstract void Dispose();
 
-        public abstract bool IsEmpty { get; }
+        public abstract bool IsEmpty();
 
         // Visible for testing: triggers a purge scan bypassing the budget counter.
         internal abstract SizeClassedChunk ForcePurge();
@@ -1188,16 +1209,14 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             _chunkReuseQueue = chunkReuseQueue;
         }
 
-        public bool IsEmpty
+        public bool IsEmpty()
         {
-            get
+            lock (_sync)
             {
-                lock (_sync)
-                {
-                    return _count == 0;
-                }
+                return _count == 0;
             }
         }
+
         internal int Count
         {
             get
@@ -1275,7 +1294,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
                 {
                     Remove(key, ceiling);
                     Chunk chunk = ceiling;
-                    if (chunk.HasUnprocessedFreelistEntries)
+                    if (chunk.HasUnprocessedFreelistEntries())
                     {
                         chunk.ProcessFreelistEntries();
                     }
@@ -1289,11 +1308,11 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
                 foreach (var entry in Entries())
                 {
                     Chunk chunk = entry.Chunk;
-                    if (chunk.HasUnprocessedFreelistEntries)
+                    if (chunk.HasUnprocessedFreelistEntries())
                     {
                         Remove(entry.Key, chunk);
                         chunk.ProcessFreelistEntries();
-                        int remainingCapacity = chunk.RemainingCapacity;
+                        int remainingCapacity = chunk.RemainingCapacity();
                         if (remainingCapacity >= size &&
                                 (bestChunk == null || remainingCapacity > bestRemainingCapacity))
                         {
@@ -1327,7 +1346,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
                     return false;
                 }
 
-                Put(chunk.RemainingCapacity, chunk);
+                Put(chunk.RemainingCapacity(), chunk);
 
                 int size = _count;
 
@@ -1691,7 +1710,10 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         return Allocate(size, maxCapacity, into);
     }
 
-    internal long UsedMemory => _chunkRegistry.TotalCapacity;
+    internal long UsedMemory()
+    {
+        return _chunkRegistry.TotalCapacity();
+    }
 
     public void Dispose()
     {
@@ -1883,7 +1905,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
             try
             {
-                int remainingCapacity = curr.RemainingCapacity;
+                int remainingCapacity = curr.RemainingCapacity();
                 int startingCapacity = _chunkController.ComputeBufferCapacity(
                         size, maxCapacity, true /* never update stats as we don't hold the magazine lock */);
 
@@ -1902,7 +1924,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             finally
             {
                 // Restore ownership even if reservation initialization throws.
-                if (curr.RemainingCapacity >= RETIRE_CAPACITY)
+                if (curr.RemainingCapacity() >= RETIRE_CAPACITY)
                 {
                     TransferToNextInLineOrRelease(curr);
                 }
@@ -1920,7 +1942,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             if (curr != null)
             {
                 AdaptiveChunkAllocation success = curr.TryAllocate(startingCapacity);
-                int remainingCapacity = curr.RemainingCapacity;
+                int remainingCapacity = curr.RemainingCapacity();
                 if (success == null && remainingCapacity > 0)
                 {
                     _current = null;
@@ -1962,7 +1984,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
                 try
                 {
-                    int remainingCapacity = curr.RemainingCapacity;
+                    int remainingCapacity = curr.RemainingCapacity();
                     AdaptiveChunkAllocation allocated;
                     if (remainingCapacity > startingCapacity &&
                             (allocated = curr.TryAllocate(startingCapacity)) != null)
@@ -2001,7 +2023,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             {
                 curr.AttachToMagazine(this);
 
-                int remainingCapacity = curr.RemainingCapacity;
+                int remainingCapacity = curr.RemainingCapacity();
                 if (remainingCapacity == 0 || remainingCapacity < size)
                 {
                     // Check if we either retain the chunk in the nextInLine cache or releasing it.
@@ -2024,7 +2046,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
             try
             {
-                int remainingCapacity = curr.RemainingCapacity;
+                int remainingCapacity = curr.RemainingCapacity();
                 if (remainingCapacity > startingCapacity)
                 {
                     AdaptiveChunkAllocation success = curr.TryAllocate(startingCapacity);
@@ -2064,7 +2086,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             }
 
             object next = Volatile.Read(ref _nextInLine);
-            if (next is Chunk nextChunk && chunk.RemainingCapacity > nextChunk.RemainingCapacity)
+            if (next is Chunk nextChunk && chunk.RemainingCapacity() > nextChunk.RemainingCapacity())
             {
                 if (ReferenceEquals(Interlocked.CompareExchange(ref _nextInLine, chunk, nextChunk), nextChunk))
                 {
@@ -2256,7 +2278,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
                 return false;
             }
 
-            if (chunk.HasUnprocessedFreelistEntries)
+            if (chunk.HasUnprocessedFreelistEntries())
             {
                 chunk.ProcessFreelistEntries();
             }
@@ -2367,16 +2389,14 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             _chunkPurgeThreshold = chunkPurgeThreshold;
         }
 
-        public override bool IsEmpty
+        public override bool IsEmpty()
         {
-            get
+            lock (_sync)
             {
-                lock (_sync)
-                {
-                    return _queue.Count == 0;
-                }
+                return _queue.Count == 0;
             }
         }
+
         internal int Count
         {
             get
@@ -2424,14 +2444,14 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             {
                 return null;
             }
-            if (first.PurgeEpoch == 0 && first.HasRemainingCapacity)
+            if (first.PurgeEpoch == 0 && first.HasRemainingCapacity())
             {
                 return first;
             }
 
             long generation = _scanGeneration = unchecked(_scanGeneration + 1);
             first.LastScanGeneration = generation;
-            if (first.HasRemainingCapacity)
+            if (first.HasRemainingCapacity())
             {
                 return ScanForCapacitySlow(generation, first);
             }
@@ -2451,7 +2471,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
                     break;
                 }
 
-                if (chunk.HasRemainingCapacity)
+                if (chunk.HasRemainingCapacity())
                 {
                     if (chunk.PurgeEpoch == 0)
                     {
@@ -2517,7 +2537,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
                 retained++;
 
-                if (chunk.HasFullCapacity)
+                if (chunk.HasFullCapacity())
                 {
                     chunk.PurgeEpoch = unchecked(chunk.PurgeEpoch + 1);
 
@@ -2532,7 +2552,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
                     chunk.PurgeEpoch = 0;
                 }
 
-                int remaining = chunk.RemainingCapacity;
+                int remaining = chunk.RemainingCapacity();
                 if (remaining > 0)
                 {
                     if (!OfferOrDeallocate(chunk, generation))
@@ -2679,13 +2699,13 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         internal SizeClassedChunk(ByteBuf @delegate, ChunkRegistry chunkRegistry, int segmentSize,
             bool threadLocal = false) : base(@delegate, chunkRegistry, true)
         {
-            if (Array.IndexOf(SIZE_CLASSES, segmentSize) < 0 || segmentSize > Capacity)
+            if (Array.IndexOf(SIZE_CLASSES, segmentSize) < 0 || segmentSize > Capacity())
             {
                 throw new ArgumentOutOfRangeException(nameof(segmentSize));
             }
 
             _segmentSize = segmentSize;
-            _segments = Capacity / segmentSize;
+            _segments = Capacity() / segmentSize;
 
             if (!threadLocal)
             {
@@ -2727,7 +2747,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             int segmentsCount = _segments;
             // The source stack starts at chunkSize, so an indivisible tail shifts
             // all local offsets by the remainder; shared FIFO offsets start at zero.
-            int segmentOffset = Capacity;
+            int segmentOffset = Capacity();
             int[] offsets = new int[segmentsCount];
 
             for (int i = 0; i < segmentsCount; i++)
@@ -2802,49 +2822,40 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         // this can be used by the ConcurrentQueueChunkCache to find the first buffer to use:
         // it doesn't update the remaining capacity and it's not consider a single segmentSize
         // case as not suitable to be reused
-        internal bool HasRemainingCapacity
+        internal bool HasRemainingCapacity()
         {
-            get
+            CheckOwner();
+            int remaining = base.RemainingCapacity();
+            if (remaining > 0)
             {
-                CheckOwner();
-                int remaining = base.RemainingCapacity;
-                if (remaining > 0)
-                {
-                    return true;
-                }
-                if (_localFreeList != null)
-                {
-                    return !_localFreeList.IsEmpty();
-                }
-
-                return !_externalFreeList.IsEmpty;
+                return true;
             }
+            if (_localFreeList != null)
+            {
+                return !_localFreeList.IsEmpty();
+            }
+
+            return !_externalFreeList.IsEmpty;
         }
 
-        internal bool HasFullCapacity
+        internal bool HasFullCapacity()
         {
-            get
+            CheckOwner();
+            int free = _externalFreeList.Count;
+            IntStack local = _localFreeList;
+            if (local != null)
             {
-                CheckOwner();
-                int free = _externalFreeList.Count;
-                IntStack local = _localFreeList;
-                if (local != null)
-                {
-                    free += local.Size();
-                }
-
-                return free == _segments;
+                free += local.Size();
             }
+
+            return free == _segments;
         }
 
-        internal override int RemainingCapacity
+        internal override int RemainingCapacity()
         {
-            get
-            {
-                CheckOwner();
-                int remaining = base.RemainingCapacity;
-                return remaining > _segmentSize ? remaining : UpdateRemainingCapacity(remaining);
-            }
+            CheckOwner();
+            int remaining = base.RemainingCapacity();
+            return remaining > _segmentSize ? remaining : UpdateRemainingCapacity(remaining);
         }
 
         private int UpdateRemainingCapacity(int snapshotted)
@@ -2859,7 +2870,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             int updated = freeSegments * _segmentSize;
             if (updated != snapshotted)
             {
-                AllocatedBytes = Capacity - updated;
+                AllocatedBytes = Capacity() - updated;
             }
 
             return updated;
@@ -3115,7 +3126,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             if (_notEmptyCount > 0)
             {
                 SizeClassedChunk chunk = _chunks[_head];
-                Debug.Assert(chunk.HasRemainingCapacity);
+                Debug.Assert(chunk.HasRemainingCapacity());
                 chunk.PurgeEpoch = 0;
                 _chunks[_head] = null;
                 _head = (_head + 1) & (_chunks.Length - 1);
@@ -3136,7 +3147,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             for (int i = 0; i < emptyCount; i++)
             {
                 SizeClassedChunk chunk = _chunks[pos];
-                if (chunk.HasRemainingCapacity)
+                if (chunk.HasRemainingCapacity())
                 {
                     chunk.PurgeEpoch = 0;
                     int lastIdx = (_tail - 1) & mask;
@@ -3165,7 +3176,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
                 SizeClassedChunk chunk = _chunks[readIdx];
                 if (chunk.PurgeEpoch > 0)
                 {
-                    Debug.Assert(chunk.HasFullCapacity);
+                    Debug.Assert(chunk.HasFullCapacity());
                     chunk.PurgeEpoch = unchecked(chunk.PurgeEpoch + 1);
 
                     if (chunk.PurgeEpoch > _chunkPurgeThreshold && survivors > PurgeRetentionFloor)
@@ -3176,7 +3187,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
                         continue;
                     }
                 }
-                else if (chunk.HasFullCapacity)
+                else if (chunk.HasFullCapacity())
                 {
                     chunk.PurgeEpoch = 1;
                 }
@@ -3207,7 +3218,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             while (lo <= hi)
             {
                 int loIdx = (_head + lo) & mask;
-                if (_chunks[loIdx].HasRemainingCapacity)
+                if (_chunks[loIdx].HasRemainingCapacity())
                 {
                     lo++;
                 }
@@ -3317,7 +3328,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
                 SizeClassedChunk c = _chunks[(_head + i) & mask];
                 string region = i < _notEmptyCount ? "notEmpty" : "empty";
-                string actual = c == null ? "null" : c.HasRemainingCapacity ? "hasCap" : "noCap";
+                string actual = c == null ? "null" : c.HasRemainingCapacity() ? "hasCap" : "noCap";
                 sb.Append('[').Append(region).Append(':').Append(actual)
                     .Append(",ep=").Append((c == null ? -1 : c.PurgeEpoch).ToString(CultureInfo.InvariantCulture)).Append(']');
             }
@@ -3344,6 +3355,9 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             _notEmptyCount = 0;
         }
 
-        public override bool IsEmpty => _count == 0;
+        public override bool IsEmpty()
+        {
+            return _count == 0;
+        }
     }
 }

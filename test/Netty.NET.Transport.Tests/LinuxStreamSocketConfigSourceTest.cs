@@ -36,8 +36,8 @@ public class LinuxStreamSocketConfigSourceTest
 
             try
             {
-                Assert.True(channel.Config.SetOption(ChannelOption.TCP_NOTSENT_LOWAT, expected));
-                Assert.Equal(expected, Get(channel.Config, ChannelOption.TCP_NOTSENT_LOWAT));
+                Assert.True(channel.Config().SetOption(ChannelOption.TCP_NOTSENT_LOWAT, expected));
+                Assert.Equal(expected, Get(channel.Config(), ChannelOption.TCP_NOTSENT_LOWAT));
             }
             catch (SocketException error) when (error.SocketErrorCode is SocketError.ProtocolOption or SocketError.OperationNotSupported)
             {
@@ -53,7 +53,7 @@ public class LinuxStreamSocketConfigSourceTest
     {
         return WithChannel(channel =>
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => channel.Config.SetOption(ChannelOption.TCP_NOTSENT_LOWAT, (long)uint.MaxValue + 1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => channel.Config().SetOption(ChannelOption.TCP_NOTSENT_LOWAT, (long)uint.MaxValue + 1));
             return Task.CompletedTask;
         });
     }
@@ -63,7 +63,7 @@ public class LinuxStreamSocketConfigSourceTest
     {
         return WithChannel(channel =>
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => channel.Config.SetOption(ChannelOption.TCP_NOTSENT_LOWAT, -1L));
+            Assert.Throws<ArgumentOutOfRangeException>(() => channel.Config().SetOption(ChannelOption.TCP_NOTSENT_LOWAT, -1L));
             return Task.CompletedTask;
         });
     }
@@ -73,10 +73,10 @@ public class LinuxStreamSocketConfigSourceTest
     {
         return WithChannel(channel =>
         {
-            Assert.True(channel.Config.SetOption(ChannelOption.TCP_CORK, false));
-            Assert.False(Get(channel.Config, ChannelOption.TCP_CORK));
-            Assert.True(channel.Config.SetOption(ChannelOption.TCP_CORK, true));
-            Assert.True(Get(channel.Config, ChannelOption.TCP_CORK));
+            Assert.True(channel.Config().SetOption(ChannelOption.TCP_CORK, false));
+            Assert.False(Get(channel.Config(), ChannelOption.TCP_CORK));
+            Assert.True(channel.Config().SetOption(ChannelOption.TCP_CORK, true));
+            Assert.True(Get(channel.Config(), ChannelOption.TCP_CORK));
             return Task.CompletedTask;
         });
     }
@@ -86,10 +86,10 @@ public class LinuxStreamSocketConfigSourceTest
     {
         return WithChannel(channel =>
         {
-            Assert.True(channel.Config.SetOption(ChannelOption.TCP_QUICKACK, false));
-            Assert.False(Get(channel.Config, ChannelOption.TCP_QUICKACK));
-            Assert.True(channel.Config.SetOption(ChannelOption.TCP_QUICKACK, true));
-            Assert.True(Get(channel.Config, ChannelOption.TCP_QUICKACK));
+            Assert.True(channel.Config().SetOption(ChannelOption.TCP_QUICKACK, false));
+            Assert.False(Get(channel.Config(), ChannelOption.TCP_QUICKACK));
+            Assert.True(channel.Config().SetOption(ChannelOption.TCP_QUICKACK, true));
+            Assert.True(Get(channel.Config(), ChannelOption.TCP_QUICKACK));
             return Task.CompletedTask;
         });
     }
@@ -104,7 +104,7 @@ public class LinuxStreamSocketConfigSourceTest
         return WithChannel(async channel =>
         {
             await channel.CloseAsync();
-            Assert.Throws<ObjectDisposedException>(() => channel.Config.SetOption(ChannelOption.SO_LINGER, 0));
+            Assert.Throws<ObjectDisposedException>(() => channel.Config().SetOption(ChannelOption.SO_LINGER, 0));
         });
     }
 
@@ -114,7 +114,7 @@ public class LinuxStreamSocketConfigSourceTest
         return WithChannel(async channel =>
         {
             await channel.CloseAsync();
-            Assert.Throws<ObjectDisposedException>(() => channel.Config.TryGetOption(ChannelOption.SO_LINGER, out _));
+            Assert.Throws<ObjectDisposedException>(() => channel.Config().TryGetOption(ChannelOption.SO_LINGER, out _));
         });
     }
 
@@ -123,7 +123,7 @@ public class LinuxStreamSocketConfigSourceTest
     {
         return WithChannel(channel =>
         {
-            Assert.NotEmpty(channel.Config.GetOptions());
+            Assert.NotEmpty(channel.Config().GetOptions());
             return Task.CompletedTask;
         });
     }

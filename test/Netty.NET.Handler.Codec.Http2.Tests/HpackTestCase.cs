@@ -223,7 +223,7 @@ internal sealed class HpackTestCase
             }
 
             hpackEncoder.EncodeHeaders(3 /* randomly chosen */, buffer, http2Headers, sensitivityDetector);
-            byte[] bytes = new byte[buffer.ReadableBytes];
+            byte[] bytes = new byte[buffer.ReadableBytes()];
             buffer.ReadBytes(bytes);
             return bytes;
         }

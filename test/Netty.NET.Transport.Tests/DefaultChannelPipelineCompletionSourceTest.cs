@@ -53,11 +53,11 @@ public class DefaultChannelPipelineCompletionSourceTest
             Task registered = channel.RegisterAsync(group.Next());
             // CLR Task continuations do not carry a Netty promise executor. Explicitly regain the registered
             // owner before executing the original listener body and its immediate HandlerAdded assertion.
-            await registered.ContinueWith(completion => channel.EventLoop.SubmitAsync(() =>
+            await registered.ContinueWith(completion => channel.EventLoop().SubmitAsync(() =>
             {
                 completion.GetAwaiter().GetResult();
                 var handler = new ListenerAdded(captured);
-                channel.Pipeline.AddLast(handler);
+                channel.Pipeline().AddLast(handler);
 
                 if (!handler.Added)
                 {
@@ -66,7 +66,7 @@ public class DefaultChannelPipelineCompletionSourceTest
                 }
 
                 // This event must be captured by the added handler.
-                channel.Pipeline.FireUserEventTriggered(value);
+                channel.Pipeline().FireUserEventTriggered(value);
             }), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default).Unwrap();
             Assert.Same(value, await captured.Task.WaitAsync(token));
         }
@@ -81,7 +81,7 @@ public class DefaultChannelPipelineCompletionSourceTest
     public async Task TestSkipHandlerMethodsIfAnnotated()
     {
         var channel = new EmbeddedChannel(true);
-        var pipeline = channel.Pipeline;
+        var pipeline = channel.Pipeline();
         var outbound = new OutboundCalledHandler();
         var skip = new SkipHandler();
         var inbound = new InboundCalledHandler();

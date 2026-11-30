@@ -160,7 +160,7 @@ public class BrotliDecoderTest : IDisposable
         ByteBuf output = ReadDecompressed(channel);
         try
         {
-            Assert.Equal(original.Length, output.ReadableBytes);
+            Assert.Equal(original.Length, output.ReadableBytes());
             Assert.Equal(-1, output.ForEachByte(indexedByte => indexedByte == 0));
         }
         finally
@@ -192,7 +192,7 @@ public class BrotliDecoderTest : IDisposable
 
     private void TestDecompressionOfBatchedFlow(ByteBuf expected, ByteBuf data)
     {
-        int compressedLength = data.ReadableBytes;
+        int compressedLength = data.ReadableBytes();
         Random rng = new Random(RANDOM.Next());
         int written = 0, length = rng.Next(100);
         ByteBuf compressedBuf;

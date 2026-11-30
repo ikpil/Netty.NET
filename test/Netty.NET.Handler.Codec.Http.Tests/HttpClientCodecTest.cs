@@ -128,7 +128,7 @@ public class HttpClientCodecTest
             cb.Handler(new ClientInitializer(responseReceivedLatch));
 
             IChannel serverChannel = sb.BindAsync(new IPEndPoint(IPAddress.Any, 0)).GetAwaiter().GetResult();
-            int port = ((IPEndPoint) serverChannel.LocalAddress).Port;
+            int port = ((IPEndPoint) serverChannel.LocalAddress()).Port;
 
             Task<IChannel> ccf = cb.ConnectAsync(new IPEndPoint(NetUtil.LOCALHOST4, port));
             Assert.True(((IAsyncResult) ccf).AsyncWaitHandle.WaitOne() && ccf.IsCompletedSuccessfully);
@@ -156,13 +156,13 @@ public class HttpClientCodecTest
         protected override void InitChannel(IChannel ch)
         {
             // Don't use the HttpServerCodec, because we don't want to have content-length or anything added.
-            ch.Pipeline.AddLast(new HttpRequestDecoder(new HttpDecoderConfig()
+            ch.Pipeline().AddLast(new HttpRequestDecoder(new HttpDecoderConfig()
                     .SetMaxInitialLineLength(4096)
                     .SetMaxHeaderSize(8192)
                     .SetMaxChunkSize(8192)
                     .SetValidateHeaders(true)));
-            ch.Pipeline.AddLast(new HttpObjectAggregator(4096));
-            ch.Pipeline.AddLast(new ServerHandler());
+            ch.Pipeline().AddLast(new HttpObjectAggregator(4096));
+            ch.Pipeline().AddLast(new ServerHandler());
             serverChannelLatch.Signal();
         }
     }
@@ -172,8 +172,8 @@ public class HttpClientCodecTest
         protected override void ChannelRead0(IChannelHandlerContext ctx, IFullHttpRequest msg)
         {
             // This is just a simple demo...don't block in IO
-            Assert.IsAssignableFrom<ISocketChannel>(ctx.Channel);
-            ISocketChannel sChannel = (ISocketChannel) ctx.Channel;
+            Assert.IsAssignableFrom<ISocketChannel>(ctx.Channel());
+            ISocketChannel sChannel = (ISocketChannel) ctx.Channel();
             /**
              * The point of this test is to not add any content-length or content-encoding headers
              * and the client should still handle this.
@@ -207,9 +207,9 @@ public class HttpClientCodecTest
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast(new HttpClientCodec(4096, 8192, 8192, true));
-            ch.Pipeline.AddLast(new HttpObjectAggregator(4096));
-            ch.Pipeline.AddLast(new ClientHandler(responseReceivedLatch));
+            ch.Pipeline().AddLast(new HttpClientCodec(4096, 8192, 8192, true));
+            ch.Pipeline().AddLast(new HttpObjectAggregator(4096));
+            ch.Pipeline().AddLast(new ClientHandler(responseReceivedLatch));
         }
     }
 
@@ -386,7 +386,7 @@ public class HttpClientCodecTest
         Assert.Same(HttpVersion.HTTP_1_1, res.ProtocolVersion());
         Assert.Equal(HttpResponseStatus.SWITCHING_PROTOCOLS, res.Status());
         IHttpContent content = ch.ReadInbound<IHttpContent>();
-        Assert.Equal(16, content.Content.ReadableBytes);
+        Assert.Equal(16, content.Content().ReadableBytes());
         content.Release();
 
         Assert.False(ch.Finish());
@@ -409,7 +409,7 @@ public class HttpClientCodecTest
         Assert.Equal(HttpResponseStatus.PROCESSING, res.Status());
         IHttpContent content = ch.ReadInbound<IHttpContent>();
         // HTTP 102 is not allowed to have content.
-        Assert.Equal(0, content.Content.ReadableBytes);
+        Assert.Equal(0, content.Content().ReadableBytes());
         content.Release();
 
         Assert.False(ch.Finish());
@@ -439,7 +439,7 @@ public class HttpClientCodecTest
         Assert.Equal(HttpResponseStatus.PROCESSING, res.Status());
         IHttpContent content = ch.ReadInbound<IHttpContent>();
         // HTTP 102 is not allowed to have content.
-        Assert.Equal(0, content.Content.ReadableBytes);
+        Assert.Equal(0, content.Content().ReadableBytes());
         Assert.IsAssignableFrom<ILastHttpContent>(content);
         content.Release();
         res = ch.ReadInbound<IHttpResponse>();
@@ -449,7 +449,7 @@ public class HttpClientCodecTest
         Assert.Equal(5, res.Headers().GetInt(HttpHeaderNames.CONTENT_LENGTH));
         content = ch.ReadInbound<IHttpContent>();
         // ... but it is a HEAD request, so we get zero bytes.
-        Assert.Equal(0, content.Content.ReadableBytes);
+        Assert.Equal(0, content.Content().ReadableBytes());
         content.Release();
 
         Assert.True(ch.WriteOutbound(new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "/")));
@@ -463,7 +463,7 @@ public class HttpClientCodecTest
         Assert.Equal(HttpResponseStatus.OK, res.Status());
         content = ch.ReadInbound<IHttpContent>();
         // HTTP 200 has content.
-        Assert.Equal(8, content.Content.ReadableBytes);
+        Assert.Equal(8, content.Content().ReadableBytes());
         Assert.IsAssignableFrom<ILastHttpContent>(content);
         content.Release();
 
@@ -495,7 +495,7 @@ public class HttpClientCodecTest
         IHttpResponse response = channel.ReadInbound<IHttpResponse>();
         Assert.Equal(HttpResponseStatus.EARLY_HINTS, response.Status());
         ILastHttpContent last = channel.ReadInbound<ILastHttpContent>();
-        Assert.Equal(0, last.Content.ReadableBytes);
+        Assert.Equal(0, last.Content().ReadableBytes());
         last.Release();
 
         // Response 2: Actual response, with contents, to first GET request.
@@ -503,14 +503,14 @@ public class HttpClientCodecTest
         Assert.Equal(HttpResponseStatus.OK, response.Status());
         Assert.Equal(5, response.Headers().GetInt(HttpHeaderNames.CONTENT_LENGTH));
         last = channel.ReadInbound<ILastHttpContent>();
-        Assert.Equal(5, last.Content.ReadableBytes);
+        Assert.Equal(5, last.Content().ReadableBytes());
         last.Release();
 
         // Response 3: Actual response, with no contents, to second HEAD request.
         response = channel.ReadInbound<IHttpResponse>();
         Assert.Equal(HttpResponseStatus.OK, response.Status());
         last = channel.ReadInbound<ILastHttpContent>();
-        Assert.Equal(0, last.Content.ReadableBytes);
+        Assert.Equal(0, last.Content().ReadableBytes());
         last.Release();
 
         Assert.False(channel.Finish());
@@ -548,11 +548,11 @@ public class HttpClientCodecTest
         codec.PrepareUpgradeFrom(null);
 
         ByteBuf buffer = ch.Alloc().Buffer();
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
         Assert.True(ch.WriteOutbound(buffer));
         // buffer should pass through unchanged
         Assert.Same(buffer, ch.ReadOutbound<ByteBuf>());
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
 
         buffer.Release();
     }

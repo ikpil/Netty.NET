@@ -77,7 +77,7 @@ public class HttpCorsServerInitializer : ChannelInitializer<ISocketChannel>
     protected override void InitChannel(ISocketChannel ch)
     {
         CorsConfig corsConfig = CorsConfigBuilder.ForAnyOrigin().AllowNullOrigin().AllowCredentials().Build();
-        IChannelPipeline pipeline = ch.Pipeline;
+        IChannelPipeline pipeline = ch.Pipeline();
 
         if (sslCtx != null)
         {

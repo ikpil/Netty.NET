@@ -78,7 +78,7 @@ internal class PerFrameDeflateEncoder : DeflateEncoder
 
         return (msg is TextWebSocketFrame || msg is BinaryWebSocketFrame ||
                 msg is ContinuationWebSocketFrame) &&
-               wsFrame.Content.ReadableBytes > 0 &&
+               wsFrame.Content().ReadableBytes() > 0 &&
                (wsFrame.Rsv() & IWebSocketExtension.RSV1) == 0;
     }
 

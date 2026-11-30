@@ -92,7 +92,7 @@ internal sealed class OcspHttpHandler : ChannelDuplexHandler
                         "; Expected: 200");
             }
 
-            responseFuture.TrySetResult(new OcspResp(ByteBufUtil.GetBytes(response.Content)));
+            responseFuture.TrySetResult(new OcspResp(ByteBufUtil.GetBytes(response.Content())));
         }
         finally
         {
@@ -111,7 +111,7 @@ internal sealed class OcspHttpHandler : ChannelDuplexHandler
     {
         Task promise = base.WriteAsync(ctx, msg, cancellationToken);
         timeoutFuture = new CancellationTokenSource();
-        _ = ctx.Executor.ScheduleAsync(() =>
+        _ = ctx.Executor().ScheduleAsync(() =>
         {
             if (!responseFuture.Task.IsCompleted)
             {

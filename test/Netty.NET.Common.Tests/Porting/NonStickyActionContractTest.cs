@@ -46,7 +46,12 @@ public class NonStickyActionContractTest
         {
             throw new NotSupportedException();
         }
-        public override Task TerminationFuture => throw new NotSupportedException();
+
+        public override Task TerminationFuture()
+        {
+            throw new NotSupportedException();
+        }
+
         public override Task ShutdownGracefullyAsync(TimeSpan quietPeriod, TimeSpan timeout)
         {
             throw new NotSupportedException();

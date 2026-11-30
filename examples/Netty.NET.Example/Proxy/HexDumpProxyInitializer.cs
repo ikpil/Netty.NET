@@ -33,7 +33,7 @@ public class HexDumpProxyInitializer : ChannelInitializer<ISocketChannel>
 
     protected override void InitChannel(ISocketChannel ch)
     {
-        ch.Pipeline.AddLast(
+        ch.Pipeline().AddLast(
                 new LoggingHandler(LogLevel.INFO),
                 new HexDumpProxyFrontendHandler(remoteHost, remotePort));
     }

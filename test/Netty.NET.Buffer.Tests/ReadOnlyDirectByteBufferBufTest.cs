@@ -64,7 +64,7 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
     public void TestIsContiguous()
     {
         ByteBuf buf = Buffer(Allocate(4));
-        Assert.True(buf.IsContiguous);
+        Assert.True(buf.IsContiguous());
         buf.Release();
     }
 
@@ -379,7 +379,7 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
             {
-                buffer.GetBytes(buffer.ReaderIndex, nioBuffer.AsSpan());
+                buffer.GetBytes(buffer.ReaderIndex(), nioBuffer.AsSpan());
             });
         }
         finally
@@ -523,7 +523,7 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
 
         try
         {
-            Assert.True(buf.Duplicate().IsReadOnly);
+            Assert.True(buf.Duplicate().IsReadOnly());
         }
         finally
         {
@@ -538,7 +538,7 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
 
         try
         {
-            Assert.True(buf.Slice().IsReadOnly);
+            Assert.True(buf.Slice().IsReadOnly());
         }
         finally
         {
@@ -561,7 +561,7 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
     {
         Memory<byte> buffer = Allocate(24);
         ByteBuf buf = Buffer(buffer);
-        buf.WriterIndex = 8;
+        buf.WriterIndex(8);
 
         switch (param)
         {
@@ -571,8 +571,8 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
                 buf = buf.Duplicate();
                 break;
             case DerivedParam.Slice:
-                buf = buf.Slice(0, buf.Capacity);
-                buf.WriterIndex = 8;
+                buf = buf.Slice(0, buf.Capacity());
+                buf.WriterIndex(8);
                 break;
         }
 
@@ -739,7 +739,7 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
     public void TestReadOnlyRelease()
     {
         ByteBuf buf = Buffer(Allocate(8));
-        buf.WriterIndex = 4;
+        buf.WriterIndex(4);
         TestRelease(buf, buf.AsReadOnly());
     }
 
@@ -747,7 +747,7 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
     public void TestDuplicateRelease()
     {
         ByteBuf buf = Buffer(Allocate(8));
-        buf.WriterIndex = 4;
+        buf.WriterIndex(4);
         TestRelease(buf, buf.Duplicate());
     }
 
@@ -755,7 +755,7 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
     public void TestSliceRelease()
     {
         ByteBuf buf = Buffer(Allocate(8));
-        buf.WriterIndex = 4;
+        buf.WriterIndex(4);
         TestRelease(buf, buf.Slice());
     }
 
@@ -763,7 +763,7 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
     public void TestDuplicateDuplicateRelease()
     {
         ByteBuf buf = Buffer(Allocate(8));
-        buf.WriterIndex = 4;
+        buf.WriterIndex(4);
         TestRelease(buf, buf.Duplicate().Duplicate());
     }
 
@@ -771,7 +771,7 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
     public void TestDuplicateSliceRelease()
     {
         ByteBuf buf = Buffer(Allocate(8));
-        buf.WriterIndex = 4;
+        buf.WriterIndex(4);
         TestRelease(buf, buf.Duplicate().Duplicate());
     }
 
@@ -779,7 +779,7 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
     public void TestSliceDuplicateRelease()
     {
         ByteBuf buf = Buffer(Allocate(8));
-        buf.WriterIndex = 4;
+        buf.WriterIndex(4);
         TestRelease(buf, buf.Slice().Duplicate());
     }
 
@@ -787,15 +787,15 @@ public class ReadOnlyDirectByteBufferBufTest : IDisposable
     public void TestSliceSliceRelease()
     {
         ByteBuf buf = Buffer(Allocate(8));
-        buf.WriterIndex = 4;
+        buf.WriterIndex(4);
         TestRelease(buf, buf.Slice().Slice());
     }
 
     private static void TestRelease(ByteBuf parent, ByteBuf derived)
     {
-        Assert.Equal(1, parent.RefCnt);
+        Assert.Equal(1, parent.RefCnt());
         Assert.True(derived.Release());
-        Assert.Equal(0, parent.RefCnt);
+        Assert.Equal(0, parent.RefCnt());
     }
 
     [Fact]

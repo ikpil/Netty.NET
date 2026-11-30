@@ -78,7 +78,7 @@ public sealed class Http3ClientExample
 
             // Wait for the stream channel and quic channel to be closed (this will happen after we received the FIN).
             // After this is done we will close the underlying datagram channel.
-            await streamChannel.CloseFuture;
+            await streamChannel.CloseFuture();
 
             // After we received the response lets also close the underlying QUIC channel and datagram channel.
             await quicChannel.CloseAsync();
@@ -99,7 +99,7 @@ public sealed class Http3ClientExample
 
         protected override void ChannelRead(IChannelHandlerContext ctx, IHttp3DataFrame frame)
         {
-            Console.Error.Write(frame.Content.ToString(Encoding.ASCII));
+            Console.Error.Write(frame.Content().ToString(Encoding.ASCII));
             ReferenceCountUtil.Release(frame);
         }
 

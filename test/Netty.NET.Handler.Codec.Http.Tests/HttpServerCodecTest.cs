@@ -64,7 +64,7 @@ public class HttpServerCodecTest
             }
 
             empty = false;
-            totalBytesPolled += httpChunk.Content.ReadableBytes;
+            totalBytesPolled += httpChunk.Content().ReadableBytes();
             Assert.False(httpChunk is ILastHttpContent);
             httpChunk.Release();
         }
@@ -101,8 +101,8 @@ public class HttpServerCodecTest
         // Ensure the aggregator generates a full request.
         IFullHttpRequest req = ch.ReadInbound<IFullHttpRequest>();
         Assert.Equal("1", req.Headers().Get(HttpHeaderNames.CONTENT_LENGTH));
-        Assert.Equal(1, req.Content.ReadableBytes);
-        Assert.Equal((byte) 42, req.Content.ReadByte());
+        Assert.Equal(1, req.Content().ReadableBytes());
+        Assert.Equal((byte) 42, req.Content().ReadByte());
         req.Release();
 
         // But nothing more.
@@ -110,7 +110,7 @@ public class HttpServerCodecTest
 
         // Send the actual response.
         IFullHttpResponse res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.CREATED);
-        res.Content.WriteBytes(Encoding.UTF8.GetBytes("OK"));
+        res.Content().WriteBytes(Encoding.UTF8.GetBytes("OK"));
         res.Headers().SetInt(HttpHeaderNames.CONTENT_LENGTH, 2);
         ch.WriteOutbound(res);
 
@@ -135,7 +135,7 @@ public class HttpServerCodecTest
         IHttpRequest request = ch.ReadInbound<IHttpRequest>();
         Assert.Equal(HttpMethod.HEAD, request.Method());
         ILastHttpContent content = ch.ReadInbound<ILastHttpContent>();
-        Assert.False(content.Content.IsReadable());
+        Assert.False(content.Content().IsReadable());
         content.Release();
 
         IHttpResponse response = new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK);
@@ -167,7 +167,7 @@ public class HttpServerCodecTest
         IHttpRequest request = ch.ReadInbound<IHttpRequest>();
         Assert.Equal(HttpMethod.HEAD, request.Method());
         ILastHttpContent content = ch.ReadInbound<ILastHttpContent>();
-        Assert.False(content.Content.IsReadable());
+        Assert.False(content.Content().IsReadable());
         content.Release();
 
         IFullHttpResponse response = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK);
@@ -228,7 +228,7 @@ public class HttpServerCodecTest
 
         Assert.True(ch.WriteOutbound(response));
         // Channel should be closed after the response is written
-        Assert.False(ch.IsOpen);
+        Assert.False(ch.IsOpen());
 
         ReferenceCountUtil.Release(ch.ReadOutbound());
         Assert.False(ch.FinishAndReleaseAll());
@@ -518,7 +518,7 @@ public class HttpServerCodecTest
         IHttpRequest request = ch.ReadInbound<IHttpRequest>();
         Assert.Equal(HttpMethod.HEAD, request.Method());
         ILastHttpContent requestContent = ch.ReadInbound<ILastHttpContent>();
-        Assert.False(requestContent.Content.IsReadable());
+        Assert.False(requestContent.Content().IsReadable());
         requestContent.Release();
 
         // Write a 103 Early Hints interim response. The HEAD entry must stay in the queue.
@@ -558,13 +558,13 @@ public class HttpServerCodecTest
         IHttpRequest requestA = ch.ReadInbound<IHttpRequest>();
         Assert.Equal(HttpMethod.GET, requestA.Method());
         ILastHttpContent requestAContent = ch.ReadInbound<ILastHttpContent>();
-        Assert.False(requestAContent.Content.IsReadable());
+        Assert.False(requestAContent.Content().IsReadable());
         requestAContent.Release();
 
         IHttpRequest requestB = ch.ReadInbound<IHttpRequest>();
         Assert.Equal(HttpMethod.HEAD, requestB.Method());
         ILastHttpContent requestBContent = ch.ReadInbound<ILastHttpContent>();
-        Assert.False(requestBContent.Content.IsReadable());
+        Assert.False(requestBContent.Content().IsReadable());
         requestBContent.Release();
 
         // Send a 1xx interim response for /a. The queue must stay at [OTHER, HEAD].
@@ -603,7 +603,7 @@ public class HttpServerCodecTest
         IHttpRequest request = ch.ReadInbound<IHttpRequest>();
         Assert.Equal(HttpMethod.HEAD, request.Method());
         ILastHttpContent requestContent = ch.ReadInbound<ILastHttpContent>();
-        Assert.False(requestContent.Content.IsReadable());
+        Assert.False(requestContent.Content().IsReadable());
         requestContent.Release();
 
         IHttpResponse response = new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.SWITCHING_PROTOCOLS);
@@ -655,7 +655,7 @@ public class HttpServerCodecTest
             Assert.True(ch.WriteOutbound(new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK)));
             ReferenceCountUtil.Release(ch.ReadOutbound());
 
-            Assert.False(ch.IsActive);
+            Assert.False(ch.IsActive());
         }
         finally
         {

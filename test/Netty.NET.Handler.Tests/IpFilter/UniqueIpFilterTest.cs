@@ -43,8 +43,8 @@ public class UniqueIpFilterTest
                 Task<EmbeddedChannel> future2 = NewChannelAsync(barrier, executorService, ipFilter);
                 EmbeddedChannel ch1 = await future1;
                 EmbeddedChannel ch2 = await future2;
-                Assert.True(ch1.IsActive || ch2.IsActive);
-                Assert.False(ch1.IsActive && ch2.IsActive);
+                Assert.True(ch1.IsActive() || ch2.IsActive());
+                Assert.False(ch1.IsActive() && ch2.IsActive());
 
                 await ch1.CloseAsync(TestContext.Current.CancellationToken);
                 await ch2.CloseAsync(TestContext.Current.CancellationToken);
@@ -76,7 +76,7 @@ public class UniqueIpFilterTest
 
         protected override EndPoint RemoteAddress0()
         {
-            return IsActive ? new IPEndPoint(IPAddress.Parse("91.92.93.1"), 5421) : null;
+            return IsActive() ? new IPEndPoint(IPAddress.Parse("91.92.93.1"), 5421) : null;
         }
     }
 

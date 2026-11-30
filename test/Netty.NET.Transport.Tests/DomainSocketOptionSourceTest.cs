@@ -36,10 +36,10 @@ public class DomainSocketOptionSourceTest
         try
         {
             int before = socket.ReceiveBufferSize;
-            Assert.True(server.Config.TryGetOption(ChannelOption.SO_RCVBUF, out int configured));
+            Assert.True(server.Config().TryGetOption(ChannelOption.SO_RCVBUF, out int configured));
             Assert.Equal(before, configured);
-            server.Config.SetOption(ChannelOption.SO_RCVBUF, 1 + configured);
-            Assert.True(server.Config.TryGetOption(ChannelOption.SO_RCVBUF, out int after));
+            server.Config().SetOption(ChannelOption.SO_RCVBUF, 1 + configured);
+            Assert.True(server.Config().TryGetOption(ChannelOption.SO_RCVBUF, out int after));
             Assert.Equal(socket.ReceiveBufferSize, after);
             Assert.NotEqual(before, after);
         }
@@ -59,7 +59,7 @@ public class DomainSocketOptionSourceTest
 
         try
         {
-            server.Config.GetOptions();
+            server.Config().GetOptions();
         }
         finally
         {

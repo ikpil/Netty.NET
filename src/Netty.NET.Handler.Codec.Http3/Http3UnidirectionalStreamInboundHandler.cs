@@ -77,8 +77,8 @@ internal abstract class Http3UnidirectionalStreamInboundHandler : ByteToMessageD
             return;
         }
 
-        int len = Http3CodecUtils.NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex));
-        if (@in.ReadableBytes < len)
+        int len = Http3CodecUtils.NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex()));
+        if (@in.ReadableBytes() < len)
         {
             return;
         }
@@ -91,8 +91,8 @@ internal abstract class Http3UnidirectionalStreamInboundHandler : ByteToMessageD
                 InitControlStream(ctx);
                 break;
             case HTTP3_PUSH_STREAM_TYPE:
-                int pushIdLen = Http3CodecUtils.NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex));
-                if (@in.ReadableBytes < pushIdLen)
+                int pushIdLen = Http3CodecUtils.NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex()));
+                if (@in.ReadableBytes() < pushIdLen)
                 {
                     return;
                 }
@@ -120,11 +120,11 @@ internal abstract class Http3UnidirectionalStreamInboundHandler : ByteToMessageD
      */
     private void InitControlStream(IChannelHandlerContext ctx)
     {
-        if (ctx.Channel.Parent.Attr(REMOTE_CONTROL_STREAM).SetIfAbsent(true) == null)
+        if (ctx.Channel().Parent().Attr(REMOTE_CONTROL_STREAM).SetIfAbsent(true) == null)
         {
-            ctx.Pipeline.AddLast(localControlStreamHandler);
+            ctx.Pipeline().AddLast(localControlStreamHandler);
             // Replace this handler with the codec now.
-            ctx.Pipeline.Replace(this, null,
+            ctx.Pipeline().Replace(this, null,
                     codecFactory.NewCodec(Http3ControlStreamFrameTypeValidator.INSTANCE, NO_STATE,
                             NO_STATE, nonStandardSettingsValidator));
         }
@@ -139,7 +139,7 @@ internal abstract class Http3UnidirectionalStreamInboundHandler : ByteToMessageD
 
     private bool EnsureStreamNotExistsYet(IChannelHandlerContext ctx, AttributeKey<object> key)
     {
-        return ctx.Channel.Parent.Attr(key).SetIfAbsent(true) == null;
+        return ctx.Channel().Parent().Attr(key).SetIfAbsent(true) == null;
     }
 
     /**
@@ -158,7 +158,7 @@ internal abstract class Http3UnidirectionalStreamInboundHandler : ByteToMessageD
         if (EnsureStreamNotExistsYet(ctx, REMOTE_QPACK_ENCODER_STREAM))
         {
             // Just drop stuff on the floor as we dont support dynamic table atm.
-            ctx.Pipeline.Replace(this, null, qpackEncoderHandlerFactory());
+            ctx.Pipeline().Replace(this, null, qpackEncoderHandlerFactory());
         }
         else
         {
@@ -178,7 +178,7 @@ internal abstract class Http3UnidirectionalStreamInboundHandler : ByteToMessageD
     {
         if (EnsureStreamNotExistsYet(ctx, REMOTE_QPACK_DECODER_STREAM))
         {
-            ctx.Pipeline.Replace(this, null, qpackDecoderHandlerFactory());
+            ctx.Pipeline().Replace(this, null, qpackDecoderHandlerFactory());
         }
         else
         {
@@ -195,14 +195,17 @@ internal abstract class Http3UnidirectionalStreamInboundHandler : ByteToMessageD
      */
     private void InitUnknownStream(IChannelHandlerContext ctx, long streamType)
     {
-        ctx.Pipeline.Replace(this, null, unknownStreamHandlerFactory(streamType));
+        ctx.Pipeline().Replace(this, null, unknownStreamHandlerFactory(streamType));
     }
 
     internal sealed class ReleaseHandler : ChannelInboundHandlerAdapter
     {
         internal static readonly ReleaseHandler INSTANCE = new ReleaseHandler();
 
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {

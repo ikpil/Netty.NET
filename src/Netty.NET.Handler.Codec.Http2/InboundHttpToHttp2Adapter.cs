@@ -68,7 +68,7 @@ public class InboundHttpToHttp2Adapter : ChannelInboundHandlerAdapter
             }
 
             message.Headers().Set(HttpConversionUtil.ExtensionHeaderNames.SCHEME.Text(), HttpScheme.HTTP.Name());
-            bool hasContent = message.Content.IsReadable();
+            bool hasContent = message.Content().IsReadable();
             bool hasTrailers = !message.TrailingHeaders().IsEmpty();
             IHttp2Headers messageHeaders;
             IHttp2Headers trailers = null;
@@ -92,7 +92,7 @@ public class InboundHttpToHttp2Adapter : ChannelInboundHandlerAdapter
 
             if (hasContent)
             {
-                listener.OnDataRead(ctx, streamId, message.Content, 0, !hasTrailers);
+                listener.OnDataRead(ctx, streamId, message.Content(), 0, !hasTrailers);
             }
 
             if (hasTrailers)

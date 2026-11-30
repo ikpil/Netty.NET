@@ -55,7 +55,7 @@ public class DefaultHttp2PushPromiseFrameTest : IAsyncLifetime
                 .Channel<NioSocketChannel>()
                 .Handler(new ClientInitializer(clientHandler));
 
-         await bootstrap.ConnectAsync(channel.LocalAddress);
+         await bootstrap.ConnectAsync(channel.LocalAddress());
     }
 
     private sealed class ServerInitializer : ChannelInitializer<ISocketChannel>
@@ -69,7 +69,7 @@ public class DefaultHttp2PushPromiseFrameTest : IAsyncLifetime
 
         protected override void InitChannel(ISocketChannel ch)
         {
-            IChannelPipeline pipeline = ch.Pipeline;
+            IChannelPipeline pipeline = ch.Pipeline();
 
             Http2FrameCodec frameCodec = Http2FrameCodecBuilder.ForServer()
                     .AutoAckSettingsFrame(true)
@@ -92,7 +92,7 @@ public class DefaultHttp2PushPromiseFrameTest : IAsyncLifetime
 
         protected override void InitChannel(ISocketChannel ch)
         {
-            IChannelPipeline pipeline = ch.Pipeline;
+            IChannelPipeline pipeline = ch.Pipeline();
 
             Http2FrameCodec frameCodec = Http2FrameCodecBuilder.ForClient()
                     .AutoAckSettingsFrame(true)
@@ -268,11 +268,11 @@ public class DefaultHttp2PushPromiseFrameTest : IAsyncLifetime
                 {
                     if (dataFrame.Stream().Id() == 3)
                     {
-                        Assert.Equal("Meow", dataFrame.Content.ToString(Encoding.UTF8));
+                        Assert.Equal("Meow", dataFrame.Content().ToString(Encoding.UTF8));
                     }
                     else if (dataFrame.Stream().Id() == 2)
                     {
-                        Assert.Equal("Meow, I am Pushed via HTTP/2", dataFrame.Content.ToString(Encoding.UTF8));
+                        Assert.Equal("Meow, I am Pushed via HTTP/2", dataFrame.Content().ToString(Encoding.UTF8));
                     }
                     else
                     {

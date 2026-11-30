@@ -46,14 +46,14 @@ public class DefaultDnsRecordDecoder : IDnsRecordDecoder
 
     public T DecodeRecord<T>(ByteBuf @in) where T : IDnsRecord
     {
-        int startOffset = @in.ReaderIndex;
+        int startOffset = @in.ReaderIndex();
         string name = DecodeName(@in);
 
-        int endOffset = @in.WriterIndex;
-        if (endOffset - @in.ReaderIndex < 10)
+        int endOffset = @in.WriterIndex();
+        if (endOffset - @in.ReaderIndex() < 10)
         {
             // Not enough data
-            @in.ReaderIndex = startOffset;
+            @in.ReaderIndex(startOffset);
             return default;
         }
 
@@ -61,17 +61,17 @@ public class DefaultDnsRecordDecoder : IDnsRecordDecoder
         int aClass = @in.ReadUnsignedShort();
         long ttl = @in.ReadUnsignedInt();
         int length = @in.ReadUnsignedShort();
-        int offset = @in.ReaderIndex;
+        int offset = @in.ReaderIndex();
 
         if (endOffset - offset < length)
         {
             // Not enough data
-            @in.ReaderIndex = startOffset;
+            @in.ReaderIndex(startOffset);
             return default;
         }
 
         T record = (T) DecodeRecord(name, type, aClass, ttl, @in, offset, length);
-        @in.ReaderIndex = offset + length;
+        @in.ReaderIndex(offset + length);
         return record;
     }
 
@@ -142,7 +142,7 @@ public class DefaultDnsRecordDecoder : IDnsRecordDecoder
                         @in.Duplicate().SetIndex(offset + 2, offset + length));
 
                 // Build decompressed RDATA = [preference][expanded exchange name]
-                @out = @in.Alloc().Buffer(2 + exchange.ReadableBytes);
+                @out = @in.Alloc().Buffer(2 + exchange.ReadableBytes());
                 @out.WriteShort(pref);
                 @out.WriteBytes(exchange);
 

@@ -54,7 +54,7 @@ public abstract class DefaultHttp2RemoteFlowControllerTest
     {
         ctx.Setup(c => c.Flush()).Throws(FailException.ForFailure("forbidden"));
         SetChannelWritability(true);
-        channel.Setup(c => c.Config).Returns(config.Object);
+        channel.Setup(c => c.Config()).Returns(config.Object);
         executor.Setup(e => e.InEventLoop()).Returns(true);
 
         InitConnectionAndController();
@@ -1031,14 +1031,14 @@ public abstract class DefaultHttp2RemoteFlowControllerTest
     private void ResetCtx()
     {
         ctx.Reset();
-        ctx.Setup(c => c.Channel).Returns(channel.Object);
-        ctx.Setup(c => c.Executor).Returns(executor.Object);
+        ctx.Setup(c => c.Channel()).Returns(channel.Object);
+        ctx.Setup(c => c.Executor()).Returns(executor.Object);
     }
 
     private void SetChannelWritability(bool isWritable)
     {
-        channel.Setup(c => c.BytesBeforeUnwritable).Returns(isWritable ? long.MaxValue : 0);
-        channel.Setup(c => c.IsWritable).Returns(isWritable);
+        channel.Setup(c => c.BytesBeforeUnwritable()).Returns(isWritable ? long.MaxValue : 0);
+        channel.Setup(c => c.IsWritable()).Returns(isWritable);
 
         if (controller != null)
         {

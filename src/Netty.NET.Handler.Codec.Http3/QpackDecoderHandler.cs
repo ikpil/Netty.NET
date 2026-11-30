@@ -45,11 +45,11 @@ internal sealed class QpackDecoderHandler : ByteToMessageDecoder
 
         if (discard)
         {
-            @in.SkipBytes(@in.ReadableBytes);
+            @in.SkipBytes(@in.ReadableBytes());
             return;
         }
 
-        byte b = @in.GetByte(@in.ReaderIndex);
+        byte b = @in.GetByte(@in.ReaderIndex());
 
         // 4.4.1. Section Acknowledgment
         //

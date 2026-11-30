@@ -65,13 +65,13 @@ public sealed class Socks4ProxyHandler : ProxyHandler
 
     protected override void AddCodec(IChannelHandlerContext ctx)
     {
-        IChannelPipeline p = ctx.Pipeline;
-        string name = ctx.Name;
+        IChannelPipeline p = ctx.Pipeline();
+        string name = ctx.Name();
 
         Socks4ClientDecoder decoder = new Socks4ClientDecoder();
         p.AddBefore(name, null, decoder);
 
-        decoderName = p.Context(decoder).Name;
+        decoderName = p.Context(decoder).Name();
         encoderName = decoderName + ".encoder";
 
         p.AddBefore(name, encoderName, Socks4ClientEncoder.INSTANCE);
@@ -79,13 +79,13 @@ public sealed class Socks4ProxyHandler : ProxyHandler
 
     protected override void RemoveEncoder(IChannelHandlerContext ctx)
     {
-        IChannelPipeline p = ctx.Pipeline;
+        IChannelPipeline p = ctx.Pipeline();
         p.Remove(encoderName);
     }
 
     protected override void RemoveDecoder(IChannelHandlerContext ctx)
     {
-        IChannelPipeline p = ctx.Pipeline;
+        IChannelPipeline p = ctx.Pipeline();
         p.Remove(decoderName);
     }
 

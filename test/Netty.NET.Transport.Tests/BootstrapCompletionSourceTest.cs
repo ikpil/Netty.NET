@@ -55,8 +55,8 @@ public class BootstrapCompletionSourceTest
                 .ChildHandler(new ChannelInboundHandlerAdapter()).LocalAddress(new LocalAddress(typeof(BootstrapCompletionSourceTest).FullName));
             var future = bootstrap.BindAsync();
             Assert.False(future.IsCompleted);
-            Assert.True(channel.IsRegistered);
-            Assert.False(channel.IsActive);
+            Assert.True(channel.IsRegistered());
+            Assert.False(channel.IsActive());
             Assert.False(channel.BoundOnOwner);
             group.Producer.SetResult();
             bool success;
@@ -73,9 +73,9 @@ public class BootstrapCompletionSourceTest
 
             var queue = new Queue<bool>();
             // Task consumers explicitly regain their owner; Tasks do not inherit Netty Future listener affinity.
-            await channel.EventLoop.SubmitAsync(() =>
+            await channel.EventLoop().SubmitAsync(() =>
             {
-                queue.Enqueue(channel.EventLoop.InEventLoop(Thread.CurrentThread));
+                queue.Enqueue(channel.EventLoop().InEventLoop(Thread.CurrentThread));
                 queue.Enqueue(success);
             });
             Assert.True(queue.Dequeue());
@@ -109,17 +109,17 @@ public class BootstrapCompletionSourceTest
     public void TestResolverDefault()
     {
         var bootstrap = new Bootstrap();
-        Assert.Contains("resolver:", bootstrap.Config.ToString());
-        Assert.NotNull(bootstrap.Config.Resolver);
-        Assert.IsType<DefaultAddressResolverGroup>(bootstrap.Config.Resolver);
+        Assert.Contains("resolver:", bootstrap.Config().ToString());
+        Assert.NotNull(bootstrap.Config().Resolver());
+        Assert.IsType<DefaultAddressResolverGroup>(bootstrap.Config().Resolver());
     }
 
     [Fact]
     public void TestResolverDisabled()
     {
         var bootstrap = new Bootstrap().DisableResolver();
-        Assert.DoesNotContain("resolver:", bootstrap.Config.ToString());
-        Assert.Null(bootstrap.Config.Resolver);
+        Assert.DoesNotContain("resolver:", bootstrap.Config().ToString());
+        Assert.Null(bootstrap.Config().Resolver());
     }
 
     [Fact]
@@ -133,9 +133,9 @@ public class BootstrapCompletionSourceTest
         {
             var bootstrapA = new Bootstrap().Group(groupA).Channel<LocalChannel>().Resolver(resolver).Handler(new ChannelInboundHandlerAdapter());
             var bootstrapB = new ServerBootstrap().Group(groupB).Channel<LocalServerChannel>().ChildHandler(new ChannelInboundHandlerAdapter());
-            Assert.Contains("resolver:", bootstrapA.Config.ToString());
-            Assert.IsType<TestAddressResolverGroup>(bootstrapA.Config.Resolver);
-            var local = (await bootstrapB.BindAsync(LocalAddress.ANY)).LocalAddress;
+            Assert.Contains("resolver:", bootstrapA.Config().ToString());
+            Assert.IsType<TestAddressResolverGroup>(bootstrapA.Config().Resolver());
+            var local = (await bootstrapB.BindAsync(LocalAddress.ANY)).LocalAddress();
             // Connect to the server using the asynchronous resolver.
             await bootstrapA.ConnectAsync(local);
         }
@@ -158,13 +158,13 @@ public class BootstrapCompletionSourceTest
         {
             var bootstrapA = new Bootstrap().Group(groupA).ChannelFactory(() => channel = new LocalChannel()).Resolver(resolver).Handler(new ChannelInboundHandlerAdapter());
             var bootstrapB = new ServerBootstrap().Group(groupB).Channel<LocalServerChannel>().ChildHandler(new ChannelInboundHandlerAdapter());
-            var local = (await bootstrapB.BindAsync(LocalAddress.ANY)).LocalAddress;
+            var local = (await bootstrapB.BindAsync(LocalAddress.ANY)).LocalAddress();
             // Connect to the server using the asynchronous resolver.
             var future = bootstrapA.ConnectAsync(local);
             // Should fail with the UnknownHostException.
             await Assert.ThrowsAsync<UnknownHostException>(() => future.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
-            await channel.CloseFuture.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-            Assert.False(channel.IsOpen);
+            await channel.CloseFuture().WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            Assert.False(channel.IsOpen());
         }
         finally
         {
@@ -219,7 +219,7 @@ public class BootstrapCompletionSourceTest
         internal bool BoundOnOwner;
         protected override Task DoBindAsync(EndPoint address, CancellationToken token)
         {
-            BoundOnOwner = EventLoop.InEventLoop();
+            BoundOnOwner = EventLoop().InEventLoop();
             if (!fail)
             {
                 return base.DoBindAsync(address, token);
@@ -247,7 +247,7 @@ public class BootstrapCompletionSourceTest
             protected override Task<EndPoint> DoResolveAsync(EndPoint address, CancellationToken token)
             {
                 var producer = new TaskCompletionSource<EndPoint>(TaskCreationOptions.RunContinuationsAsynchronously);
-                Executor.Execute(() => {
+                Executor().Execute(() => {
                     if (success)
                     {
                         producer.SetResult(address);
@@ -263,7 +263,7 @@ public class BootstrapCompletionSourceTest
             protected override Task<IReadOnlyList<EndPoint>> DoResolveAllAsync(EndPoint address, CancellationToken token)
             {
                 var producer = new TaskCompletionSource<IReadOnlyList<EndPoint>>(TaskCreationOptions.RunContinuationsAsynchronously);
-                Executor.Execute(() => {
+                Executor().Execute(() => {
                     if (success)
                     {
                         producer.SetResult(new[] { address });

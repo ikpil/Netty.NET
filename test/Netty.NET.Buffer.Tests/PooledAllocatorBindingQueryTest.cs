@@ -57,13 +57,13 @@ public class PooledAllocatorBindingQueryTest
                 Assert.False(allocator.HasCurrentThreadBinding);
             }
 
-            Assert.Equal(0, allocator.Metric.NumThreadLocalCaches);
+            Assert.Equal(0, allocator.Metric().NumThreadLocalCaches());
             owner = trigger == 0 ? direct ? allocator.DirectBuffer(64, 128) : allocator.HeapBuffer(64, 128)
                 : trigger == 1 ? direct ? allocator.DirectBuffer(0, 0) : allocator.HeapBuffer(0, 0)
                 : direct ? allocator.CompositeDirectBuffer(2) : allocator.CompositeHeapBuffer(2);
             bool expected = trigger == 0 && topology != 1;
             Assert.Equal(expected, allocator.HasCurrentThreadBinding);
-            long pinnedHeap = allocator.PinnedHeapMemory, pinnedDirect = allocator.PinnedDirectMemory;
+            long pinnedHeap = allocator.PinnedHeapMemory(), pinnedDirect = allocator.PinnedDirectMemory();
             Exception workerFailure = null;
             var worker = new Thread(() =>
             {
@@ -100,9 +100,9 @@ public class PooledAllocatorBindingQueryTest
                 Assert.Equal(expected, allocator.HasCurrentThreadBinding);
             }
 
-            Assert.Equal(expected ? 1 : 0, allocator.Metric.NumThreadLocalCaches);
-            Assert.Equal(pinnedHeap, allocator.PinnedHeapMemory);
-            Assert.Equal(pinnedDirect, allocator.PinnedDirectMemory);
+            Assert.Equal(expected ? 1 : 0, allocator.Metric().NumThreadLocalCaches());
+            Assert.Equal(pinnedHeap, allocator.PinnedHeapMemory());
+            Assert.Equal(pinnedDirect, allocator.PinnedDirectMemory());
             Assert.Equal(expected, allocator.ReleaseCurrentThreadBinding());
             Assert.False(allocator.HasCurrentThreadBinding);
 
@@ -116,7 +116,7 @@ public class PooledAllocatorBindingQueryTest
             owner = null;
             allocator.Dispose();
             Assert.False(allocator.HasCurrentThreadBinding);
-            Assert.Equal(0, allocator.Metric.NumThreadLocalCaches);
+            Assert.Equal(0, allocator.Metric().NumThreadLocalCaches());
         }
         finally
         {

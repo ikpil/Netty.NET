@@ -105,18 +105,18 @@ public class DerivedByteBufIterationTest
                 _ => Root.Slice(0, 16)
             };
             Offset = kind is 3 or 7 ? 5 : kind is 1 or 4 or 5 or 9 ? 3 : 0;
-            View.SetIndex(Offset == 0 ? 3 : 1, Offset == 0 ? 13 : View.Capacity - 1)
+            View.SetIndex(Offset == 0 ? 3 : 1, Offset == 0 ? 13 : View.Capacity() - 1)
                 .MarkReaderIndex().MarkWriterIndex();
         }
 
         public void Dispose()
         {
-            if (Owner?.RefCnt > 0)
+            if (Owner?.RefCnt() > 0)
             {
                 Assert.True(Owner.Release());
             }
 
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Assert.True(Root.Release());
             }
@@ -154,7 +154,7 @@ public class DerivedByteBufIterationTest
     public void IndexedIterationTranslatesCoordinatesWhileReadableIterationKeepsItsOwnLoop(bool direct, int kind, bool descending)
     {
         using var s = new Storage(direct, kind);
-        int reader = s.View.ReaderIndex, writer = s.View.WriterIndex;
+        int reader = s.View.ReaderIndex(), writer = s.View.WriterIndex();
         var visited = new List<byte>();
         Func<byte, bool> stop = value =>
         {
@@ -205,8 +205,8 @@ public class DerivedByteBufIterationTest
         })));
         Assert.Equal(2, calls);
         Assert.Equal(1, s.Observation.Calls);
-        Assert.Equal(-1, Scan(s.View, descending, s.View.Capacity, 0, _ => throw failure));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Scan(s.View, descending, s.View.Capacity, 1, _ => throw failure));
+        Assert.Equal(-1, Scan(s.View, descending, s.View.Capacity(), 0, _ => throw failure));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Scan(s.View, descending, s.View.Capacity(), 1, _ => throw failure));
 
         if (direct)
         {
@@ -218,7 +218,7 @@ public class DerivedByteBufIterationTest
 
                 if (visited.Count == 1)
                 {
-                    s.Root.Capacity = 32;
+                    s.Root.Capacity(32);
                     s.Root.SetByte(s.Offset + 3, 99);
                 }
 
@@ -230,20 +230,20 @@ public class DerivedByteBufIterationTest
             Assert.Equal(32, s.Native.ReservedBytes);
         }
 
-        Assert.Equal(reader, s.View.ReaderIndex);
-        Assert.Equal(writer, s.View.WriterIndex);
-        Assert.Equal(2, s.Root.ReaderIndex);
-        Assert.Equal(14, s.Root.WriterIndex);
-        s.View.SetIndex(0, s.View.Capacity).ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(reader, s.View.ReaderIndex);
-        Assert.Equal(writer, s.View.WriterIndex);
+        Assert.Equal(reader, s.View.ReaderIndex());
+        Assert.Equal(writer, s.View.WriterIndex());
+        Assert.Equal(2, s.Root.ReaderIndex());
+        Assert.Equal(14, s.Root.WriterIndex());
+        s.View.SetIndex(0, s.View.Capacity()).ResetReaderIndex().ResetWriterIndex();
+        Assert.Equal(reader, s.View.ReaderIndex());
+        Assert.Equal(writer, s.View.WriterIndex());
 
         if (s.Owner != null)
         {
-            Assert.Equal(2, s.Root.RefCnt);
-            Assert.Equal(1, s.Owner.RefCnt);
+            Assert.Equal(2, s.Root.RefCnt());
+            Assert.Equal(1, s.Owner.RefCnt());
             Assert.True(s.Owner.Release());
-            Assert.Equal(1, s.Root.RefCnt);
+            Assert.Equal(1, s.Root.RefCnt());
             // A live root cannot make an independently released pooled view accessible again.
             Assert.Throws<IllegalReferenceCountException>(() => Scan(s.View, descending, 2, 3, _ => true));
             Assert.Throws<IllegalReferenceCountException>(() => Scan(s.View, descending, _ => true));
@@ -251,7 +251,7 @@ public class DerivedByteBufIterationTest
         }
         else
         {
-            Assert.Equal(1, s.Root.RefCnt);
+            Assert.Equal(1, s.Root.RefCnt());
         }
     }
 

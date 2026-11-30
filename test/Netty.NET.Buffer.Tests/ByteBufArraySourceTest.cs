@@ -42,20 +42,20 @@ public class ByteBufArraySourceTest
                     .AddComponent(new UnpooledHeapByteBuf(length / 2).SetIndex(0, length / 2), true)
                     .AddComponent(new UnpooledDirectByteBuf(length - length / 2, int.MaxValue, Native)
                         .SetIndex(0, length - length / 2), true),
-                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas[0], length, int.MaxValue),
-                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas[0], length, int.MaxValue)
+                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas()[0], length, int.MaxValue),
+                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas()[0], length, int.MaxValue)
             };
             Root.Clear();
         }
 
         public void Dispose()
         {
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Root.Release();
             }
 
-            Assert.Equal(0, Root.RefCnt);
+            Assert.Equal(0, Root.RefCnt());
             _pool?.Dispose();
             Assert.Equal(0, Native.ReservedBytes);
         }
@@ -155,8 +155,8 @@ public class ByteBufArraySourceTest
                 }
             }
 
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(0, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(0, buffer.WriterIndex());
             return;
         }
 
@@ -166,17 +166,17 @@ public class ByteBufArraySourceTest
 
         if (sequential)
         {
-            buffer.WriterIndex = 0;
+            buffer.WriterIndex(0);
         }
 
-        for (int i = 0; i < buffer.Capacity - blockSize + 1; i += blockSize)
+        for (int i = 0; i < buffer.Capacity() - blockSize + 1; i += blockSize)
         {
             random.NextBytes(value);
 
             if (sequential)
             {
-                Assert.Equal(0, buffer.ReaderIndex);
-                Assert.Equal(i, buffer.WriterIndex);
+                Assert.Equal(0, buffer.ReaderIndex());
+                Assert.Equal(i, buffer.WriterIndex());
             }
 
             int offset = ranged ? random.Next(blockSize) : 0;
@@ -188,15 +188,15 @@ public class ByteBufArraySourceTest
         random = new Random(seed);
         byte[] expected = new byte[value.Length];
 
-        for (int i = 0; i < buffer.Capacity - blockSize + 1; i += blockSize)
+        for (int i = 0; i < buffer.Capacity() - blockSize + 1; i += blockSize)
         {
             random.NextBytes(expected);
             int offset = ranged ? random.Next(blockSize) : 0;
 
             if (sequential)
             {
-                Assert.Equal(i, buffer.ReaderIndex);
-                Assert.Equal(capacity, buffer.WriterIndex);
+                Assert.Equal(i, buffer.ReaderIndex());
+                Assert.Equal(capacity, buffer.WriterIndex());
             }
 
             Span<byte> destination = value.AsSpan(offset, blockSize);
@@ -208,9 +208,9 @@ public class ByteBufArraySourceTest
             }
         }
 
-        Assert.Equal(sequential ? capacity : 0, buffer.ReaderIndex);
-        Assert.Equal(sequential ? capacity : 0, buffer.WriterIndex);
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(sequential ? capacity : 0, buffer.ReaderIndex());
+        Assert.Equal(sequential ? capacity : 0, buffer.WriterIndex());
+        Assert.Equal(1, buffer.RefCnt());
     }
 
     public static IEnumerable<object[]> SpanCases()
@@ -253,7 +253,7 @@ public class ByteBufArraySourceTest
             buffer.SetIndex(3, 15);
         }
 
-        int reader = buffer.ReaderIndex, writer = buffer.WriterIndex;
+        int reader = buffer.ReaderIndex(), writer = buffer.WriterIndex();
 
         switch (operation)
         {
@@ -271,8 +271,8 @@ public class ByteBufArraySourceTest
                 break;
         }
 
-        Assert.Equal(reader, buffer.ReaderIndex);
-        Assert.Equal(writer, buffer.WriterIndex);
+        Assert.Equal(reader, buffer.ReaderIndex());
+        Assert.Equal(writer, buffer.WriterIndex());
         Assert.Equal(bytes, ByteBufUtil.GetBytes(buffer, 0, 32));
         Assert.Equal(expectedSource, source);
         Assert.Equal(expectedDestination, destination);
@@ -305,12 +305,12 @@ public class ByteBufArraySourceTest
         Assert.Equal(expectedSource, source);
         Assert.Equal(expectedDestination, destination);
         Assert.Equal(expectedContent, ByteBufUtil.GetBytes(buffer, 0, 32));
-        Assert.Equal(operation == 2 ? 19 : reader, buffer.ReaderIndex);
-        Assert.Equal(operation == 3 ? 19 : writer, buffer.WriterIndex);
-        Assert.Equal(32, buffer.Capacity);
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(operation == 2 ? 19 : reader, buffer.ReaderIndex());
+        Assert.Equal(operation == 3 ? 19 : writer, buffer.WriterIndex());
+        Assert.Equal(32, buffer.Capacity());
+        Assert.Equal(1, buffer.RefCnt());
         buffer.SetIndex(0, 32).ResetWriterIndex().ResetReaderIndex();
-        Assert.Equal(3, buffer.ReaderIndex);
-        Assert.Equal(25, buffer.WriterIndex);
+        Assert.Equal(3, buffer.ReaderIndex());
+        Assert.Equal(25, buffer.WriterIndex());
     }
 }

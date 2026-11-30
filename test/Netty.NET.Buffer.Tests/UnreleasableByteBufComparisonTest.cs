@@ -77,12 +77,12 @@ public class UnreleasableByteBufComparisonTest
 
         public void Dispose()
         {
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Assert.True(_tracked.Release());
             }
 
-            Assert.Equal(0, Root.RefCnt);
+            Assert.Equal(0, Root.RefCnt());
             Assert.Equal(_expectedCloses, Tracker.Closes);
             Assert.Equal(0, Native.ReservedBytes);
         }
@@ -135,13 +135,13 @@ public class UnreleasableByteBufComparisonTest
             dictionary.Clear();
             Assert.Equal(0, storage.Tracker.Records);
             Assert.Equal(0, storage.Tracker.Closes);
-            Assert.Equal(1, storage.Root.RefCnt);
+            Assert.Equal(1, storage.Root.RefCnt());
             Assert.False(facade.Release());
-            Assert.Equal(1, storage.Root.ReaderIndex);
-            Assert.Equal(9, storage.Root.WriterIndex);
+            Assert.Equal(1, storage.Root.ReaderIndex());
+            Assert.Equal(9, storage.Root.WriterIndex());
             storage.Root.SetIndex(0, 10).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(1, storage.Root.ReaderIndex);
-            Assert.Equal(9, storage.Root.WriterIndex);
+            Assert.Equal(1, storage.Root.ReaderIndex());
+            Assert.Equal(9, storage.Root.WriterIndex());
         }
         finally
         {
@@ -172,7 +172,7 @@ public class UnreleasableByteBufComparisonTest
             Assert.Throws<IllegalReferenceCountException>(() => facade.GetHashCode());
             Assert.Throws<IllegalReferenceCountException>(() => facade.Equals(peer));
             Assert.Throws<IllegalReferenceCountException>(() => facade.CompareTo(peer));
-            Assert.Equal(0, facade.RefCnt);
+            Assert.Equal(0, facade.RefCnt());
             Assert.False(facade.Release());
         }
         finally

@@ -178,7 +178,7 @@ public class RedisEncoder : MessageToMessageEncoder<IRedisMessage>
     private static void WriteBulkStringContent(IByteBufAllocator allocator, IBulkStringRedisContent msg,
                                                IList<object> @out)
     {
-        @out.Add(msg.Content.Retain());
+        @out.Add(msg.Content().Retain());
 
         if (msg is ILastBulkStringRedisContent)
         {
@@ -203,10 +203,10 @@ public class RedisEncoder : MessageToMessageEncoder<IRedisMessage>
             ByteBuf headerBuf = allocator.IoBuffer(RedisConstants.TYPE_LENGTH + RedisConstants.LONG_MAX_LENGTH +
                                                    RedisConstants.EOL_LENGTH);
             RedisMessageType.BULK_STRING.WriteTo(headerBuf);
-            headerBuf.WriteBytes(NumberToBytes(msg.Content.ReadableBytes));
+            headerBuf.WriteBytes(NumberToBytes(msg.Content().ReadableBytes()));
             headerBuf.WriteShort(RedisConstants.EOL_SHORT);
             @out.Add(headerBuf);
-            @out.Add(msg.Content.Retain());
+            @out.Add(msg.Content().Retain());
             @out.Add(allocator.IoBuffer(RedisConstants.EOL_LENGTH).WriteShort(RedisConstants.EOL_SHORT));
         }
     }

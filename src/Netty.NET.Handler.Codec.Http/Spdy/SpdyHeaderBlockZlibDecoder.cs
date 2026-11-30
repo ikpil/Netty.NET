@@ -90,7 +90,7 @@ internal sealed class SpdyHeaderBlockZlibDecoder : SpdyHeaderBlockRawDecoder
 
     private int SetInput(ByteBuf compressed)
     {
-        int len = compressed.ReadableBytes;
+        int len = compressed.ReadableBytes();
 
         if (TryGetArray(compressed, out ArraySegment<byte> array))
         {
@@ -99,7 +99,7 @@ internal sealed class SpdyHeaderBlockZlibDecoder : SpdyHeaderBlockRawDecoder
         else
         {
             byte[] @in = new byte[len];
-            compressed.GetBytes(compressed.ReaderIndex, @in);
+            compressed.GetBytes(compressed.ReaderIndex(), @in);
             decompressor.SetInput(@in, 0, @in.Length);
         }
 
@@ -109,13 +109,13 @@ internal sealed class SpdyHeaderBlockZlibDecoder : SpdyHeaderBlockRawDecoder
     private int Decompress(IByteBufAllocator alloc, ISpdyHeadersFrame frame)
     {
         EnsureBuffer(alloc);
-        ArraySegment<byte> outSegment = ArrayOf(decompressed, decompressed.WriterIndex, decompressed.WritableBytes);
+        ArraySegment<byte> outSegment = ArrayOf(decompressed, decompressed.WriterIndex(), decompressed.WritableBytes());
         byte[] @out = outSegment.Array;
         int off = outSegment.Offset;
 
         try
         {
-            int numBytes = decompressor.Inflate(@out, off, decompressed.WritableBytes);
+            int numBytes = decompressor.Inflate(@out, off, decompressed.WritableBytes());
             if (numBytes == 0 && decompressor.NeedsDictionary())
             {
                 try
@@ -127,12 +127,12 @@ internal sealed class SpdyHeaderBlockZlibDecoder : SpdyHeaderBlockRawDecoder
                     throw INVALID_HEADER_BLOCK;
                 }
 
-                numBytes = decompressor.Inflate(@out, off, decompressed.WritableBytes);
+                numBytes = decompressor.Inflate(@out, off, decompressed.WritableBytes());
             }
 
             if (frame != null)
             {
-                decompressed.WriterIndex = decompressed.WriterIndex + numBytes;
+                decompressed.WriterIndex(decompressed.WriterIndex() + numBytes);
                 DecodeHeaderBlock(decompressed, frame);
                 decompressed.DiscardReadBytes();
             }
@@ -180,7 +180,7 @@ internal sealed class SpdyHeaderBlockZlibDecoder : SpdyHeaderBlockRawDecoder
 
     private static bool TryGetArray(ByteBuf @in, out ArraySegment<byte> array)
     {
-        ReadOnlySequence<byte> range = @in.AsReadOnlySequence(@in.ReaderIndex, @in.ReadableBytes);
+        ReadOnlySequence<byte> range = @in.AsReadOnlySequence(@in.ReaderIndex(), @in.ReadableBytes());
         if (range.IsSingleSegment && MemoryMarshal.TryGetArray(range.First, out array))
         {
             return true;

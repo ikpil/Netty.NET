@@ -456,7 +456,7 @@ public class SpdyHttpDecoder : MessageToMessageDecoder<ISpdyFrame>
 
             if (spdyHeadersFrame.IsLast())
             {
-                HttpUtil.SetContentLength(fullHttpMessage, fullHttpMessage.Content.ReadableBytes);
+                HttpUtil.SetContentLength(fullHttpMessage, fullHttpMessage.Content().ReadableBytes());
                 IFullHttpMessage removed = RemoveMessage(streamId);
                 if (removed != null && removed != fullHttpMessage)
                 {
@@ -479,8 +479,8 @@ public class SpdyHttpDecoder : MessageToMessageDecoder<ISpdyFrame>
                 return;
             }
 
-            ByteBuf content = fullHttpMessage.Content;
-            if (content.ReadableBytes > maxContentLength - spdyDataFrame.Content.ReadableBytes)
+            ByteBuf content = fullHttpMessage.Content();
+            if (content.ReadableBytes() > maxContentLength - spdyDataFrame.Content().ReadableBytes())
             {
                 IFullHttpMessage removed = RemoveMessage(streamId);
                 if (removed != null && removed != fullHttpMessage)
@@ -491,16 +491,16 @@ public class SpdyHttpDecoder : MessageToMessageDecoder<ISpdyFrame>
                 fullHttpMessage.Release();
                 throw new TooLongFrameException(
                         "HTTP content length exceeded " + maxContentLength.ToString(CultureInfo.InvariantCulture)
-                        + " bytes: " + spdyDataFrame.Content.ReadableBytes.ToString(CultureInfo.InvariantCulture));
+                        + " bytes: " + spdyDataFrame.Content().ReadableBytes().ToString(CultureInfo.InvariantCulture));
             }
 
-            ByteBuf spdyDataFrameData = spdyDataFrame.Content;
-            int spdyDataFrameDataLen = spdyDataFrameData.ReadableBytes;
-            content.WriteBytes(spdyDataFrameData, spdyDataFrameData.ReaderIndex, spdyDataFrameDataLen);
+            ByteBuf spdyDataFrameData = spdyDataFrame.Content();
+            int spdyDataFrameDataLen = spdyDataFrameData.ReadableBytes();
+            content.WriteBytes(spdyDataFrameData, spdyDataFrameData.ReaderIndex(), spdyDataFrameDataLen);
 
             if (spdyDataFrame.IsLast())
             {
-                HttpUtil.SetContentLength(fullHttpMessage, content.ReadableBytes);
+                HttpUtil.SetContentLength(fullHttpMessage, content.ReadableBytes());
                 IFullHttpMessage removed = RemoveMessage(streamId);
                 if (removed != null && removed != fullHttpMessage)
                 {

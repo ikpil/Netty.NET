@@ -59,17 +59,17 @@ public class Http2OrHttpHandler : ApplicationProtocolNegotiationHandler
                 .PropagateSettings(true).ValidateHttpHeaders(false)
                 .MaxContentLength(MAX_CONTENT_LENGTH).Build();
 
-        ctx.Pipeline.AddLast(new HttpToHttp2ConnectionHandlerBuilder()
+        ctx.Pipeline().AddLast(new HttpToHttp2ConnectionHandlerBuilder()
                 .FrameListener(listener)
                 // .frameLogger(TilesHttp2ToHttpHandler.logger)
                 .Connection(connection).Build());
 
-        ctx.Pipeline.AddLast(new Http2RequestHandler());
+        ctx.Pipeline().AddLast(new Http2RequestHandler());
     }
 
     private static void ConfigureHttp1(IChannelHandlerContext ctx)
     {
-        ctx.Pipeline.AddLast(new HttpServerCodec(),
+        ctx.Pipeline().AddLast(new HttpServerCodec(),
                                new HttpObjectAggregator(MAX_CONTENT_LENGTH),
                                new FallbackRequestHandler());
     }

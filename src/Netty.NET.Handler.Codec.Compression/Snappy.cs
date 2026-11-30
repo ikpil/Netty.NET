@@ -105,7 +105,7 @@ public sealed class Snappy
             }
         }
 
-        int inIndex = @in.ReaderIndex;
+        int inIndex = @in.ReaderIndex();
         int baseIndex = inIndex;
         int endIndex = baseIndex + length;
 
@@ -159,7 +159,7 @@ public sealed class Snappy
                     inIndex += matched;
                     int offset = @base - candidate;
                     EncodeCopy(@out, offset, matched);
-                    @in.ReaderIndex = @in.ReaderIndex + matched;
+                    @in.ReaderIndex(@in.ReaderIndex() + matched);
                     insertTail = inIndex - 1;
                     nextEmit = inIndex;
 
@@ -531,7 +531,7 @@ public sealed class Snappy
     {
         if (state == State.READING_PREAMBLE)
         {
-            int readerIndex = @in.ReaderIndex;
+            int readerIndex = @in.ReaderIndex();
 
             try
             {
@@ -539,7 +539,7 @@ public sealed class Snappy
             }
             finally
             {
-                @in.ReaderIndex = readerIndex;
+                @in.ReaderIndex(readerIndex);
             }
         }
 
@@ -573,7 +573,7 @@ public sealed class Snappy
             length = @in.ReadByte();
             break;
         case 61:
-            if (@in.ReadableBytes < 2)
+            if (@in.ReadableBytes() < 2)
             {
                 return NOT_ENOUGH_INPUT;
             }
@@ -581,7 +581,7 @@ public sealed class Snappy
             length = @in.ReadUnsignedShortLE();
             break;
         case 62:
-            if (@in.ReadableBytes < 3)
+            if (@in.ReadableBytes() < 3)
             {
                 return NOT_ENOUGH_INPUT;
             }
@@ -589,7 +589,7 @@ public sealed class Snappy
             length = @in.ReadUnsignedMediumLE();
             break;
         case 63:
-            if (@in.ReadableBytes < 4)
+            if (@in.ReadableBytes() < 4)
             {
                 return NOT_ENOUGH_INPUT;
             }
@@ -610,7 +610,7 @@ public sealed class Snappy
 
         length += 1;
 
-        if (@in.ReadableBytes < length)
+        if (@in.ReadableBytes() < length)
         {
             @in.ResetReaderIndex();
             return NOT_ENOUGH_INPUT;
@@ -640,7 +640,7 @@ public sealed class Snappy
             return NOT_ENOUGH_INPUT;
         }
 
-        int initialIndex = @out.WriterIndex;
+        int initialIndex = @out.WriterIndex();
         int length = 4 + ((tag & 0x01c) >> 2);
         int offset = (tag & 0x0e0) << 8 >> 5 | @in.ReadByte();
 
@@ -654,19 +654,19 @@ public sealed class Snappy
 
             for (; copies > 0; copies--)
             {
-                @out.ReaderIndex = initialIndex - offset;
+                @out.ReaderIndex(initialIndex - offset);
                 @out.ReadBytes(@out, offset);
             }
 
             if (length % offset != 0)
             {
-                @out.ReaderIndex = initialIndex - offset;
+                @out.ReaderIndex(initialIndex - offset);
                 @out.ReadBytes(@out, length % offset);
             }
         }
         else
         {
-            @out.ReaderIndex = initialIndex - offset;
+            @out.ReaderIndex(initialIndex - offset);
             @out.ReadBytes(@out, length);
         }
 
@@ -690,12 +690,12 @@ public sealed class Snappy
      */
     private static int DecodeCopyWith2ByteOffset(byte tag, ByteBuf @in, ByteBuf @out, int writtenSoFar)
     {
-        if (@in.ReadableBytes < 2)
+        if (@in.ReadableBytes() < 2)
         {
             return NOT_ENOUGH_INPUT;
         }
 
-        int initialIndex = @out.WriterIndex;
+        int initialIndex = @out.WriterIndex();
         int length = 1 + (tag >> 2 & 0x03f);
         int offset = @in.ReadUnsignedShortLE();
 
@@ -709,19 +709,19 @@ public sealed class Snappy
 
             for (; copies > 0; copies--)
             {
-                @out.ReaderIndex = initialIndex - offset;
+                @out.ReaderIndex(initialIndex - offset);
                 @out.ReadBytes(@out, offset);
             }
 
             if (length % offset != 0)
             {
-                @out.ReaderIndex = initialIndex - offset;
+                @out.ReaderIndex(initialIndex - offset);
                 @out.ReadBytes(@out, length % offset);
             }
         }
         else
         {
-            @out.ReaderIndex = initialIndex - offset;
+            @out.ReaderIndex(initialIndex - offset);
             @out.ReadBytes(@out, length);
         }
 
@@ -745,12 +745,12 @@ public sealed class Snappy
      */
     private static int DecodeCopyWith4ByteOffset(byte tag, ByteBuf @in, ByteBuf @out, int writtenSoFar)
     {
-        if (@in.ReadableBytes < 4)
+        if (@in.ReadableBytes() < 4)
         {
             return NOT_ENOUGH_INPUT;
         }
 
-        int initialIndex = @out.WriterIndex;
+        int initialIndex = @out.WriterIndex();
         int length = 1 + (tag >> 2 & 0x03F);
         int offset = @in.ReadIntLE();
 
@@ -764,19 +764,19 @@ public sealed class Snappy
 
             for (; copies > 0; copies--)
             {
-                @out.ReaderIndex = initialIndex - offset;
+                @out.ReaderIndex(initialIndex - offset);
                 @out.ReadBytes(@out, offset);
             }
 
             if (length % offset != 0)
             {
-                @out.ReaderIndex = initialIndex - offset;
+                @out.ReaderIndex(initialIndex - offset);
                 @out.ReadBytes(@out, length % offset);
             }
         }
         else
         {
-            @out.ReaderIndex = initialIndex - offset;
+            @out.ReaderIndex(initialIndex - offset);
             @out.ReadBytes(@out, length);
         }
 
@@ -821,7 +821,7 @@ public sealed class Snappy
      */
     internal static int CalculateChecksum(ByteBuf data)
     {
-        return CalculateChecksum(data, data.ReaderIndex, data.ReadableBytes);
+        return CalculateChecksum(data, data.ReaderIndex(), data.ReadableBytes());
     }
 
     /**
@@ -857,7 +857,7 @@ public sealed class Snappy
      */
     internal static void ValidateChecksum(int expectedChecksum, ByteBuf data)
     {
-        ValidateChecksum(expectedChecksum, data, data.ReaderIndex, data.ReadableBytes);
+        ValidateChecksum(expectedChecksum, data, data.ReaderIndex(), data.ReadableBytes());
     }
 
     /**

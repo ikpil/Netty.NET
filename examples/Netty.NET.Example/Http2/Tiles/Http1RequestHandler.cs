@@ -49,8 +49,8 @@ public sealed class Http1RequestHandler : Http2RequestHandler
     protected override void SendResponse(IChannelHandlerContext ctx, string streamId, int latency,
             IFullHttpResponse response, IFullHttpRequest request)
     {
-        HttpUtil.SetContentLength(response, response.Content.ReadableBytes);
-        _ = ctx.Executor.ScheduleAsync(() =>
+        HttpUtil.SetContentLength(response, response.Content().ReadableBytes());
+        _ = ctx.Executor().ScheduleAsync(() =>
         {
             if (IsKeepAlive(request))
             {
@@ -65,7 +65,7 @@ public sealed class Http1RequestHandler : Http2RequestHandler
             {
                 // Tell the client we're going to close the connection.
                 response.Headers().Set(CONNECTION, HttpHeaderValues.CLOSE);
-                _ = ctx.WriteAndFlushAsync(response).ContinueWith(_ => ctx.Channel.CloseAsync(), CancellationToken.None,
+                _ = ctx.WriteAndFlushAsync(response).ContinueWith(_ => ctx.Channel().CloseAsync(), CancellationToken.None,
                         TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             }
         }, TimeSpan.FromMilliseconds(latency));

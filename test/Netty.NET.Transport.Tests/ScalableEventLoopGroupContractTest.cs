@@ -84,20 +84,20 @@ public class ScalableEventLoopGroupContractTest
             var listener = await new ServerBootstrap().Group(group).Channel<NioServerSocketChannel>()
                 .ChildHandler(new ActionChannelInitializer<IChannel>(channel => child.SetResult(channel)))
                 .BindAsync(new IPEndPoint(IPAddress.Loopback, 0), cancellation);
-            var owner = Assert.IsType<SingleThreadIoEventLoop>(listener.EventLoop);
+            var owner = Assert.IsType<SingleThreadIoEventLoop>(listener.EventLoop());
             // SingleThreadEventExecutor.trySuspend() only requests suspension; canSuspend() keeps an owner with a
             // registration running, so the listener below still accepts.
             Assert.True(owner.TrySuspend());
 
             using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            await socket.ConnectAsync(listener.LocalAddress, cancellation);
+            await socket.ConnectAsync(listener.LocalAddress(), cancellation);
             var accepted = await child.Task.WaitAsync(cancellation);
-            Assert.Same(listener, accepted.Parent);
+            Assert.Same(listener, accepted.Parent());
 
             await group.StopAsync();
             Assert.True(group.IsTerminated());
-            Assert.False(listener.IsOpen);
-            Assert.False(accepted.IsOpen);
+            Assert.False(listener.IsOpen());
+            Assert.False(accepted.IsOpen());
         }
         finally
         {

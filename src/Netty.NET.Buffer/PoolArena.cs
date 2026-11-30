@@ -33,16 +33,25 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
     private readonly PoolSubpage[] _smallSubpagePools;
     private readonly PoolChunkList _qInit, _q000, _q025, _q050, _q075, _q100;
     private readonly PoolChunkList[] _chunkLists;
+    private readonly IReadOnlyList<PoolChunkList> _chunkListView;
     private readonly bool _direct;
     private ChunkStorage _lastDestroyedChunk;
     // TODO: Test if adding padding helps under contention
     //private long pad0, pad1, pad2, pad3, pad4, pad5, pad6, pad7;
     private bool _disposed;
     internal object SyncRoot => _sync;
-    internal IReadOnlyList<PoolChunkList> ChunkLists { get; }
+    internal IReadOnlyList<PoolChunkList> ChunkLists()
+    {
+        return _chunkListView;
+    }
+
     internal IByteBufAllocator Parent { get; }
     internal SizeClasses SizeClass { get; }
-    internal bool IsDirect => _direct;
+
+    internal bool IsDirect()
+    {
+        return _direct;
+    }
 
     protected PoolArena(IByteBufAllocator parent, SizeClasses sizeClass, bool direct)
     {
@@ -72,7 +81,7 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
         _q000.SetPrevious(null);
         _qInit.SetPrevious(_qInit);
         _chunkLists = new[] { _qInit, _q000, _q025, _q050, _q075, _q100 };
-        ChunkLists = Array.AsReadOnly(_chunkLists);
+        _chunkListView = Array.AsReadOnly(_chunkLists);
     }
 
     internal abstract PooledByteBuf Allocate(int initialCapacity, int maxCapacity, PoolThreadCache cache = null);
@@ -432,7 +441,7 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
             return;
         }
 
-        Debug.Assert(storage.ActiveAllocations == 0 && chunk.FreeBytes == chunk.ChunkSize);
+        Debug.Assert(storage.ActiveAllocations == 0 && chunk.FreeBytes() == chunk.ChunkSize());
 
         // Rely on GC. But keep one chunk for reuse.
         if (!_direct && _lastDestroyedChunk == null)
@@ -597,8 +606,13 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
 
     // Number of thread caches backed by this arena.
     private int _threadBindings;
+
     // Java counts a thread's arena binding even when its region cache sizes are zero.
-    public int NumThreadCaches => Volatile.Read(ref _threadBindings);
+    public int NumThreadCaches()
+    {
+        return Volatile.Read(ref _threadBindings);
+    }
+
     internal void AddThreadBinding()
     {
         Interlocked.Increment(ref _threadBindings);
@@ -608,223 +622,216 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
     {
         Interlocked.Decrement(ref _threadBindings);
     }
+
     [Obsolete("Tiny allocations have been merged into small allocations.")]
-    public int NumTinySubpages => 0;
-    public int NumSmallSubpages => SizeClass.NSubpages;
-    public int NumChunkLists => ChunkLists.Count;
-    [Obsolete("Tiny allocations have been merged into small allocations.")]
-    public IReadOnlyList<IPoolSubpageMetric> TinySubpages => Array.Empty<IPoolSubpageMetric>();
-    public IReadOnlyList<IPoolSubpageMetric> SmallSubpages
+    public int NumTinySubpages()
     {
-        get
+        return 0;
+    }
+
+    public int NumSmallSubpages()
+    {
+        return SizeClass.NSubpages;
+    }
+
+    public int NumChunkLists()
+    {
+        return ChunkLists().Count;
+    }
+
+    [Obsolete("Tiny allocations have been merged into small allocations.")]
+    public IReadOnlyList<IPoolSubpageMetric> TinySubpages()
+    {
+        return Array.Empty<IPoolSubpageMetric>();
+    }
+
+    public IReadOnlyList<IPoolSubpageMetric> SmallSubpages()
+    {
+        lock (_sync)
         {
-            lock (_sync)
+            var result = new List<IPoolSubpageMetric>();
+
+            foreach (PoolSubpage head in _smallSubpagePools)
             {
-                var result = new List<IPoolSubpageMetric>();
-
-                foreach (PoolSubpage head in _smallSubpagePools)
+                if (head == null)
                 {
-                    if (head == null)
-                    {
-                        continue;
-                    }
-
-                    lock (head.SyncRoot)
-                    {
-                        for (PoolSubpage subpage = head.Next; subpage != head; subpage = subpage.Next)
-                        {
-                            result.Add(subpage);
-                        }
-                    }
+                    continue;
                 }
 
-                return result.AsReadOnly();
+                lock (head.SyncRoot)
+                {
+                    for (PoolSubpage subpage = head.Next; subpage != head; subpage = subpage.Next)
+                    {
+                        result.Add(subpage);
+                    }
+                }
             }
-        }
-    }
-    IReadOnlyList<IPoolChunkListMetric> IPoolArenaMetric.ChunkLists => ChunkLists;
 
-    public long NumAllocations
-    {
-        get
-        {
-            lock (_sync)
-            {
-                return unchecked(_smallAllocations + _normalAllocations + _hugeAllocations);
-            }
+            return result.AsReadOnly();
         }
     }
-    public long NumDeallocations
+
+    IReadOnlyList<IPoolChunkListMetric> IPoolArenaMetric.ChunkLists()
     {
-        get
+        return ChunkLists();
+    }
+
+    public long NumAllocations()
+    {
+        lock (_sync)
         {
-            lock (_sync)
-            {
-                return unchecked(_smallDeallocations + _normalDeallocations + _hugeDeallocations);
-            }
+            return unchecked(_smallAllocations + _normalAllocations + _hugeAllocations);
         }
     }
-    public long NumSmallAllocations
+
+    public long NumDeallocations()
     {
-        get
+        lock (_sync)
         {
-            lock (_sync)
-            {
-                return _smallAllocations;
-            }
+            return unchecked(_smallDeallocations + _normalDeallocations + _hugeDeallocations);
         }
     }
-    public long NumNormalAllocations
+
+    public long NumSmallAllocations()
     {
-        get
+        lock (_sync)
         {
-            lock (_sync)
-            {
-                return _normalAllocations;
-            }
+            return _smallAllocations;
         }
     }
-    public long NumHugeAllocations
+
+    public long NumNormalAllocations()
     {
-        get
+        lock (_sync)
         {
-            lock (_sync)
-            {
-                return _hugeAllocations;
-            }
+            return _normalAllocations;
         }
     }
-    public long NumSmallDeallocations
+
+    public long NumHugeAllocations()
     {
-        get
+        lock (_sync)
         {
-            lock (_sync)
-            {
-                return _smallDeallocations;
-            }
+            return _hugeAllocations;
         }
     }
-    public long NumNormalDeallocations
+
+    public long NumSmallDeallocations()
     {
-        get
+        lock (_sync)
         {
-            lock (_sync)
-            {
-                return _normalDeallocations;
-            }
+            return _smallDeallocations;
         }
     }
-    public long NumHugeDeallocations
+
+    public long NumNormalDeallocations()
     {
-        get
+        lock (_sync)
         {
-            lock (_sync)
-            {
-                return _hugeDeallocations;
-            }
+            return _normalDeallocations;
         }
     }
-    public long NumChunkAllocations
+
+    public long NumHugeDeallocations()
     {
-        get
+        lock (_sync)
         {
-            lock (_sync)
-            {
-                return _chunkAllocations;
-            }
+            return _hugeDeallocations;
         }
     }
-    public long NumChunkDeallocations
+
+    public long NumChunkAllocations()
     {
-        get
+        lock (_sync)
         {
-            lock (_sync)
-            {
-                return _chunkDeallocations;
-            }
+            return _chunkAllocations;
         }
     }
-    public long NumActiveAllocations
+
+    public long NumChunkDeallocations()
     {
-        get
+        lock (_sync)
         {
-            lock (_sync)
-            {
-                return Math.Max(unchecked(_smallAllocations + _normalAllocations + _hugeAllocations - _smallDeallocations - _normalDeallocations - _hugeDeallocations), 0);
-            }
+            return _chunkDeallocations;
         }
     }
-    public long NumActiveSmallAllocations
+
+    public long NumActiveAllocations()
     {
-        get
+        lock (_sync)
         {
-            lock (_sync)
-            {
-                return Math.Max(unchecked(_smallAllocations - _smallDeallocations), 0);
-            }
+            return Math.Max(unchecked(_smallAllocations + _normalAllocations + _hugeAllocations - _smallDeallocations - _normalDeallocations - _hugeDeallocations), 0);
         }
     }
-    public long NumActiveNormalAllocations
+
+    public long NumActiveSmallAllocations()
     {
-        get
+        lock (_sync)
         {
-            lock (_sync)
-            {
-                return Math.Max(unchecked(_normalAllocations - _normalDeallocations), 0);
-            }
+            return Math.Max(unchecked(_smallAllocations - _smallDeallocations), 0);
         }
     }
-    public long NumActiveHugeAllocations
+
+    public long NumActiveNormalAllocations()
     {
-        get
+        lock (_sync)
         {
-            lock (_sync)
-            {
-                return Math.Max(unchecked(_hugeAllocations - _hugeDeallocations), 0);
-            }
+            return Math.Max(unchecked(_normalAllocations - _normalDeallocations), 0);
         }
     }
-    public long NumActiveChunks
+
+    public long NumActiveHugeAllocations()
     {
-        get
+        lock (_sync)
         {
-            lock (_sync)
-            {
-                return Math.Max(unchecked(_chunkAllocations - _chunkDeallocations), 0);
-            }
+            return Math.Max(unchecked(_hugeAllocations - _hugeDeallocations), 0);
         }
     }
-    public long NumActiveBytes
+
+    public long NumActiveChunks()
     {
-        get
+        lock (_sync)
         {
-            lock (_sync)
-            {
-                return Math.Max(unchecked(_chunks.Count * (long)SizeClass.ChunkSize + _activeBytesHuge), 0);
-            }
+            return Math.Max(unchecked(_chunkAllocations - _chunkDeallocations), 0);
+        }
+    }
+
+    public long NumActiveBytes()
+    {
+        lock (_sync)
+        {
+            return Math.Max(unchecked(_chunks.Count * (long)SizeClass.ChunkSize + _activeBytesHuge), 0);
         }
     }
 
     [Obsolete("Tiny allocations have been merged into small allocations.")]
-    public long NumTinyAllocations => 0;
+    public long NumTinyAllocations()
+    {
+        return 0;
+    }
+
     [Obsolete("Tiny allocations have been merged into small allocations.")]
-    public long NumTinyDeallocations => 0;
+    public long NumTinyDeallocations()
+    {
+        return 0;
+    }
+
     [Obsolete("Tiny allocations have been merged into small allocations.")]
-    public long NumActiveTinyAllocations => 0;
+    public long NumActiveTinyAllocations()
+    {
+        return 0;
+    }
 
     /**
      * Return an estimate of the number of bytes that are currently pinned to buffer instances, by the arena. The
      * pinned memory is not accessible for use by any other allocation, until the buffers using have all been released.
      */
     // Raw native pins alone preserve physical storage but do not contribute to this logical count.
-    public long NumPinnedBytes
+    public long NumPinnedBytes()
     {
-        get
+        lock (_sync)
         {
-            lock (_sync)
-            {
-                return Math.Max(_pinnedBytes, 0);
-            }
+            return Math.Max(_pinnedBytes, 0);
         }
     }
 

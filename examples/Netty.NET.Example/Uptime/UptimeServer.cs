@@ -49,7 +49,7 @@ public sealed class UptimeServer
                     .Handler(new LoggingHandler(LogLevel.INFO))
                     .ChildHandler(new ActionChannelInitializer<ISocketChannel>(ch =>
                     {
-                        ch.Pipeline.AddLast(handler);
+                        ch.Pipeline().AddLast(handler);
                     }));
 
             // Bind and start to accept incoming connections.
@@ -58,7 +58,7 @@ public sealed class UptimeServer
             // Wait until the server socket is closed.
             // In this example, this does not happen, but you can do that to gracefully
             // shut down your server.
-            await f.CloseFuture;
+            await f.CloseFuture();
         }
         finally
         {

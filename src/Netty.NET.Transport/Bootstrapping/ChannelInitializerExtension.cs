@@ -81,7 +81,10 @@ public abstract class ChannelInitializerExtension
      *
      * @return The priority.
      */
-    public virtual double Priority => 0;
+    public virtual double Priority()
+    {
+        return 0;
+    }
 
     /**
      * Called by {@link Bootstrap} after the initialization of the given client channel.

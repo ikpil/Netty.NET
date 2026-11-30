@@ -69,17 +69,17 @@ public sealed class DefaultHttp2UnknownFrame : DefaultByteBufHolder, IHttp2Unkno
 
     public override DefaultHttp2UnknownFrame Copy()
     {
-        return Replace(Content.Copy());
+        return Replace(Content().Copy());
     }
 
     public override DefaultHttp2UnknownFrame Duplicate()
     {
-        return Replace(Content.Duplicate());
+        return Replace(Content().Duplicate());
     }
 
     public override DefaultHttp2UnknownFrame RetainedDuplicate()
     {
-        return Replace(Content.RetainedDuplicate());
+        return Replace(Content().RetainedDuplicate());
     }
 
     public override DefaultHttp2UnknownFrame Replace(ByteBuf content)

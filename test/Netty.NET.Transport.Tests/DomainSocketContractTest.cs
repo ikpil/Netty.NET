@@ -33,14 +33,14 @@ public class DomainSocketContractTest
             var client = (NioDomainSocketChannel)await new Bootstrap().Group(group).Channel<NioDomainSocketChannel>()
                 .Handler(clientHandler).ConnectAsync(endpoint, cancellationToken: cancellation);
             var accepted = Assert.IsType<NioDomainSocketChannel>(await child.Active.Task.WaitAsync(cancellation));
-            Assert.Same(server, accepted.Parent);
-            Assert.Equal(endpoint.ToString(), client.RemoteAddress.ToString());
-            Assert.Equal(endpoint.ToString(), accepted.LocalAddress.ToString());
+            Assert.Same(server, accepted.Parent());
+            Assert.Equal(endpoint.ToString(), client.RemoteAddress().ToString());
+            Assert.Equal(endpoint.ToString(), accepted.LocalAddress().ToString());
             await client.WriteAndFlushAsync(Unpooled.WrappedBuffer(new byte[] { 42 }), cancellation);
             Assert.Equal(42, await child.ByteRead.Task.WaitAsync(cancellation));
             await client.ShutdownOutputAsync();
             await child.InputClosed.Task.WaitAsync(cancellation);
-            Assert.True(accepted.IsActive);
+            Assert.True(accepted.IsActive());
             await accepted.WriteAndFlushAsync(Unpooled.WrappedBuffer(new byte[] { 73 }), cancellation);
             Assert.Equal(73, await clientHandler.ByteRead.Task.WaitAsync(cancellation));
             await group.StopAsync();
@@ -91,15 +91,15 @@ public class DomainSocketContractTest
         {
             await group.RegisterAsync(client);
             await group.RegisterAsync(server);
-            Assert.False(client.Config.SetOption(ChannelOption.TCP_NODELAY, true));
-            Assert.False(client.Config.TryGetOption(ChannelOption.IP_TOS, out _));
-            Assert.False(server.Config.TryGetOption(ChannelOption.ALLOW_HALF_CLOSURE, out _));
-            Assert.True(server.Config.TryGetOption(ChannelOption.SO_BACKLOG, out int defaultBacklog));
+            Assert.False(client.Config().SetOption(ChannelOption.TCP_NODELAY, true));
+            Assert.False(client.Config().TryGetOption(ChannelOption.IP_TOS, out _));
+            Assert.False(server.Config().TryGetOption(ChannelOption.ALLOW_HALF_CLOSURE, out _));
+            Assert.True(server.Config().TryGetOption(ChannelOption.SO_BACKLOG, out int defaultBacklog));
             Assert.Equal(NetUtil.SOMAXCONN, defaultBacklog);
-            Assert.True(server.Config.SetOption(ChannelOption.SO_BACKLOG, 32));
-            Assert.True(server.Config.TryGetOption(ChannelOption.SO_BACKLOG, out int backlog));
+            Assert.True(server.Config().SetOption(ChannelOption.SO_BACKLOG, 32));
+            Assert.True(server.Config().TryGetOption(ChannelOption.SO_BACKLOG, out int backlog));
             Assert.Equal(32, backlog);
-            Assert.Contains(ChannelOption.SO_SNDBUF, client.Config.GetOptions().Keys);
+            Assert.Contains(ChannelOption.SO_SNDBUF, client.Config().GetOptions().Keys);
         }
         finally
         {
@@ -115,7 +115,7 @@ public class DomainSocketContractTest
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            Active.TrySetResult(ctx.Channel);
+            Active.TrySetResult(ctx.Channel());
         }
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)

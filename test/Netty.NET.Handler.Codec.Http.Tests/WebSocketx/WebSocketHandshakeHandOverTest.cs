@@ -172,7 +172,7 @@ public class WebSocketHandshakeHandOverTest
         // transferAllDataWithMerge(serverChannel, clientChannel);
         WebSocketClientProtocolHandshakeHandler handshakeHandler =
                 (WebSocketClientProtocolHandshakeHandler) clientChannel
-                        .Pipeline.Get(typeof(WebSocketClientProtocolHandshakeHandler).FullName);
+                        .Pipeline().Get(typeof(WebSocketClientProtocolHandshakeHandler).FullName);
 
         while (!handshakeHandler.GetHandshakeFuture().IsCompleted)
         {
@@ -213,11 +213,11 @@ public class WebSocketHandshakeHandOverTest
             TransferAllDataWithMerge(clientChannel, serverChannel);
 
             WebSocketClientProtocolHandler clientWsHandler =
-                    clientChannel.Pipeline.Get<WebSocketClientProtocolHandler>();
+                    clientChannel.Pipeline().Get<WebSocketClientProtocolHandler>();
             WebSocketClientProtocolHandshakeHandler clientWsHandshakeHandler =
-                    clientChannel.Pipeline.Get<WebSocketClientProtocolHandshakeHandler>();
+                    clientChannel.Pipeline().Get<WebSocketClientProtocolHandshakeHandler>();
 
-            IChannelHandlerContext ctx = clientChannel.Pipeline.Context(typeof(WebSocketClientProtocolHandler));
+            IChannelHandlerContext ctx = clientChannel.Pipeline().Context(typeof(WebSocketClientProtocolHandler));
 
             // Close the channel while the handshake is in progress. The channel could be closed before the handshake is
             // complete due to a number of varied reasons. To reproduce the test scenario for this test case,
@@ -250,9 +250,9 @@ public class WebSocketHandshakeHandOverTest
         {
             if (Equals(evt, ClientHandshakeStateEvent.HANDSHAKE_COMPLETE))
             {
-                _ = ctx.Channel.CloseFuture.ContinueWith(future => test.clientForceClosed = true,
+                _ = ctx.Channel().CloseFuture().ContinueWith(future => test.clientForceClosed = true,
                         CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-                _ = handshaker.CloseAsync(ctx.Channel, new CloseWebSocketFrame());
+                _ = handshaker.CloseAsync(ctx.Channel(), new CloseWebSocketFrame());
             }
         }
 

@@ -228,7 +228,7 @@ public sealed class Http3ServerPushStreamManager
         {
             _ = future.ContinueWith(f => SendCancelPushIfFailed(future, pushId, channel), CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously,
-                    new EventExecutorTaskScheduler(() => channel.EventLoop));
+                    new EventExecutorTaskScheduler(() => channel.EventLoop()));
         }
     }
 
@@ -314,7 +314,7 @@ public sealed class Http3ServerPushStreamManager
 
         protected internal override void InitPushStream(IQuicStreamChannel ch)
         {
-            ch.Pipeline.AddLast(new PushStreamStateHandler(manager, pushId, ch));
+            ch.Pipeline().AddLast(new PushStreamStateHandler(manager, pushId, ch));
 
             if (initializer != null)
             {
@@ -322,7 +322,7 @@ public sealed class Http3ServerPushStreamManager
             }
             else if (handler != null)
             {
-                ch.Pipeline.AddLast(handler);
+                ch.Pipeline().AddLast(handler);
             }
         }
     }
@@ -351,7 +351,7 @@ public sealed class Http3ServerPushStreamManager
 
         public override void HandlerAdded(IChannelHandlerContext ctx)
         {
-            if (!stateUpdated && ctx.Channel.IsActive)
+            if (!stateUpdated && ctx.Channel().IsActive())
             {
                 UpdatePushStreamsMap();
             }

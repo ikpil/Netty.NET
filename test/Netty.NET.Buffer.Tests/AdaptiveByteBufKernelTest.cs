@@ -51,7 +51,11 @@ public class AdaptiveByteBufKernelTest
     }
     private sealed class HeapProbe(Observation o, int size, int max) : UnpooledHeapByteBuf(size, max)
     {
-        public override bool IsContiguous => false;
+        public override bool IsContiguous()
+        {
+            return false;
+        }
+
         public override byte GetByte(int index)
         {
             o.Visit("PublicByte", index, 1);
@@ -127,7 +131,11 @@ public class AdaptiveByteBufKernelTest
     }
     private sealed class NativeProbe(Observation o, int size, int max, NativeMemoryAllocator native) : UnpooledDirectByteBuf(size, max, native)
     {
-        public override bool IsContiguous => false;
+        public override bool IsContiguous()
+        {
+            return false;
+        }
+
         public override byte GetByte(int index)
         {
             o.Visit("PublicByte", index, 1);
@@ -235,12 +243,12 @@ public class AdaptiveByteBufKernelTest
         {
             Observation.Enabled = false;
 
-            if (Buffer.RefCnt > 0)
+            if (Buffer.RefCnt() > 0)
             {
                 Buffer.Release();
             }
 
-            if (Guard.RefCnt > 0)
+            if (Guard.RefCnt() > 0)
             {
                 Guard.Release();
             }
@@ -286,7 +294,7 @@ public class AdaptiveByteBufKernelTest
             b.SetIndex(1, 2);
         }
 
-        int reader = b.ReaderIndex, writer = b.WriterIndex;
+        int reader = b.ReaderIndex(), writer = b.WriterIndex();
         b.MarkReaderIndex().MarkWriterIndex();
         s.Observation.Enabled = true;
 
@@ -369,13 +377,13 @@ public class AdaptiveByteBufKernelTest
                 Assert.Same(visitor, call.Peer);
             }
 
-            Assert.Equal(reader, b.ReaderIndex);
-            Assert.Equal(writer, b.WriterIndex);
-            Assert.Equal(0, peer.ReaderIndex);
-            Assert.Equal(0, peer.WriterIndex);
-            Assert.Equal(1, b.RefCnt);
-            Assert.Equal(1, s.Guard.RefCnt);
-            Assert.Equal(1, s.Raw[^1].RefCnt);
+            Assert.Equal(reader, b.ReaderIndex());
+            Assert.Equal(writer, b.WriterIndex());
+            Assert.Equal(0, peer.ReaderIndex());
+            Assert.Equal(0, peer.WriterIndex());
+            Assert.Equal(1, b.RefCnt());
+            Assert.Equal(1, s.Guard.RefCnt());
+            Assert.Equal(1, s.Raw[^1].RefCnt());
         }
         finally
         {
@@ -405,9 +413,9 @@ public class AdaptiveByteBufKernelTest
         using var s = new Storage(direct, profile);
         AdaptiveByteBuf b = s.Buffer;
         AdaptiveChunkAllocation old = b.Allocation, replacement = null;
-        int capacity = b.Capacity, target = old.Length + 1;
+        int capacity = b.Capacity(), target = old.Length + 1;
         byte[] original = b.AsSpan(0, capacity).ToArray();
-        byte[] guard = s.Guard.AsSpan(0, s.Guard.Capacity).ToArray();
+        byte[] guard = s.Guard.AsSpan(0, s.Guard.Capacity()).ToArray();
         b.SetIndex(2, 7).MarkReaderIndex().MarkWriterIndex().SetIndex(3, 8);
         s.Allocator.AfterReservation = (_, allocation) => replacement = allocation;
         s.Observation.Enabled = true;
@@ -422,9 +430,9 @@ public class AdaptiveByteBufKernelTest
         {
             if (mode == 0)
             {
-                Assert.Same(s.Observation.Failure, Assert.Throws<KernelFailure>(() => b.Capacity = target));
+                Assert.Same(s.Observation.Failure, Assert.Throws<KernelFailure>(() => b.Capacity(target)));
                 Assert.Same(old, b.Allocation);
-                Assert.Equal(capacity, b.Capacity);
+                Assert.Equal(capacity, b.Capacity());
                 Assert.Equal(original, b.AsSpan(0, capacity).ToArray());
                 Assert.NotNull(replacement);
                 Assert.Throws<ObjectDisposedException>(() =>
@@ -434,10 +442,10 @@ public class AdaptiveByteBufKernelTest
             }
             else
             {
-                b.Capacity = target;
+                b.Capacity(target);
                 Assert.Same(replacement, b.Allocation);
                 Assert.NotSame(old, b.Allocation);
-                Assert.Equal(target, b.Capacity);
+                Assert.Equal(target, b.Capacity());
                 byte[] expected = mode == 1 ? new byte[capacity] : original;
 
                 if (mode == 1)
@@ -454,18 +462,18 @@ public class AdaptiveByteBufKernelTest
 
             var call = Assert.Single(s.Observation.Calls);
             Assert.Equal(("Span", old.Offset, capacity), (call.Method, call.Index, call.Width));
-            Assert.Equal((3, 8), (b.ReaderIndex, b.WriterIndex));
+            Assert.Equal((3, 8), (b.ReaderIndex(), b.WriterIndex()));
             b.ResetWriterIndex().ResetReaderIndex();
-            Assert.Equal((2, 7), (b.ReaderIndex, b.WriterIndex));
-            Assert.Equal(guard, s.Guard.AsSpan(0, s.Guard.Capacity).ToArray());
-            Assert.Equal(1, b.RefCnt);
-            Assert.Equal(1, s.Guard.RefCnt);
+            Assert.Equal((2, 7), (b.ReaderIndex(), b.WriterIndex()));
+            Assert.Equal(guard, s.Guard.AsSpan(0, s.Guard.Capacity()).ToArray());
+            Assert.Equal(1, b.RefCnt());
+            Assert.Equal(1, s.Guard.RefCnt());
 
             if (mode == 0)
             {
                 // The failed destination has been returned. Retrying must still read the old prefix.
                 s.Observation.Enabled = false;
-                b.Capacity = target;
+                b.Capacity(target);
                 Assert.Equal(original, b.AsSpan(0, capacity).ToArray());
             }
         }
@@ -524,8 +532,8 @@ public class AdaptiveByteBufKernelTest
         }
 
         Assert.DoesNotContain(s.Observation.Calls, x => x.Method == "PublicByte");
-        Assert.Equal(3, b.ReaderIndex);
-        Assert.Equal(7, b.WriterIndex);
+        Assert.Equal(3, b.ReaderIndex());
+        Assert.Equal(7, b.WriterIndex());
     }
 
     public static IEnumerable<object[]> Results()
@@ -582,7 +590,7 @@ public class AdaptiveByteBufKernelTest
     {
         using var s = new Storage(direct, profile);
         ByteBuf b = s.Buffer;
-        Assert.False(b.IsContiguous);
+        Assert.False(b.IsContiguous());
         Memory<byte> memory = b.AsMemory(3, 4);
         var sequence = b.AsReadOnlySequence(3, 4);
         byte first = memory.Span[0];
@@ -646,11 +654,11 @@ public class AdaptiveByteBufKernelTest
             {
                 if (resize)
                 {
-                    b.Capacity = old.Length + 1;
+                    b.Capacity(old.Length + 1);
                 }
                 else
                 {
-                    int capacity = b.Capacity, max = b.MaxCapacity;
+                    int capacity = b.Capacity(), max = b.MaxCapacity();
                     b.Release();
                     replacement = direct ? s.Allocator.DirectBuffer(capacity, max) : s.Allocator.HeapBuffer(capacity, max);
                     var region = ((AdaptiveByteBuf)replacement).Allocation;
@@ -658,7 +666,7 @@ public class AdaptiveByteBufKernelTest
                     replacement.SetBytes(0, new byte[] { 0xEE, 0xEE, 0xEE, 0xEE });
                 }
 
-                Assert.Equal(1, raw.RefCnt);
+                Assert.Equal(1, raw.RefCnt());
             }
 
             return seen.Count < 2;
@@ -670,7 +678,7 @@ public class AdaptiveByteBufKernelTest
             Assert.Equal(descending ? 5 : 4, result);
             Assert.Equal(descending ? new byte[] { (byte)((offset + 6) % 251), (byte)((offset + 5) % 251) }
                 : new byte[] { (byte)((offset + 3) % 251), (byte)((offset + 4) % 251) }, seen);
-            Assert.Equal(resize ? 1 : 0, b.RefCnt);
+            Assert.Equal(resize ? 1 : 0, b.RefCnt());
         }
         finally
         {
@@ -717,8 +725,8 @@ public class AdaptiveByteBufKernelTest
         }
 
         Assert.Equal(expected, b.AsReadOnlyMemory(0, 8).ToArray());
-        Assert.Equal(0, b.ReaderIndex);
-        Assert.Equal(0, b.WriterIndex);
+        Assert.Equal(0, b.ReaderIndex());
+        Assert.Equal(0, b.WriterIndex());
     }
 
     [Theory]
@@ -750,12 +758,12 @@ public class AdaptiveByteBufKernelTest
 
         b.SetIndex(1, 3);
         b.WriteZero(4);
-        Assert.Equal(7, b.WriterIndex);
+        Assert.Equal(7, b.WriterIndex());
         Assert.Equal(new byte[4], b.AsReadOnlyMemory(3, 4).ToArray());
         b.SetByte(3, 9);
         b.SetZero(3, 4);
-        Assert.Equal(1, b.ReaderIndex);
-        Assert.Equal(7, b.WriterIndex);
+        Assert.Equal(1, b.ReaderIndex());
+        Assert.Equal(7, b.WriterIndex());
         Assert.DoesNotContain(s.Observation.Calls, x => x.Method == "PublicByte");
     }
 }

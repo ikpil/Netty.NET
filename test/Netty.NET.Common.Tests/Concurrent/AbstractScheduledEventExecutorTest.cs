@@ -146,7 +146,12 @@ public class AbstractScheduledEventExecutorTest
         {
             throw new NotSupportedException();
         }
-        public override Task TerminationFuture => throw new NotSupportedException();
+
+        public override Task TerminationFuture()
+        {
+            throw new NotSupportedException();
+        }
+
         public override bool IsShutdown()
         {
             return false;

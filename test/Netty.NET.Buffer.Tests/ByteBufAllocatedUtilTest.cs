@@ -62,18 +62,18 @@ public class ByteBufAllocatedUtilTest
                 Assert.Same(a, result.Alloc());
                 Assert.Equal(5, a.RequestedCapacity);
                 Assert.Equal(expected, ByteBufUtil.GetBytes(result));
-                Assert.Equal(5, result.Capacity);
-                Assert.Equal(7, source.ReaderIndex);
-                Assert.Equal(9, source.WriterIndex);
-                Assert.Equal(0, result.ReaderIndex);
-                Assert.Equal(5, result.WriterIndex);
-                Assert.Equal(1, result.RefCnt);
+                Assert.Equal(5, result.Capacity());
+                Assert.Equal(7, source.ReaderIndex());
+                Assert.Equal(9, source.WriterIndex());
+                Assert.Equal(0, result.ReaderIndex());
+                Assert.Equal(5, result.WriterIndex());
+                Assert.Equal(1, result.RefCnt());
                 result.SetByte(0, 99);
                 Assert.Equal(expected[0], source.GetByte(2));
                 source.ResetReaderIndex().ResetWriterIndex();
-                Assert.Equal(2, source.ReaderIndex);
-                Assert.Equal(9, source.WriterIndex);
-                Assert.Equal(1, owner.RefCnt);
+                Assert.Equal(2, source.ReaderIndex());
+                Assert.Equal(9, source.WriterIndex());
+                Assert.Equal(1, owner.RefCnt());
             }
             finally
             {
@@ -98,16 +98,16 @@ public class ByteBufAllocatedUtilTest
         try
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.ReadBytes(a, source, 4));
-            Assert.Equal(0, a.Last.RefCnt);
+            Assert.Equal(0, a.Last.RefCnt());
             Assert.Equal(0, a.Native.ReservedBytes);
-            Assert.Equal(0, source.ReaderIndex);
+            Assert.Equal(0, source.ReaderIndex());
             ByteBuf empty = ByteBufUtil.ReadBytes(a, source, 0);
 
             try
             {
-                Assert.Equal(0, empty.Capacity);
-                Assert.Equal(int.MaxValue, empty.MaxCapacity);
-                Assert.Equal(1, empty.RefCnt);
+                Assert.Equal(0, empty.Capacity());
+                Assert.Equal(int.MaxValue, empty.MaxCapacity());
+                Assert.Equal(1, empty.RefCnt());
                 Assert.Same(a, empty.Alloc());
             }
             finally
@@ -117,12 +117,12 @@ public class ByteBufAllocatedUtilTest
 
             source.Release();
             Assert.Throws<IllegalReferenceCountException>(() => ByteBufUtil.ReadBytes(a, source, 0));
-            Assert.Equal(0, a.Last.RefCnt);
+            Assert.Equal(0, a.Last.RefCnt());
             Assert.Equal(0, a.Native.ReservedBytes);
         }
         finally
         {
-            if (source.RefCnt > 0)
+            if (source.RefCnt() > 0)
             {
                 source.Release();
             }
@@ -138,9 +138,9 @@ public class ByteBufAllocatedUtilTest
         try
         {
             Assert.Throws<NotSupportedException>(() => ByteBufUtil.ReadBytes(a, source, 3));
-            Assert.Equal(0, source.ReaderIndex);
-            Assert.Equal(3, source.WriterIndex);
-            Assert.Equal(0, a.Last.RefCnt);
+            Assert.Equal(0, source.ReaderIndex());
+            Assert.Equal(3, source.WriterIndex());
+            Assert.Equal(0, a.Last.RefCnt());
             Assert.Equal(0, a.Native.ReservedBytes);
         }
         finally
@@ -161,9 +161,9 @@ public class ByteBufAllocatedUtilTest
 
             try
             {
-                Assert.Equal(7, result.Capacity);
-                Assert.Equal(3, result.WriterIndex);
-                Assert.Equal(3, source.ReaderIndex);
+                Assert.Equal(7, result.Capacity());
+                Assert.Equal(3, result.WriterIndex());
+                Assert.Equal(3, source.ReaderIndex());
                 Assert.Equal(new byte[] { 1, 2, 3 }, ByteBufUtil.GetBytes(result));
             }
             finally
@@ -197,7 +197,7 @@ public class ByteBufAllocatedUtilTest
             try
             {
                 Assert.Equal(text.Length * 3, a.RequestedCapacity);
-                Assert.Equal(text.Length * 3, u.Capacity);
+                Assert.Equal(text.Length * 3, u.Capacity());
                 Assert.Equal(utf8, ByteBufUtil.GetBytes(u));
                 Assert.Same(a, u.Alloc());
             }
@@ -211,7 +211,7 @@ public class ByteBufAllocatedUtilTest
             try
             {
                 Assert.Equal(text.Length, a.RequestedCapacity);
-                Assert.Equal(text.Length, s.Capacity);
+                Assert.Equal(text.Length, s.Capacity());
                 Assert.Equal(ascii, ByteBufUtil.GetBytes(s));
             }
             finally
@@ -227,7 +227,7 @@ public class ByteBufAllocatedUtilTest
         try
         {
             Assert.Equal(256, a.RequestedCapacity);
-            Assert.Equal(256, asciiBytes.Capacity);
+            Assert.Equal(256, asciiBytes.Capacity());
             Assert.Equal(padded[1..257], ByteBufUtil.GetBytes(asciiBytes));
         }
         finally
@@ -241,7 +241,7 @@ public class ByteBufAllocatedUtilTest
         try
         {
             Assert.Equal(256, a.RequestedCapacities[callsBeforeGrowth]);
-            Assert.Equal(1024, utf8Bytes.Capacity);
+            Assert.Equal(1024, utf8Bytes.Capacity());
             Assert.Equal(padded[1..257], ByteBufUtil.GetBytes(utf8Bytes));
         }
         finally
@@ -259,9 +259,9 @@ public class ByteBufAllocatedUtilTest
     {
         var a = new ProbeAllocator(kind) { ReadOnly = true };
         Assert.Throws<NotSupportedException>(() => Invoke(operation, a));
-        Assert.Equal(0, a.Last.RefCnt);
+        Assert.Equal(0, a.Last.RefCnt());
         Assert.Equal(0, a.Native.ReservedBytes);
-        Assert.Equal(0, a.Last.WriterIndex);
+        Assert.Equal(0, a.Last.WriterIndex());
     }
 
     private static ByteBuf Invoke(int operation, IByteBufAllocator a)
@@ -280,7 +280,7 @@ public class ByteBufAllocatedUtilTest
         var a = new ProbeAllocator(1, 2);
         Assert.Throws<OutOfDirectMemoryError>(() => ByteBufUtil.WriteUtf8(a, new AsciiString("A")));
         Assert.Equal(1, a.RequestedCapacity);
-        Assert.Equal(0, a.Last.RefCnt);
+        Assert.Equal(0, a.Last.RefCnt());
         Assert.Equal(0, a.Native.ReservedBytes);
     }
 
@@ -301,11 +301,11 @@ public class ByteBufAllocatedUtilTest
                 try
                 {
                     Assert.Equal(expected.Length + 3, a.RequestedCapacity);
-                    Assert.Equal(expected.Length + 3, b.Capacity);
+                    Assert.Equal(expected.Length + 3, b.Capacity());
                     Assert.Equal(expected, ByteBufUtil.GetBytes(b));
-                    Assert.Equal(3, b.WritableBytes);
-                    Assert.Equal(0, b.ReaderIndex);
-                    Assert.Equal(expected.Length, b.WriterIndex);
+                    Assert.Equal(3, b.WritableBytes());
+                    Assert.Equal(0, b.ReaderIndex());
+                    Assert.Equal(expected.Length, b.WriterIndex());
                     Assert.Same(a, b.Alloc());
                     b.WriteBytes(new byte[] { 13, 10, 0 });
                     Assert.Equal(expected.Concat(new byte[] { 13, 10, 0 }), ByteBufUtil.GetBytes(b));
@@ -332,8 +332,8 @@ public class ByteBufAllocatedUtilTest
 
         try
         {
-            Assert.Equal(9, b.Capacity);
-            Assert.Equal(7, b.WriterIndex);
+            Assert.Equal(9, b.Capacity());
+            Assert.Equal(7, b.WriterIndex());
             b.WriteBytes(new byte[] { 13, 10 });
             Assert.Equal(new byte[] { 97, 195, 169, 240, 159, 152, 128, 13, 10 }, ByteBufUtil.GetBytes(b));
         }
@@ -346,9 +346,9 @@ public class ByteBufAllocatedUtilTest
 
         try
         {
-            Assert.Equal(0, empty.Capacity);
-            Assert.Equal(int.MaxValue, empty.MaxCapacity);
-            Assert.Equal(1, empty.RefCnt);
+            Assert.Equal(0, empty.Capacity());
+            Assert.Equal(int.MaxValue, empty.MaxCapacity());
+            Assert.Equal(1, empty.RefCnt());
         }
         finally
         {
@@ -362,8 +362,8 @@ public class ByteBufAllocatedUtilTest
     {
         var a = new ProbeAllocator(kind);
         Assert.Throws<InvalidOperationException>(() => ByteBufUtil.EncodeString(a, "A", new FailingEncoding(), 2));
-        Assert.Equal(0, a.Last.RefCnt);
-        Assert.Equal(0, a.Last.WriterIndex);
+        Assert.Equal(0, a.Last.RefCnt());
+        Assert.Equal(0, a.Last.WriterIndex());
         Assert.Equal(0, a.Native.ReservedBytes);
     }
 
@@ -395,8 +395,8 @@ public class ByteBufAllocatedUtilTest
             Assert.Throws<InvalidOperationException>(() => ByteBufUtil.WriteUtf8(a, raw));
             Assert.Throws<InvalidOperationException>(() => ByteBufUtil.EncodeString(a, "A", Encoding.UTF8));
             Assert.Null(a.Last);
-            Assert.Equal(0, source.ReaderIndex);
-            Assert.Equal(1, source.RefCnt);
+            Assert.Equal(0, source.ReaderIndex());
+            Assert.Equal(1, source.RefCnt());
         }
         finally
         {
@@ -429,7 +429,12 @@ public class ByteBufAllocatedUtilTest
             _kind = kind;
             Native = new NativeMemoryAllocator(maximumBytes);
         }
-        public override bool IsDirectBufferPooled => false;
+
+        public override bool IsDirectBufferPooled()
+        {
+            return false;
+        }
+
         protected override ByteBuf NewHeapBuffer(int initialCapacity, int maxCapacity)
         {
             return Allocate(initialCapacity, maxCapacity, false);

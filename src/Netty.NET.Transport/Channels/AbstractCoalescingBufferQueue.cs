@@ -46,19 +46,32 @@ public abstract class AbstractCoalescingBufferQueue
         // BCL LinkedList has no capacity reservation; the source's initSize is only a sizing hint.
         _tracker = channel == null ? null : new PendingBytesTracker(channel);
     }
+
     /**
      * The number of readable bytes.
      */
-    public int ReadableBytes => _readableBytes;
+    public int ReadableBytes()
+    {
+        return _readableBytes;
+    }
+
     /**
      * Are there pending buffers in the queue.
      */
-    public bool IsEmpty => _pairs.Count == 0;
+    public bool IsEmpty()
+    {
+        return _pairs.Count == 0;
+    }
+
     /**
      * Get the number of elements in this queue added via one of the {@link #add(ByteBuf)} methods.
      * @return the number of elements in this queue.
      */
-    protected internal int Size => _pairs.Count;
+    protected internal int Size()
+    {
+        return _pairs.Count;
+    }
+
     /**
      * Add a buffer to the front of the queue and associate a promise with it that should be completed when
      * all the buffer's bytes have been consumed from the queue and written.
@@ -78,7 +91,7 @@ public abstract class AbstractCoalescingBufferQueue
         }
 
         _pairs.AddFirst(buffer);
-        IncrementReadableBytes(buffer.ReadableBytes);
+        IncrementReadableBytes(buffer.ReadableBytes());
     }
 
     /**
@@ -130,7 +143,7 @@ public abstract class AbstractCoalescingBufferQueue
             _pairs.AddLast(completion);
         }
 
-        IncrementReadableBytes(buffer.ReadableBytes);
+        IncrementReadableBytes(buffer.ReadableBytes());
     }
 
     private object Poll()
@@ -158,7 +171,7 @@ public abstract class AbstractCoalescingBufferQueue
             return null;
         }
 
-        DecrementReadableBytes(result.ReadableBytes);
+        DecrementReadableBytes(result.ReadableBytes());
 
         if (_pairs.First?.Value is TaskCompletionSource or Action<Task>)
         {
@@ -211,7 +224,7 @@ public abstract class AbstractCoalescingBufferQueue
                 if (entry is ByteBuf buffer)
                 {
                     entryBuffer = buffer;
-                    int bufferBytes = buffer.ReadableBytes;
+                    int bufferBytes = buffer.ReadableBytes();
                     if (bufferBytes > bytes)
                     {
                         // Add the buffer back to the queue as we can't consume all of it.
@@ -345,7 +358,7 @@ public abstract class AbstractCoalescingBufferQueue
             {
                 if (entry is ByteBuf buffer)
                 {
-                    DecrementReadableBytes(buffer.ReadableBytes);
+                    DecrementReadableBytes(buffer.ReadableBytes());
                     ReferenceCountUtil.SafeRelease(buffer);
                 }
                 else
@@ -412,7 +425,7 @@ public abstract class AbstractCoalescingBufferQueue
                 {
                     if (previous != null)
                     {
-                        DecrementReadableBytes(previous.ReadableBytes);
+                        DecrementReadableBytes(previous.ReadableBytes());
                         writes.Add(Write(ctx, previous, null));
                     }
 
@@ -423,7 +436,7 @@ public abstract class AbstractCoalescingBufferQueue
                 {
                     if (previous != null)
                     {
-                        DecrementReadableBytes(previous.ReadableBytes);
+                        DecrementReadableBytes(previous.ReadableBytes());
                         writes.Add(Write(ctx, previous, null));
                     }
 
@@ -431,7 +444,7 @@ public abstract class AbstractCoalescingBufferQueue
                 }
                 else
                 {
-                    DecrementReadableBytes(previous.ReadableBytes);
+                    DecrementReadableBytes(previous.ReadableBytes());
                     writes.Add(Write(ctx, previous, entry));
                     previous = null;
                 }
@@ -488,7 +501,7 @@ public abstract class AbstractCoalescingBufferQueue
 
             if (completion != null)
             {
-                if (ctx.Executor.InEventLoop())
+                if (ctx.Executor().InEventLoop())
                 {
                     NotifySafely(completion, operation);
                 }
@@ -496,7 +509,7 @@ public abstract class AbstractCoalescingBufferQueue
                 {
                     try
                     {
-                        await ctx.Executor.SubmitAsync(() => NotifySafely(completion, operation)).ConfigureAwait(false);
+                        await ctx.Executor().SubmitAsync(() => NotifySafely(completion, operation)).ConfigureAwait(false);
                     }
                     catch (Exception error)
                     {
@@ -528,7 +541,7 @@ public abstract class AbstractCoalescingBufferQueue
     {
         // Create a composite buffer to accumulate this pair and potentially all the buffers
         // in the queue. Using +2 as we have already dequeued current and next.
-        var composite = allocator.CompositeBuffer(Size + 2);
+        var composite = allocator.CompositeBuffer(Size() + 2);
 
         try
         {
@@ -554,7 +567,7 @@ public abstract class AbstractCoalescingBufferQueue
      */
     protected ByteBuf CopyAndCompose(IByteBufAllocator allocator, ByteBuf cumulation, ByteBuf next)
     {
-        var result = allocator.IoBuffer(checked(cumulation.ReadableBytes + next.ReadableBytes));
+        var result = allocator.IoBuffer(checked(cumulation.ReadableBytes() + next.ReadableBytes()));
 
         try
         {
@@ -642,6 +655,6 @@ public abstract class AbstractCoalescingBufferQueue
 
     public override string ToString()
     {
-        return "bytes: " + _readableBytes.ToString(CultureInfo.InvariantCulture) + " buffers: " + ((Size >> 1).ToString(CultureInfo.InvariantCulture));
+        return "bytes: " + _readableBytes.ToString(CultureInfo.InvariantCulture) + " buffers: " + ((Size() >> 1).ToString(CultureInfo.InvariantCulture));
     }
 }

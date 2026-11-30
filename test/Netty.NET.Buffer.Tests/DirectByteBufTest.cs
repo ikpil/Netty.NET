@@ -45,16 +45,16 @@ public class DirectByteBufTest : HeapByteBufTest
                                 .WriteIntLE(unchecked((int)0xFEDCBA98)).WriteLong(long.MinValue).WriteDoubleLE(-0.0);
             }
 
-            Assert.True(direct.IsDirect);
+            Assert.True(direct.IsDirect());
             Assert.Equal(heap.ReadableMemory.ToArray(), direct.ReadableMemory.ToArray());
             ByteBuf slice = direct.Slice(1, 5);
-            Assert.True(slice.IsDirect);
+            Assert.True(slice.IsDirect());
             slice.SetByte(0, 0x77);
             Assert.Equal(0x77, direct.GetByte(1));
             ByteBuf duplicate = direct.Duplicate();
             duplicate.SkipBytes(2);
-            Assert.Equal(0, direct.ReaderIndex);
-            Assert.Equal(2, duplicate.ReaderIndex);
+            Assert.Equal(0, direct.ReaderIndex());
+            Assert.Equal(2, duplicate.ReaderIndex());
         }
         finally
         {
@@ -74,14 +74,14 @@ public class DirectByteBufTest : HeapByteBufTest
         try
         {
             buffer.WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
-            buffer.ReaderIndex = 6;
+            buffer.ReaderIndex(6);
             Memory<byte> old = buffer.AsMemory(0, 8);
-            buffer.Capacity = 4;
-            Assert.Equal(4, buffer.ReaderIndex);
-            Assert.Equal(4, buffer.WriterIndex);
+            buffer.Capacity(4);
+            Assert.Equal(4, buffer.ReaderIndex());
+            Assert.Equal(4, buffer.WriterIndex());
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, buffer.AsMemory(0, 4).ToArray());
             Assert.Throws<ObjectDisposedException>(() => old.ToArray());
-            buffer.Capacity = 16;
+            buffer.Capacity(16);
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, buffer.AsMemory(0, 4).ToArray());
             Assert.Equal(new byte[12], buffer.AsMemory(4, 12).ToArray());
             Assert.Equal(16, allocator.ReservedBytes);
@@ -103,12 +103,12 @@ public class DirectByteBufTest : HeapByteBufTest
         try
         {
             buffer.WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
-            buffer.ReaderIndex = 3;
+            buffer.ReaderIndex(3);
             Memory<byte> existing = buffer.AsMemory(0, 8);
-            Assert.Throws<OutOfDirectMemoryError>(() => buffer.Capacity = 12);
-            Assert.Equal(8, buffer.Capacity);
-            Assert.Equal(3, buffer.ReaderIndex);
-            Assert.Equal(8, buffer.WriterIndex);
+            Assert.Throws<OutOfDirectMemoryError>(() => buffer.Capacity(12));
+            Assert.Equal(8, buffer.Capacity());
+            Assert.Equal(3, buffer.ReaderIndex());
+            Assert.Equal(8, buffer.WriterIndex());
             Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }, existing.ToArray());
             Assert.Equal(8, allocator.ReservedBytes);
         }
@@ -148,7 +148,7 @@ public class DirectByteBufTest : HeapByteBufTest
         try
         {
             Assert.True(buffer.Release());
-            Assert.Equal(0, buffer.RefCnt);
+            Assert.Equal(0, buffer.RefCnt());
             Assert.Equal(0, allocator.ReservedBytes);
             Assert.Equal(3, captured[0]);
             Assert.Throws<IllegalReferenceCountException>(() => buffer.GetByte(2));
@@ -174,7 +174,7 @@ public class DirectByteBufTest : HeapByteBufTest
 
         try
         {
-            buffer.Capacity = 12;
+            buffer.Capacity(12);
             Assert.Equal(12, allocator.ReservedBytes);
             buffer.SetByte(0, 9);
             Assert.Equal(1, captured[0]);
@@ -205,7 +205,7 @@ public class DirectByteBufTest : HeapByteBufTest
             ByteBuf writer = duplicate ? buffer.Duplicate() : buffer;
             writer.WriteBytes(old);
             Assert.Equal(new byte[] { 1, 2, 3, 4, 1, 2, 3, 4 }, writer.ReadableMemory.ToArray());
-            Assert.Equal(8, writer.WriterIndex);
+            Assert.Equal(8, writer.WriterIndex());
             Assert.Equal(8, allocator.ReservedBytes);
         }
         finally
@@ -226,8 +226,8 @@ public class DirectByteBufTest : HeapByteBufTest
         {
             buffer.WriteBytes(new byte[] { 1, 2, 3, 4 });
             buffer.WriteBytes(buffer, 4);
-            Assert.Equal(4, buffer.ReaderIndex);
-            Assert.Equal(8, buffer.WriterIndex);
+            Assert.Equal(4, buffer.ReaderIndex());
+            Assert.Equal(8, buffer.WriterIndex());
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, buffer.ReadableMemory.ToArray());
         }
         finally
@@ -248,8 +248,8 @@ public class DirectByteBufTest : HeapByteBufTest
 
         try
         {
-            Assert.True(copy.IsDirect);
-            Assert.Equal(16, copy.MaxCapacity);
+            Assert.True(copy.IsDirect());
+            Assert.Equal(16, copy.MaxCapacity());
             Assert.Equal(new byte[] { 2, 3, 4 }, copy.ReadableMemory.ToArray());
             buffer.SetByte(1, 9);
             Assert.Equal(2, copy.GetByte(0));
@@ -273,7 +273,7 @@ public class DirectByteBufTest : HeapByteBufTest
         try
         {
             Assert.Equal(1, allocator.ReservedBytes);
-            Assert.Equal(0, buffer.Capacity);
+            Assert.Equal(0, buffer.Capacity());
             buffer.WriteLong(long.MaxValue);
             Assert.Equal(long.MaxValue, buffer.ReadLong());
             Assert.Equal(8, allocator.ReservedBytes);

@@ -135,7 +135,7 @@ public class InboundHttp2ToHttpAdapter : Http2EventAdapter
                                    IHttp2Stream stream)
     {
         RemoveMessage(stream, release);
-        HttpUtil.SetContentLength(msg, msg.Content.ReadableBytes);
+        HttpUtil.SetContentLength(msg, msg.Content().ReadableBytes());
         ctx.FireChannelRead(msg);
     }
 
@@ -252,15 +252,15 @@ public class InboundHttp2ToHttpAdapter : Http2EventAdapter
             throw ConnectionError(PROTOCOL_ERROR, "Data Frame received for unknown stream id %d", streamId);
         }
 
-        ByteBuf content = msg.Content;
-        int dataReadableBytes = data.ReadableBytes;
-        if (content.ReadableBytes > maxContentLength - dataReadableBytes)
+        ByteBuf content = msg.Content();
+        int dataReadableBytes = data.ReadableBytes();
+        if (content.ReadableBytes() > maxContentLength - dataReadableBytes)
         {
             throw StreamError(streamId, ENHANCE_YOUR_CALM,
                     "Content length exceeded max of %d for stream id %d", maxContentLength, streamId);
         }
 
-        content.WriteBytes(data, data.ReaderIndex, dataReadableBytes);
+        content.WriteBytes(data, data.ReaderIndex(), dataReadableBytes);
 
         if (endOfStream)
         {

@@ -67,7 +67,7 @@ public class Http2ServerInitializer : ChannelInitializer<ISocketChannel>
      */
     private void ConfigureSsl(ISocketChannel ch)
     {
-        ch.Pipeline.AddLast(sslCtx.NewHandler(ch.Alloc()), new Http2OrHttpHandler());
+        ch.Pipeline().AddLast(sslCtx.NewHandler(ch.Alloc()), new Http2OrHttpHandler());
     }
 
     /**
@@ -75,7 +75,7 @@ public class Http2ServerInitializer : ChannelInitializer<ISocketChannel>
      */
     private void ConfigureClearText(ISocketChannel ch)
     {
-        IChannelPipeline p = ch.Pipeline;
+        IChannelPipeline p = ch.Pipeline();
         HttpServerCodec sourceCodec = new HttpServerCodec();
 
         p.AddLast(sourceCodec);
@@ -115,8 +115,8 @@ public class Http2ServerInitializer : ChannelInitializer<ISocketChannel>
         {
             // If this handler is hit then no upgrade has been attempted and the client is just talking HTTP.
             Console.Error.WriteLine("Directly talking: " + msg.ProtocolVersion() + " (no upgrade was attempted)");
-            IChannelPipeline pipeline = ctx.Pipeline;
-            pipeline.AddAfter(ctx.Name, null, new HelloWorldHttp1Handler("Direct. No Upgrade Attempted."));
+            IChannelPipeline pipeline = ctx.Pipeline();
+            pipeline.AddAfter(ctx.Name(), null, new HelloWorldHttp1Handler("Direct. No Upgrade Attempted."));
             pipeline.Replace(this, null, new HttpObjectAggregator(maxHttpContentLength));
             ctx.FireChannelRead(ReferenceCountUtil.Retain(msg));
         }

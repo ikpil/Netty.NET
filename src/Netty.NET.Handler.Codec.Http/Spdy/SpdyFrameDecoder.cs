@@ -103,12 +103,12 @@ public class SpdyFrameDecoder
             switch(state)
             {
                 case State.READ_COMMON_HEADER:
-                    if (buffer.ReadableBytes < SPDY_HEADER_SIZE)
+                    if (buffer.ReadableBytes() < SPDY_HEADER_SIZE)
                     {
                         return;
                     }
 
-                    int frameOffset  = buffer.ReaderIndex;
+                    int frameOffset  = buffer.ReaderIndex();
                     int flagsOffset  = frameOffset + SPDY_HEADER_FLAGS_OFFSET;
                     int lengthOffset = frameOffset + SPDY_HEADER_LENGTH_OFFSET;
                     buffer.SkipBytes(SPDY_HEADER_SIZE);
@@ -169,7 +169,7 @@ public class SpdyFrameDecoder
                     int dataLength = Math.Min(maxChunkSize, length);
 
                     // Wait until entire frame is readable
-                    if (buffer.ReadableBytes < dataLength)
+                    if (buffer.ReadableBytes() < dataLength)
                     {
                         return;
                     }
@@ -188,12 +188,12 @@ public class SpdyFrameDecoder
                     break;
 
                 case State.READ_SYN_STREAM_FRAME:
-                    if (buffer.ReadableBytes < 10)
+                    if (buffer.ReadableBytes() < 10)
                     {
                         return;
                     }
 
-                    int offset = buffer.ReaderIndex;
+                    int offset = buffer.ReaderIndex();
                     streamId = GetUnsignedInt(buffer, offset);
                     int associatedToStreamId = GetUnsignedInt(buffer, offset + 4);
                     byte priority = (byte) (buffer.GetByte(offset + 8) >> 5 & 0x07);
@@ -216,12 +216,12 @@ public class SpdyFrameDecoder
                     break;
 
                 case State.READ_SYN_REPLY_FRAME:
-                    if (buffer.ReadableBytes < 4)
+                    if (buffer.ReadableBytes() < 4)
                     {
                         return;
                     }
 
-                    streamId = GetUnsignedInt(buffer, buffer.ReaderIndex);
+                    streamId = GetUnsignedInt(buffer, buffer.ReaderIndex());
                     last = HasFlag(flags, SPDY_FLAG_FIN);
 
                     buffer.SkipBytes(4);
@@ -241,13 +241,13 @@ public class SpdyFrameDecoder
                     break;
 
                 case State.READ_RST_STREAM_FRAME:
-                    if (buffer.ReadableBytes < 8)
+                    if (buffer.ReadableBytes() < 8)
                     {
                         return;
                     }
 
-                    streamId = GetUnsignedInt(buffer, buffer.ReaderIndex);
-                    statusCode = GetSignedInt(buffer, buffer.ReaderIndex + 4);
+                    streamId = GetUnsignedInt(buffer, buffer.ReaderIndex());
+                    statusCode = GetSignedInt(buffer, buffer.ReaderIndex() + 4);
                     buffer.SkipBytes(8);
 
                     if (streamId == 0 || statusCode == 0)
@@ -264,14 +264,14 @@ public class SpdyFrameDecoder
                     break;
 
                 case State.READ_SETTINGS_FRAME:
-                    if (buffer.ReadableBytes < 4)
+                    if (buffer.ReadableBytes() < 4)
                     {
                         return;
                     }
 
                     bool clear = HasFlag(flags, SPDY_SETTINGS_CLEAR);
 
-                    numSettings = GetUnsignedInt(buffer, buffer.ReaderIndex);
+                    numSettings = GetUnsignedInt(buffer, buffer.ReaderIndex());
                     buffer.SkipBytes(4);
                     length -= 4;
 
@@ -304,14 +304,14 @@ public class SpdyFrameDecoder
                         break;
                     }
 
-                    if (buffer.ReadableBytes < 8)
+                    if (buffer.ReadableBytes() < 8)
                     {
                         return;
                     }
 
-                    byte settingsFlags = buffer.GetByte(buffer.ReaderIndex);
-                    int id = GetUnsignedMedium(buffer, buffer.ReaderIndex + 1);
-                    int value = GetSignedInt(buffer, buffer.ReaderIndex + 4);
+                    byte settingsFlags = buffer.GetByte(buffer.ReaderIndex());
+                    int id = GetUnsignedMedium(buffer, buffer.ReaderIndex() + 1);
+                    int value = GetSignedInt(buffer, buffer.ReaderIndex() + 4);
                     bool persistValue = HasFlag(settingsFlags, SPDY_SETTINGS_PERSIST_VALUE);
                     bool persisted = HasFlag(settingsFlags, SPDY_SETTINGS_PERSISTED);
                     buffer.SkipBytes(8);
@@ -322,12 +322,12 @@ public class SpdyFrameDecoder
                     break;
 
                 case State.READ_PING_FRAME:
-                    if (buffer.ReadableBytes < 4)
+                    if (buffer.ReadableBytes() < 4)
                     {
                         return;
                     }
 
-                    int pingId = GetSignedInt(buffer, buffer.ReaderIndex);
+                    int pingId = GetSignedInt(buffer, buffer.ReaderIndex());
                     buffer.SkipBytes(4);
 
                     state = State.READ_COMMON_HEADER;
@@ -335,13 +335,13 @@ public class SpdyFrameDecoder
                     break;
 
                 case State.READ_GOAWAY_FRAME:
-                    if (buffer.ReadableBytes < 8)
+                    if (buffer.ReadableBytes() < 8)
                     {
                         return;
                     }
 
-                    int lastGoodStreamId = GetUnsignedInt(buffer, buffer.ReaderIndex);
-                    statusCode = GetSignedInt(buffer, buffer.ReaderIndex + 4);
+                    int lastGoodStreamId = GetUnsignedInt(buffer, buffer.ReaderIndex());
+                    statusCode = GetSignedInt(buffer, buffer.ReaderIndex() + 4);
                     buffer.SkipBytes(8);
 
                     state = State.READ_COMMON_HEADER;
@@ -349,12 +349,12 @@ public class SpdyFrameDecoder
                     break;
 
                 case State.READ_HEADERS_FRAME:
-                    if (buffer.ReadableBytes < 4)
+                    if (buffer.ReadableBytes() < 4)
                     {
                         return;
                     }
 
-                    streamId = GetUnsignedInt(buffer, buffer.ReaderIndex);
+                    streamId = GetUnsignedInt(buffer, buffer.ReaderIndex());
                     last = HasFlag(flags, SPDY_FLAG_FIN);
 
                     buffer.SkipBytes(4);
@@ -374,13 +374,13 @@ public class SpdyFrameDecoder
                     break;
 
                 case State.READ_WINDOW_UPDATE_FRAME:
-                    if (buffer.ReadableBytes < 8)
+                    if (buffer.ReadableBytes() < 8)
                     {
                         return;
                     }
 
-                    streamId = GetUnsignedInt(buffer, buffer.ReaderIndex);
-                    int deltaWindowSize = GetUnsignedInt(buffer, buffer.ReaderIndex + 4);
+                    streamId = GetUnsignedInt(buffer, buffer.ReaderIndex());
+                    int deltaWindowSize = GetUnsignedInt(buffer, buffer.ReaderIndex() + 4);
                     buffer.SkipBytes(8);
 
                     if (deltaWindowSize == 0)
@@ -418,7 +418,7 @@ public class SpdyFrameDecoder
                         return;
                     }
 
-                    int compressedBytes = Math.Min(buffer.ReadableBytes, length);
+                    int compressedBytes = Math.Min(buffer.ReadableBytes(), length);
                     ByteBuf headerBlock = buffer.ReadRetainedSlice(compressedBytes);
                     length -= compressedBytes;
 
@@ -426,7 +426,7 @@ public class SpdyFrameDecoder
                     break;
 
                 case State.DISCARD_FRAME:
-                    int numBytes = Math.Min(buffer.ReadableBytes, length);
+                    int numBytes = Math.Min(buffer.ReadableBytes(), length);
                     buffer.SkipBytes(numBytes);
                     length -= numBytes;
                     if (length == 0)
@@ -438,7 +438,7 @@ public class SpdyFrameDecoder
                     return;
 
                 case State.FRAME_ERROR:
-                    buffer.SkipBytes(buffer.ReadableBytes);
+                    buffer.SkipBytes(buffer.ReadableBytes());
                     return;
 
                 default:
@@ -507,7 +507,7 @@ public class SpdyFrameDecoder
             return true;
         }
 
-        if (buffer.ReadableBytes < length)
+        if (buffer.ReadableBytes() < length)
         {
             return false;
         }

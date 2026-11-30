@@ -37,8 +37,8 @@ internal sealed class AdaptiveBufferTestAllocator : AbstractByteBufAllocator, ID
     private readonly bool _threadLocal;
     private bool _disposed;
     internal NativeMemoryAllocator Native { get; }
-    internal long UsedHeapMemory => _pools[0].UsedMemory + _registries[0].TotalCapacity;
-    internal long UsedDirectMemory => _pools[1].UsedMemory + _registries[1].TotalCapacity;
+    internal long UsedHeapMemory => _pools[0].UsedMemory() + _registries[0].TotalCapacity();
+    internal long UsedDirectMemory => _pools[1].UsedMemory() + _registries[1].TotalCapacity();
     internal Func<bool, int, int, ByteBuf> StorageFactory;
     internal Action<int, AdaptiveChunkAllocation> AfterReservation;
 
@@ -97,7 +97,11 @@ internal sealed class AdaptiveBufferTestAllocator : AbstractByteBufAllocator, ID
             pool.SizeClassedMagazineGroups[index], false, Controller(direct, index));
     }
 
-    public override bool IsDirectBufferPooled => true;
+    public override bool IsDirectBufferPooled()
+    {
+        return true;
+    }
+
     protected override ByteBuf NewHeapBuffer(int initialCapacity, int maxCapacity)
     {
         return new AdaptiveByteBuf(initialCapacity, maxCapacity, (size, max) => Reserve(false, size, max));
@@ -124,7 +128,7 @@ internal sealed class AdaptiveBufferTestAllocator : AbstractByteBufAllocator, ID
                 foreach (var candidate in _chunks)
                 {
                     if (candidate.Direct == direct && candidate.Class == index &&
-                        candidate.Chunk.RemainingCapacity >= fast &&
+                        candidate.Chunk.RemainingCapacity() >= fast &&
                         (allocation = candidate.Chunk.TryAllocate(fast)) != null)
                     {
                         break;

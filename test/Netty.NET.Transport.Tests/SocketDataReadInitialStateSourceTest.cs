@@ -61,23 +61,23 @@ public class SocketDataReadInitialStateSourceTest : AbstractSocketTest
 
             sb.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new AcceptorReadHandler(acceptorReadLatch));
+                ch.Pipeline().AddLast(new AcceptorReadHandler(acceptorReadLatch));
             }));
 
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
                 serverConnectedChannelRef.Set(ch);
-                ch.Pipeline.AddLast(new EchoReadHandler(serverReadLatch));
+                ch.Pipeline().AddLast(new EchoReadHandler(serverReadLatch));
                 serverReadyLatch.TrySetResult();
             }));
 
             cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new ClientReadHandler(clientReadLatch));
+                ch.Pipeline().AddLast(new ClientReadHandler(clientReadLatch));
             }));
 
             serverChannel = await sb.BindAsync();
-            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
             await clientChannel.WriteAndFlushAsync(clientChannel.Alloc().Buffer().WriteZero(1));
 
             // The acceptor shouldn't read any data until we call read() below, but give it some time to see if it will.
@@ -139,16 +139,16 @@ public class SocketDataReadInitialStateSourceTest : AbstractSocketTest
 
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new EchoReadHandler(serverReadLatch));
+                ch.Pipeline().AddLast(new EchoReadHandler(serverReadLatch));
             }));
 
             cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new ClientReadHandler(clientReadLatch));
+                ch.Pipeline().AddLast(new ClientReadHandler(clientReadLatch));
             }));
 
             serverChannel = await sb.BindAsync();
-            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
             await clientChannel.WriteAndFlushAsync(clientChannel.Alloc().Buffer().WriteZero(1));
             await serverReadLatch.Task;
             await clientReadLatch.Task;

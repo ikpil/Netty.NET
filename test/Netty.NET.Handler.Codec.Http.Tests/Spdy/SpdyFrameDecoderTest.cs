@@ -404,7 +404,7 @@ public class SpdyFrameDecoderTest : IDisposable
         decoder.Decode(headerBlock);
         @delegate.Verify(d => d.ReadSynStreamFrame(streamId, associatedToStreamId, priority, false, false),
                 Times.Once());
-        @delegate.Verify(d => d.ReadHeaderBlock(headerBlock.Slice(0, headerBlock.WriterIndex)), Times.Once());
+        @delegate.Verify(d => d.ReadHeaderBlock(headerBlock.Slice(0, headerBlock.WriterIndex())), Times.Once());
         @delegate.Verify(d => d.ReadHeaderBlockEnd(), Times.Once());
         Assert.False(buf.IsReadable());
         Assert.False(headerBlock.IsReadable());
@@ -546,7 +546,7 @@ public class SpdyFrameDecoderTest : IDisposable
         decoder.Decode(buf);
         decoder.Decode(headerBlock);
         @delegate.Verify(d => d.ReadSynReplyFrame(streamId, false), Times.Once());
-        @delegate.Verify(d => d.ReadHeaderBlock(headerBlock.Slice(0, headerBlock.WriterIndex)), Times.Once());
+        @delegate.Verify(d => d.ReadHeaderBlock(headerBlock.Slice(0, headerBlock.WriterIndex())), Times.Once());
         @delegate.Verify(d => d.ReadHeaderBlockEnd(), Times.Once());
         Assert.False(buf.IsReadable());
         Assert.False(headerBlock.IsReadable());
@@ -1262,7 +1262,7 @@ public class SpdyFrameDecoderTest : IDisposable
         decoder.Decode(buf);
         decoder.Decode(headerBlock);
         @delegate.Verify(d => d.ReadHeadersFrame(streamId, false), Times.Once());
-        @delegate.Verify(d => d.ReadHeaderBlock(headerBlock.Slice(0, headerBlock.WriterIndex)), Times.Once());
+        @delegate.Verify(d => d.ReadHeaderBlock(headerBlock.Slice(0, headerBlock.WriterIndex())), Times.Once());
         @delegate.Verify(d => d.ReadHeaderBlockEnd(), Times.Once());
         Assert.False(buf.IsReadable());
         Assert.False(headerBlock.IsReadable());

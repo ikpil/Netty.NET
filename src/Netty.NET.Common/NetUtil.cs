@@ -133,6 +133,13 @@ public static class NetUtil
     /**
      * {@code true} if IPv4 should be used even if the system supports both IPv4 and IPv6.
      */
+    private static readonly bool _isIpV4StackPreferred;
+
+    /**
+     * {@code true} if an IPv6 address should be preferred when a host has both an IPv4 address and an IPv6 address.
+     */
+    private static readonly bool _isIpV6AddressesPreferred;
+
     /**
      * Returns {@code true} if IPv4 should be used even if the system supports both IPv4 and IPv6. Setting this
      * property to {@code true} will disable IPv6 support. The default value of this property is {@code false}.
@@ -145,11 +152,11 @@ public static class NetUtil
     /// Consumers must apply this policy when resolving addresses or creating sockets;
     /// it does not disable IPv6 in System.Net.
     /// </summary>
-    public static bool IsIpV4StackPreferred { get; }
+    public static bool IsIpV4StackPreferred()
+    {
+        return _isIpV4StackPreferred;
+    }
 
-    /**
-     * {@code true} if an IPv6 address should be preferred when a host has both an IPv4 address and an IPv6 address.
-     */
     /**
      * Returns {@code true} if an IPv6 address should be preferred when a host has both an IPv4 address and an IPv6
      * address. The default value of this property is {@code false}.
@@ -162,7 +169,10 @@ public static class NetUtil
     /// Gets the IPv6 address preference captured from the java.net.preferIPv6Addresses environment variable.
     /// This is independent of IsIpV4StackPreferred and does not describe runtime IPv6 capability.
     /// </summary>
-    public static bool IsIpV6AddressesPreferred { get; }
+    public static bool IsIpV6AddressesPreferred()
+    {
+        return _isIpV6AddressesPreferred;
+    }
 
     /**
      * The logger being used by this class
@@ -175,19 +185,19 @@ public static class NetUtil
 
     static NetUtil()
     {
-        IsIpV4StackPreferred = SystemPropertyUtil.GetBoolean("java.net.preferIPv4Stack", false);
+        _isIpV4StackPreferred = SystemPropertyUtil.GetBoolean("java.net.preferIPv4Stack", false);
         string prefer = SystemPropertyUtil.Get("java.net.preferIPv6Addresses", "false");
         if (string.Equals("true", prefer.Trim(), StringComparison.OrdinalIgnoreCase))
         {
-            IsIpV6AddressesPreferred = true;
+            _isIpV6AddressesPreferred = true;
         }
         else
         {
             // Let's just use false in this case as only true is "forcing" ipv6.
-            IsIpV6AddressesPreferred = false;
+            _isIpV6AddressesPreferred = false;
         }
 
-        logger.Debug("java.net.preferIPv4Stack: {}", IsIpV4StackPreferred);
+        logger.Debug("java.net.preferIPv4Stack: {}", IsIpV4StackPreferred());
         logger.Debug("java.net.preferIPv6Addresses: {}", prefer);
 
         NETWORK_INTERFACES = NetUtilInitializations.NetworkInterfaces();

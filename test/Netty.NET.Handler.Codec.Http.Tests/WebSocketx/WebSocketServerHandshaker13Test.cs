@@ -85,7 +85,7 @@ public class WebSocketServerHandshaker13Test : WebSocketServerHandshakerTest
     {
         EmbeddedChannel ch = new EmbeddedChannel(
                 new HttpObjectAggregator(42));
-        ch.Pipeline.AddLast(handlers);
+        ch.Pipeline().AddLast(handlers);
         TestUpgrade0(ch, new WebSocketServerHandshaker13("ws://example.com/chat", "chat",
                 WebSocketDecoderConfig.NewBuilder().MaxFramePayloadLength(4).CloseOnProtocolViolation(true).Build()));
 

@@ -48,20 +48,20 @@ public class ByteBufCapacitySourceTest
                     .AddComponent(new UnpooledHeapByteBuf(length / 2).SetIndex(0, length / 2), true)
                     .AddComponent(new UnpooledDirectByteBuf(length - length / 2, int.MaxValue, Native)
                         .SetIndex(0, length - length / 2), true),
-                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas[0], length, maximum),
-                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas[0], length, maximum)
+                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas()[0], length, maximum),
+                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas()[0], length, maximum)
             };
             Root.Clear();
         }
 
         public void Dispose()
         {
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Root.Release();
             }
 
-            Assert.Equal(0, Root.RefCnt);
+            Assert.Equal(0, Root.RefCnt());
             _pool?.Dispose();
             Assert.Equal(0, Native.ReservedBytes);
         }
@@ -109,45 +109,45 @@ public class ByteBufCapacitySourceTest
 
         if (scenario is CapacityCase.AboveMaximum or CapacityCase.NegativeCapacity or CapacityCase.Decrease or CapacityCase.Increase)
         {
-            Assert.Equal(13, buffer.MaxCapacity);
-            Assert.Equal(3, buffer.Capacity);
+            Assert.Equal(13, buffer.MaxCapacity());
+            Assert.Equal(3, buffer.Capacity());
 
             switch (scenario)
             {
                 case CapacityCase.AboveMaximum:
-                    Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Capacity = 14);
+                    Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Capacity(14));
                     break;
                 case CapacityCase.NegativeCapacity:
-                    Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Capacity = -1);
+                    Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Capacity(-1));
                     break;
                 case CapacityCase.Decrease:
-                    buffer.Capacity = 2;
+                    buffer.Capacity(2);
                     break;
                 default:
-                    buffer.Capacity = 4;
+                    buffer.Capacity(4);
                     break;
             }
 
-            Assert.Equal(scenario is CapacityCase.AboveMaximum or CapacityCase.NegativeCapacity ? 3 : scenario == CapacityCase.Decrease ? 2 : 4, buffer.Capacity);
-            Assert.Equal(13, buffer.MaxCapacity);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(0, buffer.WriterIndex);
+            Assert.Equal(scenario is CapacityCase.AboveMaximum or CapacityCase.NegativeCapacity ? 3 : scenario == CapacityCase.Decrease ? 2 : 4, buffer.Capacity());
+            Assert.Equal(13, buffer.MaxCapacity());
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(0, buffer.WriterIndex());
         }
         else if (scenario is CapacityCase.Slice or CapacityCase.RetainedSlice)
         {
             bool retained = scenario == CapacityCase.RetainedSlice;
-            ByteBuf slice = retained ? buffer.RetainedSlice(buffer.ReaderIndex + 1, 3)
-                : buffer.Slice(buffer.ReaderIndex + 1, 3);
-            int rootCount = buffer.RefCnt, sliceCount = slice.RefCnt;
+            ByteBuf slice = retained ? buffer.RetainedSlice(buffer.ReaderIndex() + 1, 3)
+                : buffer.Slice(buffer.ReaderIndex() + 1, 3);
+            int rootCount = buffer.RefCnt(), sliceCount = slice.RefCnt();
 
             try
             {
-                Assert.Throws<NotSupportedException>(() => slice.Capacity = 10);
-                Assert.Equal(3, slice.Capacity);
-                Assert.Equal(3, slice.MaxCapacity);
-                Assert.Equal(8, buffer.Capacity);
-                Assert.Equal(rootCount, buffer.RefCnt);
-                Assert.Equal(sliceCount, slice.RefCnt);
+                Assert.Throws<NotSupportedException>(() => slice.Capacity(10));
+                Assert.Equal(3, slice.Capacity());
+                Assert.Equal(3, slice.MaxCapacity());
+                Assert.Equal(8, buffer.Capacity());
+                Assert.Equal(rootCount, buffer.RefCnt());
+                Assert.Equal(sliceCount, slice.RefCnt());
             }
             finally
             {
@@ -159,21 +159,21 @@ public class ByteBufCapacitySourceTest
         }
         else if (scenario == CapacityCase.DefaultFastWritable)
         {
-            buffer.WriterIndex = 100;
-            Assert.Equal(50, buffer.WritableBytes);
-            Assert.Equal(150, buffer.Capacity);
-            Assert.Equal(500, buffer.MaxCapacity);
-            Assert.Equal(400, buffer.MaxWritableBytes);
+            buffer.WriterIndex(100);
+            Assert.Equal(50, buffer.WritableBytes());
+            Assert.Equal(150, buffer.Capacity());
+            Assert.Equal(500, buffer.MaxCapacity());
+            Assert.Equal(400, buffer.MaxWritableBytes());
             // Default implementation has fast writable == writable
-            Assert.Equal(50, buffer.MaxFastWritableBytes);
+            Assert.Equal(50, buffer.MaxFastWritableBytes());
         }
         else if (scenario == CapacityCase.FastWritableAfterWrite)
         {
-            int max = buffer.MaxFastWritableBytes;
+            int max = buffer.MaxFastWritableBytes();
             buffer.WriteByte(1);
-            Assert.Equal(max - 1, buffer.MaxFastWritableBytes);
-            Assert.Equal(4, buffer.Capacity);
-            Assert.Equal(10, buffer.MaxCapacity);
+            Assert.Equal(max - 1, buffer.MaxFastWritableBytes());
+            Assert.Equal(4, buffer.Capacity());
+            Assert.Equal(10, buffer.MaxCapacity());
         }
         else
         {
@@ -184,13 +184,13 @@ public class ByteBufCapacitySourceTest
             buffer.SkipBytes(content1.Length);
             buffer.WriteCharSequence(content2, Encoding.ASCII);
             buffer.SkipBytes(content2.Length);
-            Assert.True(buffer.ReaderIndex <= buffer.WriterIndex);
+            Assert.True(buffer.ReaderIndex() <= buffer.WriterIndex());
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.ResetWriterIndex());
-            Assert.Equal(10, buffer.ReaderIndex);
-            Assert.Equal(10, buffer.WriterIndex);
+            Assert.Equal(10, buffer.ReaderIndex());
+            Assert.Equal(10, buffer.WriterIndex());
             Assert.Equal(Encoding.ASCII.GetBytes(content1 + content2), ByteBufUtil.GetBytes(buffer, 0, 10));
         }
 
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
     }
 }

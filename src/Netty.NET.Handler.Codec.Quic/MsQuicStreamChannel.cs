@@ -97,7 +97,7 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
 
     protected override bool IsCompatible(IEventLoop eventLoop)
     {
-        return ReferenceEquals(eventLoop, parent.EventLoop);
+        return ReferenceEquals(eventLoop, parent.EventLoop());
     }
 
     protected override EndPoint LocalAddress0()
@@ -135,11 +135,20 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
         return Task.FromException(new NotSupportedException("Stream priorities are not supported by System.Net.Quic"));
     }
 
-    public bool IsInputShutdown => inputShutdown;
+    public bool IsInputShutdown()
+    {
+        return inputShutdown;
+    }
 
-    public bool IsOutputShutdown => outputShutdown;
+    public bool IsOutputShutdown()
+    {
+        return outputShutdown;
+    }
 
-    public bool IsShutdown => outputShutdown && inputShutdown;
+    public bool IsShutdown()
+    {
+        return outputShutdown && inputShutdown;
+    }
 
     public Task ShutdownOutputAsync()
     {
@@ -292,7 +301,7 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
     // Closes the stream because its connection closed; the flushed writes fail with the cause (closeStreams()).
     internal void CloseOnConnectionClose(ClosedChannelException cause)
     {
-        if (IsOpen)
+        if (IsOpen())
         {
             CloseOnWriteError(cause);
         }
@@ -332,7 +341,7 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
         {
             batchOpen = true;
             readCompleteNeeded = false;
-            RecvBufAllocHandle().Reset(Config);
+            RecvBufAllocHandle().Reset(Config());
         }
     }
 
@@ -351,7 +360,7 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
         {
             readCompleteNeeded = false;
             RecvBufAllocHandle().ReadComplete();
-            Pipeline.FireChannelReadComplete();
+            Pipeline().FireChannelReadComplete();
         }
     }
 
@@ -370,11 +379,11 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
 
         try
         {
-            while (continueBatch || (IsOpen && readPending && readable && !readInFlight))
+            while (continueBatch || (IsOpen() && readPending && readable && !readInFlight))
             {
                 continueBatch = false;
 
-                if (!IsOpen || !readable || readInFlight)
+                if (!IsOpen() || !readable || readInFlight)
                 {
                     EndBatch(false);
                     break;
@@ -385,13 +394,13 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
                 for (;;)
                 {
                     IRecvByteBufAllocator.IHandle allocHandle = RecvBufAllocHandle();
-                    ByteBuf byteBuf = allocHandle.Allocate(Config.GetAllocator());
-                    allocHandle.AttemptedBytesRead(byteBuf.WritableBytes);
+                    ByteBuf byteBuf = allocHandle.Allocate(Config().GetAllocator());
+                    allocHandle.AttemptedBytesRead(byteBuf.WritableBytes());
                     ValueTask<int> read;
 
                     try
                     {
-                        read = stream.ReadAsync(byteBuf.AsMemory(byteBuf.WriterIndex, byteBuf.WritableBytes));
+                        read = stream.ReadAsync(byteBuf.AsMemory(byteBuf.WriterIndex(), byteBuf.WritableBytes()));
                     }
                     catch (Exception e)
                     {
@@ -453,11 +462,11 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
 
         try
         {
-            EventLoop.Execute(() =>
+            EventLoop().Execute(() =>
             {
                 readInFlight = false;
 
-                if (!IsOpen)
+                if (!IsOpen())
                 {
                     byteBuf.Release();
                     return;
@@ -502,8 +511,8 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
     // the batch continues (continueReading()); otherwise the batch has ended.
     private bool OnReadResult(ByteBuf byteBuf, int bytes, Exception error)
     {
-        IChannelPipeline pipeline = Pipeline;
-        MsQuicStreamChannelConfig config = (MsQuicStreamChannelConfig) Config;
+        IChannelPipeline pipeline = Pipeline();
+        MsQuicStreamChannelConfig config = (MsQuicStreamChannelConfig) Config();
         IRecvByteBufAllocator.IHandle allocHandle = RecvBufAllocHandle();
         bool readFrames = config.IsReadFrames();
 
@@ -512,7 +521,7 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
             byteBuf.Release();
             readable = false;
 
-            if (!IsOpen || inputShutdown || IsSilentReadError(error))
+            if (!IsOpen() || inputShutdown || IsSilentReadError(error))
             {
                 parent.ConnectionError(error);
                 // The stream or its connection was closed (the parent closes the stream) or its input was shut down
@@ -532,7 +541,7 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
 
         if (bytes > 0)
         {
-            byteBuf.WriterIndex += bytes;
+            byteBuf.WriterIndex(byteBuf.WriterIndex() + bytes);
         }
 
         if (fin)
@@ -548,7 +557,7 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
 
         try
         {
-            allocHandle.LastBytesRead(byteBuf.ReadableBytes);
+            allocHandle.LastBytesRead(byteBuf.ReadableBytes());
 
             if (allocHandle.LastBytesRead() <= 0)
             {
@@ -606,7 +615,7 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
             return false;
         }
 
-        if (continueReading && IsOpen && readable)
+        if (continueReading && IsOpen() && readable)
         {
             return true;
         }
@@ -645,7 +654,7 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
         {
             _ = Close();
         }
-        else if (((MsQuicStreamChannelConfig) Config).IsAllowHalfClosure())
+        else if (((MsQuicStreamChannelConfig) Config()).IsAllowHalfClosure())
         {
             if (finReceived)
             {
@@ -711,7 +720,7 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
     // shutdownOutput() reports the output shutdown, as in Java.
     protected override Task WriteTransportAsync(object msg, CancellationToken cancellationToken)
     {
-        if (IsOpen && finSent)
+        if (IsOpen() && finSent)
         {
             ReferenceCountUtil.Release(msg);
 
@@ -762,7 +771,7 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
             {
                 IQuicStreamFrame frame = (IQuicStreamFrame) msg;
                 fin = frame.HasFin();
-                buffer = frame.Content;
+                buffer = frame.Content();
             }
 
             bool readableBuffer = buffer.IsReadable();
@@ -841,7 +850,7 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
             stopSendingReceived = true;
             ChannelOutputShutdownException cause = new ChannelOutputShutdownException("STOP_SENDING frame received");
 
-            while (OutboundBuffer.Remove(cause))
+            while (OutboundBuffer().Remove(cause))
             {
             }
 
@@ -856,13 +865,13 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
             failure = IsSilentReadError(t) ? new ClosedChannelException() : MsQuicChannel.ToQuicException(t);
         }
 
-        OutboundBuffer.Remove(failure);
+        OutboundBuffer().Remove(failure);
     }
 
     // Runs the operation on the event loop and returns its Task.
     private Task RunOnLoop(Func<Task> operation)
     {
-        IEventLoop loop = EventLoop;
+        IEventLoop loop = EventLoop();
         if (loop.InEventLoop())
         {
             try
@@ -906,6 +915,6 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
 
     public override string ToString()
     {
-        return "[id: 0x" + Id.AsShortText() + ", " + address + "]";
+        return "[id: 0x" + Id().AsShortText() + ", " + address + "]";
     }
 }

@@ -97,7 +97,10 @@ public sealed class EmbeddedEventLoop : AbstractScheduledEventExecutor, IEventLo
     // The property returns a faulted Task so that generic executor plumbing reading the property does not throw.
     private readonly Task _unsupported = Task.FromException(new NotSupportedException("Embedded loops are manually driven."));
 
-    public override Task TerminationFuture => _unsupported;
+    public override Task TerminationFuture()
+    {
+        return _unsupported;
+    }
 
     [Obsolete]
     public override void Shutdown()

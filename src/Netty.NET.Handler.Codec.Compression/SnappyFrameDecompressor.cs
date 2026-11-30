@@ -110,7 +110,7 @@ public sealed class SnappyFrameDecompressor : InputBufferingDecompressor
             if (numBytesToSkip != 0)
             {
                 // The last chunkType we detected was RESERVED_SKIPPABLE and we still have some bytes to skip.
-                int skipBytes = Math.Min(numBytesToSkip, @in.ReadableBytes);
+                int skipBytes = Math.Min(numBytesToSkip, @in.ReadableBytes());
                 @in.SkipBytes(skipBytes);
                 numBytesToSkip -= skipBytes;
 
@@ -118,8 +118,8 @@ public sealed class SnappyFrameDecompressor : InputBufferingDecompressor
                 continue;
             }
 
-            int idx = @in.ReaderIndex;
-            int inSize = @in.ReadableBytes;
+            int idx = @in.ReaderIndex();
+            int inSize = @in.ReadableBytes();
             if (inSize < 4)
             {
                 // We need to be at least able to read the chunk type identifier (one byte),
@@ -146,7 +146,7 @@ public sealed class SnappyFrameDecompressor : InputBufferingDecompressor
                     }
 
                     @in.SkipBytes(4);
-                    int offset = @in.ReaderIndex;
+                    int offset = @in.ReaderIndex();
                     @in.SkipBytes(SNAPPY_IDENTIFIER_LEN);
 
                     CheckByte(@in.GetByte(offset++), (byte) 's');
@@ -166,7 +166,7 @@ public sealed class SnappyFrameDecompressor : InputBufferingDecompressor
 
                     @in.SkipBytes(4);
 
-                    int skipBytes = Math.Min(chunkLength, @in.ReadableBytes);
+                    int skipBytes = Math.Min(chunkLength, @in.ReadableBytes());
                     @in.SkipBytes(skipBytes);
 
                     if (skipBytes != chunkLength)
@@ -210,7 +210,7 @@ public sealed class SnappyFrameDecompressor : InputBufferingDecompressor
                     if (validateChecksums)
                     {
                         int checksum = @in.ReadIntLE();
-                        ValidateChecksum(checksum, @in, @in.ReaderIndex, chunkLength - 4);
+                        ValidateChecksum(checksum, @in, @in.ReaderIndex(), chunkLength - 4);
                     }
                     else
                     {
@@ -260,19 +260,19 @@ public sealed class SnappyFrameDecompressor : InputBufferingDecompressor
                     {
                         if (validateChecksums)
                         {
-                            int oldWriterIndex = @in.WriterIndex;
+                            int oldWriterIndex = @in.WriterIndex();
 
                             try
                             {
-                                @in.WriterIndex = @in.ReaderIndex + chunkLength - 4;
+                                @in.WriterIndex(@in.ReaderIndex() + chunkLength - 4);
                                 snappy.Decode(@in, uncompressed);
                             }
                             finally
                             {
-                                @in.WriterIndex = oldWriterIndex;
+                                @in.WriterIndex(oldWriterIndex);
                             }
 
-                            ValidateChecksum(checksum, uncompressed, 0, uncompressed.WriterIndex);
+                            ValidateChecksum(checksum, uncompressed, 0, uncompressed.WriterIndex());
                         }
                         else
                         {

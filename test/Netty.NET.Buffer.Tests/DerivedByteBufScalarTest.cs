@@ -313,12 +313,12 @@ public class DerivedByteBufScalarTest
 
         public void Dispose()
         {
-            if (Owner?.RefCnt > 0)
+            if (Owner?.RefCnt() > 0)
             {
                 Assert.True(Owner.Release());
             }
 
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Assert.True(Root.Release());
             }
@@ -470,11 +470,11 @@ public class DerivedByteBufScalarTest
     {
         using var s = new Storage(direct, kind);
         byte[] expected = Snapshot(s);
-        int refs = s.Root.RefCnt, width = Widths[type];
+        int refs = s.Root.RefCnt(), width = Widths[type];
         s.Observation.Alter = true;
         bool forwards = kind is 0 or 2 or 6 or 8;
 
-        if (write && s.View.IsReadOnly)
+        if (write && s.View.IsReadOnly())
         {
             Assert.Throws<NotSupportedException>(() => Write(s.View, type, 3, false));
             Assert.Throws<NotSupportedException>(() => Write(s.View, type, 3, true));
@@ -507,12 +507,12 @@ public class DerivedByteBufScalarTest
         }
 
         Assert.Equal(expected, Snapshot(s));
-        Assert.Equal(1, s.View.ReaderIndex);
-        Assert.Equal(10, s.View.WriterIndex);
-        s.View.SetIndex(0, s.View.Capacity).ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(1, s.View.ReaderIndex);
-        Assert.Equal(10, s.View.WriterIndex);
-        Assert.Equal(refs, s.Root.RefCnt);
+        Assert.Equal(1, s.View.ReaderIndex());
+        Assert.Equal(10, s.View.WriterIndex());
+        s.View.SetIndex(0, s.View.Capacity()).ResetReaderIndex().ResetWriterIndex();
+        Assert.Equal(1, s.View.ReaderIndex());
+        Assert.Equal(10, s.View.WriterIndex());
+        Assert.Equal(refs, s.Root.RefCnt());
 
         bool relativeForwards = kind == 6 && write && type is 8 or 20;
         s.View.SetIndex(1, write ? 2 : 10);
@@ -541,8 +541,8 @@ public class DerivedByteBufScalarTest
         }
 
         Assert.Equal(expected, Snapshot(s));
-        Assert.Equal(write ? 1 : 1 + width, s.View.ReaderIndex);
-        Assert.Equal(write ? 2 + width : 10, s.View.WriterIndex);
+        Assert.Equal(write ? 1 : 1 + width, s.View.ReaderIndex());
+        Assert.Equal(write ? 2 + width : 10, s.View.WriterIndex());
 
         if (forwards)
         {
@@ -569,14 +569,14 @@ public class DerivedByteBufScalarTest
             s.Observation.Fail = true;
             Assert.Throws<IOException>(() => Write(s.View, type, 0, true));
             Assert.Single(s.Observation.Visits);
-            Assert.Equal(1, s.View.ReaderIndex);
-            Assert.Equal(2, s.View.WriterIndex);
+            Assert.Equal(1, s.View.ReaderIndex());
+            Assert.Equal(2, s.View.WriterIndex());
             Assert.Equal(expected, Snapshot(s));
         }
 
         s.Observation.Fail = false;
         s.Observation.Visits.Clear();
-        int invalid = s.View.Capacity - width + 1;
+        int invalid = s.View.Capacity() - width + 1;
 
         if (write)
         {
@@ -588,13 +588,13 @@ public class DerivedByteBufScalarTest
         }
 
         Assert.Empty(s.Observation.Visits);
-        Assert.Equal(4, s.Root.ReaderIndex);
-        Assert.Equal(60, s.Root.WriterIndex);
+        Assert.Equal(4, s.Root.ReaderIndex());
+        Assert.Equal(60, s.Root.WriterIndex());
 
         if (s.Owner != null)
         {
             Assert.True(s.Owner.Release());
-            Assert.Equal(1, s.Root.RefCnt);
+            Assert.Equal(1, s.Root.RefCnt());
 
             if (write)
             {
@@ -622,14 +622,14 @@ public class DerivedByteBufScalarTest
             byte[] expected = Snapshot(s);
             s.Root.SetIndex(1, 10);
             Assert.Equal(Result(Decode(expected, 1, type), type), Read(s.Root, type, 0, true));
-            Assert.Equal(1 + Widths[type], s.Root.ReaderIndex);
-            Assert.Equal(10, s.Root.WriterIndex);
+            Assert.Equal(1 + Widths[type], s.Root.ReaderIndex());
+            Assert.Equal(10, s.Root.WriterIndex());
             s.Root.SetIndex(1, 2);
             Assert.Same(s.Root, Write(s.Root, type, 0, true));
             Encode(expected, 2, type, Written(type));
             Assert.Equal(expected, Snapshot(s));
-            Assert.Equal(1, s.Root.ReaderIndex);
-            Assert.Equal(2 + Widths[type], s.Root.WriterIndex);
+            Assert.Equal(1, s.Root.ReaderIndex());
+            Assert.Equal(2 + Widths[type], s.Root.WriterIndex());
         }
 
         Assert.Empty(s.Observation.Visits);
@@ -763,8 +763,8 @@ public class DerivedByteBufScalarTest
                 Assert.Equal(2, policy.Calls);
             }
 
-            Assert.Equal(1, policy.ReaderIndex);
-            Assert.Equal(10, policy.WriterIndex);
+            Assert.Equal(1, policy.ReaderIndex());
+            Assert.Equal(10, policy.WriterIndex());
         }
         finally
         {

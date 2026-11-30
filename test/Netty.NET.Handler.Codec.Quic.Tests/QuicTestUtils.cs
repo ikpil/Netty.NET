@@ -69,7 +69,10 @@ internal static class QuicTestUtils
     // The anonymous sharable ChannelHandlerAdapter.
     private sealed class SharableChannelHandlerAdapter : ChannelHandlerAdapter
     {
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
     }
 
     internal sealed class SelfSignedCertificate

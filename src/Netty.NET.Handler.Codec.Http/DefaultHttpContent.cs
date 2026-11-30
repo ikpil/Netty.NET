@@ -36,7 +36,10 @@ public class DefaultHttpContent : DefaultHttpObject, IHttpContent
         this.content = ObjectUtil.CheckNotNull(content, "content");
     }
 
-    public virtual ByteBuf Content => content;
+    public virtual ByteBuf Content()
+    {
+        return content;
+    }
 
     public virtual IHttpContent Copy()
     {
@@ -58,7 +61,10 @@ public class DefaultHttpContent : DefaultHttpObject, IHttpContent
         return new DefaultHttpContent(content);
     }
 
-    public virtual int RefCnt => content.RefCnt;
+    public virtual int RefCnt()
+    {
+        return content.RefCnt();
+    }
 
     public virtual IHttpContent Retain()
     {
@@ -97,7 +103,7 @@ public class DefaultHttpContent : DefaultHttpObject, IHttpContent
     public override string ToString()
     {
         return StringUtil.SimpleClassName(this) +
-               "(data: " + Content + ", decoderResult: " + DecoderResult() + ')';
+               "(data: " + Content() + ", decoderResult: " + DecoderResult() + ')';
     }
 
     IByteBufHolder IByteBufHolder.Copy()

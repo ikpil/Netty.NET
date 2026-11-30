@@ -31,16 +31,23 @@ internal sealed class DnsQueryProtection
     private const int MaxCookieServers = 1024;
     private const string AcePrefix = "xn--";
     private readonly HashSet<IPEndPoint> cookieServers;
+    private readonly bool _caseRandomizationEnabled;
 
     internal DnsQueryProtection(bool caseRandomization, bool cookies)
     {
-        CaseRandomizationEnabled = caseRandomization;
+        _caseRandomizationEnabled = caseRandomization;
         cookieServers = cookies ? new HashSet<IPEndPoint>() : null;
     }
 
-    internal bool CaseRandomizationEnabled { get; }
+    internal bool IsCaseRandomizationEnabled()
+    {
+        return _caseRandomizationEnabled;
+    }
 
-    internal bool CookiesEnabled => cookieServers != null;
+    internal bool IsCookiesEnabled()
+    {
+        return cookieServers != null;
+    }
 
     internal static IDnsQuestion RandomizeCase(IDnsQuestion question)
     {
@@ -111,7 +118,7 @@ internal sealed class DnsQueryProtection
             if (record.Type() == DnsRecordType.OPT)
             {
                 // Only the first OPT record is valid (RFC 6891 section 6.1.1).
-                return record is IDnsRawRecord raw ? CheckCookie(raw.Content, clientCookie) : CookieStatus.Invalid;
+                return record is IDnsRawRecord raw ? CheckCookie(raw.Content(), clientCookie) : CookieStatus.Invalid;
             }
         }
 
@@ -121,8 +128,8 @@ internal sealed class DnsQueryProtection
     private static CookieStatus CheckCookie(ByteBuf data, byte[] clientCookie)
     {
         // EDNS options carry a two-byte code and a two-byte length.
-        int index = data.ReaderIndex;
-        int end = data.WriterIndex;
+        int index = data.ReaderIndex();
+        int end = data.WriterIndex();
         CookieStatus status = CookieStatus.Absent;
         Span<byte> echoedCookie = stackalloc byte[IDnsOptCookieRecord.ClientCookieLength];
         while (index < end)

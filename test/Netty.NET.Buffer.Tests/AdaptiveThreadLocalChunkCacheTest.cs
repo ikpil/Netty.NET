@@ -59,7 +59,7 @@ public class AdaptiveThreadLocalChunkCacheTest
                 a.Release();
             }
 
-            Assert.Equal(0, Registry.TotalCapacity);
+            Assert.Equal(0, Registry.TotalCapacity());
         }
     }
 

@@ -41,7 +41,7 @@ public class ServerBootstrapSourceTest
                 .Option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 4242).Handler(new ChannelInboundHandlerAdapter())
                 .ChildHandler(new ChannelInboundHandlerAdapter()).RegisterAsync();
             await Assert.ThrowsAsync<NotSupportedException>(() => registered);
-            Assert.False(created.IsActive);
+            Assert.False(created.IsActive());
         }
         finally
         {
@@ -64,7 +64,7 @@ public class ServerBootstrapSourceTest
 
                     try
                     {
-                        Assert.True(ctx.Executor.InEventLoop());
+                        Assert.True(ctx.Executor().InEventLoop());
                     }
                     catch (Exception cause)
                     {
@@ -108,7 +108,7 @@ public class ServerBootstrapSourceTest
         try
         {
             var sb = new ServerBootstrap().Channel<LocalServerChannel>().Group(group).ChildHandler(new ChannelInboundHandlerAdapter());
-            sb.Handler(initializer ? new ActionChannelInitializer<IChannel>(channel => channel.Pipeline.AddLast(handler)) : handler);
+            sb.Handler(initializer ? new ActionChannelInitializer<IChannel>(channel => channel.Pipeline().AddLast(handler)) : handler);
             var cb = new Bootstrap().Group(group).Channel<LocalChannel>().Handler(new ChannelInboundHandlerAdapter());
             server = await sb.BindAsync(address);
             client = await cb.ConnectAsync(address);
@@ -146,7 +146,7 @@ public class ServerBootstrapSourceTest
                 .ChildOption(ChannelOption.CONNECT_TIMEOUT_MILLIS, 4242).ChildAttr(key, "value")
                 .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel =>
                 {
-                    Assert.True(channel.Config.TryGetOption(ChannelOption.CONNECT_TIMEOUT_MILLIS, out int option));
+                    Assert.True(channel.Config().TryGetOption(ChannelOption.CONNECT_TIMEOUT_MILLIS, out int option));
                     Assert.Equal(4242, option);
                     Assert.Equal("value", channel.Attr(key).Get());
                     Volatile.Write(ref requestServed, true);

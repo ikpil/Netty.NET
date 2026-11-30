@@ -107,10 +107,10 @@ public class FastLzFrameEncoder : MessageToByteEncoder<ByteBuf>
                 return;
             }
 
-            int idx = @in.ReaderIndex;
-            int length = Math.Min(@in.ReadableBytes, MAX_CHUNK_LENGTH);
+            int idx = @in.ReaderIndex();
+            int length = Math.Min(@in.ReadableBytes(), MAX_CHUNK_LENGTH);
 
-            int outputIdx = @out.WriterIndex;
+            int outputIdx = @out.WriterIndex();
             @out.SetMedium(outputIdx, MAGIC_NUMBER);
             int outputOffset = outputIdx + CHECKSUM_OFFSET + (checksum != null ? 4 : 0);
 
@@ -147,7 +147,7 @@ public class FastLzFrameEncoder : MessageToByteEncoder<ByteBuf>
                 int maxOutputLength = CalculateOutputBufferLength(length);
                 @out.EnsureWritable(outputOffset + 4 + maxOutputLength);
                 int outputPtr = outputOffset + 4;
-                int compressedLength = Compress(@in, @in.ReaderIndex, length, @out, outputPtr, level);
+                int compressedLength = Compress(@in, @in.ReaderIndex(), length, @out, outputPtr, level);
 
                 if (compressedLength < length)
                 {
@@ -169,7 +169,7 @@ public class FastLzFrameEncoder : MessageToByteEncoder<ByteBuf>
 
             @out.SetByte(outputIdx + OPTIONS_OFFSET,
                     blockType | (checksum != null ? BLOCK_WITH_CHECKSUM : BLOCK_WITHOUT_CHECKSUM));
-            @out.WriterIndex = outputOffset + 2 + chunkLength;
+            @out.WriterIndex(outputOffset + 2 + chunkLength);
             @in.SkipBytes(length);
         }
     }

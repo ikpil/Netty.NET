@@ -152,7 +152,7 @@ public class ByteBufIterationKernelTest
                 {
                     if (scenario == 4)
                     {
-                        owner.Capacity = 16;
+                        owner.Capacity(16);
                     }
 
                     if (scenario is 3 or 4)
@@ -210,10 +210,10 @@ public class ByteBufIterationKernelTest
             Assert.Equal(expected, visited);
             Assert.Equal(indexed ? 1 : 0, calls.Indexed);
             Assert.Equal(0, calls.Gets);
-            Assert.Equal(scenario == 5 ? 0 : 1, owner.ReaderIndex);
-            Assert.Equal(scenario == 5 ? 8 : 7, owner.WriterIndex);
-            Assert.Equal(scenario == 4 ? 16 : 8, owner.Capacity);
-            Assert.Equal(1, owner.RefCnt);
+            Assert.Equal(scenario == 5 ? 0 : 1, owner.ReaderIndex());
+            Assert.Equal(scenario == 5 ? 8 : 7, owner.WriterIndex());
+            Assert.Equal(scenario == 4 ? 16 : 8, owner.Capacity());
+            Assert.Equal(1, owner.RefCnt());
             byte[] bytes = [128, 129, 130, 131, 132, 133, 134, 135];
 
             if (scenario is 3 or 4)
@@ -223,8 +223,8 @@ public class ByteBufIterationKernelTest
 
             Assert.Equal(bytes, ByteBufUtil.GetBytes(owner, 0, 8));
             owner.ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(1, owner.ReaderIndex);
-            Assert.Equal(7, owner.WriterIndex);
+            Assert.Equal(1, owner.ReaderIndex());
+            Assert.Equal(7, owner.WriterIndex());
         }
         finally
         {
@@ -267,7 +267,7 @@ public class ByteBufIterationKernelTest
         int offset = kind == 2 ? 3 : kind is 1 or 5 ? 2 : 0;
         view.SetIndex(offset == 0 ? 1 : kind == 2 ? 0 : 1, offset == 0 ? 7 : kind == 2 ? 3 : 4)
             .MarkReaderIndex().MarkWriterIndex();
-        int reader = view.ReaderIndex, writer = view.WriterIndex;
+        int reader = view.ReaderIndex(), writer = view.WriterIndex();
 
         try
         {
@@ -281,12 +281,12 @@ public class ByteBufIterationKernelTest
             Assert.Equal(descending ? expected.Reverse() : expected, visited);
             Assert.Equal(0, calls.Indexed);
             Assert.Equal(0, calls.Gets);
-            Assert.Equal(reader, view.ReaderIndex);
-            Assert.Equal(writer, view.WriterIndex);
-            view.SetIndex(0, view.Capacity).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(reader, view.ReaderIndex);
-            Assert.Equal(writer, view.WriterIndex);
-            Assert.Equal(retained == null ? 1 : 2, root.RefCnt);
+            Assert.Equal(reader, view.ReaderIndex());
+            Assert.Equal(writer, view.WriterIndex());
+            view.SetIndex(0, view.Capacity()).ResetReaderIndex().ResetWriterIndex();
+            Assert.Equal(reader, view.ReaderIndex());
+            Assert.Equal(writer, view.WriterIndex());
+            Assert.Equal(retained == null ? 1 : 2, root.RefCnt());
         }
         finally
         {
@@ -333,7 +333,7 @@ public class ByteBufIterationKernelTest
         }
         finally
         {
-            if (root.RefCnt != 0)
+            if (root.RefCnt() != 0)
             {
                 root.Release();
             }
@@ -393,11 +393,11 @@ public class ByteBufIterationKernelTest
             Assert.Equal(1, visits);
             Assert.Equal(indexed ? 1 : 0, calls.Indexed);
             Assert.Equal(0, calls.Gets);
-            Assert.Equal(0, root.RefCnt);
+            Assert.Equal(0, root.RefCnt());
         }
         finally
         {
-            if (root.RefCnt != 0)
+            if (root.RefCnt() != 0)
             {
                 root.Release();
             }

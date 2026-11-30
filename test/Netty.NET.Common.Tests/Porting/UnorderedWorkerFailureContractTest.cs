@@ -110,7 +110,7 @@ public class UnorderedWorkerFailureContractTest
                 Assert.IsType<InvalidOperationException>(failure);
             }
 
-            foreach (Task result in new Task[] { deadline, repeating, forwarded, notification.NotificationCompleted, executor.TerminationFuture })
+            foreach (Task result in new Task[] { deadline, repeating, forwarded, notification.NotificationCompleted, executor.TerminationFuture() })
             {
                 Assert.Same(failure, await Assert.ThrowsAnyAsync<Exception>(() => result.WaitAsync(TimeSpan.FromSeconds(5))));
             }
@@ -122,8 +122,8 @@ public class UnorderedWorkerFailureContractTest
             Assert.Equal(0, rawCalls);
             Assert.Equal(2, creations);
             Assert.True(executor.AwaitTermination(TimeSpan.FromSeconds(5)));
-            Assert.Same(executor.TerminationFuture, executor.ShutdownGracefullyAsync());
-            Assert.Same(executor.TerminationFuture, executor.StopAsync());
+            Assert.Same(executor.TerminationFuture(), executor.ShutdownGracefullyAsync());
+            Assert.Same(executor.TerminationFuture(), executor.StopAsync());
             await Assert.ThrowsAsync<RejectedExecutionException>(() => executor.SubmitAsync(() => 10));
         }
         finally
@@ -174,14 +174,14 @@ public class UnorderedWorkerFailureContractTest
             escapedRelease.Set();
             Assert.Same(expected, await Assert.ThrowsAsync<InvalidOperationException>(
                 () => queued.WaitAsync(TimeSpan.FromSeconds(5))));
-            Assert.False(executor.TerminationFuture.IsCompleted);
+            Assert.False(executor.TerminationFuture().IsCompleted);
             Assert.False(executor.AwaitTermination(TimeSpan.FromMilliseconds(1)));
             Assert.False(survivor.IsCompleted);
             survivorRelease.Set();
             Assert.Equal(7, await survivor.WaitAsync(TimeSpan.FromSeconds(5)));
             Assert.False(interrupted);
             Assert.Same(expected, await Assert.ThrowsAsync<InvalidOperationException>(
-                () => executor.TerminationFuture.WaitAsync(TimeSpan.FromSeconds(5))));
+                () => executor.TerminationFuture().WaitAsync(TimeSpan.FromSeconds(5))));
             Assert.Same(escaping.Error, await Assert.ThrowsAsync<InvalidOperationException>(() => escaping.Result));
             Assert.Equal(0, executor.WorkerCount);
         }
@@ -249,7 +249,7 @@ public class UnorderedWorkerFailureContractTest
             release.Set();
             Assert.Same(escaping.Error, await Assert.ThrowsAsync<InvalidOperationException>(
                 () => escaping.Result.WaitAsync(TimeSpan.FromSeconds(5))));
-            await executor.TerminationFuture.WaitAsync(TimeSpan.FromSeconds(5));
+            await executor.TerminationFuture().WaitAsync(TimeSpan.FromSeconds(5));
             Assert.Equal(1, creations);
         }
         finally
@@ -277,7 +277,7 @@ public class UnorderedWorkerFailureContractTest
             }
 
             _ = executor.StopAsync();
-            pendingInsideFactory = !executor.TerminationFuture.IsCompleted;
+            pendingInsideFactory = !executor.TerminationFuture().IsCompleted;
             if (throwAfterClosing)
             {
                 throw expected;
@@ -302,11 +302,11 @@ public class UnorderedWorkerFailureContractTest
             if (throwAfterClosing)
             {
                 Assert.Same(expected, await Assert.ThrowsAsync<InvalidOperationException>(
-                    () => executor.TerminationFuture.WaitAsync(TimeSpan.FromSeconds(5))));
+                    () => executor.TerminationFuture().WaitAsync(TimeSpan.FromSeconds(5))));
             }
             else
             {
-                await executor.TerminationFuture.WaitAsync(TimeSpan.FromSeconds(5));
+                await executor.TerminationFuture().WaitAsync(TimeSpan.FromSeconds(5));
             }
 
             Assert.True(pendingInsideFactory);
@@ -352,9 +352,9 @@ public class UnorderedWorkerFailureContractTest
             Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
             release.Set();
             Assert.Same(backend, await Assert.ThrowsAsync<InvalidOperationException>(
-                () => executor.TerminationFuture.WaitAsync(TimeSpan.FromSeconds(5))));
-            Assert.Contains(backend, executor.TerminationFuture.Exception.Flatten().InnerExceptions);
-            Assert.Contains(callback, executor.TerminationFuture.Exception.Flatten().InnerExceptions);
+                () => executor.TerminationFuture().WaitAsync(TimeSpan.FromSeconds(5))));
+            Assert.Contains(backend, executor.TerminationFuture().Exception.Flatten().InnerExceptions);
+            Assert.Contains(callback, executor.TerminationFuture().Exception.Flatten().InnerExceptions);
             Assert.Same(escaping.Error, await Assert.ThrowsAsync<InvalidOperationException>(() => escaping.Result));
             Assert.True(executor.IsTerminated());
         }

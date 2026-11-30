@@ -96,12 +96,12 @@ internal sealed class ByteBufView : ByteBuf
      *
      * @deprecated Do not use.
      */
-    internal ByteBufView(ByteBuf parent) : base((parent ?? throw new ArgumentNullException(nameof(parent))).MaxCapacity)
+    internal ByteBufView(ByteBuf parent) : base((parent ?? throw new ArgumentNullException(nameof(parent))).MaxCapacity())
     {
         // DuplicatedByteBuf skips an existing duplicate, but retains a slice's
         // fixed range and any owner with its own reference-counting contract.
         _parent = parent is ByteBufView { IsSlice: false } duplicate ? duplicate._parent : parent;
-        SetIndex(parent.ReaderIndex, parent.WriterIndex);
+        SetIndex(parent.ReaderIndex(), parent.WriterIndex());
         MarkReaderIndex();
         MarkWriterIndex();
     }
@@ -117,7 +117,7 @@ internal sealed class ByteBufView : ByteBuf
         _parent = parent;
         _offset = offset;
         _fixedCapacity = true;
-        WriterIndex = length;
+        WriterIndex(length);
     }
 
     protected override Memory<byte> GetMemoryCore(int index, int length)
@@ -226,23 +226,39 @@ internal sealed class ByteBufView : ByteBuf
     {
         return _parent.Alloc();
     }
-    public override bool IsContiguous => _parent.IsContiguous;
-    public override bool IsDirect => _parent.IsDirect;
-    public override bool IsReadOnly => _parent.IsReadOnly;
-    public override int Capacity
-    {
-        get => _fixedCapacity ? MaxCapacity : _parent.Capacity;
-        set
-        {
-            EnsureCanWrite();
-            if (_fixedCapacity)
-            {
-                throw new NotSupportedException("A slice has fixed capacity.");
-            }
 
-            _parent.Capacity = value;
-        }
+    public override bool IsContiguous()
+    {
+        return _parent.IsContiguous();
     }
+
+    public override bool IsDirect()
+    {
+        return _parent.IsDirect();
+    }
+
+    public override bool IsReadOnly()
+    {
+        return _parent.IsReadOnly();
+    }
+
+    public override int Capacity()
+    {
+        return _fixedCapacity ? MaxCapacity() : _parent.Capacity();
+    }
+
+    public override ByteBuf Capacity(int value)
+    {
+        EnsureCanWrite();
+        if (_fixedCapacity)
+        {
+            throw new NotSupportedException("A slice has fixed capacity.");
+        }
+
+        _parent.Capacity(value);
+        return this;
+    }
+
     public override ByteBuf Unwrap()
     {
         return _parent;
@@ -266,12 +282,12 @@ internal sealed class ByteBufView : ByteBuf
     // AbstractByteBuf's readable overload uses its own loop, not the indexed virtual delegate.
     public override int ForEachByte(Func<byte, bool> processor)
     {
-        return base.ForEachByte(ReaderIndex, ReadableBytes, processor);
+        return base.ForEachByte(ReaderIndex(), ReadableBytes(), processor);
     }
 
     public override int ForEachByteDesc(Func<byte, bool> processor)
     {
-        return base.ForEachByteDesc(ReaderIndex, ReadableBytes, processor);
+        return base.ForEachByteDesc(ReaderIndex(), ReadableBytes(), processor);
     }
 
     public override int ForEachByte(int index, int length, Func<byte, bool> processor)
@@ -320,7 +336,7 @@ internal sealed class ByteBufView : ByteBuf
 
         // A slice duplicates as another fixed slice with fresh zero marks;
         // an ordinary duplicate snapshots its current indices as initial marks.
-        return _fixedCapacity ? Slice(0, Capacity).SetIndex(ReaderIndex, WriterIndex) : new ByteBufView(this);
+        return _fixedCapacity ? Slice(0, Capacity()).SetIndex(ReaderIndex(), WriterIndex()) : new ByteBufView(this);
     }
 
     public override ByteBuf Copy(int index, int length)
@@ -704,7 +720,12 @@ internal sealed class ByteBufView : ByteBuf
         _parent.SetLongLE(_offset + index, value);
         return this;
     }
-    public override int RefCnt => _parent.RefCnt;
+
+    public override int RefCnt()
+    {
+        return _parent.RefCnt();
+    }
+
     public override ByteBuf Retain(int increment = 1)
     {
         _parent.Retain(increment);

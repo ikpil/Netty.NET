@@ -76,7 +76,8 @@ public abstract class AbstractEventExecutor : IEventExecutor
     public abstract bool IsTerminated();
 
     public abstract bool AwaitTermination(TimeSpan timeout);
-    public abstract Task TerminationFuture { get; }
+
+    public abstract Task TerminationFuture();
 
     public virtual IEventExecutor Next()
     {
@@ -100,7 +101,7 @@ public abstract class AbstractEventExecutor : IEventExecutor
     public virtual Task StopAsync()
     {
         Shutdown();
-        return TerminationFuture;
+        return TerminationFuture();
     }
 
     /**

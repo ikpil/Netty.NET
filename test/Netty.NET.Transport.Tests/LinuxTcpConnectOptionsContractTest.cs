@@ -27,7 +27,7 @@ public class LinuxTcpConnectOptionsContractTest
                 .Handler(new ChannelInboundHandlerAdapter())
                 .Option(ChannelOption.TCP_MD5SIG, Keys(IPAddress.Loopback, "abc"u8.ToArray()));
             await Assert.ThrowsAsync<PlatformNotSupportedException>(() => bootstrap.RegisterAsync(token));
-            Assert.False(channel.IsOpen);
+            Assert.False(channel.IsOpen());
         }
         finally
         {
@@ -43,23 +43,23 @@ public class LinuxTcpConnectOptionsContractTest
             var initial = Keys(IPAddress.Loopback, "abc"u8.ToArray());
             byte[] next = "def"u8.ToArray();
             SetServerKeys(server, initial);
-            Assert.Throws<ArgumentException>(() => server.Config.SetOption(ChannelOption.TCP_MD5SIG,
+            Assert.Throws<ArgumentException>(() => server.Config().SetOption(ChannelOption.TCP_MD5SIG,
                 new Dictionary<IPAddress, byte[]> { [IPAddress.Loopback] = next, [IPAddress.Parse("127.0.0.2")] = [] }));
-            Assert.Throws<ArgumentException>(() => server.Config.SetOption(ChannelOption.TCP_MD5SIG,
+            Assert.Throws<ArgumentException>(() => server.Config().SetOption(ChannelOption.TCP_MD5SIG,
                 Keys(IPAddress.Loopback, new byte[81])));
-            Assert.False(server.Config.TryGetOption(ChannelOption.TCP_MD5SIG, out _));
-            Assert.DoesNotContain(ChannelOption.TCP_MD5SIG, server.Config.GetOptions().Keys);
+            Assert.False(server.Config().TryGetOption(ChannelOption.TCP_MD5SIG, out _));
+            Assert.DoesNotContain(ChannelOption.TCP_MD5SIG, server.Config().GetOptions().Keys);
 
             await (await NewClient(group).Option(ChannelOption.TCP_MD5SIG, initial)
-                .ConnectAsync(server.LocalAddress, cancellationToken: token)).CloseAsync();
+                .ConnectAsync(server.LocalAddress(), cancellationToken: token)).CloseAsync();
 
             var replacement = Keys(IPAddress.Loopback, next);
             SetServerKeys(server, replacement);
             await (await NewClient(group).Option(ChannelOption.TCP_MD5SIG, replacement)
-                .ConnectAsync(server.LocalAddress, cancellationToken: token)).CloseAsync();
+                .ConnectAsync(server.LocalAddress(), cancellationToken: token)).CloseAsync();
 
             SetServerKeys(server, new Dictionary<IPAddress, byte[]>());
-            await (await NewClient(group).ConnectAsync(server.LocalAddress, cancellationToken: token)).CloseAsync();
+            await (await NewClient(group).ConnectAsync(server.LocalAddress(), cancellationToken: token)).CloseAsync();
         });
     }
 
@@ -71,7 +71,7 @@ public class LinuxTcpConnectOptionsContractTest
             var keys = Keys(IPAddress.IPv6Loopback, "abc"u8.ToArray());
             SetServerKeys(server, keys);
             var client = await NewClient(group).Option(ChannelOption.TCP_MD5SIG, keys)
-                .ConnectAsync(server.LocalAddress, cancellationToken: token);
+                .ConnectAsync(server.LocalAddress(), cancellationToken: token);
             await client.CloseAsync();
         }, ipv6: true);
     }
@@ -105,12 +105,12 @@ public class LinuxTcpConnectOptionsContractTest
                 .ChannelFactory(() => new NioSocketChannel(address.AddressFamily))
                 .Option(ChannelOption.IP_BIND_ADDRESS_NO_PORT, true)
                 .Handler(new ChannelInboundHandlerAdapter()).BindAsync(local, token);
-            Assert.True(client.Config.TryGetOption(ChannelOption.IP_BIND_ADDRESS_NO_PORT, out bool enabled));
+            Assert.True(client.Config().TryGetOption(ChannelOption.IP_BIND_ADDRESS_NO_PORT, out bool enabled));
             Assert.True(enabled);
-            Assert.Equal(local, client.LocalAddress);
+            Assert.Equal(local, client.LocalAddress());
             await client.ConnectAsync(listener.LocalEndPoint, cancellationToken: token);
             using var accepted = await listener.AcceptAsync(token);
-            var assigned = Assert.IsType<IPEndPoint>(client.LocalAddress);
+            var assigned = Assert.IsType<IPEndPoint>(client.LocalAddress());
             Assert.Equal(address, assigned.Address);
             Assert.True(assigned.Port > 0);
             Assert.Equal(accepted.RemoteEndPoint, assigned);

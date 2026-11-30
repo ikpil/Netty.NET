@@ -231,7 +231,7 @@ public class CloseNotifyTest
 
     private static string HandshakenProtocol(EmbeddedChannel channel)
     {
-        SslHandler sslHandler = channel.Pipeline.Get<SslHandler>();
+        SslHandler sslHandler = channel.Pipeline().Get<SslHandler>();
         AuthSslProtocols session = sslHandler.Engine().SslProtocol;
 
         switch (session)
@@ -270,7 +270,7 @@ public class CloseNotifyTest
 
         try
         {
-            Assert.True(closeNotify.ReadableBytes >= 7);
+            Assert.True(closeNotify.ReadableBytes() >= 7);
         }
         finally
         {

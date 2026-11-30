@@ -276,7 +276,7 @@ public class HttpContentCompressor : HttpContentEncoder
         if (this.contentSizeThreshold > 0)
         {
             if (httpResponse is IHttpContent &&
-                    ((IHttpContent) httpResponse).Content.ReadableBytes < contentSizeThreshold)
+                    ((IHttpContent) httpResponse).Content().ReadableBytes() < contentSizeThreshold)
             {
                 return null;
             }
@@ -296,12 +296,12 @@ public class HttpContentCompressor : HttpContentEncoder
             return null;
         }
 
-        IChannel channel = ctx.Channel;
+        IChannel channel = ctx.Channel();
         return new Result(targetContentEncoding,
                 new EmbeddedChannel.Builder()
-                        .ChannelId(channel.Id)
-                        .HasDisconnect(channel.Metadata.HasDisconnect())
-                        .Config(channel.Config)
+                        .ChannelId(channel.Id())
+                        .HasDisconnect(channel.Metadata().HasDisconnect())
+                        .Config(channel.Config())
                         .Handlers(CreateEncoderFor(targetContentEncoding))
                         .Build());
     }

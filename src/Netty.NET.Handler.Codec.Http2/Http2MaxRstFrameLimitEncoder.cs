@@ -86,7 +86,7 @@ internal sealed class Http2MaxRstFrameLimitEncoder : DecoratingHttp2ConnectionEn
                             nanosPerWindow / 1000000000L);
 
                     logger.Debug("{} Maximum number {} of RST frames reached within {} seconds, " +
-                                    "closing connection with {} error", ctx.Channel, maxRstFramesPerWindow,
+                                    "closing connection with {} error", ctx.Channel(), maxRstFramesPerWindow,
                             nanosPerWindow / 1000000000L, exception.Error(),
                             exception);
                     // First notify the Http2LifecycleManager and then close the connection.

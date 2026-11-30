@@ -91,7 +91,7 @@ internal sealed class QpackAttributes
 
     internal void DecoderStream(IQuicStreamChannel decoderStream)
     {
-        Debug.Assert(channel.EventLoop.InEventLoop());
+        Debug.Assert(channel.EventLoop().InEventLoop());
         Debug.Assert(!dynamicTableDisabled);
         Debug.Assert(decoderStreamPromise != null);
         Debug.Assert(this.decoderStream == null);
@@ -103,7 +103,7 @@ internal sealed class QpackAttributes
 
     internal void EncoderStream(IQuicStreamChannel encoderStream)
     {
-        Debug.Assert(channel.EventLoop.InEventLoop());
+        Debug.Assert(channel.EventLoop().InEventLoop());
         Debug.Assert(!dynamicTableDisabled);
         Debug.Assert(encoderStreamPromise != null);
         Debug.Assert(this.encoderStream == null);
@@ -115,7 +115,7 @@ internal sealed class QpackAttributes
 
     internal void EncoderStreamInactive(Exception cause)
     {
-        Debug.Assert(channel.EventLoop.InEventLoop());
+        Debug.Assert(channel.EventLoop().InEventLoop());
         Debug.Assert(!dynamicTableDisabled);
         Debug.Assert(encoderStreamPromise != null);
         encoderStreamPromise.TrySetException(cause);
@@ -123,7 +123,7 @@ internal sealed class QpackAttributes
 
     internal void DecoderStreamInactive(Exception cause)
     {
-        Debug.Assert(channel.EventLoop.InEventLoop());
+        Debug.Assert(channel.EventLoop().InEventLoop());
         Debug.Assert(!dynamicTableDisabled);
         Debug.Assert(decoderStreamPromise != null);
         decoderStreamPromise.TrySetException(cause);
@@ -133,6 +133,6 @@ internal sealed class QpackAttributes
     {
         IQuicChannel ch = channel;
         _ = future.ContinueWith(listener, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => ch.EventLoop));
+                new EventExecutorTaskScheduler(() => ch.EventLoop()));
     }
 }

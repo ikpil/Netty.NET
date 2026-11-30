@@ -36,7 +36,7 @@ public class DefaultChannelPipelineMutationSourceTest
     [Fact]
     public void TestRemoveChannelHandler()
     {
-        var pipeline = new LocalChannel().Pipeline;
+        var pipeline = new LocalChannel().Pipeline();
         var handler1 = NewHandler();
         var handler2 = NewHandler();
         var handler3 = NewHandler();
@@ -92,7 +92,7 @@ public class DefaultChannelPipelineMutationSourceTest
     [Fact]
     public void TestReplaceChannelHandler()
     {
-        var pipeline = new LocalChannel().Pipeline;
+        var pipeline = new LocalChannel().Pipeline();
         var handler1 = NewHandler();
         pipeline.AddLast("handler1", handler1).AddLast("handler2", handler1).AddLast("handler3", handler1);
         Assert.Same(handler1, pipeline.Get("handler1"));
@@ -112,7 +112,7 @@ public class DefaultChannelPipelineMutationSourceTest
     [Fact]
     public void TestReplaceHandlerChecksDuplicateNames()
     {
-        var pipeline = new LocalChannel().Pipeline;
+        var pipeline = new LocalChannel().Pipeline();
         pipeline.AddLast("handler1", NewHandler()).AddLast("handler2", NewHandler());
         Assert.Throws<ArgumentException>(() => pipeline.Replace("handler1", "handler2", NewHandler()));
     }
@@ -120,7 +120,7 @@ public class DefaultChannelPipelineMutationSourceTest
     [Fact]
     public void TestReplaceNameWithGenerated()
     {
-        var pipeline = new LocalChannel().Pipeline;
+        var pipeline = new LocalChannel().Pipeline();
         var handler = NewHandler();
         pipeline.AddLast("handler1", handler);
         Assert.Same(handler, pipeline.Get("handler1"));
@@ -133,7 +133,7 @@ public class DefaultChannelPipelineMutationSourceTest
     [Fact]
     public void TestRenameChannelHandler()
     {
-        var pipeline = new LocalChannel().Pipeline;
+        var pipeline = new LocalChannel().Pipeline();
         var handler1 = NewHandler();
         pipeline.AddLast("handler1", handler1).AddLast("handler2", handler1).AddLast("handler3", handler1);
         Assert.Same(handler1, pipeline.Get("handler1"));
@@ -156,7 +156,7 @@ public class DefaultChannelPipelineMutationSourceTest
     [Fact]
     public void TestChannelHandlerContextNavigation()
     {
-        var pipeline = new LocalChannel().Pipeline;
+        var pipeline = new LocalChannel().Pipeline();
         const int HANDLER_ARRAY_LEN = 5;
         var firstHandlers = NewHandlers(HANDLER_ARRAY_LEN);
         var lastHandlers = NewHandlers(HANDLER_ARRAY_LEN);
@@ -168,7 +168,7 @@ public class DefaultChannelPipelineMutationSourceTest
     [Fact]
     public void TestPipelineOperation()
     {
-        var pipeline = new LocalChannel().Pipeline;
+        var pipeline = new LocalChannel().Pipeline();
         const int handlerNum = 5;
         var handlers1 = NewHandlers(handlerNum);
         var handlers2 = NewHandlers(handlerNum);
@@ -204,17 +204,17 @@ public class DefaultChannelPipelineMutationSourceTest
     [Fact]
     public void TestChannelHandlerContextOrder()
     {
-        var pipeline = new LocalChannel().Pipeline;
+        var pipeline = new LocalChannel().Pipeline();
         pipeline.AddFirst("1", NewHandler()).AddLast("10", NewHandler());
         pipeline.AddBefore("10", "5", NewHandler()).AddAfter("1", "3", NewHandler());
         pipeline.AddBefore("5", "4", NewHandler()).AddAfter("5", "6", NewHandler());
         pipeline.AddBefore("1", "0", NewHandler()).AddAfter("10", "11", NewHandler());
-        var context = (AbstractChannelHandlerContext)pipeline.FirstContext;
+        var context = (AbstractChannelHandlerContext)pipeline.FirstContext();
         Assert.NotNull(context);
 
         while (context != null)
         {
-            int i = ToInt(context.Name), j = Next(context);
+            int i = ToInt(context.Name()), j = Next(context);
 
             if (j != -1)
             {
@@ -234,31 +234,31 @@ public class DefaultChannelPipelineMutationSourceTest
     [Fact]
     public void TestFirstContextEmptyPipeline()
     {
-        Assert.Null(new LocalChannel().Pipeline.FirstContext);
+        Assert.Null(new LocalChannel().Pipeline().FirstContext());
     }
 
     [Fact]
     public void TestLastContextEmptyPipeline()
     {
-        Assert.Null(new LocalChannel().Pipeline.LastContext);
+        Assert.Null(new LocalChannel().Pipeline().LastContext());
     }
 
     [Fact]
     public void TestFirstHandlerEmptyPipeline()
     {
-        Assert.Null(new LocalChannel().Pipeline.First);
+        Assert.Null(new LocalChannel().Pipeline().First());
     }
 
     [Fact]
     public void TestLastHandlerEmptyPipeline()
     {
-        Assert.Null(new LocalChannel().Pipeline.Last);
+        Assert.Null(new LocalChannel().Pipeline().Last());
     }
 
     [Fact]
     public void TestNullName()
     {
-        var pipeline = new LocalChannel().Pipeline;
+        var pipeline = new LocalChannel().Pipeline();
         pipeline.AddLast(NewHandler());
         pipeline.AddLast((string)null, NewHandler());
         pipeline.AddFirst(NewHandler());
@@ -275,16 +275,16 @@ public class DefaultChannelPipelineMutationSourceTest
 
         try
         {
-            var pipeline = new LocalChannel().Pipeline;
-            var pipeline2 = new LocalChannel().Pipeline;
+            var pipeline = new LocalChannel().Pipeline();
+            var pipeline2 = new LocalChannel().Pipeline();
             pipeline.AddLast(group, "h1", new ChannelInboundHandlerAdapter()).AddLast(group, "h2", new ChannelInboundHandlerAdapter());
             pipeline2.AddLast(group, "h3", new ChannelInboundHandlerAdapter());
-            var executor1 = pipeline.Context("h1").Executor;
-            var executor2 = pipeline.Context("h2").Executor;
+            var executor1 = pipeline.Context("h1").Executor();
+            var executor2 = pipeline.Context("h2").Executor();
             Assert.NotNull(executor1);
             Assert.NotNull(executor2);
             Assert.Same(executor1, executor2);
-            var executor3 = pipeline2.Context("h3").Executor;
+            var executor3 = pipeline2.Context("h3").Executor();
             Assert.NotNull(executor3);
             Assert.NotSame(executor3, executor2);
         }
@@ -301,11 +301,11 @@ public class DefaultChannelPipelineMutationSourceTest
 
         try
         {
-            var pipeline = new LocalChannel().Pipeline;
-            pipeline.Channel.Config.SetOption(ChannelOption.SINGLE_EVENTEXECUTOR_PER_GROUP, false);
+            var pipeline = new LocalChannel().Pipeline();
+            pipeline.Channel().Config().SetOption(ChannelOption.SINGLE_EVENTEXECUTOR_PER_GROUP, false);
             pipeline.AddLast(group, "h1", new ChannelInboundHandlerAdapter()).AddLast(group, "h2", new ChannelInboundHandlerAdapter());
-            var executor1 = pipeline.Context("h1").Executor;
-            var executor2 = pipeline.Context("h2").Executor;
+            var executor1 = pipeline.Context("h1").Executor();
+            var executor2 = pipeline.Context("h2").Executor();
             Assert.NotNull(executor1);
             Assert.NotNull(executor2);
             Assert.NotSame(executor1, executor2);
@@ -320,7 +320,7 @@ public class DefaultChannelPipelineMutationSourceTest
     public async Task TestLifeCycleAwareness()
     {
         await using var connection = await Connection.SetUp();
-        var p = connection.Self.Pipeline;
+        var p = connection.Self.Pipeline();
         var handlers = new List<LifeCycleAwareTestHandler>();
         const int COUNT = 20;
         var adds = new List<Task>();
@@ -330,7 +330,7 @@ public class DefaultChannelPipelineMutationSourceTest
             var handler = new LifeCycleAwareTestHandler("handler-" + i);
             // Add handler.
             p.AddFirst(handler.Name, handler);
-            adds.Add(connection.Self.EventLoop.SubmitAsync(() =>
+            adds.Add(connection.Self.EventLoop().SubmitAsync(() =>
             {
                 // Validate handler life-cycle methods called.
                 handler.Validate(true, false);
@@ -347,7 +347,7 @@ public class DefaultChannelPipelineMutationSourceTest
         foreach (var handler in handlers)
         {
             Assert.Same(handler, p.Remove(handler.Name));
-            removes.Add(connection.Self.EventLoop.SubmitAsync(() =>
+            removes.Add(connection.Self.EventLoop().SubmitAsync(() =>
             {
                 // Validate handler life-cycle methods called.
                 handler.Validate(true, true);
@@ -363,12 +363,12 @@ public class DefaultChannelPipelineMutationSourceTest
         var handler1 = new BufferedTestHandler();
         var handler2 = new BufferedTestHandler();
         await using var connection = await Connection.SetUp(handler1, handler2);
-        await connection.Self.EventLoop.SubmitAsync(() =>
+        await connection.Self.EventLoop().SubmitAsync(() =>
         {
             handler1.InboundBuffer.Enqueue(8);
             Assert.Equal(8, handler1.InboundBuffer.Peek());
             Assert.Empty(handler2.InboundBuffer);
-            connection.Self.Pipeline.Remove(handler1);
+            connection.Self.Pipeline().Remove(handler1);
             Assert.Single(handler2.InboundBuffer);
             Assert.Equal(8, handler2.InboundBuffer.Peek());
         }).WaitAsync(TestContext.Current.CancellationToken);
@@ -380,12 +380,12 @@ public class DefaultChannelPipelineMutationSourceTest
         var handler1 = new BufferedTestHandler();
         var handler2 = new BufferedTestHandler();
         await using var connection = await Connection.SetUp(handler1, handler2);
-        await connection.Self.EventLoop.SubmitAsync(() =>
+        await connection.Self.EventLoop().SubmitAsync(() =>
         {
             handler2.OutboundBuffer.Enqueue(8);
             Assert.Equal(8, handler2.OutboundBuffer.Peek());
             Assert.Empty(handler1.OutboundBuffer);
-            connection.Self.Pipeline.Remove(handler2);
+            connection.Self.Pipeline().Remove(handler2);
             Assert.Single(handler1.OutboundBuffer);
             Assert.Equal(8, handler1.OutboundBuffer.Peek());
         }).WaitAsync(TestContext.Current.CancellationToken);
@@ -397,12 +397,12 @@ public class DefaultChannelPipelineMutationSourceTest
         var handler1 = new BufferedTestHandler();
         var handler2 = new BufferedTestHandler();
         await using var connection = await Connection.SetUp(handler1);
-        await connection.Self.EventLoop.SubmitAsync(() =>
+        await connection.Self.EventLoop().SubmitAsync(() =>
         {
             handler1.OutboundBuffer.Enqueue(8);
             Assert.Equal(8, handler1.OutboundBuffer.Peek());
             Assert.Empty(handler2.OutboundBuffer);
-            connection.Self.Pipeline.Replace(handler1, "handler2", handler2);
+            connection.Self.Pipeline().Replace(handler1, "handler2", handler2);
             Assert.Equal(8, handler2.OutboundBuffer.Peek());
         }).WaitAsync(TestContext.Current.CancellationToken);
     }
@@ -413,7 +413,7 @@ public class DefaultChannelPipelineMutationSourceTest
         var handler1 = new BufferedTestHandler();
         var handler2 = new BufferedTestHandler();
         await using var connection = await Connection.SetUp(handler1);
-        await connection.Self.EventLoop.SubmitAsync(() =>
+        await connection.Self.EventLoop().SubmitAsync(() =>
         {
             handler1.InboundBuffer.Enqueue(8);
             handler1.OutboundBuffer.Enqueue(8);
@@ -421,7 +421,7 @@ public class DefaultChannelPipelineMutationSourceTest
             Assert.Equal(8, handler1.OutboundBuffer.Peek());
             Assert.Empty(handler2.InboundBuffer);
             Assert.Empty(handler2.OutboundBuffer);
-            connection.Self.Pipeline.Replace(handler1, "handler2", handler2);
+            connection.Self.Pipeline().Replace(handler1, "handler2", handler2);
             Assert.Equal(8, handler2.OutboundBuffer.Peek());
             Assert.Equal(8, handler2.InboundBuffer.Peek());
         }).WaitAsync(TestContext.Current.CancellationToken);
@@ -434,7 +434,7 @@ public class DefaultChannelPipelineMutationSourceTest
         var handler2 = new BufferedTestHandler();
         var handler3 = new BufferedTestHandler();
         await using var connection = await Connection.SetUp(handler1, handler2, handler3);
-        await connection.Self.EventLoop.SubmitAsync(() =>
+        await connection.Self.EventLoop().SubmitAsync(() =>
         {
             handler2.InboundBuffer.Enqueue(8);
             handler2.OutboundBuffer.Enqueue(8);
@@ -442,7 +442,7 @@ public class DefaultChannelPipelineMutationSourceTest
             Assert.Equal(8, handler2.OutboundBuffer.Peek());
             Assert.Empty(handler1.OutboundBuffer);
             Assert.Empty(handler3.InboundBuffer);
-            connection.Self.Pipeline.Remove(handler2);
+            connection.Self.Pipeline().Remove(handler2);
             Assert.Equal(8, handler3.InboundBuffer.Peek());
             Assert.Equal(8, handler1.OutboundBuffer.Peek());
         }).WaitAsync(TestContext.Current.CancellationToken);
@@ -458,11 +458,11 @@ public class DefaultChannelPipelineMutationSourceTest
         {
             var loop = group.Next();
             var handler = new CheckEventExecutorHandler(loop);
-            channel.Pipeline.AddFirst(handler);
+            channel.Pipeline().AddFirst(handler);
             Assert.False(handler.Added.Task.IsCompleted);
             await channel.RegisterAsync(loop);
             await handler.Added.Task.WaitAsync(TestContext.Current.CancellationToken);
-            channel.Pipeline.Remove(handler);
+            channel.Pipeline().Remove(handler);
             await handler.Removed.Task.WaitAsync(TestContext.Current.CancellationToken);
         }
         finally
@@ -483,11 +483,11 @@ public class DefaultChannelPipelineMutationSourceTest
             var loop = group.Next();
             var latch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var handler = new CheckEventExecutorHandler(loop);
-            channel.Pipeline.AddFirst(handler);
+            channel.Pipeline().AddFirst(handler);
             Assert.False(handler.Added.Task.IsCompleted);
             await channel.RegisterAsync(loop);
             await handler.Added.Task.WaitAsync(TestContext.Current.CancellationToken);
-            channel.Pipeline.Replace(handler, null, new AddedSignal(latch));
+            channel.Pipeline().Replace(handler, null, new AddedSignal(latch));
             await handler.Removed.Task.WaitAsync(TestContext.Current.CancellationToken);
             await latch.Task;
         }
@@ -503,7 +503,7 @@ public class DefaultChannelPipelineMutationSourceTest
     {
         Exception error = null;
         var handler = new ErrorChannelHandler(value => error = value);
-        var pipeline = new LocalChannel().Pipeline;
+        var pipeline = new LocalChannel().Pipeline();
         pipeline.AddFirst(handler);
         pipeline.Remove(handler);
 
@@ -518,7 +518,7 @@ public class DefaultChannelPipelineMutationSourceTest
     {
         Exception error = null;
         var handler = new ErrorChannelHandler(value => error = value);
-        var pipeline = new LocalChannel().Pipeline;
+        var pipeline = new LocalChannel().Pipeline();
         pipeline.AddFirst(handler);
         pipeline.Replace(handler, null, new ErrorChannelHandler(value => error = value));
 
@@ -537,7 +537,7 @@ public class DefaultChannelPipelineMutationSourceTest
         try
         {
             var handler = new CallbackCheckHandler();
-            var pipeline = channel.Pipeline;
+            var pipeline = channel.Pipeline();
             pipeline.AddFirst(handler);
             pipeline.Remove(handler);
             Assert.False(handler.Added.Task.IsCompleted);
@@ -564,7 +564,7 @@ public class DefaultChannelPipelineMutationSourceTest
         {
             var handler = new CallbackCheckHandler();
             var handler2 = new CallbackCheckHandler();
-            var pipeline = channel.Pipeline;
+            var pipeline = channel.Pipeline();
             pipeline.AddFirst(handler);
             pipeline.Replace(handler, null, handler2);
             Assert.False(handler.Added.Task.IsCompleted);
@@ -604,7 +604,7 @@ public class DefaultChannelPipelineMutationSourceTest
             var handler2 = new CheckOrderHandler(added, removed);
             var handler3 = new CheckOrderHandler(added, removed);
             var handler4 = new CheckOrderHandler(added, removed);
-            var pipeline = channel.Pipeline;
+            var pipeline = channel.Pipeline();
             pipeline.AddLast(handler1);
             await channel.RegisterAsync(group.Next(), TestContext.Current.CancellationToken);
             pipeline.AddLast(group1, null, handler2).AddLast(group2, null, handler3).AddLast(handler4);
@@ -646,8 +646,8 @@ public class DefaultChannelPipelineMutationSourceTest
 
             for (int i = 0; i < 10; i++)
             {
-                tasks.Add(loop1.SubmitAsync(() => channel2.Pipeline.AddLast(new ChannelInboundHandlerAdapter())));
-                tasks.Add(loop2.SubmitAsync(() => channel1.Pipeline.AddLast(new ChannelInboundHandlerAdapter())));
+                tasks.Add(loop1.SubmitAsync(() => channel2.Pipeline().AddLast(new ChannelInboundHandlerAdapter())));
+                tasks.Add(loop2.SubmitAsync(() => channel1.Pipeline().AddLast(new ChannelInboundHandlerAdapter())));
             }
 
             await Task.WhenAll(tasks).WaitAsync(TestContext.Current.CancellationToken);
@@ -662,7 +662,7 @@ public class DefaultChannelPipelineMutationSourceTest
 
     private static void VerifyContextNumber(IChannelPipeline pipeline, int expectedNumber)
     {
-        var context = (AbstractChannelHandlerContext)pipeline.FirstContext;
+        var context = (AbstractChannelHandlerContext)pipeline.FirstContext();
         int number = 0;
 
         while (context != ((DefaultChannelPipeline)pipeline).Tail)
@@ -676,7 +676,7 @@ public class DefaultChannelPipelineMutationSourceTest
 
     private static int Next(AbstractChannelHandlerContext ctx)
     {
-        return ctx.Next == null ? int.MaxValue : ToInt(ctx.Next.Name);
+        return ctx.Next == null ? int.MaxValue : ToInt(ctx.Next.Name());
     }
 
     private static int ToInt(string name)
@@ -787,7 +787,7 @@ public class DefaultChannelPipelineMutationSourceTest
 
         private void AssertExecutor(IChannelHandlerContext ctx, TaskCompletionSource promise)
         {
-            if (ReferenceEquals(executor, ctx.Executor))
+            if (ReferenceEquals(executor, ctx.Executor()))
             {
                 promise.SetResult();
             }
@@ -825,11 +825,11 @@ public class DefaultChannelPipelineMutationSourceTest
         {
             if (!Added.TrySetResult(true))
             {
-                _error = new InvalidOperationException("handlerAdded(...) called multiple times: " + ctx.Name);
+                _error = new InvalidOperationException("handlerAdded(...) called multiple times: " + ctx.Name());
             }
             else if (Removed.Task.IsCompletedSuccessfully && Removed.Task.Result)
             {
-                _error = new InvalidOperationException("handlerRemoved(...) called before handlerAdded(...): " + ctx.Name);
+                _error = new InvalidOperationException("handlerRemoved(...) called before handlerAdded(...): " + ctx.Name());
             }
         }
 
@@ -837,11 +837,11 @@ public class DefaultChannelPipelineMutationSourceTest
         {
             if (!Removed.TrySetResult(true))
             {
-                _error = new InvalidOperationException("handlerRemoved(...) called multiple times: " + ctx.Name);
+                _error = new InvalidOperationException("handlerRemoved(...) called multiple times: " + ctx.Name());
             }
             else if (Added.Task.IsCompletedSuccessfully && !Added.Task.Result)
             {
-                _error = new InvalidOperationException("handlerRemoved(...) called before handlerAdded(...): " + ctx.Name);
+                _error = new InvalidOperationException("handlerRemoved(...) called before handlerAdded(...): " + ctx.Name());
             }
         }
 
@@ -875,7 +875,7 @@ public class DefaultChannelPipelineMutationSourceTest
 
         private void CheckExecutor(IChannelHandlerContext ctx)
         {
-            if (!ctx.Executor.InEventLoop())
+            if (!ctx.Executor().InEventLoop())
             {
                 _error = new InvalidOperationException();
             }
@@ -909,7 +909,7 @@ public class DefaultChannelPipelineMutationSourceTest
                 connection._server = await new ServerBootstrap().Group(connection._group).Channel<LocalServerChannel>()
                     .ChildHandler(new PeerRecorder(peer)).BindAsync(LocalAddress.ANY);
                 connection.Self = await new Bootstrap().Group(connection._group).Channel<LocalChannel>()
-                    .Handler(new ActionChannelInitializer<LocalChannel>(ch => ch.Pipeline.AddLast(handlers))).ConnectAsync(connection._server.LocalAddress);
+                    .Handler(new ActionChannelInitializer<LocalChannel>(ch => ch.Pipeline().AddLast(handlers))).ConnectAsync(connection._server.LocalAddress());
                 connection.Peer = await peer.Task;
                 await connection._server.CloseAsync();
                 return connection;
@@ -945,7 +945,7 @@ public class DefaultChannelPipelineMutationSourceTest
     {
         public override void ChannelRegistered(IChannelHandlerContext ctx)
         {
-            peer.TrySetResult(ctx.Channel);
+            peer.TrySetResult(ctx.Channel());
         }
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)

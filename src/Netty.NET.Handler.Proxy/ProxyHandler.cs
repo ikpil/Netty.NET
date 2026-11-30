@@ -75,7 +75,7 @@ public abstract class ProxyHandler : ChannelDuplexHandler
                 SetConnectFailure(Cause(future));
             }
         };
-        listenerScheduler = new EventExecutorTaskScheduler(() => ctx.Executor);
+        listenerScheduler = new EventExecutorTaskScheduler(() => ctx.Executor());
     }
 
     /**
@@ -116,12 +116,9 @@ public abstract class ProxyHandler : ChannelDuplexHandler
      * Returns a {@link Future} that is notified when the connection to the destination has been established
      * or the connection attempt has failed.
      */
-    public Task<IChannel> ConnectTask
+    public Task<IChannel> ConnectTask()
     {
-        get
-        {
-            return connectPromise.Task;
-        }
+        return connectPromise.Task;
     }
 
     /**
@@ -152,7 +149,7 @@ public abstract class ProxyHandler : ChannelDuplexHandler
         this.ctx = ctx;
         AddCodec(ctx);
 
-        if (ctx.Channel.IsActive)
+        if (ctx.Channel().IsActive())
         {
             // channelActive() event has been fired already, which means this.channelActive() will
             // not be invoked. We have to initialize here instead.
@@ -227,7 +224,7 @@ public abstract class ProxyHandler : ChannelDuplexHandler
         if (connectTimeoutMillis > 0)
         {
             connectTimeoutFuture = new CancellationTokenSource();
-            _ = ctx.Executor.ScheduleAsync(() =>
+            _ = ctx.Executor().ScheduleAsync(() =>
             {
                 if (!connectPromise.Task.IsCompleted)
                 {
@@ -359,7 +356,7 @@ public abstract class ProxyHandler : ChannelDuplexHandler
                     ctx.Flush();
                 }
 
-                connectPromise.TrySetResult(ctx.Channel);
+                connectPromise.TrySetResult(ctx.Channel());
             }
             else
             {
@@ -509,7 +506,7 @@ public abstract class ProxyHandler : ChannelDuplexHandler
 
     private static void ReadIfNeeded(IChannelHandlerContext ctx)
     {
-        if (!ctx.Channel.Config.IsAutoRead())
+        if (!ctx.Channel().Config().IsAutoRead())
         {
             ctx.Read();
         }

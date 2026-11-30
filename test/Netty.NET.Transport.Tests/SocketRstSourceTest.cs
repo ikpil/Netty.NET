@@ -68,10 +68,10 @@ public class SocketRstSourceTest : AbstractSocketTest
         }));
         cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
         {
-            ch.Pipeline.AddLast(new ClientHandler(throwableRef, latch2));
+            ch.Pipeline().AddLast(new ClientHandler(throwableRef, latch2));
         }));
         IChannel sc = await sb.BindAsync();
-        IChannel cc = await cb.ConnectAsync(sc.LocalAddress);
+        IChannel cc = await cb.ConnectAsync(sc.LocalAddress());
 
         // Wait for the server to get setup.
         await latch.Task.WaitAsync(cancellation);
@@ -109,10 +109,10 @@ public class SocketRstSourceTest : AbstractSocketTest
         }));
         cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
         {
-            ch.Pipeline.AddLast(new ClientHandler(throwableRef, latch2));
+            ch.Pipeline().AddLast(new ClientHandler(throwableRef, latch2));
         }));
         IChannel sc = await sb.BindAsync();
-        await cb.ConnectAsync(sc.LocalAddress);
+        await cb.ConnectAsync(sc.LocalAddress());
 
         // Wait for the server to get setup.
         await latch.Task.WaitAsync(cancellation);

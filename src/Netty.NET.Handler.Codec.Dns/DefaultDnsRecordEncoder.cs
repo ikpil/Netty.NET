@@ -90,12 +90,12 @@ public class DefaultDnsRecordEncoder : IDnsRecordEncoder
     private void EncodePtrRecord(IDnsPtrRecord record, ByteBuf @out)
     {
         EncodeRecord0(record, @out);
-        int writerIndex = @out.WriterIndex;
+        int writerIndex = @out.WriterIndex();
         // Skip 2 bytes as these will be used to encode the rdataLen after we know how many bytes were written.
         // See https://www.rfc-editor.org/rfc/rfc1035.html#section-3.2.1
-        @out.WriterIndex = writerIndex + 2;
+        @out.WriterIndex(writerIndex + 2);
         EncodeName(record.Hostname(), @out);
-        int rdLength = @out.WriterIndex - (writerIndex + 2);
+        int rdLength = @out.WriterIndex() - (writerIndex + 2);
         @out.SetShort(writerIndex, rdLength);
     }
 
@@ -181,11 +181,11 @@ public class DefaultDnsRecordEncoder : IDnsRecordEncoder
     {
         EncodeRecord0(record, @out);
 
-        ByteBuf content = record.Content;
-        int contentLen = content.ReadableBytes;
+        ByteBuf content = record.Content();
+        int contentLen = content.ReadableBytes();
 
         @out.WriteShort(contentLen);
-        @out.WriteBytes(content, content.ReaderIndex, contentLen);
+        @out.WriteBytes(content, content.ReaderIndex(), contentLen);
     }
 
     protected internal virtual void EncodeName(string name, ByteBuf buf)

@@ -34,7 +34,7 @@ public abstract class ChannelHandlerAdapter : IChannelHandler
      */
     protected void EnsureNotSharable()
     {
-        if (IsSharable)
+        if (IsSharable())
         {
             throw new InvalidOperationException("ChannelHandler " + GetType().FullName + " is not allowed to be shared");
         }
@@ -44,28 +44,25 @@ public abstract class ChannelHandlerAdapter : IChannelHandler
      * Return {@code true} if the implementation is {@link Sharable} and so can be added
      * to different {@link ChannelPipeline}s.
      */
-    public virtual bool IsSharable
+    public virtual bool IsSharable()
     {
-        get
+        /**
+         * Cache the result of {@link Sharable} annotation detection to workaround a condition. We use a
+         * {@link ThreadLocal} and {@link WeakHashMap} to eliminate the volatile write/reads. Using different
+         * {@link WeakHashMap} instances per {@link Thread} is good enough for us and the number of
+         * {@link Thread}s are quite limited anyway.
+         *
+         * See <a href="https://github.com/netty/netty/issues/2289">#2289</a>.
+         */
+        Type clazz = GetType();
+        ConditionalWeakTable<Type, StrongBox<bool>> cache = InternalThreadLocalMap.Get().HandlerSharableCache();
+        if (!cache.TryGetValue(clazz, out StrongBox<bool> sharable))
         {
-            /**
-             * Cache the result of {@link Sharable} annotation detection to workaround a condition. We use a
-             * {@link ThreadLocal} and {@link WeakHashMap} to eliminate the volatile write/reads. Using different
-             * {@link WeakHashMap} instances per {@link Thread} is good enough for us and the number of
-             * {@link Thread}s are quite limited anyway.
-             *
-             * See <a href="https://github.com/netty/netty/issues/2289">#2289</a>.
-             */
-            Type clazz = GetType();
-            ConditionalWeakTable<Type, StrongBox<bool>> cache = InternalThreadLocalMap.Get().HandlerSharableCache();
-            if (!cache.TryGetValue(clazz, out StrongBox<bool> sharable))
-            {
-                sharable = new StrongBox<bool>(clazz.IsDefined(typeof(SharableAttribute), true));
-                cache.AddOrUpdate(clazz, sharable);
-            }
-
-            return sharable.Value;
+            sharable = new StrongBox<bool>(clazz.IsDefined(typeof(SharableAttribute), true));
+            cache.AddOrUpdate(clazz, sharable);
         }
+
+        return sharable.Value;
     }
 
     /**

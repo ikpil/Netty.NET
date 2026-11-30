@@ -33,7 +33,7 @@ public class AdaptiveBuddyTreeTest
         {
             Owner = new BuddyChunk(new UnpooledHeapByteBuf(capacity, capacity), Registry);
         }
-        internal int RemainingCapacity => Owner.RemainingCapacity;
+        internal int RemainingCapacity => Owner.RemainingCapacity();
         internal int TryAllocate(int size)
         {
             AdaptiveChunkAllocation allocation = Owner.TryAllocate(size);
@@ -52,9 +52,9 @@ public class AdaptiveBuddyTreeTest
             Assert.True(_live.Remove(offset, out var allocation));
             Assert.Equal(size, allocation.Length);
             allocation.Release();
-            Assert.True(Owner.HasUnprocessedFreelistEntries);
+            Assert.True(Owner.HasUnprocessedFreelistEntries());
             Owner.ProcessFreelistEntries();
-            Assert.False(Owner.HasUnprocessedFreelistEntries);
+            Assert.False(Owner.HasUnprocessedFreelistEntries());
         }
 
         public void Dispose()
@@ -66,7 +66,7 @@ public class AdaptiveBuddyTreeTest
 
             Owner.Dispose();
             Assert.True(Owner.IsDeallocated);
-            Assert.Equal(0, Registry.TotalCapacity);
+            Assert.Equal(0, Registry.TotalCapacity());
         }
     }
 
@@ -226,11 +226,11 @@ public class AdaptiveBuddyTreeTest
             allocation.Release();
         }
 
-        Assert.True(t.Owner.HasUnprocessedFreelistEntries);
+        Assert.True(t.Owner.HasUnprocessedFreelistEntries());
         Assert.Equal(8388608, t.RemainingCapacity);
         Assert.Contains("free list: " + live.Count, t.Owner.ToString());
         t.Owner.ProcessFreelistEntries();
-        Assert.False(t.Owner.HasUnprocessedFreelistEntries);
+        Assert.False(t.Owner.HasUnprocessedFreelistEntries());
         Assert.Equal(8388608, t.RemainingCapacity);
         Assert.Equal(0, t.TryAllocate(8388608));
         t.Free(0, 8388608);
@@ -268,8 +268,8 @@ public class AdaptiveBuddyTreeTest
             try
             {
                 Assert.Throws<ArgumentOutOfRangeException>(() => new BuddyChunk(storage, registry));
-                Assert.Equal(1, storage.RefCnt);
-                Assert.Equal(0, registry.TotalCapacity);
+                Assert.Equal(1, storage.RefCnt());
+                Assert.Equal(0, registry.TotalCapacity());
             }
             finally
             {

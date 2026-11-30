@@ -117,7 +117,7 @@ public sealed class ChannelOutboundBuffer
             return Task.FromCanceled(cancellationToken);
         }
 
-        var promise = new WritePromise(channel, cancellationToken, channel.Config.WriteProgress);
+        var promise = new WritePromise(channel, cancellationToken, channel.Config().WriteProgress);
         Entry entry = Entry.NewInstance(msg, size, Total(msg), promise);
 
         if (tailEntry == null)
@@ -235,7 +235,7 @@ public sealed class ChannelOutboundBuffer
         }
 
         long newWriteBufferSize = Interlocked.Add(ref totalPendingSize, size);
-        if (newWriteBufferSize > channel.Config.GetWriteBufferHighWaterMark())
+        if (newWriteBufferSize > channel.Config().GetWriteBufferHighWaterMark())
         {
             SetUnwritable(invokeLater);
         }
@@ -258,7 +258,7 @@ public sealed class ChannelOutboundBuffer
         }
 
         long newWriteBufferSize = Interlocked.Add(ref totalPendingSize, -size);
-        if (notifyWritability && newWriteBufferSize < channel.Config.GetWriteBufferLowWaterMark())
+        if (notifyWritability && newWriteBufferSize < channel.Config().GetWriteBufferLowWaterMark())
         {
             SetWritable(invokeLater);
         }
@@ -268,7 +268,7 @@ public sealed class ChannelOutboundBuffer
     {
         if (msg is ByteBuf buf)
         {
-            return buf.ReadableBytes;
+            return buf.ReadableBytes();
         }
         if (msg is IFileRegion region)
         {
@@ -276,7 +276,7 @@ public sealed class ChannelOutboundBuffer
         }
         if (msg is IByteBufHolder holder)
         {
-            return holder.Content.ReadableBytes;
+            return holder.Content().ReadableBytes();
         }
 
         return -1;
@@ -285,18 +285,15 @@ public sealed class ChannelOutboundBuffer
     /**
      * Return the current message to write or {@code null} if nothing was flushed before and so is ready to be written.
      */
-    public object Current
+    public object Current()
     {
-        get
+        Entry entry = flushedEntry;
+        if (entry == null)
         {
-            Entry entry = flushedEntry;
-            if (entry == null)
-            {
-                return null;
-            }
-
-            return entry.msg;
+            return null;
         }
+
+        return entry.msg;
     }
 
     internal bool IsCurrentCancelled => flushedEntry?.cancelled == true;
@@ -305,18 +302,15 @@ public sealed class ChannelOutboundBuffer
      * Return the current message flush progress.
      * @return {@code 0} if nothing was flushed before for the current message or there is no current message
      */
-    public long CurrentProgress
+    public long CurrentProgress()
     {
-        get
+        Entry entry = flushedEntry;
+        if (entry == null)
         {
-            Entry entry = flushedEntry;
-            if (entry == null)
-            {
-                return 0;
-            }
-
-            return entry.progress;
+            return 0;
         }
+
+        return entry.progress;
     }
 
     /**
@@ -461,7 +455,7 @@ public sealed class ChannelOutboundBuffer
     {
         for (;;)
         {
-            object msg = Current;
+            object msg = Current();
             if (msg is not ByteBuf buf)
             {
                 // CLR: the source asserts writtenBytes == 0. A handler notified synchronously by remove() may close
@@ -474,8 +468,8 @@ public sealed class ChannelOutboundBuffer
                 break;
             }
 
-            int readerIndex = buf.ReaderIndex;
-            int readableBytes = buf.WriterIndex - readerIndex;
+            int readerIndex = buf.ReaderIndex();
+            int readableBytes = buf.WriterIndex() - readerIndex;
 
             if (readableBytes <= writtenBytes)
             {
@@ -491,7 +485,7 @@ public sealed class ChannelOutboundBuffer
             {
                 if (writtenBytes != 0)
                 {
-                    buf.ReaderIndex = readerIndex + (int)writtenBytes;
+                    buf.ReaderIndex(readerIndex + (int)writtenBytes);
                     Progress(writtenBytes);
                 }
 
@@ -558,8 +552,8 @@ public sealed class ChannelOutboundBuffer
             if (!entry.cancelled)
             {
                 ByteBuf buf = (ByteBuf)entry.msg;
-                int readerIndex = buf.ReaderIndex;
-                int readableBytes = buf.WriterIndex - readerIndex;
+                int readerIndex = buf.ReaderIndex();
+                int readableBytes = buf.WriterIndex() - readerIndex;
 
                 if (readableBytes > 0)
                 {
@@ -643,7 +637,7 @@ public sealed class ChannelOutboundBuffer
             entry.bufs = nioBufs = NioBuffers(buf.ReadableSequence);
         }
 
-        long written = -buf.ReadableBytes;
+        long written = -buf.ReadableBytes();
 
         for (int i = 0; i < nioBufs.Length; i++)
         {
@@ -673,7 +667,7 @@ public sealed class ChannelOutboundBuffer
 
     private static int NioBufferCountOf(ByteBuf buf, int index, int length)
     {
-        if (buf.IsContiguous)
+        if (buf.IsContiguous())
         {
             return 1;
         }
@@ -734,14 +728,20 @@ public sealed class ChannelOutboundBuffer
      * obtained via {@link #nioBuffers()}. This method <strong>MUST</strong> be called after {@link #nioBuffers()}
      * was called.
      */
-    public int NioBufferCount => nioBufferCount;
+    public int NioBufferCount()
+    {
+        return nioBufferCount;
+    }
 
     /**
      * Returns the number of bytes that can be written out of the {@link ByteBuffer} array that was
      * obtained via {@link #nioBuffers()}. This method <strong>MUST</strong> be called after {@link #nioBuffers()}
      * was called.
      */
-    public long NioBufferSize => nioBufferSize;
+    public long NioBufferSize()
+    {
+        return nioBufferSize;
+    }
 
     /**
      * Returns {@code true} if and only if {@linkplain #totalPendingWriteBytes() the total number of pending bytes} did
@@ -749,7 +749,10 @@ public sealed class ChannelOutboundBuffer
      * no {@linkplain #setUserDefinedWritability(int, boolean) user-defined writability flag} has been set to
      * {@code false}.
      */
-    public bool IsWritable => Volatile.Read(ref unwritable) == 0;
+    public bool IsWritable()
+    {
+        return Volatile.Read(ref unwritable) == 0;
+    }
 
     /**
      * Returns {@code true} if and only if the user-defined writability flag at the specified index is set to
@@ -863,7 +866,7 @@ public sealed class ChannelOutboundBuffer
 
     private void FireChannelWritabilityChanged(bool invokeLater)
     {
-        IChannelPipeline pipeline = channel.Pipeline;
+        IChannelPipeline pipeline = channel.Pipeline();
 
         if (invokeLater)
         {
@@ -881,34 +884,40 @@ public sealed class ChannelOutboundBuffer
 
             try
             {
-                channel.EventLoop.Execute(task);
+                channel.EventLoop().Execute(task);
             }
             catch (RejectedExecutionException)
             {
                 // Queued byte accounting must still balance during shutdown.
             }
         }
-        else if (channel.EventLoop.InEventLoop())
+        else if (channel.EventLoop().InEventLoop())
         {
             pipeline.FireChannelWritabilityChanged();
         }
         else
         {
             // CLR: a native completion may reach the buffer before its owner dispatch; keep the event on the owner.
-            channel.EventLoop.Execute(() => pipeline.FireChannelWritabilityChanged());
+            channel.EventLoop().Execute(() => pipeline.FireChannelWritabilityChanged());
         }
     }
 
     /**
      * Returns the number of flushed messages in this {@link ChannelOutboundBuffer}.
      */
-    public int Size => flushed;
+    public int Size()
+    {
+        return flushed;
+    }
 
     /**
      * Returns {@code true} if there are flushed messages in this {@link ChannelOutboundBuffer} or {@code false}
      * otherwise.
      */
-    public bool IsEmpty => flushed == 0;
+    public bool IsEmpty()
+    {
+        return flushed == 0;
+    }
 
     internal void FailFlushed(Exception cause, bool notify)
     {
@@ -944,18 +953,18 @@ public sealed class ChannelOutboundBuffer
     {
         if (inFail)
         {
-            channel.EventLoop.Execute(() => Close(cause, allowChannelOpen));
+            channel.EventLoop().Execute(() => Close(cause, allowChannelOpen));
             return;
         }
 
         inFail = true;
 
-        if (!allowChannelOpen && channel.IsOpen)
+        if (!allowChannelOpen && channel.IsOpen())
         {
             throw new InvalidOperationException("close() must be invoked after the channel is closed.");
         }
 
-        if (!IsEmpty)
+        if (!IsEmpty())
         {
             throw new InvalidOperationException("close() must be invoked after all flushed writes are handled.");
         }
@@ -1044,40 +1053,37 @@ public sealed class ChannelOutboundBuffer
         // NOOP
     }
 
-    public long TotalPendingWriteBytes => Volatile.Read(ref totalPendingSize);
+    public long TotalPendingWriteBytes()
+    {
+        return Volatile.Read(ref totalPendingSize);
+    }
 
     /**
      * Get how many bytes can be written until {@link #isWritable()} returns {@code false}.
      * This quantity will always be non-negative. If {@link #isWritable()} is {@code false} then 0.
      */
-    public long BytesBeforeUnwritable
+    public long BytesBeforeUnwritable()
     {
-        get
-        {
-            // +1 because writability doesn't change until the threshold is crossed (not equal to).
-            long bytes = channel.Config.GetWriteBufferHighWaterMark() - Volatile.Read(ref totalPendingSize) + 1;
-            // If bytes is negative we know we are not writable, but if bytes is non-negative we have to check writability.
-            // Note that totalPendingSize and isWritable() use different volatile variables that are not synchronized
-            // together. totalPendingSize will be updated before isWritable().
-            return bytes > 0 && IsWritable ? bytes : 0;
-        }
+        // +1 because writability doesn't change until the threshold is crossed (not equal to).
+        long bytes = channel.Config().GetWriteBufferHighWaterMark() - Volatile.Read(ref totalPendingSize) + 1;
+        // If bytes is negative we know we are not writable, but if bytes is non-negative we have to check writability.
+        // Note that totalPendingSize and isWritable() use different volatile variables that are not synchronized
+        // together. totalPendingSize will be updated before isWritable().
+        return bytes > 0 && IsWritable() ? bytes : 0;
     }
 
     /**
      * Get how many bytes must be drained from the underlying buffer until {@link #isWritable()} returns {@code true}.
      * This quantity will always be non-negative. If {@link #isWritable()} is {@code true} then 0.
      */
-    public long BytesBeforeWritable
+    public long BytesBeforeWritable()
     {
-        get
-        {
-            // +1 because writability doesn't change until the threshold is crossed (not equal to).
-            long bytes = Volatile.Read(ref totalPendingSize) - channel.Config.GetWriteBufferLowWaterMark() + 1;
-            // If bytes is negative we know we are writable, but if bytes is non-negative we have to check writability.
-            // Note that totalPendingSize and isWritable() use different volatile variables that are not synchronized
-            // together. totalPendingSize will be updated before isWritable().
-            return bytes <= 0 || IsWritable ? 0 : bytes;
-        }
+        // +1 because writability doesn't change until the threshold is crossed (not equal to).
+        long bytes = Volatile.Read(ref totalPendingSize) - channel.Config().GetWriteBufferLowWaterMark() + 1;
+        // If bytes is negative we know we are writable, but if bytes is non-negative we have to check writability.
+        // Note that totalPendingSize and isWritable() use different volatile variables that are not synchronized
+        // together. totalPendingSize will be updated before isWritable().
+        return bytes <= 0 || IsWritable() ? 0 : bytes;
     }
 
     /**

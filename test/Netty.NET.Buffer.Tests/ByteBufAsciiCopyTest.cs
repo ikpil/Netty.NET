@@ -78,21 +78,21 @@ public class ByteBufAsciiCopyTest
 
             int start = mode == 2 ? 8 : 4;
             Assert.Equal(data, ByteBufUtil.GetBytes(b, start, 256));
-            Assert.Equal(1, b.ReaderIndex);
-            Assert.Equal(mode == 2 ? 4 : 260, b.WriterIndex);
-            Assert.Equal(1, owner.RefCnt);
+            Assert.Equal(1, b.ReaderIndex());
+            Assert.Equal(mode == 2 ? 4 : 260, b.WriterIndex());
+            Assert.Equal(1, owner.RefCnt());
             b.ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(1, b.ReaderIndex);
-            Assert.Equal(4, b.WriterIndex);
+            Assert.Equal(1, b.ReaderIndex());
+            Assert.Equal(4, b.WriterIndex());
 
             if (kind == 5)
             {
-                Assert.Equal(4, owner.WriterIndex);
+                Assert.Equal(4, owner.WriterIndex());
             }
 
             if (kind == 3 || kind == 4)
             {
-                Assert.Equal(kind == 3 ? 276 : 272, owner.WriterIndex);
+                Assert.Equal(kind == 3 ? 276 : 272, owner.WriterIndex());
             }
         }
         finally
@@ -111,13 +111,13 @@ public class ByteBufAsciiCopyTest
         {
             b.SetBytes(0, new byte[] { 1, 2, 3, 4 }).SetIndex(1, 4).MarkReaderIndex().MarkWriterIndex();
             ByteBufUtil.Copy(new AsciiString(new byte[] { 9, 128, 255, 0, 7 }, false), 1, b, 3);
-            Assert.True(b.Capacity >= 7);
-            Assert.Equal(7, b.WriterIndex);
-            Assert.Equal(1, b.ReaderIndex);
+            Assert.True(b.Capacity() >= 7);
+            Assert.Equal(7, b.WriterIndex());
+            Assert.Equal(1, b.ReaderIndex());
             Assert.Equal(new byte[] { 1, 2, 3, 4, 128, 255, 0 }, ByteBufUtil.GetBytes(b, 0, 7));
             b.ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(1, b.ReaderIndex);
-            Assert.Equal(4, b.WriterIndex);
+            Assert.Equal(1, b.ReaderIndex());
+            Assert.Equal(4, b.WriterIndex());
         }
         finally
         {
@@ -139,8 +139,8 @@ public class ByteBufAsciiCopyTest
             Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.Copy(source, start, b, 0, length));
             Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.Copy(source, start, null, length));
             Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.Copy(source, start, null, 0, length));
-            Assert.Equal(2, b.Capacity);
-            Assert.Equal(2, b.WriterIndex);
+            Assert.Equal(2, b.Capacity());
+            Assert.Equal(2, b.WriterIndex());
             Assert.Equal(new byte[] { 5, 6 }, ByteBufUtil.GetBytes(b));
         }
         finally
@@ -159,8 +159,8 @@ public class ByteBufAsciiCopyTest
         try
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.Copy(new AsciiString(new byte[8], false), 0, b, start, length));
-            Assert.Equal(8, b.Capacity);
-            Assert.Equal(8, b.WriterIndex);
+            Assert.Equal(8, b.Capacity());
+            Assert.Equal(8, b.WriterIndex());
             Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }, ByteBufUtil.GetBytes(b));
         }
         finally
@@ -184,7 +184,7 @@ public class ByteBufAsciiCopyTest
             Assert.Throws<NotSupportedException>(() => ByteBufUtil.Copy(source, b));
             Assert.Throws<NotSupportedException>(() => ByteBufUtil.Copy(source, 0, b, length));
             Assert.Throws<NotSupportedException>(() => ByteBufUtil.Copy(source, 0, b, 0, length));
-            Assert.Equal(kind == 2 ? 8 : 0, b.WriterIndex);
+            Assert.Equal(kind == 2 ? 8 : 0, b.WriterIndex());
         }
         finally
         {
@@ -221,7 +221,7 @@ public class ByteBufAsciiCopyTest
             AsciiString source = new(data, false);
             ByteBufUtil.Copy(source, sourceIndex, b, 9);
             Assert.Equal(expected, data);
-            Assert.Equal(destinationIndex + 9, b.WriterIndex);
+            Assert.Equal(destinationIndex + 9, b.WriterIndex());
 
             // Repeat the same aliasing contract through the absolute overload.
             for (int i = 0; i < data.Length; i++)
@@ -231,7 +231,7 @@ public class ByteBufAsciiCopyTest
 
             ByteBufUtil.Copy(source, sourceIndex, b, destinationIndex, 9);
             Assert.Equal(expected, data);
-            Assert.Equal(destinationIndex + 9, b.WriterIndex);
+            Assert.Equal(destinationIndex + 9, b.WriterIndex());
         }
         finally
         {
@@ -250,7 +250,7 @@ public class ByteBufAsciiCopyTest
             ByteBufUtil.Copy(new AsciiString(old, 1, 3, false), b);
             Assert.Equal(new byte[] { 1, 2, 128, 255, 2, 128, 255 }, ByteBufUtil.GetBytes(b));
             Assert.Equal(new byte[] { 1, 2, 128, 255 }, old);
-            Assert.NotSame(old, ByteBufUtil.GetBytes(b, 0, b.Capacity, false));
+            Assert.NotSame(old, ByteBufUtil.GetBytes(b, 0, b.Capacity(), false));
         }
         finally
         {
@@ -271,12 +271,12 @@ public class ByteBufAsciiCopyTest
             ByteBufUtil.Copy(source, 1, b, 0);
             ByteBufUtil.Copy(source, 1, b, 4, 0);
             ByteBufUtil.Copy(new AsciiString(Array.Empty<byte>(), false), b);
-            Assert.Equal(4, b.WriterIndex);
+            Assert.Equal(4, b.WriterIndex());
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, ByteBufUtil.GetBytes(b));
             ByteBufUtil.Copy(source, 1, Unpooled.EmptyBuffer, 0);
             ByteBufUtil.Copy(source, 1, Unpooled.EmptyBuffer, 0, 0);
             ByteBufUtil.Copy(new AsciiString(Array.Empty<byte>(), false), Unpooled.EmptyBuffer);
-            Assert.Equal(0, Unpooled.EmptyBuffer.WriterIndex);
+            Assert.Equal(0, Unpooled.EmptyBuffer.WriterIndex());
         }
         finally
         {
@@ -306,12 +306,12 @@ public class ByteBufAsciiCopyTest
             }
 
             Assert.Equal(new byte[] { 9, 8, 3, 4 }, ByteBufUtil.GetBytes(b, 0, 4));
-            Assert.Equal(0, b.WriterIndex);
-            Assert.Equal(0, b.ReaderIndex);
+            Assert.Equal(0, b.WriterIndex());
+            Assert.Equal(0, b.ReaderIndex());
 
             if (relative)
             {
-                Assert.True(b.Capacity >= 5);
+                Assert.True(b.Capacity() >= 5);
             }
         }
         finally
@@ -333,7 +333,7 @@ public class ByteBufAsciiCopyTest
         try
         {
             b.WriteByte(99);
-            int start = b.WriterIndex, offset = start;
+            int start = b.WriterIndex(), offset = start;
             b.EnsureWritable(name.Length() + value.Length() + 4);
             ByteBufUtil.Copy(name, 0, b, offset, name.Length());
             offset += name.Length();
@@ -343,8 +343,8 @@ public class ByteBufAsciiCopyTest
             offset += value.Length();
             b.SetShort(offset, 0x0d0a);
             offset += 2;
-            Assert.Equal(start, b.WriterIndex);
-            b.WriterIndex = offset;
+            Assert.Equal(start, b.WriterIndex());
+            b.WriterIndex(offset);
             Assert.Equal(Encoding.ASCII.GetBytes("Content-Type: application/octet-stream\r\n"), ByteBufUtil.GetBytes(b, start, offset - start));
         }
         finally

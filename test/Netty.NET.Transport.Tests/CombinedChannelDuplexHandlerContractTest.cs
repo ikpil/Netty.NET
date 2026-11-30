@@ -16,42 +16,42 @@ public class CombinedChannelDuplexHandlerContractTest
     [Fact]
     public void ContextsKeepOuterIdentityAndIndependentIdempotentRemoval()
     {
-        var inbound = new CaptureInbound { RemovedCallback = ctx => Assert.True(ctx.IsRemoved) };
-        var outbound = new CaptureOutbound { RemovedCallback = ctx => Assert.True(ctx.IsRemoved) };
+        var inbound = new CaptureInbound { RemovedCallback = ctx => Assert.True(ctx.IsRemoved()) };
+        var outbound = new CaptureOutbound { RemovedCallback = ctx => Assert.True(ctx.IsRemoved()) };
         var combined = new CombinedChannelDuplexHandler<CaptureInbound, CaptureOutbound>(inbound, outbound);
         var channel = new EmbeddedChannel(combined);
 
         try
         {
-            var parent = channel.Pipeline.Context(combined);
+            var parent = channel.Pipeline().Context(combined);
             var key = AttributeKey<string>.ValueOf(nameof(ContextsKeepOuterIdentityAndIndependentIdempotentRemoval));
 
             foreach (var context in new[] { inbound.Context, outbound.Context })
             {
                 Assert.NotSame(parent, context);
-                Assert.Same(channel, context.Channel);
-                Assert.Same(parent.Pipeline, context.Pipeline);
-                Assert.Same(parent.Executor, context.Executor);
+                Assert.Same(channel, context.Channel());
+                Assert.Same(parent.Pipeline(), context.Pipeline());
+                Assert.Same(parent.Executor(), context.Executor());
                 Assert.Same(parent.Alloc(), context.Alloc());
-                Assert.Equal(parent.Name, context.Name);
+                Assert.Equal(parent.Name(), context.Name());
                 // The source delegator's handler() returns the OUTER context's handler, not its owned child.
-                Assert.Same(combined, context.Handler);
+                Assert.Same(combined, context.Handler());
                 Assert.Same(channel.Attr(key), context.Attr(key));
                 Assert.True(context.HasAttr(key));
-                Assert.False(context.IsRemoved);
+                Assert.False(context.IsRemoved());
             }
 
             combined.RemoveInboundHandler();
             combined.RemoveInboundHandler();
             Assert.Equal(1, inbound.Removals);
-            Assert.True(inbound.Context.IsRemoved);
-            Assert.False(outbound.Context.IsRemoved);
-            Assert.False(parent.IsRemoved);
-            channel.Pipeline.Remove(combined);
+            Assert.True(inbound.Context.IsRemoved());
+            Assert.False(outbound.Context.IsRemoved());
+            Assert.False(parent.IsRemoved());
+            channel.Pipeline().Remove(combined);
             Assert.Equal(1, inbound.Removals);
             Assert.Equal(1, outbound.Removals);
-            Assert.True(outbound.Context.IsRemoved);
-            Assert.True(parent.IsRemoved);
+            Assert.True(outbound.Context.IsRemoved());
+            Assert.True(parent.IsRemoved());
         }
         finally
         {
@@ -66,7 +66,7 @@ public class CombinedChannelDuplexHandlerContractTest
         var outbound = new CaptureOutbound();
         var combined = new CombinedChannelDuplexHandler<CaptureInbound, CaptureOutbound>(inbound, outbound);
         var channel = new EmbeddedChannel();
-        channel.Pipeline.AddLast("combined", combined);
+        channel.Pipeline().AddLast("combined", combined);
         var reads = new List<object>();
         var writes = new List<object>();
         var readHandler = new CaptureInbound { ReadCallback = (_, msg) => reads.Add(msg) };
@@ -79,15 +79,15 @@ public class CombinedChannelDuplexHandlerContractTest
 
         try
         {
-            channel.Pipeline.AddAfter("combined", "read", readHandler);
-            channel.Pipeline.AddBefore("combined", "write", writeHandler);
+            channel.Pipeline().AddAfter("combined", "read", readHandler);
+            channel.Pipeline().AddBefore("combined", "write", writeHandler);
             var first = new object();
             Assert.Same(inbound.Context, inbound.Context.FireChannelRead(first));
             await outbound.Context.WriteAndFlushAsync(first);
             Assert.Equal(new[] { first }, reads);
             Assert.Equal(new[] { first }, writes);
-            channel.Pipeline.Remove(readHandler);
-            channel.Pipeline.Remove(writeHandler);
+            channel.Pipeline().Remove(readHandler);
+            channel.Pipeline().Remove(writeHandler);
             var second = new object();
             inbound.Context.FireChannelRead(second);
             await outbound.Context.WriteAndFlushAsync(second);
@@ -115,15 +115,15 @@ public class CombinedChannelDuplexHandlerContractTest
 
         try
         {
-            channel.Pipeline.AddLast(combined);
+            channel.Pipeline().AddLast(combined);
             await channel.RegisterAsync(group.Next());
-            channel.EventLoop.Execute(() =>
+            channel.EventLoop().Execute(() =>
             {
                 entered.SetResult();
                 Assert.True(release.Wait(TimeSpan.FromSeconds(5)));
             });
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-            Assert.False(channel.EventLoop.InEventLoop());
+            Assert.False(channel.EventLoop().InEventLoop());
             combined.RemoveInboundHandler();
             combined.RemoveOutboundHandler();
             Assert.False(inbound.Removed.Task.IsCompleted);
@@ -160,12 +160,12 @@ public class CombinedChannelDuplexHandlerContractTest
 
         try
         {
-            channel.Pipeline.AddLast("errors", errors);
-            channel.Pipeline.AddBefore("errors", "combined", combined);
+            channel.Pipeline().AddLast("errors", errors);
+            channel.Pipeline().AddBefore("errors", "combined", combined);
             Assert.Equal(new[] { "in-added", "out-added", "in-removed", "out-removed" }, events);
             Assert.Same(failure, Assert.IsType<ChannelPipelineException>(Assert.Single(failures)).InnerException);
-            Assert.True(inbound.Context.IsRemoved);
-            Assert.True(outbound.Context.IsRemoved);
+            Assert.True(inbound.Context.IsRemoved());
+            Assert.True(outbound.Context.IsRemoved());
         }
         finally
         {
@@ -189,14 +189,14 @@ public class CombinedChannelDuplexHandlerContractTest
             combined.RemoveInboundHandler();
             combined.RemoveInboundHandler();
             Assert.Same(failure, Assert.IsType<ChannelPipelineException>(Assert.Single(failures)).InnerException);
-            Assert.True(inbound.Context.IsRemoved);
-            Assert.False(outbound.Context.IsRemoved);
+            Assert.True(inbound.Context.IsRemoved());
+            Assert.False(outbound.Context.IsRemoved());
             Assert.Equal(1, inbound.Removals);
             combined.RemoveOutboundHandler();
             var afterRemoval = new Exception("after removal");
-            channel.Pipeline.FireExceptionCaught(afterRemoval);
+            channel.Pipeline().FireExceptionCaught(afterRemoval);
             Assert.Same(afterRemoval, failures[1]);
-            channel.Pipeline.Remove(combined);
+            channel.Pipeline().Remove(combined);
             Assert.Equal(1, inbound.Removals);
             Assert.Equal(1, outbound.Removals);
         }
@@ -217,10 +217,10 @@ public class CombinedChannelDuplexHandlerContractTest
         var local = new IPEndPoint(IPAddress.Any, 0);
         var remote = new IPEndPoint(IPAddress.Any, 0);
         object message = new();
-        Func<Task>[] operations = [() => channel.Pipeline.BindAsync(local, cancellation.Token),
-            () => channel.Pipeline.ConnectAsync(remote, local, cancellation.Token),
-            () => channel.Pipeline.CloseAsync(cancellation.Token), () => channel.Pipeline.DisconnectAsync(cancellation.Token),
-            () => channel.Pipeline.WriteAsync(message, cancellation.Token), () => channel.Pipeline.DeregisterAsync(cancellation.Token)];
+        Func<Task>[] operations = [() => channel.Pipeline().BindAsync(local, cancellation.Token),
+            () => channel.Pipeline().ConnectAsync(remote, local, cancellation.Token),
+            () => channel.Pipeline().CloseAsync(cancellation.Token), () => channel.Pipeline().DisconnectAsync(cancellation.Token),
+            () => channel.Pipeline().WriteAsync(message, cancellation.Token), () => channel.Pipeline().DeregisterAsync(cancellation.Token)];
 
         try
         {
@@ -255,7 +255,7 @@ public class CombinedChannelDuplexHandlerContractTest
         }
         finally
         {
-            channel.Pipeline.Remove(terminal);
+            channel.Pipeline().Remove(terminal);
             channel.FinishAndReleaseAll();
         }
     }
@@ -278,7 +278,7 @@ public class CombinedChannelDuplexHandlerContractTest
         {
             Removals++;
             RemovedCallback?.Invoke(ctx);
-            Removed.TrySetResult(ctx.Executor.InEventLoop() && ctx.IsRemoved);
+            Removed.TrySetResult(ctx.Executor().InEventLoop() && ctx.IsRemoved());
         }
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
@@ -322,7 +322,7 @@ public class CombinedChannelDuplexHandlerContractTest
         {
             Removals++;
             RemovedCallback?.Invoke(ctx);
-            Removed.TrySetResult(ctx.Executor.InEventLoop() && ctx.IsRemoved);
+            Removed.TrySetResult(ctx.Executor().InEventLoop() && ctx.IsRemoved());
         }
 
         public override Task WriteAsync(IChannelHandlerContext ctx, object msg, CancellationToken cancellationToken)

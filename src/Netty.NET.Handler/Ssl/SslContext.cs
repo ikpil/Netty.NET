@@ -545,7 +545,7 @@ public abstract class SslContext
     private static AsymmetricAlgorithm GetPrivateKeyFromByteBuffer(ByteBuf encodedKeyBuf, string keyPassword)
     {
 
-        byte[] encodedKey = new byte[encodedKeyBuf.ReadableBytes];
+        byte[] encodedKey = new byte[encodedKeyBuf.ReadableBytes()];
         encodedKeyBuf.ReadBytes(encodedKey).Release();
 
 #pragma warning disable CS0612 // @Deprecated generateKeySpec is called by the source too.

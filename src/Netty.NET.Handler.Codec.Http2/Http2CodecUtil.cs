@@ -588,7 +588,7 @@ public static class Http2CodecUtil
 
         _ = future.ContinueWith(static (t, state) => ((TaskCompletionSource) state).TrySetFromTask(t), promise,
                 CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => ctx.Executor));
+                new EventExecutorTaskScheduler(() => ctx.Executor()));
     }
 
     // future.addListener(listener): a continuation on Common's EventExecutorTaskScheduler over ctx.Executor, which
@@ -597,7 +597,7 @@ public static class Http2CodecUtil
     internal static void AddListener(IChannelHandlerContext ctx, Task future, Action<Task> listener)
     {
         _ = future.ContinueWith(listener, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => ctx.Executor));
+                new EventExecutorTaskScheduler(() => ctx.Executor()));
     }
 
     // future.cause(): the exception of a faulted Task (the first inner exception of its AggregateException), a

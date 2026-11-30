@@ -332,7 +332,7 @@ public class HttpPostStandardRequestDecoder : IInterfaceHttpPostRequestDecoder
             isLastChunk = true;
         }
 
-        ByteBuf buf = content.Content;
+        ByteBuf buf = content.Content();
 
         if (undecodedChunk == null)
         {
@@ -341,7 +341,7 @@ public class HttpPostStandardRequestDecoder : IInterfaceHttpPostRequestDecoder
                     //
                     // We are explicit allocate a buffer and NOT calling copy() as otherwise it may set a maxCapacity
                     // which is not really usable for us as we may exceed it once we add more bytes.
-                    buf.Alloc().Buffer(buf.ReadableBytes).WriteBytes(buf);
+                    buf.Alloc().Buffer(buf.ReadableBytes()).WriteBytes(buf);
         }
         else
         {
@@ -349,14 +349,14 @@ public class HttpPostStandardRequestDecoder : IInterfaceHttpPostRequestDecoder
         }
 
         ParseBody();
-        if (maxBufferedBytes > 0 && undecodedChunk != null && undecodedChunk.ReadableBytes > maxBufferedBytes)
+        if (maxBufferedBytes > 0 && undecodedChunk != null && undecodedChunk.ReadableBytes() > maxBufferedBytes)
         {
             throw new TooLongFormFieldException();
         }
 
-        if (undecodedChunk != null && undecodedChunk.WriterIndex > discardThreshold)
+        if (undecodedChunk != null && undecodedChunk.WriterIndex() > discardThreshold)
         {
-            if (undecodedChunk.RefCnt == 1)
+            if (undecodedChunk.RefCnt() == 1)
             {
                 // It's safe to call discardBytes() as we are the only owner of the buffer.
                 undecodedChunk.DiscardReadBytes();
@@ -365,7 +365,7 @@ public class HttpPostStandardRequestDecoder : IInterfaceHttpPostRequestDecoder
             {
                 // There seems to be multiple references of the buffer. Let's copy the data and release the buffer to
                 // ensure we can give back memory to the system.
-                ByteBuf buffer = undecodedChunk.Alloc().Buffer(undecodedChunk.ReadableBytes);
+                ByteBuf buffer = undecodedChunk.Alloc().Buffer(undecodedChunk.ReadableBytes());
                 buffer.WriteBytes(undecodedChunk);
                 undecodedChunk.Release();
                 undecodedChunk = buffer;
@@ -491,7 +491,7 @@ public class HttpPostStandardRequestDecoder : IInterfaceHttpPostRequestDecoder
      */
     private void ParseBodyAttributesStandard()
     {
-        int firstpos = undecodedChunk.ReaderIndex;
+        int firstpos = undecodedChunk.ReaderIndex();
         int currentpos = firstpos;
         int equalpos;
         int ampersandpos;
@@ -622,18 +622,18 @@ public class HttpPostStandardRequestDecoder : IInterfaceHttpPostRequestDecoder
                 firstpos = currentpos;
             }
 
-            undecodedChunk.ReaderIndex = firstpos;
+            undecodedChunk.ReaderIndex(firstpos);
         }
         catch (ErrorDataDecoderException)
         {
             // error while decoding
-            undecodedChunk.ReaderIndex = firstpos;
+            undecodedChunk.ReaderIndex(firstpos);
             throw;
         }
         catch (Exception e) when (e is IOException || HttpPostBodyUtil.IsIllegalArgument(e))
         {
             // error while decoding
-            undecodedChunk.ReaderIndex = firstpos;
+            undecodedChunk.ReaderIndex(firstpos);
             throw new ErrorDataDecoderException(e);
         }
     }
@@ -694,7 +694,7 @@ public class HttpPostStandardRequestDecoder : IInterfaceHttpPostRequestDecoder
             return null; // nothing to decode
         }
 
-        ByteBuf buf = b.Alloc().Buffer(b.ReadableBytes);
+        ByteBuf buf = b.Alloc().Buffer(b.ReadableBytes());
         UrlDecoder urlDecode = new UrlDecoder(buf);
         int idx = b.ForEachByte(urlDecode.Process);
 
@@ -702,7 +702,7 @@ public class HttpPostStandardRequestDecoder : IInterfaceHttpPostRequestDecoder
         { // incomplete hex byte
             if (idx == -1)
             {
-                idx = b.ReadableBytes - 1;
+                idx = b.ReadableBytes() - 1;
             }
 
             idx -= urlDecode.nextEscapedIdx - 1;
@@ -728,7 +728,7 @@ public class HttpPostStandardRequestDecoder : IInterfaceHttpPostRequestDecoder
         foreach (IInterfaceHttpData httpData in bodyListHttpData)
         {
             // Might have been already released by the user
-            if (httpData.RefCnt > 0)
+            if (httpData.RefCnt() > 0)
             {
                 httpData.Release();
             }
@@ -736,7 +736,7 @@ public class HttpPostStandardRequestDecoder : IInterfaceHttpPostRequestDecoder
 
         destroyed = true;
 
-        if (undecodedChunk != null && undecodedChunk.RefCnt > 0)
+        if (undecodedChunk != null && undecodedChunk.RefCnt() > 0)
         {
             undecodedChunk.Release();
             undecodedChunk = null;

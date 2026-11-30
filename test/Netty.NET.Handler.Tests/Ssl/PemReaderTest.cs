@@ -86,7 +86,7 @@ public class PemReaderTest
                 "-----END PRIVATE KEY-----\n");
         MemoryStream @in = new MemoryStream(key);
         ByteBuf buf = PemReader.ReadPrivateKey(@in);
-        Assert.Equal(686, buf.ReadableBytes);
+        Assert.Equal(686, buf.ReadableBytes());
         buf.Release();
     }
 }

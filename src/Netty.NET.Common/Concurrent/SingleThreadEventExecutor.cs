@@ -427,7 +427,7 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
      */
     public virtual int PendingTasks()
     {
-        return _taskQueue.Count;
+        return _taskQueue.Size();
     }
 
     /**
@@ -566,7 +566,7 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
             return false;
         }
 
-        int remaining = Math.Min(_maxPendingTasks, taskQueue.Count);
+        int remaining = Math.Min(_maxPendingTasks, taskQueue.Size());
         SafeExecute(task);
 
         // Use taskQueue.poll() directly rather than pollTaskFrom() since the latter may
@@ -1008,10 +1008,13 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
         }
 
         Shutdown0(ToNanos(quietPeriod), ToNanos(timeout), ST_SHUTTING_DOWN);
-        return TerminationFuture;
+        return TerminationFuture();
     }
 
-    public override Task TerminationFuture => _terminationSource.Task;
+    public override Task TerminationFuture()
+    {
+        return _terminationSource.Task;
+    }
 
     public override Task StopAsync()
     {
@@ -1019,7 +1022,7 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
         // period. Preserve ordered accepted-work drain and scheduled cancellation;
         // legacy shutdown entry points retain their pinned non-escalating behavior.
         Shutdown0(-1, -1, ST_SHUTDOWN, true);
-        return TerminationFuture;
+        return TerminationFuture();
     }
 
     [Obsolete]

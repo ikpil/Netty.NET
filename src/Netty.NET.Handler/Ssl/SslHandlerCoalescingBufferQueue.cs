@@ -80,7 +80,7 @@ internal abstract class SslHandlerCoalescingBufferQueue : AbstractCoalescingBuff
 
     private static bool AttemptCopyToCumulation(ByteBuf cumulation, ByteBuf next, int wrapDataSize)
     {
-        int inReadableBytes = next.ReadableBytes;
+        int inReadableBytes = next.ReadableBytes();
         // Nothing to copy so just release the buffer.
         if (inReadableBytes == 0)
         {
@@ -88,8 +88,8 @@ internal abstract class SslHandlerCoalescingBufferQueue : AbstractCoalescingBuff
             return true;
         }
 
-        int cumulationCapacity = cumulation.Capacity;
-        if (wrapDataSize - cumulation.ReadableBytes >= inReadableBytes &&
+        int cumulationCapacity = cumulation.Capacity();
+        if (wrapDataSize - cumulation.ReadableBytes() >= inReadableBytes &&
                 // Avoid using the same buffer if next's data would make cumulation exceed the wrapDataSize.
                 // Only copy if there is enough space available and the capacity is large enough, and attempt to
                 // resize if the capacity is small.

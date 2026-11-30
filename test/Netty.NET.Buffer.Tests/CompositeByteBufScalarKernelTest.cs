@@ -307,7 +307,7 @@ public class CompositeByteBufScalarKernelTest
             }
 
             caller.MarkReaderIndex().MarkWriterIndex();
-            int reader = caller.ReaderIndex, writer = caller.WriterIndex;
+            int reader = caller.ReaderIndex(), writer = caller.WriterIndex();
             Action request = () =>
             {
                 if (write)
@@ -320,7 +320,7 @@ public class CompositeByteBufScalarKernelTest
                 }
             };
 
-            if (write && caller.IsReadOnly)
+            if (write && caller.IsReadOnly())
             {
                 Assert.Throws<NotSupportedException>(request);
                 Assert.Empty(observation.Visits);
@@ -333,39 +333,39 @@ public class CompositeByteBufScalarKernelTest
             }
 
             // CLR keeps relative cursors unchanged when a child callback fails; Java WriteByte increments first.
-            Assert.Equal(reader, caller.ReaderIndex);
-            Assert.Equal(writer, caller.WriterIndex);
-            caller.SetIndex(0, caller.Capacity).ResetWriterIndex().ResetReaderIndex();
-            Assert.Equal(reader, caller.ReaderIndex);
-            Assert.Equal(writer, caller.WriterIndex);
+            Assert.Equal(reader, caller.ReaderIndex());
+            Assert.Equal(writer, caller.WriterIndex());
+            caller.SetIndex(0, caller.Capacity()).ResetWriterIndex().ResetReaderIndex();
+            Assert.Equal(reader, caller.ReaderIndex());
+            Assert.Equal(writer, caller.WriterIndex());
             Assert.Equal(a, first.AsReadOnlyMemory(0, 32).ToArray());
             Assert.Equal(b, second.AsReadOnlyMemory(0, 32).ToArray());
-            Assert.Equal(5, first.ReaderIndex);
-            Assert.Equal(21, first.WriterIndex);
-            Assert.Equal(3, second.ReaderIndex);
-            Assert.Equal(19, second.WriterIndex);
-            Assert.Equal(form >= 5 ? 2 : 1, owner.RefCnt);
-            Assert.Equal(1, first.RefCnt);
-            Assert.Equal(1, second.RefCnt);
+            Assert.Equal(5, first.ReaderIndex());
+            Assert.Equal(21, first.WriterIndex());
+            Assert.Equal(3, second.ReaderIndex());
+            Assert.Equal(19, second.WriterIndex());
+            Assert.Equal(form >= 5 ? 2 : 1, owner.RefCnt());
+            Assert.Equal(1, first.RefCnt());
+            Assert.Equal(1, second.RefCnt());
         }
         finally
         {
-            if (retained?.RefCnt > 0)
+            if (retained?.RefCnt() > 0)
             {
                 retained.Release();
             }
 
-            if (owner?.RefCnt > 0)
+            if (owner?.RefCnt() > 0)
             {
                 owner.Release();
             }
 
-            if (first.RefCnt > 0)
+            if (first.RefCnt() > 0)
             {
                 first.Release();
             }
 
-            if (second.RefCnt > 0)
+            if (second.RefCnt() > 0)
             {
                 second.Release();
             }

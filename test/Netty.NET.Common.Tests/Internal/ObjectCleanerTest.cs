@@ -53,7 +53,7 @@ public class ObjectCleanerTest
         // Null out the temporary object to ensure it is enqueued for GC.
         temporaryThread = null;
         await ObjectCleanerNativeContractTest.CollectUntil(() =>
-            Volatile.Read(ref freeCalled) == 1 && ObjectCleaner.PendingCount == 0);
+            Volatile.Read(ref freeCalled) == 1 && ObjectCleaner.GetLiveSetCount() == 0);
     }
 
     [Fact(Timeout = 5000)]
@@ -92,7 +92,7 @@ public class ObjectCleanerTest
         temporaryThread = null;
         temporaryObject = null;
         await ObjectCleanerNativeContractTest.CollectUntil(() =>
-            Volatile.Read(ref freeCalledCount) == 2 && ObjectCleaner.PendingCount == 0);
+            Volatile.Read(ref freeCalledCount) == 2 && ObjectCleaner.GetLiveSetCount() == 0);
     }
 
     [Fact(Timeout = 5000)]
@@ -109,7 +109,7 @@ public class ObjectCleanerTest
         });
         temporaryObject = null;
         await ObjectCleanerNativeContractTest.CollectUntil(() =>
-            callbackThread.Task.IsCompleted && ObjectCleaner.PendingCount == 0);
+            callbackThread.Task.IsCompleted && ObjectCleaner.GetLiveSetCount() == 0);
         var result = await callbackThread.Task;
         Assert.True(result.Background);
         Assert.True(result.ThreadPool);

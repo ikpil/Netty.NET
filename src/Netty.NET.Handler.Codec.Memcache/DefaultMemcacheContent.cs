@@ -37,7 +37,10 @@ public class DefaultMemcacheContent : AbstractMemcacheObject, IMemcacheContent
         this.content = ObjectUtil.CheckNotNull(content, "content");
     }
 
-    public ByteBuf Content => content;
+    public ByteBuf Content()
+    {
+        return content;
+    }
 
     public virtual IMemcacheContent Copy()
     {
@@ -91,7 +94,7 @@ public class DefaultMemcacheContent : AbstractMemcacheObject, IMemcacheContent
     public override string ToString()
     {
         return StringUtil.SimpleClassName(this) +
-               "(data: " + Content + ", decoderResult: " + DecoderResult() + ')';
+               "(data: " + Content() + ", decoderResult: " + DecoderResult() + ')';
     }
 
     IByteBufHolder IByteBufHolder.Copy()

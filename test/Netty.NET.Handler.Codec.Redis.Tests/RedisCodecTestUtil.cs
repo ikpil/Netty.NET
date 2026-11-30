@@ -39,7 +39,7 @@ internal sealed class RedisCodecTestUtil
 
     internal static byte[] BytesOf(ByteBuf buf)
     {
-        byte[] data = new byte[buf.ReadableBytes];
+        byte[] data = new byte[buf.ReadableBytes()];
         buf.ReadBytes(data);
         return data;
     }

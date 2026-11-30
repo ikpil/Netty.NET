@@ -70,14 +70,14 @@ public class ByteBufInputStreamTest : IDisposable
     public void OriginalBoundedReadsMarksAndSkipShareTheReader(int kind, bool readOnly)
     {
         ByteBuf owner = Owner(kind, new byte[] { 9, 1, 2, 3, 4, 5, 6 });
-        owner.ReaderIndex = 1;
+        owner.ReaderIndex(1);
         ByteBuf input = readOnly ? owner.AsReadOnly() : owner;
         using var stream = new ByteBufInputStream(input, 4, true);
         Assert.True(stream.CanRead);
         Assert.False(stream.CanSeek);
         Assert.False(stream.CanWrite);
         Assert.Equal(0, stream.BytesRead);
-        Assert.Equal(4, stream.Available);
+        Assert.Equal(4, stream.Available());
         Assert.Equal(0, stream.Skip(-1));
         Assert.Equal(0, stream.SkipBytes(-1));
         Assert.Equal(1, stream.ReadByte());
@@ -91,14 +91,14 @@ public class ByteBufInputStreamTest : IDisposable
         Assert.Equal(-1, stream.ReadByte());
         Assert.Equal(0, stream.Read(new byte[3]));
         Assert.Equal(0, stream.Read(Span<byte>.Empty));
-        Assert.Equal(0, stream.Available);
-        Assert.Equal(5, input.ReaderIndex);
-        Assert.Equal(ReferenceEquals(input, owner) ? 5 : 1, owner.ReaderIndex);
+        Assert.Equal(0, stream.Available());
+        Assert.Equal(5, input.ReaderIndex());
+        Assert.Equal(ReferenceEquals(input, owner) ? 5 : 1, owner.ReaderIndex());
         stream.Reset();
-        Assert.Equal(3, stream.Available);
+        Assert.Equal(3, stream.Available());
         Assert.Equal(2, stream.ReadByte());
         stream.Dispose();
-        Assert.Equal(0, owner.RefCnt);
+        Assert.Equal(0, owner.RefCnt());
     }
 
     [Theory]
@@ -173,10 +173,10 @@ public class ByteBufInputStreamTest : IDisposable
                 Assert.Equal(-1, input.ReadByte());
             }
 
-            Assert.Equal(3, first.ReaderIndex);
+            Assert.Equal(3, first.ReaderIndex());
         }
 
-        Assert.Equal(0, first.RefCnt);
+        Assert.Equal(0, first.RefCnt());
 
         // case2
         ByteBuf second = Owner(kind, new byte[] { 1, 2, 3, 4, 5, 6 });
@@ -190,10 +190,10 @@ public class ByteBufInputStreamTest : IDisposable
 
             Assert.NotEqual(5, input.ReadByte());
             Assert.Equal(-1, input.ReadByte());
-            Assert.Equal(4, second.ReaderIndex);
+            Assert.Equal(4, second.ReaderIndex());
         }
 
-        Assert.Equal(0, second.RefCnt);
+        Assert.Equal(0, second.RefCnt());
 
         // case1
         ByteBuf noLine = Owner(kind, new byte[] { 1, 2, 3, 4, 5, 6 });
@@ -201,10 +201,10 @@ public class ByteBufInputStreamTest : IDisposable
         using (var input = new ByteBufInputStream(noLine, 0, true))
         {
             Assert.Null(input.ReadLine());
-            Assert.Equal(0, noLine.ReaderIndex);
+            Assert.Equal(0, noLine.ReaderIndex());
         }
 
-        Assert.Equal(0, noLine.RefCnt);
+        Assert.Equal(0, noLine.RefCnt());
 
         ByteBuf line = Owner(kind, Encoding.ASCII.GetBytes("AB\nCEF"));
 
@@ -213,10 +213,10 @@ public class ByteBufInputStreamTest : IDisposable
             Assert.Equal("AB", input.ReadLine());
             Assert.Equal("C", input.ReadLine());
             Assert.Null(input.ReadLine());
-            Assert.Equal(4, line.ReaderIndex);
+            Assert.Equal(4, line.ReaderIndex());
         }
 
-        Assert.Equal(0, line.RefCnt);
+        Assert.Equal(0, line.RefCnt());
 
         // case1
         ByteBuf noByte = Owner(kind, new byte[] { 1, 2, 3, 4, 5, 6 });
@@ -224,10 +224,10 @@ public class ByteBufInputStreamTest : IDisposable
         using (var input = new ByteBufInputStream(noByte, 0, true))
         {
             Assert.Throws<EndOfStreamException>(() => input.ReadBoolean());
-            Assert.Equal(0, noByte.ReaderIndex);
+            Assert.Equal(0, noByte.ReaderIndex());
         }
 
-        Assert.Equal(0, noByte.RefCnt);
+        Assert.Equal(0, noByte.RefCnt());
     }
 
     [Theory]
@@ -253,7 +253,7 @@ public class ByteBufInputStreamTest : IDisposable
             Assert.Null(stream.ReadLine());
         }
 
-        Assert.Equal(length, buffer.ReaderIndex);
+        Assert.Equal(length, buffer.ReaderIndex());
     }
 
     [Fact]
@@ -298,7 +298,7 @@ public class ByteBufInputStreamTest : IDisposable
             () => stream.ReadFully(destination)
         };
         Assert.Throws<EndOfStreamException>(reads[operation]);
-        Assert.Equal(0, buffer.ReaderIndex);
+        Assert.Equal(0, buffer.ReaderIndex());
         Assert.Equal(new byte[] { 9, 9 }, destination);
         stream.ReadFully(Span<byte>.Empty);
     }
@@ -309,10 +309,10 @@ public class ByteBufInputStreamTest : IDisposable
         ByteBuf buffer = Unpooled.Buffer(2, 64).WriteByte(1);
         using var stream = new ByteBufInputStream(buffer, true);
         buffer.WriteByte(2).WriteByte(3);
-        Assert.Equal(1, stream.Available);
+        Assert.Equal(1, stream.Available());
         Assert.Equal(1, stream.ReadByte());
         Assert.Equal(-1, stream.ReadByte());
-        Assert.Equal(2, buffer.ReadableBytes);
+        Assert.Equal(2, buffer.ReadableBytes());
     }
 
     [Theory]
@@ -322,11 +322,11 @@ public class ByteBufInputStreamTest : IDisposable
         ByteBuf buffer = Unpooled.CopyInt(1);
         buffer.Retain();
         var stream = new ByteBufInputStream(buffer, releaseOnDispose);
-        Assert.Equal(2, buffer.RefCnt);
+        Assert.Equal(2, buffer.RefCnt());
         await stream.DisposeAsync();
         stream.Dispose();
         stream.Close();
-        Assert.Equal(releaseOnDispose ? 1 : 2, buffer.RefCnt);
+        Assert.Equal(releaseOnDispose ? 1 : 2, buffer.RefCnt());
         Assert.False(stream.CanRead);
         Assert.Throws<ObjectDisposedException>(() => stream.ReadByte());
         Assert.Throws<ObjectDisposedException>(() => stream.Read(new byte[0]));
@@ -334,7 +334,7 @@ public class ByteBufInputStreamTest : IDisposable
         Assert.Throws<ObjectDisposedException>(() => stream.Mark());
         Assert.Throws<ObjectDisposedException>(() => stream.Reset());
         Assert.Throws<ObjectDisposedException>(() => stream.Skip(0));
-        buffer.Release(buffer.RefCnt);
+        buffer.Release(buffer.RefCnt());
     }
 
     [Fact]
@@ -345,11 +345,11 @@ public class ByteBufInputStreamTest : IDisposable
         Assert.Throws<ArgumentNullException>(() => new ByteBufInputStream(null, 0, true));
         ByteBuf buffer = Unpooled.CopyInt(1);
         Assert.Throws<ArgumentOutOfRangeException>(() => new ByteBufInputStream(buffer.RetainedSlice(), -1, true));
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
         Assert.Throws<ArgumentOutOfRangeException>(() => new ByteBufInputStream(buffer.RetainedSlice(), 5, true));
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
         Assert.Throws<ArgumentOutOfRangeException>(() => new ByteBufInputStream(buffer, -1));
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
         buffer.Release();
         Assert.Throws<IllegalReferenceCountException>(() => new ByteBufInputStream(buffer));
     }
@@ -363,8 +363,8 @@ public class ByteBufInputStreamTest : IDisposable
         Assert.Throws<ArgumentNullException>(() => stream.Read(null, 0, 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => stream.Read(new byte[1], -1, 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => stream.Read(new byte[1], 1, 1));
-        Assert.Equal(1, buffer.ReaderIndex);
-        buffer.ReaderIndex = 2;
+        Assert.Equal(1, buffer.ReaderIndex());
+        buffer.ReaderIndex(2);
         Assert.Throws<InvalidOperationException>(() => stream.ReadByte());
         Assert.Throws<NotSupportedException>(() => stream.Seek(0, SeekOrigin.Begin));
         Assert.Throws<NotSupportedException>(() => stream.SetLength(1));
@@ -392,7 +392,7 @@ public class ByteBufInputStreamTest : IDisposable
             Assert.Equal(Convert.ToUInt16(expectedCodeUnits.Substring(i * 4, 4), 16), actual[i]);
         }
 
-        Assert.Equal(0, stream.Available);
+        Assert.Equal(0, stream.Available());
     }
 
     [Theory]
@@ -403,7 +403,7 @@ public class ByteBufInputStreamTest : IDisposable
     {
         using var stream = new ByteBufInputStream(Owner(2, Convert.FromHexString(hex)), true);
         Assert.Throws<InvalidDataException>(() => stream.ReadUtf());
-        Assert.Equal(0, stream.Available);
+        Assert.Equal(0, stream.Available());
     }
 
     [Fact]
@@ -412,8 +412,8 @@ public class ByteBufInputStreamTest : IDisposable
         ByteBuf buffer = Unpooled.WrappedBuffer(new byte[] { 0, 3, 65, 66 });
         using var stream = new ByteBufInputStream(buffer, true);
         Assert.Throws<EndOfStreamException>(() => stream.ReadUtf());
-        Assert.Equal(2, buffer.ReaderIndex);
-        Assert.Equal(2, stream.Available);
+        Assert.Equal(2, buffer.ReaderIndex());
+        Assert.Equal(2, stream.Available());
     }
 
     [Theory]
@@ -433,8 +433,8 @@ public class ByteBufInputStreamTest : IDisposable
         Array.Fill(destination, (byte)9);
         Assert.Throws<EndOfStreamException>(() => stream.ReadFully(destination));
         Assert.All(destination, value => Assert.Equal(9, value));
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(width - 1, stream.Available);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(width - 1, stream.Available());
     }
 
     [Fact]
@@ -444,12 +444,12 @@ public class ByteBufInputStreamTest : IDisposable
         using var stream = new ByteBufInputStream(buffer, 1, true);
         byte[] destination = { 9, 9 };
         Assert.Throws<EndOfStreamException>(() => stream.ReadExactly(destination));
-        Assert.Equal(1, buffer.ReaderIndex);
+        Assert.Equal(1, buffer.ReaderIndex());
         Assert.Equal(new byte[] { 1, 9 }, destination);
         stream.Reset();
         Array.Fill(destination, (byte)9);
         Assert.Throws<EndOfStreamException>(() => stream.ReadFully(destination));
-        Assert.Equal(0, buffer.ReaderIndex);
+        Assert.Equal(0, buffer.ReaderIndex());
         Assert.Equal(new byte[] { 9, 9 }, destination);
         stream.Flush();
     }
@@ -466,13 +466,13 @@ public class ByteBufInputStreamTest : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => stream.ReadAsync(destination.AsMemory(), canceled.Token).AsTask());
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => stream.ReadAsync(destination, 0, 3, canceled.Token));
         Assert.Equal(new byte[] { 9, 9, 9 }, destination);
-        Assert.Equal(0, buffer.ReaderIndex);
+        Assert.Equal(0, buffer.ReaderIndex());
         using var reader = new BinaryReader(stream, Encoding.UTF8, true);
         Assert.Equal(0x04030201, reader.ReadInt32()); // BinaryReader independently selects little endian.
         using var output = new MemoryStream();
         await stream.CopyToAsync(output, TestContext.Current.CancellationToken);
         Assert.Equal(new byte[] { 5, 6 }, output.ToArray());
-        Assert.Equal(6, buffer.ReaderIndex);
+        Assert.Equal(6, buffer.ReaderIndex());
         Assert.Equal(0, await stream.ReadAsync(destination.AsMemory(), TestContext.Current.CancellationToken));
         stream.Reset();
         Assert.Equal(3, await stream.ReadAsync(destination, 0, 3, TestContext.Current.CancellationToken));

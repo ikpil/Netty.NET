@@ -275,7 +275,7 @@ public class HttpClientUpgradeHandler : HttpObjectAggregator, IChannelOutboundHa
 
     private static void RemoveThisHandler(IChannelHandlerContext ctx)
     {
-        ctx.Pipeline.Remove(ctx.Name);
+        ctx.Pipeline().Remove(ctx.Name());
     }
 
     /**

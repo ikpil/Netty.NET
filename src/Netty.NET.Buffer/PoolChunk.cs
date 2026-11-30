@@ -161,7 +161,11 @@ internal sealed class PoolChunk : IPoolChunkMetric
     internal int PageSize => _sizeClass.PageSize;
     internal int PageShifts => _sizeClass.PageShifts;
     internal SizeClasses SizeClass => _sizeClass;
-    public int ChunkSize => _sizeClass.ChunkSize;
+
+    public int ChunkSize()
+    {
+        return _sizeClass.ChunkSize;
+    }
 
     internal PoolChunk(SizeClasses sizeClass, PoolSubpage[] smallSubpagePools = null)
     {
@@ -194,14 +198,14 @@ internal sealed class PoolChunk : IPoolChunkMetric
         }
 
         _sizeClass = sizeClass;
-        _freeBytes = ChunkSize;
+        _freeBytes = ChunkSize();
         _runsAvail = NewRunsAvailQueueArray(sizeClass.NPSizes);
         _smallSubpagePools = smallSubpagePools == null ? PoolSubpage.CreatePoolHeads(sizeClass) :
             (PoolSubpage[])smallSubpagePools.Clone();
         _subpages = new PoolSubpage[sizeClass.ChunkSize >> sizeClass.PageShifts];
 
         //insert initial run, offset = 0, pages = chunkSize / pageSize
-        int pages = ChunkSize >> PageShifts;
+        int pages = ChunkSize() >> PageShifts;
         long initHandle = (long)pages << SIZE_SHIFT;
         InsertAvailRun(0, pages, initHandle);
     }
@@ -294,14 +298,11 @@ internal sealed class PoolChunk : IPoolChunkMetric
         return _runsAvailMap.GetValueOrDefault(runOffset, -1L);
     }
 
-    public int Usage
+    public int Usage()
     {
-        get
+        lock (_runsAvailLock)
         {
-            lock (_runsAvailLock)
-            {
-                return CalculateUsage(_freeBytes);
-            }
+            return CalculateUsage(_freeBytes);
         }
     }
 
@@ -312,7 +313,7 @@ internal sealed class PoolChunk : IPoolChunkMetric
             return 100;
         }
 
-        int freePercentage = (int)(freeBytes * 100L / ChunkSize);
+        int freePercentage = (int)(freeBytes * 100L / ChunkSize());
         return freePercentage == 0 ? 99 : 100 - freePercentage;
     }
 
@@ -320,24 +321,21 @@ internal sealed class PoolChunk : IPoolChunkMetric
     {
         lock (_runsAvailLock)
         {
-            return FormattableString.Invariant($"Chunk({RuntimeHelpers.GetHashCode(this):x}: {CalculateUsage(_freeBytes)}%, {ChunkSize - _freeBytes}/{ChunkSize})");
+            return FormattableString.Invariant($"Chunk({RuntimeHelpers.GetHashCode(this):x}: {CalculateUsage(_freeBytes)}%, {ChunkSize() - _freeBytes}/{ChunkSize()})");
         }
     }
 
-    public int FreeBytes
+    public int FreeBytes()
     {
-        get
+        lock (_runsAvailLock)
         {
-            lock (_runsAvailLock)
-            {
-                return _freeBytes;
-            }
+            return _freeBytes;
         }
     }
 
     internal long AllocateRun(int runSize)
     {
-        if (runSize <= 0 || runSize > ChunkSize || runSize % PageSize != 0)
+        if (runSize <= 0 || runSize > ChunkSize() || runSize % PageSize != 0)
         {
             throw new ArgumentOutOfRangeException(nameof(runSize));
         }
@@ -367,7 +365,7 @@ internal sealed class PoolChunk : IPoolChunkMetric
 
     private int RunFirstBestFit(int pageIdx)
     {
-        if (_freeBytes == ChunkSize)
+        if (_freeBytes == ChunkSize())
         {
             return _sizeClass.NPSizes - 1;
         }
@@ -412,7 +410,7 @@ internal sealed class PoolChunk : IPoolChunkMetric
         int offset = RunOffset(handle);
         int pages = RunPages(handle);
         if (handle < 0 || !IsUsed(handle) || !IsRun(handle) || BitmapIdx(handle) != 0 || pages == 0 ||
-            offset + pages > ChunkSize / PageSize)
+            offset + pages > ChunkSize() / PageSize)
         {
             throw new ArgumentOutOfRangeException(nameof(handle));
         }
@@ -563,7 +561,7 @@ internal sealed class PoolChunk : IPoolChunkMetric
             PoolSubpage nextSub = head.Next;
             if (nextSub != head)
             {
-                Debug.Assert(nextSub.DoNotDestroy && nextSub.ElementSize == _sizeClass.SizeIdx2Size(sizeIdx));
+                Debug.Assert(nextSub.DoNotDestroy && nextSub.ElementSize() == _sizeClass.SizeIdx2Size(sizeIdx));
                 long handle = nextSub.Allocate();
                 Debug.Assert(handle >= 0 && IsSubpage(handle));
                 owner = nextSub.Chunk;
@@ -607,7 +605,7 @@ internal sealed class PoolChunk : IPoolChunkMetric
 
         Debug.Assert(nElements > 0 && runSize >= elemSize);
         // Fail if the chunk cannot fit the calculated LCM run, rather than accepting a shorter run.
-        return runSize > ChunkSize ? -1 : checked((int)runSize);
+        return runSize > ChunkSize() ? -1 : checked((int)runSize);
     }
 
     /**

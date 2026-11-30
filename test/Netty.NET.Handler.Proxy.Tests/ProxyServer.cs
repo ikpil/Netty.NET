@@ -103,7 +103,7 @@ internal abstract class ProxyServer
 
         protected override void InitChannel(ISocketChannel ch)
         {
-            IChannelPipeline p = ch.Pipeline;
+            IChannelPipeline p = ch.Pipeline();
 
             if (useSsl)
             {
@@ -116,7 +116,7 @@ internal abstract class ProxyServer
 
     public IPEndPoint Address()
     {
-        return new IPEndPoint(NetUtil.LOCALHOST, ((IPEndPoint) ch.LocalAddress).Port);
+        return new IPEndPoint(NetUtil.LOCALHOST, ((IPEndPoint) ch.LocalAddress()).Port);
     }
 
     protected abstract void Configure(ISocketChannel ch);
@@ -205,7 +205,7 @@ internal abstract class ProxyServer
             if (finished)
             {
                 this.finished = true;
-                Task<IChannel> f = ConnectToDestination(ctx.Channel.EventLoop, new BackendHandler(server, ctx));
+                Task<IChannel> f = ConnectToDestination(ctx.Channel().EventLoop(), new BackendHandler(server, ctx));
                 _ = f.ContinueWith(future =>
                 {
                     if (!future.IsCompletedSuccessfully)
@@ -221,7 +221,7 @@ internal abstract class ProxyServer
                         Flush();
                     }
                 }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                        new EventExecutorTaskScheduler(() => ctx.Executor));
+                        new EventExecutorTaskScheduler(() => ctx.Executor()));
             }
         }
 
@@ -343,9 +343,9 @@ internal abstract class ProxyServer
                 else if ("C\n".Equals(str))
                 {
                     _ = ctx.WriteAsync(Unpooled.CopiedBuffer("3\n", Encoding.ASCII))
-                       .ContinueWith(future => ctx.Channel.CloseAsync(), CancellationToken.None,
+                       .ContinueWith(future => ctx.Channel().CloseAsync(), CancellationToken.None,
                                TaskContinuationOptions.ExecuteSynchronously,
-                               new EventExecutorTaskScheduler(() => ctx.Executor));
+                               new EventExecutorTaskScheduler(() => ctx.Executor()));
                 }
                 else
                 {

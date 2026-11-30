@@ -34,7 +34,7 @@ internal sealed class EncoderUtil
             TaskCompletionSource promise = new TaskCompletionSource();
             // Ensure the channel is closed even if the write operation completes in time.
             CancellationTokenSource future = new CancellationTokenSource();
-            _ = ctx.Executor.ScheduleAsync(() =>
+            _ = ctx.Executor().ScheduleAsync(() =>
             {
                 Close(ctx, promise, cancellationToken);
             }, TimeSpan.FromSeconds(THREAD_POOL_DELAY_SECONDS), future.Token);

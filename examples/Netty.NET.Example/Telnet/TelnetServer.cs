@@ -51,7 +51,7 @@ public sealed class TelnetServer
              .Handler(new LoggingHandler(LogLevel.INFO))
              .ChildHandler(new TelnetServerInitializer(sslCtx));
 
-            await (await b.BindAsync(PORT)).CloseFuture;
+            await (await b.BindAsync(PORT)).CloseFuture();
         }
         finally
         {

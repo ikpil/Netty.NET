@@ -48,7 +48,7 @@ public class HttpHelloWorldServerHandler : SimpleChannelInboundHandler<IHttpObje
                                                                     Unpooled.WrappedBuffer(CONTENT));
             response.Headers()
                     .Set(CONTENT_TYPE, TEXT_PLAIN)
-                    .SetInt(CONTENT_LENGTH, response.Content.ReadableBytes);
+                    .SetInt(CONTENT_LENGTH, response.Content().ReadableBytes());
 
             if (keepAlive)
             {
@@ -67,9 +67,9 @@ public class HttpHelloWorldServerHandler : SimpleChannelInboundHandler<IHttpObje
 
             if (!keepAlive)
             {
-                IChannel channel = ctx.Channel;
+                IChannel channel = ctx.Channel();
                 _ = f.ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
-                        TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop));
+                        TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop()));
             }
         }
     }

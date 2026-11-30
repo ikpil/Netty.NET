@@ -77,8 +77,8 @@ public class Http2FrameLogger : ChannelHandlerAdapter
     {
         if (IsEnabled())
         {
-            logger.Log(level, "{} {} DATA: streamId={} padding={} endStream={} length={} bytes={}", ctx.Channel,
-                    direction.ToString(), streamId, padding, endStream, data.ReadableBytes, ToString(data));
+            logger.Log(level, "{} {} DATA: streamId={} padding={} endStream={} length={} bytes={}", ctx.Channel(),
+                    direction.ToString(), streamId, padding, endStream, data.ReadableBytes(), ToString(data));
         }
     }
 
@@ -87,7 +87,7 @@ public class Http2FrameLogger : ChannelHandlerAdapter
     {
         if (IsEnabled())
         {
-            logger.Log(level, "{} {} HEADERS: streamId={} headers={} padding={} endStream={}", ctx.Channel,
+            logger.Log(level, "{} {} HEADERS: streamId={} headers={} padding={} endStream={}", ctx.Channel(),
                     direction.ToString(), streamId, headers, padding, endStream);
         }
     }
@@ -98,7 +98,7 @@ public class Http2FrameLogger : ChannelHandlerAdapter
         if (IsEnabled())
         {
             logger.Log(level, "{} {} HEADERS: streamId={} headers={} streamDependency={} weight={} exclusive={} " +
-                    "padding={} endStream={}", ctx.Channel,
+                    "padding={} endStream={}", ctx.Channel(),
                     direction.ToString(), streamId, headers, streamDependency, weight, exclusive, padding, endStream);
         }
     }
@@ -108,7 +108,7 @@ public class Http2FrameLogger : ChannelHandlerAdapter
     {
         if (IsEnabled())
         {
-            logger.Log(level, "{} {} PRIORITY: streamId={} streamDependency={} weight={} exclusive={}", ctx.Channel,
+            logger.Log(level, "{} {} PRIORITY: streamId={} streamDependency={} weight={} exclusive={}", ctx.Channel(),
                     direction.ToString(), streamId, streamDependency, weight, exclusive);
         }
     }
@@ -117,21 +117,21 @@ public class Http2FrameLogger : ChannelHandlerAdapter
     {
         if (IsEnabled())
         {
-            logger.Log(level, "{} {} RST_STREAM: streamId={} errorCode={}", ctx.Channel,
+            logger.Log(level, "{} {} RST_STREAM: streamId={} errorCode={}", ctx.Channel(),
                     direction.ToString(), streamId, errorCode);
         }
     }
 
     public virtual void LogSettingsAck(Direction direction, IChannelHandlerContext ctx)
     {
-        logger.Log(level, "{} {} SETTINGS: ack=true", ctx.Channel, direction.ToString());
+        logger.Log(level, "{} {} SETTINGS: ack=true", ctx.Channel(), direction.ToString());
     }
 
     public virtual void LogSettings(Direction direction, IChannelHandlerContext ctx, Http2Settings settings)
     {
         if (IsEnabled())
         {
-            logger.Log(level, "{} {} SETTINGS: ack=false settings={}", ctx.Channel, direction.ToString(), settings);
+            logger.Log(level, "{} {} SETTINGS: ack=false settings={}", ctx.Channel(), direction.ToString(), settings);
         }
     }
 
@@ -139,7 +139,7 @@ public class Http2FrameLogger : ChannelHandlerAdapter
     {
         if (IsEnabled())
         {
-            logger.Log(level, "{} {} PING: ack=false bytes={}", ctx.Channel,
+            logger.Log(level, "{} {} PING: ack=false bytes={}", ctx.Channel(),
                     direction.ToString(), data);
         }
     }
@@ -148,7 +148,7 @@ public class Http2FrameLogger : ChannelHandlerAdapter
     {
         if (IsEnabled())
         {
-            logger.Log(level, "{} {} PING: ack=true bytes={}", ctx.Channel,
+            logger.Log(level, "{} {} PING: ack=true bytes={}", ctx.Channel(),
                     direction.ToString(), data);
         }
     }
@@ -160,7 +160,7 @@ public class Http2FrameLogger : ChannelHandlerAdapter
         if (IsEnabled())
         {
             logger.Log(level, "{} {} PUSH_PROMISE: streamId={} promisedStreamId={} headers={} padding={}",
-                    ctx.Channel, direction.ToString(), streamId, promisedStreamId, headers, padding);
+                    ctx.Channel(), direction.ToString(), streamId, promisedStreamId, headers, padding);
         }
     }
 
@@ -169,8 +169,8 @@ public class Http2FrameLogger : ChannelHandlerAdapter
     {
         if (IsEnabled())
         {
-            logger.Log(level, "{} {} GO_AWAY: lastStreamId={} errorCode={} length={} bytes={}", ctx.Channel,
-                    direction.ToString(), lastStreamId, errorCode, debugData.ReadableBytes, ToString(debugData));
+            logger.Log(level, "{} {} GO_AWAY: lastStreamId={} errorCode={} length={} bytes={}", ctx.Channel(),
+                    direction.ToString(), lastStreamId, errorCode, debugData.ReadableBytes(), ToString(debugData));
         }
     }
 
@@ -179,7 +179,7 @@ public class Http2FrameLogger : ChannelHandlerAdapter
     {
         if (IsEnabled())
         {
-            logger.Log(level, "{} {} WINDOW_UPDATE: streamId={} windowSizeIncrement={}", ctx.Channel,
+            logger.Log(level, "{} {} WINDOW_UPDATE: streamId={} windowSizeIncrement={}", ctx.Channel(),
                     direction.ToString(), streamId, windowSizeIncrement);
         }
     }
@@ -189,22 +189,22 @@ public class Http2FrameLogger : ChannelHandlerAdapter
     {
         if (IsEnabled())
         {
-            logger.Log(level, "{} {} UNKNOWN: frameType={} streamId={} flags={} length={} bytes={}", ctx.Channel,
-                    direction.ToString(), frameType & 0xFF, streamId, flags.Value(), data.ReadableBytes,
+            logger.Log(level, "{} {} UNKNOWN: frameType={} streamId={} flags={} length={} bytes={}", ctx.Channel(),
+                    direction.ToString(), frameType & 0xFF, streamId, flags.Value(), data.ReadableBytes(),
                     ToString(data));
         }
     }
 
     private string ToString(ByteBuf buf)
     {
-        if (level == InternalLogLevel.TRACE || buf.ReadableBytes <= BUFFER_LENGTH_THRESHOLD)
+        if (level == InternalLogLevel.TRACE || buf.ReadableBytes() <= BUFFER_LENGTH_THRESHOLD)
         {
             // Log the entire buffer.
             return ByteBufUtil.HexDump(buf);
         }
 
         // Otherwise just log the first 64 bytes.
-        int length = Math.Min(buf.ReadableBytes, BUFFER_LENGTH_THRESHOLD);
-        return ByteBufUtil.HexDump(buf, buf.ReaderIndex, length) + "...";
+        int length = Math.Min(buf.ReadableBytes(), BUFFER_LENGTH_THRESHOLD);
+        return ByteBufUtil.HexDump(buf, buf.ReaderIndex(), length) + "...";
     }
 }

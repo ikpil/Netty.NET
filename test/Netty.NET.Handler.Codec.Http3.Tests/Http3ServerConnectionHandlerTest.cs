@@ -31,7 +31,10 @@ public class Http3ServerConnectionHandlerTest : AbtractHttp3ConnectionHandlerTes
 
     private sealed class SharableRequestHandler : ChannelInboundHandlerAdapter
     {
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
     }
 
     public Http3ServerConnectionHandlerTest() : base(true)
@@ -46,7 +49,7 @@ public class Http3ServerConnectionHandlerTest : AbtractHttp3ConnectionHandlerTes
     private protected override void AssertBidirectionalStreamHandled(EmbeddedQuicChannel channel,
                                                                      IQuicStreamChannel streamChannel)
     {
-        Assert.NotNull(streamChannel.Pipeline.Context(REQUEST_HANDLER));
+        Assert.NotNull(streamChannel.Pipeline().Context(REQUEST_HANDLER));
     }
 
     [Fact]

@@ -83,12 +83,12 @@ public class ByteBufTextSearchDispatchTest
 
         public void Dispose()
         {
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Assert.True(_owner.Release());
             }
 
-            Assert.Equal(0, Root.RefCnt);
+            Assert.Equal(0, Root.RefCnt());
             Assert.Equal(1, Inner.Closes);
             Assert.Equal(_outerTracked ? 1 : 0, Outer.Closes);
             Assert.Equal(0, Native.ReservedBytes);
@@ -144,8 +144,8 @@ public class ByteBufTextSearchDispatchTest
         };
         Assert.Equal(expected, Invoke(buffer, operation, Encoding.UTF8));
         Assert.Equal(1, storage.Inner.Records);
-        Assert.Equal(operation == 6 ? 4 : 1, storage.Root.ReaderIndex);
-        Assert.Equal(operation == 8 ? 11 : 7, storage.Root.WriterIndex);
+        Assert.Equal(operation == 6 ? 4 : 1, storage.Root.ReaderIndex());
+        Assert.Equal(operation == 8 ? 11 : 7, storage.Root.WriterIndex());
         byte[] bytes = new byte[operation == 8 ? 11 : 8];
         storage.Root.GetBytes(0, bytes);
         Assert.Equal(operation switch
@@ -182,8 +182,8 @@ public class ByteBufTextSearchDispatchTest
         }
 
         Assert.Equal(before + 1, storage.Inner.Records);
-        Assert.Equal(1, buffer.ReaderIndex);
-        Assert.Equal(7, buffer.WriterIndex);
+        Assert.Equal(1, buffer.ReaderIndex());
+        Assert.Equal(7, buffer.WriterIndex());
 
         // Decoding uses the supplied CLR fallback policy; failures must not advance the reader.
         if (operation is 4 or 5 or 6)
@@ -193,8 +193,8 @@ public class ByteBufTextSearchDispatchTest
             before = storage.Inner.Records;
             Assert.Throws<DecoderFallbackException>(() => Invoke(buffer, operation, strict));
             Assert.Equal(before + 1, storage.Inner.Records);
-            Assert.Equal(1, buffer.ReaderIndex);
-            Assert.Equal(7, buffer.WriterIndex);
+            Assert.Equal(1, buffer.ReaderIndex());
+            Assert.Equal(7, buffer.WriterIndex());
         }
         else if (operation is 7 or 8)
         {
@@ -212,21 +212,21 @@ public class ByteBufTextSearchDispatchTest
                 }
             });
             Assert.Equal(before + 1, storage.Inner.Records);
-            Assert.Equal(1, buffer.ReaderIndex);
-            Assert.Equal(7, buffer.WriterIndex);
+            Assert.Equal(1, buffer.ReaderIndex());
+            Assert.Equal(7, buffer.WriterIndex());
         }
 
         Assert.Equal(0, storage.Outer.Records);
         Assert.Equal(0, storage.Inner.Closes);
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
         storage.Root.SetIndex(0, 8).ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(1, buffer.ReaderIndex);
-        Assert.Equal(7, buffer.WriterIndex);
+        Assert.Equal(1, buffer.ReaderIndex());
+        Assert.Equal(7, buffer.WriterIndex());
         storage.Dispose();
         before = storage.Inner.Records;
 
         // IndexOf has an original zero-capacity fast path, including owners cleared by release.
-        if (operation == 0 && storage.Root.Capacity == 0)
+        if (operation == 0 && storage.Root.Capacity() == 0)
         {
             Assert.Equal(-1, Invoke(buffer, operation, Encoding.UTF8));
         }

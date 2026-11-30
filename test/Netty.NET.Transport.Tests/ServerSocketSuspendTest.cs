@@ -60,13 +60,13 @@ public class ServerSocketSuspendTest : AbstractServerSocketTest
                 // instead.
                 using (CancellationTokenSource timeout = new CancellationTokenSource(10000))
                 {
-                    await s.ConnectAsync(sc.LocalAddress, timeout.Token);
+                    await s.ConnectAsync(sc.LocalAddress(), timeout.Token);
                 }
 
                 sockets.Add(s);
             }
 
-            sc.Config.SetAutoRead(true);
+            sc.Config().SetAutoRead(true);
 
             counter.latch.Wait(TestContext.Current.CancellationToken);
 
@@ -93,7 +93,7 @@ public class ServerSocketSuspendTest : AbstractServerSocketTest
 
                 using (CancellationTokenSource timeout = new CancellationTokenSource(10000))
                 {
-                    await s.ConnectAsync(sc.LocalAddress, timeout.Token);
+                    await s.ConnectAsync(sc.LocalAddress(), timeout.Token);
                 }
 
                 sockets.Add(s);

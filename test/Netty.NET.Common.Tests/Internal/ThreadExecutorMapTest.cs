@@ -46,7 +46,10 @@ public class ThreadExecutorMapTest
             throw new NotSupportedException();
         }
 
-        public override Task TerminationFuture => throw new NotSupportedException();
+        public override Task TerminationFuture()
+        {
+            throw new NotSupportedException();
+        }
 
         public override bool IsShutdown()
         {

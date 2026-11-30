@@ -37,18 +37,18 @@ public class SecureChatServerHandler : SimpleChannelInboundHandler<string>
     {
         // Once session is secured, send a greeting and register the channel to the global channel
         // list so the channel received the messages from others.
-        _ = ctx.Pipeline.Get<SslHandler>().HandshakeTask.ContinueWith(future =>
+        _ = ctx.Pipeline().Get<SslHandler>().HandshakeTask().ContinueWith(future =>
                 {
                     _ = ctx.WriteAndFlushAsync(
                             "Welcome to secure chat service!\n");
                     _ = ctx.WriteAndFlushAsync(
                             "Your session is protected by " +
-                                    CipherSuite(ctx.Pipeline.Get<SslHandler>()) +
+                                    CipherSuite(ctx.Pipeline().Get<SslHandler>()) +
                                     " cipher suite.\n");
 
-                    channels.Add(ctx.Channel);
+                    channels.Add(ctx.Channel());
                 }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => ctx.Executor));
+                new EventExecutorTaskScheduler(() => ctx.Executor()));
     }
 
     private static string CipherSuite(SslHandler sslHandler)
@@ -61,9 +61,9 @@ public class SecureChatServerHandler : SimpleChannelInboundHandler<string>
         // Send the received message to all channels but the current one.
         foreach (IChannel c in channels)
         {
-            if (c != ctx.Channel)
+            if (c != ctx.Channel())
             {
-                _ = c.WriteAndFlushAsync("[" + ctx.Channel.RemoteAddress + "] " + msg + '\n');
+                _ = c.WriteAndFlushAsync("[" + ctx.Channel().RemoteAddress() + "] " + msg + '\n');
             }
             else
             {

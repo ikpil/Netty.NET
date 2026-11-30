@@ -40,11 +40,18 @@ public class ServerBootstrap : AbstractBootstrap
 {
     private static readonly IInternalLogger Logger = InternalLoggerFactory.GetInstance(typeof(ServerBootstrap));
 
+    private readonly ServerBootstrapConfig _config;
+
     public ServerBootstrap()
     {
-        Config = new ServerBootstrapConfig(this);
+        _config = new ServerBootstrapConfig(this);
     }
-    public override ServerBootstrapConfig Config { get; }
+
+    public override ServerBootstrapConfig Config()
+    {
+        return _config;
+    }
+
     internal IEventLoopGroup ConfiguredGroup => _parentGroup;
     internal IEventLoopGroup ConfiguredChildGroup => _childGroup;
     internal Func<IChannel> ConfiguredFactory => _factory;
@@ -451,7 +458,7 @@ public class ServerBootstrap : AbstractBootstrap
         AbstractBootstrap.SetChannelOptions(channel, NewOptionsArray(), Logger);
         AbstractBootstrap.SetAttributes(channel, _attributes.Values.Select(attribute => attribute.Apply).ToArray());
 
-        IChannelPipeline p = channel.Pipeline;
+        IChannelPipeline p = channel.Pipeline();
 
         IEventLoopGroup currentChildGroup = _childGroup;
         IChannelHandler currentChildHandler = _childHandler;
@@ -461,14 +468,14 @@ public class ServerBootstrap : AbstractBootstrap
 
         p.AddLast(new ActionChannelInitializer<IChannel>(ch =>
         {
-            IChannelPipeline pipeline = ch.Pipeline;
+            IChannelPipeline pipeline = ch.Pipeline();
             IChannelHandler handler = _handler;
             if (handler != null)
             {
                 pipeline.AddLast(handler);
             }
 
-            ch.EventLoop.Execute(() =>
+            ch.EventLoop().Execute(() =>
             {
                 pipeline.AddLast(new ServerBootstrapAcceptor(
                         ch, currentChildGroup, currentChildHandler, currentChildOptions, currentChildAttrs,
@@ -517,19 +524,19 @@ public class ServerBootstrap : AbstractBootstrap
             // not be able to load the class because of the file limit it already reached.
             //
             // See https://github.com/netty/netty/issues/1328
-            _enableAutoReadTask = () => channel.Config.SetAutoRead(true);
+            _enableAutoReadTask = () => channel.Config().SetAutoRead(true);
         }
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             IChannel child = (IChannel)msg;
 
-            child.Pipeline.AddLast(_childHandler);
+            child.Pipeline().AddLast(_childHandler);
 
             try
             {
                 // A rejected option still force-closes the child as the source catch block does.
-                child.Config.SetOptions(_childOptions);
+                child.Config().SetOptions(_childOptions);
             }
             catch (Exception cause)
             {
@@ -596,13 +603,13 @@ public class ServerBootstrap : AbstractBootstrap
 
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
         {
-            IChannelConfig config = ctx.Channel.Config;
+            IChannelConfig config = ctx.Channel().Config();
             if (config.IsAutoRead())
             {
                 // stop accept new connections for 1 second to allow the channel to recover
                 // See https://github.com/netty/netty/issues/1328
                 config.SetAutoRead(false);
-                _ = ctx.Channel.EventLoop.ScheduleAsync(_enableAutoReadTask, TimeSpan.FromSeconds(1));
+                _ = ctx.Channel().EventLoop().ScheduleAsync(_enableAutoReadTask, TimeSpan.FromSeconds(1));
             }
 
             // still let the exceptionCaught event flow through the pipeline to give the user

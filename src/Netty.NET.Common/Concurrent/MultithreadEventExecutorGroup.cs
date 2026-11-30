@@ -128,7 +128,7 @@ public abstract class MultithreadEventExecutorGroup : AbstractEventExecutorGroup
 
         foreach (IEventExecutor e in children)
         {
-            Task termination = e.TerminationFuture;
+            Task termination = e.TerminationFuture();
             // completion counting owns no executor-local state.
             termination.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(() =>
             {
@@ -212,10 +212,13 @@ public abstract class MultithreadEventExecutorGroup : AbstractEventExecutorGroup
             l.ShutdownGracefullyAsync(quietPeriod, timeout);
         }
 
-        return TerminationFuture;
+        return TerminationFuture();
     }
 
-    public override Task TerminationFuture => _terminationSource.Task;
+    public override Task TerminationFuture()
+    {
+        return _terminationSource.Task;
+    }
 
     /// <exception cref="AggregateException">A child stop request threw; every other child was still requested.</exception>
     public override Task StopAsync()
@@ -241,7 +244,7 @@ public abstract class MultithreadEventExecutorGroup : AbstractEventExecutorGroup
             throw new AggregateException("Executor stop requests failed.", failures);
         }
 
-        return TerminationFuture;
+        return TerminationFuture();
     }
 
     [Obsolete]

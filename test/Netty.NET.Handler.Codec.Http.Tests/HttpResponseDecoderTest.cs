@@ -150,10 +150,10 @@ public class HttpResponseDecoderTest
                     "\r\n", Encoding.ASCII)));
             Assert.True(ch.WriteInbound(Unpooled.CopiedBuffer(data)));
             IHttpContent content = ch.ReadInbound<IHttpContent>();
-            Assert.Equal(data.Length, content.Content.ReadableBytes);
+            Assert.Equal(data.Length, content.Content().ReadableBytes());
 
             byte[] decodedData = new byte[data.Length];
-            content.Content.ReadBytes(decodedData);
+            content.Content().ReadBytes(decodedData);
             Assert.Equal(data, decodedData);
             content.Release();
 
@@ -165,7 +165,7 @@ public class HttpResponseDecoderTest
 
         // Ensure the last chunk was decoded.
         ILastHttpContent lastContent = ch.ReadInbound<ILastHttpContent>();
-        Assert.False(lastContent.Content.IsReadable());
+        Assert.False(lastContent.Content().IsReadable());
         lastContent.Release();
 
         ch.Finish();
@@ -198,7 +198,7 @@ public class HttpResponseDecoderTest
         byte[] chunkBytes = new byte[10];
         Random.Shared.NextBytes(chunkBytes);
         ByteBuf chunk = ch.Alloc().Buffer().WriteBytes(chunkBytes);
-        int chunkSize = chunk.ReadableBytes;
+        int chunkSize = chunk.ReadableBytes();
         ByteBuf partialChunk1 = chunk.RetainedSlice(0, 5);
         ByteBuf partialChunk2 = chunk.RetainedSlice(5, 5);
 
@@ -208,7 +208,7 @@ public class HttpResponseDecoderTest
         Assert.True(ch.WriteInbound(partialChunk2));
 
         IHttpContent content = ch.ReadInbound<IHttpContent>();
-        Assert.Equal(chunk, content.Content);
+        Assert.Equal(chunk, content.Content());
         content.Release();
         chunk.Release();
 
@@ -219,7 +219,7 @@ public class HttpResponseDecoderTest
 
         // Ensure the last chunk was decoded.
         IHttpContent lastContent = ch.ReadInbound<IHttpContent>();
-        Assert.False(lastContent.Content.IsReadable());
+        Assert.False(lastContent.Content().IsReadable());
         lastContent.Release();
 
         Assert.False(ch.Finish());
@@ -251,14 +251,14 @@ public class HttpResponseDecoderTest
 
             byte[] decodedData = new byte[data.Length];
             IHttpContent content = ch.ReadInbound<IHttpContent>();
-            Assert.Equal(32, content.Content.ReadableBytes);
-            content.Content.ReadBytes(decodedData.AsSpan(0, 32));
+            Assert.Equal(32, content.Content().ReadableBytes());
+            content.Content().ReadBytes(decodedData.AsSpan(0, 32));
             content.Release();
 
             content = ch.ReadInbound<IHttpContent>();
-            Assert.Equal(32, content.Content.ReadableBytes);
+            Assert.Equal(32, content.Content().ReadableBytes());
 
-            content.Content.ReadBytes(decodedData.AsSpan(32, 32));
+            content.Content().ReadBytes(decodedData.AsSpan(32, 32));
 
             Assert.Equal(data, decodedData);
             content.Release();
@@ -271,7 +271,7 @@ public class HttpResponseDecoderTest
 
         // Ensure the last chunk was decoded.
         ILastHttpContent lastContent = ch.ReadInbound<ILastHttpContent>();
-        Assert.False(lastContent.Content.IsReadable());
+        Assert.False(lastContent.Content().IsReadable());
         lastContent.Release();
 
         ch.Finish();
@@ -295,7 +295,7 @@ public class HttpResponseDecoderTest
 
         // The decoder should still produce the last content.
         ILastHttpContent content = ch.ReadInbound<ILastHttpContent>();
-        Assert.False(content.Content.IsReadable());
+        Assert.False(content.Content().IsReadable());
         content.Release();
 
         // But nothing more.
@@ -317,7 +317,7 @@ public class HttpResponseDecoderTest
 
         // Read the partial content.
         IHttpContent content = ch.ReadInbound<IHttpContent>();
-        Assert.Equal("12345678", content.Content.ToString(Encoding.ASCII));
+        Assert.Equal("12345678", content.Content().ToString(Encoding.ASCII));
         Assert.False(content is ILastHttpContent);
         content.Release();
 
@@ -328,7 +328,7 @@ public class HttpResponseDecoderTest
 
         // The decoder should still produce the last content.
         ILastHttpContent lastContent = ch.ReadInbound<ILastHttpContent>();
-        Assert.False(lastContent.Content.IsReadable());
+        Assert.False(lastContent.Content().IsReadable());
         lastContent.Release();
 
         // But nothing more.
@@ -372,7 +372,7 @@ public class HttpResponseDecoderTest
 
         // Read the partial content.
         IHttpContent content = ch.ReadInbound<IHttpContent>();
-        Assert.Equal("12345678", content.Content.ToString(Encoding.ASCII));
+        Assert.Equal("12345678", content.Content().ToString(Encoding.ASCII));
         Assert.False(content is ILastHttpContent);
         content.Release();
 
@@ -399,7 +399,7 @@ public class HttpResponseDecoderTest
         Assert.True(ch.Finish());
 
         ILastHttpContent content = ch.ReadInbound<ILastHttpContent>();
-        Assert.False(content.Content.IsReadable());
+        Assert.False(content.Content().IsReadable());
         content.Release();
 
         Assert.Null(ch.ReadInbound());
@@ -418,13 +418,13 @@ public class HttpResponseDecoderTest
 
         ch.WriteInbound(Unpooled.WrappedBuffer(new byte[1024], 0, 1024));
         IHttpContent content = ch.ReadInbound<IHttpContent>();
-        Assert.Equal(1024, content.Content.ReadableBytes);
+        Assert.Equal(1024, content.Content().ReadableBytes());
         content.Release();
 
         Assert.True(ch.Finish());
 
         ILastHttpContent lastContent = ch.ReadInbound<ILastHttpContent>();
-        Assert.False(lastContent.Content.IsReadable());
+        Assert.False(lastContent.Content().IsReadable());
         lastContent.Release();
 
         Assert.Null(ch.ReadInbound());
@@ -446,13 +446,13 @@ public class HttpResponseDecoderTest
 
         ch.WriteInbound(Unpooled.WrappedBuffer(new byte[1024], 0, 1024));
         IHttpContent content = ch.ReadInbound<IHttpContent>();
-        Assert.Equal(1024, content.Content.ReadableBytes);
+        Assert.Equal(1024, content.Content().ReadableBytes());
         content.Release();
 
         Assert.True(ch.Finish());
 
         ILastHttpContent lastContent = ch.ReadInbound<ILastHttpContent>();
-        Assert.False(lastContent.Content.IsReadable());
+        Assert.False(lastContent.Content().IsReadable());
         lastContent.Release();
 
         Assert.Null(ch.ReadInbound());
@@ -475,7 +475,7 @@ public class HttpResponseDecoderTest
         Assert.Equal(HttpResponseStatus.RESET_CONTENT, res.Status());
 
         ILastHttpContent lastContent = ch.ReadInbound<ILastHttpContent>();
-        Assert.False(lastContent.Content.IsReadable());
+        Assert.False(lastContent.Content().IsReadable());
         lastContent.Release();
 
         Assert.False(ch.Finish());
@@ -500,7 +500,7 @@ public class HttpResponseDecoderTest
         Assert.Equal(HttpResponseStatus.OK, res.Status());
 
         ILastHttpContent lastContent = ch.ReadInbound<ILastHttpContent>();
-        Assert.False(lastContent.Content.IsReadable());
+        Assert.False(lastContent.Content().IsReadable());
         HttpHeaders headers = lastContent.TrailingHeaders();
         Assert.Equal(1, headers.Names().Count);
         IList<string> values = headers.GetAll(Of("Set-Cookie"));
@@ -556,7 +556,7 @@ public class HttpResponseDecoderTest
         Assert.Equal(HttpResponseStatus.OK, res.Status());
 
         ILastHttpContent lastContent = ch.ReadInbound<ILastHttpContent>();
-        Assert.False(lastContent.Content.IsReadable());
+        Assert.False(lastContent.Content().IsReadable());
         HttpHeaders headers = lastContent.TrailingHeaders();
         Assert.Equal(1, headers.Names().Count);
         IList<string> values = headers.GetAll(Of("Set-Cookie"));
@@ -653,13 +653,13 @@ public class HttpResponseDecoderTest
         Assert.Equal(HttpResponseStatus.OK, res.Status());
 
         IHttpContent firstContent = ch.ReadInbound<IHttpContent>();
-        Assert.Equal(5, firstContent.Content.ReadableBytes);
-        Assert.Equal(Unpooled.CopiedBuffer(data, 0, 5), firstContent.Content);
+        Assert.Equal(5, firstContent.Content().ReadableBytes());
+        Assert.Equal(Unpooled.CopiedBuffer(data, 0, 5), firstContent.Content());
         firstContent.Release();
 
         ILastHttpContent lastContent = ch.ReadInbound<ILastHttpContent>();
-        Assert.Equal(5, lastContent.Content.ReadableBytes);
-        Assert.Equal(Unpooled.CopiedBuffer(data, 5, 5), lastContent.Content);
+        Assert.Equal(5, lastContent.Content().ReadableBytes());
+        Assert.Equal(Unpooled.CopiedBuffer(data, 5, 5), lastContent.Content());
         lastContent.Release();
 
         Assert.False(ch.Finish());
@@ -762,13 +762,13 @@ public class HttpResponseDecoderTest
         Assert.Equal(HttpResponseStatus.OK, res.Status());
 
         IHttpContent firstContent = ch.ReadInbound<IHttpContent>();
-        Assert.Equal(5, firstContent.Content.ReadableBytes);
-        Assert.Equal(Unpooled.WrappedBuffer(data, 0, 5), firstContent.Content);
+        Assert.Equal(5, firstContent.Content().ReadableBytes());
+        Assert.Equal(Unpooled.WrappedBuffer(data, 0, 5), firstContent.Content());
         firstContent.Release();
 
         ILastHttpContent lastContent = ch.ReadInbound<ILastHttpContent>();
-        Assert.Equal(5, lastContent.Content.ReadableBytes);
-        Assert.Equal(Unpooled.WrappedBuffer(data, 5, 5), lastContent.Content);
+        Assert.Equal(5, lastContent.Content().ReadableBytes());
+        Assert.Equal(Unpooled.WrappedBuffer(data, 5, 5), lastContent.Content());
         lastContent.Release();
 
         Assert.False(ch.Finish());
@@ -813,7 +813,7 @@ public class HttpResponseDecoderTest
         Assert.Same(HttpVersion.HTTP_1_1, res.ProtocolVersion());
         Assert.Equal(HttpResponseStatus.SWITCHING_PROTOCOLS, res.Status());
         IHttpContent content = ch.ReadInbound<IHttpContent>();
-        Assert.Equal(16, content.Content.ReadableBytes);
+        Assert.Equal(16, content.Content().ReadableBytes());
         content.Release();
 
         Assert.False(ch.Finish());
@@ -841,7 +841,7 @@ public class HttpResponseDecoderTest
         Assert.Same(HttpVersion.HTTP_1_1, res.ProtocolVersion());
         Assert.Equal(HttpResponseStatus.SWITCHING_PROTOCOLS, res.Status());
         IHttpContent content = ch.ReadInbound<IHttpContent>();
-        Assert.Equal(16, content.Content.ReadableBytes);
+        Assert.Equal(16, content.Content().ReadableBytes());
         content.Release();
 
         Assert.True(ch.Finish());
@@ -1126,7 +1126,7 @@ public class HttpResponseDecoderTest
         Assert.False(decoderResult.IsFailure()); // And we parse the chunk.
         content.Release();
         ILastHttpContent last = channel.ReadInbound<ILastHttpContent>();
-        Assert.Equal(0, last.Content.ReadableBytes);
+        Assert.Equal(0, last.Content().ReadableBytes());
         last.Release();
         Assert.False(channel.Finish()); // And there are no other chunks parsed.
     }
@@ -1183,7 +1183,7 @@ public class HttpResponseDecoderTest
         Assert.False(decoderResult.IsFailure()); // And we parse the chunk.
         content.Release();
         ILastHttpContent last = channel.ReadInbound<ILastHttpContent>();
-        Assert.Equal(0, last.Content.ReadableBytes);
+        Assert.Equal(0, last.Content().ReadableBytes());
         last.Release();
         Assert.False(channel.Finish()); // And there are no other chunks parsed.
     }
@@ -1210,7 +1210,7 @@ public class HttpResponseDecoderTest
         Assert.False(content.DecoderResult().IsFailure()); // Must accept valid multi-extension token values.
         content.Release();
         ILastHttpContent last = channel.ReadInbound<ILastHttpContent>();
-        Assert.Equal(0, last.Content.ReadableBytes);
+        Assert.Equal(0, last.Content().ReadableBytes());
         last.Release();
         Assert.False(channel.Finish());
     }
@@ -1296,7 +1296,7 @@ public class HttpResponseDecoderTest
             }
 
             Assert.False(decoderResult.IsFailure()); // And we parse the chunk.
-            contentLength += content.Content.ReadableBytes;
+            contentLength += content.Content().ReadableBytes();
             content.Release();
         } while (!(content is ILastHttpContent));
 
@@ -1429,7 +1429,7 @@ public class HttpResponseDecoderTest
         ILastHttpContent lastContent = channel.ReadInbound<ILastHttpContent>();
         Assert.Equal(1, lastContent.TrailingHeaders().Size());
         Assert.Equal("42", lastContent.TrailingHeaders().Get("My-Trailer"));
-        Assert.Equal(0, lastContent.Content.ReadableBytes);
+        Assert.Equal(0, lastContent.Content().ReadableBytes());
         lastContent.Release();
 
         Assert.False(channel.Finish());

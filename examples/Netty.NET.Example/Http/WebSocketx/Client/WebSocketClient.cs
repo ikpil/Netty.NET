@@ -113,7 +113,7 @@ public sealed class WebSocketClient
              .Channel<NioSocketChannel>()
              .Handler(new ActionChannelInitializer<ISocketChannel>(ch =>
              {
-                 IChannelPipeline p = ch.Pipeline;
+                 IChannelPipeline p = ch.Pipeline();
 
                  if (sslCtx != null)
                  {
@@ -142,7 +142,7 @@ public sealed class WebSocketClient
                 else if ("bye".Equals(msg.ToLower(CultureInfo.CurrentCulture)))
                 {
                     _ = ch.WriteAndFlushAsync(new CloseWebSocketFrame());
-                    await ch.CloseFuture;
+                    await ch.CloseFuture();
                     break;
                 }
                 else if ("ping".Equals(msg.ToLower(CultureInfo.CurrentCulture)))

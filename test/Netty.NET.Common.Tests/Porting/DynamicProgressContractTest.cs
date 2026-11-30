@@ -48,7 +48,12 @@ public class DynamicProgressContractTest
 
             _queue.Enqueue(task);
         }
-        public override Task TerminationFuture => Task.CompletedTask;
+
+        public override Task TerminationFuture()
+        {
+            return Task.CompletedTask;
+        }
+
         public override Task ShutdownGracefullyAsync(TimeSpan quietPeriod, TimeSpan timeout)
         {
             return Task.CompletedTask;

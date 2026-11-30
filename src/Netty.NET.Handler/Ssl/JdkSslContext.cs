@@ -642,14 +642,14 @@ public class JdkSslContext : SslContext
             return ProtocolNegotiator.DEFAULT;
         }
 
-        switch (config.NegotiationProtocol)
+        switch (config.NegotiationProtocol())
         {
         case ApplicationProtocolConfig.Protocol.NONE:
             return ProtocolNegotiator.DEFAULT;
         case ApplicationProtocolConfig.Protocol.ALPN:
             if (isServer)
             {
-                switch (config.SelectorFailure)
+                switch (config.SelectorFailure())
                 {
                 case ApplicationProtocolConfig.SelectorFailureBehavior.FATAL_ALERT:
                     return new ProtocolNegotiator(true, config.SupportedProtocols());
@@ -657,12 +657,12 @@ public class JdkSslContext : SslContext
                     return new ProtocolNegotiator(false, config.SupportedProtocols());
                 default:
                     throw new NotSupportedException(new StringBuilder("JDK provider does not support ")
-                    .Append(config.SelectorFailure).Append(" failure behavior").ToString());
+                    .Append(config.SelectorFailure()).Append(" failure behavior").ToString());
                 }
             }
             else
             {
-                switch (config.ListenerFailure)
+                switch (config.ListenerFailure())
                 {
                 case ApplicationProtocolConfig.SelectedListenerFailureBehavior.ACCEPT:
                     return new ProtocolNegotiator(false, config.SupportedProtocols());
@@ -670,12 +670,12 @@ public class JdkSslContext : SslContext
                     return new ProtocolNegotiator(true, config.SupportedProtocols());
                 default:
                     throw new NotSupportedException(new StringBuilder("JDK provider does not support ")
-                    .Append(config.ListenerFailure).Append(" failure behavior").ToString());
+                    .Append(config.ListenerFailure()).Append(" failure behavior").ToString());
                 }
             }
         default:
             throw new NotSupportedException(new StringBuilder("JDK provider does not support ")
-            .Append(config.NegotiationProtocol).Append(" protocol").ToString());
+            .Append(config.NegotiationProtocol()).Append(" protocol").ToString());
         }
     }
 

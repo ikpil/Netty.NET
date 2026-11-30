@@ -60,7 +60,7 @@ public class SocksAuthResponseDecoder : ReplayingDecoder<SocksAuthResponseDecode
             }
         }
 
-        channelHandlerContext.Pipeline.Remove(this);
+        channelHandlerContext.Pipeline().Remove(this);
     }
 
     [UnstableApi]

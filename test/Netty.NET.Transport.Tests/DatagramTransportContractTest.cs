@@ -33,7 +33,7 @@ public class DatagramTransportContractTest
                 .BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
             using var peer = new UdpClient(AddressFamily.InterNetwork);
             byte[] bytes = Enumerable.Range(0, length).Select(i => unchecked((byte)i)).ToArray();
-            await peer.SendAsync(bytes, (IPEndPoint)channel.LocalAddress);
+            await peer.SendAsync(bytes, (IPEndPoint)channel.LocalAddress());
             var packet = await received.Task.WaitAsync(TimeSpan.FromSeconds(10));
             Assert.Equal(bytes.Take(Math.Min(2048, length)), packet.Item1);
             Assert.Equal(((IPEndPoint)peer.Client.LocalEndPoint).Port, packet.Item2.Port);
@@ -89,7 +89,7 @@ public class DatagramTransportContractTest
                 Assert.False(peer.Client.Poll(10_000, SelectMode.SelectRead));
             }
 
-            Assert.Equal(0, buffer.RefCnt);
+            Assert.Equal(0, buffer.RefCnt());
         }
         finally
         {
@@ -117,10 +117,10 @@ public class DatagramTransportContractTest
         var two = second.ReadOutbound<ByteBuf>();
         Assert.NotSame(one, two);
         one.ReadByte();
-        Assert.Equal(0, two.ReaderIndex);
+        Assert.Equal(0, two.ReaderIndex());
         one.Release();
         two.Release();
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
         await group.CloseAsync();
         Assert.Empty(group);
     }
@@ -128,7 +128,7 @@ public class DatagramTransportContractTest
     {
         protected override void ChannelRead0(IChannelHandlerContext ctx, DatagramPacket packet)
         {
-            received.TrySetResult((packet.Content.ReadableMemory.ToArray(), packet.Sender));
+            received.TrySetResult((packet.Content().ReadableMemory.ToArray(), packet.Sender()));
         }
 
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)

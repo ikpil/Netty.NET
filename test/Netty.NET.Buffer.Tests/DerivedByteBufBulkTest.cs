@@ -134,18 +134,18 @@ public class DerivedByteBufBulkTest
                 _ => Root.Slice(0, 16)
             };
             Offset = kind is 3 or 7 ? 5 : kind is 1 or 4 or 5 or 9 ? 3 : 0;
-            View.SetIndex(Offset == 0 ? 3 : 1, Offset == 0 ? 13 : View.Capacity - 1)
+            View.SetIndex(Offset == 0 ? 3 : 1, Offset == 0 ? 13 : View.Capacity() - 1)
                 .MarkReaderIndex().MarkWriterIndex();
         }
 
         public void Dispose()
         {
-            if (Owner?.RefCnt > 0)
+            if (Owner?.RefCnt() > 0)
             {
                 Assert.True(Owner.Release());
             }
 
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Assert.True(Root.Release());
             }
@@ -227,8 +227,8 @@ public class DerivedByteBufBulkTest
         Assert.Equal(length, v.Length);
         Assert.Same(p.Buffer, v.Peer);
         Assert.Equal(p.Buffer == null ? 0 : peerIndex, v.PeerIndex);
-        Assert.Equal(2, s.Root.ReaderIndex);
-        Assert.Equal(14, s.Root.WriterIndex);
+        Assert.Equal(2, s.Root.ReaderIndex());
+        Assert.Equal(14, s.Root.WriterIndex());
     }
 
     public static IEnumerable<object[]> Cases()
@@ -258,7 +258,7 @@ public class DerivedByteBufBulkTest
         s.Observation.Visits.Clear();
         byte[] expected = Snapshot(s), peer = p.Snapshot();
 
-        if (input && s.View.IsReadOnly)
+        if (input && s.View.IsReadOnly())
         {
             Assert.Throws<NotSupportedException>(() => Transfer(s.View, p, true, false));
             Assert.Throws<NotSupportedException>(() => Transfer(s.View, p, true, true));
@@ -268,7 +268,7 @@ public class DerivedByteBufBulkTest
             return;
         }
 
-        int refs = s.Root.RefCnt;
+        int refs = s.Root.RefCnt();
         Assert.Same(s.View, Transfer(s.View, p, input, false));
         Observed(s, p, input, s.Offset + 2, 4);
 
@@ -283,19 +283,19 @@ public class DerivedByteBufBulkTest
 
         Assert.Equal(expected, Snapshot(s));
         Assert.Equal(peer, p.Snapshot());
-        Assert.Equal(1, s.View.ReaderIndex);
-        Assert.Equal(4, s.View.WriterIndex);
-        s.View.SetIndex(0, s.View.Capacity).ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(1, s.View.ReaderIndex);
-        Assert.Equal(4, s.View.WriterIndex);
+        Assert.Equal(1, s.View.ReaderIndex());
+        Assert.Equal(4, s.View.WriterIndex());
+        s.View.SetIndex(0, s.View.Capacity()).ResetReaderIndex().ResetWriterIndex();
+        Assert.Equal(1, s.View.ReaderIndex());
+        Assert.Equal(4, s.View.WriterIndex());
 
         if (p.Buffer != null)
         {
-            Assert.Equal(2, p.Buffer.ReaderIndex);
-            Assert.Equal(9, p.Buffer.WriterIndex);
+            Assert.Equal(2, p.Buffer.ReaderIndex());
+            Assert.Equal(9, p.Buffer.WriterIndex());
             p.Buffer.SetIndex(0, 12).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(2, p.Buffer.ReaderIndex);
-            Assert.Equal(9, p.Buffer.WriterIndex);
+            Assert.Equal(2, p.Buffer.ReaderIndex());
+            Assert.Equal(9, p.Buffer.WriterIndex());
         }
 
         s.View.SetIndex(1, input ? 3 : 4);
@@ -315,16 +315,16 @@ public class DerivedByteBufBulkTest
 
         Assert.Equal(expected, Snapshot(s));
         Assert.Equal(peer, p.Snapshot());
-        Assert.Equal(input ? 1 : 4, s.View.ReaderIndex);
-        Assert.Equal(input ? 6 : 4, s.View.WriterIndex);
+        Assert.Equal(input ? 1 : 4, s.View.ReaderIndex());
+        Assert.Equal(input ? 6 : 4, s.View.WriterIndex());
 
         if (p.Buffer != null)
         {
-            Assert.Equal(input ? 5 : 2, p.Buffer.ReaderIndex);
-            Assert.Equal(input ? 9 : 12, p.Buffer.WriterIndex);
+            Assert.Equal(input ? 5 : 2, p.Buffer.ReaderIndex());
+            Assert.Equal(input ? 9 : 12, p.Buffer.WriterIndex());
         }
 
-        Assert.Equal(refs, s.Root.RefCnt);
+        Assert.Equal(refs, s.Root.RefCnt());
 
         for (int attempt = 0; attempt < 2; attempt++)
         {
@@ -334,24 +334,24 @@ public class DerivedByteBufBulkTest
             s.Observation.Fail = true;
             Assert.Throws<IOException>(() => Transfer(s.View, p, input, attempt == 1));
             Observed(s, p, input, s.Offset + (attempt == 0 ? 2 : input ? 3 : 1), attempt == 0 ? 4 : peerIndex);
-            Assert.Equal(1, s.View.ReaderIndex);
-            Assert.Equal(input ? 3 : 4, s.View.WriterIndex);
+            Assert.Equal(1, s.View.ReaderIndex());
+            Assert.Equal(input ? 3 : 4, s.View.WriterIndex());
             Assert.Equal(expected, Snapshot(s));
             Assert.Equal(peer, p.Snapshot());
 
             if (p.Buffer != null)
             {
-                Assert.Equal(2, p.Buffer.ReaderIndex);
-                Assert.Equal(9, p.Buffer.WriterIndex);
+                Assert.Equal(2, p.Buffer.ReaderIndex());
+                Assert.Equal(9, p.Buffer.WriterIndex());
             }
         }
 
         s.Observation.Fail = false;
         s.Observation.Visits.Clear();
-        Assert.Throws<ArgumentOutOfRangeException>(() => Transfer(s.View, p, input, false, index: s.View.Capacity, length: 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Transfer(s.View, p, input, false, index: s.View.Capacity(), length: 1));
         Assert.Empty(s.Observation.Visits);
-        Assert.Same(s.View, Transfer(s.View, p, input, false, index: s.View.Capacity, peerIndex: 12, length: 0));
-        Observed(s, p, input, s.Offset + s.View.Capacity, 12, 0);
+        Assert.Same(s.View, Transfer(s.View, p, input, false, index: s.View.Capacity(), peerIndex: 12, length: 0));
+        Observed(s, p, input, s.Offset + s.View.Capacity(), 12, 0);
 
         if (p.Buffer != null)
         {
@@ -388,7 +388,7 @@ public class DerivedByteBufBulkTest
         {
             s.Observation.Visits.Clear();
             Assert.True(s.Owner.Release());
-            Assert.Equal(1, s.Root.RefCnt);
+            Assert.Equal(1, s.Root.RefCnt());
             Assert.Throws<IllegalReferenceCountException>(() => Transfer(s.View, p, input, false));
             Assert.Empty(s.Observation.Visits);
         }
@@ -436,7 +436,7 @@ public class DerivedByteBufBulkTest
                 : s.View.GetBytes(2, s.Root.AsSpan(peerIndex, 3));
         }
 
-        if (input && s.View.IsReadOnly)
+        if (input && s.View.IsReadOnly())
         {
             Assert.Throws<NotSupportedException>(() => Copy());
             Assert.Empty(s.Observation.Visits);
@@ -455,10 +455,10 @@ public class DerivedByteBufBulkTest
         }
 
         Assert.Equal(expected, Snapshot(s));
-        Assert.Equal(1, s.View.ReaderIndex);
-        Assert.Equal(4, s.View.WriterIndex);
-        Assert.Equal(2, s.Root.ReaderIndex);
-        Assert.Equal(14, s.Root.WriterIndex);
-        Assert.Equal(s.Owner == null ? 1 : 2, s.Root.RefCnt);
+        Assert.Equal(1, s.View.ReaderIndex());
+        Assert.Equal(4, s.View.WriterIndex());
+        Assert.Equal(2, s.Root.ReaderIndex());
+        Assert.Equal(14, s.Root.WriterIndex());
+        Assert.Equal(s.Owner == null ? 1 : 2, s.Root.RefCnt());
     }
 }

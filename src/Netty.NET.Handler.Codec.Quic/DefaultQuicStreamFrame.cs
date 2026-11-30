@@ -35,17 +35,17 @@ public sealed class DefaultQuicStreamFrame : DefaultByteBufHolder, IQuicStreamFr
 
     public override IQuicStreamFrame Copy()
     {
-        return new DefaultQuicStreamFrame(Content.Copy(), fin);
+        return new DefaultQuicStreamFrame(Content().Copy(), fin);
     }
 
     public override IQuicStreamFrame Duplicate()
     {
-        return new DefaultQuicStreamFrame(Content.Duplicate(), fin);
+        return new DefaultQuicStreamFrame(Content().Duplicate(), fin);
     }
 
     public override IQuicStreamFrame RetainedDuplicate()
     {
-        return new DefaultQuicStreamFrame(Content.RetainedDuplicate(), fin);
+        return new DefaultQuicStreamFrame(Content().RetainedDuplicate(), fin);
     }
 
     public override IQuicStreamFrame Replace(ByteBuf content)

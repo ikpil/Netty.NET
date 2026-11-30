@@ -36,13 +36,13 @@ public class WritableMemoryByteBufTest
 
         try
         {
-            Assert.False(b.IsReadOnly);
-            Assert.Equal(kind == 1, b.IsDirect);
-            Assert.Equal(8, b.Capacity);
-            Assert.Equal(8, b.MaxCapacity);
-            Assert.Equal(0, b.ReaderIndex);
-            Assert.Equal(8, b.WriterIndex);
-            Assert.Equal(1, b.RefCnt);
+            Assert.False(b.IsReadOnly());
+            Assert.Equal(kind == 1, b.IsDirect());
+            Assert.Equal(8, b.Capacity());
+            Assert.Equal(8, b.MaxCapacity());
+            Assert.Equal(0, b.ReaderIndex());
+            Assert.Equal(8, b.WriterIndex());
+            Assert.Equal(1, b.RefCnt());
             b.SetLong(0, 0x0102030405060708L);
             Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }, storage.Memory.Slice(4, 8).ToArray());
             storage.Memory.Span[4] = 9;
@@ -115,10 +115,10 @@ public class WritableMemoryByteBufTest
 
         try
         {
-            retained.ReaderIndex = 1;
-            Assert.Equal(0, b.ReaderIndex);
+            retained.ReaderIndex(1);
+            Assert.Equal(0, b.ReaderIndex());
             ByteBuf readOnly = b.AsReadOnly();
-            Assert.True(readOnly.IsReadOnly);
+            Assert.True(readOnly.IsReadOnly());
             Assert.Throws<NotSupportedException>(() => readOnly.SetByte(0, 99));
             b.SetByte(0, 99);
             Assert.Equal(99, readOnly.GetByte(0));
@@ -127,8 +127,8 @@ public class WritableMemoryByteBufTest
             try
             {
                 Assert.Same(b.Alloc(), copy.Alloc());
-                Assert.Equal(kind == 1, copy.IsDirect);
-                Assert.Equal(kind == 0 ? 16 : 8, copy.MaxCapacity);
+                Assert.Equal(kind == 1, copy.IsDirect());
+                Assert.Equal(kind == 0 ? 16 : 8, copy.MaxCapacity());
                 Assert.Equal(new byte[] { 4, 5, 6, 7 }, ByteBufUtil.GetBytes(copy));
                 copy.SetByte(0, 42);
                 Assert.Equal(4, retained.GetByte(1));
@@ -143,7 +143,7 @@ public class WritableMemoryByteBufTest
         }
         finally
         {
-            if (b.RefCnt == 2)
+            if (b.RefCnt() == 2)
             {
                 b.Release();
             }
@@ -169,8 +169,8 @@ public class WritableMemoryByteBufTest
             using var output = new MemoryStream();
             await b.GetBytesAsync(0, output, 4, TestContext.Current.CancellationToken);
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, output.ToArray());
-            Assert.Equal(0, b.ReaderIndex);
-            Assert.Equal(8, b.WriterIndex);
+            Assert.Equal(0, b.ReaderIndex());
+            Assert.Equal(8, b.WriterIndex());
             CompositeByteBuf composite = Unpooled.CompositeBuffer();
 
             try
@@ -182,7 +182,7 @@ public class WritableMemoryByteBufTest
                 composite.Consolidate();
                 composite.SetByte(0, 99);
                 Assert.Equal(1, b.GetByte(0));
-                Assert.Equal(1, b.RefCnt);
+                Assert.Equal(1, b.RefCnt());
             }
             finally
             {
@@ -241,19 +241,19 @@ public class WritableMemoryByteBufTest
         {
             Memory<byte> original = b.AsMemory(0, 8);
             b.SetIndex(6, 8);
-            b.Capacity = 4;
-            Assert.Equal(4, b.ReaderIndex);
-            Assert.Equal(4, b.WriterIndex);
-            Assert.Equal(8, b.MaxCapacity);
+            b.Capacity(4);
+            Assert.Equal(4, b.ReaderIndex());
+            Assert.Equal(4, b.WriterIndex());
+            Assert.Equal(8, b.MaxCapacity());
             Assert.Equal(new byte[] { 2, 3, 4, 5 }, b.AsMemory(0, 4).ToArray());
             b.SetByte(0, 99);
             Assert.Equal(2, original.Span[0]);
             owner.Memory.Span[3] = 77;
             Assert.Equal(3, b.GetByte(1));
-            b.Capacity = 8;
+            b.Capacity(8);
             Assert.Equal(new byte[] { 99, 3, 4, 5, 0, 0, 0, 0 }, b.AsMemory(0, 8).ToArray());
             Assert.Equal(12, external.ReservedBytes);
-            Assert.Throws<ArgumentOutOfRangeException>(() => b.Capacity = 9);
+            Assert.Throws<ArgumentOutOfRangeException>(() => b.Capacity(9));
         }
         finally
         {
@@ -275,21 +275,21 @@ public class WritableMemoryByteBufTest
 
         try
         {
-            b.Capacity = 8;
+            b.Capacity(8);
             b.SetByte(0, 42);
             Assert.Equal(42, owner.Memory.Span[0]);
             Assert.Equal(0, native.ReservedBytes);
-            Assert.Equal(0, a.Metric.UsedDirectMemory);
-            b.Capacity = 12;
+            Assert.Equal(0, a.Metric().UsedDirectMemory());
+            b.Capacity(12);
             Assert.Equal(12, native.ReservedBytes);
-            Assert.Equal(0, a.Metric.UsedDirectMemory);
+            Assert.Equal(0, a.Metric().UsedDirectMemory());
             ByteBuf copy = b.Copy(0, 4);
 
             try
             {
                 Assert.Same(a, copy.Alloc());
-                Assert.Equal(16, copy.MaxCapacity);
-                Assert.Equal(4, a.Metric.UsedDirectMemory);
+                Assert.Equal(16, copy.MaxCapacity());
+                Assert.Equal(4, a.Metric().UsedDirectMemory());
                 Assert.Equal(16, native.ReservedBytes);
                 Assert.Equal(42, copy.GetByte(0));
             }
@@ -298,10 +298,10 @@ public class WritableMemoryByteBufTest
                 copy.Release();
             }
 
-            b.Capacity = 0;
+            b.Capacity(0);
             Assert.Equal(1, native.ReservedBytes);
-            Assert.Equal(0, b.ReaderIndex);
-            Assert.Equal(0, b.WriterIndex);
+            Assert.Equal(0, b.ReaderIndex());
+            Assert.Equal(0, b.WriterIndex());
         }
         finally
         {
@@ -309,7 +309,7 @@ public class WritableMemoryByteBufTest
         }
 
         Assert.Equal(0, native.ReservedBytes);
-        Assert.Equal(0, a.Metric.UsedDirectMemory);
+        Assert.Equal(0, a.Metric().UsedDirectMemory());
         Assert.Equal(8, external.ReservedBytes);
     }
 
@@ -327,10 +327,10 @@ public class WritableMemoryByteBufTest
         {
             b.SetIndex(6, 8);
             b.MarkReaderIndex().MarkWriterIndex();
-            Assert.Throws<OutOfDirectMemoryError>(() => b.Capacity = shrink ? 4 : 12);
-            Assert.Equal(8, b.Capacity);
-            Assert.Equal(6, b.ReaderIndex);
-            Assert.Equal(8, b.WriterIndex);
+            Assert.Throws<OutOfDirectMemoryError>(() => b.Capacity(shrink ? 4 : 12));
+            Assert.Equal(8, b.Capacity());
+            Assert.Equal(6, b.ReaderIndex());
+            Assert.Equal(8, b.WriterIndex());
             b.ResetReaderIndex().ResetWriterIndex();
             Assert.Equal(7, b.GetByte(0));
             Assert.Equal(0, native.ReservedBytes);
@@ -354,9 +354,9 @@ public class WritableMemoryByteBufTest
 
         try
         {
-            Assert.Throws<ObjectDisposedException>(() => b.Capacity = 12);
-            Assert.Equal(8, b.Capacity);
-            Assert.Equal(8, b.WriterIndex);
+            Assert.Throws<ObjectDisposedException>(() => b.Capacity(12));
+            Assert.Equal(8, b.Capacity());
+            Assert.Equal(8, b.WriterIndex());
             Assert.Equal(0, native.ReservedBytes);
             Assert.Throws<ObjectDisposedException>(() => b.GetByte(0));
         }
@@ -366,7 +366,7 @@ public class WritableMemoryByteBufTest
         }
 
         Assert.Equal(0, external.ReservedBytes);
-        Assert.Equal(0, a.Metric.UsedDirectMemory);
+        Assert.Equal(0, a.Metric().UsedDirectMemory());
     }
 
     [Fact]
@@ -381,7 +381,7 @@ public class WritableMemoryByteBufTest
 
         try
         {
-            b.Capacity = 12;
+            b.Capacity(12);
             replacement = b.AsReadOnlySpan(0, 12);
             b.SetByte(0, 99);
             Assert.Equal(7, original[0]);
@@ -395,7 +395,7 @@ public class WritableMemoryByteBufTest
         }
         finally
         {
-            if (b.RefCnt > 0)
+            if (b.RefCnt() > 0)
             {
                 b.Release();
             }
@@ -421,14 +421,14 @@ public class WritableMemoryByteBufTest
         {
             if (detachFirst)
             {
-                b.Capacity = 8;
-                b.Capacity = 4;
+                b.Capacity(8);
+                b.Capacity(4);
             }
 
             ReadOnlySpan<byte> source = b.AsSpan(0, 4);
             b.Duplicate().WriteBytes(source);
             Assert.Equal(new byte[] { 1, 2, 3, 4, 1, 2, 3, 4 }, b.AsMemory(0, 8).ToArray());
-            Assert.Equal(4, b.WriterIndex);
+            Assert.Equal(4, b.WriterIndex());
             Assert.Equal(4, external.ReservedBytes);
         }
         finally
@@ -458,9 +458,9 @@ public class WritableMemoryByteBufTest
     {
         using var storage = new ExternalStorage(2, 8);
         ByteBuf b = Unpooled.WrappedBuffer(storage.Memory);
-        Assert.False(b.IsDirect);
-        Assert.Throws<NotSupportedException>(() => b.Capacity = 4);
-        Assert.Throws<NotSupportedException>(() => b.Capacity = 8);
+        Assert.False(b.IsDirect());
+        Assert.Throws<NotSupportedException>(() => b.Capacity(4));
+        Assert.Throws<NotSupportedException>(() => b.Capacity(8));
         Assert.Equal(0, b.EnsureWritable(0, false));
         Assert.Equal(1, b.EnsureWritable(1, true));
         b.Release();

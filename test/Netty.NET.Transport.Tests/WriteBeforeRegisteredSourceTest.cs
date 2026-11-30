@@ -36,11 +36,11 @@ public class WriteBeforeRegisteredSourceTest : AbstractClientSocketTest
     {
         TestHandler h = new TestHandler();
         ISocketChannel ch = null;
-        Func<IChannel> channelFactory = cb.Config.ChannelFactory;
+        Func<IChannel> channelFactory = cb.Config().ChannelFactory();
         IChannel channel = null;
-        Bootstrap connectBootstrap = new Bootstrap().Group(cb.Config.Group)
+        Bootstrap connectBootstrap = new Bootstrap().Group(cb.Config().Group())
                 .ChannelFactory(() => channel = channelFactory())
-                .Option(ChannelOption.ALLOCATOR, (IByteBufAllocator) cb.Config.Options[ChannelOption.ALLOCATOR]);
+                .Option(ChannelOption.ALLOCATOR, (IByteBufAllocator) cb.Config().Options()[ChannelOption.ALLOCATOR]);
 
         try
         {

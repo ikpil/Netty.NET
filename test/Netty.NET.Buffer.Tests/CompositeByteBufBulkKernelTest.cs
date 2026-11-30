@@ -202,7 +202,7 @@ public class CompositeByteBufBulkKernelTest
             }
 
             caller.MarkReaderIndex().MarkWriterIndex();
-            int reader = caller.ReaderIndex, writer = caller.WriterIndex;
+            int reader = caller.ReaderIndex(), writer = caller.WriterIndex();
             Action request = () =>
             {
                 switch (operation)
@@ -237,7 +237,7 @@ public class CompositeByteBufBulkKernelTest
                 }
             };
 
-            if ((operation is 2 or 6) && caller.IsReadOnly)
+            if ((operation is 2 or 6) && caller.IsReadOnly())
             {
                 Assert.Throws<NotSupportedException>(request);
                 Assert.Empty(observation.Visits);
@@ -258,7 +258,7 @@ public class CompositeByteBufBulkKernelTest
                 }
                 else if (operation == 8 && form != 4)
                 {
-                    Assert.Equal(0, visit.Other.RefCnt);
+                    Assert.Equal(0, visit.Other.RefCnt());
                 }
                 else
                 {
@@ -266,37 +266,37 @@ public class CompositeByteBufBulkKernelTest
                 }
             }
 
-            Assert.Equal(reader, caller.ReaderIndex);
-            Assert.Equal(writer, caller.WriterIndex);
-            caller.SetIndex(0, caller.Capacity).ResetWriterIndex().ResetReaderIndex();
-            Assert.Equal(reader, caller.ReaderIndex);
-            Assert.Equal(writer, caller.WriterIndex);
-            Assert.Equal(2, external.ReaderIndex);
-            Assert.Equal(12, external.WriterIndex);
+            Assert.Equal(reader, caller.ReaderIndex());
+            Assert.Equal(writer, caller.WriterIndex());
+            caller.SetIndex(0, caller.Capacity()).ResetWriterIndex().ResetReaderIndex();
+            Assert.Equal(reader, caller.ReaderIndex());
+            Assert.Equal(writer, caller.WriterIndex());
+            Assert.Equal(2, external.ReaderIndex());
+            Assert.Equal(12, external.WriterIndex());
             Assert.Equal(a, first.AsReadOnlyMemory(0, 32).ToArray());
             Assert.Equal(b, second.AsReadOnlyMemory(0, 32).ToArray());
-            Assert.Equal(form >= 5 ? 2 : 1, owner.RefCnt);
-            Assert.Equal(1, first.RefCnt);
-            Assert.Equal(1, second.RefCnt);
+            Assert.Equal(form >= 5 ? 2 : 1, owner.RefCnt());
+            Assert.Equal(1, first.RefCnt());
+            Assert.Equal(1, second.RefCnt());
         }
         finally
         {
-            if (retained?.RefCnt > 0)
+            if (retained?.RefCnt() > 0)
             {
                 retained.Release();
             }
 
-            if (owner?.RefCnt > 0)
+            if (owner?.RefCnt() > 0)
             {
                 owner.Release();
             }
 
-            if (first.RefCnt > 0)
+            if (first.RefCnt() > 0)
             {
                 first.Release();
             }
 
-            if (second.RefCnt > 0)
+            if (second.RefCnt() > 0)
             {
                 second.Release();
             }
@@ -363,7 +363,7 @@ public class CompositeByteBufBulkKernelTest
                 owner.SetIndex(1, 2);
             }
 
-            int reader = owner.ReaderIndex, writer = owner.WriterIndex;
+            int reader = owner.ReaderIndex(), writer = owner.WriterIndex();
             Assert.Throws<ProbeFailure>(() =>
             {
                 if (operation == 0)
@@ -401,8 +401,8 @@ public class CompositeByteBufBulkKernelTest
                 }
             });
             Assert.Equal(2, observation.Visits.Count);
-            Assert.Equal(reader, owner.ReaderIndex);
-            Assert.Equal(writer, owner.WriterIndex);
+            Assert.Equal(reader, owner.ReaderIndex());
+            Assert.Equal(writer, owner.WriterIndex());
 
             if (operation == 0)
             {
@@ -416,29 +416,29 @@ public class CompositeByteBufBulkKernelTest
             }
             else if (!fixedComposite)
             {
-                Assert.All(observation.Visits, visit => Assert.Equal(0, visit.Other.RefCnt));
+                Assert.All(observation.Visits, visit => Assert.Equal(0, visit.Other.RefCnt()));
             }
 
             Assert.Equal(a, first.AsReadOnlyMemory(0, 32).ToArray());
             Assert.Equal(b, second.AsReadOnlyMemory(0, 32).ToArray());
             Assert.Equal(peerBytes, peer.AsReadOnlyMemory(0, 32).ToArray());
-            Assert.Equal(1, owner.RefCnt);
-            Assert.Equal(1, first.RefCnt);
-            Assert.Equal(1, second.RefCnt);
+            Assert.Equal(1, owner.RefCnt());
+            Assert.Equal(1, first.RefCnt());
+            Assert.Equal(1, second.RefCnt());
         }
         finally
         {
-            if (owner?.RefCnt > 0)
+            if (owner?.RefCnt() > 0)
             {
                 owner.Release();
             }
 
-            if (first.RefCnt > 0)
+            if (first.RefCnt() > 0)
             {
                 first.Release();
             }
 
-            if (second.RefCnt > 0)
+            if (second.RefCnt() > 0)
             {
                 second.Release();
             }
@@ -502,26 +502,26 @@ public class CompositeByteBufBulkKernelTest
             Assert.All(observation.Visits, visit =>
             {
                 Assert.NotSame(first, visit.Other);
-                Assert.Equal(0, visit.Other.RefCnt);
+                Assert.Equal(0, visit.Other.RefCnt());
             });
-            Assert.Equal(relative ? 14 : 1, owner.ReaderIndex);
-            Assert.Equal(relative ? 18 : 2, owner.WriterIndex);
+            Assert.Equal(relative ? 14 : 1, owner.ReaderIndex());
+            Assert.Equal(relative ? 18 : 2, owner.WriterIndex());
             Assert.Equal(a, first.AsReadOnlyMemory(0, 32).ToArray());
             Assert.Equal(b, second.AsReadOnlyMemory(0, 32).ToArray());
         }
         finally
         {
-            if (owner?.RefCnt > 0)
+            if (owner?.RefCnt() > 0)
             {
                 owner.Release();
             }
 
-            if (first.RefCnt > 0)
+            if (first.RefCnt() > 0)
             {
                 first.Release();
             }
 
-            if (second.RefCnt > 0)
+            if (second.RefCnt() > 0)
             {
                 second.Release();
             }
@@ -608,27 +608,27 @@ public class CompositeByteBufBulkKernelTest
             {
                 aggregate.SetIndex(source, source + length);
                 aggregate.ReadBytes(peer, destination, length);
-                Assert.Equal(source + length, aggregate.ReaderIndex);
+                Assert.Equal(source + length, aggregate.ReaderIndex());
             }
             else
             {
                 aggregate.SetIndex(0, destination);
                 aggregate.WriteBytes(peer, source, length);
-                Assert.Equal(destination + length, aggregate.WriterIndex);
+                Assert.Equal(destination + length, aggregate.WriterIndex());
             }
 
             Assert.Equal(expected, backing.AsReadOnlyMemory(0, 32).ToArray());
-            Assert.Equal(1, owner.RefCnt);
-            Assert.Equal(3, backing.RefCnt);
+            Assert.Equal(1, owner.RefCnt());
+            Assert.Equal(3, backing.RefCnt());
         }
         finally
         {
-            if (owner?.RefCnt > 0)
+            if (owner?.RefCnt() > 0)
             {
                 owner.Release();
             }
 
-            if (backing.RefCnt > 0)
+            if (backing.RefCnt() > 0)
             {
                 backing.Release();
             }
@@ -748,29 +748,29 @@ public class CompositeByteBufBulkKernelTest
                 Assert.Equal("GetSpan", visit.Method);
                 Assert.Equal(2, visit.Length);
             });
-            Assert.Equal(1, owner.ReaderIndex);
-            Assert.Equal(3, owner.WriterIndex);
-            owner.SetIndex(0, owner.Capacity).ResetWriterIndex().ResetReaderIndex();
-            Assert.Equal(1, owner.ReaderIndex);
-            Assert.Equal(3, owner.WriterIndex);
+            Assert.Equal(1, owner.ReaderIndex());
+            Assert.Equal(3, owner.WriterIndex());
+            owner.SetIndex(0, owner.Capacity()).ResetWriterIndex().ResetReaderIndex();
+            Assert.Equal(1, owner.ReaderIndex());
+            Assert.Equal(3, owner.WriterIndex());
             Assert.Equal(a, first.AsReadOnlyMemory(0, 32).ToArray());
             Assert.Equal(b, second.AsReadOnlyMemory(0, 32).ToArray());
-            Assert.Equal(1, first.RefCnt);
-            Assert.Equal(1, second.RefCnt);
+            Assert.Equal(1, first.RefCnt());
+            Assert.Equal(1, second.RefCnt());
         }
         finally
         {
-            if (owner?.RefCnt > 0)
+            if (owner?.RefCnt() > 0)
             {
                 owner.Release();
             }
 
-            if (first.RefCnt > 0)
+            if (first.RefCnt() > 0)
             {
                 first.Release();
             }
 
-            if (second.RefCnt > 0)
+            if (second.RefCnt() > 0)
             {
                 second.Release();
             }

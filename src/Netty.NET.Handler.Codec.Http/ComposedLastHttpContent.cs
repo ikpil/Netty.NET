@@ -85,7 +85,10 @@ internal sealed class ComposedLastHttpContent : ILastHttpContent
         return this;
     }
 
-    public ByteBuf Content => Unpooled.EmptyBuffer;
+    public ByteBuf Content()
+    {
+        return Unpooled.EmptyBuffer;
+    }
 
     public DecoderResult DecoderResult()
     {
@@ -97,7 +100,10 @@ internal sealed class ComposedLastHttpContent : ILastHttpContent
         this.result = result;
     }
 
-    public int RefCnt => 1;
+    public int RefCnt()
+    {
+        return 1;
+    }
 
     public bool Release()
     {

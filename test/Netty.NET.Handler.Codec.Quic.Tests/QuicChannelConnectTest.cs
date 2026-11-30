@@ -77,7 +77,7 @@ public class QuicChannelConnectTest : AbstractQuicTest
         UdpClient socket = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         IChannel channel = await QuicTestUtils.NewClient(executor);
         Exception exception = new NotSupportedException();
-        channel.Pipeline.AddLast(new FailConnectHandler(exception));
+        channel.Pipeline().AddLast(new FailConnectHandler(exception));
 
         try
         {
@@ -127,7 +127,7 @@ public class QuicChannelConnectTest : AbstractQuicTest
         ChannelStateVerifyHandler serverQuicStreamHandler = new ChannelStateVerifyHandler();
 
         IChannel server = await QuicTestUtils.NewServer(executor, serverQuicChannelHandler, serverQuicStreamHandler);
-        IPEndPoint address = (IPEndPoint) server.LocalAddress;
+        IPEndPoint address = (IPEndPoint) server.LocalAddress();
         IChannel channel = await QuicTestUtils.NewClient(executor);
 
         try
@@ -145,8 +145,8 @@ public class QuicChannelConnectTest : AbstractQuicTest
             SocketException alreadyConnected = Assert.IsType<SocketException>(cause);
             Assert.Equal(SocketError.IsConnected, alreadyConnected.SocketErrorCode);
             await quicChannel.CloseAsync(cancellationToken);
-            await quicChannel.CloseFuture.WaitAsync(cancellationToken);
-            Assert.True(quicChannel.CloseFuture.IsCompletedSuccessfully);
+            await quicChannel.CloseFuture().WaitAsync(cancellationToken);
+            Assert.True(quicChannel.CloseFuture().IsCompletedSuccessfully);
             clientQuicChannelHandler.AssertState();
             serverQuicChannelHandler.AssertState();
             serverQuicStreamHandler.AssertState();
@@ -168,7 +168,7 @@ public class QuicChannelConnectTest : AbstractQuicTest
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         IChannel server = await QuicTestUtils.NewServer(executor, QuicTestUtils.NOOP_HANDLER,
                 QuicTestUtils.NOOP_HANDLER);
-        IPEndPoint address = (IPEndPoint) server.LocalAddress;
+        IPEndPoint address = (IPEndPoint) server.LocalAddress();
         IChannel channel = await QuicTestUtils.NewClient(executor);
 
         try
@@ -221,7 +221,7 @@ public class QuicChannelConnectTest : AbstractQuicTest
         RemoteCertificateValidationCallback trustManager = (sender, certificate, chain, errors) => false;
         IChannel server = await QuicTestUtils.NewServer(executor, new ChannelInboundHandlerAdapter(),
                 new ChannelInboundHandlerAdapter());
-        IPEndPoint address = (IPEndPoint) server.LocalAddress;
+        IPEndPoint address = (IPEndPoint) server.LocalAddress();
         QuicSslContextBuilder ctxBuilder = QuicSslContextBuilder.ForClient()
             .TrustManager(trustManager)
             .ApplicationProtocols(QuicTestUtils.PROTOS);
@@ -265,7 +265,7 @@ public class QuicChannelConnectTest : AbstractQuicTest
                                 .ApplicationProtocols(QuicTestUtils.PROTOS).ClientAuth(ClientAuth.NONE).Build()),
                 InsecureQuicTokenHandler.INSTANCE, new ChannelInboundHandlerAdapter(),
                 new ChannelInboundHandlerAdapter());
-        IPEndPoint address = (IPEndPoint) server.LocalAddress;
+        IPEndPoint address = (IPEndPoint) server.LocalAddress();
 
         QuicSslContext clientSslContext = QuicSslContextBuilder.ForClient()
                 .TrustManager(QuicTestUtils.SELF_SIGNED_CERTIFICATE.Certificate())
@@ -284,8 +284,8 @@ public class QuicChannelConnectTest : AbstractQuicTest
                     .RemoteAddress(address)
                     .ConnectAsync(cancellationToken);
             await quicChannel.CloseAsync(cancellationToken);
-            await quicChannel.CloseFuture.WaitAsync(cancellationToken);
-            Assert.True(quicChannel.CloseFuture.IsCompletedSuccessfully);
+            await quicChannel.CloseFuture().WaitAsync(cancellationToken);
+            Assert.True(quicChannel.CloseFuture().IsCompletedSuccessfully);
             clientQuicChannelHandler.AssertState();
         }
         finally
@@ -346,7 +346,7 @@ public class QuicChannelConnectTest : AbstractQuicTest
                                         ClientAuth.REQUIRE : ClientAuth.OPTIONAL).Build()),
                 InsecureQuicTokenHandler.INSTANCE, serverActive,
                 new ChannelInboundHandlerAdapter());
-        IPEndPoint address = (IPEndPoint) server.LocalAddress;
+        IPEndPoint address = (IPEndPoint) server.LocalAddress();
 
         QuicSslContextBuilder clientSslCtxBuilder = QuicSslContextBuilder.ForClient()
                 .TrustManager(InsecureTrustManagerFactory.INSTANCE)
@@ -384,8 +384,8 @@ public class QuicChannelConnectTest : AbstractQuicTest
                     .ConnectAsync(cancellationToken);
             await serverActive.Active.WaitAsync(cancellationToken);
             await quicChannel.CloseAsync(cancellationToken);
-            await quicChannel.CloseFuture.WaitAsync(cancellationToken);
-            Assert.True(quicChannel.CloseFuture.IsCompletedSuccessfully);
+            await quicChannel.CloseFuture().WaitAsync(cancellationToken);
+            Assert.True(quicChannel.CloseFuture().IsCompletedSuccessfully);
             clientQuicChannelHandler.AssertState();
         }
         finally
@@ -410,7 +410,10 @@ public class QuicChannelConnectTest : AbstractQuicTest
 
         internal Task Active => active.Task;
 
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
@@ -441,8 +444,8 @@ public class QuicChannelConnectTest : AbstractQuicTest
         IChannel server = await QuicTestUtils.NewServer(executor,
                 new ConnectionCollectingHandler(serverConnections), new StreamCountingHandler(serverStreamsLatch));
 
-        server.Pipeline.AddFirst(new DelayingOutboundHandler());
-        IPEndPoint address = (IPEndPoint) server.LocalAddress;
+        server.Pipeline().AddFirst(new DelayingOutboundHandler());
+        IPEndPoint address = (IPEndPoint) server.LocalAddress();
         IChannel channel = await QuicTestUtils.NewClient(executor);
 
         CountdownEvent clientConnectionsLatch = new CountdownEvent(numConnections);
@@ -475,7 +478,7 @@ public class QuicChannelConnectTest : AbstractQuicTest
             }
 
             int closedConnections = 0;
-            server.EventLoop.Execute(() =>
+            server.EventLoop().Execute(() =>
             {
                 for (int i = 0; i < numConnections; i++)
                 {
@@ -517,13 +520,16 @@ public class QuicChannelConnectTest : AbstractQuicTest
             this.serverConnections = serverConnections;
         }
 
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             lock (serverConnections)
             {
-                serverConnections.Add((IQuicChannel) ctx.Channel);
+                serverConnections.Add((IQuicChannel) ctx.Channel());
             }
 
             ctx.FireChannelActive();
@@ -540,7 +546,10 @@ public class QuicChannelConnectTest : AbstractQuicTest
             this.serverStreamsLatch = serverStreamsLatch;
         }
 
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
@@ -557,7 +566,7 @@ public class QuicChannelConnectTest : AbstractQuicTest
         public override Task WriteAsync(IChannelHandlerContext ctx, object msg, CancellationToken cancellationToken)
         {
             TaskCompletionSource promise = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            ctx.Executor.Execute(() =>
+            ctx.Executor().Execute(() =>
             {
                 Task write = ctx.WriteAsync(msg, cancellationToken);
                 _ = write.ContinueWith(t =>
@@ -577,7 +586,7 @@ public class QuicChannelConnectTest : AbstractQuicTest
 
         public override void Flush(IChannelHandlerContext ctx)
         {
-            ctx.Executor.Execute(() => ctx.Flush());
+            ctx.Executor().Execute(() => ctx.Flush());
         }
     }
 
@@ -591,7 +600,10 @@ public class QuicChannelConnectTest : AbstractQuicTest
             this.clientConnectionsLatch = clientConnectionsLatch;
         }
 
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
 
         public override void UserEventTriggered(IChannelHandlerContext ctx,
                                                 object evt)

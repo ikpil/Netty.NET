@@ -52,7 +52,7 @@ public class SingleThreadEventLoopSourceTest : IAsyncLifetime
 
         foreach (var loop in new SingleThreadEventLoop[] { _a, _b, _c })
         {
-            await loop.TerminationFuture.WaitAsync(TimeSpan.FromSeconds(10));
+            await loop.TerminationFuture().WaitAsync(TimeSpan.FromSeconds(10));
         }
 
         Assert.Equal(1, _a.CleanedUp);
@@ -63,7 +63,7 @@ public class SingleThreadEventLoopSourceTest : IAsyncLifetime
     {
         _a.Shutdown();
         AssertRejection(_a);
-        await _a.TerminationFuture.WaitAsync(TestContext.Current.CancellationToken);
+        await _a.TerminationFuture().WaitAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact(Timeout = 10000)]
@@ -78,7 +78,7 @@ public class SingleThreadEventLoopSourceTest : IAsyncLifetime
         AssertRejection(_a);
         Assert.True(_a.IsShutdown());
         // Wait until the event loop is terminated.
-        await _a.TerminationFuture.WaitAsync(TestContext.Current.CancellationToken);
+        await _a.TerminationFuture().WaitAsync(TestContext.Current.CancellationToken);
     }
 
     private static void AssertRejection(IEventExecutor loop)
@@ -288,7 +288,7 @@ public class SingleThreadEventLoopSourceTest : IAsyncLifetime
             // Let the other tasks run.
             latch.Set();
             // Wait until the event loop is terminated.
-            await _a.TerminationFuture.WaitAsync(TestContext.Current.CancellationToken);
+            await _a.TerminationFuture().WaitAsync(TestContext.Current.CancellationToken);
             // Make sure loop.shutdown() above triggered wakeup().
             Assert.Equal(numTasks, Volatile.Read(ref ranTasks));
         }
@@ -308,7 +308,7 @@ public class SingleThreadEventLoopSourceTest : IAsyncLifetime
         var registration = _a.RegisterAsync(channel);
         await Assert.ThrowsAsync<RejectedExecutionException>(() => registration.WaitAsync(TestContext.Current.CancellationToken));
         Assert.True(registration.IsFaulted);
-        Assert.False(channel.IsOpen);
+        Assert.False(channel.IsOpen());
     }
 
     [Fact(Timeout = 5000)]

@@ -48,15 +48,15 @@ internal static class DnsAddressDecoder
             return null;
         }
 
-        ByteBuf content = ((IByteBufHolder) record).Content;
-        int contentLen = content.ReadableBytes;
+        ByteBuf content = ((IByteBufHolder) record).Content();
+        int contentLen = content.ReadableBytes();
         if (contentLen != INADDRSZ4 && contentLen != INADDRSZ6)
         {
             return null;
         }
 
         byte[] addrBytes = new byte[contentLen];
-        content.GetBytes(content.ReaderIndex, addrBytes);
+        content.GetBytes(content.ReaderIndex(), addrBytes);
 
         try
         {

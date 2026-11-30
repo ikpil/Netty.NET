@@ -256,7 +256,7 @@ public class WebSocketServerExtensionHandler : ChannelDuplexHandler
         Task future = base.WriteAsync(ctx, response, cancellationToken);
         _ = future.ContinueWith(static (f, state) => ((TaskCompletionSource) state).TrySetFromTask(f), promise,
                 CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => ctx.Executor));
+                new EventExecutorTaskScheduler(() => ctx.Executor()));
         return promise.Task;
     }
 
@@ -302,14 +302,14 @@ public class WebSocketServerExtensionHandler : ChannelDuplexHandler
                         {
                             WebSocketExtensionDecoder decoder = extension.NewExtensionDecoder();
                             WebSocketExtensionEncoder encoder = extension.NewExtensionEncoder();
-                            string name = ctx.Name;
-                            ctx.Pipeline
+                            string name = ctx.Name();
+                            ctx.Pipeline()
                                 .AddAfter(name, decoder.GetType().FullName, decoder)
                                 .AddAfter(name, encoder.GetType().FullName, encoder);
                         }
                     }
                 }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                        new EventExecutorTaskScheduler(() => ctx.Executor));
+                        new EventExecutorTaskScheduler(() => ctx.Executor()));
 
                 headers.Set(HttpHeaderNames.SEC_WEBSOCKET_EXTENSIONS, newHeaderValue);
             }
@@ -318,10 +318,10 @@ public class WebSocketServerExtensionHandler : ChannelDuplexHandler
             {
                 if (future.IsCompletedSuccessfully)
                 {
-                    ctx.Pipeline.Remove(this);
+                    ctx.Pipeline().Remove(this);
                 }
             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                    new EventExecutorTaskScheduler(() => ctx.Executor));
+                    new EventExecutorTaskScheduler(() => ctx.Executor()));
         }
     }
 }

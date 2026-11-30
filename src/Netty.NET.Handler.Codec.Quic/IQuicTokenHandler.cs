@@ -105,13 +105,13 @@ public interface IQuicTokenHandler
             {
                 return dcid.Slice();
             }
-            if (tokenOffset > token.ReadableBytes)
+            if (tokenOffset > token.ReadableBytes())
             {
                 throw new ArgumentException("offset " + tokenOffset + " exceeds token length "
-                        + token.ReadableBytes);
+                        + token.ReadableBytes());
             }
 
-            return token.Slice(tokenOffset, token.ReadableBytes - tokenOffset);
+            return token.Slice(tokenOffset, token.ReadableBytes() - tokenOffset);
         }
     }
 

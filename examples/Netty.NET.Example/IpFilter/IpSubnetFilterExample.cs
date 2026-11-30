@@ -57,7 +57,7 @@ public sealed class IpSubnetFilterExample
                     .Handler(new LoggingHandler(LogLevel.INFO))
                     .ChildHandler(new ActionChannelInitializer<ISocketChannel>(ch =>
                     {
-                        IChannelPipeline p = ch.Pipeline;
+                        IChannelPipeline p = ch.Pipeline();
                         p.AddFirst(ipFilter);
 
                         p.AddLast(new ReceivedDataHandler());
@@ -69,7 +69,7 @@ public sealed class IpSubnetFilterExample
             // Wait until the server socket is closed.
             // In this example, this does not happen, but you can do that to gracefully
             // shut down your server.
-            await f.CloseFuture;
+            await f.CloseFuture();
         }
         finally
         {
@@ -81,7 +81,7 @@ public sealed class IpSubnetFilterExample
     {
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)
         {
-            Console.WriteLine("Received data from: " + ctx.Channel.RemoteAddress);
+            Console.WriteLine("Received data from: " + ctx.Channel().RemoteAddress());
         }
     }
 }

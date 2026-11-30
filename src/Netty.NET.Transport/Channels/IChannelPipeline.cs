@@ -477,28 +477,28 @@ public interface IChannelPipeline : IChannelInboundInvoker, IChannelOutboundInvo
      *
      * @return the first handler.  {@code null} if this pipeline is empty.
      */
-    IChannelHandler First { get; }
+    IChannelHandler First();
 
     /**
      * Returns the context of the first {@link ChannelHandler} in this pipeline.
      *
      * @return the context of the first handler.  {@code null} if this pipeline is empty.
      */
-    IChannelHandlerContext FirstContext { get; }
+    IChannelHandlerContext FirstContext();
 
     /**
      * Returns the last {@link ChannelHandler} in this pipeline.
      *
      * @return the last handler.  {@code null} if this pipeline is empty.
      */
-    IChannelHandler Last { get; }
+    IChannelHandler Last();
 
     /**
      * Returns the context of the last {@link ChannelHandler} in this pipeline.
      *
      * @return the context of the last handler.  {@code null} if this pipeline is empty.
      */
-    IChannelHandlerContext LastContext { get; }
+    IChannelHandlerContext LastContext();
 
     /**
      * Returns the {@link ChannelHandler} with the specified name in this
@@ -550,7 +550,7 @@ public interface IChannelPipeline : IChannelInboundInvoker, IChannelOutboundInvo
      *
      * @return the channel. {@code null} if this pipeline is not attached yet.
      */
-    IChannel Channel { get; }
+    IChannel Channel();
 
     /**
      * Returns the {@link List} of the handler names.

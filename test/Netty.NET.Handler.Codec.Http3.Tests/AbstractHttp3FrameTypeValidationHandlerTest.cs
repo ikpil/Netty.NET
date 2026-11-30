@@ -191,7 +191,7 @@ public abstract class AbstractHttp3FrameTypeValidationHandlerTest<T> : IDisposab
     private protected void ReadAndReleaseStreamHeader(EmbeddedQuicStreamChannel stream)
     {
         ByteBuf streamType = stream.ReadOutbound<ByteBuf>();
-        Assert.Equal(streamType.ReadableBytes, 1);
+        Assert.Equal(streamType.ReadableBytes(), 1);
         ReferenceCountUtil.Release(streamType);
     }
 

@@ -69,7 +69,7 @@ public class ByteBufOutputStreamTest : IDisposable
         ByteBuf buffer = Owner(kind, 65536);
         buffer.WriteByte(9);
         using var output = new ByteBufOutputStream(buffer);
-        Assert.Same(buffer, output.Buffer);
+        Assert.Same(buffer, output.Buffer());
         Assert.True(output.CanWrite);
         Assert.False(output.CanRead);
         Assert.False(output.CanSeek);
@@ -92,29 +92,29 @@ public class ByteBufOutputStreamTest : IDisposable
         output.Write(new byte[] { 1, 2, 3, 4 }, 0, 4);
         output.Write(new byte[] { 1, 3, 3, 4 }, 0, 0);
         int count = output.BytesWritten;
-        Assert.Equal(buffer.WriterIndex - 1, count);
+        Assert.Equal(buffer.WriterIndex() - 1, count);
         output.Dispose();
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
         Assert.Equal(count, output.BytesWritten);
-        Assert.Equal(0, buffer.ReaderIndex);
-        buffer.ReaderIndex = 1;
+        Assert.Equal(0, buffer.ReaderIndex());
+        buffer.ReaderIndex(1);
         Assert.Throws<ArgumentNullException>(() => new ByteBufOutputStream(null));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ByteBufOutputStream(buffer).Write(Array.Empty<byte>(), -1, 0));
         Assert.Throws<ArgumentNullException>(() => new ByteBufInputStream(null, true));
         Assert.Throws<ArgumentNullException>(() => new ByteBufInputStream(null, 0, true));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ByteBufInputStream(buffer.RetainedSlice(), -1, true));
         // Expected
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ByteBufInputStream(buffer.RetainedSlice(), buffer.Capacity + 1, true));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ByteBufInputStream(buffer.RetainedSlice(), buffer.Capacity() + 1, true));
         // Expected
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
         using var input = new ByteBufInputStream(buffer, true);
         input.Mark();
         Assert.Equal(count, input.Skip(long.MaxValue));
         Assert.False(buffer.IsReadable());
         input.Reset();
-        Assert.Equal(1, buffer.ReaderIndex);
+        Assert.Equal(1, buffer.ReaderIndex());
         Assert.Equal(4, input.Skip(4));
-        Assert.Equal(5, buffer.ReaderIndex);
+        Assert.Equal(5, buffer.ReaderIndex());
         input.Reset();
         Assert.True(input.ReadBoolean());
         Assert.False(input.ReadBoolean());
@@ -154,7 +154,7 @@ public class ByteBufOutputStreamTest : IDisposable
         {
             input.Dispose();
             Assert.Equal(count, input.BytesRead);
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(1, buffer.RefCnt());
         }
         finally
         {
@@ -171,7 +171,7 @@ public class ByteBufOutputStreamTest : IDisposable
         // case1
         ByteBuf buffer = Owner(kind).WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6 });
         var output = new ByteBufOutputStream(buffer, release);
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
         output.WriteBoolean(true);
         output.WriteBoolean(false);
         output.WriteByte(42);
@@ -183,7 +183,7 @@ public class ByteBufOutputStreamTest : IDisposable
         output.Close();
         // When releaseOnClose is set to true, ByteBuf will be automatically released after calling the close method of
         // ByteBufOutputStream.
-        Assert.Equal(release ? 0 : 1, output.Buffer.RefCnt);
+        Assert.Equal(release ? 0 : 1, output.Buffer().RefCnt());
 
         if (!release)
         {
@@ -191,7 +191,7 @@ public class ByteBufOutputStreamTest : IDisposable
             buffer.Release();
         }
 
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
         Assert.False(output.CanWrite);
     }
 
@@ -208,7 +208,7 @@ public class ByteBufOutputStreamTest : IDisposable
         Assert.Equal(new byte[] { 0x1A, 0, 255, 0, 0, 0 }, buffer.ReadableSequence.ToArray());
         output.WriteChars(value);
         Assert.Equal(Convert.FromHexString("221a000000ff0100d800dc00"), buffer.AsReadOnlySequence(6, 12).ToArray());
-        Assert.Equal(0, buffer.ReaderIndex);
+        Assert.Equal(0, buffer.ReaderIndex());
         Assert.Equal(18, output.BytesWritten);
     }
 
@@ -239,14 +239,14 @@ public class ByteBufOutputStreamTest : IDisposable
     {
         ByteBuf buffer = Owner(kind);
         buffer.WriteInt(0x01020304);
-        buffer.ReaderIndex = 2;
+        buffer.ReaderIndex(2);
         using var output = new ByteBufOutputStream(buffer, true);
         byte[] source = { 9, 5, 6, 9 };
         output.Write(source, 1, 2);
         Span<byte> stack = stackalloc byte[] { 7, 8 };
         output.Write(stack);
         Assert.Equal(new byte[] { 9, 5, 6, 9 }, source);
-        Assert.Equal(2, buffer.ReaderIndex);
+        Assert.Equal(2, buffer.ReaderIndex());
         Assert.Equal(4, output.BytesWritten);
         Assert.Equal(Convert.FromHexString("0102030405060708"), buffer.AsReadOnlySequence(0, 8).ToArray());
     }
@@ -272,10 +272,10 @@ public class ByteBufOutputStreamTest : IDisposable
         try
         {
             Assert.Throws<ObjectDisposedException>(writes[operation]);
-            Assert.Equal(1, buffer.RefCnt);
-            Assert.Equal(3, buffer.WriterIndex);
+            Assert.Equal(1, buffer.RefCnt());
+            Assert.Equal(3, buffer.WriterIndex());
             Assert.Equal(3, output.BytesWritten);
-            Assert.Same(buffer, output.Buffer);
+            Assert.Same(buffer, output.Buffer());
             Assert.Throws<ObjectDisposedException>(() => output.Flush());
         }
         finally
@@ -298,7 +298,7 @@ public class ByteBufOutputStreamTest : IDisposable
         Assert.Throws<NotSupportedException>(() => output.WriteChars(""));
         Assert.Throws<NotSupportedException>(() => output.WriteUtf(""));
         Assert.Equal(0, output.BytesWritten);
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
     }
 
     [Fact]
@@ -318,8 +318,8 @@ public class ByteBufOutputStreamTest : IDisposable
         Assert.Throws<NotSupportedException>(() => output.SetLength(1));
         Assert.Throws<NotSupportedException>(() => output.Length);
         Assert.Throws<NotSupportedException>(() => output.Position);
-        Assert.Equal(0, buffer.WriterIndex);
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(0, buffer.WriterIndex());
+        Assert.Equal(1, buffer.RefCnt());
         ByteBuf dead = Unpooled.Buffer(0);
         dead.Release();
         Assert.Throws<IllegalReferenceCountException>(() => new ByteBufOutputStream(dead));
@@ -347,7 +347,7 @@ public class ByteBufOutputStreamTest : IDisposable
         output.WriteUtf(value);
         using var input = new ByteBufInputStream(buffer, true);
         Assert.Equal(value, input.ReadUtf());
-        Assert.Equal(0, input.Available);
+        Assert.Equal(0, input.Available());
         Assert.Equal(kind == 1 ? 65536 : 65537, output.BytesWritten);
     }
 
@@ -382,7 +382,7 @@ public class ByteBufOutputStreamTest : IDisposable
         using var output = new ByteBufOutputStream(buffer, true);
         Assert.Throws<OutOfDirectMemoryError>(() => output.WriteUtf("a"));
         Assert.Equal(0, output.BytesWritten);
-        Assert.Equal(1, buffer.WriterIndex);
+        Assert.Equal(1, buffer.WriterIndex());
         Assert.Equal(9, buffer.GetByte(0));
         Assert.Equal(2, allocator.ReservedBytes);
         output.Dispose();
@@ -400,7 +400,7 @@ public class ByteBufOutputStreamTest : IDisposable
         byte[] bytes = { 1, 2, 3, 4 };
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => output.WriteAsync(bytes.AsMemory(), canceled.Token).AsTask());
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => output.WriteAsync(bytes, 0, 4, canceled.Token));
-        Assert.Equal(0, buffer.WriterIndex);
+        Assert.Equal(0, buffer.WriterIndex());
         await output.WriteAsync(bytes.AsMemory(1, 2), TestContext.Current.CancellationToken);
         await output.WriteAsync(bytes, 0, 1, TestContext.Current.CancellationToken);
 
@@ -427,7 +427,7 @@ public class ByteBufOutputStreamTest : IDisposable
         await output.WriteAsync(source, TestContext.Current.CancellationToken);
         Assert.Equal(new byte[] { 1, 2, 1, 2 }, buffer.ReadableSequence.ToArray());
         Assert.Equal(2, output.BytesWritten);
-        Assert.Equal(composite ? 0 : 1, native.RefCnt);
+        Assert.Equal(composite ? 0 : 1, native.RefCnt());
         output.Dispose();
         Assert.Equal(0, allocator.ReservedBytes);
     }

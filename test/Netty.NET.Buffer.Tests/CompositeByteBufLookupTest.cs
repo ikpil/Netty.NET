@@ -67,36 +67,36 @@ public class CompositeByteBufLookupTest
         try
         {
             //Ensure that a random place will be fine
-            Assert.Equal(5, composite.ComponentAtOffset(2).Capacity);
+            Assert.Equal(5, composite.ComponentAtOffset(2).Capacity());
 
             //Loop through each byte
-            for (int offset = 0; offset < composite.Capacity; ++offset)
+            for (int offset = 0; offset < composite.Capacity(); ++offset)
             {
                 ByteBuf view = composite.ComponentAtOffset(offset);
                 ByteBuf source = offset < 5 ? first : second;
                 Assert.NotNull(view);
-                Assert.True(view.Capacity > 0);
+                Assert.True(view.Capacity() > 0);
                 Assert.True(view.GetByte(0) > 0);
-                Assert.True(view.GetByte(view.ReadableBytes - 1) > 0);
-                Assert.Equal(source.Capacity, view.Capacity);
+                Assert.True(view.GetByte(view.ReadableBytes() - 1) > 0);
+                Assert.Equal(source.Capacity(), view.Capacity());
                 Assert.Equal(source.GetByte(0), view.GetByte(0));
-                Assert.Equal(source.GetByte(source.Capacity - 1), view.GetByte(view.Capacity - 1));
+                Assert.Equal(source.GetByte(source.Capacity() - 1), view.GetByte(view.Capacity() - 1));
                 Assert.NotSame(source, view);
-                view.ReaderIndex = 1;
-                Assert.Equal(0, source.ReaderIndex);
-                Assert.Equal(1, source.RefCnt);
+                view.ReaderIndex(1);
+                Assert.Equal(0, source.ReaderIndex());
+                Assert.Equal(1, source.RefCnt());
             }
 
-            Assert.Equal(0, composite.ReaderIndex);
-            Assert.Equal(12, composite.WriterIndex);
+            Assert.Equal(0, composite.ReaderIndex());
+            Assert.Equal(12, composite.WriterIndex());
         }
         finally
         {
             composite.Release();
         }
 
-        Assert.Equal(0, first.RefCnt);
-        Assert.Equal(0, second.RefCnt);
+        Assert.Equal(0, first.RefCnt());
+        Assert.Equal(0, second.RefCnt());
     }
 
     private static readonly byte[][] IndexBytes =
@@ -140,11 +140,11 @@ public class CompositeByteBufLookupTest
 
             byte index = 0;
 
-            while (index < buf.Capacity)
+            while (index < buf.Capacity())
             {
                 int offset = index;
                 int cindex = buf.ToComponentIndex(index++);
-                Assert.True(cindex >= 0 && cindex < buf.NumComponents);
+                Assert.True(cindex >= 0 && cindex < buf.NumComponents());
                 Assert.Equal(offset < 5 ? 0 : offset < 12 ? 1 : 2, cindex);
                 Assert.Equal(IndexBytes[cindex][offset - buf.ToByteIndex(cindex)], buf.GetByte(offset));
             }
@@ -172,7 +172,7 @@ public class CompositeByteBufLookupTest
             Assert.Equal(5, buf.ToByteIndex(1));
             Assert.Equal(12, buf.ToByteIndex(2));
 
-            for (int cindex = 0; cindex < buf.NumComponents; ++cindex)
+            for (int cindex = 0; cindex < buf.NumComponents(); ++cindex)
             {
                 Assert.Equal(cindex, buf.ToComponentIndex(buf.ToByteIndex(cindex)));
             }
@@ -206,11 +206,11 @@ public class CompositeByteBufLookupTest
             }
 
             // Truncate to the requested capacity.
-            composite.Capacity = length;
-            Assert.Equal(length, composite.Capacity);
-            Assert.Equal(length, composite.ReadableBytes);
+            composite.Capacity(length);
+            Assert.Equal(length, composite.Capacity());
+            Assert.Equal(length, composite.ReadableBytes());
             Assert.False(composite.IsWritable());
-            composite.WriterIndex = 0;
+            composite.WriterIndex(0);
             return composite;
         }
         catch
@@ -229,7 +229,7 @@ public class CompositeByteBufLookupTest
 
         try
         {
-            Assert.False(composite.IsContiguous);
+            Assert.False(composite.IsContiguous());
         }
         finally
         {
@@ -258,16 +258,16 @@ public class CompositeByteBufLookupTest
             Assert.Equal((byte)'a', composite.ReadByte());
             composite.SkipBytes(1);
             Assert.Equal((byte)'c', composite.ReadByte());
-            Assert.Equal(3, composite.ReaderIndex);
-            Assert.Equal(3, composite.WriterIndex);
-            Assert.Equal(3, composite.Capacity);
+            Assert.Equal(3, composite.ReaderIndex());
+            Assert.Equal(3, composite.WriterIndex());
+            Assert.Equal(3, composite.Capacity());
         }
         finally
         {
             composite.Release();
         }
 
-        Assert.All(sources, source => Assert.Equal(0, source.RefCnt));
+        Assert.All(sources, source => Assert.Equal(0, source.RefCnt()));
     }
 
     [Theory]
@@ -306,7 +306,7 @@ public class CompositeByteBufLookupTest
 
         try
         {
-            Assert.Equal(expectedMaxComponents, buf.MaxNumComponents);
+            Assert.Equal(expectedMaxComponents, buf.MaxNumComponents());
         }
         finally
         {

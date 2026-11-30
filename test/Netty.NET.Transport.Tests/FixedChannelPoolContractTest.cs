@@ -30,13 +30,13 @@ public class FixedChannelPoolContractTest
         await pool.ReleaseAsync(channel);
         Assert.Same(channel, await next.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
         Assert.All(cancelled, task => Assert.True(task.IsCanceled));
-        Assert.Equal(1, pool.AcquiredChannelCount);
-        Assert.Equal(1, handler.ChannelCount);
-        Assert.Equal(cancelledCount + 2, handler.AcquiredCount);
-        Assert.Equal(cancelledCount + 1, handler.ReleasedCount);
+        Assert.Equal(1, pool.AcquiredChannelCount());
+        Assert.Equal(1, handler.ChannelCount());
+        Assert.Equal(cancelledCount + 2, handler.AcquiredCount());
+        Assert.Equal(cancelledCount + 1, handler.ReleasedCount());
         await pool.ReleaseAsync(channel);
-        Assert.Equal(0, pool.AcquiredChannelCount);
-        Assert.Equal(cancelledCount + 2, handler.ReleasedCount);
+        Assert.Equal(0, pool.AcquiredChannelCount());
+        Assert.Equal(cancelledCount + 2, handler.ReleasedCount());
     }
 
     [Fact]
@@ -52,9 +52,9 @@ public class FixedChannelPoolContractTest
         await pool.ReleaseAsync(channel);
         Assert.Same(channel, await next.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
         await Task.Delay(TimeSpan.FromMilliseconds(600), TestContext.Current.CancellationToken);
-        Assert.Equal(1, pool.AcquiredChannelCount);
-        Assert.Equal(1, handler.ChannelCount);
+        Assert.Equal(1, pool.AcquiredChannelCount());
+        Assert.Equal(1, handler.ChannelCount());
         await pool.ReleaseAsync(channel);
-        Assert.Equal(0, pool.AcquiredChannelCount);
+        Assert.Equal(0, pool.AcquiredChannelCount());
     }
 }

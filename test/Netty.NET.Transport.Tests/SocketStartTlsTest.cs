@@ -144,7 +144,7 @@ public class SocketStartTlsTest : AbstractSocketTest, IClassFixture<SocketStartT
 
         sb.ChildHandler(new ActionChannelInitializer<IChannel>(sch =>
         {
-            IChannelPipeline p = sch.Pipeline;
+            IChannelPipeline p = sch.Pipeline();
             p.AddLast("logger", new LoggingHandler(LOG_LEVEL));
             p.AddLast(new LineBasedFrameDecoder(64), new StringDecoder(), new StringEncoder());
             p.AddLast(executor, null, sh);
@@ -152,16 +152,16 @@ public class SocketStartTlsTest : AbstractSocketTest, IClassFixture<SocketStartT
 
         cb.Handler(new ActionChannelInitializer<IChannel>(sch =>
         {
-            IChannelPipeline p = sch.Pipeline;
+            IChannelPipeline p = sch.Pipeline();
             p.AddLast("logger", new LoggingHandler(LOG_LEVEL));
             p.AddLast(new LineBasedFrameDecoder(64), new StringDecoder(), new StringEncoder());
             p.AddLast(executor, null, ch);
         }));
 
         IChannel sc = await sb.BindAsync();
-        IChannel cc = await cb.ConnectAsync(sc.LocalAddress);
+        IChannel cc = await cb.ConnectAsync(sc.LocalAddress());
 
-        while (cc.IsActive)
+        while (cc.IsActive())
         {
             if (sh.exception.Get() != null)
             {
@@ -175,7 +175,7 @@ public class SocketStartTlsTest : AbstractSocketTest, IClassFixture<SocketStartT
             await Task.Delay(50);
         }
 
-        while (sh.channel.IsActive)
+        while (sh.channel.IsActive())
         {
             if (sh.exception.Get() != null)
             {
@@ -240,8 +240,8 @@ public class SocketStartTlsTest : AbstractSocketTest, IClassFixture<SocketStartT
         {
             if ("StartTlsResponse".Equals(msg))
             {
-                ctx.Pipeline.AddAfter("logger", "ssl", sslHandler);
-                handshakeFuture = sslHandler.HandshakeTask;
+                ctx.Pipeline().AddAfter("logger", "ssl", sslHandler);
+                handshakeFuture = sslHandler.HandshakeTask();
                 _ = ctx.WriteAndFlushAsync("EncryptedRequest\n");
                 return;
             }
@@ -288,7 +288,7 @@ public class SocketStartTlsTest : AbstractSocketTest, IClassFixture<SocketStartT
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            channel = ctx.Channel;
+            channel = ctx.Channel();
 
             if (!autoRead)
             {
@@ -300,7 +300,7 @@ public class SocketStartTlsTest : AbstractSocketTest, IClassFixture<SocketStartT
         {
             if ("StartTlsRequest".Equals(msg))
             {
-                ctx.Pipeline.AddAfter("logger", "ssl", sslHandler);
+                ctx.Pipeline().AddAfter("logger", "ssl", sslHandler);
                 _ = ctx.WriteAndFlushAsync("StartTlsResponse\n");
                 return;
             }

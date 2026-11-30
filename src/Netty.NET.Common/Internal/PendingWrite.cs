@@ -121,8 +121,15 @@ public sealed class PendingWrite
         return true;
     }
 
-    public object Message => _msg;
-    public Task Completion => _completion?.Task;
+    public object Msg()
+    {
+        return _msg;
+    }
+
+    public Task Completion()
+    {
+        return _completion?.Task;
+    }
 
     /**
      * Recycle this instance and return the {@link Promise}.

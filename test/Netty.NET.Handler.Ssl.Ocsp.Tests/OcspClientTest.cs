@@ -55,13 +55,13 @@ public class OcspClientTest : AbstractOcspTest
                     .Channel<NioServerSocketChannel>()
                     .ChildHandler(new ActionChannelInitializer<ISocketChannel>(channel =>
                     {
-                        channel.Pipeline.AddLast(new HttpServerCodec());
-                        channel.Pipeline.AddLast(new HttpObjectAggregator(64 * 1024));
-                        channel.Pipeline.AddLast(new LocalOcspResponder(issuer));
+                        channel.Pipeline().AddLast(new HttpServerCodec());
+                        channel.Pipeline().AddLast(new HttpObjectAggregator(64 * 1024));
+                        channel.Pipeline().AddLast(new LocalOcspResponder(issuer));
                     }))
                     .BindAsync(IPAddress.Loopback, 0, token);
 
-            int port = ((IPEndPoint) server.LocalAddress).Port;
+            int port = ((IPEndPoint) server.LocalAddress()).Port;
             byte[] aia = AuthorityInformationAccess.OcspUri("http://" + IPAddress.Loopback + ':' + port + '/');
             X509Bundle certificate = new CertificateBuilder()
                     .WithAlgorithm(CertificateBuilder.Algorithm.rsa2048)
@@ -97,8 +97,8 @@ public class OcspClientTest : AbstractOcspTest
             Assert.Equal(HttpMethod.POST, request.Method());
             Assert.Equal("application/ocsp-request", request.Headers().GetAsString(HttpHeaderNames.CONTENT_TYPE));
 
-            byte[] bytes = new byte[request.Content.ReadableBytes];
-            request.Content.ReadBytes(bytes);
+            byte[] bytes = new byte[request.Content().ReadableBytes()];
+            request.Content().ReadBytes(bytes);
             AsnReader tbsRequest = new AsnReader(bytes, AsnEncodingRules.DER).ReadSequence().ReadSequence();
             AsnReader requests = tbsRequest.ReadSequence();
             X509Certificate2 certificate = issuer.GetCertificate();
@@ -338,7 +338,7 @@ public class OcspClientTest : AbstractOcspTest
             IoTransport transport = IoTransport.Create(group.Next(), () =>
             {
                 NioSocketChannel channel = new NioSocketChannel();
-                channel.Pipeline.AddFirst(new ForgedResponseHandler(forgedResponseEncoded));
+                channel.Pipeline().AddFirst(new ForgedResponseHandler(forgedResponseEncoded));
                 return channel;
             }, () => new NioDatagramChannel());
 
@@ -374,16 +374,16 @@ public class OcspClientTest : AbstractOcspTest
         public override Task ConnectAsync(IChannelHandlerContext ctx, EndPoint remoteAddress,
                                           EndPoint localAddress, CancellationToken cancellationToken)
         {
-            ctx.Executor.Execute(() =>
+            ctx.Executor().Execute(() =>
             {
-                ctx.Pipeline.FireChannelActive();
+                ctx.Pipeline().FireChannelActive();
                 DefaultFullHttpResponse httpResponse = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1,
                         HttpResponseStatus.OK, Unpooled.WrappedBuffer(forgedResponseEncoded));
                 httpResponse.Headers().Set(HttpHeaderNames.CONTENT_TYPE, "application/ocsp-response");
                 httpResponse.Headers().Set(HttpHeaderNames.CONTENT_LENGTH,
-                        httpResponse.Content.ReadableBytes);
+                        httpResponse.Content().ReadableBytes());
 
-                ctx.Pipeline.FireChannelRead(httpResponse);
+                ctx.Pipeline().FireChannelRead(httpResponse);
             });
             return Task.CompletedTask;
         }

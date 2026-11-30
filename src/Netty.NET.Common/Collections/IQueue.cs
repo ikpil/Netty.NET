@@ -2,7 +2,8 @@ namespace Netty.NET.Common.Collections;
 
 public interface IQueue<T>
 {
-    int Count { get; }
+    int Size();
+
     bool IsEmpty();
 
     bool TryRemove(T item);

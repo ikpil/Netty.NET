@@ -178,14 +178,14 @@ public class HAProxyMessageDecoder : ByteToMessageDecoder
      */
     private static int FindVersion(ByteBuf buffer)
     {
-        int n = buffer.ReadableBytes;
+        int n = buffer.ReadableBytes();
         // per spec, the version number is found in the 13th byte
         if (n < 13)
         {
             return -1;
         }
 
-        int idx = buffer.ReaderIndex;
+        int idx = buffer.ReaderIndex();
         return Match(BINARY_PREFIX, buffer, idx) ? buffer.GetByte(idx + BINARY_PREFIX_LENGTH) : 1;
     }
 
@@ -195,7 +195,7 @@ public class HAProxyMessageDecoder : ByteToMessageDecoder
      */
     private static int FindEndOfHeader(ByteBuf buffer)
     {
-        int n = buffer.ReadableBytes;
+        int n = buffer.ReadableBytes();
 
         // per spec, the 15th and 16th bytes contain the address length in bytes
         if (n < 16)
@@ -203,7 +203,7 @@ public class HAProxyMessageDecoder : ByteToMessageDecoder
             return -1;
         }
 
-        int offset = buffer.ReaderIndex + 14;
+        int offset = buffer.ReaderIndex() + 14;
 
         // the total header length will be a fixed 16 byte sequence + the dynamic address information block
         int totalHeaderBytes = 16 + buffer.GetUnsignedShort(offset);
@@ -211,7 +211,7 @@ public class HAProxyMessageDecoder : ByteToMessageDecoder
         // ensure we actually have the full header available
         if (n >= totalHeaderBytes)
         {
-            return buffer.ReaderIndex + totalHeaderBytes;
+            return buffer.ReaderIndex() + totalHeaderBytes;
         }
         else
         {
@@ -225,9 +225,9 @@ public class HAProxyMessageDecoder : ByteToMessageDecoder
      */
     private static int FindEndOfLine(ByteBuf buffer)
     {
-        int n = buffer.WriterIndex;
+        int n = buffer.WriterIndex();
 
-        for (int i = buffer.ReaderIndex; i < n; i++)
+        for (int i = buffer.ReaderIndex(); i < n; i++)
         {
             byte b = buffer.GetByte(i);
             if (b == '\r' && i < n - 1 && buffer.GetByte(i + 1) == '\n')
@@ -252,7 +252,7 @@ public class HAProxyMessageDecoder : ByteToMessageDecoder
 
         if (finished)
         {
-            ctx.Pipeline.Remove(this);
+            ctx.Pipeline().Remove(this);
         }
     }
 
@@ -385,12 +385,12 @@ public class HAProxyMessageDecoder : ByteToMessageDecoder
      */
     public static ProtocolDetectionResult<HAProxyProtocolVersion> DetectProtocol(ByteBuf buffer)
     {
-        if (buffer.ReadableBytes < 12)
+        if (buffer.ReadableBytes() < 12)
         {
             return ProtocolDetectionResult<HAProxyProtocolVersion>.NeedsMoreData();
         }
 
-        int idx = buffer.ReaderIndex;
+        int idx = buffer.ReaderIndex();
 
         if (Match(BINARY_PREFIX, buffer, idx))
         {
@@ -451,10 +451,10 @@ public class HAProxyMessageDecoder : ByteToMessageDecoder
             {
                 if (eoh >= 0)
                 {
-                    int length = eoh - buffer.ReaderIndex;
+                    int length = eoh - buffer.ReaderIndex();
                     if (length > maxHeaderSize)
                     {
-                        buffer.ReaderIndex = eoh + DelimiterLength(buffer, eoh);
+                        buffer.ReaderIndex(eoh + DelimiterLength(buffer, eoh));
                         decoder.FailOverLimit(ctx, length);
                         return null;
                     }
@@ -465,7 +465,7 @@ public class HAProxyMessageDecoder : ByteToMessageDecoder
                 }
                 else
                 {
-                    int length = buffer.ReadableBytes;
+                    int length = buffer.ReadableBytes();
                     if (length > maxHeaderSize)
                     {
                         decoder.discardedBytes = length;
@@ -485,8 +485,8 @@ public class HAProxyMessageDecoder : ByteToMessageDecoder
             {
                 if (eoh >= 0)
                 {
-                    int length = decoder.discardedBytes + eoh - buffer.ReaderIndex;
-                    buffer.ReaderIndex = eoh + DelimiterLength(buffer, eoh);
+                    int length = decoder.discardedBytes + eoh - buffer.ReaderIndex();
+                    buffer.ReaderIndex(eoh + DelimiterLength(buffer, eoh));
                     decoder.discardedBytes = 0;
                     decoder.discarding = false;
 
@@ -497,8 +497,8 @@ public class HAProxyMessageDecoder : ByteToMessageDecoder
                 }
                 else
                 {
-                    decoder.discardedBytes += buffer.ReadableBytes;
-                    buffer.SkipBytes(buffer.ReadableBytes);
+                    decoder.discardedBytes += buffer.ReadableBytes();
+                    buffer.SkipBytes(buffer.ReadableBytes());
                 }
 
                 return null;

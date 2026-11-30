@@ -24,7 +24,7 @@ public class SocketConfigurationContractTest
     {
         using var socket = NewSocket(family);
         var channel = new NioServerSocketChannel(socket);
-        var config = channel.Config;
+        var config = channel.Config();
         var options = config.GetOptions();
         Assert.Equal(NetUtil.SOMAXCONN, Get(config, ChannelOption.SO_BACKLOG));
         Assert.Contains(ChannelOption.SO_RCVBUF, options.Keys);
@@ -47,7 +47,7 @@ public class SocketConfigurationContractTest
     {
         using var socket = NewSocket(family);
         var channel = new NioSocketChannel(socket);
-        var config = channel.Config;
+        var config = channel.Config();
         var options = config.GetOptions();
         Assert.True(Get(config, ChannelOption.TCP_NODELAY));
         Assert.False(Get(config, ChannelOption.ALLOW_HALF_CLOSURE));
@@ -68,7 +68,7 @@ public class SocketConfigurationContractTest
         DomainSocketSourceTest.RequireDomainSockets();
         using var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
         IChannel channel = listener ? new NioServerDomainSocketChannel(socket) : new NioDomainSocketChannel(socket);
-        var config = channel.Config;
+        var config = channel.Config();
         Assert.Contains(ChannelOption.SO_RCVBUF, config.GetOptions().Keys);
         AssertUnsupported(config, ChannelOption.TCP_NODELAY, true);
         AssertUnsupported(config, ChannelOption.SO_REUSEADDR, true);
@@ -104,7 +104,7 @@ public class SocketConfigurationContractTest
         using var socket = domain ? new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified)
             : NewSocket(AddressFamily.InterNetwork);
         IChannel channel = domain ? new NioServerDomainSocketChannel(socket) : new NioServerSocketChannel(socket);
-        var config = channel.Config;
+        var config = channel.Config();
         Assert.Equal(NetUtil.SOMAXCONN, Get(config, ChannelOption.SO_BACKLOG));
         Assert.Throws<ArgumentOutOfRangeException>(() => config.SetOption(ChannelOption.SO_BACKLOG, -1));
         Assert.Equal(NetUtil.SOMAXCONN, Get(config, ChannelOption.SO_BACKLOG));
@@ -124,7 +124,7 @@ public class SocketConfigurationContractTest
     {
         using var socket = NewSocket(AddressFamily.InterNetwork);
         IChannel channel = listener ? new NioServerSocketChannel(socket) : new NioSocketChannel(socket);
-        var config = channel.Config;
+        var config = channel.Config();
         socket.Dispose();
 
         if (listener)
@@ -160,11 +160,11 @@ public class SocketConfigurationContractTest
                 .ChildOption(ChannelOption.TCP_NODELAY, noDelay).ChildHandler(new ActiveHandler(accepted))
                 .BindAsync(new IPEndPoint(IPAddress.Loopback, 0), token);
             using var client = NewSocket(AddressFamily.InterNetwork);
-            await client.ConnectAsync(server.LocalAddress, token);
+            await client.ConnectAsync(server.LocalAddress(), token);
             var child = await accepted.Task.WaitAsync(token);
-            Assert.Equal(noDelay, Get(child.Config, ChannelOption.TCP_NODELAY));
-            Assert.Equal(noDelay, child.Config.GetOptions()[ChannelOption.TCP_NODELAY]);
-            AssertUnsupported(child.Config, ChannelOption.SO_BACKLOG, 16);
+            Assert.Equal(noDelay, Get(child.Config(), ChannelOption.TCP_NODELAY));
+            Assert.Equal(noDelay, child.Config().GetOptions()[ChannelOption.TCP_NODELAY]);
+            AssertUnsupported(child.Config(), ChannelOption.SO_BACKLOG, 16);
         }
         finally
         {
@@ -187,13 +187,13 @@ public class SocketConfigurationContractTest
                 .Option(ChannelOption.SO_BACKLOG, 16).Option(ChannelOption.SO_REUSEADDR, true)
                 .ChildHandler(new ActiveHandler(accepted))
                 .BindAsync(new IPEndPoint(family == AddressFamily.InterNetwork ? IPAddress.Loopback : IPAddress.IPv6Loopback, 0), token);
-            Assert.Equal(16, Get(server.Config, ChannelOption.SO_BACKLOG));
-            Assert.True(Get(server.Config, ChannelOption.SO_REUSEADDR));
+            Assert.Equal(16, Get(server.Config(), ChannelOption.SO_BACKLOG));
+            Assert.True(Get(server.Config(), ChannelOption.SO_REUSEADDR));
             using var client = NewSocket(family);
-            await client.ConnectAsync(server.LocalAddress, token);
+            await client.ConnectAsync(server.LocalAddress(), token);
             var child = await accepted.Task.WaitAsync(token);
-            Assert.Same(server, child.Parent);
-            Assert.True(Get(child.Config, ChannelOption.TCP_NODELAY));
+            Assert.Same(server, child.Parent());
+            Assert.True(Get(child.Config(), ChannelOption.TCP_NODELAY));
         }
         finally
         {
@@ -215,9 +215,9 @@ public class SocketConfigurationContractTest
             var server = await new ServerBootstrap().Group(group).ChannelFactory(() => new NativeOptionListener(noDelay))
                 .ChildHandler(new ActiveHandler(accepted)).BindAsync(new IPEndPoint(IPAddress.Loopback, 0), token);
             using var client = NewSocket(AddressFamily.InterNetwork);
-            await client.ConnectAsync(server.LocalAddress, token);
+            await client.ConnectAsync(server.LocalAddress(), token);
             var child = await accepted.Task.WaitAsync(token);
-            Assert.Equal(noDelay, Get(child.Config, ChannelOption.TCP_NODELAY));
+            Assert.Equal(noDelay, Get(child.Config(), ChannelOption.TCP_NODELAY));
         }
         finally
         {
@@ -231,7 +231,7 @@ public class SocketConfigurationContractTest
     public void LingerDisablesNegativeValuesAndClampsEnabledSeconds(AddressFamily family)
     {
         using var socket = NewSocket(family);
-        var config = new NioSocketChannel(socket).Config;
+        var config = new NioSocketChannel(socket).Config();
 
         foreach (int value in new[] { 0, 2, 65535, 65536, int.MaxValue, -1, int.MinValue })
         {
@@ -251,7 +251,7 @@ public class SocketConfigurationContractTest
     {
         using var socket = NewSocket(family);
         IChannel channel = listener ? new NioServerSocketChannel(socket) : new NioSocketChannel(socket);
-        var config = channel.Config;
+        var config = channel.Config();
 
         foreach (var option in listener ? new[] { ChannelOption.SO_RCVBUF } : new[] { ChannelOption.SO_RCVBUF, ChannelOption.SO_SNDBUF })
         {
@@ -274,7 +274,7 @@ public class SocketConfigurationContractTest
     public void InvalidTrafficClassesFailBeforeChangingTheNativeSocket(AddressFamily family)
     {
         using var socket = NewSocket(family);
-        var config = new NioSocketChannel(socket).Config;
+        var config = new NioSocketChannel(socket).Config();
         int before = Get(config, ChannelOption.IP_TOS);
 
         foreach (int value in new[] { int.MinValue, -1, 256, int.MaxValue })
@@ -302,7 +302,7 @@ public class SocketConfigurationContractTest
             socket.DualMode = dualMode;
         }
 
-        var config = new NioSocketChannel(socket).Config;
+        var config = new NioSocketChannel(socket).Config();
 
         foreach (int value in new[] { 0x28, 0xb8, 0 })
         {
@@ -340,9 +340,9 @@ public class SocketConfigurationContractTest
     {
         using var socket = NewSocket(family);
         var channel = new NioSocketChannel(socket);
-        var config = Assert.IsType<DefaultSocketChannelConfig>(channel.Config);
-        Assert.IsAssignableFrom<IDuplexChannelConfig>(channel.Config);
-        Assert.False(channel.Config is IServerSocketChannelConfig);
+        var config = Assert.IsType<DefaultSocketChannelConfig>(channel.Config());
+        Assert.IsAssignableFrom<IDuplexChannelConfig>(channel.Config());
+        Assert.False(channel.Config() is IServerSocketChannelConfig);
 
         Assert.Same(config, config.SetTcpNoDelay(false));
         Assert.False(config.IsTcpNoDelay());
@@ -421,8 +421,8 @@ public class SocketConfigurationContractTest
     {
         using var socket = NewSocket(family);
         var channel = new NioServerSocketChannel(socket);
-        var config = Assert.IsType<DefaultServerSocketChannelConfig>(channel.Config);
-        Assert.False(channel.Config is ISocketChannelConfig);
+        var config = Assert.IsType<DefaultServerSocketChannelConfig>(channel.Config());
+        Assert.False(channel.Config() is ISocketChannelConfig);
 
         Assert.Equal(NetUtil.SOMAXCONN, config.GetBacklog());
         Assert.Same(config, config.SetBacklog(32));
@@ -459,7 +459,7 @@ public class SocketConfigurationContractTest
 
         if (listener)
         {
-            var config = Assert.IsType<DefaultServerSocketChannelConfig>(new NioServerDomainSocketChannel(socket).Config);
+            var config = Assert.IsType<DefaultServerSocketChannelConfig>(new NioServerDomainSocketChannel(socket).Config());
             Assert.Equal(NetUtil.SOMAXCONN, config.GetBacklog());
             Assert.Same(config, config.SetBacklog(8));
             Assert.Equal(8, Get(config, ChannelOption.SO_BACKLOG));
@@ -468,7 +468,7 @@ public class SocketConfigurationContractTest
         }
         else
         {
-            var config = Assert.IsType<DefaultSocketChannelConfig>(new NioDomainSocketChannel(socket).Config);
+            var config = Assert.IsType<DefaultSocketChannelConfig>(new NioDomainSocketChannel(socket).Config());
             Assert.Same(config, config.SetAllowHalfClosure(true));
             Assert.True(Get(config, ChannelOption.ALLOW_HALF_CLOSURE));
             Assert.Equal(socket.SendBufferSize, config.GetSendBufferSize());
@@ -512,7 +512,7 @@ public class SocketConfigurationContractTest
     {
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            accepted.TrySetResult(ctx.Channel);
+            accepted.TrySetResult(ctx.Channel());
             ctx.FireChannelActive();
         }
     }

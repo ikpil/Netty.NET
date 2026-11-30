@@ -41,12 +41,12 @@ public class HexDumpProxyFrontendHandler : ChannelInboundHandlerAdapter
 
     public override void ChannelActive(IChannelHandlerContext ctx)
     {
-        IChannel inboundChannel = ctx.Channel;
+        IChannel inboundChannel = ctx.Channel();
 
         // Start the connection attempt.
         Bootstrap b = new Bootstrap();
-        ReflectiveChannelFactory<IChannel> channelClass = new ReflectiveChannelFactory<IChannel>(ctx.Channel.GetType());
-        b.Group(inboundChannel.EventLoop)
+        ReflectiveChannelFactory<IChannel> channelClass = new ReflectiveChannelFactory<IChannel>(ctx.Channel().GetType());
+        b.Group(inboundChannel.EventLoop())
          .ChannelFactory(() => outboundChannel = channelClass.NewChannel())
          .Handler(new HexDumpProxyBackendHandler(inboundChannel))
          .Option(ChannelOption.AUTO_READ, false);
@@ -64,12 +64,12 @@ public class HexDumpProxyFrontendHandler : ChannelInboundHandlerAdapter
                 _ = inboundChannel.CloseAsync();
             }
         }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-            new EventExecutorTaskScheduler(() => inboundChannel.EventLoop));
+            new EventExecutorTaskScheduler(() => inboundChannel.EventLoop()));
     }
 
     public override void ChannelRead(IChannelHandlerContext ctx, object msg)
     {
-        if (outboundChannel.IsActive)
+        if (outboundChannel.IsActive())
         {
             _ = outboundChannel.WriteAndFlushAsync(msg).ContinueWith(future =>
             {
@@ -83,7 +83,7 @@ public class HexDumpProxyFrontendHandler : ChannelInboundHandlerAdapter
                     _ = ctx.CloseAsync();
                 }
             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => outboundChannel.EventLoop));
+                new EventExecutorTaskScheduler(() => outboundChannel.EventLoop()));
         }
     }
 
@@ -98,7 +98,7 @@ public class HexDumpProxyFrontendHandler : ChannelInboundHandlerAdapter
     public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
     {
         Console.Error.WriteLine(cause);
-        CloseOnFlush(ctx.Channel);
+        CloseOnFlush(ctx.Channel());
     }
 
     /**
@@ -106,10 +106,10 @@ public class HexDumpProxyFrontendHandler : ChannelInboundHandlerAdapter
      */
     internal static void CloseOnFlush(IChannel ch)
     {
-        if (ch.IsActive)
+        if (ch.IsActive())
         {
             _ = ch.WriteAndFlushAsync(Unpooled.EmptyBuffer).ContinueWith(_ => ch.CloseAsync(), CancellationToken.None,
-                TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => ch.EventLoop));
+                TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => ch.EventLoop()));
         }
     }
 }

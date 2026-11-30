@@ -28,12 +28,12 @@ public abstract class AbstractPooledByteBufTest : AbstractContiguousByteBufTest
         ByteBuf buffer = Alloc(length, maxCapacity);
 
         // Testing if the writerIndex and readerIndex are correct when allocate and also after we reset the mark.
-        Assert.Equal(0, buffer.WriterIndex);
-        Assert.Equal(0, buffer.ReaderIndex);
+        Assert.Equal(0, buffer.WriterIndex());
+        Assert.Equal(0, buffer.ReaderIndex());
         buffer.ResetReaderIndex();
         buffer.ResetWriterIndex();
-        Assert.Equal(0, buffer.WriterIndex);
-        Assert.Equal(0, buffer.ReaderIndex);
+        Assert.Equal(0, buffer.WriterIndex());
+        Assert.Equal(0, buffer.ReaderIndex());
         return buffer;
     }
 
@@ -42,7 +42,7 @@ public abstract class AbstractPooledByteBufTest : AbstractContiguousByteBufTest
     {
         ByteBuf buf = NewBuffer(1, 10);
         buf.EnsureWritable(3);
-        Assert.True(buf.WritableBytes >= 3);
+        Assert.True(buf.WritableBytes() >= 3);
         buf.Release();
     }
 
@@ -70,30 +70,30 @@ public abstract class AbstractPooledByteBufTest : AbstractContiguousByteBufTest
     public virtual void TestMaxFastWritableBytes()
     {
         ByteBuf buffer = NewBuffer(150, 500);
-        buffer.WriterIndex = 100;
-        Assert.Equal(50, buffer.WritableBytes);
-        Assert.Equal(150, buffer.Capacity);
-        Assert.Equal(500, buffer.MaxCapacity);
-        Assert.Equal(400, buffer.MaxWritableBytes);
+        buffer.WriterIndex(100);
+        Assert.Equal(50, buffer.WritableBytes());
+        Assert.Equal(150, buffer.Capacity());
+        Assert.Equal(500, buffer.MaxCapacity());
+        Assert.Equal(400, buffer.MaxWritableBytes());
 
         int chunkSize = PooledByteBuf(buffer).Allocation.ReservedLength;
         Assert.True(chunkSize >= 150);
         int remainingInAlloc = Math.Min(chunkSize - 100, 400);
-        Assert.Equal(remainingInAlloc, buffer.MaxFastWritableBytes);
+        Assert.Equal(remainingInAlloc, buffer.MaxFastWritableBytes());
 
         // write up to max, chunk alloc should not change (same handle)
         long handleBefore = PooledByteBuf(buffer).Allocation.Handle;
         buffer.WriteBytes(new byte[remainingInAlloc]);
         Assert.Equal(handleBefore, PooledByteBuf(buffer).Allocation.Handle);
 
-        Assert.Equal(0, buffer.MaxFastWritableBytes);
+        Assert.Equal(0, buffer.MaxFastWritableBytes());
         // writing one more should trigger a reallocation (new handle)
         buffer.WriteByte(7);
         Assert.NotEqual(handleBefore, PooledByteBuf(buffer).Allocation.Handle);
 
         // should not exceed maxCapacity even if chunk alloc does
-        buffer.Capacity = 500;
-        Assert.Equal(500 - buffer.WriterIndex, buffer.MaxFastWritableBytes);
+        buffer.Capacity(500);
+        Assert.Equal(500 - buffer.WriterIndex(), buffer.MaxFastWritableBytes());
         buffer.Release();
     }
 
@@ -112,10 +112,10 @@ public abstract class AbstractPooledByteBufTest : AbstractContiguousByteBufTest
     public virtual void TestEnsureWritableDoesntGrowTooMuch()
     {
         ByteBuf buffer = NewBuffer(150, 500);
-        buffer.WriterIndex = 100;
+        buffer.WriterIndex(100);
 
-        Assert.Equal(50, buffer.WritableBytes);
-        int fastWritable = buffer.MaxFastWritableBytes;
+        Assert.Equal(50, buffer.WritableBytes());
+        int fastWritable = buffer.MaxFastWritableBytes();
         Assert.True(fastWritable > 50);
 
         long handleBefore = PooledByteBuf(buffer).Allocation.Handle;
@@ -124,8 +124,8 @@ public abstract class AbstractPooledByteBufTest : AbstractContiguousByteBufTest
         // (should grow precisely the specified amount)
         buffer.EnsureWritable(fastWritable);
         Assert.Equal(handleBefore, PooledByteBuf(buffer).Allocation.Handle);
-        Assert.Equal(100 + fastWritable, buffer.Capacity);
-        Assert.Equal(buffer.WritableBytes, buffer.MaxFastWritableBytes);
+        Assert.Equal(100 + fastWritable, buffer.Capacity());
+        Assert.Equal(buffer.WritableBytes(), buffer.MaxFastWritableBytes());
         buffer.Release();
     }
 
@@ -133,7 +133,7 @@ public abstract class AbstractPooledByteBufTest : AbstractContiguousByteBufTest
     public void TestIsContiguous()
     {
         ByteBuf buf = NewBuffer(4);
-        Assert.True(buf.IsContiguous);
+        Assert.True(buf.IsContiguous());
         buf.Release();
     }
 
@@ -142,12 +142,12 @@ public abstract class AbstractPooledByteBufTest : AbstractContiguousByteBufTest
     {
         ByteBuf a = NewBuffer(16384);
         ByteBuf b = NewBuffer(65536);
-        a.SetByte(a.Capacity - 1, 1);
+        a.SetByte(a.Capacity() - 1, 1);
         b.SetByte(0, 2);
 
         try
         {
-            Assert.Equal(1, a.GetByte(a.Capacity - 1));
+            Assert.Equal(1, a.GetByte(a.Capacity() - 1));
         }
         finally
         {
@@ -170,7 +170,12 @@ public abstract class AbstractPooledByteBufTest : AbstractContiguousByteBufTest
             var sizes = new SizeClasses(1 << shifts, shifts, 1 << (shifts + order), alignment);
             Arena = direct ? new PoolDirectArena(this, sizes, Native) : new PoolHeapArena(this, sizes);
         }
-        public override bool IsDirectBufferPooled => _direct;
+
+        public override bool IsDirectBufferPooled()
+        {
+            return _direct;
+        }
+
         protected override ByteBuf NewHeapBuffer(int initialCapacity, int maxCapacity)
         {
             return _direct ? new UnpooledHeapByteBuf(this, initialCapacity, maxCapacity)

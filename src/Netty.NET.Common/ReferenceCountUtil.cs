@@ -173,7 +173,7 @@ public static class ReferenceCountUtil
      */
     public static int GetReferenceCount(object msg)
     {
-        return msg is IReferenceCounted reference ? reference.RefCnt : -1;
+        return msg is IReferenceCounted reference ? reference.RefCnt() : -1;
     }
     /**
      * Releases the objects when the thread that called {@link #releaseLater(Object)} has been terminated.
@@ -201,7 +201,7 @@ public static class ReferenceCountUtil
 
         public override string ToString()
         {
-            return StringUtil.SimpleClassName(obj) + ".release(" + decrement.ToString(CultureInfo.InvariantCulture) + ") refCnt: " + obj.RefCnt.ToString(CultureInfo.InvariantCulture);
+            return StringUtil.SimpleClassName(obj) + ".release(" + decrement.ToString(CultureInfo.InvariantCulture) + ") refCnt: " + obj.RefCnt().ToString(CultureInfo.InvariantCulture);
         }
     }
 }

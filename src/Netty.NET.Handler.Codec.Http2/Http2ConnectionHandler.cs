@@ -335,7 +335,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
         {
             try
             {
-                if (ctx.Channel.IsActive && ReadClientPrefaceString(@in) && VerifyFirstFrameIsSettings(@in))
+                if (ctx.Channel().IsActive() && ReadClientPrefaceString(@in) && VerifyFirstFrameIsSettings(@in))
                 {
                     // After the preface is read, it is time to hand over control to the post initialized decoder.
                     handler.byteDecoder = new FrameDecoder(handler);
@@ -347,7 +347,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
                 if (handler.byteDecoder != null)
                 {
                     // Skip all bytes before we report the exception as
-                    @in.SkipBytes(@in.ReadableBytes);
+                    @in.SkipBytes(@in.ReadableBytes());
                 }
 
                 handler.OnError(ctx, false, e);
@@ -399,25 +399,25 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
                 return true;
             }
 
-            int prefaceRemaining = clientPrefaceString.ReadableBytes;
-            int bytesRead = Math.Min(@in.ReadableBytes, prefaceRemaining);
+            int prefaceRemaining = clientPrefaceString.ReadableBytes();
+            int bytesRead = Math.Min(@in.ReadableBytes(), prefaceRemaining);
 
             // If the input so far doesn't match the preface, break the connection.
-            if (bytesRead == 0 || !ByteBufUtil.Equals(@in, @in.ReaderIndex,
-                                                      clientPrefaceString, clientPrefaceString.ReaderIndex,
+            if (bytesRead == 0 || !ByteBufUtil.Equals(@in, @in.ReaderIndex(),
+                                                      clientPrefaceString, clientPrefaceString.ReaderIndex(),
                                                       bytesRead))
             {
                 int maxSearch = 1024; // picked because 512 is too little, and 2048 too much
                 int http1Index =
-                    ByteBufUtil.IndexOf(HTTP_1_X_BUF, @in.Slice(@in.ReaderIndex, Math.Min(@in.ReadableBytes, maxSearch)));
+                    ByteBufUtil.IndexOf(HTTP_1_X_BUF, @in.Slice(@in.ReaderIndex(), Math.Min(@in.ReadableBytes(), maxSearch)));
                 if (http1Index != -1)
                 {
-                    string chunk = @in.ToString(@in.ReaderIndex, http1Index - @in.ReaderIndex, Encoding.ASCII);
+                    string chunk = @in.ToString(@in.ReaderIndex(), http1Index - @in.ReaderIndex(), Encoding.ASCII);
                     throw ConnectionError(PROTOCOL_ERROR, "Unexpected HTTP/1.x request: %s", chunk);
                 }
 
-                string receivedBytes = HexDump(@in, @in.ReaderIndex,
-                                               Math.Min(@in.ReadableBytes, clientPrefaceString.ReadableBytes));
+                string receivedBytes = HexDump(@in, @in.ReaderIndex(),
+                                               Math.Min(@in.ReadableBytes(), clientPrefaceString.ReadableBytes()));
                 throw ConnectionError(PROTOCOL_ERROR, "HTTP/2 client preface string missing or corrupt. " +
                                                       "Hex dump for received bytes: %s", receivedBytes);
             }
@@ -446,26 +446,26 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
          */
         private static bool VerifyFirstFrameIsSettings(ByteBuf @in)
         {
-            if (@in.ReadableBytes < 5)
+            if (@in.ReadableBytes() < 5)
             {
                 // Need more data before we can see the frame type for the first frame.
                 return false;
             }
 
-            short frameType = @in.GetByte(@in.ReaderIndex + 3);
+            short frameType = @in.GetByte(@in.ReaderIndex() + 3);
             if (frameType != Http2FrameTypes.SETTINGS)
             {
                 throw ConnectionError(PROTOCOL_ERROR, "First received frame was not SETTINGS. " +
                                                       "Hex dump for first 5 bytes: %s",
-                                      HexDump(@in, @in.ReaderIndex, 5));
+                                      HexDump(@in, @in.ReaderIndex(), 5));
             }
 
-            short flags = @in.GetByte(@in.ReaderIndex + 4);
+            short flags = @in.GetByte(@in.ReaderIndex() + 4);
             if ((flags & Http2Flags.ACK) != 0)
             {
                 throw ConnectionError(PROTOCOL_ERROR, "First received frame was SETTINGS frame but had ACK flag set. " +
                         "Hex dump for first 5 bytes: %s",
-                        HexDump(@in, @in.ReaderIndex, 5));
+                        HexDump(@in, @in.ReaderIndex(), 5));
             }
 
             return true;
@@ -476,7 +476,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
          */
         public override void SendPrefaceIfNeeded(IChannelHandlerContext ctx)
         {
-            if (prefaceSent || !ctx.Channel.IsActive)
+            if (prefaceSent || !ctx.Channel().IsActive())
             {
                 return;
             }
@@ -605,7 +605,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
             // Only flush on a writability change if the flow controller has frames queued. A toggle with
             // nothing to write (e.g. SslHandler during setup) must not flush, or the flush -> writability ->
             // flush cycle livelocks (#17256).
-            if (ctx.Channel.IsWritable && HasPendingData())
+            if (ctx.Channel().IsWritable() && HasPendingData())
             {
                 Flush(ctx);
             }
@@ -660,7 +660,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
 
         TaskCompletionSource promise = NewPromise();
         // Avoid NotYetConnectedException and avoid sending before connection preface
-        if (!ctx.Channel.IsActive || !PrefaceSent())
+        if (!ctx.Channel().IsActive() || !PrefaceSent())
         {
             return Close(ctx, promise);
         }
@@ -762,7 +762,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
         // Ensure we never stale the HTTP/2 Channel. Flow-control is enforced by HTTP/2.
         //
         // See https://tools.ietf.org/html/rfc7540#section-5.2.2
-        if (!ctx.Channel.Config.IsAutoRead())
+        if (!ctx.Channel().Config().IsAutoRead())
         {
             ctx.Read();
         }
@@ -795,7 +795,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
      */
     public virtual void CloseStreamLocal(IHttp2Stream stream, Task future)
     {
-        IHttp2Stream.State state = stream.StreamState;
+        IHttp2Stream.State state = stream.StreamState();
         if (state == IHttp2Stream.State.HALF_CLOSED_LOCAL || state == IHttp2Stream.State.OPEN)
         {
             stream.CloseLocalSide();
@@ -815,7 +815,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
      */
     public virtual void CloseStreamRemote(IHttp2Stream stream, Task future)
     {
-        IHttp2Stream.State state = stream.StreamState;
+        IHttp2Stream.State state = stream.StreamState();
         if (state == IHttp2Stream.State.HALF_CLOSED_REMOTE || state == IHttp2Stream.State.OPEN)
         {
             stream.CloseRemoteSide();
@@ -913,7 +913,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
         TaskCompletionSource promise = NewPromise();
         Task future = GoAwayAsync(ctx, http2Ex, NewPromise());
 
-        if (http2Ex.ShutdownBehavior == Http2Exception.ShutdownHint.GRACEFUL_SHUTDOWN)
+        if (http2Ex.ShutdownBehavior() == Http2Exception.ShutdownHint.GRACEFUL_SHUTDOWN)
         {
             DoGracefulShutdown(ctx, future, promise);
         }
@@ -1061,7 +1061,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
 
         // If the remote peer is not aware of the steam, then we are not allowed to send a RST_STREAM
         // https://tools.ietf.org/html/rfc7540#section-6.4.
-        if (stream.StreamState == IHttp2Stream.State.IDLE ||
+        if (stream.StreamState() == IHttp2Stream.State.IDLE ||
             Connection().Local().Created(stream) && !stream.IsHeadersSent() && !stream.IsPushPromiseSent())
         {
             promise.SetResult();
@@ -1158,7 +1158,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
         long errorCode = cause != null ? cause.Error().Code() : NO_ERROR.Code();
         int lastKnownStream;
 
-        if (cause != null && cause.ShutdownBehavior == Http2Exception.ShutdownHint.HARD_SHUTDOWN)
+        if (cause != null && cause.ShutdownBehavior() == Http2Exception.ShutdownHint.HARD_SHUTDOWN)
         {
             // The hard shutdown could have been triggered during header processing, before updating
             // lastStreamCreated(). Specifically, any connection errors encountered by Http2FrameReader or HPACK
@@ -1222,7 +1222,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
                     {
                         logger.Debug("{} Sent GOAWAY: lastStreamId '{}', errorCode '{}', " +
                                      "debugData '{}'. Forcing shutdown of the connection.",
-                                     ctx.Channel, lastStreamId, errorCode, debugData.ToString(Encoding.UTF8));
+                                     ctx.Channel(), lastStreamId, errorCode, debugData.ToString(Encoding.UTF8));
                     }
 
                     _ = ctx.CloseAsync();
@@ -1234,7 +1234,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
                 {
                     logger.Debug("{} Sending GOAWAY failed: lastStreamId '{}', errorCode '{}', " +
                                  "debugData '{}'. Forcing shutdown of the connection.",
-                                 ctx.Channel, lastStreamId, errorCode, debugData.ToString(Encoding.UTF8), Cause(future));
+                                 ctx.Channel(), lastStreamId, errorCode, debugData.ToString(Encoding.UTF8), Cause(future));
                 }
 
                 _ = ctx.CloseAsync();
@@ -1252,7 +1252,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
     {
         if (!future.IsCompletedSuccessfully)
         {
-            _ = ctx.Channel.CloseAsync();
+            _ = ctx.Channel().CloseAsync();
         }
     }
 
@@ -1279,7 +1279,7 @@ public class Http2ConnectionHandler : ByteToMessageDecoder, IHttp2LifecycleManag
             this.ctx = ctx;
             this.promise = promise;
             timeoutTask = new CancellationTokenSource();
-            _ = ctx.Executor.ScheduleAsync(DoClose, timeout, timeoutTask.Token);
+            _ = ctx.Executor().ScheduleAsync(DoClose, timeout, timeoutTask.Token);
         }
 
         public void OperationComplete(Task sentGoAwayFuture)

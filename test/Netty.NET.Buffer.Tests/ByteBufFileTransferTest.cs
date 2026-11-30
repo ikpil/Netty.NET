@@ -91,17 +91,17 @@ public class ByteBufFileTransferTest
         try
         {
             Assert.Equal(4, await Read(source, async, file.Handle, 10, 4, Token));
-            Assert.Equal(4, source.ReaderIndex);
-            Assert.Equal(4, source.WriterIndex);
+            Assert.Equal(4, source.ReaderIndex());
+            Assert.Equal(4, source.WriterIndex());
             Assert.Equal(channelPosition, file.Stream.Position);
             Assert.Equal(4, await Write(target, async, file.Handle, 10, 4, Token));
-            Assert.Equal(4, target.WriterIndex);
-            Assert.Equal(0, target.ReaderIndex);
+            Assert.Equal(4, target.WriterIndex());
+            Assert.Equal(0, target.ReaderIndex());
             Assert.Equal(new byte[] { 97, 98, 99, 100 }, Bytes(target, 0, 4));
             Assert.Equal(channelPosition, file.Stream.Position);
             Assert.Equal(0, file.Stream.ReadByte()); // The next sequential read still starts at offset 7.
             Assert.False(file.Handle.IsClosed);
-            Assert.Equal(1, target.RefCnt);
+            Assert.Equal(1, target.RefCnt());
         }
         finally
         {
@@ -127,10 +127,10 @@ public class ByteBufFileTransferTest
             Assert.Equal(4, await Get(source, async, 0, file.Handle, 10, 4, Token));
             Assert.Equal(4, await Set(target, async, 2, file.Handle, 10, 4, Token));
             Assert.Equal(new byte[] { 97, 98, 99, 100 }, Bytes(target, 2, 4));
-            Assert.Equal(1, source.ReaderIndex);
-            Assert.Equal(4, source.WriterIndex);
-            Assert.Equal(1, target.ReaderIndex);
-            Assert.Equal(2, target.WriterIndex);
+            Assert.Equal(1, source.ReaderIndex());
+            Assert.Equal(4, source.WriterIndex());
+            Assert.Equal(1, target.ReaderIndex());
+            Assert.Equal(2, target.WriterIndex());
             Assert.Equal(channelPosition, file.Stream.Position);
             Assert.Equal(new byte[] { 97, 98, 99, 100 }, file.Bytes()[10..]);
         }
@@ -149,18 +149,18 @@ public class ByteBufFileTransferTest
         using var file = new TemporaryFile();
         RandomAccess.Write(file.Handle, new byte[] { 1, 2, 3 }, 0);
         ByteBuf b = Owner(kind);
-        b.WriterIndex = 2;
+        b.WriterIndex(2);
 
         try
         {
             Assert.Equal(2, await Write(b, async, file.Handle, 1, 30, Token));
-            Assert.True(b.Capacity >= 32);
-            Assert.Equal(4, b.WriterIndex);
+            Assert.True(b.Capacity() >= 32);
+            Assert.Equal(4, b.WriterIndex());
             Assert.Equal(new byte[] { 0, 0, 2, 3, 0, 0, 0, 0 }, Bytes(b, 0, 8));
             Assert.Equal(0, await Write(b, async, file.Handle, 3, 4, Token));
             Assert.Equal(0, await Set(b, async, 0, file.Handle, (long)int.MaxValue + 123, 4, Token));
-            Assert.Equal(4, b.WriterIndex);
-            Assert.Equal(0, b.ReaderIndex);
+            Assert.Equal(4, b.WriterIndex());
+            Assert.Equal(0, b.ReaderIndex());
             Assert.Equal(0, file.Stream.Position);
         }
         finally
@@ -191,7 +191,7 @@ public class ByteBufFileTransferTest
             await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Write(b, async, file.Handle, 0, 129, Token).AsTask());
             await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Read(b, async, file.Handle, 0, 1, Token).AsTask());
             await Assert.ThrowsAsync<ArgumentNullException>(() => Write(b, async, null, 0, 0, Token).AsTask());
-            Assert.Equal(8, b.Capacity);
+            Assert.Equal(8, b.Capacity());
             Assert.Equal(new byte[] { 9 }, file.Bytes());
         }
         finally
@@ -219,9 +219,9 @@ public class ByteBufFileTransferTest
             await Assert.ThrowsAsync<ObjectDisposedException>(() => Write(b, async, closed, 0, 30, Token).AsTask());
             await Assert.ThrowsAsync<ArgumentException>(() => Get(b, async, 0, invalid, 0, 0, Token).AsTask());
             await Assert.ThrowsAsync<ArgumentException>(() => Set(b, async, 0, invalid, 0, 0, Token).AsTask());
-            Assert.Equal(0, b.ReaderIndex);
-            Assert.Equal(1, b.WriterIndex);
-            Assert.Equal(8, b.Capacity);
+            Assert.Equal(0, b.ReaderIndex());
+            Assert.Equal(1, b.WriterIndex());
+            Assert.Equal(8, b.Capacity());
         }
         finally
         {
@@ -245,7 +245,7 @@ public class ByteBufFileTransferTest
             await Assert.ThrowsAsync<NotSupportedException>(() => Write(b, async, file.Handle, 0, 0, Token).AsTask());
             Assert.Equal(4, await Read(b, async, file.Handle, 2, 4, Token));
             Assert.Equal(new byte[] { 0, 0, 1, 2, 3, 4 }, file.Bytes());
-            Assert.Equal(4, b.ReaderIndex);
+            Assert.Equal(4, b.ReaderIndex());
         }
         finally
         {
@@ -289,10 +289,10 @@ public class ByteBufFileTransferTest
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => b.WriteBytesAsync(file.Handle, 0, 30, cts.Token).AsTask());
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => b.WriteBytesAsync(file.Handle, 0, 0, cts.Token).AsTask());
             await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => b.WriteBytesAsync(file.Handle, -1, 1, cts.Token).AsTask());
-            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => b.WriteBytesAsync(file.Handle, 0, b.MaxWritableBytes + 1, cts.Token).AsTask());
-            Assert.Equal(8, b.Capacity);
-            Assert.Equal(0, b.ReaderIndex);
-            Assert.Equal(1, b.WriterIndex);
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => b.WriteBytesAsync(file.Handle, 0, b.MaxWritableBytes() + 1, cts.Token).AsTask());
+            Assert.Equal(8, b.Capacity());
+            Assert.Equal(0, b.ReaderIndex());
+            Assert.Equal(1, b.WriterIndex());
             Assert.Equal(new byte[] { 9 }, Bytes(b, 0, 1));
             Assert.Equal(0, RandomAccess.GetLength(file.Handle));
         }
@@ -315,11 +315,11 @@ public class ByteBufFileTransferTest
         {
             Assert.Equal(4, await Write(slice, async, file.Handle, 0, 4, Token));
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, Bytes(b, 2, 4));
-            Assert.Equal(0, b.WriterIndex);
+            Assert.Equal(0, b.WriterIndex());
             ByteBuf wrapper = Unpooled.UnreleasableBuffer(b);
             Assert.Equal(4, await Write(wrapper, async, file.Handle, 0, 4, Token));
-            Assert.Equal(4, b.WriterIndex);
-            Assert.Equal(4, wrapper.WriterIndex);
+            Assert.Equal(4, b.WriterIndex());
+            Assert.Equal(4, wrapper.WriterIndex());
         }
         finally
         {
@@ -340,7 +340,7 @@ public class ByteBufFileTransferTest
         {
             await Assert.ThrowsAsync<NotSupportedException>(() => Write(b, async, file.Handle, 0, 4, Token).AsTask());
             Assert.Equal(new byte[] { 1, 2, 0, 0 }, Bytes(b, 0, 4));
-            Assert.Equal(0, b.WriterIndex);
+            Assert.Equal(0, b.WriterIndex());
             Assert.Equal(0, file.Stream.Position);
         }
         finally
@@ -362,11 +362,11 @@ public class ByteBufFileTransferTest
             {
                 ByteBuf view = b.Duplicate();
                 Assert.Equal(8, await view.ReadBytesAsync(file.Handle, i * 8L, 8, Token));
-                Assert.Equal(8, view.ReaderIndex);
+                Assert.Equal(8, view.ReaderIndex());
             }).ToArray();
             await Task.WhenAll(writes).WaitAsync(TimeSpan.FromSeconds(10), Token);
             Assert.Equal(7, file.Stream.Position);
-            Assert.Equal(0, b.ReaderIndex);
+            Assert.Equal(0, b.ReaderIndex());
             Assert.Equal(Enumerable.Range(0, 1024).Select(i => (byte)(i % 8 + 1)).ToArray(), file.Bytes());
         }
         finally
@@ -391,12 +391,12 @@ public class ByteBufFileTransferTest
         {
             Exception outputFailure = await Record.ExceptionAsync(() => Read(b, async, readOnly, 0, 2, Token).AsTask());
             Assert.True(outputFailure is IOException or UnauthorizedAccessException);
-            Assert.Equal(0, b.ReaderIndex);
+            Assert.Equal(0, b.ReaderIndex());
             Assert.Equal(new byte[] { 9 }, file.Bytes());
             Exception inputFailure = await Record.ExceptionAsync(() => Write(b, async, writeOnly, 0, 30, Token).AsTask());
             Assert.True(inputFailure is IOException or UnauthorizedAccessException);
-            Assert.Equal(2, b.WriterIndex);
-            Assert.True(b.Capacity >= 32);
+            Assert.Equal(2, b.WriterIndex());
+            Assert.True(b.Capacity() >= 32);
             Assert.Equal(new byte[] { 1, 2, 0, 0, 0, 0, 0, 0 }, Bytes(b, 0, 8));
             Assert.False(readOnly.IsClosed);
             Assert.False(writeOnly.IsClosed);

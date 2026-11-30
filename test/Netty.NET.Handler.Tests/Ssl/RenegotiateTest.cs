@@ -64,7 +64,7 @@ public abstract class RenegotiateTest
             bootstrap.Group(group).Channel<LocalChannel>()
                     .Handler(new ClientInitializer(clientContext, error, latch));
 
-            IChannel clientChannel = await bootstrap.ConnectAsync(channel.LocalAddress,
+            IChannel clientChannel = await bootstrap.ConnectAsync(channel.LocalAddress(),
                     TestContext.Current.CancellationToken);
             latch.Wait(TestContext.Current.CancellationToken);
             await clientChannel.CloseAsync(TestContext.Current.CancellationToken);
@@ -95,8 +95,8 @@ public abstract class RenegotiateTest
         {
             SslHandler handler = context.NewHandler(ch.Alloc());
             handler.SetHandshakeTimeoutMillis(0);
-            ch.Pipeline.AddLast(handler);
-            ch.Pipeline.AddLast(new RenegotiatingHandler(error, latch));
+            ch.Pipeline().AddLast(handler);
+            ch.Pipeline().AddLast(new RenegotiatingHandler(error, latch));
         }
     }
 
@@ -126,7 +126,7 @@ public abstract class RenegotiateTest
 
                 if (@event.IsSuccess())
                 {
-                    SslHandler handler = ctx.Pipeline.Get<SslHandler>();
+                    SslHandler handler = ctx.Pipeline().Get<SslHandler>();
 
                     renegotiate = true;
                     _ = handler.RenegotiateAsync().ContinueWith(future =>
@@ -168,8 +168,8 @@ public abstract class RenegotiateTest
         {
             SslHandler handler = clientContext.NewHandler(ch.Alloc());
             handler.SetHandshakeTimeoutMillis(0);
-            ch.Pipeline.AddLast(handler);
-            ch.Pipeline.AddLast(new ClientHandshakeHandler(error, latch));
+            ch.Pipeline().AddLast(handler);
+            ch.Pipeline().AddLast(new ClientHandshakeHandler(error, latch));
         }
     }
 

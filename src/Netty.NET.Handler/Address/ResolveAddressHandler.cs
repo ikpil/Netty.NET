@@ -54,7 +54,7 @@ public class ResolveAddressHandler<T> : ChannelOutboundHandlerAdapter where T : 
     public override Task ConnectAsync(IChannelHandlerContext ctx, EndPoint remoteAddress,
                                       EndPoint localAddress, CancellationToken cancellationToken)
     {
-        IAddressResolver<T> resolver = resolverGroup.GetResolver(ctx.Executor);
+        IAddressResolver<T> resolver = resolverGroup.GetResolver(ctx.Executor());
         if (resolver.IsSupported(remoteAddress) && !resolver.IsResolved(remoteAddress))
         {
             TaskCompletionSource promise = new TaskCompletionSource();
@@ -71,14 +71,14 @@ public class ResolveAddressHandler<T> : ChannelOutboundHandlerAdapter where T : 
                             CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
                 }
 
-                ctx.Pipeline.Remove(this);
+                ctx.Pipeline().Remove(this);
             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             return promise.Task;
         }
         else
         {
             Task future = ctx.ConnectAsync(remoteAddress, localAddress, cancellationToken);
-            ctx.Pipeline.Remove(this);
+            ctx.Pipeline().Remove(this);
             return future;
         }
     }

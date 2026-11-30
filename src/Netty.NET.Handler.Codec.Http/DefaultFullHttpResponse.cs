@@ -87,9 +87,15 @@ public class DefaultFullHttpResponse : DefaultHttpResponse, IFullHttpResponse
         return trailingHeaders;
     }
 
-    public virtual ByteBuf Content => content;
+    public virtual ByteBuf Content()
+    {
+        return content;
+    }
 
-    public virtual int RefCnt => content.RefCnt;
+    public virtual int RefCnt()
+    {
+        return content.RefCnt();
+    }
 
     public virtual IFullHttpResponse Retain()
     {
@@ -139,17 +145,17 @@ public class DefaultFullHttpResponse : DefaultHttpResponse, IFullHttpResponse
 
     public virtual IFullHttpResponse Copy()
     {
-        return Replace(Content.Copy());
+        return Replace(Content().Copy());
     }
 
     public virtual IFullHttpResponse Duplicate()
     {
-        return Replace(Content.Duplicate());
+        return Replace(Content().Duplicate());
     }
 
     public virtual IFullHttpResponse RetainedDuplicate()
     {
-        return Replace(Content.RetainedDuplicate());
+        return Replace(Content().RetainedDuplicate());
     }
 
     public virtual IFullHttpResponse Replace(ByteBuf content)
@@ -165,11 +171,11 @@ public class DefaultFullHttpResponse : DefaultHttpResponse, IFullHttpResponse
         int hash = this.hash;
         if (hash == 0)
         {
-            if (ByteBufUtil.IsAccessible(Content))
+            if (ByteBufUtil.IsAccessible(Content()))
             {
                 try
                 {
-                    hash = 31 + Content.GetHashCode();
+                    hash = 31 + Content().GetHashCode();
                 }
                 catch (IllegalReferenceCountException)
                 {
@@ -200,7 +206,7 @@ public class DefaultFullHttpResponse : DefaultHttpResponse, IFullHttpResponse
         DefaultFullHttpResponse other = (DefaultFullHttpResponse) o;
 
         return base.Equals(other) &&
-               Content.Equals(other.Content) &&
+               Content().Equals(other.Content()) &&
                TrailingHeaders().Equals(other.TrailingHeaders());
     }
 

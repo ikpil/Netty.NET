@@ -102,7 +102,7 @@ public class HpackDecoderTest
     {
         byte[] input = {(byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0x07};
         ByteBuf @in = Unpooled.WrappedBuffer(input);
-        int readerIndex = @in.ReaderIndex;
+        int readerIndex = @in.ReaderIndex();
 
         try
         {
@@ -113,7 +113,7 @@ public class HpackDecoderTest
         }
         finally
         {
-            Assert.Equal(readerIndex, @in.ReaderIndex);
+            Assert.Equal(readerIndex, @in.ReaderIndex());
             @in.Release();
         }
     }
@@ -123,7 +123,7 @@ public class HpackDecoderTest
     {
         byte[] input = {(byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0x08};
         ByteBuf @in = Unpooled.WrappedBuffer(input);
-        int readerIndex = @in.ReaderIndex;
+        int readerIndex = @in.ReaderIndex();
 
         try
         {
@@ -134,7 +134,7 @@ public class HpackDecoderTest
         }
         finally
         {
-            Assert.Equal(readerIndex, @in.ReaderIndex);
+            Assert.Equal(readerIndex, @in.ReaderIndex());
             @in.Release();
         }
     }
@@ -162,7 +162,7 @@ public class HpackDecoderTest
         byte[] input = {(byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF,
                         (byte) 0xFF, (byte) 0xFF};
         ByteBuf @in = Unpooled.WrappedBuffer(input);
-        int readerIndex = @in.ReaderIndex;
+        int readerIndex = @in.ReaderIndex();
 
         try
         {
@@ -173,7 +173,7 @@ public class HpackDecoderTest
         }
         finally
         {
-            Assert.Equal(readerIndex, @in.ReaderIndex);
+            Assert.Equal(readerIndex, @in.ReaderIndex());
             @in.Release();
         }
     }
@@ -184,7 +184,7 @@ public class HpackDecoderTest
         byte[] input = {(byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF,
                         (byte) 0xFF, (byte) 0x7F};
         ByteBuf @in = Unpooled.WrappedBuffer(input);
-        int readerIndex = @in.ReaderIndex;
+        int readerIndex = @in.ReaderIndex();
 
         try
         {
@@ -195,7 +195,7 @@ public class HpackDecoderTest
         }
         finally
         {
-            Assert.Equal(readerIndex, @in.ReaderIndex);
+            Assert.Equal(readerIndex, @in.ReaderIndex());
             @in.Release();
         }
     }
@@ -321,7 +321,7 @@ public class HpackDecoderTest
 
         try
         {
-            Assert.Equal(2, @in.ReadableBytes);
+            Assert.Equal(2, @in.ReadableBytes());
             Assert.ThrowsAny<Http2Exception>(() =>
             {
                 hpackDecoder.Decode(0, @in, mockHeaders.Object, true);

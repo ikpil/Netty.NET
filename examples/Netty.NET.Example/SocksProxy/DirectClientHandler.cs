@@ -34,8 +34,8 @@ public sealed class DirectClientHandler : ChannelInboundHandlerAdapter
 
     public override void ChannelActive(IChannelHandlerContext ctx)
     {
-        ctx.Pipeline.Remove(this);
-        promise.SetResult(ctx.Channel);
+        ctx.Pipeline().Remove(this);
+        promise.SetResult(ctx.Channel());
     }
 
     public override void ExceptionCaught(IChannelHandlerContext ctx, Exception throwable)

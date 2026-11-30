@@ -104,7 +104,7 @@ public class SocksCmdRequestDecoder : ReplayingDecoder<SocksCmdRequestDecoder.St
             }
         }
 
-        ctx.Pipeline.Remove(this);
+        ctx.Pipeline().Remove(this);
     }
 
     [UnstableApi]

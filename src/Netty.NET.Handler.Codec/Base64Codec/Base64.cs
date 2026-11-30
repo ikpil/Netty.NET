@@ -98,8 +98,8 @@ public static class Base64
     {
         ObjectUtil.CheckNotNull(src, "src");
 
-        ByteBuf dest = Encode(src, src.ReaderIndex, src.ReadableBytes, breakLines, dialect);
-        src.ReaderIndex = src.WriterIndex;
+        ByteBuf dest = Encode(src, src.ReaderIndex(), src.ReadableBytes(), breakLines, dialect);
+        src.ReaderIndex(src.WriterIndex());
         return dest;
     }
 
@@ -107,8 +107,8 @@ public static class Base64
     {
         ObjectUtil.CheckNotNull(src, "src");
 
-        ByteBuf dest = Encode(src, src.ReaderIndex, src.ReadableBytes, breakLines, dialect, addPadding);
-        src.ReaderIndex = src.WriterIndex;
+        ByteBuf dest = Encode(src, src.ReaderIndex(), src.ReadableBytes(), breakLines, dialect, addPadding);
+        src.ReaderIndex(src.WriterIndex());
         return dest;
     }
 
@@ -159,7 +159,7 @@ public static class Base64
         // CLR: AsMemory(0, capacity) borrows the contiguous storage that the source reaches through array()/arrayOffset()
         // or internalNioBuffer(0, capacity); Unpooled.WrappedBuffer(Memory<byte>) wraps an array range as
         // wrappedBuffer(array, offset, length) does and never releases a borrowed owner.
-        ByteBuf dest = destBuf.Unwrap() == null || !destBuf.IsContiguous ? destBuf :
+        ByteBuf dest = destBuf.Unwrap() == null || !destBuf.IsContiguous() ? destBuf :
                 Unpooled.WrappedBuffer(destBuf.AsMemory(0, capacity));
 
         byte[] alphabet = Alphabet(dialect);
@@ -330,8 +330,8 @@ public static class Base64
     {
         ObjectUtil.CheckNotNull(src, "src");
 
-        ByteBuf dest = Decode(src, src.ReaderIndex, src.ReadableBytes, dialect);
-        src.ReaderIndex = src.WriterIndex;
+        ByteBuf dest = Decode(src, src.ReaderIndex(), src.ReadableBytes(), dialect);
+        src.ReaderIndex(src.WriterIndex());
         return dest;
     }
 

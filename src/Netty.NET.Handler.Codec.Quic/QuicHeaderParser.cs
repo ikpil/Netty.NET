@@ -83,7 +83,7 @@ public sealed class QuicHeaderParser : IDisposable
 
         // See https://datatracker.ietf.org/doc/html/rfc9000#section-17
         int offset = 0;
-        int readable = packet.ReadableBytes;
+        int readable = packet.ReadableBytes();
 
         CheckReadable(offset, readable, sizeof(byte));
 
@@ -207,7 +207,7 @@ public sealed class QuicHeaderParser : IDisposable
 
     internal static ByteBuf SliceCid(ByteBuf buffer, int offset, int len)
     {
-        CheckReadable(offset, buffer.ReadableBytes, len);
+        CheckReadable(offset, buffer.ReadableBytes(), len);
 
         return buffer.Slice(offset, len);
     }
@@ -229,7 +229,7 @@ public sealed class QuicHeaderParser : IDisposable
      */
     private static long GetVariableLengthInteger(ByteBuf @in, int offset, int len)
     {
-        CheckReadable(offset, @in.ReadableBytes, len);
+        CheckReadable(offset, @in.ReadableBytes(), len);
 
         switch (len)
         {

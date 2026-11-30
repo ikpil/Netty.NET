@@ -54,7 +54,7 @@ public class DefaultFullBinaryMemcacheResponseTest
 
         try
         {
-            AssertResponseEquals(response, response.Content, newInstance);
+            AssertResponseEquals(response, response.Content(), newInstance);
         }
         finally
         {
@@ -68,7 +68,7 @@ public class DefaultFullBinaryMemcacheResponseTest
     {
         try
         {
-            AssertResponseEquals(response, response.Content, response.Duplicate());
+            AssertResponseEquals(response, response.Content(), response.Duplicate());
         }
         finally
         {
@@ -100,7 +100,7 @@ public class DefaultFullBinaryMemcacheResponseTest
 
         Assert.Equal(expected.Key(), actual.Key());
         Assert.Equal(expected.Extras(), actual.Extras());
-        Assert.Equal(expectedContent, actual.Content);
+        Assert.Equal(expectedContent, actual.Content());
 
         Assert.Equal(expected.Status(), actual.Status());
         Assert.Equal(expected.Magic(), actual.Magic());

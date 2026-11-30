@@ -112,11 +112,19 @@ public abstract class AbstractChannelPoolMap<TKey, TPool> : IChannelPoolMap<TKey
     /**
      * Returns the number of {@link ChannelPool}s currently in this {@link AbstractChannelPoolMap}.
      */
-    public int Size => _pools.Count;
+    public int Size()
+    {
+        return _pools.Count;
+    }
+
     /**
      * Returns {@code true} if the {@link AbstractChannelPoolMap} is empty, otherwise {@code false}.
      */
-    public bool IsEmpty => _pools.IsEmpty;
+    public bool IsEmpty()
+    {
+        return _pools.IsEmpty;
+    }
+
     public bool Contains(TKey key)
     {
         ArgumentNullException.ThrowIfNull(key);

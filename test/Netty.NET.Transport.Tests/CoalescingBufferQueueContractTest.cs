@@ -26,11 +26,11 @@ public class CoalescingBufferQueueContractTest
         var failure = Assert.Throws<InvalidOperationException>(() => queue.ReleaseAndFailAll(writeError));
         Assert.Same(callbackError, failure.InnerException);
         Assert.Same(writeError, producer.Task.Exception.InnerException);
-        Assert.Equal(0, first.RefCnt);
-        Assert.Equal(0, second.RefCnt);
-        Assert.True(queue.IsEmpty);
-        Assert.Equal(0, queue.ReadableBytes);
-        Assert.Equal(0, channel.OutboundBuffer.TotalPendingWriteBytes);
+        Assert.Equal(0, first.RefCnt());
+        Assert.Equal(0, second.RefCnt());
+        Assert.True(queue.IsEmpty());
+        Assert.Equal(0, queue.ReadableBytes());
+        Assert.Equal(0, channel.OutboundBuffer().TotalPendingWriteBytes());
         Assert.False(channel.Finish());
     }
 
@@ -51,9 +51,9 @@ public class CoalescingBufferQueueContractTest
         data.Release();
         aggregate.SetResult();
         Assert.True(producer.Task.IsCompletedSuccessfully);
-        Assert.True(queue.IsEmpty);
-        Assert.Equal(0, first.RefCnt);
-        Assert.Equal(0, second.RefCnt);
+        Assert.True(queue.IsEmpty());
+        Assert.Equal(0, first.RefCnt());
+        Assert.Equal(0, second.RefCnt());
         Assert.False(channel.Finish());
     }
 
@@ -63,10 +63,10 @@ public class CoalescingBufferQueueContractTest
         var channel = new DelayedChannel();
         var executor = new RejectableExecutor();
         var handler = new EmptyHandler();
-        channel.Pipeline.AddLast(executor, "context", handler);
-        var context = channel.Pipeline.Context(handler);
+        channel.Pipeline().AddLast(executor, "context", handler);
+        var context = channel.Pipeline().Context(handler);
         // Retain a context whose executor can stop independently, as with offloaded pipeline handlers.
-        channel.Pipeline.Remove(handler);
+        channel.Pipeline().Remove(handler);
         var queue = new CoalescingBufferQueue(channel);
         var producer = new TaskCompletionSource();
         var message = Unpooled.Buffer(1).WriteByte(42);
@@ -80,7 +80,7 @@ public class CoalescingBufferQueueContractTest
         await Assert.ThrowsAsync<RejectedExecutionException>(() => producer.Task);
         Assert.Same(message, channel.ReadOutbound());
         message.Release();
-        Assert.Equal(0, message.RefCnt);
+        Assert.Equal(0, message.RefCnt());
         Assert.False(channel.Finish());
     }
     private sealed class DelayedChannel : EmbeddedChannel
@@ -118,7 +118,12 @@ public class CoalescingBufferQueueContractTest
 
             task();
         }
-        public override Task TerminationFuture => Task.CompletedTask;
+
+        public override Task TerminationFuture()
+        {
+            return Task.CompletedTask;
+        }
+
         public override bool IsShuttingDown()
         {
             return _stopped;

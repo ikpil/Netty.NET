@@ -81,7 +81,7 @@ public sealed class SpdyServer
             Console.Error.WriteLine("Open your SPDY-enabled web browser and navigate to https://127.0.0.1:" + PORT + '/');
             Console.Error.WriteLine("If using Chrome browser, check your SPDY sessions at chrome://net-internals/#spdy");
 
-            await ch.CloseFuture;
+            await ch.CloseFuture();
         }
         finally
         {

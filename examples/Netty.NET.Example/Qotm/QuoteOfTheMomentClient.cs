@@ -65,7 +65,7 @@ public sealed class QuoteOfTheMomentClient
             // QuoteOfTheMomentClientHandler will close the DatagramChannel when a
             // response is received.  If the channel is not closed within 5 seconds,
             // print an error message and quit.
-            if (await Task.WhenAny(ch.CloseFuture, Task.Delay(5000)) != ch.CloseFuture)
+            if (await Task.WhenAny(ch.CloseFuture(), Task.Delay(5000)) != ch.CloseFuture())
             {
                 Console.Error.WriteLine("QOTM request timed out.");
             }

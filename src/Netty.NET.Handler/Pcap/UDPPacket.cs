@@ -40,7 +40,7 @@ internal sealed class UDPPacket
     {
         byteBuf.WriteShort(srcPort); // Source Port
         byteBuf.WriteShort(dstPort); // Destination Port
-        byteBuf.WriteShort(UDP_HEADER_SIZE + payload.ReadableBytes); // UDP Header Length + Payload Length
+        byteBuf.WriteShort(UDP_HEADER_SIZE + payload.ReadableBytes()); // UDP Header Length + Payload Length
         byteBuf.WriteShort(0x0001);  // Checksum
         byteBuf.WriteBytes(payload); //  Payload of Data
     }

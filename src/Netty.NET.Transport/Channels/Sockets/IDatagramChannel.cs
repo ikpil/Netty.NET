@@ -28,7 +28,7 @@ public interface IDatagramChannel : IChannel
     /**
      * Return {@code true} if the {@link DatagramChannel} is connected to the remote peer.
      */
-    bool IsConnected { get; }
+    bool IsConnected();
 
     /**
      * Joins a multicast group and notifies the {@link ChannelFuture} once the operation completes.

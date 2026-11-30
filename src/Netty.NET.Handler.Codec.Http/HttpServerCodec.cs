@@ -133,7 +133,7 @@ public sealed class HttpServerCodec : CombinedChannelDuplexHandler<HttpRequestDe
      */
     public void UpgradeFrom(IChannelHandlerContext ctx)
     {
-        ctx.Pipeline.Remove(this);
+        ctx.Pipeline().Remove(this);
     }
 
     private bool EnqueueMethod(HttpMethod method)
@@ -223,7 +223,7 @@ public sealed class HttpServerCodec : CombinedChannelDuplexHandler<HttpRequestDe
         {
             if (discard)
             {
-                buffer.SkipBytes(buffer.ReadableBytes);
+                buffer.SkipBytes(buffer.ReadableBytes());
                 return;
             }
 
@@ -280,7 +280,7 @@ public sealed class HttpServerCodec : CombinedChannelDuplexHandler<HttpRequestDe
             if (codec.mustCloseAfterResponse && msg is ILastHttpContent)
             {
                 codec.mustCloseAfterResponse = false;
-                IChannel channel = ctx.Channel;
+                IChannel channel = ctx.Channel();
                 Task future;
 
                 try
@@ -298,7 +298,7 @@ public sealed class HttpServerCodec : CombinedChannelDuplexHandler<HttpRequestDe
                 IChannelHandlerContext listenerCtx = ctx;
                 _ = future.ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
                         TaskContinuationOptions.ExecuteSynchronously,
-                        new EventExecutorTaskScheduler(() => listenerCtx.Executor));
+                        new EventExecutorTaskScheduler(() => listenerCtx.Executor()));
                 return future;
             }
 

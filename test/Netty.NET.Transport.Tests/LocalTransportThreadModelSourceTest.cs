@@ -50,15 +50,15 @@ public class LocalTransportThreadModelSourceTest
             var handlers = new[] { new MessageStage(Conversion.Encode), new MessageStage(Conversion.Decode),
                 new MessageStage(Conversion.Forward), new MessageStage(Conversion.Encode),
                 new MessageStage(Conversion.Decode), new MessageStage(Conversion.Discard) };
-            channel.Pipeline.AddLast(handlers[0]);
+            channel.Pipeline().AddLast(handlers[0]);
 
             for (int i = 1; i < handlers.Length; i++)
             {
-                channel.Pipeline.AddLast(executors[i - 1], $"stage{i + 1}", handlers[i]);
+                channel.Pipeline().AddLast(executors[i - 1], $"stage{i + 1}", handlers[i]);
             }
 
             await clients.RegisterAsync(channel, token);
-            await channel.ConnectAsync(server.LocalAddress, cancellationToken: token);
+            await channel.ConnectAsync(server.LocalAddress(), cancellationToken: token);
             const int rounds = 1024;
             const int elementsPerRound = 8192;
             const int total = rounds * elementsPerRound;
@@ -66,18 +66,18 @@ public class LocalTransportThreadModelSourceTest
             for (int offset = 0; offset < total; offset += elementsPerRound)
             {
                 int start = offset;
-                channel.EventLoop.Execute(() =>
+                channel.EventLoop().Execute(() =>
                 {
                     for (int i = start; i < start + elementsPerRound; i++)
                     {
-                        channel.Pipeline.FireChannelRead(i);
+                        channel.Pipeline().FireChannelRead(i);
                     }
                 });
             }
 
             await WaitForCountsAsync(handlers, total, inbound: true, token);
 
-            var lastExecutor = channel.Pipeline.Context(handlers[^1]).Executor;
+            var lastExecutor = channel.Pipeline().Context(handlers[^1]).Executor();
 
             for (int offset = 0; offset < total; offset += elementsPerRound)
             {
@@ -160,7 +160,7 @@ public class LocalTransportThreadModelSourceTest
 
                 try
                 {
-                    int count = input.ReadableBytes / 4;
+                    int count = input.ReadableBytes() / 4;
 
                     for (int i = 0; i < count; i++)
                     {
@@ -197,12 +197,12 @@ public class LocalTransportThreadModelSourceTest
             if (conversion == Conversion.Encode)
             {
                 // Don't let the write request go to the server-side channel - just swallow.
-                bool swallow = ReferenceEquals(this, ctx.Pipeline.First);
+                bool swallow = ReferenceEquals(this, ctx.Pipeline().First());
                 var input = (ByteBuf)msg;
 
                 try
                 {
-                    int count = input.ReadableBytes / 4;
+                    int count = input.ReadableBytes() / 4;
 
                     for (int i = 0; i < count; i++)
                     {
@@ -278,25 +278,25 @@ public class LocalTransportThreadModelSourceTest
             var h3 = new ThreadAuditor(discard: true);
             var channel = new LocalChannel();
             // With no EventExecutor specified, h1 will be always invoked by EventLoop 'l'.
-            channel.Pipeline.AddLast(h1);
+            channel.Pipeline().AddLast(h1);
             // h2 will be always invoked by EventExecutor 'e1'.
-            channel.Pipeline.AddLast(first, "h2", h2);
+            channel.Pipeline().AddLast(first, "h2", h2);
             // h3 will be always invoked by EventExecutor 'e2'.
-            channel.Pipeline.AddLast(second, "h3", h3);
+            channel.Pipeline().AddLast(second, "h3", h3);
             await clients.RegisterAsync(channel, token);
-            await channel.ConnectAsync(server.LocalAddress, cancellationToken: token);
+            await channel.ConnectAsync(server.LocalAddress(), cancellationToken: token);
 
             var caller = Thread.CurrentThread;
             // Fire inbound events from all possible starting points.
-            channel.Pipeline.FireChannelRead("1");
-            channel.Pipeline.Context(h1).FireChannelRead("2");
-            channel.Pipeline.Context(h2).FireChannelRead("3");
-            channel.Pipeline.Context(h3).FireChannelRead("4");
+            channel.Pipeline().FireChannelRead("1");
+            channel.Pipeline().Context(h1).FireChannelRead("2");
+            channel.Pipeline().Context(h2).FireChannelRead("3");
+            channel.Pipeline().Context(h3).FireChannelRead("4");
             // Fire outbound events from all possible starting points.
-            _ = channel.Pipeline.WriteAsync("5");
-            _ = channel.Pipeline.Context(h3).WriteAsync("6");
-            _ = channel.Pipeline.Context(h2).WriteAsync("7");
-            await channel.Pipeline.Context(h1).WriteAndFlushAsync("8", token).WaitAsync(token);
+            _ = channel.Pipeline().WriteAsync("5");
+            _ = channel.Pipeline().Context(h3).WriteAsync("6");
+            _ = channel.Pipeline().Context(h2).WriteAsync("7");
+            await channel.Pipeline().Context(h1).WriteAndFlushAsync("8", token).WaitAsync(token);
             await channel.CloseAsync(token);
 
             // Wait until all events are handled completely.

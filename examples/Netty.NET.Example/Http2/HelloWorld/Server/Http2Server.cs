@@ -92,7 +92,7 @@ public sealed class Http2Server
             Console.Error.WriteLine("Open your HTTP/2-enabled web browser and navigate to " +
                     (SSL? "https" : "http") + "://127.0.0.1:" + PORT + '/');
 
-            await ch.CloseFuture;
+            await ch.CloseFuture();
         }
         finally
         {

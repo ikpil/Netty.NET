@@ -124,12 +124,12 @@ public sealed class PemX509Certificate : IPemEncoded
             IPemEncoded encoded, int count, ByteBuf pem)
     {
 
-        ByteBuf content = encoded.Content;
+        ByteBuf content = encoded.Content();
 
         if (pem == null)
         {
             // see the other append() method
-            pem = NewBuffer(allocator, useDirect, content.ReadableBytes * count);
+            pem = NewBuffer(allocator, useDirect, content.ReadableBytes() * count);
         }
 
         pem.WriteBytes(content.Slice());
@@ -158,7 +158,7 @@ public sealed class PemX509Certificate : IPemEncoded
                     // certificates can vary a lot so it'll be off a bit depending
                     // on the number of elements in the array (count argument).
                     pem = NewBuffer(allocator, useDirect,
-                            (BEGIN_CERT.Length + base64.ReadableBytes + END_CERT.Length) * count);
+                            (BEGIN_CERT.Length + base64.ReadableBytes() + END_CERT.Length) * count);
                 }
 
                 pem.WriteBytes(BEGIN_CERT);
@@ -218,20 +218,20 @@ public sealed class PemX509Certificate : IPemEncoded
         return false;
     }
 
-    public int RefCnt => content.RefCnt;
-
-    public ByteBuf Content
+    public int RefCnt()
     {
-        get
-        {
-            int count = RefCnt;
-            if (count <= 0)
-            {
-                throw new IllegalReferenceCountException(count);
-            }
+        return content.RefCnt();
+    }
 
-            return content;
+    public ByteBuf Content()
+    {
+        int count = RefCnt();
+        if (count <= 0)
+        {
+            throw new IllegalReferenceCountException(count);
         }
+
+        return content;
     }
 
     public PemX509Certificate Copy()

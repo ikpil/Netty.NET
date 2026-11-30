@@ -212,7 +212,7 @@ internal sealed class OcspClient
                             request.Headers().Add(HttpHeaderNames.USER_AGENT, "Netty OCSP Client");
                             request.Headers().Add(HttpHeaderNames.CONTENT_TYPE, OcspHttpHandler.OCSP_REQUEST_TYPE);
                             request.Headers().Add(HttpHeaderNames.ACCEPT_ENCODING, OcspHttpHandler.OCSP_RESPONSE_TYPE);
-                            request.Headers().Add(HttpHeaderNames.CONTENT_LENGTH, ocspRequest.ReadableBytes);
+                            request.Headers().Add(HttpHeaderNames.CONTENT_LENGTH, ocspRequest.ReadableBytes());
 
                             // Send the OCSP HTTP Request
                             _ = f.Result.WriteAndFlushAsync(request);
@@ -577,7 +577,7 @@ internal sealed class OcspClient
 
         protected override void InitChannel(ISocketChannel socketChannel)
         {
-            IChannelPipeline pipeline = socketChannel.Pipeline;
+            IChannelPipeline pipeline = socketChannel.Pipeline();
             pipeline.AddLast(new HttpClientCodec());
             pipeline.AddLast(new HttpObjectAggregator(OCSP_RESPONSE_MAX_SIZE));
             pipeline.AddLast(new OcspHttpHandler(responsePromise, timeoutMillis));

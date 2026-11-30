@@ -105,7 +105,7 @@ public class DefaultHttp2RemoteFlowController : IHttp2RemoteFlowController
             {
                 // SETTINGS can raise the initial window after the peer grants credit.
                 logger.Warn("{} Window of stream {} would be {} on activation, clamping it to {}",
-                        controller.ctx?.Channel, stream.Id(), window, MAX_INITIAL_WINDOW_SIZE);
+                        controller.ctx?.Channel(), stream.Id(), window, MAX_INITIAL_WINDOW_SIZE);
                 window = MAX_INITIAL_WINDOW_SIZE;
             }
 
@@ -121,7 +121,7 @@ public class DefaultHttp2RemoteFlowController : IHttp2RemoteFlowController
 
         public override void OnStreamHalfClosed(IHttp2Stream stream)
         {
-            if (IHttp2Stream.State.HALF_CLOSED_LOCAL == stream.StreamState)
+            if (IHttp2Stream.State.HALF_CLOSED_LOCAL == stream.StreamState())
             {
                 /*
                  * When this method is called there should not be any
@@ -169,7 +169,7 @@ public class DefaultHttp2RemoteFlowController : IHttp2RemoteFlowController
 
     public virtual void InitialWindowSize(int newWindowSize)
     {
-        Debug.Assert(ctx == null || ctx.Executor.InEventLoop());
+        Debug.Assert(ctx == null || ctx.Executor().InEventLoop());
         monitor.InitialWindowSize(newWindowSize);
     }
 
@@ -210,7 +210,7 @@ public class DefaultHttp2RemoteFlowController : IHttp2RemoteFlowController
 
     private bool IsChannelWritable0()
     {
-        return ctx.Channel.IsWritable;
+        return ctx.Channel().IsWritable();
     }
 
     public virtual void Listener(IHttp2RemoteFlowController.IListener listener)
@@ -220,14 +220,14 @@ public class DefaultHttp2RemoteFlowController : IHttp2RemoteFlowController
 
     public virtual void IncrementWindowSize(IHttp2Stream stream, int delta)
     {
-        Debug.Assert(ctx == null || ctx.Executor.InEventLoop());
+        Debug.Assert(ctx == null || ctx.Executor().InEventLoop());
         monitor.IncrementWindowSize(State(stream), delta);
     }
 
     public virtual void AddFlowControlled(IHttp2Stream stream, IHttp2RemoteFlowController.IFlowControlled frame)
     {
         // The context can be null assuming the frame will be queued and send later when the context is set.
-        Debug.Assert(ctx == null || ctx.Executor.InEventLoop());
+        Debug.Assert(ctx == null || ctx.Executor().InEventLoop());
         CheckNotNull(frame, "frame");
 
         try
@@ -266,13 +266,13 @@ public class DefaultHttp2RemoteFlowController : IHttp2RemoteFlowController
         // an "adequate" amount of connection window before allocation is attempted. This is not foolproof as if the
         // number of streams is >= this minimal number then we may still have the issue, but the idea is to narrow the
         // circumstances in which this can happen without rewriting the allocation algorithm.
-        return Math.Max(ctx.Channel.Config.GetWriteBufferLowWaterMark(), MIN_WRITABLE_CHUNK);
+        return Math.Max(ctx.Channel().Config().GetWriteBufferLowWaterMark(), MIN_WRITABLE_CHUNK);
     }
 
     private int MaxUsableChannelBytes()
     {
         // If the channel isWritable, allow at least minUsableChannelBytes.
-        int channelWritableBytes = (int) Math.Min(int.MaxValue, ctx.Channel.BytesBeforeUnwritable);
+        int channelWritableBytes = (int) Math.Min(int.MaxValue, ctx.Channel().BytesBeforeUnwritable());
         int usableBytes = channelWritableBytes > 0 ? Math.Max(channelWritableBytes, MinUsableChannelBytes()) : 0;
 
         // Clip the usable bytes by the connection window.
@@ -465,7 +465,7 @@ public class DefaultHttp2RemoteFlowController : IHttp2RemoteFlowController
                         "Window size overflow for stream: %d", stream.Id());
             }
 
-            IHttp2Stream.State state = stream.StreamState;
+            IHttp2Stream.State state = stream.StreamState();
             if (delta > 0 && (state == IHttp2Stream.State.RESERVED_LOCAL || state == IHttp2Stream.State.RESERVED_REMOTE) &&
                     (long) window + delta + controller.initialWindowSize > MAX_INITIAL_WINDOW_SIZE)
             {
@@ -923,7 +923,7 @@ public class DefaultHttp2RemoteFlowController : IHttp2RemoteFlowController
             catch (Exception cause)
             {
                 logger.Error("{} Caught Throwable from listener.writabilityChanged for {}",
-                        controller.ctx.Channel, state.stream, cause);
+                        controller.ctx.Channel(), state.stream, cause);
             }
         }
 

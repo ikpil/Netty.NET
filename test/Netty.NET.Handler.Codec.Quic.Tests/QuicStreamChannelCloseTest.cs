@@ -80,18 +80,18 @@ public class QuicStreamChannelCloseTest : AbstractQuicTest
             IQuicChannel quicChannel = await QuicTestUtils.NewQuicChannelBootstrap(channel)
                     .Handler(clientHandler)
                     .StreamHandler(new StreamHandler())
-                    .RemoteAddress(server.LocalAddress)
+                    .RemoteAddress(server.LocalAddress())
                     .ConnectAsync(cancellationToken);
 
             IChannel streamChannel = await streamPromise.Task.WaitAsync(cancellationToken);
 
             // Wait for the steam to close. It needs to happen before the 5-second connection idle timeout.
-            await streamChannel.CloseFuture.WaitAsync(TimeSpan.FromMilliseconds(3000), cancellationToken);
+            await streamChannel.CloseFuture().WaitAsync(TimeSpan.FromMilliseconds(3000), cancellationToken);
 
-            _ = streamChannel.Parent.CloseAsync();
+            _ = streamChannel.Parent().CloseAsync();
 
             // Wait till the client was closed
-            await quicChannel.CloseFuture.WaitAsync(cancellationToken);
+            await quicChannel.CloseFuture().WaitAsync(cancellationToken);
 
             serverHandler.AssertState();
             clientHandler.AssertState();
@@ -155,18 +155,18 @@ public class QuicStreamChannelCloseTest : AbstractQuicTest
             IQuicChannel quicChannel = await QuicTestUtils.NewQuicChannelBootstrap(channel)
                     .Handler(creationHandler)
                     .StreamHandler(new ChannelInboundHandlerAdapter())
-                    .RemoteAddress(server.LocalAddress)
+                    .RemoteAddress(server.LocalAddress())
                     .ConnectAsync(cancellationToken);
 
             IChannel streamChannel = await streamPromise.Task.WaitAsync(cancellationToken);
 
             // Wait for the steam to close. It needs to happen before the 5-second connection idle timeout.
-            await streamChannel.CloseFuture.WaitAsync(TimeSpan.FromMilliseconds(3000), cancellationToken);
+            await streamChannel.CloseFuture().WaitAsync(TimeSpan.FromMilliseconds(3000), cancellationToken);
 
-            _ = streamChannel.Parent.CloseAsync();
+            _ = streamChannel.Parent().CloseAsync();
 
             // Wait till the client was closed
-            await quicChannel.CloseFuture.WaitAsync(cancellationToken);
+            await quicChannel.CloseFuture().WaitAsync(cancellationToken);
 
             serverHandler.AssertState();
             creationHandler.AssertState();
@@ -230,7 +230,7 @@ public class QuicStreamChannelCloseTest : AbstractQuicTest
             IQuicChannel quicChannel = await QuicTestUtils.NewQuicChannelBootstrap(channel)
                     .Handler(creationHandler)
                     .StreamHandler(new ChannelInboundHandlerAdapter())
-                    .RemoteAddress(server.LocalAddress)
+                    .RemoteAddress(server.LocalAddress())
                     .ConnectAsync(cancellationToken);
 
             // ChannelOutputShutdownException should only be used when its a BIDIRECTIONAL channel and half-closure
@@ -249,7 +249,7 @@ public class QuicStreamChannelCloseTest : AbstractQuicTest
             await quicChannel.CloseAsync(cancellationToken);
 
             // Wait till the client was closed
-            await quicChannel.CloseFuture.WaitAsync(cancellationToken);
+            await quicChannel.CloseFuture().WaitAsync(cancellationToken);
             creationHandler.AssertState();
         }
         finally
@@ -278,7 +278,7 @@ public class QuicStreamChannelCloseTest : AbstractQuicTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             base.ChannelActive(ctx);
-            IQuicChannel channel = (IQuicChannel) ctx.Channel;
+            IQuicChannel channel = (IQuicChannel) ctx.Channel();
             _ = channel.CreateStreamAsync(type, new TearDownHandler(halfClose, streamPromise));
         }
     }
@@ -301,16 +301,16 @@ public class QuicStreamChannelCloseTest : AbstractQuicTest
 
             if (halfClose)
             {
-                future = ((IQuicStreamChannel) ctx.Channel).ShutdownOutputAsync();
+                future = ((IQuicStreamChannel) ctx.Channel()).ShutdownOutputAsync();
             }
             else
             {
-                future = ctx.Channel.CloseAsync();
+                future = ctx.Channel().CloseAsync();
             }
 
             _ = future.ContinueWith(f =>
             {
-                _ = ctx.Channel.WriteAndFlushAsync("Unsupported message").ContinueWith(wf =>
+                _ = ctx.Channel().WriteAndFlushAsync("Unsupported message").ContinueWith(wf =>
                 {
                     streamPromise.TrySetException(wf.Exception?.InnerException ??
                             new InvalidOperationException("The write did not fail"));
@@ -335,7 +335,7 @@ public class QuicStreamChannelCloseTest : AbstractQuicTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             base.ChannelActive(ctx);
-            IQuicChannel channel = (IQuicChannel) ctx.Channel;
+            IQuicChannel channel = (IQuicChannel) ctx.Channel();
             _ = channel.CreateStreamAsync(type, new WriteAndCloseHandler(halfClose, streamPromise));
         }
     }
@@ -354,9 +354,9 @@ public class QuicStreamChannelCloseTest : AbstractQuicTest
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            streamPromise.TrySetResult(ctx.Channel);
+            streamPromise.TrySetResult(ctx.Channel());
             // Do the write and close the channel
-            IQuicStreamChannel stream = (IQuicStreamChannel) ctx.Channel;
+            IQuicStreamChannel stream = (IQuicStreamChannel) ctx.Channel();
             _ = ctx.WriteAndFlushAsync(Unpooled.Buffer().WriteZero(8))
                     .ContinueWith(_ => halfClose
                             ? stream.ShutdownOutputAsync()

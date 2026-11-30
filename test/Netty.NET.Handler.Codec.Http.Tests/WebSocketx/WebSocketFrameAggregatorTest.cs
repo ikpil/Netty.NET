@@ -52,22 +52,22 @@ public class WebSocketFrameAggregatorTest
         BinaryWebSocketFrame frame = channel.ReadInbound<BinaryWebSocketFrame>();
         Assert.True(frame.IsFinalFragment());
         Assert.Equal(1, frame.Rsv());
-        Assert.Equal(content1, ToBytes(frame.Content));
+        Assert.Equal(content1, ToBytes(frame.Content()));
 
         PingWebSocketFrame frame2 = channel.ReadInbound<PingWebSocketFrame>();
         Assert.True(frame2.IsFinalFragment());
         Assert.Equal(0, frame2.Rsv());
-        Assert.Equal(content1, ToBytes(frame2.Content));
+        Assert.Equal(content1, ToBytes(frame2.Content()));
 
         PongWebSocketFrame frame3 = channel.ReadInbound<PongWebSocketFrame>();
         Assert.True(frame3.IsFinalFragment());
         Assert.Equal(0, frame3.Rsv());
-        Assert.Equal(content1, ToBytes(frame3.Content));
+        Assert.Equal(content1, ToBytes(frame3.Content()));
 
         BinaryWebSocketFrame frame4 = channel.ReadInbound<BinaryWebSocketFrame>();
         Assert.True(frame4.IsFinalFragment());
         Assert.Equal(0, frame4.Rsv());
-        Assert.Equal(aggregatedContent, ToBytes(frame4.Content));
+        Assert.Equal(aggregatedContent, ToBytes(frame4.Content()));
 
         Assert.Null(channel.ReadInbound<object>());
     }
@@ -88,22 +88,22 @@ public class WebSocketFrameAggregatorTest
         TextWebSocketFrame frame = channel.ReadInbound<TextWebSocketFrame>();
         Assert.True(frame.IsFinalFragment());
         Assert.Equal(1, frame.Rsv());
-        Assert.Equal(content1, ToBytes(frame.Content));
+        Assert.Equal(content1, ToBytes(frame.Content()));
 
         PingWebSocketFrame frame2 = channel.ReadInbound<PingWebSocketFrame>();
         Assert.True(frame2.IsFinalFragment());
         Assert.Equal(0, frame2.Rsv());
-        Assert.Equal(content1, ToBytes(frame2.Content));
+        Assert.Equal(content1, ToBytes(frame2.Content()));
 
         PongWebSocketFrame frame3 = channel.ReadInbound<PongWebSocketFrame>();
         Assert.True(frame3.IsFinalFragment());
         Assert.Equal(0, frame3.Rsv());
-        Assert.Equal(content1, ToBytes(frame3.Content));
+        Assert.Equal(content1, ToBytes(frame3.Content()));
 
         TextWebSocketFrame frame4 = channel.ReadInbound<TextWebSocketFrame>();
         Assert.True(frame4.IsFinalFragment());
         Assert.Equal(0, frame4.Rsv());
-        Assert.Equal(aggregatedContent, ToBytes(frame4.Content));
+        Assert.Equal(aggregatedContent, ToBytes(frame4.Content()));
 
         Assert.Null(channel.ReadInbound<object>());
     }
@@ -142,7 +142,7 @@ public class WebSocketFrameAggregatorTest
 
     private static byte[] ToBytes(ByteBuf buf)
     {
-        byte[] bytes = new byte[buf.ReadableBytes];
+        byte[] bytes = new byte[buf.ReadableBytes()];
         buf.ReadBytes(bytes);
         buf.Release();
         return bytes;

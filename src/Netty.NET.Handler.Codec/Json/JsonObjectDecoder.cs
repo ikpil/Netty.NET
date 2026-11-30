@@ -86,23 +86,23 @@ public class JsonObjectDecoder : ByteToMessageDecoder
     {
         if (state == ST_CORRUPTED)
         {
-            @in.SkipBytes(@in.ReadableBytes);
+            @in.SkipBytes(@in.ReadableBytes());
             return;
         }
 
-        if (this.idx > @in.ReaderIndex && lastReaderIndex != @in.ReaderIndex)
+        if (this.idx > @in.ReaderIndex() && lastReaderIndex != @in.ReaderIndex())
         {
-            this.idx = @in.ReaderIndex + (this.idx - lastReaderIndex);
+            this.idx = @in.ReaderIndex() + (this.idx - lastReaderIndex);
         }
 
         // index of next byte to process.
         int idx = this.idx;
-        int wrtIdx = @in.WriterIndex;
+        int wrtIdx = @in.WriterIndex();
 
         if (wrtIdx > maxObjectLength)
         {
             // buffer size exceeded maxObjectLength; discarding the complete buffer.
-            @in.SkipBytes(@in.ReadableBytes);
+            @in.SkipBytes(@in.ReadableBytes());
             Reset();
             throw new TooLongFrameException(
                             "object length exceeds " + maxObjectLength.ToString(CultureInfo.InvariantCulture) + ": " +
@@ -121,7 +121,7 @@ public class JsonObjectDecoder : ByteToMessageDecoder
                 // that the JSON object/array is complete.
                 if (openBraces == 0)
                 {
-                    ByteBuf json = ExtractObject(ctx, @in, @in.ReaderIndex, idx + 1 - @in.ReaderIndex);
+                    ByteBuf json = ExtractObject(ctx, @in, @in.ReaderIndex(), idx + 1 - @in.ReaderIndex());
                     if (json != null)
                     {
                         @out.Add(json);
@@ -129,7 +129,7 @@ public class JsonObjectDecoder : ByteToMessageDecoder
 
                     // The JSON object/array was extracted => discard the bytes from
                     // the input buffer.
-                    @in.ReaderIndex = idx + 1;
+                    @in.ReaderIndex(idx + 1);
                     // Reset the object state to get ready for the next JSON object/text
                     // coming along the byte stream.
                     Reset();
@@ -143,7 +143,7 @@ public class JsonObjectDecoder : ByteToMessageDecoder
                 {
                     // skip leading spaces. No range check is needed and the loop will terminate
                     // because the byte at position idx is not a whitespace.
-                    for (int i = @in.ReaderIndex; IsWhitespace(@in.GetByte(i)); i++)
+                    for (int i = @in.ReaderIndex(); IsWhitespace(@in.GetByte(i)); i++)
                     {
                         @in.SkipBytes(1);
                     }
@@ -151,18 +151,18 @@ public class JsonObjectDecoder : ByteToMessageDecoder
                     // skip trailing spaces.
                     int idxNoSpaces = idx - 1;
 
-                    while (idxNoSpaces >= @in.ReaderIndex && IsWhitespace(@in.GetByte(idxNoSpaces)))
+                    while (idxNoSpaces >= @in.ReaderIndex() && IsWhitespace(@in.GetByte(idxNoSpaces)))
                     {
                         idxNoSpaces--;
                     }
 
-                    ByteBuf json = ExtractObject(ctx, @in, @in.ReaderIndex, idxNoSpaces + 1 - @in.ReaderIndex);
+                    ByteBuf json = ExtractObject(ctx, @in, @in.ReaderIndex(), idxNoSpaces + 1 - @in.ReaderIndex());
                     if (json != null)
                     {
                         @out.Add(json);
                     }
 
-                    @in.ReaderIndex = idx + 1;
+                    @in.ReaderIndex(idx + 1);
 
                     if (c == ']')
                     {
@@ -195,7 +195,7 @@ public class JsonObjectDecoder : ByteToMessageDecoder
             }
         }
 
-        if (@in.ReadableBytes == 0)
+        if (@in.ReadableBytes() == 0)
         {
             this.idx = 0;
         }
@@ -204,7 +204,7 @@ public class JsonObjectDecoder : ByteToMessageDecoder
             this.idx = idx;
         }
 
-        this.lastReaderIndex = @in.ReaderIndex;
+        this.lastReaderIndex = @in.ReaderIndex();
     }
 
     /**

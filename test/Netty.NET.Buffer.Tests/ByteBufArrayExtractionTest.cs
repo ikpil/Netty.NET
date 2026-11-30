@@ -59,7 +59,7 @@ public class ByteBufArrayExtractionTest
     private static void CheckOriginalRanges(ByteBuf b)
     {
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, ByteBufUtil.GetBytes(b));
-        Assert.Equal(new byte[] { 1, 2, 3, 4 }, ByteBufUtil.GetBytes(b, 0, b.ReadableBytes, false));
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, ByteBufUtil.GetBytes(b, 0, b.ReadableBytes(), false));
 
         foreach (bool copy in new[] { true, false })
         {
@@ -83,7 +83,7 @@ public class ByteBufArrayExtractionTest
         try
         {
             ByteBuf slice = owner.Slice(offset, 4);
-            slice.WriterIndex = 0;
+            slice.WriterIndex(0);
             slice.WriteInt(0x01020304);
             CheckOriginalRanges(slice);
             byte[] extracted = ByteBufUtil.GetBytes(slice, 0, 4, false);
@@ -126,9 +126,9 @@ public class ByteBufArrayExtractionTest
             Assert.Equal(data[20..], ByteBufUtil.GetBytes(b, 20, 12));
             Assert.Equal(data[20..], ByteBufUtil.GetBytes(b, 20, 12, false));
             b.SetIndex(4, 21).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(3, b.ReaderIndex);
-            Assert.Equal(20, b.WriterIndex);
-            Assert.Equal(1, b.RefCnt);
+            Assert.Equal(3, b.ReaderIndex());
+            Assert.Equal(20, b.WriterIndex());
+            Assert.Equal(1, b.RefCnt());
         }
         finally
         {
@@ -192,9 +192,9 @@ public class ByteBufArrayExtractionTest
         try
         {
             byte first = b.GetByte(0);
-            byte[] extracted = ByteBufUtil.GetBytes(b, 0, b.Capacity, false);
+            byte[] extracted = ByteBufUtil.GetBytes(b, 0, b.Capacity(), false);
             Assert.Equal(shared, ReferenceEquals(storage, extracted));
-            Assert.Equal(b.Capacity, extracted.Length);
+            Assert.Equal(b.Capacity(), extracted.Length);
             extracted[0] ^= 128;
             Assert.Equal(shared ? extracted[0] : first, b.GetByte(0));
 
@@ -204,7 +204,7 @@ public class ByteBufArrayExtractionTest
                 Assert.Equal(42, extracted[0]);
             }
 
-            byte[] copy = ByteBufUtil.GetBytes(b, 0, b.Capacity, true);
+            byte[] copy = ByteBufUtil.GetBytes(b, 0, b.Capacity(), true);
             Assert.NotSame(extracted, copy);
             Assert.Equal(extracted.Length, copy.Length);
             byte before = b.GetByte(0);
@@ -214,7 +214,7 @@ public class ByteBufArrayExtractionTest
             Assert.NotSame(extracted, defaultCopy);
             defaultCopy[0] ^= 32;
             Assert.Equal(before, b.GetByte(0));
-            Assert.Equal(1, owner.RefCnt);
+            Assert.Equal(1, owner.RefCnt());
         }
         finally
         {
@@ -250,7 +250,7 @@ public class ByteBufArrayExtractionTest
     {
         ByteBuf b = Unpooled.Buffer(4, 8).WriteInt(0x01020304);
         byte[] shared = ByteBufUtil.GetBytes(b, 0, 4, false), snapshot = ByteBufUtil.GetBytes(b);
-        b.Capacity = 8;
+        b.Capacity(8);
         b.SetByte(0, 42);
         Assert.Equal(1, shared[0]);
         Assert.Equal(1, snapshot[0]);
@@ -269,6 +269,6 @@ public class ByteBufArrayExtractionTest
         Assert.Throws<ArgumentNullException>(() => ByteBufUtil.GetBytes(null, 0, 0, false));
         Assert.Same(Array.Empty<byte>(), ByteBufUtil.GetBytes(Unpooled.EmptyBuffer));
         Assert.Same(Array.Empty<byte>(), ByteBufUtil.GetBytes(Unpooled.EmptyBuffer, 0, 0, false));
-        Assert.Equal(1, Unpooled.EmptyBuffer.RefCnt);
+        Assert.Equal(1, Unpooled.EmptyBuffer.RefCnt());
     }
 }

@@ -89,10 +89,10 @@ public class DefaultHttp2ConnectionDecoderTest
         encoder = new Mock<IHttp2ConnectionEncoder>().Object;
         lifecycleManager = new Mock<IHttp2LifecycleManager>().Object;
 
-        Mock.Get(channel).Setup(c => c.IsActive).Returns(true);
+        Mock.Get(channel).Setup(c => c.IsActive()).Returns(true);
         Mock<IHttp2Stream> streamMock = Mock.Get(stream);
         streamMock.Setup(s => s.Id()).Returns(STREAM_ID);
-        streamMock.Setup(s => s.StreamState).Returns(IHttp2Stream.State.OPEN);
+        streamMock.Setup(s => s.StreamState()).Returns(IHttp2Stream.State.OPEN);
         streamMock.Setup(s => s.Open(It.IsAny<bool>())).Returns(stream);
 
         Dictionary<object, object> properties = new Dictionary<object, object>(ReferenceEqualityComparer.Instance);
@@ -169,7 +169,7 @@ public class DefaultHttp2ConnectionDecoderTest
         Mock.Get(local).Setup(l => l.ReservePushStream(PUSH_STREAM_ID, stream)).Returns(pushStream);
         Mock.Get(remote).Setup(r => r.ReservePushStream(PUSH_STREAM_ID, stream)).Returns(pushStream);
         Mock.Get(ctx).Setup(c => c.Alloc()).Returns(UnpooledByteBufAllocator.Default);
-        Mock.Get(ctx).Setup(c => c.Channel).Returns(channel);
+        Mock.Get(ctx).Setup(c => c.Channel()).Returns(channel);
 
         decoder = new DefaultHttp2ConnectionDecoder(connection, encoder, reader);
         SetupCodec(ctx, encoder, decoder, listener);
@@ -206,7 +206,7 @@ public class DefaultHttp2ConnectionDecoderTest
 
         ByteBuf data = DummyData();
         int padding = 10;
-        int processedBytes = data.ReadableBytes + padding;
+        int processedBytes = data.ReadableBytes() + padding;
         MockFlowControl(processedBytes);
 
         try
@@ -232,7 +232,7 @@ public class DefaultHttp2ConnectionDecoderTest
 
         ByteBuf data = DummyData();
         int padding = 10;
-        int processedBytes = data.ReadableBytes + padding;
+        int processedBytes = data.ReadableBytes() + padding;
         MockFlowControl(processedBytes);
 
         try
@@ -258,7 +258,7 @@ public class DefaultHttp2ConnectionDecoderTest
         Mock.Get(connection).Setup(c => c.Stream(STREAM_ID)).Returns((IHttp2Stream) null);
         ByteBuf data = DummyData();
         int padding = 10;
-        int processedBytes = data.ReadableBytes + padding;
+        int processedBytes = data.ReadableBytes() + padding;
         Assert.ThrowsAny<Http2Exception.StreamException>(() => Decode().OnDataRead(ctx, STREAM_ID, data, padding, true));
 
         try
@@ -284,7 +284,7 @@ public class DefaultHttp2ConnectionDecoderTest
         Mock.Get(connection).Setup(c => c.Stream(STREAM_ID)).Returns((IHttp2Stream) null);
         ByteBuf data = DummyData();
         int padding = 10;
-        int processedBytes = data.ReadableBytes + padding;
+        int processedBytes = data.ReadableBytes() + padding;
         Assert.ThrowsAny<Http2Exception>(() =>
         {
             try
@@ -320,7 +320,7 @@ public class DefaultHttp2ConnectionDecoderTest
         Mock.Get(connection).Setup(c => c.Stream(STREAM_ID)).Returns((IHttp2Stream) null);
         ByteBuf data = DummyData();
         int padding = 10;
-        int processedBytes = data.ReadableBytes + padding;
+        int processedBytes = data.ReadableBytes() + padding;
 
         try
         {
@@ -369,7 +369,7 @@ public class DefaultHttp2ConnectionDecoderTest
     public void DataReadForStreamInInvalidStateShouldThrow()
     {
         // Throw an exception when checking stream state.
-        Mock.Get(stream).Setup(s => s.StreamState).Returns(IHttp2Stream.State.CLOSED);
+        Mock.Get(stream).Setup(s => s.StreamState()).Returns(IHttp2Stream.State.CLOSED);
         ByteBuf data = DummyData();
         Assert.ThrowsAny<Http2Exception>(() => Decode().OnDataRead(ctx, STREAM_ID, data, 10, true));
         data.Release();
@@ -379,7 +379,7 @@ public class DefaultHttp2ConnectionDecoderTest
     public void DataReadAfterGoAwaySentForStreamInInvalidStateShouldIgnore()
     {
         // Throw an exception when checking stream state.
-        Mock.Get(stream).Setup(s => s.StreamState).Returns(IHttp2Stream.State.CLOSED);
+        Mock.Get(stream).Setup(s => s.StreamState()).Returns(IHttp2Stream.State.CLOSED);
         MockGoAwaySent();
         ByteBuf data = DummyData();
 
@@ -421,7 +421,7 @@ public class DefaultHttp2ConnectionDecoderTest
     public void DataReadAfterRstStreamForStreamInInvalidStateShouldIgnore()
     {
         // Throw an exception when checking stream state.
-        Mock.Get(stream).Setup(s => s.StreamState).Returns(IHttp2Stream.State.CLOSED);
+        Mock.Get(stream).Setup(s => s.StreamState()).Returns(IHttp2Stream.State.CLOSED);
         Mock.Get(stream).Setup(s => s.IsResetSent()).Returns(true);
         ByteBuf data = DummyData();
 
@@ -461,7 +461,7 @@ public class DefaultHttp2ConnectionDecoderTest
     {
         ByteBuf data = DummyData();
         int padding = 10;
-        int unprocessed = data.ReadableBytes + padding;
+        int unprocessed = data.ReadableBytes() + padding;
         Mock.Get(localFlow).Setup(f => f.UnconsumedBytes(stream)).Returns(() => Volatile.Read(ref unprocessed));
         Mock.Get(localFlow).Setup(f => f.ConsumeBytes(stream, It.IsAny<int>())).Returns<IHttp2Stream, int>((s, delta) =>
         {
@@ -559,7 +559,7 @@ public class DefaultHttp2ConnectionDecoderTest
     [Fact]
     public void HeadersReadForPromisedStreamShouldHalfOpenStream()
     {
-        Mock.Get(stream).Setup(s => s.StreamState).Returns(IHttp2Stream.State.RESERVED_REMOTE);
+        Mock.Get(stream).Setup(s => s.StreamState()).Returns(IHttp2Stream.State.RESERVED_REMOTE);
         Decode().OnHeadersRead(ctx, STREAM_ID, EmptyHttp2Headers.INSTANCE, 0, false);
         Mock.Get(stream).Verify(s => s.Open(false), Times.Once());
         Mock.Get(listener).Verify(l => l.OnHeadersRead(ctx, STREAM_ID, EmptyHttp2Headers.INSTANCE, 0,
@@ -816,7 +816,7 @@ public class DefaultHttp2ConnectionDecoderTest
     [Fact]
     public void HeadersReadForPromisedStreamShouldCloseStream()
     {
-        Mock.Get(stream).Setup(s => s.StreamState).Returns(IHttp2Stream.State.RESERVED_REMOTE);
+        Mock.Get(stream).Setup(s => s.StreamState()).Returns(IHttp2Stream.State.RESERVED_REMOTE);
         Decode().OnHeadersRead(ctx, STREAM_ID, EmptyHttp2Headers.INSTANCE, 0, true);
         Mock.Get(stream).Verify(s => s.Open(true), Times.Once());
         Mock.Get(lifecycleManager).Verify(m => m.CloseStreamRemote(stream, It.Is<Task>(t => t.IsCompletedSuccessfully)), Times.Once());
@@ -903,7 +903,7 @@ public class DefaultHttp2ConnectionDecoderTest
         // existence. A follow-up HEADERS frame for that stream (e.g. once it has been reset and closed) must
         // therefore be rejected with a stream error scoped to that stream, rather than a connection error.
         Mock.Get(connection).Setup(c => c.Stream(PUSH_STREAM_ID)).Returns(pushStream);
-        Mock.Get(pushStream).Setup(s => s.StreamState).Returns(IHttp2Stream.State.CLOSED);
+        Mock.Get(pushStream).Setup(s => s.StreamState()).Returns(IHttp2Stream.State.CLOSED);
         Http2Exception followUpEx = Assert.ThrowsAny<Http2Exception>(() =>
                 dec.OnHeadersRead(ctx, PUSH_STREAM_ID, EmptyHttp2Headers.INSTANCE, 0, true));
         Assert.Equal(STREAM_CLOSED, followUpEx.Error());
@@ -1088,7 +1088,7 @@ public class DefaultHttp2ConnectionDecoderTest
     [Fact]
     public void RstStreamOnIdleStreamShouldThrow()
     {
-        Mock.Get(stream).Setup(s => s.StreamState).Returns(IHttp2Stream.State.IDLE);
+        Mock.Get(stream).Setup(s => s.StreamState()).Returns(IHttp2Stream.State.IDLE);
         Assert.ThrowsAny<Http2Exception>(() => Decode().OnRstStreamRead(ctx, STREAM_ID, PROTOCOL_ERROR.Code()));
         Mock.Get(listener).Verify(l => l.OnRstStreamRead(It.IsAny<IChannelHandlerContext>(), It.IsAny<int>(),
                 It.IsAny<long>()), Times.Never());
@@ -1169,7 +1169,7 @@ public class DefaultHttp2ConnectionDecoderTest
     {
         ByteBuf data = DummyData();
         int padding = 10;
-        int processedBytes = data.ReadableBytes + padding;
+        int processedBytes = data.ReadableBytes() + padding;
         MockFlowControl(processedBytes);
 
         try

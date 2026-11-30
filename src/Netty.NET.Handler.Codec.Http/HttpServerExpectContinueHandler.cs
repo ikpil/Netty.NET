@@ -111,7 +111,7 @@ public class HttpServerExpectContinueHandler : ChannelInboundHandlerAdapter
 
     private static void CloseOnFailure(IChannelHandlerContext ctx, Task future)
     {
-        IChannel channel = ctx.Channel;
+        IChannel channel = ctx.Channel();
         _ = future.ContinueWith(f =>
         {
             if (!f.IsCompletedSuccessfully)
@@ -119,7 +119,7 @@ public class HttpServerExpectContinueHandler : ChannelInboundHandlerAdapter
                 _ = channel.CloseAsync();
             }
         }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => ctx.Executor));
+                new EventExecutorTaskScheduler(() => ctx.Executor()));
     }
 }
 

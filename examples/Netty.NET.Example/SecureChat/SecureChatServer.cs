@@ -54,7 +54,7 @@ public sealed class SecureChatServer
              .Handler(new LoggingHandler(LogLevel.INFO))
              .ChildHandler(new SecureChatServerInitializer(sslCtx));
 
-            await (await b.BindAsync(PORT)).CloseFuture;
+            await (await b.BindAsync(PORT)).CloseFuture();
         }
         finally
         {

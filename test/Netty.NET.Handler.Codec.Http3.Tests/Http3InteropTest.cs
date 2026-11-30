@@ -115,10 +115,10 @@ public class Http3InteropTest
                     .TokenHandler(InsecureQuicTokenHandler.INSTANCE)
                     .Handler(new ActionChannelInitializer<IQuicChannel>(ch =>
                     {
-                        ch.Pipeline.AddLast(new Http3ServerConnectionHandler(
+                        ch.Pipeline().AddLast(new Http3ServerConnectionHandler(
                                 new ActionChannelInitializer<IQuicStreamChannel>(stream =>
                                 {
-                                    stream.Pipeline.AddLast(new RecordingRequestStreamHandler(received));
+                                    stream.Pipeline().AddLast(new RecordingRequestStreamHandler(received));
                                 })));
                     })).Build();
             IChannel server = await new Bootstrap().Group(group)
@@ -128,7 +128,7 @@ public class Http3InteropTest
 
             try
             {
-                int port = ((IPEndPoint) server.LocalAddress).Port;
+                int port = ((IPEndPoint) server.LocalAddress()).Port;
                 Assert.NotEqual(0, port);
                 using SocketsHttpHandler handler = new SocketsHttpHandler();
                 // The self-signed certificate is accepted, as InsecureTrustManagerFactory does.
@@ -171,7 +171,7 @@ public class Http3InteropTest
 
         protected override void ChannelRead(IChannelHandlerContext ctx, IHttp3DataFrame frame)
         {
-            body.Write(ByteBufUtil.GetBytes(frame.Content));
+            body.Write(ByteBufUtil.GetBytes(frame.Content()));
             ReferenceCountUtil.Release(frame);
         }
 
@@ -183,7 +183,7 @@ public class Http3InteropTest
             headersFrame.Headers().Add(new StringCharSequence("server"), new StringCharSequence("netty"));
             headersFrame.Headers().AddInt(new StringCharSequence("content-length"), CONTENT.Length);
             _ = ctx.WriteAsync(headersFrame);
-            IQuicStreamChannel stream = (IQuicStreamChannel) ctx.Channel;
+            IQuicStreamChannel stream = (IQuicStreamChannel) ctx.Channel();
             _ = ctx.WriteAndFlushAsync(new DefaultHttp3DataFrame(Unpooled.WrappedBuffer(CONTENT)))
                     .ContinueWith(_ => stream.ShutdownOutputAsync(), TaskScheduler.Default);
         }

@@ -56,14 +56,18 @@ internal sealed class ReadOnlyByteBuf : ByteBuf
     private readonly ByteBuf _parent;
 
     internal ReadOnlyByteBuf(ByteBuf parent)
-        : base(parent?.MaxCapacity ?? throw new ArgumentNullException(nameof(parent)))
+        : base(parent?.MaxCapacity() ?? throw new ArgumentNullException(nameof(parent)))
     {
         _parent = parent is ReadOnlyByteBuf readOnly ? readOnly._parent
             : parent is ByteBufView { IsSlice: false } duplicate ? duplicate.Unwrap() : parent;
-        SetIndex(parent.ReaderIndex, parent.WriterIndex);
+        SetIndex(parent.ReaderIndex(), parent.WriterIndex());
     }
 
-    public override bool IsReadOnly => true;
+    public override bool IsReadOnly()
+    {
+        return true;
+    }
+
     internal override byte ReadByteCore(int index)
     {
         CheckIndex(index, 1);
@@ -109,16 +113,28 @@ internal sealed class ReadOnlyByteBuf : ByteBuf
     {
         return _parent.Alloc();
     }
-    public override bool IsContiguous => _parent.IsContiguous;
-    public override bool IsDirect => _parent.IsDirect;
-    public override int Capacity
+
+    public override bool IsContiguous()
     {
-        get => _parent.Capacity;
-        set
-        {
-            EnsureCanWrite();
-        }
+        return _parent.IsContiguous();
     }
+
+    public override bool IsDirect()
+    {
+        return _parent.IsDirect();
+    }
+
+    public override int Capacity()
+    {
+        return _parent.Capacity();
+    }
+
+    public override ByteBuf Capacity(int value)
+    {
+        EnsureCanWrite();
+        return this;
+    }
+
     public override ByteBuf Unwrap()
     {
         return _parent;
@@ -275,7 +291,12 @@ internal sealed class ReadOnlyByteBuf : ByteBuf
 
         return _parent.GetLongLE(index);
     }
-    public override int RefCnt => _parent.RefCnt;
+
+    public override int RefCnt()
+    {
+        return _parent.RefCnt();
+    }
+
     public override ByteBuf Retain(int increment = 1)
     {
         _parent.Retain(increment);
@@ -301,12 +322,12 @@ internal sealed class ReadOnlyByteBuf : ByteBuf
     // Keep readable iteration on the view's own loop, as in AbstractByteBuf.
     public override int ForEachByte(Func<byte, bool> processor)
     {
-        return base.ForEachByte(ReaderIndex, ReadableBytes, processor);
+        return base.ForEachByte(ReaderIndex(), ReadableBytes(), processor);
     }
 
     public override int ForEachByteDesc(Func<byte, bool> processor)
     {
-        return base.ForEachByteDesc(ReaderIndex, ReadableBytes, processor);
+        return base.ForEachByteDesc(ReaderIndex(), ReadableBytes(), processor);
     }
 
     public override int ForEachByte(int index, int length, Func<byte, bool> processor)

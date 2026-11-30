@@ -48,7 +48,7 @@ public class RedisClient
              .Channel<NioSocketChannel>()
              .Handler(new ActionChannelInitializer<ISocketChannel>(ch =>
              {
-                 IChannelPipeline p = ch.Pipeline;
+                 IChannelPipeline p = ch.Pipeline();
                  p.AddLast(new RedisDecoder());
                  p.AddLast(new RedisBulkStringAggregator());
                  p.AddLast(new RedisArrayAggregator(1_000_000, 1024));
@@ -88,7 +88,7 @@ public class RedisClient
                         Console.Error.WriteLine(future.Exception?.InnerException ?? new TaskCanceledException(future));
                     }
                 }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                    new EventExecutorTaskScheduler(() => ch.EventLoop));
+                    new EventExecutorTaskScheduler(() => ch.EventLoop()));
             }
 
             // Wait until all messages are flushed before closing the channel.

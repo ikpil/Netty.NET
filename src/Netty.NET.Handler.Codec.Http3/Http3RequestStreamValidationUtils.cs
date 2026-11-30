@@ -107,7 +107,7 @@ internal static class Http3RequestStreamValidationUtils
     {
         try
         {
-            return VerifyContentLength(dataFrame.Content.ReadableBytes, expectedLength, seenLength, false,
+            return VerifyContentLength(dataFrame.Content().ReadableBytes(), expectedLength, seenLength, false,
                     clientHeadRequest);
         }
         catch (Http3Exception e)
@@ -140,7 +140,7 @@ internal static class Http3RequestStreamValidationUtils
     {
         if (!qpackAttributes.DynamicTableDisabled() && !decodeState.Terminated())
         {
-            long streamId = ((IQuicStreamChannel) ctx.Channel).StreamId();
+            long streamId = ((IQuicStreamChannel) ctx.Channel()).StreamId();
 
             if (qpackAttributes.DecoderStreamAvailable())
             {

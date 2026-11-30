@@ -136,7 +136,7 @@ public abstract class HttpContentDecoder : MessageToMessageDecoder<IHttpObject>
                 return;
             }
 
-            decoder.Pipeline.AddLast(forwarder);
+            decoder.Pipeline().AddLast(forwarder);
 
             // Remove content-length header:
             // the correct value can be set only after all chunks are processed/decoded.
@@ -211,7 +211,7 @@ public abstract class HttpContentDecoder : MessageToMessageDecoder<IHttpObject>
             else
             {
                 // call retain here as it will call release after its written to the channel
-                decoder.WriteInbound(c.Content.Retain());
+                decoder.WriteInbound(c.Content().Retain());
 
                 if (c is ILastHttpContent)
                 {
@@ -248,7 +248,7 @@ public abstract class HttpContentDecoder : MessageToMessageDecoder<IHttpObject>
         }
         finally
         {
-            if (needRead && !ctx.Channel.Config.IsAutoRead())
+            if (needRead && !ctx.Channel().Config().IsAutoRead())
             {
                 ctx.Read();
             }
@@ -338,7 +338,10 @@ public abstract class HttpContentDecoder : MessageToMessageDecoder<IHttpObject>
 
         // We need to mark the handler as sharable as we will add it to every EmbeddedChannel that is
         // generated.
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {

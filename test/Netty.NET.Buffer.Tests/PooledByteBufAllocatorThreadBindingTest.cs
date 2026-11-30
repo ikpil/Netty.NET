@@ -53,15 +53,15 @@ public class PooledByteBufAllocatorThreadBindingTest
 
     private static IReadOnlyList<IPoolArenaMetric> Arenas(PooledByteBufAllocator a, bool direct)
     {
-        return direct ? a.Metric.DirectArenas : a.Metric.HeapArenas;
+        return direct ? a.Metric().DirectArenas() : a.Metric().HeapArenas();
     }
 
     // Uses chunk-list identity only for test inspection, without adding public arena handles.
     private static int ArenaIndex(PooledByteBufAllocator a, ByteBuf b)
     {
         PoolChunk chunk = PooledStorage(b).Allocation.Chunk;
-        return Arenas(a, b.IsDirect).Select((m, i) => (m, i))
-            .Single(x => ((PoolArena)x.m).ChunkLists.Any(l => ReferenceEquals(l, chunk.Parent))).i;
+        return Arenas(a, b.IsDirect()).Select((m, i) => (m, i))
+            .Single(x => ((PoolArena)x.m).ChunkLists().Any(l => ReferenceEquals(l, chunk.Parent))).i;
     }
 
     [Theory]
@@ -74,50 +74,50 @@ public class PooledByteBufAllocatorThreadBindingTest
         using var w2 = new Worker();
         bool useDirect = heap == 0;
         await w0.InvokeAsync(() => AllocateAndRelease(a, useDirect));
-        Assert.Equal(1, a.Metric.NumThreadLocalCaches);
+        Assert.Equal(1, a.Metric().NumThreadLocalCaches());
 
-        foreach (var arenas in new[] { a.Metric.HeapArenas, a.Metric.DirectArenas })
+        foreach (var arenas in new[] { a.Metric().HeapArenas(), a.Metric().DirectArenas() })
         {
             if (arenas.Count != 0)
             {
-                Assert.Equal(new[] { 1, 0 }, arenas.Select(m => m.NumThreadCaches));
+                Assert.Equal(new[] { 1, 0 }, arenas.Select(m => m.NumThreadCaches()));
             }
         }
 
         await w1.InvokeAsync(() => AllocateAndRelease(a, useDirect));
-        Assert.Equal(2, a.Metric.NumThreadLocalCaches);
+        Assert.Equal(2, a.Metric().NumThreadLocalCaches());
 
-        foreach (var m in a.Metric.HeapArenas.Concat(a.Metric.DirectArenas))
+        foreach (var m in a.Metric().HeapArenas().Concat(a.Metric().DirectArenas()))
         {
-            Assert.Equal(1, m.NumThreadCaches);
+            Assert.Equal(1, m.NumThreadCaches());
         }
 
         await w1.InvokeAsync(() => Assert.True(a.ReleaseCurrentThreadBinding()));
-        Assert.Equal(1, a.Metric.NumThreadLocalCaches);
+        Assert.Equal(1, a.Metric().NumThreadLocalCaches());
 
-        foreach (var arenas in new[] { a.Metric.HeapArenas, a.Metric.DirectArenas })
+        foreach (var arenas in new[] { a.Metric().HeapArenas(), a.Metric().DirectArenas() })
         {
             if (arenas.Count != 0)
             {
-                Assert.Equal(new[] { 1, 0 }, arenas.Select(m => m.NumThreadCaches));
+                Assert.Equal(new[] { 1, 0 }, arenas.Select(m => m.NumThreadCaches()));
             }
         }
 
         await w2.InvokeAsync(() => AllocateAndRelease(a, useDirect));
-        Assert.Equal(2, a.Metric.NumThreadLocalCaches);
+        Assert.Equal(2, a.Metric().NumThreadLocalCaches());
 
-        foreach (var m in a.Metric.HeapArenas.Concat(a.Metric.DirectArenas))
+        foreach (var m in a.Metric().HeapArenas().Concat(a.Metric().DirectArenas()))
         {
-            Assert.Equal(1, m.NumThreadCaches);
+            Assert.Equal(1, m.NumThreadCaches());
         }
 
         await w0.InvokeAsync(() => Assert.True(a.ReleaseCurrentThreadBinding()));
         await w2.InvokeAsync(() => Assert.True(a.ReleaseCurrentThreadBinding()));
-        Assert.Equal(0, a.Metric.NumThreadLocalCaches);
+        Assert.Equal(0, a.Metric().NumThreadLocalCaches());
 
-        foreach (var m in a.Metric.HeapArenas.Concat(a.Metric.DirectArenas))
+        foreach (var m in a.Metric().HeapArenas().Concat(a.Metric().DirectArenas()))
         {
-            Assert.Equal(0, m.NumThreadCaches);
+            Assert.Equal(0, m.NumThreadCaches());
         }
     }
 
@@ -150,19 +150,19 @@ public class PooledByteBufAllocatorThreadBindingTest
                         d.Release();
                     }
                 });
-                Assert.Equal(i + 1, a.Metric.NumThreadLocalCaches);
+                Assert.Equal(i + 1, a.Metric().NumThreadLocalCaches());
             }
 
-            foreach (var arenas in new[] { a.Metric.HeapArenas, a.Metric.DirectArenas })
+            foreach (var arenas in new[] { a.Metric().HeapArenas(), a.Metric().DirectArenas() })
             {
-                Assert.Equal(7, arenas.Sum(m => m.NumThreadCaches));
-                Assert.InRange(arenas.Max(m => m.NumThreadCaches) - arenas.Min(m => m.NumThreadCaches), 0, 1);
+                Assert.Equal(7, arenas.Sum(m => m.NumThreadCaches()));
+                Assert.InRange(arenas.Max(m => m.NumThreadCaches()) - arenas.Min(m => m.NumThreadCaches()), 0, 1);
             }
 
-            Assert.Equal(a.Metric.HeapArenas.Sum(m => m.NumActiveBytes), a.Metric.UsedHeapMemory);
-            Assert.Equal(a.Metric.DirectArenas.Sum(m => m.NumActiveBytes), a.Metric.UsedDirectMemory);
-            Assert.Equal(0, a.PinnedHeapMemory);
-            Assert.Equal(0, a.PinnedDirectMemory);
+            Assert.Equal(a.Metric().HeapArenas().Sum(m => m.NumActiveBytes()), a.Metric().UsedHeapMemory());
+            Assert.Equal(a.Metric().DirectArenas().Sum(m => m.NumActiveBytes()), a.Metric().UsedDirectMemory());
+            Assert.Equal(0, a.PinnedHeapMemory());
+            Assert.Equal(0, a.PinnedDirectMemory());
         }
         finally
         {
@@ -174,7 +174,7 @@ public class PooledByteBufAllocatorThreadBindingTest
 
         Assert.Equal(7, a.ReleaseTerminatedThreadBindings());
         Assert.Equal(0, a.ReleaseTerminatedThreadBindings());
-        Assert.Equal(0, a.Metric.NumThreadLocalCaches);
+        Assert.Equal(0, a.Metric().NumThreadLocalCaches());
         a.Dispose();
         Assert.Equal(0, native.ReservedBytes);
     }
@@ -203,7 +203,7 @@ public class PooledByteBufAllocatorThreadBindingTest
             {
                 Assert.True(a.ReleaseCurrentThreadBinding());
                 Assert.False(a.ReleaseCurrentThreadBinding());
-                original.Capacity = 65536;
+                original.Capacity(65536);
                 Assert.Equal(42, original.GetInt(0));
                 Assert.Equal(0, ArenaIndex(a, original));
                 ByteBuf copy = original.Copy();
@@ -218,7 +218,7 @@ public class PooledByteBufAllocatorThreadBindingTest
                     copy.Release();
                 }
             });
-            Assert.Equal(new[] { 1, 1 }, Arenas(a, direct).Select(m => m.NumThreadCaches));
+            Assert.Equal(new[] { 1, 1 }, Arenas(a, direct).Select(m => m.NumThreadCaches()));
         }
         finally
         {
@@ -237,8 +237,8 @@ public class PooledByteBufAllocatorThreadBindingTest
             await worker.InvokeAsync(() => AllocateAndRelease(a, false));
         }
 
-        Assert.Equal(1, a.Metric.HeapArenas[0].NumThreadCaches);
-        Assert.Equal(1, a.Metric.DirectArenas[0].NumThreadCaches);
+        Assert.Equal(1, a.Metric().HeapArenas()[0].NumThreadCaches());
+        Assert.Equal(1, a.Metric().DirectArenas()[0].NumThreadCaches());
         using var live = new Worker();
 
         if (trigger == 0)
@@ -247,16 +247,16 @@ public class PooledByteBufAllocatorThreadBindingTest
         }
         else if (trigger == 1)
         {
-            Assert.Equal(0, a.Metric.NumThreadLocalCaches);
+            Assert.Equal(0, a.Metric().NumThreadLocalCaches());
         }
         else
         {
             await live.InvokeAsync(() => AllocateAndRelease(a, true));
         }
 
-        Assert.Equal(trigger == 2 ? 1 : 0, a.Metric.NumThreadLocalCaches);
-        Assert.Equal(0, a.Metric.HeapArenas[1].NumThreadCaches);
-        Assert.Equal(0, a.Metric.DirectArenas[1].NumThreadCaches);
+        Assert.Equal(trigger == 2 ? 1 : 0, a.Metric().NumThreadLocalCaches());
+        Assert.Equal(0, a.Metric().HeapArenas()[1].NumThreadCaches());
+        Assert.Equal(0, a.Metric().DirectArenas()[1].NumThreadCaches());
         Assert.Equal(0, a.ReleaseTerminatedThreadBindings());
     }
 
@@ -276,14 +276,14 @@ public class PooledByteBufAllocatorThreadBindingTest
             }
 
             Assert.Equal(1, a.ReleaseTerminatedThreadBindings());
-            b.Capacity = 510;
+            b.Capacity(510);
             Assert.Equal(42, b.GetInt(0));
             Assert.Equal(0, ArenaIndex(a, b));
-            Assert.Equal(0, a.Metric.NumThreadLocalCaches);
-            Assert.Equal(1, Arenas(a, direct)[0].NumAllocations);
-            b.Capacity = 509;
-            Assert.Equal(0, a.Metric.NumThreadLocalCaches);
-            Assert.Equal(1, Arenas(a, direct)[0].NumAllocations);
+            Assert.Equal(0, a.Metric().NumThreadLocalCaches());
+            Assert.Equal(1, Arenas(a, direct)[0].NumAllocations());
+            b.Capacity(509);
+            Assert.Equal(0, a.Metric().NumThreadLocalCaches());
+            Assert.Equal(1, Arenas(a, direct)[0].NumAllocations());
         }
         finally
         {
@@ -313,13 +313,13 @@ public class PooledByteBufAllocatorThreadBindingTest
             }
 
             Assert.Equal(1, a.ReleaseTerminatedThreadBindings());
-            Assert.Equal(1, a.Metric.NumThreadLocalCaches);
-            orphan.Capacity = 65536;
+            Assert.Equal(1, a.Metric().NumThreadLocalCaches());
+            orphan.Capacity(65536);
             Assert.Equal(1, ArenaIndex(a, orphan));
             Assert.Equal(42, orphan.GetInt(0));
-            Assert.Equal(2, a.Metric.NumThreadLocalCaches);
-            Assert.Equal(1, Arenas(a, direct)[1].NumActiveAllocations);
-            Assert.Equal(65536, direct ? a.PinnedDirectMemory : a.PinnedHeapMemory);
+            Assert.Equal(2, a.Metric().NumThreadLocalCaches());
+            Assert.Equal(1, Arenas(a, direct)[1].NumActiveAllocations());
+            Assert.Equal(65536, direct ? a.PinnedDirectMemory() : a.PinnedHeapMemory());
         }
         finally
         {
@@ -359,14 +359,14 @@ public class PooledByteBufAllocatorThreadBindingTest
                 b.Release();
             }
         }, null));
-        Assert.Equal(2, a.Metric.NumThreadLocalCaches);
-        Assert.Equal(new[] { 1, 1 }, a.Metric.HeapArenas.Select(m => m.NumThreadCaches));
+        Assert.Equal(2, a.Metric().NumThreadLocalCaches());
+        Assert.Equal(new[] { 1, 1 }, a.Metric().HeapArenas().Select(m => m.NumThreadCaches()));
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
         await w0.InvokeAsync(() => AllocateAndRelease(a, false));
         await w1.InvokeAsync(() => AllocateAndRelease(a, false));
-        Assert.Equal(new long[] { 2, 2 }, a.Metric.HeapArenas.Select(m => m.NumAllocations));
+        Assert.Equal(new long[] { 2, 2 }, a.Metric().HeapArenas().Select(m => m.NumAllocations()));
     }
 
     [Theory]
@@ -383,10 +383,10 @@ public class PooledByteBufAllocatorThreadBindingTest
         {
             await w0.InvokeAsync(() => held = a.DirectBuffer(131072).WriteInt(42));
             await w1.InvokeAsync(() => Assert.Throws<OutOfDirectMemoryError>(() => a.DirectBuffer(48)));
-            Assert.Equal(2, a.Metric.NumThreadLocalCaches);
-            Assert.Equal(0, a.Metric.DirectArenas[1].NumAllocations);
-            Assert.Equal(0, a.Metric.DirectArenas[1].NumActiveBytes);
-            Assert.Equal(1, a.Metric.DirectArenas[1].NumThreadCaches);
+            Assert.Equal(2, a.Metric().NumThreadLocalCaches());
+            Assert.Equal(0, a.Metric().DirectArenas()[1].NumAllocations());
+            Assert.Equal(0, a.Metric().DirectArenas()[1].NumActiveBytes());
+            Assert.Equal(1, a.Metric().DirectArenas()[1].NumThreadCaches());
             Assert.Equal(42, held.GetInt(0));
             held.Release();
             held = null;
@@ -403,7 +403,7 @@ public class PooledByteBufAllocatorThreadBindingTest
                     b.Release();
                 }
             });
-            Assert.Equal(1, a.Metric.DirectArenas[1].NumAllocations);
+            Assert.Equal(1, a.Metric().DirectArenas()[1].NumAllocations());
         }
         finally
         {
@@ -436,14 +436,14 @@ public class PooledByteBufAllocatorThreadBindingTest
                 });
             }
 
-            Assert.Equal(3, a.Metric.NumThreadLocalCaches);
-            Assert.Equal(a.Metric.DirectArenas.Sum(m => m.NumActiveBytes), a.Metric.UsedDirectMemory);
-            Assert.Equal(a.Metric.DirectArenas.Cast<PoolArena>().Sum(m => m.NumPinnedBytes), a.PinnedDirectMemory);
-            long pinned = a.PinnedDirectMemory;
+            Assert.Equal(3, a.Metric().NumThreadLocalCaches());
+            Assert.Equal(a.Metric().DirectArenas().Sum(m => m.NumActiveBytes()), a.Metric().UsedDirectMemory());
+            Assert.Equal(a.Metric().DirectArenas().Cast<PoolArena>().Sum(m => m.NumPinnedBytes()), a.PinnedDirectMemory());
+            long pinned = a.PinnedDirectMemory();
             a.Dispose();
             a.Dispose();
-            Assert.Equal(0, a.Metric.NumThreadLocalCaches);
-            Assert.All(a.Metric.HeapArenas.Concat(a.Metric.DirectArenas), m => Assert.Equal(0, m.NumThreadCaches));
+            Assert.Equal(0, a.Metric().NumThreadLocalCaches());
+            Assert.All(a.Metric().HeapArenas().Concat(a.Metric().DirectArenas()), m => Assert.Equal(0, m.NumThreadCaches()));
 
             for (int i = 0; i < 3; ++i)
             {
@@ -457,8 +457,8 @@ public class PooledByteBufAllocatorThreadBindingTest
                 });
             }
 
-            Assert.Equal(pinned, a.PinnedDirectMemory);
-            Assert.Equal(3, a.Metric.DirectArenas.Sum(m => m.NumActiveAllocations));
+            Assert.Equal(pinned, a.PinnedDirectMemory());
+            Assert.Equal(3, a.Metric().DirectArenas().Sum(m => m.NumActiveAllocations()));
         }
         finally
         {
@@ -479,9 +479,9 @@ public class PooledByteBufAllocatorThreadBindingTest
         }
 
         Assert.Equal(0, native.ReservedBytes);
-        Assert.Equal(0, a.PinnedDirectMemory);
-        Assert.Equal(0, a.Metric.UsedDirectMemory);
-        Assert.All(a.Metric.DirectArenas, m => Assert.Equal(m.NumAllocations, m.NumDeallocations));
+        Assert.Equal(0, a.PinnedDirectMemory());
+        Assert.Equal(0, a.Metric().UsedDirectMemory());
+        Assert.All(a.Metric().DirectArenas(), m => Assert.Equal(m.NumAllocations(), m.NumDeallocations()));
     }
 
     [Theory]
@@ -535,14 +535,14 @@ public class PooledByteBufAllocatorThreadBindingTest
             await started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             a.Dispose();
             await Task.WhenAll(actions);
-            Assert.Equal(0, a.Metric.NumThreadLocalCaches);
+            Assert.Equal(0, a.Metric().NumThreadLocalCaches());
 
-            foreach (var m in a.Metric.HeapArenas.Concat(a.Metric.DirectArenas))
+            foreach (var m in a.Metric().HeapArenas().Concat(a.Metric().DirectArenas()))
             {
-                Assert.Equal(0, m.NumThreadCaches);
-                Assert.Equal(0, m.NumActiveAllocations);
-                Assert.Equal(m.NumAllocations, m.NumDeallocations);
-                Assert.Equal(0, m.NumActiveBytes);
+                Assert.Equal(0, m.NumThreadCaches());
+                Assert.Equal(0, m.NumActiveAllocations());
+                Assert.Equal(m.NumAllocations(), m.NumDeallocations());
+                Assert.Equal(0, m.NumActiveBytes());
             }
         }
         finally
@@ -571,11 +571,11 @@ public class PooledByteBufAllocatorThreadBindingTest
         using var a = NewAllocator(0, 0);
         AllocateAndRelease(a, false);
         AllocateAndRelease(a, true);
-        Assert.Equal(0, a.Metric.NumThreadLocalCaches);
+        Assert.Equal(0, a.Metric().NumThreadLocalCaches());
         Assert.False(a.ReleaseCurrentThreadBinding());
         Assert.Equal(0, a.ReleaseTerminatedThreadBindings());
-        Assert.Equal(-1, a.Metric.UsedHeapMemory);
-        Assert.Equal(-1, a.Metric.UsedDirectMemory);
+        Assert.Equal(-1, a.Metric().UsedHeapMemory());
+        Assert.Equal(-1, a.Metric().UsedDirectMemory());
     }
 
     // A dedicated live thread makes affinity and termination deterministic; no sleeps/GC

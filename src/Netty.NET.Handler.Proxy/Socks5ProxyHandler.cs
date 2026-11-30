@@ -132,13 +132,13 @@ public sealed class Socks5ProxyHandler : ProxyHandler
 
     protected override void AddCodec(IChannelHandlerContext ctx)
     {
-        IChannelPipeline p = ctx.Pipeline;
-        string name = ctx.Name;
+        IChannelPipeline p = ctx.Pipeline();
+        string name = ctx.Name();
 
         Socks5InitialResponseDecoder decoder = new Socks5InitialResponseDecoder();
         p.AddBefore(name, null, decoder);
 
-        decoderName = p.Context(decoder).Name;
+        decoderName = p.Context(decoder).Name();
         encoderName = decoderName + ".encoder";
 
         p.AddBefore(name, encoderName, clientEncoder);
@@ -146,12 +146,12 @@ public sealed class Socks5ProxyHandler : ProxyHandler
 
     protected override void RemoveEncoder(IChannelHandlerContext ctx)
     {
-        ctx.Pipeline.Remove(encoderName);
+        ctx.Pipeline().Remove(encoderName);
     }
 
     protected override void RemoveDecoder(IChannelHandlerContext ctx)
     {
-        IChannelPipeline p = ctx.Pipeline;
+        IChannelPipeline p = ctx.Pipeline();
         if (p.Context(decoderName) != null)
         {
             p.Remove(decoderName);
@@ -195,13 +195,13 @@ public sealed class Socks5ProxyHandler : ProxyHandler
             else if (resAuthMethod == Socks5AuthMethod.PASSWORD)
             {
                 // In case of password authentication, send an authentication request.
-                ctx.Pipeline.Replace(decoderName, decoderName, new Socks5PasswordAuthResponseDecoder());
+                ctx.Pipeline().Replace(decoderName, decoderName, new Socks5PasswordAuthResponseDecoder());
                 SendToProxyServer(new DefaultSocks5PasswordAuthRequest(
                         username != null? username : "", password != null? password : ""));
             }
             else if (Socks5AuthMethod.IsPrivateMethod(resAuthMethod.ByteValue()))
             {
-                ctx.Pipeline.Replace(decoderName, decoderName, new Socks5PrivateAuthResponseDecoder());
+                ctx.Pipeline().Replace(decoderName, decoderName, new Socks5PrivateAuthResponseDecoder());
                 SendToProxyServer(new DefaultSocks5PrivateAuthRequest(privateToken));
             }
             else
@@ -304,7 +304,7 @@ public sealed class Socks5ProxyHandler : ProxyHandler
             }
         }
 
-        ctx.Pipeline.Replace(decoderName, decoderName, new Socks5CommandResponseDecoder());
+        ctx.Pipeline().Replace(decoderName, decoderName, new Socks5CommandResponseDecoder());
         SendToProxyServer(new DefaultSocks5CommandRequest(Socks5CommandType.CONNECT, addrType, rhost, port));
     }
 }

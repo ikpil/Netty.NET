@@ -32,8 +32,6 @@ public sealed class DefaultPriorityQueue<T> : IPriorityQueue<T> where T : class
     private T[] _queue;
     private int _size;
 
-    public int Count => _size;
-
     public DefaultPriorityQueue(IComparer<T> comparator, int initialSize)
     {
         _comparator = ObjectUtil.CheckNotNull(comparator, "comparator");
@@ -55,8 +53,6 @@ public sealed class DefaultPriorityQueue<T> : IPriorityQueue<T> where T : class
     {
         return _size;
     }
-
-
     public bool IsEmpty()
     {
         return _size == 0;

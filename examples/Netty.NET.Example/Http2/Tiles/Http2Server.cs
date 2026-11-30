@@ -53,11 +53,11 @@ public class Http2Server
         b.Option(ChannelOption.SO_BACKLOG, 1024);
         b.Group(group).Channel<NioServerSocketChannel>().ChildHandler(new ActionChannelInitializer<ISocketChannel>(ch =>
         {
-            ch.Pipeline.AddLast(sslCtx.NewHandler(ch.Alloc()), new Http2OrHttpHandler());
+            ch.Pipeline().AddLast(sslCtx.NewHandler(ch.Alloc()), new Http2OrHttpHandler());
         }));
 
         IChannel ch = await b.BindAsync(PORT);
-        return ch.CloseFuture;
+        return ch.CloseFuture();
     }
 
     private static SslContext ConfigureTLS()

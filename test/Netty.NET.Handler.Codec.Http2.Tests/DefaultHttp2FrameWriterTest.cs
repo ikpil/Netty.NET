@@ -77,8 +77,8 @@ public class DefaultHttp2FrameWriterTest : IDisposable
                     return future;
                 });
         ctx.Setup(c => c.Alloc()).Returns(UnpooledByteBufAllocator.Default);
-        ctx.SetupGet(c => c.Channel).Returns(channel.Object);
-        ctx.SetupGet(c => c.Executor).Returns(ImmediateEventExecutor.INSTANCE);
+        ctx.Setup(c => c.Channel()).Returns(channel.Object);
+        ctx.Setup(c => c.Executor()).Returns(ImmediateEventExecutor.INSTANCE);
     }
 
     public void Dispose()
@@ -177,7 +177,7 @@ public class DefaultHttp2FrameWriterTest : IDisposable
         ByteBuf payloadByteBuf = Unpooled.Buffer();
         frameWriter.WriteDataAsync(ctx.Object, streamId, payloadByteBuf, 2, true, promise);
 
-        Assert.Equal(0, payloadByteBuf.RefCnt);
+        Assert.Equal(0, payloadByteBuf.RefCnt());
 
         byte[] expectedFrameBytes = {
             (byte) 0x00, (byte) 0x00, (byte) 0x02, // payload length
@@ -449,7 +449,7 @@ public class DefaultHttp2FrameWriterTest : IDisposable
 
         foreach (ByteBuf buf in allocator.allocated)
         {
-            Assert.Equal(0, buf.RefCnt, "expected tracked buffer to be fully released");
+            Assert.Equal(0, buf.RefCnt(), "expected tracked buffer to be fully released");
         }
     }
 
@@ -500,7 +500,10 @@ public class DefaultHttp2FrameWriterTest : IDisposable
             return buf;
         }
 
-        public override bool IsDirectBufferPooled => ((AbstractByteBufAllocator) @delegate).IsDirectBufferPooled;
+        public override bool IsDirectBufferPooled()
+        {
+            return ((AbstractByteBufAllocator) @delegate).IsDirectBufferPooled();
+        }
     }
 
     private byte[] HeaderPayload(int streamId, IHttp2Headers headers, byte padding)
@@ -525,7 +528,7 @@ public class DefaultHttp2FrameWriterTest : IDisposable
         try
         {
             http2HeadersEncoder.EncodeHeaders(streamId, headers, byteBuf);
-            byte[] bytes = new byte[byteBuf.ReadableBytes];
+            byte[] bytes = new byte[byteBuf.ReadableBytes()];
             byteBuf.ReadBytes(bytes);
             return bytes;
         }

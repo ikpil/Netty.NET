@@ -65,7 +65,7 @@ public sealed class RedisMessageType
      */
     public static RedisMessageType ReadFrom(ByteBuf @in, bool decodeInlineCommands)
     {
-        int initialIndex = @in.ReaderIndex;
+        int initialIndex = @in.ReaderIndex();
         RedisMessageType type = ValueOf(@in.ReadByte());
         if (type == INLINE_COMMAND)
         {
@@ -75,7 +75,7 @@ public sealed class RedisMessageType
             }
 
             // reset index to make content readable again
-            @in.ReaderIndex = initialIndex;
+            @in.ReaderIndex(initialIndex);
         }
 
         return type;

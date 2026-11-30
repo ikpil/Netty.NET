@@ -201,7 +201,12 @@ public class SchedulingContractTest
         {
             return Task.CompletedTask;
         }
-        public override Task TerminationFuture => Task.CompletedTask;
+
+        public override Task TerminationFuture()
+        {
+            return Task.CompletedTask;
+        }
+
         public override bool IsShuttingDown()
         {
             return false;
@@ -300,7 +305,7 @@ public class SchedulingContractTest
         executor.Advance(100);
         var queue = new LinkedBlockingQueue<Action>(1);
         Assert.True(executor.TransferDue(queue));
-        Assert.Equal(1, queue.Count);
+        Assert.Equal(1, queue.Size());
         Assert.True(queue.TryDequeue(out var task));
         Assert.NotSame(canceledWork.QueueCallback, task);
         task();

@@ -112,18 +112,18 @@ public class XmlFrameDecoder : ByteToMessageDecoder
 
     protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
     {
-        int bufferLength = @in.WriterIndex;
+        int bufferLength = @in.WriterIndex();
 
         if (bufferLength > maxFrameLength)
         {
             // bufferLength exceeded maxFrameLength; dropping frame
-            @in.SkipBytes(@in.ReadableBytes);
+            @in.SkipBytes(@in.ReadableBytes());
             ResetState();
             Fail(bufferLength);
             return;
         }
 
-        int readerIndex = @in.ReaderIndex;
+        int readerIndex = @in.ReaderIndex();
         int i;
 
         for (i = readerIndex + scanOffset; i < bufferLength; i++)
@@ -138,14 +138,14 @@ public class XmlFrameDecoder : ByteToMessageDecoder
             {
                 // garbage found before xml start
                 Fail(ctx);
-                @in.SkipBytes(@in.ReadableBytes);
+                @in.SkipBytes(@in.ReadableBytes());
                 ResetState();
                 return;
             }
             else if (inClosingTag && readByte == '<')
             {
                 Fail(ctx);
-                @in.SkipBytes(@in.ReadableBytes);
+                @in.SkipBytes(@in.ReadableBytes());
                 ResetState();
                 return;
             }
@@ -296,7 +296,7 @@ public class XmlFrameDecoder : ByteToMessageDecoder
         {
             if (readerIndex + xmlElementLength >= bufferLength)
             {
-                xmlElementLength = @in.ReadableBytes;
+                xmlElementLength = @in.ReadableBytes();
             }
 
             ByteBuf frame =

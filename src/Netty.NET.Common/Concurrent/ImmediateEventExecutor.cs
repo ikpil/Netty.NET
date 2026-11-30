@@ -68,13 +68,17 @@ public sealed class ImmediateEventExecutor : AbstractEventExecutor
 
     public override Task ShutdownGracefullyAsync(TimeSpan quietPeriod, TimeSpan timeout)
     {
-        return TerminationFuture;
+        return TerminationFuture();
     }
 
-    public override Task TerminationFuture => _terminationTask;
+    public override Task TerminationFuture()
+    {
+        return _terminationTask;
+    }
+
     public override Task StopAsync()
     {
-        return TerminationFuture;
+        return TerminationFuture();
     }
 
     [Obsolete]

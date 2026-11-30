@@ -149,22 +149,22 @@ public abstract class WebSocketServerHandshakerTest
 
         Task future = serverHandshaker.HandshakeAsync(channel, request);
         Assert.False(future.IsCompleted);
-        Assert.NotNull(channel.Pipeline.Get("handshaker"));
+        Assert.NotNull(channel.Pipeline().Get("handshaker"));
 
         if (WebSocketVersion() != Http.WebSocketx.WebSocketVersion.V00)
         {
-            Assert.Null(channel.Pipeline.Get("httpAggregator"));
+            Assert.Null(channel.Pipeline().Get("httpAggregator"));
             channel.WriteInbound(ILastHttpContent.EMPTY_LAST_CONTENT);
         }
         else
         {
-            Assert.NotNull(channel.Pipeline.Get("httpAggregator"));
+            Assert.NotNull(channel.Pipeline().Get("httpAggregator"));
             channel.WriteInbound(new DefaultLastHttpContent(
                     Unpooled.CopiedBuffer("^n:ds[4U", Encoding.ASCII)));
         }
 
         Assert.True(future.IsCompleted);
-        Assert.Null(channel.Pipeline.Get("handshaker"));
+        Assert.Null(channel.Pipeline().Get("handshaker"));
 
         ByteBuf byteBuf = channel.ReadOutbound<ByteBuf>();
         Assert.False(channel.Finish());
@@ -184,7 +184,7 @@ public abstract class WebSocketServerHandshakerTest
         }
         else
         {
-            Assert.Equal("8jKS'y:G*Co,Wxa-", lastHttpContent.Content.ToString(Encoding.ASCII));
+            Assert.Equal("8jKS'y:G*Co,Wxa-", lastHttpContent.Content().ToString(Encoding.ASCII));
             Assert.True(lastHttpContent.Release());
         }
 

@@ -105,7 +105,7 @@ public abstract class AbstractBinaryMemcacheMessage
 
     private static int CheckLength(ByteBuf buffer, int maximum, string name)
     {
-        int length = buffer?.ReadableBytes ?? 0;
+        int length = buffer?.ReadableBytes() ?? 0;
         ArgumentOutOfRangeException.ThrowIfGreaterThan(length, maximum, name);
         return length;
     }

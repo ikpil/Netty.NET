@@ -55,7 +55,7 @@ public class HelloWorldHttp1Handler : SimpleChannelInboundHandler<IFullHttpReque
 
         IFullHttpResponse response = new DefaultFullHttpResponse(HTTP_1_1, OK, content);
         response.Headers().Set(CONTENT_TYPE, "text/plain; charset=UTF-8");
-        response.Headers().SetInt(CONTENT_LENGTH, response.Content.ReadableBytes);
+        response.Headers().SetInt(CONTENT_LENGTH, response.Content().ReadableBytes());
 
         bool keepAlive = HttpUtil.IsKeepAlive(req);
         if (keepAlive)
@@ -71,7 +71,7 @@ public class HelloWorldHttp1Handler : SimpleChannelInboundHandler<IFullHttpReque
         {
             // Tell the client we're going to close the connection.
             response.Headers().Set(CONNECTION, HttpHeaderValues.CLOSE);
-            _ = ctx.WriteAsync(response).ContinueWith(_ => ctx.Channel.CloseAsync(), CancellationToken.None,
+            _ = ctx.WriteAsync(response).ContinueWith(_ => ctx.Channel().CloseAsync(), CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }
     }

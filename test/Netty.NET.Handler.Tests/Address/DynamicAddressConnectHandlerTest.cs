@@ -41,7 +41,7 @@ public class DynamicAddressConnectHandlerTest
 
         EmbeddedChannel channel = new EmbeddedChannel(new AssertingConnectHandler(), new ReplacingConnectHandler());
         await channel.ConnectAsync(REMOTE, LOCAL, TestContext.Current.CancellationToken);
-        Assert.Null(channel.Pipeline.Get<DynamicAddressConnectHandler>());
+        Assert.Null(channel.Pipeline().Get<DynamicAddressConnectHandler>());
         Assert.False(channel.Finish());
     }
 
@@ -99,7 +99,7 @@ public class DynamicAddressConnectHandlerTest
         EmbeddedChannel channel = new EmbeddedChannel(new ThrowingConnectHandler(localThrows, exception));
         Assert.Same(exception, await Record.ExceptionAsync(
                 () => channel.ConnectAsync(REMOTE, LOCAL, TestContext.Current.CancellationToken)));
-        Assert.NotNull(channel.Pipeline.Get<DynamicAddressConnectHandler>());
+        Assert.NotNull(channel.Pipeline().Get<DynamicAddressConnectHandler>());
         Assert.False(channel.Finish());
     }
 

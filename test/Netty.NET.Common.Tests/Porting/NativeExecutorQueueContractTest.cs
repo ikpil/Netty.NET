@@ -150,7 +150,12 @@ public class NativeExecutorQueueContractTest
     {
         internal Action LastAttempt;
         private readonly LinkedBlockingQueue<Action> queue = new(1, ReferenceEqualityComparer.Instance);
-        public int Count => queue.Count;
+
+        public int Size()
+        {
+            return queue.Size();
+        }
+
         public bool IsEmpty()
         {
             return queue.IsEmpty();

@@ -110,7 +110,7 @@ public sealed class ByteBufInputStream : Stream
     {
         ArgumentNullException.ThrowIfNull(buffer);
 
-        if (length < 0 || length > buffer.ReadableBytes)
+        if (length < 0 || length > buffer.ReadableBytes())
         {
             // Match ownership transfer on invalid length: return the supplied reference.
             if (releaseOnDispose)
@@ -122,10 +122,10 @@ public sealed class ByteBufInputStream : Stream
         }
 
         // Reject dead owners before publishing the adapter or altering marks.
-        buffer.AsReadOnlySequence(buffer.ReaderIndex, 0);
+        buffer.AsReadOnlySequence(buffer.ReaderIndex(), 0);
         _buffer = buffer;
         _releaseOnDispose = releaseOnDispose;
-        _startIndex = buffer.ReaderIndex;
+        _startIndex = buffer.ReaderIndex();
         _endIndex = _startIndex + length;
         buffer.MarkReaderIndex();
     }
@@ -134,28 +134,25 @@ public sealed class ByteBufInputStream : Stream
     {
         ArgumentNullException.ThrowIfNull(buffer);
 
-        return buffer.ReadableBytes;
+        return buffer.ReadableBytes();
     }
 
     /**
      * Returns the number of read bytes by this stream so far.
      */
-    public int BytesRead => _buffer.ReaderIndex - _startIndex;
+    public int BytesRead => _buffer.ReaderIndex() - _startIndex;
 
-    public int Available
+    public int Available()
     {
-        get
+        ThrowIfClosed();
+
+        int reader = _buffer.ReaderIndex();
+        if (reader < _startIndex || reader > _endIndex)
         {
-            ThrowIfClosed();
-
-            int reader = _buffer.ReaderIndex;
-            if (reader < _startIndex || reader > _endIndex)
-            {
-                throw new InvalidOperationException("The buffer reader index moved outside this stream's range.");
-            }
-
-            return _endIndex - reader;
+            throw new InvalidOperationException("The buffer reader index moved outside this stream's range.");
         }
+
+        return _endIndex - reader;
     }
 
     public override bool CanRead => !_closed;
@@ -204,7 +201,7 @@ public sealed class ByteBufInputStream : Stream
 
     public override int ReadByte()
     {
-        if (Available == 0)
+        if (Available() == 0)
         {
             return -1;
         }
@@ -221,7 +218,7 @@ public sealed class ByteBufInputStream : Stream
 
     public override int Read(Span<byte> destination)
     {
-        int count = Math.Min(Available, destination.Length);
+        int count = Math.Min(Available(), destination.Length);
         // CLR Stream.Read returns zero at EOF and for empty destinations.
         if (count != 0)
         {
@@ -262,7 +259,7 @@ public sealed class ByteBufInputStream : Stream
 
     public int SkipBytes(int count)
     {
-        int available = Available;
+        int available = Available();
         if (count <= 0)
         {
             return 0;
@@ -355,7 +352,7 @@ public sealed class ByteBufInputStream : Stream
     /// <summary>Reads a byte-oriented line, mapping each octet to one UTF-16 code unit.</summary>
     public string ReadLine()
     {
-        int available = Available;
+        int available = Available();
         if (available == 0)
         {
             return null;
@@ -374,7 +371,7 @@ public sealed class ByteBufInputStream : Stream
 
             if (value == '\r')
             {
-                if (available > 0 && _buffer.GetByte(_buffer.ReaderIndex) == '\n')
+                if (available > 0 && _buffer.GetByte(_buffer.ReaderIndex()) == '\n')
                 {
                     _buffer.SkipBytes(1);
                 }
@@ -439,7 +436,7 @@ public sealed class ByteBufInputStream : Stream
     {
         ArgumentOutOfRangeException.ThrowIfNegative(fieldSize);
 
-        int available = Available;
+        int available = Available();
         if (fieldSize > available)
         {
             throw new EndOfStreamException(string.Create(CultureInfo.InvariantCulture, $"Needs {fieldSize} bytes, but only {available} remain."));

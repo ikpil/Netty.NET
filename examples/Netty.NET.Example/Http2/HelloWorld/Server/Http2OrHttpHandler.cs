@@ -37,13 +37,13 @@ public class Http2OrHttpHandler : ApplicationProtocolNegotiationHandler
     {
         if (ApplicationProtocolNames.HTTP_2.Equals(protocol))
         {
-            ctx.Pipeline.AddLast(new HelloWorldHttp2HandlerBuilder().Build());
+            ctx.Pipeline().AddLast(new HelloWorldHttp2HandlerBuilder().Build());
             return;
         }
 
         if (ApplicationProtocolNames.HTTP_1_1.Equals(protocol))
         {
-            ctx.Pipeline.AddLast(new HttpServerCodec(),
+            ctx.Pipeline().AddLast(new HttpServerCodec(),
                                    new HttpObjectAggregator(MAX_CONTENT_LENGTH),
                                    new HelloWorldHttp1Handler("ALPN Negotiation"));
             return;

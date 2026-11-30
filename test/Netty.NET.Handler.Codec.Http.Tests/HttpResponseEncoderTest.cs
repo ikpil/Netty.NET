@@ -114,7 +114,10 @@ public class HttpResponseEncoderTest
             return this;
         }
 
-        public int RefCnt => 1;
+        public int RefCnt()
+        {
+            return 1;
+        }
 
         public bool Release()
         {
@@ -208,7 +211,7 @@ public class HttpResponseEncoderTest
     {
         string content = "netty rocks";
         ByteBuf contentBuffer = Unpooled.CopiedBuffer(content, Encoding.ASCII);
-        int length = contentBuffer.ReadableBytes;
+        int length = contentBuffer.ReadableBytes();
 
         EmbeddedChannel channel = new EmbeddedChannel(new HttpResponseEncoder());
         IHttpResponse response = new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK);
@@ -238,11 +241,11 @@ public class HttpResponseEncoderTest
 
         // Test writing an empty buffer works when the encoder is not at ST_INIT.
         buffer = channel.ReadOutbound<ByteBuf>();
-        Assert.Equal(0, buffer.ReadableBytes);
+        Assert.Equal(0, buffer.ReadableBytes());
         buffer.Release();
 
         buffer = channel.ReadOutbound<ByteBuf>();
-        Assert.Equal(length, buffer.ReadableBytes);
+        Assert.Equal(length, buffer.ReadableBytes());
         buffer.Release();
 
         Assert.False(channel.Finish());
@@ -467,7 +470,7 @@ public class HttpResponseEncoderTest
 
         if (HttpHeaderNames.CONTENT_LENGTH.ContentEqualsIgnoreCase(headerName))
         {
-            response.Headers().Set(HttpHeaderNames.CONTENT_LENGTH, content.ReadableBytes);
+            response.Headers().Set(HttpHeaderNames.CONTENT_LENGTH, content.ReadableBytes());
         }
         else
         {
@@ -530,7 +533,7 @@ public class HttpResponseEncoderTest
     {
         TrackingFailingAllocator allocator = new TrackingFailingAllocator();
         EmbeddedChannel channel = new EmbeddedChannel(new HttpResponseEncoder());
-        channel.Config.SetAllocator(allocator);
+        channel.Config().SetAllocator(allocator);
 
         DefaultHttpResponse response =
                 new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK, new ThrowingHeaders());
@@ -550,7 +553,7 @@ public class HttpResponseEncoderTest
     {
         TrackingFailingAllocator allocator = new TrackingFailingAllocator();
         EmbeddedChannel channel = new EmbeddedChannel(new HttpResponseEncoder());
-        channel.Config.SetAllocator(allocator);
+        channel.Config().SetAllocator(allocator);
 
         DefaultFullHttpResponse response = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1,
                 HttpResponseStatus.OK, Unpooled.EmptyBuffer, new ThrowingHeaders(), new DefaultHttpHeaders());
@@ -569,7 +572,7 @@ public class HttpResponseEncoderTest
     {
         TrackingFailingAllocator allocator = new TrackingFailingAllocator(3);
         EmbeddedChannel channel = new EmbeddedChannel(new HttpResponseEncoder());
-        channel.Config.SetAllocator(allocator);
+        channel.Config().SetAllocator(allocator);
 
         DefaultFullHttpResponse response = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1,
                 HttpResponseStatus.OK, Unpooled.CopiedBuffer("1", Encoding.ASCII));
@@ -599,7 +602,7 @@ public class HttpResponseEncoderTest
 
         foreach (ByteBuf buf in allocator.allocated)
         {
-            Assert.Equal(0, buf.RefCnt, "expected tracked buffer to be released: " + buf);
+            Assert.Equal(0, buf.RefCnt(), "expected tracked buffer to be released: " + buf);
         }
     }
 
@@ -649,7 +652,10 @@ public class HttpResponseEncoderTest
             return buf;
         }
 
-        public override bool IsDirectBufferPooled => @delegate.IsDirectBufferPooled;
+        public override bool IsDirectBufferPooled()
+        {
+            return @delegate.IsDirectBufferPooled();
+        }
     }
 
     private sealed class ThrowingHeaders : DefaultHttpHeaders

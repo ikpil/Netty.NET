@@ -46,8 +46,8 @@ public class JavaStringConversionContractTest
     public void ToStringUsesSourceClassNames()
     {
         Assert.Equal("UnpooledByteBufAllocator+UnpooledByteBufAllocatorMetric(usedHeapMemory: 0; usedDirectMemory: 0)",
-            new UnpooledByteBufAllocator(false).Metric.ToString());
-        Assert.StartsWith("PooledByteBufAllocatorMetric(usedHeapMemory: ", new PooledByteBufAllocator(false).Metric.ToString());
+            new UnpooledByteBufAllocator(false).Metric().ToString());
+        Assert.StartsWith("PooledByteBufAllocatorMetric(usedHeapMemory: ", new PooledByteBufAllocator(false).Metric().ToString());
         var holder = new DefaultByteBufHolder(Unpooled.Buffer(4));
         Assert.StartsWith("DefaultByteBufHolder(", holder.ToString());
         holder.Release();
@@ -75,10 +75,10 @@ public class JavaStringConversionContractTest
         {
             const string handler = "Netty.NET.Transport.Channels.ChannelInboundHandlerAdapter";
             Assert.Equal("EmbeddedChannel+EmbeddedChannelPipeline{(ChannelInboundHandlerAdapter#0 = " + handler
-                         + "), (ChannelInboundHandlerAdapter#1 = " + handler + ")}", channel.Pipeline.ToString());
+                         + "), (ChannelInboundHandlerAdapter#1 = " + handler + ")}", channel.Pipeline().ToString());
             Assert.Equal("ChannelHandlerContext(ChannelInboundHandlerAdapter#0, [id: 0xembedded, L:embedded - R:embedded])",
-                channel.Pipeline.FirstContext.ToString());
-            Assert.Equal("EmbeddedChannel+EmbeddedChannelPipeline{}", new EmbeddedChannel().Pipeline.ToString());
+                channel.Pipeline().FirstContext().ToString());
+            Assert.Equal("EmbeddedChannel+EmbeddedChannelPipeline{}", new EmbeddedChannel().Pipeline().ToString());
         }
         finally
         {

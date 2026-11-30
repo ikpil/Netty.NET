@@ -192,10 +192,10 @@ public class ByteBufAbsoluteTransferDispatchTest
             }
 
             bool succeeded = scenario is 0 or 1 or 10;
-            Assert.Equal(2 + (set && succeeded ? length : 0), source.ReaderIndex);
-            Assert.Equal(7, source.WriterIndex);
-            Assert.Equal(1, destination.ReaderIndex);
-            Assert.Equal(3 + (!set && succeeded ? length : 0), destination.WriterIndex);
+            Assert.Equal(2 + (set && succeeded ? length : 0), source.ReaderIndex());
+            Assert.Equal(7, source.WriterIndex());
+            Assert.Equal(1, destination.ReaderIndex());
+            Assert.Equal(3 + (!set && succeeded ? length : 0), destination.WriterIndex());
             byte[] expected = [90, 91, 92, 93, 94, 95, 96, 97];
 
             if (scenario is 1 or 3)
@@ -205,16 +205,16 @@ public class ByteBufAbsoluteTransferDispatchTest
 
             Assert.Equal(expected, ByteBufUtil.GetBytes(destination, 0, 8));
             Assert.Equal(new byte[] { 10, 11, 12, 13, 14, 15, 16, 17 }, ByteBufUtil.GetBytes(source, 0, 8));
-            Assert.Equal(8, owner.Capacity);
-            Assert.Equal(8, peer.Capacity);
+            Assert.Equal(8, owner.Capacity());
+            Assert.Equal(8, peer.Capacity());
             source.ResetReaderIndex().ResetWriterIndex();
             destination.ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(2, source.ReaderIndex);
-            Assert.Equal(7, source.WriterIndex);
-            Assert.Equal(1, destination.ReaderIndex);
-            Assert.Equal(3, destination.WriterIndex);
-            Assert.Equal(1, source.RefCnt);
-            Assert.Equal(1, destination.RefCnt);
+            Assert.Equal(2, source.ReaderIndex());
+            Assert.Equal(7, source.WriterIndex());
+            Assert.Equal(1, destination.ReaderIndex());
+            Assert.Equal(3, destination.WriterIndex());
+            Assert.Equal(1, source.RefCnt());
+            Assert.Equal(1, destination.RefCnt());
         }
         finally
         {
@@ -261,12 +261,12 @@ public class ByteBufAbsoluteTransferDispatchTest
             Assert.Equal(2, calls.Index);
             Assert.Equal(-1, calls.PeerIndex);
             Assert.Equal(set ? 2 : 5, calls.Length);
-            Assert.Equal(2, owner.ReaderIndex);
-            Assert.Equal(7, owner.WriterIndex);
-            Assert.Equal(1, peer.ReaderIndex);
-            Assert.Equal(3, peer.WriterIndex);
-            Assert.Equal(1, owner.RefCnt);
-            Assert.Equal(1, peer.RefCnt);
+            Assert.Equal(2, owner.ReaderIndex());
+            Assert.Equal(7, owner.WriterIndex());
+            Assert.Equal(1, peer.ReaderIndex());
+            Assert.Equal(3, peer.WriterIndex());
+            Assert.Equal(1, owner.RefCnt());
+            Assert.Equal(1, peer.RefCnt());
         }
         finally
         {
@@ -291,9 +291,9 @@ public class ByteBufAbsoluteTransferDispatchTest
         {
             Assert.Throws<IllegalReferenceCountException>(() => owner.SetBytes(1, source, 2));
             Assert.Equal(0, calls.Count);
-            Assert.Equal(2, source.ReaderIndex);
-            Assert.Equal(7, source.WriterIndex);
-            Assert.Equal(1, source.RefCnt);
+            Assert.Equal(2, source.ReaderIndex());
+            Assert.Equal(7, source.WriterIndex());
+            Assert.Equal(1, source.RefCnt());
         }
         finally
         {

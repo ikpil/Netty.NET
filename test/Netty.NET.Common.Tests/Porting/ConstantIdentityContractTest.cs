@@ -13,8 +13,16 @@ public class ConstantIdentityContractTest
     private sealed class Second(int id, string name) : AbstractConstant<Second>(id, name);
     private readonly struct ValueConstant : IConstant<ValueConstant>
     {
-        public int Id => 1;
-        public string Name => "value";
+        public int Id()
+        {
+            return 1;
+        }
+
+        public string Name()
+        {
+            return "value";
+        }
+
         public int CompareTo(ValueConstant other)
         {
             return 0;
@@ -68,8 +76,8 @@ public class ConstantIdentityContractTest
     public void ConstantMetadataAndDescriptionRemainStable()
     {
         var value = new First(19, "name");
-        Assert.Equal(19, value.Id);
-        Assert.Equal("name", value.Name);
+        Assert.Equal(19, value.Id());
+        Assert.Equal("name", value.Name());
         Assert.Equal("name", value.ToString());
     }
 

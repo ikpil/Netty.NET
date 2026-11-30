@@ -136,20 +136,20 @@ public class IpSubnetFilterTest
         RuleBasedIpFilter denyHandler = new DenyHandler(filter0);
         EmbeddedChannel chDeny = NewEmbeddedInetChannel("192.168.57.1", denyHandler);
         ByteBuf @out = chDeny.ReadOutbound<ByteBuf>();
-        Assert.Equal(7, @out.ReadableBytes);
+        Assert.Equal(7, @out.ReadableBytes());
 
         for (byte i = 1; i <= 7; i++)
         {
             Assert.Equal(i, @out.ReadByte());
         }
 
-        Assert.False(chDeny.IsActive);
-        Assert.False(chDeny.IsOpen);
+        Assert.False(chDeny.IsActive());
+        Assert.False(chDeny.IsOpen());
 
         RuleBasedIpFilter allowHandler = new AllowHandler(filter0);
         EmbeddedChannel chAllow = NewEmbeddedInetChannel("192.168.57.2", allowHandler);
-        Assert.True(chAllow.IsActive);
-        Assert.True(chAllow.IsOpen);
+        Assert.True(chAllow.IsActive());
+        Assert.True(chAllow.IsOpen());
     }
 
     private sealed class HostNameRejectRule : IIpFilterRule
@@ -175,8 +175,8 @@ public class IpSubnetFilterTest
 
         protected override Task ChannelRejected(IChannelHandlerContext ctx, IPEndPoint remoteAddress)
         {
-            Assert.True(ctx.Channel.IsActive);
-            Assert.True(ctx.Channel.IsWritable);
+            Assert.True(ctx.Channel().IsActive());
+            Assert.True(ctx.Channel().IsWritable());
             Assert.Equal("192.168.57.1", remoteAddress.Address.ToString());
 
             return ctx.WriteAndFlushAsync(Unpooled.WrappedBuffer(message));
@@ -204,11 +204,11 @@ public class IpSubnetFilterTest
         UniqueIpFilter handler = new UniqueIpFilter();
 
         EmbeddedChannel ch1 = NewEmbeddedInetChannel("91.92.93.1", handler);
-        Assert.True(ch1.IsActive);
+        Assert.True(ch1.IsActive());
         EmbeddedChannel ch2 = NewEmbeddedInetChannel("91.92.93.2", handler);
-        Assert.True(ch2.IsActive);
+        Assert.True(ch2.IsActive());
         EmbeddedChannel ch3 = NewEmbeddedInetChannel("91.92.93.1", handler);
-        Assert.False(ch3.IsActive);
+        Assert.False(ch3.IsActive());
 
         // false means that no data is left to read/write
         Assert.False(ch1.Finish());
@@ -216,13 +216,13 @@ public class IpSubnetFilterTest
         EmbeddedChannel ch4 = NewEmbeddedInetChannel("91.92.93.1", handler);
 
         for (long deadline = Environment.TickCount64 + 10000;
-             !ch4.IsActive && Environment.TickCount64 < deadline;)
+             !ch4.IsActive() && Environment.TickCount64 < deadline;)
         {
             await Task.Delay(1, TestContext.Current.CancellationToken);
             ch4 = NewEmbeddedInetChannel("91.92.93.1", handler);
         }
 
-        Assert.True(ch4.IsActive);
+        Assert.True(ch4.IsActive());
     }
 
     [Fact]
@@ -238,38 +238,38 @@ public class IpSubnetFilterTest
 
         // 1.0.0.0/8
         EmbeddedChannel ch1 = NewEmbeddedInetChannel("1.1.1.1", new IpSubnetFilter(ipSubnetFilterRuleList));
-        Assert.False(ch1.IsActive);
+        Assert.False(ch1.IsActive());
         Assert.True(ch1.CloseAsync(TestContext.Current.CancellationToken).IsCompletedSuccessfully);
 
         // Nothing applies here
         EmbeddedChannel ch2 = NewEmbeddedInetChannel("2.2.2.2", new IpSubnetFilter(ipSubnetFilterRuleList));
-        Assert.True(ch2.IsActive);
+        Assert.True(ch2.IsActive());
         Assert.True(ch2.CloseAsync(TestContext.Current.CancellationToken).IsCompletedSuccessfully);
 
         // 108.0.0.0/4
         EmbeddedChannel ch3 = NewEmbeddedInetChannel("97.100.100.100", new IpSubnetFilter(ipSubnetFilterRuleList));
-        Assert.False(ch3.IsActive);
+        Assert.False(ch3.IsActive());
         Assert.True(ch3.CloseAsync(TestContext.Current.CancellationToken).IsCompletedSuccessfully);
 
         // 200.200.200.200/32
         EmbeddedChannel ch4 = NewEmbeddedInetChannel("200.200.200.200", new IpSubnetFilter(ipSubnetFilterRuleList));
-        Assert.False(ch4.IsActive);
+        Assert.False(ch4.IsActive());
         Assert.True(ch4.CloseAsync(TestContext.Current.CancellationToken).IsCompletedSuccessfully);
 
         // Nothing applies here
         EmbeddedChannel ch5 = NewEmbeddedInetChannel("127.0.0.1", new IpSubnetFilter(ipSubnetFilterRuleList));
-        Assert.True(ch5.IsActive);
+        Assert.True(ch5.IsActive());
         Assert.True(ch5.CloseAsync(TestContext.Current.CancellationToken).IsCompletedSuccessfully);
 
         // 10.0.0.0/8
         EmbeddedChannel ch6 = NewEmbeddedInetChannel("10.1.1.2", new IpSubnetFilter(ipSubnetFilterRuleList));
-        Assert.False(ch6.IsActive);
+        Assert.False(ch6.IsActive());
         Assert.True(ch6.CloseAsync(TestContext.Current.CancellationToken).IsCompletedSuccessfully);
 
         //2001:db8:abcd:0000::/52
         EmbeddedChannel ch7 = NewEmbeddedInetChannel("2001:db8:abcd:0000::1",
                 new IpSubnetFilter(ipSubnetFilterRuleList));
-        Assert.False(ch7.IsActive);
+        Assert.False(ch7.IsActive());
         Assert.True(ch7.CloseAsync(TestContext.Current.CancellationToken).IsCompletedSuccessfully);
     }
 
@@ -280,7 +280,7 @@ public class IpSubnetFilterTest
 
         EmbeddedChannel ch = NewEmbeddedInetChannel("2001:db8:ffff:0000::",
                 new IpSubnetFilter(false, Array.AsReadOnly(new[] { rule })));
-        Assert.False(ch.IsActive);
+        Assert.False(ch.IsActive());
         Assert.True(ch.CloseAsync(TestContext.Current.CancellationToken).IsCompletedSuccessfully);
     }
 
@@ -364,7 +364,7 @@ public class IpSubnetFilterTest
 
         protected override EndPoint RemoteAddress0()
         {
-            return IsActive? NewSockAddress(ipAddress, 5421) : null;
+            return IsActive()? NewSockAddress(ipAddress, 5421) : null;
         }
     }
 

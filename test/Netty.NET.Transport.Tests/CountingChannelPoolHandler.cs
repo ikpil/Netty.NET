@@ -43,7 +43,19 @@ internal sealed class CountingChannelPoolHandler : IChannelPoolHandler
     {
         Interlocked.Increment(ref _acquiredCount);
     }
-    public int ChannelCount => Volatile.Read(ref _channelCount);
-    public int AcquiredCount => Volatile.Read(ref _acquiredCount);
-    public int ReleasedCount => Volatile.Read(ref _releasedCount);
+
+    public int ChannelCount()
+    {
+        return Volatile.Read(ref _channelCount);
+    }
+
+    public int AcquiredCount()
+    {
+        return Volatile.Read(ref _acquiredCount);
+    }
+
+    public int ReleasedCount()
+    {
+        return Volatile.Read(ref _releasedCount);
+    }
 }

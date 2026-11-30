@@ -48,11 +48,11 @@ public class HAProxyMessageDecoderTest
     [Fact]
     public void TestIPV4Decode()
     {
-        int startChannels = ch.Pipeline.Names().Count;
+        int startChannels = ch.Pipeline().Names().Count;
         string header = "PROXY TCP4 192.168.0.1 192.168.0.11 56324 443\r\n";
         ch.WriteInbound(CopiedBuffer(header, Encoding.ASCII));
         object msgObj = ch.ReadInbound();
-        Assert.Equal(startChannels - 1, ch.Pipeline.Names().Count);
+        Assert.Equal(startChannels - 1, ch.Pipeline().Names().Count);
         Assert.IsAssignableFrom<HAProxyMessage>(msgObj);
         HAProxyMessage msg = (HAProxyMessage) msgObj;
         Assert.Equal(HAProxyProtocolVersion.V1, msg.ProtocolVersion());
@@ -70,11 +70,11 @@ public class HAProxyMessageDecoderTest
     [Fact]
     public void TestIPV6Decode()
     {
-        int startChannels = ch.Pipeline.Names().Count;
+        int startChannels = ch.Pipeline().Names().Count;
         string header = "PROXY TCP6 2001:0db8:85a3:0000:0000:8a2e:0370:7334 1050:0:0:0:5:600:300c:326b 56324 443\r\n";
         ch.WriteInbound(CopiedBuffer(header, Encoding.ASCII));
         object msgObj = ch.ReadInbound();
-        Assert.Equal(startChannels - 1, ch.Pipeline.Names().Count);
+        Assert.Equal(startChannels - 1, ch.Pipeline().Names().Count);
         Assert.IsAssignableFrom<HAProxyMessage>(msgObj);
         HAProxyMessage msg = (HAProxyMessage) msgObj;
         Assert.Equal(HAProxyProtocolVersion.V1, msg.ProtocolVersion());
@@ -92,11 +92,11 @@ public class HAProxyMessageDecoderTest
     [Fact]
     public void TestUnknownProtocolDecode()
     {
-        int startChannels = ch.Pipeline.Names().Count;
+        int startChannels = ch.Pipeline().Names().Count;
         string header = "PROXY UNKNOWN 192.168.0.1 192.168.0.11 56324 443\r\n";
         ch.WriteInbound(CopiedBuffer(header, Encoding.ASCII));
         object msgObj = ch.ReadInbound();
-        Assert.Equal(startChannels - 1, ch.Pipeline.Names().Count);
+        Assert.Equal(startChannels - 1, ch.Pipeline().Names().Count);
         Assert.IsAssignableFrom<HAProxyMessage>(msgObj);
         HAProxyMessage msg = (HAProxyMessage) msgObj;
         Assert.Equal(HAProxyProtocolVersion.V1, msg.ProtocolVersion());
@@ -237,7 +237,7 @@ public class HAProxyMessageDecoderTest
     [Fact]
     public async Task TestCloseOnInvalid()
     {
-        Task closeFuture = ch.CloseFuture;
+        Task closeFuture = ch.CloseFuture();
         string header = "GET / HTTP/1.1\r\n";
 
         try
@@ -324,10 +324,10 @@ public class HAProxyMessageDecoderTest
         header[26] = 0x01; // Destination Port
         header[27] = (byte) 0xbb; // -----
 
-        int startChannels = ch.Pipeline.Names().Count;
+        int startChannels = ch.Pipeline().Names().Count;
         ch.WriteInbound(CopiedBuffer(header));
         object msgObj = ch.ReadInbound();
-        Assert.Equal(startChannels - 1, ch.Pipeline.Names().Count);
+        Assert.Equal(startChannels - 1, ch.Pipeline().Names().Count);
         Assert.IsAssignableFrom<HAProxyMessage>(msgObj);
         HAProxyMessage msg = (HAProxyMessage) msgObj;
         Assert.Equal(HAProxyProtocolVersion.V2, msg.ProtocolVersion());
@@ -381,10 +381,10 @@ public class HAProxyMessageDecoderTest
         header[26] = 0x01; // Destination Port
         header[27] = (byte) 0xbb; // -----
 
-        int startChannels = ch.Pipeline.Names().Count;
+        int startChannels = ch.Pipeline().Names().Count;
         ch.WriteInbound(CopiedBuffer(header));
         object msgObj = ch.ReadInbound();
-        Assert.Equal(startChannels - 1, ch.Pipeline.Names().Count);
+        Assert.Equal(startChannels - 1, ch.Pipeline().Names().Count);
         Assert.IsAssignableFrom<HAProxyMessage>(msgObj);
         HAProxyMessage msg = (HAProxyMessage) msgObj;
         Assert.Equal(HAProxyProtocolVersion.V2, msg.ProtocolVersion());
@@ -462,10 +462,10 @@ public class HAProxyMessageDecoderTest
         header[50] = 0x01; // Destination Port
         header[51] = (byte) 0xbb; // -----
 
-        int startChannels = ch.Pipeline.Names().Count;
+        int startChannels = ch.Pipeline().Names().Count;
         ch.WriteInbound(CopiedBuffer(header));
         object msgObj = ch.ReadInbound();
-        Assert.Equal(startChannels - 1, ch.Pipeline.Names().Count);
+        Assert.Equal(startChannels - 1, ch.Pipeline().Names().Count);
         Assert.IsAssignableFrom<HAProxyMessage>(msgObj);
         HAProxyMessage msg = (HAProxyMessage) msgObj;
         Assert.Equal(HAProxyProtocolVersion.V2, msg.ProtocolVersion());
@@ -542,10 +542,10 @@ public class HAProxyMessageDecoderTest
         header[141] = 0x6b; // -----
         header[142] = 0x00; // -----
 
-        int startChannels = ch.Pipeline.Names().Count;
+        int startChannels = ch.Pipeline().Names().Count;
         ch.WriteInbound(CopiedBuffer(header));
         object msgObj = ch.ReadInbound();
-        Assert.Equal(startChannels - 1, ch.Pipeline.Names().Count);
+        Assert.Equal(startChannels - 1, ch.Pipeline().Names().Count);
         Assert.IsAssignableFrom<HAProxyMessage>(msgObj);
         HAProxyMessage msg = (HAProxyMessage) msgObj;
         Assert.Equal(HAProxyProtocolVersion.V2, msg.ProtocolVersion());
@@ -599,10 +599,10 @@ public class HAProxyMessageDecoderTest
         header[26] = 0x01; // Destination Port
         header[27] = (byte) 0xbb; // -----
 
-        int startChannels = ch.Pipeline.Names().Count;
+        int startChannels = ch.Pipeline().Names().Count;
         ch.WriteInbound(CopiedBuffer(header));
         object msgObj = ch.ReadInbound();
-        Assert.Equal(startChannels - 1, ch.Pipeline.Names().Count);
+        Assert.Equal(startChannels - 1, ch.Pipeline().Names().Count);
         Assert.IsAssignableFrom<HAProxyMessage>(msgObj);
         HAProxyMessage msg = (HAProxyMessage) msgObj;
         Assert.Equal(HAProxyProtocolVersion.V2, msg.ProtocolVersion());
@@ -656,10 +656,10 @@ public class HAProxyMessageDecoderTest
         header[26] = 0x01; // Destination Port
         header[27] = (byte) 0xbb; // -----
 
-        int startChannels = ch.Pipeline.Names().Count;
+        int startChannels = ch.Pipeline().Names().Count;
         ch.WriteInbound(CopiedBuffer(header));
         object msgObj = ch.ReadInbound();
-        Assert.Equal(startChannels - 1, ch.Pipeline.Names().Count);
+        Assert.Equal(startChannels - 1, ch.Pipeline().Names().Count);
         Assert.IsAssignableFrom<HAProxyMessage>(msgObj);
         HAProxyMessage msg = (HAProxyMessage) msgObj;
         Assert.Equal(HAProxyProtocolVersion.V2, msg.ProtocolVersion());
@@ -684,10 +684,10 @@ public class HAProxyMessageDecoderTest
                 unchecked((byte) -55), unchecked((byte) -90), 7, 89, 32, 0, 20, 5, 0, 0, 0, 0, 33, 0, 5, 84, 76, 83, 118, 49, 34, 0, 4, 76, 69, 65, 70
         };
 
-        int startChannels = ch.Pipeline.Names().Count;
+        int startChannels = ch.Pipeline().Names().Count;
         Assert.True(ch.WriteInbound(CopiedBuffer(bytes)));
         object msgObj = ch.ReadInbound();
-        Assert.Equal(startChannels - 1, ch.Pipeline.Names().Count);
+        Assert.Equal(startChannels - 1, ch.Pipeline().Names().Count);
         HAProxyMessage msg = (HAProxyMessage) msgObj;
 
         Assert.Equal(HAProxyProtocolVersion.V2, msg.ProtocolVersion());
@@ -701,7 +701,7 @@ public class HAProxyMessageDecoderTest
 
         Assert.Equal(3, tlvs.Count);
         HAProxyTLV firstTlv = tlvs[0];
-        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL, firstTlv.TlvType);
+        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL, firstTlv.TlvType());
         HAProxySSLTLV sslTlv = (HAProxySSLTLV) firstTlv;
         Assert.Equal(0, sslTlv.Verify());
         Assert.True(sslTlv.IsPP2ClientSSL());
@@ -710,29 +710,29 @@ public class HAProxyMessageDecoderTest
 
         HAProxyTLV secondTlv = tlvs[1];
 
-        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL_VERSION, secondTlv.TlvType);
-        ByteBuf secondContentBuf = secondTlv.Content;
-        byte[] secondContent = new byte[secondContentBuf.ReadableBytes];
+        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL_VERSION, secondTlv.TlvType());
+        ByteBuf secondContentBuf = secondTlv.Content();
+        byte[] secondContent = new byte[secondContentBuf.ReadableBytes()];
         secondContentBuf.ReadBytes(secondContent);
         Assert.Equal(Encoding.ASCII.GetBytes("TLSv1"), secondContent);
 
         HAProxyTLV thirdTLV = tlvs[2];
-        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL_CN, thirdTLV.TlvType);
-        ByteBuf thirdContentBuf = thirdTLV.Content;
-        byte[] thirdContent = new byte[thirdContentBuf.ReadableBytes];
+        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL_CN, thirdTLV.TlvType());
+        ByteBuf thirdContentBuf = thirdTLV.Content();
+        byte[] thirdContent = new byte[thirdContentBuf.ReadableBytes()];
         thirdContentBuf.ReadBytes(thirdContent);
         Assert.Equal(Encoding.ASCII.GetBytes("LEAF"), thirdContent);
 
         Assert.True(sslTlv.EncapsulatedTLVs().Contains(secondTlv));
         Assert.True(sslTlv.EncapsulatedTLVs().Contains(thirdTLV));
 
-        Assert.True(0 < firstTlv.RefCnt);
-        Assert.True(0 < secondTlv.RefCnt);
-        Assert.True(0 < thirdTLV.RefCnt);
+        Assert.True(0 < firstTlv.RefCnt());
+        Assert.True(0 < secondTlv.RefCnt());
+        Assert.True(0 < thirdTLV.RefCnt());
         Assert.True(msg.Release());
-        Assert.Equal(0, firstTlv.RefCnt);
-        Assert.Equal(0, secondTlv.RefCnt);
-        Assert.Equal(0, thirdTLV.RefCnt);
+        Assert.Equal(0, firstTlv.RefCnt());
+        Assert.Equal(0, secondTlv.RefCnt());
+        Assert.Equal(0, thirdTLV.RefCnt());
 
         Assert.Null(ch.ReadInbound());
         Assert.False(ch.Finish());
@@ -762,10 +762,10 @@ public class HAProxyMessageDecoderTest
                 34, 0, 4, 76, 69, 65, 70                           // SSL_CN: "LEAF"
         };
 
-        int startChannels = ch.Pipeline.Names().Count;
+        int startChannels = ch.Pipeline().Names().Count;
         Assert.True(ch.WriteInbound(CopiedBuffer(bytes)));
         object msgObj = ch.ReadInbound();
-        Assert.Equal(startChannels - 1, ch.Pipeline.Names().Count);
+        Assert.Equal(startChannels - 1, ch.Pipeline().Names().Count);
         HAProxyMessage msg = (HAProxyMessage) msgObj;
 
         Assert.Equal(HAProxyProtocolVersion.V2, msg.ProtocolVersion());
@@ -783,7 +783,7 @@ public class HAProxyMessageDecoderTest
         // But "TLSv1" (SSL_VERSION) is a child of innerSSL (depth 2) — NOT flattened.
         Assert.Equal(3, tlvs.Count);
         HAProxyTLV firstTlv = tlvs[0];
-        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL, firstTlv.TlvType);
+        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL, firstTlv.TlvType());
         HAProxySSLTLV sslTlv = (HAProxySSLTLV) firstTlv;
         Assert.Equal(0, sslTlv.Verify());
         Assert.True(sslTlv.IsPP2ClientSSL());
@@ -792,41 +792,41 @@ public class HAProxyMessageDecoderTest
 
         HAProxyTLV secondTlv = tlvs[1];
 
-        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL, secondTlv.TlvType);
+        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL, secondTlv.TlvType());
         HAProxySSLTLV innerSslTlv = (HAProxySSLTLV) secondTlv;
 
         // The depth-2 leaf: SSL_VERSION "TLSv1" lives inside innerSslTlv
         Assert.Equal(1, innerSslTlv.EncapsulatedTLVs().Count);
         HAProxyTLV depth2Leaf = innerSslTlv.EncapsulatedTLVs()[0];
-        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL_VERSION, depth2Leaf.TlvType);
-        ByteBuf versionBuf = depth2Leaf.Content;
-        byte[] versionContent = new byte[versionBuf.ReadableBytes];
+        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL_VERSION, depth2Leaf.TlvType());
+        ByteBuf versionBuf = depth2Leaf.Content();
+        byte[] versionContent = new byte[versionBuf.ReadableBytes()];
         versionBuf.ReadBytes(versionContent);
         Assert.Equal(Encoding.ASCII.GetBytes("TLSv1"), versionContent);
 
         HAProxyTLV thirdTLV = tlvs[2];
-        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL_CN, thirdTLV.TlvType);
-        ByteBuf thirdContentBuf = thirdTLV.Content;
-        byte[] thirdContent = new byte[thirdContentBuf.ReadableBytes];
+        Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL_CN, thirdTLV.TlvType());
+        ByteBuf thirdContentBuf = thirdTLV.Content();
+        byte[] thirdContent = new byte[thirdContentBuf.ReadableBytes()];
         thirdContentBuf.ReadBytes(thirdContent);
         Assert.Equal(Encoding.ASCII.GetBytes("LEAF"), thirdContent);
 
         Assert.True(sslTlv.EncapsulatedTLVs().Contains(secondTlv));
         Assert.True(sslTlv.EncapsulatedTLVs().Contains(thirdTLV));
 
-        Assert.True(0 < firstTlv.RefCnt);
-        Assert.True(0 < secondTlv.RefCnt);
-        Assert.True(0 < thirdTLV.RefCnt);
-        Assert.True(0 < depth2Leaf.RefCnt);
+        Assert.True(0 < firstTlv.RefCnt());
+        Assert.True(0 < secondTlv.RefCnt());
+        Assert.True(0 < thirdTLV.RefCnt());
+        Assert.True(0 < depth2Leaf.RefCnt());
         Assert.True(msg.Release());
 
         // The depth-2 leaf TLV must be fully released after message.release().
         // It is a child of the inner SSL TLV (depth 1), but readTlvs() only flattens
         // one level of encapsulated TLVs.
-        Assert.Equal(0, depth2Leaf.RefCnt, "Depth-2 leaf TLV leaked");
-        Assert.Equal(0, firstTlv.RefCnt);
-        Assert.Equal(0, secondTlv.RefCnt);
-        Assert.Equal(0, thirdTLV.RefCnt);
+        Assert.Equal(0, depth2Leaf.RefCnt(), "Depth-2 leaf TLV leaked");
+        Assert.Equal(0, firstTlv.RefCnt());
+        Assert.Equal(0, secondTlv.RefCnt());
+        Assert.Equal(0, thirdTLV.RefCnt());
 
         Assert.Null(ch.ReadInbound());
         Assert.False(ch.Finish());
@@ -842,47 +842,47 @@ public class HAProxyMessageDecoderTest
                 unchecked((byte) -55), unchecked((byte) -90), 7, 89, 32, 0, 20, 5, 0, 0, 0, 0, 33, 0, 5, 84, 76, 83, 118, 49, 34, 0, 4, 76, 69, 65, 70
         };
 
-        int startChannels = ch.Pipeline.Names().Count;
+        int startChannels = ch.Pipeline().Names().Count;
         Assert.True(ch.WriteInbound(CopiedBuffer(bytes)));
         object msgObj = ch.ReadInbound();
-        Assert.Equal(startChannels - 1, ch.Pipeline.Names().Count);
+        Assert.Equal(startChannels - 1, ch.Pipeline().Names().Count);
         HAProxyMessage msg = (HAProxyMessage) msgObj;
 
         IList<HAProxyTLV> tlvs = msg.Tlvs();
         Assert.Equal(3, tlvs.Count);
 
-        Assert.Equal(1, msg.RefCnt);
+        Assert.Equal(1, msg.RefCnt());
 
         foreach (HAProxyTLV tlv in tlvs)
         {
-            Assert.Equal(3, tlv.RefCnt);
+            Assert.Equal(3, tlv.RefCnt());
         }
 
         // Retain the haproxy message
         msg.Retain();
-        Assert.Equal(2, msg.RefCnt);
+        Assert.Equal(2, msg.RefCnt());
 
         foreach (HAProxyTLV tlv in tlvs)
         {
-            Assert.Equal(3, tlv.RefCnt);
+            Assert.Equal(3, tlv.RefCnt());
         }
 
         // Decrease the haproxy message refCnt
         msg.Release();
-        Assert.Equal(1, msg.RefCnt);
+        Assert.Equal(1, msg.RefCnt());
 
         foreach (HAProxyTLV tlv in tlvs)
         {
-            Assert.Equal(3, tlv.RefCnt);
+            Assert.Equal(3, tlv.RefCnt());
         }
 
         // Release haproxy message, TLVs will be released with it
         msg.Release();
-        Assert.Equal(0, msg.RefCnt);
+        Assert.Equal(0, msg.RefCnt());
 
         foreach (HAProxyTLV tlv in tlvs)
         {
-            Assert.Equal(0, tlv.RefCnt);
+            Assert.Equal(0, tlv.RefCnt());
         }
     }
 
@@ -957,10 +957,10 @@ public class HAProxyMessageDecoderTest
         header[234] = 0x01; // -----
         header[235] = 0x01; // Payload
 
-        int startChannels = ch.Pipeline.Names().Count;
+        int startChannels = ch.Pipeline().Names().Count;
         ch.WriteInbound(CopiedBuffer(header));
         object msgObj = ch.ReadInbound();
-        Assert.Equal(startChannels - 1, ch.Pipeline.Names().Count);
+        Assert.Equal(startChannels - 1, ch.Pipeline().Names().Count);
         Assert.IsAssignableFrom<HAProxyMessage>(msgObj);
         HAProxyMessage msg = (HAProxyMessage) msgObj;
         Assert.Equal(HAProxyProtocolVersion.V2, msg.ProtocolVersion());
@@ -1390,13 +1390,13 @@ public class HAProxyMessageDecoderTest
                 32, 0, 3, 65, 66, 67                              // TLV #2: PP2_TYPE_SSL len=3 (MALFORMED: len < 5)
         });
 
-        Assert.Equal(1, data.RefCnt);
+        Assert.Equal(1, data.RefCnt());
         Assert.Throws<HAProxyProtocolException>(() => HAProxyMessage.DecodeHeader(data));
 
         try
         {
-            Assert.Equal(1, data.RefCnt,
-                    "TLV #1 rawContent leaked in readTlvs() - expected refCnt=1, got " + data.RefCnt);
+            Assert.Equal(1, data.RefCnt(),
+                    "TLV #1 rawContent leaked in readTlvs() - expected refCnt=1, got " + data.RefCnt());
         }
         finally
         {
@@ -1419,14 +1419,14 @@ public class HAProxyMessageDecoderTest
                 32, 0, 3, 65, 66, 67                               // inner SSL: len=3 (MALFORMED) → throws
         });
 
-        Assert.Equal(1, data.RefCnt);
+        Assert.Equal(1, data.RefCnt());
         Assert.Throws<HAProxyProtocolException>(() => HAProxyMessage.DecodeHeader(data));
 
         try
         {
-            Assert.Equal(1, data.RefCnt,
+            Assert.Equal(1, data.RefCnt(),
                     "Inner PP2_TYPE_SSL_VERSION buffer leaked in encapsulated TLV loop - " +
-                            "expected refCnt=1, got " + data.RefCnt);
+                            "expected refCnt=1, got " + data.RefCnt());
         }
         finally
         {
@@ -1463,16 +1463,16 @@ public class HAProxyMessageDecoderTest
             (byte) 0xFF               //     pad so readableBytes() >= 4 at the loop re-entry guard
         };
         ByteBuf header = Unpooled.Buffer().WriteBytes(wire);
-        Assert.Equal(1, header.RefCnt, "precondition: freshly allocated buffer");
+        Assert.Equal(1, header.RefCnt(), "precondition: freshly allocated buffer");
 
         Assert.Throws<HAProxyProtocolException>(() => HAProxyMessage.DecodeHeader(header));
-        int refCnt = header.RefCnt;
+        int refCnt = header.RefCnt();
 
         // Regression gate: the fix must return the shared buffer to refCnt 1.
         Assert.Equal(1, refCnt,
             "grandchild TLV ByteBuf leaked on the readNextTLV error path (refCnt should be 1)");
         Assert.True(header.Release(), "buffer should be fully released");
-        Assert.Equal(0, header.RefCnt);
+        Assert.Equal(0, header.RefCnt());
     }
 
     /**
@@ -1502,11 +1502,11 @@ public class HAProxyMessageDecoderTest
         ByteBuf header = Unpooled.Buffer().WriteBytes(wire);
 
         HAProxyMessage msg = HAProxyMessage.DecodeHeader(header);
-        Assert.True(header.RefCnt > 1, "decode retains slices of the header");
+        Assert.True(header.RefCnt() > 1, "decode retains slices of the header");
         Assert.False(msg.Tlvs().Count == 0, "expected the top-level SSL TLV");
         Assert.True(msg.Release(), "message should be fully released");
-        Assert.Equal(1, header.RefCnt, "no leak on the happy path (only the test's own ref remains)");
+        Assert.Equal(1, header.RefCnt(), "no leak on the happy path (only the test's own ref remains)");
         Assert.True(header.Release(), "buffer fully released");
-        Assert.Equal(0, header.RefCnt);
+        Assert.Equal(0, header.RefCnt());
     }
 }

@@ -89,7 +89,7 @@ public interface IEventExecutorGroup : IExecutor
     /// signal with the backend failure after surviving workers drain.
     /// This signal does not join custom thread-factory code outside the executor's worker loop.
     /// </remarks>
-    Task TerminationFuture { get; }
+    Task TerminationFuture();
 
     /**
      * Initiates an orderly shutdown in which previously submitted

@@ -130,7 +130,7 @@ public class DatagramSourceAndReadErrorContractTest
         {
             channel = (NioDatagramChannel)await new Bootstrap().Group(group).ChannelFactory(() => new NioDatagramChannel(family)).Handler(new Capture(messages.Writer))
                 .Option(ChannelOption.IP_MULTICAST_IF, iface).BindAsync(new IPEndPoint(ipv6 ? IPAddress.IPv6Any : IPAddress.Any, 0));
-            var multicast = new IPEndPoint(multicastAddress, ((IPEndPoint)channel.LocalAddress).Port);
+            var multicast = new IPEndPoint(multicastAddress, ((IPEndPoint)channel.LocalAddress()).Port);
 
             if (sourceSpecific)
             {
@@ -215,8 +215,8 @@ public class DatagramSourceAndReadErrorContractTest
         var error = new SocketException((int)SocketError.ConnectionReset);
         var failed = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
         var channel = new FailFirstReceive(family, error);
-        channel.Config.SetAutoRead(autoRead);
-        channel.Pipeline.AddLast(new Capture(received.Writer, events, failed));
+        channel.Config().SetAutoRead(autoRead);
+        channel.Pipeline().AddLast(new Capture(received.Writer, events, failed));
         using var sender = new Socket(family, SocketType.Dgram, ProtocolType.Udp);
 
         try
@@ -230,18 +230,18 @@ public class DatagramSourceAndReadErrorContractTest
             }
 
             // OP_READ readiness needs a queued datagram; the first receive attempt then fails and leaves it queued.
-            await sender.SendToAsync(new byte[] { 1 }, SocketFlags.None, channel.LocalAddress, TestContext.Current.CancellationToken);
+            await sender.SendToAsync(new byte[] { 1 }, SocketFlags.None, channel.LocalAddress(), TestContext.Current.CancellationToken);
             Assert.Same(error, await failed.Task.WaitAsync(TestContext.Current.CancellationToken));
             Assert.Equal(1, await received.Reader.ReadAsync(TestContext.Current.CancellationToken));
-            await channel.EventLoop.SubmitAsync(() =>
+            await channel.EventLoop().SubmitAsync(() =>
             {
             });
             Assert.Equal(new[] { "complete", "error", "read", "complete" }, events.ToArray());
-            Assert.True(channel.IsOpen);
+            Assert.True(channel.IsOpen());
 
             if (!autoRead)
             {
-                await sender.SendToAsync(new byte[] { 2 }, SocketFlags.None, channel.LocalAddress, TestContext.Current.CancellationToken);
+                await sender.SendToAsync(new byte[] { 2 }, SocketFlags.None, channel.LocalAddress(), TestContext.Current.CancellationToken);
                 await Task.Delay(100, TestContext.Current.CancellationToken);
                 Assert.False(received.Reader.TryRead(out _));
                 channel.Read();
@@ -263,7 +263,7 @@ public class DatagramSourceAndReadErrorContractTest
         var error = new IOException("fatal receive");
         var failed = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
         var channel = new FailFirstReceive(AddressFamily.InterNetwork, error);
-        channel.Pipeline.AddLast(new Capture(Channel.CreateUnbounded<int>().Writer, events, failed));
+        channel.Pipeline().AddLast(new Capture(Channel.CreateUnbounded<int>().Writer, events, failed));
 
         try
         {
@@ -271,10 +271,10 @@ public class DatagramSourceAndReadErrorContractTest
             await channel.BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
             // OP_READ readiness needs a queued datagram; the first receive attempt then fails.
             using var sender = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-            await sender.SendToAsync(new byte[] { 1 }, SocketFlags.None, channel.LocalAddress, TestContext.Current.CancellationToken);
+            await sender.SendToAsync(new byte[] { 1 }, SocketFlags.None, channel.LocalAddress(), TestContext.Current.CancellationToken);
             Assert.Same(error, await failed.Task.WaitAsync(TestContext.Current.CancellationToken));
-            await channel.CloseFuture.WaitAsync(TestContext.Current.CancellationToken);
-            Assert.False(channel.IsOpen);
+            await channel.CloseFuture().WaitAsync(TestContext.Current.CancellationToken);
+            Assert.False(channel.IsOpen());
             Assert.Equal(new[] { "complete", "error" }, events.ToArray());
         }
         finally
@@ -296,7 +296,7 @@ public class DatagramSourceAndReadErrorContractTest
         protected override void ChannelRead0(IChannelHandlerContext ctx, DatagramPacket msg)
         {
             events?.Enqueue("read");
-            writer.TryWrite(msg.Content.ReadByte());
+            writer.TryWrite(msg.Content().ReadByte());
         }
 
         public override void ChannelReadComplete(IChannelHandlerContext ctx)

@@ -62,9 +62,9 @@ public class DatagramPacketEncoder<M> : MessageToMessageEncoder<IAddressedEnvelo
         if (base.AcceptOutboundMessage(msg))
         {
             IAddressedEnvelope<M, EndPoint> envelope = (IAddressedEnvelope<M, EndPoint>) msg;
-            return encoder.AcceptOutboundMessage(envelope.Content)
-                    && (envelope.Sender is IPEndPoint || envelope.Sender == null)
-                    && envelope.Recipient is IPEndPoint;
+            return encoder.AcceptOutboundMessage(envelope.Content())
+                    && (envelope.Sender() is IPEndPoint || envelope.Sender() == null)
+                    && envelope.Recipient() is IPEndPoint;
         }
 
         return false;
@@ -75,7 +75,7 @@ public class DatagramPacketEncoder<M> : MessageToMessageEncoder<IAddressedEnvelo
     {
         Debug.Assert(@out.Count == 0);
 
-        encoder.InvokeEncode(ctx, msg.Content, @out);
+        encoder.InvokeEncode(ctx, msg.Content(), @out);
         if (@out.Count != 1)
         {
             throw new EncoderException(
@@ -86,7 +86,7 @@ public class DatagramPacketEncoder<M> : MessageToMessageEncoder<IAddressedEnvelo
         if (content is ByteBuf)
         {
             // Replace the ByteBuf with a DatagramPacket.
-            @out[0] = new DatagramPacket((ByteBuf) content, msg.Recipient, msg.Sender);
+            @out[0] = new DatagramPacket((ByteBuf) content, msg.Recipient(), msg.Sender());
         }
         else
         {
@@ -147,5 +147,8 @@ public class DatagramPacketEncoder<M> : MessageToMessageEncoder<IAddressedEnvelo
         encoder.ExceptionCaught(ctx, cause);
     }
 
-    public override bool IsSharable => encoder.IsSharable;
+    public override bool IsSharable()
+    {
+        return encoder.IsSharable();
+    }
 }

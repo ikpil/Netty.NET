@@ -129,7 +129,7 @@ public class DelimiterBasedFrameDecoder : ByteToMessageDecoder
             int maxFrameLength, bool stripDelimiter, bool failFast,
             ByteBuf delimiter)
         : this(maxFrameLength, stripDelimiter, failFast, new ByteBuf[] {
-                delimiter.Slice(delimiter.ReaderIndex, delimiter.ReadableBytes)})
+                delimiter.Slice(delimiter.ReaderIndex(), delimiter.ReadableBytes())})
     {
     }
 
@@ -200,8 +200,8 @@ public class DelimiterBasedFrameDecoder : ByteToMessageDecoder
             {
                 ByteBuf d = delimiters[i];
                 ValidateDelimiter(d);
-                this.delimiters[i] = d.Slice(d.ReaderIndex, d.ReadableBytes);
-                maxDelimiterLength = Math.Max(maxDelimiterLength, this.delimiters[i].ReadableBytes);
+                this.delimiters[i] = d.Slice(d.ReaderIndex(), d.ReadableBytes());
+                maxDelimiterLength = Math.Max(maxDelimiterLength, this.delimiters[i].ReadableBytes());
             }
 
             this.maxDelimiterLength = maxDelimiterLength;
@@ -223,13 +223,13 @@ public class DelimiterBasedFrameDecoder : ByteToMessageDecoder
 
         ByteBuf a = delimiters[0];
         ByteBuf b = delimiters[1];
-        if (a.Capacity < b.Capacity)
+        if (a.Capacity() < b.Capacity())
         {
             a = delimiters[1];
             b = delimiters[0];
         }
 
-        return a.Capacity == 2 && b.Capacity == 1
+        return a.Capacity() == 2 && b.Capacity() == 1
                 && a.GetByte(0) == '\r' && a.GetByte(1) == '\n'
                 && b.GetByte(0) == '\n';
     }
@@ -269,7 +269,7 @@ public class DelimiterBasedFrameDecoder : ByteToMessageDecoder
         // Try all delimiters and choose the delimiter which yields the shortest frame.
         int minFrameLength = int.MaxValue;
         ByteBuf minDelim = null;
-        int readableBytes = buffer.ReadableBytes;
+        int readableBytes = buffer.ReadableBytes();
         // Searching every delimiter through the whole remaining buffer would cost O(readableBytes) per delimiter
         // even if another delimiter matches right at the start, which is quadratic when many small frames are
         // contained in one large buffer. With more than one delimiter we therefore search in windows that double in
@@ -282,7 +282,7 @@ public class DelimiterBasedFrameDecoder : ByteToMessageDecoder
             // Extend the region by maxDelimiterLength - 1 so a delimiter that starts inside the window but ends
             // after it is still found.
             int end = (int) Math.Min(readableBytes, from + window + maxDelimiterLength - 1);
-            ByteBuf region = buffer.Slice(buffer.ReaderIndex + from, end - from);
+            ByteBuf region = buffer.Slice(buffer.ReaderIndex() + from, end - from);
 
             foreach (ByteBuf delim in delimiters)
             {
@@ -312,7 +312,7 @@ public class DelimiterBasedFrameDecoder : ByteToMessageDecoder
         {
             // A delimiter was found; the next decode() call starts scanning fresh data only.
             scanOffset = 0;
-            int minDelimLength = minDelim.Capacity;
+            int minDelimLength = minDelim.Capacity();
             ByteBuf frame;
 
             if (discardingTooLongFrame)
@@ -393,14 +393,14 @@ public class DelimiterBasedFrameDecoder : ByteToMessageDecoder
 
     private int PartialDelimiterLength(ByteBuf buffer)
     {
-        int readableBytes = buffer.ReadableBytes;
+        int readableBytes = buffer.ReadableBytes();
         int partialLength = 0;
 
         foreach (ByteBuf delimiter in delimiters)
         {
-            for (int length = Math.Min(delimiter.Capacity - 1, readableBytes); length > partialLength; length--)
+            for (int length = Math.Min(delimiter.Capacity() - 1, readableBytes); length > partialLength; length--)
             {
-                if (ByteBufUtil.Equals(buffer, buffer.WriterIndex - length, delimiter, 0, length))
+                if (ByteBufUtil.Equals(buffer, buffer.WriterIndex() - length, delimiter, 0, length))
                 {
                     partialLength = length;
                     break;

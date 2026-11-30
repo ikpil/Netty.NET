@@ -150,7 +150,7 @@ public class HttpUploadServerHandler : SimpleChannelInboundHandler<IHttpObject>
             {
                 Console.Error.WriteLine(e1);
                 responseContent.Append(e1.Message);
-                WriteResponse(ctx.Channel, true);
+                WriteResponse(ctx.Channel(), true);
                 return;
             }
 
@@ -182,7 +182,7 @@ public class HttpUploadServerHandler : SimpleChannelInboundHandler<IHttpObject>
                 {
                     Console.Error.WriteLine(e1);
                     responseContent.Append(e1.Message);
-                    WriteResponse(ctx.Channel, true);
+                    WriteResponse(ctx.Channel(), true);
                     return;
                 }
 
@@ -194,7 +194,7 @@ public class HttpUploadServerHandler : SimpleChannelInboundHandler<IHttpObject>
                 // example of reading only if at the end
                 if (chunk is ILastHttpContent)
                 {
-                    WriteResponse(ctx.Channel);
+                    WriteResponse(ctx.Channel());
 
                     Reset();
                 }
@@ -202,7 +202,7 @@ public class HttpUploadServerHandler : SimpleChannelInboundHandler<IHttpObject>
         }
         else
         {
-            WriteResponse(ctx.Channel);
+            WriteResponse(ctx.Channel());
         }
     }
 
@@ -376,7 +376,7 @@ public class HttpUploadServerHandler : SimpleChannelInboundHandler<IHttpObject>
         IFullHttpResponse response = new DefaultFullHttpResponse(
                 HttpVersion.HTTP_1_1, HttpResponseStatus.OK, buf);
         response.Headers().Set(HttpHeaderNames.CONTENT_TYPE, "text/plain; charset=UTF-8");
-        response.Headers().SetInt(HttpHeaderNames.CONTENT_LENGTH, buf.ReadableBytes);
+        response.Headers().SetInt(HttpHeaderNames.CONTENT_LENGTH, buf.ReadableBytes());
 
         if (!keepAlive)
         {
@@ -414,7 +414,7 @@ public class HttpUploadServerHandler : SimpleChannelInboundHandler<IHttpObject>
         if (!keepAlive)
         {
             _ = future.ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
-                    TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop));
+                    TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop()));
         }
     }
 
@@ -497,7 +497,7 @@ public class HttpUploadServerHandler : SimpleChannelInboundHandler<IHttpObject>
                 HttpVersion.HTTP_1_1, HttpResponseStatus.OK, buf);
 
         response.Headers().Set(HttpHeaderNames.CONTENT_TYPE, "text/html; charset=UTF-8");
-        response.Headers().SetInt(HttpHeaderNames.CONTENT_LENGTH, buf.ReadableBytes);
+        response.Headers().SetInt(HttpHeaderNames.CONTENT_LENGTH, buf.ReadableBytes());
 
         // Decide whether to close the connection or not.
         bool keepAlive = HttpUtil.IsKeepAlive(request);
@@ -511,20 +511,20 @@ public class HttpUploadServerHandler : SimpleChannelInboundHandler<IHttpObject>
         }
 
         // Write the response.
-        IChannel channel = ctx.Channel;
+        IChannel channel = ctx.Channel();
         Task future = channel.WriteAndFlushAsync(response);
 
         // Close the connection after the write operation is done if necessary.
         if (!keepAlive)
         {
             _ = future.ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
-                    TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop));
+                    TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop()));
         }
     }
 
     public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
     {
         logger.Warn(responseContent.ToString(), cause);
-        _ = ctx.Channel.CloseAsync();
+        _ = ctx.Channel().CloseAsync();
     }
 }

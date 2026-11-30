@@ -128,7 +128,7 @@ public class TcpFastOpenContractTest
             }
 
             Assert.Equal(payload, received);
-            Assert.Equal(0, buffer.RefCnt);
+            Assert.Equal(0, buffer.RefCnt());
         }
         finally
         {
@@ -192,8 +192,8 @@ public class TcpFastOpenContractTest
                 .Option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 1000).RegisterAsync(token);
             var buffer = Unpooled.Buffer(16).WriteLong(42);
             var write = channel.WriteAsync(buffer, token);
-            var connecting = channel.ConnectAsync(server.LocalAddress, cancellationToken: cancellation.Token);
-            await channel.EventLoop.SubmitAsync(() =>
+            var connecting = channel.ConnectAsync(server.LocalAddress(), cancellationToken: cancellation.Token);
+            await channel.EventLoop().SubmitAsync(() =>
             {
             }, token);
             Assert.False(connecting.IsCompleted);
@@ -210,8 +210,8 @@ public class TcpFastOpenContractTest
             }
 
             await Assert.ThrowsAnyAsync<Exception>(() => write.WaitAsync(TimeSpan.FromSeconds(3), token));
-            Assert.False(channel.IsOpen);
-            Assert.Equal(0, buffer.RefCnt);
+            Assert.False(channel.IsOpen());
+            Assert.Equal(0, buffer.RefCnt());
         }
         finally
         {

@@ -153,7 +153,7 @@ public class Http2DataChunkedInputTest
                 break;
             }
 
-            ByteBuf buffer = dataFrame.Content;
+            ByteBuf buffer = dataFrame.Content();
 
             while (buffer.IsReadable())
             {

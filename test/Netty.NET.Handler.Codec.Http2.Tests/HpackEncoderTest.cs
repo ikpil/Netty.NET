@@ -363,7 +363,7 @@ public class HpackEncoderTest : IDisposable
     private void VerifyEncodedBytes(params int[] expectedEncoding)
     {
         // We want to copy everything that was written to the buffer.
-        byte[] actualEncoding = new byte[buf.WriterIndex];
+        byte[] actualEncoding = new byte[buf.WriterIndex()];
         buf.GetBytes(0, actualEncoding);
         Assert.Equal(ToByteArray(expectedEncoding), actualEncoding);
     }

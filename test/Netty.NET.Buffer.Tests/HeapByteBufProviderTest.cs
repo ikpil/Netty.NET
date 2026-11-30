@@ -38,8 +38,8 @@ public class HeapByteBufProviderTest
             Right = Allocator.HeapBuffer(128, 128);
             Left.SetBytes(0, Enumerable.Repeat((byte)0xa5, 128).ToArray());
             Right.SetBytes(0, Enumerable.Repeat((byte)0x5a, 128).ToArray());
-            Assert.False(Target.IsDirect);
-            Assert.True(Target.IsContiguous);
+            Assert.False(Target.IsDirect());
+            Assert.True(Target.IsContiguous());
             Assert.Same(Allocator, Target.Alloc());
 
             if (pooled)
@@ -69,16 +69,16 @@ public class HeapByteBufProviderTest
         {
             foreach (ByteBuf buffer in new[] { Left, Target, Right })
             {
-                if (buffer.RefCnt > 0)
+                if (buffer.RefCnt() > 0)
                 {
                     Assert.True(buffer.Release());
                 }
             }
 
             (Allocator as IDisposable)?.Dispose();
-            var metric = ((IByteBufAllocatorMetricProvider)Allocator).Metric;
-            Assert.Equal(0, metric.UsedHeapMemory);
-            Assert.Equal(Pooled ? -1 : 0, metric.UsedDirectMemory); // No direct arena reports unknown (-1).
+            var metric = ((IByteBufAllocatorMetricProvider)Allocator).Metric();
+            Assert.Equal(0, metric.UsedHeapMemory());
+            Assert.Equal(Pooled ? -1 : 0, metric.UsedDirectMemory()); // No direct arena reports unknown (-1).
         }
     }
 
@@ -160,11 +160,11 @@ public class HeapByteBufProviderTest
                     _ => unchecked((long)value)
                 };
                 Assert.Equal(wanted, read);
-                Assert.Equal(3, s.Target.ReaderIndex);
-                Assert.Equal(100, s.Target.WriterIndex);
+                Assert.Equal(3, s.Target.ReaderIndex());
+                Assert.Equal(100, s.Target.WriterIndex());
                 s.Target.SetIndex(0, 128).ResetReaderIndex().ResetWriterIndex();
-                Assert.Equal(3, s.Target.ReaderIndex);
-                Assert.Equal(100, s.Target.WriterIndex);
+                Assert.Equal(3, s.Target.ReaderIndex());
+                Assert.Equal(100, s.Target.WriterIndex());
                 s.Neighbors();
             }
         }
@@ -205,11 +205,11 @@ public class HeapByteBufProviderTest
         }
 
         Assert.Equal(expected, ByteBufUtil.GetBytes(s.Target, 0, 128));
-        Assert.Equal(3, s.Target.ReaderIndex);
-        Assert.Equal(100, s.Target.WriterIndex);
+        Assert.Equal(3, s.Target.ReaderIndex());
+        Assert.Equal(100, s.Target.WriterIndex());
         s.Target.SetIndex(0, 128).ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(3, s.Target.ReaderIndex);
-        Assert.Equal(100, s.Target.WriterIndex);
+        Assert.Equal(3, s.Target.ReaderIndex());
+        Assert.Equal(100, s.Target.WriterIndex());
         s.Neighbors();
     }
 
@@ -224,15 +224,15 @@ public class HeapByteBufProviderTest
         int writer = grow ? 120 : 10;
         s.Target.SetBytes(0, prefix).SetIndex(3, writer).MarkReaderIndex().MarkWriterIndex();
         Assert.Same(s.Target, s.Target.WriteZero(16));
-        Assert.Equal(grow ? 256 : 128, s.Target.Capacity);
+        Assert.Equal(grow ? 256 : 128, s.Target.Capacity());
         byte[] expected = new byte[writer + 16];
         Array.Fill(expected, (byte)0xcc, 0, writer);
         Assert.Equal(expected, ByteBufUtil.GetBytes(s.Target, 0, writer + 16));
-        Assert.Equal(3, s.Target.ReaderIndex);
-        Assert.Equal(writer + 16, s.Target.WriterIndex);
+        Assert.Equal(3, s.Target.ReaderIndex());
+        Assert.Equal(writer + 16, s.Target.WriterIndex());
         s.Target.ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(3, s.Target.ReaderIndex);
-        Assert.Equal(writer, s.Target.WriterIndex);
+        Assert.Equal(3, s.Target.ReaderIndex());
+        Assert.Equal(writer, s.Target.WriterIndex());
         s.Neighbors();
     }
 
@@ -248,8 +248,8 @@ public class HeapByteBufProviderTest
         try
         {
             Assert.NotSame(staleOwner, Owner(replacement));
-            Assert.Equal(0, staleOwner.RefCnt);
-            Assert.Equal(1, replacement.RefCnt);
+            Assert.Equal(0, staleOwner.RefCnt());
+            Assert.Equal(1, replacement.RefCnt());
             Assert.Throws<IllegalReferenceCountException>(() => staleOwner.GetByte(0));
             Assert.Throws<IllegalReferenceCountException>(() => staleOwner.Retain());
             replacement.SetByte(0, 42);

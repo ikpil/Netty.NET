@@ -82,8 +82,8 @@ public sealed class SmtpResponseDecoder : LineBasedFrameDecoder
 
         try
         {
-            int readable = frame.ReadableBytes;
-            int readerIndex = frame.ReaderIndex;
+            int readable = frame.ReadableBytes();
+            int readerIndex = frame.ReaderIndex();
 
             if (readable < 4)
             {

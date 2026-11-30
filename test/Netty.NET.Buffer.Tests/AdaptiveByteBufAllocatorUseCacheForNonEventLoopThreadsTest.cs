@@ -64,7 +64,10 @@ public class AdaptiveByteBufAllocatorUseCacheForNonEventLoopThreadsTest : Adapti
             this.runnable = ObjectUtil.CheckNotNull(runnable, "runnable");
         }
 
-        public override bool CleansFastThreadLocals => false;
+        public override bool WillCleanupFastThreadLocals()
+        {
+            return false;
+        }
 
         public override void Run()
         {

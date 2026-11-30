@@ -83,7 +83,7 @@ public class ByteBufTextSearchTest
         try
         {
             // Ensure the buffer is completely zero'ed.
-            buffer.SetZero(0, buffer.Capacity);
+            buffer.SetZero(0, buffer.Capacity());
             buffer.WriteBytes(new byte[] { 1, 2, 3, 2, 1 });
             Assert.Equal(-1, buffer.IndexOf(1, 4, 1));
             Assert.Equal(-1, buffer.IndexOf(4, 1, 1));
@@ -96,8 +96,8 @@ public class ByteBufTextSearchTest
             Assert.Equal(4, buffer.IndexOf(6, 0, 1));
             Assert.Equal(0, buffer.IndexOf(-1, 5, 1));
             Assert.Equal(-1, buffer.IndexOf(2, 2, 2));
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(5, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(5, buffer.WriterIndex());
         }
         finally
         {
@@ -165,7 +165,7 @@ public class ByteBufTextSearchTest
         {
             buffer.WriteBytes(new byte[] { 1, 2, 3, 2, 1 });
             buffer.SetByte(9, 77);
-            buffer.ReaderIndex = 1;
+            buffer.ReaderIndex(1);
             Assert.Equal(0, buffer.BytesBefore(2));
             Assert.Equal(1, buffer.BytesBefore(3, 3));
             Assert.Equal(-1, buffer.BytesBefore(2, 1));
@@ -176,8 +176,8 @@ public class ByteBufTextSearchTest
             ByteBuf slice = buffer.Slice(1, 3);
             Assert.Equal(0, slice.IndexOf(0, 3, 2));
             Assert.Equal(2, slice.IndexOf(3, 0, 2));
-            Assert.Equal(1, buffer.ReaderIndex);
-            Assert.Equal(5, buffer.WriterIndex);
+            Assert.Equal(1, buffer.ReaderIndex());
+            Assert.Equal(5, buffer.WriterIndex());
         }
         finally
         {
@@ -222,8 +222,8 @@ public class ByteBufTextSearchTest
             Assert.Equal(1023, next);
             Assert.Equal(3071, buffer.ForEachByteDesc(_ => false));
             Assert.Equal(4000, buffer.ForEachByte(4000, 1, _ => false));
-            Assert.Equal(1024, buffer.ReaderIndex);
-            Assert.Equal(3072, buffer.WriterIndex);
+            Assert.Equal(1024, buffer.ReaderIndex());
+            Assert.Equal(3072, buffer.WriterIndex());
             var exception = new InvalidOperationException("processor failure");
             Assert.Same(exception, Assert.Throws<InvalidOperationException>(() => buffer.ForEachByte(_ => throw exception)));
             Assert.Equal(-1, buffer.ForEachByte(4096, 0, _ => throw exception));
@@ -252,7 +252,7 @@ public class ByteBufTextSearchTest
 
             if (seen.Count == 1)
             {
-                buffer.Capacity = 64;
+                buffer.Capacity(64);
             }
 
             return true;
@@ -318,15 +318,15 @@ public class ByteBufTextSearchTest
             buffer.WriteByte(0x7f);
             // This should expand the buffer.
             Assert.Equal(expected.Length, buffer.WriteCharSequence("Aé", encoding));
-            Assert.Equal(expected.Length + 1, buffer.WriterIndex);
+            Assert.Equal(expected.Length + 1, buffer.WriterIndex());
             Assert.Equal(0x7f, buffer.ReadByte());
             Assert.Equal(expected, buffer.ReadableMemory.ToArray());
             Assert.Equal(text, buffer.ToString(encoding));
-            Assert.Equal(1, buffer.ReaderIndex);
+            Assert.Equal(1, buffer.ReaderIndex());
             Assert.Equal(text, buffer.ReadString(expected.Length, encoding));
-            Assert.Equal(buffer.WriterIndex, buffer.ReaderIndex);
+            Assert.Equal(buffer.WriterIndex(), buffer.ReaderIndex());
             Assert.Equal(expected.Length, buffer.SetCharSequence(1, "Aé", encoding));
-            Assert.Equal(buffer.WriterIndex, buffer.ReaderIndex);
+            Assert.Equal(buffer.WriterIndex(), buffer.ReaderIndex());
             Assert.Equal(text, buffer.ToString(1, expected.Length, encoding));
         }
         finally
@@ -346,12 +346,12 @@ public class ByteBufTextSearchTest
         try
         {
             Assert.Throws<EncoderFallbackException>(() => buffer.WriteCharSequence("\ud800", strict));
-            Assert.Equal(1, buffer.Capacity);
-            Assert.Equal(0, buffer.WriterIndex);
+            Assert.Equal(1, buffer.Capacity());
+            Assert.Equal(0, buffer.WriterIndex());
             Assert.Equal(1, buffer.SetCharSequence(0, "A", strict));
-            Assert.Equal(0, buffer.WriterIndex);
+            Assert.Equal(0, buffer.WriterIndex());
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.ReadString(1, strict));
-            Assert.Equal(0, buffer.ReaderIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.SetCharSequence(0, "é", strict));
             Assert.Equal(65, buffer.GetByte(0));
             Assert.Equal(1, buffer.WriteCharSequence("A", strict));
@@ -367,7 +367,7 @@ public class ByteBufTextSearchTest
         {
             buffer.WriteBytes(new byte[] { 0xff, 65 });
             Assert.Throws<DecoderFallbackException>(() => buffer.ReadString(1, strict));
-            Assert.Equal(0, buffer.ReaderIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
             Assert.Equal("�", buffer.ReadString(1, Encoding.UTF8));
             Assert.Equal(3, buffer.WriteCharSequence("\ud800", Encoding.UTF8));
             Assert.Equal(new byte[] { 0xef, 0xbf, 0xbd }, buffer.AsMemory(2, 3).ToArray());
@@ -435,7 +435,7 @@ public class ByteBufTextSearchTest
             Assert.Equal(expected.Length, ByteBufUtil.Utf8Bytes(text));
             Assert.Equal(text.Length * 3, ByteBufUtil.Utf8MaxBytes(text.AsSpan()));
             Assert.Equal(expected.Length, ByteBufUtil.WriteUtf8(buffer, text));
-            Assert.Equal(expected.Length + 1, buffer.WriterIndex);
+            Assert.Equal(expected.Length + 1, buffer.WriterIndex());
             Assert.Equal(expected, buffer.AsMemory(1, expected.Length).ToArray());
             Assert.Equal(0x7f, buffer.GetByte(0));
         }
@@ -468,7 +468,7 @@ public class ByteBufTextSearchTest
         try
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.ReserveAndWriteUtf8(buffer, "€", 2));
-            Assert.Equal(0, buffer.WriterIndex);
+            Assert.Equal(0, buffer.WriterIndex());
             Assert.Equal(6, ByteBufUtil.WriteAscii(buffer, "A\u0080é€😀"));
             Assert.Equal(new byte[] { 65, 0x80, 0xe9, 63, 63, 63 }, buffer.ReadableMemory.ToArray());
             var ascii = new AsciiString(new byte[] { 0, 0xff, 0x80 }, false);
@@ -496,7 +496,7 @@ public class ByteBufTextSearchTest
         try
         {
             MemoryMarshal.Cast<byte, char>(buffer.AsSpan(0, 2))[0] = 'A';
-            buffer.WriterIndex = 2;
+            buffer.WriterIndex(2);
             ReadOnlySpan<char> source = MemoryMarshal.Cast<byte, char>(buffer.AsSpan(0, 2));
             ByteBuf duplicate = buffer.Duplicate();
             int written = kind switch
@@ -506,8 +506,8 @@ public class ByteBufTextSearchTest
             };
             Assert.Equal(1, written);
             Assert.Equal(65, buffer.GetByte(2));
-            Assert.Equal(3, duplicate.WriterIndex);
-            Assert.Equal(2, buffer.WriterIndex);
+            Assert.Equal(3, duplicate.WriterIndex());
+            Assert.Equal(2, buffer.WriterIndex());
         }
         finally
         {
@@ -540,13 +540,13 @@ public class ByteBufTextSearchTest
             Assert.Equal(-1, ByteBufUtil.IndexOf(null, haystack));
             Assert.Equal(-1, ByteBufUtil.IndexOf(needle, null));
             Assert.Equal(2, ByteBufUtil.IndexOf(haystack.Slice(2, 5), haystack));
-            Assert.Equal(2, haystack.ReaderIndex);
-            Assert.Equal(7, haystack.WriterIndex);
-            Assert.Equal(1, needle.ReaderIndex);
+            Assert.Equal(2, haystack.ReaderIndex());
+            Assert.Equal(7, haystack.WriterIndex());
+            Assert.Equal(1, needle.ReaderIndex());
 
-            haystack.SetIndex(haystack.WriterIndex, haystack.WriterIndex);
+            haystack.SetIndex(haystack.WriterIndex(), haystack.WriterIndex());
             Assert.Equal(7, ByteBufUtil.IndexOf(Unpooled.EmptyBuffer, haystack));
-            Assert.Equal(7, haystack.ReaderIndex);
+            Assert.Equal(7, haystack.ReaderIndex());
         }
         finally
         {

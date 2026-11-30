@@ -56,7 +56,7 @@ internal class WebSocketClientProtocolHandshakeHandler : ChannelInboundHandlerAd
     public override void ChannelActive(IChannelHandlerContext ctx)
     {
         ctx.FireChannelActive();
-        _ = handshaker.HandshakeAsync(ctx.Channel).ContinueWith(future =>
+        _ = handshaker.HandshakeAsync(ctx.Channel()).ContinueWith(future =>
         {
             if (!future.IsCompletedSuccessfully)
             {
@@ -99,11 +99,11 @@ internal class WebSocketClientProtocolHandshakeHandler : ChannelInboundHandlerAd
         {
             if (!handshaker.IsHandshakeComplete())
             {
-                handshaker.FinishHandshake(ctx.Channel, response);
+                handshaker.FinishHandshake(ctx.Channel(), response);
                 handshakePromise.TrySetResult();
                 ctx.FireUserEventTriggered(
                         WebSocketClientProtocolHandler.ClientHandshakeStateEvent.HANDSHAKE_COMPLETE);
-                ctx.Pipeline.Remove(this);
+                ctx.Pipeline().Remove(this);
                 return;
             }
 
@@ -124,7 +124,7 @@ internal class WebSocketClientProtocolHandshakeHandler : ChannelInboundHandlerAd
         }
 
         CancellationTokenSource timeoutFuture = new CancellationTokenSource();
-        _ = ctx.Executor.ScheduleAsync(() =>
+        _ = ctx.Executor().ScheduleAsync(() =>
         {
             if (localHandshakePromise.Task.IsCompleted)
             {

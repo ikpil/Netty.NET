@@ -39,7 +39,7 @@ public class WebSocket00FrameEncoderTest
     private static void AssertCloseWebSocketFrame(EmbeddedChannel channel)
     {
         ByteBuf buf = channel.ReadOutbound<ByteBuf>();
-        Assert.Equal(2, buf.ReadableBytes);
+        Assert.Equal(2, buf.ReadableBytes());
         Assert.Equal((byte) 0xFF, buf.ReadByte());
         Assert.Equal((byte) 0x00, buf.ReadByte());
         buf.Release();

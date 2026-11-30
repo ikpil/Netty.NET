@@ -44,10 +44,15 @@ internal abstract class PooledByteBuf : AbstractReferenceCountedByteBuf
     {
         return _arena.Parent;
     }
-    public override bool IsContiguous => true;
+
+    public override bool IsContiguous()
+    {
+        return true;
+    }
+
     public override ByteBuf RetainedSlice()
     {
-        return RetainedSlice(ReaderIndex, ReadableBytes);
+        return RetainedSlice(ReaderIndex(), ReadableBytes());
     }
 
     public override ByteBuf RetainedSlice(int index, int length)
@@ -61,10 +66,13 @@ internal abstract class PooledByteBuf : AbstractReferenceCountedByteBuf
     {
         EnsureAccessible();
 
-        return PooledDerivedByteBuf.NewDuplicate(this, this, ReaderIndex, WriterIndex);
+        return PooledDerivedByteBuf.NewDuplicate(this, this, ReaderIndex(), WriterIndex());
     }
-    public override int MaxFastWritableBytes
-        => Math.Min(_allocation?.ReservedLength ?? _length, MaxCapacity) - WriterIndex;
+
+    public override int MaxFastWritableBytes()
+    {
+        return Math.Min(_allocation?.ReservedLength ?? _length, MaxCapacity()) - WriterIndex();
+    }
 
     protected override Memory<byte> GetMemoryCore(int index, int length)
     {
@@ -78,86 +86,88 @@ internal abstract class PooledByteBuf : AbstractReferenceCountedByteBuf
         return _allocation.AcquireLease();
     }
 
-    public override int Capacity
+    public override int Capacity()
     {
-        get => _length;
-        set
+        return _length;
+    }
+
+    public override ByteBuf Capacity(int value)
+    {
+        // We synchronize on the ByteBuf itself to ensure there is no "concurrent" reallocations for the same buffer.
+        // We do this to ensure the ByteBuf internal fields that are used to allocate / free are not accessed
+        // concurrently. This is important as otherwise we might end up corrupting our internal state of our data
+        // structures.
+        //
+        // Also note we don't use a Lock here but just synchronized even tho this might seem like a bad choice for Loom.
+        // This is done to minimize the overhead per ByteBuf. The time this would block another thread should be
+        // relative small and so not be a problem for Loom.
+        // See https://github.com/netty/netty/issues/13467
+        using var events = BufferAllocatorEventSource.Log.BeginOperation();
+
+        lock (_resizeLock)
         {
-            // We synchronize on the ByteBuf itself to ensure there is no "concurrent" reallocations for the same buffer.
-            // We do this to ensure the ByteBuf internal fields that are used to allocate / free are not accessed
-            // concurrently. This is important as otherwise we might end up corrupting our internal state of our data
-            // structures.
-            //
-            // Also note we don't use a Lock here but just synchronized even tho this might seem like a bad choice for Loom.
-            // This is done to minimize the overhead per ByteBuf. The time this would block another thread should be
-            // relative small and so not be a problem for Loom.
-            // See https://github.com/netty/netty/issues/13467
-            using var events = BufferAllocatorEventSource.Log.BeginOperation();
-
-            lock (_resizeLock)
+            CheckNewCapacity(value);
+            if (value == _length)
             {
-                CheckNewCapacity(value);
-                if (value == _length)
-                {
-                    return;
-                }
-
-                PoolArena.Allocation previous = _allocation;
-                int maxLength = previous.ReservedLength;
-
-                if (previous.IsPooled)
-                {
-                    // If the request capacity does not require reallocation, just update the length of the memory.
-                    if (value > _length && value <= maxLength)
-                    {
-                        _length = value;
-                        return;
-                    }
-
-                    if (value < _length && value > maxLength >> 1 &&
-                        (maxLength > 512 || value > maxLength - 16))
-                    {
-                        // here newCapacity < length
-                        _length = value;
-                        TrimIndicesToCapacity(value);
-                        return;
-                    }
-                }
-
-                // Reallocation required.
-                BufferAllocatorEventSource.Log.Reallocated(CaptureEvent(BufferAllocatorEventSource.Keywords.ReallocateBuffer), value);
-                PoolThreadCache cache = (_arena.Parent as PooledByteBufAllocator)?.PrepareThreadBinding();
-                PoolArena.Allocation replacement = _arena.AllocateMemory(value, cache);
-
-                try
-                {
-                    // This does not touch buf's reader/writer indices
-                    // We must duplicate the NIO buffers because they may be accessed by other Netty buffers.
-                    // Bounded Span copying needs no mutable NIO cursor or duplicate object.
-                    previous.Memory.Span.Slice(previous.Offset, Math.Min(_length, value))
-                        .CopyTo(replacement.Memory.Span.Slice(replacement.Offset));
-                }
-                catch
-                {
-                    replacement.Dispose();
-                    throw;
-                }
-
-                _allocation = replacement;
-                // A caller's cache may supply a handle belonging to another arena.
-                _arena = replacement.Arena;
-                _length = value;
-                TrimIndicesToCapacity(value);
-                BufferAllocatorEventSource.Log.Allocated(CaptureEvent(BufferAllocatorEventSource.Keywords.AllocateBuffer));
-                previous.Dispose();
+                return this;
             }
+
+            PoolArena.Allocation previous = _allocation;
+            int maxLength = previous.ReservedLength;
+
+            if (previous.IsPooled)
+            {
+                // If the request capacity does not require reallocation, just update the length of the memory.
+                if (value > _length && value <= maxLength)
+                {
+                    _length = value;
+                    return this;
+                }
+
+                if (value < _length && value > maxLength >> 1 &&
+                    (maxLength > 512 || value > maxLength - 16))
+                {
+                    // here newCapacity < length
+                    _length = value;
+                    TrimIndicesToCapacity(value);
+                    return this;
+                }
+            }
+
+            // Reallocation required.
+            BufferAllocatorEventSource.Log.Reallocated(CaptureEvent(BufferAllocatorEventSource.Keywords.ReallocateBuffer), value);
+            PoolThreadCache cache = (_arena.Parent as PooledByteBufAllocator)?.PrepareThreadBinding();
+            PoolArena.Allocation replacement = _arena.AllocateMemory(value, cache);
+
+            try
+            {
+                // This does not touch buf's reader/writer indices
+                // We must duplicate the NIO buffers because they may be accessed by other Netty buffers.
+                // Bounded Span copying needs no mutable NIO cursor or duplicate object.
+                previous.Memory.Span.Slice(previous.Offset, Math.Min(_length, value))
+                    .CopyTo(replacement.Memory.Span.Slice(replacement.Offset));
+            }
+            catch
+            {
+                replacement.Dispose();
+                throw;
+            }
+
+            _allocation = replacement;
+            // A caller's cache may supply a handle belonging to another arena.
+            _arena = replacement.Arena;
+            _length = value;
+            TrimIndicesToCapacity(value);
+            BufferAllocatorEventSource.Log.Allocated(CaptureEvent(BufferAllocatorEventSource.Keywords.AllocateBuffer));
+            previous.Dispose();
         }
+        return this;
     }
 
     private BufferAllocatorEventSource.Snapshot? CaptureEvent(EventKeywords keyword)
     {
         return BufferAllocatorEventSource.Log.Capture(this, keyword,
-            IsDirect ? _allocation.Memory.Slice(_allocation.Offset, _length) : default,
+            IsDirect() ? _allocation.Memory.Slice(_allocation.Offset, _length) : default,
             _allocation.IsPooled, _allocation.FromThreadCache);
     }
 

@@ -91,19 +91,19 @@ public class StreamBufferingEncoderTest : IDisposable
                 .Codec(decoder, encoder).Build();
 
         // Set LifeCycleManager on encoder and decoder
-        ctx.SetupGet(c => c.Channel).Returns(channel.Object);
+        ctx.Setup(c => c.Channel()).Returns(channel.Object);
         ctx.Setup(c => c.Alloc()).Returns(UnpooledByteBufAllocator.Default);
         channel.Setup(c => c.Alloc()).Returns(UnpooledByteBufAllocator.Default);
         executor.Setup(e => e.InEventLoop()).Returns(true);
-        ctx.SetupGet(c => c.Executor).Returns(executor.Object);
-        channel.SetupGet(c => c.IsActive).Returns(false);
-        channel.SetupGet(c => c.Config).Returns(config.Object);
-        channel.SetupGet(c => c.IsWritable).Returns(true);
-        channel.SetupGet(c => c.BytesBeforeUnwritable).Returns(long.MaxValue);
+        ctx.Setup(c => c.Executor()).Returns(executor.Object);
+        channel.Setup(c => c.IsActive()).Returns(false);
+        channel.Setup(c => c.Config()).Returns(config.Object);
+        channel.Setup(c => c.IsWritable()).Returns(true);
+        channel.Setup(c => c.BytesBeforeUnwritable()).Returns(long.MaxValue);
         config.Setup(c => c.GetWriteBufferHighWaterMark()).Returns(int.MaxValue);
         config.Setup(c => c.GetMessageSizeEstimator()).Returns(DefaultMessageSizeEstimator.DEFAULT);
         ChannelMetadata metadata = new ChannelMetadata(false, 16);
-        channel.SetupGet(c => c.Metadata).Returns(metadata);
+        channel.Setup(c => c.Metadata()).Returns(metadata);
         handler.HandlerAdded(ctx.Object);
     }
 
@@ -120,7 +120,7 @@ public class StreamBufferingEncoderTest : IDisposable
         EncoderWriteHeaders(3, NewPromise(), false);
         Assert.Equal(0, encoder.NumBufferedStreams());
         ByteBuf data = Data();
-        int expectedBytes = data.ReadableBytes * 3;
+        int expectedBytes = data.ReadableBytes() * 3;
         encoder.WriteDataAsync(ctx.Object, 3, data, 0, false, NewPromise());
         encoder.WriteDataAsync(ctx.Object, 3, Data(), 0, false, NewPromise());
         encoder.WriteDataAsync(ctx.Object, 3, Data(), 0, false, NewPromise());
@@ -140,7 +140,7 @@ public class StreamBufferingEncoderTest : IDisposable
             }
         }
 
-        Assert.Equal(expectedBytes, captured.ReadableBytes);
+        Assert.Equal(expectedBytes, captured.ReadableBytes());
     }
 
     [Fact]
@@ -302,7 +302,7 @@ public class StreamBufferingEncoderTest : IDisposable
 
         Assert.Equal(1, connection.NumActiveStreams());
         Assert.Equal(0, encoder.NumBufferedStreams());
-        Assert.Same(HALF_CLOSED_LOCAL, connection.Stream(3).StreamState);
+        Assert.Same(HALF_CLOSED_LOCAL, connection.Stream(3).StreamState());
     }
 
     [Fact]
@@ -481,7 +481,7 @@ public class StreamBufferingEncoderTest : IDisposable
         Assert.True(rstPromise.Task.IsCompletedSuccessfully);
         Assert.True(f1.IsCompletedSuccessfully);
         Assert.True(f2.IsCompletedSuccessfully);
-        Assert.Equal(0, data.RefCnt);
+        Assert.Equal(0, data.RefCnt());
     }
 
     [Fact]
@@ -644,7 +644,7 @@ public class StreamBufferingEncoderTest : IDisposable
     {
         ByteBuf buf = Unpooled.Buffer(10);
 
-        for (int i = 0; i < buf.WritableBytes; i++)
+        for (int i = 0; i < buf.WritableBytes(); i++)
         {
             buf.WriteByte(i);
         }

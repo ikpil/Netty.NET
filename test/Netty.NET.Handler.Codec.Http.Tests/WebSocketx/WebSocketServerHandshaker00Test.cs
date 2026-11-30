@@ -126,7 +126,7 @@ public class WebSocketServerHandshaker00Test : WebSocketServerHandshakerTest
 
         ILastHttpContent content = ch2.ReadInbound<ILastHttpContent>();
 
-        Assert.Equal("8jKS'y:G*Co,Wxa-", content.Content.ToString(Encoding.ASCII));
+        Assert.Equal("8jKS'y:G*Co,Wxa-", content.Content().ToString(Encoding.ASCII));
         content.Release();
         req.Release();
     }

@@ -50,13 +50,13 @@ public abstract class AbstractBootstrap
     /**
      * Returns the {@link AbstractBootstrapConfig} object that can be used to obtain the current config of the bootstrap.
      */
-    public abstract AbstractBootstrapConfig Config { get; }
+    public abstract AbstractBootstrapConfig Config();
 
     public override string ToString()
     {
         StringBuilder buf = new StringBuilder()
             .Append(StringUtil.SimpleClassName(this))
-            .Append('(').Append(Config).Append(')');
+            .Append('(').Append(Config()).Append(')');
         return buf.ToString();
     }
 
@@ -120,7 +120,7 @@ public abstract class AbstractBootstrap
         Task regFuture = register(channel);
         if (regFuture.IsFaulted || regFuture.IsCanceled)
         {
-            if (channel.IsRegistered)
+            if (channel.IsRegistered())
             {
                 _ = channel.CloseAsync();
             }
@@ -218,7 +218,7 @@ public abstract class AbstractBootstrap
     {
         try
         {
-            channel.EventLoop.Execute(task);
+            channel.EventLoop().Execute(task);
         }
         catch (Exception e)
         {
@@ -328,7 +328,7 @@ public abstract class AbstractBootstrap
     {
         try
         {
-            if (!channel.Config.SetOptions(new[] { new KeyValuePair<ChannelOption, object>(option, value) }))
+            if (!channel.Config().SetOptions(new[] { new KeyValuePair<ChannelOption, object>(option, value) }))
             {
                 logger.Warn("Unknown channel option '{}' for channel '{}' of type '{}'",
                         option, channel, channel.GetType());

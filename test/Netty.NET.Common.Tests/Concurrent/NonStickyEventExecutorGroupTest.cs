@@ -198,7 +198,12 @@ public class NonStickyEventExecutorGroupTest
         {
             return underlying.AwaitTermination(timeout);
         }
-        public override Task TerminationFuture => underlying.TerminationFuture;
+
+        public override Task TerminationFuture()
+        {
+            return underlying.TerminationFuture();
+        }
+
         public override Task ShutdownGracefullyAsync(TimeSpan quietPeriod, TimeSpan timeout)
         {
             return underlying.ShutdownGracefullyAsync(quietPeriod, timeout);
@@ -243,7 +248,12 @@ public class NonStickyEventExecutorGroupTest
         {
             return underlying.AwaitTermination(timeout);
         }
-        public override Task TerminationFuture => underlying.TerminationFuture;
+
+        public override Task TerminationFuture()
+        {
+            return underlying.TerminationFuture();
+        }
+
         public override Task ShutdownGracefullyAsync(TimeSpan quietPeriod, TimeSpan timeout)
         {
             return underlying.ShutdownGracefullyAsync(quietPeriod, timeout);

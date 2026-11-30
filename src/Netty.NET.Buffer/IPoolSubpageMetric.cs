@@ -24,20 +24,20 @@ public interface IPoolSubpageMetric
     /**
      * Return the number of maximal elements that can be allocated out of the sub-page.
      */
-    int MaxNumElements { get; }
+    int MaxNumElements();
 
     /**
      * Return the number of available elements to be allocated.
      */
-    int NumAvailable { get; }
+    int NumAvailable();
 
     /**
      * Return the size (in bytes) of the elements that will be allocated.
      */
-    int ElementSize { get; }
+    int ElementSize();
 
     /**
      * Return the page size (in bytes) of this page.
      */
-    int PageSize { get; }
+    int PageSize();
 }

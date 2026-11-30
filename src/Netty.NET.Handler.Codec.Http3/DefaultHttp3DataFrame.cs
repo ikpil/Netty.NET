@@ -28,17 +28,17 @@ public sealed class DefaultHttp3DataFrame : DefaultByteBufHolder, IHttp3DataFram
 
     public override IHttp3DataFrame Copy()
     {
-        return new DefaultHttp3DataFrame(Content.Copy());
+        return new DefaultHttp3DataFrame(Content().Copy());
     }
 
     public override IHttp3DataFrame Duplicate()
     {
-        return new DefaultHttp3DataFrame(Content.Duplicate());
+        return new DefaultHttp3DataFrame(Content().Duplicate());
     }
 
     public override IHttp3DataFrame RetainedDuplicate()
     {
-        return new DefaultHttp3DataFrame(Content.RetainedDuplicate());
+        return new DefaultHttp3DataFrame(Content().RetainedDuplicate());
     }
 
     public override IHttp3DataFrame Replace(ByteBuf content)
@@ -72,6 +72,6 @@ public sealed class DefaultHttp3DataFrame : DefaultByteBufHolder, IHttp3DataFram
 
     public override string ToString()
     {
-        return StringUtil.SimpleClassName(this) + "(content=" + Content + ')';
+        return StringUtil.SimpleClassName(this) + "(content=" + Content() + ')';
     }
 }

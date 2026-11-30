@@ -49,7 +49,7 @@ internal sealed class UnreleasableByteBuf : WrappedByteBuf
 
     public override ByteBuf AsReadOnly()
     {
-        return Buffer.IsReadOnly ? this : new UnreleasableByteBuf(Buffer.AsReadOnly());
+        return Buffer.IsReadOnly() ? this : new UnreleasableByteBuf(Buffer.AsReadOnly());
     }
 
     public override ByteBuf ReadSlice(int length)

@@ -121,7 +121,7 @@ public class SpdySessionHandler : ChannelDuplexHandler
 
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
-        if (ctx.Channel.IsActive)
+        if (ctx.Channel().IsActive())
         {
             SendInitialSettingsFrame(ctx);
         }
@@ -178,7 +178,7 @@ public class SpdySessionHandler : ChannelDuplexHandler
             ISpdyDataFrame spdyDataFrame = (ISpdyDataFrame) msg;
             int streamId = spdyDataFrame.StreamId();
 
-            int deltaWindowSize = -1 * spdyDataFrame.Content.ReadableBytes;
+            int deltaWindowSize = -1 * spdyDataFrame.Content().ReadableBytes();
             int newSessionWindowSize =
                 spdySession.UpdateReceiveWindowSize(SPDY_SESSION_STREAM_ID, deltaWindowSize);
 
@@ -260,10 +260,10 @@ public class SpdySessionHandler : ChannelDuplexHandler
             // Send data frames upstream in initialReceiveWindowSize chunks
             if (newWindowSize < 0)
             {
-                while (spdyDataFrame.Content.ReadableBytes > initialReceiveWindowSize)
+                while (spdyDataFrame.Content().ReadableBytes() > initialReceiveWindowSize)
                 {
                     ISpdyDataFrame partialDataFrame = new DefaultSpdyDataFrame(
-                            streamId, spdyDataFrame.Content.ReadRetainedSlice(initialReceiveWindowSize));
+                            streamId, spdyDataFrame.Content().ReadRetainedSlice(initialReceiveWindowSize));
                     _ = ctx.WriteAndFlushAsync(partialDataFrame);
                 }
             }
@@ -609,7 +609,7 @@ public class SpdySessionHandler : ChannelDuplexHandler
              * sender must pause transmitting data frames.
              */
 
-            int dataLength = spdyDataFrame.Content.ReadableBytes;
+            int dataLength = spdyDataFrame.Content().ReadableBytes();
             int sendWindowSize = spdySession.GetSendWindowSize(streamId);
             int sessionSendWindowSize = spdySession.GetSendWindowSize(SPDY_SESSION_STREAM_ID);
             sendWindowSize = Math.Min(sendWindowSize, sessionSendWindowSize);
@@ -628,7 +628,7 @@ public class SpdySessionHandler : ChannelDuplexHandler
 
                 // Create a partial data frame whose length is the current window size
                 ISpdyDataFrame partialDataFrame = new DefaultSpdyDataFrame(
-                        streamId, spdyDataFrame.Content.ReadRetainedSlice(sendWindowSize));
+                        streamId, spdyDataFrame.Content().ReadRetainedSlice(sendWindowSize));
 
                 // Enqueue the remaining data (will be the first frame queued)
                 spdySession.PutPendingWrite(streamId, new SpdySession.PendingWrite(spdyDataFrame, promise));
@@ -949,7 +949,7 @@ public class SpdySessionHandler : ChannelDuplexHandler
             }
 
             ISpdyDataFrame spdyDataFrame = pendingWrite.spdyDataFrame;
-            int dataFrameSize = spdyDataFrame.Content.ReadableBytes;
+            int dataFrameSize = spdyDataFrame.Content().ReadableBytes();
             int writeStreamId = spdyDataFrame.StreamId();
             int sendWindowSize = spdySession.GetSendWindowSize(writeStreamId);
             int sessionSendWindowSize = spdySession.GetSendWindowSize(SPDY_SESSION_STREAM_ID);
@@ -967,7 +967,7 @@ public class SpdySessionHandler : ChannelDuplexHandler
 
                 // Create a partial data frame whose length is the current window size
                 ISpdyDataFrame partialDataFrame = new DefaultSpdyDataFrame(
-                        writeStreamId, spdyDataFrame.Content.ReadRetainedSlice(sendWindowSize));
+                        writeStreamId, spdyDataFrame.Content().ReadRetainedSlice(sendWindowSize));
 
                 // The transfer window size is pre-decremented when sending a data frame downstream.
                 AddListener(ctx, ctx.WriteAndFlushAsync(partialDataFrame), future =>
@@ -1007,7 +1007,7 @@ public class SpdySessionHandler : ChannelDuplexHandler
     private void SendGoAwayFrame(IChannelHandlerContext ctx, TaskCompletionSource future)
     {
         // Avoid NotYetConnectedException
-        if (!ctx.Channel.IsActive)
+        if (!ctx.Channel().IsActive())
         {
             Close(ctx, future);
             return;
@@ -1067,13 +1067,13 @@ public class SpdySessionHandler : ChannelDuplexHandler
     {
         _ = future.ContinueWith(static (t, state) => ((TaskCompletionSource) state).TrySetFromTask(t), promise,
                 CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => ctx.Executor));
+                new EventExecutorTaskScheduler(() => ctx.Executor()));
     }
 
     private static void AddListener(IChannelHandlerContext ctx, Task future, Action<Task> listener)
     {
         _ = future.ContinueWith(listener, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => ctx.Executor));
+                new EventExecutorTaskScheduler(() => ctx.Executor()));
     }
 
     private static void AddListener(IChannelHandlerContext ctx, Task future, ClosingChannelFutureListener listener)

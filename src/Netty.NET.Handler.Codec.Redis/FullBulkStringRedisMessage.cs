@@ -56,7 +56,7 @@ public class FullBulkStringRedisMessage : DefaultByteBufHolder, ILastBulkStringR
         return new StringBuilder(StringUtil.SimpleClassName(this))
                 .Append('[')
                 .Append("content=")
-                .Append(Content)
+                .Append(Content())
                 .Append(']').ToString();
     }
 
@@ -72,7 +72,10 @@ public class FullBulkStringRedisMessage : DefaultByteBufHolder, ILastBulkStringR
             return true;
         }
 
-        public override ByteBuf Content => Unpooled.EmptyBuffer;
+        public override ByteBuf Content()
+        {
+            return Unpooled.EmptyBuffer;
+        }
 
         public override FullBulkStringRedisMessage Copy()
         {
@@ -89,7 +92,10 @@ public class FullBulkStringRedisMessage : DefaultByteBufHolder, ILastBulkStringR
             return this;
         }
 
-        public override int RefCnt => 1;
+        public override int RefCnt()
+        {
+            return 1;
+        }
 
         public override FullBulkStringRedisMessage Retain()
         {
@@ -129,7 +135,10 @@ public class FullBulkStringRedisMessage : DefaultByteBufHolder, ILastBulkStringR
 
     private sealed class EmptyFullBulkStringRedisMessage : FullBulkStringRedisMessage
     {
-        public override ByteBuf Content => Unpooled.EmptyBuffer;
+        public override ByteBuf Content()
+        {
+            return Unpooled.EmptyBuffer;
+        }
 
         public override FullBulkStringRedisMessage Copy()
         {
@@ -146,7 +155,10 @@ public class FullBulkStringRedisMessage : DefaultByteBufHolder, ILastBulkStringR
             return this;
         }
 
-        public override int RefCnt => 1;
+        public override int RefCnt()
+        {
+            return 1;
+        }
 
         public override FullBulkStringRedisMessage Retain()
         {

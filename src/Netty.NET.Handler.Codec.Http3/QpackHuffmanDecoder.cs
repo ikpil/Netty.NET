@@ -4681,7 +4681,7 @@ internal sealed class QpackHuffmanDecoder
         {
             return AsciiString.EMPTY_STRING;
         }
-        if (buf.ReadableBytes < length)
+        if (buf.ReadableBytes() < length)
         {
             throw INVALID_LENGTH;
         }
@@ -4690,14 +4690,14 @@ internal sealed class QpackHuffmanDecoder
 
         try
         {
-            int readerIndex = buf.ReaderIndex;
+            int readerIndex = buf.ReaderIndex();
             // Using ByteProcessor to reduce bounds-checking and reference-count checking during byte-by-byte
             // processing of the ByteBuf.
             int endIndex = buf.ForEachByte(readerIndex, length, processor);
             if (endIndex == -1)
             {
                 // We did consume the requested length
-                buf.ReaderIndex = readerIndex + length;
+                buf.ReaderIndex(readerIndex + length);
                 if ((state & HUFFMAN_COMPLETE_SHIFT) != HUFFMAN_COMPLETE_SHIFT)
                 {
                     throw BAD_ENCODING;
@@ -4708,7 +4708,7 @@ internal sealed class QpackHuffmanDecoder
 
             // The process(...) method returned before the requested length was requested. This means there
             // was a bad encoding detected.
-            buf.ReaderIndex = endIndex;
+            buf.ReaderIndex(endIndex);
             throw BAD_ENCODING;
         }
         finally

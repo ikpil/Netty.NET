@@ -64,7 +64,7 @@ public class FullMemcacheMessageRequestTest : IDisposable
 
         IFullBinaryMemcacheRequest read = channel.ReadInbound<IFullBinaryMemcacheRequest>();
         Assert.Equal("key", read.Key().ToString(Encoding.UTF8));
-        Assert.Equal("content", read.Content.ToString(Encoding.UTF8));
+        Assert.Equal("content", read.Content().ToString(Encoding.UTF8));
         Assert.Equal("extras", read.Extras().ToString(Encoding.UTF8));
         read.Release();
     }

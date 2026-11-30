@@ -41,19 +41,19 @@ public class UnpooledMemoryWrappingTest
         try
         {
             var composite = Assert.IsType<CompositeByteBuf>(result);
-            Assert.Equal(2, composite.NumComponents);
-            Assert.Equal(5, composite.MaxNumComponents);
-            Assert.Equal(7, result.Capacity);
-            Assert.Equal(int.MaxValue, result.MaxCapacity);
-            Assert.Equal(0, result.ReaderIndex);
-            Assert.Equal(7, result.WriterIndex);
-            Assert.Equal(1, result.RefCnt);
-            Assert.False(result.IsReadOnly);
-            Assert.Equal(kind == 1, result.IsDirect);
+            Assert.Equal(2, composite.NumComponents());
+            Assert.Equal(5, composite.MaxNumComponents());
+            Assert.Equal(7, result.Capacity());
+            Assert.Equal(int.MaxValue, result.MaxCapacity());
+            Assert.Equal(0, result.ReaderIndex());
+            Assert.Equal(7, result.WriterIndex());
+            Assert.Equal(1, result.RefCnt());
+            Assert.False(result.IsReadOnly());
+            Assert.Equal(kind == 1, result.IsDirect());
             Assert.Equal(new byte[] { 2, 3, 4, 8, 9, 10, 11 }, ByteBufUtil.GetBytes(result));
             storage.Memory.Span[2] = 99;
             Assert.Equal(99, result.GetByte(0));
-            Assert.Equal(readOnly, composite.Component(0).IsReadOnly);
+            Assert.Equal(readOnly, composite.Component(0).IsReadOnly());
 
             if (readOnly)
             {
@@ -98,16 +98,16 @@ public class UnpooledMemoryWrappingTest
         try
         {
             var composite = Assert.IsType<CompositeByteBuf>(result);
-            Assert.Equal(1, composite.NumComponents);
-            Assert.Equal(2, composite.MaxNumComponents);
-            Assert.False(result.IsDirect);
-            Assert.False(composite.Component(0).IsReadOnly);
+            Assert.Equal(1, composite.NumComponents());
+            Assert.Equal(2, composite.MaxNumComponents());
+            Assert.False(result.IsDirect());
+            Assert.False(composite.Component(0).IsReadOnly());
             Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6 }, ByteBufUtil.GetBytes(result));
             storage.Memory.Span[0] = 99;
             Assert.Equal(1, result.GetByte(0));
             result.SetByte(1, 42);
             Assert.Equal(2, storage.Memory.Span[1]);
-            Assert.Equal(6, result.WriterIndex);
+            Assert.Equal(6, result.WriterIndex());
         }
         finally
         {
@@ -129,15 +129,15 @@ public class UnpooledMemoryWrappingTest
         try
         {
             Assert.IsNotType<CompositeByteBuf>(single);
-            Assert.Equal(4, single.MaxCapacity);
-            Assert.Equal(readOnly, single.IsReadOnly);
+            Assert.Equal(4, single.MaxCapacity());
+            Assert.Equal(readOnly, single.IsReadOnly());
             var composite = Assert.IsType<CompositeByteBuf>(multiple);
-            Assert.Equal(1, composite.NumComponents);
-            Assert.Equal(int.MaxValue, multiple.MaxCapacity);
-            Assert.False(multiple.IsReadOnly);
-            Assert.Equal(readOnly, composite.Component(0).IsReadOnly);
-            Assert.True(single.IsDirect);
-            Assert.True(multiple.IsDirect);
+            Assert.Equal(1, composite.NumComponents());
+            Assert.Equal(int.MaxValue, multiple.MaxCapacity());
+            Assert.False(multiple.IsReadOnly());
+            Assert.Equal(readOnly, composite.Component(0).IsReadOnly());
+            Assert.True(single.IsDirect());
+            Assert.True(multiple.IsDirect());
         }
         finally
         {
@@ -171,7 +171,7 @@ public class UnpooledMemoryWrappingTest
         try
         {
             Assert.True(ByteBufUtil.Equals(one, many));
-            Assert.Equal(3, Assert.IsType<CompositeByteBuf>(many).NumComponents);
+            Assert.Equal(3, Assert.IsType<CompositeByteBuf>(many).NumComponents());
         }
         finally
         {
@@ -189,18 +189,18 @@ public class UnpooledMemoryWrappingTest
         ByteBuf result = Wrap(new[] { storage.Memory, storage.Memory }, readOnly);
         var composite = Assert.IsType<CompositeByteBuf>(result);
         ByteBuf first = composite.Component(0), second = composite.Component(1);
-        Assert.Equal(1, first.RefCnt);
-        Assert.Equal(1, second.RefCnt);
+        Assert.Equal(1, first.RefCnt());
+        Assert.Equal(1, second.RefCnt());
         storage.Memory.Span[0] = 99;
         Assert.Equal(99, result.GetByte(0));
         Assert.Equal(99, result.GetByte(4));
         ByteBuf retained = result.RetainedSlice(1, 6);
         Assert.False(result.Release());
-        Assert.Equal(1, retained.RefCnt);
+        Assert.Equal(1, retained.RefCnt());
         Assert.Equal(99, retained.GetByte(3));
         retained.Release();
-        Assert.Equal(0, first.RefCnt);
-        Assert.Equal(0, second.RefCnt);
+        Assert.Equal(0, first.RefCnt());
+        Assert.Equal(0, second.RefCnt());
         Assert.Equal(99, storage.Memory.Span[0]);
     }
 

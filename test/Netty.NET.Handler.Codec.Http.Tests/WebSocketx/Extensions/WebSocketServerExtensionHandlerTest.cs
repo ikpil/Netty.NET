@@ -87,12 +87,12 @@ public class WebSocketServerExtensionHandlerTest
                 res2.Headers().Get(HttpHeaderNames.SEC_WEBSOCKET_EXTENSIONS));
 
         // test
-        Assert.Null(ch.Pipeline.Context(extensionHandler));
+        Assert.Null(ch.Pipeline().Context(extensionHandler));
         Assert.Single(resExts);
         Assert.Equal("main", resExts[0].Name());
         Assert.True(resExts[0].Parameters().Count == 0);
-        Assert.NotNull(ch.Pipeline.Get<DummyDecoder>());
-        Assert.NotNull(ch.Pipeline.Get<DummyEncoder>());
+        Assert.NotNull(ch.Pipeline().Get<DummyDecoder>());
+        Assert.NotNull(ch.Pipeline().Get<DummyEncoder>());
 
         mainHandshakerMock.Verify(m => m.HandshakeExtension(WebSocketExtensionDataMatcher_("main")),
                 Times.AtLeastOnce());
@@ -150,14 +150,14 @@ public class WebSocketServerExtensionHandlerTest
                 res2.Headers().Get(HttpHeaderNames.SEC_WEBSOCKET_EXTENSIONS));
 
         // test
-        Assert.Null(ch.Pipeline.Context(extensionHandler));
+        Assert.Null(ch.Pipeline().Context(extensionHandler));
         Assert.Equal(2, resExts.Count);
         Assert.Equal("main", resExts[0].Name());
         Assert.Equal("fallback", resExts[1].Name());
-        Assert.NotNull(ch.Pipeline.Get<DummyDecoder>());
-        Assert.NotNull(ch.Pipeline.Get<DummyEncoder>());
-        Assert.NotNull(ch.Pipeline.Get<Dummy2Decoder>());
-        Assert.NotNull(ch.Pipeline.Get<Dummy2Encoder>());
+        Assert.NotNull(ch.Pipeline().Get<DummyDecoder>());
+        Assert.NotNull(ch.Pipeline().Get<DummyEncoder>());
+        Assert.NotNull(ch.Pipeline().Get<Dummy2Decoder>());
+        Assert.NotNull(ch.Pipeline().Get<Dummy2Encoder>());
 
         mainHandshakerMock.Verify(m => m.HandshakeExtension(WebSocketExtensionDataMatcher_("main")), Times.Once());
         mainHandshakerMock.Verify(m => m.HandshakeExtension(WebSocketExtensionDataMatcher_("fallback")), Times.Once());
@@ -203,7 +203,7 @@ public class WebSocketServerExtensionHandlerTest
         IHttpResponse res2 = ch.ReadOutbound<IHttpResponse>();
 
         // test
-        Assert.Null(ch.Pipeline.Context(extensionHandler));
+        Assert.Null(ch.Pipeline().Context(extensionHandler));
         Assert.False(res2.Headers().Contains(HttpHeaderNames.SEC_WEBSOCKET_EXTENSIONS));
 
         mainHandshakerMock.Verify(m => m.HandshakeExtension(WebSocketExtensionDataMatcher_("unknown")), Times.Once());
@@ -251,10 +251,10 @@ public class WebSocketServerExtensionHandlerTest
         IHttpResponse res2 = ch.ReadOutbound<IHttpResponse>();
 
         // test
-        Assert.Null(ch.Pipeline.Context(extensionHandler));
+        Assert.Null(ch.Pipeline().Context(extensionHandler));
         Assert.False(res2.Headers().Contains(HttpHeaderNames.SEC_WEBSOCKET_EXTENSIONS));
-        Assert.Null(ch.Pipeline.Get<DummyDecoder>());
-        Assert.Null(ch.Pipeline.Get<DummyEncoder>());
+        Assert.Null(ch.Pipeline().Get<DummyDecoder>());
+        Assert.Null(ch.Pipeline().Get<DummyEncoder>());
 
         mainHandshakerMock.Verify(m => m.HandshakeExtension(WebSocketExtensionDataMatcher_("main")), Times.Once());
         mainExtensionMock.Verify(m => m.Rsv(), Times.Exactly(2));
@@ -288,7 +288,7 @@ public class WebSocketServerExtensionHandlerTest
                 new WebSocketServerExtensionHandler(mainHandshakerMock.Object);
         EmbeddedChannel ch = new EmbeddedChannel(extensionHandler);
         FailingWritePromiseHandler failurePromiseHandler = new FailingWritePromiseHandler();
-        ch.Pipeline.AddFirst(failurePromiseHandler);
+        ch.Pipeline().AddFirst(failurePromiseHandler);
 
         IHttpRequest req = NewUpgradeRequest("main");
         ch.WriteInbound(req);
@@ -300,7 +300,7 @@ public class WebSocketServerExtensionHandlerTest
 
         // test
         Assert.Null(ch.ReadOutbound());
-        Assert.NotNull(ch.Pipeline.Context(extensionHandler));
+        Assert.NotNull(ch.Pipeline().Context(extensionHandler));
         Assert.True(ch.Finish());
     }
 
@@ -348,7 +348,7 @@ public class WebSocketServerExtensionHandlerTest
         ILastHttpContent content = ch.ReadOutbound<ILastHttpContent>();
         content.Release();
 
-        Assert.Null(ch.Pipeline.Context(extensionHandler));
+        Assert.Null(ch.Pipeline().Context(extensionHandler));
         Assert.True(ch.FinishAndReleaseAll());
     }
 
@@ -364,7 +364,7 @@ public class WebSocketServerExtensionHandlerTest
         IFullHttpRequest req = new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "/chat");
         WebSocketExtensionTestUtil.AddUpgradeHeaders(req, "main2");
         TestPipelineLimit0(req);
-        Assert.Equal(0, req.RefCnt);
+        Assert.Equal(0, req.RefCnt());
     }
 
     private void TestPipelineLimit0(IHttpRequest req2)
@@ -400,7 +400,7 @@ public class WebSocketServerExtensionHandlerTest
         Assert.ThrowsAny<InvalidOperationException>(() => ch.WriteInbound(req2));
 
         // Should also close the channel.
-        Assert.False(ch.IsActive);
+        Assert.False(ch.IsActive());
 
         ch.FinishAndReleaseAll();
     }

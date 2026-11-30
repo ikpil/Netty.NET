@@ -33,14 +33,14 @@ public class SocketLingerCloseContractTest
         Task repeat = fixture.Channel.CloseAsync(TestContext.Current.CancellationToken);
         Assert.False(promise.IsCompleted);
         Assert.False(repeat.IsCompleted);
-        Assert.False(fixture.Channel.CloseFuture.IsCompleted);
+        Assert.False(fixture.Channel.CloseFuture().IsCompleted);
         Assert.False(write.IsCompleted);
-        Assert.Equal(1, buf.RefCnt);
+        Assert.Equal(1, buf.RefCnt());
         Assert.Empty(fixture.Events);
         Assert.NotSame(Thread.CurrentThread, fixture.Channel.CloseThread);
         var rejected = Unpooled.Buffer(1).WriteByte(2);
         Assert.ThrowsAny<ClosedChannelException>(() => fixture.Channel.WriteAndFlushAsync(rejected, TestContext.Current.CancellationToken).GetAwaiter().GetResult());
-        Assert.Equal(0, rejected.RefCnt);
+        Assert.Equal(0, rejected.RefCnt());
         bool ran = false;
         fixture.Loop.Execute(() => ran = true);
         fixture.Loop.RunNow();
@@ -61,9 +61,9 @@ public class SocketLingerCloseContractTest
         }
 
         Assert.True(repeat.IsCompletedSuccessfully);
-        Assert.True(fixture.Channel.CloseFuture.IsCompletedSuccessfully);
+        Assert.True(fixture.Channel.CloseFuture().IsCompletedSuccessfully);
         Assert.ThrowsAny<ClosedChannelException>(() => write.GetAwaiter().GetResult());
-        Assert.Equal(0, buf.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
         Assert.Equal(1, fixture.Channel.CloseCalls);
         Assert.Equal(new[] { "inactive", "unregistered", "removed" }, fixture.Events);
     }
@@ -79,7 +79,7 @@ public class SocketLingerCloseContractTest
         fixture.Loop.RunNow();
         fixture.WaitForClose();
         Assert.False(termination.IsCompleted);
-        Assert.False(fixture.Channel.CloseFuture.IsCompleted);
+        Assert.False(fixture.Channel.CloseFuture().IsCompleted);
         Assert.Empty(fixture.Events);
 
         if (immediate)
@@ -92,7 +92,7 @@ public class SocketLingerCloseContractTest
         fixture.Channel.AllowClose.Set();
         fixture.PumpUntil(() => termination.IsCompleted);
         Assert.True(termination.IsCompletedSuccessfully);
-        Assert.True(fixture.Channel.CloseFuture.IsCompletedSuccessfully);
+        Assert.True(fixture.Channel.CloseFuture().IsCompletedSuccessfully);
         Assert.Equal(new[] { "inactive", "unregistered", "removed" }, fixture.Events);
         Assert.Equal(1, fixture.Channel.CloseCalls);
     }
@@ -145,7 +145,7 @@ public class SocketLingerCloseContractTest
         fixture.Channel.CloseForcibly();
         Assert.Equal(1, fixture.Channel.CloseCalls);
         Assert.False(promise.IsCompleted);
-        Assert.False(fixture.Channel.CloseFuture.IsCompleted);
+        Assert.False(fixture.Channel.CloseFuture().IsCompleted);
         fixture.Channel.AllowClose.Set();
         fixture.PumpUntil(() => promise.IsCompleted);
         Assert.True(promise.IsCompletedSuccessfully);
@@ -181,12 +181,12 @@ public class SocketLingerCloseContractTest
         using var peer = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         await peer.ConnectAsync(listener.LocalEndPoint, cancellation);
         var channel = new Probe(await listener.AcceptAsync(cancellation));
-        channel.Config.SetAutoRead(false).SetOption(ChannelOption.SO_LINGER, 1);
+        channel.Config().SetAutoRead(false).SetOption(ChannelOption.SO_LINGER, 1);
         // NioIoHandler supports changing threads, so the loop supports suspension.
         var loop = new SingleThreadIoEventLoop(null, new DefaultThreadFactory(typeof(SingleThreadIoEventLoop)),
             NioIoHandler.NewFactory());
         var removed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        channel.Pipeline.AddLast(new Observe(loop, new List<string>(), removed));
+        channel.Pipeline().AddLast(new Observe(loop, new List<string>(), removed));
 
         Task Shutdown()
         {
@@ -204,7 +204,7 @@ public class SocketLingerCloseContractTest
                 await channel.DeregisterAsync(cancellation);
             }
 
-            Task promise = closeFirst ? channel.CloseAsync(cancellation) : channel.CloseFuture;
+            Task promise = closeFirst ? channel.CloseAsync(cancellation) : channel.CloseFuture();
             Task termination = shutdownMode == 0 ? Task.CompletedTask : !closeFirst ? Shutdown() : null;
             Assert.True(channel.CloseEntered.Wait(TimeSpan.FromSeconds(3), cancellation));
             Assert.False(promise.IsCompleted);
@@ -256,7 +256,7 @@ public class SocketLingerCloseContractTest
         fixture.PumpUntil(() => promise.IsCompleted && fixture.Events.Contains("removed"));
         Assert.Throws<TaskSchedulerException>(() => promise.GetAwaiter().GetResult());
         Assert.Same(Thread.CurrentThread, fixture.Channel.CloseThread);
-        Assert.True(fixture.Channel.CloseFuture.IsCompletedSuccessfully);
+        Assert.True(fixture.Channel.CloseFuture().IsCompletedSuccessfully);
         Assert.Equal(1, fixture.Channel.CloseCalls);
         Assert.Equal(new[] { "inactive", "unregistered", "removed" }, fixture.Events);
     }
@@ -288,8 +288,8 @@ public class SocketLingerCloseContractTest
             _peer = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
             _peer.Connect(listener.LocalEndPoint);
             Channel = new Probe(listener.Accept());
-            Channel.Config.SetAutoRead(false).SetOption(ChannelOption.SO_LINGER, soLinger);
-            Channel.Pipeline.AddLast(new Observe(Loop, Events));
+            Channel.Config().SetAutoRead(false).SetOption(ChannelOption.SO_LINGER, soLinger);
+            Channel.Pipeline().AddLast(new Observe(Loop, Events));
             Loop.RegisterAsync(Channel, TestContext.Current.CancellationToken).GetAwaiter().GetResult();
         }
 

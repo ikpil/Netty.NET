@@ -157,7 +157,7 @@ public class StompSubframeDecoder : ReplayingDecoder<StompSubframeDecoder.State>
             switch (base.State())
             {
                 case State.READ_CONTENT:
-                    int toRead = @in.ReadableBytes;
+                    int toRead = @in.ReadableBytes();
                     if (toRead == 0)
                     {
                         return;
@@ -191,9 +191,9 @@ public class StompSubframeDecoder : ReplayingDecoder<StompSubframeDecoder.State>
                     }
                     else
                     {
-                        int nulIndex = ByteBufUtil.IndexOf(@in, @in.ReaderIndex, InternalBuffer().WriterIndex,
+                        int nulIndex = ByteBufUtil.IndexOf(@in, @in.ReaderIndex(), InternalBuffer().WriterIndex(),
                                 StompConstants.NUL);
-                        if (nulIndex == @in.ReaderIndex)
+                        if (nulIndex == @in.ReaderIndex())
                         {
                             Checkpoint(State.FINALIZE_FRAME_READ);
                         }
@@ -201,11 +201,11 @@ public class StompSubframeDecoder : ReplayingDecoder<StompSubframeDecoder.State>
                         {
                             if (nulIndex > 0)
                             {
-                                toRead = nulIndex - @in.ReaderIndex;
+                                toRead = nulIndex - @in.ReaderIndex();
                             }
                             else
                             {
-                                toRead = InternalBuffer().WriterIndex - @in.ReaderIndex;
+                                toRead = InternalBuffer().WriterIndex() - @in.ReaderIndex();
                             }
 
                             ByteBuf chunkBuffer = ReadBytes(ctx.Alloc(), @in, toRead);
@@ -354,7 +354,7 @@ public class StompSubframeDecoder : ReplayingDecoder<StompSubframeDecoder.State>
             b = buffer.ReadByte();
             if (b != StompConstants.CR && b != StompConstants.LF)
             {
-                buffer.ReaderIndex = buffer.ReaderIndex - 1;
+                buffer.ReaderIndex(buffer.ReaderIndex() - 1);
                 break;
             }
         }
@@ -393,7 +393,7 @@ public class StompSubframeDecoder : ReplayingDecoder<StompSubframeDecoder.State>
                 return null;
             }
 
-            byteBuf.ReaderIndex = offset + 1;
+            byteBuf.ReaderIndex(offset + 1);
             return charSeq;
         }
 

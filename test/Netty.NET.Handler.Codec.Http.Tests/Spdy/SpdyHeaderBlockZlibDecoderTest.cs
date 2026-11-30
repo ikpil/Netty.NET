@@ -113,7 +113,7 @@ public class SpdyHeaderBlockZlibDecoderTest : IDisposable
         headerBlock.WriteBytes(valueBytes);
         headerBlock.WriteBytes(zlibSyncFlush);
 
-        int readableBytes = headerBlock.ReadableBytes;
+        int readableBytes = headerBlock.ReadableBytes();
 
         for (int i = 0; i < readableBytes; i++)
         {
@@ -302,7 +302,7 @@ public class SpdyHeaderBlockZlibDecoderTest : IDisposable
         buf.WriteInt(valueLength);
         buf.WriteZero(valueLength);
 
-        byte[] bytes = new byte[buf.ReadableBytes];
+        byte[] bytes = new byte[buf.ReadableBytes()];
         buf.ReadBytes(bytes);
         buf.Release();
         return bytes;

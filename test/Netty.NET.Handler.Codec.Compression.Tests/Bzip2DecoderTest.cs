@@ -275,7 +275,7 @@ public class Bzip2DecoderTest : AbstractDecoderTest
 
         try
         {
-            byte[] result = new byte[decoded.ReadableBytes];
+            byte[] result = new byte[decoded.ReadableBytes()];
             decoded.ReadBytes(result);
             Assert.Equal(new byte[]{(byte) 'A', (byte) 'A', (byte) 'A', (byte) 'A'}, result);
         }

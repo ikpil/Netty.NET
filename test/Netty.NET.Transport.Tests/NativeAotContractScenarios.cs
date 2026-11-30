@@ -181,7 +181,7 @@ internal static class NativeAotContractScenarios
 
         try
         {
-            channel.Pipeline.FireExceptionCaught(cause);
+            channel.Pipeline().FireExceptionCaught(cause);
             Check(ReferenceEquals(cause, handler.Cause), "Exception callback was lost.");
         }
         finally
@@ -358,7 +358,7 @@ internal static class NativeAotContractScenarios
 
         internal void InvokeDoWrite()
         {
-            DoWrite(OutboundBuffer);
+            DoWrite(OutboundBuffer());
         }
     }
 }

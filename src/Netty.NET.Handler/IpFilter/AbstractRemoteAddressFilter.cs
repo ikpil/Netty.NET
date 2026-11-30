@@ -46,7 +46,7 @@ public abstract class AbstractRemoteAddressFilter<T> : ChannelInboundHandlerAdap
     {
         if (!HandleNewChannel(ctx))
         {
-            throw new InvalidOperationException("cannot determine to accept or reject a channel: " + ctx.Channel);
+            throw new InvalidOperationException("cannot determine to accept or reject a channel: " + ctx.Channel());
         }
         else
         {
@@ -56,7 +56,7 @@ public abstract class AbstractRemoteAddressFilter<T> : ChannelInboundHandlerAdap
 
     private bool HandleNewChannel(IChannelHandlerContext ctx)
     {
-        EndPoint address = ctx.Channel.RemoteAddress;
+        EndPoint address = ctx.Channel().RemoteAddress();
 
         // If the remote address is not available yet, defer the decision.
         if (address == null)
@@ -82,7 +82,7 @@ public abstract class AbstractRemoteAddressFilter<T> : ChannelInboundHandlerAdap
 
         // No need to keep this handler in the pipeline anymore because the decision has been made.
         // Also, this will prevent the subsequent events from being handled by this handler.
-        ctx.Pipeline.Remove(this);
+        ctx.Pipeline().Remove(this);
 
         if (accepted)
         {
@@ -96,7 +96,7 @@ public abstract class AbstractRemoteAddressFilter<T> : ChannelInboundHandlerAdap
                 // CLR: ChannelFutureListener.CLOSE closes future.channel(); a Task has no channel, and the futures a
                 // rejection handler returns come from ctx (as ctx.writeAndFlush(...)), so ctx.Channel is closed by a
                 // synchronous continuation, as MessageAggregator does in codec-base.
-                _ = rejectedFuture.ContinueWith(_ => ctx.Channel.CloseAsync(), CancellationToken.None,
+                _ = rejectedFuture.ContinueWith(_ => ctx.Channel().CloseAsync(), CancellationToken.None,
                         TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             }
             else

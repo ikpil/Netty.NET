@@ -75,8 +75,8 @@ public class WebSocketClientExtensionHandlerTest
         Assert.Single(resExts);
         Assert.Equal("main", resExts[0].Name());
         Assert.True(resExts[0].Parameters().Count == 0);
-        Assert.NotNull(ch.Pipeline.Get<DummyDecoder>());
-        Assert.NotNull(ch.Pipeline.Get<DummyEncoder>());
+        Assert.NotNull(ch.Pipeline().Get<DummyDecoder>());
+        Assert.NotNull(ch.Pipeline().Get<DummyEncoder>());
 
         mainHandshakerMock.Verify(m => m.NewRequestData(), Times.Once());
         mainHandshakerMock.Verify(m => m.HandshakeExtension(It.IsAny<WebSocketExtensionData>()), Times.Once());
@@ -128,8 +128,8 @@ public class WebSocketClientExtensionHandlerTest
         Assert.Single(resExts);
         Assert.Equal("fallback", resExts[0].Name());
         Assert.True(resExts[0].Parameters().Count == 0);
-        Assert.NotNull(ch.Pipeline.Get<DummyDecoder>());
-        Assert.NotNull(ch.Pipeline.Get<DummyEncoder>());
+        Assert.NotNull(ch.Pipeline().Get<DummyDecoder>());
+        Assert.NotNull(ch.Pipeline().Get<DummyEncoder>());
 
         mainHandshakerMock.Verify(m => m.NewRequestData(), Times.Once());
         mainHandshakerMock.Verify(m => m.HandshakeExtension(It.IsAny<WebSocketExtensionData>()), Times.Once());
@@ -195,10 +195,10 @@ public class WebSocketClientExtensionHandlerTest
         Assert.Equal(2, resExts.Count);
         Assert.Equal("main", resExts[0].Name());
         Assert.Equal("fallback", resExts[1].Name());
-        Assert.NotNull(ch.Pipeline.Context(mainEncoder));
-        Assert.NotNull(ch.Pipeline.Context(mainDecoder));
-        Assert.NotNull(ch.Pipeline.Context(fallbackEncoder));
-        Assert.NotNull(ch.Pipeline.Context(fallbackDecoder));
+        Assert.NotNull(ch.Pipeline().Context(mainEncoder));
+        Assert.NotNull(ch.Pipeline().Context(mainDecoder));
+        Assert.NotNull(ch.Pipeline().Context(fallbackEncoder));
+        Assert.NotNull(ch.Pipeline().Context(fallbackDecoder));
 
         mainHandshakerMock.Verify(m => m.NewRequestData(), Times.Once());
         mainHandshakerMock.Verify(m => m.HandshakeExtension(WebSocketExtensionDataMatcher_("main")), Times.Once());

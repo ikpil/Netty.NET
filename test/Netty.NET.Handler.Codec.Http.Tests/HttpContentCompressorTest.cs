@@ -154,24 +154,24 @@ public class HttpContentCompressorTest
 
         IHttpContent chunk;
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("1f8b0800000000000000f248cdc901000000ffff", ByteBufUtil.HexDump(chunk.Content));
+        Assert.Equal("1f8b0800000000000000f248cdc901000000ffff", ByteBufUtil.HexDump(chunk.Content()));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("cad7512807000000ffff", ByteBufUtil.HexDump(chunk.Content));
+        Assert.Equal("cad7512807000000ffff", ByteBufUtil.HexDump(chunk.Content()));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("ca2fca4901000000ffff", ByteBufUtil.HexDump(chunk.Content));
+        Assert.Equal("ca2fca4901000000ffff", ByteBufUtil.HexDump(chunk.Content()));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("0300c2a99ae70c000000", ByteBufUtil.HexDump(chunk.Content));
+        Assert.Equal("0300c2a99ae70c000000", ByteBufUtil.HexDump(chunk.Content()));
         Assert.IsAssignableFrom<IHttpContent>(chunk);
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.False(chunk.Content.IsReadable());
+        Assert.False(chunk.Content().IsReadable());
         Assert.IsAssignableFrom<ILastHttpContent>(chunk);
         chunk.Release();
 
@@ -196,24 +196,24 @@ public class HttpContentCompressorTest
 
         IHttpContent chunk;
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("1f8b0800000000000000f248cdc901000000ffff", ByteBufUtil.HexDump(chunk.Content));
+        Assert.Equal("1f8b0800000000000000f248cdc901000000ffff", ByteBufUtil.HexDump(chunk.Content()));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("cad7512807000000ffff", ByteBufUtil.HexDump(chunk.Content));
+        Assert.Equal("cad7512807000000ffff", ByteBufUtil.HexDump(chunk.Content()));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("ca2fca4901000000ffff", ByteBufUtil.HexDump(chunk.Content));
+        Assert.Equal("ca2fca4901000000ffff", ByteBufUtil.HexDump(chunk.Content()));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("0300c2a99ae70c000000", ByteBufUtil.HexDump(chunk.Content));
+        Assert.Equal("0300c2a99ae70c000000", ByteBufUtil.HexDump(chunk.Content()));
         Assert.IsAssignableFrom<IHttpContent>(chunk);
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.False(chunk.Content.IsReadable());
+        Assert.False(chunk.Content().IsReadable());
         Assert.IsAssignableFrom<ILastHttpContent>(chunk);
         chunk.Release();
 
@@ -238,24 +238,24 @@ public class HttpContentCompressorTest
 
         IHttpContent chunk;
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("1f8b0800000000000000f248cdc901000000ffff", ByteBufUtil.HexDump(chunk.Content));
+        Assert.Equal("1f8b0800000000000000f248cdc901000000ffff", ByteBufUtil.HexDump(chunk.Content()));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("cad7512807000000ffff", ByteBufUtil.HexDump(chunk.Content));
+        Assert.Equal("cad7512807000000ffff", ByteBufUtil.HexDump(chunk.Content()));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("ca2fca4901000000ffff", ByteBufUtil.HexDump(chunk.Content));
+        Assert.Equal("ca2fca4901000000ffff", ByteBufUtil.HexDump(chunk.Content()));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("0300c2a99ae70c000000", ByteBufUtil.HexDump(chunk.Content));
+        Assert.Equal("0300c2a99ae70c000000", ByteBufUtil.HexDump(chunk.Content()));
         Assert.IsAssignableFrom<IHttpContent>(chunk);
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.False(chunk.Content.IsReadable());
+        Assert.False(chunk.Content().IsReadable());
         Assert.IsAssignableFrom<ILastHttpContent>(chunk);
         chunk.Release();
 
@@ -278,15 +278,15 @@ public class HttpContentCompressorTest
 
         IHttpContent chunk;
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("Hell", chunk.Content.ToString(Encoding.UTF8));
+        Assert.Equal("Hell", chunk.Content().ToString(Encoding.UTF8));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("o, w", chunk.Content.ToString(Encoding.UTF8));
+        Assert.Equal("o, w", chunk.Content().ToString(Encoding.UTF8));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("orld", chunk.Content.ToString(Encoding.UTF8));
+        Assert.Equal("orld", chunk.Content().ToString(Encoding.UTF8));
         Assert.IsAssignableFrom<ILastHttpContent>(chunk);
         chunk.Release();
 
@@ -308,15 +308,15 @@ public class HttpContentCompressorTest
 
         IHttpContent chunk;
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("Hell", chunk.Content.ToString(Encoding.UTF8));
+        Assert.Equal("Hell", chunk.Content().ToString(Encoding.UTF8));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("o, w", chunk.Content.ToString(Encoding.UTF8));
+        Assert.Equal("o, w", chunk.Content().ToString(Encoding.UTF8));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("orld", chunk.Content.ToString(Encoding.UTF8));
+        Assert.Equal("orld", chunk.Content().ToString(Encoding.UTF8));
         Assert.IsAssignableFrom<ILastHttpContent>(chunk);
         chunk.Release();
 
@@ -343,24 +343,24 @@ public class HttpContentCompressorTest
 
         IHttpContent chunk;
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("1f8b0800000000000000f248cdc901000000ffff", ByteBufUtil.HexDump(chunk.Content));
+        Assert.Equal("1f8b0800000000000000f248cdc901000000ffff", ByteBufUtil.HexDump(chunk.Content()));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("cad7512807000000ffff", ByteBufUtil.HexDump(chunk.Content));
+        Assert.Equal("cad7512807000000ffff", ByteBufUtil.HexDump(chunk.Content()));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("ca2fca4901000000ffff", ByteBufUtil.HexDump(chunk.Content));
+        Assert.Equal("ca2fca4901000000ffff", ByteBufUtil.HexDump(chunk.Content()));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("0300c2a99ae70c000000", ByteBufUtil.HexDump(chunk.Content));
+        Assert.Equal("0300c2a99ae70c000000", ByteBufUtil.HexDump(chunk.Content()));
         Assert.IsAssignableFrom<IHttpContent>(chunk);
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.False(chunk.Content.IsReadable());
+        Assert.False(chunk.Content().IsReadable());
         Assert.IsAssignableFrom<ILastHttpContent>(chunk);
         Assert.Equal("Netty", ((ILastHttpContent) chunk).TrailingHeaders().Get(Of("X-Test")));
         Assert.Equal(DecoderResult.SUCCESS, chunk.DecoderResult());
@@ -378,7 +378,7 @@ public class HttpContentCompressorTest
         IFullHttpResponse fullRes = new DefaultFullHttpResponse(
                 HttpVersion.HTTP_1_1, HttpResponseStatus.OK,
                 Unpooled.CopiedBuffer("Hello, World", Encoding.ASCII));
-        fullRes.Headers().Set(HttpHeaderNames.CONTENT_LENGTH, fullRes.Content.ReadableBytes);
+        fullRes.Headers().Set(HttpHeaderNames.CONTENT_LENGTH, fullRes.Content().ReadableBytes());
         ch.WriteOutbound(fullRes);
 
         IHttpResponse res = ch.ReadOutbound<IHttpResponse>();
@@ -391,17 +391,17 @@ public class HttpContentCompressorTest
         long observedLength = 0;
 
         IHttpContent c = ch.ReadOutbound<IHttpContent>();
-        observedLength += c.Content.ReadableBytes;
-        Assert.Equal("1f8b0800000000000000f248cdc9c9d75108cf2fca4901000000ffff", ByteBufUtil.HexDump(c.Content));
+        observedLength += c.Content().ReadableBytes();
+        Assert.Equal("1f8b0800000000000000f248cdc9c9d75108cf2fca4901000000ffff", ByteBufUtil.HexDump(c.Content()));
         c.Release();
 
         c = ch.ReadOutbound<IHttpContent>();
-        observedLength += c.Content.ReadableBytes;
-        Assert.Equal("0300c6865b260c000000", ByteBufUtil.HexDump(c.Content));
+        observedLength += c.Content().ReadableBytes();
+        Assert.Equal("0300c6865b260c000000", ByteBufUtil.HexDump(c.Content()));
         c.Release();
 
         ILastHttpContent last = ch.ReadOutbound<ILastHttpContent>();
-        Assert.Equal(0, last.Content.ReadableBytes);
+        Assert.Equal(0, last.Content().ReadableBytes());
         last.Release();
 
         Assert.Null(ch.ReadOutbound());
@@ -421,15 +421,15 @@ public class HttpContentCompressorTest
 
         AssertEncodedResponse(ch);
         IHttpContent c = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("1f8b0800000000000000f248cdc9c9d75108cf2fca4901000000ffff", ByteBufUtil.HexDump(c.Content));
+        Assert.Equal("1f8b0800000000000000f248cdc9c9d75108cf2fca4901000000ffff", ByteBufUtil.HexDump(c.Content()));
         c.Release();
 
         c = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("0300c6865b260c000000", ByteBufUtil.HexDump(c.Content));
+        Assert.Equal("0300c6865b260c000000", ByteBufUtil.HexDump(c.Content()));
         c.Release();
 
         ILastHttpContent last = ch.ReadOutbound<ILastHttpContent>();
-        Assert.Equal(0, last.Content.ReadableBytes);
+        Assert.Equal(0, last.Content().ReadableBytes());
         last.Release();
 
         Assert.Null(ch.ReadOutbound());
@@ -472,7 +472,7 @@ public class HttpContentCompressorTest
 
         protected override void InitChannel(LocalChannel ch)
         {
-            ch.Pipeline
+            ch.Pipeline()
                 .AddLast(new HttpServerCodec())
                 .AddLast(new HttpObjectAggregator(1024))
                 .AddLast(compressorGroup, null, new HttpContentCompressor())
@@ -513,7 +513,7 @@ public class HttpContentCompressorTest
 
         protected override void InitChannel(LocalChannel ch)
         {
-            ch.Pipeline.AddLast(new HttpClientCodec()).AddLast(new CollectingHandler(responses));
+            ch.Pipeline().AddLast(new HttpClientCodec()).AddLast(new CollectingHandler(responses));
         }
     }
 
@@ -554,17 +554,17 @@ public class HttpContentCompressorTest
             IHttpContent c = (IHttpContent) Poll(responses);
             Assert.NotNull(c);
             Assert.Equal("1f8b0800000000000000f248cdc9c9d75108cf2fca4901000000ffff",
-                    ByteBufUtil.HexDump(c.Content));
+                    ByteBufUtil.HexDump(c.Content()));
             c.Release();
 
             c = (IHttpContent) Poll(responses);
             Assert.NotNull(c);
-            Assert.Equal("0300c6865b260c000000", ByteBufUtil.HexDump(c.Content));
+            Assert.Equal("0300c6865b260c000000", ByteBufUtil.HexDump(c.Content()));
             c.Release();
 
             ILastHttpContent last = (ILastHttpContent) Poll(responses);
             Assert.NotNull(last);
-            Assert.Equal(0, last.Content.ReadableBytes);
+            Assert.Equal(0, last.Content().ReadableBytes());
             last.Release();
 
             Assert.Null(Poll(responses, 1));
@@ -601,12 +601,12 @@ public class HttpContentCompressorTest
 
         ch.WriteOutbound(ILastHttpContent.EMPTY_LAST_CONTENT);
         IHttpContent chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("1f8b080000000000000003000000000000000000", ByteBufUtil.HexDump(chunk.Content));
+        Assert.Equal("1f8b080000000000000003000000000000000000", ByteBufUtil.HexDump(chunk.Content()));
         Assert.IsAssignableFrom<IHttpContent>(chunk);
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.False(chunk.Content.IsReadable());
+        Assert.False(chunk.Content().IsReadable());
         Assert.IsAssignableFrom<ILastHttpContent>(chunk);
         chunk.Release();
 
@@ -634,8 +634,8 @@ public class HttpContentCompressorTest
 
         // Content encoding shouldn't be modified.
         Assert.Null(res.Headers().Get(HttpHeaderNames.CONTENT_ENCODING));
-        Assert.Equal(0, res.Content.ReadableBytes);
-        Assert.Equal("", res.Content.ToString(Encoding.ASCII));
+        Assert.Equal(0, res.Content().ReadableBytes());
+        Assert.Equal("", res.Content().ToString(Encoding.ASCII));
         res.Release();
 
         Assert.Null(ch.ReadOutbound());
@@ -660,8 +660,8 @@ public class HttpContentCompressorTest
 
         // Content encoding shouldn't be modified.
         Assert.Null(res.Headers().Get(HttpHeaderNames.CONTENT_ENCODING));
-        Assert.Equal(0, res.Content.ReadableBytes);
-        Assert.Equal("", res.Content.ToString(Encoding.ASCII));
+        Assert.Equal(0, res.Content().ReadableBytes());
+        Assert.Equal("", res.Content().ToString(Encoding.ASCII));
         Assert.Equal("Netty", res.TrailingHeaders().Get(Of("X-Test")));
         Assert.Equal(DecoderResult.SUCCESS, res.DecoderResult());
         Assert.Null(ch.ReadOutbound());
@@ -701,8 +701,8 @@ public class HttpContentCompressorTest
 
         // Content encoding shouldn't be modified.
         Assert.Null(res.Headers().Get(HttpHeaderNames.CONTENT_ENCODING));
-        Assert.Equal(0, res.Content.ReadableBytes);
-        Assert.Equal("", res.Content.ToString(Encoding.ASCII));
+        Assert.Equal(0, res.Content().ReadableBytes());
+        Assert.Equal("", res.Content().ToString(Encoding.ASCII));
         Assert.Equal("Netty", res.TrailingHeaders().Get(Of("X-Test")));
         Assert.Equal(DecoderResult.SUCCESS, res.DecoderResult());
         Assert.Null(ch.ReadOutbound());
@@ -753,8 +753,8 @@ public class HttpContentCompressorTest
 
         // Content encoding shouldn't be modified.
         Assert.Null(res.Headers().Get(HttpHeaderNames.CONTENT_ENCODING));
-        Assert.Equal(0, res.Content.ReadableBytes);
-        Assert.Equal("", res.Content.ToString(Encoding.ASCII));
+        Assert.Equal(0, res.Content().ReadableBytes());
+        Assert.Equal("", res.Content().ToString(Encoding.ASCII));
         Assert.Equal("Netty", res.TrailingHeaders().Get(Of("X-Test")));
         Assert.Equal(DecoderResult.SUCCESS, res.DecoderResult());
         Assert.Null(ch.ReadOutbound());
@@ -795,8 +795,8 @@ public class HttpContentCompressorTest
 
         // Content encoding shouldn't be modified.
         Assert.Null(res.Headers().Get(HttpHeaderNames.CONTENT_ENCODING));
-        Assert.Equal(0, res.Content.ReadableBytes);
-        Assert.Equal("", res.Content.ToString(Encoding.ASCII));
+        Assert.Equal(0, res.Content().ReadableBytes());
+        Assert.Equal("", res.Content().ToString(Encoding.ASCII));
         Assert.Equal("Netty", res.TrailingHeaders().Get(Of("X-Test")));
         Assert.Equal(DecoderResult.SUCCESS, res.DecoderResult());
         Assert.Null(ch.ReadOutbound());
@@ -851,7 +851,7 @@ public class HttpContentCompressorTest
         IFullHttpResponse res = new DefaultFullHttpResponse(
                 HttpVersion.HTTP_1_1, HttpResponseStatus.OK,
                 Unpooled.CopiedBuffer("Hello, World", Encoding.ASCII));
-        int len = res.Content.ReadableBytes;
+        int len = res.Content().ReadableBytes();
         res.Headers().Set(HttpHeaderNames.CONTENT_LENGTH, len);
         res.Headers().Set(HttpHeaderNames.CONTENT_ENCODING, HttpHeaderValues.IDENTITY);
         Assert.True(ch.WriteOutbound(res));
@@ -859,7 +859,7 @@ public class HttpContentCompressorTest
         IFullHttpResponse response = ch.ReadOutbound<IFullHttpResponse>();
         Assert.Equal(len.ToString(CultureInfo.InvariantCulture), response.Headers().Get(HttpHeaderNames.CONTENT_LENGTH));
         Assert.Equal(HttpHeaderValues.IDENTITY.ToString(), response.Headers().Get(HttpHeaderNames.CONTENT_ENCODING));
-        Assert.Equal("Hello, World", response.Content.ToString(Encoding.ASCII));
+        Assert.Equal("Hello, World", response.Content().ToString(Encoding.ASCII));
         response.Release();
 
         Assert.True(ch.FinishAndReleaseAll());
@@ -874,7 +874,7 @@ public class HttpContentCompressorTest
         IFullHttpResponse res = new DefaultFullHttpResponse(
                 HttpVersion.HTTP_1_1, HttpResponseStatus.OK,
                 Unpooled.CopiedBuffer("Hello, World", Encoding.ASCII));
-        int len = res.Content.ReadableBytes;
+        int len = res.Content().ReadableBytes();
         res.Headers().Set(HttpHeaderNames.CONTENT_LENGTH, len);
         res.Headers().Set(HttpHeaderNames.CONTENT_ENCODING, "ascii");
         Assert.True(ch.WriteOutbound(res));
@@ -882,7 +882,7 @@ public class HttpContentCompressorTest
         IFullHttpResponse response = ch.ReadOutbound<IFullHttpResponse>();
         Assert.Equal(len.ToString(CultureInfo.InvariantCulture), response.Headers().Get(HttpHeaderNames.CONTENT_LENGTH));
         Assert.Equal("ascii", response.Headers().Get(HttpHeaderNames.CONTENT_ENCODING));
-        Assert.Equal("Hello, World", response.Content.ToString(Encoding.ASCII));
+        Assert.Equal("Hello, World", response.Content().ToString(Encoding.ASCII));
         response.Release();
 
         Assert.True(ch.FinishAndReleaseAll());
@@ -914,7 +914,7 @@ public class HttpContentCompressorTest
         IFullHttpResponse res = new DefaultFullHttpResponse(
                 HttpVersion.HTTP_1_1, HttpResponseStatus.OK,
                 Unpooled.CopiedBuffer("Hello Hello Hello Hello Hello", Encoding.ASCII));
-        int len = res.Content.ReadableBytes;
+        int len = res.Content().ReadableBytes();
         res.Headers().Set(HttpHeaderNames.CONTENT_LENGTH, len);
         res.Headers().Set(HttpHeaderNames.CONTENT_TYPE, "text/plain");
         Assert.True(ch.WriteOutbound(res));
@@ -929,13 +929,13 @@ public class HttpContentCompressorTest
 
         while ((content = ch.ReadOutbound<IHttpContent>()) != null)
         {
-            if (content.Content.IsReadable())
+            if (content.Content().IsReadable())
             {
-                contentBuf.AddComponent(content.Content, true);
+                contentBuf.AddComponent(content.Content(), true);
             }
             else
             {
-                content.Content.Release();
+                content.Content().Release();
             }
         }
 
@@ -973,13 +973,13 @@ public class HttpContentCompressorTest
 
         while ((content = ch.ReadOutbound<IHttpContent>()) != null)
         {
-            if (content.Content.IsReadable())
+            if (content.Content().IsReadable())
             {
-                contentBuf.AddComponent(content.Content, true);
+                contentBuf.AddComponent(content.Content(), true);
             }
             else
             {
-                content.Content.Release();
+                content.Content().Release();
             }
         }
 
@@ -1056,15 +1056,15 @@ public class HttpContentCompressorTest
 
         AssertEncodedResponse(ch);
         IHttpContent c = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("1f8b080000000000000072afca2c5008cfcc03000000ffff", ByteBufUtil.HexDump(c.Content));
+        Assert.Equal("1f8b080000000000000072afca2c5008cfcc03000000ffff", ByteBufUtil.HexDump(c.Content()));
         c.Release();
 
         c = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("03001f2ebf0f08000000", ByteBufUtil.HexDump(c.Content));
+        Assert.Equal("03001f2ebf0f08000000", ByteBufUtil.HexDump(c.Content()));
         c.Release();
 
         ILastHttpContent last = ch.ReadOutbound<ILastHttpContent>();
-        Assert.Equal(0, last.Content.ReadableBytes);
+        Assert.Equal(0, last.Content().ReadableBytes());
         last.Release();
 
         Assert.Null(ch.ReadOutbound());
@@ -1181,9 +1181,15 @@ public class HttpContentCompressorTest
             return this;
         }
 
-        public ByteBuf Content => content;
+        public ByteBuf Content()
+        {
+            return content;
+        }
 
-        public int RefCnt => content.RefCnt;
+        public int RefCnt()
+        {
+            return content.RefCnt();
+        }
 
         public bool Release()
         {

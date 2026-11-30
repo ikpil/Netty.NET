@@ -579,9 +579,9 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
             Assert.Equal(SocketError.ConnectionRefused, connectCause.SocketErrorCode);
             Assert.True(await Await(writeFuture, TimeSpan.FromSeconds(5)));
             Assert.IsAssignableFrom<ProxyConnectException>(Cause(writeFuture));
-            Assert.Equal(0, msg.RefCnt);
-            Assert.True(await Await(handler.ConnectTask, TimeSpan.FromSeconds(5)));
-            Assert.IsAssignableFrom<ProxyConnectException>(Cause(handler.ConnectTask));
+            Assert.Equal(0, msg.RefCnt());
+            Assert.True(await Await(handler.ConnectTask(), TimeSpan.FromSeconds(5)));
+            Assert.IsAssignableFrom<ProxyConnectException>(Cause(handler.ConnectTask()));
         }
         finally
         {
@@ -599,13 +599,13 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
         Task writeFuture = ch.WriteAndFlushAsync(msg, TestContext.Current.CancellationToken);
         Assert.False(writeFuture.IsCompleted);
 
-        ch.Pipeline.Remove(handler);
+        ch.Pipeline().Remove(handler);
 
         Assert.True(writeFuture.IsCompleted);
         Assert.IsAssignableFrom<ProxyConnectException>(Cause(writeFuture));
-        Assert.Equal(0, msg.RefCnt);
-        Assert.True(handler.ConnectTask.IsCompleted);
-        Assert.IsAssignableFrom<ProxyConnectException>(Cause(handler.ConnectTask));
+        Assert.Equal(0, msg.RefCnt());
+        Assert.True(handler.ConnectTask().IsCompleted);
+        Assert.IsAssignableFrom<ProxyConnectException>(Cause(handler.ConnectTask()));
         Assert.False(ch.FinishAndReleaseAll());
     }
 
@@ -615,13 +615,10 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
         {
         }
 
-        public override bool IsActive
+        public override bool IsActive()
         {
-            get
-            {
-                // Simulate that the connection to the proxy server is not established yet.
-                return false;
-            }
+            // Simulate that the connection to the proxy server is not established yet.
+            return false;
         }
     }
 
@@ -678,7 +675,7 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
 
         private static void ReadIfNeeded(IChannelHandlerContext ctx)
         {
-            if (!ctx.Channel.Config.IsAutoRead())
+            if (!ctx.Channel().Config().IsAutoRead())
             {
                 ctx.Read();
             }
@@ -754,7 +751,7 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
                                     "Unexpected failure cause for initial write: " + Cause(future)));
                         }
                     }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                    new EventExecutorTaskScheduler(() => ctx.Executor));
+                    new EventExecutorTaskScheduler(() => ctx.Executor()));
         }
 
         public override void ChannelInactive(IChannelHandlerContext ctx)
@@ -805,7 +802,7 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
                 {
                     ProxyHandler ph = (ProxyHandler) h;
                     string type = StringUtil.SimpleClassName(ph);
-                    Task<IChannel> f = ph.ConnectTask;
+                    Task<IChannel> f = ph.ConnectTask();
                     if (!f.IsCompleted)
                     {
                         logger.Warn("{}: not done", type);
@@ -840,8 +837,8 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
                 if (h is ProxyHandler)
                 {
                     ProxyHandler ph = (ProxyHandler) h;
-                    Assert.True(ph.ConnectTask.IsCompleted);
-                    Assert.Equal(ph.ConnectTask.IsCompletedSuccessfully, success);
+                    Assert.True(ph.ConnectTask().IsCompleted);
+                    Assert.Equal(ph.ConnectTask().IsCompletedSuccessfully, success);
                 }
             }
         }
@@ -892,14 +889,14 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
             b.Resolver(NoopAddressResolverGroup.INSTANCE);
             b.Handler(new ActionChannelInitializer<ISocketChannel>(ch =>
             {
-                IChannelPipeline p = ch.Pipeline;
+                IChannelPipeline p = ch.Pipeline();
                 p.AddLast(clientHandlers);
                 p.AddLast(new LineBasedFrameDecoder(64));
                 p.AddLast(testHandler);
             }));
 
             _ = b.ConnectAsync(destination);
-            bool finished = await Await(channel.CloseFuture, TimeSpan.FromSeconds(10));
+            bool finished = await Await(channel.CloseFuture(), TimeSpan.FromSeconds(10));
 
             logger.Debug("Received messages: {}", testHandler.received);
 
@@ -946,14 +943,14 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
             b.Resolver(NoopAddressResolverGroup.INSTANCE);
             b.Handler(new ActionChannelInitializer<ISocketChannel>(ch =>
             {
-                IChannelPipeline p = ch.Pipeline;
+                IChannelPipeline p = ch.Pipeline();
                 p.AddLast(clientHandlers);
                 p.AddLast(new LineBasedFrameDecoder(64));
                 p.AddLast(testHandler);
             }));
 
             _ = b.ConnectAsync(destination);
-            bool finished = await Await(channel.CloseFuture, TimeSpan.FromSeconds(10));
+            bool finished = await Await(channel.CloseFuture(), TimeSpan.FromSeconds(10));
             finished &= testHandler.latch.Wait(TimeSpan.FromSeconds(10));
 
             logger.Debug("Recorded exceptions: {}", testHandler.exceptions);
@@ -995,14 +992,14 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
             b.Resolver(NoopAddressResolverGroup.INSTANCE);
             b.Handler(new ActionChannelInitializer<ISocketChannel>(ch =>
             {
-                IChannelPipeline p = ch.Pipeline;
+                IChannelPipeline p = ch.Pipeline();
                 p.AddLast(clientHandlers);
                 p.AddLast(new LineBasedFrameDecoder(64));
                 p.AddLast(testHandler);
             }));
 
             _ = b.ConnectAsync(DESTINATION);
-            Task cf = channel.CloseFuture;
+            Task cf = channel.CloseFuture();
             bool finished = await Await(cf, TimeSpan.FromMilliseconds(TIMEOUT * 2));
             finished &= testHandler.latch.Wait(TimeSpan.FromMilliseconds(TIMEOUT * 2));
 

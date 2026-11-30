@@ -130,10 +130,10 @@ public class HttpChunkedInputTest
             Assert.False(channel.Finish());
             Assert.True(chunkedInput.closed);
             Assert.False(writeFuture.IsCompletedSuccessfully);
-            Assert.Equal(0, lastHttpContent.RefCnt);
+            Assert.Equal(0, lastHttpContent.RefCnt());
 
             input.Close();
-            Assert.Equal(0, lastHttpContent.RefCnt);
+            Assert.Equal(0, lastHttpContent.RefCnt());
         }
         finally
         {
@@ -153,11 +153,11 @@ public class HttpChunkedInputTest
             Assert.True(channel.WriteOutbound(input));
             Assert.Same(lastHttpContent, channel.ReadOutbound());
             Assert.Null(channel.ReadOutbound());
-            Assert.Equal(1, lastHttpContent.RefCnt);
+            Assert.Equal(1, lastHttpContent.RefCnt());
 
             input.Close();
             input.Close();
-            Assert.Equal(1, lastHttpContent.RefCnt);
+            Assert.Equal(1, lastHttpContent.RefCnt());
         }
         finally
         {
@@ -173,9 +173,9 @@ public class HttpChunkedInputTest
         HttpChunkedInput input = new HttpChunkedInput(new TestChunkedInput(false, true), lastHttpContent);
 
         Assert.Throws<IOException>(input.Close);
-        Assert.Equal(0, lastHttpContent.RefCnt);
+        Assert.Equal(0, lastHttpContent.RefCnt());
         Assert.Throws<IOException>(input.Close);
-        Assert.Equal(0, lastHttpContent.RefCnt);
+        Assert.Equal(0, lastHttpContent.RefCnt());
     }
 
     private static void Check(params object[] inputs)
@@ -206,7 +206,7 @@ public class HttpChunkedInputTest
                 Assert.True(lastHttpContent is DefaultHttpContent, "Chunk must be DefaultHttpContent");
             }
 
-            ByteBuf buffer = httpContent.Content;
+            ByteBuf buffer = httpContent.Content();
 
             while (buffer.IsReadable())
             {

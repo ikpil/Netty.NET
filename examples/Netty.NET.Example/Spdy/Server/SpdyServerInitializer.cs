@@ -33,7 +33,7 @@ public class SpdyServerInitializer : ChannelInitializer<ISocketChannel>
 
     protected override void InitChannel(ISocketChannel ch)
     {
-        IChannelPipeline p = ch.Pipeline;
+        IChannelPipeline p = ch.Pipeline();
         p.AddLast(sslCtx.NewHandler(ch.Alloc()));
         // Negotiates with the browser if SPDY or HTTP is going to be used
         p.AddLast(new SpdyOrHttpHandler());

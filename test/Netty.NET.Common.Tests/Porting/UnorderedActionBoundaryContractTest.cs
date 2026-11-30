@@ -196,7 +196,7 @@ public class UnorderedActionBoundaryContractTest
             {
             });
             Assert.NotNull(stop);
-            Assert.Same(executor.TerminationFuture, stop);
+            Assert.Same(executor.TerminationFuture(), stop);
             release.Set();
             await stop.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         }
@@ -263,7 +263,7 @@ public class UnorderedActionBoundaryContractTest
         await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(
                 () => Assert.Same(stopped.Termination, stopped.Owner.StopAsync()), TestContext.Current.CancellationToken)))
             .WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-        await stopped.Owner.TerminationFuture.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await stopped.Owner.TerminationFuture().WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         if (kind != "raw")
         {
@@ -294,10 +294,10 @@ public class UnorderedActionBoundaryContractTest
         group.Execute(() => calls++);
         Assert.Equal(1, pool.PendingTaskCount);
         Task stopping = group.StopAsync();
-        Assert.Same(pool.TerminationFuture, stopping);
+        Assert.Same(pool.TerminationFuture(), stopping);
         Assert.Same(stopping, group.StopAsync());
         Assert.Equal(0, calls);
-        await pool.TerminationFuture.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await pool.TerminationFuture().WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Same(stopping, group.StopAsync());
     }
 }

@@ -168,7 +168,7 @@ public class AdaptiveRecvByteBufAllocatorTest
                                   int lastRead)
     {
         ByteBuf buf = handle.Allocate(alloc);
-        Assert.Equal(expectedBufferSize, buf.Capacity);
+        Assert.Equal(expectedBufferSize, buf.Capacity());
         handle.AttemptedBytesRead(expectedBufferSize);
         handle.LastBytesRead(lastRead);
         handle.IncMessagesRead(1);

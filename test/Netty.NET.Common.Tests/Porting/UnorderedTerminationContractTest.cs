@@ -52,11 +52,11 @@ public class UnorderedTerminationContractTest
         try
         {
             Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
-            Task termination = executor.TerminationFuture;
+            Task termination = executor.TerminationFuture();
 
             if (immediate)
             {
-                Assert.Same(executor.TerminationFuture, executor.StopAsync());
+                Assert.Same(executor.TerminationFuture(), executor.StopAsync());
             }
             else
             {
@@ -121,14 +121,14 @@ public class UnorderedTerminationContractTest
         bool completedInsideFactory = false;
         executor = new UnorderedThreadPoolEventExecutor(1, new Factory(_ =>
         {
-            Assert.Same(executor.TerminationFuture, executor.StopAsync());
-            completedInsideFactory = executor.TerminationFuture.IsCompleted;
+            Assert.Same(executor.TerminationFuture(), executor.StopAsync());
+            completedInsideFactory = executor.TerminationFuture().IsCompleted;
             return null;
         }));
         Task work = executor.SubmitAsync(() => Assert.Fail("Removed invocation ran"));
         Assert.False(completedInsideFactory);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => work);
-        await executor.TerminationFuture.WaitAsync(TimeSpan.FromSeconds(5));
+        await executor.TerminationFuture().WaitAsync(TimeSpan.FromSeconds(5));
         Assert.True(executor.IsTerminated());
     }
 
@@ -184,12 +184,12 @@ public class UnorderedTerminationContractTest
         var scheduled = executor.ScheduleAsync(() =>
         {
         }, TimeSpan.FromDays(1));
-        Assert.Same(executor.TerminationFuture, executor.StopAsync());
-        Assert.True(executor.TerminationFuture.IsCompletedSuccessfully);
+        Assert.Same(executor.TerminationFuture(), executor.StopAsync());
+        Assert.True(executor.TerminationFuture().IsCompletedSuccessfully);
         Assert.Throws<RejectedExecutionException>(() => executor.Execute(static () =>
         {
         }));
-        Assert.Same(executor.TerminationFuture, executor.StopAsync());
+        Assert.Same(executor.TerminationFuture(), executor.StopAsync());
         Assert.True(executor.IsTerminated());
         Assert.Equal(0, executor.PendingTaskCount);
         Assert.True(scheduled.IsCanceled);

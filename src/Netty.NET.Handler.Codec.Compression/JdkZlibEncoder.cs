@@ -185,7 +185,7 @@ public class JdkZlibEncoder : ZlibEncoder
     public override Task CloseAsync(CancellationToken cancellationToken = default)
     {
         IChannelHandlerContext ctx = Ctx();
-        IEventExecutor executor = ctx.Executor;
+        IEventExecutor executor = ctx.Executor();
         if (executor.InEventLoop())
         {
             return FinishEncode(ctx, cancellationToken);
@@ -227,7 +227,7 @@ public class JdkZlibEncoder : ZlibEncoder
             return;
         }
 
-        int len = uncompressed.ReadableBytes;
+        int len = uncompressed.ReadableBytes();
         if (len == 0)
         {
             return;
@@ -247,7 +247,7 @@ public class JdkZlibEncoder : ZlibEncoder
             {
                 while (uncompressed.IsReadable())
                 {
-                    uncompressed.ReadBytes(heapBuf, Math.Min(heapBuf.WritableBytes, uncompressed.ReadableBytes));
+                    uncompressed.ReadBytes(heapBuf, Math.Min(heapBuf.WritableBytes(), uncompressed.ReadableBytes()));
                     EncodeSome(heapBuf, @out);
                     heapBuf.Clear();
                 }
@@ -266,7 +266,7 @@ public class JdkZlibEncoder : ZlibEncoder
     {
         // both in and out are heap buffers, here
 
-        ArraySegment<byte> inArray = ArrayOf(@in, @in.ReaderIndex, @in.ReadableBytes);
+        ArraySegment<byte> inArray = ArrayOf(@in, @in.ReaderIndex(), @in.ReadableBytes());
         byte[] inAry = inArray.Array;
         int offset = inArray.Offset;
 
@@ -280,7 +280,7 @@ public class JdkZlibEncoder : ZlibEncoder
             }
         }
 
-        int len = @in.ReadableBytes;
+        int len = @in.ReadableBytes();
 
         if (wrapper == ZlibWrapper.GZIP)
         {
@@ -297,7 +297,7 @@ public class JdkZlibEncoder : ZlibEncoder
             {
                 // The buffer is not writable anymore. Increase the capacity to make more room.
                 // Can't rely on needsInput here, it might return true even if there's still data to be written.
-                @out.EnsureWritable(@out.WriterIndex);
+                @out.EnsureWritable(@out.WriterIndex());
             }
             else if (deflater.NeedsInput())
             {
@@ -312,7 +312,7 @@ public class JdkZlibEncoder : ZlibEncoder
     protected sealed override ByteBuf AllocateBuffer(IChannelHandlerContext ctx, ByteBuf msg,
                                                      bool preferDirect)
     {
-        int sizeEstimate = (int) Math.Ceiling(msg.ReadableBytes * 1.001) + 12;
+        int sizeEstimate = (int) Math.Ceiling(msg.ReadableBytes() * 1.001) + 12;
 
         if (writeHeader)
         {
@@ -396,11 +396,11 @@ public class JdkZlibEncoder : ZlibEncoder
 
         do
         {
-            int writerIndex = @out.WriterIndex;
-            ArraySegment<byte> outArray = ArrayOf(@out, writerIndex, @out.WritableBytes);
+            int writerIndex = @out.WriterIndex();
+            ArraySegment<byte> outArray = ArrayOf(@out, writerIndex, @out.WritableBytes());
             numBytes = deflater.Deflate(
-                    outArray.Array, outArray.Offset, @out.WritableBytes, Deflater.SYNC_FLUSH);
-            @out.WriterIndex = writerIndex + numBytes;
+                    outArray.Array, outArray.Offset, @out.WritableBytes(), Deflater.SYNC_FLUSH);
+            @out.WriterIndex(writerIndex + numBytes);
         } while (numBytes > 0);
     }
 
@@ -411,7 +411,7 @@ public class JdkZlibEncoder : ZlibEncoder
 
     private static bool HasArray(ByteBuf buf)
     {
-        ReadOnlySequence<byte> range = buf.AsReadOnlySequence(buf.ReaderIndex, buf.ReadableBytes);
+        ReadOnlySequence<byte> range = buf.AsReadOnlySequence(buf.ReaderIndex(), buf.ReadableBytes());
         return range.IsSingleSegment && MemoryMarshal.TryGetArray(range.First, out ArraySegment<byte> _);
     }
 

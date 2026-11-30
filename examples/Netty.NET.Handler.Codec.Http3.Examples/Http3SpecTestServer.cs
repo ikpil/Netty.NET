@@ -74,11 +74,11 @@ public sealed class Http3SpecTestServer
                 .Handler(new ActionChannelInitializer<IQuicChannel>(ch =>
                 {
                     // Called for each connection
-                    ch.Pipeline.AddLast(new Http3ServerConnectionHandler(
+                    ch.Pipeline().AddLast(new Http3ServerConnectionHandler(
                             new ActionChannelInitializer<IQuicStreamChannel>(ch =>
                             {
                                 // Called for each request-stream,
-                                ch.Pipeline.AddLast(new RequestStreamHandler());
+                                ch.Pipeline().AddLast(new RequestStreamHandler());
                             }), null, null, null, true));
                 })).Build();
 
@@ -89,8 +89,8 @@ public sealed class Http3SpecTestServer
                     .Channel<QuicEndpointChannel>()
                     .Handler(codec)
                     .BindAsync(new IPEndPoint(IPAddress.Any, port));
-            _ = channel.EventLoop.SubmitAsync(() => Console.WriteLine("H3SPEC_SERVER_READY"));
-            await channel.CloseFuture;
+            _ = channel.EventLoop().SubmitAsync(() => Console.WriteLine("H3SPEC_SERVER_READY"));
+            await channel.CloseFuture();
         }
         finally
         {
@@ -120,7 +120,7 @@ public sealed class Http3SpecTestServer
             headersFrame.Headers().Add(new StringCharSequence("server"), new StringCharSequence("netty"));
             headersFrame.Headers().AddInt(new StringCharSequence("content-length"), CONTENT.Length);
             _ = ctx.WriteAsync(headersFrame);
-            IQuicStreamChannel stream = (IQuicStreamChannel) ctx.Channel;
+            IQuicStreamChannel stream = (IQuicStreamChannel) ctx.Channel();
             _ = ctx.WriteAndFlushAsync(new DefaultHttp3DataFrame(
                             Unpooled.WrappedBuffer(CONTENT)))
                     .ContinueWith(_ => stream.ShutdownOutputAsync(), TaskScheduler.Default);

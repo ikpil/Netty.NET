@@ -204,7 +204,11 @@ internal sealed class NonStickyOrderedEventExecutor : AbstractEventExecutor, IOr
         return _executor.ShutdownGracefullyAsync(quietPeriod, timeout);
     }
 
-    public override Task TerminationFuture => _executor.TerminationFuture;
+    public override Task TerminationFuture()
+    {
+        return _executor.TerminationFuture();
+    }
+
     public override Task StopAsync()
     {
         return _executor.StopAsync();

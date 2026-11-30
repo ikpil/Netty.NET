@@ -86,12 +86,9 @@ public class Http2Exception : Exception
     /**
      * Provide a hint as to what type of shutdown should be executed. Note this hint may be ignored.
      */
-    public ShutdownHint ShutdownBehavior
+    public ShutdownHint ShutdownBehavior()
     {
-        get
-        {
-            return shutdownHint;
-        }
+        return shutdownHint;
     }
 
     /**

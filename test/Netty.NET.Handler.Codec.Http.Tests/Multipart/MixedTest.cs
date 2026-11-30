@@ -28,15 +28,15 @@ public class MixedTest
     public void MixedAttributeRefCnt()
     {
         MixedAttribute attribute = new MixedAttribute("foo", 100);
-        Assert.Equal(1, attribute.RefCnt);
+        Assert.Equal(1, attribute.RefCnt());
         attribute.Retain();
-        Assert.Equal(2, attribute.RefCnt);
+        Assert.Equal(2, attribute.RefCnt());
 
         attribute.AddContent(Unpooled.WrappedBuffer(new byte[90]), false);
-        Assert.Equal(2, attribute.RefCnt);
+        Assert.Equal(2, attribute.RefCnt());
 
         attribute.AddContent(Unpooled.WrappedBuffer(new byte[90]), true);
-        Assert.Equal(2, attribute.RefCnt);
+        Assert.Equal(2, attribute.RefCnt());
 
         attribute.Release(2);
     }
@@ -45,15 +45,15 @@ public class MixedTest
     public void MixedFileUploadRefCnt()
     {
         MixedFileUpload upload = new MixedFileUpload("foo", "foo", "text/plain", "UTF-8", Encoding.UTF8, 0, 100);
-        Assert.Equal(1, upload.RefCnt);
+        Assert.Equal(1, upload.RefCnt());
         upload.Retain();
-        Assert.Equal(2, upload.RefCnt);
+        Assert.Equal(2, upload.RefCnt());
 
         upload.AddContent(Unpooled.WrappedBuffer(new byte[90]), false);
-        Assert.Equal(2, upload.RefCnt);
+        Assert.Equal(2, upload.RefCnt());
 
         upload.AddContent(Unpooled.WrappedBuffer(new byte[90]), true);
-        Assert.Equal(2, upload.RefCnt);
+        Assert.Equal(2, upload.RefCnt());
 
         upload.Release(2);
     }

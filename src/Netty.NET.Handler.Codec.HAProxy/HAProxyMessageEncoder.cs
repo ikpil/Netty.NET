@@ -94,7 +94,7 @@ public sealed class HAProxyMessageEncoder : MessageToByteEncoder<HAProxyMessage>
 
     private static void EncodeV2(HAProxyMessage msg, ByteBuf @out)
     {
-        AddressFamily addressFamily = msg.ProxiedProtocol().Family;
+        AddressFamily addressFamily = msg.ProxiedProtocol().Family();
         int addressLength = addressFamily switch
         {
             var family when family == AddressFamily.AF_IPv4 => 12,
@@ -161,15 +161,15 @@ public sealed class HAProxyMessageEncoder : MessageToByteEncoder<HAProxyMessage>
         else
         {
             @out.WriteByte(haProxyTLV.TypeByteValue());
-            ByteBuf value = haProxyTLV.Content;
-            int readableBytes = value.ReadableBytes;
+            ByteBuf value = haProxyTLV.Content();
+            int readableBytes = value.ReadableBytes();
             @out.WriteShort(readableBytes);
             // Do not use readSlice(...) (or similar) here as it would mutate the reader index of the
             // content, which is observable by the caller (e.g. HAProxyMessage.tlvs() exposes the same
             // TLV instance both as a top-level entry and, if it is a direct child of a PP2_TYPE_SSL TLV,
             // flattened into the top-level list) and could result in the same TLV being encoded
             // correctly the first time and as empty content thereafter.
-            @out.WriteBytes(value, value.ReaderIndex, readableBytes);
+            @out.WriteBytes(value, value.ReaderIndex(), readableBytes);
         }
     }
 

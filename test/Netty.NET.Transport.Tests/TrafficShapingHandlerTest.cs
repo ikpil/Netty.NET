@@ -369,23 +369,23 @@ public class TrafficShapingHandlerTest : AbstractSocketTest, IClassFixture<Traff
         {
             if (limitRead)
             {
-                c.Pipeline.AddLast(TRAFFIC, handler);
+                c.Pipeline().AddLast(TRAFFIC, handler);
             }
 
-            c.Pipeline.AddLast(sh);
+            c.Pipeline().AddLast(sh);
         }));
         cb.Handler(new ActionChannelInitializer<IChannel>(c =>
         {
             if (limitWrite)
             {
-                c.Pipeline.AddLast(TRAFFIC, handler);
+                c.Pipeline().AddLast(TRAFFIC, handler);
             }
 
-            c.Pipeline.AddLast(ch);
+            c.Pipeline().AddLast(ch);
         }));
 
         IChannel sc = await sb.BindAsync();
-        IChannel cc = await cb.ConnectAsync(sc.LocalAddress);
+        IChannel cc = await cb.ConnectAsync(sc.LocalAddress());
 
         int totalNb = 0;
 
@@ -501,13 +501,13 @@ public class TrafficShapingHandlerTest : AbstractSocketTest, IClassFixture<Traff
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            channel = ctx.Channel;
+            channel = ctx.Channel();
         }
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf @in)
         {
             long lastTimestamp = 0;
-            loggerClient.Debug(FormattableString.Invariant($"Step: {step} Read: {@in.ReadableBytes / 8} blocks"));
+            loggerClient.Debug(FormattableString.Invariant($"Step: {step} Read: {@in.ReadableBytes() / 8} blocks"));
 
             while (@in.IsReadable())
             {
@@ -584,12 +584,12 @@ public class TrafficShapingHandlerTest : AbstractSocketTest, IClassFixture<Traff
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            channel = ctx.Channel;
+            channel = ctx.Channel();
         }
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf @in)
         {
-            byte[] actual = new byte[@in.ReadableBytes];
+            byte[] actual = new byte[@in.ReadableBytes()];
             int nb = actual.Length / messageSize;
             loggerServer.Info(FormattableString.Invariant($"Step: {step} Read: {nb} blocks"));
             @in.ReadBytes(actual);
@@ -622,7 +622,7 @@ public class TrafficShapingHandlerTest : AbstractSocketTest, IClassFixture<Traff
                     {
                         loggerServer.Info(FormattableString.Invariant($"Step: {step} Set AutoRead: ") +
                                           Str(isAutoRead > 0));
-                        channel.Config.SetAutoRead(isAutoRead > 0);
+                        channel.Config().SetAutoRead(isAutoRead > 0);
                     }
                     else
                     {
@@ -659,7 +659,7 @@ public class TrafficShapingHandlerTest : AbstractSocketTest, IClassFixture<Traff
                         _ = executor.ScheduleAsync(() =>
                         {
                             loggerServer.Info(FormattableString.Invariant($"Step: {exactStep} Reset AutoRead"));
-                            channel.Config.SetAutoRead(true);
+                            channel.Config().SetAutoRead(true);
                         }, TimeSpan.FromMilliseconds(wait));
                     }
                     else
@@ -671,7 +671,7 @@ public class TrafficShapingHandlerTest : AbstractSocketTest, IClassFixture<Traff
                             _ = executor.ScheduleAsync(() =>
                             {
                                 loggerServer.Info(FormattableString.Invariant($"Step: {exactStep} Set AutoRead: True"));
-                                channel.Config.SetAutoRead(true);
+                                channel.Config().SetAutoRead(true);
                             }, TimeSpan.FromMilliseconds(stepms + minimalms));
                         }
                     }

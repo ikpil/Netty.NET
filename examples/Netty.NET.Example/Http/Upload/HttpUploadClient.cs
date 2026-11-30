@@ -196,7 +196,7 @@ public sealed class HttpUploadClient
         _ = channel.WriteAndFlushAsync(ILastHttpContent.EMPTY_LAST_CONTENT);
 
         // Wait for the server to close the connection.
-        await channel.CloseFuture;
+        await channel.CloseFuture();
 
         // convert headers to list
         return headers.Entries();
@@ -265,7 +265,7 @@ public sealed class HttpUploadClient
         // bodyRequestEncoder.cleanFiles();
 
         // Wait for the server to close the connection.
-        await channel.CloseFuture;
+        await channel.CloseFuture();
         return bodylist;
     }
 
@@ -316,7 +316,7 @@ public sealed class HttpUploadClient
         bodyRequestEncoder.CleanFiles();
 
         // Wait for the server to close the connection.
-        await channel.CloseFuture;
+        await channel.CloseFuture();
     }
 
     // use to simulate a small TEXTAREA field in a form

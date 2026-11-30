@@ -74,7 +74,7 @@ public class ByteProcessorTest
     {
         WithBuffer(kind, Encoding.Latin1.GetBytes(OriginalText), buf =>
         {
-            int length = buf.ReadableBytes;
+            int length = buf.ReadableBytes();
             Assert.Equal(3, buf.ForEachByte(0, length, ByteProcessor.FIND_CRLF));
             Assert.Equal(6, buf.ForEachByte(3, length - 3, ByteProcessor.FIND_NON_CRLF));
             Assert.Equal(9, buf.ForEachByte(6, length - 6, ByteProcessor.FIND_CR));
@@ -87,9 +87,9 @@ public class ByteProcessorTest
             Assert.Equal(24, buf.ForEachByte(21, length - 21, ByteProcessor.FIND_LINEAR_WHITESPACE));
             Assert.Equal(28, buf.ForEachByte(24, length - 24, ByteProcessor.FIND_NON_LINEAR_WHITESPACE));
             Assert.Equal(-1, buf.ForEachByte(28, length - 28, ByteProcessor.FIND_LINEAR_WHITESPACE));
-            Assert.Equal(0, buf.ReaderIndex);
-            Assert.Equal(length, buf.WriterIndex);
-            Assert.Equal(1, buf.RefCnt);
+            Assert.Equal(0, buf.ReaderIndex());
+            Assert.Equal(length, buf.WriterIndex());
+            Assert.Equal(1, buf.RefCnt());
         });
     }
 
@@ -99,7 +99,7 @@ public class ByteProcessorTest
     {
         WithBuffer(kind, Encoding.Latin1.GetBytes(OriginalText), buf =>
         {
-            int length = buf.ReadableBytes;
+            int length = buf.ReadableBytes();
             Assert.Equal(27, buf.ForEachByteDesc(0, length, ByteProcessor.FIND_LINEAR_WHITESPACE));
             Assert.Equal(25, buf.ForEachByteDesc(0, length, ByteProcessor.FIND_ASCII_SPACE));
             Assert.Equal(23, buf.ForEachByteDesc(0, 28, ByteProcessor.FIND_NON_LINEAR_WHITESPACE));
@@ -112,9 +112,9 @@ public class ByteProcessorTest
             Assert.Equal(5, buf.ForEachByteDesc(0, 9, ByteProcessor.FIND_CRLF));
             Assert.Equal(2, buf.ForEachByteDesc(0, 6, ByteProcessor.FIND_NON_CRLF));
             Assert.Equal(-1, buf.ForEachByteDesc(0, 3, ByteProcessor.FIND_CRLF));
-            Assert.Equal(0, buf.ReaderIndex);
-            Assert.Equal(length, buf.WriterIndex);
-            Assert.Equal(1, buf.RefCnt);
+            Assert.Equal(0, buf.ReaderIndex());
+            Assert.Equal(length, buf.WriterIndex());
+            Assert.Equal(1, buf.RefCnt());
         });
     }
 
@@ -164,9 +164,9 @@ public class ByteProcessorTest
             }
 
             Assert.Equal(bytes, ByteBufUtil.GetBytes(buf, 0, bytes.Length));
-            Assert.Equal(7, buf.ReaderIndex);
-            Assert.Equal(249, buf.WriterIndex);
-            Assert.Equal(1, buf.RefCnt);
+            Assert.Equal(7, buf.ReaderIndex());
+            Assert.Equal(249, buf.WriterIndex());
+            Assert.Equal(1, buf.RefCnt());
         });
     }
 
@@ -204,15 +204,15 @@ public class ByteProcessorTest
                         buf.ForEachByte(_ => throw failure);
                     }
                 }));
-                Assert.Equal(1, buf.ReaderIndex);
-                Assert.Equal(7, buf.WriterIndex);
-                Assert.Equal(1, buf.RefCnt);
+                Assert.Equal(1, buf.ReaderIndex());
+                Assert.Equal(7, buf.WriterIndex());
+                Assert.Equal(1, buf.RefCnt());
             }
 
             buf.ResetReaderIndex();
             buf.ResetWriterIndex();
-            Assert.Equal(1, buf.ReaderIndex);
-            Assert.Equal(7, buf.WriterIndex);
+            Assert.Equal(1, buf.ReaderIndex());
+            Assert.Equal(7, buf.WriterIndex());
         });
     }
 }

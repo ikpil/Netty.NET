@@ -38,31 +38,51 @@ public class SimpleChannelPool : IChannelPool
     private readonly LinkedList<IChannel> _channels = new();
     private readonly object _storageLock = new();
     private readonly bool _lastRecentUsed;
+    private readonly Bootstrap _bootstrap;
+    private readonly IChannelPoolHandler _handler;
+    private readonly Func<IChannel, Task<bool>> _healthChecker;
+    private readonly bool _releaseHealthCheck;
+
     /**
      * Returns the {@link Bootstrap} this pool will use to open new connections.
      *
      * @return the {@link Bootstrap} this pool will use to open new connections
      */
-    protected internal Bootstrap Bootstrap { get; }
+    protected internal Bootstrap Bootstrap()
+    {
+        return _bootstrap;
+    }
+
     /**
      * Returns the {@link ChannelPoolHandler} that will be notified for the different pool actions.
      *
      * @return the {@link ChannelPoolHandler} that will be notified for the different pool actions
      */
-    protected internal IChannelPoolHandler Handler { get; }
+    protected internal IChannelPoolHandler Handler()
+    {
+        return _handler;
+    }
+
     /**
      * Returns the {@link ChannelHealthChecker} that will be used to check if a {@link Channel} is healthy.
      *
      * @return the {@link ChannelHealthChecker} that will be used to check if a {@link Channel} is healthy
      */
-    protected internal Func<IChannel, Task<bool>> HealthChecker { get; }
+    protected internal Func<IChannel, Task<bool>> HealthChecker()
+    {
+        return _healthChecker;
+    }
+
     /**
      * Indicates whether this pool will check the health of channels before offering them back into the pool.
      *
      * @return {@code true} if this pool will check the health of channels before offering them back into the pool, or
      * {@code false} if channel health is only checked at acquisition time
      */
-    protected internal bool ReleaseHealthCheck { get; }
+    protected internal bool ReleaseHealthCheck()
+    {
+        return _releaseHealthCheck;
+    }
 
     /**
      * Creates a new instance using the {@link ChannelHealthChecker#ACTIVE}.
@@ -120,13 +140,13 @@ public class SimpleChannelPool : IChannelPool
     {
         ArgumentNullException.ThrowIfNull(bootstrap);
 
-        Handler = handler ?? throw new ArgumentNullException(nameof(handler));
-        HealthChecker = healthCheck ?? throw new ArgumentNullException(nameof(healthCheck));
-        ReleaseHealthCheck = releaseHealthCheck;
+        _handler = handler ?? throw new ArgumentNullException(nameof(handler));
+        _healthChecker = healthCheck ?? throw new ArgumentNullException(nameof(healthCheck));
+        _releaseHealthCheck = releaseHealthCheck;
         // Clone the original Bootstrap as we want to set our own handler
-        Bootstrap = bootstrap.Clone().Handler(new ActionChannelInitializer<IChannel>(channel =>
+        _bootstrap = bootstrap.Clone().Handler(new ActionChannelInitializer<IChannel>(channel =>
         {
-            Debug.Assert(channel.EventLoop.InEventLoop());
+            Debug.Assert(channel.EventLoop().InEventLoop());
             handler.ChannelCreated(channel);
         }));
         _lastRecentUsed = lastRecentUsed;
@@ -159,13 +179,13 @@ public class SimpleChannelPool : IChannelPool
                     // No Channel left in the pool bootstrap a new Channel
                     // Cancellation completes the consumer promptly, but the connection must still be
                     // reclaimed if it succeeds after cancellation, as with the original acquire promise.
-                    channel = await ConnectChannelAsync(Bootstrap.Clone().Attr(PoolKey, this)).ConfigureAwait(false);
+                    channel = await ConnectChannelAsync(Bootstrap().Clone().Attr(PoolKey, this)).ConfigureAwait(false);
                     await NotifyAcquiredAsync(channel, producer).ConfigureAwait(false);
                     return;
                 }
 
                 Task<bool> healthCheck = null;
-                await OnLoopAsync(channel, () => healthCheck = HealthChecker(channel)).ConfigureAwait(false);
+                await OnLoopAsync(channel, () => healthCheck = HealthChecker()(channel)).ConfigureAwait(false);
                 bool healthy;
 
                 try
@@ -208,7 +228,7 @@ public class SimpleChannelPool : IChannelPool
         await OnLoopAsync(channel, () =>
         {
             channel.Attr(PoolKey).Set(this);
-            Handler.ChannelAcquired(channel);
+            Handler().ChannelAcquired(channel);
             returned = !producer.TrySetResult(channel);
         }).ConfigureAwait(false);
 
@@ -263,10 +283,10 @@ public class SimpleChannelPool : IChannelPool
 
             bool healthy = true;
 
-            if (ReleaseHealthCheck)
+            if (ReleaseHealthCheck())
             {
                 Task<bool> check = null;
-                await OnLoopAsync(channel, () => check = HealthChecker(channel)).ConfigureAwait(false);
+                await OnLoopAsync(channel, () => check = HealthChecker()(channel)).ConfigureAwait(false);
                 healthy = await check.ConfigureAwait(false);
             }
 
@@ -280,12 +300,12 @@ public class SimpleChannelPool : IChannelPool
                         throw new ChannelPoolFullException();
                     }
 
-                    Handler.ChannelReleased(channel);
+                    Handler().ChannelReleased(channel);
                 }
                 else
                 {
                     //channel not healthy, just releasing it.
-                    Handler.ChannelReleased(channel);
+                    Handler().ChannelReleased(channel);
                     channel.Attr(PoolKey).Set(null);
                     _ = channel.CloseAsync();
                 }
@@ -304,9 +324,9 @@ public class SimpleChannelPool : IChannelPool
         {
             return native.OnLoopAsync(action);
         }
-        if (!channel.EventLoop.InEventLoop())
+        if (!channel.EventLoop().InEventLoop())
         {
-            return channel.EventLoop.SubmitAsync(action);
+            return channel.EventLoop().SubmitAsync(action);
         }
 
         action();
@@ -316,7 +336,7 @@ public class SimpleChannelPool : IChannelPool
     private static async Task CloseChannelAsync(IChannel channel)
     {
         channel.Attr(PoolKey).Set(null);
-        await Bootstrap.CleanupAsync(channel).ConfigureAwait(false);
+        await Bootstrapping.Bootstrap.CleanupAsync(channel).ConfigureAwait(false);
     }
 
     /**

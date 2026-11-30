@@ -143,7 +143,7 @@ public class StreamBufferingEncoder : DecoratingHttp2ConnectionEncoder
             encoder.goAwayDetail = new GoAwayDetail(
                 // Using getBytes(..., false) is safe here as GoAwayDetail(...) will clone the byte[].
                 lastStreamId, errorCode,
-                ByteBufUtil.GetBytes(debugData, debugData.ReaderIndex, debugData.ReadableBytes, false));
+                ByteBufUtil.GetBytes(debugData, debugData.ReaderIndex(), debugData.ReadableBytes(), false));
             encoder.CancelGoAwayStreams(encoder.goAwayDetail);
         }
 

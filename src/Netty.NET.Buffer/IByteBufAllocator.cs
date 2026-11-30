@@ -106,7 +106,7 @@ public interface IByteBufAllocator
     /**
      * Returns {@code true} if direct {@link ByteBuf}'s are pooled
      */
-    bool IsDirectBufferPooled { get; }
+    bool IsDirectBufferPooled();
 
     /**
      * Calculate the new capacity of a {@link ByteBuf} that is used when a {@link ByteBuf} needs to expand by the

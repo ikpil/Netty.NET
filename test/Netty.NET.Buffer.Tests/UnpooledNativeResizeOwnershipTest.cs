@@ -97,16 +97,16 @@ public class UnpooledNativeResizeOwnershipTest
         try
         {
             Assert.Equal(31, native.ReservedBytes);
-            b.Capacity = 16; // A no-op does not need a second reservation.
-            Assert.Throws<OutOfDirectMemoryError>(() => b.Capacity = capacity);
-            Assert.Equal(16, root.Capacity);
+            b.Capacity(16); // A no-op does not need a second reservation.
+            Assert.Throws<OutOfDirectMemoryError>(() => b.Capacity(capacity));
+            Assert.Equal(16, root.Capacity());
             Assert.Equal(bytes, ByteBufUtil.GetBytes(root, 0, 16));
-            Assert.Equal((3, 14, 1), (root.ReaderIndex, root.WriterIndex, root.RefCnt));
-            Assert.Equal(facade == 4 ? (4, 12) : (3, 14), (b.ReaderIndex, b.WriterIndex));
-            Assert.Equal(borrowed ? 0 : 16, allocator.Metric.UsedDirectMemory);
+            Assert.Equal((3, 14, 1), (root.ReaderIndex(), root.WriterIndex(), root.RefCnt()));
+            Assert.Equal(facade == 4 ? (4, 12) : (3, 14), (b.ReaderIndex(), b.WriterIndex()));
+            Assert.Equal(borrowed ? 0 : 16, allocator.Metric().UsedDirectMemory());
             Assert.Equal(31, native.ReservedBytes);
             b.ResetWriterIndex().ResetReaderIndex();
-            Assert.Equal((1, 6), (b.ReaderIndex, b.WriterIndex));
+            Assert.Equal((1, 6), (b.ReaderIndex(), b.WriterIndex()));
             root.SetIndex(3, 14);
 
             if (facade == 4)
@@ -115,14 +115,14 @@ public class UnpooledNativeResizeOwnershipTest
             }
 
             pressure.Dispose();
-            b.Capacity = capacity;
-            Assert.Equal(capacity, root.Capacity);
+            b.Capacity(capacity);
+            Assert.Equal(capacity, root.Capacity());
             Assert.Equal(bytes.AsSpan(0, capacity).ToArray(), ByteBufUtil.GetBytes(root, 0, capacity));
-            Assert.Equal((Math.Min(3, capacity), capacity, 1), (root.ReaderIndex, root.WriterIndex, root.RefCnt));
+            Assert.Equal((Math.Min(3, capacity), capacity, 1), (root.ReaderIndex(), root.WriterIndex(), root.RefCnt()));
             // Duplicate capacity follows its parent, but shrinking the parent does
             // not repair that duplicate's independent cursors (the original rule).
-            Assert.Equal(facade == 4 ? (4, 12) : (Math.Min(3, capacity), capacity), (b.ReaderIndex, b.WriterIndex));
-            Assert.Equal(borrowed ? 0 : capacity, allocator.Metric.UsedDirectMemory);
+            Assert.Equal(facade == 4 ? (4, 12) : (Math.Min(3, capacity), capacity), (b.ReaderIndex(), b.WriterIndex()));
+            Assert.Equal(borrowed ? 0 : capacity, allocator.Metric().UsedDirectMemory());
             Assert.Equal(capacity, native.ReservedBytes);
 
             if (borrowed)
@@ -158,7 +158,7 @@ public class UnpooledNativeResizeOwnershipTest
                 }
 
                 b.ResetReaderIndex();
-                Assert.Equal(1, b.ReaderIndex);
+                Assert.Equal(1, b.ReaderIndex());
 
                 if (facade == 4)
                 {
@@ -166,24 +166,24 @@ public class UnpooledNativeResizeOwnershipTest
                     root.ResetReaderIndex();
                 }
 
-                Assert.Equal((1, capacity), (root.ReaderIndex, root.WriterIndex));
+                Assert.Equal((1, capacity), (root.ReaderIndex(), root.WriterIndex()));
             }
             else
             {
                 b.ResetWriterIndex().ResetReaderIndex();
-                Assert.Equal((1, 6), (b.ReaderIndex, b.WriterIndex));
+                Assert.Equal((1, 6), (b.ReaderIndex(), b.WriterIndex()));
 
                 if (facade == 4)
                 {
                     root.ResetWriterIndex().ResetReaderIndex();
                 }
 
-                Assert.Equal((1, 6), (root.ReaderIndex, root.WriterIndex));
+                Assert.Equal((1, 6), (root.ReaderIndex(), root.WriterIndex()));
             }
 
             Assert.True(b.Release());
             Assert.Equal(facade is 2 or 3 ? 1 : 0, tracker.Closes);
-            Assert.Equal(0, allocator.Metric.UsedDirectMemory);
+            Assert.Equal(0, allocator.Metric().UsedDirectMemory());
             Assert.Equal(0, native.ReservedBytes);
             Assert.Equal(24, externalDomain.ReservedBytes);
             external.Dispose();
@@ -193,7 +193,7 @@ public class UnpooledNativeResizeOwnershipTest
         {
             pressure.Dispose();
 
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
                 b.Release();
             }

@@ -60,7 +60,7 @@ public class CompositeByteBufEnumerationTest
             cbuf.Release();
         }
 
-        Assert.Equal(1, Unpooled.EmptyBuffer.RefCnt);
+        Assert.Equal(1, Unpooled.EmptyBuffer.RefCnt());
     }
 
     [Fact]
@@ -156,8 +156,8 @@ public class CompositeByteBufEnumerationTest
             buffer.Release();
         }
 
-        Assert.Equal(0, first.RefCnt);
-        Assert.Equal(0, second.RefCnt);
+        Assert.Equal(0, first.RefCnt());
+        Assert.Equal(0, second.RefCnt());
     }
 
     [Theory]
@@ -190,9 +190,9 @@ public class CompositeByteBufEnumerationTest
             }
 
             Assert.Equal(7, buffer.GetByte(0));
-            Assert.Equal(1, source.RefCnt);
-            Assert.Equal(1, source.ReaderIndex);
-            Assert.Equal(3, source.WriterIndex);
+            Assert.Equal(1, source.RefCnt());
+            Assert.Equal(1, source.ReaderIndex());
+            Assert.Equal(3, source.WriterIndex());
             IEnumerator nongeneric = ((IEnumerable)buffer).GetEnumerator();
 
             try
@@ -210,7 +210,7 @@ public class CompositeByteBufEnumerationTest
             buffer.Release();
         }
 
-        Assert.Equal(0, source.RefCnt);
+        Assert.Equal(0, source.RefCnt());
         Assert.Equal(0, allocator.ReservedBytes);
     }
 
@@ -244,17 +244,17 @@ public class CompositeByteBufEnumerationTest
             Assert.Same(cached, buffer.InternalComponentAtOffset(2));
             Assert.Same(cached, buffer.InternalComponentAtOffset(3));
             Assert.Equal(new byte[] { 3, 4 }, Bytes(cached));
-            cached.ReaderIndex = 1;
-            Assert.Equal(1, buffer.ComponentSlice(1).ReaderIndex);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(1, partial.ReaderIndex);
+            cached.ReaderIndex(1);
+            Assert.Equal(1, buffer.ComponentSlice(1).ReaderIndex());
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(1, partial.ReaderIndex());
             ByteBuf duplicate = buffer.Component(1);
             Assert.NotSame(cached, duplicate);
-            Assert.Equal(4, duplicate.Capacity);
-            Assert.Equal(1, duplicate.ReaderIndex);
-            Assert.Equal(3, duplicate.WriterIndex);
+            Assert.Equal(4, duplicate.Capacity());
+            Assert.Equal(1, duplicate.ReaderIndex());
+            Assert.Equal(3, duplicate.WriterIndex());
             Assert.NotSame(duplicate, buffer.ComponentAtOffset(2));
-            Assert.Equal(new[] { 1, 1 }, new[] { whole.RefCnt, partial.RefCnt });
+            Assert.Equal(new[] { 1, 1 }, new[] { whole.RefCnt(), partial.RefCnt() });
         }
         finally
         {
@@ -308,24 +308,24 @@ public class CompositeByteBufEnumerationTest
         try
         {
             ByteBuf original = buffer.InternalComponent(0);
-            int initialLength = buffer.Capacity;
-            buffer.Capacity = initialLength - 1;
+            int initialLength = buffer.Capacity();
+            buffer.Capacity(initialLength - 1);
             ByteBuf shrunk = buffer.InternalComponent(0);
             Assert.NotSame(original, shrunk);
-            Assert.Equal(initialLength, original.Capacity);
-            Assert.Equal(initialLength - 1, shrunk.Capacity);
+            Assert.Equal(initialLength, original.Capacity());
+            Assert.Equal(initialLength - 1, shrunk.Capacity());
             Assert.Equal(Bytes(buffer), Bytes(shrunk));
             Assert.Same(shrunk, buffer.ComponentSlice(0));
-            buffer.ReaderIndex = 1;
+            buffer.ReaderIndex(1);
             buffer.DiscardReadBytes();
             ByteBuf discarded = buffer.InternalComponent(0);
             Assert.NotSame(shrunk, discarded);
-            Assert.Equal(initialLength - 2, discarded.Capacity);
+            Assert.Equal(initialLength - 2, discarded.Capacity());
             Assert.Equal(Bytes(buffer), Bytes(discarded));
-            Assert.Equal(0, discarded.ReaderIndex);
-            Assert.Equal(discarded.Capacity, discarded.WriterIndex);
+            Assert.Equal(0, discarded.ReaderIndex());
+            Assert.Equal(discarded.Capacity(), discarded.WriterIndex());
             Assert.Same(discarded, buffer.Single());
-            Assert.Equal(1, source.RefCnt);
+            Assert.Equal(1, source.RefCnt());
         }
         finally
         {
@@ -344,13 +344,13 @@ public class CompositeByteBufEnumerationTest
 
         try
         {
-            buffer.Capacity = 3;
-            buffer.ReaderIndex = 1;
+            buffer.Capacity(3);
+            buffer.ReaderIndex(1);
             buffer.DiscardReadBytes();
             Assert.Equal(new byte[] { 2, 3 }, Bytes(buffer.InternalComponent(0)));
             Assert.Same(buffer.ComponentSlice(0), buffer.Single());
-            Assert.Equal(1, source.ReaderIndex);
-            Assert.Equal(5, source.WriterIndex);
+            Assert.Equal(1, source.ReaderIndex());
+            Assert.Equal(5, source.WriterIndex());
         }
         finally
         {
@@ -368,10 +368,10 @@ public class CompositeByteBufEnumerationTest
         // Take temporary ownership of the component.
         buffer.RemoveComponent(0).SetIndex(0, 0);
         buffer.Release();
-        Assert.Equal(1, retained.RefCnt);
+        Assert.Equal(1, retained.RefCnt());
         Assert.Equal(new byte[] { 1, 2 }, Bytes(retained));
         Assert.True(retained.Release());
-        Assert.Equal(0, source.RefCnt);
+        Assert.Equal(0, source.RefCnt());
 
         var other = new CompositeByteBuf();
         other.AddComponent(Unpooled.WrappedBuffer(new byte[] { 3 }));
@@ -393,22 +393,22 @@ public class CompositeByteBufEnumerationTest
         try
         {
             ByteBuf cached = buffer.InternalComponent(0);
-            Assert.True(cached.IsReadOnly);
+            Assert.True(cached.IsReadOnly());
             Assert.Equal(new byte[] { 1, 2 }, Bytes(cached));
             Assert.Throws<NotSupportedException>(() => buffer.Single().SetByte(0, 7));
-            buffer.Capacity = 1;
+            buffer.Capacity(1);
             ByteBuf replacement = buffer.InternalComponent(0);
             Assert.NotSame(cached, replacement);
-            Assert.True(replacement.IsReadOnly);
+            Assert.True(replacement.IsReadOnly());
             Assert.Equal(new byte[] { 1 }, Bytes(replacement));
-            Assert.Equal(1, nested.RefCnt);
+            Assert.Equal(1, nested.RefCnt());
         }
         finally
         {
             buffer.Release();
         }
 
-        Assert.Equal(0, nested.RefCnt);
+        Assert.Equal(0, nested.RefCnt());
     }
 
     [Fact]
@@ -427,10 +427,10 @@ public class CompositeByteBufEnumerationTest
             Assert.NotSame(source, cached);
             Assert.Same(cached, target.InternalComponent(0));
             Assert.Same(cached, target.Single());
-            cached.ReaderIndex = 1;
-            Assert.Equal(0, source.ReaderIndex);
-            Assert.Equal(0, target.ReaderIndex);
-            Assert.Equal(1, source.RefCnt);
+            cached.ReaderIndex(1);
+            Assert.Equal(0, source.ReaderIndex());
+            Assert.Equal(0, target.ReaderIndex());
+            Assert.Equal(1, source.RefCnt());
         }
         finally
         {
@@ -448,17 +448,17 @@ public class CompositeByteBufEnumerationTest
 
         try
         {
-            Assert.Equal(1, target.NumComponents);
+            Assert.Equal(1, target.NumComponents());
             Assert.Same(source, target.Single());
             Assert.Equal(new byte[] { 1, 2 }, Bytes(target));
-            Assert.Equal(1, source.RefCnt);
+            Assert.Equal(1, source.RefCnt());
         }
         finally
         {
             target.Release();
         }
 
-        Assert.Equal(0, source.RefCnt);
+        Assert.Equal(0, source.RefCnt());
     }
 
     [Fact]
@@ -500,14 +500,14 @@ public class CompositeByteBufEnumerationTest
         try
         {
             buffer.AddComponent(Unpooled.WrappedBuffer(new byte[] { 3 }), true);
-            Assert.Equal(1, buffer.NumComponents);
+            Assert.Equal(1, buffer.NumComponents());
             Assert.Throws<InvalidOperationException>(() => iterator.MoveNext());
             Assert.Throws<IllegalReferenceCountException>(() => borrowed.GetByte(0));
             Assert.Equal(new byte[] { 1 }, Bytes(retained));
             Assert.Equal(new byte[] { 1, 2, 3 }, Bytes(buffer.Single()));
             Assert.NotSame(retained, buffer.InternalComponent(0));
-            Assert.Equal(1, first.RefCnt);
-            Assert.Equal(0, second.RefCnt);
+            Assert.Equal(1, first.RefCnt());
+            Assert.Equal(0, second.RefCnt());
         }
         finally
         {
@@ -525,10 +525,10 @@ public class CompositeByteBufEnumerationTest
 
         try
         {
-            source.Capacity = 1;
+            source.Capacity(1);
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.InternalComponent(0));
-            Assert.Equal(1, source.RefCnt);
-            source.Capacity = 4;
+            Assert.Equal(1, source.RefCnt());
+            source.Capacity(4);
             source.SetByte(1, 1).SetByte(2, 2);
             ByteBuf cached = buffer.InternalComponent(0);
             Assert.Same(cached, buffer.ComponentSlice(0));
@@ -566,10 +566,10 @@ public class CompositeByteBufEnumerationTest
             Assert.Equal("01234", Encoding.ASCII.GetString(Bytes(second)));
 
             // Remove the last component from the cumulation, then add it back.
-            int tailComponentIndex = second.NumComponents - 1;
+            int tailComponentIndex = second.NumComponents() - 1;
             int tailStart = second.ToByteIndex(tailComponentIndex);
             component = second.ComponentSlice(tailComponentIndex);
-            Assert.Equal(5, component.ReadableBytes);
+            Assert.Equal(5, component.ReadableBytes());
             Assert.Equal("01234", Encoding.ASCII.GetString(Bytes(component)));
             Assert.Same(component, second.InternalComponent(tailComponentIndex));
             // Take temporary ownership of the component.

@@ -41,7 +41,7 @@ public sealed class Http2ServerSmokeTest : IAsyncLifetime
                 .Channel<NioServerSocketChannel>()
                 .ChildHandler(new Http2ServerInitializer());
         serverChannel = await b.BindAsync(new IPEndPoint(IPAddress.Loopback, 0), TestContext.Current.CancellationToken);
-        port = ((IPEndPoint) serverChannel.LocalAddress).Port;
+        port = ((IPEndPoint) serverChannel.LocalAddress()).Port;
     }
 
     public async ValueTask DisposeAsync()

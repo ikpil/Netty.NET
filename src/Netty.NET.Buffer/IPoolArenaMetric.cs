@@ -33,7 +33,7 @@ public interface IPoolArenaMetric : ISizeClassesMetric
     /**
      * Returns the number of thread caches backed by this arena.
      */
-    int NumThreadCaches { get; }
+    int NumThreadCaches();
 
     /**
      * Returns the number of tiny sub-pages for the arena.
@@ -41,17 +41,17 @@ public interface IPoolArenaMetric : ISizeClassesMetric
      * @deprecated Tiny sub-pages have been merged into small sub-pages.
      */
     [Obsolete("Tiny allocations have been merged into small allocations.")]
-    int NumTinySubpages { get; }
+    int NumTinySubpages();
 
     /**
      * Returns the number of small sub-pages for the arena.
      */
-    int NumSmallSubpages { get; }
+    int NumSmallSubpages();
 
     /**
      * Returns the number of chunk lists for the arena.
      */
-    int NumChunkLists { get; }
+    int NumChunkLists();
 
     /**
      * Returns an unmodifiable {@link List} which holds {@link PoolSubpageMetric}s for tiny sub-pages.
@@ -59,22 +59,22 @@ public interface IPoolArenaMetric : ISizeClassesMetric
      * @deprecated Tiny sub-pages have been merged into small sub-pages.
      */
     [Obsolete("Tiny allocations have been merged into small allocations.")]
-    IReadOnlyList<IPoolSubpageMetric> TinySubpages { get; }
+    IReadOnlyList<IPoolSubpageMetric> TinySubpages();
 
     /**
      * Returns an unmodifiable {@link List} which holds {@link PoolSubpageMetric}s for small sub-pages.
      */
-    IReadOnlyList<IPoolSubpageMetric> SmallSubpages { get; }
+    IReadOnlyList<IPoolSubpageMetric> SmallSubpages();
 
     /**
      * Returns an unmodifiable {@link List} which holds {@link PoolChunkListMetric}s.
      */
-    IReadOnlyList<IPoolChunkListMetric> ChunkLists { get; }
+    IReadOnlyList<IPoolChunkListMetric> ChunkLists();
 
     /**
      * Return the number of allocations done via the arena. This includes all sizes.
      */
-    long NumAllocations { get; }
+    long NumAllocations();
 
     /**
      * Return the number of tiny allocations done via the arena.
@@ -82,32 +82,32 @@ public interface IPoolArenaMetric : ISizeClassesMetric
      * @deprecated Tiny allocations have been merged into small allocations.
      */
     [Obsolete("Tiny allocations have been merged into small allocations.")]
-    long NumTinyAllocations { get; }
+    long NumTinyAllocations();
 
     /**
      * Return the number of small allocations done via the arena.
      */
-    long NumSmallAllocations { get; }
+    long NumSmallAllocations();
 
     /**
      * Return the number of normal allocations done via the arena.
      */
-    long NumNormalAllocations { get; }
+    long NumNormalAllocations();
 
     /**
      * Return the number of huge allocations done via the arena.
      */
-    long NumHugeAllocations { get; }
+    long NumHugeAllocations();
 
     /**
      * Return the number of chunks allocations done via the arena, or -1 if not defined.
      */
-    long NumChunkAllocations { get; }
+    long NumChunkAllocations();
 
     /**
      * Return the number of deallocations done via the arena. This includes all sizes.
      */
-    long NumDeallocations { get; }
+    long NumDeallocations();
 
     /**
      * Return the number of tiny deallocations done via the arena.
@@ -115,32 +115,32 @@ public interface IPoolArenaMetric : ISizeClassesMetric
      * @deprecated Tiny deallocations have been merged into small deallocations.
      */
     [Obsolete("Tiny allocations have been merged into small allocations.")]
-    long NumTinyDeallocations { get; }
+    long NumTinyDeallocations();
 
     /**
      * Return the number of small deallocations done via the arena.
      */
-    long NumSmallDeallocations { get; }
+    long NumSmallDeallocations();
 
     /**
      * Return the number of normal deallocations done via the arena.
      */
-    long NumNormalDeallocations { get; }
+    long NumNormalDeallocations();
 
     /**
      * Return the number of huge deallocations done via the arena.
      */
-    long NumHugeDeallocations { get; }
+    long NumHugeDeallocations();
 
     /**
      * Return the number of chunk deallocations done via the arena, or -1 if nor defined.
      */
-    long NumChunkDeallocations { get; }
+    long NumChunkDeallocations();
 
     /**
      * Return the number of currently active allocations.
      */
-    long NumActiveAllocations { get; }
+    long NumActiveAllocations();
 
     /**
      * Return the number of currently active tiny allocations.
@@ -148,30 +148,30 @@ public interface IPoolArenaMetric : ISizeClassesMetric
      * @deprecated Tiny allocations have been merged into small allocations.
      */
     [Obsolete("Tiny allocations have been merged into small allocations.")]
-    long NumActiveTinyAllocations { get; }
+    long NumActiveTinyAllocations();
 
     /**
      * Return the number of currently active small allocations.
      */
-    long NumActiveSmallAllocations { get; }
+    long NumActiveSmallAllocations();
 
     /**
      * Return the number of currently active normal allocations.
      */
-    long NumActiveNormalAllocations { get; }
+    long NumActiveNormalAllocations();
 
     /**
      * Return the number of currently active huge allocations.
      */
-    long NumActiveHugeAllocations { get; }
+    long NumActiveHugeAllocations();
 
     /**
      * Return the number of currently active chunks, or -1 if not defined
      */
-    long NumActiveChunks { get; }
+    long NumActiveChunks();
 
     /**
      * Return the number of active bytes that are currently allocated by the arena.
      */
-    long NumActiveBytes { get; }
+    long NumActiveBytes();
 }

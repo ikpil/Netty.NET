@@ -43,7 +43,7 @@ public class OptionalSslHandlerTest
 
     private void SetUp()
     {
-        context.Setup(c => c.Pipeline).Returns(pipeline.Object);
+        context.Setup(c => c.Pipeline()).Returns(pipeline.Object);
     }
 
     [Fact]

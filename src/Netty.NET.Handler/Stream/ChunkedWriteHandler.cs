@@ -114,14 +114,14 @@ public class ChunkedWriteHandler : ChannelDuplexHandler
             return;
         }
 
-        if (ctx.Executor.InEventLoop())
+        if (ctx.Executor().InEventLoop())
         {
             ResumeTransfer0(ctx);
         }
         else
         {
             // let the transfer resume on the next event loop round
-            ctx.Executor.Execute(() => ResumeTransfer0(ctx));
+            ctx.Executor().Execute(() => ResumeTransfer0(ctx));
         }
     }
 
@@ -145,7 +145,7 @@ public class ChunkedWriteHandler : ChannelDuplexHandler
             // CLR: the promise of the queued write; its continuations run asynchronously, as the Transport
             // ChannelOutboundBuffer's write promises do, so no caller continuation runs inside this handler.
             TaskCompletionSource promise = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            queue.Enqueue(new PendingWrite(msg, promise, ctx.Channel, cancellationToken));
+            queue.Enqueue(new PendingWrite(msg, promise, ctx.Channel(), cancellationToken));
             return promise.Task;
         }
         else
@@ -167,7 +167,7 @@ public class ChunkedWriteHandler : ChannelDuplexHandler
 
     public override void ChannelWritabilityChanged(IChannelHandlerContext ctx)
     {
-        if (ctx.Channel.IsWritable)
+        if (ctx.Channel().IsWritable())
         {
             // channel is writable again try to continue flushing
             DoFlush(ctx);
@@ -273,8 +273,8 @@ public class ChunkedWriteHandler : ChannelDuplexHandler
 
     private void DoFlush0(IChannelHandlerContext ctx)
     {
-        IChannel channel = ctx.Channel;
-        if (!channel.IsActive)
+        IChannel channel = ctx.Channel();
+        if (!channel.IsActive())
         {
             // Even after discarding all previous queued objects we should propagate the flush through
             // to ensure previous written objects via writeAndFlush(...) that were not queued will be flushed and
@@ -293,7 +293,7 @@ public class ChunkedWriteHandler : ChannelDuplexHandler
         bool requiresFlush = true;
         IByteBufAllocator allocator = ctx.Alloc();
 
-        while (channel.IsWritable)
+        while (channel.IsWritable())
         {
             queue.TryPeek(out PendingWrite currentWrite);
 
@@ -405,7 +405,7 @@ public class ChunkedWriteHandler : ChannelDuplexHandler
                 }
                 else
                 {
-                    bool resume = !channel.IsWritable;
+                    bool resume = !channel.IsWritable();
 
                     if (f.IsCompleted)
                     {
@@ -430,7 +430,7 @@ public class ChunkedWriteHandler : ChannelDuplexHandler
                 requiresFlush = true;
             }
 
-            if (!channel.IsActive)
+            if (!channel.IsActive())
             {
                 Discard(new ClosedChannelException());
                 break;
@@ -472,7 +472,7 @@ public class ChunkedWriteHandler : ChannelDuplexHandler
         {
             currentWrite.Progress(input.Progress(), input.Length());
 
-            if (resume && ctx.Channel.IsWritable)
+            if (resume && ctx.Channel().IsWritable())
             {
                 ResumeTransfer();
             }
@@ -488,7 +488,7 @@ public class ChunkedWriteHandler : ChannelDuplexHandler
     {
         _ = future.ContinueWith(f =>
         {
-            IEventExecutor executor = ctx.Executor;
+            IEventExecutor executor = ctx.Executor();
             if (executor.InEventLoop())
             {
                 listener(f);
@@ -538,7 +538,7 @@ public class ChunkedWriteHandler : ChannelDuplexHandler
             this.promise = promise;
             this.channel = channel;
             this.cancellationToken = cancellationToken;
-            progressObserver = channel.Config.WriteProgress;
+            progressObserver = channel.Config().WriteProgress;
 
             if (cancellationToken.CanBeCanceled)
             {

@@ -66,7 +66,7 @@ public class HttpContentDecompressorTest
         EmbeddedChannel channel = new EmbeddedChannel(new ReadCountingHandler(readCalled),
                 new HttpContentDecompressor(0), new ReadingHandler());
 
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
 
         readCalled.Set(0);
         IHttpResponse response = new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK);
@@ -123,7 +123,7 @@ public class HttpContentDecompressorTest
                 new HttpContentDecompressor(0),
                 new CountingHandler(reads, readCompletes));
 
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
 
         IHttpResponse response = new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK);
         response.Headers().Set(HttpHeaderNames.TRANSFER_ENCODING, HttpHeaderValues.CHUNKED);
@@ -213,7 +213,7 @@ public class HttpContentDecompressorTest
             if (obj is IHttpContent)
             {
                 IHttpContent content = (IHttpContent) obj;
-                compressed.WriteBytes(content.Content);
+                compressed.WriteBytes(content.Content());
                 content.Release();
             }
         }
@@ -222,7 +222,7 @@ public class HttpContentDecompressorTest
 
         ZipBombIncomingHandler incomingHandler = new ZipBombIncomingHandler(memoryLimit);
         EmbeddedChannel decompressChannel = new EmbeddedChannel(new HttpContentDecompressor(0), incomingHandler);
-        decompressChannel.Config.SetAllocator(allocator);
+        decompressChannel.Config().SetAllocator(allocator);
         decompressChannel.WriteInbound(message);
         decompressChannel.WriteInbound(new DefaultLastHttpContent(compressed));
 
@@ -276,13 +276,13 @@ public class HttpContentDecompressorTest
                 {
                     if (msg is IHttpContent)
                     {
-                        ByteBuf buf = ((IHttpContent) msg).Content;
-                        if (buf.ReadableBytes > 0)
+                        ByteBuf buf = ((IHttpContent) msg).Content();
+                        if (buf.ReadableBytes() > 0)
                         {
                             contentChunks++;
                             int len = decompressed.Length;
-                            Array.Resize(ref decompressed, len + buf.ReadableBytes);
-                            buf.ReadBytes(decompressed.AsSpan(len, buf.ReadableBytes));
+                            Array.Resize(ref decompressed, len + buf.ReadableBytes());
+                            buf.ReadBytes(decompressed.AsSpan(len, buf.ReadableBytes()));
                         }
                     }
                 }
@@ -321,13 +321,13 @@ public class HttpContentDecompressorTest
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             PooledByteBufAllocator allocator = (PooledByteBufAllocator) ctx.Alloc();
-            Assert.True(allocator.Metric.UsedHeapMemory < memoryLimit);
-            Assert.True(allocator.Metric.UsedDirectMemory < memoryLimit);
+            Assert.True(allocator.Metric().UsedHeapMemory() < memoryLimit);
+            Assert.True(allocator.Metric().UsedDirectMemory() < memoryLimit);
 
             if (msg is IHttpContent)
             {
                 IHttpContent buf = (IHttpContent) msg;
-                total += buf.Content.ReadableBytes;
+                total += buf.Content().ReadableBytes();
                 buf.Release();
             }
         }

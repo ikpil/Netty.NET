@@ -344,7 +344,7 @@ public class LengthFieldBasedFrameDecoder : ByteToMessageDecoder
     private void DiscardingTooLongFrame(ByteBuf @in)
     {
         long bytesToDiscard = this.bytesToDiscard;
-        int localBytesToDiscard = (int) Math.Min(bytesToDiscard, @in.ReadableBytes);
+        int localBytesToDiscard = (int) Math.Min(bytesToDiscard, @in.ReadableBytes());
         @in.SkipBytes(localBytesToDiscard);
         bytesToDiscard -= localBytesToDiscard;
         this.bytesToDiscard = bytesToDiscard;
@@ -371,7 +371,7 @@ public class LengthFieldBasedFrameDecoder : ByteToMessageDecoder
 
     private void ExceededFrameLength(ByteBuf @in, long frameLength)
     {
-        long discard = frameLength - @in.ReadableBytes;
+        long discard = frameLength - @in.ReadableBytes();
         tooLongFrameLength = frameLength;
 
         if (discard < 0)
@@ -384,7 +384,7 @@ public class LengthFieldBasedFrameDecoder : ByteToMessageDecoder
             // Enter the discard mode and discard everything received so far.
             discardingTooLongFrame = true;
             bytesToDiscard = discard;
-            @in.SkipBytes(@in.ReadableBytes);
+            @in.SkipBytes(@in.ReadableBytes());
         }
 
         FailIfNecessary(true);
@@ -420,12 +420,12 @@ public class LengthFieldBasedFrameDecoder : ByteToMessageDecoder
                 DiscardingTooLongFrame(@in);
             }
 
-            if (@in.ReadableBytes < lengthFieldEndOffset)
+            if (@in.ReadableBytes() < lengthFieldEndOffset)
             {
                 return null;
             }
 
-            int actualLengthFieldOffset = @in.ReaderIndex + lengthFieldOffset;
+            int actualLengthFieldOffset = @in.ReaderIndex() + lengthFieldOffset;
             frameLength = GetUnadjustedFrameLength(@in, actualLengthFieldOffset, lengthFieldLength, byteOrder);
 
             if (frameLength < 0)
@@ -450,7 +450,7 @@ public class LengthFieldBasedFrameDecoder : ByteToMessageDecoder
             frameLengthInt = (int) frameLength;
         }
 
-        if (@in.ReadableBytes < frameLengthInt)
+        if (@in.ReadableBytes() < frameLengthInt)
         { // frameLengthInt exist , just check buf
             return null;
         }
@@ -467,10 +467,10 @@ public class LengthFieldBasedFrameDecoder : ByteToMessageDecoder
         @in.SkipBytes(initialBytesToStrip);
 
         // extract frame
-        int readerIndex = @in.ReaderIndex;
+        int readerIndex = @in.ReaderIndex();
         int actualFrameLength = frameLengthInt - initialBytesToStrip;
         ByteBuf frame = ExtractFrame(ctx, @in, readerIndex, actualFrameLength);
-        @in.ReaderIndex = readerIndex + actualFrameLength;
+        @in.ReaderIndex(readerIndex + actualFrameLength);
         frameLengthInt = -1; // start processing the next frame
         return frame;
     }

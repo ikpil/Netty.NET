@@ -41,7 +41,7 @@ public sealed class TcpDnsServer
                 .Handler(new LoggingHandler(LogLevel.INFO))
                 .ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
                 {
-                    ch.Pipeline.AddLast(new TcpDnsQueryDecoder(), new TcpDnsResponseEncoder(),
+                    ch.Pipeline().AddLast(new TcpDnsQueryDecoder(), new TcpDnsResponseEncoder(),
                             new QueryHandler());
                 }));
         IChannel channel = await bootstrap.BindAsync(DNS_SERVER_PORT);
@@ -59,7 +59,7 @@ public sealed class TcpDnsServer
                 Console.Error.WriteLine(e);
             }
         });
-        await channel.CloseFuture;
+        await channel.CloseFuture();
     }
 
     private sealed class QueryHandler : SimpleChannelInboundHandler<IDnsQuery>
@@ -105,7 +105,7 @@ public sealed class TcpDnsServer
                     .Channel<NioSocketChannel>()
                     .Handler(new ActionChannelInitializer<ISocketChannel>(ch =>
                     {
-                        ch.Pipeline.AddLast(new TcpDnsQueryEncoder())
+                        ch.Pipeline().AddLast(new TcpDnsQueryEncoder())
                                 .AddLast(new TcpDnsResponseDecoder())
                                 .AddLast(new ResponseHandler());
                     }));
@@ -116,7 +116,7 @@ public sealed class TcpDnsServer
             IDnsQuery query = new DefaultDnsQuery(randomID, DnsOpCode.QUERY)
                     .SetRecord(DnsSection.QUESTION, new DefaultDnsQuestion(QUERY_DOMAIN, DnsRecordType.A));
             await ch.WriteAndFlushAsync(query);
-            bool success = await Task.WhenAny(ch.CloseFuture, Task.Delay(TimeSpan.FromSeconds(10))) == ch.CloseFuture;
+            bool success = await Task.WhenAny(ch.CloseFuture(), Task.Delay(TimeSpan.FromSeconds(10))) == ch.CloseFuture();
             if (!success)
             {
                 Console.Error.WriteLine("dns query timeout!");
@@ -159,7 +159,7 @@ public sealed class TcpDnsServer
             {
                 //just print the IP after query
                 IDnsRawRecord raw = (IDnsRawRecord) record;
-                Console.WriteLine(NetUtil.BytesToIpAddress(ByteBufUtil.GetBytes(raw.Content)));
+                Console.WriteLine(NetUtil.BytesToIpAddress(ByteBufUtil.GetBytes(raw.Content())));
             }
         }
     }

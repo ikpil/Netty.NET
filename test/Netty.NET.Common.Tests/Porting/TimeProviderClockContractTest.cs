@@ -85,11 +85,16 @@ public class TimeProviderClockContractTest
         {
             return stopped;
         }
-        public override Task TerminationFuture => Task.CompletedTask;
+
+        public override Task TerminationFuture()
+        {
+            return Task.CompletedTask;
+        }
+
         public override Task ShutdownGracefullyAsync(TimeSpan quietPeriod, TimeSpan timeout)
         {
             Shutdown();
-            return TerminationFuture;
+            return TerminationFuture();
         }
 
         public override void Shutdown()

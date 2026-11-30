@@ -46,7 +46,10 @@ public class DefaultStompFrame : DefaultStompHeadersSubframe, IStompFrame
         this.content = ObjectUtil.CheckNotNull(content, "content");
     }
 
-    public ByteBuf Content => content;
+    public ByteBuf Content()
+    {
+        return content;
+    }
 
     public IStompFrame Copy()
     {
@@ -68,7 +71,10 @@ public class DefaultStompFrame : DefaultStompHeadersSubframe, IStompFrame
         return new DefaultStompFrame(command, content, headers.Copy());
     }
 
-    public int RefCnt => content.RefCnt;
+    public int RefCnt()
+    {
+        return content.RefCnt();
+    }
 
     public IStompFrame Retain()
     {

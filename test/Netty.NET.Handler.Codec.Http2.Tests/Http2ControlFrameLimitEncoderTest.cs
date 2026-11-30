@@ -115,19 +115,19 @@ public class Http2ControlFrameLimitEncoderTest : IDisposable
                 .Codec(decoder, encoder).Build();
 
         // Set LifeCycleManager on encoder and decoder
-        ctxMock.Setup(c => c.Channel).Returns(channel.Object);
+        ctxMock.Setup(c => c.Channel()).Returns(channel.Object);
         ctxMock.Setup(c => c.Alloc()).Returns(UnpooledByteBufAllocator.Default);
         channel.Setup(c => c.Alloc()).Returns(UnpooledByteBufAllocator.Default);
         executor.Setup(e => e.InEventLoop()).Returns(true);
-        ctxMock.Setup(c => c.Executor).Returns(executor.Object);
-        channel.Setup(c => c.IsActive).Returns(false);
-        channel.Setup(c => c.Config).Returns(config.Object);
-        channel.Setup(c => c.IsWritable).Returns(true);
-        channel.Setup(c => c.BytesBeforeUnwritable).Returns(long.MaxValue);
+        ctxMock.Setup(c => c.Executor()).Returns(executor.Object);
+        channel.Setup(c => c.IsActive()).Returns(false);
+        channel.Setup(c => c.Config()).Returns(config.Object);
+        channel.Setup(c => c.IsWritable()).Returns(true);
+        channel.Setup(c => c.BytesBeforeUnwritable()).Returns(long.MaxValue);
         config.Setup(c => c.GetWriteBufferHighWaterMark()).Returns(int.MaxValue);
         config.Setup(c => c.GetMessageSizeEstimator()).Returns(DefaultMessageSizeEstimator.DEFAULT);
         ChannelMetadata metadata = new ChannelMetadata(false, 16);
-        channel.Setup(c => c.Metadata).Returns(metadata);
+        channel.Setup(c => c.Metadata()).Returns(metadata);
         handler.HandlerAdded(ctx);
     }
 

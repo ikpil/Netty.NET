@@ -46,13 +46,15 @@ public sealed class PendingWriteQueue
     private readonly PendingBytesTracker _tracker;
     // head and tail pointers for the linked-list structure. If empty head and tail are null.
     private Entry _head, _tail;
+    private int _size;
+    private long _bytes;
     public PendingWriteQueue(IChannelHandlerContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);
 
         _invoker = ctx;
-        _executor = ctx.Executor;
-        _tracker = new PendingBytesTracker(ctx.Channel);
+        _executor = ctx.Executor();
+        _tracker = new PendingBytesTracker(ctx.Channel());
     }
 
     public PendingWriteQueue(IChannel channel)
@@ -60,40 +62,45 @@ public sealed class PendingWriteQueue
         ArgumentNullException.ThrowIfNull(channel);
 
         _invoker = channel;
-        _executor = channel.EventLoop;
+        _executor = channel.EventLoop();
         _tracker = new PendingBytesTracker(channel);
     }
+
     /**
      * Returns {@code true} if there are no pending write operations left in this queue.
      */
-    public bool IsEmpty
+    public bool IsEmpty()
     {
-        get
-        {
-            AssertOwner();
-            return _head == null;
-        }
+        AssertOwner();
+        return _head == null;
     }
+
     /**
      * Returns the number of pending write operations.
      */
-    public int Size { get; private set; }
+    public int Size()
+    {
+        return _size;
+    }
+
     /**
      * Returns the total number of bytes that are pending because of pending messages. This is only an estimate so
      * it should only be treated as a hint.
      */
-    public long Bytes { get; private set; }
+    public long Bytes()
+    {
+        return _bytes;
+    }
+
     /**
      * Return the current message or {@code null} if empty.
      */
-    public object Current
+    public object Current()
     {
-        get
-        {
-            AssertOwner();
-            return _head?.Message;
-        }
+        AssertOwner();
+        return _head?.Message;
     }
+
     [Conditional("DEBUG")]
     private void AssertOwner()
     {
@@ -137,8 +144,8 @@ public sealed class PendingWriteQueue
             _tail = entry;
         }
 
-        Size++;
-        Bytes += entry.Size;
+        _size++;
+        _bytes += entry.Size;
         _tracker.IncrementPendingOutboundBytes(entry.Size);
         // Touch the message to make it easier to debug buffer leaks.
         // The Java-specific AbstractReferenceCountedByteBuf fast path is represented by the CLR utility call below:
@@ -343,8 +350,8 @@ public sealed class PendingWriteQueue
     {
         var entry = _head;
         _head = _tail = null;
-        Size = 0;
-        Bytes = 0;
+        _size = 0;
+        _bytes = 0;
         return entry;
     }
 
@@ -356,15 +363,15 @@ public sealed class PendingWriteQueue
             // Handled last PendingWrite so rest head and tail
             // Guard against re-entrance by directly reset
             _head = _tail = null;
-            Size = 0;
-            Bytes = 0;
+            _size = 0;
+            _bytes = 0;
         }
         else
         {
             _head = next;
-            Size--;
-            Bytes -= entry.Size;
-            Debug.Assert(Size > 0 && Bytes >= 0);
+            _size--;
+            _bytes -= entry.Size;
+            Debug.Assert(Size() > 0 && Bytes() >= 0);
         }
 
         _tracker.DecrementPendingOutboundBytes(entry.Size);
@@ -469,7 +476,7 @@ public sealed class PendingWriteQueue
     [Conditional("DEBUG")]
     private void AssertEmpty()
     {
-        Debug.Assert(_head == null && _tail == null && Size == 0);
+        Debug.Assert(_head == null && _tail == null && Size() == 0);
     }
     /**
      * Holds all meta-data and construct the linked-list structure.

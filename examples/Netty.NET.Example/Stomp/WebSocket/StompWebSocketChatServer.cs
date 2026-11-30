@@ -60,7 +60,7 @@ public class StompWebSocketChatServer
 
             if (bindFuture.IsCompletedSuccessfully)
             {
-                await bindFuture.Result.CloseFuture;
+                await bindFuture.Result.CloseFuture();
             }
         }
         finally

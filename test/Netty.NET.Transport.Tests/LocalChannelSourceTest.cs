@@ -41,7 +41,7 @@ public class LocalChannelSourceTest
         var client = new CountingWriteLocalChannel();
         var cb = new Bootstrap().Group(groups.First).ChannelFactory(() => client).Handler(new TestHandler());
         var sb = new ServerBootstrap().Group(groups.Second).Channel<LocalServerChannel>()
-            .ChildHandler(new ActionChannelInitializer<LocalChannel>(child => child.Pipeline.AddLast(new TestHandler())));
+            .ChildHandler(new ActionChannelInitializer<LocalChannel>(child => child.Pipeline().AddLast(new TestHandler())));
         IChannel server = null;
 
         try
@@ -49,7 +49,7 @@ public class LocalChannelSourceTest
             // Start server
             server = await sb.BindAsync(TestAddress);
             // Connect to the server
-            await cb.ConnectAsync(server.LocalAddress);
+            await cb.ConnectAsync(server.LocalAddress());
             // Close the channel and write something.
             await client.CloseAsync();
             var e = await Assert.ThrowsAnyAsync<ClosedChannelException>(() => client.WriteAndFlushAsync(new object()));
@@ -75,14 +75,14 @@ public class LocalChannelSourceTest
         await using var groups = new Groups();
         var latch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var sb = new ServerBootstrap().Group(groups.Second).Channel<LocalServerChannel>()
-            .ChildHandler(new ActionChannelInitializer<LocalChannel>(child => child.Pipeline.AddLast(new CloseOnRead(latch))));
+            .ChildHandler(new ActionChannelInitializer<LocalChannel>(child => child.Pipeline().AddLast(new CloseOnRead(latch))));
         IChannel server = null, client = null;
 
         try
         {
             server = await sb.BindAsync(TestAddress);
             var cb = new Bootstrap().Group(groups.Second).Channel<LocalChannel>().Handler(new DiscardHandler());
-            client = await cb.ConnectAsync(server.LocalAddress);
+            client = await cb.ConnectAsync(server.LocalAddress());
             _ = client.WriteAndFlushAsync(new object());
             await latch.Task.WaitAsync(TimeSpan.FromSeconds(5));
         }
@@ -112,12 +112,12 @@ public class LocalChannelSourceTest
             server = await new ServerBootstrap().Group(groups.Second).Channel<LocalServerChannel>()
                 .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel =>
                 {
-                    channel.Pipeline.AddLast(new TestHandler());
+                    channel.Pipeline().AddLast(new TestHandler());
                     accepted.TrySetResult(channel);
                 }))
                 .BindAsync(TestAddress);
             client = await new Bootstrap().Group(groups.First).Channel<LocalChannel>().Handler(inbound)
-                .ConnectAsync(server.LocalAddress);
+                .ConnectAsync(server.LocalAddress());
             LocalChannel peer = await accepted.Task.WaitAsync(timeout);
 
             // Removal releases the outbound message while LocalChannel is still in its write loop.
@@ -128,7 +128,7 @@ public class LocalChannelSourceTest
             }));
             await writeEntered.Task.WaitAsync(timeout);
 
-            await peer.EventLoop.SubmitAsync(() =>
+            await peer.EventLoop().SubmitAsync(() =>
             {
                 _ = peer.WriteAndFlushAsync(message);
                 _ = peer.CloseAsync();
@@ -185,7 +185,7 @@ public class LocalChannelSourceTest
                 .Handler(new ActionChannelInitializer<IChannel>(_ =>
                 { /* Do nothing */
                 }));
-            var future = cb.ConnectAsync(server.LocalAddress);
+            var future = cb.ConnectAsync(server.LocalAddress());
             await ObserveCompletion(future, TimeSpan.FromMilliseconds(2000));
             Assert.True(future.IsCompleted, "Connection should finish, not time out");
         }
@@ -204,7 +204,7 @@ public class LocalChannelSourceTest
         await using var groups = new Groups();
         var cb = new Bootstrap().Group(groups.First).Channel<LocalChannel>().Handler(new TestHandler());
         var sb = new ServerBootstrap().Group(groups.Second).Channel<LocalServerChannel>()
-            .ChildHandler(new ActionChannelInitializer<LocalChannel>(child => child.Pipeline.AddLast(new TestHandler())));
+            .ChildHandler(new ActionChannelInitializer<LocalChannel>(child => child.Pipeline().AddLast(new TestHandler())));
         IChannel server = null, client = null;
 
         try
@@ -212,7 +212,7 @@ public class LocalChannelSourceTest
             // Start server
             server = await sb.BindAsync(TestAddress);
             // Connect to the server
-            client = await cb.ConnectAsync(server.LocalAddress);
+            client = await cb.ConnectAsync(server.LocalAddress());
             await client.DeregisterAsync();
         }
         finally
@@ -228,7 +228,7 @@ public class LocalChannelSourceTest
         await using var groups = new Groups();
         var cb = new Bootstrap().Group(groups.First).Channel<LocalChannel>().Handler(new ChannelInboundHandlerAdapter());
         var sb = new ServerBootstrap().Group(groups.Second).Channel<LocalServerChannel>()
-            .ChildHandler(new ActionChannelInitializer<IChannel>(child => child.Pipeline.AddLast(new TestHandler())));
+            .ChildHandler(new ActionChannelInitializer<IChannel>(child => child.Pipeline().AddLast(new TestHandler())));
         IChannel server = null, client = null;
 
         try
@@ -238,14 +238,14 @@ public class LocalChannelSourceTest
             client = await cb.RegisterAsync();
             Task connect = null;
             var asserted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            client.Pipeline.AddLast(new CheckConnectCompletion(() => connect, asserted));
+            client.Pipeline().AddLast(new CheckConnectCompletion(() => connect, asserted));
             // A native consumer Task is obtained when starting the operation, rather than supplied beforehand as a
             // mutable ChannelPromise.
             IChannel copy = client;
             // Connect to the server
-            await client.EventLoop.SubmitAsync(() =>
+            await client.EventLoop().SubmitAsync(() =>
             {
-                connect = copy.ConnectAsync(server.LocalAddress);
+                connect = copy.ConnectAsync(server.LocalAddress());
             });
             await asserted.Task.WaitAsync(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
             await connect;
@@ -275,8 +275,8 @@ public class LocalChannelSourceTest
             Assert.Equal(SocketError.ConnectionRefused, error.SocketErrorCode);
             // The connect promise is failed before the channel is closed (as for any refused connection), and
             // await() may return before the close, so wait for it.
-            await client.CloseFuture.WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.False(client.IsOpen);
+            await client.CloseFuture().WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(client.IsOpen());
             Task close = client.CloseAsync();
             await close;
             Assert.True(close.IsCompletedSuccessfully);
@@ -304,7 +304,7 @@ public class LocalChannelSourceTest
             // learns that the queued connection was closed: closing the server only schedules that notification on
             // the client's event loop. Calling both from this thread would let the event loop run the server's
             // close, and so the notification, before the client's close is submitted.
-            await server.EventLoop.SubmitAsync(() =>
+            await server.EventLoop().SubmitAsync(() =>
             {
                 _ = server.CloseAsync();
                 return client.CloseAsync();
@@ -339,11 +339,11 @@ public class LocalChannelSourceTest
             await Assert.ThrowsAnyAsync<ClosedChannelException>(() => connection.WaitAsync(TimeSpan.FromSeconds(5)));
             // Accepting the queued connection now must not reopen or activate the client, and the accepted
             // channel must be closed.
-            server.Config.SetAutoRead(true);
-            await child.CloseFuture.WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.False(child.IsActive);
-            Assert.False(client.IsOpen);
-            Assert.False(client.IsActive);
+            server.Config().SetAutoRead(true);
+            await child.CloseFuture().WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(child.IsActive());
+            Assert.False(client.IsOpen());
+            Assert.False(client.IsActive());
         }
         finally
         {
@@ -367,13 +367,13 @@ public class LocalChannelSourceTest
         try
         {
             // Block the server's event loop, so the close below is queued and the server stays in the registry.
-            server.EventLoop.Execute(() => Assert.True(release.Wait(TimeSpan.FromSeconds(5))));
+            server.EventLoop().Execute(() => Assert.True(release.Wait(TimeSpan.FromSeconds(5))));
             var close = server.CloseAsync();
             (client, connection) = ConnectPendingClient(groups.First);
             // Wait until the client found the server and handed the connection to the server's event loop, behind
             // the close.
             await arrived.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            await client.EventLoop.SubmitAsync(() =>
+            await client.EventLoop().SubmitAsync(() =>
             {
             });
             release.Set();
@@ -414,8 +414,8 @@ public class LocalChannelSourceTest
         {
             var error = await Assert.ThrowsAsync<SocketException>(() => connection.WaitAsync(TimeSpan.FromSeconds(5)));
             Assert.Equal(SocketError.ConnectionRefused, error.SocketErrorCode);
-            await client.CloseFuture.WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.False(client.IsOpen);
+            await client.CloseFuture().WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(client.IsOpen());
             Task close = client.CloseAsync();
             await close;
             Assert.True(close.IsCompletedSuccessfully);
@@ -549,7 +549,7 @@ public class LocalChannelSourceTest
         await using var groups = new Groups();
         var cb = new Bootstrap().Group(groups.Shared).Channel<LocalChannel>().Handler(new DropEchoClient());
         var sb = new ServerBootstrap().Group(groups.Shared).Channel<LocalServerChannel>()
-            .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline.AddLast(new SplitEchoAndClose())));
+            .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline().AddLast(new SplitEchoAndClose())));
         IChannel server = null;
         LocalChannel client = null;
 
@@ -558,7 +558,7 @@ public class LocalChannelSourceTest
             // Start server
             server = await sb.BindAsync(TestAddress);
             // Connect to the server
-            client = (LocalChannel)await cb.ConnectAsync(server.LocalAddress);
+            client = (LocalChannel)await cb.ConnectAsync(server.LocalAddress());
             // Close the channel
             await CloseChannel(client);
             Assert.True(client.inboundBuffer.IsEmpty);
@@ -593,7 +593,7 @@ public class LocalChannelSourceTest
             .Option(ChannelOption.AUTO_READ, false).Handler(new ManualEchoClient());
         var sb = new ServerBootstrap().Group(clientGroup).Channel<LocalServerChannel>()
             .ChildOption(ChannelOption.AUTO_READ, false)
-            .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline.AddLast(new ManualEchoServer(counter))));
+            .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline().AddLast(new ManualEchoServer(counter))));
         IChannel server = null, client = null;
 
         try
@@ -645,7 +645,7 @@ public class LocalChannelSourceTest
             .Option(ChannelOption.AUTO_READ, autoRead).Option(ChannelOption.MAX_MESSAGES_PER_READ, 1)
             .Handler(new ChannelReadHandler(completed, autoRead));
         var sb = new ServerBootstrap().Group(clientGroup).Channel<LocalServerChannel>()
-            .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline.AddLast(new WriteTenMessages())));
+            .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline().AddLast(new WriteTenMessages())));
         IChannel server = null, client = null;
 
         try
@@ -769,7 +769,7 @@ public class LocalChannelSourceTest
             }
 
             await queued.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-            server.Config.SetAutoRead(true);
+            server.Config().SetAutoRead(true);
             Assert.Equal(maxMessagesPerRead, await readCompletes.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5)));
             Assert.Equal(maxMessagesPerRead, await readCompletes.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5)));
             Assert.Equal(connections - 2 * maxMessagesPerRead, await readCompletes.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5)));
@@ -879,7 +879,7 @@ public class LocalChannelSourceTest
             }
 
             // A Task continuation does not confer ownership of the original executor.
-            await ctx.Executor.SubmitAsync(() => ctx.Read()).ConfigureAwait(false);
+            await ctx.Executor().SubmitAsync(() => ctx.Read()).ConfigureAwait(false);
         }
     }
     private sealed class ManualEchoClient : ChannelInboundHandlerAdapter
@@ -970,7 +970,7 @@ public class LocalChannelSourceTest
                 {
                     // The read will be scheduled 100ms in the future to ensure we not receive any
                     // channelRead calls in the meantime.
-                    _ = ctx.Executor.ScheduleAsync(() =>
+                    _ = ctx.Executor().ScheduleAsync(() =>
                     {
                         _read = 0;
                         ctx.Read();
@@ -1054,7 +1054,7 @@ public class LocalChannelSourceTest
         {
             var clientBootstrap = new Bootstrap().Group(groups.First).Channel<LocalChannel>().Handler(new TestHandler());
             var serverBootstrap = new ServerBootstrap().Group(groups.Second).Channel<LocalServerChannel>()
-                .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline.AddLast(new TestHandler())));
+                .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline().AddLast(new TestHandler())));
             IChannel server = null, client = null;
 
             try
@@ -1063,19 +1063,19 @@ public class LocalChannelSourceTest
                 server = await serverBootstrap.BindAsync(TestAddress);
                 var latch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 // Connect to the server
-                client = await clientBootstrap.ConnectAsync(server.LocalAddress).WaitAsync(TimeSpan.FromSeconds(10));
+                client = await clientBootstrap.ConnectAsync(server.LocalAddress()).WaitAsync(TimeSpan.FromSeconds(10));
                 IChannel clientCopy = client;
-                client.EventLoop.Execute(() =>
+                client.EventLoop().Execute(() =>
                 {
                     // Send a message event up the pipeline.
-                    clientCopy.Pipeline.FireChannelRead("Hello, World");
+                    clientCopy.Pipeline().FireChannelRead("Hello, World");
                     latch.TrySetResult();
                 });
                 await latch.Task.WaitAsync(TimeSpan.FromSeconds(5));
                 // Close the channel
                 await CloseChannel(client);
                 await CloseChannel(server);
-                await server.CloseFuture;
+                await server.CloseFuture();
                 Assert.Null(LocalChannelRegistry.Get(TestAddress));
             }
             finally
@@ -1102,7 +1102,7 @@ public class LocalChannelSourceTest
         Exception cause = null;
         var clientBootstrap = new Bootstrap().Group(groups.First).Channel<LocalChannel>().Handler(new ExceptionCatcher(error => cause = error));
         var serverBootstrap = new ServerBootstrap().Group(groups.Second).Channel<LocalServerChannel>()
-            .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline.AddLast(new TestHandler())));
+            .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline().AddLast(new TestHandler())));
         IChannel server = null, client = null;
 
         try
@@ -1110,8 +1110,8 @@ public class LocalChannelSourceTest
             // Start server
             server = await serverBootstrap.BindAsync(TestAddress);
             // Connect to the server
-            client = await clientBootstrap.ConnectAsync(server.LocalAddress).WaitAsync(TimeSpan.FromSeconds(10));
-            var error = await Assert.ThrowsAsync<SocketException>(() => client.ConnectAsync(server.LocalAddress));
+            client = await clientBootstrap.ConnectAsync(server.LocalAddress()).WaitAsync(TimeSpan.FromSeconds(10));
+            var error = await Assert.ThrowsAsync<SocketException>(() => client.ConnectAsync(server.LocalAddress()));
             Assert.Equal(SocketError.IsConnected, error.SocketErrorCode);
             await client.CloseAsync();
             Assert.Null(cause);
@@ -1166,17 +1166,17 @@ public class LocalChannelSourceTest
         {
             var cb = new Bootstrap().Group(groups.First).Channel<LocalChannel>().Handler(new TestHandler());
             var sb = new ServerBootstrap().Group(groups.Second).Channel<LocalServerChannel>()
-                .ChildHandler(new ActionChannelInitializer<IChannel>(child => child.Pipeline.AddLast(new MatchRead(data, messages, inactive: true))));
+                .ChildHandler(new ActionChannelInitializer<IChannel>(child => child.Pipeline().AddLast(new MatchRead(data, messages, inactive: true))));
             // Start server
             server = await sb.BindAsync(TestAddress);
             // Connect to the server
-            client = await cb.ConnectAsync(server.LocalAddress);
+            client = await cb.ConnectAsync(server.LocalAddress());
             IChannel copy = client;
             // Make sure a write operation is executed in the eventloop
-            var completion = WriteThenOnOwner(client, data.RetainedDuplicate(), () => copy.Pipeline.LastContext.CloseAsync());
+            var completion = WriteThenOnOwner(client, data.RetainedDuplicate(), () => copy.Pipeline().LastContext().CloseAsync());
             await messages.WaitAsync();
             await completion;
-            Assert.False(client.IsOpen);
+            Assert.False(client.IsOpen());
         }
         finally
         {
@@ -1199,13 +1199,13 @@ public class LocalChannelSourceTest
         {
             var cb = new Bootstrap().Group(groups.Shared).Channel<LocalChannel>().Handler(new MatchRead(data, messages, writeOnActive: true));
             var sb = new ServerBootstrap().Group(groups.Shared).Channel<LocalServerChannel>()
-                .ChildHandler(new ActionChannelInitializer<IChannel>(child => child.Pipeline.AddLast(echo)));
+                .ChildHandler(new ActionChannelInitializer<IChannel>(child => child.Pipeline().AddLast(echo)));
             // Start server
             server = await sb.BindAsync(TestAddress);
             // Connect to the server
-            client = await cb.ConnectAsync(server.LocalAddress);
+            client = await cb.ConnectAsync(server.LocalAddress());
             await messages.WaitAsync();
-            Assert.False(client.IsOpen);
+            Assert.False(client.IsOpen());
         }
         finally
         {
@@ -1231,11 +1231,11 @@ public class LocalChannelSourceTest
         {
             var cb = new Bootstrap().Group(groups.First).Channel<LocalChannel>().Handler(new TestHandler());
             var sb = new ServerBootstrap().Group(groups.Second).Channel<LocalServerChannel>()
-                .ChildHandler(new ActionChannelInitializer<IChannel>(child => child.Pipeline.AddLast(new ReadFrames(messages))));
+                .ChildHandler(new ActionChannelInitializer<IChannel>(child => child.Pipeline().AddLast(new ReadFrames(messages))));
             // Start server
             server = await sb.BindAsync(TestAddress);
             // Connect to the server
-            client = await cb.ConnectAsync(server.LocalAddress);
+            client = await cb.ConnectAsync(server.LocalAddress());
             IChannel copy = client;
             // Make sure a write operation is executed in the eventloop
             Task completion = WriteThenOnOwner(client, data.RetainedDuplicate(), () => copy.WriteAndFlushAsync(data2.RetainedDuplicate()));
@@ -1280,13 +1280,13 @@ public class LocalChannelSourceTest
             var sb = new ServerBootstrap().Group(servers).Channel<LocalServerChannel>()
                 .ChildHandler(new ActionChannelInitializer<IChannel>(child =>
                 {
-                    child.Pipeline.AddLast(new MatchRead(data, messages, expectedCount: enforceOrder ? 2 : null));
+                    child.Pipeline().AddLast(new MatchRead(data, messages, expectedCount: enforceOrder ? 2 : null));
                     accepted.TrySetResult(child);
                 }));
             // Start server
             server = await sb.BindAsync(TestAddress);
             // Connect to the server
-            client = await cb.ConnectAsync(server.LocalAddress);
+            client = await cb.ConnectAsync(server.LocalAddress());
             var peer = await accepted.Task.WaitAsync(TimeSpan.FromSeconds(5));
             // Make sure a write operation is executed in the eventloop
             var completion = WriteThenOnOwner(client, data.RetainedDuplicate(), () => peer.WriteAndFlushAsync(data2.RetainedDuplicate()));
@@ -1319,26 +1319,26 @@ public class LocalChannelSourceTest
             var sb = new ServerBootstrap().Group(groups.Second).Channel<LocalServerChannel>()
                 .ChildHandler(new ActionChannelInitializer<IChannel>(child =>
                 {
-                    child.Pipeline.AddLast(new MatchRead(data, messageRead));
+                    child.Pipeline().AddLast(new MatchRead(data, messageRead));
                     accepted.TrySetResult(child);
                 }));
             // Start server
             server = await sb.BindAsync(TestAddress);
             // Connect to the server
-            client = await cb.ConnectAsync(server.LocalAddress);
+            client = await cb.ConnectAsync(server.LocalAddress());
             var peer = await accepted.Task.WaitAsync(TimeSpan.FromSeconds(5));
             IChannel copy = client;
             Task peerWrite = null;
             // Make sure a write operation is executed in the eventloop
             var completion = WriteThenOnOwner(client, data.RetainedDuplicate(), () =>
             {
-                peerWrite = peer.EventLoop.SubmitAsync(async () =>
+                peerWrite = peer.EventLoop().SubmitAsync(async () =>
                 {
                     // The point of this test is to write while the peer is closed, so we should
                     // ensure the peer is actually closed before we write.
                     int waitCount = 0;
 
-                    while (copy.IsOpen)
+                    while (copy.IsOpen())
                     {
                         try
                         {
@@ -1365,8 +1365,8 @@ public class LocalChannelSourceTest
             });
             await messageRead.WaitAsync();
             await writeFailed.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            await peer.CloseFuture.WaitAsync(TimeSpan.FromSeconds(5));
-            await client.CloseFuture.WaitAsync(TimeSpan.FromSeconds(5));
+            await peer.CloseFuture().WaitAsync(TimeSpan.FromSeconds(5));
+            await client.CloseFuture().WaitAsync(TimeSpan.FromSeconds(5));
             await completion;
 
             if (peerWrite != null)
@@ -1374,8 +1374,8 @@ public class LocalChannelSourceTest
                 await peerWrite;
             }
 
-            Assert.False(client.IsOpen);
-            Assert.False(peer.IsOpen);
+            Assert.False(client.IsOpen());
+            Assert.False(peer.IsOpen());
         }
         finally
         {
@@ -1391,10 +1391,10 @@ public class LocalChannelSourceTest
         // Native Task consumers cannot install a caller-owned ChannelPromise. Queue Write without flushing,
         // attach its continuation first, then Flush on the original owner. Explicitly dispatch callback state
         // access back to that owner; ExecuteSynchronously cannot override an asynchronous producer's policy.
-        return channel.EventLoop.SubmitAsync(() =>
+        return channel.EventLoop().SubmitAsync(() =>
         {
             Task write = channel.WriteAsync(message);
-            Task callback = write.ContinueWith(_ => channel.EventLoop.SubmitAsync(completed), CancellationToken.None,
+            Task callback = write.ContinueWith(_ => channel.EventLoop().SubmitAsync(completed), CancellationToken.None,
                 TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default).Unwrap();
             channel.Flush();
             return callback;

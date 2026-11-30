@@ -173,17 +173,17 @@ public class SpdyFrameCodec : ByteToMessageDecoder, ISpdyFrameDecoderDelegate, I
     {
         base.HandlerAdded(ctx);
         this.ctx = ctx;
-        _ = ctx.Channel.CloseFuture.ContinueWith(static (_, state) =>
+        _ = ctx.Channel().CloseFuture().ContinueWith(static (_, state) =>
         {
             (SpdyFrameCodec codec, IChannelHandlerContext context) = ((SpdyFrameCodec, IChannelHandlerContext)) state;
 
-            if (context.Executor.InEventLoop())
+            if (context.Executor().InEventLoop())
             {
                 codec.EndHeaderBlockCodecs();
             }
             else
             {
-                context.Executor.Execute(codec.EndHeaderBlockCodecs);
+                context.Executor().Execute(codec.EndHeaderBlockCodecs);
             }
         }, (this, ctx), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
     }
@@ -203,7 +203,7 @@ public class SpdyFrameCodec : ByteToMessageDecoder, ISpdyFrameDecoderDelegate, I
     {
         if (!read)
         {
-            if (!ctx.Channel.Config.IsAutoRead())
+            if (!ctx.Channel().Config().IsAutoRead())
             {
                 ctx.Read();
             }
@@ -265,7 +265,7 @@ public class SpdyFrameCodec : ByteToMessageDecoder, ISpdyFrameDecoderDelegate, I
                     ctx.Alloc(),
                     spdyDataFrame.StreamId(),
                     spdyDataFrame.IsLast(),
-                    spdyDataFrame.Content
+                    spdyDataFrame.Content()
                 );
                 return ctx.WriteAsync(frame, cancellationToken);
             }
@@ -414,7 +414,7 @@ public class SpdyFrameCodec : ByteToMessageDecoder, ISpdyFrameDecoderDelegate, I
                         ctx.Alloc(),
                         spdyUnknownFrame.FrameType(),
                         spdyUnknownFrame.Flags(),
-                        spdyUnknownFrame.Content);
+                        spdyUnknownFrame.Content());
                 return ctx.WriteAsync(frame, cancellationToken);
             }
             finally

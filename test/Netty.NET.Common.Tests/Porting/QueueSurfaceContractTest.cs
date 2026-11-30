@@ -53,7 +53,7 @@ public class QueueSurfaceContractTest
         Assert.True(queue.TryEnqueue(second));
         Assert.True(queue.TryEnqueue(first));
         Assert.False(queue.TryEnqueue(third));
-        Assert.Equal(3, queue.Count);
+        Assert.Equal(3, queue.Size());
         Assert.True(queue.TryRemove(equivalentFirst));
         Assert.True(queue.TryEnqueue(third));
         Assert.Same(second, queue.Take());
@@ -84,13 +84,13 @@ public class QueueSurfaceContractTest
         queue.PriorityChanged(0);
         queue.Clear();
         queue.ClearIgnoringIndexes();
-        Assert.Equal(0, queue.Count);
+        Assert.Equal(0, queue.Size());
         Assert.True(queue.IsEmpty());
         Assert.Same(Array.Empty<int>(), queue.ToArray());
         Assert.Empty(queue);
         Assert.Equal("EmptyPriorityQueue", queue.ToString());
 
-        foreach (string method in new[] { "Size", "Offer", "Poll", "Peek", "Element" })
+        foreach (string method in new[] { "Offer", "Poll", "Peek", "Element" })
         {
             Assert.Null(queue.GetType().GetMethod(method));
         }

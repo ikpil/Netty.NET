@@ -211,7 +211,12 @@ public class QueuedActionContractTest
         {
             owner.Shutdown();
         }
-        public override Task TerminationFuture => owner.TerminationFuture;
+
+        public override Task TerminationFuture()
+        {
+            return owner.TerminationFuture();
+        }
+
         public override Task ShutdownGracefullyAsync(TimeSpan quietPeriod, TimeSpan timeout)
         {
             return owner.ShutdownGracefullyAsync(quietPeriod, timeout);

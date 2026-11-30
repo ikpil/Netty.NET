@@ -30,7 +30,7 @@ public class BigEndianHeapByteBufTest : AbstractContiguousByteBufTest
     protected override ByteBuf NewBuffer(int length, int maxCapacity)
     {
         ByteBuf result = Allocator.HeapBuffer(length, maxCapacity);
-        Assert.Equal(0, result.WriterIndex);
+        Assert.Equal(0, result.WriterIndex());
         return result;
     }
 

@@ -176,19 +176,19 @@ public class DiskFileUpload : AbstractDiskHttpData, IFileUpload
 
     public override IFileUpload Copy()
     {
-        ByteBuf content = Content;
+        ByteBuf content = Content();
         return Replace(content != null ? content.Copy() : null);
     }
 
     public override IFileUpload Duplicate()
     {
-        ByteBuf content = Content;
+        ByteBuf content = Content();
         return Replace(content != null ? content.Duplicate() : null);
     }
 
     public override IFileUpload RetainedDuplicate()
     {
-        ByteBuf content = Content;
+        ByteBuf content = Content();
         if (content != null)
         {
             content = content.RetainedDuplicate();

@@ -72,8 +72,8 @@ public class ByteBufWireContractTest
                     _ => value
                 };
                 Assert.Equal(numeric, Get(buffer, 3, width, littleEndian));
-                Assert.Equal(0, buffer.ReaderIndex);
-                Assert.Equal(0, buffer.WriterIndex);
+                Assert.Equal(0, buffer.ReaderIndex());
+                Assert.Equal(0, buffer.WriterIndex());
                 Assert.Throws<ArgumentOutOfRangeException>(() => Get(buffer, 14 - width, width, littleEndian));
                 Assert.Throws<ArgumentOutOfRangeException>(() => Get(buffer, int.MaxValue, width, littleEndian));
             }
@@ -186,7 +186,7 @@ public class ByteBufWireContractTest
             Assert.Equal(long.MinValue, le ? buffer.ReadLongLE() : buffer.ReadLong());
             Assert.Equal(floatBits, BitConverter.SingleToInt32Bits(le ? buffer.ReadFloatLE() : buffer.ReadFloat()));
             Assert.Equal(doubleBits, BitConverter.DoubleToInt64Bits(le ? buffer.ReadDoubleLE() : buffer.ReadDouble()));
-            Assert.Equal(buffer.WriterIndex, buffer.ReaderIndex);
+            Assert.Equal(buffer.WriterIndex(), buffer.ReaderIndex());
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.ReadByte());
         }
         finally
@@ -205,8 +205,8 @@ public class ByteBufWireContractTest
             buffer.WriteByte(0xFF);
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.ReadInt());
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.WriteInt(5));
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(1, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(1, buffer.WriterIndex());
             Assert.Equal(255, buffer.ReadByte());
             buffer.Clear().WriteBoolean(true).WriteChar('\uFEDC');
             Assert.True(buffer.ReadBoolean());
@@ -228,20 +228,20 @@ public class ByteBufWireContractTest
         {
             buffer.GetBytes(0, buffer, 1, 5);
             Assert.Equal(new byte[] { 0, 0, 1, 2, 3, 4 }, buffer.ReadableMemory.ToArray());
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(6, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(6, buffer.WriterIndex());
             destination.WriteBytes(buffer, 3);
-            Assert.Equal(3, buffer.ReaderIndex);
-            Assert.Equal(3, destination.WriterIndex);
+            Assert.Equal(3, buffer.ReaderIndex());
+            Assert.Equal(3, destination.WriterIndex());
             Assert.Equal(new byte[] { 0, 0, 1 }, destination.ReadableMemory.ToArray());
             buffer.ReadBytes(destination, 2);
-            Assert.Equal(5, buffer.ReaderIndex);
-            Assert.Equal(5, destination.WriterIndex);
+            Assert.Equal(5, buffer.ReaderIndex());
+            Assert.Equal(5, destination.WriterIndex());
             destination.WriteZero(3);
             Assert.Equal(new byte[] { 0, 0, 1, 2, 3, 0, 0, 0 }, destination.ReadableMemory.ToArray());
             byte[] output = new byte[8];
             destination.ReadBytes(output);
-            Assert.Equal(8, destination.ReaderIndex);
+            Assert.Equal(8, destination.ReaderIndex());
             Assert.Equal(new byte[] { 0, 0, 1, 2, 3, 0, 0, 0 }, output);
         }
         finally
@@ -261,7 +261,7 @@ public class ByteBufWireContractTest
             buffer.SetLong(0, long.MaxValue);
             Assert.Equal(long.MaxValue, buffer.GetLong(0));
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.ReadLong());
-            buffer.WriterIndex = 8;
+            buffer.WriterIndex(8);
             Assert.Equal(long.MaxValue, buffer.ReadLong());
         }
         finally

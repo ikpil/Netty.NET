@@ -36,7 +36,7 @@ public class EchoClientHandler : ChannelInboundHandlerAdapter
     {
         firstMessage = Unpooled.Buffer(EchoClient.SIZE);
 
-        for (int i = 0; i < firstMessage.Capacity; i ++)
+        for (int i = 0; i < firstMessage.Capacity(); i ++)
         {
             firstMessage.WriteByte((byte) i);
         }

@@ -78,7 +78,7 @@ public class DatagramScatteringReadSourceTest
         try
         {
             var sender = await NewBootstrap(loop, allocator, new Discard()).BindAsync(new IPEndPoint(IPAddress.Loopback, 0), token);
-            var capture = new Capture(sender.LocalAddress, numPackets);
+            var capture = new Capture(sender.LocalAddress(), numPackets);
             var receiver = await NewBootstrap(loop, allocator, capture)
                 .Option(ChannelOption.RECVBUF_ALLOCATOR, receiveAllocator)
                 .Option(ChannelOption.AUTO_READ, false)
@@ -86,21 +86,21 @@ public class DatagramScatteringReadSourceTest
 
             if (connected)
             {
-                await receiver.ConnectAsync(sender.LocalAddress, cancellationToken: token);
+                await receiver.ConnectAsync(sender.LocalAddress(), cancellationToken: token);
             }
 
             var writes = new Task[numPackets];
 
             for (int i = 0; i < writes.Length; i++)
             {
-                writes[i] = sender.WriteAsync(new DatagramPacket(allocator.DirectBuffer().WriteLong(i), (IPEndPoint)receiver.LocalAddress), token);
+                writes[i] = sender.WriteAsync(new DatagramPacket(allocator.DirectBuffer().WriteLong(i), (IPEndPoint)receiver.LocalAddress()), token);
             }
 
             sender.Flush();
             await Task.WhenAll(writes).WaitAsync(TimeSpan.FromSeconds(10), token);
 
             // Enable autoread now which also triggers a read, this should cause scattering reads (recvmmsg) to happen.
-            receiver.Config.SetAutoRead(true);
+            receiver.Config().SetAutoRead(true);
 
             await capture.Completed.Task.WaitAsync(TimeSpan.FromSeconds(10), token);
         }
@@ -139,18 +139,18 @@ public class DatagramScatteringReadSourceTest
             var sender = await NewBootstrap(loop, allocator, new Discard()).BindAsync(new IPEndPoint(IPAddress.Loopback, 0), token);
             var bytes = new byte[packetSize];
             Random.Shared.NextBytes(bytes);
-            var capture = new Capture(sender.LocalAddress, 1, bytes);
+            var capture = new Capture(sender.LocalAddress(), 1, bytes);
             var receiver = await NewBootstrap(loop, allocator, capture)
                 .Option(ChannelOption.RECVBUF_ALLOCATOR, new AdaptiveRecvByteBufAllocator(1400, 1400, 64 * 1024))
                 .BindAsync(new IPEndPoint(IPAddress.Loopback, 0), token);
 
             if (connected)
             {
-                await receiver.ConnectAsync(sender.LocalAddress, cancellationToken: token);
+                await receiver.ConnectAsync(sender.LocalAddress(), cancellationToken: token);
             }
 
             await sender.WriteAndFlushAsync(new DatagramPacket(allocator.DirectBuffer().WriteBytes(bytes),
-                (IPEndPoint)receiver.LocalAddress), token);
+                (IPEndPoint)receiver.LocalAddress()), token);
 
             await capture.Completed.Task.WaitAsync(TimeSpan.FromSeconds(10), token);
         }
@@ -182,19 +182,19 @@ public class DatagramScatteringReadSourceTest
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, DatagramPacket packet)
         {
-            Assert.Equal(sender, packet.Sender);
+            Assert.Equal(sender, packet.Sender());
 
             if (bytes == null)
             {
                 // Each packet contains a long which represent the write iteration.
-                Assert.Equal(8, packet.Content.ReadableBytes);
-                Assert.Equal((long)_received, packet.Content.ReadLong());
+                Assert.Equal(8, packet.Content().ReadableBytes());
+                Assert.Equal((long)_received, packet.Content().ReadLong());
             }
             else
             {
-                Assert.Equal(bytes.Length, packet.Content.ReadableBytes);
+                Assert.Equal(bytes.Length, packet.Content().ReadableBytes());
                 var received = new byte[bytes.Length];
-                packet.Content.ReadBytes(received);
+                packet.Content().ReadBytes(received);
                 Assert.Equal(bytes, received);
             }
 

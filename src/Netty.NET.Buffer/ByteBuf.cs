@@ -389,6 +389,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     }
 
     private int _readerIndexValue, _writerIndexValue, _markedReaderIndexValue, _markedWriterIndexValue;
+    private readonly int _maxCapacity;
     private readonly ByteBuf _indexOwner;
     private ref int _readerIndex => ref (_indexOwner ?? this)._readerIndexValue;
     private ref int _writerIndex => ref (_indexOwner ?? this)._writerIndexValue;
@@ -399,7 +400,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     {
         ArgumentOutOfRangeException.ThrowIfNegative(maxCapacity);
 
-        MaxCapacity = maxCapacity;
+        _maxCapacity = maxCapacity;
     }
 
     /**
@@ -410,7 +411,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
      * and {@link ByteBufUtil#writeUtf8(ByteBuf, CharSequence)}.
      */
     private protected ByteBuf(ByteBuf indexOwner)
-        : this(indexOwner?.MaxCapacity ?? throw new ArgumentNullException(nameof(indexOwner)))
+        : this(indexOwner?.MaxCapacity() ?? throw new ArgumentNullException(nameof(indexOwner)))
     {
         _indexOwner = indexOwner._indexOwner ?? indexOwner;
     }
@@ -438,28 +439,37 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
 
         return AcquireReadLease();
     }
+
     /**
-         * Returns the number of bytes (octets) this buffer can contain.
-         */
+     * Returns the number of bytes (octets) this buffer can contain.
+     */
+    public abstract int Capacity();
+
     /**
-         * Adjusts the capacity of this buffer.  If the {@code newCapacity} is less than the current
-         * capacity, the content of this buffer is truncated.  If the {@code newCapacity} is greater
-         * than the current capacity, the buffer is appended with unspecified data whose length is
-         * {@code (newCapacity - currentCapacity)}.
-         *
-         * @throws IllegalArgumentException if the {@code newCapacity} is greater than {@link #maxCapacity()}
-         */
-    public abstract int Capacity { get; set; }
+     * Adjusts the capacity of this buffer.  If the {@code newCapacity} is less than the current
+     * capacity, the content of this buffer is truncated.  If the {@code newCapacity} is greater
+     * than the current capacity, the buffer is appended with unspecified data whose length is
+     * {@code (newCapacity - currentCapacity)}.
+     *
+     * @throws IllegalArgumentException if the {@code newCapacity} is greater than {@link #maxCapacity()}
+     */
+    public abstract ByteBuf Capacity(int value);
+
     /**
          * Returns the maximum allowed capacity of this buffer. This value provides an upper
          * bound on {@link #capacity()}.
          */
-    public int MaxCapacity { get; }
+    public int MaxCapacity()
+    {
+        return _maxCapacity;
+    }
+
     /**
          * Returns {@code true} if and only if this buffer is backed by an
          * NIO direct buffer.
          */
-    public abstract bool IsDirect { get; }
+    public abstract bool IsDirect();
+
     /**
      * Returns {@code true} if this {@link ByteBuf} implementation is backed by a single memory region.
      * Composite buffer implementations must return false even if they currently hold &le; 1 components.
@@ -469,7 +479,11 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
      * This method will return {@code false} by default, and a {@code false} return value does not necessarily
      * mean that the implementation is composite or that it is <i>not</i> backed by a single memory region.
      */
-    public virtual bool IsContiguous => false;
+    public virtual bool IsContiguous()
+    {
+        return false;
+    }
+
     /**
          * Return the underlying buffer instance if this buffer is a wrapper of another buffer.
          *
@@ -479,7 +493,9 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     {
         return null;
     }
-    public abstract int RefCnt { get; }
+
+    public abstract int RefCnt();
+
     public abstract ByteBuf Retain(int increment = 1);
 
     public abstract bool Release(int decrement = 1);
@@ -522,58 +538,76 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     /**
          * Returns the {@code readerIndex} of this buffer.
          */
-    public int ReaderIndex
+    public int ReaderIndex()
     {
-        get => _readerIndex;
-        /**
-             * Sets the {@code readerIndex} of this buffer.
-             *
-             * @throws IndexOutOfBoundsException
-             *         if the specified {@code readerIndex} is
-             *            less than {@code 0} or
-             *            greater than {@code this.writerIndex}
-             */
-        set
-        {
-            CheckIndices(value, _writerIndex);
-            _readerIndex = value;
-        }
+        return _readerIndex;
     }
+
+    /**
+         * Sets the {@code readerIndex} of this buffer.
+         *
+         * @throws IndexOutOfBoundsException
+         *         if the specified {@code readerIndex} is
+         *            less than {@code 0} or
+         *            greater than {@code this.writerIndex}
+         */
+    public ByteBuf ReaderIndex(int value)
+    {
+        CheckIndices(value, _writerIndex);
+        _readerIndex = value;
+        return this;
+    }
+
     /**
          * Returns the {@code writerIndex} of this buffer.
          */
-    public int WriterIndex
+    public int WriterIndex()
     {
-        get => _writerIndex;
-        /**
-             * Sets the {@code writerIndex} of this buffer.
-             *
-             * @throws IndexOutOfBoundsException
-             *         if the specified {@code writerIndex} is
-             *            less than {@code this.readerIndex} or
-             *            greater than {@code this.capacity}
-             */
-        set
-        {
-            CheckIndices(_readerIndex, value);
-            _writerIndex = value;
-        }
+        return _writerIndex;
     }
+
+    /**
+         * Sets the {@code writerIndex} of this buffer.
+         *
+         * @throws IndexOutOfBoundsException
+         *         if the specified {@code writerIndex} is
+         *            less than {@code this.readerIndex} or
+         *            greater than {@code this.capacity}
+         */
+    public ByteBuf WriterIndex(int value)
+    {
+        CheckIndices(_readerIndex, value);
+        _writerIndex = value;
+        return this;
+    }
+
     /**
          * Returns the number of readable bytes which is equal to
          * {@code (this.writerIndex - this.readerIndex)}.
          */
-    public int ReadableBytes => _writerIndex - _readerIndex;
+    public int ReadableBytes()
+    {
+        return _writerIndex - _readerIndex;
+    }
+
     /**
          * Returns the number of writable bytes which is equal to
          * {@code (this.capacity - this.writerIndex)}.
          */
-    public int WritableBytes => Capacity - _writerIndex;
+    public int WritableBytes()
+    {
+        return Capacity() - _writerIndex;
+    }
+
     /**
          * Returns the maximum possible number of writable bytes, which is equal to
          * {@code (this.maxCapacity - this.writerIndex)}.
          */
-    public int MaxWritableBytes => MaxCapacity - _writerIndex;
+    public int MaxWritableBytes()
+    {
+        return MaxCapacity() - _writerIndex;
+    }
+
     /**
      * Returns the maximum number of bytes which can be written for certain without involving
      * an internal reallocation or data-copy. The returned value will be &ge; {@link #writableBytes()}
@@ -581,7 +615,11 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
      */
     /// <remarks>This is a storage-capacity hint, not permission to write to a read-only buffer.
     /// Current unpooled owners/views reserve no extra hidden capacity. Transparent wrappers delegate this hint.</remarks>
-    public virtual int MaxFastWritableBytes => WritableBytes;
+    public virtual int MaxFastWritableBytes()
+    {
+        return WritableBytes();
+    }
+
     /**
          * Returns {@code true}
          * if and only if {@code (this.writerIndex - this.readerIndex)} is greater
@@ -600,7 +638,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     /// The shared empty sentinel always returns false.</remarks>
     public virtual bool IsReadable(int size)
     {
-        return ReadableBytes >= size;
+        return ReadableBytes() >= size;
     }
 
     /**
@@ -610,12 +648,12 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          */
     public bool IsWritable()
     {
-        return !IsReadOnly && Capacity > _writerIndex;
+        return !IsReadOnly() && Capacity() > _writerIndex;
     }
 
     private void CheckIndices(int reader, int writer)
     {
-        if (reader < 0 || reader > writer || writer > Capacity)
+        if (reader < 0 || reader > writer || writer > Capacity())
         {
             throw new ArgumentOutOfRangeException(nameof(reader), "Expected 0 <= reader <= writer <= capacity.");
         }
@@ -729,7 +767,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          */
     public ByteBuf ResetReaderIndex()
     {
-        ReaderIndex = _markedReaderIndex;
+        ReaderIndex(_markedReaderIndex);
         return this;
     }
 
@@ -743,7 +781,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          */
     public ByteBuf ResetWriterIndex()
     {
-        WriterIndex = _markedWriterIndex;
+        WriterIndex(_markedWriterIndex);
         return this;
     }
 
@@ -767,7 +805,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
 
         if (_readerIndex != _writerIndex)
         {
-            SetBytes(0, this, _readerIndex, ReadableBytes);
+            SetBytes(0, this, _readerIndex, ReadableBytes());
         }
 
         _writerIndex -= consumed;
@@ -792,7 +830,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
             AdjustMarkers(_readerIndex);
             _readerIndex = _writerIndex = 0;
         }
-        else if (_readerIndex > 0 && _readerIndex >= (Capacity >>> 1))
+        else if (_readerIndex > 0 && _readerIndex >= (Capacity() >>> 1))
         {
             // Preserve AbstractByteBuf's setBytes hook; discardReadBytes is an independent virtual operation.
             SetBytes(0, this, _readerIndex, _writerIndex - _readerIndex);
@@ -853,21 +891,21 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     {
         EnsureCanWrite();
         // using non-short-circuit & to reduce branching - this is a hot path and targetCapacity should rarely overflow
-        if (minimumWritableBytes <= WritableBytes)
+        if (minimumWritableBytes <= WritableBytes())
         {
             return;
         }
-        if (minimumWritableBytes > MaxCapacity - _writerIndex)
+        if (minimumWritableBytes > MaxCapacity() - _writerIndex)
         {
             throw new ArgumentOutOfRangeException(nameof(minimumWritableBytes));
         }
 
         // Normalize the target capacity to the power of 2.
-        int fastWritable = MaxFastWritableBytes;
+        int fastWritable = MaxFastWritableBytes();
         int newCapacity = fastWritable >= minimumWritableBytes ? _writerIndex + fastWritable
-            : Alloc().CalculateNewCapacity(_writerIndex + minimumWritableBytes, MaxCapacity);
+            : Alloc().CalculateNewCapacity(_writerIndex + minimumWritableBytes, MaxCapacity());
         // Adjust to the new capacity.
-        Capacity = newCapacity;
+        Capacity(newCapacity);
     }
 
     /**
@@ -893,31 +931,31 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     {
         EnsureAccessible();
         ArgumentOutOfRangeException.ThrowIfNegative(minimumWritableBytes);
-        if (IsReadOnly)
+        if (IsReadOnly())
         {
             return 1;
         }
-        if (minimumWritableBytes <= WritableBytes)
+        if (minimumWritableBytes <= WritableBytes())
         {
             return 0;
         }
 
-        if (minimumWritableBytes > MaxCapacity - _writerIndex)
+        if (minimumWritableBytes > MaxCapacity() - _writerIndex)
         {
-            if (!force || Capacity == MaxCapacity)
+            if (!force || Capacity() == MaxCapacity())
             {
                 return 1;
             }
 
-            Capacity = MaxCapacity;
+            Capacity(MaxCapacity());
             return 3;
         }
 
-        int fastWritable = MaxFastWritableBytes;
+        int fastWritable = MaxFastWritableBytes();
         int newCapacity = fastWritable >= minimumWritableBytes ? _writerIndex + fastWritable
-            : Alloc().CalculateNewCapacity(_writerIndex + minimumWritableBytes, MaxCapacity);
+            : Alloc().CalculateNewCapacity(_writerIndex + minimumWritableBytes, MaxCapacity());
         // Adjust to the new capacity.
-        Capacity = newCapacity;
+        Capacity(newCapacity);
         return 2;
     }
 
@@ -961,7 +999,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     // CLR range/lifetime checks stay enabled; JVM opt-out properties are not applied.
     protected void EnsureAccessible()
     {
-        if (RefCnt == 0)
+        if (RefCnt() == 0)
         {
             throw new IllegalReferenceCountException(0);
         }
@@ -970,7 +1008,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     protected void CheckNewCapacity(int capacity)
     {
         EnsureAccessible();
-        if (capacity < 0 || capacity > MaxCapacity)
+        if (capacity < 0 || capacity > MaxCapacity())
         {
             throw new ArgumentOutOfRangeException(nameof(capacity));
         }
@@ -985,7 +1023,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     {
         ArgumentOutOfRangeException.ThrowIfNegative(length);
         EnsureAccessible();
-        if (length > ReadableBytes)
+        if (length > ReadableBytes())
         {
             throw new ArgumentOutOfRangeException(nameof(length));
         }
@@ -999,7 +1037,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
      * This is a simplified version of MathUtil.isOutOfBounds that does not check for capacity negative values.
      */
         // keep these as branches since would make it easier to be constant-folded
-        if (index < 0 || length < 0 || index > Capacity - length)
+        if (index < 0 || length < 0 || index > Capacity() - length)
         {
             throw new ArgumentOutOfRangeException(nameof(index));
         }
@@ -1022,7 +1060,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     {
         return AsMemory(index, length).Span;
     }
-    public ReadOnlyMemory<byte> ReadableMemory => AsReadOnlyMemory(_readerIndex, ReadableBytes);
+    public ReadOnlyMemory<byte> ReadableMemory => AsReadOnlyMemory(_readerIndex, ReadableBytes());
 
     /**
          * Gets a byte at the specified absolute {@code index} in this buffer.
@@ -2340,14 +2378,14 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     public virtual ByteBuf ReadBytes(ByteBuf destination, int length)
     {
         ArgumentNullException.ThrowIfNull(destination);
-        if (length > destination.WritableBytes)
+        if (length > destination.WritableBytes())
         {
             throw new ArgumentOutOfRangeException(nameof(length));
         }
 
         // The indexed overload owns source validation/copying and advances this reader.
-        ReadBytes(destination, destination.WriterIndex, length);
-        destination.WriterIndex += length;
+        ReadBytes(destination, destination.WriterIndex(), length);
+        destination.WriterIndex(destination.WriterIndex() + length);
         return this;
     }
 
@@ -2371,8 +2409,8 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         source.CheckReadableBytes(length);
 
         // Commit the source cursor only after the indexed virtual write succeeds.
-        WriteBytes(source, source.ReaderIndex, length);
-        source.ReaderIndex += length;
+        WriteBytes(source, source.ReaderIndex(), length);
+        source.ReaderIndex(source.ReaderIndex() + length);
         return this;
     }
 
@@ -2427,7 +2465,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          */
     public virtual ByteBuf Copy()
     {
-        return Copy(_readerIndex, ReadableBytes);
+        return Copy(_readerIndex, ReadableBytes());
     }
 
     /**
@@ -2440,12 +2478,12 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     {
         CheckIndex(index, length);
 
-        ByteBuf result = Alloc().HeapBuffer(length, MaxCapacity);
+        ByteBuf result = Alloc().HeapBuffer(length, MaxCapacity());
 
         try
         {
             result.SetBytes(0, this, index, length);
-            result.WriterIndex = length;
+            result.WriterIndex(length);
             return result;
         }
         catch
@@ -2477,7 +2515,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
             return Unpooled.EmptyBuffer;
         }
 
-        ByteBuf result = Alloc().Buffer(length, MaxCapacity);
+        ByteBuf result = Alloc().Buffer(length, MaxCapacity());
 
         try
         {
@@ -2506,7 +2544,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          */
     public virtual ByteBuf Slice()
     {
-        return Slice(_readerIndex, ReadableBytes);
+        return Slice(_readerIndex, ReadableBytes());
     }
 
     /**
@@ -2645,7 +2683,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         return result;
     }
 
-    private protected virtual int DiagnosticMaxCapacity => MaxCapacity;
+    private protected virtual int DiagnosticMaxCapacity => MaxCapacity();
     /**
      * Returns the string representation of this buffer.  This method does not
      * necessarily return the whole content of the buffer but returns
@@ -2655,12 +2693,12 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     public override string ToString()
     {
         string name = StringUtil.SimpleClassName(this);
-        if (RefCnt == 0)
+        if (RefCnt() == 0)
         {
             return name + "(freed)";
         }
 
-        string result = FormattableString.Invariant($"{name}(ridx: {_readerIndex}, widx: {_writerIndex}, cap: {Capacity}");
+        string result = FormattableString.Invariant($"{name}(ridx: {_readerIndex}, widx: {_writerIndex}, cap: {Capacity()}");
         int maximum = DiagnosticMaxCapacity;
         if (maximum != int.MaxValue)
         {
@@ -2924,7 +2962,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     {
         EnsureCanWrite();
         CheckFileTransfer(source, position, length);
-        if (length > MaxWritableBytes)
+        if (length > MaxWritableBytes())
         {
             throw new ArgumentOutOfRangeException(nameof(length));
         }
@@ -2960,7 +2998,10 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     /**
          * Returns {@code true} if and only if this buffer is read-only.
          */
-    public virtual bool IsReadOnly => false;
+    public virtual bool IsReadOnly()
+    {
+        return false;
+    }
 
     // Original deprecated Java factory documentation; AsReadOnly is the supported CLR entry point.
     /**
@@ -2981,7 +3022,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
 
         // We can only use ReadOnlyAbstractByteBuf if we either have nothing to unwrap or the unwrapped buffer is of
         // type AbstractByteBuf. Otherwise we will produce a CCE later.
-        return IsReadOnly ? this : new ReadOnlyByteBuf(this);
+        return IsReadOnly() ? this : new ReadOnlyByteBuf(this);
     }
 
     /**
@@ -2993,7 +3034,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     /// Read-only buffers and the shared empty sentinel always return false.</remarks>
     public virtual bool IsWritable(int size)
     {
-        return !IsReadOnly && size <= WritableBytes;
+        return !IsReadOnly() && size <= WritableBytes();
     }
 
     /**
@@ -3030,7 +3071,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     protected internal void EnsureCanWrite()
     {
         EnsureAccessible();
-        if (IsReadOnly)
+        if (IsReadOnly())
         {
             throw new NotSupportedException("The buffer is read-only.");
         }
@@ -3114,7 +3155,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
 
         return GetReadOnlySequenceCore(index, length);
     }
-    public ReadOnlySequence<byte> ReadableSequence => AsReadOnlySequence(ReaderIndex, ReadableBytes);
+    public ReadOnlySequence<byte> ReadableSequence => AsReadOnlySequence(ReaderIndex(), ReadableBytes());
 
     internal virtual BufferMemoryLease AcquireReadLease()
     {
@@ -3483,7 +3524,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         EnsureCanWrite();
         ArgumentNullException.ThrowIfNull(source);
         ArgumentOutOfRangeException.ThrowIfNegative(length);
-        if (length > MaxWritableBytes)
+        if (length > MaxWritableBytes())
         {
             throw new ArgumentOutOfRangeException(nameof(length));
         }
@@ -3770,7 +3811,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         EnsureCanWrite();
         ArgumentNullException.ThrowIfNull(source);
         ArgumentOutOfRangeException.ThrowIfNegative(length);
-        if (length > MaxWritableBytes)
+        if (length > MaxWritableBytes())
         {
             throw new ArgumentOutOfRangeException(nameof(length));
         }
@@ -3796,7 +3837,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     /// <summary>Decodes readable bytes using the caller's encoding and fallback policy.</summary>
     public virtual string ToString(Encoding charset)
     {
-        return ToString(_readerIndex, ReadableBytes, charset);
+        return ToString(_readerIndex, ReadableBytes(), charset);
     }
 
     /**
@@ -3966,7 +4007,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         if (fromIndex <= toIndex)
         {
             fromIndex = Math.Max(fromIndex, 0);
-            if (fromIndex >= toIndex || Capacity == 0)
+            if (fromIndex >= toIndex || Capacity() == 0)
             {
                 return -1;
             }
@@ -3992,7 +4033,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
             return found < 0 ? -1 : fromIndex + found;
         }
 
-        fromIndex = Math.Min(fromIndex, Capacity);
+        fromIndex = Math.Min(fromIndex, Capacity());
         if (fromIndex <= 0)
         {
             return -1; // fromIndex is the exclusive upper bound.
@@ -4032,7 +4073,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          */
     public virtual int BytesBefore(byte value)
     {
-        return BytesBefore(_readerIndex, ReadableBytes, value);
+        return BytesBefore(_readerIndex, ReadableBytes(), value);
     }
 
     /**
@@ -4087,7 +4128,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     public virtual int ForEachByte(Func<byte, bool> processor)
     {
         ArgumentNullException.ThrowIfNull(processor);
-        CheckIndex(_readerIndex, ReadableBytes);
+        CheckIndex(_readerIndex, ReadableBytes());
 
         return ForEachByteAscending(_readerIndex, _writerIndex, processor);
     }
@@ -4141,7 +4182,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     public virtual int ForEachByteDesc(Func<byte, bool> processor)
     {
         ArgumentNullException.ThrowIfNull(processor);
-        CheckIndex(_readerIndex, ReadableBytes);
+        CheckIndex(_readerIndex, ReadableBytes());
 
         return ForEachByteDescending(_writerIndex - 1, _readerIndex, processor);
     }
@@ -4198,7 +4239,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         ArgumentNullException.ThrowIfNull(destination);
         destination.EnsureAccessible();
 
-        GetBytes(index, destination, destination.WritableBytes);
+        GetBytes(index, destination, destination.WritableBytes());
         return this;
     }
 
@@ -4224,8 +4265,8 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     {
         ArgumentNullException.ThrowIfNull(destination);
 
-        GetBytes(index, destination, destination.WriterIndex, length);
-        destination.WriterIndex += length;
+        GetBytes(index, destination, destination.WriterIndex(), length);
+        destination.WriterIndex(destination.WriterIndex() + length);
         return this;
     }
 
@@ -4249,7 +4290,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        SetBytes(index, source, source.ReadableBytes);
+        SetBytes(index, source, source.ReadableBytes());
         return this;
     }
 
@@ -4278,8 +4319,8 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         CheckIndex(index, length);
         source.CheckReadableBytes(length);
 
-        SetBytes(index, source, source.ReaderIndex, length);
-        source.ReaderIndex += length;
+        SetBytes(index, source, source.ReaderIndex(), length);
+        source.ReaderIndex(source.ReaderIndex() + length);
         return this;
     }
 
@@ -4302,7 +4343,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
         ArgumentNullException.ThrowIfNull(destination);
         destination.EnsureAccessible();
 
-        ReadBytes(destination, destination.WritableBytes);
+        ReadBytes(destination, destination.WritableBytes());
         return this;
     }
 
@@ -4347,7 +4388,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        WriteBytes(source, source.ReadableBytes);
+        WriteBytes(source, source.ReadableBytes());
         return this;
     }
 

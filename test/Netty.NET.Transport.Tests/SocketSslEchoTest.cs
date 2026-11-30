@@ -231,14 +231,14 @@ public class SocketSslEchoTest : AbstractSocketTest
             serverSslHandler = serverCtx.NewHandler(sch.Alloc());
             serverSslHandler.SetHandshakeTimeoutMillis(0);
 
-            sch.Pipeline.AddLast("ssl", serverSslHandler);
+            sch.Pipeline().AddLast("ssl", serverSslHandler);
 
             if (useChunkedWriteHandler)
             {
-                sch.Pipeline.AddLast(new ChunkedWriteHandler());
+                sch.Pipeline().AddLast(new ChunkedWriteHandler());
             }
 
-            sch.Pipeline.AddLast("serverHandler", serverHandler);
+            sch.Pipeline().AddLast("serverHandler", serverHandler);
         }));
 
         // CountDownLatch(1) is a TaskCompletionSource: countDown() is TrySetResult(), which returns false instead of
@@ -252,21 +252,21 @@ public class SocketSslEchoTest : AbstractSocketTest
             clientSslHandler = clientCtx.NewHandler(sch.Alloc());
             clientSslHandler.SetHandshakeTimeoutMillis(0);
 
-            sch.Pipeline.AddLast("ssl", clientSslHandler);
+            sch.Pipeline().AddLast("ssl", clientSslHandler);
 
             if (useChunkedWriteHandler)
             {
-                sch.Pipeline.AddLast(new ChunkedWriteHandler());
+                sch.Pipeline().AddLast(new ChunkedWriteHandler());
             }
 
-            sch.Pipeline.AddLast("clientHandler", clientHandler);
-            sch.Pipeline.AddLast(new HandshakeEventLatchHandler(clientHandshakeEventLatch));
+            sch.Pipeline().AddLast("clientHandler", clientHandler);
+            sch.Pipeline().AddLast(new HandshakeEventLatchHandler(clientHandshakeEventLatch));
         }));
 
         IChannel sc = await sb.BindAsync();
-        await cb.ConnectAsync(sc.LocalAddress);
+        await cb.ConnectAsync(sc.LocalAddress());
 
-        Task<IChannel> clientHandshakeFuture = clientSslHandler.HandshakeTask;
+        Task<IChannel> clientHandshakeFuture = clientSslHandler.HandshakeTask();
 
         // Wait for the handshake to complete before we flush anything. SslHandler should flush non-application data.
         await clientHandshakeFuture;
@@ -538,14 +538,14 @@ public class SocketSslEchoTest : AbstractSocketTest
             if (!outer.autoRead)
             {
                 // ctx.Read() hands the read to the event loop when called from another thread, as in Java.
-                _ = ctx.Pipeline.Get<SslHandler>().HandshakeTask.ContinueWith(future => ctx.Read(),
+                _ = ctx.Pipeline().Get<SslHandler>().HandshakeTask().ContinueWith(future => ctx.Read(),
                         TaskScheduler.Default);
             }
         }
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf @in)
         {
-            byte[] actual = new byte[@in.ReadableBytes];
+            byte[] actual = new byte[@in.ReadableBytes()];
             @in.ReadBytes(actual);
 
             int lastIdx = recvCounter.Get();
@@ -587,7 +587,7 @@ public class SocketSslEchoTest : AbstractSocketTest
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf @in)
         {
-            byte[] actual = new byte[@in.ReadableBytes];
+            byte[] actual = new byte[@in.ReadableBytes()];
             @in.ReadBytes(actual);
 
             int lastIdx = recvCounter.Get();
@@ -613,9 +613,9 @@ public class SocketSslEchoTest : AbstractSocketTest
                 recvCounter.Get() > data.Length / 2 && renegoFuture == null)
             {
 
-                SslHandler sslHandler = ctx.Pipeline.Get<SslHandler>();
+                SslHandler sslHandler = ctx.Pipeline().Get<SslHandler>();
 
-                Task<IChannel> hf = sslHandler.HandshakeTask;
+                Task<IChannel> hf = sslHandler.HandshakeTask();
                 Assert.True(hf.IsCompleted);
 
                 // CLR: sslHandler.engine().setEnabledCipherSuites(new String[] { renegotiation.cipherSuite }) has no
@@ -625,7 +625,7 @@ public class SocketSslEchoTest : AbstractSocketTest
                 outer.LogStats("SERVER RENEGOTIATES");
                 renegoFuture = sslHandler.RenegotiateAsync();
                 Assert.NotSame(renegoFuture, hf);
-                Assert.Same(renegoFuture, sslHandler.HandshakeTask);
+                Assert.Same(renegoFuture, sslHandler.HandshakeTask());
                 Assert.False(renegoFuture.IsCompleted);
             }
         }

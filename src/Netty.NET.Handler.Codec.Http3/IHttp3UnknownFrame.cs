@@ -40,6 +40,6 @@ public interface IHttp3UnknownFrame :
      */
     long Length()
     {
-        return Content.ReadableBytes;
+        return Content().ReadableBytes();
     }
 }

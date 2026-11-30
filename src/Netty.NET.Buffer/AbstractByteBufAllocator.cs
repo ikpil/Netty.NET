@@ -145,7 +145,7 @@ public abstract class AbstractByteBufAllocator : IByteBufAllocator
         return ToLeakAwareBuffer(new CompositeByteBuf(this, true, maxNumComponents));
     }
 
-    public abstract bool IsDirectBufferPooled { get; }
+    public abstract bool IsDirectBufferPooled();
 
     // 4 MiB page
     public virtual int CalculateNewCapacity(int minimumNewCapacity, int maxCapacity)

@@ -62,7 +62,7 @@ public class SpdyFrameCodecTest
         Assert.NotNull(frame);
         Assert.Equal(200, frame.FrameType());
         Assert.Equal((byte) 13, frame.Flags());
-        ByteBuf data = frame.Content;
+        ByteBuf data = frame.Content();
         Assert.Equal("Hello, world!", data.ToString(Encoding.UTF8));
         data.Release();
     }
@@ -82,7 +82,7 @@ public class SpdyFrameCodecTest
         Assert.NotNull(frame);
         Assert.Equal(200, frame.FrameType());
         Assert.Equal((byte) 13, frame.Flags());
-        ByteBuf data = frame.Content;
+        ByteBuf data = frame.Content();
         Assert.Equal("Hello, world!", data.ToString(Encoding.UTF8));
         data.Release();
     }

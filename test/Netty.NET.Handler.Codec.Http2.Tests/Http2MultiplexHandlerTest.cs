@@ -61,13 +61,13 @@ public class Http2MultiplexHandlerTest : Http2MultiplexTest<Http2FrameCodec>
     {
         LastInboundHandler inboundHandler = new LastInboundHandler();
         IHttp2StreamChannel channel = NewInboundStream(3, false, inboundHandler);
-        Assert.True(channel.IsActive);
+        Assert.True(channel.IsActive());
         AuthenticationException sslException = new AuthenticationException("foo");
         Exception testExc = new Exception(ThrowableUtil.ThrowableToString(sslException), sslException);
-        channel.Parent.Pipeline.AddLast(new TestExceptionFilter(testExc, false));
-        channel.Parent.Pipeline.FireExceptionCaught(testExc);
+        channel.Parent().Pipeline().AddLast(new TestExceptionFilter(testExc, false));
+        channel.Parent().Pipeline().FireExceptionCaught(testExc);
 
-        Assert.True(channel.IsActive);
+        Assert.True(channel.IsActive());
         Exception exc = Assert.ThrowsAny<Exception>(() => inboundHandler.CheckException());
         Assert.Equal(testExc, exc);
     }
@@ -77,12 +77,12 @@ public class Http2MultiplexHandlerTest : Http2MultiplexTest<Http2FrameCodec>
     {
         LastInboundHandler inboundHandler = new LastInboundHandler();
         IHttp2StreamChannel channel = NewInboundStream(3, false, inboundHandler);
-        Assert.True(channel.IsActive);
+        Assert.True(channel.IsActive());
         Exception testExc = new Exception("xyz");
-        channel.Parent.Pipeline.AddLast(new TestExceptionFilter(testExc, true));
-        channel.Parent.Pipeline.FireExceptionCaught(testExc);
+        channel.Parent().Pipeline().AddLast(new TestExceptionFilter(testExc, true));
+        channel.Parent().Pipeline().FireExceptionCaught(testExc);
 
-        Assert.True(channel.IsActive);
+        Assert.True(channel.IsActive());
         Exception exc = Assert.ThrowsAny<Exception>(() => inboundHandler.CheckException());
         Assert.Equal(testExc, exc);
     }
@@ -106,7 +106,7 @@ public class Http2MultiplexHandlerTest : Http2MultiplexTest<Http2FrameCodec>
             }
             else if (forward)
             {
-                ctx.Pipeline.FireExceptionCaught(new Http2MultiplexActiveStreamsException(cause));
+                ctx.Pipeline().FireExceptionCaught(new Http2MultiplexActiveStreamsException(cause));
             }
         }
     }
@@ -123,14 +123,14 @@ public class Http2MultiplexHandlerTest : Http2MultiplexTest<Http2FrameCodec>
             IHttp2StreamChannel childChannel = await new Http2StreamChannelBootstrap(parent)
                     .Handler(new InactiveCounter(inactive)).OpenAsync();
             // No HEADERS frame was written yet, so the stream is not known to the connection.
-            Assert.True(childChannel.IsActive);
+            Assert.True(childChannel.IsActive());
             Assert.Equal(State.IDLE, childChannel.Stream().State());
 
             _ = parent.CloseAsync(TestContext.Current.CancellationToken);
             parent.RunPendingTasks();
 
-            Assert.False(childChannel.IsOpen);
-            Assert.True(childChannel.CloseFuture.IsCompleted);
+            Assert.False(childChannel.IsOpen());
+            Assert.True(childChannel.CloseFuture().IsCompleted);
             Assert.Equal(1, inactive.Get());
         }
         finally

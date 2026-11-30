@@ -84,11 +84,11 @@ public class AutobahnServerHandler : ChannelInboundHandlerAdapter
         handshaker = wsFactory.NewHandshaker(req);
         if (handshaker == null)
         {
-            _ = WebSocketServerHandshakerFactory.SendUnsupportedVersionResponseAsync(ctx.Channel);
+            _ = WebSocketServerHandshakerFactory.SendUnsupportedVersionResponseAsync(ctx.Channel());
         }
         else
         {
-            _ = handshaker.HandshakeAsync(ctx.Channel, req);
+            _ = handshaker.HandshakeAsync(ctx.Channel(), req);
         }
     }
 
@@ -97,7 +97,7 @@ public class AutobahnServerHandler : ChannelInboundHandlerAdapter
         if (logger.IsDebugEnabled())
         {
             logger.Debug(string.Format(CultureInfo.InvariantCulture,
-                    "Channel {0} received {1}", ctx.Channel.GetHashCode(), StringUtil.SimpleClassName(frame)));
+                    "Channel {0} received {1}", ctx.Channel().GetHashCode(), StringUtil.SimpleClassName(frame)));
         }
 
         if (frame is CloseWebSocketFrame)
@@ -106,7 +106,7 @@ public class AutobahnServerHandler : ChannelInboundHandlerAdapter
         }
         else if (frame is PingWebSocketFrame)
         {
-            _ = ctx.WriteAsync(new PongWebSocketFrame(frame.IsFinalFragment(), frame.Rsv(), frame.Content));
+            _ = ctx.WriteAsync(new PongWebSocketFrame(frame.IsFinalFragment(), frame.Rsv(), frame.Content()));
         }
         else if (frame is TextWebSocketFrame ||
                 frame is BinaryWebSocketFrame ||
@@ -133,19 +133,19 @@ public class AutobahnServerHandler : ChannelInboundHandlerAdapter
         if (res.Status().Code() != 200)
         {
             ByteBuf buf = Unpooled.CopiedBuffer(res.Status().ToString(), Encoding.UTF8);
-            res.Content.WriteBytes(buf);
+            res.Content().WriteBytes(buf);
             buf.Release();
-            SetContentLength(res, res.Content.ReadableBytes);
+            SetContentLength(res, res.Content().ReadableBytes());
         }
 
         // Send the response and close the connection if necessary.
-        IChannel channel = ctx.Channel;
+        IChannel channel = ctx.Channel();
         Task f = channel.WriteAndFlushAsync(res);
 
         if (!IsKeepAlive(req) || res.Status().Code() != 200)
         {
             _ = f.ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
-                    TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop));
+                    TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop()));
         }
     }
 

@@ -69,7 +69,7 @@ public class MqttCodecTest : IDisposable
 
     private void Setup()
     {
-        ctx.Setup(c => c.Channel).Returns(channel.Object);
+        ctx.Setup(c => c.Channel()).Returns(channel.Object);
         ctx.Setup(c => c.Alloc()).Returns(ALLOCATOR);
         ctx.Setup(c => c.FireChannelRead(It.IsAny<object>())).Callback((object msg) =>
         {
@@ -664,7 +664,7 @@ public class MqttCodecTest : IDisposable
     private void VerifyMessageTooLargeException(
         ByteBuf byteBuf, Action<MqttMessage> successfulMessageDecodingChecks)
     {
-        for (int i = 1; i < byteBuf.ReadableBytes; i++)
+        for (int i = 1; i < byteBuf.ReadableBytes(); i++)
         {
             try
             {
@@ -673,14 +673,14 @@ public class MqttCodecTest : IDisposable
                 decoder.ChannelRead(ctx.Object, dup);
 
                 Assert.Equal(1, @out.Count);
-                Assert.Equal(0, dup.ReadableBytes);
+                Assert.Equal(0, dup.ReadableBytes());
                 MqttMessage decodedMessage = (MqttMessage) @out[0];
                 ValidateDecoderExceptionTooLargeMessage(decodedMessage);
             }
             catch (Exception failure)
             {
                 ThrowableUtil.AddSuppressed(failure, new Exception(
-                    "Size limit: " + i + " bytes of " + byteBuf.ReadableBytes));
+                    "Size limit: " + i + " bytes of " + byteBuf.ReadableBytes()));
                 throw;
             }
             finally
@@ -690,10 +690,10 @@ public class MqttCodecTest : IDisposable
         }
 
         // Boundary check
-        MqttDecoder boundaryDecoder = new MqttDecoder(byteBuf.ReadableBytes);
+        MqttDecoder boundaryDecoder = new MqttDecoder(byteBuf.ReadableBytes());
         boundaryDecoder.ChannelRead(ctx.Object, byteBuf);
         Assert.Equal(1, @out.Count);
-        Assert.Equal(0, byteBuf.ReadableBytes);
+        Assert.Equal(0, byteBuf.ReadableBytes());
         MqttMessage boundaryDecodedMessage = (MqttMessage) @out[0];
         Assert.True(boundaryDecodedMessage.DecoderResult().IsSuccess());
         successfulMessageDecodingChecks.Invoke(boundaryDecodedMessage);
@@ -754,7 +754,7 @@ public class MqttCodecTest : IDisposable
             ValidateFixedHeaders(message.FixedHeader(), decodedMessage.FixedHeader());
             ValidatePublishVariableHeader(message.VariableHeader(),
                 (MqttPublishVariableHeader) decodedMessage.VariableHeader());
-            ValidatePublishPayload(message.Content, ((MqttPublishMessage) decodedMessage).Content);
+            ValidatePublishPayload(message.Content(), ((MqttPublishMessage) decodedMessage).Content());
         });
     }
 
@@ -898,7 +898,7 @@ public class MqttCodecTest : IDisposable
             ByteBuf properties = ALLOCATOR.Buffer();
             int i = 0;
 
-            while (properties.ReadableBytes < 130)
+            while (properties.ReadableBytes() < 130)
             {
                 properties.WriteByte(USER_PROPERTY);
                 WriteMqttUtf8String(properties, "key" + i);
@@ -908,7 +908,7 @@ public class MqttCodecTest : IDisposable
 
             properties.WriteByte(PAYLOAD_FORMAT_INDICATOR); // 0x01
             properties.WriteByte(0x01);                      // its single-byte value
-            Assert.True(properties.ReadableBytes >= 128); // 2-byte VBI trigger condition
+            Assert.True(properties.ReadableBytes() >= 128); // 2-byte VBI trigger condition
 
             Assert.True(channel.WriteInbound(NewPublish("topic", properties, expectedPayload)));
 
@@ -952,7 +952,7 @@ public class MqttCodecTest : IDisposable
             properties.WriteByte(USER_PROPERTY);
             WriteMqttUtf8String(properties, "tag");
             WriteMqttUtf8String(properties, "value");
-            Assert.True(properties.ReadableBytes < 128); // single-byte VBI length
+            Assert.True(properties.ReadableBytes() < 128); // single-byte VBI length
 
             Assert.True(channel.WriteInbound(NewPublish("topic", properties, expectedPayload)));
 
@@ -1048,7 +1048,7 @@ public class MqttCodecTest : IDisposable
                 Assert.Equal("xyz",
                     ((MqttProperties.StringProperty) decoded.VariableHeader()
                         .Properties().GetProperty(CONTENT_TYPE)).value);
-                Assert.Equal(0, decoded.Payload().ReadableBytes);
+                Assert.Equal(0, decoded.Payload().ReadableBytes());
             }
             finally
             {
@@ -1075,7 +1075,7 @@ public class MqttCodecTest : IDisposable
 
         ByteBuf connect = ALLOCATOR.Buffer();
         connect.WriteByte(0x10);                   // CONNECT, flags 0
-        WriteVariableByteInteger(connect, variablePart.ReadableBytes);
+        WriteVariableByteInteger(connect, variablePart.ReadableBytes());
         connect.WriteBytes(variablePart);
         variablePart.Release();
         return connect;
@@ -1086,14 +1086,14 @@ public class MqttCodecTest : IDisposable
     {
         ByteBuf variablePart = ALLOCATOR.Buffer();
         WriteMqttUtf8String(variablePart, topic);  // topic name (QoS 0 -> no packet id)
-        WriteVariableByteInteger(variablePart, propertiesContent.ReadableBytes); // property length
+        WriteVariableByteInteger(variablePart, propertiesContent.ReadableBytes()); // property length
         variablePart.WriteBytes(propertiesContent);
         propertiesContent.Release();
         variablePart.WriteBytes(Encoding.UTF8.GetBytes(payload));
 
         ByteBuf publish = ALLOCATOR.Buffer();
         publish.WriteByte(0x30);                    // PUBLISH, DUP=0, QoS=0, RETAIN=0
-        WriteVariableByteInteger(publish, variablePart.ReadableBytes);
+        WriteVariableByteInteger(publish, variablePart.ReadableBytes());
         publish.WriteBytes(variablePart);
         variablePart.Release();
         return publish;
@@ -1311,7 +1311,7 @@ public class MqttCodecTest : IDisposable
         ByteBuf byteBuf = MqttEncoder.DoEncode(ctx.Object, message);
 
         // Fixed header (1 byte) + Remaining Length (0x02) + Packet Identifier (2 bytes) = 4 bytes.
-        Assert.Equal(4, byteBuf.ReadableBytes);
+        Assert.Equal(4, byteBuf.ReadableBytes());
         Assert.Equal(MqttMessageType.UNSUBACK.Value() << 4, byteBuf.GetByte(0) & 0xF0);
         Assert.Equal(2, byteBuf.GetByte(1));
         Assert.Equal(1, byteBuf.GetUnsignedShort(2));

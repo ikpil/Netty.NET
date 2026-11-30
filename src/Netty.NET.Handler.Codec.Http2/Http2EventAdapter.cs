@@ -26,7 +26,7 @@ public class Http2EventAdapter : IHttp2Connection.IListener, IHttp2FrameListener
 {
     public virtual int OnDataRead(IChannelHandlerContext ctx, int streamId, ByteBuf data, int padding, bool endOfStream)
     {
-        return data.ReadableBytes + padding;
+        return data.ReadableBytes() + padding;
     }
 
     public virtual void OnHeadersRead(IChannelHandlerContext ctx, int streamId, IHttp2Headers headers, int padding,

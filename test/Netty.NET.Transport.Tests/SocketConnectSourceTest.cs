@@ -47,8 +47,8 @@ public class SocketConnectSourceTest : AbstractSocketTest
             serverChannel = await sb.ChildHandler(new ChannelInboundHandlerAdapter()).BindAsync();
             Channel<Task> futures = Channel.CreateUnbounded<Task>();
             clientChannel = await cb.Handler(new CloseOnUserEventHandler(futures.Writer))
-                    .ConnectAsync(serverChannel.LocalAddress);
-            clientChannel.Pipeline.FireUserEventTriggered("test");
+                    .ConnectAsync(serverChannel.LocalAddress());
+            clientChannel.Pipeline().FireUserEventTriggered("test");
             await clientChannel.CloseAsync();
             await await futures.Reader.ReadAsync();
             clientChannel = null;
@@ -90,12 +90,12 @@ public class SocketConnectSourceTest : AbstractSocketTest
 
             clientChannel = await cb.Handler(new ChannelInboundHandlerAdapter()).RegisterAsync();
 
-            Assert.Null(clientChannel.LocalAddress);
-            Assert.Null(clientChannel.RemoteAddress);
+            Assert.Null(clientChannel.LocalAddress());
+            Assert.Null(clientChannel.RemoteAddress());
 
-            await clientChannel.ConnectAsync(serverChannel.LocalAddress);
-            AssertLocalAddress((IPEndPoint) clientChannel.LocalAddress);
-            Assert.NotNull(clientChannel.RemoteAddress);
+            await clientChannel.ConnectAsync(serverChannel.LocalAddress());
+            AssertLocalAddress((IPEndPoint) clientChannel.LocalAddress());
+            Assert.NotNull(clientChannel.RemoteAddress());
 
             AssertLocalAddress(await localAddressPromise.Task);
         }
@@ -135,7 +135,7 @@ public class SocketConnectSourceTest : AbstractSocketTest
             // Connect and directly close again.
             // A failed Bootstrap connect Task carries no channel, and Bootstrap already closes the channel of a
             // failed connect (Bootstrap.cs).
-            Task<IChannel> connectFuture = cb.ConnectAsync(sc.LocalAddress);
+            Task<IChannel> connectFuture = cb.ConnectAsync(sc.LocalAddress());
             _ = connectFuture.ContinueWith(future =>
             {
                 if (future.IsCompletedSuccessfully)
@@ -205,7 +205,7 @@ public class SocketConnectSourceTest : AbstractSocketTest
             serverBootstrap.ChildOption(ChannelOption.AUTO_READ, true);
             clientBootstrap.Option(ChannelOption.AUTO_READ, true);
             serverBootstrap.ChildHandler(new ActionChannelInitializer<IChannel>(channel =>
-                    channel.Pipeline.AddLast(new EchoServerHandler())));
+                    channel.Pipeline().AddLast(new EchoServerHandler())));
 
             IChannel server = await serverBootstrap.BindAsync();
             try
@@ -231,11 +231,11 @@ public class SocketConnectSourceTest : AbstractSocketTest
             Task followUpWrite = initialWrite.ContinueWith(async completed =>
             {
                 await completed;
-                Assert.True(client.IsActive, "The client must be active when the initial write completes.");
+                Assert.True(client.IsActive(), "The client must be active when the initial write completes.");
                 await client.WriteAndFlushAsync(ByteBufUtil.WriteAscii(client.Alloc(), "[follow-up]"));
             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default).Unwrap();
 
-            await client.ConnectAsync(server.LocalAddress);
+            await client.ConnectAsync(server.LocalAddress());
             client.Flush();
             await followUpWrite.WaitAsync(TestContext.Current.CancellationToken);
             const string expected = "[fastopen][follow-up]";
@@ -262,7 +262,7 @@ public class SocketConnectSourceTest : AbstractSocketTest
         cb.Option(ChannelOption.AUTO_READ, true);
 
         sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
-                ch.Pipeline.AddLast(new EchoServerHandler())));
+                ch.Pipeline().AddLast(new EchoServerHandler())));
 
         IChannel sc = await sb.BindAsync();
         await ConnectAndVerifyDataTransfer(cb, sc, initialDataFactory, expectedInitialData);
@@ -278,7 +278,7 @@ public class SocketConnectSourceTest : AbstractSocketTest
         Task<IChannel> register = cb.RegisterAsync();
         IChannel channel = await register;
         Task write = channel.WriteAsync(initialDataFactory(channel));
-        EndPoint remoteAddress = sc.LocalAddress;
+        EndPoint remoteAddress = sc.LocalAddress();
         Task connectFuture = channel.ConnectAsync(remoteAddress);
         await connectFuture;
         IChannel cc = channel;
@@ -293,7 +293,7 @@ public class SocketConnectSourceTest : AbstractSocketTest
     private static ByteBuf DirectBufferWithReaderIndex(IChannel channel, string prefix, string data)
     {
         ByteBuf buffer = DirectBuffer(channel, prefix + data);
-        buffer.ReaderIndex = Encoding.ASCII.GetBytes(prefix).Length;
+        buffer.ReaderIndex(Encoding.ASCII.GetBytes(prefix).Length);
         return buffer;
     }
 
@@ -307,7 +307,7 @@ public class SocketConnectSourceTest : AbstractSocketTest
             buffer.AddComponent(DirectBuffer(channel, part), true);
         }
 
-        buffer.ReaderIndex = Encoding.ASCII.GetBytes(prefix).Length;
+        buffer.ReaderIndex(Encoding.ASCII.GetBytes(prefix).Length);
         return buffer;
     }
 
@@ -358,7 +358,7 @@ public class SocketConnectSourceTest : AbstractSocketTest
     {
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            localAddressPromise.SetResult((IPEndPoint) ctx.Channel.LocalAddress);
+            localAddressPromise.SetResult((IPEndPoint) ctx.Channel().LocalAddress());
         }
     }
 
@@ -387,7 +387,7 @@ public class SocketConnectSourceTest : AbstractSocketTest
             if (msg is ByteBuf)
             {
                 ByteBuf buf = (ByteBuf) msg;
-                int readableBytes = buf.ReadableBytes;
+                int readableBytes = buf.ReadableBytes();
 
                 lock (streamBuffer)
                 {
@@ -432,7 +432,7 @@ public class SocketConnectSourceTest : AbstractSocketTest
                 ByteBuf buf = (ByteBuf) msg;
                 buffer.WriteBytes(buf);
                 buf.Release();
-                _ = ctx.Channel.WriteAndFlushAsync(buffer);
+                _ = ctx.Channel().WriteAndFlushAsync(buffer);
             }
             else
             {

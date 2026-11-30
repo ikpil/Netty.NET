@@ -52,7 +52,7 @@ public class DefaultChannelGroupTest
     {
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            channels.Add(ctx.Channel);
+            channels.Add(ctx.Channel());
         }
     }
 }

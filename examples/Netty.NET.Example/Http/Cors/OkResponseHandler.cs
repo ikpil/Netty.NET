@@ -33,8 +33,8 @@ public class OkResponseHandler : SimpleChannelInboundHandler<object>
         IFullHttpResponse response = new DefaultFullHttpResponse(
                 HttpVersion.HTTP_1_1, HttpResponseStatus.OK, Unpooled.EmptyBuffer);
         response.Headers().Set("custom-response-header", "Some value");
-        IChannel channel = ctx.Channel;
+        IChannel channel = ctx.Channel();
         _ = ctx.WriteAndFlushAsync(response).ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
-                TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop));
+                TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop()));
     }
 }

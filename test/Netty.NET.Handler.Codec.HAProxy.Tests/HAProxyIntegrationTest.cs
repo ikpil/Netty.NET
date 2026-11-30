@@ -103,8 +103,8 @@ public class HAProxyIntegrationTest
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast(new HAProxyMessageDecoder());
-            ch.Pipeline.AddLast(new MessageHandler(latch, msgHolder));
+            ch.Pipeline().AddLast(new HAProxyMessageDecoder());
+            ch.Pipeline().AddLast(new MessageHandler(latch, msgHolder));
         }
     }
 

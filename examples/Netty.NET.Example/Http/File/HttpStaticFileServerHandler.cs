@@ -199,15 +199,15 @@ public class HttpStaticFileServerHandler : SimpleChannelInboundHandler<IFullHttp
         // Write the content.
         Task sendFileFuture;
         Task lastContentFuture;
-        TransferProgressListener progressListener = new TransferProgressListener(ctx.Channel);
-        IProgress<ChannelWriteProgress> previousObserver = ctx.Channel.Config.WriteProgress;
-        ctx.Channel.Config.WriteProgress = progressListener;
+        TransferProgressListener progressListener = new TransferProgressListener(ctx.Channel());
+        IProgress<ChannelWriteProgress> previousObserver = ctx.Channel().Config().WriteProgress;
+        ctx.Channel().Config().WriteProgress = progressListener;
 
-        if (ctx.Pipeline.Get<SslHandler>() == null)
+        if (ctx.Pipeline().Get<SslHandler>() == null)
         {
             sendFileFuture =
                     ctx.WriteAsync(new DefaultFileRegion(raf, 0, fileLength));
-            ctx.Channel.Config.WriteProgress = previousObserver;
+            ctx.Channel().Config().WriteProgress = previousObserver;
             // Write the end marker.
             lastContentFuture = ctx.WriteAndFlushAsync(ILastHttpContent.EMPTY_LAST_CONTENT);
         }
@@ -215,22 +215,22 @@ public class HttpStaticFileServerHandler : SimpleChannelInboundHandler<IFullHttp
         {
             sendFileFuture =
                     ctx.WriteAsync(new HttpChunkedInput(new ChunkedFile(raf, 0, fileLength, 8192)));
-            ctx.Channel.Config.WriteProgress = previousObserver;
+            ctx.Channel().Config().WriteProgress = previousObserver;
             ctx.Flush();
             // HttpChunkedInput will write the end marker (LastHttpContent) for us.
             lastContentFuture = sendFileFuture;
         }
 
         _ = sendFileFuture.ContinueWith(progressListener.OperationComplete, CancellationToken.None,
-                TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => ctx.Executor));
+                TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => ctx.Executor()));
 
         // Decide whether to close the connection or not.
         if (!keepAlive)
         {
             // Close the connection when the whole content is written out.
-            IChannel channel = ctx.Channel;
+            IChannel channel = ctx.Channel();
             _ = lastContentFuture.ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
-                    TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop));
+                    TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop()));
         }
     }
 
@@ -270,7 +270,7 @@ public class HttpStaticFileServerHandler : SimpleChannelInboundHandler<IFullHttp
     {
         Console.Error.WriteLine(cause);
 
-        if (ctx.Channel.IsActive)
+        if (ctx.Channel().IsActive())
         {
             SendError(ctx, INTERNAL_SERVER_ERROR);
         }
@@ -397,7 +397,7 @@ public class HttpStaticFileServerHandler : SimpleChannelInboundHandler<IFullHttp
     {
         IFullHttpRequest request = this.request;
         bool keepAlive = HttpUtil.IsKeepAlive(request);
-        HttpUtil.SetContentLength(response, response.Content.ReadableBytes);
+        HttpUtil.SetContentLength(response, response.Content().ReadableBytes());
 
         if (!keepAlive)
         {
@@ -415,9 +415,9 @@ public class HttpStaticFileServerHandler : SimpleChannelInboundHandler<IFullHttp
         if (!keepAlive)
         {
             // Close the connection as soon as the response is sent.
-            IChannel channel = ctx.Channel;
+            IChannel channel = ctx.Channel();
             _ = flushPromise.ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
-                    TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop));
+                    TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop()));
         }
     }
 

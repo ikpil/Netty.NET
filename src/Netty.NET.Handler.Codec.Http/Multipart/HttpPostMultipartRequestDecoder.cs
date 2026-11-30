@@ -390,7 +390,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
             isLastChunk = true;
         }
 
-        ByteBuf buf = content.Content;
+        ByteBuf buf = content.Content();
 
         if (undecodedChunk == null)
         {
@@ -399,7 +399,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
                     //
                     // We are explicit allocate a buffer and NOT calling copy() as otherwise it may set a maxCapacity
                     // which is not really usable for us as we may exceed it once we add more bytes.
-                    buf.Alloc().Buffer(buf.ReadableBytes).WriteBytes(buf);
+                    buf.Alloc().Buffer(buf.ReadableBytes()).WriteBytes(buf);
         }
         else
         {
@@ -407,14 +407,14 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
         }
 
         ParseBody();
-        if (maxBufferedBytes > 0 && undecodedChunk != null && undecodedChunk.ReadableBytes > maxBufferedBytes)
+        if (maxBufferedBytes > 0 && undecodedChunk != null && undecodedChunk.ReadableBytes() > maxBufferedBytes)
         {
             throw new HttpPostRequestDecoder.TooLongFormFieldException();
         }
 
-        if (undecodedChunk != null && undecodedChunk.WriterIndex > discardThreshold)
+        if (undecodedChunk != null && undecodedChunk.WriterIndex() > discardThreshold)
         {
-            if (undecodedChunk.RefCnt == 1)
+            if (undecodedChunk.RefCnt() == 1)
             {
                 // It's safe to call discardBytes() as we are the only owner of the buffer.
                 undecodedChunk.DiscardReadBytes();
@@ -423,7 +423,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
             {
                 // There seems to be multiple references of the buffer. Let's copy the data and release the buffer to
                 // ensure we can give back memory to the system.
-                ByteBuf buffer = undecodedChunk.Alloc().Buffer(undecodedChunk.ReadableBytes);
+                ByteBuf buffer = undecodedChunk.Alloc().Buffer(undecodedChunk.ReadableBytes());
                 buffer.WriteBytes(undecodedChunk);
                 undecodedChunk.Release();
                 undecodedChunk = buffer;
@@ -555,7 +555,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
      */
     private void ParseBodyMultipart()
     {
-        if (undecodedChunk == null || undecodedChunk.ReadableBytes == 0)
+        if (undecodedChunk == null || undecodedChunk.ReadableBytes() == 0)
         {
             // nothing to decode
             return;
@@ -769,7 +769,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
             char c = (char) undecodedChunk.ReadByte();
             if (!char.IsControl(c) && !HttpVersion.IsJavaWhitespace(c))
             {
-                undecodedChunk.ReaderIndex = undecodedChunk.ReaderIndex - 1;
+                undecodedChunk.ReaderIndex(undecodedChunk.ReaderIndex() - 1);
                 break;
             }
         }
@@ -791,7 +791,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
             MultiPartStatus closeDelimiterStatus)
     {
         // --AaB03x or --AaB03x--
-        int readerIndex = undecodedChunk.ReaderIndex;
+        int readerIndex = undecodedChunk.ReaderIndex();
 
         try
         {
@@ -799,7 +799,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
         }
         catch (NotEnoughDataDecoderException)
         {
-            undecodedChunk.ReaderIndex = readerIndex;
+            undecodedChunk.ReaderIndex(readerIndex);
             return null;
         }
 
@@ -812,7 +812,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
         }
         catch (NotEnoughDataDecoderException)
         {
-            undecodedChunk.ReaderIndex = readerIndex;
+            undecodedChunk.ReaderIndex(readerIndex);
             return null;
         }
 
@@ -837,7 +837,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
             return null;
         }
 
-        undecodedChunk.ReaderIndex = readerIndex;
+        undecodedChunk.ReaderIndex(readerIndex);
         throw new ErrorDataDecoderException("No Multipart delimiter found");
     }
 
@@ -849,7 +849,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
      */
     private IInterfaceHttpData FindMultipartDisposition()
     {
-        int readerIndex = undecodedChunk.ReaderIndex;
+        int readerIndex = undecodedChunk.ReaderIndex();
 
         if (currentStatus == MultiPartStatus.DISPOSITION)
         {
@@ -868,7 +868,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
             }
             catch (NotEnoughDataDecoderException)
             {
-                undecodedChunk.ReaderIndex = readerIndex;
+                undecodedChunk.ReaderIndex(readerIndex);
                 return null;
             }
 
@@ -1252,7 +1252,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
         foreach (IInterfaceHttpData httpData in bodyListHttpData)
         {
             // Might have been already released by the user
-            if (httpData.RefCnt > 0)
+            if (httpData.RefCnt() > 0)
             {
                 httpData.Release();
             }
@@ -1260,7 +1260,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
 
         destroyed = true;
 
-        if (undecodedChunk != null && undecodedChunk.RefCnt > 0)
+        if (undecodedChunk != null && undecodedChunk.RefCnt() > 0)
         {
             undecodedChunk.Release();
             undecodedChunk = null;
@@ -1310,14 +1310,14 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
      */
     private static string ReadLineOptimized(ByteBuf undecodedChunk, Encoding charset)
     {
-        int readerIndex = undecodedChunk.ReaderIndex;
+        int readerIndex = undecodedChunk.ReaderIndex();
         ByteBuf line = null;
 
         try
         {
             if (undecodedChunk.IsReadable())
             {
-                int posLfOrCrLf = FindLineBreak(undecodedChunk, undecodedChunk.ReaderIndex);
+                int posLfOrCrLf = FindLineBreak(undecodedChunk, undecodedChunk.ReaderIndex());
                 if (posLfOrCrLf <= 0)
                 {
                     throw new NotEnoughDataDecoderException();
@@ -1345,11 +1345,11 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
         }
         catch (ArgumentOutOfRangeException e)
         {
-            undecodedChunk.ReaderIndex = readerIndex;
+            undecodedChunk.ReaderIndex(readerIndex);
             throw new NotEnoughDataDecoderException(e);
         }
 
-        undecodedChunk.ReaderIndex = readerIndex;
+        undecodedChunk.ReaderIndex(readerIndex);
         throw new NotEnoughDataDecoderException();
     }
 
@@ -1370,7 +1370,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
      */
     private static string ReadDelimiterOptimized(ByteBuf undecodedChunk, string delimiter, Encoding charset)
     {
-        int readerIndex = undecodedChunk.ReaderIndex;
+        int readerIndex = undecodedChunk.ReaderIndex();
         byte[] bdelimiter = charset.GetBytes(delimiter);
         int delimiterLength = bdelimiter.Length;
 
@@ -1380,12 +1380,12 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
             if (delimiterPos < 0)
             {
                 // delimiter not found so break here !
-                undecodedChunk.ReaderIndex = readerIndex;
+                undecodedChunk.ReaderIndex(readerIndex);
                 throw new NotEnoughDataDecoderException();
             }
 
             StringBuilder sb = new StringBuilder(delimiter);
-            undecodedChunk.ReaderIndex = readerIndex + delimiterPos + delimiterLength;
+            undecodedChunk.ReaderIndex(readerIndex + delimiterPos + delimiterLength);
 
             // Now check if either opening delimiter or closing delimiter
             if (undecodedChunk.IsReadable())
@@ -1403,7 +1403,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
                     {
                         // error since CR must be followed by LF
                         // delimiter not found so break here !
-                        undecodedChunk.ReaderIndex = readerIndex;
+                        undecodedChunk.ReaderIndex(readerIndex);
                         throw new NotEnoughDataDecoderException();
                     }
                 }
@@ -1435,7 +1435,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
                                 {
                                     // error CR without LF
                                     // delimiter not found so break here !
-                                    undecodedChunk.ReaderIndex = readerIndex;
+                                    undecodedChunk.ReaderIndex(readerIndex);
                                     throw new NotEnoughDataDecoderException();
                                 }
                             }
@@ -1448,7 +1448,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
                                 // No CRLF but ok however (Adobe Flash uploader)
                                 // minus 1 since we read one char ahead but
                                 // should not
-                                undecodedChunk.ReaderIndex = undecodedChunk.ReaderIndex - 1;
+                                undecodedChunk.ReaderIndex(undecodedChunk.ReaderIndex() - 1);
                                 return sb.ToString();
                             }
                         }
@@ -1466,11 +1466,11 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
         }
         catch (ArgumentOutOfRangeException e)
         {
-            undecodedChunk.ReaderIndex = readerIndex;
+            undecodedChunk.ReaderIndex(readerIndex);
             throw new NotEnoughDataDecoderException(e);
         }
 
-        undecodedChunk.ReaderIndex = readerIndex;
+        undecodedChunk.ReaderIndex(readerIndex);
         throw new NotEnoughDataDecoderException();
     }
 
@@ -1490,18 +1490,18 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
             return;
         }
 
-        int readerIndex = buffer.ReaderIndex;
-        int readableBytes = buffer.ReadableBytes;
+        int readerIndex = buffer.ReaderIndex();
+        int readableBytes = buffer.ReadableBytes();
         if (readableBytes == lengthToSkip)
         {
-            buffer.ReaderIndex = readerIndex;
-            buffer.WriterIndex = readerIndex;
+            buffer.ReaderIndex(readerIndex);
+            buffer.WriterIndex(readerIndex);
             return;
         }
 
         buffer.SetBytes(readerIndex, buffer, readerIndex + lengthToSkip, readableBytes - lengthToSkip);
-        buffer.ReaderIndex = readerIndex;
-        buffer.WriterIndex = readerIndex + readableBytes - lengthToSkip;
+        buffer.ReaderIndex(readerIndex);
+        buffer.WriterIndex(readerIndex + readableBytes - lengthToSkip);
     }
 
     /**
@@ -1517,7 +1517,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
             return false;
         }
 
-        int startReaderIndex = undecodedChunk.ReaderIndex;
+        int startReaderIndex = undecodedChunk.ReaderIndex();
         byte[] bdelimiter = httpData.GetCharset().GetBytes(delimiter);
         int posDelimiter = FindDelimiter(undecodedChunk, startReaderIndex, bdelimiter, true);
         if (posDelimiter < 0)
@@ -1526,7 +1526,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
             // Possible last bytes contain partially delimiter
             // (delimiter is possibly partially there, at least 1 missing byte),
             // therefore searching last delimiter.length +1 (+1 for CRLF instead of LF)
-            int readableBytes = undecodedChunk.ReadableBytes;
+            int readableBytes = undecodedChunk.ReadableBytes();
             int lastPosition = readableBytes - bdelimiter.Length - 1;
             if (lastPosition < 0)
             {
@@ -1560,8 +1560,8 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
                     throw new ErrorDataDecoderException(e);
                 }
 
-                undecodedChunk.ReaderIndex = startReaderIndex;
-                undecodedChunk.WriterIndex = startReaderIndex;
+                undecodedChunk.ReaderIndex(startReaderIndex);
+                undecodedChunk.WriterIndex(startReaderIndex);
                 return false;
             }
 
@@ -1684,7 +1684,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
         {
             if (!undecodedChunk.IsReadable())
             {
-                undecodedChunk.ReaderIndex = undecodedChunk.ReaderIndex - 1;
+                undecodedChunk.ReaderIndex(undecodedChunk.ReaderIndex() - 1);
                 return false;
             }
 
@@ -1694,7 +1694,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
                 return true;
             }
 
-            undecodedChunk.ReaderIndex = undecodedChunk.ReaderIndex - 2;
+            undecodedChunk.ReaderIndex(undecodedChunk.ReaderIndex() - 2);
             return false;
         }
 
@@ -1703,7 +1703,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
             return true;
         }
 
-        undecodedChunk.ReaderIndex = undecodedChunk.ReaderIndex - 1;
+        undecodedChunk.ReaderIndex(undecodedChunk.ReaderIndex() - 1);
         return false;
     }
 
@@ -1832,7 +1832,7 @@ public class HttpPostMultipartRequestDecoder : IInterfaceHttpPostRequestDecoder
      */
     internal int GetCurrentAllocatedCapacity()
     {
-        return undecodedChunk.Capacity;
+        return undecodedChunk.Capacity();
     }
 
     private static IAttribute Get(SortedDictionary<string, IAttribute> map, string key)

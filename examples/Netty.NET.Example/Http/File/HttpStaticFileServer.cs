@@ -52,7 +52,7 @@ public sealed class HttpStaticFileServer
             Console.Error.WriteLine("Open your web browser and navigate to " +
                     (SSL? "https" : "http") + "://127.0.0.1:" + PORT + '/');
 
-            await ch.CloseFuture;
+            await ch.CloseFuture();
         }
         finally
         {

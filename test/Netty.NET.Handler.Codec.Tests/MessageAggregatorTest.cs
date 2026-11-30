@@ -72,7 +72,7 @@ public class MessageAggregatorTest
         MockMessageAggregator agg = spy.Object;
 
         EmbeddedChannel embedded = new EmbeddedChannel(counter, agg);
-        embedded.Config.SetAutoRead(false);
+        embedded.Config().SetAutoRead(false);
 
         Assert.False(embedded.WriteInbound(first));
         Assert.False(embedded.WriteInbound(chunk));
@@ -82,7 +82,7 @@ public class MessageAggregatorTest
                                         // 1 read issued from EmbeddedChannel constructor
 
         IByteBufHolder all = new DefaultByteBufHolder(Unpooled.WrappedBuffer(
-            first.Content.Retain(), chunk.Content.Retain(), last.Content.Retain()));
+            first.Content().Retain(), chunk.Content().Retain(), last.Content().Retain()));
         IByteBufHolder @out = embedded.ReadInbound<IByteBufHolder>();
 
         Assert.Equal(all, @out);
@@ -102,13 +102,13 @@ public class MessageAggregatorTest
         MockMessageAggregator agg = spy.Object;
 
         EmbeddedChannel embedded = new EmbeddedChannel(counter, agg);
-        embedded.Config.SetAutoRead(false);
+        embedded.Config().SetAutoRead(false);
 
         Assert.False(embedded.WriteInbound(first));
 
         Assert.Equal(2, counter.value);
         Assert.Throws<PrematureChannelClosureException>(() => embedded.Finish());
-        Assert.Equal(0, first.RefCnt);
+        Assert.Equal(0, first.RefCnt());
     }
 
     private sealed class TestMessage : DefaultByteBufHolder, IDecoderResultProvider

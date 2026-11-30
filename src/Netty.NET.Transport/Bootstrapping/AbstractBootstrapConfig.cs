@@ -33,27 +33,33 @@ public abstract class AbstractBootstrapConfig
     /**
      * Returns the configured local address or {@code null} if non is configured yet.
      */
-    public abstract EndPoint LocalAddress { get; }
+    public abstract EndPoint LocalAddress();
+
     /**
      * Returns the configured {@link ChannelFactory} or {@code null} if non is configured yet.
      */
-    public abstract Func<IChannel> ChannelFactory { get; }
+    public abstract Func<IChannel> ChannelFactory();
+
     /**
      * Returns the configured {@link ChannelHandler} or {@code null} if non is configured yet.
      */
-    public abstract IChannelHandler Handler { get; }
+    public abstract IChannelHandler Handler();
+
     /**
      * Returns a copy of the configured options.
      */
-    public abstract IReadOnlyDictionary<ChannelOption, object> Options { get; }
+    public abstract IReadOnlyDictionary<ChannelOption, object> Options();
+
     /**
      * Returns a copy of the configured attributes.
      */
-    public abstract IReadOnlyDictionary<IAttributeKey, object> Attributes { get; }
+    public abstract IReadOnlyDictionary<IAttributeKey, object> Attrs();
+
     /**
      * Returns the configured {@link EventLoopGroup} or {@code null} if non is configured yet.
      */
-    public abstract IEventLoopGroup Group { get; }
+    public abstract IEventLoopGroup Group();
+
     protected static IReadOnlyDictionary<TKey, object> Freeze<TKey>(IEnumerable<KeyValuePair<TKey, object>> values)
     {
         var snapshot = new OrderedDictionary<TKey, object>();
@@ -79,36 +85,36 @@ public abstract class AbstractBootstrapConfig
 
     protected virtual void Describe(List<string> values)
     {
-        if (Group != null)
+        if (Group() != null)
         {
-            values.Add("group: " + StringUtil.SimpleClassName(Group));
+            values.Add("group: " + StringUtil.SimpleClassName(Group()));
         }
 
-        if (ChannelFactory != null)
+        if (ChannelFactory() != null)
         {
-            values.Add("channelFactory: " + ChannelFactory);
+            values.Add("channelFactory: " + ChannelFactory());
         }
 
-        if (LocalAddress != null)
+        if (LocalAddress() != null)
         {
-            values.Add("localAddress: " + LocalAddress);
+            values.Add("localAddress: " + LocalAddress());
         }
 
-        var options = Options;
+        var options = Options();
         if (options.Count != 0)
         {
             values.Add("options: " + Map(options));
         }
 
-        var attrs = Attributes;
+        var attrs = Attrs();
         if (attrs.Count != 0)
         {
             values.Add("attrs: " + Map(attrs));
         }
 
-        if (Handler != null)
+        if (Handler() != null)
         {
-            values.Add("handler: " + Handler);
+            values.Add("handler: " + Handler());
         }
     }
 

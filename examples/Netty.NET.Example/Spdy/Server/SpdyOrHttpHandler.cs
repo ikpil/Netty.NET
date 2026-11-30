@@ -52,7 +52,7 @@ public class SpdyOrHttpHandler : ApplicationProtocolNegotiationHandler
 
     private static void ConfigureSpdy(IChannelHandlerContext ctx, SpdyVersion version)
     {
-        IChannelPipeline p = ctx.Pipeline;
+        IChannelPipeline p = ctx.Pipeline();
         p.AddLast(new SpdyFrameCodec(version));
         p.AddLast(new SpdySessionHandler(version, true));
         p.AddLast(new SpdyHttpEncoder(version));
@@ -63,7 +63,7 @@ public class SpdyOrHttpHandler : ApplicationProtocolNegotiationHandler
 
     private static void ConfigureHttp1(IChannelHandlerContext ctx)
     {
-        IChannelPipeline p = ctx.Pipeline;
+        IChannelPipeline p = ctx.Pipeline();
         p.AddLast(new HttpServerCodec());
         p.AddLast(new HttpObjectAggregator(MAX_CONTENT_LENGTH));
         p.AddLast(new SpdyServerHandler());

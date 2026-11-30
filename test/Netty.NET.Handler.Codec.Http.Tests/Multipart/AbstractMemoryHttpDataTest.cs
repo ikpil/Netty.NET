@@ -53,8 +53,8 @@ public class AbstractMemoryHttpDataTest
 
             test.SetContent(tmpFile);
             ByteBuf buf = test.GetByteBuf();
-            Assert.Equal(0, buf.ReaderIndex);
-            Assert.Equal(bytes.Length, buf.WriterIndex);
+            Assert.Equal(0, buf.ReaderIndex());
+            Assert.Equal(bytes.Length, buf.WriterIndex());
             Assert.Equal(bytes, test.Get());
             Assert.Equal(bytes, ByteBufUtil.GetBytes(buf));
         }
@@ -149,8 +149,8 @@ public class AbstractMemoryHttpDataTest
             // Validate stored data.
             ByteBuf buffer = data.GetByteBuf();
 
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(bytes.Length, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(bytes.Length, buffer.WriterIndex());
             Assert.Equal(bytes, ByteBufUtil.GetBytes(buffer, 0, bytes.Length));
             Assert.Equal(bytes, data.Get());
         }

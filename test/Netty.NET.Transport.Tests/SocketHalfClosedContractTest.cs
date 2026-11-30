@@ -42,8 +42,8 @@ public class SocketHalfClosedContractTest
         fixture.Server.ChildHandler(new HalfClosingPeer());
         fixture.Client.Option(ChannelOption.ALLOW_HALF_CLOSURE, true).Option(ChannelOption.AUTO_READ, true).Handler(handler);
         var server = await fixture.Server.BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
-        var client = await fixture.Client.ConnectAsync(server.LocalAddress);
-        await client.CloseFuture.WaitAsync(TestContext.Current.CancellationToken);
+        var client = await fixture.Client.ConnectAsync(server.LocalAddress());
+        await client.CloseFuture().WaitAsync(TestContext.Current.CancellationToken);
         Assert.Equal(1, handler.ShutdownEvents);
         Assert.Equal(1, handler.FinalEvents);
         await server.CloseAsync();
@@ -52,7 +52,7 @@ public class SocketHalfClosedContractTest
     {
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            _ = ((NioSocketChannel)ctx.Channel).ShutdownOutputAsync();
+            _ = ((NioSocketChannel)ctx.Channel()).ShutdownOutputAsync();
         }
 
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
@@ -72,7 +72,7 @@ public class SocketHalfClosedContractTest
             else if (ReferenceEquals(evt, ChannelInputShutdownReadComplete.INSTANCE))
             {
                 Interlocked.Increment(ref FinalEvents);
-                _ = ctx.Executor.ScheduleAsync(() =>
+                _ = ctx.Executor().ScheduleAsync(() =>
                 {
                     _ = ctx.CloseAsync();
                 }, TimeSpan.FromMilliseconds(100));
@@ -104,13 +104,13 @@ public class SocketHalfClosedContractTest
             _ => new InvalidOperationException("file-region failure")
         };
         var handler = new ShutdownTestHandler();
-        var channel = (HeldWriteChannel)await new Bootstrap().Group(fixture.Client.Config.Group)
+        var channel = (HeldWriteChannel)await new Bootstrap().Group(fixture.Client.Config().Group())
             .ChannelFactory(() => new HeldWriteChannel()).Handler(handler).Option(ChannelOption.AUTO_CLOSE, autoClose)
             .Option(ChannelOption.ALLOW_HALF_CLOSURE, true).ConnectAsync(listener.LocalEndpoint);
         using var peer = await listener.AcceptTcpClientAsync(TestContext.Current.CancellationToken);
         var buffers = new[] { channel.Alloc().Buffer(1).WriteByte(1), channel.Alloc().Buffer(1).WriteByte(2), channel.Alloc().Buffer(1).WriteByte(3) };
         Task first = null, second = null, unflushed = null;
-        await channel.EventLoop.SubmitAsync(() =>
+        await channel.EventLoop().SubmitAsync(() =>
         {
             first = channel.WriteAsync(buffers[0]);
             second = channel.WriteAsync(buffers[1]);
@@ -125,10 +125,10 @@ public class SocketHalfClosedContractTest
 
         foreach (var buffer in buffers)
         {
-            Assert.Equal(0, buffer.RefCnt);
+            Assert.Equal(0, buffer.RefCnt());
         }
 
-        await channel.EventLoop.SubmitAsync(() =>
+        await channel.EventLoop().SubmitAsync(() =>
         {
         });
         bool close = autoClose && error is IOException or SocketException;
@@ -137,8 +137,8 @@ public class SocketHalfClosedContractTest
             Assert.Same(error, firstError);
             Assert.Same(error, secondError);
             Assert.Same(error, Assert.IsAssignableFrom<ClosedChannelException>(unflushedError).InnerException);
-            Assert.False(channel.IsOpen);
-            Assert.False(channel.IsActive);
+            Assert.False(channel.IsOpen());
+            Assert.False(channel.IsActive());
             Assert.Equal(0, handler.OutputEvents);
         }
         else
@@ -146,10 +146,10 @@ public class SocketHalfClosedContractTest
             Assert.Same(error, Assert.IsType<ChannelOutputShutdownException>(firstError).InnerException);
             Assert.Same(error, Assert.IsType<ChannelOutputShutdownException>(secondError).InnerException);
             Assert.Same(error, Assert.IsType<ChannelOutputShutdownException>(unflushedError).InnerException);
-            Assert.True(channel.IsOpen);
-            Assert.True(channel.IsActive);
-            Assert.True(channel.IsOutputShutdown);
-            Assert.False(channel.IsInputShutdown);
+            Assert.True(channel.IsOpen());
+            Assert.True(channel.IsActive());
+            Assert.True(channel.IsOutputShutdown());
+            Assert.False(channel.IsInputShutdown());
             Assert.Equal(1, handler.OutputEvents);
             await peer.GetStream().WriteAsync(new byte[] { 4 }, TestContext.Current.CancellationToken);
             Assert.Equal(4, await handler.Bytes.Reader.ReadAsync(TestContext.Current.CancellationToken));
@@ -212,24 +212,24 @@ public class SocketHalfClosedContractTest
         fixture.Client.Option(ChannelOption.ALLOW_HALF_CLOSURE, true).Option(ChannelOption.AUTO_CLOSE, false)
             .Option(ChannelOption.AUTO_READ, false).Handler(reader);
         var server = await fixture.Server.BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
-        var client = await fixture.Client.ConnectAsync(server.LocalAddress);
+        var client = await fixture.Client.ConnectAsync(server.LocalAddress());
         client.Read();
         await reader.AllData.Task.WaitAsync(TestContext.Current.CancellationToken);
         // Now we need to trigger server half-close
         await (await serverChild.Task).ShutdownOutputAsync();
-        await client.EventLoop.SubmitAsync(() =>
+        await client.EventLoop().SubmitAsync(() =>
         {
         });
         Assert.False(reader.Half.Task.IsCompleted);
         client.Read();
         await reader.Half.Task.WaitAsync(TestContext.Current.CancellationToken);
-        await client.EventLoop.SubmitAsync(() =>
+        await client.EventLoop().SubmitAsync(() =>
         {
         });
         Assert.False(reader.Final.Task.IsCompleted);
         client.Read();
         await reader.Final.Task.WaitAsync(TestContext.Current.CancellationToken);
-        await client.CloseFuture.WaitAsync(TestContext.Current.CancellationToken);
+        await client.CloseFuture().WaitAsync(TestContext.Current.CancellationToken);
         Assert.Equal(3, reader.ReadCompletes);
         Assert.Equal(2, reader.EmptyReadCompletes);
         await server.CloseAsync();
@@ -238,9 +238,9 @@ public class SocketHalfClosedContractTest
     {
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            child.TrySetResult((NioSocketChannel)ctx.Channel);
+            child.TrySetResult((NioSocketChannel)ctx.Channel());
             var buffer = ctx.Alloc().Buffer(1);
-            buffer.WriterIndex = buffer.Capacity;
+            buffer.WriterIndex(buffer.Capacity());
             _ = ctx.WriteAndFlushAsync(buffer);
         }
 
@@ -259,8 +259,8 @@ public class SocketHalfClosedContractTest
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             var buffer = (ByteBuf)msg;
-            _bytesRead += buffer.ReadableBytes;
-            _sinceComplete += buffer.ReadableBytes;
+            _bytesRead += buffer.ReadableBytes();
+            _sinceComplete += buffer.ReadableBytes();
             buffer.Release();
         }
 
@@ -281,7 +281,7 @@ public class SocketHalfClosedContractTest
             {
                 // Bounce this through the event loop to make sure it happens after we're done
                 // with the read operation.
-                ctx.Executor.Execute(() => AllData.TrySetResult());
+                ctx.Executor().Execute(() => AllData.TrySetResult());
             }
             else
             {

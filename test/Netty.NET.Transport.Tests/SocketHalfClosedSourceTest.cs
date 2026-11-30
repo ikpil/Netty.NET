@@ -43,9 +43,9 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         await Run(TestContext.Current, async (serverBootstrap, bootstrap) =>
         {
             // OioEventLoopGroup is deprecated-not-ported, so no harness group takes that branch.
-            if (bootstrap.Config.Group is IIoEventLoopGroup)
+            if (bootstrap.Config().Group() is IIoEventLoopGroup)
             {
-                IIoEventLoopGroup group = (IIoEventLoopGroup) bootstrap.Config.Group;
+                IIoEventLoopGroup group = (IIoEventLoopGroup) bootstrap.Config().Group();
                 if (group.IsIoType(typeof(NioIoHandler)))
                 {
                     logger.Debug("Ignoring test for incompatible NioHandler");
@@ -83,20 +83,20 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
                 Volatile.Write(ref serverChildChannel.Value, ch);
-                ch.Pipeline.AddLast(new AllDataReadEventTriggeredServerHandler(totalServerBytesWritten));
+                ch.Pipeline().AddLast(new AllDataReadEventTriggeredServerHandler(totalServerBytesWritten));
             }));
 
             // client.
             cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new AllDataReadEventTriggeredClientHandler(ch, totalServerBytesWritten,
+                ch.Pipeline().AddLast(new AllDataReadEventTriggeredClientHandler(ch, totalServerBytesWritten,
                         clientReadAllDataLatch, clientHalfClosedLatch, clientHalfClosedAllBytesRead,
                         clientReadCompletes, clientZeroDataReadCompletes));
                 ch.Read();
             }));
 
             serverChannel = await sb.BindAsync();
-            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
             clientChannel.Read();
 
             await clientReadAllDataLatch.AwaitAsync(cancellation);
@@ -127,7 +127,7 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             ByteBuf buf = ctx.Alloc().Buffer(totalServerBytesWritten);
-            buf.WriterIndex = buf.Capacity;
+            buf.WriterIndex(buf.Capacity());
             _ = ctx.WriteAndFlushAsync(buf);
         }
 
@@ -149,8 +149,8 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             ByteBuf buf = (ByteBuf) msg;
-            bytesRead += buf.ReadableBytes;
-            bytesSinceReadComplete += buf.ReadableBytes;
+            bytesRead += buf.ReadableBytes();
+            bytesSinceReadComplete += buf.ReadableBytes();
             buf.Release();
         }
 
@@ -184,7 +184,7 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
             {
                 // Bounce this through the event loop to make sure it happens after we're done
                 // with the read operation.
-                ch.EventLoop.Execute(() =>
+                ch.EventLoop().Execute(() =>
                 {
                     clientReadAllDataLatch.CountDown();
                 });
@@ -220,17 +220,17 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
             sb.ChildOption(ChannelOption.SO_LINGER, 1)
               .ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
               {
-                  ch.Pipeline.AddLast(new FinalWait2ServerHandler(waitHalfClosureDone));
+                  ch.Pipeline().AddLast(new FinalWait2ServerHandler(waitHalfClosureDone));
               }));
 
             cb.Option(ChannelOption.ALLOW_HALF_CLOSURE, true)
               .Handler(new ActionChannelInitializer<IChannel>(ch =>
               {
-                  ch.Pipeline.AddLast(new FinalWait2ClientHandler());
+                  ch.Pipeline().AddLast(new FinalWait2ClientHandler());
               }));
 
             serverChannel = await sb.BindAsync();
-            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
             await waitHalfClosureDone.AwaitAsync(TestContext.Current.CancellationToken);
         }
         finally
@@ -251,7 +251,7 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
     {
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            ISocketChannel channel = (ISocketChannel) ctx.Channel;
+            ISocketChannel channel = (ISocketChannel) ctx.Channel();
             _ = channel.ShutdownOutputAsync();
         }
 
@@ -294,7 +294,7 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
                     .Option(ChannelOption.AUTO_READ, true);
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new HalfClosureOnlyOneEventServerHandler());
+                ch.Pipeline().AddLast(new HalfClosureOnlyOneEventServerHandler());
             }));
 
             StrongBox<int> shutdownEventReceivedCounter = new StrongBox<int>();
@@ -302,13 +302,13 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
 
             cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new HalfClosureOnlyOneEventClientHandler(
+                ch.Pipeline().AddLast(new HalfClosureOnlyOneEventClientHandler(
                         shutdownEventReceivedCounter, shutdownReadCompleteEventReceivedCounter));
             }));
 
             serverChannel = await sb.BindAsync();
-            IChannel clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
-            await clientChannel.CloseFuture.WaitAsync(TestContext.Current.CancellationToken);
+            IChannel clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
+            await clientChannel.CloseFuture().WaitAsync(TestContext.Current.CancellationToken);
             Assert.Equal(1, Volatile.Read(ref shutdownEventReceivedCounter.Value));
             Assert.Equal(1, Volatile.Read(ref shutdownReadCompleteEventReceivedCounter.Value));
         }
@@ -350,7 +350,7 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
             else if (evt == ChannelInputShutdownReadComplete.INSTANCE)
             {
                 Interlocked.Increment(ref shutdownReadCompleteEventReceivedCounter.Value);
-                _ = ctx.Executor.ScheduleAsync(() =>
+                _ = ctx.Executor().ScheduleAsync(() =>
                 {
                     _ = ctx.CloseAsync();
                 }, TimeSpan.FromMilliseconds(100));
@@ -397,19 +397,19 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
 
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new AllDataReadAfterHalfClosureServerHandler(
+                ch.Pipeline().AddLast(new AllDataReadAfterHalfClosureServerHandler(
                         totalServerBytesWritten, serverInitializedLatch));
             }));
 
             cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new AllDataReadAfterHalfClosureClientHandler(autoRead, totalServerBytesWritten,
+                ch.Pipeline().AddLast(new AllDataReadAfterHalfClosureClientHandler(autoRead, totalServerBytesWritten,
                         clientReadAllDataLatch, clientHalfClosedLatch, clientReadCompletes,
                         clientZeroDataReadCompletes));
             }));
 
             serverChannel = await sb.BindAsync();
-            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
             clientChannel.Read();
 
             await serverInitializedLatch.AwaitAsync(cancellation);
@@ -445,9 +445,9 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             ByteBuf buf = ctx.Alloc().Buffer(totalServerBytesWritten);
-            buf.WriterIndex = buf.Capacity;
+            buf.WriterIndex(buf.Capacity());
             _ = ctx.WriteAndFlushAsync(buf).ContinueWith(future =>
-                    ((IDuplexChannel) ctx.Channel).ShutdownOutputAsync(), TaskScheduler.Default);
+                    ((IDuplexChannel) ctx.Channel()).ShutdownOutputAsync(), TaskScheduler.Default);
 
             serverInitializedLatch.CountDown();
         }
@@ -469,8 +469,8 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             ByteBuf buf = (ByteBuf) msg;
-            bytesRead += buf.ReadableBytes;
-            bytesSinceReadComplete += buf.ReadableBytes;
+            bytesRead += buf.ReadableBytes();
+            bytesSinceReadComplete += buf.ReadableBytes();
             buf.Release();
         }
 
@@ -560,16 +560,16 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
                     serverReadExpectedLatch, doneLatch, causeRef);
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(clientIsLeader ? followerHandler : (IChannelHandler) leaderHandler);
+                ch.Pipeline().AddLast(clientIsLeader ? followerHandler : (IChannelHandler) leaderHandler);
             }));
 
             cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(clientIsLeader ? leaderHandler : (IChannelHandler) followerHandler);
+                ch.Pipeline().AddLast(clientIsLeader ? leaderHandler : (IChannelHandler) followerHandler);
             }));
 
             serverChannel = await sb.BindAsync();
-            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
 
             await doneLatch.AwaitAsync(cancellation);
             Assert.Null(Volatile.Read(ref causeRef.Value));
@@ -619,12 +619,12 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)
         {
-            bytesRead += msg.ReadableBytes;
+            bytesRead += msg.ReadableBytes();
             if (bytesRead >= expectedBytes)
             {
                 // We write a reply and immediately close our end of the socket.
                 ByteBuf buf = ctx.Alloc().Buffer(expectedBytes);
-                buf.WriterIndex = buf.WriterIndex + expectedBytes;
+                buf.WriterIndex(buf.WriterIndex() + expectedBytes);
                 _ = ctx.WriteAndFlushAsync(buf).ContinueWith(future =>
                         ctx.CloseAsync().ContinueWith(f =>
                         {
@@ -633,7 +633,7 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
                             // but the close will be done after the Selector did process all events. Because of
                             // this we will need to give it a bit time to ensure the FD is actual closed before we
                             // count down the latch and try to write.
-                            _ = ctx.Executor.ScheduleAsync(() =>
+                            _ = ctx.Executor().ScheduleAsync(() =>
                             {
                                 followerCloseLatch.CountDown();
                             }, TimeSpan.FromMilliseconds(200));
@@ -674,7 +674,7 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             ByteBuf buf = ctx.Alloc().Buffer(expectedBytes);
-            buf.WriterIndex = buf.WriterIndex + expectedBytes;
+            buf.WriterIndex(buf.WriterIndex() + expectedBytes);
             _ = ctx.WriteAndFlushAsync(buf.RetainedDuplicate());
 
             // We wait here to ensure that we write before we have a chance to process the outbound
@@ -695,7 +695,7 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)
         {
-            bytesRead += msg.ReadableBytes;
+            bytesRead += msg.ReadableBytes();
             if (bytesRead >= expectedBytes)
             {
                 doneLatch.CountDown();
@@ -771,18 +771,18 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
 
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new AllDataReadClosureServerHandler(
+                ch.Pipeline().AddLast(new AllDataReadClosureServerHandler(
                         totalServerBytesWritten, serverInitializedLatch));
             }));
 
             cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new AllDataReadClosureClientHandler(autoRead, allowHalfClosed,
+                ch.Pipeline().AddLast(new AllDataReadClosureClientHandler(autoRead, allowHalfClosed,
                         totalServerBytesWritten, clientReadAllDataLatch, clientHalfClosedLatch, clientReadCompletes));
             }));
 
             serverChannel = await sb.BindAsync();
-            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
             clientChannel.Read();
 
             await serverInitializedLatch.AwaitAsync(cancellation);
@@ -811,9 +811,9 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             ByteBuf buf = ctx.Alloc().Buffer(totalServerBytesWritten);
-            buf.WriterIndex = buf.Capacity;
+            buf.WriterIndex(buf.Capacity());
             // ChannelFutureListener.CLOSE closes future.channel() when the write completes.
-            _ = ctx.WriteAndFlushAsync(buf).ContinueWith(future => ctx.Channel.CloseAsync(), TaskScheduler.Default);
+            _ = ctx.WriteAndFlushAsync(buf).ContinueWith(future => ctx.Channel().CloseAsync(), TaskScheduler.Default);
             serverInitializedLatch.CountDown();
         }
 
@@ -832,7 +832,7 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             ByteBuf buf = (ByteBuf) msg;
-            bytesRead += buf.ReadableBytes;
+            bytesRead += buf.ReadableBytes();
             buf.Release();
         }
 
@@ -906,14 +906,14 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
             cb.Option(ChannelOption.ALLOW_HALF_CLOSURE, true);
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(clientInitiates? shutdownInputReader : (IChannelHandler) shutdownInputWriter);
+                ch.Pipeline().AddLast(clientInitiates? shutdownInputReader : (IChannelHandler) shutdownInputWriter);
             }));
             cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(clientInitiates? shutdownInputWriter : (IChannelHandler) shutdownInputReader);
+                ch.Pipeline().AddLast(clientInitiates? shutdownInputWriter : (IChannelHandler) shutdownInputReader);
             }));
             serverChannel = await sb.BindAsync();
-            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
             Assert.True(await readDoneLatch.AwaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken),
                        "Timed out waiting for inbound data after input shutdown");
             Assert.Equal(expectedBytes, shutdownInputReader.ReceivedBytes());
@@ -951,7 +951,7 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
         {
             receivedMsgs.WriteBytes(msg);
 
-            if (receivedMsgs.ReadableBytes == expectedBytesCount)
+            if (receivedMsgs.ReadableBytes() == expectedBytesCount)
             {
                 actualBytes = ByteBufUtil.GetBytes(receivedMsgs);
                 readDoneLatch.CountDown();
@@ -980,7 +980,7 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            _ = ((IDuplexChannel) ctx.Channel).ShutdownInputAsync()
+            _ = ((IDuplexChannel) ctx.Channel()).ShutdownInputAsync()
                                            .ContinueWith(f =>
                                            {
                                                _ = ctx.WriteAndFlushAsync(Unpooled.WrappedBuffer(expectedBytes));
@@ -1018,15 +1018,15 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
             cb.Option(ChannelOption.ALLOW_HALF_CLOSURE, true);
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(clientInitiates? shutdownOutputWriter : (IChannelHandler) shutdownOutputReader);
+                ch.Pipeline().AddLast(clientInitiates? shutdownOutputWriter : (IChannelHandler) shutdownOutputReader);
             }));
             cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(clientInitiates? shutdownOutputReader : (IChannelHandler) shutdownOutputWriter);
+                ch.Pipeline().AddLast(clientInitiates? shutdownOutputReader : (IChannelHandler) shutdownOutputWriter);
             }));
 
             serverChannel = await sb.BindAsync();
-            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
             Assert.True(await readDoneLatch.AwaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken),
                        "Timed out waiting for inbound data after output shutdown");
             Assert.Equal(expectedBytes, shutdownOutputReader.ReceivedBytes());
@@ -1082,14 +1082,14 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            _ = ((IDuplexChannel) ctx.Channel).ShutdownOutputAsync();
+            _ = ((IDuplexChannel) ctx.Channel()).ShutdownOutputAsync();
         }
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)
         {
             receivedMsgs.WriteBytes(msg);
 
-            if (receivedMsgs.ReadableBytes == expectedBytesCount)
+            if (receivedMsgs.ReadableBytes() == expectedBytesCount)
             {
                 this.actualbytes = ByteBufUtil.GetBytes(receivedMsgs);
                 readDoneLatch.CountDown();

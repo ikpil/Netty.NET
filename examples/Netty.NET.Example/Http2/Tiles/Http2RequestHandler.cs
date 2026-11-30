@@ -103,9 +103,9 @@ public class Http2RequestHandler : SimpleChannelInboundHandler<IFullHttpRequest>
     protected virtual void SendResponse(IChannelHandlerContext ctx, string streamId, int latency,
             IFullHttpResponse response, IFullHttpRequest request)
     {
-        SetContentLength(response, response.Content.ReadableBytes);
+        SetContentLength(response, response.Content().ReadableBytes());
         StreamId(response, streamId);
-        _ = ctx.Executor.ScheduleAsync(() =>
+        _ = ctx.Executor().ScheduleAsync(() =>
         {
             _ = ctx.WriteAndFlushAsync(response);
         }, TimeSpan.FromMilliseconds(latency));

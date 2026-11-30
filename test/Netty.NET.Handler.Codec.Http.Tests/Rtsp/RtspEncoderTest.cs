@@ -88,7 +88,7 @@ public class RtspEncoderTest
         request.Headers().Add(RtspHeaderNames.CONTENT_LENGTH,
                 "" + content.Length.ToString(CultureInfo.InvariantCulture));
         request.Headers().Add(RtspHeaderNames.CONTENT_TYPE, "text/parameters");
-        request.Content.WriteBytes(content);
+        request.Content().WriteBytes(content);
 
         EmbeddedChannel ch = new EmbeddedChannel(new RtspEncoder());
         ch.WriteOutbound(request);
@@ -157,7 +157,7 @@ public class RtspEncoderTest
         response.Headers().Add(RtspHeaderNames.CONTENT_LENGTH,
                 "" + content.Length.ToString(CultureInfo.InvariantCulture));
         response.Headers().Add(RtspHeaderNames.CSEQ, "3");
-        response.Content.WriteBytes(content);
+        response.Content().WriteBytes(content);
 
         EmbeddedChannel ch = new EmbeddedChannel(new RtspEncoder());
         ch.WriteOutbound(response);

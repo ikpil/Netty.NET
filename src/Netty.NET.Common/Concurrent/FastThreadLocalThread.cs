@@ -128,7 +128,10 @@ public class FastThreadLocalThread
      * @deprecated Use {@link FastThreadLocalThread#currentThreadWillCleanupFastThreadLocals()} instead
      */
     // The original Java method deprecation does not apply to this CLR declaration hook.
-    public virtual bool CleansFastThreadLocals => cleanupFastThreadLocals;
+    public virtual bool WillCleanupFastThreadLocals()
+    {
+        return cleanupFastThreadLocals;
+    }
 
     /**
      * Returns {@code true} if {@link FastThreadLocal#removeAll()} will be called once {@link Thread#run()} completes.
@@ -137,7 +140,7 @@ public class FastThreadLocalThread
      */
     public static bool WillCleanupFastThreadLocals(Thread thread)
     {
-        return thread != null && OwnedThreads.TryGetValue(thread, out var owner) && owner.CleansFastThreadLocals;
+        return thread != null && OwnedThreads.TryGetValue(thread, out var owner) && owner.WillCleanupFastThreadLocals();
     }
 
     /**
@@ -146,7 +149,7 @@ public class FastThreadLocalThread
     public static bool CurrentThreadWillCleanupFastThreadLocals()
     {
         // intentionally doesn't accept a thread parameter to work with ScopedValue in the future
-        return _current != null ? _current.CleansFastThreadLocals : _fallbackScope;
+        return _current != null ? _current.WillCleanupFastThreadLocals() : _fallbackScope;
     }
 
     /**

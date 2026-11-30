@@ -38,7 +38,7 @@ internal sealed class Socks4ProxyServer : ProxyServer
 
     protected override void Configure(ISocketChannel ch)
     {
-        IChannelPipeline p = ch.Pipeline;
+        IChannelPipeline p = ch.Pipeline();
 
         switch (testMode)
         {
@@ -64,7 +64,7 @@ internal sealed class Socks4ProxyServer : ProxyServer
 
         if (testMode != TestMode.INTERMEDIARY)
         {
-            ctx.Pipeline.AddBefore(ctx.Name, "lineDecoder", new LineBasedFrameDecoder(64, false, true));
+            ctx.Pipeline().AddBefore(ctx.Name(), "lineDecoder", new LineBasedFrameDecoder(64, false, true));
         }
 
         bool authzSuccess;
@@ -108,8 +108,8 @@ internal sealed class Socks4ProxyServer : ProxyServer
 
             _ = ctx.WriteAsync(res);
 
-            ctx.Pipeline.Remove<Socks4ServerDecoder>();
-            ctx.Pipeline.Remove<Socks4ServerEncoder>();
+            ctx.Pipeline().Remove<Socks4ServerDecoder>();
+            ctx.Pipeline().Remove<Socks4ServerEncoder>();
 
             return true;
         }
@@ -154,8 +154,8 @@ internal sealed class Socks4ProxyServer : ProxyServer
 
             _ = ctx.WriteAsync(res);
 
-            ctx.Pipeline.Remove<Socks4ServerDecoder>();
-            ctx.Pipeline.Remove<Socks4ServerEncoder>();
+            ctx.Pipeline().Remove<Socks4ServerDecoder>();
+            ctx.Pipeline().Remove<Socks4ServerEncoder>();
 
             if (sendGreeting)
             {

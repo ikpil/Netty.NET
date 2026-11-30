@@ -142,11 +142,11 @@ public class SocketEchoSourceTest : AbstractSocketTest, IClassFixture<SocketEcho
         {
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(c =>
             {
-                c.Pipeline.AddLast(group, null, sh);
+                c.Pipeline().AddLast(group, null, sh);
             }));
             cb.Handler(new ActionChannelInitializer<IChannel>(c =>
             {
-                c.Pipeline.AddLast(group, null, ch);
+                c.Pipeline().AddLast(group, null, ch);
             }));
         }
         else
@@ -160,7 +160,7 @@ public class SocketEchoSourceTest : AbstractSocketTest, IClassFixture<SocketEcho
         cb.Option(ChannelOption.AUTO_READ, autoRead);
 
         IChannel sc = await sb.BindAsync();
-        IChannel cc = await cb.ConnectAsync(sc.LocalAddress);
+        IChannel cc = await cb.ConnectAsync(sc.LocalAddress());
 
         Random rng = new Random(random.Next());
 
@@ -251,7 +251,7 @@ public class SocketEchoSourceTest : AbstractSocketTest, IClassFixture<SocketEcho
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            channel = ctx.Channel;
+            channel = ctx.Channel();
 
             if (!autoRead)
             {
@@ -261,7 +261,7 @@ public class SocketEchoSourceTest : AbstractSocketTest, IClassFixture<SocketEcho
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf @in)
         {
-            byte[] actual = new byte[@in.ReadableBytes];
+            byte[] actual = new byte[@in.ReadableBytes()];
             @in.ReadBytes(actual);
 
             int lastIdx = counter;
@@ -275,7 +275,7 @@ public class SocketEchoSourceTest : AbstractSocketTest, IClassFixture<SocketEcho
             // which then would use the wrong lastIdx.
             counter += actual.Length;
 
-            if (channel.Parent != null)
+            if (channel.Parent() != null)
             {
                 _ = channel.WriteAsync(RandomBufferType(channel.Alloc(), actual, 0, actual.Length));
             }

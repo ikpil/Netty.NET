@@ -47,7 +47,7 @@ public sealed class HexDumpProxy
              .Handler(new LoggingHandler(LogLevel.INFO))
              .ChildHandler(new HexDumpProxyInitializer(REMOTE_HOST, REMOTE_PORT))
              .ChildOption(ChannelOption.AUTO_READ, false)
-             .BindAsync(LOCAL_PORT)).CloseFuture;
+             .BindAsync(LOCAL_PORT)).CloseFuture();
         }
         finally
         {

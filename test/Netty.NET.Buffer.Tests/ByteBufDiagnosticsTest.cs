@@ -69,9 +69,9 @@ public class ByteBufDiagnosticsTest
 
             Assert.Equal(expected, view.ToString());
             Assert.Equal(expected, ((object)view).ToString());
-            Assert.Equal(3, root.ReaderIndex);
-            Assert.Equal(13, root.WriterIndex);
-            Assert.Equal(1, root.RefCnt);
+            Assert.Equal(3, root.ReaderIndex());
+            Assert.Equal(13, root.WriterIndex());
+            Assert.Equal(1, root.RefCnt());
             root.SetIndex(4, 14);
             root.ResetReaderIndex().ResetWriterIndex();
             Assert.Equal(rootText, root.ToString());
@@ -82,7 +82,7 @@ public class ByteBufDiagnosticsTest
         }
         finally
         {
-            if (owner.RefCnt > 0)
+            if (owner.RefCnt() > 0)
             {
                 owner.Release();
             }
@@ -167,12 +167,12 @@ public class ByteBufDiagnosticsTest
         }
         finally
         {
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
                 wrapper.Release();
             }
 
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
                 root.Release();
             }
@@ -202,11 +202,11 @@ public class ByteBufDiagnosticsTest
             Assert.Equal(advanced ? 1 : 0, tracker.Records);
             Assert.Equal(1, tracker.Closes);
             // CLR clears component references; the freed diagnostic preserves the original count.
-            Assert.Equal(0, root.NumComponents);
+            Assert.Equal(0, root.NumComponents());
         }
         finally
         {
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
                 wrapper.Release();
             }
@@ -278,9 +278,27 @@ public class ByteBufDiagnosticsTest
     private sealed class MetadataOnlyBuffer(bool freed) : ByteBuf(64)
     {
         internal int StorageReads;
-        public override int RefCnt => freed ? 0 : 1;
-        public override int Capacity { get => !freed ? 16 : throw new Exception("Freed capacity accessed"); set => throw new NotSupportedException(); }
-        public override bool IsDirect => false;
+
+        public override int RefCnt()
+        {
+            return freed ? 0 : 1;
+        }
+
+        public override int Capacity()
+        {
+            return !freed ? 16 : throw new Exception("Freed capacity accessed");
+        }
+
+        public override ByteBuf Capacity(int value)
+        {
+            throw new NotSupportedException();
+        }
+
+        public override bool IsDirect()
+        {
+            return false;
+        }
+
         public override ByteBuf Unwrap()
         {
             return !freed ? null : throw new Exception("Freed unwrap accessed");

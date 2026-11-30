@@ -55,10 +55,13 @@ public class DefaultFullBinaryMemcacheResponse : DefaultBinaryMemcacheResponse
         ByteBuf content) : base(key, extras)
     {
         this.content = ObjectUtil.CheckNotNull(content, "content");
-        SetTotalBodyLength((ushort) KeyLength() + ExtrasLength() + content.ReadableBytes);
+        SetTotalBodyLength((ushort) KeyLength() + ExtrasLength() + content.ReadableBytes());
     }
 
-    public ByteBuf Content => content;
+    public ByteBuf Content()
+    {
+        return content;
+    }
 
     public override IFullBinaryMemcacheResponse Retain()
     {
@@ -105,7 +108,7 @@ public class DefaultFullBinaryMemcacheResponse : DefaultBinaryMemcacheResponse
             extras = extras.Copy();
         }
 
-        return NewInstance(key, extras, Content.Copy());
+        return NewInstance(key, extras, Content().Copy());
     }
 
     public IFullBinaryMemcacheResponse Duplicate()
@@ -122,12 +125,12 @@ public class DefaultFullBinaryMemcacheResponse : DefaultBinaryMemcacheResponse
             extras = extras.Duplicate();
         }
 
-        return NewInstance(key, extras, Content.Duplicate());
+        return NewInstance(key, extras, Content().Duplicate());
     }
 
     public IFullBinaryMemcacheResponse RetainedDuplicate()
     {
-        return Replace(Content.RetainedDuplicate());
+        return Replace(Content().RetainedDuplicate());
     }
 
     public IFullBinaryMemcacheResponse Replace(ByteBuf content)

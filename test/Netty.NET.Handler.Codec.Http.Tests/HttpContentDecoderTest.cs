@@ -87,7 +87,7 @@ public class HttpContentDecoderTest
         Assert.IsAssignableFrom<IFullHttpRequest>(o);
         IFullHttpRequest req = (IFullHttpRequest) o;
         Assert.Equal(HELLO_WORLD.Length, req.Headers().GetInt(HttpHeaderNames.CONTENT_LENGTH).Value);
-        Assert.Equal(HELLO_WORLD, req.Content.ToString(Encoding.ASCII));
+        Assert.Equal(HELLO_WORLD, req.Content().ToString(Encoding.ASCII));
         req.Release();
 
         AssertHasInboundMessages(channel, false);
@@ -123,7 +123,7 @@ public class HttpContentDecoderTest
         object ob2 = channel.ReadInbound();
         Assert.IsAssignableFrom<IHttpContent>(ob2);
         IHttpContent content = (IHttpContent) ob2;
-        Assert.Equal(HELLO_WORLD, content.Content.ToString(Encoding.ASCII));
+        Assert.Equal(HELLO_WORLD, content.Content().ToString(Encoding.ASCII));
         content.Release();
 
         object ob3 = channel.ReadInbound();
@@ -158,7 +158,7 @@ public class HttpContentDecoderTest
         Assert.IsAssignableFrom<IFullHttpResponse>(o);
         IFullHttpResponse resp = (IFullHttpResponse) o;
         Assert.Equal(HELLO_WORLD.Length, resp.Headers().GetInt(HttpHeaderNames.CONTENT_LENGTH).Value);
-        Assert.Equal(HELLO_WORLD, resp.Content.ToString(Encoding.UTF8));
+        Assert.Equal(HELLO_WORLD, resp.Content().ToString(Encoding.UTF8));
         resp.Release();
 
         AssertHasInboundMessages(channel, false);
@@ -187,7 +187,7 @@ public class HttpContentDecoderTest
         Assert.IsAssignableFrom<IFullHttpResponse>(o);
         IFullHttpResponse resp = (IFullHttpResponse) o;
         Assert.Equal(HELLO_WORLD.Length, resp.Headers().GetInt(HttpHeaderNames.CONTENT_LENGTH).Value);
-        Assert.Equal(HELLO_WORLD, resp.Content.ToString(Encoding.ASCII));
+        Assert.Equal(HELLO_WORLD, resp.Content().ToString(Encoding.ASCII));
         resp.Release();
 
         AssertHasInboundMessages(channel, false);
@@ -216,7 +216,7 @@ public class HttpContentDecoderTest
         Assert.IsAssignableFrom<IFullHttpResponse>(o);
         IFullHttpResponse resp = (IFullHttpResponse) o;
         Assert.Null(resp.Headers().Get(HttpHeaderNames.CONTENT_ENCODING), "Content-Encoding header should be removed");
-        Assert.Equal(SAMPLE_STRING, resp.Content.ToString(Encoding.UTF8),
+        Assert.Equal(SAMPLE_STRING, resp.Content().ToString(Encoding.UTF8),
                 "Response body should match uncompressed string");
         resp.Release();
 
@@ -262,7 +262,7 @@ public class HttpContentDecoderTest
         object o = channel.ReadInbound();
         Assert.IsAssignableFrom<IFullHttpResponse>(o);
         IFullHttpResponse resp = (IFullHttpResponse) o;
-        Assert.Equal(SAMPLE_STRING, resp.Content.ToString(Encoding.UTF8),
+        Assert.Equal(SAMPLE_STRING, resp.Content().ToString(Encoding.UTF8),
                 "Response body should match uncompressed string");
         resp.Release();
 
@@ -444,7 +444,7 @@ public class HttpContentDecoderTest
         IFullHttpRequest req = secondRequestRef.Get();
         Assert.NotNull(req);
         Assert.Equal("/2", req.Uri());
-        Assert.Equal(10, req.Content.ReadableBytes);
+        Assert.Equal(10, req.Content().ReadableBytes());
         req.Release();
 
         AssertHasInboundMessages(channel, false);
@@ -708,10 +708,10 @@ public class HttpContentDecoderTest
         Assert.True(channel.WriteInbound(new DefaultHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "/")));
         IHttpContent content = new DefaultHttpContent(Unpooled.Buffer().WriteZero(10));
         Assert.True(channel.WriteInbound(content));
-        Assert.Equal(1, content.RefCnt);
+        Assert.Equal(1, content.RefCnt());
         Assert.ThrowsAny<CodecException>(() => channel.FinishAndReleaseAll());
         Assert.True(channelInactiveCalled.Get());
-        Assert.Equal(0, content.RefCnt);
+        Assert.Equal(0, content.RefCnt());
     }
 
     [Fact]
@@ -734,7 +734,7 @@ public class HttpContentDecoderTest
 
         IHttpContent content = channel.ReadInbound<IHttpContent>();
         Assert.True(content.DecoderResult().IsSuccess());
-        Assert.Equal(HELLO_WORLD, content.Content.ToString(Encoding.ASCII));
+        Assert.Equal(HELLO_WORLD, content.Content().ToString(Encoding.ASCII));
         content.Release();
 
         Assert.True(channel.Finish());
@@ -776,7 +776,7 @@ public class HttpContentDecoderTest
 
         IHttpContent chunk1 = channel.ReadInbound<IHttpContent>();
         Assert.True(chunk1.DecoderResult().IsSuccess());
-        Assert.Equal(HELLO_WORLD, chunk1.Content.ToString(Encoding.ASCII));
+        Assert.Equal(HELLO_WORLD, chunk1.Content().ToString(Encoding.ASCII));
         chunk1.Release();
 
         ILastHttpContent chunk2 = channel.ReadInbound<ILastHttpContent>();
@@ -802,7 +802,7 @@ public class HttpContentDecoderTest
         while ((o = channel.ReadInbound<ByteBuf>()) != null)
         {
             inbound.Add(o);
-            outputSize += o.ReadableBytes;
+            outputSize += o.ReadableBytes();
         }
 
         byte[] output = new byte[outputSize];
@@ -810,7 +810,7 @@ public class HttpContentDecoderTest
 
         foreach (ByteBuf b in inbound)
         {
-            int readableBytes = b.ReadableBytes;
+            int readableBytes = b.ReadableBytes();
             b.ReadBytes(output.AsSpan(readCount, readableBytes));
             b.Release();
             readCount += readableBytes;
@@ -829,8 +829,8 @@ public class HttpContentDecoderTest
         {
             if (o is IHttpContent)
             {
-                ByteBuf b = ((IHttpContent) o).Content;
-                int readableBytes = b.ReadableBytes;
+                ByteBuf b = ((IHttpContent) o).Content();
+                int readableBytes = b.ReadableBytes();
                 b.ReadBytes(receivedContent.AsSpan(readCount, readableBytes));
                 readCount += readableBytes;
             }
@@ -851,9 +851,9 @@ public class HttpContentDecoderTest
         {
             if (o is IHttpContent)
             {
-                Assert.True(((IHttpContent) o).RefCnt > 0);
-                ByteBuf b = ((IHttpContent) o).Content;
-                contentLength += b.ReadableBytes;
+                Assert.True(((IHttpContent) o).RefCnt() > 0);
+                ByteBuf b = ((IHttpContent) o).Content();
+                contentLength += b.ReadableBytes();
             }
         }
 
@@ -874,7 +874,7 @@ public class HttpContentDecoderTest
         while ((o = channel.ReadOutbound<ByteBuf>()) != null)
         {
             outbound.Add(o);
-            outputSize += o.ReadableBytes;
+            outputSize += o.ReadableBytes();
         }
 
         byte[] output = new byte[outputSize];
@@ -882,7 +882,7 @@ public class HttpContentDecoderTest
 
         foreach (ByteBuf b in outbound)
         {
-            int readableBytes = b.ReadableBytes;
+            int readableBytes = b.ReadableBytes();
             b.ReadBytes(output.AsSpan(readCount, readableBytes));
             b.Release();
             readCount += readableBytes;

@@ -31,7 +31,7 @@ public class PoolChunkListTest
 
     private static int ListIndex(PoolArena arena, PoolChunk chunk)
     {
-        return Enumerable.Range(0, arena.ChunkLists.Count).Single(i => arena.ChunkLists[i].Contains(chunk));
+        return Enumerable.Range(0, arena.ChunkLists().Count).Single(i => arena.ChunkLists()[i].Contains(chunk));
     }
 
     [Theory]
@@ -56,7 +56,7 @@ public class PoolChunkListTest
                 chunk ??= b.Allocation.Chunk;
                 Assert.Same(chunk, b.Allocation.Chunk);
                 Assert.Equal(promoted[i], ListIndex(a.Arena, chunk));
-                Assert.Equal((i + 1) * 25, chunk.Usage);
+                Assert.Equal((i + 1) * 25, chunk.Usage());
                 b.AsSpan(0, quarter).Fill((byte)(i + 1));
             }
 
@@ -73,18 +73,18 @@ public class PoolChunkListTest
                 }
             }
 
-            Assert.All(a.Arena.ChunkLists, list => Assert.Empty(list));
+            Assert.All(a.Arena.ChunkLists(), list => Assert.Empty(list));
             Assert.Null(chunk.Parent);
             Assert.Null(chunk.Next);
             Assert.Null(chunk.Prev);
-            Assert.Equal(chunk.ChunkSize, chunk.FreeBytes);
+            Assert.Equal(chunk.ChunkSize(), chunk.FreeBytes());
             Assert.Equal(0, a.Native.ReservedBytes);
         }
         finally
         {
             foreach (var b in buffers)
             {
-                if (b.RefCnt != 0)
+                if (b.RefCnt() != 0)
                 {
                     b.Release();
                 }
@@ -102,8 +102,8 @@ public class PoolChunkListTest
         Assert.Equal(0, ListIndex(a.Arena, initial));
         b.Release();
         Assert.Equal(0, ListIndex(a.Arena, initial));
-        Assert.Equal(0, initial.Usage);
-        var whole = (PooledByteBuf)a.Buffer(initial.ChunkSize);
+        Assert.Equal(0, initial.Usage());
+        var whole = (PooledByteBuf)a.Buffer(initial.ChunkSize());
 
         try
         {
@@ -115,11 +115,11 @@ public class PoolChunkListTest
             whole.Release();
         }
 
-        Assert.Single(a.Arena.ChunkLists[0]);
-        Assert.Equal(direct ? initial.ChunkSize : 0, a.Native.ReservedBytes);
+        Assert.Single(a.Arena.ChunkLists()[0]);
+        Assert.Equal(direct ? initial.ChunkSize() : 0, a.Native.ReservedBytes);
         a.Dispose();
         Assert.Equal(0, a.Native.ReservedBytes);
-        Assert.All(a.Arena.ChunkLists, list => Assert.Empty(list));
+        Assert.All(a.Arena.ChunkLists(), list => Assert.Empty(list));
     }
 
     [Theory]
@@ -147,37 +147,37 @@ public class PoolChunkListTest
                 b.Release();
             }
 
-            Assert.Equal(chunks.Reverse(), a.Arena.ChunkLists[3]);
+            Assert.Equal(chunks.Reverse(), a.Arena.ChunkLists()[3]);
             first[1].Release();
-            Assert.Equal(new[] { chunks[2], chunks[0] }, a.Arena.ChunkLists[3]);
+            Assert.Equal(new[] { chunks[2], chunks[0] }, a.Arena.ChunkLists()[3]);
             first[0].Release();
-            Assert.Equal(new[] { chunks[2] }, a.Arena.ChunkLists[3]);
+            Assert.Equal(new[] { chunks[2] }, a.Arena.ChunkLists()[3]);
             var reused = (PooledByteBuf)a.Buffer(half);
 
             try
             {
                 Assert.Same(chunks[2], reused.Allocation.Chunk);
-                Assert.Empty(a.Arena.ChunkLists[3]);
+                Assert.Empty(a.Arena.ChunkLists()[3]);
             }
             finally
             {
                 reused.Release();
             }
 
-            Assert.Equal(new[] { chunks[2] }, a.Arena.ChunkLists[3]);
+            Assert.Equal(new[] { chunks[2] }, a.Arena.ChunkLists()[3]);
         }
         finally
         {
             foreach (var b in first.Concat(second))
             {
-                if (b.RefCnt != 0)
+                if (b.RefCnt() != 0)
                 {
                     b.Release();
                 }
             }
         }
 
-        Assert.All(a.Arena.ChunkLists, list => Assert.Empty(list));
+        Assert.All(a.Arena.ChunkLists(), list => Assert.Empty(list));
     }
 
     [Theory]
@@ -193,7 +193,7 @@ public class PoolChunkListTest
             Assert.All(buffers, b => Assert.Same(chunk, b.Allocation.Chunk));
             Assert.Equal(5, ListIndex(a.Arena, chunk));
             buffers[7].Release();
-            Assert.Equal(0, chunk.FreeBytes); // The last empty subpage of its class is retained.
+            Assert.Equal(0, chunk.FreeBytes()); // The last empty subpage of its class is retained.
             var reused = (PooledByteBuf)a.Buffer(8192);
 
             try
@@ -210,14 +210,14 @@ public class PoolChunkListTest
         {
             foreach (var b in buffers)
             {
-                if (b.RefCnt != 0)
+                if (b.RefCnt() != 0)
                 {
                     b.Release();
                 }
             }
         }
 
-        Assert.Equal(8192, chunk.ChunkSize - chunk.FreeBytes);
+        Assert.Equal(8192, chunk.ChunkSize() - chunk.FreeBytes());
     }
 
     [Theory]
@@ -227,21 +227,21 @@ public class PoolChunkListTest
         using var a = NewAllocator(direct);
         var first = (PooledByteBuf)a.Buffer(65536);
         PoolChunk chunk = first.Allocation.Chunk;
-        var list = a.Arena.ChunkLists[2];
+        var list = a.Arena.ChunkLists()[2];
         using var snapshot = list.GetEnumerator();
         IEnumerator nongeneric = ((IEnumerable)list).GetEnumerator();
         var second = a.Buffer(65536);
         Assert.Empty(list);
         Assert.True(snapshot.MoveNext());
         Assert.Same(chunk, snapshot.Current);
-        Assert.Equal(100, snapshot.Current.Usage);
+        Assert.Equal(100, snapshot.Current.Usage());
         Assert.False(snapshot.MoveNext());
         Assert.True(nongeneric.MoveNext());
         Assert.Same(chunk, nongeneric.Current);
         (nongeneric as IDisposable)?.Dispose();
         a.Dispose();
-        Assert.All(a.Arena.ChunkLists, l => Assert.Empty(l));
-        Assert.Equal(direct ? chunk.ChunkSize : 0, a.Native.ReservedBytes);
+        Assert.All(a.Arena.ChunkLists(), l => Assert.Empty(l));
+        Assert.Equal(direct ? chunk.ChunkSize() : 0, a.Native.ReservedBytes);
         first.Release();
         second.Release();
         Assert.Equal(0, a.Native.ReservedBytes);
@@ -251,15 +251,15 @@ public class PoolChunkListTest
     public void MetricBoundsDescriptionsAndOuterCollectionAreReadOnly()
     {
         using var a = NewAllocator(false);
-        Assert.Equal(new[] { 1, 1, 25, 50, 75, 100 }, a.Arena.ChunkLists.Select(l => l.MinUsage));
-        Assert.Equal(new[] { 25, 50, 75, 100, 100, 100 }, a.Arena.ChunkLists.Select(l => l.MaxUsage));
-        Assert.Throws<NotSupportedException>(() => ((IList<PoolChunkList>)a.Arena.ChunkLists).Clear());
-        Assert.All(a.Arena.ChunkLists, l => Assert.Equal("none", l.ToString()));
+        Assert.Equal(new[] { 1, 1, 25, 50, 75, 100 }, a.Arena.ChunkLists().Select(l => l.MinUsage()));
+        Assert.Equal(new[] { 25, 50, 75, 100, 100, 100 }, a.Arena.ChunkLists().Select(l => l.MaxUsage()));
+        Assert.Throws<NotSupportedException>(() => ((IList<PoolChunkList>)a.Arena.ChunkLists()).Clear());
+        Assert.All(a.Arena.ChunkLists(), l => Assert.Equal("none", l.ToString()));
         ByteBuf b = a.Buffer(65536);
 
         try
         {
-            Assert.Matches(@"^Chunk\([0-9a-f]+: 50%, 65536/131072\)$", a.Arena.ChunkLists[2].ToString());
+            Assert.Matches(@"^Chunk\([0-9a-f]+: 50%, 65536/131072\)$", a.Arena.ChunkLists()[2].ToString());
         }
         finally
         {
@@ -279,7 +279,7 @@ public class PoolChunkListTest
             b.Release();
         }
 
-        Assert.All(a.Arena.ChunkLists, list => Assert.Empty(list));
+        Assert.All(a.Arena.ChunkLists(), list => Assert.Empty(list));
         var reused = (PooledByteBuf)a.Buffer(131072);
         var another = (PooledByteBuf)a.Buffer(131072);
 
@@ -307,7 +307,7 @@ public class PoolChunkListTest
         using var pin = memory.Pin();
 
         buffer.Release();
-        Assert.All(a.Arena.ChunkLists, list => Assert.Empty(list));
+        Assert.All(a.Arena.ChunkLists(), list => Assert.Empty(list));
         Assert.Equal(0, a.Native.ReservedBytes);
         Assert.Throws<ObjectDisposedException>(() => memory.Span.ToArray());
 
@@ -343,7 +343,7 @@ public class PoolChunkListTest
             Assert.Equal(new byte[] { 0, 0, 0, 42 }, memory.Span.ToArray());
         }
 
-        Assert.All(a.Arena.ChunkLists, list => Assert.Empty(list));
+        Assert.All(a.Arena.ChunkLists(), list => Assert.Empty(list));
         Assert.Equal(0, a.Native.ReservedBytes);
 
         if (direct)
@@ -364,11 +364,11 @@ public class PoolChunkListTest
             {
                 if (worker == 0)
                 {
-                    foreach (var list in a.Arena.ChunkLists)
+                    foreach (var list in a.Arena.ChunkLists())
                     {
                         IPoolChunkMetric[] snapshot = list.ToArray();
                         Assert.Equal(snapshot.Length, snapshot.Distinct().Count());
-                        Assert.All(snapshot, c => Assert.InRange(c.FreeBytes, 0, c.ChunkSize));
+                        Assert.All(snapshot, c => Assert.InRange(c.FreeBytes(), 0, c.ChunkSize()));
                     }
                 }
                 else
@@ -377,8 +377,8 @@ public class PoolChunkListTest
 
                     try
                     {
-                        b.AsSpan(0, b.Capacity).Fill((byte)worker);
-                        Assert.Equal(-1, b.AsSpan(0, b.Capacity).IndexOfAnyExcept((byte)worker));
+                        b.AsSpan(0, b.Capacity()).Fill((byte)worker);
+                        Assert.Equal(-1, b.AsSpan(0, b.Capacity()).IndexOfAnyExcept((byte)worker));
                     }
                     finally
                     {
@@ -389,6 +389,6 @@ public class PoolChunkListTest
         }, token)));
         a.Dispose();
         Assert.Equal(0, a.Native.ReservedBytes);
-        Assert.All(a.Arena.ChunkLists, list => Assert.Empty(list));
+        Assert.All(a.Arena.ChunkLists(), list => Assert.Empty(list));
     }
 }

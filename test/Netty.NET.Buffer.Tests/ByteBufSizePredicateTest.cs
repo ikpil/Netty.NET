@@ -56,17 +56,17 @@ public class ByteBufSizePredicateTest
             int reader = slice ? 0 : 3, writer = slice ? 8 : 13;
             // Literal readable/writable budgets distinguish capacity from MaxCapacity (64).
             Check(view, slice ? 8 : 10, slice ? 0 : 3, backing == 5 || viewKind == 3);
-            int references = owner.RefCnt;
+            int references = owner.RefCnt();
             view.MarkReaderIndex().MarkWriterIndex();
             Check(view, slice ? 8 : 10, slice ? 0 : 3, backing == 5 || viewKind == 3);
-            Assert.Equal(reader, view.ReaderIndex);
-            Assert.Equal(writer, view.WriterIndex);
-            Assert.Equal(references, owner.RefCnt);
+            Assert.Equal(reader, view.ReaderIndex());
+            Assert.Equal(writer, view.WriterIndex());
+            Assert.Equal(references, owner.RefCnt());
             view.SetIndex(1, 7);
             Check(view, 6, slice ? 1 : 9, backing == 5 || viewKind == 3);
             view.ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(reader, view.ReaderIndex);
-            Assert.Equal(writer, view.WriterIndex);
+            Assert.Equal(reader, view.ReaderIndex());
+            Assert.Equal(writer, view.WriterIndex());
 
             if (viewKind != 0 && !(backing == 5 && viewKind == 3))
             {
@@ -147,9 +147,9 @@ public class ByteBufSizePredicateTest
             Assert.False(b.IsWritable(count));
         }
 
-        Assert.Equal(0, b.ReaderIndex);
-        Assert.Equal(0, b.WriterIndex);
-        Assert.Equal(1, b.RefCnt);
+        Assert.Equal(0, b.ReaderIndex());
+        Assert.Equal(0, b.WriterIndex());
+        Assert.Equal(1, b.RefCnt());
         Assert.Equal(0, tracker.Records);
         Assert.Equal(0, tracker.Closes);
     }
@@ -307,9 +307,26 @@ public class ByteBufSizePredicateTest
     }
     private class IndicesOnlyBuffer() : ByteBuf(64)
     {
-        public override int Capacity { get => throw new Exception("Capacity accessed"); set => throw new NotSupportedException(); }
-        public override int RefCnt => throw new Exception("Reference count accessed");
-        public override bool IsDirect => false;
+        public override int Capacity()
+        {
+            throw new Exception("Capacity accessed");
+        }
+
+        public override ByteBuf Capacity(int value)
+        {
+            throw new NotSupportedException();
+        }
+
+        public override int RefCnt()
+        {
+            throw new Exception("Reference count accessed");
+        }
+
+        public override bool IsDirect()
+        {
+            return false;
+        }
+
         protected override Memory<byte> GetMemoryCore(int index, int length)
         {
             throw new Exception("Content accessed");

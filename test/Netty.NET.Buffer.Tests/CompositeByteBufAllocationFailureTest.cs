@@ -50,10 +50,14 @@ public class CompositeByteBufAllocationFailureTest
     }
     private sealed class Allocator(IByteBufAllocator backing, Observation observation) : AbstractByteBufAllocator
     {
-        public override bool IsDirectBufferPooled => backing.IsDirectBufferPooled;
+        public override bool IsDirectBufferPooled()
+        {
+            return backing.IsDirectBufferPooled();
+        }
+
         private ByteBuf Wrap(ByteBuf buffer)
         {
-            buffer.SetZero(0, buffer.Capacity);
+            buffer.SetZero(0, buffer.Capacity());
             ByteBuf result = new Destination(buffer, observation);
             observation.Allocations.Add(result);
             return result;
@@ -131,7 +135,7 @@ public class CompositeByteBufAllocationFailureTest
                 composite.SetIndex(1, 10).MarkReaderIndex().MarkWriterIndex();
             }
 
-            int reader = composite.ReaderIndex, writer = operation == 2 ? 12 : composite.WriterIndex;
+            int reader = composite.ReaderIndex(), writer = operation == 2 ? 12 : composite.WriterIndex();
 
             void Run()
             {
@@ -149,7 +153,7 @@ public class CompositeByteBufAllocationFailureTest
                 }
                 else
                 {
-                    composite.Capacity = 16;
+                    composite.Capacity(16);
                 }
             }
 
@@ -173,27 +177,27 @@ public class CompositeByteBufAllocationFailureTest
             }
 
             ByteBuf destination = observation.Allocations[^1];
-            Assert.Equal(failAt == 0 ? 1 : 0, destination.RefCnt);
-            Assert.Equal(reader, composite.ReaderIndex);
-            Assert.Equal(writer, composite.WriterIndex);
+            Assert.Equal(failAt == 0 ? 1 : 0, destination.RefCnt());
+            Assert.Equal(reader, composite.ReaderIndex());
+            Assert.Equal(writer, composite.WriterIndex());
             Assert.Equal(expected, composite.AsReadOnlySequence(0, expected.Length).ToArray());
-            Assert.Equal(failAt != 0 ? operation == 3 ? 4 : 3 : operation == 1 ? 2 : 1, composite.NumComponents);
+            Assert.Equal(failAt != 0 ? operation == 3 ? 4 : 3 : operation == 1 ? 2 : 1, composite.NumComponents());
 
             for (int i = 0; i < 3; ++i)
             {
-                Assert.Equal(failAt != 0 || operation == 1 && i == 0 ? 1 : 0, sources[i].RefCnt);
+                Assert.Equal(failAt != 0 || operation == 1 && i == 0 ? 1 : 0, sources[i].RefCnt());
             }
         }
         finally
         {
-            if (composite.RefCnt > 0)
+            if (composite.RefCnt() > 0)
             {
                 composite.Release();
             }
 
             foreach (ByteBuf source in sources)
             {
-                if (source?.RefCnt > 0)
+                if (source?.RefCnt() > 0)
                 {
                     source.Release();
                 }
@@ -201,7 +205,7 @@ public class CompositeByteBufAllocationFailureTest
 
             foreach (ByteBuf allocation in observation.Allocations)
             {
-                if (allocation.RefCnt > 0)
+                if (allocation.RefCnt() > 0)
                 {
                     allocation.Release();
                 }

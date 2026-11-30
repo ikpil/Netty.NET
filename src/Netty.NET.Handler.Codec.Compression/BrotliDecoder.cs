@@ -130,7 +130,7 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
         Pull();
         needsRead = false;
 
-        if (accumBuffer.IsReadable() && accumBuffer.ReadableBytes >= maxForwardBytes)
+        if (accumBuffer.IsReadable() && accumBuffer.ReadableBytes() >= maxForwardBytes)
         {
             ctx.FireChannelRead(accumBuffer);
             accumBuffer = null;
@@ -194,7 +194,7 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
 
     private static int ReadBytes(ByteBuf @in, byte[] dest)
     {
-        int limit = Math.Min(@in.ReadableBytes, dest.Length);
+        int limit = Math.Min(@in.ReadableBytes(), dest.Length);
         @in.ReadBytes(dest.AsSpan(0, limit));
         return limit;
     }
@@ -241,7 +241,7 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
         if (destroyed)
         {
             // Skip data received after finished.
-            @in.SkipBytes(@in.ReadableBytes);
+            @in.SkipBytes(@in.ReadableBytes());
             return;
         }
 
@@ -311,7 +311,7 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
         // Discard bytes of the cumulation buffer if needed.
         DiscardSomeReadBytes();
 
-        if (needsRead && !ctx.Channel.Config.IsAutoRead())
+        if (needsRead && !ctx.Channel().Config().IsAutoRead())
         {
             ctx.Read();
         }

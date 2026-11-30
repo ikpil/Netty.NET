@@ -28,7 +28,7 @@ public interface IDuplexChannel : IChannel
      * data is received from this channel.  Note that the semantic of this method is different from
      * that of {@link Socket#shutdownInput()} and {@link Socket#isInputShutdown()}.
      */
-    bool IsInputShutdown { get; }
+    bool IsInputShutdown();
 
     /**
      * @see Socket#shutdownInput()
@@ -43,7 +43,7 @@ public interface IDuplexChannel : IChannel
     /**
      * @see Socket#isOutputShutdown()
      */
-    bool IsOutputShutdown { get; }
+    bool IsOutputShutdown();
 
     /**
      * @see Socket#shutdownOutput()
@@ -58,7 +58,7 @@ public interface IDuplexChannel : IChannel
     /**
      * Determine if both the input and output of this channel have been shutdown.
      */
-    bool IsShutdown { get; }
+    bool IsShutdown();
 
     /**
      * Will shutdown the input and output sides of this channel.

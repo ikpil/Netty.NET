@@ -360,13 +360,13 @@ public class CorsHandler : ChannelDuplexHandler
 
         if (!keepAlive)
         {
-            IChannel channel = ctx.Channel;
+            IChannel channel = ctx.Channel();
             // The scheduler's lambda captures this branch's copy of ctx, so a keep-alive response allocates no
             // closure (see EventExecutorTaskScheduler).
             IChannelHandlerContext listenerCtx = ctx;
             _ = future.ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously,
-                    new EventExecutorTaskScheduler(() => listenerCtx.Executor));
+                    new EventExecutorTaskScheduler(() => listenerCtx.Executor()));
         }
     }
 }

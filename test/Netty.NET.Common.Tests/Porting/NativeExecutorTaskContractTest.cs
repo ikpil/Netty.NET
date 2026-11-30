@@ -80,8 +80,12 @@ public class NativeExecutorTaskContractTest
         {
             throw new NotSupportedException("Test harness has no worker lifecycle");
         }
-        public override Task TerminationFuture =>
+
+        public override Task TerminationFuture()
+        {
             throw new NotSupportedException("Test harness has no worker lifecycle");
+        }
+
         public override bool AwaitTermination(TimeSpan timeout)
         {
             throw new NotSupportedException("Test harness has no worker lifecycle");
@@ -113,7 +117,12 @@ public class NativeExecutorTaskContractTest
         {
             return _children;
         }
-        public override Task TerminationFuture => Task.CompletedTask;
+
+        public override Task TerminationFuture()
+        {
+            return Task.CompletedTask;
+        }
+
         public override Task ShutdownGracefullyAsync(TimeSpan quietPeriod, TimeSpan timeout)
         {
             return Task.CompletedTask;
@@ -348,8 +357,8 @@ public class NativeExecutorTaskContractTest
                 ++calls;
             });
             Assert.Equal(1, executor.PendingTaskCount);
-            Assert.Same(executor.TerminationFuture, executor.StopAsync());
-            Assert.Same(executor.TerminationFuture, executor.StopAsync());
+            Assert.Same(executor.TerminationFuture(), executor.StopAsync());
+            Assert.Same(executor.TerminationFuture(), executor.StopAsync());
             Assert.True(queued.IsCanceled);
             await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await queued);
             Assert.Equal(0, calls);
@@ -469,7 +478,12 @@ public class NativeExecutorTaskContractTest
         {
             underlying.Shutdown();
         }
-        public override Task TerminationFuture => underlying.TerminationFuture;
+
+        public override Task TerminationFuture()
+        {
+            return underlying.TerminationFuture();
+        }
+
         public override Task ShutdownGracefullyAsync(TimeSpan quietPeriod, TimeSpan timeout)
         {
             return underlying.ShutdownGracefullyAsync(quietPeriod, timeout);
@@ -517,8 +531,8 @@ public class NativeExecutorTaskContractTest
                 ++calls;
             });
             Assert.Equal(1, executor.PendingTaskCount);
-            Assert.Same(executor.TerminationFuture, executor.StopAsync());
-            Assert.Same(executor.TerminationFuture, executor.StopAsync());
+            Assert.Same(executor.TerminationFuture(), executor.StopAsync());
+            Assert.Same(executor.TerminationFuture(), executor.StopAsync());
             Assert.True(first.IsCanceled);
             Assert.True(second.IsCanceled);
             await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await first);

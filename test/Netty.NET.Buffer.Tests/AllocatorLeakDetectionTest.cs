@@ -131,7 +131,7 @@ public class AllocatorLeakDetectionTest : IDisposable
             bool direct = method == 0 ? prefer : method is 2 or 3 or 10;
             bool tracked = !disabled && !empty && kind != 3 && (composite || kind != 0 || direct);
             Assert.Same(allocator, b.Alloc());
-            Assert.Equal(1, b.RefCnt);
+            Assert.Equal(1, b.RefCnt());
             Assert.Equal(tracked, Tracker(b) != null);
 
             if (tracked)
@@ -159,14 +159,14 @@ public class AllocatorLeakDetectionTest : IDisposable
             {
                 var cb = (CompositeByteBuf)b;
                 cb.AddComponent(Unpooled.WrappedBuffer(new byte[] { 1, 2 }), true);
-                cb.Capacity = 4;
-                Assert.Equal(2, cb.NumComponents);
-                Assert.Equal(method == 4 ? prefer : method == 6, cb.Component(1).IsDirect);
+                cb.Capacity(4);
+                Assert.Equal(2, cb.NumComponents());
+                Assert.Equal(method == 4 ? prefer : method == 6, cb.Component(1).IsDirect());
                 Assert.Same(allocator, cb.Component(1).Alloc());
             }
             else
             {
-                Assert.Equal(direct, b.IsDirect);
+                Assert.Equal(direct, b.IsDirect());
                 b.WriteLong(42);
                 Assert.Equal(42, b.ReadLong());
             }
@@ -244,14 +244,14 @@ public class AllocatorLeakDetectionTest : IDisposable
             if (independent)
             {
                 Assert.NotSame(tracker, viewTracker);
-                Assert.Equal(1, view.RefCnt);
+                Assert.Equal(1, view.RefCnt());
             }
             else
             {
                 Assert.Same(tracker, viewTracker);
             }
 
-            Assert.Equal(retained ? 2 : 1, root.RefCnt);
+            Assert.Equal(retained ? 2 : 1, root.RefCnt());
             Assert.Equal(!retained, root.Release());
 
             if (retained)
@@ -273,14 +273,14 @@ public class AllocatorLeakDetectionTest : IDisposable
         }
         finally
         {
-            if (view != null && retained && view.RefCnt > 0)
+            if (view != null && retained && view.RefCnt() > 0)
             {
                 view.Release();
             }
 
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
-                root.Release(root.RefCnt);
+                root.Release(root.RefCnt());
             }
 
             (allocator as IDisposable)?.Dispose();
@@ -308,10 +308,10 @@ public class AllocatorLeakDetectionTest : IDisposable
             Assert.Equal(preferDirect ? 1 : 3, probe.HeapCalls);
             Assert.Equal(preferDirect ? 4 : 2, probe.DirectCalls);
             Assert.All(buffers, b => Assert.Same(probe, b.Alloc()));
-            Assert.Equal(preferDirect, buffers[0].IsDirect);
-            Assert.True(buffers[2].IsDirect);
-            Assert.False(buffers[3].IsDirect);
-            Assert.True(buffers[4].IsDirect);
+            Assert.Equal(preferDirect, buffers[0].IsDirect());
+            Assert.True(buffers[2].IsDirect());
+            Assert.False(buffers[3].IsDirect());
+            Assert.True(buffers[4].IsDirect());
             Assert.IsType<AdvancedLeakAwareCompositeByteBuf>(buffers[5]);
             Assert.IsType<AdvancedLeakAwareCompositeByteBuf>(buffers[6]);
         }
@@ -329,7 +329,12 @@ public class AllocatorLeakDetectionTest : IDisposable
     private sealed class DispatchAllocator(bool preferDirect, NativeMemoryAllocator native) : AbstractByteBufAllocator(preferDirect)
     {
         internal int BufferCalls, IoCalls, HeapCalls, DirectCalls, CompositeCalls;
-        public override bool IsDirectBufferPooled => false;
+
+        public override bool IsDirectBufferPooled()
+        {
+            return false;
+        }
+
         public override ByteBuf Buffer(int initialCapacity = 256, int maxCapacity = int.MaxValue)
         {
             BufferCalls++;
@@ -391,12 +396,12 @@ public class AllocatorLeakDetectionTest : IDisposable
         }
         finally
         {
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
                 root.Release();
             }
 
-            if (copy?.RefCnt > 0)
+            if (copy?.RefCnt() > 0)
             {
                 copy.Release();
             }
@@ -427,12 +432,12 @@ public class AllocatorLeakDetectionTest : IDisposable
 
             if (allocator is UnpooledByteBufAllocator unpooled)
             {
-                Assert.Equal(0, unpooled.Metric.UsedDirectMemory);
+                Assert.Equal(0, unpooled.Metric().UsedDirectMemory());
             }
         }
         finally
         {
-            if (b.RefCnt > 0)
+            if (b.RefCnt() > 0)
             {
                 b.Release();
             }

@@ -481,12 +481,9 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
      * @return the {@link Future} for the initial TLS handshake if {@link #renegotiate()} was not invoked.
      *         The {@link Future} for the most recent {@linkplain #renegotiate() TLS renegotiation} otherwise.
      */
-    public Task<IChannel> HandshakeTask
+    public Task<IChannel> HandshakeTask()
     {
-        get
-        {
-            return handshakePromise.Task;
-        }
+        return handshakePromise.Task;
     }
 
     /**
@@ -500,13 +497,13 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         IChannelHandlerContext ctx = this.ctx;
         TaskCompletionSource promise = NewUserPromise();
 
-        if (ctx.Executor.InEventLoop())
+        if (ctx.Executor().InEventLoop())
         {
             CloseOutbound0(promise);
         }
         else
         {
-            ctx.Executor.Execute(() => CloseOutbound0(promise));
+            ctx.Executor().Execute(() => CloseOutbound0(promise));
         }
 
         return promise.Task;
@@ -524,7 +521,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         {
             if (!promise.TrySetException(e))
             {
-                logger.Warn("{} flush() raised a masked exception.", ctx.Channel, e);
+                logger.Warn("{} flush() raised a masked exception.", ctx.Channel(), e);
             }
         }
     }
@@ -536,19 +533,16 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
      *
      * @see SSLEngine
      */
-    public Task<IChannel> SslCloseTask
+    public Task<IChannel> SslCloseTask()
     {
-        get
-        {
-            return sslClosePromise.Task;
-        }
+        return sslClosePromise.Task;
     }
 
     protected override void HandlerRemoved0(IChannelHandlerContext ctx)
     {
         try
         {
-            if (pendingUnencryptedWrites != null && !pendingUnencryptedWrites.IsEmpty)
+            if (pendingUnencryptedWrites != null && !pendingUnencryptedWrites.IsEmpty())
             {
                 // Check if queue is not empty first because create a new ChannelException is expensive
                 pendingUnencryptedWrites.ReleaseAndFailAll(
@@ -703,7 +697,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
     private void WrapAndFlush(IChannelHandlerContext ctx)
     {
-        if (pendingUnencryptedWrites.IsEmpty)
+        if (pendingUnencryptedWrites.IsEmpty())
         {
             // It's important to NOT use a voidPromise here as the user
             // may want to add a ChannelFutureListener to the ChannelPromise later.
@@ -741,7 +735,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
             // Only continue to loop if the handler was not removed in the meantime.
             // See https://github.com/netty/netty/issues/5860
-            while (!ctx.IsRemoved && !pendingUnencryptedWrites.IsEmpty)
+            while (!ctx.IsRemoved() && !pendingUnencryptedWrites.IsEmpty())
             {
                 if (SuspendWrapIfNeeded(ctx))
                 {
@@ -761,14 +755,14 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
                 try
                 {
-                    if (buf.ReadableBytes > MAX_PLAINTEXT_LENGTH)
+                    if (buf.ReadableBytes() > MAX_PLAINTEXT_LENGTH)
                     {
                         // If we pulled a buffer larger than the supported packet size, we can slice it up and
                         // iteratively, encrypting multiple packets into a single larger buffer. This substantially
                         // saves on allocations for large responses. Here we estimate how large of a buffer we need.
                         // If we overestimate a bit, that's fine. If we underestimate, we'll simply re-enqueue the
                         // remaining buffer and get it on the next outer loop.
-                        int readableBytes = buf.ReadableBytes;
+                        int readableBytes = buf.ReadableBytes();
                         int numPackets = readableBytes / MAX_PLAINTEXT_LENGTH;
 
                         if (readableBytes % MAX_PLAINTEXT_LENGTH != 0)
@@ -787,7 +781,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                     {
                         if (@out == null)
                         {
-                            @out = AllocateOutNetBuf(ctx, buf.ReadableBytes, 1);
+                            @out = AllocateOutNetBuf(ctx, buf.ReadableBytes(), 1);
                         }
 
                         result = Wrap(alloc, engine, buf, @out);
@@ -827,8 +821,8 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
                     promise ??= NewPromise();
                     pendingEncryptedWrites ??= new Queue<(Task, int)>();
-                    pendingEncryptedWrites.Enqueue((promise.Task, b.ReadableBytes));
-                    pendingEncryptedBytes += b.ReadableBytes;
+                    pendingEncryptedWrites.Enqueue((promise.Task, b.ReadableBytes()));
+                    pendingEncryptedBytes += b.ReadableBytes();
                     Cascade(ctx.WriteAsync(b), promise);
                 }
                 else if (promise != null)
@@ -841,7 +835,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                 {
                     // First check if there is any write left that needs to be failed, if there is none we don't need
                     // to create a new exception or obtain an existing one.
-                    if (!pendingUnencryptedWrites.IsEmpty)
+                    if (!pendingUnencryptedWrites.IsEmpty())
                     {
                         // Make a best effort to preserve any exception that way previously encountered from the
                         // handshake or the transport, else fallback to a general error.
@@ -882,7 +876,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                             // is something in the queue to process as otherwise we will not try again before there
                             // was more added. Failing to do so may fail to produce an alert that can be
                             // consumed by the remote peer.
-                            if (result.BytesProduced() > 0 && pendingUnencryptedWrites.IsEmpty)
+                            if (result.BytesProduced() > 0 && pendingUnencryptedWrites.IsEmpty())
                             {
                                 pendingUnencryptedWrites.Add(Unpooled.EmptyBuffer);
                             }
@@ -913,7 +907,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                 SetState(STATE_NEEDS_FLUSH);
             }
 
-            if (pendingUnencryptedWrites == null || pendingUnencryptedWrites.IsEmpty)
+            if (pendingUnencryptedWrites == null || pendingUnencryptedWrites.IsEmpty())
             {
                 wrapPending = false;
             }
@@ -928,7 +922,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         }
 
         RemoveCompletedEncryptedWrites();
-        if (pendingEncryptedBytes <= ctx.Channel.Config.GetWriteBufferHighWaterMark() ||
+        if (pendingEncryptedBytes <= ctx.Channel().Config().GetWriteBufferHighWaterMark() ||
                 IsStateSet(STATE_OUTBOUND_CLOSED) || (startTls && !IsStateSet(STATE_SENT_FIRST_MESSAGE)))
         {
             return false;
@@ -972,14 +966,14 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         }
 
         RemoveCompletedEncryptedWrites();
-        if (pendingEncryptedBytes > ctx.Channel.Config.GetWriteBufferLowWaterMark())
+        if (pendingEncryptedBytes > ctx.Channel().Config().GetWriteBufferLowWaterMark())
         {
             WaitForEncryptedWrite();
             return;
         }
 
         resumeWrapFuture = null;
-        if (pendingUnencryptedWrites == null || pendingUnencryptedWrites.IsEmpty)
+        if (pendingUnencryptedWrites == null || pendingUnencryptedWrites.IsEmpty())
         {
             return;
         }
@@ -997,7 +991,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // Writes deferred by backpressure must precede close_notify.
     private void CloseOutboundAndFlush(IChannelHandlerContext context, TaskCompletionSource promise)
     {
-        if (wrapPending && pendingUnencryptedWrites != null && context.Channel.IsActive)
+        if (wrapPending && pendingUnencryptedWrites != null && context.Channel().IsActive())
         {
             if (!IsStateSet(STATE_PROCESS_TASK))
             {
@@ -1005,11 +999,11 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                 int remaining;
                 do
                 {
-                    remaining = pendingUnencryptedWrites.ReadableBytes;
+                    remaining = pendingUnencryptedWrites.ReadableBytes();
                     Wrap(context, false);
                 }
-                while (pendingUnencryptedWrites != null && !pendingUnencryptedWrites.IsEmpty &&
-                        !IsStateSet(STATE_PROCESS_TASK) && pendingUnencryptedWrites.ReadableBytes < remaining);
+                while (pendingUnencryptedWrites != null && !pendingUnencryptedWrites.IsEmpty() &&
+                        !IsStateSet(STATE_PROCESS_TASK) && pendingUnencryptedWrites.ReadableBytes() < remaining);
             }
 
             if (IsStateSet(STATE_PROCESS_TASK))
@@ -1074,7 +1068,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         {
             // Only continue to loop if the handler was not removed in the meantime.
             // See https://github.com/netty/netty/issues/5860
-            while (!ctx.IsRemoved)
+            while (!ctx.IsRemoved())
             {
                 if (@out == null)
                 {
@@ -1121,7 +1115,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                             FlushIfNeeded(ctx);
                         }
 
-                        if (SetHandshakeSuccess() && inUnwrap && !pendingUnencryptedWrites.IsEmpty)
+                        if (SetHandshakeSuccess() && inUnwrap && !pendingUnencryptedWrites.IsEmpty())
                         {
                             Wrap(ctx, true);
                         }
@@ -1149,7 +1143,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                     case HandshakeStatus.NEED_WRAP:
                         break;
                     case HandshakeStatus.NOT_HANDSHAKING:
-                        if (SetHandshakeSuccess() && inUnwrap && !pendingUnencryptedWrites.IsEmpty)
+                        if (SetHandshakeSuccess() && inUnwrap && !pendingUnencryptedWrites.IsEmpty())
                         {
                             Wrap(ctx, true);
                         }
@@ -1193,7 +1187,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
         do
         {
-            int nextSliceSize = Math.Min(MAX_PLAINTEXT_LENGTH, @in.ReadableBytes);
+            int nextSliceSize = Math.Min(MAX_PLAINTEXT_LENGTH, @in.ReadableBytes());
             // This call over-estimates, because we are slicing and not every nioBuffer will be part of
             // every slice. We could improve the estimate by having an nioBufferCount(offset, length).
             int nextOutSize = CalculateRequiredOutBufSpace(nextSliceSize, 1);
@@ -1227,7 +1221,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             {
                 // There may be some left-over, in which case we can just pick it up next loop, so reset the original
                 // reader index so its included again in the next slice.
-                @in.ReaderIndex = @in.ReaderIndex - wrapBuf.ReadableBytes;
+                @in.ReaderIndex(@in.ReaderIndex() - wrapBuf.ReadableBytes());
             }
 
             if (result.BytesConsumed() == 0 && result.BytesProduced() == 0)
@@ -1235,7 +1229,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                 // Let the caller handle the handshake status before retrying this input.
                 break;
             }
-        } while (@in.ReadableBytes > 0);
+        } while (@in.ReadableBytes() > 0);
 
         return result;
     }
@@ -1310,12 +1304,12 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             {
                 logger.Debug(
                         "{} Swallowing a harmless 'connection reset by peer / broken pipe' error that occurred " +
-                        "while writing close_notify in response to the peer's close_notify", ctx.Channel, cause);
+                        "while writing close_notify in response to the peer's close_notify", ctx.Channel(), cause);
             }
 
             // Close the connection explicitly just in case the transport
             // did not close the connection automatically.
-            if (ctx.Channel.IsActive)
+            if (ctx.Channel().IsActive())
             {
                 _ = ctx.CloseAsync();
             }
@@ -1381,13 +1375,13 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
      */
     public static bool IsEncrypted(ByteBuf buffer, bool probeSSLv2)
     {
-        if (buffer.ReadableBytes < SslUtils.SSL_RECORD_HEADER_LENGTH)
+        if (buffer.ReadableBytes() < SslUtils.SSL_RECORD_HEADER_LENGTH)
         {
             throw new ArgumentException(
                     "buffer must have at least " + SslUtils.SSL_RECORD_HEADER_LENGTH + " readable bytes");
         }
 
-        return SslUtils.GetEncryptedPacketLength(buffer, buffer.ReaderIndex, probeSSLv2) != SslUtils.NOT_ENCRYPTED;
+        return SslUtils.GetEncryptedPacketLength(buffer, buffer.ReaderIndex(), probeSSLv2) != SslUtils.NOT_ENCRYPTED;
     }
 
     private void DecodeJdkCompatible(IChannelHandlerContext ctx, ByteBuf @in)
@@ -1396,7 +1390,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         // If we calculated the length of the current SSL record before, use that information.
         if (packetLength > 0)
         {
-            if (@in.ReadableBytes < packetLength)
+            if (@in.ReadableBytes() < packetLength)
             {
                 return;
             }
@@ -1404,19 +1398,19 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         else
         {
             // Get the packet length and wait until we get a packets worth of data to unwrap.
-            int readableBytes = @in.ReadableBytes;
+            int readableBytes = @in.ReadableBytes();
             if (readableBytes < SslUtils.SSL_RECORD_HEADER_LENGTH)
             {
                 return;
             }
 
-            packetLength = SslUtils.GetEncryptedPacketLength(@in, @in.ReaderIndex, true);
+            packetLength = SslUtils.GetEncryptedPacketLength(@in, @in.ReaderIndex(), true);
             if (packetLength == SslUtils.NOT_ENCRYPTED)
             {
                 // Not an SSL/TLS packet
                 NotSslRecordException e = new NotSslRecordException(
                         "not an SSL/TLS record: " + ByteBufUtil.HexDump(@in));
-                @in.SkipBytes(@in.ReadableBytes);
+                @in.SkipBytes(@in.ReadableBytes());
 
                 // First fail the handshake promise as we may need to have access to the SSLEngine which may
                 // be released because the user will remove the SslHandler in an exceptionCaught(...) implementation.
@@ -1530,7 +1524,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     private void ReadIfNeeded(IChannelHandlerContext ctx)
     {
         // If handshake is not finished yet, we need more data.
-        if (!ctx.Channel.Config.IsAutoRead() &&
+        if (!ctx.Channel().Config().IsAutoRead() &&
                 (!IsStateSet(STATE_FIRE_CHANNEL_READ) || !handshakePromise.Task.IsCompleted))
         {
             // No auto-read used and no message passed through the ChannelPipeline or the handshake was not complete
@@ -1594,7 +1588,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                             handshakeStatus == HandshakeStatus.FINISHED ||
                             // We need to check if pendingUnecryptedWrites is null as the SslHandler
                             // might have been removed in the meantime.
-                            (pendingUnencryptedWrites != null  && !pendingUnencryptedWrites.IsEmpty);
+                            (pendingUnencryptedWrites != null  && !pendingUnencryptedWrites.IsEmpty());
                 }
 
                 // Dispatch decoded data after we have notified of handshake success. If this method has been invoked
@@ -1681,7 +1675,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                 {
                     decodeOut = Allocate(ctx, Math.Min(length, MAX_PLAINTEXT_LENGTH));
                 }
-            } while (!ctx.IsRemoved);
+            } while (!ctx.IsRemoved());
 
             if (IsStateSet(STATE_FLUSHED_BEFORE_HANDSHAKE) && handshakePromise.Task.IsCompleted)
             {
@@ -1750,7 +1744,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     {
         try
         {
-            ctx.Executor.Execute(() => NotifyClosePromise(null));
+            ctx.Executor().Execute(() => NotifyClosePromise(null));
         }
         catch (RejectedExecutionException e)
         {
@@ -1762,7 +1756,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     {
         try
         {
-            ctx.Executor.Execute(() => ctx.FireChannelRead(decodedOut));
+            ctx.Executor().Execute(() => ctx.FireChannelRead(decodedOut));
         }
         catch (RejectedExecutionException)
         {
@@ -1912,7 +1906,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         private void ResumeOnEventExecutor()
         {
             IChannelHandlerContext ctx = handler.ctx;
-            Debug.Assert(ctx.Executor.InEventLoop());
+            Debug.Assert(ctx.Executor().InEventLoop());
             handler.ClearState(STATE_PROCESS_TASK);
             Interlocked.Exchange(ref handler.resumeScheduled, 0);
 
@@ -2016,7 +2010,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
         internal void RunComplete()
         {
-            IEventExecutor executor = handler.ctx.Executor;
+            IEventExecutor executor = handler.ctx.Executor();
             if (executor.IsShuttingDown())
             {
                 // The executor is already shutting down, just return.
@@ -2048,7 +2042,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         private void HandleException(Exception cause)
         {
             IChannelHandlerContext ctx = handler.ctx;
-            IEventExecutor executor = ctx.Executor;
+            IEventExecutor executor = ctx.Executor();
             if (executor.InEventLoop())
             {
                 handler.ClearState(STATE_PROCESS_TASK);
@@ -2092,7 +2086,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         if (!handshakePromise.Task.IsCompleted && EngineHandshakeSucceeded())
         {
             EngineEnsureReading();
-            notified = handshakePromise.TrySetResult(ctx.Channel);
+            notified = handshakePromise.TrySetResult(ctx.Channel());
         }
 
         if (notified)
@@ -2101,7 +2095,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             {
                 logger.Debug(
                         "{} HANDSHAKEN: protocol:{} cipher suite:{}",
-                        ctx.Channel,
+                        ctx.Channel(),
                         engine.SslProtocol,
                         engine.NegotiatedCipherSuite);
             }
@@ -2113,7 +2107,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         {
             ClearState(STATE_READ_DURING_HANDSHAKE);
 
-            if (!ctx.Channel.Config.IsAutoRead())
+            if (!ctx.Channel().Config().IsAutoRead())
             {
                 ctx.Read();
             }
@@ -2192,7 +2186,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     {
         if (cause == null)
         {
-            if (sslClosePromise.TrySetResult(ctx.Channel))
+            if (sslClosePromise.TrySetResult(ctx.Channel()))
             {
                 ctx.FireUserEventTriggered(SslCloseCompletionEvent.SUCCESS);
             }
@@ -2215,7 +2209,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     {
         SetState(STATE_OUTBOUND_CLOSED);
 
-        if (!ctx.Channel.IsActive)
+        if (!ctx.Channel().IsActive())
         {
             EngineCloseOutbound();
             if (disconnect)
@@ -2277,16 +2271,16 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
         this.ctx = ctx;
-        listenerScheduler = new EventExecutorTaskScheduler(() => ctx.Executor);
-        IChannel channel = ctx.Channel;
+        listenerScheduler = new EventExecutorTaskScheduler(() => ctx.Executor());
+        IChannel channel = ctx.Channel();
         pendingUnencryptedWrites = new PendingWritesQueue(this, channel, 16, wantsDirectBuffer);
 
         // CLR: Channel.Unsafe is folded into AbstractChannel, whose OutboundBuffer is unsafe().outboundBuffer()
         // (as IdleStateHandler reads it). setOpensslEngineSocketFd(...) only serves the library-not-ported OpenSSL
         // engine.
-        bool fastOpen = channel.Config.TryGetOption(ChannelOption.TCP_FASTOPEN_CONNECT, out bool fastOpenValue) &&
+        bool fastOpen = channel.Config().TryGetOption(ChannelOption.TCP_FASTOPEN_CONNECT, out bool fastOpenValue) &&
                 fastOpenValue;
-        bool active = channel.IsActive;
+        bool active = channel.IsActive();
         if (active || fastOpen)
         {
             // Explicitly flush the handshake only if the channel is already active.
@@ -2296,8 +2290,8 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             // If we weren't able to include client_hello in the TCP SYN (e.g. no token, disabled at the OS) we have to
             // flush pending data in the outbound buffer later in channelActive().
             ChannelOutboundBuffer outboundBuffer;
-            if (fastOpen && ((outboundBuffer = (channel as AbstractChannel)?.OutboundBuffer) == null ||
-                    outboundBuffer.TotalPendingWriteBytes > 0))
+            if (fastOpen && ((outboundBuffer = (channel as AbstractChannel)?.OutboundBuffer()) == null ||
+                    outboundBuffer.TotalPendingWriteBytes() > 0))
             {
                 SetState(STATE_NEEDS_FLUSH);
             }
@@ -2370,7 +2364,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             throw new InvalidOperationException();
         }
 
-        IEventExecutor executor = ctx.Executor;
+        IEventExecutor executor = ctx.Executor();
         if (!executor.InEventLoop())
         {
             executor.Execute(() => RenegotiateOnEventLoop(promise));
@@ -2458,7 +2452,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
         IChannelHandlerContext ctx = this.ctx;
         CancellationTokenSource timeoutFuture = new CancellationTokenSource();
-        _ = ctx.Executor.ScheduleAsync(() =>
+        _ = ctx.Executor().ScheduleAsync(() =>
         {
             if (localHandshakePromise.Task.IsCompleted)
             {
@@ -2508,7 +2502,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             IChannelHandlerContext ctx, Task flushFuture,
             TaskCompletionSource promise)
     {
-        if (!ctx.Channel.IsActive)
+        if (!ctx.Channel().IsActive())
         {
             AddCloseListener(ctx.CloseAsync(), promise);
             return;
@@ -2523,13 +2517,13 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             {
                 // Force-close the connection if close_notify is not fully sent in time.
                 timeoutFuture = new CancellationTokenSource();
-                _ = ctx.Executor.ScheduleAsync(() =>
+                _ = ctx.Executor().ScheduleAsync(() =>
                 {
                     // May be done in the meantime as cancel(...) is only best effort.
                     if (!flushFuture.IsCompleted)
                     {
                         logger.Warn("{} Last write attempt timed out; force-closing the connection.",
-                                ctx.Channel);
+                                ctx.Channel());
                         AddCloseListener(ctx.CloseAsync(), promise);
                     }
                 }, TimeSpan.FromMilliseconds(closeNotifyTimeout), timeoutFuture.Token);
@@ -2566,13 +2560,13 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                 if (!sslClosePromise.Task.IsCompleted)
                 {
                     closeNotifyReadTimeoutFuture = new CancellationTokenSource();
-                    _ = ctx.Executor.ScheduleAsync(() =>
+                    _ = ctx.Executor().ScheduleAsync(() =>
                     {
                         if (!sslClosePromise.Task.IsCompleted)
                         {
                             logger.Debug(
                                     "{} did not receive close_notify in {}ms; force-closing the connection.",
-                                    ctx.Channel, closeNotifyReadTimeout);
+                                    ctx.Channel(), closeNotifyReadTimeout);
 
                             // Do the close now...
                             AddCloseListener(ctx.CloseAsync(), promise);
@@ -2663,11 +2657,11 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     {
         state &= ~bit;
         if ((bit & STATE_PROCESS_TASK) != 0 && (deferredCloseNotifyPromise != null ||
-                resumeWrapFuture?.IsCompleted == true) && ctx.Executor.InEventLoop())
+                resumeWrapFuture?.IsCompleted == true) && ctx.Executor().InEventLoop())
         {
             try
             {
-                ctx.Executor.Execute(ContinueDeferredWrap);
+                ctx.Executor().Execute(ContinueDeferredWrap);
             }
             catch (RejectedExecutionException)
             {
@@ -3105,7 +3099,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         {
             RunEngine((this, @in, len), static s =>
             {
-                s.Item1.mediation.Push(s.Item2, s.Item2.ReaderIndex, s.Item3);
+                s.Item1.mediation.Push(s.Item2, s.Item2.ReaderIndex(), s.Item3);
                 return true;
             });
         }
@@ -3142,7 +3136,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         // NotSupportedException, measured), so application data waits as during an SSLEngine handshake.
         if (EngineHandshakeSucceeded() && !EngineWritePending() && @in.IsReadable())
         {
-            consumed = @in.ReadableBytes;
+            consumed = @in.ReadableBytes();
             EngineWriteApplicationData(@in, consumed);
             EngineThrowIfFailed();
             produced += mediation.DrainOutput(@out);
@@ -3153,7 +3147,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
     private void EngineWriteApplicationData(ByteBuf @in, int length)
     {
-        ReadOnlySequence<byte> sequence = @in.AsReadOnlySequence(@in.ReaderIndex, length);
+        ReadOnlySequence<byte> sequence = @in.AsReadOnlySequence(@in.ReaderIndex(), length);
         bool borrowed = sequence.IsSingleSegment;
         ReadOnlyMemory<byte> data = borrowed ? sequence.First : sequence.ToArray();
         ValueTask operation;

@@ -58,7 +58,7 @@ public class DefaultHttp2HeadersEncoderTest : IDisposable
         try
         {
             encoder.EncodeHeaders(3 /* randomly chosen */, headers, buf);
-            Assert.True(buf.WriterIndex > 0);
+            Assert.True(buf.WriterIndex() > 0);
         }
         finally
         {

@@ -99,6 +99,6 @@ public class RedisClientHandler : ChannelDuplexHandler
             return "(null)";
         }
 
-        return msg.Content.ToString(Encoding.UTF8);
+        return msg.Content().ToString(Encoding.UTF8);
     }
 }

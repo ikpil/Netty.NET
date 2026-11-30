@@ -46,8 +46,8 @@ public class WebSocketServerCompressionHandlerTest
 
         Assert.Equal(PERMESSAGE_DEFLATE_EXTENSION, exts[0].Name());
         Assert.True(exts[0].Parameters().Count == 0);
-        Assert.NotNull(ch.Pipeline.Get<PerMessageDeflateDecoder>());
-        Assert.NotNull(ch.Pipeline.Get<PerMessageDeflateEncoder>());
+        Assert.NotNull(ch.Pipeline().Get<PerMessageDeflateDecoder>());
+        Assert.NotNull(ch.Pipeline().Get<PerMessageDeflateEncoder>());
     }
 
     [Fact]
@@ -68,8 +68,8 @@ public class WebSocketServerCompressionHandlerTest
 
         Assert.Equal(PERMESSAGE_DEFLATE_EXTENSION, exts[0].Name());
         Assert.Equal("10", exts[0].Parameters()[CLIENT_MAX_WINDOW]);
-        Assert.NotNull(ch.Pipeline.Get<PerMessageDeflateDecoder>());
-        Assert.NotNull(ch.Pipeline.Get<PerMessageDeflateEncoder>());
+        Assert.NotNull(ch.Pipeline().Get<PerMessageDeflateDecoder>());
+        Assert.NotNull(ch.Pipeline().Get<PerMessageDeflateEncoder>());
     }
 
     [Fact]
@@ -90,8 +90,8 @@ public class WebSocketServerCompressionHandlerTest
 
         Assert.Equal(PERMESSAGE_DEFLATE_EXTENSION, exts[0].Name());
         Assert.True(exts[0].Parameters().Count == 0);
-        Assert.NotNull(ch.Pipeline.Get<PerMessageDeflateDecoder>());
-        Assert.NotNull(ch.Pipeline.Get<PerMessageDeflateEncoder>());
+        Assert.NotNull(ch.Pipeline().Get<PerMessageDeflateDecoder>());
+        Assert.NotNull(ch.Pipeline().Get<PerMessageDeflateEncoder>());
     }
 
     [Fact]
@@ -112,8 +112,8 @@ public class WebSocketServerCompressionHandlerTest
 
         Assert.Equal(PERMESSAGE_DEFLATE_EXTENSION, exts[0].Name());
         Assert.Equal("10", exts[0].Parameters()[SERVER_MAX_WINDOW]);
-        Assert.NotNull(ch.Pipeline.Get<PerMessageDeflateDecoder>());
-        Assert.NotNull(ch.Pipeline.Get<PerMessageDeflateEncoder>());
+        Assert.NotNull(ch.Pipeline().Get<PerMessageDeflateDecoder>());
+        Assert.NotNull(ch.Pipeline().Get<PerMessageDeflateEncoder>());
     }
 
     [Fact]
@@ -131,8 +131,8 @@ public class WebSocketServerCompressionHandlerTest
         IHttpResponse res2 = ch.ReadOutbound<IHttpResponse>();
 
         Assert.False(res2.Headers().Contains(HttpHeaderNames.SEC_WEBSOCKET_EXTENSIONS));
-        Assert.Null(ch.Pipeline.Get<PerMessageDeflateDecoder>());
-        Assert.Null(ch.Pipeline.Get<PerMessageDeflateEncoder>());
+        Assert.Null(ch.Pipeline().Get<PerMessageDeflateDecoder>());
+        Assert.Null(ch.Pipeline().Get<PerMessageDeflateEncoder>());
     }
 
     [Fact]
@@ -149,8 +149,8 @@ public class WebSocketServerCompressionHandlerTest
         IHttpResponse res2 = ch.ReadOutbound<IHttpResponse>();
 
         Assert.False(res2.Headers().Contains(HttpHeaderNames.SEC_WEBSOCKET_EXTENSIONS));
-        Assert.Null(ch.Pipeline.Get<PerMessageDeflateDecoder>());
-        Assert.Null(ch.Pipeline.Get<PerMessageDeflateEncoder>());
+        Assert.Null(ch.Pipeline().Get<PerMessageDeflateDecoder>());
+        Assert.Null(ch.Pipeline().Get<PerMessageDeflateEncoder>());
     }
 
     [Fact]
@@ -170,8 +170,8 @@ public class WebSocketServerCompressionHandlerTest
 
         Assert.Equal(PERMESSAGE_DEFLATE_EXTENSION, exts[0].Name());
         Assert.True(exts[0].Parameters().Count == 0);
-        Assert.NotNull(ch.Pipeline.Get<PerMessageDeflateDecoder>());
-        Assert.NotNull(ch.Pipeline.Get<PerMessageDeflateEncoder>());
+        Assert.NotNull(ch.Pipeline().Get<PerMessageDeflateDecoder>());
+        Assert.NotNull(ch.Pipeline().Get<PerMessageDeflateEncoder>());
     }
 
     [Fact]
@@ -193,8 +193,8 @@ public class WebSocketServerCompressionHandlerTest
 
         Assert.Equal(PERMESSAGE_DEFLATE_EXTENSION, exts[0].Name());
         Assert.True(exts[0].Parameters().Count == 0);
-        Assert.NotNull(ch.Pipeline.Get<PerMessageDeflateDecoder>());
-        Assert.NotNull(ch.Pipeline.Get<PerMessageDeflateEncoder>());
+        Assert.NotNull(ch.Pipeline().Get<PerMessageDeflateDecoder>());
+        Assert.NotNull(ch.Pipeline().Get<PerMessageDeflateEncoder>());
     }
 
 }

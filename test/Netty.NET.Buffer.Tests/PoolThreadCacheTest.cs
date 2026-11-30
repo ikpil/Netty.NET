@@ -43,7 +43,7 @@ public class PoolThreadCacheTest
 
     private static IPoolArenaMetric Arena(PooledByteBufAllocator a, bool direct)
     {
-        return (direct ? a.Metric.DirectArenas : a.Metric.HeapArenas)[0];
+        return (direct ? a.Metric().DirectArenas() : a.Metric().HeapArenas())[0];
     }
 
     // Adapted from PooledByteBufAllocatorTest.testCacheWorksForNormalAllocations.
@@ -54,20 +54,20 @@ public class PoolThreadCacheTest
         using var a = NewAllocator();
         var m = Arena(a, direct);
         Allocate(a, direct, 32768).Release();
-        Assert.Equal(1, m.NumNormalAllocations);
-        Assert.Equal(0, m.NumNormalDeallocations);
+        Assert.Equal(1, m.NumNormalAllocations());
+        Assert.Equal(0, m.NumNormalDeallocations());
         // Should come out of the cache so the count should not be incremented
         Allocate(a, direct, 32768).Release();
-        Assert.Equal(1, m.NumNormalAllocations);
+        Assert.Equal(1, m.NumNormalAllocations());
         // Should be allocated without cache and also not put back in a cache.
         Allocate(a, direct, 32769).Release();
         Allocate(a, direct, 32769).Release();
-        Assert.Equal(3, m.NumNormalAllocations);
-        Assert.Equal(2, m.NumNormalDeallocations);
-        Assert.Equal(1, m.NumActiveAllocations);
-        Assert.Equal(0, ((PoolArena)m).NumPinnedBytes);
+        Assert.Equal(3, m.NumNormalAllocations());
+        Assert.Equal(2, m.NumNormalDeallocations());
+        Assert.Equal(1, m.NumActiveAllocations());
+        Assert.Equal(0, ((PoolArena)m).NumPinnedBytes());
         Assert.True(a.ReleaseCurrentThreadBinding());
-        Assert.Equal(m.NumAllocations, m.NumDeallocations);
+        Assert.Equal(m.NumAllocations(), m.NumDeallocations());
     }
 
     [Theory]
@@ -77,8 +77,8 @@ public class PoolThreadCacheTest
     {
         using var a = NewAllocator(size: 3);
         var m = Arena(a, direct);
-        Assert.Equal(3, a.Metric.SmallCacheSize);
-        Assert.Equal(3, a.Metric.NormalCacheSize);
+        Assert.Equal(3, a.Metric().SmallCacheSize());
+        Assert.Equal(3, a.Metric().NormalCacheSize());
         var buffers = Enumerable.Range(0, 5).Select(_ => Allocate(a, direct, size)).ToArray();
         var originals = buffers.Select(b => PooledStorage(b).Allocation).ToArray();
 
@@ -87,9 +87,9 @@ public class PoolThreadCacheTest
             b.Release();
         }
 
-        Assert.Equal(5, m.NumAllocations);
-        Assert.Equal(1, m.NumDeallocations);
-        Assert.Equal(0, ((PoolArena)m).NumPinnedBytes);
+        Assert.Equal(5, m.NumAllocations());
+        Assert.Equal(1, m.NumDeallocations());
+        Assert.Equal(0, ((PoolArena)m).NumPinnedBytes());
         var reused = Enumerable.Range(0, 4).Select(_ => Allocate(a, direct, size)).ToArray();
 
         for (int i = 0; i < 4; ++i)
@@ -99,7 +99,7 @@ public class PoolThreadCacheTest
             Assert.NotSame(originals[i], PooledStorage(reused[i]).Allocation);
         }
 
-        Assert.Equal(5, m.NumAllocations);
+        Assert.Equal(5, m.NumAllocations());
 
         foreach (var b in reused)
         {
@@ -107,7 +107,7 @@ public class PoolThreadCacheTest
         }
 
         a.ReleaseCurrentThreadBinding();
-        Assert.Equal(5, m.NumDeallocations);
+        Assert.Equal(5, m.NumDeallocations());
     }
 
     [Theory]
@@ -122,12 +122,12 @@ public class PoolThreadCacheTest
         y.Release();
         Allocate(a, direct, 48).Release();
         Allocate(a, direct, 64).Release();
-        Assert.Equal(2, m.NumSmallAllocations);
-        Assert.Equal(0, m.NumSmallDeallocations);
+        Assert.Equal(2, m.NumSmallAllocations());
+        Assert.Equal(0, m.NumSmallDeallocations());
         Allocate(a, direct, 32768).Release();
         Allocate(a, direct, 32768).Release();
-        Assert.Equal(2, m.NumNormalAllocations);
-        Assert.Equal(2, m.NumNormalDeallocations);
+        Assert.Equal(2, m.NumNormalAllocations());
+        Assert.Equal(2, m.NumNormalDeallocations());
     }
 
     [Theory]
@@ -138,7 +138,7 @@ public class PoolThreadCacheTest
         using var a = NewAllocator();
         var m = Arena(a, direct);
         Assert.False(a.TrimCurrentThreadCache());
-        Assert.Equal(0, a.Metric.NumThreadLocalCaches);
+        Assert.Equal(0, a.Metric().NumThreadLocalCaches());
         var buffers = Enumerable.Range(0, 4).Select(_ => Allocate(a, direct, size)).ToArray();
 
         foreach (var b in buffers)
@@ -152,11 +152,11 @@ public class PoolThreadCacheTest
         }
 
         Assert.True(a.TrimCurrentThreadCache());
-        Assert.Equal(0, m.NumDeallocations);
+        Assert.Equal(0, m.NumDeallocations());
         // No hits after the previous trim: the next trim returns all four handles.
         Assert.True(a.TrimCurrentThreadCache());
-        Assert.Equal(4, m.NumDeallocations);
-        Assert.Equal(0, m.NumActiveAllocations);
+        Assert.Equal(4, m.NumDeallocations());
+        Assert.Equal(0, m.NumActiveAllocations());
     }
 
     [Theory]
@@ -169,16 +169,16 @@ public class PoolThreadCacheTest
         Allocate(a, direct, 200000).Release(); // huge: not an attempt
         Allocate(a, direct, 32768).Release(); // eligible miss, attempt 2
         Allocate(a, direct, 32768).Release(); // hit, attempt 3
-        Assert.Equal(0, m.NumSmallDeallocations);
+        Assert.Equal(0, m.NumSmallDeallocations());
         var live = Allocate(a, direct, 32768); // hit, attempt 4: trim unused small class
-        Assert.Equal(1, m.NumSmallDeallocations);
-        Assert.Equal(0, m.NumNormalDeallocations);
-        Assert.Equal(1, m.NumHugeAllocations);
-        Assert.Equal(1, m.NumHugeDeallocations);
-        Assert.Equal(32768, ((PoolArena)m).NumPinnedBytes);
+        Assert.Equal(1, m.NumSmallDeallocations());
+        Assert.Equal(0, m.NumNormalDeallocations());
+        Assert.Equal(1, m.NumHugeAllocations());
+        Assert.Equal(1, m.NumHugeDeallocations());
+        Assert.Equal(32768, ((PoolArena)m).NumPinnedBytes());
         live.Release();
         a.ReleaseCurrentThreadBinding();
-        Assert.Equal(0, m.NumActiveAllocations);
+        Assert.Equal(0, m.NumActiveAllocations());
     }
 
     [Theory]
@@ -191,14 +191,14 @@ public class PoolThreadCacheTest
         var b = Allocate(a, direct, 48);
         var lease = b.AcquireReadLease();
         b.Release();
-        Assert.Equal(48, ((PoolArena)m).NumPinnedBytes);
+        Assert.Equal(48, ((PoolArena)m).NumPinnedBytes());
         a.ReleaseCurrentThreadBinding();
-        Assert.Equal(0, m.NumDeallocations);
+        Assert.Equal(0, m.NumDeallocations());
         a.Dispose();
-        Assert.Equal(1, m.NumActiveAllocations);
+        Assert.Equal(1, m.NumActiveAllocations());
         lease.Dispose();
-        Assert.Equal(0, m.NumActiveAllocations);
-        Assert.Equal(0, m.NumActiveChunks);
+        Assert.Equal(0, m.NumActiveAllocations());
+        Assert.Equal(0, m.NumActiveChunks());
         Assert.Equal(0, native.ReservedBytes);
     }
 
@@ -213,13 +213,13 @@ public class PoolThreadCacheTest
         using (var pin = b.AsMemory(0, 1).Pin())
         {
             b.Release();
-            Assert.Equal(0, a.PinnedDirectMemory);
+            Assert.Equal(0, a.PinnedDirectMemory());
             var next = Allocate(a, true, 48);
             Assert.Same(original.Storage, PooledStorage(next).Allocation.Storage);
             Assert.Equal(original.Handle, PooledStorage(next).Allocation.Handle);
             next.Release();
             a.Dispose();
-            Assert.Equal(0, a.Metric.UsedDirectMemory);
+            Assert.Equal(0, a.Metric().UsedDirectMemory());
             Assert.Equal(0, native.ReservedBytes);
         }
 
@@ -244,12 +244,12 @@ public class PoolThreadCacheTest
             next = Allocate(a, direct, 48);
             Assert.Same(original.Storage, PooledStorage(next).Allocation.Storage);
             Assert.Equal(original.Handle, PooledStorage(next).Allocation.Handle);
-            Assert.Equal(1, m.NumAllocations);
+            Assert.Equal(1, m.NumAllocations());
             a.ReleaseCurrentThreadBinding();
         });
         await worker.InvokeAsync(() => next.Release());
-        Assert.Equal(1, m.NumDeallocations);
-        Assert.Equal(0, a.Metric.NumThreadLocalCaches);
+        Assert.Equal(1, m.NumDeallocations());
+        Assert.Equal(0, a.Metric().NumThreadLocalCaches());
     }
 
     [Theory]
@@ -273,18 +273,18 @@ public class PoolThreadCacheTest
             callerArena = PooledStorage(cached).Allocation.Arena;
             cached.Release();
             Assert.NotSame(oldArena, callerArena);
-            b.Capacity = 32768;
+            b.Capacity(32768);
             Assert.Same(callerArena, PooledStorage(b).Allocation.Arena);
             Assert.Equal(0x12345678, b.GetInt(0));
-            Assert.Equal(1, callerArena.NumNormalAllocations);
+            Assert.Equal(1, callerArena.NumNormalAllocations());
             b.Release();
             a.ReleaseCurrentThreadBinding();
         });
-        Assert.Equal(0, callerArena.NumActiveAllocations);
-        Assert.Equal(1, oldArena.NumActiveAllocations);
-        Assert.Equal(0, oldArena.NumPinnedBytes);
+        Assert.Equal(0, callerArena.NumActiveAllocations());
+        Assert.Equal(1, oldArena.NumActiveAllocations());
+        Assert.Equal(0, oldArena.NumPinnedBytes());
         await owner.InvokeAsync(() => a.ReleaseCurrentThreadBinding());
-        Assert.Equal(0, oldArena.NumActiveAllocations);
+        Assert.Equal(0, oldArena.NumActiveAllocations());
     }
 
     [Theory]
@@ -304,13 +304,13 @@ public class PoolThreadCacheTest
         }
 
         var m = Arena(a, direct);
-        Assert.Equal(2, m.NumActiveAllocations);
+        Assert.Equal(2, m.NumActiveAllocations());
         Assert.Equal(1, a.ReleaseTerminatedThreadBindings());
-        Assert.Equal(1, m.NumActiveAllocations);
+        Assert.Equal(1, m.NumActiveAllocations());
         live.WriteInt(42);
         Assert.Equal(42, live.ReadInt());
         live.Release();
-        Assert.Equal(0, m.NumActiveAllocations);
+        Assert.Equal(0, m.NumActiveAllocations());
     }
 
     [Fact]
@@ -339,11 +339,11 @@ public class PoolThreadCacheTest
         a.Dispose();
         await Task.WhenAll(returns).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
-        foreach (var m in a.Metric.HeapArenas.Concat(a.Metric.DirectArenas))
+        foreach (var m in a.Metric().HeapArenas().Concat(a.Metric().DirectArenas()))
         {
-            Assert.Equal(0, m.NumActiveAllocations);
-            Assert.Equal(0, m.NumActiveChunks);
-            Assert.Equal(m.NumAllocations, m.NumDeallocations);
+            Assert.Equal(0, m.NumActiveAllocations());
+            Assert.Equal(0, m.NumActiveChunks());
+            Assert.Equal(m.NumAllocations(), m.NumDeallocations());
         }
 
         Assert.Equal(0, native.ReservedBytes);
@@ -362,14 +362,14 @@ public class PoolThreadCacheTest
         var original = PooledStorage(live).Allocation;
         live.WriteInt(42);
         Assert.Throws<OutOfDirectMemoryError>(() => a.DirectBuffer(chunk + 1));
-        Assert.Throws<OutOfDirectMemoryError>(() => live.Capacity = chunk + 1);
+        Assert.Throws<OutOfDirectMemoryError>(() => live.Capacity(chunk + 1));
         Assert.Same(original, PooledStorage(live).Allocation);
-        Assert.Equal(48, live.Capacity);
+        Assert.Equal(48, live.Capacity());
         Assert.Equal(42, live.GetInt(0));
         var reused = Allocate(a, true, 32768);
         Assert.Same(cachedAllocation.Storage, PooledStorage(reused).Allocation.Storage);
         Assert.Equal(cachedAllocation.Handle, PooledStorage(reused).Allocation.Handle);
-        Assert.Equal(1, a.Metric.DirectArenas[0].NumNormalAllocations);
+        Assert.Equal(1, a.Metric().DirectArenas()[0].NumNormalAllocations());
         live.Release();
         reused.Release();
         a.Dispose();
@@ -399,13 +399,13 @@ public class PoolThreadCacheTest
     public void MaximumConfiguredCacheSizeIsSaturatedAndQueueStorageRemainsLazy()
     {
         using var a = NewAllocator(size: int.MaxValue);
-        Assert.Equal(int.MaxValue, a.Metric.SmallCacheSize);
+        Assert.Equal(int.MaxValue, a.Metric().SmallCacheSize());
         var x = Allocate(a, false, 48);
         var y = Allocate(a, false, 48);
         x.Release();
         y.Release();
         Assert.True(a.TrimCurrentThreadCache());
-        Assert.Equal(0, a.Metric.HeapArenas[0].NumActiveAllocations);
+        Assert.Equal(0, a.Metric().HeapArenas()[0].NumActiveAllocations());
     }
 
     [Fact]
@@ -415,8 +415,8 @@ public class PoolThreadCacheTest
         Assert.False(a.TrimCurrentThreadCache());
         Allocate(a, false, 48).Release();
         Assert.True(a.TrimCurrentThreadCache());
-        Assert.Equal(1, a.Metric.NumThreadLocalCaches);
-        Assert.Equal(0, a.Metric.HeapArenas[0].NumActiveAllocations);
+        Assert.Equal(1, a.Metric().NumThreadLocalCaches());
+        Assert.Equal(0, a.Metric().HeapArenas()[0].NumActiveAllocations());
     }
 
     [Fact]
@@ -427,8 +427,8 @@ public class PoolThreadCacheTest
         // The source passes cache sizes to PoolThreadCache unchecked; a nonpositive size disables that cache.
         using (var disabled = new PooledByteBufAllocator(nativeAllocator: native, smallCacheSize: -1, normalCacheSize: -1))
         {
-            Assert.Equal(-1, disabled.Metric.SmallCacheSize);
-            Assert.Equal(-1, disabled.Metric.NormalCacheSize);
+            Assert.Equal(-1, disabled.Metric().SmallCacheSize());
+            Assert.Equal(-1, disabled.Metric().NormalCacheSize());
         }
 
         Assert.Throws<ArgumentOutOfRangeException>(() => new PooledByteBufAllocator(nativeAllocator: native, maxCachedBufferCapacity: -1));

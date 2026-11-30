@@ -43,20 +43,20 @@ public class ByteBufScalarRoundTripSourceTest
                     .AddComponent(new UnpooledHeapByteBuf(length / 2).SetIndex(0, length / 2), true)
                     .AddComponent(new UnpooledDirectByteBuf(length - length / 2, int.MaxValue, Native)
                         .SetIndex(0, length - length / 2), true),
-                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas[0], length, int.MaxValue),
-                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas[0], length, int.MaxValue)
+                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas()[0], length, int.MaxValue),
+                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas()[0], length, int.MaxValue)
             };
             Root.Clear();
         }
 
         public void Dispose()
         {
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Root.Release();
             }
 
-            Assert.Equal(0, Root.RefCnt);
+            Assert.Equal(0, Root.RefCnt());
             _pool?.Dispose();
             Assert.Equal(0, Native.ReservedBytes);
         }
@@ -366,7 +366,7 @@ public class ByteBufScalarRoundTripSourceTest
 
         if (sequential)
         {
-            buffer.WriterIndex = 0;
+            buffer.WriterIndex(0);
         }
 
         int width = Width(kind), step = kind == 9 ? 8 : width, end = capacity / step * step;
@@ -379,7 +379,7 @@ public class ByteBufScalarRoundTripSourceTest
 
             if (sequential)
             {
-                Assert.Equal(i, buffer.WriterIndex);
+                Assert.Equal(i, buffer.WriterIndex());
                 Assert.True(buffer.IsWritable());
             }
 
@@ -388,12 +388,12 @@ public class ByteBufScalarRoundTripSourceTest
         }
 
         Assert.Equal(expectedWire, ByteBufUtil.GetBytes(buffer, 0, capacity));
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(sequential ? end : 0, buffer.WriterIndex);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(sequential ? end : 0, buffer.WriterIndex());
 
         if (sequential)
         {
-            Assert.Equal(capacity - end, buffer.WritableBytes);
+            Assert.Equal(capacity - end, buffer.WritableBytes());
 
             if (width != 3)
             {
@@ -410,7 +410,7 @@ public class ByteBufScalarRoundTripSourceTest
 
             if (sequential)
             {
-                Assert.Equal(i, buffer.ReaderIndex);
+                Assert.Equal(i, buffer.ReaderIndex());
                 Assert.True(buffer.IsReadable());
             }
 
@@ -429,17 +429,17 @@ public class ByteBufScalarRoundTripSourceTest
             Assert.Equal(expected, actual);
         }
 
-        Assert.Equal(sequential ? end : 0, buffer.ReaderIndex);
-        Assert.Equal(sequential ? end : 0, buffer.WriterIndex);
+        Assert.Equal(sequential ? end : 0, buffer.ReaderIndex());
+        Assert.Equal(sequential ? end : 0, buffer.WriterIndex());
 
         if (sequential)
         {
             Assert.False(buffer.IsReadable());
-            Assert.Equal(0, buffer.ReadableBytes);
-            Assert.Equal(capacity - end, buffer.WritableBytes);
+            Assert.Equal(0, buffer.ReadableBytes());
+            Assert.Equal(capacity - end, buffer.WritableBytes());
         }
 
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
     }
 
     [Theory]
@@ -469,12 +469,12 @@ public class ByteBufScalarRoundTripSourceTest
 
         for (int i = 0; i < values.Length; ++i)
         {
-            Assert.Equal(i * 2, s.Root.ReaderIndex);
+            Assert.Equal(i * 2, s.Root.ReaderIndex());
             Assert.Equal(values[i], s.Root.ReadUnsignedShortLE());
         }
 
-        Assert.Equal(18, s.Root.ReaderIndex);
-        Assert.Equal(18, s.Root.WriterIndex);
-        Assert.Equal(1, s.Root.RefCnt);
+        Assert.Equal(18, s.Root.ReaderIndex());
+        Assert.Equal(18, s.Root.WriterIndex());
+        Assert.Equal(1, s.Root.RefCnt());
     }
 }

@@ -85,9 +85,9 @@ public class HttpClientUpgradeHandlerTest
         IHttpRequest afterUpgradeMessage =
                 new DefaultHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "netty.io");
         UpgradeSuccessfulWriter writer = new UpgradeSuccessfulWriter(afterUpgradeMessage);
-        channel.Pipeline.AddFirst(writer);
+        channel.Pipeline().AddFirst(writer);
 
-        channel.Pipeline.AddFirst("upgrade", handler);
+        channel.Pipeline().AddFirst("upgrade", handler);
 
         Assert.True(
             channel.WriteOutbound(new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "netty.io")));
@@ -107,7 +107,7 @@ public class HttpClientUpgradeHandlerTest
         Assert.False(channel.WriteInbound(ILastHttpContent.EMPTY_LAST_CONTENT));
 
         Assert.Equal(HttpClientUpgradeHandler.UpgradeEvent.UPGRADE_SUCCESSFUL, catcher.GetUserEvent());
-        Assert.Null(channel.Pipeline.Get("upgrade"));
+        Assert.Null(channel.Pipeline().Get("upgrade"));
 
         Assert.True(channel.WriteInbound(new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK)));
         IFullHttpResponse response = channel.ReadInbound<IFullHttpResponse>();
@@ -150,7 +150,7 @@ public class HttpClientUpgradeHandlerTest
         HttpClientUpgradeHandler handler = new HttpClientUpgradeHandler(sourceCodec, upgradeCodec, 1024);
         UserEventCatcher catcher = new UserEventCatcher();
         EmbeddedChannel channel = new EmbeddedChannel(catcher);
-        channel.Pipeline.AddFirst("upgrade", handler);
+        channel.Pipeline().AddFirst("upgrade", handler);
 
         Assert.True(
             channel.WriteOutbound(new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "netty.io")));
@@ -169,7 +169,7 @@ public class HttpClientUpgradeHandlerTest
         Assert.True(channel.WriteInbound(ILastHttpContent.EMPTY_LAST_CONTENT));
 
         Assert.Equal(HttpClientUpgradeHandler.UpgradeEvent.UPGRADE_REJECTED, catcher.GetUserEvent());
-        Assert.Null(channel.Pipeline.Get("upgrade"));
+        Assert.Null(channel.Pipeline().Get("upgrade"));
 
         IHttpResponse response = channel.ReadInbound<IHttpResponse>();
         Assert.Equal(HttpResponseStatus.OK, response.Status());
@@ -188,7 +188,7 @@ public class HttpClientUpgradeHandlerTest
         HttpClientUpgradeHandler handler = new HttpClientUpgradeHandler(sourceCodec, upgradeCodec, 1024);
         UserEventCatcher catcher = new UserEventCatcher();
         EmbeddedChannel channel = new EmbeddedChannel(catcher);
-        channel.Pipeline.AddFirst("upgrade", handler);
+        channel.Pipeline().AddFirst("upgrade", handler);
 
         Assert.True(
             channel.WriteOutbound(new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "netty.io")));
@@ -206,7 +206,7 @@ public class HttpClientUpgradeHandlerTest
         Assert.True(channel.WriteInbound(new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK)));
 
         Assert.Equal(HttpClientUpgradeHandler.UpgradeEvent.UPGRADE_REJECTED, catcher.GetUserEvent());
-        Assert.Null(channel.Pipeline.Get("upgrade"));
+        Assert.Null(channel.Pipeline().Get("upgrade"));
 
         IHttpResponse response = channel.ReadInbound<IHttpResponse>();
         Assert.Equal(HttpResponseStatus.OK, response.Status());
@@ -221,7 +221,7 @@ public class HttpClientUpgradeHandlerTest
         HttpClientUpgradeHandler handler = new HttpClientUpgradeHandler(sourceCodec, upgradeCodec, 1024);
         UserEventCatcher catcher = new UserEventCatcher();
         EmbeddedChannel channel = new EmbeddedChannel(catcher);
-        channel.Pipeline.AddFirst("upgrade", handler);
+        channel.Pipeline().AddFirst("upgrade", handler);
 
         DefaultFullHttpRequest request = new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "netty.io");
         request.Headers().Add("connection", "extra");
@@ -242,7 +242,7 @@ public class HttpClientUpgradeHandlerTest
         HttpClientUpgradeHandler.IUpgradeCodec upgradeCodec = new FakeUpgradeCodec();
         HttpClientUpgradeHandler handler = new HttpClientUpgradeHandler(sourceCodec, upgradeCodec, 1024);
         EmbeddedChannel channel = new EmbeddedChannel();
-        channel.Pipeline.AddFirst("upgrade", handler);
+        channel.Pipeline().AddFirst("upgrade", handler);
 
         Assert.True(
                 channel.WriteOutbound(new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "netty.io")));
@@ -252,7 +252,7 @@ public class HttpClientUpgradeHandlerTest
         IFullHttpRequest secondReq = new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "netty.io");
         Assert.Throws<InvalidOperationException>(() => channel.WriteOutbound(secondReq));
 
-        Assert.Equal(0, secondReq.RefCnt);
+        Assert.Equal(0, secondReq.RefCnt());
         Assert.False(channel.Finish());
     }
 
@@ -263,7 +263,7 @@ public class HttpClientUpgradeHandlerTest
         HttpClientUpgradeHandler.IUpgradeCodec upgradeCodec = new FakeUpgradeCodec();
         HttpClientUpgradeHandler handler = new HttpClientUpgradeHandler(sourceCodec, upgradeCodec, 1024);
         EmbeddedChannel channel = new EmbeddedChannel();
-        channel.Pipeline.AddFirst("upgrade", handler);
+        channel.Pipeline().AddFirst("upgrade", handler);
 
         Assert.True(channel.WriteOutbound(new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "netty.io")));
         IFullHttpRequest request = channel.ReadOutbound<IFullHttpRequest>();

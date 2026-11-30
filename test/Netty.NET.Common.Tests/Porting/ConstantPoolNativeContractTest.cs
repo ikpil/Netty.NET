@@ -128,24 +128,22 @@ public class ConstantPoolNativeContractTest
     [InlineData(typeof(Signal))]
     [InlineData(typeof(AttributeKey<string>))]
     [InlineData(typeof(IAttributeKey))]
-    public void ConstantMetadataUsesReadOnlyNativeProperties(Type type)
+    public void ConstantMetadataUsesPublicParameterlessMethods(Type type)
     {
-        var id = type.GetProperty("Id");
+        var id = type.GetMethod(nameof(IAttributeKey.Id), Type.EmptyTypes);
         Assert.NotNull(id);
-        Assert.Equal(typeof(int), id.PropertyType);
-        Assert.NotNull(id.GetMethod);
-        Assert.Null(id.SetMethod);
-        Assert.Null(type.GetMethod("Id"));
+        Assert.Equal(typeof(int), id.ReturnType);
+        Assert.True(id.IsPublic);
+        Assert.False(id.IsStatic);
         if (type == typeof(IAttributeKey))
         {
             return;
         }
 
-        var name = type.GetProperty("Name");
+        var name = type.GetMethod(nameof(IConstant<Signal>.Name), Type.EmptyTypes);
         Assert.NotNull(name);
-        Assert.Equal(typeof(string), name.PropertyType);
-        Assert.NotNull(name.GetMethod);
-        Assert.Null(name.SetMethod);
-        Assert.Null(type.GetMethod("Name"));
+        Assert.Equal(typeof(string), name.ReturnType);
+        Assert.True(name.IsPublic);
+        Assert.False(name.IsStatic);
     }
 }

@@ -74,38 +74,46 @@ public interface IChannel : IAttributeMap, IChannelOutboundInvoker, IComparable<
     /**
      * Returns the globally unique identifier of this {@link Channel}.
      */
-    IChannelId Id { get; }
+    IChannelId Id();
+
     /**
      * Return the {@link EventLoop} this {@link Channel} was registered to.
      */
-    IEventLoop EventLoop { get; }
+    IEventLoop EventLoop();
+
     /**
      * Returns the parent of this channel.
      *
      * @return the parent channel.
      *         {@code null} if this channel does not have a parent channel.
      */
-    IChannel Parent { get; }
+    IChannel Parent();
+
     /**
      * Returns the configuration of this channel.
      */
-    IChannelConfig Config { get; }
+    IChannelConfig Config();
+
     /**
      * Returns {@code true} if the {@link Channel} is open and may get active later
      */
-    bool IsOpen { get; }
+    bool IsOpen();
+
     /**
      * Returns {@code true} if the {@link Channel} is registered with an {@link EventLoop}.
      */
-    bool IsRegistered { get; }
+    bool IsRegistered();
+
     /**
      * Return {@code true} if the {@link Channel} is active and so connected.
      */
-    bool IsActive { get; }
+    bool IsActive();
+
     /**
      * Return the {@link ChannelMetadata} of the {@link Channel} which describe the nature of the {@link Channel}.
      */
-    ChannelMetadata Metadata { get; }
+    ChannelMetadata Metadata();
+
     /**
      * Returns the local address where this channel is bound to.  The returned
      * {@link SocketAddress} is supposed to be down-cast into more concrete
@@ -119,7 +127,8 @@ public interface IChannel : IAttributeMap, IChannelOutboundInvoker, IComparable<
      * Return the {@link SocketAddress} to which is bound local or
      * {@code null} if none.
      */
-    EndPoint LocalAddress { get; }
+    EndPoint LocalAddress();
+
     /**
      * Returns the remote address where this channel is connected to.  The
      * returned {@link SocketAddress} is supposed to be down-cast into more
@@ -138,12 +147,14 @@ public interface IChannel : IAttributeMap, IChannelOutboundInvoker, IComparable<
      * Return the {@link SocketAddress} to which is bound remote or
      * {@code null} if none is bound yet.
      */
-    EndPoint RemoteAddress { get; }
+    EndPoint RemoteAddress();
+
     /**
      * Returns the {@link ChannelFuture} which will be notified when this
      * channel is closed.  This method always returns the same future instance.
      */
-    Task CloseFuture { get; }
+    Task CloseFuture();
+
     /**
      * Returns {@code true} if and only if the I/O thread will perform the
      * requested write operation immediately.  Any write requests made when
@@ -153,31 +164,35 @@ public interface IChannel : IAttributeMap, IChannelOutboundInvoker, IComparable<
      * {@link WriteBufferWaterMark} can be used to configure on which condition
      * the write buffer would cause this channel to change writability.
      */
-    bool IsWritable { get; }
+    bool IsWritable();
+
     /**
      * Get how many bytes can be written until {@link #isWritable()} returns {@code false}.
      * This quantity will always be non-negative. If {@link #isWritable()} is {@code false} then 0.
      *
      * {@link WriteBufferWaterMark} can be used to define writability settings.
      */
-    long BytesBeforeUnwritable { get; }
+    long BytesBeforeUnwritable();
+
     /**
      * Get how many bytes must be drained from underlying buffers until {@link #isWritable()} returns {@code true}.
      * This quantity will always be non-negative. If {@link #isWritable()} is {@code true} then 0.
      *
      * {@link WriteBufferWaterMark} can be used to define writability settings.
      */
-    long BytesBeforeWritable { get; }
+    long BytesBeforeWritable();
+
     /**
      * Return the assigned {@link ChannelPipeline}.
      */
-    IChannelPipeline Pipeline { get; }
+    IChannelPipeline Pipeline();
+
     /**
      * Return the assigned {@link ByteBufAllocator} which will be used to allocate {@link ByteBuf}s.
      */
     IByteBufAllocator Alloc()
     {
-        return Config.GetAllocator();
+        return Config().GetAllocator();
     }
 
     /**
@@ -185,7 +200,7 @@ public interface IChannel : IAttributeMap, IChannelOutboundInvoker, IComparable<
      */
     bool TryGetOption<T>(ChannelOption<T> option, out T value)
     {
-        return Config.TryGetOption(option, out value);
+        return Config().TryGetOption(option, out value);
     }
 
     /**
@@ -210,7 +225,7 @@ public interface IChannel : IAttributeMap, IChannelOutboundInvoker, IComparable<
      */
     bool SetOption<T>(ChannelOption<T> option, T value)
     {
-        return Config.SetOption(option, value);
+        return Config().SetOption(option, value);
     }
 
     /**

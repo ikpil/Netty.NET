@@ -41,9 +41,9 @@ public class WriteTimeoutHandlerTest
 
         try
         {
-            channel.Pipeline.AddLast(group1, null, new WriteTimeoutHandler(10000));
+            channel.Pipeline().AddLast(group1, null, new WriteTimeoutHandler(10000));
             CountdownEvent latch = new CountdownEvent(1);
-            channel.Pipeline.AddLast(group2, null, new WriteOnActive(latch));
+            channel.Pipeline().AddLast(group2, null, new WriteOnActive(latch));
 
             channel.Register();
             latch.Wait(TestContext.Current.CancellationToken);

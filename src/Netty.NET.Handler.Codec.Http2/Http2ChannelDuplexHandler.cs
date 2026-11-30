@@ -92,13 +92,13 @@ public abstract class Http2ChannelDuplexHandler : ChannelDuplexHandler
 
     private static Http2FrameCodec RequireHttp2FrameCodec(IChannelHandlerContext ctx)
     {
-        IChannelHandlerContext frameCodecCtx = ctx.Pipeline.Context(typeof(Http2FrameCodec));
+        IChannelHandlerContext frameCodecCtx = ctx.Pipeline().Context(typeof(Http2FrameCodec));
         if (frameCodecCtx == null)
         {
             throw new ArgumentException(StringUtil.SimpleClassName(typeof(Http2FrameCodec))
                                                + " was not found in the channel pipeline.");
         }
 
-        return (Http2FrameCodec) frameCodecCtx.Handler;
+        return (Http2FrameCodec) frameCodecCtx.Handler();
     }
 }

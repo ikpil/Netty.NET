@@ -49,15 +49,15 @@ public sealed class MqttHeartBeatClient
             b.Channel<NioSocketChannel>();
             b.Handler(new ActionChannelInitializer<ISocketChannel>(ch =>
             {
-                ch.Pipeline.AddLast("encoder", MqttEncoder.INSTANCE);
-                ch.Pipeline.AddLast("decoder", new MqttDecoder());
-                ch.Pipeline.AddLast("heartBeatHandler", new IdleStateHandler(TimeSpan.Zero, TimeSpan.FromSeconds(20), TimeSpan.Zero));
-                ch.Pipeline.AddLast("handler", new MqttHeartBeatClientHandler(CLIENT_ID, USER_NAME, PASSWORD));
+                ch.Pipeline().AddLast("encoder", MqttEncoder.INSTANCE);
+                ch.Pipeline().AddLast("decoder", new MqttDecoder());
+                ch.Pipeline().AddLast("heartBeatHandler", new IdleStateHandler(TimeSpan.Zero, TimeSpan.FromSeconds(20), TimeSpan.Zero));
+                ch.Pipeline().AddLast("handler", new MqttHeartBeatClientHandler(CLIENT_ID, USER_NAME, PASSWORD));
             }));
 
             IChannel f = await b.ConnectAsync(HOST, PORT);
             Console.WriteLine("Client connected");
-            await f.CloseFuture;
+            await f.CloseFuture();
         }
         finally
         {

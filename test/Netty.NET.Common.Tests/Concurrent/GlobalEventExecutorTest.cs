@@ -164,7 +164,7 @@ public class GlobalEventExecutorTest
         // loaded it. It holds on to the failure of its terminationFuture forever, so that failure must not
         // populate a (native) backtrace: doing so would pin the Classloader of whatever thread happened to
         // trigger the lazy initialization of INSTANCE (see https://github.com/netty/netty/issues/17128).
-        Exception cause = e.TerminationFuture.Exception.InnerException;
+        Exception cause = e.TerminationFuture().Exception.InnerException;
         Assert.NotNull(cause);
         Assert.IsAssignableFrom<NotSupportedException>(cause);
 

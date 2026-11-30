@@ -39,7 +39,7 @@ public class ByteBufSearchSourceTest
             int size = Math.Min(5, length - index);
             ByteBuf component = (index / 5) % 2 == 0 ? new UnpooledHeapByteBuf(size, size)
                 : new UnpooledDirectByteBuf(size, size, native);
-            component.WriterIndex = size;
+            component.WriterIndex(size);
             result.AddComponent(component, true);
         }
 
@@ -60,7 +60,7 @@ public class ByteBufSearchSourceTest
         {
             buffer.Clear();
             // Ensure the buffer is completely zero'ed.
-            buffer.SetZero(0, buffer.Capacity);
+            buffer.SetZero(0, buffer.Capacity());
             buffer.WriteByte((byte) 0); // 0
             buffer.WriteByte((byte) 0);
             buffer.WriteByte((byte) 0);
@@ -91,7 +91,7 @@ public class ByteBufSearchSourceTest
         }
         finally
         {
-            if (buffer.RefCnt > 0)
+            if (buffer.RefCnt() > 0)
             {
                 buffer.Release();
             }
@@ -114,7 +114,7 @@ public class ByteBufSearchSourceTest
         {
             buffer.Clear();
             // Ensure the buffer is completely zero'ed.
-            buffer.SetZero(0, buffer.Capacity);
+            buffer.SetZero(0, buffer.Capacity());
             buffer.WriteByte((byte) 0); // 0
             buffer.WriteByte((byte) 1);
             buffer.WriteByte((byte) 2);
@@ -131,22 +131,22 @@ public class ByteBufSearchSourceTest
             buffer.WriteByte((byte) 12);
             buffer.WriteByte((byte) 13);
             buffer.WriteByte((byte) 14); // 14
-            Assert.Equal(15, buffer.Capacity);
+            Assert.Equal(15, buffer.Capacity());
 
             for (int i = 0; i < 14; ++i)
             {
-                Assert.Equal(i, buffer.IndexOf(i, buffer.Capacity, (byte) i));
+                Assert.Equal(i, buffer.IndexOf(i, buffer.Capacity(), (byte) i));
             }
 
             // lastIndexOf
             for (int i = 0; i < 14; ++i)
             {
-                Assert.Equal(i, buffer.IndexOf(buffer.Capacity, 0, (byte) i));
+                Assert.Equal(i, buffer.IndexOf(buffer.Capacity(), 0, (byte) i));
             }
         }
         finally
         {
-            if (buffer.RefCnt > 0)
+            if (buffer.RefCnt() > 0)
             {
                 buffer.Release();
             }
@@ -169,7 +169,7 @@ public class ByteBufSearchSourceTest
         {
             buffer.Clear();
             // Ensure the buffer is completely zero'ed.
-            buffer.SetZero(0, buffer.Capacity);
+            buffer.SetZero(0, buffer.Capacity());
 
             buffer.WriteByte((byte) 1);
             buffer.WriteByte((byte) 2);
@@ -182,17 +182,17 @@ public class ByteBufSearchSourceTest
             Assert.Equal(1, buffer.IndexOf(1, 4, (byte) 2));
             Assert.Equal(3, buffer.IndexOf(4, 1, (byte) 2));
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.IndexOf(0, buffer.Capacity + 1, (byte) 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.IndexOf(0, buffer.Capacity() + 1, (byte) 0));
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.IndexOf(buffer.Capacity, -1, (byte) 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.IndexOf(buffer.Capacity(), -1, (byte) 0));
 
-            Assert.Equal(4, buffer.IndexOf(buffer.Capacity + 1, 0, (byte) 1));
-            Assert.Equal(0, buffer.IndexOf(-1, buffer.Capacity, (byte) 1));
+            Assert.Equal(4, buffer.IndexOf(buffer.Capacity() + 1, 0, (byte) 1));
+            Assert.Equal(0, buffer.IndexOf(-1, buffer.Capacity(), (byte) 1));
 
         }
         finally
         {
-            if (buffer.RefCnt > 0)
+            if (buffer.RefCnt() > 0)
             {
                 buffer.Release();
             }
@@ -215,7 +215,7 @@ public class ByteBufSearchSourceTest
         {
             buffer.Release();
 
-            if (buffer.Capacity != 0)
+            if (buffer.Capacity() != 0)
             {
                 Assert.Throws<IllegalReferenceCountException>(() => buffer.IndexOf(0, 1, (byte) 1));
             }
@@ -227,7 +227,7 @@ public class ByteBufSearchSourceTest
         }
         finally
         {
-            if (buffer.RefCnt > 0)
+            if (buffer.RefCnt() > 0)
             {
                 buffer.Release();
             }
@@ -261,7 +261,7 @@ public class ByteBufSearchSourceTest
         }
         finally
         {
-            if (buffer.RefCnt > 0)
+            if (buffer.RefCnt() > 0)
             {
                 buffer.Release();
             }
@@ -326,15 +326,15 @@ public class ByteBufSearchSourceTest
 
         if (form != 0)
         {
-            view.SetIndex(1, view.Capacity - 1).MarkReaderIndex().MarkWriterIndex();
+            view.SetIndex(1, view.Capacity() - 1).MarkReaderIndex().MarkWriterIndex();
         }
 
         int offset = form == 2 ? 1 : form == 3 ? 2 : 0;
         int expected = -1;
 
-        for (int i = 0; i < view.Capacity; ++i)
+        for (int i = 0; i < view.Capacity(); ++i)
         {
-            int index = descending ? view.Capacity - i - 1 : i;
+            int index = descending ? view.Capacity() - i - 1 : i;
             if (bytes[offset + index] == value)
             {
                 expected = index;
@@ -344,18 +344,18 @@ public class ByteBufSearchSourceTest
 
         try
         {
-            Assert.Equal(expected, view.IndexOf(descending ? view.Capacity : 0, descending ? 0 : view.Capacity, value));
+            Assert.Equal(expected, view.IndexOf(descending ? view.Capacity() : 0, descending ? 0 : view.Capacity(), value));
             Assert.Equal(0, root.Gets);
-            Assert.Equal(bytes.AsSpan(offset, view.Capacity).ToArray(), ByteBufUtil.GetBytes(view, 0, view.Capacity));
-            int reader = form == 0 ? 2 : 1, writer = form == 0 ? 14 : view.Capacity - 1;
-            Assert.Equal(reader, view.ReaderIndex);
-            Assert.Equal(writer, view.WriterIndex);
-            view.SetIndex(0, view.Capacity).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(reader, view.ReaderIndex);
-            Assert.Equal(writer, view.WriterIndex);
-            Assert.Equal(2, root.ReaderIndex);
-            Assert.Equal(14, root.WriterIndex);
-            Assert.Equal(1, root.RefCnt);
+            Assert.Equal(bytes.AsSpan(offset, view.Capacity()).ToArray(), ByteBufUtil.GetBytes(view, 0, view.Capacity()));
+            int reader = form == 0 ? 2 : 1, writer = form == 0 ? 14 : view.Capacity() - 1;
+            Assert.Equal(reader, view.ReaderIndex());
+            Assert.Equal(writer, view.WriterIndex());
+            view.SetIndex(0, view.Capacity()).ResetReaderIndex().ResetWriterIndex();
+            Assert.Equal(reader, view.ReaderIndex());
+            Assert.Equal(writer, view.WriterIndex());
+            Assert.Equal(2, root.ReaderIndex());
+            Assert.Equal(14, root.WriterIndex());
+            Assert.Equal(1, root.RefCnt());
         }
         finally
         {
@@ -441,12 +441,12 @@ public class ByteBufSearchSourceTest
             Assert.Equal(overload == 2 ? 3 : 2, calls.From);
             Assert.Equal(overload == 0 ? 12 : overload == 1 ? 7 : 11, calls.To);
             Assert.Equal(128, calls.Value);
-            Assert.Equal(2, buffer.ReaderIndex);
-            Assert.Equal(12, buffer.WriterIndex);
+            Assert.Equal(2, buffer.ReaderIndex());
+            Assert.Equal(12, buffer.WriterIndex());
             buffer.SetIndex(0, 16).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(2, buffer.ReaderIndex);
-            Assert.Equal(12, buffer.WriterIndex);
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(2, buffer.ReaderIndex());
+            Assert.Equal(12, buffer.WriterIndex());
+            Assert.Equal(1, buffer.RefCnt());
         }
         finally
         {

@@ -52,18 +52,21 @@ internal abstract class MsQuicCodec : ChannelDuplexHandler
 
     internal MsQuicConfig Config { get; }
 
-    public sealed override bool IsSharable => false;
+    public sealed override bool IsSharable()
+    {
+        return false;
+    }
 
     // The endpoint channel the codec is added to.
-    protected QuicEndpointChannel Endpoint => (QuicEndpointChannel) context?.Channel;
+    protected QuicEndpointChannel Endpoint => (QuicEndpointChannel) context?.Channel();
 
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
-        if (!(ctx.Channel is QuicEndpointChannel))
+        if (!(ctx.Channel() is QuicEndpointChannel))
         {
             throw new InvalidOperationException(
                     "The QUIC codec runs on a " + nameof(QuicEndpointChannel) + " (System.Net.Quic owns the UDP socket), " +
-                    "not on " + ctx.Channel.GetType().Name);
+                    "not on " + ctx.Channel().GetType().Name);
         }
 
         context = ctx;
@@ -71,7 +74,7 @@ internal abstract class MsQuicCodec : ChannelDuplexHandler
 
     public override void HandlerRemoved(IChannelHandlerContext ctx)
     {
-        if (ctx.Channel is QuicEndpointChannel endpoint)
+        if (ctx.Channel() is QuicEndpointChannel endpoint)
         {
             EndpointClosed(endpoint);
         }
@@ -116,11 +119,11 @@ internal abstract class MsQuicCodec : ChannelDuplexHandler
     {
         if (channels.Add(channel))
         {
-            _ = channel.CloseFuture.ContinueWith(_ =>
+            _ = channel.CloseFuture().ContinueWith(_ =>
             {
                 try
                 {
-                    channel.EventLoop.Execute(() => channels.Remove(channel));
+                    channel.EventLoop().Execute(() => channels.Remove(channel));
                 }
                 catch (Exception)
                 {

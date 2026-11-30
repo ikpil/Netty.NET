@@ -50,11 +50,38 @@ internal class WrappedCompositeByteBuf : CompositeByteBuf
     {
         return Wrapped.Alloc();
     }
-    public override int Capacity { get => Wrapped.Capacity; set => Wrapped.Capacity = value; }
-    public override bool IsDirect => Wrapped.IsDirect;
-    public override bool IsReadOnly => Wrapped.IsReadOnly;
-    public override bool IsContiguous => Wrapped.IsContiguous;
-    public override int MaxFastWritableBytes => Wrapped.MaxFastWritableBytes;
+
+    public override int Capacity()
+    {
+        return Wrapped.Capacity();
+    }
+
+    public override ByteBuf Capacity(int value)
+    {
+        Wrapped.Capacity(value);
+        return this;
+    }
+
+    public override bool IsDirect()
+    {
+        return Wrapped.IsDirect();
+    }
+
+    public override bool IsReadOnly()
+    {
+        return Wrapped.IsReadOnly();
+    }
+
+    public override bool IsContiguous()
+    {
+        return Wrapped.IsContiguous();
+    }
+
+    public override int MaxFastWritableBytes()
+    {
+        return Wrapped.MaxFastWritableBytes();
+    }
+
     public sealed override bool IsReadable(int size)
     {
         return Wrapped.IsReadable(size);
@@ -64,7 +91,12 @@ internal class WrappedCompositeByteBuf : CompositeByteBuf
     {
         return Wrapped.IsWritable(size);
     }
-    public override int RefCnt => Wrapped.RefCnt;
+
+    public override int RefCnt()
+    {
+        return Wrapped.RefCnt();
+    }
+
     public override CompositeByteBuf Retain(int increment = 1)
     {
         Wrapped.Retain(increment);

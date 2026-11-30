@@ -26,7 +26,7 @@ public interface IByteBufHolder : IReferenceCounted
     /**
      * Return the data which is held by this {@link ByteBufHolder}.
      */
-    ByteBuf Content { get; }
+    ByteBuf Content();
 
     /**
      * Creates a deep copy of this {@link ByteBufHolder}.

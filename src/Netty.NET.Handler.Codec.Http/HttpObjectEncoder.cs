@@ -299,7 +299,7 @@ public abstract class HttpObjectEncoder<H> : MessageToMessageEncoder<object>
 
             Debug.Assert(CheckContentState(state));
 
-            EncodeByteBufHttpContent(state, ctx, buf, httpContent.Content, null, @out);
+            EncodeByteBufHttpContent(state, ctx, buf, httpContent.Content(), null, @out);
         }
         finally
         {
@@ -323,7 +323,7 @@ public abstract class HttpObjectEncoder<H> : MessageToMessageEncoder<object>
 
             Debug.Assert(CheckContentState(state));
 
-            EncodeByteBufHttpContent(state, ctx, buf, httpContent.Content, httpContent.TrailingHeaders(), @out);
+            EncodeByteBufHttpContent(state, ctx, buf, httpContent.Content(), httpContent.TrailingHeaders(), @out);
 
             state = ST_INIT;
         }
@@ -411,17 +411,17 @@ public abstract class HttpObjectEncoder<H> : MessageToMessageEncoder<object>
             int state = IsContentAlwaysEmpty(m) ? ST_CONTENT_ALWAYS_EMPTY :
                     HttpUtil.IsTransferEncodingChunked(m) ? ST_CONTENT_CHUNK : ST_CONTENT_NON_CHUNK;
 
-            ByteBuf content = msg.Content;
+            ByteBuf content = msg.Content();
 
-            bool accountForContentSize = content.ReadableBytes > 0 &&
+            bool accountForContentSize = content.ReadableBytes() > 0 &&
                                         state == ST_CONTENT_NON_CHUNK &&
                                         // try embed the content if less or equals than
                                         // the biggest of ~12.5% of the header estimated size and COPY_DATA_THRESHOLD:
                                         // it limits a wrong estimation to waste too much memory
-                                        content.ReadableBytes <=
+                                        content.ReadableBytes() <=
                                         Math.Max(COPY_CONTENT_THRESHOLD, ((int) headersEncodedSizeAccumulator) / 8);
             int headersAndContentSize = (int) headersEncodedSizeAccumulator +
-                                                  (accountForContentSize? content.ReadableBytes : 0);
+                                                  (accountForContentSize? content.ReadableBytes() : 0);
             ByteBuf buf = ctx.Alloc().Buffer(headersAndContentSize);
             bool handedOff = false;
 
@@ -435,7 +435,7 @@ public abstract class HttpObjectEncoder<H> : MessageToMessageEncoder<object>
                 ByteBufUtil.WriteShortBE(buf, CRLF_SHORT);
 
                 // don't consider the copyContent case here: the statistics is just related the headers
-                headersEncodedSizeAccumulator = HEADERS_WEIGHT_NEW * PadSizeForAccumulation(buf.ReadableBytes) +
+                headersEncodedSizeAccumulator = HEADERS_WEIGHT_NEW * PadSizeForAccumulation(buf.ReadableBytes()) +
                         HEADERS_WEIGHT_HISTORICAL * headersEncodedSizeAccumulator;
 
                 handedOff = true;
@@ -457,10 +457,10 @@ public abstract class HttpObjectEncoder<H> : MessageToMessageEncoder<object>
 
     private static bool EncodeContentNonChunk(IList<object> @out, ByteBuf buf, ByteBuf content)
     {
-        int contentLength = content.ReadableBytes;
+        int contentLength = content.ReadableBytes();
         if (contentLength > 0)
         {
-            if (buf.MaxFastWritableBytes >= contentLength)
+            if (buf.MaxFastWritableBytes() >= contentLength)
             {
                 // merge into other buffer for performance reasons
                 buf.WriteBytes(content);
@@ -585,7 +585,7 @@ public abstract class HttpObjectEncoder<H> : MessageToMessageEncoder<object>
 
         try
         {
-            EncodeByteBufAndTrailers(state, ctx, @out, msg.Content, msg.TrailingHeaders());
+            EncodeByteBufAndTrailers(state, ctx, @out, msg.Content(), msg.TrailingHeaders());
             state = ST_INIT;
         }
         finally
@@ -602,7 +602,7 @@ public abstract class HttpObjectEncoder<H> : MessageToMessageEncoder<object>
 
         try
         {
-            this.EncodeByteBufAndTrailers(state, ctx, @out, msg.Content, null);
+            this.EncodeByteBufAndTrailers(state, ctx, @out, msg.Content(), null);
         }
         finally
         {
@@ -638,7 +638,7 @@ public abstract class HttpObjectEncoder<H> : MessageToMessageEncoder<object>
     private void EncodeChunkedHttpContent(IChannelHandlerContext ctx, ByteBuf content, HttpHeaders trailingHeaders,
                                           IList<object> @out)
     {
-        int contentLength = content.ReadableBytes;
+        int contentLength = content.ReadableBytes();
         if (contentLength > 0)
         {
             AddEncodedLengthHex(ctx, contentLength, @out);
@@ -670,7 +670,7 @@ public abstract class HttpObjectEncoder<H> : MessageToMessageEncoder<object>
             ByteBufUtil.WriteMediumBE(buf, ZERO_CRLF_MEDIUM);
             EncodeHeaders(trailingHeaders, buf);
             ByteBufUtil.WriteShortBE(buf, CRLF_SHORT);
-            trailersEncodedSizeAccumulator = TRAILERS_WEIGHT_NEW * PadSizeForAccumulation(buf.ReadableBytes) +
+            trailersEncodedSizeAccumulator = TRAILERS_WEIGHT_NEW * PadSizeForAccumulation(buf.ReadableBytes()) +
                     TRAILERS_WEIGHT_HISTORICAL * trailersEncodedSizeAccumulator;
             @out.Add(buf);
         }
@@ -695,7 +695,7 @@ public abstract class HttpObjectEncoder<H> : MessageToMessageEncoder<object>
             EncodeHeaders(m.Headers(), buf);
             ByteBufUtil.WriteShortBE(buf, CRLF_SHORT);
 
-            headersEncodedSizeAccumulator = HEADERS_WEIGHT_NEW * PadSizeForAccumulation(buf.ReadableBytes) +
+            headersEncodedSizeAccumulator = HEADERS_WEIGHT_NEW * PadSizeForAccumulation(buf.ReadableBytes()) +
                     HEADERS_WEIGHT_HISTORICAL * headersEncodedSizeAccumulator;
             state = nextState;
             success = true;

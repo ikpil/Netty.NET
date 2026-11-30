@@ -74,7 +74,7 @@ public class StompClientHandler : SimpleChannelInboundHandler<IStompFrame>
                 {
                     IStompFrame msgFrame = new DefaultStompFrame(StompCommand.SEND);
                     msgFrame.Headers().Set(IStompHeaders.DESTINATION, new StringCharSequence(StompClient.TOPIC));
-                    msgFrame.Content.WriteBytes(Encoding.UTF8.GetBytes("some payload"));
+                    msgFrame.Content().WriteBytes(Encoding.UTF8.GetBytes("some payload"));
                     Console.WriteLine("subscribed, sending message frame: " + msgFrame);
                     state = ClientState.SUBSCRIBED;
                     _ = ctx.WriteAndFlushAsync(msgFrame);

@@ -30,8 +30,8 @@ public abstract class Http3RequestStreamInitializer : ChannelInitializer<IQuicSt
 
     protected sealed override void InitChannel(IQuicStreamChannel ch)
     {
-        IChannelPipeline pipeline = ch.Pipeline;
-        Http3ConnectionHandler connectionHandler = ch.Parent.Pipeline.Get<Http3ConnectionHandler>();
+        IChannelPipeline pipeline = ch.Pipeline();
+        Http3ConnectionHandler connectionHandler = ch.Parent().Pipeline().Get<Http3ConnectionHandler>();
         if (connectionHandler == null)
         {
             throw new InvalidOperationException("Couldn't obtain the " +

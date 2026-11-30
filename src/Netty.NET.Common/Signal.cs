@@ -70,9 +70,15 @@ public sealed class Signal : Exception, IConstant<Signal>
     // Suppress a warning since the method doesn't need synchronization
     public override string StackTrace => string.Empty;
 
-    public int Id => constant.Id;
+    public int Id()
+    {
+        return constant.Id();
+    }
 
-    public string Name => constant.Name;
+    public string Name()
+    {
+        return constant.Name();
+    }
 
     public override bool Equals(object obj)
     {
@@ -97,7 +103,7 @@ public sealed class Signal : Exception, IConstant<Signal>
 
     public override string ToString()
     {
-        return Name;
+        return Name();
     }
 
     private sealed class SignalConstantPool : ConstantPool<Signal>

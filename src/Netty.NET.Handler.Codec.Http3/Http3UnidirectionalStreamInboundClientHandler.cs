@@ -61,7 +61,7 @@ internal sealed class Http3UnidirectionalStreamInboundClientHandler : Http3Unidi
         {
             // Replace this handler with the actual push stream handlers.
             IChannelHandler pushStreamHandler = pushStreamHandlerFactory(pushId);
-            ctx.Pipeline.Replace(this, null, pushStreamHandler);
+            ctx.Pipeline().Replace(this, null, pushStreamHandler);
         }
     }
 }

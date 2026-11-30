@@ -74,7 +74,7 @@ public abstract class AddressResolverGroup<T> : IDisposable where T : EndPoint
             // Clearing Entry detaches ownership; the Task then retains only an empty continuation state.
             // Do not retain the registering caller's ExecutionContext/SynchronizationContext
             // for the executor's lifetime. Entry is cleared when the group closes.
-            executor.TerminationFuture.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(entry.OnTermination);
+            executor.TerminationFuture().ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(entry.OnTermination);
             return newResolver;
         }
     }

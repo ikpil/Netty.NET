@@ -80,7 +80,7 @@ public sealed class QuicEndpointChannel : AbstractChannel
 
     protected override void DoRegister()
     {
-        if (EventLoop is SingleThreadEventExecutor executor)
+        if (EventLoop() is SingleThreadEventExecutor executor)
         {
             executor.AddShutdownHook(shutdownHook);
         }
@@ -88,7 +88,7 @@ public sealed class QuicEndpointChannel : AbstractChannel
 
     protected override void DoDeregister()
     {
-        if (EventLoop is SingleThreadEventExecutor executor)
+        if (EventLoop() is SingleThreadEventExecutor executor)
         {
             executor.RemoveShutdownHook(shutdownHook);
         }
@@ -107,7 +107,7 @@ public sealed class QuicEndpointChannel : AbstractChannel
     // The QUIC codec of the pipeline (the builders' Build() result), or null.
     private MsQuicCodec Codec()
     {
-        foreach (KeyValuePair<string, IChannelHandler> entry in Pipeline)
+        foreach (KeyValuePair<string, IChannelHandler> entry in Pipeline())
         {
             if (entry.Value is MsQuicCodec codec)
             {
@@ -166,6 +166,6 @@ public sealed class QuicEndpointChannel : AbstractChannel
 
     protected override void HandleWriteError(Exception t)
     {
-        OutboundBuffer.Remove(t);
+        OutboundBuffer().Remove(t);
     }
 }

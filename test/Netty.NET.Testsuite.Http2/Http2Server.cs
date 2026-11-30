@@ -54,7 +54,7 @@ public sealed class Http2Server
 
             IChannel ch = await b.BindAsync(port);
 
-            await ch.CloseFuture;
+            await ch.CloseFuture();
         }
         finally
         {

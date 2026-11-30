@@ -75,7 +75,10 @@ public class DnsNameResolver : InetNameResolver
 
     private sealed class NoopHandler : ChannelHandlerAdapter
     {
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
     }
 
     /**
@@ -106,13 +109,13 @@ public class DnsNameResolver : InetNameResolver
     // returns an empty list as it does on Java 9 and later (see GetSearchDomainsHack).
     static DnsNameResolver()
     {
-        if (NetUtil.IsIpV4StackPreferred || !AnyInterfaceSupportsIpV6())
+        if (NetUtil.IsIpV4StackPreferred() || !AnyInterfaceSupportsIpV6())
         {
             DEFAULT_RESOLVE_ADDRESS_TYPES = Netty.NET.Resolver.ResolvedAddressTypes.Ipv4Only;
         }
         else
         {
-            if (NetUtil.IsIpV6AddressesPreferred)
+            if (NetUtil.IsIpV6AddressesPreferred())
             {
                 DEFAULT_RESOLVE_ADDRESS_TYPES = Netty.NET.Resolver.ResolvedAddressTypes.Ipv6Preferred;
             }
@@ -213,7 +216,7 @@ public class DnsNameResolver : InetNameResolver
         {
             IDnsResponse response = base.DecodeResponse(ctx, packet);
 
-            if (packet.Content.IsReadable())
+            if (packet.Content().IsReadable())
             {
                 // If there is still something to read we did stop parsing because of a truncated message.
                 // This can happen if we enabled EDNS0 but our MTU is not big enough to handle all the
@@ -223,7 +226,7 @@ public class DnsNameResolver : InetNameResolver
                 if (logger.IsDebugEnabled())
                 {
                     logger.Debug("{} RECEIVED: UDP [{}: {}] truncated packet received, consider adjusting "
-                                    + "maxPayloadSize for the {}.", ctx.Channel, response.Id(), packet.Sender,
+                                    + "maxPayloadSize for the {}.", ctx.Channel(), response.Id(), packet.Sender(),
                             StringUtil.SimpleClassName(typeof(DnsNameResolver)));
                 }
             }
@@ -359,7 +362,7 @@ public class DnsNameResolver : InetNameResolver
         {
             socketBootstrap = new Bootstrap();
             socketBootstrap.Option(ChannelOption.SO_REUSEADDR, true)
-                    .Group(Executor)
+                    .Group(Executor())
                     .ChannelFactory(socketChannelFactory)
                     .Attr(DNS_PIPELINE_ATTRIBUTE, (object) true)
                     .Handler(NOOP_HANDLER);
@@ -448,8 +451,8 @@ public class DnsNameResolver : InetNameResolver
 
         protected override void InitChannel(IDatagramChannel ch)
         {
-            ch.Config.SetRecvByteBufAllocator(new FixedRecvByteBufAllocator(maxPayloadSize));
-            ch.Pipeline.AddLast(DATAGRAM_ENCODER, DATAGRAM_DECODER, responseHandler);
+            ch.Config().SetRecvByteBufAllocator(new FixedRecvByteBufAllocator(maxPayloadSize));
+            ch.Pipeline().AddLast(DATAGRAM_ENCODER, DATAGRAM_DECODER, responseHandler);
         }
     }
 
@@ -632,12 +635,12 @@ public class DnsNameResolver : InetNameResolver
 
     public bool IsCaseRandomizationEnabled()
     {
-        return queryProtection?.CaseRandomizationEnabled == true;
+        return queryProtection?.IsCaseRandomizationEnabled() == true;
     }
 
     public bool IsDnsCookiesEnabled()
     {
-        return queryProtection?.CookiesEnabled == true;
+        return queryProtection?.IsCookiesEnabled() == true;
     }
 
     /**
@@ -688,7 +691,10 @@ public class DnsNameResolver : InetNameResolver
         authoritativeDnsServerCache.Clear();
     }
 
-    protected internal new IEventLoop Executor => (IEventLoop) base.Executor;
+    protected internal new IEventLoop Executor()
+    {
+        return (IEventLoop) base.Executor();
+    }
 
     private IPAddress ResolveHostsFileEntry(string hostname)
     {
@@ -1426,7 +1432,7 @@ public class DnsNameResolver : InetNameResolver
     {
         // Call doResolveUncached0(...) in the EventLoop as we may need to submit multiple queries which would need
         // to submit multiple Runnable at the end if we are not already on the EventLoop.
-        IEventExecutor executor = Executor;
+        IEventExecutor executor = Executor();
         if (executor.InEventLoop())
         {
             DoResolveAllUncached0(channel, hostname, additionals, originalPromise,
@@ -1449,7 +1455,7 @@ public class DnsNameResolver : InetNameResolver
                                        bool completeEarlyIfPossible)
     {
 
-        Debug.Assert(Executor.InEventLoop());
+        Debug.Assert(Executor().InEventLoop());
         IDnsServerAddressStream nameServerAddrs =
                 dnsServerAddressStreamProvider.NameServerAddressStream(hostname);
         DnsAddressResolveContext ctx = new DnsAddressResolveContext(this, channel,
@@ -1653,7 +1659,7 @@ public class DnsNameResolver : InetNameResolver
                     // A continuation added to a completed Task is queued at once, and on the event loop the scheduler
                     // runs it inline before the continuations that are still being notified, while DefaultPromise
                     // appends a listener added during notification after them.
-                    Executor.Execute(() => RELEASE_LISTENER(p.Task));
+                    Executor().Execute(() => RELEASE_LISTENER(p.Task));
                 });
 
                 DoQueryNow(channel, nameServerAddr, question, queryLifecycleObserver,
@@ -1767,27 +1773,30 @@ public class DnsNameResolver : InetNameResolver
             this.queryContextManager = queryContextManager;
         }
 
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
-            IChannel qCh = ctx.Channel;
+            IChannel qCh = ctx.Channel();
             DatagramDnsResponse res = (DatagramDnsResponse) msg;
             int queryId = res.Id();
-            logger.Debug("{} RECEIVED: UDP [{}: {}], {}", qCh, queryId, res.Sender, res);
+            logger.Debug("{} RECEIVED: UDP [{}: {}], {}", qCh, queryId, res.Sender(), res);
 
-            DnsQueryContext qCtx = queryContextManager.Get(res.Sender, queryId);
+            DnsQueryContext qCtx = queryContextManager.Get(res.Sender(), queryId);
             if (qCtx == null)
             {
                 logger.Debug("{} Received a DNS response with an unknown ID: UDP [{}: {}]",
-                        qCh, queryId, res.Sender);
+                        qCh, queryId, res.Sender());
                 res.Release();
                 return;
             }
             else if (qCtx.IsDone())
             {
                 logger.Debug("{} Received a DNS response for a query that was timed out or cancelled: UDP [{}: {}]",
-                        qCh, queryId, res.Sender);
+                        qCh, queryId, res.Sender());
                 res.Release();
                 return;
             }
@@ -1800,11 +1809,11 @@ public class DnsNameResolver : InetNameResolver
         {
             if (cause is CorruptedFrameException)
             {
-                logger.Debug("{} Unable to decode DNS response: UDP", ctx.Channel, cause);
+                logger.Debug("{} Unable to decode DNS response: UDP", ctx.Channel(), cause);
             }
             else
             {
-                logger.Warn("{} Unexpected exception: UDP", ctx.Channel, cause);
+                logger.Warn("{} Unexpected exception: UDP", ctx.Channel(), cause);
             }
         }
     }

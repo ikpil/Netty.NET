@@ -124,10 +124,10 @@ internal sealed class FixedCompositeByteBuf : AbstractReferenceCountedByteBuf
 
         foreach (Component component in components)
         {
-            _direct &= component.Source.IsDirect;
+            _direct &= component.Source.IsDirect();
         }
 
-        SetIndex(0, Capacity);
+        SetIndex(0, Capacity());
     }
 
     private static Component[] Capture(ByteBuf[] buffers)
@@ -140,12 +140,12 @@ internal sealed class FixedCompositeByteBuf : AbstractReferenceCountedByteBuf
         for (int i = 0; i < buffers.Length; ++i)
         {
             ByteBuf source = buffers[i] ?? throw new ArgumentException("A component is null.", nameof(buffers));
-            if (source.RefCnt <= 0)
+            if (source.RefCnt() <= 0)
             {
-                throw new IllegalReferenceCountException(source.RefCnt);
+                throw new IllegalReferenceCountException(source.RefCnt());
             }
 
-            int length = source.ReadableBytes;
+            int length = source.ReadableBytes();
             if (length > int.MaxValue - offset)
             {
                 throw new ArgumentException("The combined capacity exceeds Int32.MaxValue.", nameof(buffers));
@@ -162,13 +162,27 @@ internal sealed class FixedCompositeByteBuf : AbstractReferenceCountedByteBuf
         return components;
     }
 
-    public override int Capacity
+    public override int Capacity()
     {
-        get => MaxCapacity;
-        set => EnsureCanWrite();
+        return MaxCapacity();
     }
-    public override bool IsReadOnly => true;
-    public override bool IsDirect => _direct;
+
+    public override ByteBuf Capacity(int value)
+    {
+        EnsureCanWrite();
+        return this;
+    }
+
+    public override bool IsReadOnly()
+    {
+        return true;
+    }
+
+    public override bool IsDirect()
+    {
+        return _direct;
+    }
+
     public override bool IsWritable(int size)
     {
         return false;
@@ -337,7 +351,7 @@ internal sealed class FixedCompositeByteBuf : AbstractReferenceCountedByteBuf
         try
         {
             result.SetBytes(0, this, index, length);
-            result.WriterIndex = length;
+            result.WriterIndex(length);
             return result;
         }
         catch

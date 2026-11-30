@@ -138,7 +138,7 @@ public sealed class WeightedFairQueueByteDistributor : IStreamByteDistributor
                 state.stream = stream;
             }
 
-            IHttp2Stream.State streamState = stream.StreamState;
+            IHttp2Stream.State streamState = stream.StreamState();
             if (streamState == IHttp2Stream.State.RESERVED_REMOTE || streamState == IHttp2Stream.State.RESERVED_LOCAL)
             {
                 state.SetStreamReservedOrActivated();
@@ -179,7 +179,7 @@ public sealed class WeightedFairQueueByteDistributor : IStreamByteDistributor
                 return;
             }
 
-            if (distributor.stateOnlyRemovalQueue.Count == distributor.maxStateOnlySize)
+            if (distributor.stateOnlyRemovalQueue.Size() == distributor.maxStateOnlySize)
             {
                 State stateToRemove = Peek(distributor.stateOnlyRemovalQueue);
                 if (StateOnlyComparator.INSTANCE.Compare(stateToRemove, state) >= 0)
@@ -274,7 +274,7 @@ public sealed class WeightedFairQueueByteDistributor : IStreamByteDistributor
         // The location in the dependency tree impacts the priority in the stateOnlyRemovalQueue map. If we created new
         // State objects we must check if we exceeded the limit after we insert into the dependency tree to ensure the
         // stateOnlyRemovalQueue has been updated.
-        while (stateOnlyRemovalQueue.Count > maxStateOnlySize)
+        while (stateOnlyRemovalQueue.Size() > maxStateOnlySize)
         {
             State stateToRemove = Poll(stateOnlyRemovalQueue);
             stateToRemove.parent.RemoveChild(stateToRemove);
@@ -919,7 +919,7 @@ public sealed class WeightedFairQueueByteDistributor : IStreamByteDistributor
                     .Append(" pseudoTimeToWrite ").Append(pseudoTimeToWrite.ToString(CultureInfo.InvariantCulture))
                     .Append(" pseudoTime ").Append(pseudoTime.ToString(CultureInfo.InvariantCulture))
                     .Append(" flags ").Append(flags.ToString(CultureInfo.InvariantCulture))
-                    .Append(" pseudoTimeQueue.size() ").Append(pseudoTimeQueue.Count.ToString(CultureInfo.InvariantCulture))
+                    .Append(" pseudoTimeQueue.size() ").Append(pseudoTimeQueue.Size().ToString(CultureInfo.InvariantCulture))
                     .Append(" stateOnlyQueueIndex ").Append(stateOnlyQueueIndex.ToString(CultureInfo.InvariantCulture))
                     .Append(" parent.streamId ").Append((parent == null ? -1 : parent.streamId).ToString(CultureInfo.InvariantCulture))
                     .Append("} [");

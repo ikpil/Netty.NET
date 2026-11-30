@@ -34,17 +34,17 @@ public class LocalChannelOwnershipContractTest
             Task first = null, second = null;
             // The server does not accept yet, so LocalUnsafe.connect keeps its connectPromise pending.
             IChannel copy = client;
-            await client.EventLoop.SubmitAsync(() =>
+            await client.EventLoop().SubmitAsync(() =>
             {
-                first = copy.ConnectAsync(server.LocalAddress);
-                second = copy.ConnectAsync(server.LocalAddress);
+                first = copy.ConnectAsync(server.LocalAddress());
+                second = copy.ConnectAsync(server.LocalAddress());
             });
             var error = await Assert.ThrowsAsync<SocketException>(() => second);
             Assert.Equal(SocketError.AlreadyInProgress, error.SocketErrorCode);
             Assert.False(first.IsCompleted);
-            server.Config.SetAutoRead(true);
+            server.Config().SetAutoRead(true);
             await first.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-            Assert.True(client.IsActive);
+            Assert.True(client.IsActive());
         }
         finally
         {
@@ -81,7 +81,7 @@ public class LocalChannelOwnershipContractTest
                 .Option(ChannelOption.AUTO_READ, false).ChildHandler(new ChannelInboundHandlerAdapter())
                 .BindAsync(LocalAddress.ANY);
             Task<IChannel> connect = new Bootstrap().Group(group).Channel<LocalChannel>()
-                .Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(server.LocalAddress);
+                .Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(server.LocalAddress());
             await accepted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             // Closing the server closes the queued accepted channel, which fails the connect in LocalChannel.tryClose.
             await server.CloseAsync();
@@ -112,10 +112,10 @@ public class LocalChannelOwnershipContractTest
         {
             server = await new ServerBootstrap().Group(group).Channel<LocalServerChannel>()
                 .ChildOption(ChannelOption.AUTO_READ, false)
-                .ChildHandler(new ActionChannelInitializer<LocalChannel>(child => child.Pipeline.AddLast(reader)))
+                .ChildHandler(new ActionChannelInitializer<LocalChannel>(child => child.Pipeline().AddLast(reader)))
                 .BindAsync(LocalAddress.ANY);
             client = await new Bootstrap().Group(group).Channel<LocalChannel>()
-                .Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(server.LocalAddress);
+                .Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(server.LocalAddress());
             await reader.Active.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
             for (int i = 0; i < messages; i++)
@@ -167,32 +167,32 @@ public class LocalChannelOwnershipContractTest
             server = await new ServerBootstrap().Group(group).Channel<LocalServerChannel>()
                 .ChildHandler(new ActionChannelInitializer<LocalChannel>(child =>
                 {
-                    child.Pipeline.AddLast(executor, "initializer", new ActionChannelInitializer<LocalChannel>(channel =>
+                    child.Pipeline().AddLast(executor, "initializer", new ActionChannelInitializer<LocalChannel>(channel =>
                     {
                         Interlocked.Increment(ref initializationCount);
-                        var context = channel.Pipeline.Context("initializer");
-                        channel.Pipeline.AddAfter(context.Executor, context.Name, "marker", marker);
-                        initialized.TrySetResult(channel.IsRegistered);
+                        var context = channel.Pipeline().Context("initializer");
+                        channel.Pipeline().AddAfter(context.Executor(), context.Name(), "marker", marker);
+                        initialized.TrySetResult(channel.IsRegistered());
                     }));
                     accepted.TrySetResult(child);
                 })).BindAsync(LocalAddress.ANY);
             client = await new Bootstrap().Group(group).Channel<LocalChannel>()
-                .Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(server.LocalAddress);
+                .Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(server.LocalAddress());
             var peer = await accepted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             await client.WriteAndFlushAsync("Hello World");
             await client.CloseAsync();
-            await peer.CloseFuture.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            await peer.CloseFuture().WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             // AbstractUnsafe.close completes closeFuture before its deferred deregistration (#4435) runs on the loop.
             var deadline = Stopwatch.StartNew();
 
-            while (peer.IsRegistered && deadline.Elapsed < TimeSpan.FromSeconds(5))
+            while (peer.IsRegistered() && deadline.Elapsed < TimeSpan.FromSeconds(5))
             {
-                await peer.EventLoop.SubmitAsync(() =>
+                await peer.EventLoop().SubmitAsync(() =>
                             {
                             });
             }
 
-            Assert.False(peer.IsRegistered);
+            Assert.False(peer.IsRegistered());
             // Source ChannelInitializerTest requires registration, read and removal to survive an offloaded
             // initializer. Force HandlerAdded to run only after close so it must receive queued Registered.
             release.Set();
@@ -237,7 +237,7 @@ public class LocalChannelOwnershipContractTest
             client = await new Bootstrap().Group(group).Channel<LocalChannel>()
                 .Handler(new ChannelInboundHandlerAdapter()).RegisterAsync();
             var submitted = new TaskCompletionSource<Task>(TaskCreationOptions.RunContinuationsAsynchronously);
-            client.EventLoop.Execute(() => submitted.SetResult(client.ConnectAsync(server.LocalAddress,
+            client.EventLoop().Execute(() => submitted.SetResult(client.ConnectAsync(server.LocalAddress(),
                 cancellationToken: cancellation.Token)));
             // Observe the operation itself, rather than an off-owner async dispatch wrapper.
             Task connect = await submitted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -245,14 +245,14 @@ public class LocalChannelOwnershipContractTest
             var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connect);
             Assert.Equal(cancellation.Token, error.CancellationToken);
             Assert.True(connect.IsCanceled);
-            Assert.False(client.IsOpen);
-            Assert.False(client.IsActive);
+            Assert.False(client.IsOpen());
+            Assert.False(client.IsActive());
             var child = await queued.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-            server.Config.SetAutoRead(true);
-            await child.CloseFuture.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-            Assert.False(child.IsOpen);
-            Assert.False(child.IsActive);
-            Assert.False(client.IsActive);
+            server.Config().SetAutoRead(true);
+            await child.CloseFuture().WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            Assert.False(child.IsOpen());
+            Assert.False(child.IsActive());
+            Assert.False(client.IsActive());
         }
         finally
         {
@@ -285,11 +285,11 @@ public class LocalChannelOwnershipContractTest
             server = await new ServerBootstrap().Group(group).Channel<LocalServerChannel>()
                 .ChildHandler(new ActionChannelInitializer<LocalChannel>(child =>
                 {
-                    child.Pipeline.AddLast(new RecordRead("server", events, received));
+                    child.Pipeline().AddLast(new RecordRead("server", events, received));
                     accepted.TrySetResult(child);
                 })).BindAsync(LocalAddress.ANY);
             var client = await new Bootstrap().Group(group).ChannelFactory(() => sender)
-                .Handler(new RecordRead("client", events, received)).ConnectAsync(server.LocalAddress);
+                .Handler(new RecordRead("client", events, received)).ConnectAsync(server.LocalAddress());
             var peer = await accepted.Task;
             Task reply = null;
             // The source promise listener can write to the peer before the original doWrite exits.
@@ -345,7 +345,7 @@ public class LocalChannelOwnershipContractTest
                 .ChildHandler(new ActionChannelInitializer<LocalChannel>(child => accepted.TrySetResult(child)))
                 .BindAsync(LocalAddress.ANY);
             await new Bootstrap().Group(writers).ChannelFactory(() => sender).Handler(new ChannelInboundHandlerAdapter())
-                .ConnectAsync(server.LocalAddress);
+                .ConnectAsync(server.LocalAddress());
             var peer = await accepted.Task;
             Task write = sender.WriteAndFlushAsync(message);
             await peerRetained.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -353,16 +353,16 @@ public class LocalChannelOwnershipContractTest
             allowOwnClose.Set();
             await ownCloseStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             // Force all close/read notifications to drain before Retain returns and enqueue can resume.
-            await peer.EventLoop.SubmitAsync(() =>
+            await peer.EventLoop().SubmitAsync(() =>
             {
             });
             allowPublish.Set();
             await Assert.ThrowsAnyAsync<ClosedChannelException>(() => write);
-            await sender.EventLoop.SubmitAsync(() =>
+            await sender.EventLoop().SubmitAsync(() =>
             {
             });
             Assert.True(peer.inboundBuffer.IsEmpty);
-            Assert.Equal(0, message.RefCnt);
+            Assert.Equal(0, message.RefCnt());
             Assert.Equal(1, message.Deallocations);
         }
         finally
@@ -378,7 +378,7 @@ public class LocalChannelOwnershipContractTest
 
             await Task.WhenAll(writers.StopAsync(), readers.StopAsync());
 
-            while (message.RefCnt > 0)
+            while (message.RefCnt() > 0)
             {
                 message.Release();
             }
@@ -442,7 +442,12 @@ public class LocalChannelOwnershipContractTest
     {
         private Action _released = released;
         private int _refCnt = 1;
-        public int RefCnt => Volatile.Read(ref _refCnt);
+
+        public int RefCnt()
+        {
+            return Volatile.Read(ref _refCnt);
+        }
+
         public IReferenceCounted Retain()
         {
             return Retain(1);

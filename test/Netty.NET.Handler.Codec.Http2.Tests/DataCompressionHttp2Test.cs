@@ -148,15 +148,15 @@ public class DataCompressionHttp2Test : IAsyncLifetime
 
         if (sb != null)
         {
-            Task serverGroup = sb.Config.Group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
-            Task serverChildGroup = sb.Config.ChildGroup.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
+            Task serverGroup = sb.Config().Group().ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
+            Task serverChildGroup = sb.Config().ChildGroup().ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
             await serverGroup;
             await serverChildGroup;
         }
 
         if (cb != null)
         {
-            Task clientGroup = cb.Config.Group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
+            Task clientGroup = cb.Config().Group().ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
             await clientGroup;
         }
     }
@@ -220,7 +220,7 @@ public class DataCompressionHttp2Test : IAsyncLifetime
         string text2 = "dddddddddddddddddddeeeeeeeeeeeeeeeeeeeffffffffffffffffffff";
         ByteBuf data1 = Unpooled.CopiedBuffer(Encoding.UTF8.GetBytes(text1));
         ByteBuf data2 = Unpooled.CopiedBuffer(Encoding.UTF8.GetBytes(text2));
-        await BootstrapEnv(data1.ReadableBytes + data2.ReadableBytes);
+        await BootstrapEnv(data1.ReadableBytes() + data2.ReadableBytes());
 
         try
         {
@@ -303,7 +303,7 @@ public class DataCompressionHttp2Test : IAsyncLifetime
                                            Action assertions)
     {
         ByteBuf data = Unpooled.CopiedBuffer(text);
-        await BootstrapEnv(data.ReadableBytes);
+        await BootstrapEnv(data.ReadableBytes());
 
         try
         {
@@ -374,10 +374,10 @@ public class DataCompressionHttp2Test : IAsyncLifetime
                 It.IsAny<ByteBuf>(), It.IsAny<int>(), It.IsAny<bool>()))
             .Returns((IChannelHandlerContext ctx, int streamId, ByteBuf buf, int padding, bool endOfStream) =>
             {
-                int processedBytes = buf.ReadableBytes + padding;
+                int processedBytes = buf.ReadableBytes() + padding;
 
-                maxServerOutBufferSize = Math.Max(maxServerOutBufferSize, buf.ReadableBytes);
-                buf.ReadBytes(serverOut, buf.ReadableBytes);
+                maxServerOutBufferSize = Math.Max(maxServerOutBufferSize, buf.ReadableBytes());
+                buf.ReadBytes(serverOut, buf.ReadableBytes());
 
                 if (endOfStream)
                 {
@@ -401,7 +401,7 @@ public class DataCompressionHttp2Test : IAsyncLifetime
         cb.Handler(new ClientInitializer(this, prefaceWrittenLatch));
 
         serverChannel = await sb.BindAsync(new IPEndPoint(IPAddress.Any, 0));
-        int port = ((IPEndPoint) serverChannel.LocalAddress).Port;
+        int port = ((IPEndPoint) serverChannel.LocalAddress()).Port;
 
         clientChannel = await cb.ConnectAsync(new IPEndPoint(NetUtil.LOCALHOST4, port));
         Assert.True(prefaceWrittenLatch.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
@@ -437,7 +437,7 @@ public class DataCompressionHttp2Test : IAsyncLifetime
         protected override void InitChannel(IChannel ch)
         {
             test.serverConnectedChannel = ch;
-            IChannelPipeline p = ch.Pipeline;
+            IChannelPipeline p = ch.Pipeline();
             IHttp2FrameWriter frameWriter = new DefaultHttp2FrameWriter();
             test.serverConnection.Remote().FlowController(
                     new DefaultHttp2RemoteFlowController(test.serverConnection));
@@ -493,7 +493,7 @@ public class DataCompressionHttp2Test : IAsyncLifetime
 
         protected override void InitChannel(IChannel ch)
         {
-            IChannelPipeline p = ch.Pipeline;
+            IChannelPipeline p = ch.Pipeline();
             IHttp2FrameWriter frameWriter = new DefaultHttp2FrameWriter();
             test.clientConnection.Remote().FlowController(
                     new DefaultHttp2RemoteFlowController(test.clientConnection));
@@ -530,7 +530,7 @@ public class DataCompressionHttp2Test : IAsyncLifetime
             if (evt == Http2ConnectionPrefaceAndSettingsFrameWrittenEvent.INSTANCE)
             {
                 prefaceWrittenLatch.Signal();
-                ctx.Pipeline.Remove(this);
+                ctx.Pipeline().Remove(this);
             }
         }
     }
@@ -548,7 +548,7 @@ public class DataCompressionHttp2Test : IAsyncLifetime
 
     private IChannelHandlerContext CtxClient()
     {
-        return clientChannel.Pipeline.FirstContext;
+        return clientChannel.Pipeline().FirstContext();
     }
 
     private TaskCompletionSource NewPromiseClient()

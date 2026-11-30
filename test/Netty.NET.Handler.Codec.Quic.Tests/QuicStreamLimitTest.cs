@@ -63,7 +63,7 @@ public class QuicStreamLimitTest : AbstractQuicTest
                         .InitialMaxStreamsUnidirectional(1),
                 InsecureQuicTokenHandler.INSTANCE,
                 serverHandler, new CloseOnInputShutdownReadCompleteHandler());
-        IPEndPoint address = (IPEndPoint) server.LocalAddress;
+        IPEndPoint address = (IPEndPoint) server.LocalAddress();
         IChannel channel = await QuicTestUtils.NewClient(executor);
 
         using CountdownEvent latch = new CountdownEvent(1);
@@ -111,7 +111,10 @@ public class QuicStreamLimitTest : AbstractQuicTest
     // The anonymous server stream handler of testStreamLimitEnforcedWhenCreatingViaClient.
     private sealed class CloseOnInputShutdownReadCompleteHandler : ChannelInboundHandlerAdapter
     {
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
 
         public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
         {

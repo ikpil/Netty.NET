@@ -141,7 +141,7 @@ public class FlowControlHandler : ChannelDuplexHandler
 
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
-        config = ctx.Channel.Config;
+        config = ctx.Channel().Config();
     }
 
     public override void HandlerRemoved(IChannelHandlerContext ctx)

@@ -49,7 +49,7 @@ internal sealed class InternalAttribute : AbstractReferenceCounted, IInterfaceHt
 
         ByteBuf buf = Unpooled.CopiedBuffer(value, charset);
         this.value.Add(buf);
-        size += buf.ReadableBytes;
+        size += buf.ReadableBytes();
     }
 
     public void AddValue(string value, int rank)
@@ -58,7 +58,7 @@ internal sealed class InternalAttribute : AbstractReferenceCounted, IInterfaceHt
 
         ByteBuf buf = Unpooled.CopiedBuffer(value, charset);
         this.value.Insert(rank, buf);
-        size += buf.ReadableBytes;
+        size += buf.ReadableBytes();
     }
 
     public void SetValue(string value, int rank)
@@ -71,11 +71,11 @@ internal sealed class InternalAttribute : AbstractReferenceCounted, IInterfaceHt
 
         if (old != null)
         {
-            size -= old.ReadableBytes;
+            size -= old.ReadableBytes();
             old.Release();
         }
 
-        size += buf.ReadableBytes;
+        size += buf.ReadableBytes();
     }
 
     public override int GetHashCode()
@@ -130,8 +130,8 @@ internal sealed class InternalAttribute : AbstractReferenceCounted, IInterfaceHt
     public ByteBuf ToByteBuf()
     {
         CompositeByteBuf buf = Unpooled.CompositeBuffer().AddComponents(value);
-        buf.WriterIndex = Size();
-        buf.ReaderIndex = 0;
+        buf.WriterIndex(Size());
+        buf.ReaderIndex(0);
         return buf;
     }
 

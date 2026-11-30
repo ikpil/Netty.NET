@@ -38,38 +38,38 @@ public interface IQuicStreamChannel : IDuplexChannel
 
     Task IChannelOutboundInvoker.BindAsync(EndPoint socketAddress, CancellationToken cancellationToken)
     {
-        return Pipeline.BindAsync(socketAddress, cancellationToken);
+        return Pipeline().BindAsync(socketAddress, cancellationToken);
     }
 
     Task IChannelOutboundInvoker.ConnectAsync(EndPoint remoteAddress, EndPoint localAddress,
                                               CancellationToken cancellationToken)
     {
-        return Pipeline.ConnectAsync(remoteAddress, localAddress, cancellationToken);
+        return Pipeline().ConnectAsync(remoteAddress, localAddress, cancellationToken);
     }
 
     Task IChannelOutboundInvoker.DisconnectAsync(CancellationToken cancellationToken)
     {
-        return Pipeline.DisconnectAsync(cancellationToken);
+        return Pipeline().DisconnectAsync(cancellationToken);
     }
 
     Task IChannelOutboundInvoker.CloseAsync(CancellationToken cancellationToken)
     {
-        return Pipeline.CloseAsync(cancellationToken);
+        return Pipeline().CloseAsync(cancellationToken);
     }
 
     Task IChannelOutboundInvoker.DeregisterAsync(CancellationToken cancellationToken)
     {
-        return Pipeline.DeregisterAsync(cancellationToken);
+        return Pipeline().DeregisterAsync(cancellationToken);
     }
 
     Task IChannelOutboundInvoker.WriteAsync(object msg, CancellationToken cancellationToken)
     {
-        return Pipeline.WriteAsync(msg, cancellationToken);
+        return Pipeline().WriteAsync(msg, cancellationToken);
     }
 
     Task IChannelOutboundInvoker.WriteAndFlushAsync(object msg, CancellationToken cancellationToken)
     {
-        return Pipeline.WriteAndFlushAsync(msg, cancellationToken);
+        return Pipeline().WriteAndFlushAsync(msg, cancellationToken);
     }
 
     Task IDuplexChannel.ShutdownInputAsync()

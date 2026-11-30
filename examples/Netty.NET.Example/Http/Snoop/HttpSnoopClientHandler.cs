@@ -59,7 +59,7 @@ public class HttpSnoopClientHandler : SimpleChannelInboundHandler<IHttpObject>
         {
             IHttpContent content = (IHttpContent) msg;
 
-            Console.Error.Write(content.Content.ToString(Encoding.UTF8));
+            Console.Error.Write(content.Content().ToString(Encoding.UTF8));
             Console.Error.Flush();
 
             if (content is ILastHttpContent)

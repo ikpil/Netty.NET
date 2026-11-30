@@ -49,7 +49,7 @@ public sealed class FactorialServer
              .Handler(new LoggingHandler(LogLevel.INFO))
              .ChildHandler(new FactorialServerInitializer(sslCtx));
 
-            await (await b.BindAsync(PORT)).CloseFuture;
+            await (await b.BindAsync(PORT)).CloseFuture();
         }
         finally
         {

@@ -35,7 +35,7 @@ public class DefaultStompFrameTest
         IStompFrame copyFrame = (IStompFrame) sourceFrame.Copy();
 
         Assert.Equal(sourceFrame.Headers(), copyFrame.Headers());
-        Assert.Equal(sourceFrame.Content, copyFrame.Content);
+        Assert.Equal(sourceFrame.Content(), copyFrame.Content());
 
         AsciiString copyHeaderName = new AsciiString("foo");
         AsciiString copyHeaderValue = new AsciiString("bar");

@@ -51,7 +51,7 @@ public sealed class InsecureQuicTokenHandler : IQuicTokenHandler
         byte[] addr = address.Address.GetAddressBytes();
         @out.WriteBytes(SERVER_NAME_BYTES)
                 .WriteBytes(addr)
-                .WriteBytes(dcid, dcid.ReaderIndex, dcid.ReadableBytes);
+                .WriteBytes(dcid, dcid.ReaderIndex(), dcid.ReadableBytes());
         return true;
     }
 
@@ -60,7 +60,7 @@ public sealed class InsecureQuicTokenHandler : IQuicTokenHandler
         byte[] addr = address.Address.GetAddressBytes();
 
         int minLength = SERVER_NAME_BYTES.Length + address.Address.GetAddressBytes().Length;
-        if (token.ReadableBytes <= SERVER_NAME_BYTES.Length + addr.Length)
+        if (token.ReadableBytes() <= SERVER_NAME_BYTES.Length + addr.Length)
         {
             return -1;
         }

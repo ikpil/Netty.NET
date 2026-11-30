@@ -57,6 +57,6 @@ public class Base64Encoder : MessageToMessageEncoder<ByteBuf>
 
     protected override void Encode(IChannelHandlerContext ctx, ByteBuf msg, IList<object> @out)
     {
-        @out.Add(Base64.Encode(msg, msg.ReaderIndex, msg.ReadableBytes, breakLines, dialect));
+        @out.Add(Base64.Encode(msg, msg.ReaderIndex(), msg.ReadableBytes(), breakLines, dialect));
     }
 }

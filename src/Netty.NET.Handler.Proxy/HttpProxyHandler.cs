@@ -164,8 +164,8 @@ public sealed class HttpProxyHandler : ProxyHandler
 
     protected override void AddCodec(IChannelHandlerContext ctx)
     {
-        IChannelPipeline p = ctx.Pipeline;
-        string name = ctx.Name;
+        IChannelPipeline p = ctx.Pipeline();
+        string name = ctx.Name();
         p.AddBefore(name, null, codecWrapper);
     }
 

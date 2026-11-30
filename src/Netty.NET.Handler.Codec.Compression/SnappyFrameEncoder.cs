@@ -90,12 +90,12 @@ public class SnappyFrameEncoder : MessageToByteEncoder<ByteBuf>
             @out.WriteBytes(STREAM_START);
         }
 
-        int dataLength = @in.ReadableBytes;
+        int dataLength = @in.ReadableBytes();
         if (dataLength > MIN_COMPRESSIBLE_LENGTH)
         {
             for (;;)
             {
-                int lengthIdx = @out.WriterIndex + 1;
+                int lengthIdx = @out.WriterIndex() + 1;
 
                 if (dataLength < MIN_COMPRESSIBLE_LENGTH)
                 {
@@ -140,7 +140,7 @@ public class SnappyFrameEncoder : MessageToByteEncoder<ByteBuf>
 
     private static void SetChunkLength(ByteBuf @out, int lengthIdx)
     {
-        int chunkLength = @out.WriterIndex - lengthIdx - 3;
+        int chunkLength = @out.WriterIndex() - lengthIdx - 3;
         if (chunkLength >>> 24 != 0)
         {
             throw new CompressionException("compressed data too large: " +

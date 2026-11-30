@@ -47,7 +47,7 @@ public class DatagramDnsQueryDecoder : MessageToMessageDecoder<DatagramPacket>
 
     protected override void Decode(IChannelHandlerContext ctx, DatagramPacket packet, IList<object> @out)
     {
-        IDnsQuery query = DnsMessageUtil.DecodeDnsQuery(recordDecoder, packet.Content,
+        IDnsQuery query = DnsMessageUtil.DecodeDnsQuery(recordDecoder, packet.Content(),
                 new DatagramDnsQueryFactory(packet));
         @out.Add(query);
     }
@@ -63,7 +63,7 @@ public class DatagramDnsQueryDecoder : MessageToMessageDecoder<DatagramPacket>
 
         public IDnsQuery NewQuery(int id, DnsOpCode dnsOpCode)
         {
-            return new DatagramDnsQuery(packet.Sender, packet.Recipient, id, dnsOpCode);
+            return new DatagramDnsQuery(packet.Sender(), packet.Recipient(), id, dnsOpCode);
         }
     }
 }

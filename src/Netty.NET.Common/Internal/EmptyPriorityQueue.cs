@@ -28,7 +28,10 @@ public sealed class EmptyPriorityQueue<T> : IPriorityQueue<T>
     // Each closed T has one immutable instance; queues use object identity.
     private static readonly EmptyPriorityQueue<T> INSTANCE = new EmptyPriorityQueue<T>();
 
-    public int Count => 0;
+    public int Size()
+    {
+        return 0;
+    }
 
     private EmptyPriorityQueue()
     {

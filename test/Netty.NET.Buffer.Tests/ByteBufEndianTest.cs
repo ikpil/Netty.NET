@@ -125,7 +125,7 @@ public class ByteBufEndianTest
 
         public void Dispose()
         {
-            if (Buffer.RefCnt > 0)
+            if (Buffer.RefCnt() > 0)
             {
                 Buffer.Release();
             }
@@ -282,8 +282,8 @@ public class ByteBufEndianTest
                 b.SetIndex(2, 13);
                 Set(b, 1, width, value, little);
                 Assert.Equal(expected, ByteBufUtil.GetBytes(b, 1, width));
-                Assert.Equal(2, b.ReaderIndex);
-                Assert.Equal(13, b.WriterIndex);
+                Assert.Equal(2, b.ReaderIndex());
+                Assert.Equal(13, b.WriterIndex());
 
                 foreach (bool accessLittle in new[] { false, true })
                 {
@@ -303,11 +303,11 @@ public class ByteBufEndianTest
                 Write(b, width, value, little);
                 b.WriteByte(107);
                 Assert.Equal(new byte[] { 90 }.Concat(expected).Append((byte)107), ByteBufUtil.GetBytes(b));
-                b.ReaderIndex = 1;
+                b.ReaderIndex(1);
                 Assert.Equal(Signed(expected, little), Read(b, width, little));
-                Assert.Equal(width + 1, b.ReaderIndex);
-                Assert.Equal(width + 2, b.WriterIndex);
-                Assert.Equal(1, b.RefCnt);
+                Assert.Equal(width + 1, b.ReaderIndex());
+                Assert.Equal(width + 2, b.WriterIndex());
+                Assert.Equal(1, b.RefCnt());
             }
         }
     }
@@ -422,17 +422,17 @@ public class ByteBufEndianTest
             slice.SetByte(0, 99);
             Assert.Equal(99, root.GetByte(1));
             Assert.Equal(2, copy.GetByte(0));
-            root.ReaderIndex = 2;
-            Assert.Equal(1, duplicate.ReaderIndex);
-            Assert.Equal(0, slice.ReaderIndex);
-            Assert.Equal(0, copy.ReaderIndex);
+            root.ReaderIndex(2);
+            Assert.Equal(1, duplicate.ReaderIndex());
+            Assert.Equal(0, slice.ReaderIndex());
+            Assert.Equal(0, copy.ReaderIndex());
             root.SetIndex(1, 15);
             ByteBuf allocated = root.ReadBytes(4);
 
             try
             {
                 Assert.Equal(Get(root, 1, 4, little), Get(allocated, 0, 4, little));
-                Assert.Equal(5, root.ReaderIndex);
+                Assert.Equal(5, root.ReaderIndex());
             }
             finally
             {
@@ -442,8 +442,8 @@ public class ByteBufEndianTest
             root.SetIndex(1, 15);
             ByteBuf borrowed = root.ReadSlice(4);
             Assert.Equal(Get(root, 1, 4, little), Get(borrowed, 0, 4, little));
-            Assert.Equal(5, root.ReaderIndex);
-            Assert.Equal(1, root.RefCnt);
+            Assert.Equal(5, root.ReaderIndex());
+            Assert.Equal(1, root.RefCnt());
             root.SetIndex(1, 15);
             duplicate.SetIndex(1, 15);
             Assert.True(ByteBufUtil.Equals(root, duplicate));
@@ -466,14 +466,14 @@ public class ByteBufEndianTest
 
         using (b.AcquireReadLease())
         {
-            b.Capacity = 256;
+            b.Capacity(256);
             b.SetLongLE(193, 0x0123456789abcdef);
             Assert.Equal(0x0123456789abcdef, b.GetLongLE(193));
             b.SetLong(201, 0x0123456789abcdef);
             Assert.Equal(0x0123456789abcdef, b.GetLong(201));
             Assert.Equal(new byte[] { 1, 2, 3 }, ByteBufUtil.GetBytes(b, 0, 3));
-            Assert.Equal(3, b.WriterIndex);
-            Assert.Equal(1, b.RefCnt);
+            Assert.Equal(3, b.WriterIndex());
+            Assert.Equal(1, b.RefCnt());
         }
     }
 }

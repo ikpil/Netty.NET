@@ -292,7 +292,7 @@ public class WebSocketClientHandshaker00 : WebSocketClientHandshaker
                     + (headers.Get(HttpHeaderNames.CONNECTION) ?? "null"), response);
         }
 
-        ByteBuf challenge = response.Content;
+        ByteBuf challenge = response.Content();
         if (!challenge.Equals(expectedChallengeResponseBytes))
         {
             throw new WebSocketClientHandshakeException("Invalid challenge", response);

@@ -106,7 +106,7 @@ public class SslClientHelloHandlerTest
                 }
             });
             Assert.IsAssignableFrom<NotSslRecordException>(e.InnerException);
-            Assert.False(ch.IsActive);
+            Assert.False(ch.IsActive());
         }
         finally
         {
@@ -136,7 +136,7 @@ public class SslClientHelloHandlerTest
         try
         {
             Assert.Throws<DecoderException>(() => ch.WriteInbound(Unpooled.WrappedBuffer(records)));
-            Assert.False(ch.IsActive);
+            Assert.False(ch.IsActive());
             Assert.False(handler.LookupCalled());
         }
         finally

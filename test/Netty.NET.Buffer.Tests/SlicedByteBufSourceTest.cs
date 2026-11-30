@@ -45,8 +45,8 @@ public class SlicedByteBufSourceTest
                 2 => new CompositeByteBuf(16, false, Native)
                     .AddComponent(new UnpooledHeapByteBuf(16, 16).SetIndex(0, 16), true)
                     .AddComponent(new UnpooledDirectByteBuf(16, 16, Native).SetIndex(0, 16), true),
-                3 or 5 => new PooledHeapByteBuf((PoolHeapArena)Pool.HeapArenas[0], 32, 64),
-                _ => new PooledDirectByteBuf((PoolDirectArena)Pool.DirectArenas[0], 32, 64)
+                3 or 5 => new PooledHeapByteBuf((PoolHeapArena)Pool.HeapArenas()[0], 32, 64),
+                _ => new PooledDirectByteBuf((PoolDirectArena)Pool.DirectArenas()[0], 32, 64)
             };
             Root.SetBytes(0, new byte[32]).SetIndex(1, 31).MarkReaderIndex().MarkWriterIndex();
             Parent = path >= 5 ? Root.RetainedSlice(0, 32) : Root;
@@ -55,14 +55,14 @@ public class SlicedByteBufSourceTest
 
         public void Dispose()
         {
-            if (!ReferenceEquals(Parent, Root) && Parent.RefCnt > 0)
+            if (!ReferenceEquals(Parent, Root) && Parent.RefCnt() > 0)
             {
-                Parent.Release(Parent.RefCnt);
+                Parent.Release(Parent.RefCnt());
             }
 
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
-                Root.Release(Root.RefCnt);
+                Root.Release(Root.RefCnt());
             }
 
             Pool?.Dispose();
@@ -149,13 +149,13 @@ public class SlicedByteBufSourceTest
                 3 => (long)(value & 0xffffff), 4 => unchecked((int)value), _ => unchecked((long)value)
             };
             Assert.Equal(wanted, read);
-            Assert.Equal(0, s.View.ReaderIndex);
-            Assert.Equal(16, s.View.WriterIndex);
-            Assert.Equal(1, s.Root.ReaderIndex);
-            Assert.Equal(31, s.Root.WriterIndex);
-            Assert.Equal(16, s.View.Capacity);
-            Assert.Equal(16, s.View.MaxCapacity);
-            Assert.Equal(s.Root.IsContiguous, s.View.IsContiguous);
+            Assert.Equal(0, s.View.ReaderIndex());
+            Assert.Equal(16, s.View.WriterIndex());
+            Assert.Equal(1, s.Root.ReaderIndex());
+            Assert.Equal(31, s.Root.WriterIndex());
+            Assert.Equal(16, s.View.Capacity());
+            Assert.Equal(16, s.View.MaxCapacity());
+            Assert.Equal(s.Root.IsContiguous(), s.View.IsContiguous());
         }
     }
 
@@ -164,20 +164,20 @@ public class SlicedByteBufSourceTest
     public void FixedLengthIndependentMarksAndOwnershipSurviveParentCapacityChanges(int path, int offset)
     {
         using var s = new Storage(path, offset);
-        Assert.Equal(0, s.View.ReaderIndex);
-        Assert.Equal(16, s.View.WriterIndex);
-        s.View.ReaderIndex = 1;
+        Assert.Equal(0, s.View.ReaderIndex());
+        Assert.Equal(16, s.View.WriterIndex());
+        s.View.ReaderIndex(1);
         s.View.ResetReaderIndex();
-        Assert.Equal(0, s.View.ReaderIndex);
-        s.View.WriterIndex = 15;
+        Assert.Equal(0, s.View.ReaderIndex());
+        s.View.WriterIndex(15);
         s.View.ResetWriterIndex();
-        Assert.Equal(0, s.View.WriterIndex);
+        Assert.Equal(0, s.View.WriterIndex());
         // Run ensureWritable and verify this doesn't change any indexes.
         s.View.EnsureWritable(16);
-        Assert.Equal(0, s.View.WriterIndex);
-        s.View.WriterIndex = 16;
+        Assert.Equal(0, s.View.WriterIndex());
+        s.View.WriterIndex(16);
         Assert.Throws<ArgumentOutOfRangeException>(() => s.View.EnsureWritable(1));
-        Assert.Throws<NotSupportedException>(() => s.View.Capacity = 16);
+        Assert.Throws<NotSupportedException>(() => s.View.Capacity(16));
         // Ensure destination buffer is bigger then what is wrapped in the ByteBuf.
         Assert.Throws<ArgumentOutOfRangeException>(() => s.View.GetBytes(0, new byte[17]));
         Assert.Throws<ArgumentOutOfRangeException>(() => s.View.GetByte(16));
@@ -187,30 +187,30 @@ public class SlicedByteBufSourceTest
         Assert.Equal(23, nested.GetByte(2));
         // The pooled borrowed subclass overrides Duplicate to use root coordinates/capacity.
         Assert.Equal(23, duplicate.GetByte(path >= 5 ? offset + 4 : 4));
-        Assert.Equal(path >= 5 ? 32 : 16, duplicate.Capacity);
-        Assert.Equal(path >= 5 ? 64 : 16, duplicate.MaxCapacity);
-        int count = s.View.RefCnt;
+        Assert.Equal(path >= 5 ? 32 : 16, duplicate.Capacity());
+        Assert.Equal(path >= 5 ? 64 : 16, duplicate.MaxCapacity());
+        int count = s.View.RefCnt();
         s.View.Retain();
-        Assert.Equal(count + 1, nested.RefCnt);
+        Assert.Equal(count + 1, nested.RefCnt());
         Assert.False(nested.Release());
-        Assert.Equal(count, s.View.RefCnt);
-        Assert.Equal(path >= 5 ? 2 : 1, s.Root.RefCnt);
-        Assert.Equal(1, s.Root.ReaderIndex);
-        Assert.Equal(31, s.Root.WriterIndex);
+        Assert.Equal(count, s.View.RefCnt());
+        Assert.Equal(path >= 5 ? 2 : 1, s.Root.RefCnt());
+        Assert.Equal(1, s.Root.ReaderIndex());
+        Assert.Equal(31, s.Root.WriterIndex());
         s.Root.ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(1, s.Root.ReaderIndex);
-        Assert.Equal(31, s.Root.WriterIndex);
+        Assert.Equal(1, s.Root.ReaderIndex());
+        Assert.Equal(31, s.Root.WriterIndex());
 
-        s.Root.Capacity = offset + 4;
-        Assert.Equal(16, s.View.Capacity);
-        Assert.Equal(path >= 5 ? offset + 4 : 16, duplicate.Capacity);
-        Assert.Equal(10, nested.Capacity);
+        s.Root.Capacity(offset + 4);
+        Assert.Equal(16, s.View.Capacity());
+        Assert.Equal(path >= 5 ? offset + 4 : 16, duplicate.Capacity());
+        Assert.Equal(10, nested.Capacity());
         Assert.Equal(0, s.View.GetByte(3));
         Assert.Throws<ArgumentOutOfRangeException>(() => s.View.GetLong(0));
-        s.Root.Capacity = 32;
+        s.Root.Capacity(32);
         s.View.SetByte(4, 99);
         Assert.Equal(99, s.Root.GetByte(offset + 4));
-        Assert.Equal(16, s.View.Capacity);
-        Assert.Equal(16, s.View.WriterIndex);
+        Assert.Equal(16, s.View.Capacity());
+        Assert.Equal(16, s.View.WriterIndex());
     }
 }

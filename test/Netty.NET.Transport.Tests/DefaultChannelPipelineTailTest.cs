@@ -88,7 +88,7 @@ public class DefaultChannelPipelineTailTest : IAsyncLifetime
         try
         {
             var error = new IOException("testOnUnhandledInboundException");
-            channel.Pipeline.FireExceptionCaught(error);
+            channel.Pipeline().FireExceptionCaught(error);
             Assert.True(latch.Wait(TimeSpan.FromSeconds(1)));
             Assert.Same(error, cause);
         }
@@ -106,7 +106,7 @@ public class DefaultChannelPipelineTailTest : IAsyncLifetime
 
         try
         {
-            channel.Pipeline.FireChannelRead("testOnUnhandledInboundMessage");
+            channel.Pipeline().FireChannelRead("testOnUnhandledInboundMessage");
             Assert.True(latch.Wait(TimeSpan.FromSeconds(1)));
         }
         finally
@@ -123,7 +123,7 @@ public class DefaultChannelPipelineTailTest : IAsyncLifetime
 
         try
         {
-            channel.Pipeline.FireChannelReadComplete();
+            channel.Pipeline().FireChannelReadComplete();
             Assert.True(latch.Wait(TimeSpan.FromSeconds(1)));
         }
         finally
@@ -140,7 +140,7 @@ public class DefaultChannelPipelineTailTest : IAsyncLifetime
 
         try
         {
-            channel.Pipeline.FireUserEventTriggered("testOnUnhandledInboundUserEventTriggered");
+            channel.Pipeline().FireUserEventTriggered("testOnUnhandledInboundUserEventTriggered");
             Assert.True(latch.Wait(TimeSpan.FromSeconds(1)));
         }
         finally
@@ -157,7 +157,7 @@ public class DefaultChannelPipelineTailTest : IAsyncLifetime
 
         try
         {
-            channel.Pipeline.FireChannelWritabilityChanged();
+            channel.Pipeline().FireChannelWritabilityChanged();
             Assert.True(latch.Wait(TimeSpan.FromSeconds(1)));
         }
         finally

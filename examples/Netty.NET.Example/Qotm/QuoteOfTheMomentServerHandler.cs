@@ -50,10 +50,10 @@ public class QuoteOfTheMomentServerHandler : SimpleChannelInboundHandler<Datagra
     {
         Console.Error.WriteLine(packet);
 
-        if ("QOTM?".Equals(packet.Content.ToString(Encoding.UTF8)))
+        if ("QOTM?".Equals(packet.Content().ToString(Encoding.UTF8)))
         {
             _ = ctx.WriteAsync(new DatagramPacket(
-                    Unpooled.CopiedBuffer("QOTM: " + NextQuote(), Encoding.UTF8), packet.Sender));
+                    Unpooled.CopiedBuffer("QOTM: " + NextQuote(), Encoding.UTF8), packet.Sender()));
         }
     }
 

@@ -92,10 +92,10 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
             // skip the test for OIO, as it fails because of
             // No route to host which makes no sense.
             // Maybe a JDK bug ?
-            AssertNetworkInterface(iface, ((IDatagramChannelConfig) sc.Config).GetNetworkInterface());
-            AssertInterfaceAddress(iface, ((IDatagramChannelConfig) sc.Config).GetInterface());
+            AssertNetworkInterface(iface, ((IDatagramChannelConfig) sc.Config()).GetNetworkInterface());
+            AssertInterfaceAddress(iface, ((IDatagramChannelConfig) sc.Config()).GetInterface());
 
-            IPEndPoint addr = (IPEndPoint) sc.LocalAddress;
+            IPEndPoint addr = (IPEndPoint) sc.LocalAddress();
             cb.LocalAddress(new IPEndPoint(IPAddress.Any, addr.Port));
             clientFuture = cb.BindAsync();
             // CLR: ChannelFuture.await() waits without rethrowing a failure; ConfigureAwaitOptions.SuppressThrowing
@@ -105,10 +105,10 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
         } while (!clientFuture.IsCompletedSuccessfully && --attempts > 0);
 
         IDatagramChannel cc = (IDatagramChannel) await clientFuture;
-        AssertNetworkInterface(iface, ((IDatagramChannelConfig) cc.Config).GetNetworkInterface());
-        AssertInterfaceAddress(iface, ((IDatagramChannelConfig) cc.Config).GetInterface());
+        AssertNetworkInterface(iface, ((IDatagramChannelConfig) cc.Config()).GetNetworkInterface());
+        AssertInterfaceAddress(iface, ((IDatagramChannelConfig) cc.Config()).GetInterface());
 
-        IPEndPoint groupAddress = GroupSocketAddress(iface, ((IPEndPoint) sc.LocalAddress).Port);
+        IPEndPoint groupAddress = GroupSocketAddress(iface, ((IPEndPoint) sc.LocalAddress()).Port);
 
         await cc.JoinGroupAsync(groupAddress, iface);
 
@@ -134,17 +134,17 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
 
         await mhandler.Await();
 
-        ((IDatagramChannelConfig) cc.Config).SetLoopbackModeDisabled(false);
-        ((IDatagramChannelConfig) sc.Config).SetLoopbackModeDisabled(false);
+        ((IDatagramChannelConfig) cc.Config()).SetLoopbackModeDisabled(false);
+        ((IDatagramChannelConfig) sc.Config()).SetLoopbackModeDisabled(false);
 
-        Assert.False(((IDatagramChannelConfig) cc.Config).IsLoopbackModeDisabled());
-        Assert.False(((IDatagramChannelConfig) sc.Config).IsLoopbackModeDisabled());
+        Assert.False(((IDatagramChannelConfig) cc.Config()).IsLoopbackModeDisabled());
+        Assert.False(((IDatagramChannelConfig) sc.Config()).IsLoopbackModeDisabled());
 
-        ((IDatagramChannelConfig) cc.Config).SetLoopbackModeDisabled(true);
-        ((IDatagramChannelConfig) sc.Config).SetLoopbackModeDisabled(true);
+        ((IDatagramChannelConfig) cc.Config()).SetLoopbackModeDisabled(true);
+        ((IDatagramChannelConfig) sc.Config()).SetLoopbackModeDisabled(true);
 
-        Assert.True(((IDatagramChannelConfig) cc.Config).IsLoopbackModeDisabled());
-        Assert.True(((IDatagramChannelConfig) sc.Config).IsLoopbackModeDisabled());
+        Assert.True(((IDatagramChannelConfig) cc.Config()).IsLoopbackModeDisabled());
+        Assert.True(((IDatagramChannelConfig) sc.Config()).IsLoopbackModeDisabled());
 
         // awaitUninterruptibly() waits without rethrowing a failure, as ConfigureAwaitOptions.SuppressThrowing.
         await sc.CloseAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
@@ -184,7 +184,7 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
                 fail = true;
             }
 
-            Assert.Equal(1, msg.Content.ReadInt());
+            Assert.Equal(1, msg.Content().ReadInt());
 
             latch.TrySetResult();
 
@@ -357,7 +357,7 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
             SocketException failure = await Assert.ThrowsAsync<SocketException>(() => server.WriteAndFlushAsync(
                     new DatagramPacket(Unpooled.CopyInt(1), multicast)));
             Assert.Equal(routeError, failure.SocketErrorCode);
-            Assert.True(server.IsOpen);
+            Assert.True(server.IsOpen());
         }
         finally
         {
@@ -413,7 +413,10 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
             // Nothing will be sent.
         }
 
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
     }
 #pragma warning restore xUnit1051
 

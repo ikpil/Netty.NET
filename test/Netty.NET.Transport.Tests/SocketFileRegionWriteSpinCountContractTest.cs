@@ -32,11 +32,11 @@ public class SocketFileRegionWriteSpinCountContractTest
         Assert.Equal(writeSpinCount, fixture.Channel.FileCalls);
         Assert.Equal(writeSpinCount, region.Transferred());
         Assert.False(write.IsCompleted);
-        Assert.Equal(1, region.RefCnt);
+        Assert.Equal(1, region.RefCnt());
         fixture.PumpUntil(() => write.IsCompleted);
         write.GetAwaiter().GetResult();
         Assert.Equal(new long[] { 0, 1, 2, 3, 4 }, region.Positions);
-        Assert.Equal(0, region.RefCnt);
+        Assert.Equal(0, region.RefCnt());
         Assert.Equal(new byte[] { 42, 42, 42, 42, 42 }, fixture.Receive(5));
     }
 
@@ -84,7 +84,7 @@ public class SocketFileRegionWriteSpinCountContractTest
         Assert.True(last.IsCompletedSuccessfully);
         Assert.Equal(0, fixture.Channel.FileCalls);
         Assert.Equal(1, fixture.Channel.ByteCalls);
-        Assert.Equal(0, region.RefCnt);
+        Assert.Equal(0, region.RefCnt());
         Assert.Equal(new byte[] { 7 }, fixture.Receive(1));
     }
 
@@ -132,7 +132,7 @@ public class SocketFileRegionWriteSpinCountContractTest
         write.GetAwaiter().GetResult();
         Assert.Equal(1, fixture.Channel.FileCalls);
         Assert.Equal(10, region.Transferred());
-        Assert.Equal(0, region.RefCnt);
+        Assert.Equal(0, region.RefCnt());
 
         if (physicalBytes)
         {
@@ -150,7 +150,7 @@ public class SocketFileRegionWriteSpinCountContractTest
         var write = fixture.Channel.WriteAndFlushAsync(region);
         fixture.PumpUntil(() => write.IsCompleted);
         Assert.Same(cause, Assert.Throws<IOException>(() => write.GetAwaiter().GetResult()));
-        Assert.Equal(0, region.RefCnt);
+        Assert.Equal(0, region.RefCnt());
         Assert.True(region.Deallocated);
     }
 
@@ -158,7 +158,7 @@ public class SocketFileRegionWriteSpinCountContractTest
     public void AProgressObserverCanCloseTheCurrentFileRegion()
     {
         using var fixture = new Fixture(1);
-        fixture.Channel.Config.WriteProgress = new Observer(value =>
+        fixture.Channel.Config().WriteProgress = new Observer(value =>
         {
             _ = fixture.Channel.CloseAsync();
         });
@@ -167,7 +167,7 @@ public class SocketFileRegionWriteSpinCountContractTest
         fixture.PumpUntil(() => write.IsCompleted);
         Assert.ThrowsAny<ClosedChannelException>(() => write.GetAwaiter().GetResult());
         Assert.Equal(1, fixture.Channel.FileCalls);
-        Assert.Equal(0, region.RefCnt);
+        Assert.Equal(0, region.RefCnt());
         Assert.Equal(new byte[] { 42 }, fixture.Receive(1));
     }
 
@@ -195,7 +195,7 @@ public class SocketFileRegionWriteSpinCountContractTest
         Assert.Equal(new long[] { 0, 0 }, region.Positions);
         // FileRegion.transferTo runs on the event loop, as in Java.
         Assert.True(onOwner);
-        Assert.Equal(0, region.RefCnt);
+        Assert.Equal(0, region.RefCnt());
         Assert.Equal(new byte[] { 42 }, fixture.Receive(1));
     }
 
@@ -288,7 +288,7 @@ public class SocketFileRegionWriteSpinCountContractTest
             _peer = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
             _peer.Connect(listener.LocalEndPoint);
             Channel = new Probe(listener.Accept());
-            Channel.Config.SetAutoRead(false).SetWriteSpinCount(writeSpinCount);
+            Channel.Config().SetAutoRead(false).SetWriteSpinCount(writeSpinCount);
             Loop.RegisterAsync(Channel).GetAwaiter().GetResult();
         }
 

@@ -80,9 +80,9 @@ public sealed class BufferAllocatorEventSource : EventSource
             return null;
         }
 
-        long address = buffer.IsDirect ? StorageAddress(memory) : 0;
-        return new Snapshot(buffer.Capacity, buffer.MaxFastWritableBytes + buffer.WriterIndex,
-            buffer.MaxCapacity, buffer.IsDirect, address, chunkPooled, chunkThreadLocal);
+        long address = buffer.IsDirect() ? StorageAddress(memory) : 0;
+        return new Snapshot(buffer.Capacity(), buffer.MaxFastWritableBytes() + buffer.WriterIndex(),
+            buffer.MaxCapacity(), buffer.IsDirect(), address, chunkPooled, chunkThreadLocal);
     }
 
     [NonEvent]
@@ -95,7 +95,7 @@ public sealed class BufferAllocatorEventSource : EventSource
 
         var pooled = buffer as PooledByteBuf;
         Snapshot? snapshot = Capture(buffer, Keywords.AllocateBuffer,
-            buffer.IsDirect ? buffer.AsReadOnlyMemory(0, buffer.Capacity) : default,
+            buffer.IsDirect() ? buffer.AsReadOnlyMemory(0, buffer.Capacity()) : default,
             pooled?.Allocation.IsPooled ?? false, pooled?.Allocation.FromThreadCache ?? false);
         Allocated(snapshot);
     }
@@ -113,8 +113,8 @@ public sealed class BufferAllocatorEventSource : EventSource
         long address = direct && allocation.TryGetAddress(0, out nint start) ? (long)start : 0;
         // Final release has already made ByteBuf inaccessible. The live allocation
         // supplies storage metadata until the caller returns its buffer claim.
-        return new Snapshot(buffer.Capacity, buffer.MaxFastWritableBytes + buffer.WriterIndex,
-            buffer.MaxCapacity, direct, address, allocation.IsPooled, allocation.IsThreadLocal, true);
+        return new Snapshot(buffer.Capacity(), buffer.MaxFastWritableBytes() + buffer.WriterIndex(),
+            buffer.MaxCapacity(), direct, address, allocation.IsPooled, allocation.IsThreadLocal, true);
     }
 
     [NonEvent]
@@ -125,10 +125,10 @@ public sealed class BufferAllocatorEventSource : EventSource
             return;
         }
 
-        bool direct = storage.IsDirect;
-        long address = direct ? StorageAddress(storage.AsReadOnlyMemory(0, storage.Capacity)) : 0;
+        bool direct = storage.IsDirect();
+        long address = direct ? StorageAddress(storage.AsReadOnlyMemory(0, storage.Capacity())) : 0;
         Record(new PendingEvent(allocated ? 4 : 5, default,
-            new ChunkSnapshot(storage.Capacity, direct, address, pooled, threadLocal, true), 0));
+            new ChunkSnapshot(storage.Capacity(), direct, address, pooled, threadLocal, true), 0));
     }
 
     // Synchronous tracing callbacks cannot run while nested allocator/cache/arena

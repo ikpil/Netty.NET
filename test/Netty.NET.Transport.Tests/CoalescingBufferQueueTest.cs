@@ -67,8 +67,8 @@ public class CoalescingBufferQueueTest : IDisposable
         second.SetResult();
         Assert.True(_catProducer.Task.IsCompletedSuccessfully);
         Assert.True(_mouseSuccess);
-        Assert.Equal(0, _cat.RefCnt);
-        Assert.Equal(0, _mouse.RefCnt);
+        Assert.Equal(0, _cat.RefCnt());
+        Assert.Equal(0, _mouse.RefCnt());
     }
 
     [Fact]
@@ -91,8 +91,8 @@ public class CoalescingBufferQueueTest : IDisposable
         aggregate.SetResult();
         Assert.True(_catProducer.Task.IsCompletedSuccessfully);
         Assert.True(_mouseSuccess);
-        Assert.Equal(0, _cat.RefCnt);
-        Assert.Equal(0, _mouse.RefCnt);
+        Assert.Equal(0, _cat.RefCnt());
+        Assert.Equal(0, _mouse.RefCnt());
     }
 
     [Fact]
@@ -110,8 +110,8 @@ public class CoalescingBufferQueueTest : IDisposable
         aggregate.SetResult();
         Assert.True(_catProducer.Task.IsCompletedSuccessfully);
         Assert.True(_mouseSuccess);
-        Assert.Equal(0, _cat.RefCnt);
-        Assert.Equal(0, _mouse.RefCnt);
+        Assert.Equal(0, _cat.RefCnt());
+        Assert.Equal(0, _mouse.RefCnt());
     }
 
     [Fact]
@@ -124,8 +124,8 @@ public class CoalescingBufferQueueTest : IDisposable
         AssertQueueSize(4, false);
         Assert.Equal("ouse", Dequeue(4, NewProducer()));
         AssertQueueSize(0, true);
-        Assert.Equal(0, _cat.RefCnt);
-        Assert.Equal(0, _mouse.RefCnt);
+        Assert.Equal(0, _cat.RefCnt());
+        Assert.Equal(0, _mouse.RefCnt());
     }
 
     [Fact]
@@ -147,8 +147,8 @@ public class CoalescingBufferQueueTest : IDisposable
         Assert.False(_mouseDone);
         aggregate.SetResult();
         Assert.True(_mouseSuccess);
-        Assert.Equal(0, _cat.RefCnt);
-        Assert.Equal(0, _mouse.RefCnt);
+        Assert.Equal(0, _cat.RefCnt());
+        Assert.Equal(0, _mouse.RefCnt());
     }
 
     [Fact]
@@ -161,14 +161,14 @@ public class CoalescingBufferQueueTest : IDisposable
         Assert.False(_catProducer.Task.IsCompletedSuccessfully);
         aggregate.SetResult();
         Assert.True(_catProducer.Task.IsCompletedSuccessfully);
-        Assert.Equal(1, _cat.RefCnt);
+        Assert.Equal(1, _cat.RefCnt());
         _cat.Release();
         aggregate = NewProducer();
         Assert.Same(_mouse, _queue.Remove(5, aggregate));
         Assert.False(_mouseDone);
         aggregate.SetResult();
         Assert.True(_mouseSuccess);
-        Assert.Equal(1, _mouse.RefCnt);
+        Assert.Equal(1, _mouse.RefCnt());
         _mouse.Release();
     }
 
@@ -191,8 +191,8 @@ public class CoalescingBufferQueueTest : IDisposable
         var cause = new Exception("ooops");
         _queue.ReleaseAndFailAll(cause);
         AssertQueueSize(0, true);
-        Assert.Equal(0, _cat.RefCnt);
-        Assert.Equal(0, _mouse.RefCnt);
+        Assert.Equal(0, _cat.RefCnt());
+        Assert.Equal(0, _mouse.RefCnt());
         Assert.Same(cause, _catProducer.Task.Exception.InnerException);
         Assert.Equal("", Dequeue(int.MaxValue, NewProducer()));
         AssertQueueSize(0, true);
@@ -214,8 +214,8 @@ public class CoalescingBufferQueueTest : IDisposable
         aggregate.SetResult();
         Assert.True(_catProducer.Task.IsCompletedSuccessfully);
         Assert.True(_emptyProducer.Task.IsCompletedSuccessfully);
-        Assert.Equal(0, _cat.RefCnt);
-        Assert.Equal(0, empty.RefCnt);
+        Assert.Equal(0, _cat.RefCnt());
+        Assert.Equal(0, empty.RefCnt());
     }
 
     // If a queued buffer's readable bytes shrink after enqueue (released or consumed out from under the queue),
@@ -229,9 +229,9 @@ public class CoalescingBufferQueueTest : IDisposable
         _mouse.Release();
         var buffer = Unpooled.Buffer().WriteZero(292);
         _queue.Add(buffer);
-        Assert.Equal(292, _queue.ReadableBytes);
+        Assert.Equal(292, _queue.ReadableBytes());
         // Consume the buffer out from under the queue (e.g. a pooled buffer released and reused).
-        buffer.SkipBytes(buffer.ReadableBytes);
+        buffer.SkipBytes(buffer.ReadableBytes());
         var removed = _queue.Remove(int.MaxValue, NewProducer());
         Assert.False(removed.IsReadable());
         removed.Release();
@@ -250,11 +250,11 @@ public class CoalescingBufferQueueTest : IDisposable
         _mouse.Release();
         var buffer = Unpooled.Buffer().WriteZero(292);
         _queue.Add(buffer);
-        Assert.Equal(292, _queue.ReadableBytes);
-        buffer.SkipBytes(buffer.ReadableBytes);
+        Assert.Equal(292, _queue.ReadableBytes());
+        buffer.SkipBytes(buffer.ReadableBytes());
         _queue.ReleaseAndFailAll(new Exception());
         AssertQueueSize(0, true);
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
     }
 
     [Fact]
@@ -266,11 +266,11 @@ public class CoalescingBufferQueueTest : IDisposable
         var queue = new CoalescingBufferQueue(channel);
         var buffer = Unpooled.Buffer().WriteZero(292);
         queue.Add(buffer);
-        Assert.Equal(292, queue.ReadableBytes);
-        buffer.SkipBytes(buffer.ReadableBytes);
-        await queue.WriteAndRemoveAllAsync(channel.Pipeline.LastContext);
-        Assert.True(queue.IsEmpty);
-        Assert.Equal(0, queue.ReadableBytes);
+        Assert.Equal(292, queue.ReadableBytes());
+        buffer.SkipBytes(buffer.ReadableBytes());
+        await queue.WriteAndRemoveAllAsync(channel.Pipeline().LastContext());
+        Assert.True(queue.IsEmpty());
+        Assert.Equal(0, queue.ReadableBytes());
         Assert.False(channel.Finish());
     }
 
@@ -281,8 +281,8 @@ public class CoalescingBufferQueueTest : IDisposable
         _mouse.Release();
         var buffer = Unpooled.Buffer().WriteZero(292);
         _queue.Add(buffer);
-        Assert.Equal(292, _queue.ReadableBytes);
-        buffer.SkipBytes(buffer.ReadableBytes);
+        Assert.Equal(292, _queue.ReadableBytes());
+        buffer.SkipBytes(buffer.ReadableBytes());
         var removed = _queue.RemoveFirst(NewProducer());
         Assert.Same(buffer, removed);
         removed.Release();
@@ -305,8 +305,8 @@ public class CoalescingBufferQueueTest : IDisposable
         aggregate.SetResult();
         Assert.True(_catProducer.Task.IsCompletedSuccessfully);
         Assert.True(_mouseSuccess);
-        Assert.Equal(0, _cat.RefCnt);
-        Assert.Equal(0, _mouse.RefCnt);
+        Assert.Equal(0, _cat.RefCnt());
+        Assert.Equal(0, _mouse.RefCnt());
     }
 
     [Fact]
@@ -323,13 +323,13 @@ public class CoalescingBufferQueueTest : IDisposable
 
     private void TestWritabilityChanged0(bool fail)
     {
-        _channel.Config.SetWriteBufferWaterMark(new WriteBufferWaterMark(3, 4));
-        Assert.True(_channel.IsWritable);
+        _channel.Config().SetWriteBufferWaterMark(new WriteBufferWaterMark(3, 4));
+        Assert.True(_channel.IsWritable());
         _queue.Add(Unpooled.WrappedBuffer(new byte[] { 1, 2, 3 }));
-        Assert.True(_channel.IsWritable);
+        Assert.True(_channel.IsWritable());
         _queue.Add(Unpooled.WrappedBuffer(new byte[] { 4, 5 }));
-        Assert.False(_channel.IsWritable);
-        Assert.Equal(5, _queue.ReadableBytes);
+        Assert.False(_channel.IsWritable());
+        Assert.Equal(5, _queue.ReadableBytes());
 
         if (fail)
         {
@@ -343,7 +343,7 @@ public class CoalescingBufferQueueTest : IDisposable
             Assert.Equal(3, buffer.ReadByte());
             Assert.False(buffer.IsReadable());
             buffer.Release();
-            Assert.True(_channel.IsWritable);
+            Assert.True(_channel.IsWritable());
             buffer = _queue.RemoveFirst(NewProducer());
             Assert.Equal(4, buffer.ReadByte());
             Assert.Equal(5, buffer.ReadByte());
@@ -351,8 +351,8 @@ public class CoalescingBufferQueueTest : IDisposable
             buffer.Release();
         }
 
-        Assert.True(_channel.IsWritable);
-        Assert.True(_queue.IsEmpty);
+        Assert.True(_channel.IsWritable());
+        Assert.True(_queue.IsEmpty());
     }
 
     private static TaskCompletionSource NewProducer()
@@ -362,22 +362,22 @@ public class CoalescingBufferQueueTest : IDisposable
 
     private void AssertQueueSize(int size, bool isEmpty)
     {
-        Assert.Equal(size, _queue.ReadableBytes);
+        Assert.Equal(size, _queue.ReadableBytes());
 
         if (isEmpty)
         {
-            Assert.True(_queue.IsEmpty);
+            Assert.True(_queue.IsEmpty());
         }
         else
         {
-            Assert.False(_queue.IsEmpty);
+            Assert.False(_queue.IsEmpty());
         }
     }
 
     private string Dequeue(int count, TaskCompletionSource aggregate)
     {
         var removed = _queue.Remove(count, aggregate);
-        string text = removed.ToString(removed.ReaderIndex, removed.ReadableBytes, Encoding.ASCII);
+        string text = removed.ToString(removed.ReaderIndex(), removed.ReadableBytes(), Encoding.ASCII);
         ReferenceCountUtil.SafeRelease(removed);
         return text;
     }

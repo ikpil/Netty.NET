@@ -62,11 +62,20 @@ public class DatagramDnsQuery : DefaultDnsQuery, IAddressedEnvelope<DatagramDnsQ
         this.recipient = recipient;
     }
 
-    public virtual DatagramDnsQuery Content => this;
+    public virtual DatagramDnsQuery Content()
+    {
+        return this;
+    }
 
-    public virtual IPEndPoint Sender => sender;
+    public virtual IPEndPoint Sender()
+    {
+        return sender;
+    }
 
-    public virtual IPEndPoint Recipient => recipient;
+    public virtual IPEndPoint Recipient()
+    {
+        return recipient;
+    }
 
     public override DatagramDnsQuery SetId(int id)
     {
@@ -152,26 +161,26 @@ public class DatagramDnsQuery : DefaultDnsQuery, IAddressedEnvelope<DatagramDnsQ
 
         IAddressedEnvelope<object, EndPoint> that = (IAddressedEnvelope<object, EndPoint>) obj;
 
-        if (Sender == null)
+        if (Sender() == null)
         {
-            if (that.Sender != null)
+            if (that.Sender() != null)
             {
                 return false;
             }
         }
-        else if (!Sender.Equals(that.Sender))
+        else if (!Sender().Equals(that.Sender()))
         {
             return false;
         }
 
-        if (Recipient == null)
+        if (Recipient() == null)
         {
-            if (that.Recipient != null)
+            if (that.Recipient() != null)
             {
                 return false;
             }
         }
-        else if (!Recipient.Equals(that.Recipient))
+        else if (!Recipient().Equals(that.Recipient()))
         {
             return false;
         }
@@ -183,14 +192,14 @@ public class DatagramDnsQuery : DefaultDnsQuery, IAddressedEnvelope<DatagramDnsQ
     {
         int hashCode = base.GetHashCode();
 
-        if (Sender != null)
+        if (Sender() != null)
         {
-            hashCode = hashCode * 31 + Sender.GetHashCode();
+            hashCode = hashCode * 31 + Sender().GetHashCode();
         }
 
-        if (Recipient != null)
+        if (Recipient() != null)
         {
-            hashCode = hashCode * 31 + Recipient.GetHashCode();
+            hashCode = hashCode * 31 + Recipient().GetHashCode();
         }
 
         return hashCode;

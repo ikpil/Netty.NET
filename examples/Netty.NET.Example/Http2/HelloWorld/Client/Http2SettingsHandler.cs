@@ -65,6 +65,6 @@ public class Http2SettingsHandler : SimpleChannelInboundHandler<Http2Settings>
         promise.SetResult();
 
         // Only care about the first settings message
-        ctx.Pipeline.Remove(this);
+        ctx.Pipeline().Remove(this);
     }
 }

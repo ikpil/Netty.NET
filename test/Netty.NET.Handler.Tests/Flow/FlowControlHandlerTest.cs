@@ -135,7 +135,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
 
         protected override void InitChannel(IChannel ch)
         {
-            IChannelPipeline pipeline = ch.Pipeline;
+            IChannelPipeline pipeline = ch.Pipeline();
             pipeline.AddLast(new OneByteToThreeStringsDecoder());
             pipeline.AddLast(handlers);
         }
@@ -166,7 +166,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
         ChannelInboundHandlerAdapter handler = new AutoReadingOnHandler(latch);
 
         IChannel server = NewServer(true, handler);
-        IChannel client = NewClient(server.LocalAddress);
+        IChannel client = NewClient(server.LocalAddress());
 
         try
         {
@@ -197,7 +197,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
             ReferenceCountUtil.Release(msg);
             // We're turning off auto reading in the hope that no
             // new messages are being sent but that is not true.
-            ctx.Channel.Config.SetAutoRead(false);
+            ctx.Channel().Config().SetAutoRead(false);
 
             CountDown(latch);
         }
@@ -221,7 +221,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
         ChannelInboundHandlerAdapter handler = new AutoReadingOffHandler(peerRef, latch);
 
         IChannel server = NewServer(false, handler);
-        IChannel client = NewClient(server.LocalAddress);
+        IChannel client = NewClient(server.LocalAddress());
 
         try
         {
@@ -259,7 +259,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            peerRef.Exchange(ctx.Channel, TimeSpan.FromSeconds(1L));
+            peerRef.Exchange(ctx.Channel(), TimeSpan.FromSeconds(1L));
             ctx.FireChannelActive();
         }
 
@@ -284,7 +284,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
 
         FlowControlHandler flow = new FlowControlHandler();
         IChannel server = NewServer(true, flow, handler);
-        IChannel client = NewClient(server.LocalAddress);
+        IChannel client = NewClient(server.LocalAddress());
 
         try
         {
@@ -297,7 +297,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
             // We should receive 3 messages
             Assert.True(latch.Wait(TimeSpan.FromSeconds(1L), TestContext.Current.CancellationToken));
 
-            Assert.True(await peer.EventLoop.SubmitAsync(() => flow.IsQueueEmpty(), TestContext.Current.CancellationToken));
+            Assert.True(await peer.EventLoop().SubmitAsync(() => flow.IsQueueEmpty(), TestContext.Current.CancellationToken));
         }
         finally
         {
@@ -319,7 +319,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            peerRef.Exchange(ctx.Channel, TimeSpan.FromSeconds(1L));
+            peerRef.Exchange(ctx.Channel(), TimeSpan.FromSeconds(1L));
             base.ChannelActive(ctx);
         }
 
@@ -349,7 +349,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
 
         FlowControlHandler flow = new FlowControlHandler();
         IChannel server = NewServer(true, flow, handler);
-        IChannel client = NewClient(server.LocalAddress);
+        IChannel client = NewClient(server.LocalAddress());
 
         try
         {
@@ -362,16 +362,16 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
             Assert.True(msgRcvLatch1.Wait(TimeSpan.FromSeconds(1L), TestContext.Current.CancellationToken));
 
             // channelRead(2)
-            peer.Config.SetAutoRead(true);
+            peer.Config().SetAutoRead(true);
             CountDown(setAutoReadLatch1);
             Assert.True(msgRcvLatch1.Wait(TimeSpan.FromSeconds(1L), TestContext.Current.CancellationToken));
 
             // channelRead(3)
-            peer.Config.SetAutoRead(true);
+            peer.Config().SetAutoRead(true);
             CountDown(setAutoReadLatch2);
             Assert.True(msgRcvLatch3.Wait(TimeSpan.FromSeconds(1L), TestContext.Current.CancellationToken));
 
-            Assert.True(await peer.EventLoop.SubmitAsync(() => flow.IsQueueEmpty(), TestContext.Current.CancellationToken));
+            Assert.True(await peer.EventLoop().SubmitAsync(() => flow.IsQueueEmpty(), TestContext.Current.CancellationToken));
         }
         finally
         {
@@ -405,7 +405,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            peerRef.Exchange(ctx.Channel, TimeSpan.FromSeconds(1L));
+            peerRef.Exchange(ctx.Channel(), TimeSpan.FromSeconds(1L));
             ctx.FireChannelActive();
         }
 
@@ -414,7 +414,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
             ReferenceCountUtil.Release(msg);
 
             // Disable auto reading after each message
-            ctx.Channel.Config.SetAutoRead(false);
+            ctx.Channel().Config().SetAutoRead(false);
 
             if (msgRcvCount++ != expectedMsgCount)
             {
@@ -466,7 +466,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
 
         FlowControlHandler flow = new FlowControlHandler();
         IChannel server = NewServer(false, flow, handler);
-        IChannel client = NewClient(server.LocalAddress);
+        IChannel client = NewClient(server.LocalAddress());
 
         try
         {
@@ -488,7 +488,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
             peer.Read();
             Assert.True(msgRcvLatch3.Wait(TimeSpan.FromSeconds(1L), TestContext.Current.CancellationToken));
 
-            Assert.True(await peer.EventLoop.SubmitAsync(() => flow.IsQueueEmpty(), TestContext.Current.CancellationToken));
+            Assert.True(await peer.EventLoop().SubmitAsync(() => flow.IsQueueEmpty(), TestContext.Current.CancellationToken));
         }
         finally
         {
@@ -516,7 +516,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             ctx.FireChannelActive();
-            peerRef.Exchange(ctx.Channel, TimeSpan.FromSeconds(1L));
+            peerRef.Exchange(ctx.Channel(), TimeSpan.FromSeconds(1L));
         }
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
@@ -545,7 +545,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
 
         FlowControlHandler flow = new FlowControlHandler();
         IChannel server = NewServer(false, flow, handler);
-        IChannel client = NewClient(server.LocalAddress);
+        IChannel client = NewClient(server.LocalAddress());
 
         try
         {
@@ -558,7 +558,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
             // channelRead(1)
             peer.Read();
             Assert.True(msgRcvLatch1.Wait(TimeSpan.FromSeconds(1L), TestContext.Current.CancellationToken));
-            Assert.False(await peer.EventLoop.SubmitAsync(() => flow.IsQueueEmpty(), TestContext.Current.CancellationToken));
+            Assert.False(await peer.EventLoop().SubmitAsync(() => flow.IsQueueEmpty(), TestContext.Current.CancellationToken));
 
             // Write the second message
             await client.WriteAndFlushAsync(NewOneMessage(), TestContext.Current.CancellationToken);
@@ -571,7 +571,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
             peer.Read();
             Assert.True(msgRcvLatch3.Wait(TimeSpan.FromSeconds(1L), TestContext.Current.CancellationToken));
 
-            Assert.True(await peer.EventLoop.SubmitAsync(() => flow.IsQueueEmpty(), TestContext.Current.CancellationToken));
+            Assert.True(await peer.EventLoop().SubmitAsync(() => flow.IsQueueEmpty(), TestContext.Current.CancellationToken));
         }
         finally
         {
@@ -590,7 +590,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
 
         FlowControlHandler flow = new FlowControlHandler();
         IChannel server = NewServer(false, flow, handler);
-        IChannel client = NewClient(server.LocalAddress);
+        IChannel client = NewClient(server.LocalAddress());
 
         try
         {
@@ -604,7 +604,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
             peer.Read();
             Assert.True(latch.Wait(TimeSpan.FromSeconds(1L), TestContext.Current.CancellationToken));
 
-            Assert.True(await peer.EventLoop.SubmitAsync(() => flow.IsQueueEmpty(), TestContext.Current.CancellationToken));
+            Assert.True(await peer.EventLoop().SubmitAsync(() => flow.IsQueueEmpty(), TestContext.Current.CancellationToken));
 
             Exception cause = causeRef.Get();
             if (cause != null)
@@ -636,7 +636,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             ctx.FireChannelActive();
-            peerRef.Exchange(ctx.Channel, TimeSpan.FromSeconds(1L));
+            peerRef.Exchange(ctx.Channel(), TimeSpan.FromSeconds(1L));
         }
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
@@ -662,8 +662,8 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
             new SwallowedReadCompleteHandler(userEvents)
         );
 
-        channel.Config.SetAutoRead(false);
-        Assert.False(channel.Config.IsAutoRead());
+        channel.Config().SetAutoRead(false);
+        Assert.False(channel.Config().IsAutoRead());
 
         channel.Register();
 
@@ -738,7 +738,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
         ChannelInboundHandlerAdapter tail = new ConsumingHandler();
 
         IChannel server = NewServer(false /* no auto read */, flow, handler, tail);
-        IChannel client = NewClient(server.LocalAddress);
+        IChannel client = NewClient(server.LocalAddress());
 
         try
         {
@@ -750,7 +750,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
 
             // We should receive 3 messages
             Assert.True(latch.Wait(TimeSpan.FromSeconds(1L), TestContext.Current.CancellationToken));
-            Assert.True(await peer.EventLoop.SubmitAsync(() => flow.IsQueueEmpty(), TestContext.Current.CancellationToken));
+            Assert.True(await peer.EventLoop().SubmitAsync(() => flow.IsQueueEmpty(), TestContext.Current.CancellationToken));
         }
         finally
         {
@@ -772,7 +772,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            peerRef.Exchange(ctx.Channel, TimeSpan.FromSeconds(1L));
+            peerRef.Exchange(ctx.Channel(), TimeSpan.FromSeconds(1L));
             //do the first read
             ctx.Read();
             base.ChannelActive(ctx);
@@ -798,7 +798,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
             {
                 //We have received 3 messages. Remove myself later
                 IChannelHandler handler = this;
-                ctx.Channel.EventLoop.Execute(() => ctx.Pipeline.Remove(handler));
+                ctx.Channel().EventLoop().Execute(() => ctx.Pipeline().Remove(handler));
             }
         }
     }
@@ -824,7 +824,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
                 new FlowControlHandler(),
                 new ReadCountingHandler(reads, readCompletes));
 
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
         channel.Register();
 
         Assert.False(channel.WriteInbound("msg1", "msg2"));
@@ -877,7 +877,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
                 new FlowControlHandler(),
                 new ReadCountingHandler(reads, readCompletes));
 
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
         channel.Register();
 
         Assert.Equal(0, reads.Get());
@@ -921,7 +921,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
                 new FlowControlHandler(),
                 new ReadCountingHandler(reads, readCompletes));
 
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
         channel.Register();
 
         // Downstream issues a read() but upstream has no data and only fires channelReadComplete.
@@ -947,7 +947,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
                 false, false,
                 new FlowControlHandler(),
                 new ReadCountingHandler(reads, readCompletes));
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
         channel.Register();
 
         channel.Read();
@@ -999,7 +999,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
                 new FlowControlHandler(),
                 new ReadCountingHandler(reads, readCompletes));
 
-        Assert.True(channel.Config.IsAutoRead());
+        Assert.True(channel.Config().IsAutoRead());
         channel.Register();
 
         await channel.WriteOneInboundAsync("msg1");
@@ -1031,14 +1031,14 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
                 new FlowControlHandler(),
                 new ReadCountingHandler(reads, readCompletes));
 
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
         channel.Register();
 
         // We issue two reads with auto-read off. We expect at least two messages to be delivered, even when we are
         // going to turn off auto-read in a moment.
         channel.Read();
         channel.Read();
-        channel.Config.SetAutoRead(true);
+        channel.Config().SetAutoRead(true);
 
         // We got the first message with auto-read on. It immediately satisfies the first read.
         await channel.WriteOneInboundAsync("msg1");
@@ -1046,10 +1046,10 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
         Assert.Equal(1, reads.Get());
         Assert.Equal(0, readCompletes.Get());
 
-        channel.Config.SetAutoRead(false);
-        channel.Config.SetAutoRead(true);
+        channel.Config().SetAutoRead(false);
+        channel.Config().SetAutoRead(true);
         // In the end auto-read is off, and we have one remaining unsatisfied read.
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
 
         // sanity check: nothing should happen.
         Assert.Equal(1, reads.Get());
@@ -1075,7 +1075,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
         Assert.Equal(2, reads.Get());
         Assert.Equal(1, readCompletes.Get());
 
-        channel.Config.SetAutoRead(true);
+        channel.Config().SetAutoRead(true);
 
         // The third message is dequeued and delivered.
         Assert.Equal(3, reads.Get());
@@ -1099,12 +1099,12 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
                 upstream,
                 new FlowControlHandler(),
                 new AutoReadDisablingHandler(reads, readCompletes));
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
         channel.Register();
 
         // Begin with auto-read on while the queue is empty: that forwards a single read upstream and delivers
         // nothing.
-        channel.Config.SetAutoRead(true);
+        channel.Config().SetAutoRead(true);
         Assert.Equal(0, reads.Get());
         Assert.Equal(1, upstream.reads.Get());
 
@@ -1123,7 +1123,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
         // again while processing the first. The dequeue must observe the renewed setAutoRead(false), release
         // exactly one more, and complete once (from read()). The message was served from the queue, so nothing
         // is read further upstream.
-        channel.Config.SetAutoRead(true);
+        channel.Config().SetAutoRead(true);
         Assert.Equal(2, reads.Get());
         Assert.Equal(2, readCompletes.Get());
         Assert.Equal(1, upstream.reads.Get());
@@ -1145,7 +1145,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             reads.IncrementAndGet();
-            ctx.Channel.Config.SetAutoRead(false);
+            ctx.Channel().Config().SetAutoRead(false);
         }
 
         public override void ChannelReadComplete(IChannelHandlerContext ctx)
@@ -1164,7 +1164,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
                 upstream,
                 new FlowControlHandler(),
                 new FirstMessageReadingHandler(reads, readCompletes));
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
         channel.Register();
         channel.WriteInbound("1", "2");
 
@@ -1211,7 +1211,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
                 upstream,
                 new FlowControlHandler(),
                 new AutoReadEnablingHandler(reads));
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
         channel.Register();
 
         // Auto-read off: all five messages are held in the queue, nothing read upstream.
@@ -1243,7 +1243,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
         {
             reads.IncrementAndGet();
             // Resume the connection while "processing" each released message.
-            ctx.Channel.Config.SetAutoRead(true);
+            ctx.Channel().Config().SetAutoRead(true);
         }
     }
 
@@ -1258,7 +1258,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
                 upstream,
                 flow,
                 new ReceivingHandler(received, readCompletes));
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
         channel.Register();
 
         // With auto-read off and no read(), all five messages stay queued in the handler.
@@ -1267,7 +1267,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
         Assert.Equal(0, readCompletes.Get());
 
         // Removing the handler flushes the whole queue downstream, in order, then completes the batch once.
-        channel.Pipeline.Remove(flow);
+        channel.Pipeline().Remove(flow);
         Assert.Equal(new List<object> { "1", "2", "3", "4", "5" }, received);
         Assert.Equal(1, readCompletes.Get());
         Assert.True(flow.IsQueueEmpty());
@@ -1307,7 +1307,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
         FlowControlHandler flow = new FlowControlHandler();
         EmbeddedChannel channel = new EmbeddedChannel(false, false,
                 upstream, flow, new ChannelInboundHandlerAdapter());
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
         channel.Register();
 
         ByteBuf msg1 = Unpooled.Buffer().WriteByte(1);
@@ -1316,13 +1316,13 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
         // Auto-read off: the buffers are held in the handler's queue, not delivered downstream.
         channel.WriteInbound(msg1, msg2);
         Assert.False(flow.IsQueueEmpty());
-        Assert.Equal(1, msg1.RefCnt);
-        Assert.Equal(1, msg2.RefCnt);
+        Assert.Equal(1, msg1.RefCnt());
+        Assert.Equal(1, msg2.RefCnt());
 
         // Closing fires channelInactive, which destroys the queue and releases the held buffers.
         await channel.CloseAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(0, msg1.RefCnt);
-        Assert.Equal(0, msg2.RefCnt);
+        Assert.Equal(0, msg1.RefCnt());
+        Assert.Equal(0, msg2.RefCnt());
         Assert.True(flow.IsQueueEmpty());
 
         // Nothing was ever read upstream.
@@ -1336,7 +1336,7 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
         FlowControlHandler flow = new FlowControlHandler(false);
         EmbeddedChannel channel = new EmbeddedChannel(false, false,
                 upstream, flow, new ChannelInboundHandlerAdapter());
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
         channel.Register();
 
         ByteBuf msg1 = Unpooled.Buffer().WriteByte(1);
@@ -1347,8 +1347,8 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
 
         // releaseMessages == false: destroy() discards the queue but must not release the buffers.
         await channel.CloseAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(1, msg1.RefCnt);
-        Assert.Equal(1, msg2.RefCnt);
+        Assert.Equal(1, msg1.RefCnt());
+        Assert.Equal(1, msg2.RefCnt());
         Assert.True(flow.IsQueueEmpty());
 
         // Nothing was ever read upstream.
@@ -1366,14 +1366,14 @@ public class FlowControlHandlerTest : IClassFixture<FlowControlHandlerTest.Befor
     {
         protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
         {
-            for (int i = 0; i < @in.ReadableBytes; i++)
+            for (int i = 0; i < @in.ReadableBytes(); i++)
             {
                 @out.Add("1");
                 @out.Add("2");
                 @out.Add("3");
             }
 
-            @in.ReaderIndex = @in.ReadableBytes;
+            @in.ReaderIndex(@in.ReadableBytes());
         }
     }
 

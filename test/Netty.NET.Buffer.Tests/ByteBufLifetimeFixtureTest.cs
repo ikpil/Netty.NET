@@ -507,7 +507,7 @@ public class ByteBufLifetimeFixtureTest
         using var scope = new Scope(provider);
         // CLR bounded borrows replace JVM NIO, array and permanent-address exposure.
         ByteBuf buffer = ReleasedBuffer(scope, form);
-        Assert.Throws<IllegalReferenceCountException>(() => buffer.AsReadOnlyMemory(buffer.ReaderIndex, buffer.ReadableBytes));
+        Assert.Throws<IllegalReferenceCountException>(() => buffer.AsReadOnlyMemory(buffer.ReaderIndex(), buffer.ReadableBytes()));
     }
 
     [Theory]
@@ -535,7 +535,7 @@ public class ByteBufLifetimeFixtureTest
         using var scope = new Scope(provider);
         // CLR bounded borrows replace JVM NIO, array and permanent-address exposure.
         ByteBuf buffer = ReleasedBuffer(scope, form);
-        Assert.Throws<IllegalReferenceCountException>(() => buffer.AsReadOnlySequence(buffer.ReaderIndex, buffer.ReadableBytes));
+        Assert.Throws<IllegalReferenceCountException>(() => buffer.AsReadOnlySequence(buffer.ReaderIndex(), buffer.ReadableBytes()));
     }
 
     [Theory]
@@ -854,9 +854,9 @@ public class ByteBufLifetimeFixtureTest
         expected3.WriteBytes(new byte[] { 4, 5, 6, 7 });
         expected4.WriteBytes(new byte[] { 5, 6, 7 });
 
-        ByteBuf slice1 = buf.RetainedSlice(buf.ReaderIndex + 1, 6);
+        ByteBuf slice1 = buf.RetainedSlice(buf.ReaderIndex() + 1, 6);
         Assert.Equal(0, slice1.CompareTo(expected1));
-        Assert.Equal(0, slice1.CompareTo(buf.Slice(buf.ReaderIndex + 1, 6)));
+        Assert.Equal(0, slice1.CompareTo(buf.Slice(buf.ReaderIndex() + 1, 6)));
         // Simulate a handler that releases the original buffer, and propagates a slice.
         buf.Release();
 
@@ -876,9 +876,9 @@ public class ByteBufLifetimeFixtureTest
         // Advance the reader index on dup2.
         dup2.ReadByte();
 
-        ByteBuf slice2 = dup2.RetainedSlice(dup2.ReaderIndex, 3);
+        ByteBuf slice2 = dup2.RetainedSlice(dup2.ReaderIndex(), 3);
         Assert.Equal(0, slice2.CompareTo(expected4));
-        Assert.Equal(0, slice2.CompareTo(dup2.Slice(dup2.ReaderIndex, 3)));
+        Assert.Equal(0, slice2.CompareTo(dup2.Slice(dup2.ReaderIndex(), 3)));
 
         // Cleanup the expected buffers used for testing.
         Assert.True(expected1.Release());
@@ -889,19 +889,19 @@ public class ByteBufLifetimeFixtureTest
         slice2.Release();
         dup2.Release();
 
-        Assert.Equal(slice2.RefCnt, dup2.RefCnt);
-        Assert.Equal(dup2.RefCnt, dup1.RefCnt);
+        Assert.Equal(slice2.RefCnt(), dup2.RefCnt());
+        Assert.Equal(dup2.RefCnt(), dup1.RefCnt());
 
         // The handler is now done with the original slice
         Assert.True(slice1.Release());
 
         // Reference counting may be shared, or may be independently tracked, but at this point all buffers should
         // be deallocated and have a reference count of 0.
-        Assert.Equal(0, buf.RefCnt);
-        Assert.Equal(0, slice1.RefCnt);
-        Assert.Equal(0, slice2.RefCnt);
-        Assert.Equal(0, dup1.RefCnt);
-        Assert.Equal(0, dup2.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
+        Assert.Equal(0, slice1.RefCnt());
+        Assert.Equal(0, slice2.RefCnt());
+        Assert.Equal(0, dup1.RefCnt());
+        Assert.Equal(0, dup2.RefCnt());
     }
 
     [Theory]
@@ -933,7 +933,7 @@ public class ByteBufLifetimeFixtureTest
         // Advance the reader index on the dup.
         dup1.ReadByte();
 
-        ByteBuf slice1 = dup1.RetainedSlice(dup1.ReaderIndex, 6);
+        ByteBuf slice1 = dup1.RetainedSlice(dup1.ReaderIndex(), 6);
         Assert.Equal(0, slice1.CompareTo(expected1));
         Assert.Equal(0, slice1.CompareTo(slice1.Duplicate()));
 
@@ -946,9 +946,9 @@ public class ByteBufLifetimeFixtureTest
         // Advance the reader index on dup2.
         dup2.ReadByte();
 
-        ByteBuf slice2 = dup2.RetainedSlice(dup2.ReaderIndex + 1, 3);
+        ByteBuf slice2 = dup2.RetainedSlice(dup2.ReaderIndex() + 1, 3);
         Assert.Equal(0, slice2.CompareTo(expected3));
-        Assert.Equal(0, slice2.CompareTo(dup2.Slice(dup2.ReaderIndex + 1, 3)));
+        Assert.Equal(0, slice2.CompareTo(dup2.Slice(dup2.ReaderIndex() + 1, 3)));
 
         // Cleanup the expected buffers used for testing.
         Assert.True(expected1.Release());
@@ -958,19 +958,19 @@ public class ByteBufLifetimeFixtureTest
         slice2.Release();
         slice1.Release();
 
-        Assert.Equal(slice2.RefCnt, dup2.RefCnt);
-        Assert.Equal(dup2.RefCnt, slice1.RefCnt);
+        Assert.Equal(slice2.RefCnt(), dup2.RefCnt());
+        Assert.Equal(dup2.RefCnt(), slice1.RefCnt());
 
         // The handler is now done with the original slice
         Assert.True(dup1.Release());
 
         // Reference counting may be shared, or may be independently tracked, but at this point all buffers should
         // be deallocated and have a reference count of 0.
-        Assert.Equal(0, buf.RefCnt);
-        Assert.Equal(0, slice1.RefCnt);
-        Assert.Equal(0, slice2.RefCnt);
-        Assert.Equal(0, dup1.RefCnt);
-        Assert.Equal(0, dup2.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
+        Assert.Equal(0, slice1.RefCnt());
+        Assert.Equal(0, slice2.RefCnt());
+        Assert.Equal(0, dup1.RefCnt());
+        Assert.Equal(0, dup2.RefCnt());
     }
 
     [Theory]
@@ -1123,7 +1123,7 @@ public class ByteBufLifetimeFixtureTest
     {
         foreach (ByteBuf buf in bufs)
         {
-            if (buf.RefCnt > 0)
+            if (buf.RefCnt() > 0)
             {
                 buf.Release();
             }
@@ -1133,7 +1133,7 @@ public class ByteBufLifetimeFixtureTest
         {
             Assert.Throws<IllegalReferenceCountException>(() =>
             {
-                Assert.Equal(0, buf.RefCnt);
+                Assert.Equal(0, buf.RefCnt());
                 buf.Slice();
             });
         }
@@ -1143,7 +1143,7 @@ public class ByteBufLifetimeFixtureTest
     {
         foreach (ByteBuf buf in bufs)
         {
-            if (buf.RefCnt > 0)
+            if (buf.RefCnt() > 0)
             {
                 buf.Release();
             }
@@ -1153,7 +1153,7 @@ public class ByteBufLifetimeFixtureTest
         {
             Assert.Throws<IllegalReferenceCountException>(() =>
             {
-                Assert.Equal(0, buf.RefCnt);
+                Assert.Equal(0, buf.RefCnt());
                 buf.RetainedSlice();
             });
         }
@@ -1163,7 +1163,7 @@ public class ByteBufLifetimeFixtureTest
     {
         foreach (ByteBuf buf in bufs)
         {
-            if (buf.RefCnt > 0)
+            if (buf.RefCnt() > 0)
             {
                 buf.Release();
             }
@@ -1173,7 +1173,7 @@ public class ByteBufLifetimeFixtureTest
         {
             Assert.Throws<IllegalReferenceCountException>(() =>
             {
-                Assert.Equal(0, buf.RefCnt);
+                Assert.Equal(0, buf.RefCnt());
                 buf.Duplicate();
             });
         }
@@ -1183,7 +1183,7 @@ public class ByteBufLifetimeFixtureTest
     {
         foreach (ByteBuf buf in bufs)
         {
-            if (buf.RefCnt > 0)
+            if (buf.RefCnt() > 0)
             {
                 buf.Release();
             }
@@ -1193,7 +1193,7 @@ public class ByteBufLifetimeFixtureTest
         {
             Assert.Throws<IllegalReferenceCountException>(() =>
             {
-                Assert.Equal(0, buf.RefCnt);
+                Assert.Equal(0, buf.RefCnt());
                 buf.RetainedDuplicate();
             });
         }
@@ -1214,8 +1214,8 @@ public class ByteBufLifetimeFixtureTest
         Assert.False(buf2.Release());
         buf1.Release();
         Assert.True(buf.Release());
-        Assert.Equal(0, buf1.RefCnt);
-        Assert.Equal(0, buf.RefCnt);
+        Assert.Equal(0, buf1.RefCnt());
+        Assert.Equal(0, buf.RefCnt());
     }
 
     private static void TestReadRetainedSliceUnreleasable(Scope scope, int form, bool initRetainedSlice, bool finalRetainedSlice)
@@ -1228,14 +1228,14 @@ public class ByteBufLifetimeFixtureTest
         ByteBuf buf = NewBuffer(8);
         ByteBuf buf1 = initRetainedSlice ? buf.RetainedSlice() : buf.Slice().Retain();
         ByteBuf buf2 = Unpooled.UnreleasableBuffer(buf1);
-        ByteBuf buf3 = finalRetainedSlice ? buf2.ReadRetainedSlice(buf2.ReadableBytes)
-                                          : buf2.ReadSlice(buf2.ReadableBytes).Retain();
+        ByteBuf buf3 = finalRetainedSlice ? buf2.ReadRetainedSlice(buf2.ReadableBytes())
+                                          : buf2.ReadSlice(buf2.ReadableBytes()).Retain();
         Assert.False(buf3.Release());
         Assert.False(buf2.Release());
         buf1.Release();
         Assert.True(buf.Release());
-        Assert.Equal(0, buf1.RefCnt);
-        Assert.Equal(0, buf.RefCnt);
+        Assert.Equal(0, buf1.RefCnt());
+        Assert.Equal(0, buf.RefCnt());
     }
 
     private static void TestRetainedDuplicateUnreleasable(Scope scope, int form, bool initRetainedDuplicate, bool finalRetainedDuplicate)
@@ -1253,8 +1253,8 @@ public class ByteBufLifetimeFixtureTest
         Assert.False(buf2.Release());
         buf1.Release();
         Assert.True(buf.Release());
-        Assert.Equal(0, buf1.RefCnt);
-        Assert.Equal(0, buf.RefCnt);
+        Assert.Equal(0, buf1.RefCnt());
+        Assert.Equal(0, buf.RefCnt());
     }
 
     private static void TestMultipleLevelRetainedSliceWithNonRetained(Scope scope, int form, bool doSlice1, bool doSlice2)
@@ -1277,12 +1277,12 @@ public class ByteBufLifetimeFixtureTest
         expected4SliceSlice.WriteBytes(new byte[] { 5 });
         expected4DupSlice.WriteBytes(new byte[] { 4 });
 
-        ByteBuf slice1 = buf.RetainedSlice(buf.ReaderIndex + 1, 6);
+        ByteBuf slice1 = buf.RetainedSlice(buf.ReaderIndex() + 1, 6);
         Assert.Equal(0, slice1.CompareTo(expected1));
         // Simulate a handler that releases the original buffer, and propagates a slice.
         buf.Release();
 
-        ByteBuf slice2 = slice1.RetainedSlice(slice1.ReaderIndex + 1, 4);
+        ByteBuf slice2 = slice1.RetainedSlice(slice1.ReaderIndex() + 1, 4);
         Assert.Equal(0, slice2.CompareTo(expected2));
         Assert.Equal(0, slice2.CompareTo(slice2.Duplicate()));
         Assert.Equal(0, slice2.CompareTo(slice2.Slice()));
@@ -1294,7 +1294,7 @@ public class ByteBufLifetimeFixtureTest
         Assert.Equal(0, slice2.CompareTo(tmpBuf));
         tmpBuf.Release();
 
-        ByteBuf slice3 = doSlice1 ? slice2.Slice(slice2.ReaderIndex + 1, 2) : slice2.Duplicate();
+        ByteBuf slice3 = doSlice1 ? slice2.Slice(slice2.ReaderIndex() + 1, 2) : slice2.Duplicate();
 
         if (doSlice1)
         {
@@ -1305,7 +1305,7 @@ public class ByteBufLifetimeFixtureTest
             Assert.Equal(0, slice3.CompareTo(expected2));
         }
 
-        ByteBuf slice4 = doSlice2 ? slice3.Slice(slice3.ReaderIndex + 1, 1) : slice3.Duplicate();
+        ByteBuf slice4 = doSlice2 ? slice3.Slice(slice3.ReaderIndex() + 1, 1) : slice3.Duplicate();
 
         if (doSlice1 && doSlice2)
         {
@@ -1329,18 +1329,18 @@ public class ByteBufLifetimeFixtureTest
 
         // Slice 4, 3, and 2 should effectively "share" a reference count.
         slice4.Release();
-        Assert.Equal(slice3.RefCnt, slice2.RefCnt);
-        Assert.Equal(slice3.RefCnt, slice4.RefCnt);
+        Assert.Equal(slice3.RefCnt(), slice2.RefCnt());
+        Assert.Equal(slice3.RefCnt(), slice4.RefCnt());
 
         // Slice 1 should also release the original underlying buffer without throwing exceptions
         Assert.True(slice1.Release());
 
         // Reference counting may be shared, or may be independently tracked, but at this point all buffers should
         // be deallocated and have a reference count of 0.
-        Assert.Equal(0, buf.RefCnt);
-        Assert.Equal(0, slice1.RefCnt);
-        Assert.Equal(0, slice2.RefCnt);
-        Assert.Equal(0, slice3.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
+        Assert.Equal(0, slice1.RefCnt());
+        Assert.Equal(0, slice2.RefCnt());
+        Assert.Equal(0, slice3.RefCnt());
     }
 
     private static ByteBuf ReleasedBuffer(Scope scope, int form)
@@ -1360,7 +1360,7 @@ public class ByteBufLifetimeFixtureTest
             using var latch = new ManualResetEventSlim();
             using var innerLatch = new ManualResetEventSlim();
             ByteBuf buffer = Entry(scope.Buffer(4), form);
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(1, buffer.RefCnt());
             Exception innerThrowable = null;
             int count = int.MaxValue;
             Thread reader = null;
@@ -1368,10 +1368,10 @@ public class ByteBufLifetimeFixtureTest
             {
                 try
                 {
-                    Assert.True(parameter ? buffer.Release(buffer.RefCnt) : buffer.Release());
+                    Assert.True(parameter ? buffer.Release(buffer.RefCnt()) : buffer.Release());
                     reader = new Thread(() =>
                     {
-                        count = buffer.RefCnt;
+                        count = buffer.RefCnt();
                         latch.Set();
                     });
                     reader.Start();
@@ -1398,7 +1398,7 @@ public class ByteBufLifetimeFixtureTest
                 releaser.Join();
                 reader?.Join();
 
-                if (buffer.RefCnt > 0)
+                if (buffer.RefCnt() > 0)
                 {
                     buffer.Release();
                 }

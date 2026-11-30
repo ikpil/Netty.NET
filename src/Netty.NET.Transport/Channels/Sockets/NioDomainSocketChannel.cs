@@ -82,11 +82,11 @@ public sealed class NioDomainSocketChannel : AbstractNioByteChannel, IDuplexChan
 
     protected override void DoWrite(ChannelOutboundBuffer @in)
     {
-        int writeSpinCount = Config.GetWriteSpinCount();
+        int writeSpinCount = Config().GetWriteSpinCount();
 
         do
         {
-            if (@in.IsEmpty)
+            if (@in.IsEmpty())
             {
                 // All written so clear OP_WRITE
                 ClearOpWrite();
@@ -97,7 +97,7 @@ public sealed class NioDomainSocketChannel : AbstractNioByteChannel, IDuplexChan
             // Ensure the pending writes are made of ByteBufs only.
             int maxBytesPerGatheringWrite = GetMaxBytesPerGatheringWrite();
             ReadOnlyMemory<byte>[] nioBuffers = @in.NioBuffers(1024, maxBytesPerGatheringWrite);
-            int nioBufferCnt = @in.NioBufferCount;
+            int nioBufferCnt = @in.NioBufferCount();
 
             // Always use nioBuffers() to workaround data-corruption.
             // See https://github.com/netty/netty/issues/2761
@@ -131,7 +131,7 @@ public sealed class NioDomainSocketChannel : AbstractNioByteChannel, IDuplexChan
                     // Zero length buffers are not added to nioBuffers by ChannelOutboundBuffer, so there is no need
                     // to check if the total size of all the buffers is non-zero.
                     // We limit the max amount to int above so cast is safe
-                    long attemptedBytes = @in.NioBufferSize;
+                    long attemptedBytes = @in.NioBufferSize();
                     long localWrittenBytes = WriteSocket(nioBuffers, 0, nioBufferCnt);
                     if (localWrittenBytes <= 0)
                     {

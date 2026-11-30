@@ -124,12 +124,12 @@ public class ByteBufSafetySourceTest
             Assert.Throws<ArgumentOutOfRangeException>(Access);
         }
 
-        Assert.Equal((2, 4), (b.ReaderIndex, b.WriterIndex));
+        Assert.Equal((2, 4), (b.ReaderIndex(), b.WriterIndex()));
 
-        if (root.RefCnt > 0)
+        if (root.RefCnt() > 0)
         {
             b.ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal((2, 4), (b.ReaderIndex, b.WriterIndex));
+            Assert.Equal((2, 4), (b.ReaderIndex(), b.WriterIndex()));
         }
     }
 

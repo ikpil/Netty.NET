@@ -33,6 +33,7 @@ internal sealed class PoolSubpage : IPoolSubpageMetric
     private readonly int _pageShifts;
     private readonly int _runOffset;
     private readonly int _runSize;
+    private readonly int _elementSize;
     private readonly ulong[] _bitmap;
     private readonly int _maxNumElems;
     private int _nextAvail;
@@ -57,7 +58,7 @@ internal sealed class PoolSubpage : IPoolSubpageMetric
         HeadIndex = headIndex;
         Head = this;
         SyncRoot = new object();
-        _pageShifts = _runOffset = _runSize = ElementSize = -1;
+        _pageShifts = _runOffset = _runSize = _elementSize = -1;
         Prev = Next = this;
     }
 
@@ -71,7 +72,7 @@ internal sealed class PoolSubpage : IPoolSubpageMetric
         }
 
         if (runOffset < 0 || runSize <= 0 || runSize % chunk.PageSize != 0 ||
-            (long)runOffset * chunk.PageSize + runSize > chunk.ChunkSize)
+            (long)runOffset * chunk.PageSize + runSize > chunk.ChunkSize())
         {
             throw new ArgumentOutOfRangeException(nameof(runSize));
         }
@@ -90,7 +91,7 @@ internal sealed class PoolSubpage : IPoolSubpageMetric
         _pageShifts = chunk.PageShifts;
         _runOffset = runOffset;
         _runSize = runSize;
-        ElementSize = elemSize;
+        _elementSize = elemSize;
         DoNotDestroy = true;
         _maxNumElems = _numAvail = runSize / elemSize;
         _bitmap = new ulong[(_maxNumElems + 63) >> 6];
@@ -281,44 +282,52 @@ internal sealed class PoolSubpage : IPoolSubpageMetric
             }
         }
 
-        return FormattableString.Invariant($"({_runOffset}: {_maxNumElems - numAvail}/{_maxNumElems}, offset: {_runOffset}, length: {_runSize}, elemSize: {ElementSize})");
+        return FormattableString.Invariant($"({_runOffset}: {_maxNumElems - numAvail}/{_maxNumElems}, offset: {_runOffset}, length: {_runSize}, elemSize: {ElementSize()})");
     }
 
-    public int MaxNumElements => _maxNumElems;
-    internal int RunSize => _runSize;
-    public int NumAvailable
+    public int MaxNumElements()
     {
-        get
-        {
-            if (Chunk == null)
-            {
-                // It's the head.
-                return 0;
-            }
+        return _maxNumElems;
+    }
 
-            lock (SyncRoot)
-            {
-                return _numAvail;
-            }
+    internal int RunSize => _runSize;
+
+    public int NumAvailable()
+    {
+        if (Chunk == null)
+        {
+            // It's the head.
+            return 0;
+        }
+
+        lock (SyncRoot)
+        {
+            return _numAvail;
         }
     }
-    public int ElementSize { get; }
-    // CLR: a sentinel has no page; Java's 1 << -1 returns an incidental negative value.
-    public int PageSize => Chunk == null ? 0 : 1 << _pageShifts;
-    internal bool IsDoNotDestroy
-    {
-        get
-        {
-            if (Chunk == null)
-            {
-                // It's the head.
-                return true;
-            }
 
-            lock (SyncRoot)
-            {
-                return DoNotDestroy;
-            }
+    public int ElementSize()
+    {
+        return _elementSize;
+    }
+
+    // CLR: a sentinel has no page; Java's 1 << -1 returns an incidental negative value.
+    public int PageSize()
+    {
+        return Chunk == null ? 0 : 1 << _pageShifts;
+    }
+
+    internal bool IsDoNotDestroy()
+    {
+        if (Chunk == null)
+        {
+            // It's the head.
+            return true;
+        }
+
+        lock (SyncRoot)
+        {
+            return DoNotDestroy;
         }
     }
 }

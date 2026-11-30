@@ -54,12 +54,15 @@ public sealed class Http3FrameToHttpObjectCodec : Http3RequestStreamInboundHandl
     {
     }
 
-    public override bool IsSharable => false;
+    public override bool IsSharable()
+    {
+        return false;
+    }
 
     protected override void ChannelRead(IChannelHandlerContext ctx, IHttp3HeadersFrame frame)
     {
         IHttp3Headers headers = frame.Headers();
-        long id = ((IQuicStreamChannel) ctx.Channel).StreamId();
+        long id = ((IQuicStreamChannel) ctx.Channel()).StreamId();
 
         ICharSequence status = headers.Status();
 
@@ -98,7 +101,7 @@ public sealed class Http3FrameToHttpObjectCodec : Http3RequestStreamInboundHandl
     protected override void ChannelRead(IChannelHandlerContext ctx, IHttp3DataFrame frame)
     {
         inboundTranslationInProgress = true;
-        ctx.FireChannelRead(new DefaultHttpContent(frame.Content));
+        ctx.FireChannelRead(new DefaultHttpContent(frame.Content()));
     }
 
     protected override void ChannelInputClosed(IChannelHandlerContext ctx)
@@ -176,7 +179,7 @@ public sealed class Http3FrameToHttpObjectCodec : Http3RequestStreamInboundHandl
 
             try
             {
-                bool readable = last.Content.IsReadable();
+                bool readable = last.Content().IsReadable();
                 bool hasTrailers = !last.TrailingHeaders().IsEmpty();
 
                 if (combiner == null && readable && hasTrailers)
@@ -187,7 +190,7 @@ public sealed class Http3FrameToHttpObjectCodec : Http3RequestStreamInboundHandl
                 if (readable)
                 {
                     promise = WriteWithOptionalCombiner(
-                            ctx, new DefaultHttp3DataFrame(last.Content.Retain()), promise, combiner, true);
+                            ctx, new DefaultHttp3DataFrame(last.Content().Retain()), promise, combiner, true);
                 }
 
                 if (hasTrailers)
@@ -202,7 +205,7 @@ public sealed class Http3FrameToHttpObjectCodec : Http3RequestStreamInboundHandl
                     {
                         // We only need to write something if there was no write before.
                         promise = WriteWithOptionalCombiner(
-                                ctx, new DefaultHttp3DataFrame(last.Content.Retain()), promise, combiner, true);
+                                ctx, new DefaultHttp3DataFrame(last.Content().Retain()), promise, combiner, true);
                     }
                 }
 
@@ -210,7 +213,7 @@ public sealed class Http3FrameToHttpObjectCodec : Http3RequestStreamInboundHandl
                 // before QuicStreamChannel.shutdownOutput() is called. Missing to do so might cause previous queued
                 // data to be failed with a ClosedChannelException.
                 Http3CodecUtils.AddListener(ctx, promise.Task,
-                        _ => ((IQuicStreamChannel) ctx.Channel).ShutdownOutputAsync());
+                        _ => ((IQuicStreamChannel) ctx.Channel()).ShutdownOutputAsync());
             }
             finally
             {
@@ -221,7 +224,7 @@ public sealed class Http3FrameToHttpObjectCodec : Http3RequestStreamInboundHandl
         else if (msg is IHttpContent)
         {
             promise = WriteWithOptionalCombiner(ctx,
-                    new DefaultHttp3DataFrame(((IHttpContent) msg).Content), promise, combiner, false);
+                    new DefaultHttp3DataFrame(((IHttpContent) msg).Content()), promise, combiner, false);
         }
 
         if (combiner != null)

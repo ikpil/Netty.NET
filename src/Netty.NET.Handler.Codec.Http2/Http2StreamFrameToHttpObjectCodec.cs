@@ -116,12 +116,12 @@ public class Http2StreamFrameToHttpObjectCodec : MessageToMessageCodec<IHttp2Str
             IHttp2DataFrame dataFrame = (IHttp2DataFrame) frame;
             if (dataFrame.IsEndStream())
             {
-                @out.Add(new DefaultLastHttpContent(dataFrame.Content.Retain(),
+                @out.Add(new DefaultLastHttpContent(dataFrame.Content().Retain(),
                         DefaultHttpHeadersFactory.TrailersFactory().WithValidation(validateHeaders)));
             }
             else
             {
-                @out.Add(new DefaultHttpContent(dataFrame.Content.Retain()));
+                @out.Add(new DefaultHttpContent(dataFrame.Content().Retain()));
             }
         }
     }
@@ -129,9 +129,9 @@ public class Http2StreamFrameToHttpObjectCodec : MessageToMessageCodec<IHttp2Str
     private void EncodeLastContent(ILastHttpContent last, IList<object> @out)
     {
         bool needFiller = !(last is IFullHttpMessage) && last.TrailingHeaders().IsEmpty();
-        if (last.Content.IsReadable() || needFiller)
+        if (last.Content().IsReadable() || needFiller)
         {
-            @out.Add(new DefaultHttp2DataFrame(last.Content.Retain(), last.TrailingHeaders().IsEmpty()));
+            @out.Add(new DefaultHttp2DataFrame(last.Content().Retain(), last.TrailingHeaders().IsEmpty()));
         }
 
         if (!last.TrailingHeaders().IsEmpty())
@@ -188,7 +188,7 @@ public class Http2StreamFrameToHttpObjectCodec : MessageToMessageCodec<IHttp2Str
             if (obj is IFullHttpMessage)
             {
                 IFullHttpMessage full = (IFullHttpMessage) obj;
-                noMoreFrames = !full.Content.IsReadable() && full.TrailingHeaders().IsEmpty();
+                noMoreFrames = !full.Content().IsReadable() && full.TrailingHeaders().IsEmpty();
             }
 
             @out.Add(new DefaultHttp2HeadersFrame(headers, noMoreFrames));
@@ -202,7 +202,7 @@ public class Http2StreamFrameToHttpObjectCodec : MessageToMessageCodec<IHttp2Str
         else if (obj is IHttpContent)
         {
             IHttpContent cont = (IHttpContent) obj;
-            @out.Add(new DefaultHttp2DataFrame(cont.Content.Retain(), false));
+            @out.Add(new DefaultHttp2DataFrame(cont.Content().Retain(), false));
         }
     }
 
@@ -255,7 +255,7 @@ public class Http2StreamFrameToHttpObjectCodec : MessageToMessageCodec<IHttp2Str
     protected virtual bool IsSsl(IChannelHandlerContext ctx)
     {
         IChannel connChannel = ConnectionChannel(ctx);
-        return null != connChannel.Pipeline.Get<SslHandler>();
+        return null != connChannel.Pipeline().Get<SslHandler>();
     }
 
     private static HttpScheme ConnectionScheme(IChannelHandlerContext ctx)
@@ -272,8 +272,8 @@ public class Http2StreamFrameToHttpObjectCodec : MessageToMessageCodec<IHttp2Str
 
     private static IChannel ConnectionChannel(IChannelHandlerContext ctx)
     {
-        IChannel ch = ctx.Channel;
-        return ch is IHttp2StreamChannel ? ch.Parent : ch;
+        IChannel ch = ctx.Channel();
+        return ch is IHttp2StreamChannel ? ch.Parent() : ch;
     }
 
     /**

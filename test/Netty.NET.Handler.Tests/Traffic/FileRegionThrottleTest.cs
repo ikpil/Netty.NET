@@ -112,7 +112,7 @@ public class FileRegionThrottleTest : IClassFixture<FileRegionThrottleTest.Befor
         ServerBootstrap bs = new ServerBootstrap();
         bs.Group(group).Channel<NioServerSocketChannel>().ChildHandler(new ServerInitializer(gtsh));
         IChannel sc = await bs.BindAsync(0, TestContext.Current.CancellationToken);
-        IChannel cc = await ClientConnect(sc.LocalAddress, new ReadHandler(latch));
+        IChannel cc = await ClientConnect(sc.LocalAddress(), new ReadHandler(latch));
 
         long start = TrafficCounter.MilliSecondFromNano();
         await cc.WriteAndFlushAsync(Unpooled.CopiedBuffer("send-file\n", Encoding.ASCII),
@@ -148,9 +148,9 @@ public class FileRegionThrottleTest : IClassFixture<FileRegionThrottleTest.Befor
 
         protected override void InitChannel(ISocketChannel ch)
         {
-            ch.Pipeline.AddLast(new LineBasedFrameDecoder(int.MaxValue));
-            ch.Pipeline.AddLast(new MessageDecoder());
-            ch.Pipeline.AddLast(gtsh);
+            ch.Pipeline().AddLast(new LineBasedFrameDecoder(int.MaxValue));
+            ch.Pipeline().AddLast(new MessageDecoder());
+            ch.Pipeline().AddLast(gtsh);
         }
     }
 
@@ -165,7 +165,7 @@ public class FileRegionThrottleTest : IClassFixture<FileRegionThrottleTest.Befor
 
         protected override void InitChannel(ISocketChannel ch)
         {
-            ch.Pipeline.AddLast(readHandler);
+            ch.Pipeline().AddLast(readHandler);
         }
     }
 
@@ -182,7 +182,7 @@ public class FileRegionThrottleTest : IClassFixture<FileRegionThrottleTest.Befor
                 if (message.Equals("send-file"))
                 {
                     FileStream raf = new FileStream(tmp.FullName, FileMode.Open, FileAccess.Read);
-                    _ = ctx.Channel.WriteAndFlushAsync(new DefaultFileRegion(raf, 0, tmp.Length));
+                    _ = ctx.Channel().WriteAndFlushAsync(new DefaultFileRegion(raf, 0, tmp.Length));
                 }
             }
         }
@@ -203,7 +203,7 @@ public class FileRegionThrottleTest : IClassFixture<FileRegionThrottleTest.Befor
             if (msg is ByteBuf)
             {
                 ByteBuf buf = (ByteBuf)msg;
-                bytesTransferred += buf.ReadableBytes;
+                bytesTransferred += buf.ReadableBytes();
                 buf.Release();
 
                 if (bytesTransferred == tmp.Length)

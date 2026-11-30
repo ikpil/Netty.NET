@@ -33,9 +33,9 @@ public class HexDumpProxyBackendHandler : ChannelInboundHandlerAdapter
 
     public override void ChannelActive(IChannelHandlerContext ctx)
     {
-        if (!inboundChannel.IsActive)
+        if (!inboundChannel.IsActive())
         {
-            HexDumpProxyFrontendHandler.CloseOnFlush(ctx.Channel);
+            HexDumpProxyFrontendHandler.CloseOnFlush(ctx.Channel());
         }
         else
         {
@@ -56,7 +56,7 @@ public class HexDumpProxyBackendHandler : ChannelInboundHandlerAdapter
                 _ = ctx.CloseAsync();
             }
         }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-            new EventExecutorTaskScheduler(() => inboundChannel.EventLoop));
+            new EventExecutorTaskScheduler(() => inboundChannel.EventLoop()));
     }
 
     public override void ChannelInactive(IChannelHandlerContext ctx)
@@ -67,6 +67,6 @@ public class HexDumpProxyBackendHandler : ChannelInboundHandlerAdapter
     public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
     {
         Console.Error.WriteLine(cause);
-        HexDumpProxyFrontendHandler.CloseOnFlush(ctx.Channel);
+        HexDumpProxyFrontendHandler.CloseOnFlush(ctx.Channel());
     }
 }

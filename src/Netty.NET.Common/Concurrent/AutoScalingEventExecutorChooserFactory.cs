@@ -167,7 +167,7 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
 
             if (executors.Length > 0)
             {
-                Task termination = executors[0].TerminationFuture;
+                Task termination = executors[0].TerminationFuture();
                 // no Future listener or caller context owns this lifecycle action.
                 termination.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(() =>
                 {

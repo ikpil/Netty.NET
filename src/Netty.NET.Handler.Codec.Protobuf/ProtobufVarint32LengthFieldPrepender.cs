@@ -45,11 +45,11 @@ public class ProtobufVarint32LengthFieldPrepender : MessageToByteEncoder<ByteBuf
     protected override void Encode(
             IChannelHandlerContext ctx, ByteBuf msg, ByteBuf @out)
     {
-        int bodyLen = msg.ReadableBytes;
+        int bodyLen = msg.ReadableBytes();
         int headerLen = ComputeRawVarint32Size(bodyLen);
         @out.EnsureWritable(headerLen + bodyLen);
         WriteRawVarint32(@out, bodyLen);
-        @out.WriteBytes(msg, msg.ReaderIndex, bodyLen);
+        @out.WriteBytes(msg, msg.ReaderIndex(), bodyLen);
     }
 
     /**

@@ -67,8 +67,8 @@ public class ByteBufStreamTransferTest
             }
 
             Assert.Equal(expected, output.ToArray());
-            Assert.Equal(0, b.ReaderIndex);
-            Assert.Equal(0, b.WriterIndex);
+            Assert.Equal(0, b.ReaderIndex());
+            Assert.Equal(0, b.WriterIndex());
         }
         finally
         {
@@ -90,7 +90,7 @@ public class ByteBufStreamTransferTest
             {
                 using var input = new MemoryStream(expected, i, 8);
                 Assert.Equal(8, b.WriteBytes(input, 8));
-                Assert.Equal(i + 8, b.WriterIndex);
+                Assert.Equal(i + 8, b.WriterIndex());
             }
 
             using var output = new MemoryStream();
@@ -98,11 +98,11 @@ public class ByteBufStreamTransferTest
             for (int i = 0; i < 32; i += 8)
             {
                 Assert.Same(b, b.ReadBytes(output, 8));
-                Assert.Equal(i + 8, b.ReaderIndex);
+                Assert.Equal(i + 8, b.ReaderIndex());
             }
 
             Assert.Equal(expected, output.ToArray());
-            Assert.Equal(1, b.RefCnt);
+            Assert.Equal(1, b.RefCnt());
         }
         finally
         {
@@ -115,20 +115,20 @@ public class ByteBufStreamTransferTest
     public void ShortReadAndEofUseOneBoundedReadAcrossAllStorage(int kind)
     {
         ByteBuf b = Owner(kind);
-        b.WriterIndex = 3;
+        b.WriterIndex(3);
         using var input = new ProbeStream { ReadCount = 2 };
 
         try
         {
             Assert.Equal(2, b.WriteBytes(input, 20));
             Assert.Equal(1, input.Calls);
-            Assert.Equal(5, b.WriterIndex);
-            Assert.Equal(0, b.ReaderIndex);
+            Assert.Equal(5, b.WriterIndex());
+            Assert.Equal(0, b.ReaderIndex());
             Assert.Equal(new byte[] { 1, 2 }, Bytes(b, 3, 2));
             Assert.Equal(new byte[15], Bytes(b, 5, 15));
             input.ReadCount = 0;
             Assert.Equal(0, b.WriteBytes(input, 20));
-            Assert.Equal(5, b.WriterIndex);
+            Assert.Equal(5, b.WriterIndex());
             Assert.Equal(2, input.Calls);
             Assert.False(input.Disposed);
         }
@@ -143,14 +143,14 @@ public class ByteBufStreamTransferTest
     public void ReadFailureDoesNotPublishStagingOrAdvanceWriter(int kind)
     {
         ByteBuf b = Owner(kind);
-        b.WriterIndex = 3;
+        b.WriterIndex(3);
         using var input = new ProbeStream { ReadCount = 2, Fail = true };
 
         try
         {
             Assert.Throws<IOException>(() => b.WriteBytes(input, 20));
             Assert.Equal(new byte[32], Bytes(b, 0, 32));
-            Assert.Equal(3, b.WriterIndex);
+            Assert.Equal(3, b.WriterIndex());
             Assert.Equal(1, input.Calls);
             Assert.False(input.Disposed);
         }
@@ -165,15 +165,15 @@ public class ByteBufStreamTransferTest
     public void ThrowingOutputCanAcceptPrefixButReaderStaysUnchanged(int kind)
     {
         ByteBuf b = Owner(kind).WriteBytes(new byte[] { 9, 8, 7, 6 });
-        b.ReaderIndex = 1;
+        b.ReaderIndex(1);
         using var output = new ProbeStream { Fail = true };
 
         try
         {
             Assert.Throws<IOException>(() => b.ReadBytes(output, 3));
             Assert.Equal(new byte[] { 8 }, output.Accepted);
-            Assert.Equal(1, b.ReaderIndex);
-            Assert.Equal(4, b.WriterIndex);
+            Assert.Equal(1, b.ReaderIndex());
+            Assert.Equal(4, b.WriterIndex());
             Assert.Equal(1, output.Calls);
             Assert.False(output.Disposed);
         }
@@ -222,8 +222,8 @@ public class ByteBufStreamTransferTest
         try
         {
             Assert.Equal(0, b.WriteBytes(input, 40));
-            Assert.Equal(64, b.Capacity);
-            Assert.Equal(0, b.WriterIndex);
+            Assert.Equal(64, b.Capacity());
+            Assert.Equal(0, b.WriterIndex());
             Assert.Throws<ArgumentOutOfRangeException>(() => b.WriteBytes(input, 65));
             Assert.Equal(1, input.Calls);
         }
@@ -243,7 +243,7 @@ public class ByteBufStreamTransferTest
         try
         {
             Assert.Throws<IOException>(() => b.WriteBytes(input, 32));
-            Assert.Equal(0, b.WriterIndex);
+            Assert.Equal(0, b.WriterIndex());
             Assert.Equal(new byte[32], Bytes(b, 0, 32));
         }
         finally
@@ -263,7 +263,7 @@ public class ByteBufStreamTransferTest
         Assert.Throws<NotSupportedException>(() => ro.WriteBytes(stream, 0));
         ro.ReadBytes(stream, 2);
         Assert.Equal(new byte[] { 1, 2 }, stream.Accepted);
-        Assert.Equal(0, b.ReaderIndex);
+        Assert.Equal(0, b.ReaderIndex());
         b.Release();
         Assert.Throws<IllegalReferenceCountException>(() => b.GetBytes(0, stream, 0));
         Assert.Throws<IllegalReferenceCountException>(() => b.SetBytes(0, stream, 0));
@@ -296,14 +296,14 @@ public class ByteBufStreamTransferTest
         try
         {
             Assert.Equal(2, slice.WriteBytes(input, 2));
-            Assert.Equal(0, b.WriterIndex);
+            Assert.Equal(0, b.WriterIndex());
             slice.ReadBytes(output, 2);
             Assert.Equal(new byte[] { 7, 8 }, output.ToArray());
             Assert.Equal(new byte[] { 7, 8 }, Bytes(b, 4, 2));
             ByteBuf wrapper = Unpooled.UnreleasableBuffer(b);
             using var more = new MemoryStream(new byte[] { 9 });
             Assert.Equal(1, wrapper.WriteBytes(more, 1));
-            Assert.Equal(1, b.WriterIndex);
+            Assert.Equal(1, b.WriterIndex());
         }
         finally
         {
@@ -335,8 +335,8 @@ public class ByteBufStreamTransferTest
         {
             b.ReadBytes(output, 4);
             Assert.Equal(new byte[] { 1, 2, 3, 4, 1, 2, 3, 4 }, Bytes(b, 0, 8));
-            Assert.Equal(4, b.ReaderIndex);
-            Assert.Equal(8, b.WriterIndex);
+            Assert.Equal(4, b.ReaderIndex());
+            Assert.Equal(8, b.WriterIndex());
         }
         finally
         {
@@ -348,14 +348,14 @@ public class ByteBufStreamTransferTest
     public void InputStagingSurvivesNativeDestinationResizeInCallback()
     {
         ByteBuf b = Unpooled.DirectBuffer(4, 64);
-        using var input = new ProbeStream { ReadCount = 3, Callback = () => b.Capacity = 64 };
+        using var input = new ProbeStream { ReadCount = 3, Callback = () => b.Capacity(64) };
 
         try
         {
             Assert.Equal(3, b.WriteBytes(input, 4));
-            Assert.Equal(64, b.Capacity);
+            Assert.Equal(64, b.Capacity());
             Assert.Equal(new byte[] { 1, 2, 3 }, Bytes(b, 0, 3));
-            Assert.Equal(3, b.WriterIndex);
+            Assert.Equal(3, b.WriterIndex());
         }
         finally
         {
@@ -374,11 +374,11 @@ public class ByteBufStreamTransferTest
 
         try
         {
-            b.ReaderIndex = 1;
+            b.ReaderIndex(1);
             b.GetBytes(0, output, 4);
             b.ReadBytes(output, 3);
             Assert.Equal(new byte[] { 1, 2, 3, 4, 2, 3, 4 }, output.ToArray());
-            Assert.Equal(4, b.ReaderIndex);
+            Assert.Equal(4, b.ReaderIndex());
             Assert.Throws<NotSupportedException>(() => b.SetBytes(0, input, 0));
             Assert.Throws<NotSupportedException>(() => b.WriteBytes(input, 0));
             Assert.Equal(0, input.Calls);
@@ -394,17 +394,17 @@ public class ByteBufStreamTransferTest
     public void InputAdapterCanReadAndAppendToSameGrowingBuffer(int kind)
     {
         ByteBuf b = Owner(kind).WriteBytes(new byte[] { 1, 2, 3, 4 });
-        b.Capacity = 4;
+        b.Capacity(4);
         using var input = new ByteBufInputStream(b);
 
         try
         {
             Assert.Equal(4, b.WriteBytes(input, 4));
             Assert.Equal(new byte[] { 1, 2, 3, 4, 1, 2, 3, 4 }, Bytes(b, 0, 8));
-            Assert.Equal(4, b.ReaderIndex);
-            Assert.Equal(8, b.WriterIndex);
-            Assert.Equal(0, input.Available);
-            Assert.Equal(1, b.RefCnt);
+            Assert.Equal(4, b.ReaderIndex());
+            Assert.Equal(8, b.WriterIndex());
+            Assert.Equal(0, input.Available());
+            Assert.Equal(1, b.RefCnt());
         }
         finally
         {
@@ -423,7 +423,7 @@ public class ByteBufStreamTransferTest
         try
         {
             Assert.Throws<NotSupportedException>(() => b.WriteBytes(input, 4));
-            Assert.Equal(0, b.WriterIndex);
+            Assert.Equal(0, b.WriterIndex());
             Assert.Equal(4, input.Position);
             Assert.Equal(new byte[] { 1, 2, 0, 0 }, Bytes(b, 0, 4));
         }
@@ -448,8 +448,8 @@ public class ByteBufStreamTransferTest
                 view.ReadBytes(output, 20);
                 Assert.Equal(Enumerable.Range(3, 20).Select(i => (byte)i).ToArray(), output.ToArray());
             });
-            Assert.Equal(0, b.ReaderIndex);
-            Assert.Equal(32, b.WriterIndex);
+            Assert.Equal(0, b.ReaderIndex());
+            Assert.Equal(32, b.WriterIndex());
         }
         finally
         {

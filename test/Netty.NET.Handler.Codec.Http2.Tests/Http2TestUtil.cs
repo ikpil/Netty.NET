@@ -59,7 +59,7 @@ public static class Http2TestUtil
      */
     internal static void RunInChannel(IChannel channel, IHttp2Runnable runnable)
     {
-        channel.EventLoop.Execute(() =>
+        channel.EventLoop().Execute(() =>
         {
             try
             {
@@ -186,7 +186,7 @@ public static class Http2TestUtil
 
         public int OnDataRead(IChannelHandlerContext ctx, int streamId, ByteBuf data, int padding, bool endOfStream)
         {
-            int numBytes = data.ReadableBytes;
+            int numBytes = data.ReadableBytes();
             int processed = listener.OnDataRead(ctx, streamId, data, padding, endOfStream);
             CountDown(messageLatch);
 
@@ -316,7 +316,7 @@ public static class Http2TestUtil
         {
             if (!future.IsCompletedSuccessfully)
             {
-                channel.Pipeline.FireExceptionCaught(Cause(future));
+                channel.Pipeline().FireExceptionCaught(Cause(future));
             }
         }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         return promise;

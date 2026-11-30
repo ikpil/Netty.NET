@@ -100,7 +100,7 @@ public class HttpServerKeepAliveHandler : ChannelDuplexHandler
 
         if (msg is ILastHttpContent && !ShouldKeepAlive())
         {
-            IChannel channel = ctx.Channel;
+            IChannel channel = ctx.Channel();
             Task future;
 
             try
@@ -118,7 +118,7 @@ public class HttpServerKeepAliveHandler : ChannelDuplexHandler
             IChannelHandlerContext listenerCtx = ctx;
             _ = future.ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously,
-                    new EventExecutorTaskScheduler(() => listenerCtx.Executor));
+                    new EventExecutorTaskScheduler(() => listenerCtx.Executor()));
             return future;
         }
 

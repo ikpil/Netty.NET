@@ -45,16 +45,16 @@ public class AbstractEventLoopSourceTest
             server = await new ServerBootstrap().Channel<NioServerSocketChannel>().Group(group)
                 .ChildHandler(new ChannelInboundHandlerAdapter()).Handler(new ActionChannelInitializer<IChannel>(ch =>
                 {
-                    ch.Pipeline.AddLast("handler", new TestChannelHandler());
-                    ch.Pipeline.AddLast(executors, "other", new TestChannelHandler2());
+                    ch.Pipeline().AddLast("handler", new TestChannelHandler());
+                    ch.Pipeline().AddLast(executors, "other", new TestChannelHandler2());
                 })).BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
-            var executor = server.Pipeline.Context(typeof(TestChannelHandler2)).Executor;
-            var executor1 = server.Pipeline.Context(typeof(TestChannelHandler)).Executor;
+            var executor = server.Pipeline().Context(typeof(TestChannelHandler2)).Executor();
+            var executor1 = server.Pipeline().Context(typeof(TestChannelHandler)).Executor();
             await server.DeregisterAsync();
             await group2.RegisterAsync(server);
-            var executorNew = server.Pipeline.Context(typeof(TestChannelHandler)).Executor;
+            var executorNew = server.Pipeline().Context(typeof(TestChannelHandler)).Executor();
             Assert.NotSame(executor1, executorNew);
-            Assert.Same(executor, server.Pipeline.Context(typeof(TestChannelHandler2)).Executor);
+            Assert.Same(executor, server.Pipeline().Context(typeof(TestChannelHandler2)).Executor());
             TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
         }
         finally
@@ -87,14 +87,14 @@ public class AbstractEventLoopSourceTest
             server = await new ServerBootstrap().Group(group).Channel<NioServerSocketChannel>()
                 .ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
                 {
-                    ch.Pipeline.AddLast("logging", new LoggingHandler());
-                    ch.Pipeline.AddLast(new ReRegisterHandler(group, throughChannel, error => failure = error));
+                    ch.Pipeline().AddLast("logging", new LoggingHandler());
+                    ch.Pipeline().AddLast(new ReRegisterHandler(group, throughChannel, error => failure = error));
                 })).BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
             client = await new Bootstrap().Group(group).Channel<NioSocketChannel>().Handler(new ClientReader(error => failure = error))
-                .ConnectAsync(server.LocalAddress);
+                .ConnectAsync(server.LocalAddress());
             _ = CloseServerAfterClient(client, server);
             await client.WriteAndFlushAsync(Unpooled.CopiedBuffer(Encoding.ASCII.GetBytes("hello")));
-            await server.CloseFuture.WaitAsync(TestContext.Current.CancellationToken);
+            await server.CloseFuture().WaitAsync(TestContext.Current.CancellationToken);
             Assert.Null(failure);
         }
         finally
@@ -115,7 +115,7 @@ public class AbstractEventLoopSourceTest
 
     private static async Task CloseServerAfterClient(IChannel client, IChannel server)
     {
-        await client.CloseFuture;
+        await client.CloseFuture();
         await server.CloseAsync();
     }
     private sealed class LoggingHandler : ChannelInboundHandlerAdapter
@@ -134,7 +134,7 @@ public class AbstractEventLoopSourceTest
 
             try
             {
-                var oldLoop = outCtx.Channel.EventLoop;
+                var oldLoop = outCtx.Channel().EventLoop();
                 IEventLoop next;
 
                 do
@@ -145,18 +145,18 @@ public class AbstractEventLoopSourceTest
                 // Source listener callbacks run on their owner; Task continuations regain that owner explicitly.
                 if (throughChannel)
                 {
-                    await outCtx.Channel.DeregisterAsync();
+                    await outCtx.Channel().DeregisterAsync();
                 }
                 else
                 {
                     await outCtx.DeregisterAsync();
                 }
 
-                await oldLoop.SubmitAsync(() => outCtx.Channel.Pipeline.FireUserEventTriggered("Unregistered user event"));
-                await next.RegisterAsync(outCtx.Channel);
+                await oldLoop.SubmitAsync(() => outCtx.Channel().Pipeline().FireUserEventTriggered("Unregistered user event"));
+                await next.RegisterAsync(outCtx.Channel());
                 await next.SubmitAsync(() =>
                 {
-                    outCtx.Pipeline.AddLast(new EchoThroughOriginalContext(outCtx));
+                    outCtx.Pipeline().AddLast(new EchoThroughOriginalContext(outCtx));
                     handedOff = true;
                     outCtx.FireChannelRead(msg);
                 });

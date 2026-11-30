@@ -63,9 +63,9 @@ public class BinaryMemcacheObjectAggregatorTest
         Assert.NotNull(request.Key());
         Assert.Null(request.Extras());
 
-        Assert.Equal(8, request.Content.ReadableBytes);
-        Assert.Equal((byte) 0x01, request.Content.ReadByte());
-        Assert.Equal((byte) 0x02, request.Content.ReadByte());
+        Assert.Equal(8, request.Content().ReadableBytes());
+        Assert.Equal((byte) 0x01, request.Content().ReadByte());
+        Assert.Equal((byte) 0x02, request.Content().ReadByte());
         request.Release();
 
         Assert.Null(channel.ReadInbound());
@@ -89,8 +89,8 @@ public class BinaryMemcacheObjectAggregatorTest
                 new DefaultMemcacheContent(Unpooled.CopiedBuffer("Netty", Encoding.UTF8));
         DefaultLastMemcacheContent content2 =
                 new DefaultLastMemcacheContent(Unpooled.CopiedBuffer(" Rocks!", Encoding.UTF8));
-        int totalBodyLength = key.ReadableBytes + extras.ReadableBytes +
-                content1.Content.ReadableBytes + content2.Content.ReadableBytes;
+        int totalBodyLength = key.ReadableBytes() + extras.ReadableBytes() +
+                content1.Content().ReadableBytes() + content2.Content().ReadableBytes();
         request.SetTotalBodyLength(totalBodyLength);
 
         Assert.True(channel.WriteOutbound(request, content1, content2));
@@ -102,7 +102,7 @@ public class BinaryMemcacheObjectAggregatorTest
         Assert.NotNull(read);
         Assert.Equal("Netty", read.Key().ToString(Encoding.UTF8));
         Assert.Equal("extras", read.Extras().ToString(Encoding.UTF8));
-        Assert.Equal("Netty Rocks!", read.Content.ToString(Encoding.UTF8));
+        Assert.Equal("Netty Rocks!", read.Content().ToString(Encoding.UTF8));
 
         read.Release();
         Assert.False(channel.Finish());

@@ -54,7 +54,7 @@ public sealed class EchoClient
              .Option(ChannelOption.TCP_NODELAY, true)
              .Handler(new ActionChannelInitializer<ISocketChannel>(ch =>
              {
-                 IChannelPipeline p = ch.Pipeline;
+                 IChannelPipeline p = ch.Pipeline();
 
                  if (sslCtx != null)
                  {
@@ -69,7 +69,7 @@ public sealed class EchoClient
             IChannel f = await b.ConnectAsync(HOST, PORT);
 
             // Wait until the connection is closed.
-            await f.CloseFuture;
+            await f.CloseFuture();
         }
         finally
         {

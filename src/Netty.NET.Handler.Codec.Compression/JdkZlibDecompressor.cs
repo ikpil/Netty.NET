@@ -162,7 +162,7 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
             throw new InvalidOperationException("Not in state NEED_INPUT");
         }
 
-        int readableBytes = buf.ReadableBytes;
+        int readableBytes = buf.ReadableBytes();
         if (readableBytes == 0)
         {
             return;
@@ -176,7 +176,7 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
                 return;
             }
 
-            bool nowrap = !LooksLikeZlib(buf.GetShort(buf.ReaderIndex));
+            bool nowrap = !LooksLikeZlib(buf.GetShort(buf.ReaderIndex()));
             inflater = new Inflater(nowrap);
             decideZlibOrNone = false;
         }
@@ -204,7 +204,7 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
                 }
 
                 // Some bytes may have been consumed, and so we must re-set the number of readable bytes.
-                readableBytes = buf.ReadableBytes;
+                readableBytes = buf.ReadableBytes();
                 if (readableBytes == 0)
                 {
                     return;
@@ -231,7 +231,7 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
     {
         if (inputBufferInInflater)
         {
-            buf.ReaderIndex = buf.WriterIndex - inflater.GetRemaining();
+            buf.ReaderIndex(buf.WriterIndex() - inflater.GetRemaining());
 
             if (inflater.GetRemaining() == 0)
             {
@@ -250,8 +250,8 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
 
         try
         {
-            int writerIndex = decompressed.WriterIndex;
-            int writableBytes = decompressed.WritableBytes;
+            int writerIndex = decompressed.WriterIndex();
+            int writableBytes = decompressed.WritableBytes();
             ArraySegment<byte> outSegment = ArrayOf(decompressed, writerIndex, writableBytes);
             byte[] outArray = outSegment.Array;
             int outIndex = outSegment.Offset;
@@ -270,7 +270,7 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
 
             if (outputLength > 0)
             {
-                decompressed.WriterIndex = writerIndex + outputLength;
+                decompressed.WriterIndex(writerIndex + outputLength);
 
                 if (crc != null)
                 {
@@ -354,7 +354,7 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
         switch (gzipState)
         {
             case GzipState.HEADER_START:
-                if (@in.ReadableBytes < 10)
+                if (@in.ReadableBytes() < 10)
                 {
                     return false;
                 }
@@ -390,7 +390,7 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
                 }
 
                 // mtime (int)
-                crc.Update(@in, @in.ReaderIndex, 4);
+                crc.Update(@in, @in.ReaderIndex(), 4);
                 @in.SkipBytes(4);
 
                 crc.Update(@in.ReadByte()); // extra flags
@@ -402,7 +402,7 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
             case GzipState.FLG_READ:
                 if ((flags & FEXTRA) != 0)
                 {
-                    if (@in.ReadableBytes < 2)
+                    if (@in.ReadableBytes() < 2)
                     {
                         return false;
                     }
@@ -421,12 +421,12 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
             case GzipState.XLEN_READ:
                 if (xlen != -1)
                 {
-                    if (@in.ReadableBytes < xlen)
+                    if (@in.ReadableBytes() < xlen)
                     {
                         return false;
                     }
 
-                    crc.Update(@in, @in.ReaderIndex, xlen);
+                    crc.Update(@in, @in.ReaderIndex(), xlen);
                     @in.SkipBytes(xlen);
                 }
 
@@ -512,7 +512,7 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
      */
     private bool ReadGZIPFooter(ByteBuf @in)
     {
-        if (@in.ReadableBytes < 8)
+        if (@in.ReadableBytes() < 8)
         {
             return false;
         }
@@ -542,7 +542,7 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
      */
     private bool VerifyCrc(ByteBuf @in)
     {
-        if (@in.ReadableBytes < 4)
+        if (@in.ReadableBytes() < 4)
         {
             return false;
         }
@@ -562,7 +562,7 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
 
     private bool VerifyCrc16(ByteBuf @in)
     {
-        if (@in.ReadableBytes < 2)
+        if (@in.ReadableBytes() < 2)
         {
             return false;
         }
@@ -612,7 +612,7 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
 
     private static bool TryGetArray(ByteBuf buf, out ArraySegment<byte> array)
     {
-        ReadOnlySequence<byte> range = buf.AsReadOnlySequence(buf.ReaderIndex, buf.ReadableBytes);
+        ReadOnlySequence<byte> range = buf.AsReadOnlySequence(buf.ReaderIndex(), buf.ReadableBytes());
         if (range.IsSingleSegment && MemoryMarshal.TryGetArray(range.First, out array))
         {
             return true;

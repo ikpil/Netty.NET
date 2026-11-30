@@ -132,10 +132,10 @@ public abstract class MessageToMessageDecoder<I> : ChannelInboundHandlerAdapter
 
     public override void ChannelReadComplete(IChannelHandlerContext ctx)
     {
-        if (!IsSharable)
+        if (!IsSharable())
         {
             // Only use local vars if this decoder is not sharable as otherwise this is not safe to do.
-            if (decodeCalled && !messageProduced && !ctx.Channel.Config.IsAutoRead())
+            if (decodeCalled && !messageProduced && !ctx.Channel().Config().IsAutoRead())
             {
                 ctx.Read();
             }

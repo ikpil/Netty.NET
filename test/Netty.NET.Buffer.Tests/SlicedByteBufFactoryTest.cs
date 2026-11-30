@@ -60,8 +60,8 @@ public class SlicedByteBufFactoryTest
                 2 => new CompositeByteBuf(16, false, _native)
                     .AddComponent(new UnpooledHeapByteBuf(8, 8).SetIndex(0, 8), true)
                     .AddComponent(new UnpooledDirectByteBuf(8, 8, _native).SetIndex(0, 8), true),
-                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas[0], 16, 64),
-                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas[0], 16, 64)
+                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas()[0], 16, 64),
+                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas()[0], 16, 64)
             };
             Root.SetBytes(0, new byte[16]).SetIndex(2, 14).MarkReaderIndex().MarkWriterIndex();
             View = retained ? Root.RetainedSlice(offset, 8) : Root.Slice(offset, 8);
@@ -71,18 +71,18 @@ public class SlicedByteBufFactoryTest
                 Assert.False(Root.Release());
             }
 
-            Assert.Equal(1, View.RefCnt);
-            Assert.Equal(Root.RefCnt, View.RefCnt);
+            Assert.Equal(1, View.RefCnt());
+            Assert.Equal(Root.RefCnt(), View.RefCnt());
         }
 
         public void Dispose()
         {
-            if (View.RefCnt > 0)
+            if (View.RefCnt() > 0)
             {
-                View.Release(View.RefCnt);
+                View.Release(View.RefCnt());
             }
 
-            Assert.Equal(0, Root.RefCnt);
+            Assert.Equal(0, Root.RefCnt());
             _pool?.Dispose();
             Assert.Equal(0, _native.ReservedBytes);
         }
@@ -107,8 +107,8 @@ public class SlicedByteBufFactoryTest
     public void TestIsContiguous(int provider, bool retained, int offset)
     {
         using var s = new Storage(provider, retained, offset);
-        Assert.Equal(s.Root.IsContiguous, s.View.IsContiguous);
-        Assert.Equal(provider != 2, s.View.IsContiguous);
+        Assert.Equal(s.Root.IsContiguous(), s.View.IsContiguous());
+        Assert.Equal(provider != 2, s.View.IsContiguous());
     }
 
     [Fact]
@@ -123,19 +123,19 @@ public class SlicedByteBufFactoryTest
     {
         using var s = new Storage(provider, retained, offset);
         ByteBuf slice = s.View;
-        Assert.Equal(0, slice.ReaderIndex);
-        Assert.Equal(8, slice.WriterIndex);
+        Assert.Equal(0, slice.ReaderIndex());
+        Assert.Equal(8, slice.WriterIndex());
 
-        slice.ReaderIndex++;
+        slice.ReaderIndex(slice.ReaderIndex() + 1);
         slice.ResetReaderIndex();
-        Assert.Equal(0, slice.ReaderIndex);
+        Assert.Equal(0, slice.ReaderIndex());
 
-        slice.WriterIndex--;
+        slice.WriterIndex(slice.WriterIndex() - 1);
         slice.ResetWriterIndex();
-        Assert.Equal(0, slice.WriterIndex);
+        Assert.Equal(0, slice.WriterIndex());
         s.Root.ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(2, s.Root.ReaderIndex);
-        Assert.Equal(14, s.Root.WriterIndex);
+        Assert.Equal(2, s.Root.ReaderIndex());
+        Assert.Equal(14, s.Root.WriterIndex());
     }
 
     // Supplemental checks of the shared factory handoff that no original method states directly.
@@ -144,10 +144,10 @@ public class SlicedByteBufFactoryTest
     public void FactoryHandoffKeepsFixedRangeAndSharedStorage(int provider, bool retained, int offset)
     {
         using var s = new Storage(provider, retained, offset);
-        Assert.Equal(s.Root.IsDirect, s.View.IsDirect);
-        Assert.Equal(8, s.View.Capacity);
-        Assert.Equal(8, s.View.MaxCapacity);
-        Assert.Throws<NotSupportedException>(() => s.View.Capacity = 10);
+        Assert.Equal(s.Root.IsDirect(), s.View.IsDirect());
+        Assert.Equal(8, s.View.Capacity());
+        Assert.Equal(8, s.View.MaxCapacity());
+        Assert.Throws<NotSupportedException>(() => s.View.Capacity(10));
         s.View.SetByte(7, 91);
         Assert.Equal(91, s.Root.GetByte(offset + 7));
     }
@@ -158,28 +158,28 @@ public class SlicedByteBufFactoryTest
     {
         using var s = new Storage(provider, retained, offset);
         ByteBuf buffer = s.View.Clear().Retain();
-        Assert.Equal(2, buffer.RefCnt);
+        Assert.Equal(2, buffer.RefCnt());
 
         ByteBuf slice1 = buffer.Slice();
         Assert.NotSame(Unpooled.EmptyBuffer, slice1);
-        Assert.Equal(0, slice1.Capacity);
-        Assert.Equal(2, slice1.RefCnt);
+        Assert.Equal(0, slice1.Capacity());
+        Assert.Equal(2, slice1.RefCnt());
 
         ByteBuf slice2 = slice1.Slice();
         Assert.NotSame(Unpooled.EmptyBuffer, slice2);
-        Assert.Equal(0, slice2.Capacity);
-        Assert.Equal(2, slice2.RefCnt);
+        Assert.Equal(0, slice2.Capacity());
+        Assert.Equal(2, slice2.RefCnt());
 
         Assert.False(slice2.Release());
-        Assert.Equal(1, buffer.RefCnt);
-        Assert.Equal(1, slice1.RefCnt);
-        Assert.Equal(1, slice2.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
+        Assert.Equal(1, slice1.RefCnt());
+        Assert.Equal(1, slice2.RefCnt());
 
         Assert.True(slice2.Release());
 
-        Assert.Equal(0, buffer.RefCnt);
-        Assert.Equal(0, slice1.RefCnt);
-        Assert.Equal(0, slice2.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
+        Assert.Equal(0, slice1.RefCnt());
+        Assert.Equal(0, slice2.RefCnt());
     }
 
     [Theory]
@@ -191,11 +191,11 @@ public class SlicedByteBufFactoryTest
         byte[] destination = new byte[9];
         Array.Fill(destination, (byte)0xcc);
         ByteBuf wrappedBuffer = s.View;
-        Assert.Throws<ArgumentOutOfRangeException>(() => wrappedBuffer.GetBytes(wrappedBuffer.ReaderIndex, destination));
+        Assert.Throws<ArgumentOutOfRangeException>(() => wrappedBuffer.GetBytes(wrappedBuffer.ReaderIndex(), destination));
         Assert.Equal(new byte[] { 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc }, destination);
-        Assert.Equal(0, s.View.ReaderIndex);
-        Assert.Equal(8, s.View.WriterIndex);
-        Assert.Equal(1, s.View.RefCnt);
+        Assert.Equal(0, s.View.ReaderIndex());
+        Assert.Equal(8, s.View.WriterIndex());
+        Assert.Equal(1, s.View.RefCnt());
     }
 
     [Theory]
@@ -204,18 +204,18 @@ public class SlicedByteBufFactoryTest
     {
         using var s = new Storage(provider, retained, offset);
         ByteBuf slice = s.View;
-        slice.WriterIndex = slice.ReaderIndex;
+        slice.WriterIndex(slice.ReaderIndex());
 
         // Run ensureWritable and verify this doesn't change any indexes.
-        int originalWriterIndex = slice.WriterIndex;
-        int originalReadableBytes = slice.ReadableBytes;
-        Assert.Same(slice, slice.EnsureWritable(originalWriterIndex - slice.WriterIndex));
-        Assert.Equal(originalWriterIndex, slice.WriterIndex);
-        Assert.Equal(originalReadableBytes, slice.ReadableBytes);
+        int originalWriterIndex = slice.WriterIndex();
+        int originalReadableBytes = slice.ReadableBytes();
+        Assert.Same(slice, slice.EnsureWritable(originalWriterIndex - slice.WriterIndex()));
+        Assert.Equal(originalWriterIndex, slice.WriterIndex());
+        Assert.Equal(originalReadableBytes, slice.ReadableBytes());
         Assert.Same(slice, slice.EnsureWritable(8));
-        Assert.Equal(0, slice.ReaderIndex);
-        Assert.Equal(0, slice.WriterIndex);
-        Assert.Equal(8, slice.Capacity);
+        Assert.Equal(0, slice.ReaderIndex());
+        Assert.Equal(0, slice.WriterIndex());
+        Assert.Equal(8, slice.Capacity());
     }
 
     [Theory]
@@ -225,11 +225,11 @@ public class SlicedByteBufFactoryTest
         using var s = new Storage(provider, retained, offset);
         ByteBuf slice = s.View;
         Assert.Throws<ArgumentOutOfRangeException>(() => slice.EnsureWritable(1));
-        Assert.Equal(0, slice.ReaderIndex);
-        Assert.Equal(8, slice.WriterIndex);
-        Assert.Equal(8, slice.Capacity);
-        Assert.Equal(2, s.Root.ReaderIndex);
-        Assert.Equal(14, s.Root.WriterIndex);
+        Assert.Equal(0, slice.ReaderIndex());
+        Assert.Equal(8, slice.WriterIndex());
+        Assert.Equal(8, slice.Capacity());
+        Assert.Equal(2, s.Root.ReaderIndex());
+        Assert.Equal(14, s.Root.WriterIndex());
     }
 
     // Inherited AbstractByteBufTest methods follow; Storage stands in for newBuffer(8) of both original factories.
@@ -309,8 +309,8 @@ public class SlicedByteBufFactoryTest
         ByteBuf buf = s.View.ResetWriterIndex();
         buf.WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
         byte[] expected = { 4, 5, 6 };
-        ByteBuf slice = retainedSlice ? buf.RetainedSlice(buf.ReaderIndex + 3, 3)
-                                      : buf.Slice(buf.ReaderIndex + 3, 3);
+        ByteBuf slice = retainedSlice ? buf.RetainedSlice(buf.ReaderIndex() + 3, 3)
+                                      : buf.Slice(buf.ReaderIndex() + 3, 3);
 
         try
         {
@@ -327,14 +327,14 @@ public class SlicedByteBufFactoryTest
                 b.Release();
             }
 
-            Assert.Equal(0, slice.CompareTo(slice.Slice(0, slice.Capacity)));
+            Assert.Equal(0, slice.CompareTo(slice.Slice(0, slice.Capacity())));
             // Mutations are shared while the parent indices stay independent.
             slice.SetByte(1, 42);
             Assert.Equal(42, buf.GetByte(4));
             Assert.Equal(42, s.Root.GetByte(offset + 4));
-            slice.ReaderIndex = 1;
-            Assert.Equal(0, buf.ReaderIndex);
-            Assert.Equal(8, buf.WriterIndex);
+            slice.ReaderIndex(1);
+            Assert.Equal(0, buf.ReaderIndex());
+            Assert.Equal(8, buf.WriterIndex());
         }
         finally
         {
@@ -352,14 +352,14 @@ public class SlicedByteBufFactoryTest
         byte[] expected1 = { 6, 7, 8 };
         byte[] expected2 = { 7, 8 };
         buf.WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
-        ByteBuf slice1 = retainedSlice1 ? buf.RetainedSlice(buf.ReaderIndex + 5, 3)
-                                        : buf.Slice(buf.ReaderIndex + 5, 3).Retain();
+        ByteBuf slice1 = retainedSlice1 ? buf.RetainedSlice(buf.ReaderIndex() + 5, 3)
+                                        : buf.Slice(buf.ReaderIndex() + 5, 3).Retain();
         Assert.Equal(expected1, ByteBufUtil.GetBytes(slice1));
         // Simulate a handler that releases the original buffer, and propagates a slice.
         buf.Release();
 
-        ByteBuf slice2 = retainedSlice2 ? slice1.RetainedSlice(slice1.ReaderIndex + 1, 2)
-                                        : slice1.Slice(slice1.ReaderIndex + 1, 2).Retain();
+        ByteBuf slice2 = retainedSlice2 ? slice1.RetainedSlice(slice1.ReaderIndex() + 1, 2)
+                                        : slice1.Slice(slice1.ReaderIndex() + 1, 2).Retain();
         Assert.Equal(expected2, ByteBufUtil.GetBytes(slice2));
 
         // Cleanup the expected buffers used for testing.
@@ -373,9 +373,9 @@ public class SlicedByteBufFactoryTest
 
         // Reference counting may be shared, or may be independently tracked, but at this point all buffers should
         // be deallocated and have a reference count of 0.
-        Assert.Equal(0, buf.RefCnt);
-        Assert.Equal(0, slice1.RefCnt);
-        Assert.Equal(0, slice2.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
+        Assert.Equal(0, slice1.RefCnt());
+        Assert.Equal(0, slice2.RefCnt());
         Assert.Throws<IllegalReferenceCountException>(() => slice2.GetByte(0));
     }
 
@@ -387,20 +387,20 @@ public class SlicedByteBufFactoryTest
         byte[] expected2 = { 7, 8 };
         byte[] expected3 = { 6, 7 };
         buf.WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
-        ByteBuf slice1 = retainedSlice1 ? buf.RetainedSlice(buf.ReaderIndex + 5, 3)
-                                        : buf.Slice(buf.ReaderIndex + 5, 3).Retain();
+        ByteBuf slice1 = retainedSlice1 ? buf.RetainedSlice(buf.ReaderIndex() + 5, 3)
+                                        : buf.Slice(buf.ReaderIndex() + 5, 3).Retain();
         Assert.Equal(expected1, ByteBufUtil.GetBytes(slice1));
         // Simulate a handler that releases the original buffer, and propagates a slice.
         buf.Release();
 
-        ByteBuf slice2 = retainedSlice2 ? slice1.RetainedSlice(slice1.ReaderIndex + 1, 2)
-                                        : slice1.Slice(slice1.ReaderIndex + 1, 2).Retain();
+        ByteBuf slice2 = retainedSlice2 ? slice1.RetainedSlice(slice1.ReaderIndex() + 1, 2)
+                                        : slice1.Slice(slice1.ReaderIndex() + 1, 2).Retain();
         Assert.Equal(expected2, ByteBufUtil.GetBytes(slice2));
 
         // The handler created a slice of the slice and is now done with it.
         slice2.Release();
 
-        ByteBuf slice3 = slice1.RetainedSlice(slice1.ReaderIndex, 2);
+        ByteBuf slice3 = slice1.RetainedSlice(slice1.ReaderIndex(), 2);
         Assert.Equal(expected3, ByteBufUtil.GetBytes(slice3));
 
         // The handler created another slice of the slice and is now done with it.
@@ -414,9 +414,9 @@ public class SlicedByteBufFactoryTest
 
         // Reference counting may be shared, or may be independently tracked, but at this point all buffers should
         // be deallocated and have a reference count of 0.
-        Assert.Equal(0, buf.RefCnt);
-        Assert.Equal(0, slice1.RefCnt);
-        Assert.Equal(0, slice2.RefCnt);
-        Assert.Equal(0, slice3.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
+        Assert.Equal(0, slice1.RefCnt());
+        Assert.Equal(0, slice2.RefCnt());
+        Assert.Equal(0, slice3.RefCnt());
     }
 }

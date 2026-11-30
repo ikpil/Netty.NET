@@ -54,7 +54,7 @@ public class DefaultFullBinaryMemcacheRequestTest
 
         try
         {
-            AssertCopy(request, request.Content, newInstance);
+            AssertCopy(request, request.Content(), newInstance);
         }
         finally
         {
@@ -70,7 +70,7 @@ public class DefaultFullBinaryMemcacheRequestTest
 
         try
         {
-            AssertCopy(request, request.Content, newInstance);
+            AssertCopy(request, request.Content(), newInstance);
         }
         finally
         {
@@ -102,7 +102,7 @@ public class DefaultFullBinaryMemcacheRequestTest
 
         Assert.Equal(expected.Key(), actual.Key());
         Assert.Equal(expected.Extras(), actual.Extras());
-        Assert.Equal(expectedContent, actual.Content);
+        Assert.Equal(expectedContent, actual.Content());
 
         Assert.Equal(expected.Reserved(), actual.Reserved());
         Assert.Equal(expected.Magic(), actual.Magic());

@@ -40,7 +40,7 @@ public abstract class AbtractHttp3ConnectionHandlerTest
     public void TestOpenLocalControlStream()
     {
         EmbeddedQuicChannel quicChannel = new EmbeddedQuicChannel(server, new ChannelDuplexHandler());
-        IChannelHandlerContext ctx = quicChannel.Pipeline.FirstContext;
+        IChannelHandlerContext ctx = quicChannel.Pipeline().FirstContext();
 
         Http3ConnectionHandler handler = NewConnectionHandler();
         handler.HandlerAdded(ctx);
@@ -66,7 +66,7 @@ public abstract class AbtractHttp3ConnectionHandlerTest
         EmbeddedQuicStreamChannel bidirectionalStream =
                 (EmbeddedQuicStreamChannel) await quicChannel.CreateStreamAsync(QuicStreamType.BIDIRECTIONAL,
                         new ChannelDuplexHandler(), TestContext.Current.CancellationToken);
-        IChannelHandlerContext ctx = quicChannel.Pipeline.FirstContext;
+        IChannelHandlerContext ctx = quicChannel.Pipeline().FirstContext();
 
         Http3ConnectionHandler handler = NewConnectionHandler();
         handler.HandlerAdded(ctx);
@@ -93,7 +93,7 @@ public abstract class AbtractHttp3ConnectionHandlerTest
         IQuicStreamChannel unidirectionalStream =
                 await quicChannel.CreateStreamAsync(QuicStreamType.UNIDIRECTIONAL, new ChannelDuplexHandler(),
                         TestContext.Current.CancellationToken);
-        IChannelHandlerContext ctx = quicChannel.Pipeline.FirstContext;
+        IChannelHandlerContext ctx = quicChannel.Pipeline().FirstContext();
 
         Http3ConnectionHandler handler = NewConnectionHandler();
         handler.HandlerAdded(ctx);
@@ -105,7 +105,7 @@ public abstract class AbtractHttp3ConnectionHandlerTest
 
         handler.ChannelRead(ctx, unidirectionalStream);
 
-        Assert.NotNull(unidirectionalStream.Pipeline.Get<Http3UnidirectionalStreamInboundHandler>());
+        Assert.NotNull(unidirectionalStream.Pipeline().Get<Http3UnidirectionalStreamInboundHandler>());
 
         handler.ChannelInactive(ctx);
         handler.ChannelUnregistered(ctx);

@@ -103,9 +103,9 @@ public sealed class AdaptiveCumulator : ByteToMessageDecoder.ICumulator
 
                 // Writer index must equal capacity if we are going to "write"
                 // new components to the end
-                if (composite.WriterIndex != composite.Capacity)
+                if (composite.WriterIndex() != composite.Capacity())
                 {
-                    composite.Capacity = composite.WriterIndex;
+                    composite.Capacity(composite.WriterIndex());
                 }
             }
             else
@@ -154,7 +154,7 @@ public sealed class AdaptiveCumulator : ByteToMessageDecoder.ICumulator
 
     private static bool IsOwnedCompositeBuf(ByteBuf buf)
     {
-        return buf is CompositeByteBuf && buf.RefCnt == 1;
+        return buf is CompositeByteBuf && buf.RefCnt() == 1;
     }
 
     private void AddInput(IByteBufAllocator alloc, CompositeByteBuf composite, ByteBuf @in)
@@ -173,15 +173,15 @@ public sealed class AdaptiveCumulator : ByteToMessageDecoder.ICumulator
 
     private static bool ShouldCompose(CompositeByteBuf composite, ByteBuf @in, int composeMinSize)
     {
-        int componentCount = composite.NumComponents;
+        int componentCount = composite.NumComponents();
         if (componentCount == 0)
         {
             return true;
         }
 
-        int inputSize = @in.ReadableBytes;
+        int inputSize = @in.ReadableBytes();
         int tailStart = composite.ToByteIndex(componentCount - 1);
-        long tailSize = composite.WriterIndex - tailStart;
+        long tailSize = composite.WriterIndex() - tailStart;
         return tailSize + inputSize >= composeMinSize;
     }
 
@@ -212,10 +212,10 @@ public sealed class AdaptiveCumulator : ByteToMessageDecoder.ICumulator
     private static void MergeWithCompositeTail(
             IByteBufAllocator alloc, CompositeByteBuf composite, ByteBuf @in)
     {
-        int inputSize = @in.ReadableBytes;
-        int tailComponentIndex = composite.NumComponents - 1;
+        int inputSize = @in.ReadableBytes();
+        int tailComponentIndex = composite.NumComponents() - 1;
         int tailStart = composite.ToByteIndex(tailComponentIndex);
-        int tailSize = composite.WriterIndex - tailStart;
+        int tailSize = composite.WriterIndex() - tailStart;
         int newTailSize = inputSize + tailSize;
 
         ByteBuf tail = composite.Component(tailComponentIndex);
@@ -231,14 +231,14 @@ public sealed class AdaptiveCumulator : ByteToMessageDecoder.ICumulator
             // componentView.capacity(), it indicates the component is a partial slice
             // containing hidden "discarded" bytes. Expanding such a slice in-place would
             // "resurrect" those discarded bytes leading to silent data corruption.
-            if (tail.RefCnt == 1 && !tail.IsReadOnly && tail.Capacity == componentView.Capacity
-                    && newTailSize <= tail.MaxCapacity)
+            if (tail.RefCnt() == 1 && !tail.IsReadOnly() && tail.Capacity() == componentView.Capacity()
+                    && newTailSize <= tail.MaxCapacity())
             {
                 // Take ownership of the tail.
                 newTail = tail.Retain();
 
                 // Synchronize indices based on the component's view in the composite buffer.
-                newTail.SetIndex(componentView.ReaderIndex, componentView.WriterIndex);
+                newTail.SetIndex(componentView.ReaderIndex(), componentView.WriterIndex());
 
                 /*
                  * The tail is a readable non-composite buffer, so writeBytes() handles
@@ -264,13 +264,13 @@ public sealed class AdaptiveCumulator : ByteToMessageDecoder.ICumulator
                 // from hidden offsets in sliced or derived buffers.
                 newTail = alloc.Buffer(alloc.CalculateNewCapacity(newTailSize, int.MaxValue));
                 newTail.SetBytes(0, composite, tailStart, tailSize)
-                        .SetBytes(tailSize, @in, @in.ReaderIndex, inputSize)
-                        .WriterIndex = newTailSize;
-                @in.ReaderIndex = @in.WriterIndex;
+                        .SetBytes(tailSize, @in, @in.ReaderIndex(), inputSize)
+                        .WriterIndex(newTailSize);
+                @in.ReaderIndex(@in.WriterIndex());
             }
 
             // Store readerIndex to avoid out-of-bounds writerIndex during replacement.
-            int prevReader = composite.ReaderIndex;
+            int prevReader = composite.ReaderIndex();
 
             // Remove the old tail and add the new one.
             composite.RemoveComponent(tailComponentIndex).SetIndex(0, tailStart);
@@ -283,7 +283,7 @@ public sealed class AdaptiveCumulator : ByteToMessageDecoder.ICumulator
 
             // Restore the reader. We do this before releasing 'in' so that if it fails,
             // the caller's finally block will handle releasing 'in' without a double-free.
-            composite.ReaderIndex = prevReader;
+            composite.ReaderIndex(prevReader);
         }
         finally
         {

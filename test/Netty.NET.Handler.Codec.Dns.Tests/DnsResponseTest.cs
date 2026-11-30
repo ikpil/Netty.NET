@@ -83,7 +83,7 @@ public class DnsResponseTest
             IAddressedEnvelope<IDnsResponse, IPEndPoint> envelope =
                     embedder.ReadInbound<IAddressedEnvelope<IDnsResponse, IPEndPoint>>();
             Assert.IsAssignableFrom<DatagramDnsResponse>(envelope);
-            IDnsResponse response = envelope.Content;
+            IDnsResponse response = envelope.Content();
             Assert.Same(envelope, response);
 
             ByteBuf raw = Unpooled.WrappedBuffer(Bytes(p));

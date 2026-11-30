@@ -77,7 +77,7 @@ public sealed class Socks5PrivateAuthResponseDecoder : ByteToMessageDecoder
             switch (state)
             {
                 case State.INIT:
-                    if (@in.ReadableBytes < 2)
+                    if (@in.ReadableBytes() < 2)
                     {
                         return;
                     }
@@ -95,7 +95,7 @@ public sealed class Socks5PrivateAuthResponseDecoder : ByteToMessageDecoder
                     state = State.SUCCESS;
                     break;
                 case State.SUCCESS:
-                    int readableBytes = @in.ReadableBytes;
+                    int readableBytes = @in.ReadableBytes();
                     if (readableBytes > 0)
                     {
                         @out.Add(@in.ReadRetainedSlice(readableBytes));
@@ -103,7 +103,7 @@ public sealed class Socks5PrivateAuthResponseDecoder : ByteToMessageDecoder
 
                     break;
                 case State.FAILURE:
-                    @in.SkipBytes(@in.ReadableBytes);
+                    @in.SkipBytes(@in.ReadableBytes());
                     break;
                 default:
                     throw new InvalidOperationException("Unexpected response decoder state: " + state);

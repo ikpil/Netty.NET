@@ -69,16 +69,16 @@ public class ProtobufVarint32FrameDecoder : ByteToMessageDecoder
     {
         if (bytesToDiscard > 0)
         {
-            int localBytesToDiscard = (int) Math.Min(bytesToDiscard, @in.ReadableBytes);
+            int localBytesToDiscard = (int) Math.Min(bytesToDiscard, @in.ReadableBytes());
             @in.SkipBytes(localBytesToDiscard);
             bytesToDiscard -= localBytesToDiscard;
             return;
         }
 
         @in.MarkReaderIndex();
-        int preIndex = @in.ReaderIndex;
+        int preIndex = @in.ReaderIndex();
         int length = ReadRawVarint32(@in);
-        if (preIndex == @in.ReaderIndex)
+        if (preIndex == @in.ReaderIndex())
         {
             return;
         }
@@ -89,7 +89,7 @@ public class ProtobufVarint32FrameDecoder : ByteToMessageDecoder
 
         if (length > maxFrameLength)
         {
-            long discard = length - @in.ReadableBytes;
+            long discard = length - @in.ReadableBytes();
             if (discard <= 0)
             {
                 @in.SkipBytes(length);
@@ -97,7 +97,7 @@ public class ProtobufVarint32FrameDecoder : ByteToMessageDecoder
             else
             {
                 bytesToDiscard = discard;
-                @in.SkipBytes(@in.ReadableBytes);
+                @in.SkipBytes(@in.ReadableBytes());
             }
 
             throw new TooLongFrameException(
@@ -105,7 +105,7 @@ public class ProtobufVarint32FrameDecoder : ByteToMessageDecoder
                     + ": " + length.ToString(CultureInfo.InvariantCulture));
         }
 
-        if (@in.ReadableBytes < length)
+        if (@in.ReadableBytes() < length)
         {
             @in.ResetReaderIndex();
         }
@@ -124,12 +124,12 @@ public class ProtobufVarint32FrameDecoder : ByteToMessageDecoder
     // subtraction wrapping at the sign bit.
     internal static int ReadRawVarint32(ByteBuf buffer)
     {
-        if (buffer.ReadableBytes < 4)
+        if (buffer.ReadableBytes() < 4)
         {
             return ReadRawVarint24(buffer);
         }
 
-        int wholeOrMore = buffer.GetIntLE(buffer.ReaderIndex);
+        int wholeOrMore = buffer.GetIntLE(buffer.ReaderIndex());
         int firstOneOnStop = ~wholeOrMore & unchecked((int) 0x80808080);
         if (firstOneOnStop == 0)
         {
@@ -164,14 +164,14 @@ public class ProtobufVarint32FrameDecoder : ByteToMessageDecoder
     // https://docs.oracle.com/javase/specs/jls/se17/html/jls-5.html#jls-5.6).
     private static int ReadRawVarint40(ByteBuf buffer, int wholeOrMore)
     {
-        if (buffer.ReadableBytes == 4)
+        if (buffer.ReadableBytes() == 4)
         {
             // The first 4 bytes all have the continuation bit set, but the 5th byte did not arrive yet.
             // Leave the readerIndex untouched so the caller waits for more data.
             return 0;
         }
 
-        sbyte lastByte = (sbyte) buffer.GetByte(buffer.ReaderIndex + 4);
+        sbyte lastByte = (sbyte) buffer.GetByte(buffer.ReaderIndex() + 4);
         if (lastByte < 0)
         {
             throw new CorruptedFrameException("malformed varint.");

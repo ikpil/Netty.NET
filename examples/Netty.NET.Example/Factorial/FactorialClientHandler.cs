@@ -51,7 +51,7 @@ public class FactorialClientHandler : SimpleChannelInboundHandler<BigInteger>
             else
             {
                 Console.Error.WriteLine(future.Exception?.InnerException ?? new TaskCanceledException(future));
-                _ = ctx.Channel.CloseAsync();
+                _ = ctx.Channel().CloseAsync();
             }
         };
     }
@@ -96,13 +96,13 @@ public class FactorialClientHandler : SimpleChannelInboundHandler<BigInteger>
         if (receivedMessages == FactorialClient.COUNT)
         {
             // Offer the answer after closing the connection.
-            IChannel channel = ctx.Channel;
+            IChannel channel = ctx.Channel();
             _ = channel.CloseAsync().ContinueWith(future =>
             {
                 bool offered = answer.TryAdd(msg);
                 Debug.Assert(offered);
             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => channel.EventLoop));
+                new EventExecutorTaskScheduler(() => channel.EventLoop()));
         }
     }
 
@@ -127,7 +127,7 @@ public class FactorialClientHandler : SimpleChannelInboundHandler<BigInteger>
         {
             Debug.Assert(future != null);
             _ = future.ContinueWith(numberSender, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => ctx.Executor));
+                new EventExecutorTaskScheduler(() => ctx.Executor()));
         }
 
         ctx.Flush();

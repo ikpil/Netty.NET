@@ -56,7 +56,7 @@ public class HttpObjectAggregatorTest
         IFullHttpRequest aggregatedMessage = embedder.ReadInbound<IFullHttpRequest>();
         Assert.NotNull(aggregatedMessage);
 
-        Assert.Equal((long) (chunk1.Content.ReadableBytes + chunk2.Content.ReadableBytes),
+        Assert.Equal((long) (chunk1.Content().ReadableBytes() + chunk2.Content().ReadableBytes()),
                 HttpUtil.GetContentLength(aggregatedMessage));
         Assert.Equal("true", aggregatedMessage.Headers().Get(Of("X-Test")));
         CheckContentBuffer(aggregatedMessage);
@@ -65,9 +65,9 @@ public class HttpObjectAggregatorTest
 
     private static void CheckContentBuffer(IFullHttpRequest aggregatedMessage)
     {
-        CompositeByteBuf buffer = (CompositeByteBuf) aggregatedMessage.Content;
-        Assert.Equal(2, buffer.NumComponents);
-        IReadOnlyList<ByteBuf> buffers = buffer.Decompose(0, buffer.Capacity);
+        CompositeByteBuf buffer = (CompositeByteBuf) aggregatedMessage.Content();
+        Assert.Equal(2, buffer.NumComponents());
+        IReadOnlyList<ByteBuf> buffers = buffer.Decompose(0, buffer.Capacity());
         Assert.Equal(2, buffers.Count);
 
         foreach (ByteBuf buf in buffers)
@@ -102,7 +102,7 @@ public class HttpObjectAggregatorTest
         IFullHttpRequest aggregatedMessage = embedder.ReadInbound<IFullHttpRequest>();
         Assert.NotNull(aggregatedMessage);
 
-        Assert.Equal((long) (chunk1.Content.ReadableBytes + chunk2.Content.ReadableBytes),
+        Assert.Equal((long) (chunk1.Content().ReadableBytes() + chunk2.Content().ReadableBytes()),
                 HttpUtil.GetContentLength(aggregatedMessage));
         Assert.Equal("true", aggregatedMessage.Headers().Get(Of("X-Test")));
         Assert.Equal("true", aggregatedMessage.TrailingHeaders().Get(Of("X-Trailer")));
@@ -126,7 +126,7 @@ public class HttpObjectAggregatorTest
         IFullHttpResponse response = embedder.ReadOutbound<IFullHttpResponse>();
         Assert.Equal(HttpResponseStatus.REQUEST_ENTITY_TOO_LARGE, response.Status());
         Assert.Equal("0", response.Headers().Get(HttpHeaderNames.CONTENT_LENGTH));
-        Assert.False(embedder.IsOpen);
+        Assert.False(embedder.IsOpen());
 
         Assert.ThrowsAny<ClosedChannelException>(() => embedder.WriteInbound(chunk3));
 
@@ -147,7 +147,7 @@ public class HttpObjectAggregatorTest
         Assert.Equal(HttpResponseStatus.REQUEST_ENTITY_TOO_LARGE, response.Status());
         Assert.Equal("0", response.Headers().Get(HttpHeaderNames.CONTENT_LENGTH));
 
-        Assert.True(embedder.IsOpen);
+        Assert.True(embedder.IsOpen());
 
         Assert.False(embedder.WriteInbound(Unpooled.WrappedBuffer(new byte[] { 1, 2, 3, 4 })));
         Assert.False(embedder.WriteInbound(Unpooled.WrappedBuffer(new byte[] { 5 })));
@@ -164,7 +164,7 @@ public class HttpObjectAggregatorTest
         Assert.IsAssignableFrom<ILastHttpContent>(response);
         ReferenceCountUtil.Release(response);
 
-        Assert.True(embedder.IsOpen);
+        Assert.True(embedder.IsOpen());
 
         Assert.False(embedder.WriteInbound(Unpooled.CopiedBuffer(new byte[] { 1 })));
         Assert.Null(embedder.ReadOutbound());
@@ -177,8 +177,8 @@ public class HttpObjectAggregatorTest
         Assert.Equal("/upload", request.Uri());
         Assert.Equal(2L, HttpUtil.GetContentLength(request));
 
-        byte[] actual = new byte[request.Content.ReadableBytes];
-        request.Content.ReadBytes(actual);
+        byte[] actual = new byte[request.Content().ReadableBytes()];
+        request.Content().ReadBytes(actual);
         Assert.Equal(new byte[] { 1, 2 }, actual);
         request.Release();
 
@@ -216,7 +216,7 @@ public class HttpObjectAggregatorTest
 
         if (ServerShouldCloseConnection(message, response))
         {
-            Assert.False(embedder.IsOpen);
+            Assert.False(embedder.IsOpen());
 
             Assert.ThrowsAny<ClosedChannelException>(
                     () => embedder.WriteInbound(new DefaultHttpContent(Unpooled.EmptyBuffer)));
@@ -225,7 +225,7 @@ public class HttpObjectAggregatorTest
         }
         else
         {
-            Assert.True(embedder.IsOpen);
+            Assert.True(embedder.IsOpen());
             Assert.False(embedder.WriteInbound(new DefaultHttpContent(Unpooled.CopiedBuffer(new byte[8]))));
             Assert.False(embedder.WriteInbound(new DefaultHttpContent(Unpooled.CopiedBuffer(new byte[8]))));
 
@@ -246,8 +246,8 @@ public class HttpObjectAggregatorTest
             Assert.Equal(message2.Uri(), request.Uri());
             Assert.Equal(2L, HttpUtil.GetContentLength(request));
 
-            byte[] actual = new byte[request.Content.ReadableBytes];
-            request.Content.ReadBytes(actual);
+            byte[] actual = new byte[request.Content().ReadableBytes()];
+            request.Content().ReadBytes(actual);
             Assert.Equal(new byte[] { 1, 2 }, actual);
             request.Release();
 
@@ -289,7 +289,7 @@ public class HttpObjectAggregatorTest
 
         Assert.ThrowsAny<TooLongHttpContentException>(() => embedder.WriteInbound(chunk2));
 
-        Assert.False(embedder.IsOpen);
+        Assert.False(embedder.IsOpen());
         Assert.False(embedder.Finish());
     }
 
@@ -338,7 +338,7 @@ public class HttpObjectAggregatorTest
         IFullHttpRequest aggregatedMessage = embedder.ReadInbound<IFullHttpRequest>();
         Assert.NotNull(aggregatedMessage);
 
-        Assert.Equal((long) (chunk1.Content.ReadableBytes + chunk2.Content.ReadableBytes),
+        Assert.Equal((long) (chunk1.Content().ReadableBytes() + chunk2.Content().ReadableBytes()),
                 HttpUtil.GetContentLength(aggregatedMessage));
         Assert.Equal("true", aggregatedMessage.Headers().Get(Of("X-Test")));
         CheckContentBuffer(aggregatedMessage);
@@ -395,7 +395,7 @@ public class HttpObjectAggregatorTest
         Assert.False(embedder.WriteInbound(chunk1));
 
         // The aggregator should not close the connection because keep-alive is on.
-        Assert.True(embedder.IsOpen);
+        Assert.True(embedder.IsOpen());
 
         // Now send a valid request.
         IHttpRequest message2 = new DefaultHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.PUT, "http://localhost");
@@ -408,10 +408,10 @@ public class HttpObjectAggregatorTest
         Assert.NotNull(fullMsg);
 
         Assert.Equal(
-                (long) (chunk2.Content.ReadableBytes + chunk3.Content.ReadableBytes),
+                (long) (chunk2.Content().ReadableBytes() + chunk3.Content().ReadableBytes()),
                 HttpUtil.GetContentLength(fullMsg));
 
-        Assert.Equal(HttpUtil.GetContentLength(fullMsg), fullMsg.Content.ReadableBytes);
+        Assert.Equal(HttpUtil.GetContentLength(fullMsg), fullMsg.Content().ReadableBytes());
 
         fullMsg.Release();
         Assert.False(embedder.Finish());
@@ -453,12 +453,12 @@ public class HttpObjectAggregatorTest
 
         if (close)
         {
-            Assert.False(embedder.IsOpen);
+            Assert.False(embedder.IsOpen());
         }
         else
         {
             // keep-alive is on by default in HTTP/1.1, so the connection should be still alive
-            Assert.True(embedder.IsOpen);
+            Assert.True(embedder.IsOpen());
 
             // the decoder should be reset by the aggregator at this point and be able to decode the next request
             Assert.True(embedder.WriteInbound(Unpooled.CopiedBuffer("GET / HTTP/1.1\r\n\r\n", Encoding.ASCII)));
@@ -466,7 +466,7 @@ public class HttpObjectAggregatorTest
             IFullHttpRequest request = embedder.ReadInbound<IFullHttpRequest>();
             Assert.Equal(HttpMethod.GET, request.Method());
             Assert.Equal("/", request.Uri());
-            Assert.Equal(0, request.Content.ReadableBytes);
+            Assert.Equal(0, request.Content().ReadableBytes());
             request.Release();
         }
 
@@ -507,7 +507,7 @@ public class HttpObjectAggregatorTest
         Assert.Equal("0", response.Headers().Get(HttpHeaderNames.CONTENT_LENGTH));
 
         // Keep-alive is on by default in HTTP/1.1, so the connection should be still alive.
-        Assert.True(embedder.IsOpen);
+        Assert.True(embedder.IsOpen());
 
         // The decoder should be reset by the aggregator at this point and be able to decode the next request.
         embedder.WriteInbound(Unpooled.CopiedBuffer("GET /max-upload-size HTTP/1.1\r\n\r\n", Encoding.ASCII));
@@ -515,7 +515,7 @@ public class HttpObjectAggregatorTest
         IFullHttpRequest request = embedder.ReadInbound<IFullHttpRequest>();
         Assert.Equal(HttpMethod.GET, request.Method());
         Assert.Equal("/max-upload-size", request.Uri());
-        Assert.Equal(0, request.Content.ReadableBytes);
+        Assert.Equal(0, request.Content().ReadableBytes());
         request.Release();
 
         Assert.False(embedder.Finish());
@@ -537,7 +537,7 @@ public class HttpObjectAggregatorTest
         Assert.Equal("0", response.Headers().Get(HttpHeaderNames.CONTENT_LENGTH));
 
         // We are forcing the connection closed if an expectation is exceeded.
-        Assert.False(embedder.IsOpen);
+        Assert.False(embedder.IsOpen());
         Assert.False(embedder.Finish());
     }
 
@@ -567,7 +567,7 @@ public class HttpObjectAggregatorTest
         Assert.False(embedder.WriteInbound(chunk1));
 
         // The aggregator should not close the connection because keep-alive is on.
-        Assert.True(embedder.IsOpen);
+        Assert.True(embedder.IsOpen());
 
         // Now send a valid request.
         IHttpRequest message2 = new DefaultHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.PUT, "http://localhost");
@@ -580,10 +580,10 @@ public class HttpObjectAggregatorTest
         Assert.NotNull(fullMsg);
 
         Assert.Equal(
-                (long) (chunk2.Content.ReadableBytes + chunk3.Content.ReadableBytes),
+                (long) (chunk2.Content().ReadableBytes() + chunk3.Content().ReadableBytes()),
                 HttpUtil.GetContentLength(fullMsg));
 
-        Assert.Equal(HttpUtil.GetContentLength(fullMsg), fullMsg.Content.ReadableBytes);
+        Assert.Equal(HttpUtil.GetContentLength(fullMsg), fullMsg.Content().ReadableBytes());
 
         fullMsg.Release();
         Assert.False(embedder.Finish());
@@ -814,7 +814,7 @@ public class HttpObjectAggregatorTest
     public void TestOversizedRequestWithAutoReadFalse()
     {
         EmbeddedChannel embedder = new EmbeddedChannel(new HttpRequestDecoder(), new HttpObjectAggregator(4));
-        embedder.Config.SetAutoRead(false);
+        embedder.Config().SetAutoRead(false);
         Assert.False(embedder.WriteInbound(Unpooled.CopiedBuffer(
                 "PUT /upload HTTP/1.1\r\n"
                 + "Content-Length: 5\r\n\r\n", Encoding.ASCII)));
@@ -826,7 +826,7 @@ public class HttpObjectAggregatorTest
         Assert.Equal("0", response.Headers().Get(HttpHeaderNames.CONTENT_LENGTH));
         ReferenceCountUtil.Release(response);
 
-        Assert.False(embedder.IsOpen);
+        Assert.False(embedder.IsOpen());
         Assert.False(embedder.Finish());
     }
 }

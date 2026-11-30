@@ -37,7 +37,7 @@ public class UptimeClientHandler : SimpleChannelInboundHandler<object>
             startTime = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         }
 
-        Println("Connected to: " + ctx.Channel.RemoteAddress);
+        Println("Connected to: " + ctx.Channel().RemoteAddress());
     }
 
     protected override void ChannelRead0(IChannelHandlerContext ctx, object msg)
@@ -63,14 +63,14 @@ public class UptimeClientHandler : SimpleChannelInboundHandler<object>
 
     public override void ChannelInactive(IChannelHandlerContext ctx)
     {
-        Println("Disconnected from: " + ctx.Channel.RemoteAddress);
+        Println("Disconnected from: " + ctx.Channel().RemoteAddress());
     }
 
     public override void ChannelUnregistered(IChannelHandlerContext ctx)
     {
         Println("Sleeping for: " + UptimeClient.RECONNECT_DELAY + 's');
 
-        _ = ctx.Channel.EventLoop.ScheduleAsync(() =>
+        _ = ctx.Channel().EventLoop().ScheduleAsync(() =>
         {
             Println("Reconnecting to: " + UptimeClient.HOST + ':' + UptimeClient.PORT);
             UptimeClient.Connect();

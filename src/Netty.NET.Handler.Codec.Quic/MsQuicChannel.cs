@@ -146,7 +146,7 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
             {
                 Quic.SetupChannel(streamChannel, channel.streamOptionsArray, channel.streamAttrsArray,
                         channel.streamHandler, logger);
-                Task registration = ctx.Channel.EventLoop.RegisterAsync(streamChannel);
+                Task registration = ctx.Channel().EventLoop().RegisterAsync(streamChannel);
                 if (!registration.IsCompleted || registration.IsFaulted)
                 {
                     _ = registration.ContinueWith(static (t, state) =>
@@ -164,7 +164,7 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
 
     protected override bool IsCompatible(IEventLoop eventLoop)
     {
-        return ReferenceEquals(Parent.EventLoop, eventLoop);
+        return ReferenceEquals(Parent().EventLoop(), eventLoop);
     }
 
     internal bool IsServer => server;
@@ -208,9 +208,15 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
     }
 
     // Override so we never cache as the connection addresses are only known once the connection is established.
-    public override EndPoint LocalAddress => LocalAddress0();
+    public override EndPoint LocalAddress()
+    {
+        return LocalAddress0();
+    }
 
-    public override EndPoint RemoteAddress => RemoteAddress0();
+    public override EndPoint RemoteAddress()
+    {
+        return RemoteAddress0();
+    }
 
     protected override EndPoint LocalAddress0()
     {
@@ -342,10 +348,10 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
 
         if (handler != null)
         {
-            streamChannel.Pipeline.AddLast(handler);
+            streamChannel.Pipeline().AddLast(handler);
         }
 
-        Task registration = EventLoop.RegisterAsync(streamChannel);
+        Task registration = EventLoop().RegisterAsync(streamChannel);
         if (registration.IsCompleted)
         {
             StreamRegistered(registration, streamChannel, streamId, promise);
@@ -436,7 +442,7 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
                     closeError = error;
                 }
 
-                Notify(Pipeline.CloseAsync(cancellationToken), promise);
+                Notify(Pipeline().CloseAsync(cancellationToken), promise);
             });
         }
         catch (Exception e)
@@ -478,14 +484,14 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
             connectPromise = promise;
 
             // Schedule connect timeout.
-            int connectTimeoutMillis = Config.GetConnectTimeoutMillis();
+            int connectTimeoutMillis = Config().GetConnectTimeoutMillis();
             if (connectTimeoutMillis > 0)
             {
                 CancellationTokenSource timeout = new CancellationTokenSource();
                 connectTimeoutFuture = timeout;
                 EndPoint local = this.local;
                 EndPoint remote = this.remote;
-                _ = EventLoop.ScheduleAsync(() =>
+                _ = EventLoop().ScheduleAsync(() =>
                 {
                     TaskCompletionSource pending = connectPromise;
                     if (pending != null && !pending.Task.IsCompleted
@@ -518,7 +524,7 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
 
             try
             {
-                parentConnect = Parent.ConnectAsync(new MsQuicChannelAddress(this));
+                parentConnect = Parent().ConnectAsync(new MsQuicChannelAddress(this));
             }
             catch (Exception e)
             {
@@ -635,7 +641,7 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
         SetActive(true);
 
         bool promiseSet = promise.TrySetResult();
-        Pipeline.FireChannelActive();
+        Pipeline().FireChannelActive();
         NotifyAboutHandshakeCompletionIfNeeded(null);
         NotifyStreamLimitChangedIfNeeded();
         StartAcceptLoop(conn);
@@ -683,7 +689,7 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
         }
 
         handshakeCompletionNotified = true;
-        Pipeline.FireUserEventTriggered(cause == null
+        Pipeline().FireUserEventTriggered(cause == null
                 ? SslHandshakeCompletionEvent.SUCCESS
                 : new SslHandshakeCompletionEvent(cause));
     }
@@ -729,7 +735,7 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
     // without firing any events (closeForcibly()).
     internal void ForceClose()
     {
-        if (IsRegistered)
+        if (IsRegistered())
         {
             ExecuteOnLoop(() => _ = Close());
         }
@@ -753,7 +759,7 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
 
         streamCapacityKnown = true;
 
-        if (state == ChannelState.ACTIVE && IsRegistered)
+        if (state == ChannelState.ACTIVE && IsRegistered())
         {
             TryExecute(NotifyStreamLimitChangedIfNeeded);
         }
@@ -773,7 +779,7 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
         }
 
         notifiedStreamCapacityChanges = changes;
-        Pipeline.FireUserEventTriggered(QuicStreamLimitChangedEvent.INSTANCE);
+        Pipeline().FireUserEventTriggered(QuicStreamLimitChangedEvent.INSTANCE);
     }
 
     private void StartAcceptLoop(QuicConnection conn)
@@ -840,15 +846,15 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
         while (acceptedStreams.Count != 0 && state != ChannelState.CLOSED)
         {
             readPending = false;
-            Pipeline.FireChannelRead(acceptedStreams.Dequeue());
+            Pipeline().FireChannelRead(acceptedStreams.Dequeue());
         }
 
-        Pipeline.FireChannelReadComplete();
+        Pipeline().FireChannelReadComplete();
     }
 
     protected override void BeginRead()
     {
-        if (!IsOpen)
+        if (!IsOpen())
         {
             return;
         }
@@ -895,9 +901,9 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
                 ? new QuicConnectionCloseEvent(true, (int) applicationError, EmptyArrays.EMPTY_BYTES)
                 : new QuicConnectionCloseEvent(false, (int) (quic.TransportErrorCode ?? 0), EmptyArrays.EMPTY_BYTES);
 
-        if (IsRegistered)
+        if (IsRegistered())
         {
-            Pipeline.FireUserEventTriggered(connectionCloseEvent);
+            Pipeline().FireUserEventTriggered(connectionCloseEvent);
         }
     }
 
@@ -1013,14 +1019,14 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
 
     protected override void HandleWriteError(Exception t)
     {
-        OutboundBuffer.Remove(t);
+        OutboundBuffer().Remove(t);
     }
 
     private bool TryExecute(Action action)
     {
         try
         {
-            EventLoop.Execute(action);
+            EventLoop().Execute(action);
             return true;
         }
         catch (RejectedExecutionException)

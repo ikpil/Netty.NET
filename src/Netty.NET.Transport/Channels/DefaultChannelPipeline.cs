@@ -91,7 +91,7 @@ public class DefaultChannelPipeline : IChannelPipeline
         IMessageSizeEstimator.IHandle handle = Volatile.Read(ref _estimatorHandle);
         if (handle == null)
         {
-            handle = _channel.Config.GetMessageSizeEstimator().NewHandle();
+            handle = _channel.Config().GetMessageSizeEstimator().NewHandle();
             IMessageSizeEstimator.IHandle witness = Interlocked.CompareExchange(ref _estimatorHandle, handle, null);
             if (witness != null)
             {
@@ -121,7 +121,7 @@ public class DefaultChannelPipeline : IChannelPipeline
         {
             return null;
         }
-        if (_channel.Config.TryGetOption(ChannelOption.SINGLE_EVENTEXECUTOR_PER_GROUP, out bool pinEventExecutor) &&
+        if (_channel.Config().TryGetOption(ChannelOption.SINGLE_EVENTEXECUTOR_PER_GROUP, out bool pinEventExecutor) &&
             !pinEventExecutor)
         {
             return group.Next();
@@ -146,7 +146,10 @@ public class DefaultChannelPipeline : IChannelPipeline
         return childExecutor;
     }
 
-    public IChannel Channel => _channel;
+    public IChannel Channel()
+    {
+        return _channel;
+    }
 
     public IChannelPipeline AddFirst(string name, IChannelHandler handler)
     {
@@ -204,7 +207,7 @@ public class DefaultChannelPipeline : IChannelPipeline
                 return this;
             }
 
-            IEventExecutor executor = newCtx.Executor;
+            IEventExecutor executor = newCtx.Executor();
             if (!executor.InEventLoop())
             {
                 CallHandlerAddedInEventLoop(newCtx, executor);
@@ -380,12 +383,12 @@ public class DefaultChannelPipeline : IChannelPipeline
 
     public IChannelHandler Remove(string name)
     {
-        return Remove(GetContextOrDie(name)).Handler;
+        return Remove(GetContextOrDie(name)).Handler();
     }
 
     public T Remove<T>() where T : class, IChannelHandler
     {
-        return (T)Remove(GetContextOrDie(typeof(T))).Handler;
+        return (T)Remove(GetContextOrDie(typeof(T))).Handler();
     }
 
     public IChannelHandler RemoveIfExists(string name)
@@ -410,7 +413,7 @@ public class DefaultChannelPipeline : IChannelPipeline
             return null;
         }
 
-        return ctx.Handler;
+        return ctx.Handler();
     }
 
     private AbstractChannelHandlerContext Remove(AbstractChannelHandlerContext ctx)
@@ -418,7 +421,7 @@ public class DefaultChannelPipeline : IChannelPipeline
         if (!TryRemove(ctx))
         {
             // The context was removed or replaced concurrently after it was looked up.
-            throw new KeyNotFoundException(ctx.Name);
+            throw new KeyNotFoundException(ctx.Name());
         }
 
         return ctx;
@@ -450,7 +453,7 @@ public class DefaultChannelPipeline : IChannelPipeline
                 return true;
             }
 
-            IEventExecutor executor = ctx.Executor;
+            IEventExecutor executor = ctx.Executor();
             if (!executor.InEventLoop())
             {
                 executor.Execute(() => CallHandlerRemoved0(ctx));
@@ -503,7 +506,7 @@ public class DefaultChannelPipeline : IChannelPipeline
             throw new InvalidOperationException();
         }
 
-        return Remove(Head.Next).Handler;
+        return Remove(Head.Next).Handler();
     }
 
     public IChannelHandler RemoveLast()
@@ -513,7 +516,7 @@ public class DefaultChannelPipeline : IChannelPipeline
             throw new InvalidOperationException();
         }
 
-        return Remove(Tail.Prev).Handler;
+        return Remove(Tail.Prev).Handler();
     }
 
     public IChannelPipeline Replace(IChannelHandler oldHandler, string newName, IChannelHandler newHandler)
@@ -546,7 +549,7 @@ public class DefaultChannelPipeline : IChannelPipeline
             if (!IsLinked(ctx))
             {
                 // The context was removed or replaced concurrently after it was looked up.
-                throw new KeyNotFoundException(ctx.Name);
+                throw new KeyNotFoundException(ctx.Name());
             }
 
             CheckMultiplicity(newHandler);
@@ -557,7 +560,7 @@ public class DefaultChannelPipeline : IChannelPipeline
             }
             else
             {
-                bool sameName = ctx.Name.Equals(newName);
+                bool sameName = ctx.Name().Equals(newName);
                 if (!sameName)
                 {
                     CheckDuplicateName(newName);
@@ -576,10 +579,10 @@ public class DefaultChannelPipeline : IChannelPipeline
             {
                 CallHandlerCallbackLater(newCtx, true);
                 CallHandlerCallbackLater(ctx, false);
-                return ctx.Handler;
+                return ctx.Handler();
             }
 
-            IEventExecutor executor = ctx.Executor;
+            IEventExecutor executor = ctx.Executor();
             if (!executor.InEventLoop())
             {
                 executor.Execute(() =>
@@ -590,7 +593,7 @@ public class DefaultChannelPipeline : IChannelPipeline
                     CallHandlerAdded0(newCtx);
                     CallHandlerRemoved0(ctx);
                 });
-                return ctx.Handler;
+                return ctx.Handler();
             }
         }
 
@@ -599,7 +602,7 @@ public class DefaultChannelPipeline : IChannelPipeline
         // event handlers must be called after handlerAdded().
         CallHandlerAdded0(newCtx);
         CallHandlerRemoved0(ctx);
-        return ctx.Handler;
+        return ctx.Handler();
     }
 
     private static void Replace0(AbstractChannelHandlerContext oldCtx, AbstractChannelHandlerContext newCtx)
@@ -625,7 +628,7 @@ public class DefaultChannelPipeline : IChannelPipeline
     {
         if (handler is ChannelHandlerAdapter h)
         {
-            if (!h.IsSharable && h.added)
+            if (!h.IsSharable() && h.added)
             {
                 throw new ChannelPipelineException(
                         h.GetType().FullName +
@@ -661,20 +664,20 @@ public class DefaultChannelPipeline : IChannelPipeline
             {
                 if (logger.IsWarnEnabled())
                 {
-                    logger.Warn("Failed to remove a handler: " + ctx.Name, t2);
+                    logger.Warn("Failed to remove a handler: " + ctx.Name(), t2);
                 }
             }
 
             if (removed)
             {
                 FireExceptionCaught(new ChannelPipelineException(
-                        ctx.Handler.GetType().FullName +
+                        ctx.Handler().GetType().FullName +
                         ".handlerAdded() has thrown an exception; removed.", t));
             }
             else
             {
                 FireExceptionCaught(new ChannelPipelineException(
-                        ctx.Handler.GetType().FullName +
+                        ctx.Handler().GetType().FullName +
                         ".handlerAdded() has thrown an exception; also failed to remove.", t));
             }
         }
@@ -690,13 +693,13 @@ public class DefaultChannelPipeline : IChannelPipeline
         catch (Exception t)
         {
             FireExceptionCaught(new ChannelPipelineException(
-                    ctx.Handler.GetType().FullName + ".handlerRemoved() has thrown an exception.", t));
+                    ctx.Handler().GetType().FullName + ".handlerRemoved() has thrown an exception.", t));
         }
     }
 
     internal void InvokeHandlerAddedIfNeeded()
     {
-        Debug.Assert(_channel.EventLoop.InEventLoop());
+        Debug.Assert(_channel.EventLoop().InEventLoop());
 
         if (_firstRegistration)
         {
@@ -707,60 +710,48 @@ public class DefaultChannelPipeline : IChannelPipeline
         }
     }
 
-    public IChannelHandler First
+    public IChannelHandler First()
     {
-        get
+        IChannelHandlerContext first = FirstContext();
+        if (first == null)
         {
-            IChannelHandlerContext first = FirstContext;
-            if (first == null)
-            {
-                return null;
-            }
-
-            return first.Handler;
+            return null;
         }
+
+        return first.Handler();
     }
 
-    public IChannelHandlerContext FirstContext
+    public IChannelHandlerContext FirstContext()
     {
-        get
+        AbstractChannelHandlerContext first = Head.Next;
+        if (first == Tail)
         {
-            AbstractChannelHandlerContext first = Head.Next;
-            if (first == Tail)
-            {
-                return null;
-            }
-
-            return Head.Next;
+            return null;
         }
+
+        return Head.Next;
     }
 
-    public IChannelHandler Last
+    public IChannelHandler Last()
     {
-        get
+        AbstractChannelHandlerContext last = Tail.Prev;
+        if (last == Head)
         {
-            AbstractChannelHandlerContext last = Tail.Prev;
-            if (last == Head)
-            {
-                return null;
-            }
-
-            return last.Handler;
+            return null;
         }
+
+        return last.Handler();
     }
 
-    public IChannelHandlerContext LastContext
+    public IChannelHandlerContext LastContext()
     {
-        get
+        AbstractChannelHandlerContext last = Tail.Prev;
+        if (last == Head)
         {
-            AbstractChannelHandlerContext last = Tail.Prev;
-            if (last == Head)
-            {
-                return null;
-            }
-
-            return last;
+            return null;
         }
+
+        return last;
     }
 
     public IChannelHandler Get(string name)
@@ -772,7 +763,7 @@ public class DefaultChannelPipeline : IChannelPipeline
         }
         else
         {
-            return ctx.Handler;
+            return ctx.Handler();
         }
     }
 
@@ -785,7 +776,7 @@ public class DefaultChannelPipeline : IChannelPipeline
         }
         else
         {
-            return (T)ctx.Handler;
+            return (T)ctx.Handler();
         }
     }
 
@@ -808,7 +799,7 @@ public class DefaultChannelPipeline : IChannelPipeline
                 return null;
             }
 
-            if (ctx.Handler == handler)
+            if (ctx.Handler() == handler)
             {
                 return ctx;
             }
@@ -829,7 +820,7 @@ public class DefaultChannelPipeline : IChannelPipeline
             {
                 return null;
             }
-            if (handlerType.IsAssignableFrom(ctx.Handler.GetType()))
+            if (handlerType.IsAssignableFrom(ctx.Handler().GetType()))
             {
                 return ctx;
             }
@@ -850,7 +841,7 @@ public class DefaultChannelPipeline : IChannelPipeline
                 return list;
             }
 
-            list.Add(ctx.Name);
+            list.Add(ctx.Name());
             ctx = ctx.Next;
         }
     }
@@ -867,7 +858,7 @@ public class DefaultChannelPipeline : IChannelPipeline
                 return map;
             }
 
-            map[ctx.Name] = ctx.Handler;
+            map[ctx.Name()] = ctx.Handler();
             ctx = ctx.Next;
         }
     }
@@ -900,9 +891,9 @@ public class DefaultChannelPipeline : IChannelPipeline
             }
 
             buf.Append('(')
-               .Append(ctx.Name)
+               .Append(ctx.Name())
                .Append(" = ")
-               .Append(ctx.Handler.GetType().FullName)
+               .Append(ctx.Handler().GetType().FullName)
                .Append(')');
 
             ctx = ctx.Next;
@@ -921,7 +912,7 @@ public class DefaultChannelPipeline : IChannelPipeline
 
     public IChannelInboundInvoker FireChannelRegistered()
     {
-        if (Head.Executor.InEventLoop())
+        if (Head.Executor().InEventLoop())
         {
             if (Head.InvokeHandler())
             {
@@ -934,7 +925,7 @@ public class DefaultChannelPipeline : IChannelPipeline
         }
         else
         {
-            Head.Executor.Execute(() => FireChannelRegistered());
+            Head.Executor().Execute(() => FireChannelRegistered());
         }
 
         return this;
@@ -942,7 +933,7 @@ public class DefaultChannelPipeline : IChannelPipeline
 
     public IChannelInboundInvoker FireChannelUnregistered()
     {
-        if (Head.Executor.InEventLoop())
+        if (Head.Executor().InEventLoop())
         {
             if (Head.InvokeHandler())
             {
@@ -955,7 +946,7 @@ public class DefaultChannelPipeline : IChannelPipeline
         }
         else
         {
-            Head.Executor.Execute(() => FireChannelUnregistered());
+            Head.Executor().Execute(() => FireChannelUnregistered());
         }
 
         return this;
@@ -994,7 +985,7 @@ public class DefaultChannelPipeline : IChannelPipeline
                 break;
             }
 
-            IEventExecutor executor = ctx.Executor;
+            IEventExecutor executor = ctx.Executor();
             if (!inEventLoop && !executor.InEventLoop(currentThread))
             {
                 AbstractChannelHandlerContext finalCtx = ctx;
@@ -1019,7 +1010,7 @@ public class DefaultChannelPipeline : IChannelPipeline
                 break;
             }
 
-            IEventExecutor executor = ctx.Executor;
+            IEventExecutor executor = ctx.Executor();
             if (inEventLoop || executor.InEventLoop(currentThread))
             {
                 // Skip a context that a handlerRemoved(...) callback already removed or replaced.
@@ -1042,7 +1033,7 @@ public class DefaultChannelPipeline : IChannelPipeline
 
     public IChannelInboundInvoker FireChannelActive()
     {
-        if (Head.Executor.InEventLoop())
+        if (Head.Executor().InEventLoop())
         {
             if (Head.InvokeHandler())
             {
@@ -1055,7 +1046,7 @@ public class DefaultChannelPipeline : IChannelPipeline
         }
         else
         {
-            Head.Executor.Execute(() => FireChannelActive());
+            Head.Executor().Execute(() => FireChannelActive());
         }
 
         return this;
@@ -1063,7 +1054,7 @@ public class DefaultChannelPipeline : IChannelPipeline
 
     public IChannelInboundInvoker FireChannelInactive()
     {
-        if (Head.Executor.InEventLoop())
+        if (Head.Executor().InEventLoop())
         {
             if (Head.InvokeHandler())
             {
@@ -1076,7 +1067,7 @@ public class DefaultChannelPipeline : IChannelPipeline
         }
         else
         {
-            Head.Executor.Execute(() => FireChannelInactive());
+            Head.Executor().Execute(() => FireChannelInactive());
         }
 
         return this;
@@ -1084,7 +1075,7 @@ public class DefaultChannelPipeline : IChannelPipeline
 
     public IChannelInboundInvoker FireExceptionCaught(Exception cause)
     {
-        if (Head.Executor.InEventLoop())
+        if (Head.Executor().InEventLoop())
         {
             if (Head.InvokeHandler())
             {
@@ -1097,7 +1088,7 @@ public class DefaultChannelPipeline : IChannelPipeline
         }
         else
         {
-            Head.Executor.Execute(() => FireExceptionCaught(cause));
+            Head.Executor().Execute(() => FireExceptionCaught(cause));
         }
 
         return this;
@@ -1105,7 +1096,7 @@ public class DefaultChannelPipeline : IChannelPipeline
 
     public IChannelInboundInvoker FireUserEventTriggered(object @event)
     {
-        if (Head.Executor.InEventLoop())
+        if (Head.Executor().InEventLoop())
         {
             if (Head.InvokeHandler())
             {
@@ -1118,7 +1109,7 @@ public class DefaultChannelPipeline : IChannelPipeline
         }
         else
         {
-            Head.Executor.Execute(() => FireUserEventTriggered(@event));
+            Head.Executor().Execute(() => FireUserEventTriggered(@event));
         }
 
         return this;
@@ -1126,7 +1117,7 @@ public class DefaultChannelPipeline : IChannelPipeline
 
     public IChannelInboundInvoker FireChannelRead(object msg)
     {
-        if (Head.Executor.InEventLoop())
+        if (Head.Executor().InEventLoop())
         {
             if (Head.InvokeHandler())
             {
@@ -1139,7 +1130,7 @@ public class DefaultChannelPipeline : IChannelPipeline
         }
         else
         {
-            Head.Executor.Execute(() => FireChannelRead(msg));
+            Head.Executor().Execute(() => FireChannelRead(msg));
         }
 
         return this;
@@ -1147,7 +1138,7 @@ public class DefaultChannelPipeline : IChannelPipeline
 
     public IChannelInboundInvoker FireChannelReadComplete()
     {
-        if (Head.Executor.InEventLoop())
+        if (Head.Executor().InEventLoop())
         {
             if (Head.InvokeHandler())
             {
@@ -1160,7 +1151,7 @@ public class DefaultChannelPipeline : IChannelPipeline
         }
         else
         {
-            Head.Executor.Execute(() => FireChannelReadComplete());
+            Head.Executor().Execute(() => FireChannelReadComplete());
         }
 
         return this;
@@ -1168,7 +1159,7 @@ public class DefaultChannelPipeline : IChannelPipeline
 
     public IChannelInboundInvoker FireChannelWritabilityChanged()
     {
-        if (Head.Executor.InEventLoop())
+        if (Head.Executor().InEventLoop())
         {
             if (Head.InvokeHandler())
             {
@@ -1181,7 +1172,7 @@ public class DefaultChannelPipeline : IChannelPipeline
         }
         else
         {
-            Head.Executor.Execute(() => FireChannelWritabilityChanged());
+            Head.Executor().Execute(() => FireChannelWritabilityChanged());
         }
 
         return this;
@@ -1248,7 +1239,7 @@ public class DefaultChannelPipeline : IChannelPipeline
 
         while (context != Tail)
         {
-            if (context.Name.Equals(name))
+            if (context.Name().Equals(name))
             {
                 return context;
             }
@@ -1420,7 +1411,7 @@ public class DefaultChannelPipeline : IChannelPipeline
         if (logger.IsDebugEnabled())
         {
             logger.Debug("Discarded message pipeline : {}. Channel : {}.",
-                         ctx.Pipeline.Names(), ctx.Channel);
+                         ctx.Pipeline().Names(), ctx.Channel());
         }
     }
 
@@ -1454,7 +1445,7 @@ public class DefaultChannelPipeline : IChannelPipeline
 
     protected internal virtual void IncrementPendingOutboundBytes(long size)
     {
-        ChannelOutboundBuffer buffer = _channel.OutboundBuffer;
+        ChannelOutboundBuffer buffer = _channel.OutboundBuffer();
         if (buffer != null && !buffer.IsClosed)
         {
             buffer.IncrementPendingOutboundBytes(size);
@@ -1463,7 +1454,7 @@ public class DefaultChannelPipeline : IChannelPipeline
 
     protected internal virtual void DecrementPendingOutboundBytes(long size)
     {
-        ChannelOutboundBuffer buffer = _channel.OutboundBuffer;
+        ChannelOutboundBuffer buffer = _channel.OutboundBuffer();
         if (buffer != null && !buffer.IsClosed)
         {
             buffer.DecrementPendingOutboundBytes(size);
@@ -1481,7 +1472,10 @@ public class DefaultChannelPipeline : IChannelPipeline
             SetAddComplete();
         }
 
-        public override IChannelHandler Handler => this;
+        public override IChannelHandler Handler()
+        {
+            return this;
+        }
 
         public void ChannelRegistered(IChannelHandlerContext ctx)
         {
@@ -1549,7 +1543,10 @@ public class DefaultChannelPipeline : IChannelPipeline
             SetAddComplete();
         }
 
-        public override IChannelHandler Handler => this;
+        public override IChannelHandler Handler()
+        {
+            return this;
+        }
 
         public void HandlerAdded(IChannelHandlerContext ctx)
         {
@@ -1623,7 +1620,7 @@ public class DefaultChannelPipeline : IChannelPipeline
             // Remove all handlers sequentially if channel is closed and unregistered.
             // AbstractChannel marks itself closed before an offloaded native close completes; that close destroys the
             // pipeline when it finishes, while the source's isOpen() still reports the open socket here.
-            if (!_channel.IsOpen && !_channel.ClosePending)
+            if (!_channel.IsOpen() && !_channel.ClosePending)
             {
                 _pipeline.Destroy();
             }
@@ -1655,7 +1652,7 @@ public class DefaultChannelPipeline : IChannelPipeline
 
         private void ReadIfIsAutoRead()
         {
-            if (_channel.Config.IsAutoRead())
+            if (_channel.Config().IsAutoRead())
             {
                 _channel.Read();
             }
@@ -1703,7 +1700,7 @@ public class DefaultChannelPipeline : IChannelPipeline
 
         internal override void Execute()
         {
-            IEventExecutor executor = ctx.Executor;
+            IEventExecutor executor = ctx.Executor();
             if (executor.InEventLoop())
             {
                 _pipeline.CallHandlerAdded0(ctx);
@@ -1720,7 +1717,7 @@ public class DefaultChannelPipeline : IChannelPipeline
                     {
                         logger.Warn(
                                 "Can't invoke handlerAdded() as the EventExecutor {} rejected it, removing handler {}.",
-                                executor, ctx.Name, e);
+                                executor, ctx.Name(), e);
                     }
 
                     _pipeline.AtomicRemoveFromHandlerList(ctx);
@@ -1746,7 +1743,7 @@ public class DefaultChannelPipeline : IChannelPipeline
 
         internal override void Execute()
         {
-            IEventExecutor executor = ctx.Executor;
+            IEventExecutor executor = ctx.Executor();
             if (executor.InEventLoop())
             {
                 _pipeline.CallHandlerRemoved0(ctx);
@@ -1763,7 +1760,7 @@ public class DefaultChannelPipeline : IChannelPipeline
                     {
                         logger.Warn(
                                 "Can't invoke handlerRemoved() as the EventExecutor {} rejected it," +
-                                        " removing handler {}.", executor, ctx.Name, e);
+                                        " removing handler {}.", executor, ctx.Name(), e);
                     }
 
                     // remove0(...) was call before so just call AbstractChannelHandlerContext.setRemoved().

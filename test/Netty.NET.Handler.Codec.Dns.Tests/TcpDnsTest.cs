@@ -66,7 +66,7 @@ public class TcpDnsTest
         ReferenceCountUtil.Release(decoded);
 
         // Make sure the ByteBuf is released by TcpDnsQueryDecoder
-        Assert.True(encoded.RefCnt == 0);
+        Assert.True(encoded.RefCnt() == 0);
 
         Assert.False(encoder.Finish());
         Assert.False(decoder.Finish());
@@ -89,7 +89,7 @@ public class TcpDnsTest
         IDnsRawRecord record = new DefaultDnsRawRecord(question.Name(),
                 DnsRecordType.A, TTL, Unpooled.WrappedBuffer(QUERY_RESULT));
         Assert.Equal<IDnsRecord>(record, readResponse.RecordAt<IDnsRecord>(DnsSection.ANSWER));
-        Assert.Equal(record.Content, readResponse.RecordAt<IDnsRawRecord>(DnsSection.ANSWER).Content);
+        Assert.Equal(record.Content(), readResponse.RecordAt<IDnsRawRecord>(DnsSection.ANSWER).Content());
         ReferenceCountUtil.Release(readResponse);
         ReferenceCountUtil.Release(record);
         query.Release();

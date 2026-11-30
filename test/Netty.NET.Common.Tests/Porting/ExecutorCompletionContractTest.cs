@@ -52,7 +52,12 @@ public class ExecutorCompletionContractTest
             LastWork = work;
             _queue.Enqueue(work);
         }
-        public override Task TerminationFuture => Task.CompletedTask;
+
+        public override Task TerminationFuture()
+        {
+            return Task.CompletedTask;
+        }
+
         public override Task ShutdownGracefullyAsync(TimeSpan quietPeriod, TimeSpan timeout)
         {
             return Task.CompletedTask;
@@ -544,8 +549,8 @@ public class ExecutorCompletionContractTest
         try
         {
             Assert.Equal(1, executor.PendingTaskCount);
-            Assert.Same(executor.TerminationFuture, executor.StopAsync());
-            Assert.Same(executor.TerminationFuture, executor.StopAsync());
+            Assert.Same(executor.TerminationFuture(), executor.StopAsync());
+            Assert.Same(executor.TerminationFuture(), executor.StopAsync());
             await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
                 await registration.NotificationCompleted.WaitAsync(TimeSpan.FromSeconds(5)));
             Assert.Equal(0, calls);

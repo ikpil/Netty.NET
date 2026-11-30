@@ -90,7 +90,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         ArgumentNullException.ThrowIfNull(buffers);
 
         int readableBytes = 0;
-        int capacity = Capacity;
+        int capacity = Capacity();
 
         for (int i = offset; i < buffers.Length; ++i)
         {
@@ -100,10 +100,10 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
                 break;
             }
 
-            int length = buffer.ReadableBytes;
+            int length = buffer.ReadableBytes();
             // Check if we would overflow.
             // See https://github.com/netty/netty/issues/10194
-            if (length < 0 || length > MaxCapacity - capacity - readableBytes)
+            if (length < 0 || length > MaxCapacity() - capacity - readableBytes)
             {
                 throw new ArgumentOutOfRangeException(nameof(buffers));
             }
@@ -153,7 +153,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
             // only need to do this here for components after the added ones
             if (increaseWriterIndex && addedBytes != 0)
             {
-                WriterIndex += addedBytes;
+                WriterIndex(WriterIndex() + addedBytes);
             }
         }
 
@@ -187,7 +187,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         }
 
         ConsolidateIfNeeded();
-        WriterIndex = Capacity;
+        WriterIndex(Capacity());
         return this;
     }
 
@@ -206,7 +206,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         }
 
         ConsolidateIfNeeded();
-        WriterIndex = Capacity;
+        WriterIndex(Capacity());
         return this;
     }
 
@@ -328,7 +328,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         }
         EnsureAccessible();
 
-        int readerIndex = buffer.ReaderIndex, writerIndex = buffer.WriterIndex;
+        int readerIndex = buffer.ReaderIndex(), writerIndex = buffer.WriterIndex();
 
         if (readerIndex == writerIndex)
         {
@@ -346,12 +346,12 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         source.CheckIndex(readerIndex, writerIndex - readerIndex);
 
         int length = writerIndex - readerIndex;
-        if (length > MaxCapacity - Capacity)
+        if (length > MaxCapacity() - Capacity())
         {
             throw new ArgumentOutOfRangeException(nameof(buffer));
         }
 
-        int countBefore = _components.Count, writerBefore = WriterIndex;
+        int countBefore = _components.Count, writerBefore = WriterIndex();
         int first = source.FindComponentIndex(readerIndex);
         var additions = new List<ComponentEntry>(source._components.Count - first);
         bool committed = false;
@@ -385,7 +385,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
 
             if (increaseWriterIndex)
             {
-                WriterIndex = writerBefore + length;
+                WriterIndex(writerBefore + length);
             }
 
             ConsolidateIfNeeded();
@@ -405,7 +405,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
 
                 if (increaseWriterIndex)
                 {
-                    WriterIndex = writerBefore;
+                    WriterIndex(writerBefore);
                 }
 
                 foreach (ComponentEntry addition in additions)
@@ -427,7 +427,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
     {
         // Consolidate if the number of components will exceed the allowed maximum by the current
         // operation.
-        if (_components.Count > MaxNumComponents)
+        if (_components.Count > MaxNumComponents())
         {
             ConsolidateCore(0, _components.Count);
         }
@@ -577,7 +577,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
             ArgumentOutOfRangeException.ThrowIfGreaterThan(offset, buffers.Length);
 
             AddComponentsCore(0, buffers, offset, false);
-            SetIndex(0, Capacity);
+            SetIndex(0, Capacity());
         }
         catch
         {
@@ -596,7 +596,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         try
         {
             AddComponentsCore(0, buffers, false);
-            SetIndex(0, Capacity);
+            SetIndex(0, Capacity());
         }
         catch
         {
@@ -624,6 +624,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
     private int _deallocatedComponentCount;
     private readonly bool _direct;
     private readonly IByteBufAllocator _bufferAllocator;
+    private readonly int _maxNumComponents;
     public override IByteBufAllocator Alloc()
     {
         return _bufferAllocator;
@@ -632,7 +633,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
     public override string ToString()
     {
         string result = base.ToString();
-        int count = RefCnt == 0 ? _deallocatedComponentCount : NumComponents;
+        int count = RefCnt() == 0 ? _deallocatedComponentCount : NumComponents();
         return FormattableString.Invariant($"{result[..^1]}, components={count})");
     }
 
@@ -651,7 +652,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
             throw new ArgumentOutOfRangeException(nameof(maxNumComponents));
         }
 
-        MaxNumComponents = maxNumComponents;
+        _maxNumComponents = maxNumComponents;
         _components = new();
         _direct = direct;
         _bufferAllocator = allocator;
@@ -664,36 +665,41 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         _components = wrapped._components;
         _direct = wrapped._direct;
         _bufferAllocator = wrapped.Alloc();
-        MaxNumComponents = wrapped.MaxNumComponents;
+        _maxNumComponents = wrapped.MaxNumComponents();
     }
 
     /**
      * Return the current number of {@link ByteBuf}'s that are composed in this instance
      */
-    public int NumComponents => _components.Count;
+    public int NumComponents()
+    {
+        return _components.Count;
+    }
+
     /**
      * Return the max number of {@link ByteBuf}'s that are composed in this instance
      */
-    public int MaxNumComponents { get; }
-    public override bool IsDirect
+    public int MaxNumComponents()
     {
-        get
+        return _maxNumComponents;
+    }
+
+    public override bool IsDirect()
+    {
+        if (_components.Count == 0)
         {
-            if (_components.Count == 0)
+            return false;
+        }
+
+        for (int i = 0; i < _components.Count; ++i)
+        {
+            if (!_components[i].Source.IsDirect())
             {
                 return false;
             }
-
-            for (int i = 0; i < _components.Count; ++i)
-            {
-                if (!_components[i].Source.IsDirect)
-                {
-                    return false;
-                }
-            }
-
-            return true;
         }
+
+        return true;
     }
 
     /**
@@ -767,12 +773,12 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         {
             CheckComponentRange(componentIndex, 0);
 
-            int length = buffer.ReadableBytes;
-            buffer.TryGetReadOnlyMemory(buffer.ReaderIndex, length, out _);
+            int length = buffer.ReadableBytes();
+            buffer.TryGetReadOnlyMemory(buffer.ReaderIndex(), length, out _);
             // No need to consolidate - just add a component to the list.
             // Check if we would overflow.
             // See https://github.com/netty/netty/issues/10194
-            if (length > MaxCapacity - Capacity)
+            if (length > MaxCapacity() - Capacity())
             {
                 throw new ArgumentOutOfRangeException(nameof(buffer));
             }
@@ -781,14 +787,14 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
             // unwrap if already sliced
             // We don't need to slice later to expose the internal component if the readable range
             // is already the entire buffer
-            var component = new ComponentEntry(buffer, buffer.ReaderIndex, length);
+            var component = new ComponentEntry(buffer, buffer.ReaderIndex(), length);
             _components.Insert(componentIndex, component);
             wasAdded = true;
             UpdateOffsets();
 
             if (increaseWriterIndex)
             {
-                WriterIndex += length;
+                WriterIndex(WriterIndex() + length);
             }
 
             return length;
@@ -974,59 +980,61 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         return result;
     }
 
-    public override int Capacity
+    public override int Capacity()
     {
-        get => _components.Count == 0 ? 0 : _components[^1].EndOffset;
-        set
+        return _components.Count == 0 ? 0 : _components[^1].EndOffset;
+    }
+
+    public override ByteBuf Capacity(int value)
+    {
+        CheckNewCapacity(value);
+
+        int oldCapacity = Capacity();
+        if (value == oldCapacity)
         {
-            CheckNewCapacity(value);
-
-            int oldCapacity = Capacity;
-            if (value == oldCapacity)
-            {
-                return;
-            }
-
-            if (value > oldCapacity)
-            {
-                int paddingLength = value - oldCapacity;
-                ByteBuf padding = AllocateBuffer(paddingLength);
-                padding.WriterIndex = paddingLength;
-                // FIXME: No need to create a padding buffer and consolidate.
-                // Just create a big single buffer and put the current content there.
-                // Netty uses addComponent0: public insertion overrides must not intercept padding ownership.
-                AddComponentCore(_components.Count, padding, false);
-                ConsolidateIfNeeded();
-                return;
-            }
-
-            int bytesToTrim = oldCapacity - value, keepCount = _components.Count;
-
-            for (int i = _components.Count - 1; i >= 0; --i)
-            {
-                ComponentEntry component = _components[i];
-                if (bytesToTrim < component.Length)
-                {
-                    // Trim the last component
-                    // Prepare the replacement slice before releasing tail buffers. A failed slice must leave the old
-                    // layout intact.
-                    component.Trim(0, component.Length - bytesToTrim);
-                    break;
-                }
-
-                bytesToTrim -= component.Length;
-                keepCount = i;
-            }
-
-            for (int i = _components.Count - 1; i >= keepCount; --i)
-            {
-                _components[i].Free();
-            }
-
-            _components.RemoveRange(keepCount, _components.Count - keepCount);
-            UpdateOffsets();
-            TrimIndicesToCapacity(value);
+            return this;
         }
+
+        if (value > oldCapacity)
+        {
+            int paddingLength = value - oldCapacity;
+            ByteBuf padding = AllocateBuffer(paddingLength);
+            padding.WriterIndex(paddingLength);
+            // FIXME: No need to create a padding buffer and consolidate.
+            // Just create a big single buffer and put the current content there.
+            // Netty uses addComponent0: public insertion overrides must not intercept padding ownership.
+            AddComponentCore(_components.Count, padding, false);
+            ConsolidateIfNeeded();
+            return this;
+        }
+
+        int bytesToTrim = oldCapacity - value, keepCount = _components.Count;
+
+        for (int i = _components.Count - 1; i >= 0; --i)
+        {
+            ComponentEntry component = _components[i];
+            if (bytesToTrim < component.Length)
+            {
+                // Trim the last component
+                // Prepare the replacement slice before releasing tail buffers. A failed slice must leave the old
+                // layout intact.
+                component.Trim(0, component.Length - bytesToTrim);
+                break;
+            }
+
+            bytesToTrim -= component.Length;
+            keepCount = i;
+        }
+
+        for (int i = _components.Count - 1; i >= keepCount; --i)
+        {
+            _components[i].Free();
+        }
+
+        _components.RemoveRange(keepCount, _components.Count - keepCount);
+        UpdateOffsets();
+        TrimIndicesToCapacity(value);
+        return this;
     }
 
     /**
@@ -1106,7 +1114,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
                 GetBufferComponents(index, result, 0, length);
             }
 
-            result.WriterIndex = length;
+            result.WriterIndex(length);
             return result;
         }
         catch
@@ -1123,14 +1131,14 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
     {
         EnsureAccessible();
 
-        int readerIndex = ReaderIndex;
+        int readerIndex = ReaderIndex();
         if (readerIndex == 0)
         {
             return this;
         }
 
         // Discard everything if (readerIndex = writerIndex = capacity).
-        if (readerIndex == WriterIndex && WriterIndex == Capacity)
+        if (readerIndex == WriterIndex() && WriterIndex() == Capacity())
         {
             RemoveComponentsCore(0, _components.Count);
             SetIndex(0, 0);
@@ -1148,7 +1156,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         int offset = _components[first].Offset;
         RemoveComponentsCore(0, first);
         // Update indexes and markers.
-        SetIndex(readerIndex - offset, WriterIndex - offset);
+        SetIndex(readerIndex - offset, WriterIndex() - offset);
         AdjustMarkers(offset);
         return this;
     }
@@ -1157,14 +1165,14 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
     {
         EnsureAccessible();
 
-        int readerIndex = ReaderIndex;
+        int readerIndex = ReaderIndex();
         if (readerIndex == 0)
         {
             return this;
         }
 
         // Discard everything if (readerIndex = writerIndex = capacity).
-        if (readerIndex == WriterIndex && WriterIndex == Capacity)
+        if (readerIndex == WriterIndex() && WriterIndex() == Capacity())
         {
             RemoveComponentsCore(0, _components.Count);
             SetIndex(0, 0);
@@ -1181,7 +1189,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         component.Trim(trimmedBytes, component.Length - trimmedBytes);
         RemoveComponentsCore(0, first);
         // Update indexes and markers.
-        SetIndex(0, WriterIndex - readerIndex);
+        SetIndex(0, WriterIndex() - readerIndex);
         AdjustMarkers(readerIndex);
         return this;
     }
@@ -1434,7 +1442,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
 
     private ByteBuf AllocateBuffer(int capacity)
     {
-        return _direct ? Alloc().DirectBuffer(capacity, MaxCapacity) : Alloc().HeapBuffer(capacity, MaxCapacity);
+        return _direct ? Alloc().DirectBuffer(capacity, MaxCapacity()) : Alloc().HeapBuffer(capacity, MaxCapacity());
     }
 
     private void CheckComponentRange(int index, int count)
@@ -1501,7 +1509,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
 
             // We don't need to slice later to expose the internal component if the readable range
             // is already the entire buffer
-            if (reuseWholeSource && sourceIndex == 0 && length == source.Capacity)
+            if (reuseWholeSource && sourceIndex == 0 && length == source.Capacity())
             {
                 _slice = source;
             }
@@ -1599,7 +1607,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         internal ComponentEnumerator(CompositeByteBuf buffer)
         {
             _buffer = buffer;
-            _size = buffer.NumComponents;
+            _size = buffer.NumComponents();
         }
 
         public ByteBuf Current => _current ?? throw new InvalidOperationException("The enumerator is not positioned on a component.");
@@ -1612,7 +1620,7 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
             {
                 return false;
             }
-            if (_size != _buffer.NumComponents)
+            if (_size != _buffer.NumComponents())
             {
                 throw new InvalidOperationException("The component count changed during enumeration.");
             }

@@ -64,7 +64,7 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
             Assert.Equal(expectedFailure?.GetType(), failure?.GetType());
             Assert.Equal(expectedResult, result);
             Assert.Equal(Snapshot(expected), Snapshot(origin));
-            Assert.Equal(expected.NumComponents, b.NumComponents);
+            Assert.Equal(expected.NumComponents(), b.NumComponents());
             Assert.Equal(op is 133 or 134 or 135 or 136 or 137 or 138 or 142 ? 0 : 1, tracker.Records);
             Assert.Equal(0, tracker.Closes);
 
@@ -77,8 +77,8 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
         {
             CleanupView(expectedView, op);
             CleanupView(view, op);
-            expected.Release(expected.RefCnt);
-            b.Release(origin.RefCnt);
+            expected.Release(expected.RefCnt());
+            b.Release(origin.RefCnt());
         }
 
         Assert.Equal(1, tracker.Closes);
@@ -146,7 +146,7 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
                 }
             case 131:
                 {
-                    cb.ReaderIndex=8;
+                    cb.ReaderIndex(8);
                     cb.DiscardReadComponents();
                     result="ok";
                     break;
@@ -157,7 +157,7 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
 
                     foreach(ByteBuf part in cb)
                     {
-                        s.Append(part.Capacity).Append(":").Append(ByteBufUtil.HexDump(part)).Append(";");
+                        s.Append(part.Capacity()).Append(":").Append(ByteBufUtil.HexDump(part)).Append(";");
                     }
 
                     result =s.ToString();
@@ -166,31 +166,31 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
             case 133:
                 {
                     ByteBuf part=cb.Component(0);
-                    result=part.Capacity+","+part.ReaderIndex+","+part.WriterIndex+","+ByteBufUtil.HexDump(part);
+                    result=part.Capacity()+","+part.ReaderIndex()+","+part.WriterIndex()+","+ByteBufUtil.HexDump(part);
                     break;
                 }
             case 134:
                 {
                     ByteBuf part=cb.ComponentSlice(0);
-                    result=part.Capacity+","+part.ReaderIndex+","+part.WriterIndex+","+ByteBufUtil.HexDump(part);
+                    result=part.Capacity()+","+part.ReaderIndex()+","+part.WriterIndex()+","+ByteBufUtil.HexDump(part);
                     break;
                 }
             case 135:
                 {
                     ByteBuf part=cb.InternalComponent(0);
-                    result=part.Capacity+","+part.ReaderIndex+","+part.WriterIndex+","+ByteBufUtil.HexDump(part);
+                    result=part.Capacity()+","+part.ReaderIndex()+","+part.WriterIndex()+","+ByteBufUtil.HexDump(part);
                     break;
                 }
             case 136:
                 {
                     ByteBuf part=cb.ComponentAtOffset(9);
-                    result=part.Capacity+","+part.ReaderIndex+","+part.WriterIndex+","+ByteBufUtil.HexDump(part);
+                    result=part.Capacity()+","+part.ReaderIndex()+","+part.WriterIndex()+","+ByteBufUtil.HexDump(part);
                     break;
                 }
             case 137:
                 {
                     ByteBuf part=cb.InternalComponentAtOffset(9);
-                    result=part.Capacity+","+part.ReaderIndex+","+part.WriterIndex+","+ByteBufUtil.HexDump(part);
+                    result=part.Capacity()+","+part.ReaderIndex()+","+part.WriterIndex()+","+ByteBufUtil.HexDump(part);
                     break;
                 }
             case 138:
@@ -216,7 +216,7 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
                     source.AddComponents(new ByteBuf[]{Unpooled.WrappedBuffer(new byte[]{90,91}),Unpooled.WrappedBuffer(new byte[]{92,93})},true);
                     var st=new Tracker(source);
                     cb.AddFlattenedComponents(new SimpleLeakAwareCompositeByteBuf(source,st),true);
-                    result=st.Closes+","+source.RefCnt;
+                    result=st.Closes+","+source.RefCnt();
                     break;
                 }
             case 141:
@@ -229,14 +229,14 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
                     }
                     catch(Exception)
                     {
-                        result="error,"+incoming.RefCnt;
+                        result="error,"+incoming.RefCnt();
                     }
 
                     break;
                 }
             case 142:
                 {
-                    result=cb.IsDirect?"true":"false";
+                    result=cb.IsDirect()?"true":"false";
                     break;
                 }
             case 143:
@@ -289,7 +289,7 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
                 }
             case 151:
                 {
-                    result=cb.IsReadOnly?"true":"false";
+                    result=cb.IsReadOnly()?"true":"false";
                     break;
                 }
         }
@@ -314,7 +314,7 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
         Assert.True(b.Release());
         Assert.Equal(1, outerTracker.Closes);
         Assert.Equal(1, innerTracker.Closes);
-        Assert.Equal(0, component.RefCnt);
+        Assert.Equal(0, component.RefCnt());
     }
 
     [Theory]
@@ -376,14 +376,14 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
 
         try
         {
-            _ = b.Capacity;
+            _ = b.Capacity();
             _ = b.Alloc();
-            _ = b.IsDirect;
-            _ = b.IsContiguous;
-            _ = b.NumComponents;
-            _ = b.MaxNumComponents;
-            _ = b.ReadableBytes;
-            _ = b.RefCnt;
+            _ = b.IsDirect();
+            _ = b.IsContiguous();
+            _ = b.NumComponents();
+            _ = b.MaxNumComponents();
+            _ = b.ReadableBytes();
+            _ = b.RefCnt();
             Assert.Equal(origin.GetHashCode(), b.GetHashCode());
             Assert.Equal(0, b.CompareTo(origin));
             Assert.True(b.Equals(origin));
@@ -393,7 +393,7 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
             _ = b.ToByteIndex(1);
             b.SetIndex(1, 6).MarkReaderIndex().MarkWriterIndex().Clear().ResetWriterIndex().ResetReaderIndex();
             Assert.Equal(0, tracker.Records);
-            Assert.False(b.IsReadOnly);
+            Assert.False(b.IsReadOnly());
             Assert.Equal(1, tracker.Records);
             object hint = new object();
             Assert.Same(b, b.Touch(hint));
@@ -440,7 +440,7 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
             var iterator = ((IEnumerable)b).GetEnumerator();
             Assert.True(iterator.MoveNext());
             Assert.Equal(2, tracker.Records);
-            Assert.Equal(1, origin.RefCnt);
+            Assert.Equal(1, origin.RefCnt());
             origin.AddComponent(Unpooled.Buffer(0));
             Assert.Throws<InvalidOperationException>(() => generic.MoveNext());
             Assert.Throws<InvalidOperationException>(() => iterator.MoveNext());
@@ -552,8 +552,8 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
             Assert.Equal(3, tracker.Records);
             Assert.Equal(8, b.WriteBytes(stream, 8));
             Assert.Equal(4, tracker.Records);
-            Assert.Equal(10, origin.ReaderIndex);
-            Assert.Equal(40, origin.WriterIndex);
+            Assert.Equal(10, origin.ReaderIndex());
+            Assert.Equal(40, origin.WriterIndex());
             Assert.Throws<ArgumentNullException>(() => b.GetBytes(3, (Stream)null, 8));
             Assert.Equal(5, tracker.Records);
         }
@@ -595,11 +595,11 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
 
             if (cancel)
             {
-                Assert.Equal(2, b.ReaderIndex);
+                Assert.Equal(2, b.ReaderIndex());
             }
             else
             {
-                Assert.Equal(10, b.ReaderIndex);
+                Assert.Equal(10, b.ReaderIndex());
             }
 
             if (cancel)
@@ -625,7 +625,7 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
             }
 
             Assert.Equal(4, tracker.Records);
-            Assert.Equal(cancel ? 32 : 40, b.WriterIndex);
+            Assert.Equal(cancel ? 32 : 40, b.WriterIndex());
         }
         finally
         {
@@ -671,8 +671,8 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
                 Assert.Equal(4, tracker.Records);
             }
 
-            Assert.Equal(10, origin.ReaderIndex);
-            Assert.Equal(40, origin.WriterIndex);
+            Assert.Equal(10, origin.ReaderIndex());
+            Assert.Equal(40, origin.WriterIndex());
         }
         finally
         {
@@ -699,7 +699,7 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
         public bool Close(ByteBuf b)
         {
             Assert.Same(expected, b);
-            Assert.Equal(0, b.RefCnt);
+            Assert.Equal(0, b.RefCnt());
             return ++Closes == 1;
         }
     }

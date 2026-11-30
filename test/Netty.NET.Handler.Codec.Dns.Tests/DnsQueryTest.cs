@@ -91,7 +91,7 @@ public class DnsQueryTest
             Assert.True(writeChannel.WriteOutbound(query));
 
             DatagramPacket packet = writeChannel.ReadOutbound<DatagramPacket>();
-            Assert.True(packet.Content.IsReadable());
+            Assert.True(packet.Content().IsReadable());
             Assert.True(readChannel.WriteInbound(packet));
 
             IDnsQuery decodedDnsQuery = readChannel.ReadInbound<IDnsQuery>();
@@ -143,7 +143,7 @@ public class DnsQueryTest
 
         Assert.True(writeChannel.WriteOutbound(query));
         DatagramPacket packet = writeChannel.ReadOutbound<DatagramPacket>();
-        Assert.Equal(expectedFlags, packet.Content.GetUnsignedShort(2));
+        Assert.Equal(expectedFlags, packet.Content().GetUnsignedShort(2));
 
         Assert.True(packet.Release());
         Assert.False(writeChannel.Finish());

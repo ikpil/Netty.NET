@@ -174,7 +174,7 @@ public sealed class BrotliDecompressor : IDecompressor
 
     private static int ReadBytes(ByteBuf @in, byte[] dest)
     {
-        int limit = Math.Min(@in.ReadableBytes, dest.Length);
+        int limit = Math.Min(@in.ReadableBytes(), dest.Length);
         @in.ReadBytes(dest.AsSpan(0, limit));
         return limit;
     }

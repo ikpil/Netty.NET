@@ -38,27 +38,42 @@ public sealed class PooledByteBufAllocatorMetric : IByteBufAllocatorMetric
     /**
      * Return the number of heap arenas.
      */
-    public int NumHeapArenas => HeapArenas.Count;
+    public int NumHeapArenas()
+    {
+        return HeapArenas().Count;
+    }
 
     /**
      * Return the number of direct arenas.
      */
-    public int NumDirectArenas => DirectArenas.Count;
+    public int NumDirectArenas()
+    {
+        return DirectArenas().Count;
+    }
 
     /**
      * Return a {@link List} of all heap {@link PoolArenaMetric}s that are provided by this pool.
      */
-    public IReadOnlyList<IPoolArenaMetric> HeapArenas => _allocator.HeapArenas;
+    public IReadOnlyList<IPoolArenaMetric> HeapArenas()
+    {
+        return _allocator.HeapArenas();
+    }
 
     /**
      * Return a {@link List} of all direct {@link PoolArenaMetric}s that are provided by this pool.
      */
-    public IReadOnlyList<IPoolArenaMetric> DirectArenas => _allocator.DirectArenas;
+    public IReadOnlyList<IPoolArenaMetric> DirectArenas()
+    {
+        return _allocator.DirectArenas();
+    }
 
     /**
      * Return the number of thread local caches used by this {@link PooledByteBufAllocator}.
      */
-    public int NumThreadLocalCaches => _allocator.NumThreadBindings;
+    public int NumThreadLocalCaches()
+    {
+        return _allocator.NumThreadBindings;
+    }
 
     /**
      * Return the size of the tiny cache.
@@ -66,27 +81,47 @@ public sealed class PooledByteBufAllocatorMetric : IByteBufAllocatorMetric
      * @deprecated Tiny caches have been merged into small caches.
      */
     [Obsolete("Tiny caches have been merged into small caches.")]
-    public int TinyCacheSize => 0;
+    public int TinyCacheSize()
+    {
+        return 0;
+    }
 
     /**
      * Return the size of the small cache.
      */
-    public int SmallCacheSize => _allocator.SmallCacheSize;
+    public int SmallCacheSize()
+    {
+        return _allocator.SmallCacheSize();
+    }
 
     /**
      * Return the size of the normal cache.
      */
-    public int NormalCacheSize => _allocator.NormalCacheSize;
+    public int NormalCacheSize()
+    {
+        return _allocator.NormalCacheSize();
+    }
 
     /**
      * Return the chunk size for an arena.
      */
-    public int ChunkSize => _allocator.ChunkSize;
+    public int ChunkSize()
+    {
+        return _allocator.ChunkSize();
+    }
 
-    public long UsedHeapMemory => _allocator.UsedHeapMemory;
-    public long UsedDirectMemory => _allocator.UsedDirectMemory;
+    public long UsedHeapMemory()
+    {
+        return _allocator.UsedHeapMemory();
+    }
+
+    public long UsedDirectMemory()
+    {
+        return _allocator.UsedDirectMemory();
+    }
+
     public override string ToString()
     {
-        return FormattableString.Invariant($"{StringUtil.SimpleClassName(this)}(usedHeapMemory: {UsedHeapMemory}; usedDirectMemory: {UsedDirectMemory}; numHeapArenas: {NumHeapArenas}; numDirectArenas: {NumDirectArenas}; smallCacheSize: {SmallCacheSize}; normalCacheSize: {NormalCacheSize}; numThreadLocalCaches: {NumThreadLocalCaches}; chunkSize: {ChunkSize})");
+        return FormattableString.Invariant($"{StringUtil.SimpleClassName(this)}(usedHeapMemory: {UsedHeapMemory()}; usedDirectMemory: {UsedDirectMemory()}; numHeapArenas: {NumHeapArenas()}; numDirectArenas: {NumDirectArenas()}; smallCacheSize: {SmallCacheSize()}; normalCacheSize: {NormalCacheSize()}; numThreadLocalCaches: {NumThreadLocalCaches()}; chunkSize: {ChunkSize()})");
     }
 }

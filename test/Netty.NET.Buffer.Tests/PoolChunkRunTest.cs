@@ -46,26 +46,26 @@ public class PoolChunkRunTest
     {
         PoolChunk chunk = Create();
         IPoolChunkMetric metric = chunk;
-        Assert.Equal(65536, metric.ChunkSize);
-        Assert.Equal(metric.ChunkSize, metric.FreeBytes);
-        Assert.Equal(0, metric.Usage);
-        long handle = chunk.AllocateRun(metric.ChunkSize);
+        Assert.Equal(65536, metric.ChunkSize());
+        Assert.Equal(metric.ChunkSize(), metric.FreeBytes());
+        Assert.Equal(0, metric.Usage());
+        long handle = chunk.AllocateRun(metric.ChunkSize());
         Assert.Equal((16L << 34) | (1L << 33), handle);
         Assert.True(PoolChunk.IsRun(handle));
         Assert.True(PoolChunk.IsUsed(handle));
         Assert.False(PoolChunk.IsSubpage(handle));
         Assert.Equal(0, PoolChunk.RunOffset(handle));
         Assert.Equal(16, PoolChunk.RunPages(handle));
-        Assert.Equal(metric.ChunkSize, PoolChunk.RunSize(12, handle));
+        Assert.Equal(metric.ChunkSize(), PoolChunk.RunSize(12, handle));
         Assert.Equal(0, PoolChunk.BitmapIdx(handle));
-        Assert.Equal(100, metric.Usage);
-        Assert.Equal(0, metric.FreeBytes);
+        Assert.Equal(100, metric.Usage());
+        Assert.Equal(0, metric.FreeBytes());
         Assert.Equal(-1L, chunk.AllocateRun(4096));
-        Assert.Equal(0, metric.FreeBytes);
+        Assert.Equal(0, metric.FreeBytes());
         chunk.FreeRun(handle);
-        Assert.Equal(0, metric.Usage);
-        Assert.Equal(metric.ChunkSize, metric.FreeBytes);
-        Assert.Equal(handle, chunk.AllocateRun(metric.ChunkSize));
+        Assert.Equal(0, metric.Usage());
+        Assert.Equal(metric.ChunkSize(), metric.FreeBytes());
+        Assert.Equal(handle, chunk.AllocateRun(metric.ChunkSize()));
         chunk.FreeRun(handle);
     }
 
@@ -84,13 +84,13 @@ public class PoolChunkRunTest
         chunk.FreeRun(handles[first]);
         chunk.FreeRun(handles[second]);
         chunk.FreeRun(handles[third]);
-        Assert.Equal(3 * 4096, chunk.FreeBytes);
+        Assert.Equal(3 * 4096, chunk.FreeBytes());
         long merged = chunk.AllocateRun(3 * 4096);
         Assert.Equal(0, PoolChunk.RunOffset(merged));
         Assert.Equal(3, PoolChunk.RunPages(merged));
         chunk.FreeRun(merged);
         chunk.FreeRun(last);
-        long whole = chunk.AllocateRun(chunk.ChunkSize);
+        long whole = chunk.AllocateRun(chunk.ChunkSize());
         Assert.Equal(0, PoolChunk.RunOffset(whole));
         chunk.FreeRun(whole);
     }
@@ -112,7 +112,7 @@ public class PoolChunkRunTest
         chunk.FreeRun(barrier);
         chunk.FreeRun(rest);
         chunk.FreeRun(last);
-        Assert.Equal(chunk.ChunkSize, chunk.FreeBytes);
+        Assert.Equal(chunk.ChunkSize(), chunk.FreeBytes());
     }
 
     [Fact]
@@ -121,14 +121,14 @@ public class PoolChunkRunTest
         PoolChunk chunk = Create();
         long prefix = chunk.AllocateRun(7 * 4096);
         // A 9-page tail goes in the 8-page bucket; a 9-page request starts at the 10-page bucket.
-        Assert.Equal(9 * 4096, chunk.FreeBytes);
+        Assert.Equal(9 * 4096, chunk.FreeBytes());
         Assert.Equal(-1L, chunk.AllocateRun(9 * 4096));
-        Assert.Equal(9 * 4096, chunk.FreeBytes);
+        Assert.Equal(9 * 4096, chunk.FreeBytes());
         long tail = chunk.AllocateRun(8 * 4096);
         Assert.Equal(7, PoolChunk.RunOffset(tail));
         chunk.FreeRun(prefix);
         chunk.FreeRun(tail);
-        Assert.Equal(chunk.ChunkSize, chunk.FreeBytes);
+        Assert.Equal(chunk.ChunkSize(), chunk.FreeBytes());
     }
 
     [Fact]
@@ -154,7 +154,7 @@ public class PoolChunkRunTest
             chunk.FreeRun(handle);
         }
 
-        Assert.Equal(chunk.ChunkSize, chunk.FreeBytes);
+        Assert.Equal(chunk.ChunkSize(), chunk.FreeBytes());
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public class PoolChunkRunTest
         }
 
         chunk.FreeRun(merged);
-        Assert.Equal(chunk.ChunkSize, chunk.FreeBytes);
+        Assert.Equal(chunk.ChunkSize(), chunk.FreeBytes());
     }
 
     [Fact]
@@ -197,16 +197,16 @@ public class PoolChunkRunTest
             chunk.FreeRun(h[i]);
         }
 
-        Assert.Equal(4 * 4096, chunk.FreeBytes);
+        Assert.Equal(4 * 4096, chunk.FreeBytes());
         Assert.Equal(-1L, chunk.AllocateRun(2 * 4096));
-        Assert.Equal(50, chunk.Usage);
+        Assert.Equal(50, chunk.Usage());
 
         foreach (int i in new[] { 1, 3, 5, 7 })
         {
             chunk.FreeRun(h[i]);
         }
 
-        Assert.Equal(chunk.ChunkSize, chunk.FreeBytes);
+        Assert.Equal(chunk.ChunkSize(), chunk.FreeBytes());
     }
 
     [Theory]
@@ -224,8 +224,8 @@ public class PoolChunkRunTest
             chunk.AllocateRun((256 - freePages) * 4096);
         }
 
-        Assert.Equal(expectedUsage, chunk.Usage);
-        Assert.Equal(freePages * 4096, chunk.FreeBytes);
+        Assert.Equal(expectedUsage, chunk.Usage());
+        Assert.Equal(freePages * 4096, chunk.FreeBytes());
     }
 
     private static List<int> PageClasses(int total)
@@ -331,9 +331,9 @@ public class PoolChunkRunTest
             }
 
             int free = occupied.Count(value => !value) << shifts;
-            Assert.Equal(free, chunk.FreeBytes);
-            int freePercentage = (int)((long)free * 100 / chunk.ChunkSize);
-            Assert.Equal(free == 0 ? 100 : freePercentage == 0 ? 99 : 100 - freePercentage, chunk.Usage);
+            Assert.Equal(free, chunk.FreeBytes());
+            int freePercentage = (int)((long)free * 100 / chunk.ChunkSize());
+            Assert.Equal(free == 0 ? 100 : freePercentage == 0 ? 99 : 100 - freePercentage, chunk.Usage());
         }
 
         foreach (var item in live)
@@ -341,8 +341,8 @@ public class PoolChunkRunTest
             chunk.FreeRun(item.Handle);
         }
 
-        Assert.Equal(chunk.ChunkSize, chunk.FreeBytes);
-        long whole = chunk.AllocateRun(chunk.ChunkSize);
+        Assert.Equal(chunk.ChunkSize(), chunk.FreeBytes());
+        long whole = chunk.AllocateRun(chunk.ChunkSize());
         Assert.Equal(0, PoolChunk.RunOffset(whole));
         chunk.FreeRun(whole);
     }
@@ -366,7 +366,7 @@ public class PoolChunkRunTest
                     Assert.True(active.Add(offset));
                 }
 
-                Assert.InRange(chunk.FreeBytes, 0, chunk.ChunkSize);
+                Assert.InRange(chunk.FreeBytes(), 0, chunk.ChunkSize());
 
                 lock (gate)
                 {
@@ -377,8 +377,8 @@ public class PoolChunkRunTest
         })).ToArray();
         await Task.WhenAll(workers);
         Assert.Empty(active);
-        Assert.Equal(chunk.ChunkSize, chunk.FreeBytes);
-        long whole = chunk.AllocateRun(chunk.ChunkSize);
+        Assert.Equal(chunk.ChunkSize(), chunk.FreeBytes());
+        long whole = chunk.AllocateRun(chunk.ChunkSize());
         Assert.True(whole >= 0);
         chunk.FreeRun(whole);
     }
@@ -387,15 +387,15 @@ public class PoolChunkRunTest
     public void MaximumPoolOrderKeepsHighOffsetHandlesPositiveInCheckedBuilds()
     {
         PoolChunk chunk = Create(14, 16);
-        long prefix = chunk.AllocateRun(chunk.ChunkSize - chunk.PageSize);
+        long prefix = chunk.AllocateRun(chunk.ChunkSize() - chunk.PageSize);
         long last = chunk.AllocateRun(chunk.PageSize);
         Assert.True(last > 0);
         Assert.Equal(16383, PoolChunk.RunOffset(last));
         Assert.Equal(1, PoolChunk.RunPages(last));
-        Assert.Equal(0, chunk.FreeBytes);
+        Assert.Equal(0, chunk.FreeBytes());
         chunk.FreeRun(prefix);
         chunk.FreeRun(last);
-        Assert.Equal(chunk.ChunkSize, chunk.FreeBytes);
+        Assert.Equal(chunk.ChunkSize(), chunk.FreeBytes());
     }
 
     [Fact]
@@ -406,7 +406,7 @@ public class PoolChunkRunTest
         Assert.Throws<ArgumentException>(() => new PoolChunk(new SizeClasses(4096, 12, 1 << 27, 0)));
         PoolChunk chunk = Create();
 
-        foreach (int size in new[] { -4096, 0, 1, 4095, 4097, chunk.ChunkSize + 4096 })
+        foreach (int size in new[] { -4096, 0, 1, 4095, 4097, chunk.ChunkSize() + 4096 })
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => chunk.AllocateRun(size));
         }
@@ -416,8 +416,8 @@ public class PoolChunkRunTest
             Assert.Throws<ArgumentOutOfRangeException>(() => chunk.FreeRun(handle));
         }
 
-        Assert.Equal(chunk.ChunkSize, chunk.FreeBytes);
-        long whole = chunk.AllocateRun(chunk.ChunkSize);
+        Assert.Equal(chunk.ChunkSize(), chunk.FreeBytes());
+        long whole = chunk.AllocateRun(chunk.ChunkSize());
         Assert.True(whole >= 0);
         chunk.FreeRun(whole);
     }

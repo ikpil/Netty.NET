@@ -67,12 +67,12 @@ public class WebSocketIndexPageHandler : SimpleChannelInboundHandler<IFullHttpRe
         // Send the index page
         if ("/".Equals(req.Uri()) || "/index.html".Equals(req.Uri()))
         {
-            string webSocketLocation = GetWebSocketLocation(ctx.Pipeline, req, websocketPath);
+            string webSocketLocation = GetWebSocketLocation(ctx.Pipeline(), req, websocketPath);
             ByteBuf content = WebSocketServerIndexPage.GetContent(webSocketLocation);
             IFullHttpResponse res = new DefaultFullHttpResponse(req.ProtocolVersion(), OK, content);
 
             res.Headers().Set(CONTENT_TYPE, "text/html; charset=UTF-8");
-            HttpUtil.SetContentLength(res, content.ReadableBytes);
+            HttpUtil.SetContentLength(res, content.ReadableBytes());
 
             SendHttpResponse(ctx, req, res);
         }
@@ -95,8 +95,8 @@ public class WebSocketIndexPageHandler : SimpleChannelInboundHandler<IFullHttpRe
         HttpResponseStatus responseStatus = res.Status();
         if (responseStatus.Code() != 200)
         {
-            ByteBufUtil.WriteUtf8(res.Content, responseStatus.ToString());
-            HttpUtil.SetContentLength(res, res.Content.ReadableBytes);
+            ByteBufUtil.WriteUtf8(res.Content(), responseStatus.ToString());
+            HttpUtil.SetContentLength(res, res.Content().ReadableBytes());
         }
 
         // Send the response and close the connection if necessary.
@@ -106,9 +106,9 @@ public class WebSocketIndexPageHandler : SimpleChannelInboundHandler<IFullHttpRe
 
         if (!keepAlive)
         {
-            IChannel channel = ctx.Channel;
+            IChannel channel = ctx.Channel();
             _ = future.ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
-                    TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop));
+                    TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop()));
         }
     }
 

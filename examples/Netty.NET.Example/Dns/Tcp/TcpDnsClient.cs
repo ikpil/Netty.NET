@@ -55,7 +55,7 @@ public sealed class TcpDnsClient
             {
                 //just print the IP after query
                 IDnsRawRecord raw = (IDnsRawRecord) record;
-                Console.WriteLine(NetUtil.BytesToIpAddress(ByteBufUtil.GetBytes(raw.Content)));
+                Console.WriteLine(NetUtil.BytesToIpAddress(ByteBufUtil.GetBytes(raw.Content())));
             }
         }
     }
@@ -71,7 +71,7 @@ public sealed class TcpDnsClient
                     .Channel<NioSocketChannel>()
                     .Handler(new ActionChannelInitializer<ISocketChannel>(ch =>
                     {
-                        IChannelPipeline p = ch.Pipeline;
+                        IChannelPipeline p = ch.Pipeline();
                         p.AddLast(new TcpDnsQueryEncoder())
                                 .AddLast(new TcpDnsResponseDecoder())
                                 .AddLast(new ResponseHandler());
@@ -83,7 +83,7 @@ public sealed class TcpDnsClient
             IDnsQuery query = new DefaultDnsQuery(randomID, DnsOpCode.QUERY)
                     .SetRecord(DnsSection.QUESTION, new DefaultDnsQuestion(QUERY_DOMAIN, DnsRecordType.A));
             await ch.WriteAndFlushAsync(query);
-            bool success = await Task.WhenAny(ch.CloseFuture, Task.Delay(TimeSpan.FromSeconds(10))) == ch.CloseFuture;
+            bool success = await Task.WhenAny(ch.CloseFuture(), Task.Delay(TimeSpan.FromSeconds(10))) == ch.CloseFuture();
             if (!success)
             {
                 Console.Error.WriteLine("dns query timeout!");

@@ -214,12 +214,12 @@ public class WebSocket08EncoderDecoderTest
         Assert.NotNull(decoded);
         Assert.IsAssignableFrom<BinaryWebSocketFrame>(decoded);
         BinaryWebSocketFrame binFrame = (BinaryWebSocketFrame) decoded;
-        int readable = binFrame.Content.ReadableBytes;
+        int readable = binFrame.Content().ReadableBytes();
         Assert.Equal(testDataLength, readable);
 
         for (int i = 0; i < testDataLength; i++)
         {
-            Assert.Equal(binTestData.GetByte(i), binFrame.Content.GetByte(i));
+            Assert.Equal(binTestData.GetByte(i), binFrame.Content().GetByte(i));
         }
 
         binFrame.Release();

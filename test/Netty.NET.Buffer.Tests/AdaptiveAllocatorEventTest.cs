@@ -218,15 +218,15 @@ public class AdaptiveAllocatorEventTest
         {
             ByteBuf buffer = Allocate(allocator, direct, 7);
             buffer.WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7 }).SetIndex(2, 7);
-            buffer.Capacity = 64;
+            buffer.Capacity(64);
             int count = listener.Events.Length;
-            buffer.Capacity = 16;
+            buffer.Capacity(16);
             Assert.Equal(count, listener.Events.Length);
-            buffer.Capacity = 1048577;
-            buffer.Capacity = 1048578;
+            buffer.Capacity(1048577);
+            buffer.Capacity(1048578);
             Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6, 7 }, ByteBufUtil.GetBytes(buffer, 0, 7));
-            Assert.Equal(2, buffer.ReaderIndex);
-            Assert.Equal(7, buffer.WriterIndex);
+            Assert.Equal(2, buffer.ReaderIndex());
+            Assert.Equal(7, buffer.WriterIndex());
             Record[] allocated = listener.Events.Where(e => e.Id == 1).ToArray();
             Assert.Equal(4, allocated.Length);
             Assert.All(allocated, e => Assert.Equal(fast, e.Flag("chunkThreadLocal")));
@@ -266,13 +266,13 @@ public class AdaptiveAllocatorEventTest
         using var allocator = NewAllocator(native);
         using var listener = Listen();
         ByteBuf buffer = Allocate(allocator, true, 7).WriteInt(0x12345678);
-        Assert.Throws<OutOfDirectMemoryError>(() => buffer.Capacity = 64);
+        Assert.Throws<OutOfDirectMemoryError>(() => buffer.Capacity(64));
         Assert.Throws<OutOfDirectMemoryError>(() => Allocate(allocator, true, 64));
         Assert.Equal(new[] { 4, 1, 3 }, listener.Events.Select(e => e.Id));
-        Assert.Equal(7, buffer.Capacity);
-        Assert.Equal(4, buffer.WriterIndex);
+        Assert.Equal(7, buffer.Capacity());
+        Assert.Equal(4, buffer.WriterIndex());
         Assert.Equal(0x12345678, buffer.GetInt(0));
-        buffer.Capacity = 8;
+        buffer.Capacity(8);
         buffer.Release();
         allocator.Dispose();
         Assert.Equal(new[] { 4, 1, 3, 2, 5 }, listener.Events.Select(e => e.Id));
@@ -304,7 +304,7 @@ public class AdaptiveAllocatorEventTest
         using var allocator = NewAllocator(native);
         using var listener = Listen((EventKeywords)keyword);
         ByteBuf buffer = Allocate(allocator, true, 128);
-        buffer.Capacity = 256;
+        buffer.Capacity(256);
         buffer.Release();
         allocator.Dispose();
         Assert.Equal(count, listener.Events.Length);

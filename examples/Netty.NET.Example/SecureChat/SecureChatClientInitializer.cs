@@ -36,7 +36,7 @@ public class SecureChatClientInitializer : ChannelInitializer<ISocketChannel>
 
     protected override void InitChannel(ISocketChannel ch)
     {
-        IChannelPipeline pipeline = ch.Pipeline;
+        IChannelPipeline pipeline = ch.Pipeline();
 
         // Add SSL handler first to encrypt and decrypt everything.
         // In this example, we use a bogus certificate in the server side

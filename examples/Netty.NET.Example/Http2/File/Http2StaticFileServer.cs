@@ -70,7 +70,7 @@ public sealed class Http2StaticFileServer
 
             Console.WriteLine("Open your web browser and navigate to https://127.0.0.1:" + PORT + '/');
 
-            await ch.CloseFuture;
+            await ch.CloseFuture();
         }
         finally
         {

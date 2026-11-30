@@ -42,20 +42,20 @@ public class ByteBufComparisonSourceTest
                     .AddComponent(new UnpooledHeapByteBuf(length / 2).SetIndex(0, length / 2), true)
                     .AddComponent(new UnpooledDirectByteBuf(length - length / 2, int.MaxValue, Native)
                         .SetIndex(0, length - length / 2), true),
-                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas[0], length, int.MaxValue),
-                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas[0], length, int.MaxValue)
+                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas()[0], length, int.MaxValue),
+                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas()[0], length, int.MaxValue)
             };
             Root.Clear();
         }
 
         public void Dispose()
         {
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Root.Release();
             }
 
-            Assert.Equal(0, Root.RefCnt);
+            Assert.Equal(0, Root.RefCnt());
             _pool?.Dispose();
             Assert.Equal(0, Native.ReservedBytes);
         }
@@ -76,23 +76,23 @@ public class ByteBufComparisonSourceTest
         using var first = new Storage(provider, 4096);
         using var second = new Storage(provider, 4096);
         ByteBuf buffer = first.Root, buffer2 = second.Root;
-        Assert.False(buffer.IsReadOnly);
-        buffer.WriterIndex = buffer.ReaderIndex;
-        Assert.True(buffer.WritableBytes >= 4);
+        Assert.False(buffer.IsReadOnly());
+        buffer.WriterIndex(buffer.ReaderIndex());
+        Assert.True(buffer.WritableBytes() >= 4);
         buffer.WriteLong(0);
-        Assert.False(buffer2.IsReadOnly);
-        buffer2.WriterIndex = buffer2.ReaderIndex;
+        Assert.False(buffer2.IsReadOnly());
+        buffer2.WriterIndex(buffer2.ReaderIndex());
         // Write an unsigned integer that will cause buffer.getUnsignedInt() - buffer2.getUnsignedInt() to underflow the
         // int type and wrap around on the negative side.
         buffer2.WriteLong(0xF0000000L);
         Assert.True(buffer.CompareTo(buffer2) < 0);
         Assert.True(buffer2.CompareTo(buffer) > 0);
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(8, buffer.WriterIndex);
-        Assert.Equal(0, buffer2.ReaderIndex);
-        Assert.Equal(8, buffer2.WriterIndex);
-        Assert.Equal(1, buffer.RefCnt);
-        Assert.Equal(1, buffer2.RefCnt);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(8, buffer.WriterIndex());
+        Assert.Equal(0, buffer2.ReaderIndex());
+        Assert.Equal(8, buffer2.WriterIndex());
+        Assert.Equal(1, buffer.RefCnt());
+        Assert.Equal(1, buffer2.RefCnt());
     }
 
     [Theory]
@@ -117,10 +117,10 @@ public class ByteBufComparisonSourceTest
             value[0] = unchecked((byte)(value[0] + 1));
             Assert.False(buffer.Equals((object)expected));
             Assert.False(((IEquatable<ByteBuf>)buffer).Equals(expected.Duplicate()));
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(32, buffer.WriterIndex);
-            Assert.Equal(1, buffer.RefCnt);
-            Assert.Equal(1, expected.RefCnt);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(32, buffer.WriterIndex());
+            Assert.Equal(1, buffer.RefCnt());
+            Assert.Equal(1, expected.RefCnt());
         }
         finally
         {
@@ -185,10 +185,10 @@ public class ByteBufComparisonSourceTest
             }
 
             Assert.Equal(value, ByteBufUtil.GetBytes(buffer, 0, 32));
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(32, buffer.WriterIndex);
-            Assert.Equal(1, buffer.RefCnt);
-            Assert.Equal(1, expected.RefCnt);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(32, buffer.WriterIndex());
+            Assert.Equal(1, buffer.RefCnt());
+            Assert.Equal(1, expected.RefCnt());
         }
         finally
         {
@@ -222,9 +222,9 @@ public class ByteBufComparisonSourceTest
 
         foreach (ByteBuf buffer in new[] { buf1, buf2, buf3, buf4 })
         {
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(4, buffer.WriterIndex);
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(4, buffer.WriterIndex());
+            Assert.Equal(1, buffer.RefCnt());
         }
     }
 }

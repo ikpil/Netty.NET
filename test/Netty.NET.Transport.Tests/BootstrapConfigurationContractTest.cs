@@ -57,26 +57,26 @@ public class BootstrapConfigurationContractTest
 
         try
         {
-            var config = bootstrap.Config;
-            Assert.Same(config, bootstrap.Config);
-            Assert.Same(group, config.Group);
-            Assert.Same(factory, config.ChannelFactory);
-            Assert.Same(handler, config.Handler);
-            Assert.Same(local, config.LocalAddress);
-            Assert.Same(remote, config.RemoteAddress);
-            var options = config.Options;
-            var attributes = config.Attributes;
+            var config = bootstrap.Config();
+            Assert.Same(config, bootstrap.Config());
+            Assert.Same(group, config.Group());
+            Assert.Same(factory, config.ChannelFactory());
+            Assert.Same(handler, config.Handler());
+            Assert.Same(local, config.LocalAddress());
+            Assert.Same(remote, config.RemoteAddress());
+            var options = config.Options();
+            var attributes = config.Attrs();
             Assert.Throws<NotSupportedException>(() => ((IDictionary<ChannelOption, object>)options)[ChannelOption.AUTO_READ] = false);
             Assert.Throws<NotSupportedException>(() => ((IDictionary<IAttributeKey, object>)attributes)[key] = "overwrite");
             var clone = bootstrap.Clone(owner);
             bootstrap.Option(ChannelOption.AUTO_READ, false).Attr(key, "new");
             Assert.Equal(true, options[ChannelOption.AUTO_READ]);
             Assert.Equal("old", attributes[key]);
-            Assert.Equal(false, config.Options[ChannelOption.AUTO_READ]);
-            Assert.Equal("new", config.Attributes[key]);
-            Assert.Equal(true, clone.Config.Options[ChannelOption.AUTO_READ]);
-            Assert.Equal("old", clone.Config.Attributes[key]);
-            Assert.Same(owner, clone.Config.RegistrationEventLoop);
+            Assert.Equal(false, config.Options()[ChannelOption.AUTO_READ]);
+            Assert.Equal("new", config.Attrs()[key]);
+            Assert.Equal(true, clone.Config().Options()[ChannelOption.AUTO_READ]);
+            Assert.Equal("old", clone.Config().Attrs()[key]);
+            Assert.Same(owner, clone.Config().RegistrationEventLoop);
             Assert.Equal(new ChannelOption[] { ChannelOption.AUTO_READ, ChannelOption.CONNECT_TIMEOUT_MILLIS }, options.Keys);
             Assert.Contains("resolver:", config.ToString());
             Assert.Contains("localAddress:", config.ToString());
@@ -84,10 +84,10 @@ public class BootstrapConfigurationContractTest
             Assert.Contains("options:", config.ToString());
             Assert.Contains("attrs:", config.ToString());
             bootstrap.DisableResolver();
-            Assert.Null(config.Resolver);
+            Assert.Null(config.Resolver());
             Assert.DoesNotContain("resolver:", config.ToString());
             bootstrap.Resolver<IPEndPoint>(null);
-            Assert.Same(DefaultAddressResolverGroup.INSTANCE, config.Resolver);
+            Assert.Same(DefaultAddressResolverGroup.INSTANCE, config.Resolver());
             Assert.Contains("resolver:", config.ToString());
         }
         finally
@@ -109,30 +109,30 @@ public class BootstrapConfigurationContractTest
 
         try
         {
-            var config = bootstrap.Config;
+            var config = bootstrap.Config();
             var clone = bootstrap.Clone();
-            Assert.Same(config, bootstrap.Config);
-            Assert.Same(parent, config.Group);
-            Assert.Same(child, config.ChildGroup);
-            Assert.Same(handler, config.Handler);
-            Assert.Same(childHandler, config.ChildHandler);
-            var options = config.ChildOptions;
-            var attributes = config.ChildAttributes;
+            Assert.Same(config, bootstrap.Config());
+            Assert.Same(parent, config.Group());
+            Assert.Same(child, config.ChildGroup());
+            Assert.Same(handler, config.Handler());
+            Assert.Same(childHandler, config.ChildHandler());
+            var options = config.ChildOptions();
+            var attributes = config.ChildAttrs();
             Assert.Throws<NotSupportedException>(() => ((IDictionary<ChannelOption, object>)options).Clear());
             Assert.Throws<NotSupportedException>(() => ((IDictionary<IAttributeKey, object>)attributes).Clear());
             bootstrap.ChildOption(ChannelOption.AUTO_READ, true).ChildAttr(key, null).Attr(key, "updated");
             Assert.Equal(false, options[ChannelOption.AUTO_READ]);
             Assert.Equal("child", attributes[key]);
-            Assert.Equal(true, config.ChildOptions[ChannelOption.AUTO_READ]);
-            Assert.Empty(config.ChildAttributes);
-            Assert.Equal(false, clone.Config.ChildOptions[ChannelOption.AUTO_READ]);
-            Assert.Equal("child", clone.Config.ChildAttributes[key]);
-            Assert.Equal("parent", clone.Config.Attributes[key]);
-            Assert.Equal("updated", config.Attributes[key]);
+            Assert.Equal(true, config.ChildOptions()[ChannelOption.AUTO_READ]);
+            Assert.Empty(config.ChildAttrs());
+            Assert.Equal(false, clone.Config().ChildOptions()[ChannelOption.AUTO_READ]);
+            Assert.Equal("child", clone.Config().ChildAttrs()[key]);
+            Assert.Equal("parent", clone.Config().Attrs()[key]);
+            Assert.Equal("updated", config.Attrs()[key]);
             Assert.Contains("childGroup:", config.ToString());
             Assert.Contains("childOptions:", config.ToString());
             Assert.Contains("childHandler:", config.ToString());
-            Assert.Equal("ServerBootstrapConfig()", new ServerBootstrap().Config.ToString());
+            Assert.Equal("ServerBootstrapConfig()", new ServerBootstrap().Config().ToString());
         }
         finally
         {
@@ -148,28 +148,28 @@ public class BootstrapConfigurationContractTest
     public void AddressOverloadsBuildTheSourceSocketAddresses()
     {
         var server = new ServerBootstrap();
-        Assert.Equal(new IPEndPoint(IPAddress.Any, 8080), server.LocalAddress(8080).Config.LocalAddress);
-        Assert.Equal(new IPEndPoint(IPAddress.Loopback, 8081), server.LocalAddress(IPAddress.Loopback, 8081).Config.LocalAddress);
-        Assert.Equal(new IPEndPoint(IPAddress.Any, 8082), server.LocalAddress((IPAddress)null, 8082).Config.LocalAddress);
-        Assert.Equal(new IPEndPoint(IPAddress.Loopback, 8083), server.LocalAddress("127.0.0.1", 8083).Config.LocalAddress);
-        Assert.Equal(new IPEndPoint(IPAddress.IPv6Loopback, 8084), server.LocalAddress("[::1]", 8084).Config.LocalAddress);
-        var resolved = Assert.IsType<IPEndPoint>(server.LocalAddress("localhost", 8085).Config.LocalAddress);
+        Assert.Equal(new IPEndPoint(IPAddress.Any, 8080), server.LocalAddress(8080).Config().LocalAddress());
+        Assert.Equal(new IPEndPoint(IPAddress.Loopback, 8081), server.LocalAddress(IPAddress.Loopback, 8081).Config().LocalAddress());
+        Assert.Equal(new IPEndPoint(IPAddress.Any, 8082), server.LocalAddress((IPAddress)null, 8082).Config().LocalAddress());
+        Assert.Equal(new IPEndPoint(IPAddress.Loopback, 8083), server.LocalAddress("127.0.0.1", 8083).Config().LocalAddress());
+        Assert.Equal(new IPEndPoint(IPAddress.IPv6Loopback, 8084), server.LocalAddress("[::1]", 8084).Config().LocalAddress());
+        var resolved = Assert.IsType<IPEndPoint>(server.LocalAddress("localhost", 8085).Config().LocalAddress());
         Assert.True(IPAddress.IsLoopback(resolved.Address));
         Assert.Equal(8085, resolved.Port);
         // RFC 6761 reserves .invalid, so the lookup fails and the address stays unresolved.
-        var unresolved = Assert.IsType<DnsEndPoint>(server.LocalAddress("netty.invalid", 8086).Config.LocalAddress);
+        var unresolved = Assert.IsType<DnsEndPoint>(server.LocalAddress("netty.invalid", 8086).Config().LocalAddress());
         Assert.Equal("netty.invalid", unresolved.Host);
         Assert.Equal(8086, unresolved.Port);
         Assert.Equal("hostname can't be null", Assert.Throws<ArgumentException>(() => server.LocalAddress((string)null, 1)).Message);
 
         var client = new Bootstrap();
-        Assert.Equal(new IPEndPoint(IPAddress.Any, 9080), client.LocalAddress(9080).Config.LocalAddress);
-        Assert.Equal(new IPEndPoint(IPAddress.Loopback, 9081), client.LocalAddress("127.0.0.1", 9081).Config.LocalAddress);
-        Assert.Equal(new IPEndPoint(IPAddress.Loopback, 9082), client.LocalAddress(IPAddress.Loopback, 9082).Config.LocalAddress);
-        Assert.Equal(new IPEndPoint(IPAddress.Loopback, 9083), client.RemoteAddress(IPAddress.Loopback, 9083).Config.RemoteAddress);
-        Assert.Equal(new IPEndPoint(IPAddress.Any, 9084), client.RemoteAddress((IPAddress)null, 9084).Config.RemoteAddress);
+        Assert.Equal(new IPEndPoint(IPAddress.Any, 9080), client.LocalAddress(9080).Config().LocalAddress());
+        Assert.Equal(new IPEndPoint(IPAddress.Loopback, 9081), client.LocalAddress("127.0.0.1", 9081).Config().LocalAddress());
+        Assert.Equal(new IPEndPoint(IPAddress.Loopback, 9082), client.LocalAddress(IPAddress.Loopback, 9082).Config().LocalAddress());
+        Assert.Equal(new IPEndPoint(IPAddress.Loopback, 9083), client.RemoteAddress(IPAddress.Loopback, 9083).Config().RemoteAddress());
+        Assert.Equal(new IPEndPoint(IPAddress.Any, 9084), client.RemoteAddress((IPAddress)null, 9084).Config().RemoteAddress());
         // remoteAddress(String, int) stays unresolved (InetSocketAddress.createUnresolved) for the resolver.
-        Assert.IsType<DnsEndPoint>(client.RemoteAddress("127.0.0.1", 9085).Config.RemoteAddress);
+        Assert.IsType<DnsEndPoint>(client.RemoteAddress("127.0.0.1", 9085).Config().RemoteAddress());
     }
 
     [Fact]
@@ -199,7 +199,7 @@ public class BootstrapConfigurationContractTest
 
             foreach (IChannel channel in channels)
             {
-                var local = Assert.IsType<IPEndPoint>(channel.LocalAddress);
+                var local = Assert.IsType<IPEndPoint>(channel.LocalAddress());
                 Assert.Equal(IPAddress.Loopback, local.Address);
                 Assert.NotEqual(0, local.Port);
             }

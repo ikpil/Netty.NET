@@ -129,7 +129,7 @@ public abstract class AbstractDecompressorTest : AbstractCompressionTest
 
             try
             {
-                int compressedLength = data.ReadableBytes;
+                int compressedLength = data.ReadableBytes();
                 int written = 0;
                 int length = rand.Next(100);
 
@@ -158,8 +158,8 @@ public abstract class AbstractDecompressorTest : AbstractCompressionTest
 
         try
         {
-            byte[] bytes = new byte[compressed.ReadableBytes];
-            compressed.GetBytes(compressed.ReaderIndex, bytes);
+            byte[] bytes = new byte[compressed.ReadableBytes()];
+            compressed.GetBytes(compressed.ReaderIndex(), bytes);
             return bytes;
         }
         finally

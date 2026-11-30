@@ -17,8 +17,8 @@ public class ChannelGroupSetContractTest
     private static IChannel NewChannel(bool server = false, Task close = null)
     {
         var mock = server ? new Mock<IServerChannel>().As<IChannel>() : new Mock<IChannel>();
-        mock.SetupGet(c => c.Id).Returns(DefaultChannelId.NewInstance());
-        mock.SetupGet(c => c.CloseFuture).Returns(close ?? new TaskCompletionSource().Task);
+        mock.Setup(c => c.Id()).Returns(DefaultChannelId.NewInstance());
+        mock.Setup(c => c.CloseFuture()).Returns(close ?? new TaskCompletionSource().Task);
         mock.Setup(c => c.CloseAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         return mock.Object;
     }
@@ -267,7 +267,7 @@ public class ChannelGroupSetContractTest
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
             var first = new DefaultChannelGroup("I");
             var second = new DefaultChannelGroup("i");
-            Assert.Equal(Math.Sign(string.CompareOrdinal(first.Name, second.Name)), Math.Sign(first.CompareTo(second)));
+            Assert.Equal(Math.Sign(string.CompareOrdinal(first.Name(), second.Name())), Math.Sign(first.CompareTo(second)));
             var sameName = new DefaultChannelGroup("I");
             Assert.Equal(RuntimeHelpers.GetHashCode(first).CompareTo(RuntimeHelpers.GetHashCode(sameName)), first.CompareTo(sameName));
             Assert.Equal(0, first.CompareTo(first));

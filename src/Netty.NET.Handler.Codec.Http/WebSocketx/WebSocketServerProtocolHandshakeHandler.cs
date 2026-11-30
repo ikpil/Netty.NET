@@ -74,7 +74,7 @@ internal class WebSocketServerProtocolHandshakeHandler : ChannelInboundHandlerAd
                     return;
                 }
 
-                bool secure = ctx.Pipeline.Get<SslHandler>() != null;
+                bool secure = ctx.Pipeline().Get<SslHandler>() != null;
                 string host = req.Headers().Get(HttpHeaderNames.HOST);
                 WebSocketServerHandshaker handshaker = WebSocketServerHandshakerFactory.ResolveHandshaker(
                         req, secure, host, serverConfig.WebsocketPath(),
@@ -83,7 +83,7 @@ internal class WebSocketServerProtocolHandshakeHandler : ChannelInboundHandlerAd
 
                 if (handshaker == null)
                 {
-                    _ = WebSocketServerHandshakerFactory.SendUnsupportedVersionResponseAsync(ctx.Channel);
+                    _ = WebSocketServerHandshakerFactory.SendUnsupportedVersionResponseAsync(ctx.Channel());
                 }
                 else
                 {
@@ -92,8 +92,8 @@ internal class WebSocketServerProtocolHandshakeHandler : ChannelInboundHandlerAd
                     // before we had a chance to replace it.
                     //
                     // See https://github.com/netty/netty/issues/9471.
-                    WebSocketServerProtocolHandler.SetHandshaker(ctx.Channel, handshaker);
-                    ctx.Pipeline.Remove(this);
+                    WebSocketServerProtocolHandler.SetHandshaker(ctx.Channel(), handshaker);
+                    ctx.Pipeline().Remove(this);
 
                     // The write via the removed handler's ctx still starts at this handler's former position.
                     Task handshakeFuture = handshaker.HandshakeAsync(ctx, req);
@@ -198,7 +198,7 @@ internal class WebSocketServerProtocolHandshakeHandler : ChannelInboundHandlerAd
         }
 
         CancellationTokenSource timeoutFuture = new CancellationTokenSource();
-        _ = ctx.Executor.ScheduleAsync(() =>
+        _ = ctx.Executor().ScheduleAsync(() =>
         {
             if (!localHandshakePromise.Task.IsCompleted &&
                 localHandshakePromise.TrySetException(new WebSocketServerHandshakeException("handshake timed out")))

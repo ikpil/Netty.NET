@@ -140,7 +140,7 @@ public sealed class Http2MultiplexHandler : Http2ChannelDuplexHandler
         // childChannel.
         if (!future.IsCompletedSuccessfully)
         {
-            if (childChannel.IsRegistered)
+            if (childChannel.IsRegistered())
             {
                 _ = childChannel.CloseAsync();
             }
@@ -153,7 +153,7 @@ public sealed class Http2MultiplexHandler : Http2ChannelDuplexHandler
 
     protected override void HandlerAdded0(IChannelHandlerContext ctx)
     {
-        if (ctx.Executor != ctx.Channel.EventLoop)
+        if (ctx.Executor() != ctx.Channel().EventLoop())
         {
             throw new InvalidOperationException("EventExecutor must be EventLoop of Channel");
         }
@@ -235,7 +235,7 @@ public sealed class Http2MultiplexHandler : Http2ChannelDuplexHandler
 
     public override void ChannelWritabilityChanged(IChannelHandlerContext ctx)
     {
-        if (ctx.Channel.IsWritable)
+        if (ctx.Channel().IsWritable())
         {
             // While the writability state may change during iterating of the streams we just set all of the streams
             // to writable to not affect fairness. These will be "limited" by their own watermarks in any case.
@@ -252,7 +252,7 @@ public sealed class Http2MultiplexHandler : Http2ChannelDuplexHandler
             Http2FrameStreamEvent @event = (Http2FrameStreamEvent) evt;
             Http2FrameCodec.DefaultHttp2FrameStream stream = (Http2FrameCodec.DefaultHttp2FrameStream) @event.Stream();
 
-            if (@event.EventType == Http2FrameStreamEvent.Type.State)
+            if (@event.EventType() == Http2FrameStreamEvent.Type.State)
             {
                 IHttp2Stream.State state = stream.State();
                 if (state == IHttp2Stream.State.HALF_CLOSED_LOCAL && stream.Id() != Http2CodecUtil.HTTP_UPGRADE_STREAM_ID)
@@ -289,7 +289,7 @@ public sealed class Http2MultiplexHandler : Http2ChannelDuplexHandler
                             ch = new Http2MultiplexHandlerStreamChannel(this, stream, inboundStreamHandler);
                         }
 
-                        Task future = ctx.Channel.EventLoop.RegisterAsync(ch);
+                        Task future = ctx.Channel().EventLoop().RegisterAsync(ch);
                         if (future.IsCompleted)
                         {
                             RegisterDone(future, ch);
@@ -339,7 +339,7 @@ public sealed class Http2MultiplexHandler : Http2ChannelDuplexHandler
         Http2MultiplexHandlerStreamChannel childChannel =
                 new Http2MultiplexHandlerStreamChannel(this, (Http2FrameCodec.DefaultHttp2FrameStream) NewStream(), null);
         outboundStreamChannels.Add(childChannel);
-        AddListener(ctx, childChannel.CloseFuture, _ => outboundStreamChannels.Remove(childChannel));
+        AddListener(ctx, childChannel.CloseFuture(), _ => outboundStreamChannels.Remove(childChannel));
         return childChannel;
     }
 
@@ -406,7 +406,7 @@ public sealed class Http2MultiplexHandler : Http2ChannelDuplexHandler
 
     private static bool IsServer(IChannelHandlerContext ctx)
     {
-        return ctx.Channel.Parent is IServerChannel;
+        return ctx.Channel().Parent() is IServerChannel;
     }
 
     private void OnHttp2GoAwayFrame(IChannelHandlerContext ctx, IHttp2GoAwayFrame goAwayFrame)
@@ -500,7 +500,7 @@ public sealed class Http2MultiplexHandler : Http2ChannelDuplexHandler
 
         internal Http2MultiplexHandlerStreamChannel(Http2MultiplexHandler handler,
                 Http2FrameCodec.DefaultHttp2FrameStream stream, IChannelHandler inboundHandler)
-            : base(handler.ctx.Channel, stream, ++handler.idCount, inboundHandler)
+            : base(handler.ctx.Channel(), stream, ++handler.idCount, inboundHandler)
         {
             this.handler = handler;
         }

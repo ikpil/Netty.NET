@@ -126,7 +126,7 @@ public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy,
             int padding, bool endStream, TaskCompletionSource promise)
     {
         SimpleChannelPromiseAggregator promiseAggregator =
-                new SimpleChannelPromiseAggregator(promise, ctx.Channel, ctx.Executor);
+                new SimpleChannelPromiseAggregator(promise, ctx.Channel(), ctx.Executor());
         ByteBuf frameHeader = null;
 
         try
@@ -134,7 +134,7 @@ public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy,
             VerifyStreamId(streamId, STREAM_ID);
             VerifyPadding(padding);
 
-            int remainingData = data.ReadableBytes;
+            int remainingData = data.ReadableBytes();
             Http2Flags flags = new Http2Flags();
             flags.EndOfStream(false);
             flags.PaddingPresent(false);
@@ -207,7 +207,7 @@ public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy,
                     Write(ctx, lastFrame, promiseAggregator.NewPromise());
 
                     // Write the payload.
-                    lastFrame = data.ReadableBytes != maxFrameSize ? data.ReadSlice(maxFrameSize) : data;
+                    lastFrame = data.ReadableBytes() != maxFrameSize ? data.ReadSlice(maxFrameSize) : data;
                     data = null;
                     Write(ctx, lastFrame, promiseAggregator.NewPromise());
                 }
@@ -402,7 +402,7 @@ public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy,
         ByteBuf headerBlock = null;
         ByteBuf fragment = null;
         SimpleChannelPromiseAggregator promiseAggregator =
-                new SimpleChannelPromiseAggregator(promise, ctx.Channel, ctx.Executor);
+                new SimpleChannelPromiseAggregator(promise, ctx.Channel(), ctx.Executor());
 
         try
         {
@@ -419,11 +419,11 @@ public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy,
             // INT_FIELD_LENGTH is for the length of the promisedStreamId
             int nonFragmentLength = INT_FIELD_LENGTH + padding;
             int maxFragmentLength = maxFrameSize - nonFragmentLength;
-            fragment = headerBlock.ReadRetainedSlice(Math.Min(headerBlock.ReadableBytes, maxFragmentLength));
+            fragment = headerBlock.ReadRetainedSlice(Math.Min(headerBlock.ReadableBytes(), maxFragmentLength));
 
             flags.EndOfHeaders(!headerBlock.IsReadable());
 
-            int payloadLength = fragment.ReadableBytes + nonFragmentLength;
+            int payloadLength = fragment.ReadableBytes() + nonFragmentLength;
             ByteBuf buf = ctx.Alloc().Buffer(PUSH_PROMISE_FRAME_HEADER_LENGTH);
             WriteFrameHeaderInternal(buf, payloadLength, PUSH_PROMISE, flags, streamId);
             WritePaddingLength(buf, padding);
@@ -477,7 +477,7 @@ public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy,
             ByteBuf debugData, TaskCompletionSource promise)
     {
         SimpleChannelPromiseAggregator promiseAggregator =
-                new SimpleChannelPromiseAggregator(promise, ctx.Channel, ctx.Executor);
+                new SimpleChannelPromiseAggregator(promise, ctx.Channel(), ctx.Executor());
 
         try
         {
@@ -486,14 +486,14 @@ public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy,
 
             // GOAWAY must still be sent, even if its debug data must be truncated.
             int maxDebugDataLength = maxFrameSize - 8;
-            if (debugData.ReadableBytes > maxDebugDataLength)
+            if (debugData.ReadableBytes() > maxDebugDataLength)
             {
                 Logger.Warn("GOAWAY debug data of {} bytes exceeds the limit of {} bytes and will be truncated.",
-                        debugData.ReadableBytes, maxDebugDataLength);
+                        debugData.ReadableBytes(), maxDebugDataLength);
                 debugData = debugData.ReadSlice(maxDebugDataLength);
             }
 
-            int payloadLength = 8 + debugData.ReadableBytes;
+            int payloadLength = 8 + debugData.ReadableBytes();
             ByteBuf buf = ctx.Alloc().Buffer(GO_AWAY_FRAME_HEADER_LENGTH);
             // Assume nothing below will throw until buf is written. That way we don't have to take care of ownership
             // in the catch block.
@@ -554,16 +554,16 @@ public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy,
             Http2Flags flags, ByteBuf payload, TaskCompletionSource promise)
     {
         SimpleChannelPromiseAggregator promiseAggregator =
-                new SimpleChannelPromiseAggregator(promise, ctx.Channel, ctx.Executor);
+                new SimpleChannelPromiseAggregator(promise, ctx.Channel(), ctx.Executor());
 
         try
         {
             VerifyStreamOrConnectionId(streamId, STREAM_ID);
-            VerifyPayloadLength(frameType, payload.ReadableBytes);
+            VerifyPayloadLength(frameType, payload.ReadableBytes());
             ByteBuf buf = ctx.Alloc().Buffer(FRAME_HEADER_LENGTH);
             // Assume nothing below will throw until buf is written. That way we don't have to take care of ownership
             // in the catch block.
-            WriteFrameHeaderInternal(buf, payload.ReadableBytes, frameType, flags, streamId);
+            WriteFrameHeaderInternal(buf, payload.ReadableBytes(), frameType, flags, streamId);
             Write(ctx, buf, promiseAggregator.NewPromise());
         }
         catch (Exception t)
@@ -600,7 +600,7 @@ public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy,
         ByteBuf headerBlock = null;
         ByteBuf fragment = null;
         SimpleChannelPromiseAggregator promiseAggregator =
-                new SimpleChannelPromiseAggregator(promise, ctx.Channel, ctx.Executor);
+                new SimpleChannelPromiseAggregator(promise, ctx.Channel(), ctx.Executor());
 
         try
         {
@@ -623,12 +623,12 @@ public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy,
             // Read the first fragment (possibly everything).
             int nonFragmentBytes = padding + flags.GetNumPriorityBytes();
             int maxFragmentLength = maxFrameSize - nonFragmentBytes;
-            fragment = headerBlock.ReadRetainedSlice(Math.Min(headerBlock.ReadableBytes, maxFragmentLength));
+            fragment = headerBlock.ReadRetainedSlice(Math.Min(headerBlock.ReadableBytes(), maxFragmentLength));
 
             // Set the end of headers flag for the first frame.
             flags.EndOfHeaders(!headerBlock.IsReadable());
 
-            int payloadLength = fragment.ReadableBytes + nonFragmentBytes;
+            int payloadLength = fragment.ReadableBytes() + nonFragmentBytes;
             ByteBuf buf = ctx.Alloc().Buffer(HEADERS_FRAME_HEADER_LENGTH);
             WriteFrameHeaderInternal(buf, payloadLength, HEADERS, flags, streamId);
             WritePaddingLength(buf, padding);
@@ -701,7 +701,7 @@ public class DefaultHttp2FrameWriter : IHttp2FrameWriter, IHttp2FrameSizePolicy,
             {
                 do
                 {
-                    fragmentReadableBytes = Math.Min(headerBlock.ReadableBytes, maxFrameSize);
+                    fragmentReadableBytes = Math.Min(headerBlock.ReadableBytes(), maxFrameSize);
                     ByteBuf fragment = headerBlock.ReadRetainedSlice(fragmentReadableBytes);
                     bool fragmentWritten = false;
 

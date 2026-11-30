@@ -268,7 +268,7 @@ public abstract class WebSocketServerHandshaker
     {
         ObjectUtil.CheckNotNull(ctx, "ctx");
 
-        return Handshake0(ctx, ctx.Channel, req, responseHeaders, promise);
+        return Handshake0(ctx, ctx.Channel(), req, responseHeaders, promise);
     }
 
     private Task Handshake0(IChannelOutboundInvoker invoker, IChannel channel, IFullHttpRequest req,
@@ -281,7 +281,7 @@ public abstract class WebSocketServerHandshaker
         }
 
         IFullHttpResponse response = NewHandshakeResponse(req, responseHeaders);
-        IChannelPipeline p = channel.Pipeline;
+        IChannelPipeline p = channel.Pipeline();
         if (p.Get<HttpObjectAggregator>() != null)
         {
             p.Remove<HttpObjectAggregator>();
@@ -307,15 +307,15 @@ public abstract class WebSocketServerHandshaker
                 return promise.Task;
             }
 
-            p.AddBefore(ctx.Name, "wsencoder", NewWebSocketEncoder());
-            p.AddBefore(ctx.Name, "wsdecoder", NewWebsocketDecoder());
-            encoderName = ctx.Name;
+            p.AddBefore(ctx.Name(), "wsencoder", NewWebSocketEncoder());
+            p.AddBefore(ctx.Name(), "wsdecoder", NewWebsocketDecoder());
+            encoderName = ctx.Name();
         }
         else
         {
-            p.Replace(ctx.Name, "wsdecoder", NewWebsocketDecoder());
+            p.Replace(ctx.Name(), "wsdecoder", NewWebsocketDecoder());
 
-            encoderName = p.Context(typeof(HttpResponseEncoder)).Name;
+            encoderName = p.Context(typeof(HttpResponseEncoder)).Name();
             p.AddBefore(encoderName, "wsencoder", NewWebSocketEncoder());
         }
 
@@ -323,7 +323,7 @@ public abstract class WebSocketServerHandshaker
         {
             if (future.IsCompletedSuccessfully)
             {
-                IChannelPipeline p1 = channel.Pipeline;
+                IChannelPipeline p1 = channel.Pipeline();
                 p1.Remove(encoderName);
                 promise.SetResult();
             }
@@ -426,7 +426,7 @@ public abstract class WebSocketServerHandshaker
     {
         ObjectUtil.CheckNotNull(ctx, "ctx");
 
-        return Handshake0(ctx, ctx.Channel, req, responseHeaders, promise);
+        return Handshake0(ctx, ctx.Channel(), req, responseHeaders, promise);
     }
 
     private Task Handshake0(IChannelOutboundInvoker invoker, IChannel channel, IHttpRequest req,
@@ -442,7 +442,7 @@ public abstract class WebSocketServerHandshaker
             logger.Debug("{} WebSocket version {} server handshake", channel, Version());
         }
 
-        IChannelPipeline p = channel.Pipeline;
+        IChannelPipeline p = channel.Pipeline();
         IChannelHandlerContext ctx = p.Context(typeof(HttpRequestDecoder));
         if (ctx == null)
         {
@@ -456,7 +456,7 @@ public abstract class WebSocketServerHandshaker
             }
         }
 
-        string aggregatorCtx = ctx.Name;
+        string aggregatorCtx = ctx.Name();
 
         if (HttpUtil.IsContentLengthSet(req) || HttpUtil.IsTransferEncodingChunked(req) ||
             version == WebSocketVersion.V00)
@@ -464,7 +464,7 @@ public abstract class WebSocketServerHandshaker
             // Add aggregator and ensure we feed the HttpRequest so it is aggregated. A limit of 8192 should be
             // more then enough for the websockets handshake payload.
             aggregatorCtx = "httpAggregator";
-            p.AddAfter(ctx.Name, aggregatorCtx, new HttpObjectAggregator(8192));
+            p.AddAfter(ctx.Name(), aggregatorCtx, new HttpObjectAggregator(8192));
         }
 
         p.AddAfter(aggregatorCtx, "handshaker",
@@ -524,7 +524,7 @@ public abstract class WebSocketServerHandshaker
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
         {
             // Remove ourself and fail the handshake promise.
-            ctx.Pipeline.Remove(this);
+            ctx.Pipeline().Remove(this);
             promise.TrySetException(cause);
             ctx.FireExceptionCaught(cause);
         }
@@ -556,7 +556,7 @@ public abstract class WebSocketServerHandshaker
         {
             if (httpObject is IFullHttpRequest)
             {
-                ctx.Pipeline.Remove(this);
+                ctx.Pipeline().Remove(this);
                 handshaker.Handshake0(invoker, channel, (IFullHttpRequest) httpObject, responseHeaders, promise);
                 return;
             }
@@ -569,7 +569,7 @@ public abstract class WebSocketServerHandshaker
 
                 try
                 {
-                    ctx.Pipeline.Remove(this);
+                    ctx.Pipeline().Remove(this);
                     handshaker.Handshake0(invoker, channel, handshakeRequest, responseHeaders, promise);
                 }
                 finally
@@ -680,8 +680,8 @@ public abstract class WebSocketServerHandshaker
     {
         ObjectUtil.CheckNotNull(ctx, "ctx");
 
-        Task future = Close0(ctx, ctx.Channel, frame, promise);
-        IChannel channel = ctx.Channel;
+        Task future = Close0(ctx, ctx.Channel(), frame, promise);
+        IChannel channel = ctx.Channel();
         _ = future.ContinueWith(f => channel.CloseAsync(), CancellationToken.None,
                 TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         return future;

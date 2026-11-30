@@ -158,7 +158,7 @@ public class HttpRequestEncoderTest
         ByteBuf buffer = Unpooled.Buffer();
         channel.WriteAndFlushAsync(buffer).GetAwaiter().GetResult();
         channel.FinishAndReleaseAll();
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
     }
 
     [Fact]
@@ -217,9 +217,15 @@ public class HttpRequestEncoderTest
             return trailingHeader;
         }
 
-        public ByteBuf Content => content;
+        public ByteBuf Content()
+        {
+            return content;
+        }
 
-        public int RefCnt => content.RefCnt;
+        public int RefCnt()
+        {
+            return content.RefCnt();
+        }
 
         public CustomFullHttpRequest Retain()
         {
@@ -275,17 +281,17 @@ public class HttpRequestEncoderTest
 
         public CustomFullHttpRequest Copy()
         {
-            return Replace(Content.Copy());
+            return Replace(Content().Copy());
         }
 
         public CustomFullHttpRequest Duplicate()
         {
-            return Replace(Content.Duplicate());
+            return Replace(Content().Duplicate());
         }
 
         public CustomFullHttpRequest RetainedDuplicate()
         {
-            return Replace(Content.RetainedDuplicate());
+            return Replace(Content().RetainedDuplicate());
         }
 
         public CustomFullHttpRequest Replace(ByteBuf content)

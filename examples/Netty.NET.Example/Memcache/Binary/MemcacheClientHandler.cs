@@ -73,7 +73,7 @@ public class MemcacheClientHandler : ChannelDuplexHandler
     public override void ChannelRead(IChannelHandlerContext ctx, object msg)
     {
         IFullBinaryMemcacheResponse res = (IFullBinaryMemcacheResponse) msg;
-        Console.WriteLine(res.Content.ToString(Encoding.UTF8));
+        Console.WriteLine(res.Content().ToString(Encoding.UTF8));
         res.Release();
     }
 

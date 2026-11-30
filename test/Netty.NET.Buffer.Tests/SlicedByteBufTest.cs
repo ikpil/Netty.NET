@@ -35,8 +35,8 @@ public class SlicedByteBufTest : AbstractSingleRegionByteBufTest
         offset = length == 0 ? 0 : Random.Shared.Next(length);
         ByteBuf buffer = Allocator.HeapBuffer(length * 2);
         ByteBuf slice = NewSlice(buffer, offset, length);
-        Assert.Equal(0, slice.ReaderIndex);
-        Assert.Equal(length, slice.WriterIndex);
+        Assert.Equal(0, slice.ReaderIndex());
+        Assert.Equal(length, slice.WriterIndex());
         return slice;
     }
 
@@ -49,7 +49,7 @@ public class SlicedByteBufTest : AbstractSingleRegionByteBufTest
     public void TestIsContiguous()
     {
         ByteBuf buf = NewBuffer(4);
-        Assert.Equal(buf.Unwrap().IsContiguous, buf.IsContiguous);
+        Assert.Equal(buf.Unwrap().IsContiguous(), buf.IsContiguous());
         buf.Release();
     }
 
@@ -184,21 +184,21 @@ public class SlicedByteBufTest : AbstractSingleRegionByteBufTest
 
         try
         {
-            wrapped.WriterIndex = 14;
-            wrapped.ReaderIndex = 2;
+            wrapped.WriterIndex(14);
+            wrapped.ReaderIndex(2);
             wrapped.MarkWriterIndex();
             wrapped.MarkReaderIndex();
             ByteBuf slice = wrapped.Slice(4, 4);
-            Assert.Equal(0, slice.ReaderIndex);
-            Assert.Equal(4, slice.WriterIndex);
+            Assert.Equal(0, slice.ReaderIndex());
+            Assert.Equal(4, slice.WriterIndex());
 
-            slice.ReaderIndex = slice.ReaderIndex + 1;
+            slice.ReaderIndex(slice.ReaderIndex() + 1);
             slice.ResetReaderIndex();
-            Assert.Equal(0, slice.ReaderIndex);
+            Assert.Equal(0, slice.ReaderIndex());
 
-            slice.WriterIndex = slice.WriterIndex - 1;
+            slice.WriterIndex(slice.WriterIndex() - 1);
             slice.ResetWriterIndex();
-            Assert.Equal(0, slice.WriterIndex);
+            Assert.Equal(0, slice.WriterIndex());
         }
         finally
         {
@@ -210,24 +210,24 @@ public class SlicedByteBufTest : AbstractSingleRegionByteBufTest
     public void SliceEmptyNotLeak()
     {
         ByteBuf buffer = Unpooled.Buffer(8).Retain();
-        Assert.Equal(2, buffer.RefCnt);
+        Assert.Equal(2, buffer.RefCnt());
 
         ByteBuf slice1 = buffer.Slice();
-        Assert.Equal(2, slice1.RefCnt);
+        Assert.Equal(2, slice1.RefCnt());
 
         ByteBuf slice2 = slice1.Slice();
-        Assert.Equal(2, slice2.RefCnt);
+        Assert.Equal(2, slice2.RefCnt());
 
         Assert.False(slice2.Release());
-        Assert.Equal(1, buffer.RefCnt);
-        Assert.Equal(1, slice1.RefCnt);
-        Assert.Equal(1, slice2.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
+        Assert.Equal(1, slice1.RefCnt());
+        Assert.Equal(1, slice2.RefCnt());
 
         Assert.True(slice2.Release());
 
-        Assert.Equal(0, buffer.RefCnt);
-        Assert.Equal(0, slice1.RefCnt);
-        Assert.Equal(0, slice2.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
+        Assert.Equal(0, slice1.RefCnt());
+        Assert.Equal(0, slice2.RefCnt());
     }
 
     [Fact]
@@ -242,7 +242,7 @@ public class SlicedByteBufTest : AbstractSingleRegionByteBufTest
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
             {
-                wrappedBuffer.GetBytes(wrappedBuffer.ReaderIndex, nioBuffer);
+                wrappedBuffer.GetBytes(wrappedBuffer.ReaderIndex(), nioBuffer);
             });
         }
         finally
@@ -292,15 +292,15 @@ public class SlicedByteBufTest : AbstractSingleRegionByteBufTest
     {
         ByteBuf slice = NewBuffer(10);
         ByteBuf unwrapped = slice.Unwrap();
-        unwrapped.WriterIndex = unwrapped.WriterIndex + 5;
-        slice.WriterIndex = slice.ReaderIndex;
+        unwrapped.WriterIndex(unwrapped.WriterIndex() + 5);
+        slice.WriterIndex(slice.ReaderIndex());
 
         // Run ensureWritable and verify this doesn't change any indexes.
-        int originalWriterIndex = slice.WriterIndex;
-        int originalReadableBytes = slice.ReadableBytes;
-        slice.EnsureWritable(originalWriterIndex - slice.WriterIndex);
-        Assert.Equal(originalWriterIndex, slice.WriterIndex);
-        Assert.Equal(originalReadableBytes, slice.ReadableBytes);
+        int originalWriterIndex = slice.WriterIndex();
+        int originalReadableBytes = slice.ReadableBytes();
+        slice.EnsureWritable(originalWriterIndex - slice.WriterIndex());
+        Assert.Equal(originalWriterIndex, slice.WriterIndex());
+        Assert.Equal(originalReadableBytes, slice.ReadableBytes());
         slice.Release();
     }
 
@@ -309,7 +309,7 @@ public class SlicedByteBufTest : AbstractSingleRegionByteBufTest
     {
         ByteBuf slice = NewBuffer(10);
         ByteBuf unwrapped = slice.Unwrap();
-        unwrapped.WriterIndex = unwrapped.WriterIndex + 5;
+        unwrapped.WriterIndex(unwrapped.WriterIndex() + 5);
 
         try
         {

@@ -43,7 +43,7 @@ internal sealed class HttpProxyServer : ProxyServer
 
     protected override void Configure(ISocketChannel ch)
     {
-        IChannelPipeline p = ch.Pipeline;
+        IChannelPipeline p = ch.Pipeline();
 
         switch (testMode)
         {
@@ -69,11 +69,11 @@ internal sealed class HttpProxyServer : ProxyServer
 
         if (testMode != TestMode.INTERMEDIARY)
         {
-            ctx.Pipeline.AddBefore(ctx.Name, "lineDecoder", new LineBasedFrameDecoder(64, false, true));
+            ctx.Pipeline().AddBefore(ctx.Name(), "lineDecoder", new LineBasedFrameDecoder(64, false, true));
         }
 
-        ctx.Pipeline.Remove<HttpObjectAggregator>();
-        ctx.Pipeline.Get<HttpServerCodec>().RemoveInboundHandler();
+        ctx.Pipeline().Remove<HttpObjectAggregator>();
+        ctx.Pipeline().Get<HttpServerCodec>().RemoveInboundHandler();
 
         bool authzSuccess = false;
 
@@ -134,7 +134,7 @@ internal sealed class HttpProxyServer : ProxyServer
             }
 
             _ = ctx.WriteAsync(res);
-            ctx.Pipeline.Get<HttpServerCodec>().RemoveOutboundHandler();
+            ctx.Pipeline().Get<HttpServerCodec>().RemoveOutboundHandler();
             return true;
         }
 
@@ -176,7 +176,7 @@ internal sealed class HttpProxyServer : ProxyServer
             }
 
             _ = ctx.WriteAsync(res);
-            ctx.Pipeline.Get<HttpServerCodec>().RemoveOutboundHandler();
+            ctx.Pipeline().Get<HttpServerCodec>().RemoveOutboundHandler();
 
             if (sendGreeting)
             {

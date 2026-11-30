@@ -124,7 +124,10 @@ public abstract class AbstractNioChannel : AbstractChannel
         }
     }
 
-    public override bool IsOpen => base.IsOpen && NioIoHandler.SocketSelector.IsOpen(_ch);
+    public override bool IsOpen()
+    {
+        return base.IsOpen() && NioIoHandler.SocketSelector.IsOpen(_ch);
+    }
 
     // CLR: AbstractUnsafe is folded into AbstractChannel; the NIO unsafe is the registered IoHandle.
     protected AbstractNioUnsafe Unsafe()
@@ -308,7 +311,7 @@ public abstract class AbstractNioChannel : AbstractChannel
                 throw new SocketException((int)SocketError.AlreadyInProgress);
             }
 
-            bool wasActive = IsActive;
+            bool wasActive = IsActive();
 
             if (DoConnect(remoteAddress, localAddress))
             {
@@ -320,12 +323,12 @@ public abstract class AbstractNioChannel : AbstractChannel
                 _requestedRemoteAddress = remoteAddress;
 
                 // Schedule connect timeout.
-                int connectTimeoutMillis = Config.GetConnectTimeoutMillis();
+                int connectTimeoutMillis = Config().GetConnectTimeoutMillis();
                 if (connectTimeoutMillis > 0)
                 {
                     var connectTimeoutFuture = new CancellationTokenSource();
                     _connectTimeoutFuture = connectTimeoutFuture;
-                    _ = EventLoop.ScheduleAsync(() =>
+                    _ = EventLoop().ScheduleAsync(() =>
                     {
                         TaskCompletionSource connectPromise = _connectPromise;
                         if (connectPromise != null && !connectPromise.Task.IsCompleted
@@ -375,7 +378,7 @@ public abstract class AbstractNioChannel : AbstractChannel
 
         // Get the state as trySuccess() may trigger an ChannelFutureListener that will close the Channel.
         // We still need to ensure we call fireChannelActive() in this case.
-        bool active = IsActive;
+        bool active = IsActive();
 
         // trySuccess() will return false if a user cancelled the connection attempt.
         bool promiseSet = !cancellationToken.IsCancellationRequested && promise.TrySetResult();
@@ -388,7 +391,7 @@ public abstract class AbstractNioChannel : AbstractChannel
         // because what happened is what happened.
         if (!wasActive && active)
         {
-            Pipeline.FireChannelActive();
+            Pipeline().FireChannelActive();
 
             // BeginRead holds a read() issued before activation until the channel is active.
             if (promiseSet)
@@ -422,11 +425,11 @@ public abstract class AbstractNioChannel : AbstractChannel
         // Note this method is invoked by the event loop only if the connection attempt was
         // neither cancelled nor timed out.
 
-        Debug.Assert(EventLoop.InEventLoop());
+        Debug.Assert(EventLoop().InEventLoop());
 
         try
         {
-            bool wasActive = IsActive;
+            bool wasActive = IsActive();
             DoFinishConnect();
             FulfillConnectPromise(_connectPromise, wasActive);
         }
@@ -480,7 +483,7 @@ public abstract class AbstractNioChannel : AbstractChannel
     protected override void DoRegister()
     {
         Debug.Assert(_registration == null);
-        _registration = ((IIoEventLoop)EventLoop).RegisterAsync(_unsafe).GetAwaiter().GetResult();
+        _registration = ((IIoEventLoop)EventLoop()).RegisterAsync(_unsafe).GetAwaiter().GetResult();
     }
 
     protected override void DoDeregister()
@@ -524,7 +527,7 @@ public abstract class AbstractNioChannel : AbstractChannel
      */
     protected ByteBuf NewDirectBuffer(ByteBuf buf)
     {
-        int readableBytes = buf.ReadableBytes;
+        int readableBytes = buf.ReadableBytes();
         if (readableBytes == 0)
         {
             ReferenceCountUtil.SafeRelease(buf);
@@ -532,10 +535,10 @@ public abstract class AbstractNioChannel : AbstractChannel
         }
 
         IByteBufAllocator alloc = Alloc();
-        if (alloc.IsDirectBufferPooled)
+        if (alloc.IsDirectBufferPooled())
         {
             ByteBuf directBuf = alloc.DirectBuffer(readableBytes);
-            directBuf.WriteBytes(buf, buf.ReaderIndex, readableBytes);
+            directBuf.WriteBytes(buf, buf.ReaderIndex(), readableBytes);
             ReferenceCountUtil.SafeRelease(buf);
             return directBuf;
         }
@@ -543,7 +546,7 @@ public abstract class AbstractNioChannel : AbstractChannel
         ByteBuf threadLocalDirectBuf = ByteBufUtil.ThreadLocalDirectBuffer();
         if (threadLocalDirectBuf != null)
         {
-            threadLocalDirectBuf.WriteBytes(buf, buf.ReaderIndex, readableBytes);
+            threadLocalDirectBuf.WriteBytes(buf, buf.ReaderIndex(), readableBytes);
             ReferenceCountUtil.SafeRelease(buf);
             return threadLocalDirectBuf;
         }
@@ -560,7 +563,7 @@ public abstract class AbstractNioChannel : AbstractChannel
      */
     protected ByteBuf NewDirectBuffer(IReferenceCounted holder, ByteBuf buf)
     {
-        int readableBytes = buf.ReadableBytes;
+        int readableBytes = buf.ReadableBytes();
         if (readableBytes == 0)
         {
             ReferenceCountUtil.SafeRelease(holder);
@@ -568,10 +571,10 @@ public abstract class AbstractNioChannel : AbstractChannel
         }
 
         IByteBufAllocator alloc = Alloc();
-        if (alloc.IsDirectBufferPooled)
+        if (alloc.IsDirectBufferPooled())
         {
             ByteBuf directBuf = alloc.DirectBuffer(readableBytes);
-            directBuf.WriteBytes(buf, buf.ReaderIndex, readableBytes);
+            directBuf.WriteBytes(buf, buf.ReaderIndex(), readableBytes);
             ReferenceCountUtil.SafeRelease(holder);
             return directBuf;
         }
@@ -579,7 +582,7 @@ public abstract class AbstractNioChannel : AbstractChannel
         ByteBuf threadLocalDirectBuf = ByteBufUtil.ThreadLocalDirectBuffer();
         if (threadLocalDirectBuf != null)
         {
-            threadLocalDirectBuf.WriteBytes(buf, buf.ReaderIndex, readableBytes);
+            threadLocalDirectBuf.WriteBytes(buf, buf.ReaderIndex(), readableBytes);
             ReferenceCountUtil.SafeRelease(holder);
             return threadLocalDirectBuf;
         }

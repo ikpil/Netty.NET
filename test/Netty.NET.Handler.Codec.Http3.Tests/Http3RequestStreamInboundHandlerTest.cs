@@ -33,7 +33,7 @@ public class Http3RequestStreamInboundHandlerTest
         Assert.True(channel.WriteInbound(new DefaultHttp3HeadersFrame()));
         Assert.True(channel.WriteInbound(new DefaultHttp3DataFrame(Unpooled.Buffer())));
         Assert.True(channel.WriteInbound(new DefaultHttp3DataFrame(Unpooled.Buffer())));
-        channel.Pipeline.FireUserEventTriggered(ChannelInputShutdownEvent.INSTANCE);
+        channel.Pipeline().FireUserEventTriggered(ChannelInputShutdownEvent.INSTANCE);
         AssertFrame(channel);
         AssertFrame(channel);
         AssertFrame(channel);

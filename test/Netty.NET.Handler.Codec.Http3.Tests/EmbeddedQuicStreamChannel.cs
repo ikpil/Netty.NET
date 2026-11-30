@@ -77,8 +77,8 @@ internal sealed class EmbeddedQuicStreamChannel : EmbeddedChannel, IQuicStreamCh
 
     private void FireInputShutdownEvents()
     {
-        Pipeline.FireUserEventTriggered(ChannelInputShutdownEvent.INSTANCE);
-        Pipeline.FireUserEventTriggered(ChannelInputShutdownReadComplete.INSTANCE);
+        Pipeline().FireUserEventTriggered(ChannelInputShutdownEvent.INSTANCE);
+        Pipeline().FireUserEventTriggered(ChannelInputShutdownReadComplete.INSTANCE);
     }
 
     public QuicStreamPriority Priority()
@@ -91,9 +91,15 @@ internal sealed class EmbeddedQuicStreamChannel : EmbeddedChannel, IQuicStreamCh
         return Task.FromException(new NotSupportedException());
     }
 
-    public override EndPoint LocalAddress => null;
+    public override EndPoint LocalAddress()
+    {
+        return null;
+    }
 
-    public override EndPoint RemoteAddress => null;
+    public override EndPoint RemoteAddress()
+    {
+        return null;
+    }
 
     protected override IChannelConfig NewConfig()
     {
@@ -115,9 +121,15 @@ internal sealed class EmbeddedQuicStreamChannel : EmbeddedChannel, IQuicStreamCh
         return (long) Attr(streamIdKey).Get();
     }
 
-    public bool IsInputShutdown => inputShutdown != null;
+    public bool IsInputShutdown()
+    {
+        return inputShutdown != null;
+    }
 
-    public bool IsOutputShutdown => outputShutdown != null;
+    public bool IsOutputShutdown()
+    {
+        return outputShutdown != null;
+    }
 
     public Task ShutdownAsync(int i)
     {
@@ -154,7 +166,10 @@ internal sealed class EmbeddedQuicStreamChannel : EmbeddedChannel, IQuicStreamCh
         return Task.CompletedTask;
     }
 
-    public bool IsShutdown => IsInputShutdown && IsOutputShutdown;
+    public bool IsShutdown()
+    {
+        return IsInputShutdown() && IsOutputShutdown();
+    }
 
     public Task ShutdownAsync()
     {

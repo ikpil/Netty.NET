@@ -119,10 +119,10 @@ public class HttpResponseHandler : SimpleChannelInboundHandler<IFullHttpResponse
         else
         {
             // Do stuff with the message (for now just print it)
-            ByteBuf content = msg.Content;
+            ByteBuf content = msg.Content();
             if (content.IsReadable())
             {
-                int contentLength = content.ReadableBytes;
+                int contentLength = content.ReadableBytes();
                 byte[] arr = new byte[contentLength];
                 content.ReadBytes(arr);
                 Console.WriteLine(Encoding.UTF8.GetString(arr, 0, contentLength));

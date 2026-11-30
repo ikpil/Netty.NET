@@ -229,18 +229,18 @@ public class WebSocketServerProtocolHandler : WebSocketProtocolHandler
 
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
-        IChannelPipeline cp = ctx.Pipeline;
+        IChannelPipeline cp = ctx.Pipeline();
         if (cp.Get<WebSocketServerProtocolHandshakeHandler>() == null)
         {
             // Add the WebSocketHandshakeHandler before this one.
-            cp.AddBefore(ctx.Name, typeof(WebSocketServerProtocolHandshakeHandler).FullName,
+            cp.AddBefore(ctx.Name(), typeof(WebSocketServerProtocolHandshakeHandler).FullName,
                     new WebSocketServerProtocolHandshakeHandler(serverConfig));
         }
 
         if (serverConfig.DecoderConfig().WithUTF8Validator() && cp.Get<Utf8FrameValidator>() == null)
         {
             // Add the UFT8 checking before this one.
-            cp.AddBefore(ctx.Name, typeof(Utf8FrameValidator).FullName,
+            cp.AddBefore(ctx.Name(), typeof(Utf8FrameValidator).FullName,
                     new Utf8FrameValidator(serverConfig.DecoderConfig().CloseOnProtocolViolation()));
         }
     }
@@ -249,7 +249,7 @@ public class WebSocketServerProtocolHandler : WebSocketProtocolHandler
     {
         if (serverConfig.HandleCloseFrames() && frame is CloseWebSocketFrame)
         {
-            WebSocketServerHandshaker handshaker = GetHandshaker(ctx.Channel);
+            WebSocketServerHandshaker handshaker = GetHandshaker(ctx.Channel());
             if (handshaker != null)
             {
                 if (CloseIfCloseSent(ctx))
@@ -270,7 +270,7 @@ public class WebSocketServerProtocolHandler : WebSocketProtocolHandler
             }
             else
             {
-                _ = ctx.WriteAndFlushAsync(Unpooled.EmptyBuffer).ContinueWith(future => ctx.Channel.CloseAsync(),
+                _ = ctx.WriteAndFlushAsync(Unpooled.EmptyBuffer).ContinueWith(future => ctx.Channel().CloseAsync(),
                         CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             }
 
@@ -292,7 +292,7 @@ public class WebSocketServerProtocolHandler : WebSocketProtocolHandler
             IFullHttpResponse response = new DefaultFullHttpResponse(
                     HTTP_1_1, HttpResponseStatus.BAD_REQUEST,
                     Unpooled.WrappedBuffer(Encoding.UTF8.GetBytes(cause.Message)));
-            _ = ctx.Channel.WriteAndFlushAsync(response).ContinueWith(future => ctx.Channel.CloseAsync(),
+            _ = ctx.Channel().WriteAndFlushAsync(response).ContinueWith(future => ctx.Channel().CloseAsync(),
                     CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }
         else

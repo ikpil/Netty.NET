@@ -57,7 +57,7 @@ public class Socks5PasswordAuthRequestDecoder : ReplayingDecoder<Socks5PasswordA
             {
             case State.INIT:
             {
-                int startOffset = @in.ReaderIndex;
+                int startOffset = @in.ReaderIndex();
                 byte version = @in.GetByte(startOffset);
                 if (version != 1)
                 {

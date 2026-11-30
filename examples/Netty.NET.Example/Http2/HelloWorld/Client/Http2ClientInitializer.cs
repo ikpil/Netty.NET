@@ -90,7 +90,7 @@ public class Http2ClientInitializer : ChannelInitializer<ISocketChannel>
      */
     private void ConfigureSsl(ISocketChannel ch)
     {
-        IChannelPipeline pipeline = ch.Pipeline;
+        IChannelPipeline pipeline = ch.Pipeline();
         // Specify Host in SSLContext New Handler to add TLS SNI Extension
         pipeline.AddLast(sslCtx.NewHandler(ch.Alloc(), Http2Client.HOST, Http2Client.PORT));
         // We must wait for the handshake to finish and the protocol to be negotiated before configuring
@@ -112,7 +112,7 @@ public class Http2ClientInitializer : ChannelInitializer<ISocketChannel>
         {
             if (ApplicationProtocolNames.HTTP_2.Equals(protocol))
             {
-                IChannelPipeline p = ctx.Pipeline;
+                IChannelPipeline p = ctx.Pipeline();
                 p.AddLast(initializer.connectionHandler);
                 initializer.ConfigureEndOfPipeline(p);
                 return;
@@ -133,7 +133,7 @@ public class Http2ClientInitializer : ChannelInitializer<ISocketChannel>
         HttpClientUpgradeHandler upgradeHandler = new HttpClientUpgradeHandler(sourceCodec, upgradeCodec,
                 maxContentLength);
 
-        ch.Pipeline.AddLast(sourceCodec,
+        ch.Pipeline().AddLast(sourceCodec,
                               upgradeHandler,
                               new UpgradeRequestHandler(this),
                               new UserEventLogger());
@@ -157,7 +157,7 @@ public class Http2ClientInitializer : ChannelInitializer<ISocketChannel>
                     new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "/", Unpooled.EmptyBuffer);
 
             // Set HOST header as the remote peer may require it.
-            System.Net.EndPoint remote = ctx.Channel.RemoteAddress;
+            System.Net.EndPoint remote = ctx.Channel().RemoteAddress();
             string hostString = (remote as System.Net.DnsEndPoint)?.Host;
             if (hostString == null)
             {
@@ -173,9 +173,9 @@ public class Http2ClientInitializer : ChannelInitializer<ISocketChannel>
             ctx.FireChannelActive();
 
             // Done with this handler, remove it from the pipeline.
-            ctx.Pipeline.Remove(this);
+            ctx.Pipeline().Remove(this);
 
-            initializer.ConfigureEndOfPipeline(ctx.Pipeline);
+            initializer.ConfigureEndOfPipeline(ctx.Pipeline());
         }
     }
 

@@ -42,7 +42,7 @@ public class PoolThreadCacheSchedulingTest
 
     private static IPoolArenaMetric Arena(PooledByteBufAllocator a, bool direct)
     {
-        return (direct ? a.Metric.DirectArenas : a.Metric.HeapArenas)[0];
+        return (direct ? a.Metric().DirectArenas() : a.Metric().HeapArenas())[0];
     }
 
     private static void Mapped(IEventExecutor executor, Action action)
@@ -78,11 +78,11 @@ public class PoolThreadCacheSchedulingTest
         Assert.Equal(0, executor.RunDue());
         executor.Advance(TimeSpan.FromTicks(1));
         Assert.Equal(1, executor.RunDue());
-        Assert.Equal(0, m.NumDeallocations); // Four hits preserve the four cached handles this interval.
+        Assert.Equal(0, m.NumDeallocations()); // Four hits preserve the four cached handles this interval.
         executor.Advance(Period);
         Assert.Equal(1, executor.RunDue());
-        Assert.Equal(4, m.NumDeallocations);
-        Assert.Equal(0, m.NumActiveAllocations);
+        Assert.Equal(4, m.NumDeallocations());
+        Assert.Equal(0, m.NumActiveAllocations());
         a.Dispose();
         Assert.Equal(0, executor.ScheduledCount);
     }
@@ -104,7 +104,7 @@ public class PoolThreadCacheSchedulingTest
         Assert.Equal(id, executor.Head.GetId());
         Assert.Equal(Period.Ticks * 400, executor.Head.DeadlineNanos());
         Assert.Equal(1, executor.ScheduledCount);
-        Assert.Equal(0, a.Metric.HeapArenas[0].NumActiveAllocations);
+        Assert.Equal(0, a.Metric().HeapArenas()[0].NumActiveAllocations());
     }
 
     [Theory]
@@ -126,9 +126,9 @@ public class PoolThreadCacheSchedulingTest
         Assert.Equal(0, executor.ScheduledCount);
         executor.Advance(Period * 100);
         Assert.Equal(0, executor.RunDue());
-        Assert.Equal(1, a.Metric.HeapArenas[0].NumActiveAllocations);
+        Assert.Equal(1, a.Metric().HeapArenas()[0].NumActiveAllocations());
         Assert.True(a.TrimCurrentThreadCache());
-        Assert.Equal(0, a.Metric.HeapArenas[0].NumActiveAllocations);
+        Assert.Equal(0, a.Metric().HeapArenas()[0].NumActiveAllocations());
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public class PoolThreadCacheSchedulingTest
         using var a = new PooledByteBufAllocator(cacheTrimPeriod: Period, smallCacheSize: 0, normalCacheSize: 0);
         Mapped(executor, () => a.HeapBuffer(48).Release());
         Assert.Equal(1, executor.ScheduledCount);
-        Assert.Equal(0, a.Metric.HeapArenas[0].NumActiveAllocations);
+        Assert.Equal(0, a.Metric().HeapArenas()[0].NumActiveAllocations());
         executor.Advance(Period);
         Assert.Equal(1, executor.RunDue());
         a.ReleaseCurrentThreadBinding();
@@ -165,7 +165,7 @@ public class PoolThreadCacheSchedulingTest
         Mapped(second, () => Allocate(a, false, 48).Release());
         Assert.Equal(initiallyMapped ? 1 : 0, first.ScheduledCount);
         Assert.Equal(0, second.ScheduledCount);
-        Assert.Equal(1, a.Metric.NumThreadLocalCaches);
+        Assert.Equal(1, a.Metric().NumThreadLocalCaches());
         a.ReleaseCurrentThreadBinding();
         Mapped(second, () => Allocate(a, false, 48).Release());
         Assert.Equal(0, first.ScheduledCount);
@@ -184,8 +184,8 @@ public class PoolThreadCacheSchedulingTest
             fallback.HeapBuffer(48).Release();
             fallback.DirectBuffer(48).Release();
         });
-        Assert.Equal(0, pooled.Metric.NumThreadLocalCaches);
-        Assert.Equal(0, fallback.Metric.NumThreadLocalCaches);
+        Assert.Equal(0, pooled.Metric().NumThreadLocalCaches());
+        Assert.Equal(0, fallback.Metric().NumThreadLocalCaches());
         Assert.Equal(0, executor.ScheduledCount);
     }
 
@@ -203,13 +203,13 @@ public class PoolThreadCacheSchedulingTest
         Assert.True(oldWork.IsCanceled);
         Mapped(executor, () => Allocate(a, false, 48).Release());
         Assert.Equal(1, executor.ScheduledCount);
-        Assert.Equal(1, a.Metric.HeapArenas[0].NumActiveAllocations);
+        Assert.Equal(1, a.Metric().HeapArenas()[0].NumActiveAllocations());
         oldDue();
-        Assert.Equal(1, a.Metric.HeapArenas[0].NumActiveAllocations);
+        Assert.Equal(1, a.Metric().HeapArenas()[0].NumActiveAllocations());
         Assert.Equal(1, executor.ScheduledCount);
         executor.Advance(Period);
         executor.RunDue();
-        Assert.Equal(0, a.Metric.HeapArenas[0].NumActiveAllocations);
+        Assert.Equal(0, a.Metric().HeapArenas()[0].NumActiveAllocations());
         a.Dispose();
         Assert.Equal(0, executor.ScheduledCount);
         Assert.False(a.TrimCurrentThreadCache());
@@ -240,7 +240,7 @@ public class PoolThreadCacheSchedulingTest
         a.Dispose();
         Assert.True(work.IsCanceled);
         Assert.Equal(0, executor.ScheduledCount);
-        Assert.Equal(1, a.Metric.DirectArenas[0].NumActiveAllocations);
+        Assert.Equal(1, a.Metric().DirectArenas()[0].NumActiveAllocations());
         Assert.True(native.ReservedBytes > 0);
         executor.Advance(Period * 10);
         Assert.Equal(0, executor.RunDue());
@@ -256,7 +256,7 @@ public class PoolThreadCacheSchedulingTest
         }
 
         Assert.Equal(0, native.ReservedBytes);
-        Assert.Equal(0, a.Metric.DirectArenas[0].NumActiveAllocations);
+        Assert.Equal(0, a.Metric().DirectArenas()[0].NumActiveAllocations());
     }
 
     [Fact]
@@ -269,11 +269,11 @@ public class PoolThreadCacheSchedulingTest
         executor.Close();
         Assert.True(work.IsCanceled);
         Assert.Equal(0, executor.ScheduledCount);
-        Assert.Equal(1, a.Metric.HeapArenas[0].NumActiveAllocations);
+        Assert.Equal(1, a.Metric().HeapArenas()[0].NumActiveAllocations());
         Assert.True(a.TrimCurrentThreadCache());
-        Assert.Equal(0, a.Metric.HeapArenas[0].NumActiveAllocations);
+        Assert.Equal(0, a.Metric().HeapArenas()[0].NumActiveAllocations());
         a.ReleaseCurrentThreadBinding();
-        Assert.Equal(0, a.Metric.NumThreadLocalCaches);
+        Assert.Equal(0, a.Metric().NumThreadLocalCaches());
     }
 
     [Fact]
@@ -298,8 +298,8 @@ public class PoolThreadCacheSchedulingTest
         thread.Start();
         Assert.True(thread.Join(TimeSpan.FromSeconds(10)));
         Assert.Null(error);
-        Assert.Equal(0, a.Metric.HeapArenas[0].NumActiveAllocations);
-        Assert.Equal(1, a.Metric.NumThreadLocalCaches);
+        Assert.Equal(0, a.Metric().HeapArenas()[0].NumActiveAllocations());
+        Assert.Equal(1, a.Metric().NumThreadLocalCaches());
         Assert.Equal(1, executor.ScheduledCount);
     }
 
@@ -326,7 +326,7 @@ public class PoolThreadCacheSchedulingTest
         Assert.Equal(1, executor.ScheduledCount);
         Assert.Equal(1, a.ReleaseTerminatedThreadBindings());
         Assert.Equal(0, executor.ScheduledCount);
-        Assert.Equal(0, a.Metric.HeapArenas[0].NumActiveAllocations);
+        Assert.Equal(0, a.Metric().HeapArenas()[0].NumActiveAllocations());
     }
 
     [Fact]
@@ -336,12 +336,12 @@ public class PoolThreadCacheSchedulingTest
         var executor = new ManualExecutor { RejectSchedule = true };
         using var a = NewAllocator(native: native);
         Mapped(executor, () => Assert.Throws<RejectedExecutionException>(() => a.DirectBuffer(48)));
-        Assert.Equal(0, a.Metric.NumThreadLocalCaches);
+        Assert.Equal(0, a.Metric().NumThreadLocalCaches());
         Assert.Equal(0, native.ReservedBytes);
-        Assert.All(a.Metric.HeapArenas.Concat(a.Metric.DirectArenas), m => Assert.Equal(0, m.NumThreadCaches));
+        Assert.All(a.Metric().HeapArenas().Concat(a.Metric().DirectArenas()), m => Assert.Equal(0, m.NumThreadCaches()));
         executor.RejectSchedule = false;
         Mapped(executor, () => Allocate(a, true, 48).Release());
-        Assert.Equal(1, a.Metric.NumThreadLocalCaches);
+        Assert.Equal(1, a.Metric().NumThreadLocalCaches());
         Assert.Equal(1, executor.ScheduledCount);
         a.Dispose();
         Assert.Equal(0, native.ReservedBytes);
@@ -354,9 +354,9 @@ public class PoolThreadCacheSchedulingTest
         using var a = NewAllocator();
         var executor = new UnsupportedExecutor();
         Mapped(executor, () => Assert.Throws<NotSupportedException>(() => a.HeapBuffer(48)));
-        Assert.Equal(0, a.Metric.NumThreadLocalCaches);
-        Assert.Equal(0, a.Metric.UsedHeapMemory);
-        Assert.Equal(0, a.Metric.HeapArenas[0].NumThreadCaches);
+        Assert.Equal(0, a.Metric().NumThreadLocalCaches());
+        Assert.Equal(0, a.Metric().UsedHeapMemory());
+        Assert.Equal(0, a.Metric().HeapArenas()[0].NumThreadCaches());
     }
 
     [Fact]
@@ -371,7 +371,7 @@ public class PoolThreadCacheSchedulingTest
             Assert.Throws<OutOfDirectMemoryError>(() => a.DirectBuffer(48));
         });
         Assert.Equal(1, executor.ScheduledCount);
-        Assert.Equal(1, a.Metric.NumThreadLocalCaches);
+        Assert.Equal(1, a.Metric().NumThreadLocalCaches());
         a.ReleaseCurrentThreadBinding();
         Assert.Equal(0, executor.ScheduledCount);
         Assert.Equal(0, native.ReservedBytes);
@@ -461,7 +461,7 @@ public class PoolThreadCacheSchedulingTest
                 Allocate(a, true, 48).Release();
                 // Register inside the worker before advancing time: a zero-delay
                 // submission may run from the ready queue ahead of due timers.
-                barrier = executor.ScheduleAsync(() => Assert.Equal(0, a.Metric.DirectArenas[0].NumActiveAllocations),
+                barrier = executor.ScheduleAsync(() => Assert.Equal(0, a.Metric().DirectArenas()[0].NumActiveAllocations()),
                     Period, TestContext.Current.CancellationToken);
             }, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             clock.Advance(Period);
@@ -482,7 +482,7 @@ public class PoolThreadCacheSchedulingTest
             a.Dispose();
             await returns.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             Assert.Equal(0, native.ReservedBytes);
-            Assert.Equal(0, a.Metric.DirectArenas[0].NumActiveAllocations);
+            Assert.Equal(0, a.Metric().DirectArenas()[0].NumActiveAllocations());
         }
         finally
         {
@@ -521,16 +521,16 @@ public class PoolThreadCacheSchedulingTest
                 b.Release();
             }, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             Assert.NotSame(firstArena, secondArena);
-            Assert.Equal(1, firstArena.NumActiveAllocations);
-            Assert.Equal(1, secondArena.NumActiveAllocations);
-            Assert.Equal(2, a.Metric.NumThreadLocalCaches);
+            Assert.Equal(1, firstArena.NumActiveAllocations());
+            Assert.Equal(1, secondArena.NumActiveAllocations());
+            Assert.Equal(2, a.Metric().NumThreadLocalCaches());
             firstClock.Advance(Period);
             first.Execute(static () =>
             {
             });
             await barrier.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-            Assert.Equal(0, firstArena.NumActiveAllocations);
-            Assert.Equal(1, secondArena.NumActiveAllocations);
+            Assert.Equal(0, firstArena.NumActiveAllocations());
+            Assert.Equal(1, secondArena.NumActiveAllocations());
             a.Dispose();
             Assert.Equal(0, native.ReservedBytes);
         }
@@ -559,7 +559,7 @@ public class PoolThreadCacheSchedulingTest
         private bool _shutdown;
         internal bool RejectSchedule;
         internal IScheduledWork Head => PeekScheduledTask();
-        internal int ScheduledCount => _scheduledTaskQueue?.Count ?? 0;
+        internal int ScheduledCount => _scheduledTaskQueue?.Size() ?? 0;
         internal void Advance(TimeSpan amount)
         {
             _clock.Advance(amount);
@@ -626,11 +626,16 @@ public class PoolThreadCacheSchedulingTest
         {
             return _shutdown;
         }
-        public override Task TerminationFuture => Task.CompletedTask;
+
+        public override Task TerminationFuture()
+        {
+            return Task.CompletedTask;
+        }
+
         public override Task ShutdownGracefullyAsync(TimeSpan quietPeriod, TimeSpan timeout)
         {
             Close();
-            return TerminationFuture;
+            return TerminationFuture();
         }
 
         internal void Close()
@@ -677,7 +682,12 @@ public class PoolThreadCacheSchedulingTest
         {
             return false;
         }
-        public override Task TerminationFuture => Task.CompletedTask;
+
+        public override Task TerminationFuture()
+        {
+            return Task.CompletedTask;
+        }
+
         public override Task ShutdownGracefullyAsync(TimeSpan quietPeriod, TimeSpan timeout)
         {
             return Task.CompletedTask;

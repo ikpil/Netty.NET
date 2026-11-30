@@ -62,7 +62,7 @@ public sealed class MemcacheClient
                     .Channel<NioSocketChannel>()
                     .Handler(new ActionChannelInitializer<ISocketChannel>(ch =>
                     {
-                        IChannelPipeline p = ch.Pipeline;
+                        IChannelPipeline p = ch.Pipeline();
 
                         if (sslCtx != null)
                         {

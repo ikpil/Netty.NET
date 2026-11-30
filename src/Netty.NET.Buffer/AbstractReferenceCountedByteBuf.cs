@@ -33,10 +33,15 @@ public abstract class AbstractReferenceCountedByteBuf : ByteBuf
     private protected AbstractReferenceCountedByteBuf(ByteBuf indexOwner) : base(indexOwner)
     {
     }
+
     // Try to do non-volatile read for performance as the ensureAccessible() is racy anyway and only provide
     // a best-effort guard.
     // retain the existing common counter's volatile observational read.
-    public override int RefCnt => ReferenceCountUpdater.GetCount(ref _refCnt);
+    public override int RefCnt()
+    {
+        return ReferenceCountUpdater.GetCount(ref _refCnt);
+    }
+
 /**
      * An unsafe operation intended for use by a subclass that sets the reference count of the buffer directly
      */

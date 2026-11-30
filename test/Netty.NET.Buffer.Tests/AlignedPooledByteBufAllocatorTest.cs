@@ -24,7 +24,7 @@ public class AlignedPooledByteBufAllocatorTest : PooledByteBufAllocatorTest
 {
     protected override PooledByteBufAllocator NewAllocator(bool preferDirect)
     {
-        Assert.SkipUnless(PooledByteBufAllocator.IsDirectMemoryCacheAlignmentSupported,
+        Assert.SkipUnless(PooledByteBufAllocator.IsDirectMemoryCacheAlignmentSupported(),
                 "PooledByteBufAllocator.isDirectMemoryCacheAlignmentSupported()");
         int directMemoryCacheAlignment = 1;
         return Track(new PooledByteBufAllocator(
@@ -43,7 +43,7 @@ public class AlignedPooledByteBufAllocatorTest : PooledByteBufAllocatorTest
     [Fact]
     public void TestCorrectElementSize()
     {
-        Assert.SkipUnless(PooledByteBufAllocator.IsDirectMemoryCacheAlignmentSupported,
+        Assert.SkipUnless(PooledByteBufAllocator.IsDirectMemoryCacheAlignmentSupported(),
                 "PooledByteBufAllocator.isDirectMemoryCacheAlignmentSupported()");
         IByteBufAllocator allocator = Track(new PooledByteBufAllocator(
                 true,
@@ -58,14 +58,14 @@ public class AlignedPooledByteBufAllocatorTest : PooledByteBufAllocatorTest
 
         ByteBuf a = allocator.DirectBuffer(0, 16384);
         ByteBuf b = allocator.DirectBuffer(0, 16384);
-        a.Capacity = 16;
-        Assert.Equal(16, a.Capacity);
-        b.Capacity = 16;
-        Assert.Equal(16, b.Capacity);
-        a.Capacity = 17;
-        Assert.Equal(17, a.Capacity);
-        b.Capacity = 18;
-        Assert.Equal(18, b.Capacity);
+        a.Capacity(16);
+        Assert.Equal(16, a.Capacity());
+        b.Capacity(16);
+        Assert.Equal(16, b.Capacity());
+        a.Capacity(17);
+        Assert.Equal(17, a.Capacity());
+        b.Capacity(18);
+        Assert.Equal(18, b.Capacity());
         Assert.True(a.Release());
         Assert.True(b.Release());
     }
@@ -73,7 +73,7 @@ public class AlignedPooledByteBufAllocatorTest : PooledByteBufAllocatorTest
     [Fact]
     public void TestDirectSubpageReleaseLock()
     {
-        Assert.SkipUnless(PooledByteBufAllocator.IsDirectMemoryCacheAlignmentSupported,
+        Assert.SkipUnless(PooledByteBufAllocator.IsDirectMemoryCacheAlignmentSupported(),
                 "PooledByteBufAllocator.isDirectMemoryCacheAlignmentSupported()");
         int initialCapacity = 0;
         int directMemoryCacheAlignment = 32;

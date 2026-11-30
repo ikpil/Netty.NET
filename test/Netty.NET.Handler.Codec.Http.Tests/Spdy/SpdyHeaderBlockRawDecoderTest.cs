@@ -459,7 +459,7 @@ public class SpdyHeaderBlockRawDecoderTest : IDisposable
         headerBlock.WriteInt(5);
         headerBlock.WriteBytes(valueBytes);
 
-        int readableBytes = headerBlock.ReadableBytes;
+        int readableBytes = headerBlock.ReadableBytes();
 
         for (int i = 0; i < readableBytes; i++)
         {

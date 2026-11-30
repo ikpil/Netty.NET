@@ -70,20 +70,21 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         PullIndices();
     }
 
-    public override int Capacity
+    public override int Capacity()
     {
-        get
+        if (terminated)
         {
-            if (terminated)
-            {
-                return buffer.Capacity;
-            }
-            else
-            {
-                return int.MaxValue;
-            }
+            return buffer.Capacity();
         }
-        set => throw Reject();
+        else
+        {
+            return int.MaxValue;
+        }
+    }
+
+    public override ByteBuf Capacity(int value)
+    {
+        throw Reject();
     }
 
     public override IByteBufAllocator Alloc()
@@ -91,7 +92,10 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         return buffer.Alloc();
     }
 
-    public override bool IsReadOnly => false;
+    public override bool IsReadOnly()
+    {
+        return false;
+    }
 
     // CLR: Unpooled.unmodifiableBuffer(ByteBuf) is deprecated ("Use ByteBuf#asReadOnly()") and the Buffer port has no
     // such factory; ByteBuf.AsReadOnly builds the same read-only wrapper over this buffer.
@@ -100,7 +104,10 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         return base.AsReadOnly();
     }
 
-    public override bool IsDirect => buffer.IsDirect;
+    public override bool IsDirect()
+    {
+        return buffer.IsDirect();
+    }
 
     // The Buffer port replaces them with borrowed Memory (MemoryMarshal.TryGetArray) and scoped pins.
 
@@ -368,7 +375,7 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
             return -1;
         }
 
-        if (Math.Max(fromIndex, toIndex) > buffer.WriterIndex)
+        if (Math.Max(fromIndex, toIndex) > buffer.WriterIndex())
         {
             throw REPLAY;
         }
@@ -392,12 +399,12 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
     {
         FlushReaderIndex();
 
-        return BytesBefore(buffer.ReaderIndex, length, value);
+        return BytesBefore(buffer.ReaderIndex(), length, value);
     }
 
     public override int BytesBefore(int index, int length, byte value)
     {
-        int writerIndex = buffer.WriterIndex;
+        int writerIndex = buffer.WriterIndex();
         if (index >= writerIndex)
         {
             throw REPLAY;
@@ -435,7 +442,7 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
 
     public override int ForEachByte(int index, int length, Func<byte, bool> processor)
     {
-        int writerIndex = buffer.WriterIndex;
+        int writerIndex = buffer.WriterIndex();
         if (index >= writerIndex)
         {
             throw REPLAY;
@@ -473,7 +480,7 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
 
     public override int ForEachByteDesc(int index, int length, Func<byte, bool> processor)
     {
-        if (index + length > buffer.WriterIndex)
+        if (index + length > buffer.WriterIndex())
         {
             throw REPLAY;
         }
@@ -532,7 +539,7 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
 
     public override ByteBuf ReadBytes(ByteBuf dst)
     {
-        CheckReadableBytes(dst.WritableBytes);
+        CheckReadableBytes(dst.WritableBytes());
 
         buffer.ReadBytes(dst);
         PullIndices();
@@ -918,10 +925,10 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
     {
         return StringUtil.SimpleClassName(this) + '(' +
                "ridx=" +
-               ReaderIndex.ToString(CultureInfo.InvariantCulture) +
+               ReaderIndex().ToString(CultureInfo.InvariantCulture) +
                ", " +
                "widx=" +
-               buffer.WriterIndex.ToString(CultureInfo.InvariantCulture) +
+               buffer.WriterIndex().ToString(CultureInfo.InvariantCulture) +
                ')';
     }
 
@@ -1064,7 +1071,7 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
 
     private new void CheckIndex(int index, int length)
     {
-        if (index + length > buffer.WriterIndex)
+        if (index + length > buffer.WriterIndex())
         {
             throw REPLAY;
         }
@@ -1073,7 +1080,7 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
     private new void CheckReadableBytes(int readableBytes)
     {
         FlushReaderIndex();
-        if (buffer.ReadableBytes < readableBytes)
+        if (buffer.ReadableBytes() < readableBytes)
         {
             throw REPLAY;
         }
@@ -1084,7 +1091,10 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         throw Reject();
     }
 
-    public override int RefCnt => buffer.RefCnt;
+    public override int RefCnt()
+    {
+        return buffer.RefCnt();
+    }
 
     public override ByteBuf Retain(int increment = 1)
     {
@@ -1181,8 +1191,8 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
             return;
         }
 
-        int writerIndex = terminated ? Math.Min(buffer.WriterIndex, buffer.Capacity) : int.MaxValue;
-        int readerIndex = Math.Min(buffer.ReaderIndex, writerIndex);
+        int writerIndex = terminated ? Math.Min(buffer.WriterIndex(), buffer.Capacity()) : int.MaxValue;
+        int readerIndex = Math.Min(buffer.ReaderIndex(), writerIndex);
         SetIndex(readerIndex, writerIndex);
         syncedReaderIndex = readerIndex;
     }
@@ -1195,10 +1205,10 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
 
     internal void FlushReaderIndex()
     {
-        int readerIndex = ReaderIndex;
+        int readerIndex = ReaderIndex();
         if (readerIndex != syncedReaderIndex)
         {
-            buffer.ReaderIndex = readerIndex;
+            buffer.ReaderIndex(readerIndex);
             syncedReaderIndex = readerIndex;
         }
     }

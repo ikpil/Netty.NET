@@ -35,5 +35,5 @@ namespace Netty.NET.Transport.Channels.Pool;
  */
 public static class ChannelHealthChecker
 {
-    public static readonly Func<IChannel, Task<bool>> Active = channel => Task.FromResult(channel.IsActive);
+    public static readonly Func<IChannel, Task<bool>> Active = channel => Task.FromResult(channel.IsActive());
 }

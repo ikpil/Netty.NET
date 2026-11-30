@@ -30,7 +30,7 @@ public class SocketGatheringWriteContractTest
         Assert.Equal(1, fixture.Channel.Vectors);
         Assert.True(f1.IsCompletedSuccessfully);
         Assert.False(f2.IsCompleted);
-        Assert.Equal(1, second.ReaderIndex);
+        Assert.Equal(1, second.ReaderIndex());
         Task late = fixture.Channel.WriteAsync(Unpooled.WrappedBuffer(new byte[] { 5 }));
         fixture.Channel.Budget = int.MaxValue;
         fixture.PumpUntil(() => f2.IsCompleted);
@@ -106,7 +106,7 @@ internal sealed class StreamFixture<T> : IDisposable where T : NioSocketChannel
         _peer = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         _peer.Connect(listener.LocalEndPoint);
         Channel = factory(listener.Accept());
-        Channel.Config.SetAutoRead(false);
+        Channel.Config().SetAutoRead(false);
         Loop.RegisterAsync(Channel).GetAwaiter().GetResult();
     }
 

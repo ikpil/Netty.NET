@@ -815,7 +815,7 @@ public class SingleThreadEventExecutorTest
         {
             // Noop.
         });
-        var future = executor.TerminationFuture;
+        var future = executor.TerminationFuture();
         var task = future;
         Assert.Same(exception, await Assert.ThrowsAsync<InvalidOperationException>(() =>
             task.WaitAsync(TimeSpan.FromSeconds(5))));

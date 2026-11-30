@@ -73,7 +73,7 @@ public class WebSocketClientHandler : SimpleChannelInboundHandler<object>
 
     public override void ChannelActive(IChannelHandlerContext ctx)
     {
-        _ = handshaker.HandshakeAsync(ctx.Channel);
+        _ = handshaker.HandshakeAsync(ctx.Channel());
     }
 
     public override void ChannelInactive(IChannelHandlerContext ctx)
@@ -83,7 +83,7 @@ public class WebSocketClientHandler : SimpleChannelInboundHandler<object>
 
     protected override void ChannelRead0(IChannelHandlerContext ctx, object msg)
     {
-        IChannel ch = ctx.Channel;
+        IChannel ch = ctx.Channel();
 
         if (!handshaker.IsHandshakeComplete())
         {
@@ -107,7 +107,7 @@ public class WebSocketClientHandler : SimpleChannelInboundHandler<object>
             IFullHttpResponse response = (IFullHttpResponse) msg;
             throw new InvalidOperationException(
                     "Unexpected FullHttpResponse (getStatus=" + response.Status() +
-                            ", content=" + response.Content.ToString(Encoding.UTF8) + ')');
+                            ", content=" + response.Content().ToString(Encoding.UTF8) + ')');
         }
 
         WebSocketFrame frame = (WebSocketFrame) msg;

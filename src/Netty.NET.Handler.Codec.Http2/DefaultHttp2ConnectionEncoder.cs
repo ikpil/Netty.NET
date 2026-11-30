@@ -138,7 +138,7 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
             stream = RequireStream(streamId);
 
             // Verify that the stream is in the appropriate state for sending DATA frames.
-            IHttp2Stream.State state = stream.StreamState;
+            IHttp2Stream.State state = stream.StreamState();
             if (state == IHttp2Stream.State.OPEN || state == IHttp2Stream.State.HALF_CLOSED_REMOTE)
             {
                 // Allowed sending DATA frames in these states.
@@ -146,7 +146,7 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
             else
             {
                 throw new InvalidOperationException("Stream " + ToJavaString(stream.Id()) + " in unexpected state " +
-                                                    stream.StreamState);
+                                                    stream.StreamState());
             }
         }
         catch (Exception e)
@@ -158,7 +158,7 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
 
         // Hand control of the frame to the flow controller.
         FlowController().AddFlowControlled(stream,
-                new FlowControlledData(this, stream, data, padding, endOfStream, promise, ctx.Channel));
+                new FlowControlledData(this, stream, data, padding, endOfStream, promise, ctx.Channel()));
         return promise.Task;
     }
 
@@ -242,7 +242,7 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
             }
             else
             {
-                IHttp2Stream.State state = stream.StreamState;
+                IHttp2Stream.State state = stream.StreamState();
                 if (state == IHttp2Stream.State.RESERVED_LOCAL)
                 {
                     stream.Open(endOfStream);
@@ -254,7 +254,7 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
                 else
                 {
                     throw new InvalidOperationException("Stream " + ToJavaString(stream.Id()) + " in unexpected state " +
-                                                        stream.StreamState);
+                                                        stream.StreamState());
                 }
             }
 
@@ -379,8 +379,8 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
             return promise.Task;
         }
 
-        SimpleChannelPromiseAggregator aggregator = new SimpleChannelPromiseAggregator(promise, ctx.Channel,
-                ctx.Executor);
+        SimpleChannelPromiseAggregator aggregator = new SimpleChannelPromiseAggregator(promise, ctx.Channel(),
+                ctx.Executor());
         // Acknowledge receipt of the settings. We should do this before we process the settings to ensure our
         // remote peer applies these settings before any subsequent frames that we may send which depend upon
         // these new settings. See https://github.com/netty/netty/issues/6520.
@@ -583,7 +583,7 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
         {
             queue = new CoalescingBufferQueue(channel);
             queue.Add(buf, promise);
-            dataSize = queue.ReadableBytes;
+            dataSize = queue.ReadableBytes();
         }
 
         public override int Size()
@@ -604,13 +604,13 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
 
         public override void Write(IChannelHandlerContext ctx, int allowedBytes)
         {
-            int queuedData = queue.ReadableBytes;
+            int queuedData = queue.ReadableBytes();
 
             if (!endOfStream)
             {
                 if (queuedData == 0)
                 {
-                    if (queue.IsEmpty)
+                    if (queue.IsEmpty())
                     {
                         // When the queue is empty it means we did clear it because of an error(...) call
                         // (as otherwise we will have at least 1 entry in there), which will happen either when called
@@ -645,11 +645,11 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
             TaskCompletionSource writePromise = NewPromise();
             AddListener(ctx, writePromise.Task, OperationComplete);
             ByteBuf toWrite = queue.Remove(writableData, writePromise);
-            dataSize = queue.ReadableBytes;
+            dataSize = queue.ReadableBytes();
 
             // The queue reported writableData readable bytes but produced fewer: a queued buffer was released or
             // consumed while still referenced by the queue, so the stream's data is corrupted. Fail the stream.
-            int producedBytes = toWrite.ReadableBytes;
+            int producedBytes = toWrite.ReadableBytes();
             if (producedBytes < writableData)
             {
                 ReferenceCountUtil.SafeRelease(toWrite);
@@ -681,7 +681,7 @@ public class DefaultHttp2ConnectionEncoder : IHttp2ConnectionEncoder, IHttp2Sett
             }
 
             nextData.queue.CopyTo(queue);
-            dataSize = queue.ReadableBytes;
+            dataSize = queue.ReadableBytes();
             // Given that we're merging data into a frame it doesn't really make sense to accumulate padding.
             padding = Math.Max(padding, nextData.padding);
             endOfStream = nextData.endOfStream;

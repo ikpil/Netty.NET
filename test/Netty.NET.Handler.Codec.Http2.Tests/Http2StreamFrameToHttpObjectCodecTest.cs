@@ -91,7 +91,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
             Assert.True(dataFrame.IsEndStream());
         }
         finally
@@ -142,7 +142,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
             Assert.False(dataFrame.IsEndStream());
         }
         finally
@@ -185,7 +185,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
             Assert.False(dataFrame.IsEndStream());
         }
         finally
@@ -208,7 +208,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal(0, emptyFrame.Content.ReadableBytes);
+            Assert.Equal(0, emptyFrame.Content().ReadableBytes());
             Assert.True(emptyFrame.IsEndStream());
         }
         finally
@@ -232,7 +232,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
             Assert.True(dataFrame.IsEndStream());
         }
         finally
@@ -275,7 +275,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
             Assert.False(dataFrame.IsEndStream());
         }
         finally
@@ -418,7 +418,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
             Assert.Equal("/", request.Uri());
             Assert.Equal(HttpMethod.GET, request.Method());
             Assert.Equal(HttpVersion.HTTP_1_1, request.ProtocolVersion());
-            Assert.Equal(0, request.Content.ReadableBytes);
+            Assert.Equal(0, request.Content().ReadableBytes());
             Assert.True(request.TrailingHeaders().IsEmpty());
             Assert.False(HttpUtil.IsTransferEncodingChunked(request));
         }
@@ -443,7 +443,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal(0, trailers.Content.ReadableBytes);
+            Assert.Equal(0, trailers.Content().ReadableBytes());
             Assert.Equal("value", trailers.TrailingHeaders().Get("key"));
             Assert.IsNotAssignableFrom<IFullHttpRequest>(trailers);
         }
@@ -467,7 +467,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", content.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", content.Content().ToString(Encoding.UTF8));
             Assert.False(content is ILastHttpContent);
         }
         finally
@@ -490,7 +490,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", content.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", content.Content().ToString(Encoding.UTF8));
             Assert.True(content.TrailingHeaders().IsEmpty());
         }
         finally
@@ -622,7 +622,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
             Assert.True(dataFrame.IsEndStream());
         }
         finally
@@ -685,7 +685,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
             Assert.False(dataFrame.IsEndStream());
         }
         finally
@@ -732,7 +732,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
             Assert.False(dataFrame.IsEndStream());
         }
         finally
@@ -755,7 +755,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal(0, emptyFrame.Content.ReadableBytes);
+            Assert.Equal(0, emptyFrame.Content().ReadableBytes());
             Assert.True(emptyFrame.IsEndStream());
         }
         finally
@@ -779,7 +779,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
             Assert.True(dataFrame.IsEndStream());
         }
         finally
@@ -822,7 +822,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
             Assert.False(dataFrame.IsEndStream());
         }
         finally
@@ -998,7 +998,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
         {
             Assert.Equal(HttpResponseStatus.OK, response.Status());
             Assert.Equal(HttpVersion.HTTP_1_1, response.ProtocolVersion());
-            Assert.Equal(0, response.Content.ReadableBytes);
+            Assert.Equal(0, response.Content().ReadableBytes());
             Assert.True(response.TrailingHeaders().IsEmpty());
             Assert.False(HttpUtil.IsTransferEncodingChunked(response));
 
@@ -1042,7 +1042,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal(0, trailers.Content.ReadableBytes);
+            Assert.Equal(0, trailers.Content().ReadableBytes());
             Assert.Equal("value", trailers.TrailingHeaders().Get("key"));
             Assert.IsNotAssignableFrom<IFullHttpRequest>(trailers);
         }
@@ -1066,7 +1066,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", content.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", content.Content().ToString(Encoding.UTF8));
             Assert.IsNotAssignableFrom<ILastHttpContent>(content);
         }
         finally
@@ -1089,7 +1089,7 @@ public class Http2StreamFrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", content.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", content.Content().ToString(Encoding.UTF8));
             Assert.True(content.TrailingHeaders().IsEmpty());
         }
         finally

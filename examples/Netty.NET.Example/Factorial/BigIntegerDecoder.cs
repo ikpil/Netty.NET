@@ -32,7 +32,7 @@ public class BigIntegerDecoder : ByteToMessageDecoder
     protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
     {
         // Wait until the length prefix is available.
-        if (@in.ReadableBytes < 5)
+        if (@in.ReadableBytes() < 5)
         {
             return;
         }
@@ -49,7 +49,7 @@ public class BigIntegerDecoder : ByteToMessageDecoder
 
         // Wait until the whole data is available.
         int dataLength = @in.ReadInt();
-        if (@in.ReadableBytes < dataLength)
+        if (@in.ReadableBytes() < dataLength)
         {
             @in.ResetReaderIndex();
             return;

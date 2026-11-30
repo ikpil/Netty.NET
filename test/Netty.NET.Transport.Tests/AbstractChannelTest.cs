@@ -36,7 +36,7 @@ public class AbstractChannelTest
         var loop = ImmediateLoop();
         var channel = new TestChannel();
         var handler = new LifecycleHandler();
-        channel.Pipeline.AddLast(handler);
+        channel.Pipeline().AddLast(handler);
 
         try
         {
@@ -58,7 +58,7 @@ public class AbstractChannelTest
         var loop = ImmediateLoop();
         var channel = new TestChannel();
         var handler = new LifecycleHandler();
-        channel.Pipeline.AddLast(handler);
+        channel.Pipeline().AddLast(handler);
 
         try
         {
@@ -81,7 +81,7 @@ public class AbstractChannelTest
     public void EnsureDefaultChannelId()
     {
         var channel = new TestChannel();
-        Assert.IsType<DefaultChannelId>(channel.Id);
+        Assert.IsType<DefaultChannelId>(channel.Id());
     }
 
     [Fact]
@@ -120,14 +120,14 @@ public class AbstractChannelTest
             await channel.ConnectAsync(new IPEndPoint(IPAddress.Loopback, 8888));
             Assert.Same(ioException, await Assert.ThrowsAsync<IOException>(() => channel.WriteAndFlushAsync("")));
             ByteBuf message = Unpooled.WrappedBuffer(new byte[16]);
-            Assert.Equal(1, message.RefCnt);
+            Assert.Equal(1, message.RefCnt());
             var submitted = new TaskCompletionSource<Task>(TaskCreationOptions.RunContinuationsAsynchronously);
             // The empty pipeline dispatches directly to the native transport head, replacing Unsafe.write.
             loop.Execute(() => submitted.SetResult(channel.WriteAsync(message)));
             Task write = await submitted.Task.WaitAsync(TimeSpan.FromSeconds(2));
             await Assert.ThrowsAnyAsync<ClosedChannelException>(() => write.WaitAsync(TimeSpan.FromSeconds(2)));
             Assert.True(write.IsCompleted);
-            Assert.Equal(0, message.RefCnt);
+            Assert.Equal(0, message.RefCnt());
         }
         finally
         {
@@ -156,7 +156,7 @@ public class AbstractChannelTest
             Assert.True(write.IsCompleted);
             var error = await Assert.ThrowsAsync<SocketException>(() => write);
             Assert.Equal(SocketError.NotConnected, error.SocketErrorCode);
-            Assert.Equal(0, message.RefCnt);
+            Assert.Equal(0, message.RefCnt());
         }
         finally
         {
@@ -183,7 +183,7 @@ public class AbstractChannelTest
             });
             Assert.True(write.IsCompleted);
             await Assert.ThrowsAnyAsync<ClosedChannelException>(() => write);
-            Assert.Equal(0, message.RefCnt);
+            Assert.Equal(0, message.RefCnt());
         }
         finally
         {

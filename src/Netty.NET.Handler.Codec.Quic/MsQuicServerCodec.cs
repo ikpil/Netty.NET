@@ -184,7 +184,7 @@ internal sealed class MsQuicServerCodec : MsQuicCodec
 
         try
         {
-            endpoint.EventLoop.Execute(() => Accepted(endpoint, connection, error));
+            endpoint.EventLoop().Execute(() => Accepted(endpoint, connection, error));
         }
         catch (Exception)
         {
@@ -201,7 +201,7 @@ internal sealed class MsQuicServerCodec : MsQuicCodec
 
         if (connection == null)
         {
-            if (error is ObjectDisposedException || !endpoint.IsOpen || listener == null)
+            if (error is ObjectDisposedException || !endpoint.IsOpen() || listener == null)
             {
                 return;
             }
@@ -218,11 +218,11 @@ internal sealed class MsQuicServerCodec : MsQuicCodec
             connecting.Remove(connection);
             channel.Accepted();
             readPending = false;
-            endpoint.Pipeline.FireChannelRead(channel);
-            endpoint.Pipeline.FireChannelReadComplete();
+            endpoint.Pipeline().FireChannelRead(channel);
+            endpoint.Pipeline().FireChannelReadComplete();
         }
 
-        if (readPending && endpoint.IsOpen)
+        if (readPending && endpoint.IsOpen())
         {
             BeginRead(endpoint);
         }
@@ -230,17 +230,17 @@ internal sealed class MsQuicServerCodec : MsQuicCodec
 
     public override void ChannelRead(IChannelHandlerContext ctx, object msg)
     {
-        if (msg is MsQuicChannel channel && ReferenceEquals(channel.Parent, ctx.Channel))
+        if (msg is MsQuicChannel channel && ReferenceEquals(channel.Parent(), ctx.Channel()))
         {
             AddChannel(channel);
-            Task registration = ctx.Channel.EventLoop.RegisterAsync(channel);
+            Task registration = ctx.Channel().EventLoop().RegisterAsync(channel);
             if (registration.IsCompleted)
             {
                 Registered(registration, channel);
             }
             else
             {
-                _ = registration.ContinueWith(t => channel.EventLoop.Execute(() => Registered(t, channel)),
+                _ = registration.ContinueWith(t => channel.EventLoop().Execute(() => Registered(t, channel)),
                         CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             }
 

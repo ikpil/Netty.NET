@@ -39,8 +39,8 @@ public class ByteBufUtf8RangeTest
             3 => owner.Slice(2, 80), 4 => owner.Duplicate(),
             5 => new SimpleLeakAwareByteBuf(owner, new Tracker()), _ => owner
         };
-        buffer.SetZero(0, buffer.Capacity).Clear().WriteBytes(new byte[] { 1, 2, 3, 4 });
-        buffer.ReaderIndex = 1;
+        buffer.SetZero(0, buffer.Capacity()).Clear().WriteBytes(new byte[] { 1, 2, 3, 4 });
+        buffer.ReaderIndex(1);
         buffer.MarkReaderIndex().MarkWriterIndex();
         return (buffer, owner);
     }
@@ -59,29 +59,29 @@ public class ByteBufUtf8RangeTest
             Assert.Equal(expected.Length, ByteBufUtil.Utf8Bytes(text, 5, 18));
             Assert.Equal(expected.Length, ByteBufUtil.WriteUtf8(buffer, text, 5, 18));
             Assert.Equal(expected, ByteBufUtil.GetBytes(buffer, 4, expected.Length));
-            buffer.WriterIndex = 4;
+            buffer.WriterIndex(4);
             Assert.Equal(expected.Length, ByteBufUtil.ReserveAndWriteUtf8(buffer, text, 5, 18, 16));
             Assert.Equal(expected, ByteBufUtil.GetBytes(buffer, 4, expected.Length));
             string pair = "\uD800\uDC00"; // surrogate pair: one code point, two chars
 
             foreach (var range in new[] { (0, 1), (1, 2), (0, 2), (1, 1), (2, 2) })
             {
-                buffer.WriterIndex = 4;
+                buffer.WriterIndex(4);
                 expected = range == (0, 2) ? new byte[] { 0xf0, 0x90, 0x80, 0x80 }
                     : range.Item1 == range.Item2 ? Array.Empty<byte>() : new byte[] { 63 };
                 Assert.Equal(expected.Length, ByteBufUtil.Utf8Bytes(pair, range.Item1, range.Item2));
                 Assert.Equal(expected.Length, ByteBufUtil.WriteUtf8(buffer, pair, range.Item1, range.Item2));
                 Assert.Equal(expected, ByteBufUtil.GetBytes(buffer, 4, expected.Length));
-                buffer.WriterIndex = 4;
+                buffer.WriterIndex(4);
                 Assert.Equal(expected.Length, ByteBufUtil.ReserveAndWriteUtf8(buffer, pair, range.Item1, range.Item2, expected.Length));
                 Assert.Equal(expected, ByteBufUtil.GetBytes(buffer, 4, expected.Length));
             }
 
-            Assert.Equal(1, buffer.ReaderIndex);
-            Assert.Equal(1, owner.RefCnt);
+            Assert.Equal(1, buffer.ReaderIndex());
+            Assert.Equal(1, owner.RefCnt());
             buffer.ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(1, buffer.ReaderIndex);
-            Assert.Equal(4, buffer.WriterIndex);
+            Assert.Equal(1, buffer.ReaderIndex());
+            Assert.Equal(4, buffer.WriterIndex());
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, ByteBufUtil.GetBytes(buffer, 0, 4));
         }
         finally
@@ -107,18 +107,18 @@ public class ByteBufUtf8RangeTest
                 int end = Math.Min(data.Length, start + 20);
                 byte[] expected = data[start..end];
                 Assert.Equal(expected.Length, ByteBufUtil.Utf8Bytes(text, start, end));
-                buffer.WriterIndex = 4;
+                buffer.WriterIndex(4);
                 Assert.Equal(expected.Length, ByteBufUtil.WriteUtf8(buffer, text, start, end));
                 Assert.Equal(expected, ByteBufUtil.GetBytes(buffer, 4, expected.Length));
-                buffer.WriterIndex = 4;
+                buffer.WriterIndex(4);
                 Assert.Equal(expected.Length, ByteBufUtil.ReserveAndWriteUtf8(buffer, text, start, end, expected.Length));
                 Assert.Equal(expected, ByteBufUtil.GetBytes(buffer, 4, expected.Length));
             }
 
             buffer.ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(1, buffer.ReaderIndex);
-            Assert.Equal(4, buffer.WriterIndex);
-            Assert.Equal(1, owner.RefCnt);
+            Assert.Equal(1, buffer.ReaderIndex());
+            Assert.Equal(4, buffer.WriterIndex());
+            Assert.Equal(1, owner.RefCnt());
             Assert.Equal(data, text.AsSpan().ToArray());
         }
         finally
@@ -150,8 +150,8 @@ public class ByteBufUtf8RangeTest
                 Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.ReserveAndWriteUtf8(destination, raw, start, end, -1));
             }
 
-            Assert.Equal(1, buffer.Capacity);
-            Assert.Equal(1, buffer.WriterIndex);
+            Assert.Equal(1, buffer.Capacity());
+            Assert.Equal(1, buffer.WriterIndex());
             Assert.Equal(99, buffer.GetByte(0));
         }
         finally
@@ -176,16 +176,16 @@ public class ByteBufUtf8RangeTest
             buffer.SetIndex(0, 0);
             AsciiString raw = new(new byte[] { 9, 128, 255, 8 }, false);
             Assert.Equal(2, ByteBufUtil.ReserveAndWriteUtf8(buffer, raw, 1, 3, 2));
-            Assert.Equal(2, buffer.Capacity);
+            Assert.Equal(2, buffer.Capacity());
             Assert.Equal(new byte[] { 128, 255 }, ByteBufUtil.GetBytes(buffer));
             buffer.Clear();
             Assert.Equal(2, ByteBufUtil.WriteUtf8(buffer, raw, 1, 3));
-            Assert.True(buffer.Capacity >= 6);
-            Assert.Equal(2, buffer.WriterIndex);
+            Assert.True(buffer.Capacity() >= 6);
+            Assert.Equal(2, buffer.WriterIndex());
             buffer.Clear();
             Assert.Equal(2, ByteBufUtil.ReserveAndWriteUtf8(buffer, "xABz", 1, 3, 7));
-            Assert.True(buffer.Capacity >= 7);
-            Assert.Equal(2, buffer.WriterIndex);
+            Assert.True(buffer.Capacity() >= 7);
+            Assert.Equal(2, buffer.WriterIndex());
             Assert.Equal(new byte[] { 65, 66 }, ByteBufUtil.GetBytes(buffer));
         }
         finally
@@ -199,8 +199,8 @@ public class ByteBufUtf8RangeTest
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.WriteUtf8(buffer, "xABz", 1, 3));
             Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.WriteUtf8(buffer, new AsciiString("xABz"), 1, 3));
-            Assert.Equal(0, buffer.WriterIndex);
-            Assert.Equal(2, buffer.Capacity);
+            Assert.Equal(0, buffer.WriterIndex());
+            Assert.Equal(2, buffer.Capacity());
             Assert.Equal(2, ByteBufUtil.ReserveAndWriteUtf8(buffer, new AsciiString("AB"), 2));
             Assert.Equal(new byte[] { 65, 66 }, ByteBufUtil.GetBytes(buffer));
         }
@@ -229,8 +229,8 @@ public class ByteBufUtf8RangeTest
             Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.ReserveAndWriteUtf8(buffer, raw, 1, 4, reserveBytes));
             Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.ReserveAndWriteUtf8(buffer, new AsciiString("ABC"), reserveBytes));
             Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.ReserveAndWriteUtf8(buffer, "x€z", 1, 2, reserveBytes));
-            Assert.Equal(1, buffer.Capacity);
-            Assert.Equal(1, buffer.WriterIndex);
+            Assert.Equal(1, buffer.Capacity());
+            Assert.Equal(1, buffer.WriterIndex());
             Assert.Equal(99, buffer.GetByte(0));
         }
         finally
@@ -257,8 +257,8 @@ public class ByteBufUtf8RangeTest
                 Assert.Throws<NotSupportedException>(() => ByteBufUtil.ReserveAndWriteUtf8(buffer, "AB", 0, end, end));
             }
 
-            Assert.Equal(0, owner.WriterIndex);
-            Assert.Equal(1, owner.RefCnt);
+            Assert.Equal(0, owner.WriterIndex());
+            Assert.Equal(1, owner.RefCnt());
         }
         finally
         {
@@ -296,11 +296,11 @@ public class ByteBufUtf8RangeTest
         {
             Assert.True(MemoryMarshal.TryGetArray((ReadOnlyMemory<byte>)buffer.AsMemory(0, 8), out var storage));
             AsciiString raw = new(storage.Array, storage.Offset, storage.Count, false);
-            int writer = buffer.WriterIndex;
+            int writer = buffer.WriterIndex();
             Assert.Equal(4, ByteBufUtil.ReserveAndWriteUtf8(buffer, raw, 0, 4, 4));
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, ByteBufUtil.GetBytes(buffer, writer, 4));
-            Assert.Equal(writer + 4, buffer.WriterIndex);
-            Assert.Equal(1, buffer.ReaderIndex);
+            Assert.Equal(writer + 4, buffer.WriterIndex());
+            Assert.Equal(1, buffer.ReaderIndex());
         }
         finally
         {
@@ -321,13 +321,13 @@ public class ByteBufUtf8RangeTest
             chars[0] = 'Z';
             chars[1] = 'A';
             chars[2] = 'é';
-            buffer.WriterIndex = 6;
+            buffer.WriterIndex(6);
             int written = reserve ? ByteBufUtil.ReserveAndWriteUtf8(buffer, chars, 1, 3, 3)
                 : ByteBufUtil.WriteUtf8(buffer, chars, 1, 3);
             Assert.Equal(3, written);
-            Assert.Equal(9, buffer.WriterIndex);
+            Assert.Equal(9, buffer.WriterIndex());
             Assert.Equal(new byte[] { 65, 0xc3, 0xa9 }, ByteBufUtil.GetBytes(buffer, 6, 3));
-            Assert.Equal(buffer.Capacity, allocator.ReservedBytes);
+            Assert.Equal(buffer.Capacity(), allocator.ReservedBytes);
         }
         finally
         {
@@ -350,18 +350,18 @@ public class ByteBufUtf8RangeTest
             Assert.Throws<InvalidOperationException>(() => ascii
                 ? ByteBufUtil.ReserveAndWriteUtf8(buffer, new AsciiString("ABCD"), 4)
                 : ByteBufUtil.ReserveAndWriteUtf8(buffer, "xABCDz", 1, 5, 4));
-            Assert.Equal(0, buffer.WriterIndex);
+            Assert.Equal(0, buffer.WriterIndex());
             Assert.Equal(new byte[] { 65, 66 }, ByteBufUtil.GetBytes(first));
-            Assert.Equal(1, first.RefCnt);
-            Assert.Equal(1, second.RefCnt);
+            Assert.Equal(1, first.RefCnt());
+            Assert.Equal(1, second.RefCnt());
         }
         finally
         {
             buffer.Release();
         }
 
-        Assert.Equal(0, first.RefCnt);
-        Assert.Equal(0, second.RefCnt);
+        Assert.Equal(0, first.RefCnt());
+        Assert.Equal(0, second.RefCnt());
     }
 
     private sealed class FailingHeapBuffer() : UnpooledHeapByteBuf(2, 2)

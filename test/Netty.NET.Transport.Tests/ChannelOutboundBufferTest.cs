@@ -38,7 +38,7 @@ public class ChannelOutboundBufferTest
     {
         var channel = new TestChannel();
         var buffer = new ChannelOutboundBuffer(channel);
-        Assert.Equal(0, buffer.NioBufferCount);
+        Assert.Equal(0, buffer.NioBufferCount());
         var buffers = buffer.NioBuffers();
         Assert.NotNull(buffers);
 
@@ -47,7 +47,7 @@ public class ChannelOutboundBufferTest
             Assert.True(b.IsEmpty);
         }
 
-        Assert.Equal(0, buffer.NioBufferCount);
+        Assert.Equal(0, buffer.NioBufferCount());
         Release(buffer);
     }
 
@@ -57,27 +57,27 @@ public class ChannelOutboundBufferTest
         var channel = new TestChannel();
         var buffer = new ChannelOutboundBuffer(channel);
         var b1 = Unpooled.WrappedBuffer(new byte[] { 0 });
-        int r1 = b1.ReadableBytes;
+        int r1 = b1.ReadableBytes();
         Task p1 = buffer.AddMessage(b1, r1);
         var b2 = Unpooled.WrappedBuffer(new byte[] { 0, 1 });
-        int r2 = b2.ReadableBytes;
+        int r2 = b2.ReadableBytes();
         using var cancellation = new CancellationTokenSource();
         Task p2 = buffer.AddMessage(b2, r2, cancellation.Token);
         cancellation.Cancel();
         var b3 = Unpooled.WrappedBuffer(new byte[] { 0 });
-        int r3 = b3.ReadableBytes;
+        int r3 = b3.ReadableBytes();
         Task p3 = buffer.AddMessage(b3, r3);
         buffer.AddFlush();
         var buffers = buffer.NioBuffers();
-        Assert.Equal(2, buffer.NioBufferCount);
+        Assert.Equal(2, buffer.NioBufferCount());
         Assert.NotNull(buffers);
         Assert.Equal(r1, buffers[0].Length);
         Assert.Equal(r3, buffers[1].Length);
         buffer.RemoveBytes(r1 + r3);
-        Assert.Equal(0, b1.RefCnt);
-        Assert.Equal(0, b2.RefCnt);
-        Assert.Equal(0, b3.RefCnt);
-        Assert.True(buffer.IsEmpty);
+        Assert.Equal(0, b1.RefCnt());
+        Assert.Equal(0, b2.RefCnt());
+        Assert.Equal(0, b3.RefCnt());
+        Assert.True(buffer.IsEmpty());
         Assert.True(p1.IsCompletedSuccessfully);
         Assert.True(p2.IsCanceled);
         Assert.True(p3.IsCompletedSuccessfully);
@@ -89,17 +89,17 @@ public class ChannelOutboundBufferTest
     {
         var channel = new TestChannel();
         var buffer = new ChannelOutboundBuffer(channel);
-        Assert.Equal(0, buffer.NioBufferCount);
+        Assert.Equal(0, buffer.NioBufferCount());
         var buf = Unpooled.CopiedBuffer("buf1", Encoding.ASCII);
         var nioBuf = buf.ReadableMemory;
-        buffer.AddMessage(buf, buf.ReadableBytes);
-        Assert.Equal(0, buffer.NioBufferCount);
+        buffer.AddMessage(buf, buf.ReadableBytes());
+        Assert.Equal(0, buffer.NioBufferCount());
         buffer.AddFlush();
         var buffers = buffer.NioBuffers();
         Assert.NotNull(buffers);
-        Assert.Equal(1, buffer.NioBufferCount);
+        Assert.Equal(1, buffer.NioBufferCount());
 
-        for (int i = 0; i < buffer.NioBufferCount; i++)
+        for (int i = 0; i < buffer.NioBufferCount(); i++)
         {
             if (i == 0)
             {
@@ -123,15 +123,15 @@ public class ChannelOutboundBufferTest
 
         for (int i = 0; i < 64; i++)
         {
-            buffer.AddMessage(buf.Copy(), buf.ReadableBytes);
+            buffer.AddMessage(buf.Copy(), buf.ReadableBytes());
         }
 
-        Assert.Equal(0, buffer.NioBufferCount);
+        Assert.Equal(0, buffer.NioBufferCount());
         buffer.AddFlush();
         var buffers = buffer.NioBuffers();
-        Assert.Equal(64, buffer.NioBufferCount);
+        Assert.Equal(64, buffer.NioBufferCount());
 
-        for (int i = 0; i < buffer.NioBufferCount; i++)
+        for (int i = 0; i < buffer.NioBufferCount(); i++)
         {
             Assert.True(buffers[i].Span.SequenceEqual(buf.ReadableMemory.Span));
         }
@@ -153,13 +153,13 @@ public class ChannelOutboundBufferTest
             comp.AddComponent(buf.Copy(), true);
         }
 
-        buffer.AddMessage(comp, comp.ReadableBytes);
-        Assert.Equal(0, buffer.NioBufferCount);
+        buffer.AddMessage(comp, comp.ReadableBytes());
+        Assert.Equal(0, buffer.NioBufferCount());
         buffer.AddFlush();
         var buffers = buffer.NioBuffers();
-        Assert.Equal(65, buffer.NioBufferCount);
+        Assert.Equal(65, buffer.NioBufferCount());
 
-        for (int i = 0; i < buffer.NioBufferCount; i++)
+        for (int i = 0; i < buffer.NioBufferCount(); i++)
         {
             if (i < 65)
             {
@@ -196,14 +196,14 @@ public class ChannelOutboundBufferTest
         }
 
         Assert.Equal(65, segments);
-        buffer.AddMessage(comp, comp.ReadableBytes);
-        Assert.Equal(0, buffer.NioBufferCount);
+        buffer.AddMessage(comp, comp.ReadableBytes());
+        Assert.Equal(0, buffer.NioBufferCount());
         buffer.AddFlush();
         const int maxCount = 10; // less than comp.nioBufferCount()
         var buffers = buffer.NioBuffers(maxCount, int.MaxValue);
-        Assert.True(buffer.NioBufferCount <= maxCount, "Should not be greater than maxCount");
+        Assert.True(buffer.NioBufferCount() <= maxCount, "Should not be greater than maxCount");
 
-        for (int i = 0; i < buffer.NioBufferCount; i++)
+        for (int i = 0; i < buffer.NioBufferCount(); i++)
         {
             Assert.True(buffers[i].Span.SequenceEqual(buf.ReadableMemory.Span));
         }
@@ -217,20 +217,20 @@ public class ChannelOutboundBufferTest
     {
         var text = new StringBuilder();
         var channel = NewRecordingChannel(text);
-        channel.Config.SetWriteBufferLowWaterMark(128 + ChannelOutboundBuffer.CHANNEL_OUTBOUND_BUFFER_ENTRY_OVERHEAD);
-        channel.Config.SetWriteBufferHighWaterMark(256 + ChannelOutboundBuffer.CHANNEL_OUTBOUND_BUFFER_ENTRY_OVERHEAD);
+        channel.Config().SetWriteBufferLowWaterMark(128 + ChannelOutboundBuffer.CHANNEL_OUTBOUND_BUFFER_ENTRY_OVERHEAD);
+        channel.Config().SetWriteBufferHighWaterMark(256 + ChannelOutboundBuffer.CHANNEL_OUTBOUND_BUFFER_ENTRY_OVERHEAD);
         _ = channel.WriteAsync(Unpooled.Buffer().WriteZero(128));
         // Ensure exceeding the low watermark does not make channel unwritable.
         _ = channel.WriteAsync(Unpooled.Buffer().WriteZero(2));
         Assert.Equal("", text.ToString());
-        channel.OutboundBuffer.AddFlush();
+        channel.OutboundBuffer().AddFlush();
         // Ensure exceeding the high watermark makes channel unwritable.
         _ = channel.WriteAsync(Unpooled.Buffer().WriteZero(127));
         Assert.Equal("false ", text.ToString());
         // Ensure going down to the low watermark makes channel writable again by flushing the first write.
-        Assert.True(channel.OutboundBuffer.Remove());
-        Assert.True(channel.OutboundBuffer.Remove());
-        Assert.Equal(127L + ChannelOutboundBuffer.CHANNEL_OUTBOUND_BUFFER_ENTRY_OVERHEAD, channel.OutboundBuffer.TotalPendingWriteBytes);
+        Assert.True(channel.OutboundBuffer().Remove());
+        Assert.True(channel.OutboundBuffer().Remove());
+        Assert.Equal(127L + ChannelOutboundBuffer.CHANNEL_OUTBOUND_BUFFER_ENTRY_OVERHEAD, channel.OutboundBuffer().TotalPendingWriteBytes());
         Assert.Equal("false true ", text.ToString());
         SafeClose(channel);
     }
@@ -240,9 +240,9 @@ public class ChannelOutboundBufferTest
     {
         var text = new StringBuilder();
         var channel = NewRecordingChannel(text);
-        channel.Config.SetWriteBufferLowWaterMark(128);
-        channel.Config.SetWriteBufferHighWaterMark(256);
-        var buffer = channel.OutboundBuffer;
+        channel.Config().SetWriteBufferLowWaterMark(128);
+        channel.Config().SetWriteBufferHighWaterMark(256);
+        var buffer = channel.OutboundBuffer();
 
         // Ensure that the default value of a user-defined writability flag is true.
         for (int i = 1; i <= 30; i++)
@@ -266,9 +266,9 @@ public class ChannelOutboundBufferTest
     {
         var text = new StringBuilder();
         var channel = NewRecordingChannel(text);
-        channel.Config.SetWriteBufferLowWaterMark(128);
-        channel.Config.SetWriteBufferHighWaterMark(256);
-        var buffer = channel.OutboundBuffer;
+        channel.Config().SetWriteBufferLowWaterMark(128);
+        channel.Config().SetWriteBufferHighWaterMark(256);
+        var buffer = channel.OutboundBuffer();
         // Ensure that setting a user-defined writability flag to false affects channel.isWritable()
         buffer.SetUserDefinedWritability(1, false);
         channel.RunPendingTasks();
@@ -294,9 +294,9 @@ public class ChannelOutboundBufferTest
     {
         var text = new StringBuilder();
         var channel = NewRecordingChannel(text);
-        channel.Config.SetWriteBufferLowWaterMark(128);
-        channel.Config.SetWriteBufferHighWaterMark(256);
-        var buffer = channel.OutboundBuffer;
+        channel.Config().SetWriteBufferLowWaterMark(128);
+        channel.Config().SetWriteBufferHighWaterMark(256);
+        var buffer = channel.OutboundBuffer();
         // Trigger channelWritabilityChanged() by writing a lot.
         _ = channel.WriteAsync(Unpooled.Buffer().WriteZero(257));
         Assert.Equal("false ", text.ToString());
@@ -307,7 +307,7 @@ public class ChannelOutboundBufferTest
         // Ensure reducing the totalPendingWriteBytes down to zero does not trigger channelWritabilityChanged()
         // because of the user-defined writability flag.
         channel.Flush();
-        Assert.Equal(0, buffer.TotalPendingWriteBytes);
+        Assert.Equal(0, buffer.TotalPendingWriteBytes());
         Assert.Equal("false ", text.ToString());
         // Ensure that setting the user-defined writability flag to true triggers channelWritabilityChanged()
         buffer.SetUserDefinedWritability(1, true);
@@ -322,38 +322,38 @@ public class ChannelOutboundBufferTest
         var writes = new List<Task>();
         var channel = new EmbeddedChannel(new WritabilityHandler(ctx =>
         {
-            if (ctx.Channel.IsWritable && writes.Count == 0)
+            if (ctx.Channel().IsWritable() && writes.Count == 0)
             {
                 writes.Add(ctx.WriteAndFlushAsync(Unpooled.WrappedBuffer(new byte[] { 2 })));
             }
 
             ctx.FireChannelWritabilityChanged(); }));
-        channel.Config.SetWriteBufferWaterMark(new WriteBufferWaterMark(256, 512));
+        channel.Config().SetWriteBufferWaterMark(new WriteBufferWaterMark(256, 512));
         var cancelledBuffer = Unpooled.Buffer().WriteZero(512);
         using var cancellation = new CancellationTokenSource();
         Task cancelled = channel.WriteAsync(cancelledBuffer, cancellation.Token);
         Task second = channel.WriteAsync(Unpooled.WrappedBuffer(new byte[] { 1 }));
-        Assert.False(channel.IsWritable);
+        Assert.False(channel.IsWritable());
         cancellation.Cancel();
         Assert.True(cancelled.IsCanceled);
         // Releasing the cancelled write makes the channel writable while addFlush() runs.
         channel.Flush();
-        Assert.True(channel.IsWritable);
+        Assert.True(channel.IsWritable());
         Assert.Single(writes);
-        Assert.Equal(0, cancelledBuffer.RefCnt);
+        Assert.Equal(0, cancelledBuffer.RefCnt());
         Assert.True(second.IsCompletedSuccessfully);
         Assert.True(writes[0].IsCompletedSuccessfully);
-        var buffer = channel.OutboundBuffer;
-        Assert.True(buffer.IsEmpty);
-        Assert.Equal(0, buffer.Size);
-        Assert.Equal(0, buffer.TotalPendingWriteBytes);
+        var buffer = channel.OutboundBuffer();
+        Assert.True(buffer.IsEmpty());
+        Assert.Equal(0, buffer.Size());
+        Assert.Equal(0, buffer.TotalPendingWriteBytes());
         // The cancelled write is replaced by an empty buffer.
         AssertOutbound(channel, 0);
         AssertOutbound(channel, 1);
         AssertOutbound(channel, 2);
         Assert.Null(channel.ReadOutbound());
         Assert.False(channel.Finish());
-        Assert.False(channel.IsOpen);
+        Assert.False(channel.IsOpen());
     }
 
     [Fact]
@@ -362,13 +362,13 @@ public class ChannelOutboundBufferTest
         int inactive = 0;
         var channel = new EmbeddedChannel(new WritabilityHandler(ctx =>
         {
-            if (ctx.Channel.IsWritable)
+            if (ctx.Channel().IsWritable())
             {
                 _ = ctx.CloseAsync();
             }
 
             ctx.FireChannelWritabilityChanged(); }, () => Interlocked.Increment(ref inactive)));
-        channel.Config.SetWriteBufferWaterMark(new WriteBufferWaterMark(256, 512));
+        channel.Config().SetWriteBufferWaterMark(new WriteBufferWaterMark(256, 512));
         var cancelledBuffer = Unpooled.Buffer().WriteZero(512);
         using var cancellation = new CancellationTokenSource();
         Task cancelled = channel.WriteAsync(cancelledBuffer, cancellation.Token);
@@ -376,19 +376,19 @@ public class ChannelOutboundBufferTest
         Task secondFuture = channel.WriteAsync(second);
         var third = Unpooled.WrappedBuffer(new byte[] { 2 });
         Task thirdFuture = channel.WriteAsync(third);
-        Assert.False(channel.IsWritable);
+        Assert.False(channel.IsWritable());
         cancellation.Cancel();
         Assert.True(cancelled.IsCanceled);
         // Releasing the cancelled write makes the channel writable while addFlush() runs.
         channel.Flush();
         channel.RunPendingTasks();
-        Assert.False(channel.IsOpen);
+        Assert.False(channel.IsOpen());
         Assert.Equal(1, inactive);
-        Assert.Equal(0, cancelledBuffer.RefCnt);
+        Assert.Equal(0, cancelledBuffer.RefCnt());
         await Assert.ThrowsAnyAsync<ClosedChannelException>(() => secondFuture);
         await Assert.ThrowsAnyAsync<ClosedChannelException>(() => thirdFuture);
-        Assert.Equal(0, second.RefCnt);
-        Assert.Equal(0, third.RefCnt);
+        Assert.Equal(0, second.RefCnt());
+        Assert.Equal(0, third.RefCnt());
         Assert.Null(channel.ReadOutbound());
         Assert.False(channel.Finish());
     }
@@ -400,26 +400,26 @@ public class ChannelOutboundBufferTest
         long pendingAtEvent = -1;
         object currentAtEvent = null;
         var channel = new EmbeddedChannel();
-        var buffer = channel.OutboundBuffer;
-        channel.Pipeline.AddLast(new WritabilityHandler(ctx =>
+        var buffer = channel.OutboundBuffer();
+        channel.Pipeline().AddLast(new WritabilityHandler(ctx =>
         {
-            if (ctx.Channel.IsWritable)
+            if (ctx.Channel().IsWritable())
             {
                 writable++;
-                sizeAtEvent = buffer.Size;
-                pendingAtEvent = buffer.TotalPendingWriteBytes;
-                currentAtEvent = buffer.Current;
+                sizeAtEvent = buffer.Size();
+                pendingAtEvent = buffer.TotalPendingWriteBytes();
+                currentAtEvent = buffer.Current();
             }
 
             ctx.FireChannelWritabilityChanged();
         }));
-        channel.Config.SetWriteBufferWaterMark(new WriteBufferWaterMark(400, 800));
+        channel.Config().SetWriteBufferWaterMark(new WriteBufferWaterMark(400, 800));
         // Use the ChannelOutboundBuffer directly so nothing is written and flushedEntry stays set after the flush.
         var live0 = Unpooled.WrappedBuffer(new byte[] { 0 });
         buffer.AddMessage(live0, 1);
         buffer.AddFlush();
-        Assert.Equal(1, buffer.Size);
-        Assert.Same(live0, buffer.Current);
+        Assert.Equal(1, buffer.Size());
+        Assert.Same(live0, buffer.Current());
         // Cancelled writes at the head, in the middle and at the tail of the second batch.
         var cancelledBuffers = new ByteBuf[3];
         var liveBuffers = new ByteBuf[2];
@@ -438,7 +438,7 @@ public class ChannelOutboundBufferTest
             }
         }
 
-        Assert.False(channel.IsWritable);
+        Assert.False(channel.IsWritable());
 
         foreach (var cancellation in cancellations)
         {
@@ -449,32 +449,32 @@ public class ChannelOutboundBufferTest
         Assert.Equal(1, writable);
         // The buffer must already be consistent when the event is fired.
         Assert.Equal(6, sizeAtEvent);
-        Assert.Equal(buffer.TotalPendingWriteBytes, pendingAtEvent);
+        Assert.Equal(buffer.TotalPendingWriteBytes(), pendingAtEvent);
         Assert.Same(live0, currentAtEvent);
-        Assert.Equal(6, buffer.Size);
-        Assert.True(channel.IsWritable);
+        Assert.Equal(6, buffer.Size());
+        Assert.True(channel.IsWritable());
 
         foreach (var data in cancelledBuffers)
         {
-            Assert.Equal(0, data.RefCnt);
+            Assert.Equal(0, data.RefCnt());
         }
 
-        Assert.Equal(1, live0.RefCnt);
+        Assert.Equal(1, live0.RefCnt());
 
         foreach (var data in liveBuffers)
         {
-            Assert.Equal(1, data.RefCnt);
+            Assert.Equal(1, data.RefCnt());
         }
 
         Assert.True(channel.CloseAsync().IsCompletedSuccessfully);
-        Assert.Equal(0, live0.RefCnt);
+        Assert.Equal(0, live0.RefCnt());
 
         foreach (var data in liveBuffers)
         {
-            Assert.Equal(0, data.RefCnt);
+            Assert.Equal(0, data.RefCnt());
         }
 
-        Assert.Equal(0, buffer.TotalPendingWriteBytes);
+        Assert.Equal(0, buffer.TotalPendingWriteBytes());
 
         foreach (var cancellation in cancellations)
         {
@@ -499,20 +499,20 @@ public class ChannelOutboundBufferTest
         Assert.True(cancelled.IsCanceled);
         channel.Flush();
         Assert.Single(writes);
-        Assert.Equal(0, message.RefCnt);
+        Assert.Equal(0, message.RefCnt());
         Assert.True(second.IsCompletedSuccessfully);
         Assert.True(writes[0].IsCompletedSuccessfully);
-        var buffer = channel.OutboundBuffer;
-        Assert.True(buffer.IsEmpty);
-        Assert.Equal(0, buffer.Size);
-        Assert.Equal(0, buffer.TotalPendingWriteBytes);
+        var buffer = channel.OutboundBuffer();
+        Assert.True(buffer.IsEmpty());
+        Assert.Equal(0, buffer.Size());
+        Assert.Equal(0, buffer.TotalPendingWriteBytes());
         // The cancelled write is replaced by an empty buffer.
         AssertOutbound(channel, 0);
         AssertOutbound(channel, 1);
         AssertOutbound(channel, 2);
         Assert.Null(channel.ReadOutbound());
         Assert.False(channel.Finish());
-        Assert.False(channel.IsOpen);
+        Assert.False(channel.IsOpen());
     }
 
     [Fact(Timeout = 5000)]
@@ -522,7 +522,7 @@ public class ChannelOutboundBufferTest
         using var added = new CountdownEvent(1);
         using var removed = new CountdownEvent(1);
         var channel = new EmbeddedChannel();
-        channel.Pipeline.AddLast(executor, "handler", new RejectWriteHandler(added, removed));
+        channel.Pipeline().AddLast(executor, "handler", new RejectWriteHandler(added, removed));
         // Lets wait until we are sure the handler was added.
         Assert.True(added.Wait(TimeSpan.FromSeconds(5)));
         using var execute = new ManualResetEventSlim();
@@ -540,14 +540,14 @@ public class ChannelOutboundBufferTest
             {
             }); // Will not be executed but ensure the pending count is 1.
             Assert.Equal(1, executor.PendingTasks());
-            Assert.Equal(0, channel.OutboundBuffer.TotalPendingWriteBytes);
+            Assert.Equal(0, channel.OutboundBuffer().TotalPendingWriteBytes());
             var data = Unpooled.Buffer(128).WriteZero(128);
             Task future = channel.WriteAsync(data);
             channel.RunPendingTasks();
             await Assert.ThrowsAsync<RejectedExecutionException>(() => future);
-            Assert.Equal(0, data.RefCnt);
+            Assert.Equal(0, data.RefCnt());
             // In case of rejected task we should not have anything pending.
-            Assert.Equal(0, channel.OutboundBuffer.TotalPendingWriteBytes);
+            Assert.Equal(0, channel.OutboundBuffer().TotalPendingWriteBytes());
             execute.Set();
 
             while (executor.PendingTasks() != 0)
@@ -556,7 +556,7 @@ public class ChannelOutboundBufferTest
                 await Task.Delay(10, TestContext.Current.CancellationToken);
             }
 
-            channel.Pipeline.Remove("handler");
+            channel.Pipeline().Remove("handler");
             // Ensure we do not try to shutdown the executor before we handled everything for the Channel. Otherwise
             // the Executor may reject when the Channel tries to add a task to it.
             Assert.True(removed.Wait(TimeSpan.FromSeconds(5)));
@@ -573,7 +573,7 @@ public class ChannelOutboundBufferTest
     {
         return new(new WritabilityHandler(ctx =>
         {
-            text.Append(ctx.Channel.IsWritable ? "true" : "false").Append(' ');
+            text.Append(ctx.Channel().IsWritable() ? "true" : "false").Append(' ');
         }));
     }
 
@@ -603,11 +603,11 @@ public class ChannelOutboundBufferTest
         {
             if (expected == 0)
             {
-                Assert.Equal(0, buffer.ReadableBytes);
+                Assert.Equal(0, buffer.ReadableBytes());
             }
             else
             {
-                Assert.Equal(1, buffer.ReadableBytes);
+                Assert.Equal(1, buffer.ReadableBytes());
                 Assert.Equal(expected, buffer.ReadByte());
             }
         }

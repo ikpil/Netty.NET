@@ -67,19 +67,19 @@ public class SocketFixedLengthEchoTest : AbstractSocketTest
         sb.ChildOption(ChannelOption.AUTO_READ, autoRead);
         sb.ChildHandler(new ActionChannelInitializer<IChannel>(sch =>
         {
-            sch.Pipeline.AddLast("decoder", new FixedLengthFrameDecoder(1024));
-            sch.Pipeline.AddAfter("decoder", "handler", sh);
+            sch.Pipeline().AddLast("decoder", new FixedLengthFrameDecoder(1024));
+            sch.Pipeline().AddAfter("decoder", "handler", sh);
         }));
 
         cb.Option(ChannelOption.AUTO_READ, autoRead);
         cb.Handler(new ActionChannelInitializer<IChannel>(sch =>
         {
-            sch.Pipeline.AddLast("decoder", new FixedLengthFrameDecoder(1024));
-            sch.Pipeline.AddAfter("decoder", "handler", ch);
+            sch.Pipeline().AddLast("decoder", new FixedLengthFrameDecoder(1024));
+            sch.Pipeline().AddAfter("decoder", "handler", ch);
         }));
 
         IChannel sc = await sb.BindAsync();
-        IChannel cc = await cb.ConnectAsync(sc.LocalAddress);
+        IChannel cc = await cb.ConnectAsync(sc.LocalAddress());
         Random rng = new Random(random.Next());
 
         for (int i = 0; i < data.Length;)
@@ -153,7 +153,7 @@ public class SocketFixedLengthEchoTest : AbstractSocketTest
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            channel = ctx.Channel;
+            channel = ctx.Channel();
 
             if (!autoRead)
             {
@@ -163,10 +163,10 @@ public class SocketFixedLengthEchoTest : AbstractSocketTest
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)
         {
-            Assert.Equal(1024, msg.ReadableBytes);
+            Assert.Equal(1024, msg.ReadableBytes());
 
-            byte[] actual = new byte[msg.ReadableBytes];
-            msg.GetBytes(msg.ReaderIndex, actual);
+            byte[] actual = new byte[msg.ReadableBytes()];
+            msg.GetBytes(msg.ReaderIndex(), actual);
 
             int lastIdx = counter;
 
@@ -179,7 +179,7 @@ public class SocketFixedLengthEchoTest : AbstractSocketTest
             // which then would use the wrong lastIdx.
             counter += actual.Length;
 
-            if (channel.Parent != null)
+            if (channel.Parent() != null)
             {
                 _ = channel.WriteAsync(msg.Retain());
             }

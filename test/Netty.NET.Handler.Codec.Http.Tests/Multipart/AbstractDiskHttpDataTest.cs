@@ -55,11 +55,11 @@ public class AbstractDiskHttpDataTest
 
             test.SetContent(tmpFile);
             ByteBuf buf1 = test.GetChunk(1024);
-            Assert.Equal(buf1.ReaderIndex, 0);
-            Assert.Equal(buf1.WriterIndex, 1024);
+            Assert.Equal(buf1.ReaderIndex(), 0);
+            Assert.Equal(buf1.WriterIndex(), 1024);
             ByteBuf buf2 = test.GetChunk(1024);
-            Assert.Equal(buf2.ReaderIndex, 0);
-            Assert.Equal(buf2.WriterIndex, 1024);
+            Assert.Equal(buf2.ReaderIndex(), 0);
+            Assert.Equal(buf2.WriterIndex(), 1024);
             Assert.False(ByteBufUtil.GetBytes(buf1).AsSpan().SequenceEqual(ByteBufUtil.GetBytes(buf2)),
                     "Arrays should not be equal");
         }

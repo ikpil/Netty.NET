@@ -37,11 +37,11 @@ public class ContextPipelineEmbeddedAlignmentContractTest
     {
         var channel = new EmbeddedChannel(false, false);
         var handler = new LifecycleHandler();
-        channel.Pipeline.AddLast(new RejectingExecutor(0), "rejected", handler);
-        IChannelHandlerContext ctx = channel.Pipeline.Context("rejected");
+        channel.Pipeline().AddLast(new RejectingExecutor(0), "rejected", handler);
+        IChannelHandlerContext ctx = channel.Pipeline().Context("rejected");
         channel.Register();
-        Assert.Null(channel.Pipeline.Get("rejected"));
-        Assert.True(ctx.IsRemoved);
+        Assert.Null(channel.Pipeline().Get("rejected"));
+        Assert.True(ctx.IsRemoved());
         Assert.Equal(0, handler.Added);
         Assert.Equal(0, handler.Removed);
         Assert.False(channel.Finish());
@@ -54,13 +54,13 @@ public class ContextPipelineEmbeddedAlignmentContractTest
     {
         var channel = new EmbeddedChannel(false, false);
         var handler = new LifecycleHandler();
-        channel.Pipeline.AddLast(new RejectingExecutor(1), "rejected", handler);
-        IChannelHandlerContext ctx = channel.Pipeline.Context("rejected");
-        channel.Pipeline.Remove("rejected");
+        channel.Pipeline().AddLast(new RejectingExecutor(1), "rejected", handler);
+        IChannelHandlerContext ctx = channel.Pipeline().Context("rejected");
+        channel.Pipeline().Remove("rejected");
         channel.Register();
         Assert.Equal(1, handler.Added);
         Assert.Equal(0, handler.Removed);
-        Assert.True(ctx.IsRemoved);
+        Assert.True(ctx.IsRemoved());
         Assert.False(channel.Finish());
     }
 
@@ -73,8 +73,8 @@ public class ContextPipelineEmbeddedAlignmentContractTest
         var channel = new EmbeddedChannel(new ExceptionRecorder(errors));
         var flushes = new FlushCounter();
         var executor = new RejectingExecutor(1);
-        channel.Pipeline.AddLast(executor, "flush", flushes);
-        channel.Pipeline.Flush();
+        channel.Pipeline().AddLast(executor, "flush", flushes);
+        channel.Pipeline().Flush();
         Assert.IsType<RejectedExecutionException>(Assert.Single(errors));
         Assert.Equal(0, flushes.Flushes);
         executor.Accepts = int.MaxValue;
@@ -88,8 +88,8 @@ public class ContextPipelineEmbeddedAlignmentContractTest
         var channel = new EmbeddedChannel();
         var errors = new List<Exception>();
         var executor = new RejectingExecutor(1);
-        channel.Pipeline.AddLast(executor, "caught", new ExceptionRecorder(errors));
-        channel.Pipeline.FireExceptionCaught(new InvalidOperationException());
+        channel.Pipeline().AddLast(executor, "caught", new ExceptionRecorder(errors));
+        channel.Pipeline().FireExceptionCaught(new InvalidOperationException());
         Assert.Empty(errors);
         executor.Accepts = int.MaxValue;
         Assert.False(channel.Finish());
@@ -102,11 +102,11 @@ public class ContextPipelineEmbeddedAlignmentContractTest
         var errors = new List<Exception>();
         var channel = new EmbeddedChannel(new ExceptionRecorder(errors));
         var cause = new InvalidOperationException();
-        channel.Pipeline.AddFirst(new ThrowingAddedHandler(cause));
+        channel.Pipeline().AddFirst(new ThrowingAddedHandler(cause));
         var error = Assert.IsType<ChannelPipelineException>(Assert.Single(errors));
         Assert.Equal(typeof(ThrowingAddedHandler).FullName + ".handlerAdded() has thrown an exception; removed.", error.Message);
         Assert.Same(cause, error.InnerException);
-        Assert.Null(channel.Pipeline.Get<ThrowingAddedHandler>());
+        Assert.Null(channel.Pipeline().Get<ThrowingAddedHandler>());
         Assert.False(channel.Finish());
     }
 
@@ -122,11 +122,11 @@ public class ContextPipelineEmbeddedAlignmentContractTest
         var forwarder = new ReadForwarder();
         var channel = new EmbeddedChannel(forwarder);
         var msg = new HintRecordingMessage();
-        channel.Pipeline.FireChannelRead(msg);
-        IChannelHandlerContext ctx = channel.Pipeline.Context(forwarder);
+        channel.Pipeline().FireChannelRead(msg);
+        IChannelHandlerContext ctx = channel.Pipeline().Context(forwarder);
         Assert.Same(ctx, msg.Hints[0]);
         var hint = Assert.IsAssignableFrom<IResourceLeakHint>(msg.Hints[0]);
-        Assert.Equal("'" + ctx.Name + "' will handle the message from this point.", hint.ToHintString());
+        Assert.Equal("'" + ctx.Name() + "' will handle the message from this point.", hint.ToHintString());
         Assert.Same(msg, channel.ReadInbound());
         Assert.Equal("Caller of readInbound() will handle the message from this point", msg.Hints[^1]);
         Assert.False(channel.Finish());
@@ -138,10 +138,10 @@ public class ContextPipelineEmbeddedAlignmentContractTest
     {
         var channel = new EmbeddedChannel();
         var handler = new ChannelInboundHandlerAdapter();
-        channel.Pipeline.AddLast("DefaultChannelPipeline$TailContext#0", handler);
-        Assert.Same(handler, channel.Pipeline.Get("DefaultChannelPipeline$TailContext#0"));
+        channel.Pipeline().AddLast("DefaultChannelPipeline$TailContext#0", handler);
+        Assert.Same(handler, channel.Pipeline().Get("DefaultChannelPipeline$TailContext#0"));
         Assert.Throws<ArgumentException>(() =>
-            channel.Pipeline.AddLast("DefaultChannelPipeline$TailContext#0", new ChannelInboundHandlerAdapter()));
+            channel.Pipeline().AddLast("DefaultChannelPipeline$TailContext#0", new ChannelInboundHandlerAdapter()));
         Assert.False(channel.Finish());
     }
 
@@ -151,8 +151,8 @@ public class ContextPipelineEmbeddedAlignmentContractTest
     {
         var channel = new EmbeddedChannel();
         var handler = new ChannelInboundHandlerAdapter();
-        Assert.Throws<KeyNotFoundException>(() => channel.Pipeline.AddBefore("missing", "handler", handler));
-        Assert.Throws<ChannelPipelineException>(() => channel.Pipeline.AddLast(handler));
+        Assert.Throws<KeyNotFoundException>(() => channel.Pipeline().AddBefore("missing", "handler", handler));
+        Assert.Throws<ChannelPipelineException>(() => channel.Pipeline().AddLast(handler));
         Assert.False(channel.Finish());
     }
 
@@ -162,7 +162,7 @@ public class ContextPipelineEmbeddedAlignmentContractTest
     {
         var reads = new List<object>();
         var channel = new EmbeddedChannel(new ReadRecorder(reads));
-        channel.Pipeline.FireChannelRead(null);
+        channel.Pipeline().FireChannelRead(null);
         Assert.Equal(new object[] { null }, reads);
         Assert.False(channel.Finish());
     }
@@ -185,16 +185,16 @@ public class ContextPipelineEmbeddedAlignmentContractTest
             .Config(config)
             .Ticker(ticker)
             .Build();
-        Assert.Same(parent, channel.Parent);
-        Assert.Same(id, channel.Id);
-        Assert.False(channel.IsRegistered);
-        Assert.True(channel.Metadata.HasDisconnect());
-        Assert.Same(config, channel.Config);
+        Assert.Same(parent, channel.Parent());
+        Assert.Same(id, channel.Id());
+        Assert.False(channel.IsRegistered());
+        Assert.True(channel.Metadata().HasDisconnect());
+        Assert.Same(config, channel.Config());
         // handlers(ChannelHandler) adds the handler itself, not through the setup initializer.
-        Assert.Same(handler, channel.Pipeline.First);
+        Assert.Same(handler, channel.Pipeline().First());
         channel.Register();
-        Assert.True(channel.IsRegistered);
-        Assert.Same(ticker, channel.EventLoop.Ticker());
+        Assert.True(channel.IsRegistered());
+        Assert.Same(ticker, channel.EventLoop().Ticker());
         Assert.Throws<ArgumentNullException>(() => new EmbeddedChannel.Builder().ChannelId(null));
         Assert.Throws<ArgumentNullException>(() => new EmbeddedChannel.Builder().Handlers((IChannelHandler)null));
         Assert.Throws<ArgumentNullException>(() => new EmbeddedChannel.Builder().Handlers((IChannelHandler[])null));
@@ -210,11 +210,11 @@ public class ContextPipelineEmbeddedAlignmentContractTest
     {
         var handler = new ChannelInboundHandlerAdapter();
         var channel = new EmbeddedChannel(false, false, handler);
-        Assert.IsAssignableFrom<ChannelInitializer<IChannel>>(channel.Pipeline.First);
-        Assert.Null(channel.Pipeline.Context(handler));
+        Assert.IsAssignableFrom<ChannelInitializer<IChannel>>(channel.Pipeline().First());
+        Assert.Null(channel.Pipeline().Context(handler));
         channel.Register();
-        Assert.Same(handler, channel.Pipeline.First);
-        Assert.Single(channel.Pipeline.ToMap());
+        Assert.Same(handler, channel.Pipeline().First());
+        Assert.Single(channel.Pipeline().ToMap());
         Assert.False(channel.Finish());
     }
 
@@ -237,14 +237,14 @@ public class ContextPipelineEmbeddedAlignmentContractTest
     public async Task DisconnectWithoutDisconnectSupportCancelsScheduledTasks()
     {
         var channel = new EmbeddedChannel(false);
-        Task future = channel.EventLoop.ScheduleAsync(() =>
+        Task future = channel.EventLoop().ScheduleAsync(() =>
         {
         }, TimeSpan.FromDays(1));
         await channel.DisconnectAsync();
         Assert.True(future.IsCanceled);
 
         var disconnectable = new EmbeddedChannel(true);
-        Task kept = disconnectable.EventLoop.ScheduleAsync(() =>
+        Task kept = disconnectable.EventLoop().ScheduleAsync(() =>
         {
         }, TimeSpan.FromDays(1));
         await disconnectable.DisconnectAsync();
@@ -272,7 +272,7 @@ public class ContextPipelineEmbeddedAlignmentContractTest
     public void RegisterRunsTheTasksHandlerAddedScheduled()
     {
         bool ran = false;
-        var channel = new EmbeddedChannel(false, false, new AddedHandler(ctx => ctx.Executor.Execute(() => ran = true)));
+        var channel = new EmbeddedChannel(false, false, new AddedHandler(ctx => ctx.Executor().Execute(() => ran = true)));
         channel.Register();
         Assert.True(ran);
         Assert.False(channel.HasPendingTasks());
@@ -310,7 +310,11 @@ public class ContextPipelineEmbeddedAlignmentContractTest
             }
         }
 
-        public override Task TerminationFuture => Task.CompletedTask;
+        public override Task TerminationFuture()
+        {
+            return Task.CompletedTask;
+        }
+
         public override bool IsShuttingDown()
         {
             return false;
@@ -413,7 +417,7 @@ public class ContextPipelineEmbeddedAlignmentContractTest
         public override Task WriteAsync(IChannelHandlerContext ctx, object msg, CancellationToken cancellationToken)
         {
             var promise = new TaskCompletionSource();
-            ctx.Executor.Execute(() => ctx.WriteAsync(msg, cancellationToken).ContinueWith(write =>
+            ctx.Executor().Execute(() => ctx.WriteAsync(msg, cancellationToken).ContinueWith(write =>
             {
                 if (write.IsCompletedSuccessfully)
                 {
@@ -432,7 +436,10 @@ public class ContextPipelineEmbeddedAlignmentContractTest
     {
         internal readonly List<object> Hints = new();
 
-        public int RefCnt => 1;
+        public int RefCnt()
+        {
+            return 1;
+        }
 
         public IReferenceCounted Retain()
         {

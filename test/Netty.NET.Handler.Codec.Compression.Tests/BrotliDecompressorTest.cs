@@ -86,7 +86,7 @@ public class BrotliDecompressorTest : AbstractDecompressorTest
                 ByteBuf output = decompressor.TakeOutput();
                 try
                 {
-                    totalOutput += output.ReadableBytes;
+                    totalOutput += output.ReadableBytes();
                     Assert.Equal(-1, output.ForEachByte(indexedByte => indexedByte == 0));
                 }
                 finally
@@ -104,7 +104,7 @@ public class BrotliDecompressorTest : AbstractDecompressorTest
     public void EndOfInputRejectsTruncatedStream()
     {
         ByteBuf[] data = SmallData();
-        ByteBuf truncated = data[0].ReadRetainedSlice(data[0].ReadableBytes - 1);
+        ByteBuf truncated = data[0].ReadRetainedSlice(data[0].ReadableBytes() - 1);
 
         try
         {

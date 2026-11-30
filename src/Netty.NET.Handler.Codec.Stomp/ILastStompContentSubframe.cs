@@ -35,7 +35,10 @@ public interface ILastStompContentSubframe : IStompContentSubframe
 
     private sealed class EmptyLastStompContentSubframe : ILastStompContentSubframe
     {
-        public ByteBuf Content => Unpooled.EmptyBuffer;
+        public ByteBuf Content()
+        {
+            return Unpooled.EmptyBuffer;
+        }
 
         public ILastStompContentSubframe Copy()
         {
@@ -77,7 +80,10 @@ public interface ILastStompContentSubframe : IStompContentSubframe
             return this;
         }
 
-        public int RefCnt => 1;
+        public int RefCnt()
+        {
+            return 1;
+        }
 
         public bool Release()
         {

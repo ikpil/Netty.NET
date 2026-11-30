@@ -117,7 +117,7 @@ public class ParameterizedSslHandlerTest
                 // Let the peers finish the handshake and deliver the pending application data.
             }
 
-            Assert.True(clientHandler.HandshakeTask.IsCompletedSuccessfully);
+            Assert.True(clientHandler.HandshakeTask().IsCompletedSuccessfully);
             Assert.True(write.IsCompletedSuccessfully);
             while (server.ReadInbound<ByteBuf>() is { } buffer)
             {
@@ -195,7 +195,7 @@ public class ParameterizedSslHandlerTest
                     .Channel<NioSocketChannel>()
                     .Handler(new CompositeClientInitializer(sslClientCtx, letHandlerCreateClientEngine, donePromise,
                             expectedBytes))
-                    .ConnectAsync(ConnectAddress(sc.LocalAddress), TestContext.Current.CancellationToken);
+                    .ConnectAsync(ConnectAddress(sc.LocalAddress()), TestContext.Current.CancellationToken);
 
             await donePromise.Task;
         }
@@ -250,8 +250,8 @@ public class ParameterizedSslHandlerTest
                 handler.SetWrapDataSize(-1);
             }
 
-            ch.Pipeline.AddLast(handler);
-            ch.Pipeline.AddLast(new CompositeServerHandler(donePromise, numComponents, singleComponentSize));
+            ch.Pipeline().AddLast(handler);
+            ch.Pipeline().AddLast(new CompositeServerHandler(donePromise, numComponents, singleComponentSize));
         }
     }
 
@@ -282,7 +282,7 @@ public class ParameterizedSslHandlerTest
                     for (int i = 0; i < numComponents; ++i)
                     {
                         ByteBuf buf = ctx.Alloc().DirectBuffer(singleComponentSize);
-                        buf.WriterIndex = buf.WriterIndex + singleComponentSize;
+                        buf.WriterIndex(buf.WriterIndex() + singleComponentSize);
                         content.AddComponent(buf, true);
                     }
 
@@ -337,14 +337,14 @@ public class ParameterizedSslHandlerTest
         {
             if (letHandlerCreateClientEngine)
             {
-                ch.Pipeline.AddLast(sslClientCtx.NewHandler(ch.Alloc()));
+                ch.Pipeline().AddLast(sslClientCtx.NewHandler(ch.Alloc()));
             }
             else
             {
-                ch.Pipeline.AddLast(sslClientCtx.NewHandler(ch.Alloc(), false));
+                ch.Pipeline().AddLast(sslClientCtx.NewHandler(ch.Alloc(), false));
             }
 
-            ch.Pipeline.AddLast(new CompositeClientHandler(donePromise, expectedBytes));
+            ch.Pipeline().AddLast(new CompositeClientHandler(donePromise, expectedBytes));
         }
     }
 
@@ -364,7 +364,7 @@ public class ParameterizedSslHandlerTest
         {
             if (msg is ByteBuf)
             {
-                bytesSeen += ((ByteBuf) msg).ReadableBytes;
+                bytesSeen += ((ByteBuf) msg).ReadableBytes();
                 if (bytesSeen == expectedBytes)
                 {
                     donePromise.TrySetResult();
@@ -435,7 +435,7 @@ public class ParameterizedSslHandlerTest
                     .Group(group)
                     .Channel<NioSocketChannel>()
                     .Handler(new AlertClientInitializer(sslClientCtx, promise))
-                    .ConnectAsync(ConnectAddress(sc.LocalAddress), TestContext.Current.CancellationToken);
+                    .ConnectAsync(ConnectAddress(sc.LocalAddress()), TestContext.Current.CancellationToken);
 
             await promise.Task;
         }
@@ -482,8 +482,8 @@ public class ParameterizedSslHandlerTest
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast(sslServerCtx.NewHandler(ch.Alloc()));
-            ch.Pipeline.AddLast(new CloseOnExceptionHandler());
+            ch.Pipeline().AddLast(sslServerCtx.NewHandler(ch.Alloc()));
+            ch.Pipeline().AddLast(new CloseOnExceptionHandler());
         }
     }
 
@@ -509,8 +509,8 @@ public class ParameterizedSslHandlerTest
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast(sslClientCtx.NewHandler(ch.Alloc()));
-            ch.Pipeline.AddLast(new AlertReceivedHandler(promise));
+            ch.Pipeline().AddLast(sslClientCtx.NewHandler(ch.Alloc()));
+            ch.Pipeline().AddLast(new AlertReceivedHandler(promise));
         }
     }
 
@@ -596,7 +596,7 @@ public class ParameterizedSslHandlerTest
                     .Channel<NioSocketChannel>()
                     .Handler(new CloseNotifyClientInitializer(sslClientCtx, closeNotifyReadTimeout, timeout,
                             clientPromise))
-                    .ConnectAsync(ConnectAddress(sc.LocalAddress), TestContext.Current.CancellationToken);
+                    .ConnectAsync(ConnectAddress(sc.LocalAddress()), TestContext.Current.CancellationToken);
 
             await ((Task) serverPromise.Task).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
@@ -653,8 +653,8 @@ public class ParameterizedSslHandlerTest
         {
             SslHandler handler = sslServerCtx.NewHandler(ch.Alloc());
             handler.SetCloseNotifyReadTimeoutMillis(closeNotifyReadTimeout);
-            Cascade(handler.SslCloseTask, serverPromise);
-            _ = handler.HandshakeTask.ContinueWith(future =>
+            Cascade(handler.SslCloseTask(), serverPromise);
+            _ = handler.HandshakeTask().ContinueWith(future =>
             {
                 if (!future.IsCompletedSuccessfully)
                 {
@@ -662,8 +662,8 @@ public class ParameterizedSslHandlerTest
                     serverPromise.TrySetException(CauseOf(future));
                 }
             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-            ch.Pipeline.AddLast(handler);
-            ch.Pipeline.AddLast(new SilenceExceptionHandler()
+            ch.Pipeline().AddLast(handler);
+            ch.Pipeline().AddLast(new SilenceExceptionHandler()
                     .RootCauseInstanceOf(typeof(CryptographicException)));
         }
     }
@@ -690,13 +690,13 @@ public class ParameterizedSslHandlerTest
 
             if (timeout)
             {
-                ch.Pipeline.AddFirst(new DropAfterCloseHandler(closeSent));
+                ch.Pipeline().AddFirst(new DropAfterCloseHandler(closeSent));
             }
 
             SslHandler handler = sslClientCtx.NewHandler(ch.Alloc());
             handler.SetCloseNotifyReadTimeoutMillis(closeNotifyReadTimeout);
-            Cascade(handler.SslCloseTask, clientPromise);
-            _ = handler.HandshakeTask.ContinueWith(future =>
+            Cascade(handler.SslCloseTask(), clientPromise);
+            _ = handler.HandshakeTask().ContinueWith(future =>
             {
                 if (future.IsCompletedSuccessfully)
                 {
@@ -709,7 +709,7 @@ public class ParameterizedSslHandlerTest
                     clientPromise.TrySetException(CauseOf(future));
                 }
             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-            ch.Pipeline.AddLast(handler);
+            ch.Pipeline().AddLast(handler);
         }
     }
 
@@ -829,7 +829,7 @@ public class ParameterizedSslHandlerTest
                     .Channel(clientClass)
                     .Option(ChannelOption.AUTO_READ, clientAutoRead)
                     .Handler(new ReentryInitializer(sslClientCtx, expectedContent, clientQueue, clientLatch))
-                    .ConnectAsync(ConnectAddress(sc.LocalAddress), TestContext.Current.CancellationToken);
+                    .ConnectAsync(ConnectAddress(sc.LocalAddress()), TestContext.Current.CancellationToken);
 
             serverLatch.Wait(TestContext.Current.CancellationToken);
             Assert.Equal(expectedContent, serverQueue.ToString());
@@ -871,8 +871,8 @@ public class ParameterizedSslHandlerTest
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast(DisableHandshakeTimeout(sslCtx.NewHandler(ch.Alloc())));
-            ch.Pipeline.AddLast(new ReentryWriteSslHandshakeHandler(expectedContent, queue, latch));
+            ch.Pipeline().AddLast(DisableHandshakeTimeout(sslCtx.NewHandler(ch.Alloc())));
+            ch.Pipeline().AddLast(new ReentryWriteSslHandshakeHandler(expectedContent, queue, latch));
         }
     }
 

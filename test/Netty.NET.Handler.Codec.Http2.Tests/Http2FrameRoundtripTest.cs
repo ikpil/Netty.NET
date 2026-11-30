@@ -58,8 +58,8 @@ public class Http2FrameRoundtripTest : IDisposable
     public Http2FrameRoundtripTest()
     {
         ctx.Setup(c => c.Alloc()).Returns(alloc.Object);
-        ctx.SetupGet(c => c.Executor).Returns(executor.Object);
-        ctx.SetupGet(c => c.Channel).Returns(channel.Object);
+        ctx.Setup(c => c.Executor()).Returns(executor.Object);
+        ctx.Setup(c => c.Channel()).Returns(channel.Object);
         alloc.Setup(a => a.Buffer(It.IsAny<int>(), It.IsAny<int>()))
                 .Returns<int, int>((initialCapacity, _) => Unpooled.Buffer(initialCapacity));
 
@@ -83,13 +83,13 @@ public class Http2FrameRoundtripTest : IDisposable
             {
                 int expectedFinalRefCount = 0;
 
-                if (buf.IsReadOnly || buf.GetType().Name == "EmptyByteBuf")
+                if (buf.IsReadOnly() || buf.GetType().Name == "EmptyByteBuf")
                 {
                     // Special case for when we're writing slices of the padding buffer.
                     expectedFinalRefCount = 1;
                 }
 
-                Assert.Equal(expectedFinalRefCount, buf.RefCnt);
+                Assert.Equal(expectedFinalRefCount, buf.RefCnt());
             }
         }
         finally
@@ -157,7 +157,7 @@ public class Http2FrameRoundtripTest : IDisposable
         foreach (object[] args in dataReads)
         {
             ByteBuf chunk = (ByteBuf) args[2];
-            ByteBuf originalChunk = originalData.ReadSlice(chunk.ReadableBytes);
+            ByteBuf originalChunk = originalData.ReadSlice(chunk.ReadableBytes());
             Assert.Equal(originalChunk, chunk);
         }
 

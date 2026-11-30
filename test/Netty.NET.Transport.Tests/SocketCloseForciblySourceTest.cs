@@ -47,14 +47,14 @@ public class SocketCloseForciblySourceTest : AbstractSocketTest
         // already", as in AbstractBootstrap.channelFactory), so the connect runs on a Bootstrap with cb's group,
         // handler and allocator (the only option the harness sets) whose factory wraps cb's factory and captures the
         // channel. The source ignores the connect outcome; it is only observed after the close.
-        Func<IChannel> channelFactory = cb.Config.ChannelFactory;
+        Func<IChannel> channelFactory = cb.Config().ChannelFactory();
         IChannel channel = null;
-        Bootstrap connectBootstrap = new Bootstrap().Group(cb.Config.Group)
+        Bootstrap connectBootstrap = new Bootstrap().Group(cb.Config().Group())
                 .ChannelFactory(() => channel = channelFactory())
-                .Option(ChannelOption.ALLOCATOR, (IByteBufAllocator) cb.Config.Options[ChannelOption.ALLOCATOR])
-                .Handler(cb.Config.Handler);
-        Task<IChannel> connectFuture = connectBootstrap.ConnectAsync(sc.LocalAddress);
-        await channel.CloseFuture;
+                .Option(ChannelOption.ALLOCATOR, (IByteBufAllocator) cb.Config().Options()[ChannelOption.ALLOCATOR])
+                .Handler(cb.Config().Handler());
+        Task<IChannel> connectFuture = connectBootstrap.ConnectAsync(sc.LocalAddress());
+        await channel.CloseFuture();
         await Record.ExceptionAsync(() => connectFuture);
         await sc.CloseAsync();
     }
@@ -64,7 +64,7 @@ public class SocketCloseForciblySourceTest : AbstractSocketTest
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             ISocketChannel childChannel = (ISocketChannel) msg;
-            ((ISocketChannelConfig) childChannel.Config).SetSoLinger(0);
+            ((ISocketChannelConfig) childChannel.Config()).SetSoLinger(0);
             ((AbstractChannel) childChannel).CloseForcibly();
         }
     }

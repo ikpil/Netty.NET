@@ -132,8 +132,8 @@ public class ChannelTrafficShapingHandler : AbstractTrafficShapingHandler
 
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
-        TrafficCounter trafficCounter = new TrafficCounter(this, ctx.Executor, "ChannelTC" +
-                ctx.Channel.GetHashCode().ToString(CultureInfo.InvariantCulture), Volatile.Read(ref checkInterval));
+        TrafficCounter trafficCounter = new TrafficCounter(this, ctx.Executor(), "ChannelTC" +
+                ctx.Channel().GetHashCode().ToString(CultureInfo.InvariantCulture), Volatile.Read(ref checkInterval));
         SetTrafficCounter(trafficCounter);
         trafficCounter.Start();
         base.HandlerAdded(ctx);
@@ -146,7 +146,7 @@ public class ChannelTrafficShapingHandler : AbstractTrafficShapingHandler
         // write order control
         lock (this)
         {
-            if (ctx.Channel.IsActive)
+            if (ctx.Channel().IsActive())
             {
                 foreach (ToSend toSend in messagesQueue)
                 {
@@ -216,7 +216,7 @@ public class ChannelTrafficShapingHandler : AbstractTrafficShapingHandler
         }
 
         long futureNow = newToSend.relativeTimeAction;
-        _ = ctx.Executor.ScheduleAsync(() => SendAllValid(ctx, futureNow), TimeSpan.FromMilliseconds(delay));
+        _ = ctx.Executor().ScheduleAsync(() => SendAllValid(ctx, futureNow), TimeSpan.FromMilliseconds(delay));
         return newToSend.promise.Task;
     }
 

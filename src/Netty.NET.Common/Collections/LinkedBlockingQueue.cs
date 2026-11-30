@@ -47,10 +47,14 @@ public class LinkedBlockingQueue<T> : IQueue<T>, IBlockingQueue<T>
         }
     }
 
-    public int Count => Volatile.Read(ref count);
+    public int Size()
+    {
+        return Volatile.Read(ref count);
+    }
+
     public bool IsEmpty()
     {
-        return Count == 0;
+        return Size() == 0;
     }
 
     public bool TryEnqueue(T item)

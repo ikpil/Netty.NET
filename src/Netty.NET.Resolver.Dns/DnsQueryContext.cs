@@ -95,7 +95,7 @@ internal abstract class DnsQueryContext
         this.nameServerAddr = ObjectUtil.CheckNotNull(nameServerAddr, "nameServerAddr");
         this.question = ObjectUtil.CheckNotNull(question, "question");
         this.protection = protection;
-        if (wireQuestion == null && protection?.CaseRandomizationEnabled == true)
+        if (wireQuestion == null && protection?.IsCaseRandomizationEnabled() == true)
         {
             wireQuestion = DnsQueryProtection.RandomizeCase(question);
         }
@@ -108,7 +108,7 @@ internal abstract class DnsQueryContext
         this.queryTimeoutMillis = queryTimeoutMillis;
         this.socketBootstrap = socketBootstrap;
         this.retryWithTcpOnTimeout = retryWithTcpOnTimeout;
-        listenerScheduler = new EventExecutorTaskScheduler(() => this.channel.EventLoop);
+        listenerScheduler = new EventExecutorTaskScheduler(() => this.channel.EventLoop());
 
         if (maxPayLoadSize > 0 &&
                 // Only add the extra OPT record if there is not already one. This is required as only one is allowed
@@ -116,7 +116,7 @@ internal abstract class DnsQueryContext
                 //  - https://datatracker.ietf.org/doc/html/rfc6891#section-6.1.1
                 !HasOptRecord(additionals))
         {
-            if (protection?.CookiesEnabled == true)
+            if (protection?.IsCookiesEnabled() == true)
             {
                 clientCookie = DnsQueryProtection.NewClientCookie();
                 optResource = new DefaultDnsOptCookieRecord(maxPayLoadSize, clientCookie);
@@ -228,7 +228,7 @@ internal abstract class DnsQueryContext
                 // This query was failed due a timeout or cancellation. Let's delay the removal of the id to reduce
                 // the risk of reusing the same id again while the remote nameserver might send the response after
                 // the timeout.
-                _ = channel.EventLoop.ScheduleAsync(() => RemoveFromContextManager(nameServerAddr),
+                _ = channel.EventLoop().ScheduleAsync(() => RemoveFromContextManager(nameServerAddr),
                         TimeSpan.FromMilliseconds(ID_REUSE_ON_TIMEOUT_DELAY_MILLIS));
             }
             else
@@ -309,7 +309,7 @@ internal abstract class DnsQueryContext
         if (queryTimeoutMillis > 0)
         {
             CancellationTokenSource scheduled = new CancellationTokenSource();
-            _ = channel.EventLoop.ScheduleAsync(() =>
+            _ = channel.EventLoop().ScheduleAsync(() =>
             {
                 if (promise.Task.IsCompleted)
                 {
@@ -339,7 +339,7 @@ internal abstract class DnsQueryContext
         // Check if the response was not truncated or if a fallback to TCP is possible.
         if (!truncated || !RetryWithTcp(envelope))
         {
-            IDnsResponse res = envelope.Content;
+            IDnsResponse res = envelope.Content();
             if (res.Count(DnsSection.QUESTION) != 1)
             {
                 logger.Warn("{} Received a DNS response with invalid number of questions. Expected: 1, found: {}",
@@ -449,12 +449,12 @@ internal abstract class DnsQueryContext
                     new TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>>(
                             TaskCreationOptions.RunContinuationsAsynchronously);
             TcpDnsQueryContext tcpCtx = new TcpDnsQueryContext(tcpCh,
-                    (IPEndPoint) tcpCh.RemoteAddress, queryContextManager, queryLifecycleObserver, 0,
+                    (IPEndPoint) tcpCh.RemoteAddress(), queryContextManager, queryLifecycleObserver, 0,
                     recursionDesired, queryTimeoutMillis, Question(), additionals, promise,
                     exactCaseMatch ? wireQuestion : null);
-            tcpCh.Pipeline.AddLast(TCP_ENCODER);
-            tcpCh.Pipeline.AddLast(new TcpDnsResponseDecoder());
-            tcpCh.Pipeline.AddLast(new TcpResponseHandler(this, tcpCtx));
+            tcpCh.Pipeline().AddLast(TCP_ENCODER);
+            tcpCh.Pipeline().AddLast(new TcpDnsResponseDecoder());
+            tcpCh.Pipeline().AddLast(new TcpResponseHandler(this, tcpCtx));
 
             _ = promise.Task.ContinueWith(future1 =>
             {
@@ -491,14 +491,14 @@ internal abstract class DnsQueryContext
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
-            IChannel tcpCh = ctx.Channel;
+            IChannel tcpCh = ctx.Channel();
             IDnsResponse response = (IDnsResponse) msg;
             int queryId = response.Id();
 
             if (logger.IsDebugEnabled())
             {
                 logger.Debug("{} RECEIVED: TCP [{}: {}], {}", tcpCh, queryId,
-                        tcpCh.RemoteAddress, response);
+                        tcpCh.RemoteAddress(), response);
             }
 
             DnsQueryContext foundCtx = context.queryContextManager.Get(context.nameServerAddr, queryId);
@@ -511,8 +511,8 @@ internal abstract class DnsQueryContext
             else if (foundCtx == tcpCtx)
             {
                 tcpCtx.FinishSuccess(new AddressedEnvelopeAdapter(
-                        (IPEndPoint) ctx.Channel.RemoteAddress,
-                        (IPEndPoint) ctx.Channel.LocalAddress,
+                        (IPEndPoint) ctx.Channel().RemoteAddress(),
+                        (IPEndPoint) ctx.Channel().LocalAddress(),
                         response), false);
             }
             else
@@ -523,7 +523,7 @@ internal abstract class DnsQueryContext
                 if (logger.IsDebugEnabled())
                 {
                     logger.Debug("{} Received a DNS response with an unexpected ID: TCP [{}: {}]",
-                            tcpCh, queryId, tcpCh.RemoteAddress);
+                            tcpCh, queryId, tcpCh.RemoteAddress());
                 }
             }
         }
@@ -534,8 +534,8 @@ internal abstract class DnsQueryContext
                     "TCP fallback error", cause, false) && logger.IsDebugEnabled())
             {
                 logger.Debug("{} Error during processing response: TCP [{}: {}]",
-                        ctx.Channel, context.id,
-                        ctx.Channel.RemoteAddress, cause);
+                        ctx.Channel(), context.id,
+                        ctx.Channel().RemoteAddress(), cause);
             }
         }
     }
@@ -567,11 +567,20 @@ internal abstract class DnsQueryContext
             this.response = response;
         }
 
-        public IDnsResponse Content => response;
+        public IDnsResponse Content()
+        {
+            return response;
+        }
 
-        public IPEndPoint Sender => sender;
+        public IPEndPoint Sender()
+        {
+            return sender;
+        }
 
-        public IPEndPoint Recipient => recipient;
+        public IPEndPoint Recipient()
+        {
+            return recipient;
+        }
 
         public IReferenceCounted Retain()
         {
@@ -597,7 +606,10 @@ internal abstract class DnsQueryContext
             return this;
         }
 
-        public int RefCnt => response.RefCnt;
+        public int RefCnt()
+        {
+            return response.RefCnt();
+        }
 
         public bool Release()
         {
@@ -623,26 +635,26 @@ internal abstract class DnsQueryContext
 
             IAddressedEnvelope<object, EndPoint> that = (IAddressedEnvelope<object, EndPoint>) obj;
 
-            if (Sender == null)
+            if (Sender() == null)
             {
-                if (that.Sender != null)
+                if (that.Sender() != null)
                 {
                     return false;
                 }
             }
-            else if (!Sender.Equals(that.Sender))
+            else if (!Sender().Equals(that.Sender()))
             {
                 return false;
             }
 
-            if (Recipient == null)
+            if (Recipient() == null)
             {
-                if (that.Recipient != null)
+                if (that.Recipient() != null)
                 {
                     return false;
                 }
             }
-            else if (!Recipient.Equals(that.Recipient))
+            else if (!Recipient().Equals(that.Recipient()))
             {
                 return false;
             }
@@ -654,14 +666,14 @@ internal abstract class DnsQueryContext
         {
             int hashCode = response.GetHashCode();
 
-            if (Sender != null)
+            if (Sender() != null)
             {
-                hashCode = hashCode * 31 + Sender.GetHashCode();
+                hashCode = hashCode * 31 + Sender().GetHashCode();
             }
 
-            if (Recipient != null)
+            if (Recipient() != null)
             {
-                hashCode = hashCode * 31 + Recipient.GetHashCode();
+                hashCode = hashCode * 31 + Recipient().GetHashCode();
             }
 
             return hashCode;

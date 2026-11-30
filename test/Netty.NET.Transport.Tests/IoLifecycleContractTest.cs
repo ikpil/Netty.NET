@@ -65,8 +65,8 @@ public class IoLifecycleContractTest
         try
         {
             await Assert.ThrowsAsync<IOException>(() => loop.RegisterAsync(channel));
-            Assert.False(channel.IsOpen);
-            Assert.False(channel.IsRegistered);
+            Assert.False(channel.IsOpen());
+            Assert.False(channel.IsRegistered());
         }
         finally
         {
@@ -97,8 +97,8 @@ public class IoLifecycleContractTest
         var server = new NioServerSocketChannel(raw);
         var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
         var collector = new CollectChildren();
-        server.Pipeline.AddLast(collector);
-        Assert.Equal(bound, server.IsActive);
+        server.Pipeline().AddLast(collector);
+        Assert.Equal(bound, server.IsActive());
 
         try
         {
@@ -110,7 +110,7 @@ public class IoLifecycleContractTest
             }
 
             using var peer = new TcpClient();
-            await peer.ConnectAsync((IPEndPoint)server.LocalAddress, TestContext.Current.CancellationToken);
+            await peer.ConnectAsync((IPEndPoint)server.LocalAddress(), TestContext.Current.CancellationToken);
             await collector.First.Task.WaitAsync(TestContext.Current.CancellationToken);
             await server.CloseAsync();
             Assert.Throws<ObjectDisposedException>(() => raw.GetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress));
@@ -150,12 +150,12 @@ public class IoLifecycleContractTest
 
             // OP_ACCEPT readiness needs a pending connection; the first accept attempt then fails.
             using var peer = new TcpClient();
-            await peer.ConnectAsync((IPEndPoint)listener.LocalAddress, TestContext.Current.CancellationToken);
+            await peer.ConnectAsync((IPEndPoint)listener.LocalAddress(), TestContext.Current.CancellationToken);
             Assert.Same(error, await observer.Error.Task.WaitAsync(TestContext.Current.CancellationToken));
-            Assert.True(listener.IsOpen);
-            Assert.True(listener.IsActive);
+            Assert.True(listener.IsOpen());
+            Assert.True(listener.IsActive());
             await child.Task.WaitAsync(TestContext.Current.CancellationToken);
-            var events = await listener.EventLoop.SubmitAsync(() => observer.Events.ToArray());
+            var events = await listener.EventLoop().SubmitAsync(() => observer.Events.ToArray());
             Assert.Equal(new[] { "complete", "error", "read", "complete" }, events);
         }
         finally
@@ -184,14 +184,14 @@ public class IoLifecycleContractTest
                 .ChildHandler(new ChannelInboundHandlerAdapter()).BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
             // OP_ACCEPT readiness needs a pending connection; the first accept attempt then fails.
             using var peer = new TcpClient();
-            await peer.ConnectAsync((IPEndPoint)listener.LocalAddress, TestContext.Current.CancellationToken);
-            await server.CloseFuture.WaitAsync(TestContext.Current.CancellationToken);
+            await peer.ConnectAsync((IPEndPoint)listener.LocalAddress(), TestContext.Current.CancellationToken);
+            await server.CloseFuture().WaitAsync(TestContext.Current.CancellationToken);
             // AbstractUnsafe.close completes closeFuture before fireChannelInactiveAndDeregister runs as a later loop
             // task (invokeLater), so wait for channelInactive before reading the loop-owned list.
             await observer.Inactive.Task.WaitAsync(TestContext.Current.CancellationToken);
             Assert.Equal(new[] { "complete", "error", "inactive" }, observer.Events);
             Assert.Equal(1, server.Attempts);
-            Assert.False(server.IsOpen);
+            Assert.False(server.IsOpen());
         }
         finally
         {
@@ -250,9 +250,9 @@ public class IoLifecycleContractTest
         var server = new NioServerSocketChannel(raw);
         var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
         var collector = new CollectChildren(3);
-        server.Pipeline.AddLast(collector);
-        server.Config.SetAutoRead(false);
-        var allocator = Assert.IsType<ServerChannelRecvByteBufAllocator>(server.Config.GetRecvByteBufAllocator());
+        server.Pipeline().AddLast(collector);
+        server.Config().SetAutoRead(false);
+        var allocator = Assert.IsType<ServerChannelRecvByteBufAllocator>(server.Config().GetRecvByteBufAllocator());
         allocator.MaxMessagesPerRead(2);
         var peers = new List<TcpClient>();
 
@@ -264,10 +264,10 @@ public class IoLifecycleContractTest
             {
                 var peer = new TcpClient();
                 peers.Add(peer);
-                await peer.ConnectAsync((IPEndPoint)server.LocalAddress, TestContext.Current.CancellationToken);
+                await peer.ConnectAsync((IPEndPoint)server.LocalAddress(), TestContext.Current.CancellationToken);
             }
 
-            server.Config.SetAutoRead(true);
+            server.Config().SetAutoRead(true);
             await collector.Done.Task.WaitAsync(TestContext.Current.CancellationToken);
             Assert.Equal(new[] { 2, 1 }, collector.Batches);
         }
@@ -293,12 +293,12 @@ public class IoLifecycleContractTest
             var child = (IChannel)msg;
             _total++;
             _batch++;
-            _ = RegisterAndClose(child, ctx.Channel.EventLoop);
+            _ = RegisterAndClose(child, ctx.Channel().EventLoop());
             First.TrySetResult();
 
             if (_total == expected)
             {
-                ctx.Channel.Config.SetAutoRead(false);
+                ctx.Channel().Config().SetAutoRead(false);
             }
         }
 
@@ -329,19 +329,19 @@ public class IoLifecycleContractTest
         var server = new SecondAcceptFails(raw);
         var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
         var collector = new PartialCollector();
-        server.Pipeline.AddLast(collector);
-        server.Config.SetAutoRead(false);
+        server.Pipeline().AddLast(collector);
+        server.Config().SetAutoRead(false);
         using var first = new TcpClient();
         using var second = new TcpClient();
 
         try
         {
             await group.RegisterAsync(server);
-            await first.ConnectAsync((IPEndPoint)server.LocalAddress, TestContext.Current.CancellationToken);
-            await second.ConnectAsync((IPEndPoint)server.LocalAddress, TestContext.Current.CancellationToken);
-            server.Config.SetAutoRead(true);
+            await first.ConnectAsync((IPEndPoint)server.LocalAddress(), TestContext.Current.CancellationToken);
+            await second.ConnectAsync((IPEndPoint)server.LocalAddress(), TestContext.Current.CancellationToken);
+            server.Config().SetAutoRead(true);
             await collector.Error.Task.WaitAsync(TestContext.Current.CancellationToken);
-            await server.EventLoop.SubmitAsync(() =>
+            await server.EventLoop().SubmitAsync(() =>
             {
             });
             Assert.Equal(new[] { "read", "complete", "error" }, collector.Events);
@@ -376,8 +376,8 @@ public class IoLifecycleContractTest
         {
             Events.Add("read");
             _read++;
-            ctx.Channel.Config.SetAutoRead(false);
-            _ = RegisterAndClose((IChannel)msg, ctx.Channel.EventLoop);
+            ctx.Channel().Config().SetAutoRead(false);
+            _ = RegisterAndClose((IChannel)msg, ctx.Channel().EventLoop());
         }
 
         private static async Task RegisterAndClose(IChannel child, IEventLoop owner)
@@ -443,15 +443,15 @@ public class IoLifecycleContractTest
     {
         var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
         var server = new NioServerSocketChannel();
-        server.Pipeline.AddLast(new CollectChildren());
+        server.Pipeline().AddLast(new CollectChildren());
 
         try
         {
             await group.RegisterAsync(server);
             await server.BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
             using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            await socket.ConnectAsync(server.LocalAddress, TestContext.Current.CancellationToken);
-            Assert.True(await server.EventLoop.SubmitAsync(() => server.EventLoop.InEventLoop()));
+            await socket.ConnectAsync(server.LocalAddress(), TestContext.Current.CancellationToken);
+            Assert.True(await server.EventLoop().SubmitAsync(() => server.EventLoop().InEventLoop()));
         }
         finally
         {
@@ -468,9 +468,9 @@ public class IoLifecycleContractTest
 
         try
         {
-            Assert.False(server.Config.TryGetOption(ChannelOption.IP_MULTICAST_IF, out var value));
+            Assert.False(server.Config().TryGetOption(ChannelOption.IP_MULTICAST_IF, out var value));
             Assert.Null(value);
-            Assert.Throws<ArgumentNullException>(() => server.Config.SetOption(ChannelOption.IP_MULTICAST_IF, null));
+            Assert.Throws<ArgumentNullException>(() => server.Config().SetOption(ChannelOption.IP_MULTICAST_IF, null));
         }
         finally
         {

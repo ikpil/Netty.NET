@@ -33,7 +33,7 @@ public class Http2StaticFileServerInitializer : ChannelInitializer<ISocketChanne
 
     protected override void InitChannel(ISocketChannel ch)
     {
-        IChannelPipeline pipeline = ch.Pipeline;
+        IChannelPipeline pipeline = ch.Pipeline();
         pipeline.AddLast(sslCtx.NewHandler(ch.Alloc()));
         pipeline.AddLast(Http2FrameCodecBuilder.ForServer().Build());
         pipeline.AddLast(new ChunkedWriteHandler());

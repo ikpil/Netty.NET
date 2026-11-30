@@ -102,8 +102,8 @@ internal sealed class QpackUtil
      */
     internal static long DecodePrefixedInteger(ByteBuf @in, int prefixLength)
     {
-        int readerIndex = @in.ReaderIndex;
-        int writerIndex = @in.WriterIndex;
+        int readerIndex = @in.ReaderIndex();
+        int writerIndex = @in.WriterIndex();
         if (readerIndex == writerIndex)
         {
             return -1;
@@ -133,7 +133,7 @@ internal sealed class QpackUtil
 
             if (idx == writerIndex)
             {
-                @in.ReaderIndex = readerIndex;
+                @in.ReaderIndex(readerIndex);
                 return -1;
             }
 
@@ -142,13 +142,13 @@ internal sealed class QpackUtil
             factor += 7;
         } while ((next & 0x80) == 0x80);
 
-        @in.ReaderIndex = idx;
+        @in.ReaderIndex(idx);
         return i;
     }
 
     internal static bool FirstByteEquals(ByteBuf @in, byte mask)
     {
-        return ByteEquals(@in, @in.ReaderIndex, mask);
+        return ByteEquals(@in, @in.ReaderIndex(), mask);
     }
 
     internal static bool ByteEquals(ByteBuf @in, int offset, byte mask)

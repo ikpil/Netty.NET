@@ -240,18 +240,18 @@ public class DerivedByteBufChannelTest
                 _ => Root.Slice(0, 16)
             };
             Offset = kind is 3 or 7 ? 5 : kind is 1 or 4 or 5 or 9 ? 3 : 0;
-            View.SetIndex(Offset == 0 ? 3 : 1, Offset == 0 ? 13 : View.Capacity - 1)
+            View.SetIndex(Offset == 0 ? 3 : 1, Offset == 0 ? 13 : View.Capacity() - 1)
                 .MarkReaderIndex().MarkWriterIndex();
         }
 
         public void Dispose()
         {
-            if (Owner?.RefCnt > 0)
+            if (Owner?.RefCnt() > 0)
             {
                 Assert.True(Owner.Release());
             }
 
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Assert.True(Root.Release());
             }
@@ -391,8 +391,8 @@ public class DerivedByteBufChannelTest
         Assert.Equal(length, s.Observation.Length);
         Assert.Equal(t.File == null ? 0 : position, s.Observation.Position);
         Assert.Equal(asynchronous, s.Observation.Async);
-        Assert.Equal(2, s.Root.ReaderIndex);
-        Assert.Equal(14, s.Root.WriterIndex);
+        Assert.Equal(2, s.Root.ReaderIndex());
+        Assert.Equal(14, s.Root.WriterIndex());
     }
 
     [Theory]
@@ -404,14 +404,14 @@ public class DerivedByteBufChannelTest
         using var t = new Transport(file, input);
         s.View.SetIndex(1, 4).MarkReaderIndex().MarkWriterIndex();
 
-        if (input && s.View.IsReadOnly)
+        if (input && s.View.IsReadOnly())
         {
             await Assert.ThrowsAsync<NotSupportedException>(() => Transfer(s.View, t, input, asynchronous, TestContext.Current.CancellationToken));
             Assert.Equal(0, s.Observation.Calls);
             return;
         }
 
-        int refs = s.Root.RefCnt;
+        int refs = s.Root.RefCnt();
         Assert.Equal(2, await Transfer(s.View, t, input, asynchronous, TestContext.Current.CancellationToken));
         Observed(s, t, s.Offset + 2, asynchronous);
         byte[] expected = Enumerable.Range(0, 16).Select(i => (byte)i).ToArray();
@@ -427,19 +427,19 @@ public class DerivedByteBufChannelTest
         }
 
         Assert.Equal(expected, ByteBufUtil.GetBytes(s.Root, 0, 16));
-        Assert.Equal(1, s.View.ReaderIndex);
-        Assert.Equal(4, s.View.WriterIndex);
-        s.View.SetIndex(0, s.View.Capacity).ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(1, s.View.ReaderIndex);
-        Assert.Equal(4, s.View.WriterIndex);
-        Assert.Equal(refs, s.Root.RefCnt);
+        Assert.Equal(1, s.View.ReaderIndex());
+        Assert.Equal(4, s.View.WriterIndex());
+        s.View.SetIndex(0, s.View.Capacity()).ResetReaderIndex().ResetWriterIndex();
+        Assert.Equal(1, s.View.ReaderIndex());
+        Assert.Equal(4, s.View.WriterIndex());
+        Assert.Equal(refs, s.Root.RefCnt());
 
         s.View.SetIndex(1, input ? 3 : 4);
         s.Observation.Calls = 0;
         Assert.Equal(2, await Transfer(s.View, t, input, asynchronous, TestContext.Current.CancellationToken, relative: true));
         Observed(s, t, s.Offset + (input ? 3 : 1), asynchronous);
-        Assert.Equal(input ? 1 : 3, s.View.ReaderIndex);
-        Assert.Equal(input ? 5 : 4, s.View.WriterIndex);
+        Assert.Equal(input ? 1 : 3, s.View.ReaderIndex());
+        Assert.Equal(input ? 5 : 4, s.View.WriterIndex());
 
         if (input)
         {
@@ -454,12 +454,12 @@ public class DerivedByteBufChannelTest
         s.Observation.Fail = true;
         await Assert.ThrowsAsync<IOException>(() => Transfer(s.View, t, input, asynchronous, TestContext.Current.CancellationToken, relative: true));
         Observed(s, t, s.Offset + (input ? 3 : 1), asynchronous);
-        Assert.Equal(1, s.View.ReaderIndex);
-        Assert.Equal(input ? 3 : 4, s.View.WriterIndex);
+        Assert.Equal(1, s.View.ReaderIndex());
+        Assert.Equal(input ? 3 : 4, s.View.WriterIndex());
         Assert.Equal(expected, ByteBufUtil.GetBytes(s.Root, 0, 16));
         s.Observation.Fail = false;
         s.Observation.Calls = 0;
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Transfer(s.View, t, input, asynchronous, TestContext.Current.CancellationToken, index: s.View.Capacity, length: 1));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Transfer(s.View, t, input, asynchronous, TestContext.Current.CancellationToken, index: s.View.Capacity(), length: 1));
         Assert.Equal(0, s.Observation.Calls);
 
         if (file)
@@ -478,10 +478,10 @@ public class DerivedByteBufChannelTest
         if (asynchronous)
         {
             CancellationToken testToken = TestContext.Current.CancellationToken;
-            Task<int> invalid = file ? (input ? s.View.SetBytesAsync(s.View.Capacity, t.File, 17, 1, testToken)
-                    : s.View.GetBytesAsync(s.View.Capacity, t.File, 17, 1, testToken)).AsTask()
-                : (input ? s.View.SetBytesAsync(s.View.Capacity, t.Local, 1, testToken)
-                    : s.View.GetBytesAsync(s.View.Capacity, t.Local, 1, testToken)).AsTask();
+            Task<int> invalid = file ? (input ? s.View.SetBytesAsync(s.View.Capacity(), t.File, 17, 1, testToken)
+                    : s.View.GetBytesAsync(s.View.Capacity(), t.File, 17, 1, testToken)).AsTask()
+                : (input ? s.View.SetBytesAsync(s.View.Capacity(), t.Local, 1, testToken)
+                    : s.View.GetBytesAsync(s.View.Capacity(), t.Local, 1, testToken)).AsTask();
             await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => invalid);
             Assert.Equal(0, s.Observation.Calls);
             using var cancelled = new CancellationTokenSource();
@@ -494,16 +494,16 @@ public class DerivedByteBufChannelTest
             Assert.Equal(0, s.Observation.Calls);
         }
 
-        Assert.Equal(0, await Transfer(s.View, t, input, asynchronous, TestContext.Current.CancellationToken, index: s.View.Capacity, length: 0));
-        Observed(s, t, s.Offset + s.View.Capacity, asynchronous, length: 0);
+        Assert.Equal(0, await Transfer(s.View, t, input, asynchronous, TestContext.Current.CancellationToken, index: s.View.Capacity(), length: 0));
+        Observed(s, t, s.Offset + s.View.Capacity(), asynchronous, length: 0);
         s.Observation.Calls = 0;
         // Exercise real loopback/positioned-file I/O after observing custom dispatch.
         s.Observation.DelegateToBase = true;
         s.View.SetIndex(1, input ? 3 : 4);
         Assert.Equal(input ? 2 : 3, await Transfer(s.View, t, input, asynchronous, TestContext.Current.CancellationToken, relative: true));
         Observed(s, t, s.Offset + (input ? 3 : 1), asynchronous);
-        Assert.Equal(input ? 1 : 4, s.View.ReaderIndex);
-        Assert.Equal(input ? 5 : 4, s.View.WriterIndex);
+        Assert.Equal(input ? 1 : 4, s.View.ReaderIndex());
+        Assert.Equal(input ? 5 : 4, s.View.WriterIndex());
 
         if (input)
         {
@@ -516,13 +516,13 @@ public class DerivedByteBufChannelTest
         }
 
         Assert.Equal(expected, ByteBufUtil.GetBytes(s.Root, 0, 16));
-        Assert.Equal(refs, s.Root.RefCnt);
+        Assert.Equal(refs, s.Root.RefCnt());
 
         if (s.Owner != null)
         {
             s.Observation.Calls = 0;
             Assert.True(s.Owner.Release());
-            Assert.Equal(1, s.Root.RefCnt);
+            Assert.Equal(1, s.Root.RefCnt());
             await Assert.ThrowsAsync<IllegalReferenceCountException>(() => Transfer(s.View, t, input, asynchronous, TestContext.Current.CancellationToken));
             Assert.Equal(0, s.Observation.Calls);
         }
@@ -564,8 +564,8 @@ public class DerivedByteBufChannelTest
             Assert.False(operation.IsCompleted);
             Observed(s, t, s.Offset + (input ? 3 : 1), true);
             Assert.Equal(token.Token, s.Observation.Token);
-            Assert.Equal(1, s.View.ReaderIndex);
-            Assert.Equal(input ? 3 : 4, s.View.WriterIndex);
+            Assert.Equal(1, s.View.ReaderIndex());
+            Assert.Equal(input ? 3 : 4, s.View.WriterIndex());
         }
         finally
         {
@@ -574,10 +574,10 @@ public class DerivedByteBufChannelTest
         }
 
         Assert.Equal(2, await operation);
-        Assert.Equal(input ? 1 : 3, s.View.ReaderIndex);
-        Assert.Equal(input ? 5 : 4, s.View.WriterIndex);
-        Assert.Equal(2, s.Root.ReaderIndex);
-        Assert.Equal(14, s.Root.WriterIndex);
+        Assert.Equal(input ? 1 : 3, s.View.ReaderIndex());
+        Assert.Equal(input ? 5 : 4, s.View.WriterIndex());
+        Assert.Equal(2, s.Root.ReaderIndex());
+        Assert.Equal(14, s.Root.WriterIndex());
 
         if (input)
         {

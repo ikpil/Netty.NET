@@ -39,13 +39,13 @@ public class SocketGatheringWriteBudgetContractTest
         if (attempted == written)
         {
             Assert.True(future.IsCompletedSuccessfully);
-            Assert.Equal(0, buf.RefCnt);
+            Assert.Equal(0, buf.RefCnt());
         }
         else
         {
             Assert.False(future.IsCompleted);
-            Assert.Equal(written, buf.ReaderIndex);
-            Assert.Equal(1, buf.RefCnt);
+            Assert.Equal(written, buf.ReaderIndex());
+            Assert.Equal(1, buf.RefCnt());
         }
     }
 
@@ -65,7 +65,7 @@ public class SocketGatheringWriteBudgetContractTest
         Assert.Equal(composite ? new[] { 4000, 4000 } : new[] { 8000 }, fixture.Channel.Attempts.Single());
         Assert.True(future.IsCompletedSuccessfully);
         Assert.Equal(16000, fixture.Channel.GetMaxBytesPerGatheringWrite());
-        Assert.Equal(0, buf.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
     }
 
     [Fact]
@@ -82,9 +82,9 @@ public class SocketGatheringWriteBudgetContractTest
         Assert.Equal(new[] { 1024 }, fixture.Channel.Attempts.Single());
         Assert.True(f1.IsCompletedSuccessfully);
         Assert.False(f2.IsCompleted);
-        Assert.Equal(0, comp.ReaderIndex);
-        Assert.Equal(1, comp.RefCnt);
-        Assert.Equal(0, buf.RefCnt);
+        Assert.Equal(0, comp.ReaderIndex());
+        Assert.Equal(1, comp.RefCnt());
+        Assert.Equal(0, buf.RefCnt());
     }
 
     [Fact]
@@ -100,8 +100,8 @@ public class SocketGatheringWriteBudgetContractTest
 
         Assert.Equal(new[] { 4096, 4096 }, fixture.Channel.Attempts.Single());
         Assert.Equal(4096, fixture.Channel.GetMaxBytesPerGatheringWrite());
-        Assert.Equal(1024, buf.ReaderIndex);
-        Assert.Equal(0, buf2.ReaderIndex);
+        Assert.Equal(1024, buf.ReaderIndex());
+        Assert.Equal(0, buf2.ReaderIndex());
         Assert.False(f1.IsCompleted);
         Assert.False(f2.IsCompleted);
     }
@@ -128,7 +128,7 @@ public class SocketGatheringWriteBudgetContractTest
         using var fixture = new Fixture();
         Assert.Equal(unchecked(fixture.Channel.NativeSendBufferSize << 1), fixture.Channel.GetMaxBytesPerGatheringWrite());
         fixture.Channel.SetMaxBytesPerGatheringWrite(100);
-        fixture.Channel.Config.SetOption(ChannelOption.SO_SNDBUF, 4096);
+        fixture.Channel.Config().SetOption(ChannelOption.SO_SNDBUF, 4096);
         Assert.Equal(unchecked(fixture.Channel.NativeSendBufferSize << 1), fixture.Channel.GetMaxBytesPerGatheringWrite());
     }
 
@@ -146,7 +146,7 @@ public class SocketGatheringWriteBudgetContractTest
             _peer = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
             _peer.Connect(listener.LocalEndPoint);
             Channel = new Probe(listener.Accept());
-            Channel.Config.SetAutoRead(false).SetWriteSpinCount(1);
+            Channel.Config().SetAutoRead(false).SetWriteSpinCount(1);
             _loop.RegisterAsync(Channel, TestContext.Current.CancellationToken).GetAwaiter().GetResult();
         }
 

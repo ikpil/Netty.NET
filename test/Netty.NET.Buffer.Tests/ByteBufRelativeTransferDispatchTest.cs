@@ -193,11 +193,11 @@ public class ByteBufRelativeTransferDispatchTest
             int copiedLength = copied ? length : 0;
             bool succeeded = scenario is 0 or 1 or 6 or 8;
             int peerLength = succeeded ? length : 0;
-            Assert.Equal(2 + (write ? peerLength : copiedLength), source.ReaderIndex);
-            Assert.Equal(7, source.WriterIndex);
-            Assert.Equal(0, destination.ReaderIndex);
-            Assert.Equal(1 + (write ? copiedLength : peerLength), destination.WriterIndex);
-            Assert.Equal(write && scenario == 6 ? 16 : write ? 4 : 8, owner.Capacity);
+            Assert.Equal(2 + (write ? peerLength : copiedLength), source.ReaderIndex());
+            Assert.Equal(7, source.WriterIndex());
+            Assert.Equal(0, destination.ReaderIndex());
+            Assert.Equal(1 + (write ? copiedLength : peerLength), destination.WriterIndex());
+            Assert.Equal(write && scenario == 6 ? 16 : write ? 4 : 8, owner.Capacity());
             Assert.Equal(99, destination.GetByte(0));
 
             for (int i = 0; i < copiedLength; ++i)
@@ -207,12 +207,12 @@ public class ByteBufRelativeTransferDispatchTest
 
             source.ResetReaderIndex().ResetWriterIndex();
             destination.ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(2, source.ReaderIndex);
-            Assert.Equal(7, source.WriterIndex);
-            Assert.Equal(0, destination.ReaderIndex);
-            Assert.Equal(1, destination.WriterIndex);
-            Assert.Equal(1, source.RefCnt);
-            Assert.Equal(1, destination.RefCnt);
+            Assert.Equal(2, source.ReaderIndex());
+            Assert.Equal(7, source.WriterIndex());
+            Assert.Equal(0, destination.ReaderIndex());
+            Assert.Equal(1, destination.WriterIndex());
+            Assert.Equal(1, source.RefCnt());
+            Assert.Equal(1, destination.RefCnt());
         }
         finally
         {
@@ -258,12 +258,12 @@ public class ByteBufRelativeTransferDispatchTest
             Assert.Same(peer, calls.Peer);
             Assert.Equal(-1, calls.Index);
             Assert.Equal(write ? 2 : 5, calls.Length);
-            Assert.Equal(2, owner.ReaderIndex);
-            Assert.Equal(7, owner.WriterIndex);
-            Assert.Equal(1, peer.ReaderIndex);
-            Assert.Equal(3, peer.WriterIndex);
-            Assert.Equal(1, owner.RefCnt);
-            Assert.Equal(1, peer.RefCnt);
+            Assert.Equal(2, owner.ReaderIndex());
+            Assert.Equal(7, owner.WriterIndex());
+            Assert.Equal(1, peer.ReaderIndex());
+            Assert.Equal(3, peer.WriterIndex());
+            Assert.Equal(1, owner.RefCnt());
+            Assert.Equal(1, peer.RefCnt());
         }
         finally
         {

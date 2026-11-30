@@ -38,7 +38,7 @@ public class QuicStreamChannelCreationTest : AbstractQuicTest
         QuicChannelValidationHandler serverHandler = new QuicChannelValidationHandler();
         IChannel server = await QuicTestUtils.NewServer(executor, serverHandler,
                 new ChannelInboundHandlerAdapter());
-        IPEndPoint address = (IPEndPoint) server.LocalAddress;
+        IPEndPoint address = (IPEndPoint) server.LocalAddress();
         IChannel channel = await QuicTestUtils.NewClient(executor);
         QuicChannelValidationHandler clientHandler = new QuicChannelValidationHandler();
 
@@ -78,7 +78,7 @@ public class QuicStreamChannelCreationTest : AbstractQuicTest
         QuicChannelValidationHandler serverHandler = new QuicChannelValidationHandler();
         IChannel server = await QuicTestUtils.NewServer(executor, serverHandler,
                 new ChannelInboundHandlerAdapter());
-        IPEndPoint address = (IPEndPoint) server.LocalAddress;
+        IPEndPoint address = (IPEndPoint) server.LocalAddress();
         IChannel channel = await QuicTestUtils.NewClient(executor);
         QuicChannelValidationHandler clientHandler = new QuicChannelValidationHandler();
 
@@ -133,7 +133,7 @@ public class QuicStreamChannelCreationTest : AbstractQuicTest
 
         public override void ChannelRegistered(IChannelHandlerContext ctx)
         {
-            AssertQuicStreamChannel((IQuicStreamChannel) ctx.Channel, expectedType, expectedAutoRead,
+            AssertQuicStreamChannel((IQuicStreamChannel) ctx.Channel(), expectedType, expectedAutoRead,
                     expectedAttribute);
             latch.Signal();
         }
@@ -143,7 +143,7 @@ public class QuicStreamChannelCreationTest : AbstractQuicTest
                                                 bool expectedAutoRead, string expectedAttribute)
     {
         Assert.Equal(expectedType, channel.Type());
-        Assert.True(channel.Config.TryGetOption(ChannelOption.AUTO_READ, out bool autoRead));
+        Assert.True(channel.Config().TryGetOption(ChannelOption.AUTO_READ, out bool autoRead));
         Assert.Equal(expectedAutoRead, autoRead);
         Assert.Equal(expectedAttribute, channel.Attr(ATTRIBUTE_KEY).Get());
     }

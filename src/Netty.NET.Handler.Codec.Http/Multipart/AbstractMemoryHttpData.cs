@@ -41,7 +41,7 @@ public abstract class AbstractMemoryHttpData : AbstractHttpData
     {
         ObjectUtil.CheckNotNull(buffer, "buffer");
 
-        long localsize = buffer.ReadableBytes;
+        long localsize = buffer.ReadableBytes();
 
         try
         {
@@ -116,7 +116,7 @@ public abstract class AbstractMemoryHttpData : AbstractHttpData
     {
         if (buffer != null)
         {
-            long localsize = buffer.ReadableBytes;
+            long localsize = buffer.ReadableBytes();
 
             try
             {
@@ -146,7 +146,7 @@ public abstract class AbstractMemoryHttpData : AbstractHttpData
                 // Nothing to add and byteBuf already exists
                 buffer.Release();
             }
-            else if (byteBuf.ReadableBytes == 0)
+            else if (byteBuf.ReadableBytes() == 0)
             {
                 // Previous buffer is empty, so just replace it
                 byteBuf.Release();
@@ -231,8 +231,8 @@ public abstract class AbstractMemoryHttpData : AbstractHttpData
             return EmptyArrays.EMPTY_BYTES;
         }
 
-        byte[] array = new byte[byteBuf.ReadableBytes];
-        byteBuf.GetBytes(byteBuf.ReaderIndex, array);
+        byte[] array = new byte[byteBuf.ReadableBytes()];
+        byteBuf.GetBytes(byteBuf.ReaderIndex(), array);
         return array;
     }
 
@@ -268,13 +268,13 @@ public abstract class AbstractMemoryHttpData : AbstractHttpData
 
     public override ByteBuf GetChunk(int length)
     {
-        if (byteBuf == null || length == 0 || byteBuf.ReadableBytes == 0)
+        if (byteBuf == null || length == 0 || byteBuf.ReadableBytes() == 0)
         {
             chunkPosition = 0;
             return Unpooled.EmptyBuffer;
         }
 
-        int sizeLeft = byteBuf.ReadableBytes - chunkPosition;
+        int sizeLeft = byteBuf.ReadableBytes() - chunkPosition;
         if (sizeLeft == 0)
         {
             chunkPosition = 0;
@@ -313,7 +313,7 @@ public abstract class AbstractMemoryHttpData : AbstractHttpData
             return true;
         }
 
-        int length = byteBuf.ReadableBytes;
+        int length = byteBuf.ReadableBytes();
         long written = 0;
         FileStream accessFile = AbstractDiskHttpData.OpenFile(dest, FileMode.OpenOrCreate, FileAccess.ReadWrite);
 
@@ -321,7 +321,7 @@ public abstract class AbstractMemoryHttpData : AbstractHttpData
         {
             while (written < length)
             {
-                byteBuf.GetBytes(byteBuf.ReaderIndex, accessFile, length);
+                byteBuf.GetBytes(byteBuf.ReaderIndex(), accessFile, length);
                 written += length;
             }
 

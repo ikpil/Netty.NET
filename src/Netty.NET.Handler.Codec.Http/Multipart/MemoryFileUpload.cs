@@ -120,19 +120,19 @@ public class MemoryFileUpload : AbstractMemoryHttpData, IFileUpload
 
     public override IFileUpload Copy()
     {
-        ByteBuf content = Content;
+        ByteBuf content = Content();
         return Replace(content != null ? content.Copy() : content);
     }
 
     public override IFileUpload Duplicate()
     {
-        ByteBuf content = Content;
+        ByteBuf content = Content();
         return Replace(content != null ? content.Duplicate() : content);
     }
 
     public override IFileUpload RetainedDuplicate()
     {
-        ByteBuf content = Content;
+        ByteBuf content = Content();
         if (content != null)
         {
             content = content.RetainedDuplicate();

@@ -60,7 +60,7 @@ public class LinuxReusePortSourceTest
             }
 
             var first = await Bind(Loopback);
-            var error = await Assert.ThrowsAsync<SocketException>(() => Bind(first.LocalAddress));
+            var error = await Assert.ThrowsAsync<SocketException>(() => Bind(first.LocalAddress()));
             Assert.Equal(SocketError.AddressAlreadyInUse, error.SocketErrorCode);
         }
         finally
@@ -83,9 +83,9 @@ public class LinuxReusePortSourceTest
             var secondHandler = new AcceptHandler();
             var bootstrap = NewServer(loop).Option(ChannelOption.SO_REUSEPORT, true);
             var first = await bootstrap.ChildHandler(firstHandler).BindAsync(Loopback, deadline.Token);
-            var address = Assert.IsType<IPEndPoint>(first.LocalAddress);
+            var address = Assert.IsType<IPEndPoint>(first.LocalAddress());
             var second = await bootstrap.ChildHandler(secondHandler).BindAsync(address, deadline.Token);
-            Assert.Equal(address, second.LocalAddress);
+            Assert.Equal(address, second.LocalAddress());
 
             while (!firstHandler.Accepted || !secondHandler.Accepted)
             {
@@ -118,9 +118,9 @@ public class LinuxReusePortSourceTest
             var secondHandler = new DatagramHandler();
             var bootstrap = NewDatagram(loop).Option(ChannelOption.SO_REUSEPORT, true);
             var first = await bootstrap.Handler(firstHandler).BindAsync(Loopback, deadline.Token);
-            var address = Assert.IsType<IPEndPoint>(first.LocalAddress);
+            var address = Assert.IsType<IPEndPoint>(first.LocalAddress());
             var second = await bootstrap.Handler(secondHandler).BindAsync(address, deadline.Token);
-            Assert.Equal(address, second.LocalAddress);
+            Assert.Equal(address, second.LocalAddress());
             byte[] bytes = "data"u8.ToArray();
 
             // fire up 16 Threads and send DatagramPackets to make sure we stress it enough to see DatagramPackets received

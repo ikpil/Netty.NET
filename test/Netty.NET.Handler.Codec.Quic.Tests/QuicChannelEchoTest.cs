@@ -58,7 +58,7 @@ public class QuicChannelEchoTest : AbstractQuicTest
 
     private static void SetAllocator(IChannel channel, IByteBufAllocator allocator)
     {
-        channel.Config.SetAllocator(allocator);
+        channel.Config().SetAllocator(allocator);
     }
 
     private static IByteBufAllocator GetAllocator(bool directBuffer)
@@ -96,7 +96,10 @@ public class QuicChannelEchoTest : AbstractQuicTest
             return new UnpooledDirectByteBuf(this, initialCapacity, maxCapacity);
         }
 
-        public override bool IsDirectBufferPooled => false;
+        public override bool IsDirectBufferPooled()
+        {
+            return false;
+        }
     }
 
     [Theory(Timeout = TIMEOUT)]
@@ -111,7 +114,7 @@ public class QuicChannelEchoTest : AbstractQuicTest
         IChannel server = await QuicTestUtils.NewServer(ImmediateExecutor.INSTANCE,
                 new ServerStartsStreamHandler(this, sh, writeFutures, autoRead, composite, allocator), sh);
         SetAllocator(server, allocator);
-        IPEndPoint address = (IPEndPoint) server.LocalAddress;
+        IPEndPoint address = (IPEndPoint) server.LocalAddress();
         IChannel channel = await QuicTestUtils.NewClient(ImmediateExecutor.INSTANCE);
         IQuicChannel quicChannel = null;
 
@@ -152,8 +155,8 @@ public class QuicChannelEchoTest : AbstractQuicTest
             await ch.channel.CloseAsync(cancellationToken);
 
             // Close underlying quic channels
-            await sh.channel.Parent.CloseAsync(cancellationToken);
-            await ch.channel.Parent.CloseAsync(cancellationToken);
+            await sh.channel.Parent().CloseAsync(cancellationToken);
+            await ch.channel.Parent().CloseAsync(cancellationToken);
 
             CheckForException(ch, sh);
         }
@@ -201,8 +204,8 @@ public class QuicChannelEchoTest : AbstractQuicTest
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            SetAllocator(ctx.Channel, allocator);
-            _ = ((IQuicChannel) ctx.Channel).CreateStreamAsync(QuicStreamType.BIDIRECTIONAL, sh)
+            SetAllocator(ctx.Channel(), allocator);
+            _ = ((IQuicChannel) ctx.Channel()).CreateStreamAsync(QuicStreamType.BIDIRECTIONAL, sh)
                     .ContinueWith(future =>
                     {
                         IQuicStreamChannel stream = future.Result;
@@ -211,7 +214,7 @@ public class QuicChannelEchoTest : AbstractQuicTest
                         writeFutures.Value = futures;
                     }, TaskScheduler.Default);
 
-            ctx.Channel.Config.SetAutoRead(autoRead);
+            ctx.Channel().Config().SetAutoRead(autoRead);
 
             if (!autoRead)
             {
@@ -280,7 +283,7 @@ public class QuicChannelEchoTest : AbstractQuicTest
 
         IChannel server = await QuicTestUtils.NewServer(ImmediateExecutor.INSTANCE, serverHandler, sh);
         SetAllocator(server, allocator);
-        IPEndPoint address = (IPEndPoint) server.LocalAddress;
+        IPEndPoint address = (IPEndPoint) server.LocalAddress();
         IChannel channel = await QuicTestUtils.NewClient(ImmediateExecutor.INSTANCE);
         IQuicChannel quicChannel = null;
 
@@ -326,8 +329,8 @@ public class QuicChannelEchoTest : AbstractQuicTest
             await ch.channel.CloseAsync(cancellationToken);
 
             // Close underlying quic channels
-            await sh.channel.Parent.CloseAsync(cancellationToken);
-            await ch.channel.Parent.CloseAsync(cancellationToken);
+            await sh.channel.Parent().CloseAsync(cancellationToken);
+            await ch.channel.Parent().CloseAsync(cancellationToken);
             CheckForException(ch, sh);
 
             serverHandler.AssertState();
@@ -357,8 +360,8 @@ public class QuicChannelEchoTest : AbstractQuicTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             base.ChannelActive(ctx);
-            SetAllocator(ctx.Channel, allocator);
-            ctx.Channel.Config.SetAutoRead(autoRead);
+            SetAllocator(ctx.Channel(), allocator);
+            ctx.Channel().Config().SetAutoRead(autoRead);
 
             if (!autoRead)
             {
@@ -502,15 +505,15 @@ public class QuicChannelEchoTest : AbstractQuicTest
 
         public override void ChannelRegistered(IChannelHandlerContext ctx)
         {
-            ctx.Channel.Config.SetAutoRead(autoRead);
-            SetAllocator(ctx.Channel, allocator);
+            ctx.Channel().Config().SetAutoRead(autoRead);
+            SetAllocator(ctx.Channel(), allocator);
             ctx.FireChannelRegistered();
         }
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            channel = ctx.Channel;
-            IQuicStreamChannel channel0 = (IQuicStreamChannel) ctx.Channel;
+            channel = ctx.Channel();
+            IQuicStreamChannel channel0 = (IQuicStreamChannel) ctx.Channel();
             Assert.Equal(QuicStreamType.BIDIRECTIONAL, channel0.Type());
 
             if (channel0.IsLocalCreated())
@@ -532,7 +535,7 @@ public class QuicChannelEchoTest : AbstractQuicTest
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf @in)
         {
-            byte[] actual = new byte[@in.ReadableBytes];
+            byte[] actual = new byte[@in.ReadableBytes()];
             @in.ReadBytes(actual);
 
             int lastIdx = counter;
@@ -542,7 +545,7 @@ public class QuicChannelEchoTest : AbstractQuicTest
                 Assert.Equal(data[i + lastIdx], actual[i]);
             }
 
-            if (!((IQuicStreamChannel) ctx.Channel).IsLocalCreated())
+            if (!((IQuicStreamChannel) ctx.Channel()).IsLocalCreated())
             {
                 channel.WriteAsync(Unpooled.WrappedBuffer(actual));
             }

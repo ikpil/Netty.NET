@@ -57,11 +57,11 @@ public sealed class PortUnificationServer
              .Handler(new LoggingHandler(LogLevel.INFO))
              .ChildHandler(new ActionChannelInitializer<ISocketChannel>(ch =>
              {
-                 ch.Pipeline.AddLast(new PortUnificationServerHandler(sslCtx));
+                 ch.Pipeline().AddLast(new PortUnificationServerHandler(sslCtx));
              }));
 
             // Bind and start to accept incoming connections.
-            await (await b.BindAsync(PORT)).CloseFuture;
+            await (await b.BindAsync(PORT)).CloseFuture();
         }
         finally
         {

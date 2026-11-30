@@ -13,21 +13,21 @@ public class ObjectCleanerNativeContractTest
     [Fact]
     public void InvalidInputsDoNotPublishARegistration()
     {
-        int before = ObjectCleaner.PendingCount;
+        int before = ObjectCleaner.GetLiveSetCount();
         Assert.Throws<ArgumentNullException>(() => ObjectCleaner.Register(null, () =>
         {
         }));
         Assert.Throws<ArgumentNullException>(() => ObjectCleaner.Register(new object(), null));
-        Assert.Equal(before, ObjectCleaner.PendingCount);
+        Assert.Equal(before, ObjectCleaner.GetLiveSetCount());
     }
 
     [Fact(Timeout = 10000)]
     public async Task RegistrationDoesNotRootItsTargetAndRunsExactlyOnce()
     {
         var counter = new Counter();
-        int before = ObjectCleaner.PendingCount;
+        int before = ObjectCleaner.GetLiveSetCount();
         WeakReference target = RegisterTemporary(() => Interlocked.Increment(ref counter.Value));
-        await CollectUntil(() => Volatile.Read(ref counter.Value) == 1 && ObjectCleaner.PendingCount == before);
+        await CollectUntil(() => Volatile.Read(ref counter.Value) == 1 && ObjectCleaner.GetLiveSetCount() == before);
         Assert.False(target.IsAlive);
         GC.Collect();
         GC.WaitForPendingFinalizers();
@@ -38,9 +38,9 @@ public class ObjectCleanerNativeContractTest
     public async Task ConditionalCallbackMayReferenceItsKeyWithoutGloballyRootingIt()
     {
         var counter = new Counter();
-        int before = ObjectCleaner.PendingCount;
+        int before = ObjectCleaner.GetLiveSetCount();
         WeakReference target = RegisterCapturingTarget(counter);
-        await CollectUntil(() => Volatile.Read(ref counter.Value) == 1 && ObjectCleaner.PendingCount == before);
+        await CollectUntil(() => Volatile.Read(ref counter.Value) == 1 && ObjectCleaner.GetLiveSetCount() == before);
         Assert.False(target.IsAlive);
     }
 
@@ -48,7 +48,7 @@ public class ObjectCleanerNativeContractTest
     public async Task LiveTargetRetainsItsCleanupAndCleanupRetainsItsPayloadUntilInvocation()
     {
         var counter = new Counter();
-        int before = ObjectCleaner.PendingCount;
+        int before = ObjectCleaner.GetLiveSetCount();
         var holder = new Holder();
         WeakReference payload = RegisterLive(holder, counter);
         GC.Collect();
@@ -56,7 +56,7 @@ public class ObjectCleanerNativeContractTest
         Assert.Equal(0, Volatile.Read(ref counter.Value));
         Assert.True(payload.IsAlive);
         holder.Target = null;
-        await CollectUntil(() => Volatile.Read(ref counter.Value) == 1 && ObjectCleaner.PendingCount == before);
+        await CollectUntil(() => Volatile.Read(ref counter.Value) == 1 && ObjectCleaner.GetLiveSetCount() == before);
         await CollectUntil(() => !payload.IsAlive);
         GC.KeepAlive(holder);
     }
@@ -65,13 +65,13 @@ public class ObjectCleanerNativeContractTest
     public async Task EqualTargetsHaveIndependentReferenceIdentityLifetimes()
     {
         var counter = new Counter();
-        int before = ObjectCleaner.PendingCount;
+        int before = ObjectCleaner.GetLiveSetCount();
         var holder = new Holder();
         RegisterEqualTargets(holder, counter);
-        await CollectUntil(() => Volatile.Read(ref counter.Value) == 1 && ObjectCleaner.PendingCount == before + 1);
-        Assert.Equal(before + 1, ObjectCleaner.PendingCount);
+        await CollectUntil(() => Volatile.Read(ref counter.Value) == 1 && ObjectCleaner.GetLiveSetCount() == before + 1);
+        Assert.Equal(before + 1, ObjectCleaner.GetLiveSetCount());
         holder.Target = null;
-        await CollectUntil(() => Volatile.Read(ref counter.Value) == 2 && ObjectCleaner.PendingCount == before);
+        await CollectUntil(() => Volatile.Read(ref counter.Value) == 2 && ObjectCleaner.GetLiveSetCount() == before);
         GC.KeepAlive(holder);
     }
 
@@ -80,9 +80,9 @@ public class ObjectCleanerNativeContractTest
     {
         const int count = 64;
         var counter = new Counter();
-        int before = ObjectCleaner.PendingCount;
+        int before = ObjectCleaner.GetLiveSetCount();
         RegisterMany(counter, count);
-        await CollectUntil(() => Volatile.Read(ref counter.Value) == count && ObjectCleaner.PendingCount == before);
+        await CollectUntil(() => Volatile.Read(ref counter.Value) == count && ObjectCleaner.GetLiveSetCount() == before);
         GC.Collect();
         GC.WaitForPendingFinalizers();
         Assert.Equal(count, Volatile.Read(ref counter.Value));
@@ -93,13 +93,13 @@ public class ObjectCleanerNativeContractTest
     {
         var ambient = new AsyncLocal<string>();
         var observed = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        int before = ObjectCleaner.PendingCount;
+        int before = ObjectCleaner.GetLiveSetCount();
         ambient.Value = "registrar";
 
         try
         {
             RegisterTemporary(() => observed.TrySetResult(ambient.Value));
-            await CollectUntil(() => observed.Task.IsCompleted && ObjectCleaner.PendingCount == before);
+            await CollectUntil(() => observed.Task.IsCompleted && ObjectCleaner.GetLiveSetCount() == before);
             Assert.Null(await observed.Task);
         }
         finally
@@ -114,7 +114,7 @@ public class ObjectCleanerNativeContractTest
         using var entered = new ManualResetEventSlim();
         using var release = new ManualResetEventSlim();
         var second = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        int before = ObjectCleaner.PendingCount;
+        int before = ObjectCleaner.GetLiveSetCount();
         RegisterTemporary(() =>
         {
             entered.Set();
@@ -133,7 +133,7 @@ public class ObjectCleanerNativeContractTest
             release.Set();
         }
 
-        await CollectUntil(() => ObjectCleaner.PendingCount == before);
+        await CollectUntil(() => ObjectCleaner.GetLiveSetCount() == before);
     }
 
     internal static async Task CollectUntil(Func<bool> completed)

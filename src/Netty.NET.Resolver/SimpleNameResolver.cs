@@ -27,6 +27,8 @@ namespace Netty.NET.Resolver;
  */
 public abstract class SimpleNameResolver<T> : INameResolver<T>
 {
+    private readonly IEventExecutor _executor;
+
     /**
      * @param executor the {@link EventExecutor} which is used to notify the listeners of the {@link Future} returned
      *                 by {@link #resolve(String)}
@@ -35,7 +37,7 @@ public abstract class SimpleNameResolver<T> : INameResolver<T>
     {
         ArgumentNullException.ThrowIfNull(executor);
 
-        Executor = executor;
+        _executor = executor;
     }
 
     /**
@@ -43,7 +45,10 @@ public abstract class SimpleNameResolver<T> : INameResolver<T>
      * by {@link #resolve(String)}.
      */
     // Tasks do not impose executor affinity on their consumers.
-    protected IEventExecutor Executor { get; }
+    protected IEventExecutor Executor()
+    {
+        return _executor;
+    }
 
     public Task<T> ResolveAsync(string inetHost, CancellationToken cancellationToken = default)
     {

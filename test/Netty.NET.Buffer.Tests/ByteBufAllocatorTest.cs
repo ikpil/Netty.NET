@@ -307,16 +307,16 @@ public abstract class ByteBufAllocatorTest : IDisposable
     private static void AssertBuffer(
             ByteBuf buffer, bool expectedDirect, int expectedCapacity, int expectedMaxCapacity)
     {
-        Assert.Equal(expectedDirect, buffer.IsDirect);
-        Assert.Equal(expectedCapacity, buffer.Capacity);
-        Assert.Equal(expectedMaxCapacity, buffer.MaxCapacity);
+        Assert.Equal(expectedDirect, buffer.IsDirect());
+        Assert.Equal(expectedCapacity, buffer.Capacity());
+        Assert.Equal(expectedMaxCapacity, buffer.MaxCapacity());
     }
 
     private void AssertCompositeByteBuf(
             CompositeByteBuf buffer, int expectedMaxNumComponents)
     {
-        Assert.Equal(0, buffer.NumComponents);
-        Assert.Equal(expectedMaxNumComponents, buffer.MaxNumComponents);
+        Assert.Equal(0, buffer.NumComponents());
+        Assert.Equal(expectedMaxNumComponents, buffer.MaxNumComponents());
         AssertBuffer(buffer, false, 0, DefaultMaxCapacity());
     }
 }
@@ -338,13 +338,13 @@ public class ByteBufAllocatorClrContractTest
 
                 try
                 {
-                    Assert.Equal(kind == 0 ? preferDirect : kind >= 2, b.IsDirect);
-                    Assert.Equal(1, b.Capacity);
-                    Assert.Equal(max, b.MaxCapacity);
+                    Assert.Equal(kind == 0 ? preferDirect : kind >= 2, b.IsDirect());
+                    Assert.Equal(1, b.Capacity());
+                    Assert.Equal(max, b.MaxCapacity());
                     Assert.Same(a, b.Alloc());
-                    Assert.Equal(0, b.ReaderIndex);
-                    Assert.Equal(0, b.WriterIndex);
-                    Assert.Equal(1, b.RefCnt);
+                    Assert.Equal(0, b.ReaderIndex());
+                    Assert.Equal(0, b.WriterIndex());
+                    Assert.Equal(1, b.RefCnt());
                     b.WriteByte(255);
                     Assert.Equal(255, b.ReadByte());
                 }
@@ -359,8 +359,8 @@ public class ByteBufAllocatorClrContractTest
         {
             try
             {
-                Assert.Equal(initial, b.Capacity);
-                Assert.Equal(int.MaxValue, b.MaxCapacity);
+                Assert.Equal(initial, b.Capacity());
+                Assert.Equal(int.MaxValue, b.MaxCapacity());
                 Assert.Same(a, b.Alloc());
             }
             finally
@@ -369,7 +369,7 @@ public class ByteBufAllocatorClrContractTest
             }
         }
 
-        Assert.False(a.IsDirectBufferPooled);
+        Assert.False(a.IsDirectBufferPooled());
     }
 
     [Theory]
@@ -392,13 +392,13 @@ public class ByteBufAllocatorClrContractTest
                 try
                 {
                     Assert.Same(a, b.Alloc());
-                    Assert.Equal(max, b.MaxNumComponents);
-                    Assert.Equal(0, b.NumComponents);
-                    Assert.False(b.IsDirect);
-                    Assert.Equal(0, b.Capacity);
-                    Assert.Equal(int.MaxValue, b.MaxCapacity);
-                    b.Capacity = 9;
-                    Assert.Equal(kind == 0 ? preferDirect : kind == 2, b.IsDirect);
+                    Assert.Equal(max, b.MaxNumComponents());
+                    Assert.Equal(0, b.NumComponents());
+                    Assert.False(b.IsDirect());
+                    Assert.Equal(0, b.Capacity());
+                    Assert.Equal(int.MaxValue, b.MaxCapacity());
+                    b.Capacity(9);
+                    Assert.Equal(kind == 0 ? preferDirect : kind == 2, b.IsDirect());
                     Assert.Same(a, b.Component(0).Alloc());
                     b.WriteLong(0x0102030405060708);
                     ByteBuf copy = b.Copy();
@@ -406,7 +406,7 @@ public class ByteBufAllocatorClrContractTest
                     try
                     {
                         Assert.Same(a, copy.Alloc());
-                        Assert.Equal(b.IsDirect, copy.IsDirect);
+                        Assert.Equal(b.IsDirect(), copy.IsDirect());
                         Assert.Equal(ByteBufUtil.GetBytes(b), ByteBufUtil.GetBytes(copy));
                     }
                     finally
@@ -460,7 +460,7 @@ public class ByteBufAllocatorClrContractTest
         Assert.Equal(0, a.DirectCalls);
         Assert.Same(empty, empty.Retain());
         Assert.False(empty.Release());
-        Assert.Equal(1, empty.RefCnt);
+        Assert.Equal(1, empty.RefCnt());
         ByteBuf growable = a.HeapBuffer(0, 1);
 
         try
@@ -468,7 +468,7 @@ public class ByteBufAllocatorClrContractTest
             Assert.NotSame(empty, growable);
             Assert.Same(a, growable.Alloc());
             growable.WriteByte(4);
-            Assert.Equal(1, growable.Capacity);
+            Assert.Equal(1, growable.Capacity());
         }
         finally
         {
@@ -500,8 +500,8 @@ public class ByteBufAllocatorClrContractTest
                 try
                 {
                     Assert.Same(a, copy.Alloc());
-                    Assert.Equal(direct, copy.IsDirect);
-                    Assert.Equal(64, copy.MaxCapacity);
+                    Assert.Equal(direct, copy.IsDirect());
+                    Assert.Equal(64, copy.MaxCapacity());
                     Assert.Equal(ByteBufUtil.GetBytes(view), ByteBufUtil.GetBytes(copy));
                 }
                 finally
@@ -513,16 +513,16 @@ public class ByteBufAllocatorClrContractTest
             }
 
             root.EnsureWritable(1);
-            Assert.Equal(5, root.Capacity);
+            Assert.Equal(5, root.Capacity());
             Assert.Equal((5, 64), a.LastCalculation);
             Assert.Equal(2, root.EnsureWritable(2, false));
-            Assert.Equal(6, root.Capacity);
+            Assert.Equal(6, root.Capacity());
             Assert.Equal(1, root.EnsureWritable(100, false));
-            Assert.Equal(6, root.Capacity);
+            Assert.Equal(6, root.Capacity());
             Assert.Equal(3, root.EnsureWritable(100, true));
-            Assert.Equal(64, root.Capacity);
-            Assert.Equal(4, root.WriterIndex);
-            Assert.Equal(1, root.RefCnt);
+            Assert.Equal(64, root.Capacity());
+            Assert.Equal(4, root.WriterIndex());
+            Assert.Equal(1, root.RefCnt());
         }
         finally
         {
@@ -542,19 +542,19 @@ public class ByteBufAllocatorClrContractTest
             b.AddComponent(Unpooled.WrappedBuffer(new byte[] { 1, 2 }), true);
             b.AddComponent(Unpooled.WrappedBuffer(new byte[] { 3, 4 }), true);
             b.AddComponent(Unpooled.WrappedBuffer(new byte[] { 5, 6 }), true);
-            Assert.Equal(1, b.NumComponents);
-            Assert.Equal(direct, b.IsDirect);
+            Assert.Equal(1, b.NumComponents());
+            Assert.Equal(direct, b.IsDirect());
             Assert.Same(a, b.Component(0).Alloc());
             Assert.Equal(direct ? 1 : 0, a.DirectCalls);
             Assert.Equal(direct ? 0 : 1, a.HeapCalls);
-            b.Capacity = 8;
+            b.Capacity(8);
             Assert.Same(a, b.Component(1).Alloc());
             ByteBuf copy = b.Slice(1, 4).Copy();
 
             try
             {
                 Assert.Same(a, copy.Alloc());
-                Assert.Equal(direct, copy.IsDirect);
+                Assert.Equal(direct, copy.IsDirect());
                 Assert.Equal(new byte[] { 2, 3, 4, 5 }, ByteBufUtil.GetBytes(copy));
             }
             finally
@@ -592,7 +592,7 @@ public class ByteBufAllocatorClrContractTest
                 copy.Release();
             }
 
-            b.Capacity = 8;
+            b.Capacity(8);
             Assert.Equal(8, native.ReservedBytes);
             ByteBuf full = policy.DirectBuffer(8, 8);
 
@@ -600,8 +600,8 @@ public class ByteBufAllocatorClrContractTest
             {
                 Assert.Throws<OutOfDirectMemoryError>(() => b.Copy());
                 Assert.Equal(16, native.ReservedBytes);
-                Assert.Equal(8, b.Capacity);
-                Assert.Equal(4, b.WriterIndex);
+                Assert.Equal(8, b.Capacity());
+                Assert.Equal(4, b.WriterIndex());
             }
             finally
             {
@@ -618,7 +618,7 @@ public class ByteBufAllocatorClrContractTest
 
         try
         {
-            composite.Capacity = 8;
+            composite.Capacity(8);
             Assert.Equal(8, native.ReservedBytes);
             Assert.Same(composite.Alloc(), composite.Component(0).Alloc());
         }
@@ -640,10 +640,10 @@ public class ByteBufAllocatorClrContractTest
 
         try
         {
-            Assert.Throws<OutOfDirectMemoryError>(() => b.Capacity = 8);
+            Assert.Throws<OutOfDirectMemoryError>(() => b.Capacity(8));
             Assert.Equal(4, native.ReservedBytes);
-            Assert.Equal(4, b.Capacity);
-            Assert.Equal(4, b.WriterIndex);
+            Assert.Equal(4, b.Capacity());
+            Assert.Equal(4, b.WriterIndex());
             Assert.Equal(0x01020304, b.GetInt(0));
             Assert.Same(a, b.Alloc());
             b.Release();
@@ -651,7 +651,7 @@ public class ByteBufAllocatorClrContractTest
         }
         finally
         {
-            if (b.RefCnt > 0)
+            if (b.RefCnt() > 0)
             {
                 b.Release();
             }
@@ -701,7 +701,12 @@ public class ByteBufAllocatorClrContractTest
         public int HeapCalls { get; private set; }
         public int DirectCalls { get; private set; }
         public (int Minimum, int Maximum) LastCalculation { get; private set; }
-        public override bool IsDirectBufferPooled => false;
+
+        public override bool IsDirectBufferPooled()
+        {
+            return false;
+        }
+
         public override int CalculateNewCapacity(int minimumNewCapacity, int maxCapacity)
         {
             LastCalculation = (minimumNewCapacity, maxCapacity);

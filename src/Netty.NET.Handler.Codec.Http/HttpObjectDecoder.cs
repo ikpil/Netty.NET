@@ -368,7 +368,7 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
         case State.READ_VARIABLE_LENGTH_CONTENT:
         {
             // Keep reading data as a chunk until the end of connection is reached.
-            int toRead = Math.Min(buffer.ReadableBytes, maxChunkSize);
+            int toRead = Math.Min(buffer.ReadableBytes(), maxChunkSize);
             if (toRead > 0)
             {
                 ByteBuf content = buffer.ReadRetainedSlice(toRead);
@@ -379,7 +379,7 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
         }
         case State.READ_FIXED_LENGTH_CONTENT:
         {
-            int readLimit = buffer.ReadableBytes;
+            int readLimit = buffer.ReadableBytes();
 
             // Check if the buffer is readable first as we use the readable byte count
             // to create the HttpChunk. This is needed as otherwise we may end up with
@@ -429,7 +429,7 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
 
                 CheckChunkExtensions(line);
                 byte[] lineArray = LineArray(line, out int lineStart);
-                int chunkSize = GetChunkSize(lineArray, lineStart, line.ReadableBytes);
+                int chunkSize = GetChunkSize(lineArray, lineStart, line.ReadableBytes());
                 this.chunkSize = chunkSize;
 
                 if (chunkSize == 0)
@@ -452,12 +452,12 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
         {
             Debug.Assert(chunkSize <= int.MaxValue);
             int toRead = Math.Min((int) chunkSize, maxChunkSize);
-            if (!allowPartialChunks && buffer.ReadableBytes < toRead)
+            if (!allowPartialChunks && buffer.ReadableBytes() < toRead)
             {
                 return;
             }
 
-            toRead = Math.Min(toRead, buffer.ReadableBytes);
+            toRead = Math.Min(toRead, buffer.ReadableBytes());
             if (toRead == 0)
             {
                 return;
@@ -479,9 +479,9 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
         }
         case State.READ_CHUNK_DELIMITER:
         {
-            if (buffer.ReadableBytes >= 2)
+            if (buffer.ReadableBytes() >= 2)
             {
-                int rIdx = buffer.ReaderIndex;
+                int rIdx = buffer.ReaderIndex();
                 if (buffer.GetByte(rIdx) == HttpConstants.CR &&
                         buffer.GetByte(rIdx + 1) == HttpConstants.LF)
                 {
@@ -517,12 +517,12 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
         case State.BAD_MESSAGE:
         {
             // Keep discarding until disconnection.
-            buffer.SkipBytes(buffer.ReadableBytes);
+            buffer.SkipBytes(buffer.ReadableBytes());
             break;
         }
         case State.UPGRADED:
         {
-            int readableBytes = buffer.ReadableBytes;
+            int readableBytes = buffer.ReadableBytes();
             if (readableBytes > 0)
             {
                 // Keep on consuming as otherwise we may trigger an DecoderException,
@@ -726,7 +726,7 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
 
         // Advance the readerIndex so that ByteToMessageDecoder does not complain
         // when we produced an invalid message without consuming anything.
-        @in.SkipBytes(@in.ReadableBytes);
+        @in.SkipBytes(@in.ReadableBytes());
 
         if (current == null)
         {
@@ -759,7 +759,7 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
 
         // Advance the readerIndex so that ByteToMessageDecoder does not complain
         // when we produced an invalid message without consuming anything.
-        @in.SkipBytes(@in.ReadableBytes);
+        @in.SkipBytes(@in.ReadableBytes());
 
         IHttpContent chunk = new DefaultLastHttpContent(Unpooled.EmptyBuffer);
         chunk.SetDecoderResult(DecoderResult.Failure(cause));
@@ -768,7 +768,7 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
 
     private static byte[] LineArray(ByteBuf line, out int start)
     {
-        ReadOnlyMemory<byte> memory = line.AsReadOnlyMemory(line.ReaderIndex, line.ReadableBytes);
+        ReadOnlyMemory<byte> memory = line.AsReadOnlyMemory(line.ReaderIndex(), line.ReadableBytes());
         if (MemoryMarshal.TryGetArray(memory, out ArraySegment<byte> segment))
         {
             start = segment.Offset;
@@ -792,7 +792,7 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
             return null;
         }
 
-        int lineLength = line.ReadableBytes;
+        int lineLength = line.ReadableBytes();
 
         while (lineLength > 0)
         {
@@ -822,7 +822,7 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
                 return null;
             }
 
-            lineLength = line.ReadableBytes;
+            lineLength = line.ReadableBytes();
         }
 
         // Add the last header.
@@ -1081,7 +1081,7 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
         }
 
         ILastHttpContent trailer = this.trailer;
-        int lineLength = line.ReadableBytes;
+        int lineLength = line.ReadableBytes();
         if (lineLength == 0 && trailer == null)
         {
             // We have received the empty line which signals the trailer is complete and did not parse any trailers
@@ -1122,7 +1122,7 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
                 return null;
             }
 
-            lineLength = line.ReadableBytes;
+            lineLength = line.ReadableBytes();
         }
 
         // Add the last trailer
@@ -1217,7 +1217,7 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
     {
         byte[] asciiBytes = LineArray(asciiBuffer, out int startContent);
 
-        int end = startContent + asciiBuffer.ReadableBytes;
+        int end = startContent + asciiBuffer.ReadableBytes();
 
         byte lastByte = asciiBytes[end - 1];
         if (IsControlOrWhitespaceAsciiChar(lastByte))
@@ -1497,8 +1497,8 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
 
         public virtual ByteBuf Parse(ByteBuf buffer, Action strictCRLFCheck)
         {
-            int readableBytes = buffer.ReadableBytes;
-            int readerIndex = buffer.ReaderIndex;
+            int readableBytes = buffer.ReadableBytes();
+            int readerIndex = buffer.ReaderIndex();
             int maxBodySize = maxLength - this.size;
             Debug.Assert(maxBodySize >= 0);
             // adding 2 to account for both CR (if present) and LF
@@ -1543,7 +1543,7 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
             if (newSize == 0)
             {
                 seq.Clear();
-                buffer.ReaderIndex = indexOfLf + 1;
+                buffer.ReaderIndex(indexOfLf + 1);
                 return seq;
             }
 
@@ -1556,7 +1556,7 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
             this.size = size;
             seq.Clear();
             seq.WriteBytes(buffer, readerIndex, newSize);
-            buffer.ReaderIndex = indexOfLf + 1;
+            buffer.ReaderIndex(indexOfLf + 1);
             return seq;
         }
 
@@ -1585,13 +1585,13 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
         {
             // Suppress a warning because HeaderParser.reset() is supposed to be called
             Reset();
-            int readableBytes = buffer.ReadableBytes;
+            int readableBytes = buffer.ReadableBytes();
             if (readableBytes == 0)
             {
                 return null;
             }
             if (decoder.currentState == State.SKIP_INITIAL_LINE_CHARS &&
-                    SkipLineChars(buffer, readableBytes, buffer.ReaderIndex, strictCRLFCheck))
+                    SkipLineChars(buffer, readableBytes, buffer.ReaderIndex(), strictCRLFCheck))
             {
                 return null;
             }
@@ -1626,7 +1626,7 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
             }
 
             // from now on we don't care about control chars
-            buffer.ReaderIndex = firstNonLineIndex;
+            buffer.ReaderIndex(firstNonLineIndex);
             decoder.currentState = State.READ_INITIAL;
             return false;
         }

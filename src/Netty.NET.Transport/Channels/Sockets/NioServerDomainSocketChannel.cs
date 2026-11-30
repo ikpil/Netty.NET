@@ -107,14 +107,12 @@ public class NioServerDomainSocketChannel : AbstractNioMessageChannel, IServerCh
             return null;
         }
     }
-    public override bool IsActive
+
+    public override bool IsActive()
     {
-        get
-        {
-            // As java.nio.ServerSocketChannel.isBound() will continue to return true even after the channel was closed
-            // we will also need to check if it is open.
-            return IsOpen && bound && base.IsActive;
-        }
+        // As java.nio.ServerSocketChannel.isBound() will continue to return true even after the channel was closed
+        // we will also need to check if it is open.
+        return IsOpen() && bound && base.IsActive();
     }
 
     protected override EndPoint LocalAddress0()
@@ -148,7 +146,7 @@ public class NioServerDomainSocketChannel : AbstractNioMessageChannel, IServerCh
         cancellationToken.ThrowIfCancellationRequested();
 
         JavaChannel().Bind(address);
-        Config.TryGetOption(ChannelOption.SO_BACKLOG, out int backlog);
+        Config().TryGetOption(ChannelOption.SO_BACKLOG, out int backlog);
         JavaChannel().Listen(backlog);
         bound = true;
         SetActive(true);

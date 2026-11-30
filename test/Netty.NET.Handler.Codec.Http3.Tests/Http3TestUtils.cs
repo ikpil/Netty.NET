@@ -87,7 +87,7 @@ internal static class Http3TestUtils
     {
         if (frame is IReferenceCounted)
         {
-            Assert.Equal(0, ((IReferenceCounted) frame).RefCnt);
+            Assert.Equal(0, ((IReferenceCounted) frame).RefCnt());
         }
     }
 

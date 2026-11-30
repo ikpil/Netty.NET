@@ -112,7 +112,7 @@ public class AdaptiveRecvByteBufAllocator : DefaultMaxMessagesRecvByteBufAllocat
 
         public override int Guess()
         {
-            return _calculator.NextSize;
+            return _calculator.NextSize();
         }
 
         public override void ReadComplete()

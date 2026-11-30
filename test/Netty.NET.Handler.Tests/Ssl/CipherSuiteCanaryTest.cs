@@ -208,7 +208,7 @@ public class CipherSuiteCanaryTest : IClassFixture<CipherSuiteCanaryTest.BeforeA
 
         protected override void InitChannel(IChannel ch)
         {
-            IChannelPipeline pipeline = ch.Pipeline;
+            IChannelPipeline pipeline = ch.Pipeline();
             pipeline.AddLast(NewSslHandler(sslServerContext, ch.Alloc()));
 
             pipeline.AddLast(new ServerHandler(serverPromise));
@@ -263,7 +263,7 @@ public class CipherSuiteCanaryTest : IClassFixture<CipherSuiteCanaryTest.BeforeA
 
         protected override void InitChannel(IChannel ch)
         {
-            IChannelPipeline pipeline = ch.Pipeline;
+            IChannelPipeline pipeline = ch.Pipeline();
             pipeline.AddLast(NewSslHandler(sslClientContext, ch.Alloc()));
 
             pipeline.AddLast(new ClientHandler(clientPromise));
@@ -312,7 +312,7 @@ public class CipherSuiteCanaryTest : IClassFixture<CipherSuiteCanaryTest.BeforeA
 
     private static async Task<IChannel> Client(IChannel server, IChannelHandler handler)
     {
-        EndPoint remoteAddress = server.LocalAddress;
+        EndPoint remoteAddress = server.LocalAddress();
 
         Bootstrap bootstrap = new Bootstrap()
                 .Channel<LocalChannel>()

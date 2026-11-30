@@ -40,7 +40,7 @@ public sealed class SocksServer
              .Channel<NioServerSocketChannel>()
              .Handler(new LoggingHandler(LogLevel.INFO))
              .ChildHandler(new SocksServerInitializer());
-            await (await b.BindAsync(PORT)).CloseFuture;
+            await (await b.BindAsync(PORT)).CloseFuture();
         }
         finally
         {

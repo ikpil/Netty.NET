@@ -36,7 +36,7 @@ public class PendingWriteQueueTest
     {
         await AssertWrite(new TestHandler((queue, ctx, observations) =>
         {
-            Assert.False(ctx.Channel.IsWritable, "Should not be writable anymore");
+            Assert.False(ctx.Channel().IsWritable(), "Should not be writable anymore");
             Task future = queue.RemoveAndWriteAsync();
             observations.Add(OnCompleted(future, () => AssertQueueEmpty(queue)));
             ctx.Flush();
@@ -48,7 +48,7 @@ public class PendingWriteQueueTest
     {
         await AssertWrite(new TestHandler((queue, ctx, observations) =>
         {
-            Assert.False(ctx.Channel.IsWritable, "Should not be writable anymore");
+            Assert.False(ctx.Channel().IsWritable(), "Should not be writable anymore");
             Task future = queue.RemoveAndWriteAllAsync();
             observations.Add(OnCompleted(future, () => AssertQueueEmpty(queue)));
             ctx.Flush();
@@ -81,20 +81,20 @@ public class PendingWriteQueueTest
         var message = Unpooled.CopiedBuffer("test", Encoding.ASCII);
         var handler = new RemovalOnWritabilityHandler();
         var channel = new EmbeddedChannel(handler);
-        channel.Config.SetWriteBufferLowWaterMark(1);
-        channel.Config.SetWriteBufferHighWaterMark(3);
+        channel.Config().SetWriteBufferLowWaterMark(1);
+        channel.Config().SetWriteBufferHighWaterMark(3);
         // Trigger channelWritabilityChanged() by adding a message that's larger than the high watermark.
         handler.Queue.Add(message, new TaskCompletionSource());
         channel.Finish();
-        Assert.Equal(0, message.RefCnt);
+        Assert.Equal(0, message.RefCnt());
     }
 
     private static async Task AssertWrite(TestHandler handler, int count)
     {
         var buffer = Unpooled.CopiedBuffer("Test", Encoding.ASCII);
         var channel = new EmbeddedChannel(handler);
-        channel.Config.SetWriteBufferLowWaterMark(1);
-        channel.Config.SetWriteBufferHighWaterMark(3);
+        channel.Config().SetWriteBufferLowWaterMark(1);
+        channel.Config().SetWriteBufferHighWaterMark(3);
         var buffers = new ByteBuf[count];
 
         for (int i = 0; i < count; i++)
@@ -104,7 +104,7 @@ public class PendingWriteQueueTest
 
         Assert.True(channel.WriteOutbound(buffers));
         Assert.True(channel.Finish());
-        await channel.CloseFuture;
+        await channel.CloseFuture();
         await Task.WhenAll(handler.Observations).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         for (int i = 0; i < count; i++)
@@ -126,10 +126,10 @@ public class PendingWriteQueueTest
 
     private static void AssertQueueEmpty(PendingWriteQueue queue)
     {
-        Assert.True(queue.IsEmpty);
-        Assert.Equal(0, queue.Size);
-        Assert.Equal(0, queue.Bytes);
-        Assert.Null(queue.Current);
+        Assert.True(queue.IsEmpty());
+        Assert.Equal(0, queue.Size());
+        Assert.Equal(0, queue.Bytes());
+        Assert.Null(queue.Current());
         Assert.Null(queue.RemoveAndWriteAsync());
         Assert.Null(queue.RemoveAndWriteAllAsync());
     }
@@ -147,7 +147,7 @@ public class PendingWriteQueueTest
 
         Assert.Throws<TestException>(() => Assert.False(channel.WriteOutbound(buffers)));
         Assert.False(channel.Finish());
-        await channel.CloseFuture;
+        await channel.CloseFuture();
         buffer.Release();
         Assert.Null(channel.ReadOutbound());
     }
@@ -162,7 +162,7 @@ public class PendingWriteQueueTest
     public void TestRemoveAndFailAllReentrantFailAll()
     {
         var channel = NewChannel();
-        var queue = new PendingWriteQueue(channel.Pipeline.FirstContext);
+        var queue = new PendingWriteQueue(channel.Pipeline().FirstContext());
         var promise = new TaskCompletionSource();
         Task listener = OnCompleted(promise.Task, () => queue.RemoveAndFailAll(new InvalidOperationException()));
         queue.Add(1L, promise);
@@ -181,7 +181,7 @@ public class PendingWriteQueueTest
     public void TestRemoveAndFailReentrantRemoveAndFail()
     {
         var channel = NewChannel();
-        var queue = new PendingWriteQueue(channel.Pipeline.FirstContext);
+        var queue = new PendingWriteQueue(channel.Pipeline().FirstContext());
         var firstBuffer = Unpooled.Buffer().WriteZero(8);
         var secondBuffer = Unpooled.Buffer().WriteZero(8);
         var thirdBuffer = Unpooled.Buffer().WriteZero(8);
@@ -192,23 +192,23 @@ public class PendingWriteQueueTest
         queue.Add(firstBuffer, first);
         queue.Add(secondBuffer, second);
         queue.Add(thirdBuffer, third);
-        long bytesPerWrite = queue.Bytes / 3;
+        long bytesPerWrite = queue.Bytes() / 3;
         queue.RemoveAndFail(new Exception());
         // The listener of promise1 removed and failed the second write.
         Assert.True(first.Task.IsCompleted);
         Assert.True(second.Task.IsCompleted);
         Assert.False(second.Task.IsCompletedSuccessfully);
-        Assert.Equal(0, firstBuffer.RefCnt);
-        Assert.Equal(0, secondBuffer.RefCnt);
+        Assert.Equal(0, firstBuffer.RefCnt());
+        Assert.Equal(0, secondBuffer.RefCnt());
         Assert.False(third.Task.IsCompleted);
-        Assert.Equal(1, thirdBuffer.RefCnt);
-        Assert.Equal(1, queue.Size);
-        Assert.Equal(bytesPerWrite, queue.Bytes);
+        Assert.Equal(1, thirdBuffer.RefCnt());
+        Assert.Equal(1, queue.Size());
+        Assert.Equal(bytesPerWrite, queue.Bytes());
         Assert.True(listener.IsCompletedSuccessfully);
         queue.RemoveAndFailAll(new Exception());
         Assert.True(third.Task.IsCompleted);
-        Assert.Equal(0, thirdBuffer.RefCnt);
-        Assert.Equal(0, channel.OutboundBuffer.TotalPendingWriteBytes);
+        Assert.Equal(0, thirdBuffer.RefCnt());
+        Assert.Equal(0, channel.OutboundBuffer().TotalPendingWriteBytes());
         Assert.False(channel.Finish());
     }
 
@@ -216,7 +216,7 @@ public class PendingWriteQueueTest
     public void TestRemoveAndWriteAllReentrantWrite()
     {
         var channel = new EmbeddedChannel(new FlushEveryWrite(), new ChannelOutboundHandlerAdapter());
-        var queue = new PendingWriteQueue(channel.Pipeline.LastContext);
+        var queue = new PendingWriteQueue(channel.Pipeline().LastContext());
         var first = new TaskCompletionSource();
         var third = new TaskCompletionSource();
         Task listener = OnCompleted(first.Task, () => queue.Add(3L, third));
@@ -241,7 +241,7 @@ public class PendingWriteQueueTest
     public void TestRemoveAndWriteAllWithVoidPromise()
     {
         var channel = new EmbeddedChannel(new FlushEveryWrite(), new ChannelOutboundHandlerAdapter());
-        var queue = new PendingWriteQueue(channel.Pipeline.LastContext);
+        var queue = new PendingWriteQueue(channel.Pipeline().LastContext());
         var promise = new TaskCompletionSource();
         queue.Add(1L, promise);
         _ = queue.Add(2L);
@@ -258,7 +258,7 @@ public class PendingWriteQueueTest
     {
         var failOrder = new List<int>();
         var channel = NewChannel();
-        var queue = new PendingWriteQueue(channel.Pipeline.FirstContext);
+        var queue = new PendingWriteQueue(channel.Pipeline().FirstContext());
         var first = new TaskCompletionSource();
         var third = new TaskCompletionSource();
         Task thirdListener = OnCompleted(third.Task, () => failOrder.Add(3));
@@ -291,7 +291,7 @@ public class PendingWriteQueueTest
     public async Task TestRemoveAndWriteAllReentrance()
     {
         var channel = NewChannel();
-        var queue = new PendingWriteQueue(channel.Pipeline.FirstContext);
+        var queue = new PendingWriteQueue(channel.Pipeline().FirstContext());
         var first = new TaskCompletionSource();
         Task listener = OnCompleted(first.Task, () => queue.RemoveAndWriteAllAsync());
         queue.Add(1L, first);
@@ -315,7 +315,7 @@ public class PendingWriteQueueTest
     public void TestCloseChannelOnCreation()
     {
         var channel = NewChannel();
-        var context = channel.Pipeline.FirstContext;
+        var context = channel.Pipeline().FirstContext();
         Assert.True(channel.CloseAsync().IsCompletedSuccessfully);
         var queue = new PendingWriteQueue(context);
         var error = new InvalidOperationException();
@@ -348,15 +348,15 @@ public class PendingWriteQueueTest
         {
             base.ChannelActive(ctx);
             AssertQueueEmpty(_queue);
-            Assert.True(ctx.Channel.IsWritable, "Should be writable");
+            Assert.True(ctx.Channel().IsWritable(), "Should be writable");
         }
 
         public override Task WriteAsync(IChannelHandlerContext ctx, object msg, CancellationToken token)
         {
             Task result = _queue.Add(msg, token);
-            Assert.False(_queue.IsEmpty);
-            Assert.Equal(++_expectedSize, _queue.Size);
-            Assert.NotNull(_queue.Current);
+            Assert.False(_queue.IsEmpty());
+            Assert.Equal(++_expectedSize, _queue.Size());
+            Assert.NotNull(_queue.Current());
             return result;
         }
 
@@ -375,12 +375,12 @@ public class PendingWriteQueueTest
 
         public override void ChannelWritabilityChanged(IChannelHandlerContext ctx)
         {
-            if (Queue.Current is not ByteBuf message)
+            if (Queue.Current() is not ByteBuf message)
             {
                 return;
             }
 
-            Assert.Equal(1, message.RefCnt);
+            Assert.Equal(1, message.RefCnt());
             // This call will trigger another channelWritabilityChanged() event because the number of
             // pending bytes will go below the low watermark.
             //
@@ -388,7 +388,7 @@ public class PendingWriteQueueTest
             // channelWritabilityChanged() event, we will end up with attempting to remove the same
             // element twice, resulting in the double release.
             Queue.Remove();
-            Assert.Equal(0, message.RefCnt);
+            Assert.Equal(0, message.RefCnt());
         }
     }
     private sealed class FlushEveryWrite : ChannelOutboundHandlerAdapter

@@ -473,12 +473,9 @@ public class DefaultHttp2Connection : IHttp2Connection
             return id;
         }
 
-        public State StreamState
+        public State StreamState()
         {
-            get
-            {
-                return state;
-            }
+            return state;
         }
 
         public virtual bool IsResetSent()
@@ -1017,7 +1014,7 @@ public class DefaultHttp2Connection : IHttp2Connection
             {
                 throw ConnectionError(PROTOCOL_ERROR, "Parent stream missing");
             }
-            if (IsLocal() ? !parent.StreamState.LocalSideOpen() : !parent.StreamState.RemoteSideOpen())
+            if (IsLocal() ? !parent.StreamState().LocalSideOpen() : !parent.StreamState().RemoteSideOpen())
             {
                 throw ConnectionError(PROTOCOL_ERROR, "Stream %d is not open for sending push promise", parent.Id());
             }

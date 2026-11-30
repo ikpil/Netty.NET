@@ -37,7 +37,7 @@ public sealed class RelayHandler : ChannelInboundHandlerAdapter
 
     public override void ChannelRead(IChannelHandlerContext ctx, object msg)
     {
-        if (relayChannel.IsActive)
+        if (relayChannel.IsActive())
         {
             _ = relayChannel.WriteAndFlushAsync(msg);
         }
@@ -49,7 +49,7 @@ public sealed class RelayHandler : ChannelInboundHandlerAdapter
 
     public override void ChannelInactive(IChannelHandlerContext ctx)
     {
-        if (relayChannel.IsActive)
+        if (relayChannel.IsActive())
         {
             SocksServerUtils.CloseOnFlush(relayChannel);
         }

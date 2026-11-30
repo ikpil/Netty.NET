@@ -143,7 +143,7 @@ public class ReadOnlyByteBufTest
             try
             {
                 Assert.IsNotType<ReadOnlyByteBuf>(copy);
-                Assert.False(copy.IsReadOnly);
+                Assert.False(copy.IsReadOnly());
             }
             finally
             {
@@ -226,9 +226,9 @@ public class ReadOnlyByteBufTest
 
         try
         {
-            Assert.Equal(65536, buf.MaxCapacity);
-            Assert.Equal(0, buf.ReaderIndex);
-            Assert.Equal(0, buf.WriterIndex);
+            Assert.Equal(65536, buf.MaxCapacity());
+            Assert.Equal(0, buf.ReaderIndex());
+            Assert.Equal(0, buf.WriterIndex());
 
             ByteBuf roBuf = buf.AsReadOnly();
             Assert.Equal(3, roBuf.GetBytes(1, channel, 2));
@@ -250,7 +250,7 @@ public class ReadOnlyByteBufTest
             Assert.Equal(100, array.Array.Length);
             Assert.Throws<NotSupportedException>(() => roBuf.AsMemory(23, 24));
 
-            Assert.Equal(47, roBuf.Capacity);
+            Assert.Equal(47, roBuf.Capacity());
         }
         finally
         {
@@ -400,7 +400,7 @@ public class ReadOnlyByteBufTest
     {
         ByteBuf buf = Unpooled.Buffer(1);
         ByteBuf readOnly = buf.AsReadOnly();
-        Assert.True(readOnly.IsReadOnly);
+        Assert.True(readOnly.IsReadOnly());
         Assert.Same(readOnly, readOnly.AsReadOnly());
         readOnly.Release();
     }
@@ -412,20 +412,20 @@ public class ReadOnlyByteBufTest
 
         ByteBuf slice = buffer.Slice();
         ByteBuf duplicate = slice.Duplicate();
-        Assert.Equal(slice.Capacity, duplicate.Capacity);
+        Assert.Equal(slice.Capacity(), duplicate.Capacity());
 
-        slice = buffer.Slice(0, buffer.Capacity - 2);
+        slice = buffer.Slice(0, buffer.Capacity() - 2);
         duplicate = slice.Duplicate();
-        Assert.Equal(slice.Capacity, duplicate.Capacity);
+        Assert.Equal(slice.Capacity(), duplicate.Capacity());
 
         slice = buffer.Slice();
         duplicate = slice.RetainedDuplicate();
-        Assert.Equal(slice.Capacity, duplicate.Capacity);
+        Assert.Equal(slice.Capacity(), duplicate.Capacity());
         duplicate.Release();
 
-        slice = buffer.Slice(0, buffer.Capacity - 2);
+        slice = buffer.Slice(0, buffer.Capacity() - 2);
         duplicate = slice.RetainedDuplicate();
-        Assert.Equal(slice.Capacity, duplicate.Capacity);
+        Assert.Equal(slice.Capacity(), duplicate.Capacity());
         duplicate.Release();
 
         buffer.Release();
@@ -438,23 +438,23 @@ public class ReadOnlyByteBufTest
 
         ByteBuf slice = buffer.RetainedSlice();
         ByteBuf duplicate = slice.Duplicate();
-        Assert.Equal(slice.Capacity, duplicate.Capacity);
+        Assert.Equal(slice.Capacity(), duplicate.Capacity());
         slice.Release();
 
-        slice = buffer.RetainedSlice(0, buffer.Capacity - 2);
+        slice = buffer.RetainedSlice(0, buffer.Capacity() - 2);
         duplicate = slice.Duplicate();
-        Assert.Equal(slice.Capacity, duplicate.Capacity);
+        Assert.Equal(slice.Capacity(), duplicate.Capacity());
         slice.Release();
 
         slice = buffer.RetainedSlice();
         duplicate = slice.RetainedDuplicate();
-        Assert.Equal(slice.Capacity, duplicate.Capacity);
+        Assert.Equal(slice.Capacity(), duplicate.Capacity());
         slice.Release();
         duplicate.Release();
 
-        slice = buffer.RetainedSlice(0, buffer.Capacity - 2);
+        slice = buffer.RetainedSlice(0, buffer.Capacity() - 2);
         duplicate = slice.RetainedDuplicate();
-        Assert.Equal(slice.Capacity, duplicate.Capacity);
+        Assert.Equal(slice.Capacity(), duplicate.Capacity());
         slice.Release();
         duplicate.Release();
 
@@ -475,35 +475,35 @@ public class ReadOnlyByteBufTest
         {
             parent.WriteBytes(new byte[] { 1, 2, 3, 4 }).SetIndex(1, 4).MarkReaderIndex().MarkWriterIndex();
             ByteBuf view = parent.AsReadOnly();
-            Assert.True(view.IsReadOnly);
-            Assert.False(parent.IsReadOnly);
-            Assert.Equal(direct, view.IsDirect);
+            Assert.True(view.IsReadOnly());
+            Assert.False(parent.IsReadOnly());
+            Assert.Equal(direct, view.IsDirect());
             Assert.Same(parent, view.Unwrap());
             Assert.Same(view, view.AsReadOnly());
-            Assert.Equal(1, view.RefCnt);
-            Assert.Equal(1, view.ReaderIndex);
-            Assert.Equal(4, view.WriterIndex);
+            Assert.Equal(1, view.RefCnt());
+            Assert.Equal(1, view.ReaderIndex());
+            Assert.Equal(4, view.WriterIndex());
             Assert.False(view.IsWritable());
             Assert.False(view.IsWritable(0));
             Assert.False(view.IsWritable(1));
             Assert.True(parent.IsWritable(1));
-            Assert.Equal(12, view.WritableBytes); // Byte-count metadata does not confer write permission.
+            Assert.Equal(12, view.WritableBytes()); // Byte-count metadata does not confer write permission.
             view.ResetReaderIndex();
-            Assert.Equal(0, view.ReaderIndex);
-            Assert.Equal(1, parent.ReaderIndex);
+            Assert.Equal(0, view.ReaderIndex());
+            Assert.Equal(1, parent.ReaderIndex());
             view.ResetWriterIndex();
-            Assert.Equal(0, view.WriterIndex);
-            Assert.Equal(4, parent.WriterIndex);
+            Assert.Equal(0, view.WriterIndex());
+            Assert.Equal(4, parent.WriterIndex());
             view.SetIndex(1, 4);
             ReadOnlyMemory<byte> borrowed = view.ReadableMemory;
             parent.SetByte(2, 99);
             Assert.Equal(new byte[] { 2, 99, 4 }, borrowed.ToArray());
             Assert.Equal(2, view.ReadByte());
-            Assert.Equal(2, view.ReaderIndex);
-            Assert.Equal(1, parent.ReaderIndex);
+            Assert.Equal(2, view.ReaderIndex());
+            Assert.Equal(1, parent.ReaderIndex());
             view.Clear();
             Assert.Equal(99, view.GetByte(2));
-            Assert.Equal(4, parent.WriterIndex);
+            Assert.Equal(4, parent.WriterIndex());
         }
         finally
         {
@@ -527,7 +527,7 @@ public class ReadOnlyByteBufTest
             Action[] mutations =
             {
                 () => view.AsMemory(0, 0), () => view.AsSpan(0, 0),
-                () => view.Capacity = view.Capacity, () => view.EnsureWritable(0), () => view.EnsureWritable(1),
+                () => view.Capacity(view.Capacity()), () => view.EnsureWritable(0), () => view.EnsureWritable(1),
                 () => view.DiscardReadBytes(),
                 () => view.SetByte(0, 9), () => view.SetBoolean(0, true), () => view.SetShort(0, 9),
                 () => view.SetShortLE(0, 9), () => view.SetMedium(0, 9), () => view.SetMediumLE(0, 9),
@@ -555,11 +555,11 @@ public class ReadOnlyByteBufTest
             {
                 Assert.Throws<NotSupportedException>(mutation);
                 Assert.Equal(original, parent.AsReadOnlyMemory(0, 64).ToArray());
-                Assert.Equal(0, view.ReaderIndex);
-                Assert.Equal(4, view.WriterIndex);
-                Assert.Equal(0, source.ReaderIndex);
-                Assert.Equal(64, parent.Capacity);
-                Assert.Equal(1, parent.RefCnt);
+                Assert.Equal(0, view.ReaderIndex());
+                Assert.Equal(4, view.WriterIndex());
+                Assert.Equal(0, source.ReaderIndex());
+                Assert.Equal(64, parent.Capacity());
+                Assert.Equal(1, parent.RefCnt());
             }
 
             Assert.Equal(1, view.EnsureWritable(0, false));
@@ -615,12 +615,12 @@ public class ReadOnlyByteBufTest
             Assert.Equal(27, view.ForEachByteDesc(24, 5, b => b != 116));
             view.SetIndex(2, 29);
             Assert.Equal(unchecked((int)0xfedcba98), view.ReadInt());
-            Assert.Equal(6, view.ReaderIndex);
-            Assert.Equal(0, parent.ReaderIndex);
-            view.ReaderIndex = 24;
+            Assert.Equal(6, view.ReaderIndex());
+            Assert.Equal(0, parent.ReaderIndex());
+            view.ReaderIndex(24);
             Assert.Equal("Netty", view.ReadString(5, Encoding.UTF8));
-            Assert.Equal(29, view.ReaderIndex);
-            Assert.Equal(0, parent.ReaderIndex);
+            Assert.Equal(29, view.ReaderIndex());
+            Assert.Equal(0, parent.ReaderIndex());
             Assert.Throws<ArgumentOutOfRangeException>(() => view.GetByte(32));
         }
         finally
@@ -646,19 +646,19 @@ public class ReadOnlyByteBufTest
             Assert.Equal(new byte[] { 2, 3, 4 }, bytes);
             destination.WriteBytes(view, 2);
             Assert.Equal(new byte[] { 1, 2 }, destination.ReadableMemory.ToArray());
-            Assert.Equal(2, view.ReaderIndex);
-            Assert.Equal(0, parent.ReaderIndex);
+            Assert.Equal(2, view.ReaderIndex());
+            Assert.Equal(0, parent.ReaderIndex());
             destination.SetBytes(0, view, 4, 2);
             Assert.Equal(new byte[] { 5, 6 }, destination.ReadableMemory.ToArray());
             view.ReadBytes(bytes);
             Assert.Equal(new byte[] { 3, 4, 5 }, bytes);
-            Assert.Equal(5, view.ReaderIndex);
+            Assert.Equal(5, view.ReaderIndex());
             ByteBuf copy = view.Copy(1, 4);
 
             try
             {
-                Assert.False(copy.IsReadOnly);
-                Assert.Equal(direct, copy.IsDirect);
+                Assert.False(copy.IsReadOnly());
+                Assert.Equal(direct, copy.IsDirect());
                 Assert.Equal(new byte[] { 2, 3, 4, 5 }, copy.ReadableMemory.ToArray());
                 copy.SetByte(0, 99);
                 Assert.Equal(2, parent.GetByte(1));
@@ -672,7 +672,7 @@ public class ReadOnlyByteBufTest
 
             try
             {
-                Assert.False(allocatedRead.IsReadOnly);
+                Assert.False(allocatedRead.IsReadOnly());
                 Assert.Equal(6, allocatedRead.ReadByte());
             }
             finally
@@ -680,10 +680,10 @@ public class ReadOnlyByteBufTest
                 allocatedRead.Release();
             }
 
-            view.ReaderIndex = 0;
+            view.ReaderIndex(0);
             Assert.Throws<NotSupportedException>(() => view.ReadBytes(destination.AsReadOnly(), 1));
-            Assert.Equal(0, view.ReaderIndex);
-            Assert.Equal(2, destination.WriterIndex);
+            Assert.Equal(0, view.ReaderIndex());
+            Assert.Equal(2, destination.WriterIndex());
         }
         finally
         {
@@ -715,21 +715,21 @@ public class ReadOnlyByteBufTest
 
                 try
                 {
-                    Assert.True(slice.IsReadOnly);
-                    Assert.True(duplicate.IsReadOnly);
-                    Assert.Equal(6, duplicate.Capacity);
-                    Assert.Equal(0, duplicate.ReaderIndex);
-                    Assert.Equal(6, duplicate.WriterIndex);
+                    Assert.True(slice.IsReadOnly());
+                    Assert.True(duplicate.IsReadOnly());
+                    Assert.Equal(6, duplicate.Capacity());
+                    Assert.Equal(0, duplicate.ReaderIndex());
+                    Assert.Equal(6, duplicate.WriterIndex());
                     Assert.Equal(2, duplicate.ReadByte());
-                    Assert.Equal(0, slice.ReaderIndex);
+                    Assert.Equal(0, slice.ReaderIndex());
                     Assert.Throws<NotSupportedException>(() => duplicate.SetByte(0, 99));
                     Assert.Throws<NotSupportedException>(() => slice.AsMemory(0, 6));
                     ByteBuf nested = duplicate.ReadSlice(2);
-                    Assert.True(nested.IsReadOnly);
+                    Assert.True(nested.IsReadOnly());
                     Assert.Equal(new byte[] { 3, 4 }, nested.ReadableMemory.ToArray());
                     parent.SetByte(3, 88);
                     Assert.Equal(88, nested.GetByte(0));
-                    Assert.Equal(3, duplicate.ReaderIndex);
+                    Assert.Equal(3, duplicate.ReaderIndex());
                 }
                 finally
                 {
@@ -743,14 +743,14 @@ public class ReadOnlyByteBufTest
                 parent.SetByte(3, 3);
             }
 
-            Assert.Equal(1, parent.RefCnt);
+            Assert.Equal(1, parent.RefCnt());
             ByteBuf duplicateView = view.Duplicate();
-            duplicateView.ReaderIndex = 4;
+            duplicateView.ReaderIndex(4);
             duplicateView.MarkReaderIndex();
             ByteBuf second = duplicateView.Duplicate();
-            Assert.Equal(4, second.ReaderIndex);
+            Assert.Equal(4, second.ReaderIndex());
             second.ResetReaderIndex();
-            Assert.Equal(0, second.ReaderIndex); // ReadOnlyByteBuf's constructor does not copy marks.
+            Assert.Equal(0, second.ReaderIndex()); // ReadOnlyByteBuf's constructor does not copy marks.
             Assert.Same(parent, second.Unwrap());
         }
         finally
@@ -769,16 +769,16 @@ public class ReadOnlyByteBufTest
         ByteBuf view = parent.AsReadOnly();
         IReferenceCounted contract = view;
         Assert.Same(view, contract.Retain());
-        Assert.Equal(2, parent.RefCnt);
+        Assert.Equal(2, parent.RefCnt());
         Assert.False(contract.Release());
         Assert.Same(view, contract.Touch("read-only"));
         ByteBuf retained = view.ReadRetainedSlice(3);
-        Assert.Equal(2, parent.RefCnt);
+        Assert.Equal(2, parent.RefCnt());
         Assert.Same(retained, retained.Touch("borrowed"));
         Assert.False(parent.Release());
         Assert.Equal(new byte[] { 1, 2, 3 }, retained.ReadableMemory.ToArray());
         Assert.True(retained.Release());
-        Assert.Equal(0, view.RefCnt);
+        Assert.Equal(0, view.RefCnt());
         Assert.Throws<IllegalReferenceCountException>(() => view.GetByte(0));
         Assert.Throws<IllegalReferenceCountException>(() => retained.AsReadOnlyMemory(0, 0));
         Assert.Throws<IllegalReferenceCountException>(() => parent.AsReadOnly());
@@ -798,16 +798,16 @@ public class ReadOnlyByteBufTest
             ByteBuf view = parent.AsReadOnly();
             view.SetIndex(1, 6);
             Assert.Same(view, view.DiscardSomeReadBytes());
-            Assert.Equal(1, view.ReaderIndex);
-            view.ReaderIndex = 4;
+            Assert.Equal(1, view.ReaderIndex());
+            view.ReaderIndex(4);
             Assert.Throws<NotSupportedException>(() => view.DiscardSomeReadBytes());
-            Assert.Equal(4, view.ReaderIndex);
+            Assert.Equal(4, view.ReaderIndex());
             view.SetIndex(6, 6).MarkReaderIndex().MarkWriterIndex();
             Assert.Same(view, view.DiscardSomeReadBytes());
-            Assert.Equal(0, view.ReaderIndex);
-            Assert.Equal(0, view.WriterIndex);
+            Assert.Equal(0, view.ReaderIndex());
+            Assert.Equal(0, view.WriterIndex());
             view.ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(0, view.WriterIndex);
+            Assert.Equal(0, view.WriterIndex());
             Assert.Throws<NotSupportedException>(() => view.DiscardReadBytes());
             Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6 }, parent.ReadableMemory.ToArray());
         }
@@ -829,14 +829,14 @@ public class ReadOnlyByteBufTest
             parent.WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6 });
             ByteBuf view = parent.AsReadOnly();
             ByteBuf slice = view.Slice(0, 6);
-            parent.Capacity = 64;
-            Assert.Equal(64, view.Capacity);
-            Assert.Equal(6, slice.Capacity);
-            Assert.Equal(6, view.WriterIndex);
+            parent.Capacity(64);
+            Assert.Equal(64, view.Capacity());
+            Assert.Equal(6, slice.Capacity());
+            Assert.Equal(6, view.WriterIndex());
             Assert.Equal(0, view.GetByte(63));
-            parent.Capacity = 4;
-            Assert.Equal(4, view.Capacity);
-            Assert.Equal(6, view.WriterIndex); // Other views' indices are independent, as in Java.
+            parent.Capacity(4);
+            Assert.Equal(4, view.Capacity());
+            Assert.Equal(6, view.WriterIndex()); // Other views' indices are independent, as in Java.
             Assert.Equal(4, slice.GetByte(3));
             Assert.Throws<ArgumentOutOfRangeException>(() => slice.GetByte(4));
             Assert.Throws<ArgumentOutOfRangeException>(() => view.GetByte(4));
@@ -882,10 +882,10 @@ public class ReadOnlyByteBufTest
             ByteBuf source = parent.AsReadOnly();
             parent.WriteBytes(source, 4);
             Assert.Equal(new byte[] { 1, 2, 3, 4, 1, 2, 3, 4 }, parent.ReadableMemory.ToArray());
-            Assert.Equal(4, source.ReaderIndex);
-            Assert.Equal(4, source.WriterIndex);
-            Assert.Equal(0, parent.ReaderIndex);
-            Assert.Equal(8, parent.WriterIndex);
+            Assert.Equal(4, source.ReaderIndex());
+            Assert.Equal(4, source.WriterIndex());
+            Assert.Equal(0, parent.ReaderIndex());
+            Assert.Equal(8, parent.WriterIndex());
         }
         finally
         {
@@ -901,20 +901,20 @@ public class ReadOnlyByteBufTest
         ByteBuf empty = Unpooled.EmptyBuffer;
         ByteBuf view = empty.AsReadOnly();
         Assert.NotSame(empty, view);
-        Assert.False(empty.IsReadOnly);
-        Assert.True(view.IsReadOnly);
+        Assert.False(empty.IsReadOnly());
+        Assert.True(view.IsReadOnly());
         Assert.Same(view, view.AsReadOnly());
         Assert.False(empty.IsWritable(0));
         Assert.False(view.IsWritable(0));
         Assert.Equal(0, view.AsReadOnlyMemory(0, 0).Length);
         Assert.Equal("", view.ToString(Encoding.UTF8));
-        Assert.False(view.Copy().IsReadOnly);
+        Assert.False(view.Copy().IsReadOnly());
         Assert.Throws<NotSupportedException>(() => view.SetByte(0, 1));
         Assert.Throws<NotSupportedException>(() => view.WriteCharSequence("", Encoding.UTF8));
         Assert.Throws<NotSupportedException>(() => view.AsMemory(0, 0));
         Assert.Equal(1, view.EnsureWritable(0, false));
         Assert.False(view.Release());
-        Assert.Equal(1, view.RefCnt);
+        Assert.Equal(1, view.RefCnt());
     }
 
     private sealed class ForwardingWrapper(ByteBuf parent) : WrappedByteBuf(parent);
@@ -940,19 +940,19 @@ public class ReadOnlyByteBufTest
             ByteBuf view = parent.AsReadOnly();
             Assert.IsType<ReadOnlyByteBuf>(view);
             Assert.Same(shape == 2 ? wrapped : root, view.Unwrap());
-            Assert.Equal(direct, view.IsDirect);
+            Assert.Equal(direct, view.IsDirect());
             Assert.Same(root.Alloc(), view.Alloc());
-            Assert.Equal(1, view.ReaderIndex);
-            Assert.Equal(13, view.WriterIndex);
-            Assert.Equal(16, view.Capacity);
-            Assert.Equal(1, root.RefCnt);
+            Assert.Equal(1, view.ReaderIndex());
+            Assert.Equal(13, view.WriterIndex());
+            Assert.Equal(16, view.Capacity());
+            Assert.Equal(1, root.RefCnt());
             Assert.Same(view, view.AsReadOnly());
             Assert.Equal(0x0203, view.GetShort(2));
             Assert.Equal(0x0302, view.GetShortLE(2));
 
             foreach (ByteBuf derived in new[] { view.Duplicate(), view.Slice(), view.Slice(2, 6) })
             {
-                Assert.True(derived.IsReadOnly);
+                Assert.True(derived.IsReadOnly());
             }
 
             foreach (bool force in new[] { false, true })
@@ -962,10 +962,10 @@ public class ReadOnlyByteBufTest
                 Assert.False(ByteBufUtil.EnsureWritableSuccess(status));
             }
 
-            Assert.Equal(1, root.ReaderIndex);
-            Assert.Equal(13, root.WriterIndex);
-            Assert.Equal(1, view.ReaderIndex);
-            Assert.Equal(13, view.WriterIndex);
+            Assert.Equal(1, root.ReaderIndex());
+            Assert.Equal(13, root.WriterIndex());
+            Assert.Equal(1, view.ReaderIndex());
+            Assert.Equal(13, view.WriterIndex());
         }
         finally
         {
@@ -1005,8 +1005,8 @@ public class ReadOnlyByteBufTest
     {
         var native = new NativeMemoryAllocator();
         PooledByteBufAllocator allocator = pooled ? new PooledByteBufAllocator(pageSize: 4096, maxOrder: 1, nativeAllocator: native) : null;
-        ByteBuf root = pooled ? direct ? new PooledDirectByteBuf((PoolDirectArena)allocator.DirectArenas[0], 16, 32)
-                : new PooledHeapByteBuf((PoolHeapArena)allocator.HeapArenas[0], 16, 32)
+        ByteBuf root = pooled ? direct ? new PooledDirectByteBuf((PoolDirectArena)allocator.DirectArenas()[0], 16, 32)
+                : new PooledHeapByteBuf((PoolHeapArena)allocator.HeapArenas()[0], 16, 32)
             : direct ? new UnpooledDirectByteBuf(16, 32, native) : new UnpooledHeapByteBuf(16, 32);
         ByteBuf slice = null, duplicate = null;
         bool rootReleased = false, sliceReleased = false, duplicateReleased = false;
@@ -1024,27 +1024,27 @@ public class ReadOnlyByteBufTest
             int length = range == 0 ? 8 : range == 1 ? 14 : 0;
             slice = range == 0 ? retainSlice ? parent.RetainedSlice() : parent.Slice()
                 : retainSlice ? parent.RetainedSlice(index, length) : parent.Slice(index, length);
-            int count = slice.RefCnt;
+            int count = slice.RefCnt();
             duplicate = retainDuplicate ? slice.RetainedDuplicate() : slice.Duplicate();
             Assert.NotSame(slice, duplicate);
-            Assert.Equal(length, slice.Capacity);
-            Assert.Equal(slice.Capacity, duplicate.Capacity);
-            Assert.Equal(slice.MaxCapacity, duplicate.MaxCapacity);
-            Assert.Equal(readOnly, duplicate.IsReadOnly);
-            Assert.Equal(direct, duplicate.IsDirect);
-            Assert.Equal(0, duplicate.ReaderIndex);
-            Assert.Equal(length, duplicate.WriterIndex);
-            Assert.Equal(count + (retainDuplicate ? 1 : 0), slice.RefCnt);
+            Assert.Equal(length, slice.Capacity());
+            Assert.Equal(slice.Capacity(), duplicate.Capacity());
+            Assert.Equal(slice.MaxCapacity(), duplicate.MaxCapacity());
+            Assert.Equal(readOnly, duplicate.IsReadOnly());
+            Assert.Equal(direct, duplicate.IsDirect());
+            Assert.Equal(0, duplicate.ReaderIndex());
+            Assert.Equal(length, duplicate.WriterIndex());
+            Assert.Equal(count + (retainDuplicate ? 1 : 0), slice.RefCnt());
 
             if (length > 0)
             {
                 Assert.Equal(index, duplicate.ReadByte());
             }
 
-            Assert.Equal(0, slice.ReaderIndex);
-            Assert.Equal(length, slice.WriterIndex);
-            Assert.Equal(4, root.ReaderIndex);
-            Assert.Equal(12, root.WriterIndex);
+            Assert.Equal(0, slice.ReaderIndex());
+            Assert.Equal(length, slice.WriterIndex());
+            Assert.Equal(4, root.ReaderIndex());
+            Assert.Equal(12, root.WriterIndex());
 
             if (retainSlice)
             {
@@ -1057,7 +1057,7 @@ public class ReadOnlyByteBufTest
 
             if (retainDuplicate)
             {
-                Assert.True(duplicate.RefCnt > 0);
+                Assert.True(duplicate.RefCnt() > 0);
 
                 if (length > 0)
                 {
@@ -1072,23 +1072,23 @@ public class ReadOnlyByteBufTest
                 duplicateReleased = true;
             }
 
-            Assert.Equal(0, root.RefCnt);
-            Assert.Equal(0, duplicate.RefCnt);
+            Assert.Equal(0, root.RefCnt());
+            Assert.Equal(0, duplicate.RefCnt());
             Assert.Throws<IllegalReferenceCountException>(() => duplicate.AsReadOnlyMemory(0, 0));
         }
         finally
         {
-            if (retainDuplicate && !duplicateReleased && duplicate?.RefCnt > 0)
+            if (retainDuplicate && !duplicateReleased && duplicate?.RefCnt() > 0)
             {
                 duplicate.Release();
             }
 
-            if (retainSlice && !sliceReleased && slice?.RefCnt > 0)
+            if (retainSlice && !sliceReleased && slice?.RefCnt() > 0)
             {
                 slice.Release();
             }
 
-            if (!rootReleased && root.RefCnt > 0)
+            if (!rootReleased && root.RefCnt() > 0)
             {
                 root.Release();
             }
@@ -1109,9 +1109,9 @@ public class ReadOnlyByteBufTest
         Task<int> operation = kind == 0 ? view.SetBytesAsync(0, (Stream)null, 0, token).AsTask()
             : view.SetBytesAsync(0, (Socket)null, 0, token).AsTask();
         await Assert.ThrowsAsync<NotSupportedException>(() => operation);
-        Assert.Equal(0, view.ReaderIndex);
-        Assert.Equal(0, view.WriterIndex);
-        Assert.Equal(1, view.RefCnt);
+        Assert.Equal(0, view.ReaderIndex());
+        Assert.Equal(0, view.WriterIndex());
+        Assert.Equal(1, view.RefCnt());
         Assert.False(view.Release());
     }
 
@@ -1121,8 +1121,8 @@ public class ReadOnlyByteBufTest
         ByteBuf view = Unpooled.EmptyBuffer.AsReadOnly();
         Assert.Throws<NotSupportedException>(() => view.SetBytes(0, ReadOnlySpan<byte>.Empty));
         Assert.Throws<NotSupportedException>(() => view.WriteBytes(ReadOnlySpan<byte>.Empty));
-        Assert.Equal(0, view.ReaderIndex);
-        Assert.Equal(0, view.WriterIndex);
+        Assert.Equal(0, view.ReaderIndex());
+        Assert.Equal(0, view.WriterIndex());
         Assert.False(view.Release());
     }
 
@@ -1181,11 +1181,11 @@ public class ReadOnlyByteBufTest
             Assert.Throws<NotSupportedException>(() => view.AsMemory(7, 3));
             Assert.Throws<ArgumentOutOfRangeException>(() => view.AsReadOnlyMemory(16, 1));
             Assert.Equal(1, observed.Calls);
-            Assert.Equal(1, root.RefCnt);
-            Assert.Equal(3, view.ReaderIndex);
-            Assert.Equal(13, view.WriterIndex);
-            Assert.Equal(3, root.ReaderIndex);
-            Assert.Equal(13, root.WriterIndex);
+            Assert.Equal(1, root.RefCnt());
+            Assert.Equal(3, view.ReaderIndex());
+            Assert.Equal(13, view.WriterIndex());
+            Assert.Equal(3, root.ReaderIndex());
+            Assert.Equal(13, root.WriterIndex());
         }
         finally
         {

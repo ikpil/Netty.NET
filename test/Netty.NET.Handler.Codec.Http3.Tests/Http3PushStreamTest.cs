@@ -72,11 +72,11 @@ public class Http3PushStreamTest : IDisposable
     {
         DefaultHttp3MaxPushIdFrame maxPushIdFrame = new DefaultHttp3MaxPushIdFrame(maxPushId);
         serverConnectionHandler.localControlStreamHandler.ChannelRead(serverControlStreamHandlerCtx, maxPushIdFrame);
-        Assert.True(serverChannel.IsActive);
+        Assert.True(serverChannel.IsActive());
 
         Http3CodecUtils.CloseOnFailure(clientLocalControlStream,
                 clientLocalControlStream.WriteAndFlushAsync(maxPushIdFrame));
-        Assert.True(clientChannel.IsActive);
+        Assert.True(clientChannel.IsActive());
         Assert.True(clientLocalControlStream.ReleaseOutbound());
     }
 
@@ -195,8 +195,8 @@ public class Http3PushStreamTest : IDisposable
         IHttp3RequestStreamFrame readFrame = clientStream.ReadInbound<IHttp3RequestStreamFrame>();
         AssertFrameEquals(frame, readFrame); // releases both the frames.
 
-        Assert.True(serverStream.IsActive);
-        Assert.True(clientStream.IsActive);
+        Assert.True(serverStream.IsActive());
+        Assert.True(clientStream.IsActive());
     }
 
     private DefaultHttp3DataFrame NewDataFrame()
@@ -216,7 +216,7 @@ public class Http3PushStreamTest : IDisposable
         EmbeddedQuicStreamChannel clientStream = NewClientStreamUninitialized();
         ByteBuf streamHeader = ReadStreamHeader(serverStream);
         Assert.False(clientStream.WriteInbound(streamHeader));
-        Assert.True(clientChannel.IsActive);
+        Assert.True(clientChannel.IsActive());
         return clientStream;
     }
 
@@ -283,17 +283,35 @@ public class Http3PushStreamTest : IDisposable
             this.channel = channel;
         }
 
-        public IChannel Channel => channel;
+        public IChannel Channel()
+        {
+            return channel;
+        }
 
-        public IEventExecutor Executor => null;
+        public IEventExecutor Executor()
+        {
+            return null;
+        }
 
-        public string Name => null;
+        public string Name()
+        {
+            return null;
+        }
 
-        public IChannelHandler Handler => null;
+        public IChannelHandler Handler()
+        {
+            return null;
+        }
 
-        public bool IsRemoved => false;
+        public bool IsRemoved()
+        {
+            return false;
+        }
 
-        public IChannelPipeline Pipeline => null;
+        public IChannelPipeline Pipeline()
+        {
+            return null;
+        }
 
         public IByteBufAllocator Alloc()
         {

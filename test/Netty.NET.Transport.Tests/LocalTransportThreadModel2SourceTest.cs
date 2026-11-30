@@ -74,7 +74,7 @@ public class LocalTransportThreadModel2SourceTest
     private static async Task CloseAsync(IChannel channel, LocalHandler handler, CancellationToken token)
     {
         // we want to make sure we actually shutdown IN the event loop
-        await channel.EventLoop.SubmitAsync(async () =>
+        await channel.EventLoop().SubmitAsync(async () =>
         {
             // Wait until all messages are flushed before closing the channel.
             if (handler.LastWrite is { } write)
@@ -85,7 +85,7 @@ public class LocalTransportThreadModel2SourceTest
             await channel.CloseAsync(token);
         }, token);
         // Wait until the connection is closed or the connection attempt fails.
-        await channel.CloseFuture.WaitAsync(token);
+        await channel.CloseFuture().WaitAsync(token);
     }
 
     [Theory(Timeout = 5000)]
@@ -116,13 +116,13 @@ public class LocalTransportThreadModel2SourceTest
                 Assert.Equal(SocketError.ConnectionRefused, error.SocketErrorCode);
             }
 
-            await channel.CloseFuture.WaitAsync(token);
-            Assert.False(channel.IsOpen);
-            Assert.False(channel.IsRegistered);
+            await channel.CloseFuture().WaitAsync(token);
+            Assert.False(channel.IsOpen());
+            Assert.False(channel.IsRegistered());
             var replacement = new LocalChannel();
             await group.RegisterAsync(replacement, token);
             await replacement.BindAsync(local, token);
-            Assert.Equal(local, replacement.LocalAddress);
+            Assert.Equal(local, replacement.LocalAddress());
         }
         finally
         {
@@ -142,10 +142,10 @@ public class LocalTransportThreadModel2SourceTest
         {
             for (int i = 0; i < MessagesPerConnection; i++)
             {
-                _lastWrite = ctx.Channel.WriteAsync($"{name} {i}");
+                _lastWrite = ctx.Channel().WriteAsync($"{name} {i}");
             }
 
-            ctx.Channel.Flush();
+            ctx.Channel().Flush();
         }
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)

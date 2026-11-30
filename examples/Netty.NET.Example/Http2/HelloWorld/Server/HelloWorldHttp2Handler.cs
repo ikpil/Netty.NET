@@ -94,7 +94,7 @@ public sealed class HelloWorldHttp2Handler : Http2ConnectionHandler, IHttp2Frame
 
     public int OnDataRead(IChannelHandlerContext ctx, int streamId, ByteBuf data, int padding, bool endOfStream)
     {
-        int processed = data.ReadableBytes + padding;
+        int processed = data.ReadableBytes() + padding;
 
         if (endOfStream)
         {

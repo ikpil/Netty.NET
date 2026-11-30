@@ -56,20 +56,20 @@ public class SizeClassedChunkCacheTest : IDisposable
     private SizeClassedChunk ChunkWithCapacity()
     {
         SizeClassedChunk chunk = Mock(7);
-        Assert.Equal(512, chunk.RemainingCapacity);
-        Assert.Equal(4096, chunk.Capacity);
-        Assert.True(chunk.HasRemainingCapacity);
-        Assert.False(chunk.HasFullCapacity);
+        Assert.Equal(512, chunk.RemainingCapacity());
+        Assert.Equal(4096, chunk.Capacity());
+        Assert.True(chunk.HasRemainingCapacity());
+        Assert.False(chunk.HasFullCapacity());
         return chunk;
     }
 
     private SizeClassedChunk ChunkWithoutCapacity()
     {
         SizeClassedChunk chunk = Mock(8);
-        Assert.Equal(0, chunk.RemainingCapacity);
-        Assert.Equal(4096, chunk.Capacity);
-        Assert.False(chunk.HasRemainingCapacity);
-        Assert.False(chunk.HasFullCapacity);
+        Assert.Equal(0, chunk.RemainingCapacity());
+        Assert.Equal(4096, chunk.Capacity());
+        Assert.False(chunk.HasRemainingCapacity());
+        Assert.False(chunk.HasFullCapacity());
         return chunk;
     }
 
@@ -77,10 +77,10 @@ public class SizeClassedChunkCacheTest : IDisposable
     {
         // All segments available → purge ages it.
         SizeClassedChunk chunk = Mock(0);
-        Assert.Equal(4096, chunk.RemainingCapacity);
-        Assert.Equal(4096, chunk.Capacity);
-        Assert.True(chunk.HasRemainingCapacity);
-        Assert.True(chunk.HasFullCapacity);
+        Assert.Equal(4096, chunk.RemainingCapacity());
+        Assert.Equal(4096, chunk.Capacity());
+        Assert.True(chunk.HasRemainingCapacity());
+        Assert.True(chunk.HasFullCapacity());
         return chunk;
     }
 
@@ -250,11 +250,11 @@ public class SizeClassedChunkCacheTest : IDisposable
         // Purge selects one capacity chunk, partitions the rest: [cap, cap | noCap, noCap]
         SizeClassedChunk selected = cache.ForcePurge();
         Assert.NotNull(selected);
-        Assert.True(selected.HasRemainingCapacity);
+        Assert.True(selected.HasRemainingCapacity());
 
         // Both remaining capacity chunks come out before any no-capacity chunk
-        Assert.True(cache.PollChunk(256).HasRemainingCapacity);
-        Assert.True(cache.PollChunk(256).HasRemainingCapacity);
+        Assert.True(cache.PollChunk(256).HasRemainingCapacity());
+        Assert.True(cache.PollChunk(256).HasRemainingCapacity());
         Assert.Null(cache.PollChunk(256));
     }
 
@@ -273,7 +273,7 @@ public class SizeClassedChunkCacheTest : IDisposable
         // Next poll hits the O(1) fast path — capacity chunk is at head
         SizeClassedChunk fast = cache.PollChunk(256);
         Assert.NotNull(fast);
-        Assert.True(fast.HasRemainingCapacity);
+        Assert.True(fast.HasRemainingCapacity());
     }
 
     // --- thread-local only: ring buffer mechanics ---
@@ -325,13 +325,13 @@ public class SizeClassedChunkCacheTest : IDisposable
         // Purge with wrapped ring should still partition correctly
         SizeClassedChunk selected = cache.ForcePurge();
         Assert.NotNull(selected);
-        Assert.True(selected.HasRemainingCapacity);
+        Assert.True(selected.HasRemainingCapacity());
 
         // Remaining capacity chunk at head
         SizeClassedChunk next = cache.PollChunk(256);
         if (next != null)
         {
-            Assert.True(next.HasRemainingCapacity);
+            Assert.True(next.HasRemainingCapacity());
         }
     }
 
@@ -685,7 +685,7 @@ public class SizeClassedChunkCacheTest : IDisposable
 
         cache.Dispose();
 
-        Assert.True(cache.IsEmpty);
+        Assert.True(cache.IsEmpty());
         Assert.True(MarkedToDeallocate(cap1));
         Assert.True(MarkedToDeallocate(cap2));
         Assert.True(MarkedToDeallocate(noCap1));
@@ -705,7 +705,7 @@ public class SizeClassedChunkCacheTest : IDisposable
 
         cache.Dispose();
 
-        Assert.True(cache.IsEmpty);
+        Assert.True(cache.IsEmpty());
         Assert.True(MarkedToDeallocate(cap));
         Assert.True(MarkedToDeallocate(noCap));
     }
@@ -804,6 +804,6 @@ public class SizeClassedChunkCacheTest : IDisposable
             chunk.MarkToDeallocate();
         }
 
-        Assert.Equal(0, _registry.TotalCapacity);
+        Assert.Equal(0, _registry.TotalCapacity());
     }
 }

@@ -93,5 +93,8 @@ internal sealed class Http3PushStreamClientValidationHandler
     }
 
     // This handle keeps state so we can't share it.
-    public override bool IsSharable => false;
+    public override bool IsSharable()
+    {
+        return false;
+    }
 }

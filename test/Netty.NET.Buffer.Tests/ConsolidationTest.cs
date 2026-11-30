@@ -85,13 +85,13 @@ public class ConsolidationTest
 
         public void Dispose()
         {
-            if (Current.RefCnt > 0)
+            if (Current.RefCnt() > 0)
             {
                 Current.Release();
             }
 
-            Assert.All(Leaves, leaf => Assert.Equal(0, leaf.RefCnt));
-            Assert.All(Nodes, node => Assert.Equal(0, node.RefCnt));
+            Assert.All(Leaves, leaf => Assert.Equal(0, leaf.RefCnt()));
+            Assert.All(Nodes, node => Assert.Equal(0, node.RefCnt()));
             Assert.Equal(0, Native.ReservedBytes);
         }
     }
@@ -145,17 +145,17 @@ public class ConsolidationTest
         using var graph = new Graph(kind, 5, limit);
         CompositeByteBuf current = graph.Current;
         Assert.Equal(graph.Expected, current.ToString(Encoding.ASCII));
-        Assert.Equal(limit <= 2 ? 1 : 3, current.NumComponents);
-        Assert.Equal(limit, current.MaxNumComponents);
-        Assert.Equal(0, current.ReaderIndex);
-        Assert.Equal(20, current.WriterIndex);
-        Assert.All(graph.Leaves, leaf => Assert.Equal(limit <= 2 ? 0 : 1, leaf.RefCnt));
-        Assert.All(graph.Nodes.Take(graph.Nodes.Count - 1), node => Assert.Equal(limit <= 2 ? 0 : 1, node.RefCnt));
+        Assert.Equal(limit <= 2 ? 1 : 3, current.NumComponents());
+        Assert.Equal(limit, current.MaxNumComponents());
+        Assert.Equal(0, current.ReaderIndex());
+        Assert.Equal(20, current.WriterIndex());
+        Assert.All(graph.Leaves, leaf => Assert.Equal(limit <= 2 ? 0 : 1, leaf.RefCnt()));
+        Assert.All(graph.Nodes.Take(graph.Nodes.Count - 1), node => Assert.Equal(limit <= 2 ? 0 : 1, node.RefCnt()));
         ByteBuf copy = current.Copy();
 
         try
         {
-            Assert.False(copy.IsDirect);
+            Assert.False(copy.IsDirect());
             current.SetByte(0, 'z');
             Assert.Equal(graph.Expected, copy.ToString(Encoding.ASCII));
             Assert.Equal((byte)'z', current.GetByte(0));
@@ -185,16 +185,16 @@ public class ConsolidationTest
             graph.Leaves[0].SetByte(1, 'z');
             Assert.Equal((byte)'z', current.GetByte(0));
             Assert.Same(current, current.Consolidate());
-            Assert.Equal(1, current.NumComponents);
-            Assert.False(current.IsDirect);
+            Assert.Equal(1, current.NumComponents());
+            Assert.False(current.IsDirect());
             Assert.Equal("z=1&b=2&c=3&d=4&e=5&", current.ToString(0, 20, Encoding.ASCII));
             Assert.Equal(graph.Expected, copy.ToString(Encoding.ASCII));
-            Assert.All(graph.Leaves, leaf => Assert.Equal(0, leaf.RefCnt));
+            Assert.All(graph.Leaves, leaf => Assert.Equal(0, leaf.RefCnt()));
             current.SetIndex(3, 17).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(2, current.ReaderIndex);
-            Assert.Equal(18, current.WriterIndex);
-            Assert.Equal(1, current.RefCnt);
-            Assert.Equal(1, copy.RefCnt);
+            Assert.Equal(2, current.ReaderIndex());
+            Assert.Equal(18, current.WriterIndex());
+            Assert.Equal(1, current.RefCnt());
+            Assert.Equal(1, copy.RefCnt());
             Assert.Equal(0, graph.Native.ReservedBytes);
         }
         finally
@@ -208,14 +208,14 @@ public class ConsolidationTest
     {
         using var graph = new Graph(kind, 5);
         CompositeByteBuf current = graph.Current;
-        ByteBuf leaf = graph.Leaves.FirstOrDefault(value => value.IsDirect) ?? graph.Leaves[0];
+        ByteBuf leaf = graph.Leaves.FirstOrDefault(value => value.IsDirect()) ?? graph.Leaves[0];
         byte original = leaf.GetByte(0);
         ReadOnlySpan<byte> captured = leaf.AsReadOnlySpan(0, 1);
 
         using (var pin = leaf.AsReadOnlyMemory(0, 1).Pin())
         {
             current.Consolidate();
-            Assert.All(graph.Leaves, value => Assert.Equal(0, value.RefCnt));
+            Assert.All(graph.Leaves, value => Assert.Equal(0, value.RefCnt()));
             Assert.Equal(graph.Expected, current.ToString(Encoding.ASCII));
             Assert.Equal(original, captured[0]);
             current.Release();

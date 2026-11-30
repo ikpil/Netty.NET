@@ -128,10 +128,10 @@ public class HttpRequestDecoderTest
             Assert.False(req.DecoderResult().IsFailure());
             CheckHeaders(req.Headers());
             ILastHttpContent c = channel.ReadInbound<ILastHttpContent>();
-            Assert.Equal(CONTENT_LENGTH, c.Content.ReadableBytes);
+            Assert.Equal(CONTENT_LENGTH, c.Content().ReadableBytes());
             Assert.Equal(
                     Unpooled.WrappedBuffer(content, content.Length - CONTENT_LENGTH, CONTENT_LENGTH),
-                    c.Content.ReadSlice(CONTENT_LENGTH));
+                    c.Content().ReadSlice(CONTENT_LENGTH));
             c.Release();
         }
 
@@ -242,14 +242,14 @@ public class HttpRequestDecoderTest
         for (int i = CONTENT_LENGTH; i > 1; i --)
         {
             IHttpContent c = channel.ReadInbound<IHttpContent>();
-            Assert.Equal(1, c.Content.ReadableBytes);
-            Assert.Equal(content[content.Length - i], c.Content.ReadByte());
+            Assert.Equal(1, c.Content().ReadableBytes());
+            Assert.Equal(content[content.Length - i], c.Content().ReadByte());
             c.Release();
         }
 
         ILastHttpContent last = channel.ReadInbound<ILastHttpContent>();
-        Assert.Equal(1, last.Content.ReadableBytes);
-        Assert.Equal(content[content.Length - 1], last.Content.ReadByte());
+        Assert.Equal(1, last.Content().ReadableBytes());
+        Assert.Equal(content[content.Length - 1], last.Content().ReadByte());
         last.Release();
 
         Assert.False(channel.Finish());
@@ -1011,7 +1011,7 @@ public class HttpRequestDecoderTest
         Assert.False(decoderResult.IsFailure()); // And we parse the chunk.
         content.Release();
         ILastHttpContent last = channel.ReadInbound<ILastHttpContent>();
-        Assert.Equal(0, last.Content.ReadableBytes);
+        Assert.Equal(0, last.Content().ReadableBytes());
         last.Release();
         Assert.False(channel.Finish()); // And there are no other chunks parsed.
     }
@@ -1069,7 +1069,7 @@ public class HttpRequestDecoderTest
         Assert.False(decoderResult.IsFailure()); // And we parse the chunk.
         content.Release();
         ILastHttpContent last = channel.ReadInbound<ILastHttpContent>();
-        Assert.Equal(0, last.Content.ReadableBytes);
+        Assert.Equal(0, last.Content().ReadableBytes());
         last.Release();
         Assert.False(channel.Finish()); // And there are no other chunks parsed.
     }
@@ -1101,7 +1101,7 @@ public class HttpRequestDecoderTest
         Assert.False(content.DecoderResult().IsFailure()); // Must accept valid multi-extension token values.
         content.Release();
         ILastHttpContent last = channel.ReadInbound<ILastHttpContent>();
-        Assert.Equal(0, last.Content.ReadableBytes);
+        Assert.Equal(0, last.Content().ReadableBytes());
         last.Release();
         Assert.False(channel.Finish());
     }
@@ -1187,7 +1187,7 @@ public class HttpRequestDecoderTest
             }
 
             Assert.False(decoderResult.IsFailure()); // And we parse the chunk.
-            contentLength += content.Content.ReadableBytes;
+            contentLength += content.Content().ReadableBytes();
             content.Release();
         } while (!(content is ILastHttpContent));
 

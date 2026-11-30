@@ -39,15 +39,15 @@ public class AbstractChannelPoolMapTest
             await using var map = new PoolMap<SimpleChannelPool>(loop => new SimpleChannelPool(bootstrap.Clone(loop), new TestHandler()));
             var loop = group.Next();
             Assert.False(map.Any());
-            Assert.Equal(0, map.Size);
+            Assert.Equal(0, map.Size());
             var pool = map.Get(loop);
-            Assert.Equal(1, map.Size);
+            Assert.Equal(1, map.Size());
             Assert.True(map.Any());
             Assert.Same(pool, map.Get(loop));
             Assert.True(map.Remove(loop));
             Assert.False(map.Remove(loop));
             Assert.False(map.Any());
-            Assert.Equal(0, map.Size);
+            Assert.Equal(0, map.Size());
             var error = await Assert.ThrowsAsync<SocketException>(() => pool.AcquireAsync(TestContext.Current.CancellationToken));
             Assert.Equal(SocketError.ConnectionRefused, error.SocketErrorCode);
         }

@@ -32,11 +32,11 @@ public class SocketTransportContractTest
         try
         {
             server = await new ServerBootstrap().Group(group).Channel<NioServerSocketChannel>()
-                .ChildHandler(new ActionChannelInitializer<IChannel>(channel => channel.Pipeline.AddLast(new EchoHandler())))
+                .ChildHandler(new ActionChannelInitializer<IChannel>(channel => channel.Pipeline().AddLast(new EchoHandler())))
                 .BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
             client = await new Bootstrap().Group(group).Channel<NioSocketChannel>()
                 .Handler(new ReceiveHandler(bytes.Length, received))
-                .RemoteAddress("localhost", ((IPEndPoint)server.LocalAddress).Port)
+                .RemoteAddress("localhost", ((IPEndPoint)server.LocalAddress()).Port)
                 .Resolver(new LoopbackResolverGroup())
                 .ConnectAsync().WaitAsync(TimeSpan.FromSeconds(10));
             ByteBuf outgoing = composite
@@ -44,9 +44,9 @@ public class SocketTransportContractTest
                     .AddComponent(Unpooled.CopiedBuffer(bytes.AsSpan(32768)), true)
                 : Unpooled.WrappedBuffer(bytes);
             await client.WriteAndFlushAsync(outgoing).WaitAsync(TimeSpan.FromSeconds(10));
-            Assert.Equal(0, outgoing.RefCnt);
+            Assert.Equal(0, outgoing.RefCnt());
             Assert.Equal(bytes, await received.Task.WaitAsync(TimeSpan.FromSeconds(10)));
-            Assert.True(client.IsActive);
+            Assert.True(client.IsActive());
         }
         finally
         {
@@ -81,7 +81,7 @@ public class SocketTransportContractTest
                 .ConnectAsync(listener.LocalEndpoint);
             using var peer = await accepting;
             await peer.GetStream().WriteAsync(new byte[] { 1, 2, 3 });
-            await channel.EventLoop.SubmitAsync(() => Assert.False(received.Task.IsCompleted));
+            await channel.EventLoop().SubmitAsync(() => Assert.False(received.Task.IsCompleted));
             channel.Read();
             Assert.Equal(new byte[] { 1, 2, 3 }, await received.Task.WaitAsync(TimeSpan.FromSeconds(10)));
         }
@@ -113,8 +113,8 @@ public class SocketTransportContractTest
         {
             await Assert.ThrowsAnyAsync<Exception>(() => new Bootstrap().Group(group).ChannelFactory(() => channel)
                 .Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(endpoint));
-            Assert.False(channel.IsOpen);
-            Assert.True(channel.CloseFuture.IsCompletedSuccessfully);
+            Assert.False(channel.IsOpen());
+            Assert.True(channel.CloseFuture().IsCompletedSuccessfully);
         }
         finally
         {
@@ -125,7 +125,7 @@ public class SocketTransportContractTest
     {
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)
         {
-            if (!ctx.Executor.InEventLoop())
+            if (!ctx.Executor().InEventLoop())
             {
                 throw new InvalidOperationException("Wrong event loop.");
             }
@@ -138,7 +138,7 @@ public class SocketTransportContractTest
         private readonly List<byte> _bytes = new();
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)
         {
-            if (!ctx.Executor.InEventLoop())
+            if (!ctx.Executor().InEventLoop())
             {
                 throw new InvalidOperationException("Wrong event loop.");
             }

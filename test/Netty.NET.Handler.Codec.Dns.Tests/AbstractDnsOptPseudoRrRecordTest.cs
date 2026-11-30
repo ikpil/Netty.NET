@@ -152,7 +152,7 @@ public class AbstractDnsOptPseudoRrRecordTest
             Assert.Equal(version, @out.ReadByte()); // TTL: VERSION
             Assert.Equal(flags, @out.ReadUnsignedShort()); // TTL: DO + Z
             Assert.Equal(0, @out.ReadUnsignedShort()); // RDLENGTH
-            Assert.Equal(0, @out.ReadableBytes);
+            Assert.Equal(0, @out.ReadableBytes());
         }
         finally
         {

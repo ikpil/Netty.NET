@@ -132,10 +132,10 @@ public class SocketProtocolFamilyContractTest
 
         try
         {
-            channel.Pipeline.AddLast(new Receiver(received));
+            channel.Pipeline().AddLast(new Receiver(received));
             await group.RegisterAsync(channel, cancellation);
             await channel.BindAsync(new IPEndPoint(IPAddress.IPv6Any, 0), cancellation);
-            int port = ((IPEndPoint)channel.LocalAddress).Port;
+            int port = ((IPEndPoint)channel.LocalAddress()).Port;
             using var sender = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
             await sender.SendToAsync(Encoding.ASCII.GetBytes("mapped"), new IPEndPoint(IPAddress.Loopback, port), cancellation);
             Assert.Equal("mapped", await received.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellation));
@@ -151,7 +151,7 @@ public class SocketProtocolFamilyContractTest
     {
         protected override void ChannelRead0(IChannelHandlerContext ctx, DatagramPacket msg)
         {
-            received.TrySetResult(msg.Content.ToString(Encoding.ASCII));
+            received.TrySetResult(msg.Content().ToString(Encoding.ASCII));
         }
     }
 

@@ -88,7 +88,7 @@ public sealed class BrotliEncoder : MessageToByteEncoder<ByteBuf>
 
         if (isSharable)
         {
-            ctx.Channel.Attr(ATTR).Set(writer);
+            ctx.Channel().Attr(ATTR).Set(writer);
         }
         else
         {
@@ -120,7 +120,7 @@ public sealed class BrotliEncoder : MessageToByteEncoder<ByteBuf>
 
         if (isSharable)
         {
-            writer = ctx.Channel.Attr(ATTR).Get();
+            writer = ctx.Channel().Attr(ATTR).Get();
         }
         else
         {
@@ -139,7 +139,10 @@ public sealed class BrotliEncoder : MessageToByteEncoder<ByteBuf>
         }
     }
 
-    public override bool IsSharable => isSharable;
+    public override bool IsSharable()
+    {
+        return isSharable;
+    }
 
     /**
      * Finish the encoding, close streams and write final {@link ByteBuf} to the channel.
@@ -158,7 +161,7 @@ public sealed class BrotliEncoder : MessageToByteEncoder<ByteBuf>
 
         if (isSharable)
         {
-            writer = ctx.Channel.Attr(ATTR).GetAndSet(null);
+            writer = ctx.Channel().Attr(ATTR).GetAndSet(null);
         }
         else
         {
@@ -274,7 +277,7 @@ public sealed class BrotliEncoder : MessageToByteEncoder<ByteBuf>
                 throw new ClosedChannelException();
             }
 
-            return writableBuffer.WriteBytes(src).ReadableBytes;
+            return writableBuffer.WriteBytes(src).ReadableBytes();
         }
 
         public bool IsOpen()
@@ -290,7 +293,7 @@ public sealed class BrotliEncoder : MessageToByteEncoder<ByteBuf>
             }
 
             closeInitiated = true;
-            ctx.Executor.Execute(() =>
+            ctx.Executor().Execute(() =>
             {
                 try
                 {

@@ -92,7 +92,7 @@ public class PooledChunkEventTest
         using var listener = Listen((EventKeywords)24);
         const int size = 16896;
         ByteBuf initial = Allocate(allocator, direct, size);
-        long pinned = direct ? allocator.PinnedDirectMemory : allocator.PinnedHeapMemory;
+        long pinned = direct ? allocator.PinnedDirectMemory() : allocator.PinnedHeapMemory();
         initial.Release();
         int buffersPerChunk = (int)(131072 / pinned);
         var buffers = Enumerable.Range(0, buffersPerChunk - 2).Select(_ => Allocate(allocator, direct, size)).ToArray();
@@ -195,7 +195,7 @@ public class PooledChunkEventTest
         ByteBuf buffer = Allocate(allocator, direct, 20000);
         int capacity = alignment == 0 ? 20000 : 20480;
         Check(listener.Events[0], 4, capacity, direct, false);
-        Assert.Equal(direct ? (long)ManagedMemoryTest.Address(buffer.AsReadOnlyMemory(0, buffer.Capacity)) : 0, listener.Events[0].Number("address"));
+        Assert.Equal(direct ? (long)ManagedMemoryTest.Address(buffer.AsReadOnlyMemory(0, buffer.Capacity())) : 0, listener.Events[0].Number("address"));
 
         if (alignment != 0)
         {
@@ -293,10 +293,10 @@ public class PooledChunkEventTest
         using var allocator = NewAllocator(native);
         using var listener = Listen();
         ByteBuf buffer = Allocate(allocator, true, 16).WriteInt(0x12345678);
-        Assert.Throws<OutOfDirectMemoryError>(() => buffer.Capacity = 20000);
+        Assert.Throws<OutOfDirectMemoryError>(() => buffer.Capacity(20000));
         Assert.Throws<OutOfDirectMemoryError>(() => Allocate(allocator, true, 20000));
         Assert.Equal(new[] { 4, 1, 3 }, listener.Events.Select(e => e.Id));
-        Assert.Equal(16, buffer.Capacity);
+        Assert.Equal(16, buffer.Capacity());
         Assert.Equal(0x12345678, buffer.GetInt(0));
         buffer.Release();
         allocator.Dispose();
@@ -366,7 +366,7 @@ public class PooledChunkEventTest
         Assert.False(BufferAllocatorEventSource.Log.IsEnabled());
         var native = new NativeMemoryAllocator();
         using var allocator = NewAllocator(native);
-        var arena = (PoolArena)allocator.Metric.DirectArenas[0];
+        var arena = (PoolArena)allocator.Metric().DirectArenas()[0];
         object allocatorLock = typeof(PooledByteBufAllocator).GetField("_sync", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(allocator);
         bool held = false;
         Exception failure = null;

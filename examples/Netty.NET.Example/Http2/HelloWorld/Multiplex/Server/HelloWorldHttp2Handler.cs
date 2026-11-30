@@ -67,7 +67,7 @@ public class HelloWorldHttp2Handler : ChannelDuplexHandler
     {
         if (data.IsEndStream())
         {
-            SendResponse(ctx, data.Content);
+            SendResponse(ctx, data.Content());
         }
         else
         {

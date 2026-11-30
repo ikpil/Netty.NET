@@ -94,7 +94,7 @@ internal sealed class IPPacket
 
         byteBuf.WriteByte(0x45);      //  Version + IHL
         byteBuf.WriteByte(0x00);      //  DSCP
-        byteBuf.WriteShort(V4_HEADER_SIZE + payload.ReadableBytes); // Length
+        byteBuf.WriteShort(V4_HEADER_SIZE + payload.ReadableBytes()); // Length
         byteBuf.WriteShort(0x0000);   // Identification
         byteBuf.WriteShort(0x0000);   // Fragment
         byteBuf.WriteByte(MAX_TTL);   // TTL
@@ -110,7 +110,7 @@ internal sealed class IPPacket
     {
 
         byteBuf.WriteInt(IPV6_VERSION_TRAFFIC_FLOW); // Version  + Traffic class + Flow label
-        byteBuf.WriteShort(payload.ReadableBytes); // Payload length
+        byteBuf.WriteShort(payload.ReadableBytes()); // Payload length
         byteBuf.WriteByte(protocol & 0xff); // Next header
         byteBuf.WriteByte(MAX_TTL);         // Hop limit
         byteBuf.WriteBytes(srcAddress);     // Source IPv6 Address

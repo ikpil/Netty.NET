@@ -33,7 +33,7 @@ public class HttpSnoopClientInitializer : ChannelInitializer<ISocketChannel>
 
     protected override void InitChannel(ISocketChannel ch)
     {
-        IChannelPipeline p = ch.Pipeline;
+        IChannelPipeline p = ch.Pipeline();
 
         // Enable HTTPS if necessary.
         if (sslCtx != null)

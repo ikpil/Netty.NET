@@ -34,13 +34,13 @@ public class TestChannelInitializer : ChannelInitializer<IChannel>
     {
         if (handler != null)
         {
-            channel.Pipeline.AddLast(handler);
+            channel.Pipeline().AddLast(handler);
             handler = null;
         }
 
         if (maxReads != null)
         {
-            channel.Config.SetRecvByteBufAllocator(new TestNumReadsRecvByteBufAllocator(maxReads));
+            channel.Config().SetRecvByteBufAllocator(new TestNumReadsRecvByteBufAllocator(maxReads));
         }
     }
 

@@ -166,7 +166,7 @@ public class ChunkedWriteHandlerTest
                     break;
                 }
 
-                read += buffer.ReadableBytes;
+                read += buffer.ReadableBytes();
                 buffer.Release();
             }
 
@@ -310,7 +310,7 @@ public class ChunkedWriteHandlerTest
                 break;
             }
 
-            read += buffer.ReadableBytes;
+            read += buffer.ReadableBytes();
             buffer.Release();
         }
 
@@ -1202,14 +1202,14 @@ public class ChunkedWriteHandlerTest
         Assert.False(inputFuture.IsCompleted);
         Assert.False(bufferFuture.IsCompleted);
 
-        ch.Pipeline.Remove(handler);
+        ch.Pipeline().Remove(handler);
 
         Assert.True(inputFuture.IsCompleted);
         Assert.IsAssignableFrom<ChannelException>(inputFuture.Exception.InnerException);
         Assert.True(input.closed);
         Assert.True(bufferFuture.IsCompleted);
         Assert.IsAssignableFrom<ChannelException>(bufferFuture.Exception.InnerException);
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
         Assert.False(ch.Finish());
     }
 
@@ -1232,7 +1232,7 @@ public class ChunkedWriteHandlerTest
         handler.ResumeTransfer();
 
         Assert.True(input.closed);
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
         Assert.False(ch.Finish());
     }
 }

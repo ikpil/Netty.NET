@@ -29,5 +29,8 @@ internal sealed class Http3PushStreamServerValidationHandler
     {
     }
 
-    public override bool IsSharable => true;
+    public override bool IsSharable()
+    {
+        return true;
+    }
 }

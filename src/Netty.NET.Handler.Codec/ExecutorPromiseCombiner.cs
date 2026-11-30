@@ -44,7 +44,7 @@ internal static class ExecutorPromiseCombiner
             return;
         }
 
-        IEventExecutor executor = ctx.Executor;
+        IEventExecutor executor = ctx.Executor();
         TaskScheduler scheduler = new EventExecutorTaskScheduler(() => executor);
         Combiner combiner = new Combiner(snapshot, promise);
 

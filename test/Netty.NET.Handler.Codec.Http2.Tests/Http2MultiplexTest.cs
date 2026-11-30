@@ -68,20 +68,20 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         childChannelInitializer = new TestChannelInitializer();
         parentChannel = new EmbeddedChannel();
         // Released pooled buffers can be recycled before a test checks their reference count.
-        parentChannel.Config.SetAllocator(UnpooledByteBufAllocator.Default);
+        parentChannel.Config().SetAllocator(UnpooledByteBufAllocator.Default);
         frameInboundWriter = new Http2FrameInboundWriter(parentChannel);
         _ = parentChannel.ConnectAsync(new IPEndPoint(IPAddress.Any, 0));
         frameWriter = Http2TestUtil.MockedFrameWriter();
         codec = NewCodec(childChannelInitializer, frameWriter);
-        parentChannel.Pipeline.AddLast(codec);
+        parentChannel.Pipeline().AddLast(codec);
         IChannelHandler multiplexer = NewMultiplexer(childChannelInitializer);
         if (multiplexer != null)
         {
-            parentChannel.Pipeline.AddLast(multiplexer);
+            parentChannel.Pipeline().AddLast(multiplexer);
         }
 
         parentChannel.RunPendingTasks();
-        parentChannel.Pipeline.FireChannelActive();
+        parentChannel.Pipeline().FireChannelActive();
 
         parentChannel.WriteInbound(Http2CodecUtil.ConnectionPrefaceBuf());
 
@@ -132,7 +132,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
     public void WriteUnknownFrame()
     {
         IHttp2StreamChannel childChannel = NewOutboundStream(new UnknownFrameWritingHandler());
-        Assert.True(childChannel.IsActive);
+        Assert.True(childChannel.IsActive());
 
         parentChannel.RunPendingTasks();
 
@@ -184,8 +184,8 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         public override void ChannelRegistered(IChannelHandlerContext ctx)
         {
             Assert.Null(streamChannelRef.Get());
-            streamChannelRef.Set((IHttp2StreamChannel) ctx.Channel);
-            ctx.Pipeline.AddLast(childHandler);
+            streamChannelRef.Set((IHttp2StreamChannel) ctx.Channel());
+            ctx.Pipeline().AddLast(childHandler);
             ctx.FireChannelRegistered();
         }
     }
@@ -202,7 +202,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         VerifyFramesMultiplexedToCorrectChannel(channel, handler, 2);
 
         IChannel childChannel = NewOutboundStream(new ChannelInboundHandlerAdapter());
-        Assert.True(childChannel.IsActive);
+        Assert.True(childChannel.IsActive());
     }
 
     [Fact]
@@ -280,7 +280,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
             }
         }
 
-        await channel.CloseFuture;
+        await channel.CloseFuture();
 
         // We should never produce a RST frame in this case as we received the endOfStream before we write a frame
         // with the endOfStream flag.
@@ -365,7 +365,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
                 {
                     Http2CodecUtil.AddListener(ctx,
                             ctx.WriteAndFlushAsync(new DefaultHttp2HeadersFrame(new DefaultHttp2Headers(), true, 0)),
-                            future => _ = ctx.Channel.CloseAsync());
+                            future => _ = ctx.Channel().CloseAsync());
                 }
             }
             finally
@@ -396,7 +396,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
 
         Assert.ThrowsAny<StreamException>(() => inboundHandler.CheckException());
         Assert.Null(inboundHandler.ReadInbound<object>());
-        Assert.False(channel.IsActive);
+        Assert.False(channel.IsActive());
     }
 
     [Fact]
@@ -431,7 +431,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Assert.ThrowsAny<StreamException>(() => inboundHandler.CheckException());
 
         Assert.Null(inboundHandler.ReadInbound<object>());
-        Assert.False(channel.IsActive);
+        Assert.False(channel.IsActive());
     }
 
     [Fact]
@@ -488,7 +488,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         LastInboundHandler inboundHandler = new LastInboundHandler();
         request.AddLong(HttpHeaderNames.CONTENT_LENGTH, 1);
         IHttp2StreamChannel channel = NewInboundStream(3, false, inboundHandler);
-        Assert.True(channel.IsActive);
+        Assert.True(channel.IsActive());
 
         if (closeLocal)
         {
@@ -515,7 +515,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         IHttp2HeadersFrame headersFrame = new DefaultHttp2HeadersFrame(request).Stream(channel.Stream());
         Assert.Equal<object>(headersFrame, inboundHandler.ReadInbound<object>());
         Assert.Null(inboundHandler.ReadInbound<object>());
-        Assert.False(channel.IsActive);
+        Assert.False(channel.IsActive());
     }
 
     [Fact]
@@ -523,9 +523,9 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
     {
         request.AddLong(HttpHeaderNames.CONTENT_LENGTH, 10);
         IHttp2StreamChannel channel = NewInboundStream(3, false, new ChannelInboundHandlerAdapter());
-        channel.Pipeline.FireExceptionCaught(new Http2FrameStreamException(channel.Stream(),
+        channel.Pipeline().FireExceptionCaught(new Http2FrameStreamException(channel.Stream(),
                 Http2Error.PROTOCOL_ERROR, new ArgumentException()));
-        Assert.False(channel.IsActive);
+        Assert.False(channel.IsActive());
         Mock.Get(frameWriter).Verify(w => w.WriteRstStreamAsync(EqCodecCtx(), 3,
                 Http2Error.PROTOCOL_ERROR.Code(), AnyChannelPromise()), Times.Once());
     }
@@ -539,7 +539,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         frameInboundWriter.WriteInboundData(3, Bb(8), 0, true);
         Assert.ThrowsAny<StreamException>(() => inboundHandler.CheckException());
         Assert.NotNull(inboundHandler.ReadInbound<object>());
-        Assert.False(channel.IsActive);
+        Assert.False(channel.IsActive());
         Mock.Get(frameWriter).Verify(w => w.WriteRstStreamAsync(EqCodecCtx(), 3,
                 Http2Error.PROTOCOL_ERROR.Code(), AnyChannelPromise()), Times.Once());
     }
@@ -598,7 +598,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
 
         DefaultHttp2GoAwayFrame goAwayFrame = new DefaultHttp2GoAwayFrame(1,
                 parentChannel.Alloc().Buffer().WriteLong(8));
-        frameInboundWriter.WriteInboundGoAway(0, goAwayFrame.ErrorCode(), goAwayFrame.Content.RetainedDuplicate());
+        frameInboundWriter.WriteInboundGoAway(0, goAwayFrame.ErrorCode(), goAwayFrame.Content().RetainedDuplicate());
 
         IHttp2GoAwayFrame frame = parentChannel.ReadInbound<IHttp2GoAwayFrame>();
         AssertEqualsAndRelease(frame, goAwayFrame);
@@ -609,11 +609,11 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
     {
         LastInboundHandler inboundHandler = new LastInboundHandler();
         IHttp2StreamChannel childChannel = NewInboundStream(3, false, inboundHandler);
-        Assert.True(childChannel.Config.IsAutoRead());
+        Assert.True(childChannel.Config().IsAutoRead());
         IHttp2HeadersFrame headersFrame = inboundHandler.ReadInbound<IHttp2HeadersFrame>();
         Assert.NotNull(headersFrame);
 
-        childChannel.Config.SetAutoRead(false);
+        childChannel.Config().SetAutoRead(false);
 
         frameInboundWriter.WriteInboundData(childChannel.Stream().Id(), Bb("hello world"), 0, false);
         IHttp2DataFrame dataFrame0 = inboundHandler.ReadInbound<IHttp2DataFrame>();
@@ -625,7 +625,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
 
         Assert.Null(inboundHandler.ReadInbound<object>());
 
-        childChannel.Config.SetAutoRead(true);
+        childChannel.Config().SetAutoRead(true);
         VerifyFramesMultiplexedToCorrectChannel(childChannel, inboundHandler, 2);
     }
 
@@ -637,11 +637,11 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         LastInboundHandler inboundHandler = new LastInboundHandler(ctxConsumer);
         AtomicInteger maxReads = new AtomicInteger(1);
         IHttp2StreamChannel childChannel = NewInboundStream(3, false, maxReads, inboundHandler);
-        Assert.True(childChannel.Config.IsAutoRead());
+        Assert.True(childChannel.Config().IsAutoRead());
         IHttp2HeadersFrame headersFrame = inboundHandler.ReadInbound<IHttp2HeadersFrame>();
         Assert.NotNull(headersFrame);
 
-        childChannel.Config.SetAutoRead(false);
+        childChannel.Config().SetAutoRead(false);
 
         const int maxWrites = 10000; // enough writes to generated SOOE.
 
@@ -694,9 +694,9 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         LastInboundHandler inboundHandler = new LastInboundHandler();
         AtomicInteger maxReads = new AtomicInteger(1);
         IHttp2StreamChannel childChannel = NewInboundStream(3, false, maxReads, inboundHandler);
-        Assert.True(childChannel.Config.IsAutoRead());
+        Assert.True(childChannel.Config().IsAutoRead());
 
-        childChannel.Config.SetAutoRead(false);
+        childChannel.Config().SetAutoRead(false);
 
         IHttp2HeadersFrame headersFrame = inboundHandler.ReadInbound<IHttp2HeadersFrame>();
         Assert.NotNull(headersFrame);
@@ -706,7 +706,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         frameInboundWriter.WriteInboundRstStream(childChannel.Stream().Id(), NO_ERROR.Code());
 
         Assert.False(inboundHandler.IsChannelActive());
-        await childChannel.CloseFuture;
+        await childChannel.CloseFuture();
 
         IHttp2ResetFrame resetFrame = UseUserEventForResetFrame() ? inboundHandler.ReadUserEvent<IHttp2ResetFrame>() :
                 inboundHandler.ReadInbound<IHttp2ResetFrame>();
@@ -722,12 +722,12 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
     {
         LastInboundHandler inboundHandler = new LastInboundHandler();
         IHttp2StreamChannel childChannel = NewInboundStream(3, false, inboundHandler);
-        Assert.True(childChannel.Config.IsAutoRead());
+        Assert.True(childChannel.Config().IsAutoRead());
         IHttp2HeadersFrame headersFrame = inboundHandler.ReadInbound<IHttp2HeadersFrame>();
         Assert.NotNull(headersFrame);
 
-        childChannel.Config.SetAutoRead(false);
-        childChannel.Pipeline.AddFirst(new CloseAfterTwoReadsHandler());
+        childChannel.Config().SetAutoRead(false);
+        childChannel.Pipeline().AddFirst(new CloseAfterTwoReadsHandler());
         frameInboundWriter.WriteInboundData(childChannel.Stream().Id(), Bb("hello world"), 0, false);
         IHttp2DataFrame dataFrame0 = inboundHandler.ReadInbound<IHttp2DataFrame>();
         Assert.NotNull(dataFrame0);
@@ -739,7 +739,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
 
         Assert.Null(inboundHandler.ReadInbound<object>());
 
-        childChannel.Config.SetAutoRead(true);
+        childChannel.Config().SetAutoRead(true);
         VerifyFramesMultiplexedToCorrectChannel(childChannel, inboundHandler, 3);
         inboundHandler.CheckException();
     }
@@ -776,15 +776,15 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
     {
         LastInboundHandler inboundHandler = new LastInboundHandler();
         IHttp2StreamChannel childChannel = NewInboundStream(3, false, inboundHandler);
-        Assert.True(childChannel.Config.IsAutoRead());
-        childChannel.Config.SetAutoRead(false);
-        Assert.False(childChannel.Config.IsAutoRead());
+        Assert.True(childChannel.Config().IsAutoRead());
+        childChannel.Config().SetAutoRead(false);
+        Assert.False(childChannel.Config().IsAutoRead());
 
         IHttp2HeadersFrame headersFrame = inboundHandler.ReadInbound<IHttp2HeadersFrame>();
         Assert.NotNull(headersFrame);
 
         // Add a handler which will request reads.
-        childChannel.Pipeline.AddFirst(new ReadRequestingHandler(readComplete));
+        childChannel.Pipeline().AddFirst(new ReadRequestingHandler(readComplete));
 
         frameInboundWriter.WriteInboundData(childChannel.Stream().Id(), Bb("hello world"), 0, false);
         frameInboundWriter.WriteInboundData(childChannel.Stream().Id(), Bb("foo"), 0, false);
@@ -831,9 +831,9 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
     {
         LastInboundHandler inboundHandler = new LastInboundHandler();
         IHttp2StreamChannel childChannel = NewInboundStream(3, false, new AtomicInteger(1), inboundHandler);
-        Assert.True(childChannel.Config.IsAutoRead());
-        childChannel.Config.SetAutoRead(false);
-        Assert.False(childChannel.Config.IsAutoRead());
+        Assert.True(childChannel.Config().IsAutoRead());
+        childChannel.Config().SetAutoRead(false);
+        Assert.False(childChannel.Config().IsAutoRead());
 
         IHttp2HeadersFrame headersFrame = inboundHandler.ReadInbound<IHttp2HeadersFrame>();
         Assert.NotNull(headersFrame);
@@ -845,12 +845,12 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Assert.Null(inboundHandler.ReadInbound<object>());
 
         _ = parentChannel.CloseAsync(TestContext.Current.CancellationToken);
-        Assert.True(childChannel.IsActive);
+        Assert.True(childChannel.IsActive());
         childChannel.Read();
         inboundHandler.CheckException();
 
         VerifyFramesMultiplexedToCorrectChannel(childChannel, inboundHandler, 2);
-        Assert.False(childChannel.IsActive);
+        Assert.False(childChannel.IsActive());
     }
 
     [Fact]
@@ -858,12 +858,12 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
     {
         LastInboundHandler inboundHandler = new LastInboundHandler();
         IHttp2StreamChannel childChannel = NewOutboundStream(inboundHandler);
-        Assert.True(childChannel.IsActive);
+        Assert.True(childChannel.IsActive());
 
         IHttp2Headers headers = new DefaultHttp2Headers().Scheme(Of("https")).Method(Of("GET")).Path(Of("/foo.txt"));
         _ = childChannel.WriteAndFlushAsync(new DefaultHttp2HeadersFrame(headers, true),
                 TestContext.Current.CancellationToken);
-        childChannel.Config.SetAutoRead(false);
+        childChannel.Config().SetAutoRead(false);
 
         frameInboundWriter.WriteInboundHeaders(childChannel.Stream().Id(), headers, 0, false);
         IHttp2HeadersFrame headersFrame = inboundHandler.ReadInbound<IHttp2HeadersFrame>();
@@ -874,12 +874,12 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Assert.Null(inboundHandler.ReadInbound<object>());
 
         _ = parentChannel.CloseAsync(TestContext.Current.CancellationToken);
-        Assert.True(childChannel.IsActive);
+        Assert.True(childChannel.IsActive());
         childChannel.Read();
         inboundHandler.CheckException();
 
         VerifyFramesMultiplexedToCorrectChannel(childChannel, inboundHandler, 2);
-        Assert.False(childChannel.IsActive);
+        Assert.False(childChannel.IsActive());
     }
 
     // CLR: open().syncUninterruptibly().getNow(): the Task of OpenAsync() is complete when it returns, because the
@@ -901,13 +901,13 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         LastInboundHandler handler = new LastInboundHandler();
 
         IChannel childChannel = NewOutboundStream(handler);
-        Assert.True(childChannel.IsActive);
+        Assert.True(childChannel.IsActive());
 
         _ = childChannel.CloseAsync(TestContext.Current.CancellationToken);
         parentChannel.RunPendingTasks();
 
-        Assert.False(childChannel.IsOpen);
-        Assert.False(childChannel.IsActive);
+        Assert.False(childChannel.IsOpen());
+        Assert.False(childChannel.IsActive());
         Assert.Null(parentChannel.ReadOutbound<object>());
     }
 
@@ -917,7 +917,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         IChannelHandler handler = new HeadersWritingHandler();
 
         IHttp2StreamChannel childChannel = NewOutboundStream(handler);
-        Assert.True(childChannel.IsActive);
+        Assert.True(childChannel.IsActive());
 
         _ = childChannel.CloseAsync(TestContext.Current.CancellationToken);
         Mock.Get(frameWriter).Verify(w => w.WriteRstStreamAsync(EqCodecCtx(),
@@ -945,7 +945,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
 
         IHttp2StreamChannel childChannel = NewOutboundStream(new HeadersWritingHandler());
 
-        Assert.False(childChannel.IsActive);
+        Assert.False(childChannel.IsActive());
 
         _ = childChannel.CloseAsync(TestContext.Current.CancellationToken);
         parentChannel.RunPendingTasks();
@@ -996,11 +996,11 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
     {
         LastInboundHandler inboundHandler = new LastInboundHandler();
         IHttp2StreamChannel channel = NewInboundStream(3, false, inboundHandler);
-        Assert.True(channel.IsActive);
+        Assert.True(channel.IsActive());
         StreamException cause = new StreamException(channel.Stream().Id(), Http2Error.PROTOCOL_ERROR, "baaam!");
-        parentChannel.Pipeline.FireExceptionCaught(cause);
+        parentChannel.Pipeline().FireExceptionCaught(cause);
 
-        Assert.False(channel.IsActive);
+        Assert.False(channel.IsActive());
 
         Assert.ThrowsAny<StreamException>(() => inboundHandler.CheckException());
     }
@@ -1011,7 +1011,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         LastInboundHandler inboundHandler = new LastInboundHandler();
 
         IHttp2StreamChannel childChannel = NewOutboundStream(inboundHandler);
-        Assert.True(childChannel.IsActive);
+        Assert.True(childChannel.IsActive());
 
         IHttp2Headers headers = new DefaultHttp2Headers();
         Mock.Get(frameWriter).Setup(w => w.WriteHeadersAsync(EqCodecCtx(), It.IsAny<int>(),
@@ -1029,8 +1029,8 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
 
         parentChannel.Flush();
 
-        Assert.False(childChannel.IsActive);
-        Assert.False(childChannel.IsOpen);
+        Assert.False(childChannel.IsActive());
+        Assert.False(childChannel.IsOpen());
 
         inboundHandler.CheckException();
 
@@ -1042,7 +1042,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
     {
         LastInboundHandler inboundHandler = new LastInboundHandler();
         IHttp2StreamChannel childChannel = NewOutboundStream(inboundHandler);
-        Assert.True(childChannel.IsActive);
+        Assert.True(childChannel.IsActive());
         Assert.True(inboundHandler.IsChannelActive());
 
         // Write to the child channel
@@ -1065,8 +1065,8 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Mock.Get(frameWriter).Verify(w => w.WriteRstStreamAsync(EqCodecCtx(), EqStreamId(childChannel),
                 It.IsAny<long>(), AnyChannelPromise()), Times.Once());
 
-        Assert.False(childChannel.IsOpen);
-        Assert.False(childChannel.IsActive);
+        Assert.False(childChannel.IsOpen());
+        Assert.False(childChannel.IsActive());
         Assert.False(inboundHandler.IsChannelActive());
     }
 
@@ -1078,7 +1078,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
     {
         LastInboundHandler handler = new LastInboundHandler();
         IHttp2StreamChannel childChannel = NewOutboundStream(handler);
-        Assert.True(childChannel.IsActive);
+        Assert.True(childChannel.IsActive());
 
         IHttp2Headers headers = new DefaultHttp2Headers();
         Mock.Get(frameWriter).Setup(w => w.WriteHeadersAsync(EqCodecCtx(), It.IsAny<int>(),
@@ -1095,8 +1095,8 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
                 TestContext.Current.CancellationToken);
         parentChannel.Flush();
 
-        Assert.False(childChannel.IsActive);
-        Assert.False(childChannel.IsOpen);
+        Assert.False(childChannel.IsActive());
+        Assert.False(childChannel.IsOpen());
 
         handler.CheckException();
 
@@ -1113,8 +1113,8 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         LastInboundHandler inboundHandler = new LastInboundHandler();
         IHttp2StreamChannel childChannel = NewInboundStream(3, false, inboundHandler);
 
-        Assert.True(childChannel.IsOpen);
-        Assert.True(childChannel.IsActive);
+        Assert.True(childChannel.IsOpen());
+        Assert.True(childChannel.IsActive());
 
         AtomicBoolean channelOpen = new AtomicBoolean(true);
         AtomicBoolean channelActive = new AtomicBoolean(true);
@@ -1124,14 +1124,14 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Task p = childChannel.CloseAsync(TestContext.Current.CancellationToken);
         _ = AddListener(childChannel, p, future =>
         {
-            channelOpen.Set(childChannel.IsOpen);
-            channelActive.Set(childChannel.IsActive);
+            channelOpen.Set(childChannel.IsOpen());
+            channelActive.Set(childChannel.IsActive());
         });
         await p;
 
         Assert.False(channelOpen.Get());
         Assert.False(channelActive.Get());
-        Assert.False(childChannel.IsActive);
+        Assert.False(childChannel.IsActive());
     }
 
     // The listener on closeFuture() is added with AddListener (Java's timing: the continuation runs on the event loop
@@ -1142,22 +1142,22 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
          LastInboundHandler inboundHandler = new LastInboundHandler();
          IHttp2StreamChannel childChannel = NewInboundStream(3, false, inboundHandler);
 
-         Assert.True(childChannel.IsOpen);
-         Assert.True(childChannel.IsActive);
+         Assert.True(childChannel.IsOpen());
+         Assert.True(childChannel.IsActive());
 
          AtomicBoolean channelOpen = new AtomicBoolean(true);
          AtomicBoolean channelActive = new AtomicBoolean(true);
 
-         _ = AddListener(childChannel, childChannel.CloseFuture, future =>
+         _ = AddListener(childChannel, childChannel.CloseFuture(), future =>
          {
-             channelOpen.Set(childChannel.IsOpen);
-             channelActive.Set(childChannel.IsActive);
+             channelOpen.Set(childChannel.IsOpen());
+             channelActive.Set(childChannel.IsActive());
          });
          await childChannel.CloseAsync(TestContext.Current.CancellationToken);
 
          Assert.False(channelOpen.Get());
          Assert.False(channelActive.Get());
-         Assert.False(childChannel.IsActive);
+         Assert.False(childChannel.IsActive());
     }
 
     // The listener is added with AddListener (Java's timing: it runs on the event loop when the write's promise fails
@@ -1170,8 +1170,8 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         LastInboundHandler inboundHandler = new LastInboundHandler();
         IHttp2StreamChannel childChannel = NewInboundStream(3, false, inboundHandler);
 
-        Assert.True(childChannel.IsOpen);
-        Assert.True(childChannel.IsActive);
+        Assert.True(childChannel.IsOpen());
+        Assert.True(childChannel.IsActive());
 
         AtomicBoolean channelOpen = new AtomicBoolean(true);
         AtomicBoolean channelActive = new AtomicBoolean(true);
@@ -1192,8 +1192,8 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Assert.False(f.IsCompleted);
         _ = AddListener(childChannel, f, future =>
         {
-            channelOpen.Set(childChannel.IsOpen);
-            channelActive.Set(childChannel.IsActive);
+            channelOpen.Set(childChannel.IsOpen());
+            channelActive.Set(childChannel.IsActive());
         });
 
         writePromises.TryDequeue(out TaskCompletionSource first);
@@ -1203,7 +1203,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
 
         Assert.False(channelOpen.Get());
         Assert.False(channelActive.Get());
-        Assert.False(childChannel.IsActive);
+        Assert.False(childChannel.IsActive());
     }
 
     [Fact]
@@ -1212,13 +1212,13 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         LastInboundHandler inboundHandler = new LastInboundHandler();
         IHttp2StreamChannel childChannel = NewInboundStream(3, false, inboundHandler);
 
-        Assert.True(childChannel.IsOpen);
-        Assert.True(childChannel.IsActive);
+        Assert.True(childChannel.IsOpen());
+        Assert.True(childChannel.IsActive());
         await childChannel.CloseAsync(TestContext.Current.CancellationToken);
         await childChannel.CloseAsync(TestContext.Current.CancellationToken);
 
-        Assert.False(childChannel.IsOpen);
-        Assert.False(childChannel.IsActive);
+        Assert.False(childChannel.IsOpen());
+        Assert.False(childChannel.IsActive());
     }
 
     [Fact]
@@ -1227,10 +1227,10 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         AttributeKey<string> key = AttributeKey<string>.NewInstance(Guid.NewGuid().ToString());
 
         IChannel childChannel = NewOutboundStream(new ChannelInboundHandlerAdapter());
-        childChannel.Config.SetAutoRead(false).SetWriteSpinCount(1000);
+        childChannel.Config().SetAutoRead(false).SetWriteSpinCount(1000);
         childChannel.Attr(key).Set("bar");
-        Assert.False(childChannel.Config.IsAutoRead());
-        Assert.Equal(1000, childChannel.Config.GetWriteSpinCount());
+        Assert.False(childChannel.Config().IsAutoRead());
+        Assert.Equal(1000, childChannel.Config().GetWriteSpinCount());
         Assert.Equal("bar", childChannel.Attr(key).Get());
     }
 
@@ -1238,75 +1238,75 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
     public void OutboundFlowControlWritability()
     {
         IHttp2StreamChannel childChannel = NewOutboundStream(new ChannelInboundHandlerAdapter());
-        Assert.True(childChannel.IsActive);
+        Assert.True(childChannel.IsActive());
 
-        Assert.True(childChannel.IsWritable);
+        Assert.True(childChannel.IsWritable());
         _ = childChannel.WriteAndFlushAsync(new DefaultHttp2HeadersFrame(new DefaultHttp2Headers()),
                 TestContext.Current.CancellationToken);
         parentChannel.Flush();
 
         // Test for initial window size
-        Assert.True(initialRemoteStreamWindow < childChannel.Config.GetWriteBufferHighWaterMark());
+        Assert.True(initialRemoteStreamWindow < childChannel.Config().GetWriteBufferHighWaterMark());
 
-        Assert.True(childChannel.IsWritable);
+        Assert.True(childChannel.IsWritable());
         _ = childChannel.WriteAsync(new DefaultHttp2DataFrame(Unpooled.Buffer().WriteZero(16 * 1024 * 1024)),
                 TestContext.Current.CancellationToken);
-        Assert.Equal(0L, childChannel.BytesBeforeUnwritable);
-        Assert.False(childChannel.IsWritable);
+        Assert.Equal(0L, childChannel.BytesBeforeUnwritable());
+        Assert.False(childChannel.IsWritable());
     }
 
     [Fact]
     public void WritabilityOfParentIsRespected()
     {
         IHttp2StreamChannel childChannel = NewOutboundStream(new ChannelInboundHandlerAdapter());
-        childChannel.Config.SetWriteBufferWaterMark(new WriteBufferWaterMark(2048, 4096));
-        parentChannel.Config.SetWriteBufferWaterMark(new WriteBufferWaterMark(256, 512));
-        Assert.True(childChannel.IsWritable);
-        Assert.True(parentChannel.IsActive);
+        childChannel.Config().SetWriteBufferWaterMark(new WriteBufferWaterMark(2048, 4096));
+        parentChannel.Config().SetWriteBufferWaterMark(new WriteBufferWaterMark(256, 512));
+        Assert.True(childChannel.IsWritable());
+        Assert.True(parentChannel.IsActive());
 
         _ = childChannel.WriteAndFlushAsync(new DefaultHttp2HeadersFrame(new DefaultHttp2Headers()),
                 TestContext.Current.CancellationToken);
         parentChannel.Flush();
 
-        Assert.True(childChannel.IsWritable);
+        Assert.True(childChannel.IsWritable());
         _ = childChannel.WriteAsync(new DefaultHttp2DataFrame(Unpooled.Buffer().WriteZero(256)),
                 TestContext.Current.CancellationToken);
-        Assert.True(childChannel.IsWritable);
+        Assert.True(childChannel.IsWritable());
         _ = childChannel.WriteAndFlushAsync(new DefaultHttp2DataFrame(Unpooled.Buffer().WriteZero(512)),
                 TestContext.Current.CancellationToken);
 
-        long bytesBeforeUnwritable = childChannel.BytesBeforeUnwritable;
+        long bytesBeforeUnwritable = childChannel.BytesBeforeUnwritable();
         Assert.NotEqual(0L, bytesBeforeUnwritable);
         // Add something to the ChannelOutboundBuffer of the parent to simulate queuing in the parents channel buffer
         // and verify that this only affect the writability of the parent channel while the child stays writable
         // until it used all of its credits.
-        _ = parentChannel.OutboundBuffer.AddMessage(
+        _ = parentChannel.OutboundBuffer().AddMessage(
                 Unpooled.Buffer().WriteZero(800), 800, TestContext.Current.CancellationToken);
-        Assert.False(parentChannel.IsWritable);
+        Assert.False(parentChannel.IsWritable());
 
-        Assert.True(childChannel.IsWritable);
-        Assert.Equal(4097L, childChannel.BytesBeforeUnwritable);
+        Assert.True(childChannel.IsWritable());
+        Assert.Equal(4097L, childChannel.BytesBeforeUnwritable());
 
         // Flush everything which simulate writing everything to the socket.
         parentChannel.Flush();
-        Assert.True(parentChannel.IsWritable);
-        Assert.True(childChannel.IsWritable);
-        Assert.Equal(bytesBeforeUnwritable, childChannel.BytesBeforeUnwritable);
+        Assert.True(parentChannel.IsWritable());
+        Assert.True(childChannel.IsWritable());
+        Assert.Equal(bytesBeforeUnwritable, childChannel.BytesBeforeUnwritable());
 
         Task future = childChannel.WriteAndFlushAsync(new DefaultHttp2DataFrame(
                 Unpooled.Buffer().WriteZero((int) bytesBeforeUnwritable)), TestContext.Current.CancellationToken);
-        Assert.False(childChannel.IsWritable);
-        Assert.True(parentChannel.IsWritable);
+        Assert.False(childChannel.IsWritable());
+        Assert.True(parentChannel.IsWritable());
 
         parentChannel.Flush();
         Assert.False(future.IsCompleted);
-        Assert.True(parentChannel.IsWritable);
-        Assert.False(childChannel.IsWritable);
+        Assert.True(parentChannel.IsWritable());
+        Assert.False(childChannel.IsWritable());
 
         // Now write an window update frame for the stream which then should ensure we will flush the bytes that were
         // queued in the RemoteFlowController before for the stream.
         frameInboundWriter.WriteInboundWindowUpdate(childChannel.Stream().Id(), (int) bytesBeforeUnwritable);
-        Assert.True(childChannel.IsWritable);
+        Assert.True(childChannel.IsWritable());
         Assert.True(future.IsCompleted);
     }
 
@@ -1318,10 +1318,10 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
 
         AtomicBoolean channelOpen = new AtomicBoolean(false);
         AtomicBoolean channelActive = new AtomicBoolean(false);
-        Assert.True(childChannel.IsOpen);
-        Assert.True(childChannel.IsActive);
+        Assert.True(childChannel.IsOpen());
+        Assert.True(childChannel.IsActive());
 
-        childChannel.Pipeline.AddLast(new InactiveStateRecorder(channelOpen, channelActive));
+        childChannel.Pipeline().AddLast(new InactiveStateRecorder(channelOpen, channelActive));
 
         await childChannel.CloseAsync(TestContext.Current.CancellationToken);
         Assert.False(channelOpen.Get());
@@ -1341,8 +1341,8 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
 
         public override void ChannelInactive(IChannelHandlerContext ctx)
         {
-            channelOpen.Set(ctx.Channel.IsOpen);
-            channelActive.Set(ctx.Channel.IsActive);
+            channelOpen.Set(ctx.Channel().IsOpen());
+            channelActive.Set(ctx.Channel().IsActive());
 
             base.ChannelInactive(ctx);
         }
@@ -1357,10 +1357,10 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         AtomicInteger channelUnregistered = new AtomicInteger(-1);
         IHttp2StreamChannel childChannel = NewOutboundStream(new CloseAndThrowOnUserEventHandler());
 
-        childChannel.Pipeline.AddLast(new EventOrderRecorder(count, exceptionCaught, channelInactive,
+        childChannel.Pipeline().AddLast(new EventOrderRecorder(count, exceptionCaught, channelInactive,
                 channelUnregistered));
 
-        childChannel.Pipeline.FireUserEventTriggered(new object());
+        childChannel.Pipeline().FireUserEventTriggered(new object());
         parentChannel.RunPendingTasks();
 
         // The events should have happened in this order because the inactive and deregistration events
@@ -1424,7 +1424,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         TaskCompletionSource promise = new TaskCompletionSource();
         ((AbstractHttp2StreamChannel) childChannel).Unsafe().Close(promise);
         await promise.Task;
-        await childChannel.CloseFuture;
+        await childChannel.CloseFuture();
     }
 
     [Fact]
@@ -1436,7 +1436,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
                 new DisableAutoReadConsumer(shouldDisableAutoRead, null);
         LastInboundHandler inboundHandler = new LastInboundHandler(ctxConsumer);
         IHttp2StreamChannel childChannel = NewInboundStream(3, false, numReads, inboundHandler);
-        childChannel.Config.SetAutoRead(false);
+        childChannel.Config().SetAutoRead(false);
 
         IHttp2DataFrame dataFrame1 = new DefaultHttp2DataFrame(Bb("1")).Stream(childChannel.Stream());
         IHttp2DataFrame dataFrame2 = new DefaultHttp2DataFrame(Bb("2")).Stream(childChannel.Stream());
@@ -1448,7 +1448,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
 
         IChannelHandler readCompleteSupressHandler = new ReadCompleteSuppressingHandler();
 
-        parentChannel.Pipeline.AddFirst(readCompleteSupressHandler);
+        parentChannel.Pipeline().AddFirst(readCompleteSupressHandler);
         frameInboundWriter.WriteInboundData(childChannel.Stream().Id(), Bb("1"), 0, false);
 
         AssertEqualsAndRelease(dataFrame1, inboundHandler.ReadInbound<IHttp2DataFrame>());
@@ -1459,7 +1459,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         frameInboundWriter.WriteInboundData(childChannel.Stream().Id(), Bb("4"), 0, false);
 
         shouldDisableAutoRead.Set(true);
-        childChannel.Config.SetAutoRead(true);
+        childChannel.Config().SetAutoRead(true);
         numReads.Set(1);
 
         frameInboundWriter.WriteInboundRstStream(childChannel.Stream().Id(), NO_ERROR.Code());
@@ -1483,10 +1483,10 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Assert.Null(inboundHandler.ReadInbound<object>());
 
         // Now we want to call channelReadComplete and simulate the end of the read loop.
-        parentChannel.Pipeline.Remove(readCompleteSupressHandler);
+        parentChannel.Pipeline().Remove(readCompleteSupressHandler);
         parentChannel.FlushInbound();
 
-        await childChannel.CloseFuture;
+        await childChannel.CloseFuture();
     }
 
     private sealed class DisableAutoReadConsumer : LastInboundHandler.IConsumer<IChannelHandlerContext>
@@ -1509,7 +1509,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
 
             if (shouldDisableAutoRead.Get())
             {
-                obj.Channel.Config.SetAutoRead(false);
+                obj.Channel().Config().SetAutoRead(false);
             }
         }
     }
@@ -1567,7 +1567,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
                 new DisableAutoReadConsumer(shouldDisableAutoRead, channelReadCompleteCount);
         LastInboundHandler inboundHandler = new LastInboundHandler(ctxConsumer);
         IHttp2StreamChannel childChannel = NewInboundStream(3, false, numReads, inboundHandler);
-        childChannel.Config.SetAutoRead(false);
+        childChannel.Config().SetAutoRead(false);
 
         IHttp2DataFrame dataFrame1 = new DefaultHttp2DataFrame(Bb("1")).Stream(childChannel.Stream());
         IHttp2DataFrame dataFrame2 = new DefaultHttp2DataFrame(Bb("2")).Stream(childChannel.Stream());
@@ -1578,7 +1578,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
                 inboundHandler.ReadInbound<object>());
 
         IChannelHandler readCompleteSupressHandler = new ReadCompleteSuppressingHandler();
-        parentChannel.Pipeline.AddFirst(readCompleteSupressHandler);
+        parentChannel.Pipeline().AddFirst(readCompleteSupressHandler);
 
         frameInboundWriter.WriteInboundData(childChannel.Stream().Id(), Bb("1"), 0, false);
 
@@ -1590,7 +1590,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
 
         numReads.Set(10);
         shouldDisableAutoRead.Set(true);
-        childChannel.Config.SetAutoRead(true);
+        childChannel.Config().SetAutoRead(true);
 
         frameInboundWriter.WriteInboundData(childChannel.Stream().Id(), Bb("3"), 0, false);
         frameInboundWriter.WriteInboundData(childChannel.Stream().Id(), Bb("4"), 0, false);
@@ -1603,7 +1603,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Assert.Null(inboundHandler.ReadInbound<object>());
 
         // Now we want to call channelReadComplete and simulate the end of the read loop.
-        parentChannel.Pipeline.Remove(readCompleteSupressHandler);
+        parentChannel.Pipeline().Remove(readCompleteSupressHandler);
         parentChannel.FlushInbound();
 
         // 3 = 1 for initialization + 1 for read when auto read was off + 1 for when auto read was back on
@@ -1620,7 +1620,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
                 new DisableAutoReadConsumer(shouldDisableAutoRead, channelReadCompleteCount);
         LastInboundHandler inboundHandler = new LastInboundHandler(ctxConsumer);
         IHttp2StreamChannel childChannel = NewInboundStream(3, false, numReads, inboundHandler);
-        childChannel.Config.SetAutoRead(false);
+        childChannel.Config().SetAutoRead(false);
 
         IHttp2DataFrame dataFrame1 = new DefaultHttp2DataFrame(Bb("1")).Stream(childChannel.Stream());
         IHttp2DataFrame dataFrame2 = new DefaultHttp2DataFrame(Bb("2")).Stream(childChannel.Stream());
@@ -1631,7 +1631,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
                 inboundHandler.ReadInbound<object>());
 
         IChannelHandler readCompleteSupressHandler = new ReadCompleteSuppressingHandler();
-        parentChannel.Pipeline.AddFirst(readCompleteSupressHandler);
+        parentChannel.Pipeline().AddFirst(readCompleteSupressHandler);
 
         frameInboundWriter.WriteInboundData(childChannel.Stream().Id(), Bb("1"), 0, false);
 
@@ -1664,7 +1664,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         Assert.Null(inboundHandler.ReadInbound<object>());
 
         // Now we want to call channelReadComplete and simulate the end of the read loop.
-        parentChannel.Pipeline.Remove(readCompleteSupressHandler);
+        parentChannel.Pipeline().Remove(readCompleteSupressHandler);
         parentChannel.FlushInbound();
 
         // 3 = 1 for initialization + 1 for first read of 2 items + 1 for second read of 2 items +
@@ -1688,9 +1688,9 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
     {
         LastInboundHandler inboundHandler = new LastInboundHandler();
         IHttp2StreamChannel childChannel = NewInboundStream(3, false, inboundHandler);
-        Assert.True(childChannel.Config.IsAutoRead());
-        childChannel.Config.SetAutoRead(false);
-        Assert.False(childChannel.Config.IsAutoRead());
+        Assert.True(childChannel.Config().IsAutoRead());
+        childChannel.Config().SetAutoRead(false);
+        Assert.False(childChannel.Config().IsAutoRead());
 
         IHttp2HeadersFrame headersFrame = inboundHandler.ReadInbound<IHttp2HeadersFrame>();
         Assert.NotNull(headersFrame);
@@ -1702,7 +1702,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         frameInboundWriter.WriteInboundData(childChannel.Stream().Id(), Bb("bar"), 0, false);
 
         // Add a handler which will request reads.
-        childChannel.Pipeline.AddFirst(new DoubleReadRequestingHandler(triggerOnReadComplete));
+        childChannel.Pipeline().AddFirst(new DoubleReadRequestingHandler(triggerOnReadComplete));
 
         inboundHandler.Channel().Read();
 
@@ -1782,15 +1782,15 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
     {
         LastInboundHandler inboundHandler = new LastInboundHandler();
         FlushSniffer flushSniffer = new FlushSniffer();
-        parentChannel.Pipeline.AddFirst(flushSniffer);
+        parentChannel.Pipeline().AddFirst(flushSniffer);
 
         IHttp2StreamChannel childChannel = NewInboundStream(3, false, inboundHandler);
-        childChannel.Config.SetOption(
+        childChannel.Config().SetOption(
                 Http2StreamChannelOption.AUTO_STREAM_FLOW_CONTROL, autoWriteWindowUpdateFrames);
 
-        Assert.True(childChannel.Config.IsAutoRead());
-        childChannel.Config.SetAutoRead(false);
-        Assert.False(childChannel.Config.IsAutoRead());
+        Assert.True(childChannel.Config().IsAutoRead());
+        childChannel.Config().SetAutoRead(false);
+        Assert.False(childChannel.Config().IsAutoRead());
 
         IHttp2HeadersFrame headersFrame = inboundHandler.ReadInbound<IHttp2HeadersFrame>();
         Assert.NotNull(headersFrame);
@@ -1866,15 +1866,15 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
     {
         LastInboundHandler inboundHandler = new LastInboundHandler();
         FlushSniffer flushSniffer = new FlushSniffer();
-        parentChannel.Pipeline.AddFirst(flushSniffer);
+        parentChannel.Pipeline().AddFirst(flushSniffer);
 
         IHttp2StreamChannel childChannel = NewInboundStream(3, false, inboundHandler);
-        childChannel.Config.SetOption(
+        childChannel.Config().SetOption(
                 Http2StreamChannelOption.AUTO_STREAM_FLOW_CONTROL, false);
 
-        Assert.True(childChannel.Config.IsAutoRead());
-        childChannel.Config.SetAutoRead(false);
-        Assert.False(childChannel.Config.IsAutoRead());
+        Assert.True(childChannel.Config().IsAutoRead());
+        childChannel.Config().SetAutoRead(false);
+        Assert.False(childChannel.Config().IsAutoRead());
 
         IHttp2HeadersFrame headersFrame = inboundHandler.ReadInbound<IHttp2HeadersFrame>();
         Assert.NotNull(headersFrame);
@@ -1907,7 +1907,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
                 AnyChannelPromise()), Times.Never());
         Assert.False(flushSniffer.CheckFlush());
 
-        childChannel.Config.SetOption(
+        childChannel.Config().SetOption(
                 Http2StreamChannelOption.AUTO_STREAM_FLOW_CONTROL, true);
         Mock.Get(frameWriter).Verify(w => w.WriteWindowUpdateAsync(EqCodecCtx(), 0, 32 * 1024, AnyChannelPromise()),
                 Times.Once());
@@ -1921,10 +1921,10 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
     {
         LastInboundHandler inboundHandler = new LastInboundHandler();
         FlushSniffer flushSniffer = new FlushSniffer();
-        parentChannel.Pipeline.AddFirst(flushSniffer);
+        parentChannel.Pipeline().AddFirst(flushSniffer);
 
         IHttp2StreamChannel childChannel = NewInboundStream(3, false, inboundHandler);
-        Assert.True(childChannel.Config.IsAutoRead());
+        Assert.True(childChannel.Config().IsAutoRead());
         IHttp2HeadersFrame headersFrame = inboundHandler.ReadInbound<IHttp2HeadersFrame>();
         Assert.NotNull(headersFrame);
 
@@ -1933,9 +1933,9 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         // arrives. The frame is still delivered because a read was pending, but its bytes are not returned yet.
         for (int i = 0; i < 2; i++)
         {
-            childChannel.Config.SetAutoRead(false);
-            childChannel.Config.SetAutoRead(true);
-            childChannel.Config.SetAutoRead(false);
+            childChannel.Config().SetAutoRead(false);
+            childChannel.Config().SetAutoRead(true);
+            childChannel.Config().SetAutoRead(false);
             frameInboundWriter.WriteInboundData(childChannel.Stream().Id(), Bb(16 * 1024), 0, false);
             VerifyFramesMultiplexedToCorrectChannel(childChannel, inboundHandler, 1);
         }
@@ -1947,7 +1947,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         // Re-enabling auto-read triggers a read() which returns the consumed bytes to the flow controller. That
         // results in a wire-level WINDOW_UPDATE which must be flushed, otherwise the remote peer may stall forever
         // once its send window is exhausted.
-        childChannel.Config.SetAutoRead(true);
+        childChannel.Config().SetAutoRead(true);
         Mock.Get(frameWriter).Verify(w => w.WriteWindowUpdateAsync(EqCodecCtx(), 0, 32 * 1024, AnyChannelPromise()),
                 Times.Once());
         Mock.Get(frameWriter).Verify(w => w.WriteWindowUpdateAsync(
@@ -1964,7 +1964,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         int streamId = childChannel.Stream().Id();
 
         // Queue two frames while auto-read is disabled. The first is dispatched immediately as a read was pending.
-        childChannel.Config.SetAutoRead(false);
+        childChannel.Config().SetAutoRead(false);
         frameInboundWriter.WriteInboundData(streamId, Bb(1), 0, false);
         AssertDataFrame(inboundHandler, 1, false);
         frameInboundWriter.WriteInboundData(streamId, Bb(2), 0, false);
@@ -1974,8 +1974,8 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         // Stop reading again after the first queued frame, and have a new frame arrive re-entrantly (e.g. because a
         // flush synchronously triggered the remote peer to send more) while the read loop is still completing.
         AtomicBoolean armed = new AtomicBoolean(true);
-        childChannel.Pipeline.AddFirst(new ReentrantDataWritingHandler(armed, frameInboundWriter, streamId));
-        childChannel.Config.SetAutoRead(true);
+        childChannel.Pipeline().AddFirst(new ReentrantDataWritingHandler(armed, frameInboundWriter, streamId));
+        childChannel.Config().SetAutoRead(true);
         AssertDataFrame(inboundHandler, 2, false);
         Assert.Null(inboundHandler.ReadInbound<object>());
 
@@ -2003,7 +2003,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
-            ctx.Channel.Config.SetAutoRead(false);
+            ctx.Channel().Config().SetAutoRead(false);
             ctx.FireChannelRead(msg);
         }
 
@@ -2030,7 +2030,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
                 new DefaultHttp2HeadersFrame(new DefaultHttp2Headers(), true),
                 TestContext.Current.CancellationToken).IsCompletedSuccessfully);
 
-        childChannel.Config.SetAutoRead(false);
+        childChannel.Config().SetAutoRead(false);
         frameInboundWriter.WriteInboundData(streamId, Bb(1), 0, false);
         AssertDataFrame(inboundHandler, 1, false);
         frameInboundWriter.WriteInboundData(streamId, Bb(2), 0, false);
@@ -2039,17 +2039,17 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         // While the read loop completes, stop reading and have the rest of the stream (including END_STREAM)
         // arrive re-entrantly. The last frame gets queued and the stream is closed at the HTTP/2 level.
         AtomicBoolean armed = new AtomicBoolean(true);
-        childChannel.Pipeline.AddFirst(new ReentrantEndStreamWritingHandler(armed, frameInboundWriter, streamId));
-        childChannel.Config.SetAutoRead(true);
+        childChannel.Pipeline().AddFirst(new ReentrantEndStreamWritingHandler(armed, frameInboundWriter, streamId));
+        childChannel.Config().SetAutoRead(true);
         AssertDataFrame(inboundHandler, 2, false);
         AssertDataFrame(inboundHandler, 3, false);
         Assert.Null(inboundHandler.ReadInbound<object>());
 
         // The queued END_STREAM frame must not be dropped by closing the channel early.
-        Assert.True(childChannel.IsActive);
+        Assert.True(childChannel.IsActive());
         childChannel.Read();
         AssertDataFrame(inboundHandler, 4, true);
-        Assert.False(childChannel.IsActive);
+        Assert.False(childChannel.IsActive());
     }
 
     private sealed class ReentrantEndStreamWritingHandler : ChannelInboundHandlerAdapter
@@ -2070,7 +2070,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         {
             if (armed.Set(false))
             {
-                ctx.Channel.Config.SetAutoRead(false);
+                ctx.Channel().Config().SetAutoRead(false);
                 frameInboundWriter.WriteInboundData(streamId, Bb(3), 0, false);
                 frameInboundWriter.WriteInboundData(streamId, Bb(4), 0, true);
             }
@@ -2086,7 +2086,7 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
 
         try
         {
-            Assert.Equal(expectedBytes, frame.Content.ReadableBytes);
+            Assert.Equal(expectedBytes, frame.Content().ReadableBytes());
             Assert.Equal(endStream, frame.IsEndStream());
         }
         finally
@@ -2102,9 +2102,9 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
         LastInboundHandler inboundParentHandler = new LastInboundHandler();
         LastInboundHandler inboundHandler = new LastInboundHandler();
         IHttp2StreamChannel channel = NewInboundStream(3, false, inboundHandler);
-        Assert.True(channel.IsActive);
-        parentChannel.Pipeline.AddLast(inboundParentHandler);
-        parentChannel.Pipeline.FireUserEventTriggered(userEvent);
+        Assert.True(channel.IsActive());
+        parentChannel.Pipeline().AddLast(inboundParentHandler);
+        parentChannel.Pipeline().FireUserEventTriggered(userEvent);
         Assert.Equal(userEvent, inboundHandler.ReadUserEvent<object>());
         Assert.Equal(userEvent, inboundParentHandler.ReadUserEvent<object>());
         Assert.Null(inboundHandler.ReadUserEvent<object>());
@@ -2150,6 +2150,6 @@ public abstract class Http2MultiplexTest<C> : IDisposable where C : Http2FrameCo
     private static Task AddListener(IChannel channel, Task future, Action<Task> listener)
     {
         return future.ContinueWith(listener, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => channel.EventLoop));
+                new EventExecutorTaskScheduler(() => channel.EventLoop()));
     }
 }

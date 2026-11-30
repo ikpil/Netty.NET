@@ -916,10 +916,10 @@ public class HttpPostRequestEncoder : IChunkedInput<IHttpContent>
             if (request is IFullHttpRequest)
             {
                 IFullHttpRequest fullRequest = (IFullHttpRequest) request;
-                ByteBuf chunkContent = chunk.Content;
-                if (fullRequest.Content != chunkContent)
+                ByteBuf chunkContent = chunk.Content();
+                if (fullRequest.Content() != chunkContent)
                 {
-                    fullRequest.Content.Clear().WriteBytes(chunkContent);
+                    fullRequest.Content().Clear().WriteBytes(chunkContent);
                     chunkContent.Release();
                 }
 
@@ -985,7 +985,7 @@ public class HttpPostRequestEncoder : IChunkedInput<IHttpContent>
      */
     private ByteBuf FillByteBuf()
     {
-        int length = currentBuffer.ReadableBytes;
+        int length = currentBuffer.ReadableBytes();
         if (length > HttpPostBodyUtil.chunkSize)
         {
             return currentBuffer.ReadRetainedSlice(HttpPostBodyUtil.chunkSize);
@@ -1034,7 +1034,7 @@ public class HttpPostRequestEncoder : IChunkedInput<IHttpContent>
                 throw new ErrorDataEncoderException(e);
             }
 
-            if (buffer.Capacity == 0)
+            if (buffer.Capacity() == 0)
             {
                 // end for current InterfaceHttpData, need more data
                 currentData = null;
@@ -1051,7 +1051,7 @@ public class HttpPostRequestEncoder : IChunkedInput<IHttpContent>
             currentBuffer = Unpooled.WrappedBuffer(currentBuffer, buffer);
         }
 
-        if (currentBuffer.ReadableBytes < HttpPostBodyUtil.chunkSize)
+        if (currentBuffer.ReadableBytes() < HttpPostBodyUtil.chunkSize)
         {
             currentData = null;
             return null;
@@ -1098,9 +1098,9 @@ public class HttpPostRequestEncoder : IChunkedInput<IHttpContent>
             }
 
             // continue
-            size -= buffer.ReadableBytes + 1;
+            size -= buffer.ReadableBytes() + 1;
 
-            if (currentBuffer.ReadableBytes >= HttpPostBodyUtil.chunkSize)
+            if (currentBuffer.ReadableBytes() >= HttpPostBodyUtil.chunkSize)
             {
                 buffer = FillByteBuf();
                 return new DefaultHttpContent(buffer);
@@ -1120,7 +1120,7 @@ public class HttpPostRequestEncoder : IChunkedInput<IHttpContent>
         // Figure out delimiter
         ByteBuf delimiter = null;
 
-        if (buffer.ReadableBytes < size)
+        if (buffer.ReadableBytes() < size)
         {
             isKey = true;
             currentData = null;
@@ -1128,7 +1128,7 @@ public class HttpPostRequestEncoder : IChunkedInput<IHttpContent>
         }
 
         // End for current InterfaceHttpData, need potentially more data
-        if (buffer.Capacity == 0)
+        if (buffer.Capacity() == 0)
         {
             isKey = true;
             currentData = null;
@@ -1152,7 +1152,7 @@ public class HttpPostRequestEncoder : IChunkedInput<IHttpContent>
                 }
             }
 
-            if (currentBuffer.ReadableBytes >= HttpPostBodyUtil.chunkSize)
+            if (currentBuffer.ReadableBytes() >= HttpPostBodyUtil.chunkSize)
             {
                 buffer = FillByteBuf();
                 return new DefaultHttpContent(buffer);
@@ -1185,7 +1185,7 @@ public class HttpPostRequestEncoder : IChunkedInput<IHttpContent>
             }
         }
 
-        if (currentBuffer.ReadableBytes >= HttpPostBodyUtil.chunkSize)
+        if (currentBuffer.ReadableBytes() >= HttpPostBodyUtil.chunkSize)
         {
             return new DefaultHttpContent(FillByteBuf());
         }
@@ -1216,7 +1216,7 @@ public class HttpPostRequestEncoder : IChunkedInput<IHttpContent>
         else
         {
             IHttpContent nextChunk = NextChunk();
-            globalProgress += nextChunk.Content.ReadableBytes;
+            globalProgress += nextChunk.Content().ReadableBytes();
             return nextChunk;
         }
     }
@@ -1310,7 +1310,7 @@ public class HttpPostRequestEncoder : IChunkedInput<IHttpContent>
 
         if (currentBuffer != null)
         {
-            size -= currentBuffer.ReadableBytes;
+            size -= currentBuffer.ReadableBytes();
         }
 
         return size;
@@ -1505,17 +1505,17 @@ public class HttpPostRequestEncoder : IChunkedInput<IHttpContent>
 
         public IFullHttpRequest Copy()
         {
-            return Replace(Content.Copy());
+            return Replace(Content().Copy());
         }
 
         public IFullHttpRequest Duplicate()
         {
-            return Replace(Content.Duplicate());
+            return Replace(Content().Duplicate());
         }
 
         public IFullHttpRequest RetainedDuplicate()
         {
-            return Replace(Content.RetainedDuplicate());
+            return Replace(Content().RetainedDuplicate());
         }
 
         public IFullHttpRequest Replace(ByteBuf content)
@@ -1550,7 +1550,10 @@ public class HttpPostRequestEncoder : IChunkedInput<IHttpContent>
             return this;
         }
 
-        public ByteBuf Content => content.Content;
+        public ByteBuf Content()
+        {
+            return content.Content();
+        }
 
         public HttpHeaders TrailingHeaders()
         {
@@ -1564,7 +1567,10 @@ public class HttpPostRequestEncoder : IChunkedInput<IHttpContent>
             }
         }
 
-        public int RefCnt => content.RefCnt;
+        public int RefCnt()
+        {
+            return content.RefCnt();
+        }
 
         public bool Release()
         {

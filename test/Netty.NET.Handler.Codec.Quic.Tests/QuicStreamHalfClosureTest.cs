@@ -59,11 +59,11 @@ public class QuicStreamHalfClosureTest : AbstractQuicTest
             IQuicChannel quicChannel = await QuicTestUtils.NewQuicChannelBootstrap(channel)
                     .Handler(clientHandler)
                     .StreamHandler(new ChannelInboundHandlerAdapter())
-                    .RemoteAddress(server.LocalAddress)
+                    .RemoteAddress(server.LocalAddress())
                     .ConnectAsync(cancellationToken);
 
             handler.AssertSequence();
-            await quicChannel.CloseFuture.WaitAsync(cancellationToken);
+            await quicChannel.CloseFuture().WaitAsync(cancellationToken);
 
             serverHandler.AssertState();
             clientHandler.AssertState();
@@ -89,7 +89,7 @@ public class QuicStreamHalfClosureTest : AbstractQuicTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             base.ChannelActive(ctx);
-            IQuicChannel channel = (IQuicChannel) ctx.Channel;
+            IQuicChannel channel = (IQuicChannel) ctx.Channel();
             _ = channel.CreateStreamAsync(type, new WriteAndCloseHandler());
         }
     }
@@ -100,7 +100,7 @@ public class QuicStreamHalfClosureTest : AbstractQuicTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             // Do the write and close the channel
-            IChannel streamChannel = ctx.Channel;
+            IChannel streamChannel = ctx.Channel();
             _ = ctx.WriteAndFlushAsync(Unpooled.Buffer().WriteZero(8))
                     .ContinueWith(_ => streamChannel.CloseAsync(), TaskScheduler.Default);
         }
@@ -119,14 +119,14 @@ public class QuicStreamHalfClosureTest : AbstractQuicTest
         {
             queue.Add(5);
             // Close the QUIC channel as well.
-            ctx.Channel.Parent.CloseAsync();
+            ctx.Channel().Parent().CloseAsync();
         }
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             ReferenceCountUtil.Release(msg);
 
-            if (((IQuicStreamChannel) ctx.Channel).IsInputShutdown)
+            if (((IQuicStreamChannel) ctx.Channel()).IsInputShutdown())
             {
                 queue.Add(1);
             }
@@ -148,7 +148,7 @@ public class QuicStreamHalfClosureTest : AbstractQuicTest
 
         private void AddIsShutdown(IChannelHandlerContext ctx)
         {
-            if (((IQuicStreamChannel) ctx.Channel).IsInputShutdown)
+            if (((IQuicStreamChannel) ctx.Channel()).IsInputShutdown())
             {
                 queue.Add(2);
             }

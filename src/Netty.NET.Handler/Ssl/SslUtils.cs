@@ -458,8 +458,8 @@ internal static class SslUtils
      */
     internal static int GetEncryptedPacketLength(ByteBuf buffer, int offset, bool probeSSLv2)
     {
-        Debug.Assert(offset >= buffer.ReaderIndex);
-        int remaining = buffer.WriterIndex - offset;
+        Debug.Assert(offset >= buffer.ReaderIndex());
+        int remaining = buffer.WriterIndex() - offset;
         if (remaining < SSL_RECORD_HEADER_LENGTH)
         {
             return NOT_ENOUGH_DATA;
@@ -706,9 +706,9 @@ internal static class SslUtils
      */
     internal static void Zeroout(ByteBuf buffer)
     {
-        if (!buffer.IsReadOnly)
+        if (!buffer.IsReadOnly())
         {
-            buffer.SetZero(0, buffer.Capacity);
+            buffer.SetZero(0, buffer.Capacity());
         }
     }
 
@@ -728,9 +728,9 @@ internal static class SslUtils
      */
     internal static ByteBuf ToBase64(IByteBufAllocator allocator, ByteBuf src)
     {
-        ByteBuf dst = Base64.Encode(src, src.ReaderIndex,
-                src.ReadableBytes, true, Base64Dialect.STANDARD, allocator);
-        src.ReaderIndex = src.WriterIndex;
+        ByteBuf dst = Base64.Encode(src, src.ReaderIndex(),
+                src.ReadableBytes(), true, Base64Dialect.STANDARD, allocator);
+        src.ReaderIndex(src.WriterIndex());
         return dst;
     }
 

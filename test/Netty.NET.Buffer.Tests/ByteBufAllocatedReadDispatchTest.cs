@@ -112,9 +112,9 @@ public class ByteBufAllocatedReadDispatchTest
                     Assert.Same(allocator, source.ReadBytes(0).Alloc());
                     Assert.Throws<ArgumentOutOfRangeException>(() => source.ReadBytes(-1));
                     Assert.Throws<ArgumentOutOfRangeException>(() => source.ReadBytes(1));
-                    Assert.Equal(0, source.ReaderIndex);
-                    Assert.Equal(0, source.WriterIndex);
-                    Assert.Equal(1, source.RefCnt);
+                    Assert.Equal(0, source.ReaderIndex());
+                    Assert.Equal(0, source.WriterIndex());
+                    Assert.Equal(1, source.RefCnt());
                     Assert.False(source.Release());
                 }
 
@@ -127,9 +127,9 @@ public class ByteBufAllocatedReadDispatchTest
             Assert.Same(empty, empty.ReadRetainedSlice(0));
             Assert.Same(empty, empty.Copy());
             Assert.Same(empty, empty.Duplicate());
-            var metric = ((IByteBufAllocatorMetricProvider)allocator).Metric;
-            Assert.Equal(0, metric.UsedHeapMemory);
-            Assert.Equal(0, metric.UsedDirectMemory);
+            var metric = ((IByteBufAllocatorMetricProvider)allocator).Metric();
+            Assert.Equal(0, metric.UsedHeapMemory());
+            Assert.Equal(0, metric.UsedDirectMemory());
             Assert.Equal(0, native.ReservedBytes);
         }
         finally
@@ -175,7 +175,7 @@ public class ByteBufAllocatedReadDispatchTest
             owner = new Heap(allocator).WriteBytes(new byte[] { 17, 34, 51, 68 });
         }
 
-        owner.ReaderIndex = 1;
+        owner.ReaderIndex(1);
         var tracker = new Tracker();
         ByteBuf facade = Wrap(owner, tracker, kind);
         ByteBuf result = null;
@@ -192,10 +192,10 @@ public class ByteBufAllocatedReadDispatchTest
             }
 
             Assert.Equal(1, composite ? ((Composite)owner).Calls : ((Heap)owner).Calls);
-            Assert.Equal(1 + (length == 2 ? 2 : 0), owner.ReaderIndex);
-            Assert.Equal(owner.ReaderIndex, facade.ReaderIndex);
-            Assert.Equal(4, owner.WriterIndex);
-            Assert.Equal(1, owner.RefCnt);
+            Assert.Equal(1 + (length == 2 ? 2 : 0), owner.ReaderIndex());
+            Assert.Equal(owner.ReaderIndex(), facade.ReaderIndex());
+            Assert.Equal(4, owner.WriterIndex());
+            Assert.Equal(1, owner.RefCnt());
             Assert.Equal(kind is 2 or 7 ? 1 : 0, tracker.Records);
 
             if (length == 0)
@@ -206,16 +206,16 @@ public class ByteBufAllocatedReadDispatchTest
             if (length == 2)
             {
                 Assert.Same(allocator, result.Alloc());
-                Assert.Equal(preferDirect, result.IsDirect);
-                Assert.Equal(2, result.Capacity);
-                Assert.Equal(composite ? int.MaxValue : 16, result.MaxCapacity);
+                Assert.Equal(preferDirect, result.IsDirect());
+                Assert.Equal(2, result.Capacity());
+                Assert.Equal(composite ? int.MaxValue : 16, result.MaxCapacity());
                 Assert.Equal(new byte[] { 34, 51 }, result.ReadableSequence.ToArray());
                 result.SetByte(0, 99);
                 Assert.Equal(34, owner.GetByte(1));
             }
 
             Assert.True(kind is 3 or 4 ? owner.Release() : facade.Release());
-            Assert.Equal(0, owner.RefCnt);
+            Assert.Equal(0, owner.RefCnt());
             Assert.Equal(kind is 1 or 2 or 6 or 7 ? 1 : 0, tracker.Closes);
 
             if (length == 2)
@@ -225,8 +225,8 @@ public class ByteBufAllocatedReadDispatchTest
                 result = null;
             }
 
-            Assert.Equal(0, allocator.Metric.UsedHeapMemory);
-            Assert.Equal(0, allocator.Metric.UsedDirectMemory);
+            Assert.Equal(0, allocator.Metric().UsedHeapMemory());
+            Assert.Equal(0, allocator.Metric().UsedDirectMemory());
             Assert.Equal(0, native.ReservedBytes);
         }
         finally
@@ -236,7 +236,7 @@ public class ByteBufAllocatedReadDispatchTest
                 result.Release();
             }
 
-            if (owner.RefCnt > 0)
+            if (owner.RefCnt() > 0)
             {
                 owner.Release();
             }

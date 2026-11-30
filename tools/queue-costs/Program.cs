@@ -346,7 +346,7 @@ internal sealed class IndexedHeap : IQueue
 {
     readonly DefaultPriorityQueue<Entry> queue = new(
         Comparer<Entry>.Create((a, b) => PriorityComparer.Instance.Compare(a.Priority, b.Priority)), 0);
-    public int Count => queue.Count;
+    public int Count => queue.Size();
     public void Add(Entry entry)
     {
         queue.Offer(entry);

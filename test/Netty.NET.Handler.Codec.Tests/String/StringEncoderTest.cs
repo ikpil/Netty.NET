@@ -31,7 +31,7 @@ public class StringEncoderTest
         Assert.True(channel.WriteOutbound(msg));
         Assert.True(channel.Finish());
         ByteBuf buf = channel.ReadOutbound<ByteBuf>();
-        byte[] data = new byte[buf.ReadableBytes];
+        byte[] data = new byte[buf.ReadableBytes()];
         buf.ReadBytes(data);
         Assert.Equal(Encoding.UTF8.GetBytes(msg), data);
         Assert.Null(channel.ReadOutbound());

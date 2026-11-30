@@ -97,7 +97,7 @@ public sealed class SmtpRequestEncoder : MessageToMessageEncoder<object>
                 throw new InvalidOperationException("No SmtpContent expected");
             }
 
-            ByteBuf content = ((ISmtpContent) msg).Content;
+            ByteBuf content = ((ISmtpContent) msg).Content();
             @out.Add(content.Retain());
 
             if (msg is ILastSmtpContent)

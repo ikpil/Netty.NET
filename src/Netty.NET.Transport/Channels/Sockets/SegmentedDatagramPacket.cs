@@ -25,6 +25,8 @@ namespace Netty.NET.Transport.Channels.Sockets;
  */
 public sealed class SegmentedDatagramPacket : DatagramPacket
 {
+    private readonly int _segmentSize;
+
     /**
      * Create a new instance.
      *
@@ -49,7 +51,7 @@ public sealed class SegmentedDatagramPacket : DatagramPacket
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(segmentSize);
 
-        SegmentSize = segmentSize;
+        _segmentSize = segmentSize;
     }
 
     /**
@@ -57,7 +59,10 @@ public sealed class SegmentedDatagramPacket : DatagramPacket
      *
      * @return size of segments.
      */
-    public int SegmentSize { get; }
+    public int SegmentSize()
+    {
+        return _segmentSize;
+    }
 
     public override SegmentedDatagramPacket Copy()
     {
@@ -76,6 +81,6 @@ public sealed class SegmentedDatagramPacket : DatagramPacket
 
     public override SegmentedDatagramPacket Replace(ByteBuf content)
     {
-        return new(content, SegmentSize, Recipient, Sender);
+        return new(content, SegmentSize(), Recipient(), Sender());
     }
 }

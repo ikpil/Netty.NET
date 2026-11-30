@@ -127,7 +127,7 @@ public class ByteBufWritableKernelTest
         var native = new NativeMemoryAllocator();
         var calls = new Calls(reject);
         ByteBuf buffer = Create(direct, calls, scenario, native);
-        int capacity = buffer.Capacity, writer = buffer.WriterIndex;
+        int capacity = buffer.Capacity(), writer = buffer.WriterIndex();
         byte[] before = buffer.AsReadOnlySpan(0, capacity).ToArray(), wire = WireBytes(operation);
 
         try
@@ -142,9 +142,9 @@ public class ByteBufWritableKernelTest
             }
 
             Assert.Equal(0, calls.Count);
-            Assert.Equal(scenario == 1 ? 64 : capacity, buffer.Capacity);
-            Assert.Equal(1, buffer.ReaderIndex);
-            Assert.Equal(scenario == 2 ? writer : writer + wire.Length, buffer.WriterIndex);
+            Assert.Equal(scenario == 1 ? 64 : capacity, buffer.Capacity());
+            Assert.Equal(1, buffer.ReaderIndex());
+            Assert.Equal(scenario == 2 ? writer : writer + wire.Length, buffer.WriterIndex());
             byte[] expectedPrefix = (byte[])before.Clone();
 
             if (scenario != 2)
@@ -154,10 +154,10 @@ public class ByteBufWritableKernelTest
             }
 
             Assert.Equal(expectedPrefix, buffer.AsReadOnlySpan(0, capacity).ToArray());
-            buffer.SetIndex(0, buffer.Capacity).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(1, buffer.ReaderIndex);
-            Assert.Equal(writer, buffer.WriterIndex);
-            Assert.Equal(1, buffer.RefCnt);
+            buffer.SetIndex(0, buffer.Capacity()).ResetReaderIndex().ResetWriterIndex();
+            Assert.Equal(1, buffer.ReaderIndex());
+            Assert.Equal(writer, buffer.WriterIndex());
+            Assert.Equal(1, buffer.RefCnt());
         }
         finally
         {
@@ -187,7 +187,7 @@ public class ByteBufWritableKernelTest
         var native = new NativeMemoryAllocator();
         var calls = new Calls(reject);
         ByteBuf buffer = Create(direct, calls, scenario, native);
-        int capacity = buffer.Capacity, writer = buffer.WriterIndex;
+        int capacity = buffer.Capacity(), writer = buffer.WriterIndex();
         byte[] before = buffer.AsReadOnlySpan(0, capacity).ToArray();
 
         try
@@ -206,14 +206,14 @@ public class ByteBufWritableKernelTest
             }
 
             Assert.Equal(1, calls.Count);
-            Assert.Equal(!reject && scenario == 1 ? 64 : capacity, buffer.Capacity);
+            Assert.Equal(!reject && scenario == 1 ? 64 : capacity, buffer.Capacity());
             Assert.Equal(before, buffer.AsReadOnlySpan(0, capacity).ToArray());
-            Assert.Equal(1, buffer.ReaderIndex);
-            Assert.Equal(writer, buffer.WriterIndex);
-            buffer.SetIndex(0, buffer.Capacity).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(1, buffer.ReaderIndex);
-            Assert.Equal(writer, buffer.WriterIndex);
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(1, buffer.ReaderIndex());
+            Assert.Equal(writer, buffer.WriterIndex());
+            buffer.SetIndex(0, buffer.Capacity()).ResetReaderIndex().ResetWriterIndex();
+            Assert.Equal(1, buffer.ReaderIndex());
+            Assert.Equal(writer, buffer.WriterIndex());
+            Assert.Equal(1, buffer.RefCnt());
         }
         finally
         {
@@ -238,10 +238,10 @@ public class ByteBufWritableKernelTest
 
         try
         {
-            buffer.WriterIndex = buffer.Capacity;
+            buffer.WriterIndex(buffer.Capacity());
             buffer.EnsureWritable(8, force);
-            Assert.True(buffer.Capacity >= 16);
-            Assert.Equal(8, buffer.WriterIndex);
+            Assert.True(buffer.Capacity() >= 16);
+            Assert.Equal(8, buffer.WriterIndex());
         }
         finally
         {
@@ -261,10 +261,10 @@ public class ByteBufWritableKernelTest
 
         try
         {
-            buffer.WriterIndex = buffer.Capacity;
+            buffer.WriterIndex(buffer.Capacity());
             Assert.Equal(1, buffer.AsReadOnly().EnsureWritable(8, force));
-            Assert.Equal(8, buffer.Capacity);
-            Assert.Equal(8, buffer.WriterIndex);
+            Assert.Equal(8, buffer.Capacity());
+            Assert.Equal(8, buffer.WriterIndex());
         }
         finally
         {
@@ -295,14 +295,14 @@ public class ByteBufWritableKernelTest
     {
         var native = new NativeMemoryAllocator();
         ByteBuf buffer = NewBuffer(direct, 4096, native);
-        buffer.WriterIndex = buffer.ReaderIndex;
+        buffer.WriterIndex(buffer.ReaderIndex());
         buffer.WriteByte(1);
 
         try
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.EnsureWritable(int.MaxValue));
-            Assert.Equal(4096, buffer.Capacity);
-            Assert.Equal(1, buffer.WriterIndex);
+            Assert.Equal(4096, buffer.Capacity());
+            Assert.Equal(1, buffer.WriterIndex());
         }
         finally
         {

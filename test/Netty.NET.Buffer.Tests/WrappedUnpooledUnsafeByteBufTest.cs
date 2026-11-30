@@ -37,7 +37,7 @@ public class WrappedUnpooledUnsafeByteBufTest : AbstractSingleRegionByteBufTest
     public void TestIsContiguous()
     {
         ByteBuf buf = NewBuffer(4);
-        Assert.True(buf.IsContiguous);
+        Assert.True(buf.IsContiguous());
         buf.Release();
     }
 

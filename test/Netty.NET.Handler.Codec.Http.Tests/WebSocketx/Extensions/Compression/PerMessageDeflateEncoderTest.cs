@@ -53,13 +53,13 @@ public class PerMessageDeflateEncoderTest
 
         // test
         Assert.NotNull(compressedFrame);
-        Assert.NotNull(compressedFrame.Content);
+        Assert.NotNull(compressedFrame.Content());
         Assert.Equal(IWebSocketExtension.RSV1 | IWebSocketExtension.RSV3, compressedFrame.Rsv());
 
-        Assert.True(decoderChannel.WriteInbound(compressedFrame.Content));
+        Assert.True(decoderChannel.WriteInbound(compressedFrame.Content()));
         Assert.True(decoderChannel.WriteInbound(DeflateDecoder.FRAME_TAIL.Duplicate()));
         ByteBuf uncompressedPayload = decoderChannel.ReadInbound<ByteBuf>();
-        Assert.Equal(300, uncompressedPayload.ReadableBytes);
+        Assert.Equal(300, uncompressedPayload.ReadableBytes());
 
         byte[] finalPayload = new byte[300];
         uncompressedPayload.ReadBytes(finalPayload);
@@ -86,12 +86,12 @@ public class PerMessageDeflateEncoderTest
 
         // test
         Assert.NotNull(newFrame);
-        Assert.NotNull(newFrame.Content);
+        Assert.NotNull(newFrame.Content());
         Assert.Equal(IWebSocketExtension.RSV3 | IWebSocketExtension.RSV1, newFrame.Rsv());
-        Assert.Equal(300, newFrame.Content.ReadableBytes);
+        Assert.Equal(300, newFrame.Content().ReadableBytes());
 
         byte[] finalPayload = new byte[300];
-        newFrame.Content.ReadBytes(finalPayload);
+        newFrame.Content().ReadBytes(finalPayload);
         Assert.Equal(finalPayload, payload);
         newFrame.Release();
     }
@@ -142,21 +142,21 @@ public class PerMessageDeflateEncoderTest
         Assert.False(compressedFrame2.IsFinalFragment());
         Assert.True(compressedFrame3.IsFinalFragment());
 
-        Assert.True(decoderChannel.WriteInbound(compressedFrame1.Content));
+        Assert.True(decoderChannel.WriteInbound(compressedFrame1.Content()));
         ByteBuf uncompressedPayload1 = decoderChannel.ReadInbound<ByteBuf>();
         byte[] finalPayload1 = new byte[100];
         uncompressedPayload1.ReadBytes(finalPayload1);
         Assert.Equal(finalPayload1, payload1);
         uncompressedPayload1.Release();
 
-        Assert.True(decoderChannel.WriteInbound(compressedFrame2.Content));
+        Assert.True(decoderChannel.WriteInbound(compressedFrame2.Content()));
         ByteBuf uncompressedPayload2 = decoderChannel.ReadInbound<ByteBuf>();
         byte[] finalPayload2 = new byte[100];
         uncompressedPayload2.ReadBytes(finalPayload2);
         Assert.Equal(finalPayload2, payload2);
         uncompressedPayload2.Release();
 
-        Assert.True(decoderChannel.WriteInbound(compressedFrame3.Content));
+        Assert.True(decoderChannel.WriteInbound(compressedFrame3.Content()));
         Assert.True(decoderChannel.WriteInbound(DeflateDecoder.FRAME_TAIL.Duplicate()));
         ByteBuf uncompressedPayload3 = decoderChannel.ReadInbound<ByteBuf>();
         byte[] finalPayload3 = new byte[100];
@@ -179,7 +179,7 @@ public class PerMessageDeflateEncoderTest
         WebSocketFrame outboundFrame = encoderChannel.ReadOutbound<WebSocketFrame>();
 
         Assert.Equal(0, outboundFrame.Rsv());
-        Assert.Equal(payload, ByteBufUtil.GetBytes(outboundFrame.Content));
+        Assert.Equal(payload, ByteBufUtil.GetBytes(outboundFrame.Content()));
         Assert.True(outboundFrame.Release());
 
         Assert.False(encoderChannel.Finish());
@@ -190,7 +190,7 @@ public class PerMessageDeflateEncoderTest
         public bool MustSkip(WebSocketFrame frame)
         {
             return  (frame is TextWebSocketFrame || frame is BinaryWebSocketFrame)
-                && frame.Content.ReadableBytes < 100;
+                && frame.Content().ReadableBytes() < 100;
         }
     }
 
@@ -217,7 +217,7 @@ public class PerMessageDeflateEncoderTest
 
         //compression skipped for textFrame
         Assert.Equal(0, outboundTextFrame.Rsv());
-        Assert.Equal(textPayload, outboundTextFrame.Content.ToString(Encoding.UTF8));
+        Assert.Equal(textPayload, outboundTextFrame.Content().ToString(Encoding.UTF8));
         Assert.True(outboundTextFrame.Release());
 
         WebSocketFrame outboundBinaryFrame = encoderChannel.ReadOutbound<WebSocketFrame>();
@@ -225,7 +225,7 @@ public class PerMessageDeflateEncoderTest
         //compression not skipped for binaryFrame
         Assert.Equal(IWebSocketExtension.RSV1, outboundBinaryFrame.Rsv());
 
-        Assert.True(decoderChannel.WriteInbound(outboundBinaryFrame.Content.Retain()));
+        Assert.True(decoderChannel.WriteInbound(outboundBinaryFrame.Content().Retain()));
         ByteBuf uncompressedBinaryPayload = decoderChannel.ReadInbound<ByteBuf>();
 
         Assert.Equal(binaryPayload, ByteBufUtil.GetBytes(uncompressedBinaryPayload));
@@ -241,7 +241,7 @@ public class PerMessageDeflateEncoderTest
     {
         public bool MustSkip(WebSocketFrame frame)
         {
-            return frame.Content.ReadableBytes < 100;
+            return frame.Content().ReadableBytes() < 100;
         }
     }
 
@@ -267,7 +267,7 @@ public class PerMessageDeflateEncoderTest
         BinaryWebSocketFrame outboundFirstPart = encoderChannel.ReadOutbound<BinaryWebSocketFrame>();
         //first part is compressed
         Assert.Equal(IWebSocketExtension.RSV1, outboundFirstPart.Rsv());
-        Assert.False(firstPayload.SequenceEqual(ByteBufUtil.GetBytes(outboundFirstPart.Content)));
+        Assert.False(firstPayload.SequenceEqual(ByteBufUtil.GetBytes(outboundFirstPart.Content())));
         Assert.True(outboundFirstPart.Release());
 
         //final part throwing exception
@@ -296,7 +296,7 @@ public class PerMessageDeflateEncoderTest
         TextWebSocketFrame emptyDeflateFrame = encoderChannel.ReadOutbound<TextWebSocketFrame>();
 
         Assert.Equal(IWebSocketExtension.RSV1, emptyDeflateFrame.Rsv());
-        Assert.True(ByteBufUtil.Equals(EMPTY_DEFLATE_BLOCK, emptyDeflateFrame.Content));
+        Assert.True(ByteBufUtil.Equals(EMPTY_DEFLATE_BLOCK, emptyDeflateFrame.Content()));
         // Unreleasable buffer
         Assert.False(emptyDeflateFrame.Release());
 
@@ -315,7 +315,7 @@ public class PerMessageDeflateEncoderTest
             {
                 Assert.False(frame.IsFinalFragment());
                 Assert.Equal(IWebSocketExtension.RSV1, frame.Rsv());
-                Assert.False(frame.Content.IsReadable());
+                Assert.False(frame.Content().IsReadable());
             }
             finally
             {
@@ -343,7 +343,7 @@ public class PerMessageDeflateEncoderTest
             {
                 Assert.False(frame.IsFinalFragment());
                 Assert.Equal(0, frame.Rsv());
-                Assert.False(frame.Content.IsReadable());
+                Assert.False(frame.Content().IsReadable());
             }
             finally
             {
@@ -369,7 +369,7 @@ public class PerMessageDeflateEncoderTest
         // so the second message must decompress on its own.
         EmbeddedChannel decoderChannel = new EmbeddedChannel(
                 ZlibCodecFactory.NewZlibDecoder(ZlibWrapper.NONE, 0));
-        decoderChannel.WriteInbound(frames[2].Content);
+        decoderChannel.WriteInbound(frames[2].Content());
         decoderChannel.WriteInbound(DeflateDecoder.FRAME_TAIL.Duplicate());
         ByteBuf uncompressed = decoderChannel.ReadInbound<ByteBuf>();
         Assert.Equal(text, uncompressed.ToString(Encoding.UTF8));
@@ -402,7 +402,7 @@ public class PerMessageDeflateEncoderTest
                     break;
                 }
 
-                messages.Append(decoded.Content.ToString(Encoding.UTF8));
+                messages.Append(decoded.Content().ToString(Encoding.UTF8));
 
                 if (decoded.IsFinalFragment())
                 {
@@ -438,7 +438,7 @@ public class PerMessageDeflateEncoderTest
             Assert.NotNull(frames[i]);
         }
 
-        Assert.True(ByteBufUtil.Equals(EMPTY_DEFLATE_BLOCK, frames[1].Content));
+        Assert.True(ByteBufUtil.Equals(EMPTY_DEFLATE_BLOCK, frames[1].Content()));
         return frames;
     }
 }

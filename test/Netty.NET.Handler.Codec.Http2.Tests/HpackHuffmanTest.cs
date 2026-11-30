@@ -177,7 +177,7 @@ public class HpackHuffmanTest
         try
         {
             encoder.Encode(buffer, new StringCharSequence(toBeEncoded));
-            bytes = new byte[buffer.ReadableBytes];
+            bytes = new byte[buffer.ReadableBytes()];
             buffer.ReadBytes(bytes);
         }
         finally
@@ -231,7 +231,7 @@ public class HpackHuffmanTest
         try
         {
             encoder.Encode(buffer, new AsciiString(buf, false));
-            byte[] bytes = new byte[buffer.ReadableBytes];
+            byte[] bytes = new byte[buffer.ReadableBytes()];
             buffer.ReadBytes(bytes);
 
             byte[] actualBytes = Decode(bytes);
@@ -250,7 +250,7 @@ public class HpackHuffmanTest
 
         try
         {
-            AsciiString decoded = new HpackHuffmanDecoder().Decode(buffer, buffer.ReadableBytes);
+            AsciiString decoded = new HpackHuffmanDecoder().Decode(buffer, buffer.ReadableBytes());
             Assert.False(buffer.IsReadable());
 
             return decoded.ToByteArray();

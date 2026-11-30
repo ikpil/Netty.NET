@@ -121,12 +121,12 @@ public class WebSocketClientExtensionHandler : ChannelDuplexHandler
                     {
                         WebSocketExtensionDecoder decoder = validExtension.NewExtensionDecoder();
                         WebSocketExtensionEncoder encoder = validExtension.NewExtensionEncoder();
-                        ctx.Pipeline.AddAfter(ctx.Name, decoder.GetType().FullName, decoder);
-                        ctx.Pipeline.AddAfter(ctx.Name, encoder.GetType().FullName, encoder);
+                        ctx.Pipeline().AddAfter(ctx.Name(), decoder.GetType().FullName, decoder);
+                        ctx.Pipeline().AddAfter(ctx.Name(), encoder.GetType().FullName, encoder);
                     }
                 }
 
-                ctx.Pipeline.Remove(ctx.Name);
+                ctx.Pipeline().Remove(ctx.Name());
             }
         }
 

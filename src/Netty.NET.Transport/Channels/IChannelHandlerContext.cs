@@ -87,36 +87,36 @@ public interface IChannelHandlerContext : IAttributeMap, IChannelInboundInvoker,
     /**
      * Return the {@link Channel} which is bound to the {@link ChannelHandlerContext}.
      */
-    IChannel Channel { get; }
+    IChannel Channel();
 
     /**
      * Returns the {@link EventExecutor} which is used to execute an arbitrary task.
      */
-    IEventExecutor Executor { get; }
+    IEventExecutor Executor();
 
     /**
      * The unique name of the {@link ChannelHandlerContext}.The name was used when then {@link ChannelHandler}
      * was added to the {@link ChannelPipeline}. This name can also be used to access the registered
      * {@link ChannelHandler} from the {@link ChannelPipeline}.
      */
-    string Name { get; }
+    string Name();
 
     /**
      * The {@link ChannelHandler} that is bound this {@link ChannelHandlerContext}.
      */
-    IChannelHandler Handler { get; }
+    IChannelHandler Handler();
 
     /**
      * Return {@code true} if the {@link ChannelHandler} which belongs to this context was removed
      * from the {@link ChannelPipeline}. Note that this method is only meant to be called from with in the
      * {@link EventLoop}.
      */
-    bool IsRemoved { get; }
+    bool IsRemoved();
 
     /**
      * Return the assigned {@link ChannelPipeline}
      */
-    IChannelPipeline Pipeline { get; }
+    IChannelPipeline Pipeline();
 
     /**
      * Return the assigned {@link ByteBufAllocator} which will be used to allocate {@link ByteBuf}s.

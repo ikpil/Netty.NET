@@ -78,7 +78,7 @@ public class SslHandlerTest
             Exception writeCause = failureRef.Get();
             Assert.NotNull(writeCause);
             Assert.IsAssignableFrom<AuthenticationException>(writeCause);
-            Exception cause = CauseOf(handler.HandshakeTask);
+            Exception cause = CauseOf(handler.HandshakeTask());
             Assert.NotNull(cause);
             Assert.IsAssignableFrom<AuthenticationException>(cause);
         }
@@ -202,7 +202,10 @@ public class SslHandlerTest
     {
         private readonly AtomicBoolean inActive = inActive;
 
-        public override bool IsActive => !inActive.Get() && base.IsActive;
+        public override bool IsActive()
+        {
+            return !inActive.Get() && base.IsActive();
+        }
     }
 
 #pragma warning disable xUnit1069 // The helpers wait with TestContext.Current.CancellationToken themselves.
@@ -253,14 +256,14 @@ public class SslHandlerTest
 
         try
         {
-            while (!handler.HandshakeTask.IsCompleted)
+            while (!handler.HandshakeTask().IsCompleted)
             {
                 await Task.Delay(10, TestContext.Current.CancellationToken);
                 // We need to run all pending tasks as the handshake timeout is scheduled on the EventLoop.
                 ch.RunPendingTasks();
             }
 
-            await handler.HandshakeTask;
+            await handler.HandshakeTask();
         }
         finally
         {
@@ -276,23 +279,23 @@ public class SslHandlerTest
         AtomicReference<Exception> handshakeRef = new AtomicReference<Exception>();
         AtomicReference<Exception> closeRef = new AtomicReference<Exception>();
         EmbeddedChannel ch = new EmbeddedChannel(handler, new CompletionCauseHandler(handshakeRef, closeRef));
-        Assert.False(handler.HandshakeTask.IsCompleted);
-        Assert.False(handler.SslCloseTask.IsCompleted);
+        Assert.False(handler.HandshakeTask().IsCompleted);
+        Assert.False(handler.SslCloseTask().IsCompleted);
 
-        ch.Pipeline.Remove(handler);
+        ch.Pipeline().Remove(handler);
 
         try
         {
-            while (!handler.HandshakeTask.IsCompleted || handshakeRef.Get() == null
-                    || !handler.SslCloseTask.IsCompleted || closeRef.Get() == null)
+            while (!handler.HandshakeTask().IsCompleted || handshakeRef.Get() == null
+                    || !handler.SslCloseTask().IsCompleted || closeRef.Get() == null)
             {
                 await Task.Delay(10, TestContext.Current.CancellationToken);
                 // Continue running all pending tasks until we notified for everything.
                 ch.RunPendingTasks();
             }
 
-            Assert.Same(CauseOf(handler.HandshakeTask), handshakeRef.Get());
-            Assert.Same(CauseOf(handler.SslCloseTask), closeRef.Get());
+            Assert.Same(CauseOf(handler.HandshakeTask()), handshakeRef.Get());
+            Assert.Same(CauseOf(handler.SslCloseTask()), closeRef.Get());
         }
         finally
         {
@@ -360,7 +363,7 @@ public class SslHandlerTest
 
         Exception e = await Assert.ThrowsAnyAsync<Exception>(() => ch.WriteAsync(referenceCounted, TestContext.Current.CancellationToken));
         Assert.IsAssignableFrom<UnsupportedMessageTypeException>(e);
-        Assert.Equal(0, referenceCounted.RefCnt);
+        Assert.Equal(0, referenceCounted.RefCnt());
         Assert.True(ch.FinishAndReleaseAll());
     }
 
@@ -423,8 +426,8 @@ public class SslHandlerTest
                     new SslHandler(engine),
                     new DropChannelActiveHandler(dropChannelActive)
             );
-            ch.Config.SetAutoRead(false);
-            Assert.False(ch.Config.IsAutoRead());
+            ch.Config().SetAutoRead(false);
+            Assert.False(ch.Config().IsAutoRead());
 
             ch.Register();
 
@@ -493,7 +496,7 @@ public class SslHandlerTest
                     .ChildHandler(NewHandler(SslContextBuilder.ForServer(ssc.Certificate(), ssc.PrivateKey()).Build(),
                             serverPromise));
             sc = await serverBootstrap.BindAsync(new IPEndPoint(IPAddress.Any, 0), TestContext.Current.CancellationToken);
-            cc = await bootstrap.ConnectAsync(ConnectAddress(sc.LocalAddress), TestContext.Current.CancellationToken);
+            cc = await bootstrap.ConnectAsync(ConnectAddress(sc.LocalAddress()), TestContext.Current.CancellationToken);
 
             await serverPromise.Task;
             await clientPromise.Task;
@@ -534,16 +537,16 @@ public class SslHandlerTest
         {
             SslHandler sslHandler = sslCtx.NewHandler(ch.Alloc());
             sslHandler.SetHandshakeTimeoutMillis(1000);
-            ch.Pipeline.AddFirst(sslHandler);
-            AddListener(sslHandler.HandshakeTask, ch.EventLoop, future =>
+            ch.Pipeline().AddFirst(sslHandler);
+            AddListener(sslHandler.HandshakeTask(), ch.EventLoop(), future =>
             {
-                ch.Pipeline.Remove(sslHandler);
+                ch.Pipeline().Remove(sslHandler);
 
                 // Schedule the close so removal has time to propagate exception if any.
-                ch.EventLoop.Execute(() => _ = ch.CloseAsync());
+                ch.EventLoop().Execute(() => _ = ch.CloseAsync());
             });
 
-            ch.Pipeline.AddLast(new RemovalHandler(sslCtx, promise));
+            ch.Pipeline().AddLast(new RemovalHandler(sslCtx, promise));
         }
     }
 
@@ -594,8 +597,8 @@ public class SslHandlerTest
 
         Assert.False(ch.FinishAndReleaseAll());
 
-        Assert.IsAssignableFrom<ClosedChannelException>(CauseOf(handler.HandshakeTask));
-        Assert.IsAssignableFrom<ClosedChannelException>(CauseOf(handler.SslCloseTask));
+        Assert.IsAssignableFrom<ClosedChannelException>(CauseOf(handler.HandshakeTask()));
+        Assert.IsAssignableFrom<ClosedChannelException>(CauseOf(handler.SslCloseTask()));
     }
 
     [Fact(Timeout = 5000)]
@@ -662,7 +665,7 @@ public class SslHandlerTest
 
             serverChannel = await sb.BindAsync(new LocalAddress(typeof(SslHandlerTest)),
                     TestContext.Current.CancellationToken);
-            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress, TestContext.Current.CancellationToken);
+            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress(), TestContext.Current.CancellationToken);
             latch.Wait(TestContext.Current.CancellationToken);
 
             SslCompletionEvent evt = (SslCompletionEvent) events.Take(TestContext.Current.CancellationToken);
@@ -718,9 +721,9 @@ public class SslHandlerTest
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast(sslServerCtx.NewHandler(ch.Alloc()));
-            ch.Pipeline.AddLast(new FailBeforeWriteServerHandler(events, latch, latch2));
-            ch.Pipeline.AddLast(new SilenceExceptionHandler()
+            ch.Pipeline().AddLast(sslServerCtx.NewHandler(ch.Alloc()));
+            ch.Pipeline().AddLast(new FailBeforeWriteServerHandler(events, latch, latch2));
+            ch.Pipeline().AddLast(new SilenceExceptionHandler()
                     .RootCauseInstanceOf(typeof(NotSslRecordException)));
         }
     }
@@ -746,13 +749,13 @@ public class SslHandlerTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             ByteBuf buf = ctx.Alloc().Buffer(10);
-            buf.WriteZero(buf.Capacity);
+            buf.WriteZero(buf.Capacity());
             _ = ctx.WriteAndFlushAsync(buf).ContinueWith(future =>
             {
                 events.Add(future);
                 CountDown(latch);
             }, CancellationToken.None, TaskContinuationOptions.None,
-                    new EventExecutorTaskScheduler(() => ctx.Executor));
+                    new EventExecutorTaskScheduler(() => ctx.Executor()));
         }
 
         public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
@@ -770,7 +773,7 @@ public class SslHandlerTest
     {
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddFirst(new PlainWriteOnActiveHandler());
+            ch.Pipeline().AddFirst(new PlainWriteOnActiveHandler());
         }
     }
 
@@ -779,7 +782,7 @@ public class SslHandlerTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             ByteBuf buf = ctx.Alloc().Buffer(1000);
-            buf.WriteZero(buf.Capacity);
+            buf.WriteZero(buf.Capacity());
             _ = ctx.WriteAndFlushAsync(buf);
         }
     }
@@ -812,7 +815,7 @@ public class SslHandlerTest
                     .Group(group)
                     .Channel<NioSocketChannel>()
                     .Handler(new SslOnlyInitializer(sslClientCtx))
-                    .ConnectAsync(ConnectAddress(sc.LocalAddress), TestContext.Current.CancellationToken);
+                    .ConnectAsync(ConnectAddress(sc.LocalAddress()), TestContext.Current.CancellationToken);
 
             // We first write a ReadOnlyBuffer because SslHandler will attempt to take the first buffer and append to it
             // until there is no room, or the aggregation size threshold is exceeded. We want to verify that we don't
@@ -821,7 +824,7 @@ public class SslHandlerTest
             firstBuffer.WriteByte(0);
             firstBuffer = firstBuffer.AsReadOnly();
             ByteBuf secondBuffer = Unpooled.Buffer(10);
-            secondBuffer.WriteZero(secondBuffer.Capacity);
+            secondBuffer.WriteZero(secondBuffer.Capacity());
             _ = cc.WriteAsync(firstBuffer, TestContext.Current.CancellationToken);
             await cc.WriteAndFlushAsync(secondBuffer, TestContext.Current.CancellationToken);
             CountDown(serverReceiveLatch);
@@ -861,8 +864,8 @@ public class SslHandlerTest
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast(sslServerCtx.NewHandler(ch.Alloc()));
-            ch.Pipeline.AddLast(new ReadBytesCounter(expectedBytes, serverReceiveLatch));
+            ch.Pipeline().AddLast(sslServerCtx.NewHandler(ch.Alloc()));
+            ch.Pipeline().AddLast(new ReadBytesCounter(expectedBytes, serverReceiveLatch));
         }
     }
 
@@ -880,7 +883,7 @@ public class SslHandlerTest
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)
         {
-            readBytes += msg.ReadableBytes;
+            readBytes += msg.ReadableBytes();
             if (readBytes >= expectedBytes)
             {
                 CountDown(serverReceiveLatch);
@@ -899,7 +902,7 @@ public class SslHandlerTest
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast(sslCtx.NewHandler(ch.Alloc()));
+            ch.Pipeline().AddLast(sslCtx.NewHandler(ch.Alloc()));
         }
     }
 
@@ -935,13 +938,13 @@ public class SslHandlerTest
                     .Group(group)
                     .Channel<LocalChannel>()
                     .Handler(new CloseOnFailureClientInitializer(sslClientCtx, sslHandlerRef));
-            cc = await b.ConnectAsync(sc.LocalAddress, TestContext.Current.CancellationToken);
+            cc = await b.ConnectAsync(sc.LocalAddress(), TestContext.Current.CancellationToken);
             SslHandler handler = sslHandlerRef.Get();
-            await ((Task) handler.HandshakeTask).ConfigureAwait(
+            await ((Task) handler.HandshakeTask()).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            Assert.False(handler.HandshakeTask.IsCompletedSuccessfully);
+            Assert.False(handler.HandshakeTask().IsCompletedSuccessfully);
 
-            await cc.CloseFuture;
+            await cc.CloseFuture();
         }
         finally
         {
@@ -973,8 +976,8 @@ public class SslHandlerTest
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast(sslServerCtx.NewHandler(ch.Alloc()));
-            ch.Pipeline.AddLast(new SilenceExceptionHandler()
+            ch.Pipeline().AddLast(sslServerCtx.NewHandler(ch.Alloc()));
+            ch.Pipeline().AddLast(new SilenceExceptionHandler()
                     .RootCauseInstanceOf(typeof(AuthenticationException)));
         }
     }
@@ -998,8 +1001,8 @@ public class SslHandlerTest
             // pipeline.get(...) may return null if the pipeline was teared down by the time we call it.
             // This will happen if the channel was closed in the meantime.
             sslHandlerRef.Set(handler);
-            ch.Pipeline.AddLast(handler);
-            ch.Pipeline.AddLast(new SilenceExceptionHandler()
+            ch.Pipeline().AddLast(handler);
+            ch.Pipeline().AddLast(new SilenceExceptionHandler()
                     .RootCauseInstanceOf(typeof(CryptographicException)));
         }
     }
@@ -1038,7 +1041,7 @@ public class SslHandlerTest
                     .Group(group)
                     .Channel<NioSocketChannel>()
                     .Handler(new WriteBeforeActiveInitializer(sslHandler, errorRef, activeLatch))
-                    .ConnectAsync(ConnectAddress(sc.LocalAddress), TestContext.Current.CancellationToken);
+                    .ConnectAsync(ConnectAddress(sc.LocalAddress()), TestContext.Current.CancellationToken);
 
             // Ensure there is no AssertionError thrown by having the handshake failed by the writeAndFlush(...) before
             // channelActive(...) was called. Let's first wait for the activeLatch countdown to happen and after this
@@ -1050,9 +1053,9 @@ public class SslHandlerTest
                 throw error;
             }
 
-            await ((Task) sslHandler.HandshakeTask).ConfigureAwait(
+            await ((Task) sslHandler.HandshakeTask()).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            Assert.IsAssignableFrom<AuthenticationException>(CauseOf(sslHandler.HandshakeTask));
+            Assert.IsAssignableFrom<AuthenticationException>(CauseOf(sslHandler.HandshakeTask()));
         }
         finally
         {
@@ -1088,9 +1091,9 @@ public class SslHandlerTest
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast(sslHandler);
-            ch.Pipeline.AddLast(new ActiveLatchHandler(errorRef, activeLatch));
-            ch.Pipeline.AddFirst(new WriteBeforeActiveHandler());
+            ch.Pipeline().AddLast(sslHandler);
+            ch.Pipeline().AddLast(new ActiveLatchHandler(errorRef, activeLatch));
+            ch.Pipeline().AddFirst(new WriteBeforeActiveHandler());
         }
     }
 
@@ -1124,7 +1127,7 @@ public class SslHandlerTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             // Write something to trigger the handshake before fireChannelActive is called.
-            _ = ctx.Channel.WriteAndFlushAsync(Unpooled.WrappedBuffer(new byte [] { 1, 2, 3, 4 }));
+            _ = ctx.Channel().WriteAndFlushAsync(Unpooled.WrappedBuffer(new byte [] { 1, 2, 3, 4 }));
             ctx.FireChannelActive();
         }
     }
@@ -1168,12 +1171,12 @@ public class SslHandlerTest
                     .Group(group)
                     .Channel<NioSocketChannel>()
                     .Handler(new StartTlsInitializer(sslHandler, startTls))
-                    .ConnectAsync(ConnectAddress(sc.LocalAddress), TestContext.Current.CancellationToken);
+                    .ConnectAsync(ConnectAddress(sc.LocalAddress()), TestContext.Current.CancellationToken);
             cc = await future;
 
-            await ((Task) sslHandler.HandshakeTask).ConfigureAwait(
+            await ((Task) sslHandler.HandshakeTask()).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            Exception cause = CauseOf(sslHandler.HandshakeTask);
+            Exception cause = CauseOf(sslHandler.HandshakeTask());
             Assert.IsAssignableFrom<AuthenticationException>(cause);
             Assert.Contains("timed out", cause.Message);
         }
@@ -1207,15 +1210,15 @@ public class SslHandlerTest
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast(sslHandler);
+            ch.Pipeline().AddLast(sslHandler);
 
             if (startTls)
             {
-                ch.Pipeline.AddLast(new WriteOnActiveHandler());
+                ch.Pipeline().AddLast(new WriteOnActiveHandler());
             }
             else
             {
-                ch.Pipeline.AddFirst(new WriteBeforeActiveHandler());
+                ch.Pipeline().AddFirst(new WriteBeforeActiveHandler());
             }
         }
     }
@@ -1278,21 +1281,21 @@ public class SslHandlerTest
                     .Group(group)
                     .Channel<NioSocketChannel>()
                     .Handler(new SilencedClientInitializer(clientSslHandler, typeof(AuthenticationException)))
-                    .ConnectAsync(ConnectAddress(sc.LocalAddress), TestContext.Current.CancellationToken);
+                    .ConnectAsync(ConnectAddress(sc.LocalAddress()), TestContext.Current.CancellationToken);
             IChannel cc = await future;
-            _ = clientSslHandler.HandshakeTask.ContinueWith(f => cc.CloseAsync(), CancellationToken.None,
+            _ = clientSslHandler.HandshakeTask().ContinueWith(f => cc.CloseAsync(), CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-            await ((Task) clientSslHandler.HandshakeTask).ConfigureAwait(
+            await ((Task) clientSslHandler.HandshakeTask()).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            Assert.False(clientSslHandler.HandshakeTask.IsCompletedSuccessfully);
-            await ((Task) serverSslHandler.HandshakeTask).ConfigureAwait(
+            Assert.False(clientSslHandler.HandshakeTask().IsCompletedSuccessfully);
+            await ((Task) serverSslHandler.HandshakeTask()).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
             // CLR: SslStream validates the server certificate after its TLS handshake completed, so the server's
             // handshake has succeeded when the client rejects the certificate (measured; the ssl-handler wave measured
             // the same for SslStream's default validation), where the JSSE client fails the handshake before the
             // server's completes. The client's fatal alert then fails the server's first read, which is the single
             // exception below.
-            Assert.True(serverSslHandler.HandshakeTask.IsCompletedSuccessfully);
+            Assert.True(serverSslHandler.HandshakeTask().IsCompletedSuccessfully);
 
             object error = errorQueue.Take(TestContext.Current.CancellationToken);
             Assert.IsAssignableFrom<DecoderException>(error);
@@ -1335,8 +1338,8 @@ public class SslHandlerTest
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast(serverSslHandler);
-            ch.Pipeline.AddLast(new ErrorQueueHandler(errorQueue, terminalEvent));
+            ch.Pipeline().AddLast(serverSslHandler);
+            ch.Pipeline().AddLast(new ErrorQueueHandler(errorQueue, terminalEvent));
         }
     }
 
@@ -1375,8 +1378,8 @@ public class SslHandlerTest
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast(clientSslHandler);
-            ch.Pipeline.AddLast(new SilenceExceptionHandler()
+            ch.Pipeline().AddLast(clientSslHandler);
+            ch.Pipeline().AddLast(new SilenceExceptionHandler()
                     .RootCauseInstanceOf(rootCause));
         }
     }
@@ -1453,17 +1456,17 @@ public class SslHandlerTest
                     .Group(group)
                     .Channel<NioSocketChannel>()
                     .Handler(new SslEventInitializer(clientSslHandler, clientEvent))
-                    .ConnectAsync(ConnectAddress(sc.LocalAddress), TestContext.Current.CancellationToken);
+                    .ConnectAsync(ConnectAddress(sc.LocalAddress()), TestContext.Current.CancellationToken);
             cc = await future;
 
-            await ((Task) clientSslHandler.HandshakeTask).ConfigureAwait(
+            await ((Task) clientSslHandler.HandshakeTask()).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            Exception clientCause = CauseOf(clientSslHandler.HandshakeTask);
+            Exception clientCause = CauseOf(clientSslHandler.HandshakeTask());
             Assert.IsAssignableFrom<AuthenticationException>(clientCause);
             Assert.Null(clientCause.InnerException);
-            await ((Task) serverSslHandler.HandshakeTask).ConfigureAwait(
+            await ((Task) serverSslHandler.HandshakeTask()).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            Exception serverCause = CauseOf(serverSslHandler.HandshakeTask);
+            Exception serverCause = CauseOf(serverSslHandler.HandshakeTask());
             Assert.IsAssignableFrom<AuthenticationException>(serverCause);
             Assert.Null(serverCause.InnerException);
             await cc.CloseAsync(TestContext.Current.CancellationToken);
@@ -1518,9 +1521,9 @@ public class SslHandlerTest
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast(sslHandler);
-            ch.Pipeline.AddLast(new SslEventHandler(@ref));
-            ch.Pipeline.AddLast(new SilenceExceptionHandler()
+            ch.Pipeline().AddLast(sslHandler);
+            ch.Pipeline().AddLast(new SslEventHandler(@ref));
+            ch.Pipeline().AddLast(new SilenceExceptionHandler()
                     .RootCauseInstanceOf(typeof(AuthenticationException)));
         }
     }
@@ -1530,7 +1533,7 @@ public class SslHandlerTest
     {
         SelfSignedCertificateBundle cert = CachedSelfSignedCertificate();
         EmbeddedChannel channel = new EmbeddedChannel();
-        channel.Pipeline.AddLast(
+        channel.Pipeline().AddLast(
                 SslContextBuilder.ForServer(cert.Key(), cert.Cert())
                         .SslProvider(SslProvider.JDK)
                         .Build()
@@ -1607,7 +1610,7 @@ public class SslHandlerTest
                     .Channel<NioSocketChannel>()
                     .Handler(new CompletionEventsClientInitializer(sslClientCtx, protocol,
                             clientHandshakeCompletionEvents, clientCloseCompletionEvents))
-                    .RemoteAddress(ConnectAddress(sc.LocalAddress));
+                    .RemoteAddress(ConnectAddress(sc.LocalAddress()));
 
             IChannel cc1 = await bs.ConnectAsync(TestContext.Current.CancellationToken);
             IChannel cc2 = await bs.ConnectAsync(TestContext.Current.CancellationToken);
@@ -1636,8 +1639,8 @@ public class SslHandlerTest
                 await cc1.CloseAsync(TestContext.Current.CancellationToken);
                 await cc2.CloseAsync(TestContext.Current.CancellationToken);
 
-                await acceptedChannels.Take(TestContext.Current.CancellationToken).CloseFuture;
-                await acceptedChannels.Take(TestContext.Current.CancellationToken).CloseFuture;
+                await acceptedChannels.Take(TestContext.Current.CancellationToken).CloseFuture();
+                await acceptedChannels.Take(TestContext.Current.CancellationToken).CloseFuture();
             }
             else
             {
@@ -1646,8 +1649,8 @@ public class SslHandlerTest
                 await acceptedChannels.Take(TestContext.Current.CancellationToken)
                         .CloseAsync(TestContext.Current.CancellationToken);
 
-                await cc1.CloseFuture;
-                await cc2.CloseFuture;
+                await cc1.CloseFuture();
+                await cc2.CloseFuture();
             }
 
             // We expect 4 events as we have 2 connections and for each connection there should be one event
@@ -1748,8 +1751,8 @@ public class SslHandlerTest
                 handler.SetCloseNotifyReadTimeout(TimeSpan.FromSeconds(5));
             }
 
-            ch.Pipeline.AddLast(handler);
-            ch.Pipeline.AddLast(new SslCompletionEventHandler(
+            ch.Pipeline().AddLast(handler);
+            ch.Pipeline().AddLast(new SslCompletionEventHandler(
                     serverHandshakeCompletionEvents, serverCloseCompletionEvents));
         }
     }
@@ -1782,8 +1785,8 @@ public class SslHandlerTest
                 handler.SetCloseNotifyReadTimeout(TimeSpan.FromSeconds(5));
             }
 
-            ch.Pipeline.AddLast(handler);
-            ch.Pipeline.AddLast(
+            ch.Pipeline().AddLast(handler);
+            ch.Pipeline().AddLast(
                     new SslCompletionEventHandler(
                             clientHandshakeCompletionEvents, clientCloseCompletionEvents));
         }
@@ -1813,7 +1816,10 @@ public class SslHandlerTest
             }
         }
 
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
     }
 
     // ---- CLR-only helpers -----------------------------------------------------------------------------------------

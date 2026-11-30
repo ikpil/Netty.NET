@@ -185,7 +185,10 @@ public class FixedChannelPool : SimpleChannelPool
     }
 
     /** Returns the number of acquired channels that this pool thinks it has. */
-    public int AcquiredChannelCount => Volatile.Read(ref _acquiredChannelCount);
+    public int AcquiredChannelCount()
+    {
+        return Volatile.Read(ref _acquiredChannelCount);
+    }
 
     public override Task<IChannel> AcquireAsync(CancellationToken cancellationToken = default)
     {
@@ -305,7 +308,7 @@ public class FixedChannelPool : SimpleChannelPool
         {
             if (channel != null)
             {
-                await Bootstrap.CleanupAsync(channel).ConfigureAwait(false);
+                await Bootstrapping.Bootstrap.CleanupAsync(channel).ConfigureAwait(false);
             }
 
             request.Fail(error);
@@ -321,7 +324,7 @@ public class FixedChannelPool : SimpleChannelPool
             // Since the pool is closed, we have no choice but to close the channel
             if (channel != null)
             {
-                _ = Bootstrap.CleanupAsync(channel);
+                _ = Bootstrapping.Bootstrap.CleanupAsync(channel);
             }
 
             request.Fail(ClosedException());
@@ -387,7 +390,7 @@ public class FixedChannelPool : SimpleChannelPool
                 if (_closed)
                 {
                     // Since the pool is closed, we have no choice but to close the channel
-                    _ = Bootstrap.CleanupAsync(channel);
+                    _ = Bootstrapping.Bootstrap.CleanupAsync(channel);
                     throw ClosedException();
                 }
 
@@ -407,7 +410,7 @@ public class FixedChannelPool : SimpleChannelPool
         }
         catch
         {
-            await Bootstrap.CleanupAsync(channel).ConfigureAwait(false);
+            await Bootstrapping.Bootstrap.CleanupAsync(channel).ConfigureAwait(false);
             throw;
         }
     }

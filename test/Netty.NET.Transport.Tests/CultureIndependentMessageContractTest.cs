@@ -20,10 +20,10 @@ public class CultureIndependentMessageContractTest
 
         try
         {
-            var e = Assert.Throws<ArgumentException>(() => channel.OutboundBuffer.SetUserDefinedWritability(-1, true));
+            var e = Assert.Throws<ArgumentException>(() => channel.OutboundBuffer().SetUserDefinedWritability(-1, true));
             Assert.Equal("index: -1 (expected: 1~31)", e.Message);
             Assert.Equal("index: 32 (expected: 1~31)",
-                Assert.Throws<ArgumentException>(() => channel.OutboundBuffer.GetUserDefinedWritability(32)).Message);
+                Assert.Throws<ArgumentException>(() => channel.OutboundBuffer().GetUserDefinedWritability(32)).Message);
         }
         finally
         {

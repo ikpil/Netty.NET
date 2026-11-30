@@ -34,7 +34,7 @@ internal static class DnsCodecUtil
 
     internal static void SetTcpMessageLength(ByteBuf buffer)
     {
-        int length = buffer.ReadableBytes - 2;
+        int length = buffer.ReadableBytes() - 2;
         if (length > MaxTcpMessageLength)
         {
             throw new ArgumentException("DNS message length " + length.ToString(CultureInfo.InvariantCulture) +
@@ -170,8 +170,8 @@ internal static class DnsCodecUtil
     {
         int position = -1;
         int pointers = 0;
-        int end = @in.WriterIndex;
-        int readable = @in.ReadableBytes;
+        int end = @in.WriterIndex();
+        int readable = @in.ReadableBytes();
 
         // Looking at the spec we should always have at least enough readable bytes to read a byte here but it seems
         // some servers do not respect this for empty names. So just workaround this and return an empty name in this
@@ -195,7 +195,7 @@ internal static class DnsCodecUtil
             {
                 if (position == -1)
                 {
-                    position = @in.ReaderIndex + 1;
+                    position = @in.ReaderIndex() + 1;
                 }
 
                 if (!@in.IsReadable())
@@ -209,7 +209,7 @@ internal static class DnsCodecUtil
                     throw new CorruptedFrameException("name has an out-of-range pointer");
                 }
 
-                @in.ReaderIndex = next;
+                @in.ReaderIndex(next);
 
                 // Bounds the work per name, which also terminates loops.
                 if (++pointers > MAX_COMPRESSION_POINTERS)
@@ -231,7 +231,7 @@ internal static class DnsCodecUtil
                     throw new TooLongFrameException("label must be <= 63 but was " + len.ToString(CultureInfo.InvariantCulture));
                 }
 
-                name.Append(@in.ToString(@in.ReaderIndex, len, Encoding.UTF8)).Append('.');
+                name.Append(@in.ToString(@in.ReaderIndex(), len, Encoding.UTF8)).Append('.');
                 @in.SkipBytes(len);
                 // See https://datatracker.ietf.org/doc/html/rfc1035#section-2.3.4
                 if (name.Length > MAX_DOMAIN_NAME_LENGTH)
@@ -249,7 +249,7 @@ internal static class DnsCodecUtil
 
         if (position != -1)
         {
-            @in.ReaderIndex = position;
+            @in.ReaderIndex(position);
         }
 
         if (name.Length == 0)

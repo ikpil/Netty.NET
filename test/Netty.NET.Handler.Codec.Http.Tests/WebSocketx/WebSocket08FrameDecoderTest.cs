@@ -91,6 +91,6 @@ public class WebSocket08FrameDecoderTest
         CloseWebSocketFrame closeFrame = channel.ReadOutbound<CloseWebSocketFrame>();
         Assert.Equal("invalid data frame length (negative length)", closeFrame.ReasonText());
         Assert.True(closeFrame.Release());
-        Assert.False(channel.IsActive);
+        Assert.False(channel.IsActive());
     }
 }

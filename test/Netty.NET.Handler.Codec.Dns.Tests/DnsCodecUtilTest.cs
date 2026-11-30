@@ -80,7 +80,7 @@ public class DnsCodecUtilTest
         {
             Assert.Equal("abc.", DnsCodecUtil.DecodeDomainName(buf));
             // The reader index must be just after the first pointer.
-            Assert.Equal(buf.WriterIndex, buf.ReaderIndex);
+            Assert.Equal(buf.WriterIndex(), buf.ReaderIndex());
         }
         finally
         {
@@ -132,12 +132,12 @@ public class DnsCodecUtilTest
 
         for (int i = 0; i < pointers; i++)
         {
-            int current = buf.WriterIndex;
+            int current = buf.WriterIndex();
             buf.WriteShort(0xc000 | previous);
             previous = current;
         }
 
-        buf.ReaderIndex = previous;
+        buf.ReaderIndex(previous);
         return buf;
     }
 

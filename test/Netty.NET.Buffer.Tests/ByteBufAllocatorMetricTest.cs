@@ -35,22 +35,22 @@ public class ByteBufAllocatorMetricTest
         {
             b.WriteInt(0x01020304);
             b.EnsureWritable(1);
-            Assert.Equal(64, b.Capacity);
+            Assert.Equal(64, b.Capacity());
             AssertUsage(a, direct, 64);
-            b.Capacity = 2;
+            b.Capacity(2);
             AssertUsage(a, direct, 2);
-            Assert.Equal(2, b.WriterIndex);
+            Assert.Equal(2, b.WriterIndex());
             Assert.Equal(1, b.GetByte(0));
             Assert.Equal(2, b.GetByte(1));
-            b.Capacity = 2;
+            b.Capacity(2);
             AssertUsage(a, direct, 2);
-            Assert.Throws<ArgumentOutOfRangeException>(() => b.Capacity = 129);
-            Assert.Throws<ArgumentOutOfRangeException>(() => b.Capacity = -1);
+            Assert.Throws<ArgumentOutOfRangeException>(() => b.Capacity(129));
+            Assert.Throws<ArgumentOutOfRangeException>(() => b.Capacity(-1));
             AssertUsage(a, direct, 2);
-            b.Capacity = 0;
+            b.Capacity(0);
             AssertUsage(a, direct, 0);
             b.WriteByte(9);
-            AssertUsage(a, direct, b.Capacity);
+            AssertUsage(a, direct, b.Capacity());
         }
         finally
         {
@@ -80,7 +80,7 @@ public class ByteBufAllocatorMetricTest
 
                 try
                 {
-                    AssertUsage(a, direct, 8 + view.ReadableBytes);
+                    AssertUsage(a, direct, 8 + view.ReadableBytes());
                 }
                 finally
                 {
@@ -98,9 +98,9 @@ public class ByteBufAllocatorMetricTest
         }
         finally
         {
-            if (b.RefCnt > 0)
+            if (b.RefCnt() > 0)
             {
-                b.Release(b.RefCnt);
+                b.Release(b.RefCnt());
             }
         }
     }
@@ -115,7 +115,7 @@ public class ByteBufAllocatorMetricTest
         try
         {
             b.WriteInt(42);
-            b.Capacity = 8;
+            b.Capacity(8);
             AssertUsage(a, direct, 0);
             ByteBuf copy = b.Copy();
 
@@ -152,9 +152,9 @@ public class ByteBufAllocatorMetricTest
                 b.AddComponent(Unpooled.WrappedBuffer(new byte[] { 1, 2 }), true);
             }
 
-            Assert.Equal(1, b.NumComponents);
+            Assert.Equal(1, b.NumComponents());
             AssertUsage(a, direct, 6);
-            b.Capacity = 9;
+            b.Capacity(9);
             AssertUsage(a, direct, 9);
             ByteBuf copy = b.Copy();
 
@@ -167,7 +167,7 @@ public class ByteBufAllocatorMetricTest
                 copy.Release();
             }
 
-            b.Capacity = 4;
+            b.Capacity(4);
             // A sliced component still owns the original six-byte consolidated allocation.
             AssertUsage(a, direct, 6);
         }
@@ -225,7 +225,7 @@ public class ByteBufAllocatorMetricTest
         {
             AssertUsage(a, true, 0);
             Assert.Equal(1, native.ReservedBytes);
-            b.Capacity = 4;
+            b.Capacity(4);
             AssertUsage(a, true, 4);
         }
         finally
@@ -247,7 +247,7 @@ public class ByteBufAllocatorMetricTest
         try
         {
             Assert.Throws<OutOfDirectMemoryError>(() => a.DirectBuffer(8, 8));
-            Assert.Throws<OutOfDirectMemoryError>(() => b.Capacity = 8);
+            Assert.Throws<OutOfDirectMemoryError>(() => b.Capacity(8));
             AssertUsage(a, true, 4);
             Assert.Equal(4, native.ReservedBytes);
             ByteBuf full = a.DirectBuffer(4, 4);
@@ -263,7 +263,7 @@ public class ByteBufAllocatorMetricTest
             }
 
             Assert.Equal(0x01020304, b.GetInt(0));
-            Assert.Equal(4, b.WriterIndex);
+            Assert.Equal(4, b.WriterIndex());
             AssertUsage(a, true, 4);
         }
         finally
@@ -285,7 +285,7 @@ public class ByteBufAllocatorMetricTest
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.ReadBytes(a, source, 2));
             AssertUsage(a, false, 0);
-            Assert.Equal(0, source.ReaderIndex);
+            Assert.Equal(0, source.ReaderIndex());
         }
         finally
         {
@@ -313,7 +313,7 @@ public class ByteBufAllocatorMetricTest
 
         try
         {
-            b.Capacity = 8;
+            b.Capacity(8);
             AssertUsage(a, true, 8);
             Assert.Equal(8, native.ReservedBytes);
             var newPin = b.AsMemory(0, 8).Pin();
@@ -333,7 +333,7 @@ public class ByteBufAllocatorMetricTest
         }
         finally
         {
-            if (b.RefCnt > 0)
+            if (b.RefCnt() > 0)
             {
                 b.Release();
             }
@@ -353,14 +353,14 @@ public class ByteBufAllocatorMetricTest
         ByteBuf[] buffers = await Task.WhenAll(Enumerable.Range(0, 128).Select(i => Task.Run(() =>
         {
             ByteBuf b = Allocate(a, (i & 1) != 0, 32, 128);
-            b.Capacity = 64;
+            b.Capacity(64);
             return b;
         }, TestContext.Current.CancellationToken)));
 
         try
         {
-            Assert.Equal(4096, a.Metric.UsedHeapMemory);
-            Assert.Equal(4096, a.Metric.UsedDirectMemory);
+            Assert.Equal(4096, a.Metric().UsedHeapMemory());
+            Assert.Equal(4096, a.Metric().UsedDirectMemory());
         }
         finally
         {
@@ -380,16 +380,16 @@ public class ByteBufAllocatorMetricTest
     public void FactoryPoliciesStableMetricIdentityAndFormatting(bool preferDirect)
     {
         var a = new UnpooledByteBufAllocator(preferDirect);
-        Assert.Same(a.Metric, ((IByteBufAllocatorMetricProvider)a).Metric);
+        Assert.Same(a.Metric(), ((IByteBufAllocatorMetricProvider)a).Metric());
         ByteBuf b = a.Buffer(3, 3);
         ByteBuf io = a.IoBuffer(5, 5);
 
         try
         {
-            Assert.Equal(preferDirect ? 0 : 3, a.Metric.UsedHeapMemory);
-            Assert.Equal(preferDirect ? 8 : 5, a.Metric.UsedDirectMemory);
+            Assert.Equal(preferDirect ? 0 : 3, a.Metric().UsedHeapMemory());
+            Assert.Equal(preferDirect ? 8 : 5, a.Metric().UsedDirectMemory());
             // simpleClassName(this) of the nested metric: UnpooledByteBufAllocator$UnpooledByteBufAllocatorMetric in Java.
-            Assert.Equal($"UnpooledByteBufAllocator+UnpooledByteBufAllocatorMetric(usedHeapMemory: {(preferDirect ? 0 : 3)}; usedDirectMemory: {(preferDirect ? 8 : 5)})", a.Metric.ToString());
+            Assert.Equal($"UnpooledByteBufAllocator+UnpooledByteBufAllocatorMetric(usedHeapMemory: {(preferDirect ? 0 : 3)}; usedDirectMemory: {(preferDirect ? 8 : 5)})", a.Metric().ToString());
         }
         finally
         {
@@ -407,7 +407,7 @@ public class ByteBufAllocatorMetricTest
 
     private static void AssertUsage(UnpooledByteBufAllocator a, bool direct, long expected)
     {
-        Assert.Equal(direct ? 0 : expected, a.Metric.UsedHeapMemory);
-        Assert.Equal(direct ? expected : 0, a.Metric.UsedDirectMemory);
+        Assert.Equal(direct ? 0 : expected, a.Metric().UsedHeapMemory());
+        Assert.Equal(direct ? expected : 0, a.Metric().UsedDirectMemory());
     }
 }

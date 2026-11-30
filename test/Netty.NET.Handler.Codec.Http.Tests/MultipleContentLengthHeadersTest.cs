@@ -65,8 +65,8 @@ public class MultipleContentLengthHeadersTest
                 IList<string> contentLengths = request.Headers().GetAll(HttpHeaderNames.CONTENT_LENGTH);
                 Assert.Contains("1", contentLengths);
                 ILastHttpContent body = channel.ReadInbound<ILastHttpContent>();
-                Assert.Equal(1, body.Content.ReadableBytes);
-                Assert.Equal("a", body.Content.ReadCharSequence(1, Encoding.ASCII).ToString());
+                Assert.Equal(1, body.Content().ReadableBytes());
+                Assert.Equal("a", body.Content().ReadCharSequence(1, Encoding.ASCII).ToString());
             }
             else
             {

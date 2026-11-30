@@ -46,10 +46,10 @@ public class UnpooledTest
 
         ByteBuf buffer = Unpooled.WrappedBuffer(header, payload);
 
-        Assert.Equal(12, header.ReadableBytes);
-        Assert.Equal(512, payload.ReadableBytes);
+        Assert.Equal(12, header.ReadableBytes());
+        Assert.Equal(512, payload.ReadableBytes());
 
-        Assert.Equal(12 + 512, buffer.ReadableBytes);
+        Assert.Equal(12 + 512, buffer.ReadableBytes());
         int segments = 0;
 
         foreach (var segment in buffer.ReadableSequence)
@@ -59,7 +59,7 @@ public class UnpooledTest
         }
 
         Assert.Equal(2, segments);
-        Assert.Equal(2, Assert.IsType<CompositeByteBuf>(buffer).NumComponents);
+        Assert.Equal(2, Assert.IsType<CompositeByteBuf>(buffer).NumComponents());
 
         buffer.Release();
     }
@@ -252,7 +252,7 @@ public class UnpooledTest
         {
             foreach (ByteBuf source in sources)
             {
-                if (source.RefCnt > 0)
+                if (source.RefCnt() > 0)
                 {
                     source.Release();
                 }
@@ -286,7 +286,7 @@ public class UnpooledTest
 
         try
         {
-            Assert.Equal(16, buf.Capacity);
+            Assert.Equal(16, buf.Capacity());
         }
         finally
         {
@@ -302,7 +302,7 @@ public class UnpooledTest
         using (var direct = native.Allocate(16, true))
         {
             ByteBuf buffer = Unpooled.WrappedBuffer(direct.Memory);
-            Assert.Equal(16, buffer.Capacity);
+            Assert.Equal(16, buffer.Capacity());
             buffer.Release();
             Assert.Equal(16, native.ReservedBytes);
         }
@@ -346,8 +346,8 @@ public class UnpooledTest
 
         try
         {
-            Assert.True(buffer.IsDirect);
-            Assert.Equal(8, buffer.Capacity);
+            Assert.True(buffer.IsDirect());
+            Assert.Equal(8, buffer.Capacity());
             Assert.Equal(ManagedMemoryTest.Address(expectedBuffer), ManagedMemoryTest.Address(buffer.AsReadOnlyMemory(0, 8)));
         }
         finally
@@ -366,7 +366,7 @@ public class UnpooledTest
         ByteBuf buf = Unpooled.Buffer(12).WriteByte(0);
         ByteBuf wrapped = Unpooled.WrappedBuffer(buf);
         Assert.True(wrapped.Release());
-        Assert.Equal(0, buf.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
     }
 
     [Fact]
@@ -375,7 +375,7 @@ public class UnpooledTest
         ByteBuf buf = Unpooled.Buffer(12);
         ByteBuf wrapped = Unpooled.WrappedBuffer(buf);
         Assert.False(wrapped.Release()); // EMPTY_BUFFER cannot be released
-        Assert.Equal(0, buf.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
     }
 
     [Fact]
@@ -385,8 +385,8 @@ public class UnpooledTest
         ByteBuf buf2 = Unpooled.Buffer(12).WriteByte(0);
         ByteBuf wrapped = Unpooled.WrappedBuffer(16, buf1, buf2);
         Assert.True(wrapped.Release());
-        Assert.Equal(0, buf1.RefCnt);
-        Assert.Equal(0, buf2.RefCnt);
+        Assert.Equal(0, buf1.RefCnt());
+        Assert.Equal(0, buf2.RefCnt());
     }
 
     [Fact]
@@ -396,8 +396,8 @@ public class UnpooledTest
         ByteBuf buf2 = Unpooled.Buffer(12);
         ByteBuf wrapped = Unpooled.WrappedBuffer(16, buf1, buf2);
         Assert.False(wrapped.Release()); // EMPTY_BUFFER cannot be released
-        Assert.Equal(0, buf1.RefCnt);
-        Assert.Equal(0, buf2.RefCnt);
+        Assert.Equal(0, buf1.RefCnt());
+        Assert.Equal(0, buf2.RefCnt());
     }
 
     [Fact]
@@ -440,7 +440,7 @@ public class UnpooledTest
         using (var direct = native.Allocate(16, true))
         {
             ByteBuf copied = Unpooled.CopiedBuffer((ReadOnlyMemory<byte>)direct.Memory);
-            Assert.Equal(16, copied.Capacity);
+            Assert.Equal(16, copied.Capacity());
             copied.Release();
         }
 
@@ -567,7 +567,7 @@ public class UnpooledTest
         using var scatteringByteChannel = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         Assert.Throws<NotSupportedException>(() => buf.SetBytes(0, scatteringByteChannel, 0));
         Assert.False(scatteringByteChannel.Connected);
-        Assert.Equal((0, 0, 1), (buf.ReaderIndex, buf.WriterIndex, buf.RefCnt));
+        Assert.Equal((0, 0, 1), (buf.ReaderIndex(), buf.WriterIndex(), buf.RefCnt()));
         buf.Release();
     }
 
@@ -575,7 +575,7 @@ public class UnpooledTest
     public void TestWrapSingleInt()
     {
         ByteBuf buffer = Unpooled.CopyInt(42);
-        Assert.Equal(4, buffer.Capacity);
+        Assert.Equal(4, buffer.Capacity());
         Assert.Equal(42, buffer.ReadInt());
         Assert.False(buffer.IsReadable());
         buffer.Release();
@@ -585,18 +585,18 @@ public class UnpooledTest
     public void TestWrapInt()
     {
         ByteBuf buffer = Unpooled.CopyInt(1, 4);
-        Assert.Equal(8, buffer.Capacity);
+        Assert.Equal(8, buffer.Capacity());
         Assert.Equal(1, buffer.ReadInt());
         Assert.Equal(4, buffer.ReadInt());
         Assert.False(buffer.IsReadable());
         buffer.Release();
 
         buffer = Unpooled.CopyInt(null);
-        Assert.Equal(0, buffer.Capacity);
+        Assert.Equal(0, buffer.Capacity());
         buffer.Release();
 
         buffer = Unpooled.CopyInt(new int[] { });
-        Assert.Equal(0, buffer.Capacity);
+        Assert.Equal(0, buffer.Capacity());
         buffer.Release();
     }
 
@@ -604,7 +604,7 @@ public class UnpooledTest
     public void TestWrapSingleShort()
     {
         ByteBuf buffer = Unpooled.CopyShort(42);
-        Assert.Equal(2, buffer.Capacity);
+        Assert.Equal(2, buffer.Capacity());
         Assert.Equal(42, buffer.ReadShort());
         Assert.False(buffer.IsReadable());
         buffer.Release();
@@ -614,18 +614,18 @@ public class UnpooledTest
     public void TestWrapShortFromShortArray()
     {
         ByteBuf buffer = Unpooled.CopyShort(new short[] { 1, 4 });
-        Assert.Equal(4, buffer.Capacity);
+        Assert.Equal(4, buffer.Capacity());
         Assert.Equal(1, buffer.ReadShort());
         Assert.Equal(4, buffer.ReadShort());
         Assert.False(buffer.IsReadable());
         buffer.Release();
 
         buffer = Unpooled.CopyShort((short[])null);
-        Assert.Equal(0, buffer.Capacity);
+        Assert.Equal(0, buffer.Capacity());
         buffer.Release();
 
         buffer = Unpooled.CopyShort(new short[] { });
-        Assert.Equal(0, buffer.Capacity);
+        Assert.Equal(0, buffer.Capacity());
         buffer.Release();
     }
 
@@ -633,18 +633,18 @@ public class UnpooledTest
     public void TestWrapShortFromIntArray()
     {
         ByteBuf buffer = Unpooled.CopyShort(1, 4);
-        Assert.Equal(4, buffer.Capacity);
+        Assert.Equal(4, buffer.Capacity());
         Assert.Equal(1, buffer.ReadShort());
         Assert.Equal(4, buffer.ReadShort());
         Assert.False(buffer.IsReadable());
         buffer.Release();
 
         buffer = Unpooled.CopyShort((int[])null);
-        Assert.Equal(0, buffer.Capacity);
+        Assert.Equal(0, buffer.Capacity());
         buffer.Release();
 
         buffer = Unpooled.CopyShort(new int[] { });
-        Assert.Equal(0, buffer.Capacity);
+        Assert.Equal(0, buffer.Capacity());
         buffer.Release();
     }
 
@@ -652,7 +652,7 @@ public class UnpooledTest
     public void TestWrapSingleMedium()
     {
         ByteBuf buffer = Unpooled.CopyMedium(42);
-        Assert.Equal(3, buffer.Capacity);
+        Assert.Equal(3, buffer.Capacity());
         Assert.Equal(42, buffer.ReadMedium());
         Assert.False(buffer.IsReadable());
         buffer.Release();
@@ -662,18 +662,18 @@ public class UnpooledTest
     public void TestWrapMedium()
     {
         ByteBuf buffer = Unpooled.CopyMedium(1, 4);
-        Assert.Equal(6, buffer.Capacity);
+        Assert.Equal(6, buffer.Capacity());
         Assert.Equal(1, buffer.ReadMedium());
         Assert.Equal(4, buffer.ReadMedium());
         Assert.False(buffer.IsReadable());
         buffer.Release();
 
         buffer = Unpooled.CopyMedium(null);
-        Assert.Equal(0, Unpooled.CopyMedium(null).Capacity);
+        Assert.Equal(0, Unpooled.CopyMedium(null).Capacity());
         buffer.Release();
 
         buffer = Unpooled.CopyMedium(new int[] { });
-        Assert.Equal(0, buffer.Capacity);
+        Assert.Equal(0, buffer.Capacity());
         buffer.Release();
     }
 
@@ -681,7 +681,7 @@ public class UnpooledTest
     public void TestWrapSingleLong()
     {
         ByteBuf buffer = Unpooled.CopyLong(42);
-        Assert.Equal(8, buffer.Capacity);
+        Assert.Equal(8, buffer.Capacity());
         Assert.Equal(42, buffer.ReadLong());
         Assert.False(buffer.IsReadable());
         buffer.Release();
@@ -691,18 +691,18 @@ public class UnpooledTest
     public void TestWrapLong()
     {
         ByteBuf buffer = Unpooled.CopyLong(1, 4);
-        Assert.Equal(16, buffer.Capacity);
+        Assert.Equal(16, buffer.Capacity());
         Assert.Equal(1, buffer.ReadLong());
         Assert.Equal(4, buffer.ReadLong());
         Assert.False(buffer.IsReadable());
         buffer.Release();
 
         buffer = Unpooled.CopyLong(null);
-        Assert.Equal(0, buffer.Capacity);
+        Assert.Equal(0, buffer.Capacity());
         buffer.Release();
 
         buffer = Unpooled.CopyLong(new long[] { });
-        Assert.Equal(0, buffer.Capacity);
+        Assert.Equal(0, buffer.Capacity());
         buffer.Release();
     }
 
@@ -710,7 +710,7 @@ public class UnpooledTest
     public void TestWrapSingleFloat()
     {
         ByteBuf buffer = Unpooled.CopyFloat(42);
-        Assert.Equal(4, buffer.Capacity);
+        Assert.Equal(4, buffer.Capacity());
         Assert.Equal(42, buffer.ReadFloat(), 0.01);
         Assert.False(buffer.IsReadable());
         buffer.Release();
@@ -720,18 +720,18 @@ public class UnpooledTest
     public void TestWrapFloat()
     {
         ByteBuf buffer = Unpooled.CopyFloat(1, 4);
-        Assert.Equal(8, buffer.Capacity);
+        Assert.Equal(8, buffer.Capacity());
         Assert.Equal(1, buffer.ReadFloat(), 0.01);
         Assert.Equal(4, buffer.ReadFloat(), 0.01);
         Assert.False(buffer.IsReadable());
         buffer.Release();
 
         buffer = Unpooled.CopyFloat(null);
-        Assert.Equal(0, buffer.Capacity);
+        Assert.Equal(0, buffer.Capacity());
         buffer.Release();
 
         buffer = Unpooled.CopyFloat(new float[] { });
-        Assert.Equal(0, buffer.Capacity);
+        Assert.Equal(0, buffer.Capacity());
         buffer.Release();
     }
 
@@ -739,7 +739,7 @@ public class UnpooledTest
     public void TestWrapSingleDouble()
     {
         ByteBuf buffer = Unpooled.CopyDouble(42);
-        Assert.Equal(8, buffer.Capacity);
+        Assert.Equal(8, buffer.Capacity());
         Assert.Equal(42, buffer.ReadDouble(), 0.01);
         Assert.False(buffer.IsReadable());
         buffer.Release();
@@ -749,18 +749,18 @@ public class UnpooledTest
     public void TestWrapDouble()
     {
         ByteBuf buffer = Unpooled.CopyDouble(1, 4);
-        Assert.Equal(16, buffer.Capacity);
+        Assert.Equal(16, buffer.Capacity());
         Assert.Equal(1, buffer.ReadDouble(), 0.01);
         Assert.Equal(4, buffer.ReadDouble(), 0.01);
         Assert.False(buffer.IsReadable());
         buffer.Release();
 
         buffer = Unpooled.CopyDouble(null);
-        Assert.Equal(0, buffer.Capacity);
+        Assert.Equal(0, buffer.Capacity());
         buffer.Release();
 
         buffer = Unpooled.CopyDouble(new double[] { });
-        Assert.Equal(0, buffer.Capacity);
+        Assert.Equal(0, buffer.Capacity());
         buffer.Release();
     }
 
@@ -768,18 +768,18 @@ public class UnpooledTest
     public void TestWrapBoolean()
     {
         ByteBuf buffer = Unpooled.CopyBoolean(true, false);
-        Assert.Equal(2, buffer.Capacity);
+        Assert.Equal(2, buffer.Capacity());
         Assert.True(buffer.ReadBoolean());
         Assert.False(buffer.ReadBoolean());
         Assert.False(buffer.IsReadable());
         buffer.Release();
 
         buffer = Unpooled.CopyBoolean(null);
-        Assert.Equal(0, buffer.Capacity);
+        Assert.Equal(0, buffer.Capacity());
         buffer.Release();
 
         buffer = Unpooled.CopyBoolean(new bool[] { });
-        Assert.Equal(0, buffer.Capacity);
+        Assert.Equal(0, buffer.Capacity());
         buffer.Release();
     }
 
@@ -831,13 +831,13 @@ public class UnpooledTest
         ByteBuf buffer4 = Unpooled.Buffer(8).WriteZero(8); // Ensure the ByteBuf is readable.
 
         ByteBuf wrapped = Unpooled.WrappedBuffer(buffer1, buffer2, buffer3, buffer4);
-        Assert.Equal(16, wrapped.ReadableBytes);
+        Assert.Equal(16, wrapped.ReadableBytes());
         Assert.True(wrapped.Release());
-        Assert.Equal(0, buffer1.RefCnt);
-        Assert.Equal(0, buffer2.RefCnt);
-        Assert.Equal(0, buffer3.RefCnt);
-        Assert.Equal(0, buffer4.RefCnt);
-        Assert.Equal(0, wrapped.RefCnt);
+        Assert.Equal(0, buffer1.RefCnt());
+        Assert.Equal(0, buffer2.RefCnt());
+        Assert.Equal(0, buffer3.RefCnt());
+        Assert.Equal(0, buffer4.RefCnt());
+        Assert.Equal(0, wrapped.RefCnt());
     }
 
     [Fact]
@@ -850,7 +850,7 @@ public class UnpooledTest
 
         try
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => wrappedBuffer.GetBytes(wrappedBuffer.ReaderIndex, nioBuffer.Span));
+            Assert.Throws<ArgumentOutOfRangeException>(() => wrappedBuffer.GetBytes(wrappedBuffer.ReaderIndex(), nioBuffer.Span));
         }
         finally
         {
@@ -868,7 +868,7 @@ public class UnpooledTest
 
         try
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => wrappedBuffer.GetBytes(wrappedBuffer.ReaderIndex, nioBuffer.Span));
+            Assert.Throws<ArgumentOutOfRangeException>(() => wrappedBuffer.GetBytes(wrappedBuffer.ReaderIndex(), nioBuffer.Span));
         }
         finally
         {

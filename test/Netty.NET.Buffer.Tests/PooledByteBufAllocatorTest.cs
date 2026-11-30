@@ -44,7 +44,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
 
     protected override long ExpectedUsedMemory(PooledByteBufAllocator allocator, int capacity)
     {
-        return allocator.Metric.ChunkSize;
+        return allocator.Metric().ChunkSize();
     }
 
     protected override long ExpectedUsedMemoryAfterRelease(PooledByteBufAllocator allocator, int capacity)
@@ -52,7 +52,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         // This is the case as allocations will start in qInit and chunks in qInit will never be released until
         // these are moved to q000.
         // See https://www.bsdcan.org/2006/papers/jemalloc.pdf
-        return allocator.Metric.ChunkSize;
+        return allocator.Metric().ChunkSize();
     }
 
     protected override void TrimCaches(PooledByteBufAllocator allocator)
@@ -104,7 +104,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         PooledByteBufAllocator allocator = NewAllocator(true);
         ByteBuf ioBuffer = allocator.IoBuffer();
 
-        Assert.True(ioBuffer.IsDirect);
+        Assert.True(ioBuffer.IsDirect());
         ioBuffer.Release();
 
         PooledByteBufAllocator unpooledAllocator = NewUnpooledAllocator();
@@ -112,7 +112,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
 
         // PlatformDependent.canReliabilyFreeDirectBuffers() is always satisfied: native storage is owned and freed
         // deterministically, and IoBuffer always chooses it (src/Netty.NET.Buffer/AbstractByteBufAllocator.cs).
-        Assert.True(ioBuffer.IsDirect);
+        Assert.True(ioBuffer.IsDirect());
         ioBuffer.Release();
     }
 
@@ -152,7 +152,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
     [Fact]
     public void TestArenaMetricsNoCacheAlign()
     {
-        Assert.SkipUnless(PooledByteBufAllocator.IsDirectMemoryCacheAlignmentSupported,
+        Assert.SkipUnless(PooledByteBufAllocator.IsDirectMemoryCacheAlignmentSupported(),
                 "PooledByteBufAllocator.isDirectMemoryCacheAlignmentSupported()");
         using var allocator = new PooledByteBufAllocator(true, 2, 2, 8192, 9, 0, 0, 0, true, 64);
         TestArenaMetrics0(allocator, 100, 0, 100, 100);
@@ -161,7 +161,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
     [Fact]
     public void TestArenaMetricsCacheAlign()
     {
-        Assert.SkipUnless(PooledByteBufAllocator.IsDirectMemoryCacheAlignmentSupported,
+        Assert.SkipUnless(PooledByteBufAllocator.IsDirectMemoryCacheAlignmentSupported(),
                 "PooledByteBufAllocator.isDirectMemoryCacheAlignmentSupported()");
         using var allocator = new PooledByteBufAllocator(true, 2, 2, 8192, 9, 1000, 1000, 1000, true, 64);
         TestArenaMetrics0(allocator, 100, 1, 1, 0);
@@ -176,8 +176,8 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
             Assert.True(allocator.HeapBuffer().Release());
         }
 
-        AssertArenaMetrics(allocator.Metric.DirectArenas, expectedActive, expectedAlloc, expectedDealloc);
-        AssertArenaMetrics(allocator.Metric.HeapArenas, expectedActive, expectedAlloc, expectedDealloc);
+        AssertArenaMetrics(allocator.Metric().DirectArenas(), expectedActive, expectedAlloc, expectedDealloc);
+        AssertArenaMetrics(allocator.Metric().HeapArenas(), expectedActive, expectedAlloc, expectedDealloc);
     }
 
     private static void AssertArenaMetrics(
@@ -189,9 +189,9 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
 
         foreach (IPoolArenaMetric arena in arenaMetrics)
         {
-            active += arena.NumActiveAllocations;
-            alloc += arena.NumAllocations;
-            dealloc += arena.NumDeallocations;
+            active += arena.NumActiveAllocations();
+            alloc += arena.NumAllocations();
+            dealloc += arena.NumDeallocations();
         }
 
         Assert.Equal(expectedActive, active);
@@ -202,7 +202,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
     [Fact]
     public void TestPoolChunkListMetric()
     {
-        foreach (IPoolArenaMetric arenaMetric in PooledByteBufAllocator.Default.Metric.HeapArenas)
+        foreach (IPoolArenaMetric arenaMetric in PooledByteBufAllocator.Default.Metric().HeapArenas())
         {
             AssertPoolChunkListMetric(arenaMetric);
         }
@@ -210,7 +210,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
 
     private static void AssertPoolChunkListMetric(IPoolArenaMetric arenaMetric)
     {
-        IReadOnlyList<IPoolChunkListMetric> lists = arenaMetric.ChunkLists;
+        IReadOnlyList<IPoolChunkListMetric> lists = arenaMetric.ChunkLists();
         Assert.Equal(6, lists.Count);
         AssertPoolChunkListMetric(lists[0], 1, 25);
         AssertPoolChunkListMetric(lists[1], 1, 50);
@@ -221,8 +221,8 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
 
     private static void AssertPoolChunkListMetric(IPoolChunkListMetric m, int min, int max)
     {
-        Assert.Equal(min, m.MinUsage);
-        Assert.Equal(max, m.MaxUsage);
+        Assert.Equal(min, m.MinUsage());
+        Assert.Equal(max, m.MaxUsage());
     }
 
     [Fact]
@@ -233,9 +233,9 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
 
         try
         {
-            IPoolArenaMetric metric = allocator.Metric.HeapArenas[0];
-            IPoolSubpageMetric subpageMetric = metric.SmallSubpages[0];
-            Assert.Equal(1, subpageMetric.MaxNumElements - subpageMetric.NumAvailable);
+            IPoolArenaMetric metric = allocator.Metric().HeapArenas()[0];
+            IPoolSubpageMetric subpageMetric = metric.SmallSubpages()[0];
+            Assert.Equal(1, subpageMetric.MaxNumElements() - subpageMetric.NumAvailable());
         }
         finally
         {
@@ -248,7 +248,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
     {
         using PooledByteBufAllocator allocator = new PooledByteBufAllocator(true, 1, 1, 8192, 9, 0, 0, 0);
         // Huge allocation
-        TestAllocNotNull0(allocator, allocator.Metric.ChunkSize + 1);
+        TestAllocNotNull0(allocator, allocator.Metric().ChunkSize() + 1);
         // Normal allocation
         TestAllocNotNull0(allocator, 1024);
         // Small allocation
@@ -270,9 +270,9 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         int chunkSize = 16 * 1024 * 1024;
         using PooledByteBufAllocator allocator = new PooledByteBufAllocator(true, 1, 0, 8192, 11, 0, 0, 0);
         ByteBuf buffer = allocator.HeapBuffer(chunkSize);
-        IReadOnlyList<IPoolArenaMetric> arenas = allocator.Metric.HeapArenas;
+        IReadOnlyList<IPoolArenaMetric> arenas = allocator.Metric().HeapArenas();
         Assert.Single(arenas);
-        IReadOnlyList<IPoolChunkListMetric> lists = arenas[0].ChunkLists;
+        IReadOnlyList<IPoolChunkListMetric> lists = arenas[0].ChunkLists();
         Assert.Equal(6, lists.Count);
 
         Assert.False(lists[0].GetEnumerator().MoveNext());
@@ -406,7 +406,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         {
             ByteBuf buf = allocator.HeapBuffer(1024, 1024);
 
-            for (int i = 0; i < buf.Capacity; i++)
+            for (int i = 0; i < buf.Capacity(); i++)
             {
                 buf.WriteByte(0);
             }
@@ -414,7 +414,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
             // Make sure that thread caches are actually created,
             // so that down below we are not testing for zero
             // thread caches without any of them ever having been initialized.
-            if (allocator.Metric.NumThreadLocalCaches == 0)
+            if (allocator.Metric().NumThreadLocalCaches() == 0)
             {
                 Volatile.Write(ref threadCachesCreated, false);
             }
@@ -442,7 +442,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         }
 
         // Wait for the ThreadDeathWatcher to have destroyed all thread caches
-        while (allocator.Metric.NumThreadLocalCaches > 0)
+        while (allocator.Metric().NumThreadLocalCaches() > 0)
         {
             // Signal we want to have a GC run to ensure we can process our ThreadCleanerReference
             GC.Collect();
@@ -470,16 +470,16 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
                 new PooledByteBufAllocator(numHeapArenas, 0, 8192, 1);
 
             ThreadCache tcache0 = CreateNewThreadCache(allocator, false);
-            Assert.Equal(1, allocator.Metric.NumThreadLocalCaches);
+            Assert.Equal(1, allocator.Metric().NumThreadLocalCaches());
 
             ThreadCache tcache1 = CreateNewThreadCache(allocator, false);
-            Assert.Equal(2, allocator.Metric.NumThreadLocalCaches);
+            Assert.Equal(2, allocator.Metric().NumThreadLocalCaches());
 
             tcache0.Destroy();
-            Assert.Equal(1, allocator.Metric.NumThreadLocalCaches);
+            Assert.Equal(1, allocator.Metric().NumThreadLocalCaches());
 
             tcache1.Destroy();
-            Assert.Equal(0, allocator.Metric.NumThreadLocalCaches);
+            Assert.Equal(0, allocator.Metric().NumThreadLocalCaches());
         }, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
     }
 
@@ -493,16 +493,16 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
                     new PooledByteBufAllocator(numArenas, numArenas, 8192, 1);
 
             ThreadCache tcache0 = CreateNewThreadCache(allocator, false);
-            Assert.Equal(1, allocator.Metric.NumThreadLocalCaches);
+            Assert.Equal(1, allocator.Metric().NumThreadLocalCaches());
 
             ThreadCache tcache1 = CreateNewThreadCache(allocator, true);
-            Assert.Equal(2, allocator.Metric.NumThreadLocalCaches);
+            Assert.Equal(2, allocator.Metric().NumThreadLocalCaches());
 
             tcache0.Destroy();
-            Assert.Equal(1, allocator.Metric.NumThreadLocalCaches);
+            Assert.Equal(1, allocator.Metric().NumThreadLocalCaches());
 
             tcache1.Destroy();
-            Assert.Equal(0, allocator.Metric.NumThreadLocalCaches);
+            Assert.Equal(0, allocator.Metric().NumThreadLocalCaches());
         }, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
     }
 
@@ -517,36 +517,36 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
 
             ThreadCache tcache0 = CreateNewThreadCache(allocator, false);
             ThreadCache tcache1 = CreateNewThreadCache(allocator, false);
-            Assert.Equal(2, allocator.Metric.NumThreadLocalCaches);
-            Assert.Equal(1, allocator.Metric.HeapArenas[0].NumThreadCaches);
-            Assert.Equal(1, allocator.Metric.HeapArenas[1].NumThreadCaches);
-            Assert.Equal(1, allocator.Metric.DirectArenas[0].NumThreadCaches);
-            Assert.Equal(1, allocator.Metric.DirectArenas[0].NumThreadCaches);
+            Assert.Equal(2, allocator.Metric().NumThreadLocalCaches());
+            Assert.Equal(1, allocator.Metric().HeapArenas()[0].NumThreadCaches());
+            Assert.Equal(1, allocator.Metric().HeapArenas()[1].NumThreadCaches());
+            Assert.Equal(1, allocator.Metric().DirectArenas()[0].NumThreadCaches());
+            Assert.Equal(1, allocator.Metric().DirectArenas()[0].NumThreadCaches());
 
             tcache1.Destroy();
 
-            Assert.Equal(1, allocator.Metric.NumThreadLocalCaches);
-            Assert.Equal(1, allocator.Metric.HeapArenas[0].NumThreadCaches);
-            Assert.Equal(0, allocator.Metric.HeapArenas[1].NumThreadCaches);
-            Assert.Equal(1, allocator.Metric.DirectArenas[0].NumThreadCaches);
-            Assert.Equal(0, allocator.Metric.DirectArenas[1].NumThreadCaches);
+            Assert.Equal(1, allocator.Metric().NumThreadLocalCaches());
+            Assert.Equal(1, allocator.Metric().HeapArenas()[0].NumThreadCaches());
+            Assert.Equal(0, allocator.Metric().HeapArenas()[1].NumThreadCaches());
+            Assert.Equal(1, allocator.Metric().DirectArenas()[0].NumThreadCaches());
+            Assert.Equal(0, allocator.Metric().DirectArenas()[1].NumThreadCaches());
 
             ThreadCache tcache2 = CreateNewThreadCache(allocator, false);
-            Assert.Equal(2, allocator.Metric.NumThreadLocalCaches);
-            Assert.Equal(1, allocator.Metric.HeapArenas[0].NumThreadCaches);
-            Assert.Equal(1, allocator.Metric.HeapArenas[1].NumThreadCaches);
-            Assert.Equal(1, allocator.Metric.DirectArenas[0].NumThreadCaches);
-            Assert.Equal(1, allocator.Metric.DirectArenas[1].NumThreadCaches);
+            Assert.Equal(2, allocator.Metric().NumThreadLocalCaches());
+            Assert.Equal(1, allocator.Metric().HeapArenas()[0].NumThreadCaches());
+            Assert.Equal(1, allocator.Metric().HeapArenas()[1].NumThreadCaches());
+            Assert.Equal(1, allocator.Metric().DirectArenas()[0].NumThreadCaches());
+            Assert.Equal(1, allocator.Metric().DirectArenas()[1].NumThreadCaches());
 
             tcache0.Destroy();
-            Assert.Equal(1, allocator.Metric.NumThreadLocalCaches);
+            Assert.Equal(1, allocator.Metric().NumThreadLocalCaches());
 
             tcache2.Destroy();
-            Assert.Equal(0, allocator.Metric.NumThreadLocalCaches);
-            Assert.Equal(0, allocator.Metric.HeapArenas[0].NumThreadCaches);
-            Assert.Equal(0, allocator.Metric.HeapArenas[1].NumThreadCaches);
-            Assert.Equal(0, allocator.Metric.DirectArenas[0].NumThreadCaches);
-            Assert.Equal(0, allocator.Metric.DirectArenas[1].NumThreadCaches);
+            Assert.Equal(0, allocator.Metric().NumThreadLocalCaches());
+            Assert.Equal(0, allocator.Metric().HeapArenas()[0].NumThreadCaches());
+            Assert.Equal(0, allocator.Metric().HeapArenas()[1].NumThreadCaches());
+            Assert.Equal(0, allocator.Metric().DirectArenas()[0].NumThreadCaches());
+            Assert.Equal(0, allocator.Metric().DirectArenas()[1].NumThreadCaches());
         }, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
     }
 
@@ -573,7 +573,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
                 // Countdown the latch after we allocated a buffer. At this point the cache must exists.
                 cacheLatch.Signal();
 
-                buf.WriteZero(buf.Capacity);
+                buf.WriteZero(buf.Capacity());
 
                 latch.Wait();
 
@@ -719,7 +719,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
                     {
                         int len = ALLOCATION_SIZES[Math.Abs(idx++ % ALLOCATION_SIZES.Length)];
                         ByteBuf buf = allocator.DirectBuffer(len, int.MaxValue);
-                        Assert.Equal(len, buf.WritableBytes);
+                        Assert.Equal(len, buf.WritableBytes());
 
                         while (buf.IsWritable())
                         {
@@ -810,21 +810,21 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         int maxCachedBufferCapacity = (int)typeof(PooledByteBufAllocator)
                 .GetField("_maxCachedBufferCapacity", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(allocator)!;
         ByteBuf buffer = allocator.DirectBuffer(maxCachedBufferCapacity);
-        Assert.Equal(1, allocator.Metric.DirectArenas[0].NumNormalAllocations);
+        Assert.Equal(1, allocator.Metric().DirectArenas()[0].NumNormalAllocations());
         buffer.Release();
 
         buffer = allocator.DirectBuffer(maxCachedBufferCapacity);
         // Should come out of the cache so the count should not be incremented
-        Assert.Equal(1, allocator.Metric.DirectArenas[0].NumNormalAllocations);
+        Assert.Equal(1, allocator.Metric().DirectArenas()[0].NumNormalAllocations());
         buffer.Release();
 
         // Should be allocated without cache and also not put back in a cache.
         buffer = allocator.DirectBuffer(maxCachedBufferCapacity + 1);
-        Assert.Equal(2, allocator.Metric.DirectArenas[0].NumNormalAllocations);
+        Assert.Equal(2, allocator.Metric().DirectArenas()[0].NumNormalAllocations());
         buffer.Release();
 
         buffer = allocator.DirectBuffer(maxCachedBufferCapacity + 1);
-        Assert.Equal(3, allocator.Metric.DirectArenas[0].NumNormalAllocations);
+        Assert.Equal(3, allocator.Metric().DirectArenas()[0].NumNormalAllocations());
         buffer.Release();
     }
 
@@ -845,14 +845,14 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
 
         PoolChunk chunk = UnwrapIfNeeded(byteBufs[0]).Allocation.Chunk;
 
-        int beforeFreeBytes = chunk.FreeBytes;
+        int beforeFreeBytes = chunk.FreeBytes();
 
         for (int i = 0; i < length; i++)
         {
             byteBufs[i].Release();
         }
 
-        int afterFreeBytes = chunk.FreeBytes;
+        int afterFreeBytes = chunk.FreeBytes();
 
         Assert.True(beforeFreeBytes < afterFreeBytes);
     }
@@ -870,25 +870,25 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
     private void TestUsedDirectMemory0(int initialCapacity)
     {
         PooledByteBufAllocator allocator = NewAllocator(true);
-        IByteBufAllocatorMetric metric = allocator.Metric;
-        Assert.Equal(0, metric.UsedDirectMemory);
-        Assert.Equal(0, allocator.PinnedDirectMemory);
+        IByteBufAllocatorMetric metric = allocator.Metric();
+        Assert.Equal(0, metric.UsedDirectMemory());
+        Assert.Equal(0, allocator.PinnedDirectMemory());
         ByteBuf buffer = allocator.DirectBuffer(initialCapacity, 4 * initialCapacity);
-        int capacity = buffer.Capacity;
-        Assert.Equal(ExpectedUsedMemory(allocator, capacity), metric.UsedDirectMemory);
-        Assert.InRange(allocator.PinnedDirectMemory, capacity, metric.UsedDirectMemory);
+        int capacity = buffer.Capacity();
+        Assert.Equal(ExpectedUsedMemory(allocator, capacity), metric.UsedDirectMemory());
+        Assert.InRange(allocator.PinnedDirectMemory(), capacity, metric.UsedDirectMemory());
 
         // Double the size of the buffer
-        buffer.Capacity = capacity << 1;
-        capacity = buffer.Capacity;
-        AssertEquals(ExpectedUsedMemory(allocator, capacity), metric.UsedDirectMemory, buffer.ToString());
-        Assert.InRange(allocator.PinnedDirectMemory, capacity, metric.UsedDirectMemory);
+        buffer.Capacity(capacity << 1);
+        capacity = buffer.Capacity();
+        AssertEquals(ExpectedUsedMemory(allocator, capacity), metric.UsedDirectMemory(), buffer.ToString());
+        Assert.InRange(allocator.PinnedDirectMemory(), capacity, metric.UsedDirectMemory());
 
         buffer.Release();
-        Assert.Equal(ExpectedUsedMemoryAfterRelease(allocator, capacity), metric.UsedDirectMemory);
-        Assert.InRange(allocator.PinnedDirectMemory, 0, metric.UsedDirectMemory);
+        Assert.Equal(ExpectedUsedMemoryAfterRelease(allocator, capacity), metric.UsedDirectMemory());
+        Assert.InRange(allocator.PinnedDirectMemory(), 0, metric.UsedDirectMemory());
         TrimCaches(allocator);
-        Assert.Equal(0, allocator.PinnedDirectMemory);
+        Assert.Equal(0, allocator.PinnedDirectMemory());
 
         int[] capacities = new int[30];
         Random rng = new Random();
@@ -926,7 +926,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         }
 
         TrimCaches(allocator);
-        Assert.Equal(0, allocator.PinnedDirectMemory);
+        Assert.Equal(0, allocator.PinnedDirectMemory());
     }
 
     [Fact]
@@ -942,26 +942,26 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
     private void TestUsedHeapMemory0(int initialCapacity)
     {
         PooledByteBufAllocator allocator = NewAllocator(true);
-        IByteBufAllocatorMetric metric = allocator.Metric;
+        IByteBufAllocatorMetric metric = allocator.Metric();
 
-        Assert.Equal(0, metric.UsedHeapMemory);
-        Assert.Equal(0, allocator.PinnedDirectMemory);
+        Assert.Equal(0, metric.UsedHeapMemory());
+        Assert.Equal(0, allocator.PinnedDirectMemory());
         ByteBuf buffer = allocator.HeapBuffer(initialCapacity, 4 * initialCapacity);
-        int capacity = buffer.Capacity;
-        Assert.Equal(ExpectedUsedMemory(allocator, capacity), metric.UsedHeapMemory);
-        Assert.InRange(allocator.PinnedHeapMemory, capacity, metric.UsedHeapMemory);
+        int capacity = buffer.Capacity();
+        Assert.Equal(ExpectedUsedMemory(allocator, capacity), metric.UsedHeapMemory());
+        Assert.InRange(allocator.PinnedHeapMemory(), capacity, metric.UsedHeapMemory());
 
         // Double the size of the buffer
-        buffer.Capacity = capacity << 1;
-        capacity = buffer.Capacity;
-        Assert.Equal(ExpectedUsedMemory(allocator, capacity), metric.UsedHeapMemory);
-        Assert.InRange(allocator.PinnedHeapMemory, capacity, metric.UsedHeapMemory);
+        buffer.Capacity(capacity << 1);
+        capacity = buffer.Capacity();
+        Assert.Equal(ExpectedUsedMemory(allocator, capacity), metric.UsedHeapMemory());
+        Assert.InRange(allocator.PinnedHeapMemory(), capacity, metric.UsedHeapMemory());
 
         buffer.Release();
-        Assert.Equal(ExpectedUsedMemoryAfterRelease(allocator, capacity), metric.UsedHeapMemory);
-        Assert.InRange(allocator.PinnedHeapMemory, 0, metric.UsedHeapMemory);
+        Assert.Equal(ExpectedUsedMemoryAfterRelease(allocator, capacity), metric.UsedHeapMemory());
+        Assert.InRange(allocator.PinnedHeapMemory(), 0, metric.UsedHeapMemory());
         TrimCaches(allocator);
-        Assert.Equal(0, allocator.PinnedHeapMemory);
+        Assert.Equal(0, allocator.PinnedHeapMemory());
 
         int[] capacities = new int[30];
         Random rng = new Random();
@@ -999,7 +999,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
         }
 
         TrimCaches(allocator);
-        Assert.Equal(0, allocator.PinnedDirectMemory);
+        Assert.Equal(0, allocator.PinnedDirectMemory());
     }
 
     [Fact]
@@ -1041,7 +1041,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
                 normalCacheSize,
                 useThreadLocalCaching,
                 directMemoryCacheAlignment);
-        PooledByteBufAllocatorMetric metric = alloc.Metric;
+        PooledByteBufAllocatorMetric metric = alloc.Metric();
         long capSum = 0;
 
         for (long index = 0; index < 10000; index++)
@@ -1057,7 +1057,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
                 {
                     ByteBuf buf = alloc.DirectBuffer(rnd.Next(8, 128));
                     buffers.Add(buf);
-                    capSum += buf.Capacity;
+                    capSum += buf.Capacity();
                 }
             }
             else
@@ -1067,14 +1067,14 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
                 {
                     ByteBuf buf = alloc.DirectBuffer(rnd.Next(1024, 1024 * 100));
                     buffers.Add(buf);
-                    capSum += buf.Capacity;
+                    capSum += buf.Capacity();
                 }
             }
 
             if (index % 100 == 0)
             {
-                long used = UsedMemory(metric.DirectArenas);
-                long pinned = alloc.PinnedDirectMemory;
+                long used = UsedMemory(metric.DirectArenas());
+                long pinned = alloc.PinnedDirectMemory();
                 Assert.True(capSum <= pinned);
                 Assert.True(pinned <= used);
             }
@@ -1086,7 +1086,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
 
             capSum = 0;
             // After releasing all buffers, pinned memory must be zero
-            Assert.Equal(0, alloc.PinnedDirectMemory);
+            Assert.Equal(0, alloc.PinnedDirectMemory());
         }
     }
 
@@ -1099,13 +1099,13 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
 
         foreach (IPoolArenaMetric arenaMetrics in arenas)
         {
-            foreach (IPoolChunkListMetric arenaMetric in arenaMetrics.ChunkLists)
+            foreach (IPoolChunkListMetric arenaMetric in arenaMetrics.ChunkLists())
             {
                 foreach (IPoolChunkMetric chunkMetric in arenaMetric)
                 {
                     // chunkMetric.chunkSize() returns maximum of bytes that can be served out of the chunk
                     // and chunkMetric.freeBytes() returns the bytes that are not yet allocated by in-use buffers
-                    totalUsed += chunkMetric.ChunkSize - chunkMetric.FreeBytes;
+                    totalUsed += chunkMetric.ChunkSize() - chunkMetric.FreeBytes();
                 }
             }
         }
@@ -1133,7 +1133,7 @@ public class PooledByteBufAllocatorTest : AbstractByteBufAllocatorTest<PooledByt
             {
                 try
                 {
-                    buf.Capacity = 512;
+                    buf.Capacity(512);
                 }
                 catch (Exception e)
                 {
@@ -1183,12 +1183,12 @@ public class PooledByteBufAllocatorClrContractTest
     // leastUsedArena binds the first thread to arenas[0].
     private static IPoolArenaMetric Arena(PooledByteBufAllocator a, bool direct)
     {
-        return (direct ? a.Metric.DirectArenas : a.Metric.HeapArenas)[0];
+        return (direct ? a.Metric().DirectArenas() : a.Metric().HeapArenas())[0];
     }
 
     private static long Pinned(PooledByteBufAllocator a, bool direct)
     {
-        return direct ? a.PinnedDirectMemory : a.PinnedHeapMemory;
+        return direct ? a.PinnedDirectMemory() : a.PinnedHeapMemory();
     }
 
     [Theory]
@@ -1200,11 +1200,11 @@ public class PooledByteBufAllocatorClrContractTest
     {
         var native = new NativeMemoryAllocator();
         using var a = new PooledByteBufAllocator(preferDirect, poolHeap, poolDirect, maxOrder: 4, nativeAllocator: native);
-        Assert.Same(a.Metric, ((IByteBufAllocatorMetricProvider)a).Metric);
-        Assert.Equal(poolDirect, a.IsDirectBufferPooled);
+        Assert.Same(a.Metric(), ((IByteBufAllocatorMetricProvider)a).Metric());
+        Assert.Equal(poolDirect, a.IsDirectBufferPooled());
         // The convenience pool flags select the DEFAULT_NUM_*_ARENA counts the source's shorter constructors pass.
-        Assert.Equal(poolHeap ? PooledByteBufAllocator.DefaultNumHeapArena() : 0, a.Metric.NumHeapArenas);
-        Assert.Equal(poolDirect ? PooledByteBufAllocator.DefaultNumDirectArena() : 0, a.Metric.NumDirectArenas);
+        Assert.Equal(poolHeap ? PooledByteBufAllocator.DefaultNumHeapArena() : 0, a.Metric().NumHeapArenas());
+        Assert.Equal(poolDirect ? PooledByteBufAllocator.DefaultNumDirectArena() : 0, a.Metric().NumDirectArenas());
         var factories = new Func<ByteBuf>[] { () => a.Buffer(), () => a.HeapBuffer(), () => a.DirectBuffer(), () => a.IoBuffer() };
 
         for (int i = 0; i < factories.Length; ++i)
@@ -1214,14 +1214,14 @@ public class PooledByteBufAllocatorClrContractTest
 
             try
             {
-                Assert.Equal(direct, b.IsDirect);
+                Assert.Equal(direct, b.IsDirect());
                 Assert.Same(a, b.Alloc());
-                Assert.Equal(256, b.Capacity);
-                Assert.Equal(int.MaxValue, b.MaxCapacity);
-                Assert.Equal(0, b.ReaderIndex);
-                Assert.Equal(0, b.WriterIndex);
-                Assert.Equal(1, b.RefCnt);
-                Assert.True(b.IsContiguous);
+                Assert.Equal(256, b.Capacity());
+                Assert.Equal(int.MaxValue, b.MaxCapacity());
+                Assert.Equal(0, b.ReaderIndex());
+                Assert.Equal(0, b.WriterIndex());
+                Assert.Equal(1, b.RefCnt());
+                Assert.True(b.IsContiguous());
                 Assert.Equal(direct ? poolDirect : poolHeap, UnwrapLeak(b) is PooledByteBuf);
                 b.WriteLong(0x0102030405060708);
                 Assert.Equal(0x0102030405060708, b.ReadLong());
@@ -1232,10 +1232,10 @@ public class PooledByteBufAllocatorClrContractTest
             }
         }
 
-        Assert.Equal(poolHeap ? 131072 : -1, a.Metric.UsedHeapMemory);
-        Assert.Equal(poolDirect ? 131072 : -1, a.Metric.UsedDirectMemory);
-        Assert.Equal(poolHeap ? 0 : -1, a.PinnedHeapMemory);
-        Assert.Equal(poolDirect ? 0 : -1, a.PinnedDirectMemory);
+        Assert.Equal(poolHeap ? 131072 : -1, a.Metric().UsedHeapMemory());
+        Assert.Equal(poolDirect ? 131072 : -1, a.Metric().UsedDirectMemory());
+        Assert.Equal(poolHeap ? 0 : -1, a.PinnedHeapMemory());
+        Assert.Equal(poolDirect ? 0 : -1, a.PinnedDirectMemory());
         a.Dispose();
         Assert.Equal(0, native.ReservedBytes);
     }
@@ -1252,25 +1252,25 @@ public class PooledByteBufAllocatorClrContractTest
             Assert.True(a.DirectBuffer().Release());
         }
 
-        foreach (var arena in a.Metric.HeapArenas.Concat(a.Metric.DirectArenas))
+        foreach (var arena in a.Metric().HeapArenas().Concat(a.Metric().DirectArenas()))
         {
-            Assert.Equal(100, arena.NumAllocations);
-            Assert.Equal(100, arena.NumDeallocations);
-            Assert.Equal(0, arena.NumActiveAllocations);
-            Assert.Equal(100, arena.NumSmallAllocations);
-            Assert.Equal(100, arena.NumSmallDeallocations);
-            Assert.Equal(0, arena.NumNormalAllocations);
-            Assert.Equal(0, arena.NumHugeAllocations);
-            Assert.Equal(1, arena.NumChunkAllocations);
-            Assert.Equal(0, arena.NumChunkDeallocations);
-            Assert.Equal(1, arena.NumActiveChunks);
-            Assert.Equal(a.Metric.ChunkSize, arena.NumActiveBytes);
-            Assert.Equal(1, arena.NumThreadCaches);
+            Assert.Equal(100, arena.NumAllocations());
+            Assert.Equal(100, arena.NumDeallocations());
+            Assert.Equal(0, arena.NumActiveAllocations());
+            Assert.Equal(100, arena.NumSmallAllocations());
+            Assert.Equal(100, arena.NumSmallDeallocations());
+            Assert.Equal(0, arena.NumNormalAllocations());
+            Assert.Equal(0, arena.NumHugeAllocations());
+            Assert.Equal(1, arena.NumChunkAllocations());
+            Assert.Equal(0, arena.NumChunkDeallocations());
+            Assert.Equal(1, arena.NumActiveChunks());
+            Assert.Equal(a.Metric().ChunkSize(), arena.NumActiveBytes());
+            Assert.Equal(1, arena.NumThreadCaches());
         }
 
-        Assert.Equal(0, a.Metric.SmallCacheSize);
-        Assert.Equal(0, a.Metric.NormalCacheSize);
-        Assert.Equal(1, a.Metric.NumThreadLocalCaches);
+        Assert.Equal(0, a.Metric().SmallCacheSize());
+        Assert.Equal(0, a.Metric().NormalCacheSize());
+        Assert.Equal(1, a.Metric().NumThreadLocalCaches());
     }
 
     [Theory]
@@ -1279,20 +1279,20 @@ public class PooledByteBufAllocatorClrContractTest
     {
         using var a = NewAllocator(direct);
         IPoolArenaMetric arena = Arena(a, direct);
-        Assert.Equal(6, arena.NumChunkLists);
-        Assert.Equal(new[] { 1, 1, 25, 50, 75, 100 }, arena.ChunkLists.Select(l => l.MinUsage));
-        Assert.Equal(new[] { 25, 50, 75, 100, 100, 100 }, arena.ChunkLists.Select(l => l.MaxUsage));
-        Assert.Empty(arena.SmallSubpages);
+        Assert.Equal(6, arena.NumChunkLists());
+        Assert.Equal(new[] { 1, 1, 25, 50, 75, 100 }, arena.ChunkLists().Select(l => l.MinUsage()));
+        Assert.Equal(new[] { 25, 50, 75, 100, 100, 100 }, arena.ChunkLists().Select(l => l.MaxUsage()));
+        Assert.Empty(arena.SmallSubpages());
         ByteBuf b = a.Buffer(500);
-        var snapshot = arena.SmallSubpages;
+        var snapshot = arena.SmallSubpages();
 
         try
         {
             IPoolSubpageMetric subpage = Assert.Single(snapshot);
-            Assert.Equal(1, subpage.MaxNumElements - subpage.NumAvailable);
-            Assert.Equal(512, subpage.ElementSize);
+            Assert.Equal(1, subpage.MaxNumElements() - subpage.NumAvailable());
+            Assert.Equal(512, subpage.ElementSize());
             Assert.Throws<NotSupportedException>(() => ((IList<IPoolSubpageMetric>)snapshot).Clear());
-            Assert.Throws<NotSupportedException>(() => ((IList<IPoolArenaMetric>)a.Metric.HeapArenas).Clear());
+            Assert.Throws<NotSupportedException>(() => ((IList<IPoolArenaMetric>)a.Metric().HeapArenas()).Clear());
             Assert.Equal(arena.SizeIdx2Size(arena.Size2SizeIdx(500)), arena.NormalizeSize(500));
             Assert.Equal(arena.SizeIdx2Size(0), arena.SizeIdx2SizeCompute(0));
             Assert.Equal(arena.PageIdx2Size(3), arena.PageIdx2SizeCompute(3));
@@ -1303,16 +1303,16 @@ public class PooledByteBufAllocatorClrContractTest
             b.Release();
         }
 
-        Assert.Equal(snapshot[0].MaxNumElements, snapshot[0].NumAvailable);
+        Assert.Equal(snapshot[0].MaxNumElements(), snapshot[0].NumAvailable());
         a.Dispose();
-        Assert.Empty(arena.SmallSubpages);
+        Assert.Empty(arena.SmallSubpages());
 #pragma warning disable CS0618
-        Assert.Equal(0, arena.NumTinySubpages);
-        Assert.Empty(arena.TinySubpages);
-        Assert.Equal(0, arena.NumTinyAllocations);
-        Assert.Equal(0, arena.NumTinyDeallocations);
-        Assert.Equal(0, arena.NumActiveTinyAllocations);
-        Assert.Equal(0, a.Metric.TinyCacheSize);
+        Assert.Equal(0, arena.NumTinySubpages());
+        Assert.Empty(arena.TinySubpages());
+        Assert.Equal(0, arena.NumTinyAllocations());
+        Assert.Equal(0, arena.NumTinyDeallocations());
+        Assert.Equal(0, arena.NumActiveTinyAllocations());
+        Assert.Equal(0, a.Metric().TinyCacheSize());
 #pragma warning restore CS0618
     }
 
@@ -1329,20 +1329,20 @@ public class PooledByteBufAllocatorClrContractTest
     {
         using var a = new PooledByteBufAllocator(direct);
         IPoolArenaMetric arena = Arena(a, direct);
-        Assert.Equal(0, arena.NumActiveBytes);
+        Assert.Equal(0, arena.NumActiveBytes());
         Assert.Equal(0, Pinned(a, direct));
         ByteBuf b = a.Buffer(initial, initial * 4);
 
         try
         {
-            Assert.Equal(a.Metric.ChunkSize, arena.NumActiveBytes);
-            Assert.InRange(Pinned(a, direct), initial, arena.NumActiveBytes);
+            Assert.Equal(a.Metric().ChunkSize(), arena.NumActiveBytes());
+            Assert.InRange(Pinned(a, direct), initial, arena.NumActiveBytes());
             // Double the size of the buffer
-            b.Capacity = initial * 2;
-            Assert.Equal(a.Metric.ChunkSize, arena.NumActiveBytes);
-            Assert.InRange(Pinned(a, direct), initial * 2, arena.NumActiveBytes);
+            b.Capacity(initial * 2);
+            Assert.Equal(a.Metric().ChunkSize(), arena.NumActiveBytes());
+            Assert.InRange(Pinned(a, direct), initial * 2, arena.NumActiveBytes());
             b.Retain();
-            Assert.Equal(1, arena.NumActiveAllocations);
+            Assert.Equal(1, arena.NumActiveAllocations());
             Assert.False(b.Release());
         }
         finally
@@ -1353,13 +1353,13 @@ public class PooledByteBufAllocatorClrContractTest
         // This is the case as allocations will start in qInit and chunks in qInit will never be released until
         // these are moved to q000.
         // See https://www.bsdcan.org/2006/papers/jemalloc.pdf
-        Assert.Equal(a.Metric.ChunkSize, arena.NumActiveBytes);
+        Assert.Equal(a.Metric().ChunkSize(), arena.NumActiveBytes());
         Assert.Equal(0, Pinned(a, direct));
-        Assert.Equal(0, arena.NumActiveAllocations);
-        Assert.Equal(arena.NumAllocations, arena.NumDeallocations);
+        Assert.Equal(0, arena.NumActiveAllocations());
+        Assert.Equal(arena.NumAllocations(), arena.NumDeallocations());
         a.Dispose();
-        Assert.Equal(0, arena.NumActiveBytes);
-        Assert.Equal(0, arena.NumActiveChunks);
+        Assert.Equal(0, arena.NumActiveBytes());
+        Assert.Equal(0, arena.NumActiveChunks());
     }
 
     [Theory]
@@ -1368,26 +1368,26 @@ public class PooledByteBufAllocatorClrContractTest
     {
         using var a = NewAllocator(direct);
         IPoolArenaMetric arena = Arena(a, direct);
-        ByteBuf b = a.Buffer(a.Metric.ChunkSize);
+        ByteBuf b = a.Buffer(a.Metric().ChunkSize());
         Assert.Same(a, b.Alloc());
         // Must end up in the 6th PoolChunkList
-        Assert.Single(arena.ChunkLists[5]);
-        Assert.Equal(1, arena.NumNormalAllocations);
-        Assert.Equal(1, arena.NumActiveChunks);
+        Assert.Single(arena.ChunkLists()[5]);
+        Assert.Equal(1, arena.NumNormalAllocations());
+        Assert.Equal(1, arena.NumActiveChunks());
         b.Release();
         Assert.Same(a, b.Alloc());
         // Should be completely removed and so all PoolChunkLists must be empty
-        Assert.All(arena.ChunkLists, list => Assert.Empty(list));
-        Assert.Equal(1, arena.NumChunkDeallocations);
-        Assert.Equal(0, arena.NumActiveChunks);
-        Assert.Equal(0, arena.NumActiveBytes);
+        Assert.All(arena.ChunkLists(), list => Assert.Empty(list));
+        Assert.Equal(1, arena.NumChunkDeallocations());
+        Assert.Equal(0, arena.NumActiveChunks());
+        Assert.Equal(0, arena.NumActiveBytes());
         Assert.Equal(0, Pinned(a, direct));
-        var retry = a.Buffer(a.Metric.ChunkSize);
+        var retry = a.Buffer(a.Metric().ChunkSize());
 
         try
         {
-            Assert.Equal(2, arena.NumChunkAllocations);
-            Assert.Equal(1, arena.NumActiveChunks);
+            Assert.Equal(2, arena.NumChunkAllocations());
+            Assert.Equal(1, arena.NumActiveChunks());
         }
         finally
         {
@@ -1402,31 +1402,31 @@ public class PooledByteBufAllocatorClrContractTest
         var native = new NativeMemoryAllocator();
         using var a = NewAllocator(true, alignment, native);
         IPoolArenaMetric arena = Arena(a, true);
-        int requested = a.Metric.ChunkSize + 1;
+        int requested = a.Metric().ChunkSize() + 1;
         ByteBuf b = a.DirectBuffer(requested, requested);
         int reserved = alignment == 0 ? requested : arena.NormalizeSize(requested);
 
         try
         {
-            Assert.Equal(requested, b.Capacity);
-            Assert.Equal(requested, b.MaxCapacity);
-            Assert.Equal(reserved, arena.NumActiveBytes);
-            Assert.Equal(reserved, a.PinnedDirectMemory);
+            Assert.Equal(requested, b.Capacity());
+            Assert.Equal(requested, b.MaxCapacity());
+            Assert.Equal(reserved, arena.NumActiveBytes());
+            Assert.Equal(reserved, a.PinnedDirectMemory());
             Assert.Equal(reserved + alignment, native.ReservedBytes);
-            Assert.Equal(1, arena.NumHugeAllocations);
-            Assert.Equal(1, arena.NumActiveHugeAllocations);
-            Assert.Equal(0, arena.NumChunkAllocations);
-            Assert.Equal(0, arena.NumActiveChunks);
+            Assert.Equal(1, arena.NumHugeAllocations());
+            Assert.Equal(1, arena.NumActiveHugeAllocations());
+            Assert.Equal(0, arena.NumChunkAllocations());
+            Assert.Equal(0, arena.NumActiveChunks());
         }
         finally
         {
             b.Release();
         }
 
-        Assert.Equal(1, arena.NumHugeDeallocations);
-        Assert.Equal(0, arena.NumActiveBytes);
+        Assert.Equal(1, arena.NumHugeDeallocations());
+        Assert.Equal(0, arena.NumActiveBytes());
         Assert.Equal(0, native.ReservedBytes);
-        Assert.Equal(0, a.PinnedDirectMemory);
+        Assert.Equal(0, a.PinnedDirectMemory());
     }
 
     [Theory]
@@ -1438,21 +1438,21 @@ public class PooledByteBufAllocatorClrContractTest
         using var a = NewAllocator(true, alignment, native);
         IPoolArenaMetric arena = Arena(a, true);
         ByteBuf b = a.DirectBuffer(chunk, chunk * 2).WriteInt(42);
-        Assert.Throws<OutOfDirectMemoryError>(() => b.Capacity = chunk + 1);
+        Assert.Throws<OutOfDirectMemoryError>(() => b.Capacity(chunk + 1));
         Assert.Equal(42, b.GetInt(0));
-        Assert.Equal(1, arena.NumAllocations);
-        Assert.Equal(0, arena.NumDeallocations);
-        Assert.Equal(chunk, arena.NumActiveBytes);
-        Assert.Equal(chunk, a.PinnedDirectMemory);
-        Assert.Equal(1, arena.NumChunkAllocations);
+        Assert.Equal(1, arena.NumAllocations());
+        Assert.Equal(0, arena.NumDeallocations());
+        Assert.Equal(chunk, arena.NumActiveBytes());
+        Assert.Equal(chunk, a.PinnedDirectMemory());
+        Assert.Equal(1, arena.NumChunkAllocations());
         b.Release();
         Assert.Equal(0, native.ReservedBytes);
         ByteBuf retry = a.DirectBuffer(48);
 
         try
         {
-            Assert.Equal(2, arena.NumAllocations);
-            Assert.Equal(2, arena.NumChunkAllocations);
+            Assert.Equal(2, arena.NumAllocations());
+            Assert.Equal(2, arena.NumChunkAllocations());
         }
         finally
         {
@@ -1478,20 +1478,20 @@ public class PooledByteBufAllocatorClrContractTest
             a.Dispose();
             a.Dispose();
             Assert.Throws<ObjectDisposedException>(() => a.Buffer(1));
-            Assert.Equal(1, arena.NumActiveAllocations);
-            Assert.True(arena.NumActiveBytes >= size);
-            Assert.All(arena.ChunkLists, list => Assert.Empty(list));
+            Assert.Equal(1, arena.NumActiveAllocations());
+            Assert.True(arena.NumActiveBytes() >= size);
+            Assert.All(arena.ChunkLists(), list => Assert.Empty(list));
             b.Release();
             Assert.Equal(pinned, Pinned(a, direct));
-            Assert.Equal(1, arena.NumActiveAllocations);
+            Assert.Equal(1, arena.NumActiveAllocations());
             Assert.Equal(new byte[] { 0, 0, 0, 42 }, memory.Span.ToArray());
         }
 
-        Assert.Equal(0, arena.NumActiveBytes);
+        Assert.Equal(0, arena.NumActiveBytes());
         Assert.Equal(0, Pinned(a, direct));
-        Assert.Equal(0, arena.NumActiveAllocations);
-        Assert.Equal(0, arena.NumActiveChunks);
-        Assert.Equal(arena.NumAllocations, arena.NumDeallocations);
+        Assert.Equal(0, arena.NumActiveAllocations());
+        Assert.Equal(0, arena.NumActiveChunks());
+        Assert.Equal(arena.NumAllocations(), arena.NumDeallocations());
         Assert.Equal(0, native.ReservedBytes);
     }
 
@@ -1506,8 +1506,8 @@ public class PooledByteBufAllocatorClrContractTest
         using (var pin = b.AsMemory(0, 4).Pin())
         {
             b.Release();
-            Assert.Equal(0, a.PinnedDirectMemory);
-            Assert.Equal(0, a.Metric.UsedDirectMemory);
+            Assert.Equal(0, a.PinnedDirectMemory());
+            Assert.Equal(0, a.Metric().UsedDirectMemory());
             Assert.Equal(0, native.ReservedBytes);
             Assert.Equal(42, captured[3]);
         }
@@ -1527,11 +1527,11 @@ public class PooledByteBufAllocatorClrContractTest
         try
         {
             Assert.Same(a, copy.Alloc());
-            Assert.Equal(direct, copy.IsDirect);
+            Assert.Equal(direct, copy.IsDirect());
             Assert.IsAssignableFrom<PooledByteBuf>(UnwrapLeak(copy));
-            Assert.Equal(2, arena.NumActiveAllocations);
+            Assert.Equal(2, arena.NumActiveAllocations());
             using var compositeLease = root.AcquireReadLease();
-            Assert.Equal(2, arena.NumActiveAllocations);
+            Assert.Equal(2, arena.NumActiveAllocations());
             Assert.False(root.Release());
             Assert.True(view.Release());
         }
@@ -1539,9 +1539,9 @@ public class PooledByteBufAllocatorClrContractTest
         {
             copy.Release();
 
-            if (root.RefCnt != 0)
+            if (root.RefCnt() != 0)
             {
-                root.Release(root.RefCnt);
+                root.Release(root.RefCnt());
             }
         }
 
@@ -1549,18 +1549,18 @@ public class PooledByteBufAllocatorClrContractTest
 
         try
         {
-            composite.Capacity = 100;
+            composite.Capacity(100);
             composite.WriteLong(99);
-            Assert.Equal(direct, composite.IsDirect);
+            Assert.Equal(direct, composite.IsDirect());
             Assert.Same(a, composite.Component(0).Alloc());
-            Assert.Equal(1, arena.NumActiveAllocations);
+            Assert.Equal(1, arena.NumActiveAllocations());
         }
         finally
         {
             composite.Release();
         }
 
-        Assert.Equal(0, arena.NumActiveAllocations);
+        Assert.Equal(0, arena.NumActiveAllocations());
         Assert.Equal(0, Pinned(a, direct));
     }
 
@@ -1576,13 +1576,13 @@ public class PooledByteBufAllocatorClrContractTest
         try
         {
             Assert.Throws<ObjectDisposedException>(() => a.Buffer(1));
-            b.Capacity = 16;
+            b.Capacity(16);
             Assert.Equal(42, b.GetInt(0));
-            Assert.Equal(-1, a.Metric.UsedHeapMemory);
-            Assert.Equal(-1, a.Metric.UsedDirectMemory);
+            Assert.Equal(-1, a.Metric().UsedHeapMemory());
+            Assert.Equal(-1, a.Metric().UsedDirectMemory());
             Assert.Same(a.HeapBuffer(0, 0), a.DirectBuffer(0, 0));
             CompositeByteBuf empty = a.CompositeBuffer();
-            Assert.Equal(0, empty.Capacity);
+            Assert.Equal(0, empty.Capacity());
             empty.Release();
         }
         finally
@@ -1610,19 +1610,19 @@ public class PooledByteBufAllocatorClrContractTest
     {
         var native = new NativeMemoryAllocator();
         using var a = new PooledByteBufAllocator(pageSize: 4096, maxOrder: 4, directMemoryCacheAlignment: 8192, nativeAllocator: native);
-        Assert.Equal(131072, a.Metric.ChunkSize);
-        Assert.True(PooledByteBufAllocator.IsDirectMemoryCacheAlignmentSupported);
+        Assert.Equal(131072, a.Metric().ChunkSize());
+        Assert.True(PooledByteBufAllocator.IsDirectMemoryCacheAlignmentSupported());
         ByteBuf b = a.Buffer(0, 1);
-        Assert.False(b.IsDirect);
+        Assert.False(b.IsDirect());
         b.Release();
         ByteBuf d = PooledByteBufAllocator.Default.Buffer(1);
-        Assert.Equal(ByteBufUtil.PreferDirect, d.IsDirect);
+        Assert.Equal(ByteBufUtil.PreferDirect, d.IsDirect());
         d.Release();
         Assert.Same(PooledByteBufAllocator.Default, PooledByteBufAllocator.Default);
         Assert.Same(ByteBufUtil.DefaultAllocator, IByteBufAllocator.Default);
         Assert.Equal(0, native.ReservedBytes);
         Assert.Contains("smallCacheSize: " + PooledByteBufAllocator.DefaultSmallCacheSize() + "; normalCacheSize: " +
-            PooledByteBufAllocator.DefaultNormalCacheSize() + "; numThreadLocalCaches: 1; chunkSize: 131072", a.Metric.ToString());
+            PooledByteBufAllocator.DefaultNormalCacheSize() + "; numThreadLocalCaches: 1; chunkSize: 131072", a.Metric().ToString());
     }
 
     [Fact]
@@ -1630,9 +1630,9 @@ public class PooledByteBufAllocatorClrContractTest
     {
         var native = new NativeMemoryAllocator(0);
         using var a = new PooledByteBufAllocator(pageSize: 65536, maxOrder: 14, nativeAllocator: native);
-        Assert.Equal(1 << 30, a.Metric.ChunkSize);
-        Assert.Equal(0, a.Metric.UsedHeapMemory);
-        Assert.Equal(0, a.Metric.UsedDirectMemory);
+        Assert.Equal(1 << 30, a.Metric().ChunkSize());
+        Assert.Equal(0, a.Metric().UsedHeapMemory());
+        Assert.Equal(0, a.Metric().UsedDirectMemory());
         Assert.Equal(0, native.ReservedBytes);
     }
 
@@ -1661,14 +1661,14 @@ public class PooledByteBufAllocatorClrContractTest
                 }
             }
         }, token)));
-        Assert.Equal(1024, arena.NumAllocations);
-        Assert.Equal(1024, arena.NumDeallocations);
-        Assert.Equal(0, arena.NumActiveAllocations);
+        Assert.Equal(1024, arena.NumAllocations());
+        Assert.Equal(1024, arena.NumDeallocations());
+        Assert.Equal(0, arena.NumActiveAllocations());
         Assert.Equal(0, Pinned(a, direct));
         a.Dispose();
-        Assert.Equal(0, arena.NumActiveBytes);
-        Assert.Equal(0, arena.NumActiveChunks);
-        Assert.Equal(arena.NumChunkAllocations, arena.NumChunkDeallocations);
+        Assert.Equal(0, arena.NumActiveBytes());
+        Assert.Equal(0, arena.NumActiveChunks());
+        Assert.Equal(arena.NumChunkAllocations(), arena.NumChunkDeallocations());
         Assert.Equal(0, native.ReservedBytes);
     }
 }

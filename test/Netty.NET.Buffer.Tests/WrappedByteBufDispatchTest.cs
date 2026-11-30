@@ -131,27 +131,27 @@ public class WrappedByteBufDispatchTest
 
         public void Dispose()
         {
-            if (LifetimeOwner.RefCnt > 0)
+            if (LifetimeOwner.RefCnt() > 0)
             {
                 LifetimeOwner.Release();
             }
 
             foreach (ByteBuf b in _components)
             {
-                if (b.RefCnt > 0)
+                if (b.RefCnt() > 0)
                 {
                     b.Release();
                 }
             }
 
-            if (Peer.RefCnt > 0)
+            if (Peer.RefCnt() > 0)
             {
                 Peer.Release();
             }
 
             foreach (ByteBuf b in Batch)
             {
-                if (b.RefCnt > 0)
+                if (b.RefCnt() > 0)
                 {
                     b.Release();
                 }
@@ -1118,9 +1118,9 @@ public class WrappedByteBufDispatchTest
         Assert.Same(c.Root.Failure, Assert.Throws<DispatchFailure>(() => Request(c, operation)));
         string method = Assert.Single(c.Root.Calls);
         Assert.Equal(Signatures[operation], method);
-        Assert.Equal((3, 40, 1), (c.Root.ReaderIndex, c.Root.WriterIndex, c.Root.RefCnt));
+        Assert.Equal((3, 40, 1), (c.Root.ReaderIndex(), c.Root.WriterIndex(), c.Root.RefCnt()));
         c.Root.SetIndex(4, 41).ResetWriterIndex().ResetReaderIndex();
-        Assert.Equal((3, 40), (c.Root.ReaderIndex, c.Root.WriterIndex));
+        Assert.Equal((3, 40), (c.Root.ReaderIndex(), c.Root.WriterIndex()));
         Assert.Equal(form is 4 or 7 or 8 ? 1 : 0, c.Tracker.Records);
         Assert.Equal(0, c.Tracker.Closes);
         c.Dispose();
@@ -1740,7 +1740,7 @@ public class WrappedByteBufDispatchTest
                 _ => "SetWord"
             }, call.Method);
             Assert.Equal((3, operation < 2 ? 1 : operation < 4 ? 8 : 4, operation is 3 or 5), (call.Index, call.Width, call.Little));
-            Assert.Equal((0, 32, 1), (root.ReaderIndex, root.WriterIndex, root.RefCnt));
+            Assert.Equal((0, 32, 1), (root.ReaderIndex(), root.WriterIndex(), root.RefCnt()));
             Assert.Equal(4, data.GetByte(3));
             Assert.Equal(0, tracker.Records);
         }
@@ -1816,7 +1816,7 @@ public class WrappedByteBufDispatchTest
 
         public override ValueTask<int> WriteBytesAsync(Stream source, int length, CancellationToken token = default)
         {
-            return Begin("WriteStream", source, WriterIndex, 0, length, token);
+            return Begin("WriteStream", source, WriterIndex(), 0, length, token);
         }
 
         public override ValueTask<int> GetBytesAsync(int index, Socket destination, int length, CancellationToken token = default)
@@ -1826,7 +1826,7 @@ public class WrappedByteBufDispatchTest
 
         public override ValueTask<int> ReadBytesAsync(Socket destination, int length, CancellationToken token = default)
         {
-            return Begin("ReadSocket", destination, ReaderIndex, 0, length, token);
+            return Begin("ReadSocket", destination, ReaderIndex(), 0, length, token);
         }
 
         public override ValueTask<int> SetBytesAsync(int index, SafeFileHandle source, long position, int length, CancellationToken token = default)
@@ -1836,7 +1836,7 @@ public class WrappedByteBufDispatchTest
 
         public override ValueTask<int> WriteBytesAsync(SafeFileHandle source, long position, int length, CancellationToken token = default)
         {
-            return Begin("WriteFile", source, WriterIndex, position, length, token);
+            return Begin("WriteFile", source, WriterIndex(), position, length, token);
         }
     }
     public static IEnumerable<object[]> PendingCases()
@@ -1898,19 +1898,19 @@ public class WrappedByteBufDispatchTest
             Assert.Equal(token, root.Token);
             Task<int> task = pending.AsTask();
             Assert.False(task.IsCompleted);
-            Assert.Equal((3, 10), (b.ReaderIndex, b.WriterIndex));
+            Assert.Equal((3, 10), (b.ReaderIndex(), b.WriterIndex()));
 
             if (mode == 0)
             {
                 // The wrapped operation owns index publication. The wrapper must not advance twice.
                 if (operation is 1 or 5)
                 {
-                    root.WriterIndex += 2;
+                    root.WriterIndex(root.WriterIndex() + 2);
                 }
 
                 if (operation == 3)
                 {
-                    root.ReaderIndex += 2;
+                    root.ReaderIndex(root.ReaderIndex() + 2);
                 }
 
                 root.Result.Complete(2);
@@ -1927,7 +1927,7 @@ public class WrappedByteBufDispatchTest
                 Assert.Equal(token, (await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task)).CancellationToken);
             }
 
-            Assert.Equal((mode == 0 && operation == 3 ? 5 : 3, mode == 0 && operation is 1 or 5 ? 12 : 10), (b.ReaderIndex, b.WriterIndex));
+            Assert.Equal((mode == 0 && operation == 3 ? 5 : 3, mode == 0 && operation is 1 or 5 ? 12 : 10), (b.ReaderIndex(), b.WriterIndex()));
             Assert.Equal(1, root.Result.Consumptions);
             Assert.Equal(1, root.Result.Continuations);
             Assert.Equal(form is 4 or 7 or 8 ? 1 : 0, tracker.Records);
@@ -1988,11 +1988,11 @@ public class WrappedByteBufDispatchTest
                     break;
                 case 3:
                     Assert.Equal(4, b.ReadByte());
-                    Assert.Equal(4, b.ReaderIndex);
+                    Assert.Equal(4, b.ReaderIndex());
                     break;
                 case 4:
                     Assert.Same(b, b.WriteByte(17));
-                    Assert.Equal(17, b.WriterIndex);
+                    Assert.Equal(17, b.WriterIndex());
                     break;
                 case 5:
                     Assert.Equal(new byte[] { 4, 5, 6, 7 }, b.AsReadOnlySequence(3, 4).ToArray());
@@ -2005,7 +2005,7 @@ public class WrappedByteBufDispatchTest
                     break;
                 case 8:
                     Assert.Same(b, b.WriteZero(2));
-                    Assert.Equal(18, b.WriterIndex);
+                    Assert.Equal(18, b.WriterIndex());
                     break;
                 default:
                     b.GetFloatLE(3);

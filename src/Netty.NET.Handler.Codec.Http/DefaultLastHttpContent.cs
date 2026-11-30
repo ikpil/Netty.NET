@@ -63,17 +63,17 @@ public class DefaultLastHttpContent : DefaultHttpContent, ILastHttpContent
 
     public override ILastHttpContent Copy()
     {
-        return Replace(Content.Copy());
+        return Replace(Content().Copy());
     }
 
     public override ILastHttpContent Duplicate()
     {
-        return Replace(Content.Duplicate());
+        return Replace(Content().Duplicate());
     }
 
     public override ILastHttpContent RetainedDuplicate()
     {
-        return Replace(Content.RetainedDuplicate());
+        return Replace(Content().RetainedDuplicate());
     }
 
     public override ILastHttpContent Replace(ByteBuf content)

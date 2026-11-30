@@ -495,8 +495,8 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
     private PerChannel GetOrSetPerChannel(IChannelHandlerContext ctx)
     {
         // ensure creation is limited to one thread per channel
-        IChannel channel = ctx.Channel;
-        IChannelId key = channel.Id;
+        IChannel channel = ctx.Channel();
+        IChannelId key = channel.Id();
         channelQueues.TryGetValue(key, out PerChannel perChannel);
 
         if (perChannel == null)
@@ -505,7 +505,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
             perChannel.messagesQueue = new LinkedList<ToSend>();
             // Don't start it since managed through the Global one
             perChannel.channelTrafficCounter = new TrafficCounter(this, null, "ChannelTC" +
-                    ctx.Channel.Id.AsShortText(), Volatile.Read(ref checkInterval));
+                    ctx.Channel().Id().AsShortText(), Volatile.Read(ref checkInterval));
             perChannel.queueSize = 0L;
             perChannel.lastReadTimestamp = Traffic.TrafficCounter.MilliSecondFromNano();
             perChannel.lastWriteTimestamp = perChannel.lastReadTimestamp;
@@ -525,8 +525,8 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
     public override void HandlerRemoved(IChannelHandlerContext ctx)
     {
         trafficCounter.ResetCumulativeTime();
-        IChannel channel = ctx.Channel;
-        IChannelId key = channel.Id;
+        IChannel channel = ctx.Channel();
+        IChannelId key = channel.Id();
         channelQueues.TryRemove(key, out PerChannel perChannel);
 
         if (perChannel != null)
@@ -534,7 +534,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
             // write operations need synchronization
             lock (perChannel)
             {
-                if (channel.IsActive)
+                if (channel.IsActive())
                 {
                     foreach (ToSend toSend in perChannel.messagesQueue)
                     {
@@ -577,7 +577,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
         {
             // compute the number of ms to wait before reopening the channel
             long waitGlobal = trafficCounter.ReadTimeToWait(size, GetReadLimit(), Volatile.Read(ref maxTime), now);
-            IChannelId key = ctx.Channel.Id;
+            IChannelId key = ctx.Channel().Id();
             channelQueues.TryGetValue(key, out PerChannel perChannel);
             long wait = 0;
 
@@ -617,8 +617,8 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
             { // At least 10ms seems a minimal
                 // time in order to try to limit the traffic
                 // Only AutoRead AND HandlerActive True means Context Active
-                IChannel channel = ctx.Channel;
-                IChannelConfig config = channel.Config;
+                IChannel channel = ctx.Channel();
+                IChannelConfig config = channel.Config();
 
                 if (logger.IsDebugEnabled())
                 {
@@ -640,7 +640,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
                         attr.Set(reopenTask);
                     }
 
-                    _ = ctx.Executor.ScheduleAsync(reopenTask, TimeSpan.FromMilliseconds(wait));
+                    _ = ctx.Executor().ScheduleAsync(reopenTask, TimeSpan.FromMilliseconds(wait));
 
                     if (logger.IsDebugEnabled())
                     {
@@ -657,7 +657,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
 
     protected internal override long CheckWaitReadTime(IChannelHandlerContext ctx, long wait, long now)
     {
-        IChannelId key = ctx.Channel.Id;
+        IChannelId key = ctx.Channel().Id();
         channelQueues.TryGetValue(key, out PerChannel perChannel);
 
         if (perChannel != null)
@@ -674,7 +674,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
 
     protected internal override void InformReadOperation(IChannelHandlerContext ctx, long now)
     {
-        IChannelId key = ctx.Channel.Id;
+        IChannelId key = ctx.Channel().Id();
         channelQueues.TryGetValue(key, out PerChannel perChannel);
 
         if (perChannel != null)
@@ -830,7 +830,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
         {
             // compute the number of ms to wait before continue with the channel
             long waitGlobal = trafficCounter.WriteTimeToWait(size, GetWriteLimit(), Volatile.Read(ref maxTime), now);
-            IChannelId key = ctx.Channel.Id;
+            IChannelId key = ctx.Channel().Id();
             channelQueues.TryGetValue(key, out PerChannel perChannel);
             long wait = 0;
 
@@ -869,7 +869,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
             {
                 if (logger.IsDebugEnabled())
                 {
-                    logger.Debug("Write suspend: " + wait + ':' + Text(ctx.Channel.Config.IsAutoRead()) + ':'
+                    logger.Debug("Write suspend: " + wait + ':' + Text(ctx.Channel().Config().IsAutoRead()) + ':'
                             + Text(IsHandlerActive(ctx)));
                 }
 
@@ -885,8 +885,8 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
             long size, long writedelay, long now,
             CancellationToken cancellationToken)
     {
-        IChannel channel = ctx.Channel;
-        IChannelId key = channel.Id;
+        IChannel channel = ctx.Channel();
+        IChannelId key = channel.Id();
         channelQueues.TryGetValue(key, out PerChannel perChannel);
 
         if (perChannel == null)
@@ -937,7 +937,7 @@ public class GlobalChannelTrafficShapingHandler : AbstractTrafficShapingHandler
 
         long futureNow = newToSend.relativeTimeAction;
         PerChannel forSchedule = perChannel;
-        _ = ctx.Executor.ScheduleAsync(() => SendAllValid(ctx, forSchedule, futureNow), TimeSpan.FromMilliseconds(delay));
+        _ = ctx.Executor().ScheduleAsync(() => SendAllValid(ctx, forSchedule, futureNow), TimeSpan.FromMilliseconds(delay));
         return newToSend.promise.Task;
     }
 

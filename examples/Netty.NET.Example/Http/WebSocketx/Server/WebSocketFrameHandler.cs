@@ -36,7 +36,7 @@ public class WebSocketFrameHandler : SimpleChannelInboundHandler<WebSocketFrame>
         {
             // Send the uppercase string back.
             string request = ((TextWebSocketFrame) frame).Text();
-            _ = ctx.Channel.WriteAndFlushAsync(new TextWebSocketFrame(request.ToUpperInvariant()));
+            _ = ctx.Channel().WriteAndFlushAsync(new TextWebSocketFrame(request.ToUpperInvariant()));
         }
         else
         {
@@ -50,7 +50,7 @@ public class WebSocketFrameHandler : SimpleChannelInboundHandler<WebSocketFrame>
         if (evt is WebSocketServerProtocolHandler.HandshakeComplete)
         {
             //Channel upgrade to websocket, remove WebSocketIndexPageHandler.
-            ctx.Pipeline.Remove<WebSocketIndexPageHandler>();
+            ctx.Pipeline().Remove<WebSocketIndexPageHandler>();
         }
         else
         {

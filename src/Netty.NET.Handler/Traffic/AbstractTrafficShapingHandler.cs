@@ -452,8 +452,8 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
 
         public void Run()
         {
-            IChannel channel = ctx.Channel;
-            IChannelConfig config = channel.Config;
+            IChannel channel = ctx.Channel();
+            IChannelConfig config = channel.Config();
             if (!config.IsAutoRead() && IsHandlerActive(ctx))
             {
                 // If AutoRead is False and Active is True, user make a direct setAutoRead(false)
@@ -507,9 +507,9 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
      */
     internal void ReleaseReadSuspended(IChannelHandlerContext ctx)
     {
-        IChannel channel = ctx.Channel;
+        IChannel channel = ctx.Channel();
         channel.Attr(READ_SUSPENDED).Set(false);
-        channel.Config.SetAutoRead(true);
+        channel.Config().SetAutoRead(true);
     }
 
     public override void ChannelRead(IChannelHandlerContext ctx, object msg)
@@ -526,8 +526,8 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
             { // At least 10ms seems a minimal
                 // time in order to try to limit the traffic
                 // Only AutoRead AND HandlerActive True means Context Active
-                IChannel channel = ctx.Channel;
-                IChannelConfig config = channel.Config;
+                IChannel channel = ctx.Channel();
+                IChannelConfig config = channel.Config();
 
                 if (logger.IsDebugEnabled())
                 {
@@ -549,7 +549,7 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
                         attr.Set(reopenTask);
                     }
 
-                    _ = ctx.Executor.ScheduleAsync(reopenTask, TimeSpan.FromMilliseconds(wait));
+                    _ = ctx.Executor().ScheduleAsync(reopenTask, TimeSpan.FromMilliseconds(wait));
 
                     if (logger.IsDebugEnabled())
                     {
@@ -566,7 +566,7 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
 
     public override void HandlerRemoved(IChannelHandlerContext ctx)
     {
-        IChannel channel = ctx.Channel;
+        IChannel channel = ctx.Channel();
         if (channel.HasAttr(REOPEN_TASK))
         {
             //release the reopen task
@@ -599,7 +599,7 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
 
     protected static bool IsHandlerActive(IChannelHandlerContext ctx)
     {
-        object suspended = ctx.Channel.Attr(READ_SUSPENDED).Get();
+        object suspended = ctx.Channel().Attr(READ_SUSPENDED).Get();
         return suspended == null || false.Equals(suspended);
     }
 
@@ -625,7 +625,7 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
             {
                 if (logger.IsDebugEnabled())
                 {
-                    logger.Debug("Write suspend: " + wait + ':' + Text(ctx.Channel.Config.IsAutoRead()) + ':'
+                    logger.Debug("Write suspend: " + wait + ':' + Text(ctx.Channel().Config().IsAutoRead()) + ':'
                             + Text(IsHandlerActive(ctx)));
                 }
 
@@ -716,7 +716,7 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
     // buffer, as PendingBytesTracker does (src/Netty.NET.Transport/Channels/PendingBytesTracker.cs).
     internal void SetUserDefinedWritability(IChannelHandlerContext ctx, bool writable)
     {
-        ChannelOutboundBuffer cob = ctx.Channel.IsOpen ? (ctx.Channel as AbstractChannel)?.OutboundBuffer : null;
+        ChannelOutboundBuffer cob = ctx.Channel().IsOpen() ? (ctx.Channel() as AbstractChannel)?.OutboundBuffer() : null;
         if (cob != null)
         {
             cob.SetUserDefinedWritability(userDefinedWritabilityIndex, writable);
@@ -788,11 +788,11 @@ public abstract class AbstractTrafficShapingHandler : ChannelDuplexHandler
     {
         if (msg is ByteBuf)
         {
-            return ((ByteBuf)msg).ReadableBytes;
+            return ((ByteBuf)msg).ReadableBytes();
         }
         if (msg is IByteBufHolder)
         {
-            return ((IByteBufHolder)msg).Content.ReadableBytes;
+            return ((IByteBufHolder)msg).Content().ReadableBytes();
         }
         if (msg is IFileRegion)
         {

@@ -137,49 +137,61 @@ public class UnpooledDirectByteBuf : AbstractReferenceCountedByteBuf
 
         return BufferMemoryLease.ForBorrowedMemory(_memory);
     }
-    public override bool IsContiguous => true;
-    public override bool IsDirect => true;
-    public override int Capacity
+
+    public override bool IsContiguous()
     {
-        get => _capacity;
-        set
-        {
-            CheckNewCapacity(value);
-            if (value == _capacity)
-            {
-                return;
-            }
-
-            // CLR replacement for the JVM NoCleaner reallocation specialization:
-            // allocate/copy before publishing preserves old pins and failure state.
-            // The reservation limit must cover both allocations, even when shrinking.
-            NativeMemoryOwner previous = _owner;
-            NativeMemoryOwner replacement = _allocator.Allocate(value, clear: true);
-
-            try
-            {
-                _memory.Span.Slice(0, Math.Min(value, _capacity)).CopyTo(replacement.Memory.Span);
-            }
-            catch
-            {
-                replacement.Dispose();
-                throw;
-            }
-
-            int previousCapacity = _capacity;
-            _owner = replacement;
-            _memory = replacement.Memory;
-            _capacity = value;
-            TrimIndicesToCapacity(value);
-            previous?.Dispose();
-            _metric?.AddDirect((long)value - previousCapacity);
-        }
+        return true;
     }
+
+    public override bool IsDirect()
+    {
+        return true;
+    }
+
+    public override int Capacity()
+    {
+        return _capacity;
+    }
+
+    public override ByteBuf Capacity(int value)
+    {
+        CheckNewCapacity(value);
+        if (value == _capacity)
+        {
+            return this;
+        }
+
+        // CLR replacement for the JVM NoCleaner reallocation specialization:
+        // allocate/copy before publishing preserves old pins and failure state.
+        // The reservation limit must cover both allocations, even when shrinking.
+        NativeMemoryOwner previous = _owner;
+        NativeMemoryOwner replacement = _allocator.Allocate(value, clear: true);
+
+        try
+        {
+            _memory.Span.Slice(0, Math.Min(value, _capacity)).CopyTo(replacement.Memory.Span);
+        }
+        catch
+        {
+            replacement.Dispose();
+            throw;
+        }
+
+        int previousCapacity = _capacity;
+        _owner = replacement;
+        _memory = replacement.Memory;
+        _capacity = value;
+        TrimIndicesToCapacity(value);
+        previous?.Dispose();
+        _metric?.AddDirect((long)value - previousCapacity);
+        return this;
+    }
+
     public override ByteBuf Copy(int index, int length)
     {
         using BufferMemoryLease lease = AcquireReadLease();
         ReadOnlySpan<byte> source = AsReadOnlySpan(index, length);
-        ByteBuf result = Alloc().DirectBuffer(length, MaxCapacity);
+        ByteBuf result = Alloc().DirectBuffer(length, MaxCapacity());
 
         try
         {

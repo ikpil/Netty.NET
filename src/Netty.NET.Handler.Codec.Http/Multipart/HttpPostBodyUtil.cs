@@ -105,7 +105,7 @@ internal static class HttpPostBodyUtil
 
             this.buffer = buffer;
             bytes = segment.Array;
-            readerIndex = buffer.ReaderIndex;
+            readerIndex = buffer.ReaderIndex();
             origPos = pos = segment.Offset;
             limit = segment.Offset + segment.Count;
         }
@@ -119,7 +119,7 @@ internal static class HttpPostBodyUtil
         {
             pos -= minus;
             readerIndex = GetReadPosition(pos);
-            buffer.ReaderIndex = readerIndex;
+            buffer.ReaderIndex(readerIndex);
         }
 
         /**
@@ -140,7 +140,7 @@ internal static class HttpPostBodyUtil
 
     private static bool TryGetBackingArray(ByteBuf buffer, out ArraySegment<byte> segment)
     {
-        ReadOnlyMemory<byte> memory = buffer.AsReadOnlyMemory(buffer.ReaderIndex, buffer.ReadableBytes);
+        ReadOnlyMemory<byte> memory = buffer.AsReadOnlyMemory(buffer.ReaderIndex(), buffer.ReadableBytes());
         return MemoryMarshal.TryGetArray(memory, out segment);
     }
 
@@ -192,7 +192,7 @@ internal static class HttpPostBodyUtil
      */
     internal static int FindLineBreak(ByteBuf buffer, int index)
     {
-        int toRead = buffer.ReadableBytes - (index - buffer.ReaderIndex);
+        int toRead = buffer.ReadableBytes() - (index - buffer.ReaderIndex());
         int posFirstChar = buffer.BytesBefore(index, toRead, HttpConstants.LF);
         if (posFirstChar == -1)
         {
@@ -273,8 +273,8 @@ internal static class HttpPostBodyUtil
     internal static int FindDelimiter(ByteBuf buffer, int index, byte[] delimiter, bool precededByLineBreak)
     {
         int delimiterLength = delimiter.Length;
-        int readerIndex = buffer.ReaderIndex;
-        int writerIndex = buffer.WriterIndex;
+        int readerIndex = buffer.ReaderIndex();
+        int writerIndex = buffer.WriterIndex();
         int toRead = writerIndex - index;
         int newOffset = index;
         bool delimiterNotFound = true;

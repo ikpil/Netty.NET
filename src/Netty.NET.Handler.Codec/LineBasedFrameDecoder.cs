@@ -112,12 +112,12 @@ public class LineBasedFrameDecoder : ByteToMessageDecoder
             if (eol >= 0)
             {
                 ByteBuf frame;
-                int length = eol - buffer.ReaderIndex;
+                int length = eol - buffer.ReaderIndex();
                 int delimLength = buffer.GetByte(eol) == '\r'? 2 : 1;
 
                 if (length > maxLength)
                 {
-                    buffer.ReaderIndex = eol + delimLength;
+                    buffer.ReaderIndex(eol + delimLength);
                     Fail(ctx, length);
                     return null;
                 }
@@ -136,11 +136,11 @@ public class LineBasedFrameDecoder : ByteToMessageDecoder
             }
             else
             {
-                int length = buffer.ReadableBytes;
+                int length = buffer.ReadableBytes();
                 if (length > maxLength)
                 {
                     discardedBytes = length;
-                    buffer.ReaderIndex = buffer.WriterIndex;
+                    buffer.ReaderIndex(buffer.WriterIndex());
                     discarding = true;
                     offset = 0;
 
@@ -157,9 +157,9 @@ public class LineBasedFrameDecoder : ByteToMessageDecoder
         {
             if (eol >= 0)
             {
-                int length = discardedBytes + eol - buffer.ReaderIndex;
+                int length = discardedBytes + eol - buffer.ReaderIndex();
                 int delimLength = buffer.GetByte(eol) == '\r'? 2 : 1;
-                buffer.ReaderIndex = eol + delimLength;
+                buffer.ReaderIndex(eol + delimLength);
                 discardedBytes = 0;
                 discarding = false;
 
@@ -170,8 +170,8 @@ public class LineBasedFrameDecoder : ByteToMessageDecoder
             }
             else
             {
-                discardedBytes += buffer.ReadableBytes;
-                buffer.ReaderIndex = buffer.WriterIndex;
+                discardedBytes += buffer.ReadableBytes();
+                buffer.ReaderIndex(buffer.WriterIndex());
                 // We skip everything in the buffer, we need to set the offset to 0 again.
                 offset = 0;
             }
@@ -199,9 +199,9 @@ public class LineBasedFrameDecoder : ByteToMessageDecoder
      */
     private int FindEndOfLine(ByteBuf buffer)
     {
-        int totalLength = buffer.ReadableBytes;
-        int i = buffer.IndexOf(buffer.ReaderIndex + offset,
-                               buffer.ReaderIndex + totalLength, (byte) '\n');
+        int totalLength = buffer.ReadableBytes();
+        int i = buffer.IndexOf(buffer.ReaderIndex() + offset,
+                               buffer.ReaderIndex() + totalLength, (byte) '\n');
         if (i >= 0)
         {
             offset = 0;

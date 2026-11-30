@@ -31,8 +31,8 @@ public class SocketConnectTimingContractTest
             await Assert.ThrowsAsync<ConnectTimeoutException>(() =>
                 bootstrap.ConnectAsync(new IPEndPoint(address, 65535), cancellationToken: cancellation)
                     .WaitAsync(cancellation));
-            await channel.CloseFuture.WaitAsync(cancellation);
-            Assert.False(channel.IsOpen);
+            await channel.CloseFuture().WaitAsync(cancellation);
+            Assert.False(channel.IsOpen());
         }
         finally
         {
@@ -59,7 +59,7 @@ public class SocketConnectTimingContractTest
             Assert.False(connect.IsCompleted);
             connectCancellation.Cancel();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connect.WaitAsync(cancellation));
-            await channel.CloseFuture.WaitAsync(cancellation);
+            await channel.CloseFuture().WaitAsync(cancellation);
             Assert.True(connect.IsCanceled);
         }
         finally

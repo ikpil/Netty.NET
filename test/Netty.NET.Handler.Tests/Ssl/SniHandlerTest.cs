@@ -362,7 +362,7 @@ public class SniHandlerTest
                     ch.WriteInbound(Unpooled.WrappedBuffer(new byte[] {22, 3, 1, 0, 0}));
                 });
                 Assert.IsAssignableFrom<NotSslRecordException>(e.InnerException);
-                Assert.False(ch.IsActive);
+                Assert.False(ch.IsActive());
             }
             finally
             {
@@ -597,7 +597,7 @@ public class SniHandlerTest
 
                 serverChannel = await sb.BindAsync(new IPEndPoint(IPAddress.Any, 0), TestContext.Current.CancellationToken);
 
-                IPEndPoint serverAddress = (IPEndPoint) serverChannel.LocalAddress;
+                IPEndPoint serverAddress = (IPEndPoint) serverChannel.LocalAddress();
                 IChannel ccf = await cb.ConnectAsync(new IPEndPoint(IPAddress.Loopback, serverAddress.Port),
                         TestContext.Current.CancellationToken);
                 clientChannel = ccf;
@@ -646,7 +646,7 @@ public class SniHandlerTest
 
         protected override void InitChannel(IChannel ch)
         {
-            IChannelPipeline p = ch.Pipeline;
+            IChannelPipeline p = ch.Pipeline();
             // Server side SNI.
             p.AddLast(handler);
             // Catch the notification event that ALPN has completed successfully.
@@ -670,10 +670,10 @@ public class SniHandlerTest
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast(clientContext.NewHandler(
+            ch.Pipeline().AddLast(clientContext.NewHandler(
                     ch.Alloc(), "sni.fake.site", -1));
             // Catch the notification event that ALPN has completed successfully.
-            ch.Pipeline.AddLast(new AlpnDoneHandler(clientAlpnCtx, clientAlpnDoneLatch));
+            ch.Pipeline().AddLast(new AlpnDoneHandler(clientAlpnCtx, clientAlpnDoneLatch));
         }
     }
 
@@ -691,7 +691,7 @@ public class SniHandlerTest
         protected override void ConfigurePipeline(IChannelHandlerContext ctx, string protocol)
         {
             // addresses issue #9131
-            alpnCtx.Set(ctx.Pipeline.Context(this) != null);
+            alpnCtx.Set(ctx.Pipeline().Context(this) != null);
             alpnDoneLatch.Signal();
         }
     }
@@ -787,7 +787,7 @@ public class SniHandlerTest
     {
         AtomicLong copiedBytes = new AtomicLong();
         EmbeddedChannel server = new EmbeddedChannel(new SniHandler(MockDomainNameMapping()));
-        server.Config.SetAllocator(new CountingAllocator(copiedBytes));
+        server.Config().SetAllocator(new CountingAllocator(copiedBytes));
 
         try
         {
@@ -819,7 +819,10 @@ public class SniHandlerTest
             this.copiedBytes = copiedBytes;
         }
 
-        public override bool IsDirectBufferPooled => false;
+        public override bool IsDirectBufferPooled()
+        {
+            return false;
+        }
 
         protected override ByteBuf NewHeapBuffer(int initialCapacity, int maxCapacity)
         {
@@ -935,7 +938,7 @@ public class SniHandlerTest
         try
         {
             SslHandler sslHandler = ctx.NewHandler(client.Alloc(), hostname, -1);
-            client.Pipeline.AddLast(sslHandler);
+            client.Pipeline().AddLast(sslHandler);
             ByteBuf clientHello = client.ReadOutbound<ByteBuf>();
             List<ByteBuf> buffers = Split(clientHello, firstTlsPlaintextSize, maxTlsPlaintextSize);
             Assert.True(client.FinishAndReleaseAll());
@@ -952,13 +955,13 @@ public class SniHandlerTest
         int type = clientHello.ReadByte();
         int version = clientHello.ReadUnsignedShort();
         int length = clientHello.ReadUnsignedShort();
-        Assert.Equal(length, clientHello.ReadableBytes);
+        Assert.Equal(length, clientHello.ReadableBytes());
 
         List<ByteBuf> result = new List<ByteBuf>();
 
-        while (clientHello.ReadableBytes > 0)
+        while (clientHello.ReadableBytes() > 0)
         {
-            int toRead = Math.Min(result.Count == 0 ? firstSize : maxSize, clientHello.ReadableBytes);
+            int toRead = Math.Min(result.Count == 0 ? firstSize : maxSize, clientHello.ReadableBytes());
             ByteBuf bb = clientHello.Alloc().Buffer(SslUtils.SSL_RECORD_HEADER_LENGTH + toRead);
             bb.WriteByte(type);
             bb.WriteShort(version);

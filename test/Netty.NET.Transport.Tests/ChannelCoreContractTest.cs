@@ -45,7 +45,7 @@ public class ChannelCoreContractTest
         channel.Flush();
         await write;
         Assert.Same(buffer, channel.ReadOutbound());
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
         Assert.True(buffer.Release());
         Assert.False(channel.Finish());
     }
@@ -60,13 +60,13 @@ public class ChannelCoreContractTest
         cancellation.Cancel();
         channel.Flush();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => write);
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
         // The source keeps a cancelled entry as an empty buffer until the flushed batch drains.
         var placeholder = Assert.IsAssignableFrom<ByteBuf>(channel.ReadOutbound());
-        Assert.Equal(0, placeholder.ReadableBytes);
+        Assert.Equal(0, placeholder.ReadableBytes());
         placeholder.Release();
         Assert.Null(channel.ReadOutbound());
-        Assert.Equal(0, channel.OutboundBuffer.TotalPendingWriteBytes);
+        Assert.Equal(0, channel.OutboundBuffer().TotalPendingWriteBytes());
         channel.Finish();
     }
 
@@ -81,11 +81,11 @@ public class ChannelCoreContractTest
         calls.Clear();
         await channel.CloseAsync();
         await Assert.ThrowsAnyAsync<ClosedChannelException>(() => write);
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
         Assert.Equal(new[] { "a.inactive", "a.unregistered", "a.removed" }, calls);
-        Assert.True(channel.CloseFuture.IsCompletedSuccessfully);
-        Assert.False(channel.IsRegistered);
-        Assert.False(channel.IsOpen);
+        Assert.True(channel.CloseFuture().IsCompletedSuccessfully);
+        Assert.False(channel.IsRegistered());
+        Assert.False(channel.IsOpen());
     }
 
     [Fact]
@@ -93,18 +93,18 @@ public class ChannelCoreContractTest
     {
         var calls = new List<string>();
         var channel = new EmbeddedChannel(new Recorder("a", calls));
-        channel.Config.SetWriteBufferWaterMark(new WriteBufferWaterMark(100, 200));
+        channel.Config().SetWriteBufferWaterMark(new WriteBufferWaterMark(100, 200));
         calls.Clear();
-        channel.OutboundBuffer.IncrementPendingOutboundBytes(200);
-        Assert.True(channel.IsWritable);
-        Assert.Equal(1, channel.BytesBeforeUnwritable);
-        channel.OutboundBuffer.IncrementPendingOutboundBytes(1);
-        Assert.False(channel.IsWritable);
-        channel.OutboundBuffer.SetUserDefinedWritability(1, false);
-        channel.OutboundBuffer.DecrementPendingOutboundBytes(102);
-        Assert.False(channel.IsWritable);
-        channel.OutboundBuffer.SetUserDefinedWritability(1, true);
-        Assert.True(channel.IsWritable);
+        channel.OutboundBuffer().IncrementPendingOutboundBytes(200);
+        Assert.True(channel.IsWritable());
+        Assert.Equal(1, channel.BytesBeforeUnwritable());
+        channel.OutboundBuffer().IncrementPendingOutboundBytes(1);
+        Assert.False(channel.IsWritable());
+        channel.OutboundBuffer().SetUserDefinedWritability(1, false);
+        channel.OutboundBuffer().DecrementPendingOutboundBytes(102);
+        Assert.False(channel.IsWritable());
+        channel.OutboundBuffer().SetUserDefinedWritability(1, true);
+        Assert.True(channel.IsWritable());
         // Tracker and user-defined writability changes notify later on the event loop, as in the source.
         Assert.Empty(calls);
         channel.RunPendingTasks();
@@ -116,7 +116,7 @@ public class ChannelCoreContractTest
     public void ConfigurationDefaultsValidationAndUnknownOptions()
     {
         var channel = new EmbeddedChannel();
-        var config = (DefaultChannelConfig)channel.Config;
+        var config = (DefaultChannelConfig)channel.Config();
         Assert.Equal(30000, config.GetConnectTimeoutMillis());
         Assert.Equal(16, config.GetWriteSpinCount());
         Assert.Equal(16, ((IMaxMessagesRecvByteBufAllocator)config.GetRecvByteBufAllocator()).MaxMessagesPerRead());
@@ -137,9 +137,9 @@ public class ChannelCoreContractTest
     {
         var handler = new ChannelInboundHandlerAdapter();
         var channel = new EmbeddedChannel(handler);
-        Assert.Throws<ChannelPipelineException>(() => channel.Pipeline.AddLast("again", handler));
-        channel.Pipeline.AddLast("name", new ChannelInboundHandlerAdapter());
-        Assert.Throws<ArgumentException>(() => channel.Pipeline.AddLast("name", new ChannelInboundHandlerAdapter()));
+        Assert.Throws<ChannelPipelineException>(() => channel.Pipeline().AddLast("again", handler));
+        channel.Pipeline().AddLast("name", new ChannelInboundHandlerAdapter());
+        Assert.Throws<ArgumentException>(() => channel.Pipeline().AddLast("name", new ChannelInboundHandlerAdapter()));
         channel.Finish();
     }
 
@@ -149,18 +149,18 @@ public class ChannelCoreContractTest
         var calls = new List<string>();
         var channel = new EmbeddedChannel(false, false, new Initializer(ch =>
         {
-            ch.Pipeline.AddLast(new Recorder("a", calls));
-            ch.Pipeline.AddLast(new Initializer(inner =>
+            ch.Pipeline().AddLast(new Recorder("a", calls));
+            ch.Pipeline().AddLast(new Initializer(inner =>
             {
-                inner.Pipeline.AddLast(new Recorder("b", calls));
-                inner.Pipeline.AddLast(new Recorder("c", calls));
+                inner.Pipeline().AddLast(new Recorder("b", calls));
+                inner.Pipeline().AddLast(new Recorder("c", calls));
             }));
-            ch.Pipeline.AddLast(new Recorder("d", calls));
+            ch.Pipeline().AddLast(new Recorder("d", calls));
         }));
         Assert.Empty(calls);
         channel.Register();
         Assert.Equal(new[] { "a.added", "b.added", "c.added", "d.added" }, calls.Take(4));
-        Assert.Equal(new[] { "a", "b", "c", "d" }, channel.Pipeline.Select(p => ((Recorder)p.Value).Name));
+        Assert.Equal(new[] { "a", "b", "c", "d" }, channel.Pipeline().Select(p => ((Recorder)p.Value).Name));
         channel.Finish();
     }
 
@@ -170,7 +170,7 @@ public class ChannelCoreContractTest
         var accepted = Unpooled.Buffer(1);
         var channel = new EmbeddedChannel(new BufferConsumer());
         Assert.False(channel.WriteInbound(accepted));
-        Assert.Equal(0, accepted.RefCnt);
+        Assert.Equal(0, accepted.RefCnt());
         Assert.True(channel.WriteInbound("pass"));
         Assert.Equal("pass", channel.ReadInbound());
         channel.Finish();
@@ -183,13 +183,13 @@ public class ChannelCoreContractTest
         var calls = new List<string>();
         // A non-I/O SingleThreadEventLoop closes only channels that register a shutdown hook, as LocalChannel does.
         var channel = new LocalChannel();
-        channel.Pipeline.AddLast(new Recorder("a", calls));
+        channel.Pipeline().AddLast(new Recorder("a", calls));
         var loop = group.Next();
         await group.RegisterAsync(channel);
-        await loop.SubmitAsync(() => Assert.True(channel.IsRegistered));
+        await loop.SubmitAsync(() => Assert.True(channel.IsRegistered()));
         await group.StopAsync().WaitAsync(TimeSpan.FromSeconds(10));
-        await channel.CloseFuture.WaitAsync(TimeSpan.FromSeconds(10));
-        Assert.False(channel.IsOpen);
+        await channel.CloseFuture().WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.False(channel.IsOpen());
         Assert.Contains("a.registered", calls);
         Assert.Contains("a.removed", calls);
     }
@@ -204,7 +204,7 @@ public class ChannelCoreContractTest
         var loop = new DefaultEventLoop();
         var channel = new FailureChannel(pending.Task);
         var closedAtRelease = new List<bool>();
-        var first = new ReleaseObserver(Unpooled.Buffer(1).WriteByte(1), () => closedAtRelease.Add(!channel.IsOpen && !channel.IsActive && !channel.IsWritable));
+        var first = new ReleaseObserver(Unpooled.Buffer(1).WriteByte(1), () => closedAtRelease.Add(!channel.IsOpen() && !channel.IsActive() && !channel.IsWritable()));
         var second = Unpooled.Buffer(1).WriteByte(2);
         var third = Unpooled.Buffer(1).WriteByte(3);
         Task firstWrite = null, secondWrite = null, unflushed = null;
@@ -225,12 +225,12 @@ public class ChannelCoreContractTest
             var unflushedCause = await Assert.ThrowsAnyAsync<ClosedChannelException>(() => unflushed.WaitAsync(TimeSpan.FromSeconds(5)));
             Assert.Same(failure, unflushedCause.InnerException);
             Assert.True(Assert.Single(closedAtRelease));
-            Assert.Equal(0, first.RefCnt);
-            Assert.Equal(0, second.RefCnt);
-            Assert.Equal(0, third.RefCnt);
+            Assert.Equal(0, first.RefCnt());
+            Assert.Equal(0, second.RefCnt());
+            Assert.Equal(0, third.RefCnt());
             var late = await Assert.ThrowsAnyAsync<ClosedChannelException>(() => channel.WriteAsync(new object()));
             Assert.Same(failure, late.InnerException);
-            await channel.CloseFuture.WaitAsync(TimeSpan.FromSeconds(5));
+            await channel.CloseFuture().WaitAsync(TimeSpan.FromSeconds(5));
         }
         finally
         {
@@ -278,8 +278,8 @@ public class ChannelCoreContractTest
             }
 
             Assert.Equal(1, maximumDepth);
-            Assert.Equal(0, channel.OutboundBuffer.TotalPendingWriteBytes);
-            Assert.Equal(0, channel.OutboundBuffer.Size);
+            Assert.Equal(0, channel.OutboundBuffer().TotalPendingWriteBytes());
+            Assert.Equal(0, channel.OutboundBuffer().Size());
         }
         finally
         {

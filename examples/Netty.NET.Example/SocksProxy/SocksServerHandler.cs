@@ -41,8 +41,8 @@ public sealed class SocksServerHandler : SimpleChannelInboundHandler<ISocksMessa
                 ISocks4CommandRequest socksV4CmdRequest = (ISocks4CommandRequest) socksRequest;
                 if (socksV4CmdRequest.Type() == Socks4CommandType.CONNECT)
                 {
-                    ctx.Pipeline.AddLast(new SocksServerConnectHandler());
-                    ctx.Pipeline.Remove(this);
+                    ctx.Pipeline().AddLast(new SocksServerConnectHandler());
+                    ctx.Pipeline().Remove(this);
                     ctx.FireChannelRead(socksRequest);
                 }
                 else
@@ -57,17 +57,17 @@ public sealed class SocksServerHandler : SimpleChannelInboundHandler<ISocksMessa
                     // auth support example
                     //ctx.pipeline().addFirst(new Socks5PasswordAuthRequestDecoder());
                     //ctx.write(new DefaultSocks5AuthMethodResponse(Socks5AuthMethod.PASSWORD));
-                    ctx.Pipeline.AddFirst(new Socks5CommandRequestDecoder());
+                    ctx.Pipeline().AddFirst(new Socks5CommandRequestDecoder());
                     _ = ctx.WriteAsync(new DefaultSocks5InitialResponse(Socks5AuthMethod.NO_AUTH));
                 }
                 else if (socksRequest is ISocks5PasswordAuthRequest)
                 {
-                    ctx.Pipeline.AddFirst(new Socks5CommandRequestDecoder());
+                    ctx.Pipeline().AddFirst(new Socks5CommandRequestDecoder());
                     _ = ctx.WriteAsync(new DefaultSocks5PasswordAuthResponse(Socks5PasswordAuthStatus.SUCCESS));
                 }
                 else if (socksRequest is ISocks5PrivateAuthRequest)
                 {
-                    ctx.Pipeline.AddFirst(new Socks5CommandRequestDecoder());
+                    ctx.Pipeline().AddFirst(new Socks5CommandRequestDecoder());
                     _ = ctx.WriteAsync(new DefaultSocks5PrivateAuthResponse(Socks5PrivateAuthStatus.SUCCESS));
                 }
                 else if (socksRequest is ISocks5CommandRequest)
@@ -75,8 +75,8 @@ public sealed class SocksServerHandler : SimpleChannelInboundHandler<ISocksMessa
                     ISocks5CommandRequest socks5CmdRequest = (ISocks5CommandRequest) socksRequest;
                     if (socks5CmdRequest.Type() == Socks5CommandType.CONNECT)
                     {
-                        ctx.Pipeline.AddLast(new SocksServerConnectHandler());
-                        ctx.Pipeline.Remove(this);
+                        ctx.Pipeline().AddLast(new SocksServerConnectHandler());
+                        ctx.Pipeline().Remove(this);
                         ctx.FireChannelRead(socksRequest);
                     }
                     else
@@ -104,6 +104,6 @@ public sealed class SocksServerHandler : SimpleChannelInboundHandler<ISocksMessa
     public override void ExceptionCaught(IChannelHandlerContext ctx, Exception throwable)
     {
         Console.Error.WriteLine(throwable);
-        SocksServerUtils.CloseOnFlush(ctx.Channel);
+        SocksServerUtils.CloseOnFlush(ctx.Channel());
     }
 }

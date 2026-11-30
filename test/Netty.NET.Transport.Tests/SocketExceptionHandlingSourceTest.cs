@@ -47,7 +47,7 @@ public class SocketExceptionHandlingSourceTest : AbstractSocketTest
             serverChannel = await sb.BindAsync();
 
             cb.Handler(new MyInitializer());
-            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
 
             _ = clientChannel.WriteAndFlushAsync(RandomBufferType(clientChannel.Alloc(), new byte[1024], 0, 1024));
 
@@ -90,7 +90,7 @@ public class SocketExceptionHandlingSourceTest : AbstractSocketTest
         internal readonly ExceptionHandler exceptionHandler = new ExceptionHandler();
         protected override void InitChannel(IChannel ch)
         {
-            IChannelPipeline pipeline = ch.Pipeline;
+            IChannelPipeline pipeline = ch.Pipeline();
 
             pipeline.AddLast(new BuggyChannelHandler());
             pipeline.AddLast(exceptionHandler);

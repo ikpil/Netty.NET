@@ -45,7 +45,7 @@ public class HAProxyTLV : DefaultByteBufHolder
 
     internal virtual long ContentNumBytes()
     {
-        return Content.ReadableBytes;
+        return Content().ReadableBytes();
     }
 
     /**
@@ -185,12 +185,9 @@ public class HAProxyTLV : DefaultByteBufHolder
     /**
      * Returns the {@link Type} of this TLV
      */
-    public Type TlvType
+    public Type TlvType()
     {
-        get
-        {
-            return type;
-        }
+        return type;
     }
 
     /**
@@ -203,17 +200,17 @@ public class HAProxyTLV : DefaultByteBufHolder
 
     public override HAProxyTLV Copy()
     {
-        return Replace(Content.Copy());
+        return Replace(Content().Copy());
     }
 
     public override HAProxyTLV Duplicate()
     {
-        return Replace(Content.Duplicate());
+        return Replace(Content().Duplicate());
     }
 
     public override HAProxyTLV RetainedDuplicate()
     {
-        return Replace(Content.RetainedDuplicate());
+        return Replace(Content().RetainedDuplicate());
     }
 
     public override HAProxyTLV Replace(ByteBuf content)
@@ -250,7 +247,7 @@ public class HAProxyTLV : DefaultByteBufHolder
     public override string ToString()
     {
         return StringUtil.SimpleClassName(this) +
-               "(type: " + TlvType +
+               "(type: " + TlvType() +
                ", typeByteValue: " + ((sbyte) TypeByteValue()).ToString(CultureInfo.InvariantCulture) +
                ", content: " + ContentToString() + ')';
     }

@@ -47,8 +47,17 @@ internal sealed class EmptyByteBuf : ByteBuf
     {
         return Memory<byte>.Empty;
     }
-    public override bool IsContiguous => true;
-    public override bool IsDirect => true;
+
+    public override bool IsContiguous()
+    {
+        return true;
+    }
+
+    public override bool IsDirect()
+    {
+        return true;
+    }
+
     public override bool IsReadable(int size)
     {
         return false;
@@ -58,12 +67,22 @@ internal sealed class EmptyByteBuf : ByteBuf
     {
         return false;
     }
-    public override int Capacity
+
+    public override int Capacity()
     {
-        get => 0;
-        set => throw new NotSupportedException("The empty buffer's capacity cannot change.");
+        return 0;
     }
-    public override int RefCnt => 1;
+
+    public override ByteBuf Capacity(int value)
+    {
+        throw new NotSupportedException("The empty buffer's capacity cannot change.");
+    }
+
+    public override int RefCnt()
+    {
+        return 1;
+    }
+
     // Original EmptyByteBuf ignores ownership counts, including nonpositive values.
     // There is no owned allocation or lifetime transition to mutate.
     public override ByteBuf Retain(int increment = 1)

@@ -106,7 +106,7 @@ public abstract class AbstractByteBufAllocatorTest<T> : ByteBufAllocatorTest whe
 
         try
         {
-            Assert.NotEqual(0, ManagedMemoryTest.Address(buf.AsMemory(0, buf.Capacity)));
+            Assert.NotEqual(0, ManagedMemoryTest.Address(buf.AsMemory(0, buf.Capacity())));
         }
         finally
         {
@@ -118,30 +118,30 @@ public abstract class AbstractByteBufAllocatorTest<T> : ByteBufAllocatorTest whe
     public virtual void TestUsedDirectMemory()
     {
         T allocator =  NewAllocator(true);
-        IByteBufAllocatorMetric metric = ((IByteBufAllocatorMetricProvider) allocator).Metric;
-        Assert.Equal(0, metric.UsedDirectMemory);
+        IByteBufAllocatorMetric metric = ((IByteBufAllocatorMetricProvider) allocator).Metric();
+        Assert.Equal(0, metric.UsedDirectMemory());
         ByteBuf buffer = allocator.DirectBuffer(1024, 4096);
-        int capacity = buffer.Capacity;
-        Assert.Equal(ExpectedUsedMemory(allocator, capacity), metric.UsedDirectMemory);
+        int capacity = buffer.Capacity();
+        Assert.Equal(ExpectedUsedMemory(allocator, capacity), metric.UsedDirectMemory());
 
         // Double the size of the buffer
-        buffer.Capacity = capacity << 1;
-        capacity = buffer.Capacity;
-        AssertEquals(ExpectedUsedMemory(allocator, capacity), metric.UsedDirectMemory, buffer.ToString());
+        buffer.Capacity(capacity << 1);
+        capacity = buffer.Capacity();
+        AssertEquals(ExpectedUsedMemory(allocator, capacity), metric.UsedDirectMemory(), buffer.ToString());
 
         buffer.Release();
-        Assert.Equal(ExpectedUsedMemoryAfterRelease(allocator, capacity), metric.UsedDirectMemory);
+        Assert.Equal(ExpectedUsedMemoryAfterRelease(allocator, capacity), metric.UsedDirectMemory());
     }
 
     [Fact]
     public void TestUsedDirectMemoryHuge()
     {
         T allocator =  NewAllocator(true);
-        IByteBufAllocatorMetric metric = ((IByteBufAllocatorMetricProvider) allocator).Metric;
-        Assert.Equal(0, metric.UsedHeapMemory);
+        IByteBufAllocatorMetric metric = ((IByteBufAllocatorMetricProvider) allocator).Metric();
+        Assert.Equal(0, metric.UsedHeapMemory());
         int size = 32 * 1024 * 1024;
         ByteBuf buffer = allocator.DirectBuffer(size, size);
-        Assert.Equal(size, metric.UsedDirectMemory);
+        Assert.Equal(size, metric.UsedDirectMemory());
         buffer.Release();
     }
 
@@ -149,31 +149,31 @@ public abstract class AbstractByteBufAllocatorTest<T> : ByteBufAllocatorTest whe
     public virtual void TestUsedHeapMemory()
     {
         T allocator =  NewAllocator(true);
-        IByteBufAllocatorMetric metric = ((IByteBufAllocatorMetricProvider) allocator).Metric;
+        IByteBufAllocatorMetric metric = ((IByteBufAllocatorMetricProvider) allocator).Metric();
 
-        Assert.Equal(0, metric.UsedHeapMemory);
+        Assert.Equal(0, metric.UsedHeapMemory());
         ByteBuf buffer = allocator.HeapBuffer(1024, 4096);
-        int capacity = buffer.Capacity;
-        Assert.Equal(ExpectedUsedMemory(allocator, capacity), metric.UsedHeapMemory);
+        int capacity = buffer.Capacity();
+        Assert.Equal(ExpectedUsedMemory(allocator, capacity), metric.UsedHeapMemory());
 
         // Double the size of the buffer
-        buffer.Capacity = capacity << 1;
-        capacity = buffer.Capacity;
-        Assert.Equal(ExpectedUsedMemory(allocator, capacity), metric.UsedHeapMemory);
+        buffer.Capacity(capacity << 1);
+        capacity = buffer.Capacity();
+        Assert.Equal(ExpectedUsedMemory(allocator, capacity), metric.UsedHeapMemory());
 
         buffer.Release();
-        Assert.Equal(ExpectedUsedMemoryAfterRelease(allocator, capacity), metric.UsedHeapMemory);
+        Assert.Equal(ExpectedUsedMemoryAfterRelease(allocator, capacity), metric.UsedHeapMemory());
     }
 
     [Fact]
     public void TestUsedHeapMemoryHuge()
     {
         T allocator =  NewAllocator(true);
-        IByteBufAllocatorMetric metric = ((IByteBufAllocatorMetricProvider) allocator).Metric;
-        Assert.Equal(0, metric.UsedHeapMemory);
+        IByteBufAllocatorMetric metric = ((IByteBufAllocatorMetricProvider) allocator).Metric();
+        Assert.Equal(0, metric.UsedHeapMemory());
         int size = 32 * 1024 * 1024;
         ByteBuf buffer = allocator.HeapBuffer(size, size);
-        Assert.Equal(size, metric.UsedHeapMemory);
+        Assert.Equal(size, metric.UsedHeapMemory());
         buffer.Release();
     }
 
@@ -212,7 +212,7 @@ public abstract class AbstractByteBufAllocatorTest<T> : ByteBufAllocatorTest whe
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
             {
-                buf.Capacity = maxSize + 1;
+                buf.Capacity(maxSize + 1);
             });
         }
         finally

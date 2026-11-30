@@ -52,8 +52,8 @@ public class DatagramDnsQueryEncoder : MessageToMessageEncoder<IAddressedEnvelop
         IAddressedEnvelope<IDnsQuery, IPEndPoint> @in, IList<object> @out)
     {
 
-        IPEndPoint recipient = @in.Recipient;
-        IDnsQuery query = @in.Content;
+        IPEndPoint recipient = @in.Recipient();
+        IDnsQuery query = @in.Content();
         ByteBuf buf = AllocateBuffer(ctx, @in);
 
         bool success = false;

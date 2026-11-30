@@ -43,9 +43,9 @@ public class UnpooledCopyingTest
             Assert.Same(Unpooled.EmptyBuffer, Unpooled.CopiedBuffer(Array.Empty<byte>(), Array.Empty<byte>()));
             Assert.Same(Unpooled.EmptyBuffer, Unpooled.CopiedBuffer(source));
             Assert.Same(Unpooled.EmptyBuffer, Unpooled.CopiedBuffer(source, source));
-            Assert.Equal(1, source.RefCnt);
-            Assert.Equal(0, source.ReaderIndex);
-            Assert.Equal(0, source.WriterIndex);
+            Assert.Equal(1, source.RefCnt());
+            Assert.Equal(0, source.ReaderIndex());
+            Assert.Equal(0, source.WriterIndex());
         }
         finally
         {
@@ -64,15 +64,15 @@ public class UnpooledCopyingTest
         try
         {
             Assert.IsType<UnpooledHeapByteBuf>(copy);
-            Assert.Equal(3, copy.Capacity);
-            Assert.Equal(3, copy.MaxCapacity);
-            Assert.Equal(0, copy.ReaderIndex);
-            Assert.Equal(3, copy.WriterIndex);
+            Assert.Equal(3, copy.Capacity());
+            Assert.Equal(3, copy.MaxCapacity());
+            Assert.Equal(0, copy.ReaderIndex());
+            Assert.Equal(3, copy.WriterIndex());
             source[0] = 7;
             Assert.Equal(new byte[] { 1, 2, 3 }, Bytes(copy));
             copy.SetByte(1, 8);
             Assert.Equal(2, source[1]);
-            Assert.Throws<ArgumentOutOfRangeException>(() => copy.Capacity = 4);
+            Assert.Throws<ArgumentOutOfRangeException>(() => copy.Capacity(4));
         }
         finally
         {
@@ -88,7 +88,7 @@ public class UnpooledCopyingTest
 
         try
         {
-            Assert.Equal(2, copy.MaxCapacity);
+            Assert.Equal(2, copy.MaxCapacity());
             Assert.Equal(new byte[] { 1, 2 }, Bytes(copy));
             source[1] = 7;
             Assert.Equal(1, copy.GetByte(0));
@@ -124,7 +124,7 @@ public class UnpooledCopyingTest
         try
         {
             Assert.IsType<UnpooledHeapByteBuf>(copy);
-            Assert.Equal(3, copy.MaxCapacity);
+            Assert.Equal(3, copy.MaxCapacity());
             Assert.Equal(new byte[] { 1, 2, 3 }, Bytes(copy));
             Assert.Equal(Bytes(single), Bytes(copy));
             a[0] = 7;
@@ -154,19 +154,19 @@ public class UnpooledCopyingTest
         try
         {
             Assert.IsType<UnpooledHeapByteBuf>(copy);
-            Assert.False(copy.IsDirect);
-            Assert.False(copy.IsReadOnly);
-            Assert.Equal(3, copy.Capacity);
-            Assert.Equal(int.MaxValue, copy.MaxCapacity);
+            Assert.False(copy.IsDirect());
+            Assert.False(copy.IsReadOnly());
+            Assert.Equal(3, copy.Capacity());
+            Assert.Equal(int.MaxValue, copy.MaxCapacity());
             Assert.Equal(new byte[] { 1, 2, 3 }, Bytes(copy));
-            Assert.Equal(1, source.ReaderIndex);
-            Assert.Equal(4, source.WriterIndex);
-            Assert.Equal(1, source.RefCnt);
-            source.ReaderIndex = 2;
-            source.WriterIndex = 3;
+            Assert.Equal(1, source.ReaderIndex());
+            Assert.Equal(4, source.WriterIndex());
+            Assert.Equal(1, source.RefCnt());
+            source.ReaderIndex(2);
+            source.WriterIndex(3);
             source.ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(1, source.ReaderIndex);
-            Assert.Equal(4, source.WriterIndex);
+            Assert.Equal(1, source.ReaderIndex());
+            Assert.Equal(4, source.WriterIndex());
             source.SetByte(1, 7);
             Assert.Equal(1, copy.GetByte(0));
             copy.SetByte(1, 8);
@@ -179,7 +179,7 @@ public class UnpooledCopyingTest
             copy.Release();
         }
 
-        Assert.Equal(1, source.RefCnt);
+        Assert.Equal(1, source.RefCnt());
         source.Release();
         Assert.Equal(0, allocator.ReservedBytes);
     }
@@ -195,8 +195,8 @@ public class UnpooledCopyingTest
         a.WriteBytes(new byte[] { 9, 1, 2, 8 }).SetIndex(1, 3);
         b.WriteBytes(new byte[] { 7, 3, 6 }).SetIndex(1, 2);
         ByteBuf copy = Unpooled.CopiedBuffer(a.AsReadOnly(), b.AsReadOnly());
-        Assert.Equal(new[] { 1, 1 }, new[] { a.RefCnt, b.RefCnt });
-        Assert.Equal(new[] { 1, 3, 1, 2 }, new[] { a.ReaderIndex, a.WriterIndex, b.ReaderIndex, b.WriterIndex });
+        Assert.Equal(new[] { 1, 1 }, new[] { a.RefCnt(), b.RefCnt() });
+        Assert.Equal(new[] { 1, 3, 1, 2 }, new[] { a.ReaderIndex(), a.WriterIndex(), b.ReaderIndex(), b.WriterIndex() });
         a.Release();
         b.Release();
         Assert.Equal(0, allocator.ReservedBytes);
@@ -204,7 +204,7 @@ public class UnpooledCopyingTest
         try
         {
             Assert.IsType<UnpooledHeapByteBuf>(copy);
-            Assert.Equal(3, copy.MaxCapacity);
+            Assert.Equal(3, copy.MaxCapacity());
             Assert.Equal(new byte[] { 1, 2, 3 }, Bytes(copy));
             copy.SetByte(0, 7);
             Assert.Equal(7, copy.GetByte(0));
@@ -225,10 +225,10 @@ public class UnpooledCopyingTest
 
         try
         {
-            Assert.Equal(int.MaxValue, single.MaxCapacity);
-            Assert.Equal(2, multiple.MaxCapacity);
+            Assert.Equal(int.MaxValue, single.MaxCapacity());
+            Assert.Equal(2, multiple.MaxCapacity());
             Assert.Equal(Bytes(single), Bytes(multiple));
-            Assert.Equal(new[] { 1, 1 }, new[] { source.RefCnt, empty.RefCnt });
+            Assert.Equal(new[] { 1, 1 }, new[] { source.RefCnt(), empty.RefCnt() });
         }
         finally
         {
@@ -251,9 +251,9 @@ public class UnpooledCopyingTest
         try
         {
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, Bytes(copy));
-            Assert.Equal(2, owner.RefCnt);
-            Assert.Equal(1, nested.RefCnt);
-            Assert.Equal(3, nested.NumComponents);
+            Assert.Equal(2, owner.RefCnt());
+            Assert.Equal(1, nested.RefCnt());
+            Assert.Equal(3, nested.NumComponents());
             copy.Release();
             copy = null;
             Assert.Equal(new byte[] { 1, 2 }, Bytes(retained));
@@ -280,7 +280,7 @@ public class UnpooledCopyingTest
         try
         {
             Assert.Equal(new byte[] { 1, 2 }, Bytes(copy));
-            Assert.Equal(int.MaxValue, copy.MaxCapacity);
+            Assert.Equal(int.MaxValue, copy.MaxCapacity());
         }
         finally
         {
@@ -317,7 +317,7 @@ public class UnpooledCopyingTest
         try
         {
             Assert.Equal(new byte[] { 1, 2, 1, 2, 1, 2 }, Bytes(copy));
-            Assert.Equal(1, source.RefCnt);
+            Assert.Equal(1, source.RefCnt());
         }
         finally
         {
@@ -340,7 +340,7 @@ public class UnpooledCopyingTest
         try
         {
             Assert.Throws<ArgumentNullException>(() => Unpooled.CopiedBuffer(source, null, source));
-            Assert.Equal(1, source.RefCnt);
+            Assert.Equal(1, source.RefCnt());
             Assert.Equal(new byte[] { 1 }, Bytes(source));
         }
         finally
@@ -361,9 +361,9 @@ public class UnpooledCopyingTest
         {
             Assert.Same(source.Failure, Assert.Throws<InvalidOperationException>(() => multiple
                 ? Unpooled.CopiedBuffer(other, source) : Unpooled.CopiedBuffer(source)));
-            Assert.Equal(new[] { 1, 1 }, new[] { source.RefCnt, other.RefCnt });
-            Assert.Equal(1, source.ReaderIndex);
-            Assert.Equal(3, source.WriterIndex);
+            Assert.Equal(new[] { 1, 1 }, new[] { source.RefCnt(), other.RefCnt() });
+            Assert.Equal(1, source.ReaderIndex());
+            Assert.Equal(3, source.WriterIndex());
             source.Fail = false;
             ByteBuf copy = multiple ? Unpooled.CopiedBuffer(other, source) : Unpooled.CopiedBuffer(source);
 
@@ -395,7 +395,7 @@ public class UnpooledCopyingTest
             Assert.Same(Unpooled.EmptyBuffer, Unpooled.CopiedBuffer(dead));
             Assert.Same(Unpooled.EmptyBuffer, Unpooled.CopiedBuffer(dead, dead));
             Assert.Throws<IllegalReferenceCountException>(() => Unpooled.CopiedBuffer(readable, dead));
-            Assert.Equal(1, readable.RefCnt);
+            Assert.Equal(1, readable.RefCnt());
         }
         finally
         {
@@ -419,9 +419,9 @@ public class UnpooledCopyingTest
             try
             {
                 Assert.Throws<ArgumentException>(() => Unpooled.CopiedBuffer(inputs));
-                Assert.Equal(1, source.RefCnt);
-                Assert.Equal(0, source.ReaderIndex);
-                Assert.Equal(backing.Length, source.WriterIndex);
+                Assert.Equal(1, source.RefCnt());
+                Assert.Equal(0, source.ReaderIndex());
+                Assert.Equal(backing.Length, source.WriterIndex());
             }
             finally
             {

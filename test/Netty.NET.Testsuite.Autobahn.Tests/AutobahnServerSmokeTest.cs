@@ -35,7 +35,7 @@ public sealed class AutobahnServerSmokeTest : IAsyncLifetime
                 .ChildOption(ChannelOption.ALLOCATOR, PooledByteBufAllocator.Default)
                 .ChildHandler(new AutobahnServerInitializer());
         serverChannel = await b.BindAsync(new IPEndPoint(IPAddress.Loopback, 0), TestContext.Current.CancellationToken);
-        port = ((IPEndPoint) serverChannel.LocalAddress).Port;
+        port = ((IPEndPoint) serverChannel.LocalAddress()).Port;
     }
 
     public async ValueTask DisposeAsync()

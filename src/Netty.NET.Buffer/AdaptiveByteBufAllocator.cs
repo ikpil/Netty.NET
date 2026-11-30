@@ -42,10 +42,26 @@ public sealed class AdaptiveByteBufAllocator : AbstractByteBufAllocator, IByteBu
     private bool _disposed;
     internal AdaptivePoolingAllocator HeapPool { get; }
     internal AdaptivePoolingAllocator DirectPool { get; }
-    public IByteBufAllocatorMetric Metric => this;
-    public long UsedHeapMemory => HeapPool.UsedMemory;
-    public long UsedDirectMemory => DirectPool.UsedMemory;
-    public override bool IsDirectBufferPooled => true;
+
+    public IByteBufAllocatorMetric Metric()
+    {
+        return this;
+    }
+
+    public long UsedHeapMemory()
+    {
+        return HeapPool.UsedMemory();
+    }
+
+    public long UsedDirectMemory()
+    {
+        return DirectPool.UsedMemory();
+    }
+
+    public override bool IsDirectBufferPooled()
+    {
+        return true;
+    }
 
     /**
      * The capacity if the chunk reuse queues, that allow chunks to be shared across magazines in a group.

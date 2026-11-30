@@ -94,11 +94,11 @@ public abstract class AbstractMemcacheObjectEncoder<M> : MessageToMessageEncoder
     {
         if (msg is IMemcacheContent)
         {
-            return ((IMemcacheContent) msg).Content.ReadableBytes;
+            return ((IMemcacheContent) msg).Content().ReadableBytes();
         }
         if (msg is ByteBuf)
         {
-            return ((ByteBuf) msg).ReadableBytes;
+            return ((ByteBuf) msg).ReadableBytes();
         }
         if (msg is IFileRegion)
         {
@@ -122,7 +122,7 @@ public abstract class AbstractMemcacheObjectEncoder<M> : MessageToMessageEncoder
         }
         if (msg is IMemcacheContent)
         {
-            return ((IMemcacheContent) msg).Content.Retain();
+            return ((IMemcacheContent) msg).Content().Retain();
         }
         if (msg is IFileRegion)
         {

@@ -408,7 +408,7 @@ public class DefaultHttp2ConnectionDecoder : IHttp2ConnectionDecoder
         {
             IHttp2Stream stream = decoder.connection.Stream(streamId);
             IHttp2LocalFlowController flowController = decoder.FlowController();
-            int readable = data.ReadableBytes;
+            int readable = data.ReadableBytes();
             int bytesToReturn = readable + padding;
 
             bool shouldIgnore;
@@ -445,20 +445,20 @@ public class DefaultHttp2ConnectionDecoder : IHttp2ConnectionDecoder
             }
 
             Http2Exception error = null;
-            IHttp2Stream.State state = stream.StreamState;
+            IHttp2Stream.State state = stream.StreamState();
             if (state == IHttp2Stream.State.OPEN || state == IHttp2Stream.State.HALF_CLOSED_LOCAL)
             {
             }
             else if (state == IHttp2Stream.State.HALF_CLOSED_REMOTE || state == IHttp2Stream.State.CLOSED)
             {
                 error = StreamError(stream.Id(), STREAM_CLOSED, "Stream %d in unexpected state: %s",
-                    stream.Id(), stream.StreamState);
+                    stream.Id(), stream.StreamState());
             }
             else
             {
                 // DATA on idle or reserved streams is a connection error (RFC 9113 section 5.1).
                 error = ConnectionError(PROTOCOL_ERROR,
-                    "Stream %d in unexpected state: %s", stream.Id(), stream.StreamState);
+                    "Stream %d in unexpected state: %s", stream.Id(), stream.StreamState());
             }
 
             int unconsumedBytes = decoder.UnconsumedBytes(stream);
@@ -522,7 +522,7 @@ public class DefaultHttp2ConnectionDecoder : IHttp2ConnectionDecoder
             {
                 stream = connection.Remote().CreateStream(streamId, endOfStream);
                 // Allow the state to be HALF_CLOSE_REMOTE if we're creating it in that state.
-                allowHalfClosedRemote = stream.StreamState == IHttp2Stream.State.HALF_CLOSED_REMOTE;
+                allowHalfClosedRemote = stream.StreamState() == IHttp2Stream.State.HALF_CLOSED_REMOTE;
             }
             else if (stream != null)
             {
@@ -540,10 +540,10 @@ public class DefaultHttp2ConnectionDecoder : IHttp2ConnectionDecoder
             {
                 throw StreamError(streamId, PROTOCOL_ERROR,
                                   "Stream %d received too many headers EOS: %s state: %s",
-                                  streamId, endOfStream, stream.StreamState);
+                                  streamId, endOfStream, stream.StreamState());
             }
 
-            IHttp2Stream.State state = stream.StreamState;
+            IHttp2Stream.State state = stream.StreamState();
             if (state == IHttp2Stream.State.RESERVED_REMOTE)
             {
                 stream.Open(endOfStream);
@@ -557,19 +557,19 @@ public class DefaultHttp2ConnectionDecoder : IHttp2ConnectionDecoder
                 if (!allowHalfClosedRemote)
                 {
                     throw StreamError(stream.Id(), STREAM_CLOSED, "Stream %d in unexpected state: %s",
-                            stream.Id(), stream.StreamState);
+                            stream.Id(), stream.StreamState());
                 }
             }
             else if (state == IHttp2Stream.State.CLOSED)
             {
                 throw StreamError(stream.Id(), STREAM_CLOSED, "Stream %d in unexpected state: %s",
-                        stream.Id(), stream.StreamState);
+                        stream.Id(), stream.StreamState());
             }
             else
             {
                 // Connection error.
                 throw ConnectionError(PROTOCOL_ERROR, "Stream %d in unexpected state: %s", stream.Id(),
-                        stream.StreamState);
+                        stream.StreamState());
             }
 
             if (!isTrailers)
@@ -653,7 +653,7 @@ public class DefaultHttp2ConnectionDecoder : IHttp2ConnectionDecoder
                 return;
             }
 
-            IHttp2Stream.State state = stream.StreamState;
+            IHttp2Stream.State state = stream.StreamState();
             if (state == IHttp2Stream.State.IDLE)
             {
                 throw ConnectionError(PROTOCOL_ERROR, "RST_STREAM received for IDLE stream %d", streamId);
@@ -788,7 +788,7 @@ public class DefaultHttp2ConnectionDecoder : IHttp2ConnectionDecoder
                 return;
             }
 
-            IHttp2Stream.State state = parentStream.StreamState;
+            IHttp2Stream.State state = parentStream.StreamState();
             if (state == IHttp2Stream.State.OPEN || state == IHttp2Stream.State.HALF_CLOSED_LOCAL)
             {
                   // Allowed to receive push promise in these states.
@@ -798,7 +798,7 @@ public class DefaultHttp2ConnectionDecoder : IHttp2ConnectionDecoder
                   // Connection error.
                   throw ConnectionError(PROTOCOL_ERROR,
                       "Stream %d in unexpected state for receiving push promise: %s",
-                      parentStream.Id(), parentStream.StreamState);
+                      parentStream.Id(), parentStream.StreamState());
             }
 
             // Reserve the push stream, with a priority based on the current stream's priority, before running
@@ -868,7 +868,7 @@ public class DefaultHttp2ConnectionDecoder : IHttp2ConnectionDecoder
         public void OnWindowUpdateRead(IChannelHandlerContext ctx, int streamId, int windowSizeIncrement)
         {
             IHttp2Stream stream = decoder.connection.Stream(streamId);
-            if (stream == null || stream.StreamState == IHttp2Stream.State.CLOSED || StreamCreatedAfterGoAwaySent(streamId))
+            if (stream == null || stream.StreamState() == IHttp2Stream.State.CLOSED || StreamCreatedAfterGoAwaySent(streamId))
             {
                 // Ignore this frame.
                 VerifyStreamMayHaveExisted(streamId, false, "WINDOW_UPDATE");
@@ -905,7 +905,7 @@ public class DefaultHttp2ConnectionDecoder : IHttp2ConnectionDecoder
                 if (StreamCreatedAfterGoAwaySent(streamId))
                 {
                     logger.Info("{} ignoring {} frame for stream {}. Stream sent after GOAWAY sent",
-                            ctx.Channel, frameName, streamId);
+                            ctx.Channel(), frameName, streamId);
                     return true;
                 }
 
@@ -929,7 +929,7 @@ public class DefaultHttp2ConnectionDecoder : IHttp2ConnectionDecoder
 
                 if (logger.IsInfoEnabled())
                 {
-                    logger.Info("{} ignoring {} frame for stream {}", ctx.Channel, frameName,
+                    logger.Info("{} ignoring {} frame for stream {}", ctx.Channel(), frameName,
                             stream.IsResetSent() ? "RST_STREAM sent." :
                                     "Stream created after GOAWAY sent. Last known stream by peer " +
                                      ToJavaString(decoder.connection.Remote().LastStreamKnownByPeer()));

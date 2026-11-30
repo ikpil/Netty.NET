@@ -178,7 +178,7 @@ public class HttpPostMultiPartRequestDecoderTest
         ByteBuf content = Unpooled.WrappedBuffer(body);
         httpContent = new DefaultHttpContent(content);
         decoder.Offer(httpContent); // Ouf of range before here
-        Assert.NotNull(((IHttpData) decoder.CurrentPartialHttpData()).Content);
+        Assert.NotNull(((IHttpData) decoder.CurrentPartialHttpData()).Content());
         httpContent.Release();
         content = Unpooled.WrappedBuffer(bsuffix2);
         httpContent = new DefaultHttpContent(content);
@@ -194,21 +194,21 @@ public class HttpPostMultiPartRequestDecoderTest
 
         foreach (IInterfaceHttpData httpData in httpDatas)
         {
-            Assert.Equal(1, httpData.RefCnt, "Before cleanAllHttpData should be 1");
+            Assert.Equal(1, httpData.RefCnt(), "Before cleanAllHttpData should be 1");
         }
 
         factory.CleanAllHttpData();
 
         foreach (IInterfaceHttpData httpData in httpDatas)
         {
-            Assert.Equal(1, httpData.RefCnt, "After cleanAllHttpData should be 1 if in Memory");
+            Assert.Equal(1, httpData.RefCnt(), "After cleanAllHttpData should be 1 if in Memory");
         }
 
         decoder.Destroy();
 
         foreach (IInterfaceHttpData httpData in httpDatas)
         {
-            Assert.Equal(0, httpData.RefCnt, "RefCnt should be 0");
+            Assert.Equal(0, httpData.RefCnt(), "RefCnt should be 0");
         }
     }
 
@@ -239,7 +239,7 @@ public class HttpPostMultiPartRequestDecoderTest
         ByteBuf buf = Unpooled.WrappedBuffer(Encoding.UTF8.GetBytes(prefix));
         DefaultHttpContent httpContent = new DefaultHttpContent(buf);
         decoder.Offer(httpContent);
-        Assert.NotNull(((IHttpData) decoder.CurrentPartialHttpData()).Content);
+        Assert.NotNull(((IHttpData) decoder.CurrentPartialHttpData()).Content());
         httpContent.Release();
 
         byte[] body = new byte[bytesPerChunk];
@@ -253,7 +253,7 @@ public class HttpPostMultiPartRequestDecoderTest
             ByteBuf content = Unpooled.WrappedBuffer(body, 0, bytesPerChunk);
             httpContent = new DefaultHttpContent(content);
             decoder.Offer(httpContent); // **OutOfMemory previously here**
-            Assert.NotNull(((IHttpData) decoder.CurrentPartialHttpData()).Content);
+            Assert.NotNull(((IHttpData) decoder.CurrentPartialHttpData()).Content());
             httpContent.Release();
         }
 
@@ -283,12 +283,12 @@ public class HttpPostMultiPartRequestDecoderTest
         ByteBuf content2 = Unpooled.WrappedBuffer(previousLastbody, 0, previousLastbody.Length);
         httpContent = new DefaultHttpContent(content2);
         decoder.Offer(httpContent);
-        Assert.NotNull(((IHttpData) decoder.CurrentPartialHttpData()).Content);
+        Assert.NotNull(((IHttpData) decoder.CurrentPartialHttpData()).Content());
         httpContent.Release();
         content2 = Unpooled.WrappedBuffer(lastbody, 0, lastbody.Length);
         httpContent = new DefaultHttpContent(content2);
         decoder.Offer(httpContent);
-        Assert.NotNull(((IHttpData) decoder.CurrentPartialHttpData()).Content);
+        Assert.NotNull(((IHttpData) decoder.CurrentPartialHttpData()).Content());
         httpContent.Release();
         content2 = Unpooled.WrappedBuffer(Encoding.UTF8.GetBytes(suffix2));
         httpContent = new DefaultHttpContent(content2);
@@ -304,7 +304,7 @@ public class HttpPostMultiPartRequestDecoderTest
         if (data.IsInMemory())
         {
             // To be done only if not inMemory: assertEquals(data.get().length, fileSize);
-            Assert.False(data.GetByteBuf().Capacity < 1024 * 1024,
+            Assert.False(data.GetByteBuf().Capacity() < 1024 * 1024,
                     "Capacity should be higher than 1M");
         }
 
@@ -314,21 +314,21 @@ public class HttpPostMultiPartRequestDecoderTest
 
         foreach (IInterfaceHttpData httpData in httpDatas)
         {
-            Assert.Equal(1, httpData.RefCnt, "Before cleanAllHttpData should be 1");
+            Assert.Equal(1, httpData.RefCnt(), "Before cleanAllHttpData should be 1");
         }
 
         factory.CleanAllHttpData();
 
         foreach (IInterfaceHttpData httpData in httpDatas)
         {
-            Assert.Equal(inMemory? 1 : 0, httpData.RefCnt, "After cleanAllHttpData should be 1 if in Memory");
+            Assert.Equal(inMemory? 1 : 0, httpData.RefCnt(), "After cleanAllHttpData should be 1 if in Memory");
         }
 
         decoder.Destroy();
 
         foreach (IInterfaceHttpData httpData in httpDatas)
         {
-            Assert.Equal(0, httpData.RefCnt, "RefCnt should be 0");
+            Assert.Equal(0, httpData.RefCnt(), "RefCnt should be 0");
         }
     }
 
@@ -523,7 +523,7 @@ public class HttpPostMultiPartRequestDecoderTest
         ByteBuf buf = Unpooled.WrappedBuffer(Encoding.UTF8.GetBytes(prefix));
         DefaultHttpContent httpContent = new DefaultHttpContent(buf);
         decoder.Offer(httpContent);
-        Assert.NotNull(((IHttpData) decoder.CurrentPartialHttpData()).Content);
+        Assert.NotNull(((IHttpData) decoder.CurrentPartialHttpData()).Content());
         httpContent.Release();
 
         byte[] body = new byte[bytesPerChunk];
@@ -537,7 +537,7 @@ public class HttpPostMultiPartRequestDecoderTest
             ByteBuf content = Unpooled.WrappedBuffer(body, 0, bytesPerChunk);
             httpContent = new DefaultHttpContent(content);
             decoder.Offer(httpContent); // **OutOfMemory previously here**
-            Assert.NotNull(((IHttpData) decoder.CurrentPartialHttpData()).Content);
+            Assert.NotNull(((IHttpData) decoder.CurrentPartialHttpData()).Content());
             httpContent.Release();
         }
 
@@ -572,7 +572,7 @@ public class HttpPostMultiPartRequestDecoderTest
         if (data.IsInMemory())
         {
             // To be done only if not inMemory: assertEquals(data.get().length, fileSize);
-            Assert.False(data.GetByteBuf().Capacity < fileSize,
+            Assert.False(data.GetByteBuf().Capacity() < fileSize,
                         "Capacity should be at least file size");
         }
 
@@ -582,21 +582,21 @@ public class HttpPostMultiPartRequestDecoderTest
 
         foreach (IInterfaceHttpData httpData in httpDatas)
         {
-            Assert.Equal(1, httpData.RefCnt, "Before cleanAllHttpData should be 1");
+            Assert.Equal(1, httpData.RefCnt(), "Before cleanAllHttpData should be 1");
         }
 
         factory.CleanAllHttpData();
 
         foreach (IInterfaceHttpData httpData in httpDatas)
         {
-            Assert.Equal(inMemory? 1 : 0, httpData.RefCnt, "After cleanAllHttpData should be 1 if in Memory");
+            Assert.Equal(inMemory? 1 : 0, httpData.RefCnt(), "After cleanAllHttpData should be 1 if in Memory");
         }
 
         decoder.Destroy();
 
         foreach (IInterfaceHttpData httpData in httpDatas)
         {
-            Assert.Equal(0, httpData.RefCnt, "RefCnt should be 0");
+            Assert.Equal(0, httpData.RefCnt(), "RefCnt should be 0");
         }
     }
 

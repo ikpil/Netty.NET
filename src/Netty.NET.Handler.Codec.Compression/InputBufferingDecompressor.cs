@@ -121,7 +121,7 @@ public abstract class InputBufferingDecompressor : IDecompressor
      */
     internal int Available()
     {
-        return cumulation == null ? 0 : cumulation.ReadableBytes;
+        return cumulation == null ? 0 : cumulation.ReadableBytes();
     }
 
     public virtual void Close()

@@ -43,7 +43,7 @@ public class UnsafeByteBufUtilTest
             Target = provider switch
             {
                 0 => new UnpooledDirectByteBuf(length, length, Native),
-                1 => new PooledDirectByteBuf((PoolDirectArena)Pool.DirectArenas[0], length, length),
+                1 => new PooledDirectByteBuf((PoolDirectArena)Pool.DirectArenas()[0], length, length),
                 3 => new UnpooledHeapByteBuf(length, length),
                 _ => new UnpooledDirectByteBuf(Pool, length, length, Native)
             };
@@ -52,7 +52,7 @@ public class UnsafeByteBufUtilTest
 
         public void Dispose()
         {
-            if (Target.RefCnt > 0)
+            if (Target.RefCnt() > 0)
             {
                 Assert.True(Target.Release());
             }
@@ -88,9 +88,9 @@ public class UnsafeByteBufUtilTest
         s.Target.SetBytes(0, readOnly.Span);
         Assert.Equal(data, ByteBufUtil.GetBytes(s.Target, 0, data.Length));
         Assert.Equal(data, readOnly.ToArray());
-        Assert.Equal(0, s.Target.ReaderIndex);
-        Assert.Equal(0, s.Target.WriterIndex);
-        Assert.Equal(1, s.Target.RefCnt);
+        Assert.Equal(0, s.Target.ReaderIndex());
+        Assert.Equal(0, s.Target.WriterIndex());
+        Assert.Equal(1, s.Target.RefCnt());
     }
 
     [Fact]
@@ -132,11 +132,11 @@ public class UnsafeByteBufUtilTest
         s.Target.SetIndex(2, 7).MarkReaderIndex().MarkWriterIndex();
         Assert.Same(s.Target, s.Target.SetBytes(0, data.AsSpan()));
         Assert.Equal(data, ByteBufUtil.GetBytes(s.Target, 0, data.Length));
-        Assert.Equal(2, s.Target.ReaderIndex);
-        Assert.Equal(7, s.Target.WriterIndex);
+        Assert.Equal(2, s.Target.ReaderIndex());
+        Assert.Equal(7, s.Target.WriterIndex());
         s.Target.SetIndex(0, 10).ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(2, s.Target.ReaderIndex);
-        Assert.Equal(7, s.Target.WriterIndex);
+        Assert.Equal(2, s.Target.ReaderIndex());
+        Assert.Equal(7, s.Target.WriterIndex());
     }
 
     [Theory]
@@ -150,8 +150,8 @@ public class UnsafeByteBufUtilTest
         byte[] before = ByteBufUtil.GetBytes(s.Target, 0, 10);
         Assert.Same(s.Target, s.Target.SetBytes(0, data.AsSpan(0, 0)));
         Assert.Equal(before, ByteBufUtil.GetBytes(s.Target, 0, 10));
-        Assert.Equal(2, s.Target.ReaderIndex);
-        Assert.Equal(7, s.Target.WriterIndex);
+        Assert.Equal(2, s.Target.ReaderIndex());
+        Assert.Equal(7, s.Target.WriterIndex());
     }
 
     [Fact]
@@ -165,8 +165,8 @@ public class UnsafeByteBufUtilTest
         Assert.Same(s.Target, s.Target.SetBytes(0, missing.AsSpan()));
         Assert.Same(s.Target, s.Target.SetBytes(8, default(ReadOnlySpan<byte>)));
         Assert.Equal(new byte[8], ByteBufUtil.GetBytes(s.Target, 0, 8));
-        Assert.Equal(0, s.Target.ReaderIndex);
-        Assert.Equal(0, s.Target.WriterIndex);
+        Assert.Equal(0, s.Target.ReaderIndex());
+        Assert.Equal(0, s.Target.WriterIndex());
     }
 
     public static IEnumerable<object[]> InvalidRanges()
@@ -201,12 +201,12 @@ public class UnsafeByteBufUtilTest
         s.Target.SetIndex(1, capacity - 1).MarkReaderIndex().MarkWriterIndex();
         Assert.Throws<ArgumentOutOfRangeException>(() => s.Target.SetBytes(index, data.AsSpan(sourceIndex, length)));
         Assert.Equal(new byte[capacity], ByteBufUtil.GetBytes(s.Target, 0, capacity));
-        Assert.Equal(1, s.Target.ReaderIndex);
-        Assert.Equal(capacity - 1, s.Target.WriterIndex);
+        Assert.Equal(1, s.Target.ReaderIndex());
+        Assert.Equal(capacity - 1, s.Target.WriterIndex());
         s.Target.SetIndex(0, capacity).ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(1, s.Target.ReaderIndex);
-        Assert.Equal(capacity - 1, s.Target.WriterIndex);
-        Assert.Equal(1, s.Target.RefCnt);
+        Assert.Equal(1, s.Target.ReaderIndex());
+        Assert.Equal(capacity - 1, s.Target.WriterIndex());
+        Assert.Equal(1, s.Target.RefCnt());
     }
 
     public static IEnumerable<object[]> ZeroAlignments()
@@ -233,11 +233,11 @@ public class UnsafeByteBufUtilTest
             Array.Clear(expected, offset, length);
             Assert.Same(s.Target, s.Target.SetZero(offset, length));
             Assert.Equal(expected, ByteBufUtil.GetBytes(s.Target, 0, 160));
-            Assert.Equal(3, s.Target.ReaderIndex);
-            Assert.Equal(100, s.Target.WriterIndex);
+            Assert.Equal(3, s.Target.ReaderIndex());
+            Assert.Equal(100, s.Target.WriterIndex());
             s.Target.SetIndex(0, 160).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(3, s.Target.ReaderIndex);
-            Assert.Equal(100, s.Target.WriterIndex);
+            Assert.Equal(3, s.Target.ReaderIndex());
+            Assert.Equal(100, s.Target.WriterIndex());
         }
 
         Assert.Throws<ArgumentOutOfRangeException>(() => s.Target.SetZero(159, 2));
@@ -293,11 +293,11 @@ public class UnsafeByteBufUtilTest
         Assert.Equal(1, output.Calls);
         Assert.True(output.CanWrite);
         Assert.Equal(data, ByteBufUtil.GetBytes(s.Target, 0, data.Length));
-        Assert.Equal(3, s.Target.ReaderIndex);
-        Assert.Equal(length + 11, s.Target.WriterIndex);
+        Assert.Equal(3, s.Target.ReaderIndex());
+        Assert.Equal(length + 11, s.Target.WriterIndex());
         s.Target.SetIndex(0, data.Length).ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(3, s.Target.ReaderIndex);
-        Assert.Equal(length + 11, s.Target.WriterIndex);
+        Assert.Equal(3, s.Target.ReaderIndex());
+        Assert.Equal(length + 11, s.Target.WriterIndex());
     }
 
     public static IEnumerable<object[]> FactorySizes()
@@ -328,7 +328,7 @@ public class UnsafeByteBufUtilTest
         try
         {
             b = allocator.DirectBuffer(length, length + 64);
-            Assert.True(b.IsDirect);
+            Assert.True(b.IsDirect());
             Assert.Same(allocator, b.Alloc());
 
             if (adaptive)
@@ -344,25 +344,25 @@ public class UnsafeByteBufUtilTest
             byte[] prefix = Enumerable.Range(0, Math.Min(32, length)).Select(i => (byte)(i + 1)).ToArray();
             b.WriteBytes(prefix).MarkReaderIndex().MarkWriterIndex();
             copy = b.Copy(0, prefix.Length);
-            Assert.True(copy.IsDirect);
+            Assert.True(copy.IsDirect());
             Assert.Same(allocator, copy.Alloc());
             Assert.Equal(prefix, ByteBufUtil.GetBytes(copy));
-            b.Capacity = length + 64;
+            b.Capacity(length + 64);
             Assert.Equal(prefix, ByteBufUtil.GetBytes(b, 0, prefix.Length));
 
             if (adaptive)
             {
-                Assert.True(MemoryMarshal.TryGetMemoryManager<byte, AdaptiveChunkAllocation>(b.AsMemory(0, b.Capacity), out _));
+                Assert.True(MemoryMarshal.TryGetMemoryManager<byte, AdaptiveChunkAllocation>(b.AsMemory(0, b.Capacity()), out _));
             }
             else
             {
-                Assert.True(NativeMemoryOwner.TryGetOwner(b.AsMemory(0, b.Capacity), out _));
+                Assert.True(NativeMemoryOwner.TryGetOwner(b.AsMemory(0, b.Capacity()), out _));
             }
 
-            Assert.True(native.ReservedBytes >= b.Capacity);
-            b.SetIndex(0, b.Capacity).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(0, b.ReaderIndex);
-            Assert.Equal(prefix.Length, b.WriterIndex);
+            Assert.True(native.ReservedBytes >= b.Capacity());
+            b.SetIndex(0, b.Capacity()).ResetReaderIndex().ResetWriterIndex();
+            Assert.Equal(0, b.ReaderIndex());
+            Assert.Equal(prefix.Length, b.WriterIndex());
             Assert.True(b.Release());
             Assert.Equal(prefix, ByteBufUtil.GetBytes(copy));
         }
@@ -370,7 +370,7 @@ public class UnsafeByteBufUtilTest
         {
             copy?.Release();
 
-            if (b?.RefCnt > 0)
+            if (b?.RefCnt() > 0)
             {
                 b.Release();
             }
@@ -379,7 +379,7 @@ public class UnsafeByteBufUtilTest
         }
 
         Assert.Equal(0, native.ReservedBytes);
-        Assert.Equal(adaptive ? 0 : -1, ((IByteBufAllocatorMetricProvider)allocator).Metric.UsedDirectMemory);
+        Assert.Equal(adaptive ? 0 : -1, ((IByteBufAllocatorMetricProvider)allocator).Metric().UsedDirectMemory());
     }
 
     [Theory]
@@ -399,6 +399,6 @@ public class UnsafeByteBufUtilTest
         }
 
         Assert.Equal(0, native.ReservedBytes);
-        Assert.Equal(adaptive ? 0 : -1, ((IByteBufAllocatorMetricProvider)allocator).Metric.UsedDirectMemory);
+        Assert.Equal(adaptive ? 0 : -1, ((IByteBufAllocatorMetricProvider)allocator).Metric().UsedDirectMemory());
     }
 }

@@ -32,54 +32,95 @@ public sealed class ServerBootstrapConfig : AbstractBootstrapConfig
     {
         _bootstrap = bootstrap ?? throw new ArgumentNullException(nameof(bootstrap));
     }
-    public override IEventLoopGroup Group => _bootstrap.ConfiguredGroup;
-    public override Func<IChannel> ChannelFactory => _bootstrap.ConfiguredFactory;
-    public override IChannelHandler Handler => _bootstrap.ConfiguredHandler;
-    public override EndPoint LocalAddress => _bootstrap.ConfiguredLocalAddress;
-    public override IReadOnlyDictionary<ChannelOption, object> Options => Freeze(_bootstrap.NewOptionsArray());
-    public override IReadOnlyDictionary<IAttributeKey, object> Attributes => Freeze(_bootstrap.NewAttributesArray());
+
+    public override IEventLoopGroup Group()
+    {
+        return _bootstrap.ConfiguredGroup;
+    }
+
+    public override Func<IChannel> ChannelFactory()
+    {
+        return _bootstrap.ConfiguredFactory;
+    }
+
+    public override IChannelHandler Handler()
+    {
+        return _bootstrap.ConfiguredHandler;
+    }
+
+    public override EndPoint LocalAddress()
+    {
+        return _bootstrap.ConfiguredLocalAddress;
+    }
+
+    public override IReadOnlyDictionary<ChannelOption, object> Options()
+    {
+        return Freeze(_bootstrap.NewOptionsArray());
+    }
+
+    public override IReadOnlyDictionary<IAttributeKey, object> Attrs()
+    {
+        return Freeze(_bootstrap.NewAttributesArray());
+    }
+
     /**
      * Returns the configured {@link EventLoopGroup} which will be used for the child channels or {@code null}
      * if non is configured yet.
      */
-    public IEventLoopGroup ChildGroup => _bootstrap.ConfiguredChildGroup;
+    public IEventLoopGroup ChildGroup()
+    {
+        return _bootstrap.ConfiguredChildGroup;
+    }
+
     /**
      * Returns the configured {@link ChannelHandler} be used for the child channels or {@code null}
      * if non is configured yet.
      */
-    public IChannelHandler ChildHandler => _bootstrap.ConfiguredChildHandler;
+    public IChannelHandler ChildHandler()
+    {
+        return _bootstrap.ConfiguredChildHandler;
+    }
+
     /**
      * Returns a copy of the configured options which will be used for the child channels.
      */
-    public IReadOnlyDictionary<ChannelOption, object> ChildOptions => Freeze(_bootstrap.NewChildOptionsArray());
+    public IReadOnlyDictionary<ChannelOption, object> ChildOptions()
+    {
+        return Freeze(_bootstrap.NewChildOptionsArray());
+    }
+
     /**
      * Returns a copy of the configured attributes which will be used for the child channels.
      */
-    public IReadOnlyDictionary<IAttributeKey, object> ChildAttributes => Freeze(_bootstrap.NewChildAttributesArray());
+    public IReadOnlyDictionary<IAttributeKey, object> ChildAttrs()
+    {
+        return Freeze(_bootstrap.NewChildAttributesArray());
+    }
+
     protected override void Describe(List<string> values)
     {
         base.Describe(values);
 
-        if (ChildGroup != null)
+        if (ChildGroup() != null)
         {
-            values.Add("childGroup: " + StringUtil.SimpleClassName(ChildGroup));
+            values.Add("childGroup: " + StringUtil.SimpleClassName(ChildGroup()));
         }
 
-        var options = ChildOptions;
+        var options = ChildOptions();
         if (options.Count != 0)
         {
             values.Add("childOptions: " + Map(options));
         }
 
-        var attrs = ChildAttributes;
+        var attrs = ChildAttrs();
         if (attrs.Count != 0)
         {
             values.Add("childAttrs: " + Map(attrs));
         }
 
-        if (ChildHandler != null)
+        if (ChildHandler() != null)
         {
-            values.Add("childHandler: " + ChildHandler);
+            values.Add("childHandler: " + ChildHandler());
         }
     }
 }

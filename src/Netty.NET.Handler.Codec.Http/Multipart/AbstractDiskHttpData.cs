@@ -117,7 +117,7 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
 
         try
         {
-            size = buffer.ReadableBytes;
+            size = buffer.ReadableBytes();
             CheckSize(size);
             if (definedSize > 0 && definedSize < size)
             {
@@ -129,7 +129,7 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
                 file = TempFile();
             }
 
-            if (buffer.ReadableBytes == 0)
+            if (buffer.ReadableBytes() == 0)
             {
                 // empty file
                 if (!CreateNewFile(file))
@@ -162,11 +162,11 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
 
                 while (written < size)
                 {
-                    buffer.GetBytes(buffer.ReaderIndex, localfileChannel, (int) size);
+                    buffer.GetBytes(buffer.ReaderIndex(), localfileChannel, (int) size);
                     written += (int) size;
                 }
 
-                buffer.ReaderIndex = buffer.ReaderIndex + written;
+                buffer.ReaderIndex(buffer.ReaderIndex() + written);
                 localfileChannel.Flush(true);
             }
             finally
@@ -190,7 +190,7 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
         {
             try
             {
-                int localsize = buffer.ReadableBytes;
+                int localsize = buffer.ReadableBytes();
                 CheckSize(size + localsize);
                 if (definedSize > 0 && definedSize < size + localsize)
                 {
@@ -210,7 +210,7 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
 
                 int remaining = localsize;
                 long position = fileChannel.Position;
-                int index = buffer.ReaderIndex;
+                int index = buffer.ReaderIndex();
 
                 while (remaining > 0)
                 {
@@ -222,7 +222,7 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
                 }
 
                 fileChannel.Position = position;
-                buffer.ReaderIndex = index;
+                buffer.ReaderIndex(index);
                 size += localsize - remaining;
             }
             finally
@@ -448,8 +448,8 @@ public abstract class AbstractDiskHttpData : AbstractHttpData
         }
 
         ByteBuf buffer = Unpooled.WrappedBuffer(byteBuffer, 0, read);
-        buffer.ReaderIndex = 0;
-        buffer.WriterIndex = read;
+        buffer.ReaderIndex(0);
+        buffer.WriterIndex(read);
         return buffer;
     }
 

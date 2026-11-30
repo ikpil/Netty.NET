@@ -30,12 +30,12 @@ public class ChannelEventOrderContractTest
         // HeadContext.channelReadComplete -> readIfIsAutoRead.
         Assert.Equal(new[] { "readComplete", "read" }, events);
         events.Clear();
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
         channel.WriteInbound("y");
         Assert.Equal(new[] { "readComplete" }, events);
         events.Clear();
         // DefaultChannelConfig.setAutoRead(true) -> channel.read().
-        channel.Config.SetAutoRead(true);
+        channel.Config().SetAutoRead(true);
         Assert.Equal(new[] { "read" }, events);
         channel.FinishAndReleaseAll();
     }
@@ -46,7 +46,7 @@ public class ChannelEventOrderContractTest
         var events = new List<string>();
         var channel = new EmbeddedChannel(new InboundRecorder(events));
         events.Clear();
-        channel.OutboundBuffer.SetUserDefinedWritability(1, false);
+        channel.OutboundBuffer().SetUserDefinedWritability(1, false);
         Assert.Empty(events);
         channel.RunPendingTasks();
         Assert.Equal(new[] { "writability:False" }, events);
@@ -59,13 +59,13 @@ public class ChannelEventOrderContractTest
         var group = new DefaultEventLoopGroup(1);
         var events = new List<string>();
         var server = new LocalServerChannel();
-        server.Pipeline.AddLast(new InboundRecorder(events));
+        server.Pipeline().AddLast(new InboundRecorder(events));
 
         try
         {
             await group.RegisterAsync(server);
             Task bind = null;
-            await server.EventLoop.SubmitAsync(() =>
+            await server.EventLoop().SubmitAsync(() =>
             {
                 bind = server.BindAsync(new LocalAddress(typeof(ChannelEventOrderContractTest)));
                 Record(events, "bindReturned completed=" + bind.IsCompletedSuccessfully);
@@ -87,7 +87,7 @@ public class ChannelEventOrderContractTest
         var group = new DefaultEventLoopGroup(1);
         var events = new List<string>();
         var server = new LocalServerChannel();
-        server.Pipeline.AddLast(new InboundRecorder(events));
+        server.Pipeline().AddLast(new InboundRecorder(events));
 
         try
         {
@@ -96,10 +96,10 @@ public class ChannelEventOrderContractTest
             await WaitFor(server, events, "active");
             Clear(events);
             Task close = null;
-            await server.EventLoop.SubmitAsync(() =>
+            await server.EventLoop().SubmitAsync(() =>
             {
                 close = server.CloseAsync();
-                Record(events, "closeReturned closeFuture=" + server.CloseFuture.IsCompleted +
+                Record(events, "closeReturned closeFuture=" + server.CloseFuture().IsCompleted +
                     " close=" + close.IsCompleted);
             });
             await close;
@@ -118,22 +118,22 @@ public class ChannelEventOrderContractTest
         var group = new DefaultEventLoopGroup(1);
         var events = new List<string>();
         var channel = new LocalChannel();
-        channel.Pipeline.AddLast(new InboundRecorder(events));
+        channel.Pipeline().AddLast(new InboundRecorder(events));
 
         try
         {
             await group.RegisterAsync(channel);
             Clear(events);
             Task deregister = null;
-            await channel.EventLoop.SubmitAsync(() =>
+            await channel.EventLoop().SubmitAsync(() =>
             {
                 deregister = channel.DeregisterAsync();
-                Record(events, "deregisterReturned registered=" + channel.IsRegistered +
+                Record(events, "deregisterReturned registered=" + channel.IsRegistered() +
                     " completed=" + deregister.IsCompleted);
             });
             await deregister;
             Assert.Equal(new[] { "deregisterReturned registered=True completed=False", "unregistered" }, Snapshot(events));
-            Assert.False(channel.IsRegistered);
+            Assert.False(channel.IsRegistered());
         }
         finally
         {
@@ -155,17 +155,17 @@ public class ChannelEventOrderContractTest
                 .ChildHandler(new ChannelInboundHandlerAdapter())
                 .BindAsync(new LocalAddress(typeof(ChannelEventOrderContractTest)));
             // The acceptor is added by a task the initializer queues on the server's event loop.
-            await server.EventLoop.SubmitAsync(() =>
+            await server.EventLoop().SubmitAsync(() =>
             {
             });
             // generateName0: StringUtil.SimpleClassName + "#0" (the JVM spells it ServerBootstrap$ServerBootstrapAcceptor#0).
-            Assert.Contains("ServerBootstrap+ServerBootstrapAcceptor#0", server.Pipeline.Names());
+            Assert.Contains("ServerBootstrap+ServerBootstrapAcceptor#0", server.Pipeline().Names());
             var paused = Stopwatch.StartNew();
-            await server.EventLoop.SubmitAsync(() => server.Pipeline.FireExceptionCaught(new Exception("boom")));
-            Assert.False(server.Config.IsAutoRead());
+            await server.EventLoop().SubmitAsync(() => server.Pipeline().FireExceptionCaught(new Exception("boom")));
+            Assert.False(server.Config().IsAutoRead());
             Assert.Equal(new[] { "parentException:boom" }, Snapshot(events));
 
-            while (!server.Config.IsAutoRead())
+            while (!server.Config().IsAutoRead())
             {
                 Assert.True(paused.Elapsed < TimeSpan.FromSeconds(5), "Auto-read was not re-enabled.");
                 await Task.Delay(20, TestContext.Current.CancellationToken);
@@ -207,11 +207,11 @@ public class ChannelEventOrderContractTest
             } // The accepted peer was closed; the source reports a refused connection.
 
             await Task.Delay(300, TestContext.Current.CancellationToken);
-            await server.EventLoop.SubmitAsync(() =>
+            await server.EventLoop().SubmitAsync(() =>
             {
             });
             Assert.Empty(Snapshot(events));
-            Assert.True(server.Config.IsAutoRead());
+            Assert.True(server.Config().IsAutoRead());
             await server.CloseAsync();
         }
         finally
@@ -251,7 +251,7 @@ public class ChannelEventOrderContractTest
         while (Array.IndexOf(Snapshot(events), value) < 0)
         {
             Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), value + " was not observed.");
-            await channel.EventLoop.SubmitAsync(() =>
+            await channel.EventLoop().SubmitAsync(() =>
             {
             });
         }
@@ -304,7 +304,7 @@ public class ChannelEventOrderContractTest
 
         public override void ChannelWritabilityChanged(IChannelHandlerContext ctx)
         {
-            Record(events, "writability:" + ctx.Channel.IsWritable);
+            Record(events, "writability:" + ctx.Channel().IsWritable());
             ctx.FireChannelWritabilityChanged();
         }
     }

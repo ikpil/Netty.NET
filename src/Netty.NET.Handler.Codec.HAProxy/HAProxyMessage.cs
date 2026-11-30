@@ -99,7 +99,7 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
         ObjectUtil.CheckNotNull(proxiedProtocol, "proxiedProtocol");
         ObjectUtil.CheckNotNull(tlvs, "tlvs");
 
-        AddressFamily addrFamily = proxiedProtocol.Family;
+        AddressFamily addrFamily = proxiedProtocol.Family();
 
         CheckAddress(sourceAddress, addrFamily, protocolVersion);
         CheckAddress(destinationAddress, addrFamily, protocolVersion);
@@ -129,10 +129,10 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
     {
         ObjectUtil.CheckNotNull(header, "header");
 
-        if (header.ReadableBytes < 16)
+        if (header.ReadableBytes() < 16)
         {
             throw new HAProxyProtocolException(
-                    "incomplete header: " + header.ReadableBytes.ToString(CultureInfo.InvariantCulture) +
+                    "incomplete header: " + header.ReadableBytes().ToString(CultureInfo.InvariantCulture) +
                     " bytes (expected: 16+ bytes)");
         }
 
@@ -198,20 +198,20 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
         int srcPort = 0;
         int dstPort = 0;
 
-        AddressFamily addressFamily = protAndFam.Family;
+        AddressFamily addressFamily = protAndFam.Family();
 
         if (addressFamily == AddressFamily.AF_UNIX)
         {
             // unix sockets require 216 bytes for address information
-            if (addressInfoLen < 216 || header.ReadableBytes < 216)
+            if (addressInfoLen < 216 || header.ReadableBytes() < 216)
             {
                 throw new HAProxyProtocolException(
                     "incomplete UNIX socket address information: " +
-                            Math.Min(addressInfoLen, header.ReadableBytes).ToString(CultureInfo.InvariantCulture) +
+                            Math.Min(addressInfoLen, header.ReadableBytes()).ToString(CultureInfo.InvariantCulture) +
                             " bytes (expected: 216+ bytes)");
             }
 
-            int startIdx = header.ReaderIndex;
+            int startIdx = header.ReaderIndex();
             int addressEnd = header.IndexOf(startIdx, startIdx + 108, (byte) 0); // FIND_NUL
             if (addressEnd == -1)
             {
@@ -239,18 +239,18 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
             dstAddress = header.ToString(startIdx, addressLen, Encoding.ASCII);
             // AF_UNIX defines that exactly 108 bytes are reserved for the address. The previous methods
             // did not increase the reader index although we already consumed the information.
-            header.ReaderIndex = startIdx + 108;
+            header.ReaderIndex(startIdx + 108);
         }
         else
         {
             if (addressFamily == AddressFamily.AF_IPv4)
             {
                 // IPv4 requires 12 bytes for address information
-                if (addressInfoLen < 12 || header.ReadableBytes < 12)
+                if (addressInfoLen < 12 || header.ReadableBytes() < 12)
                 {
                     throw new HAProxyProtocolException(
                         "incomplete IPv4 address information: " +
-                                Math.Min(addressInfoLen, header.ReadableBytes).ToString(CultureInfo.InvariantCulture) +
+                                Math.Min(addressInfoLen, header.ReadableBytes()).ToString(CultureInfo.InvariantCulture) +
                                 " bytes (expected: 12+ bytes)");
                 }
 
@@ -259,11 +259,11 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
             else if (addressFamily == AddressFamily.AF_IPv6)
             {
                 // IPv6 requires 36 bytes for address information
-                if (addressInfoLen < 36 || header.ReadableBytes < 36)
+                if (addressInfoLen < 36 || header.ReadableBytes() < 36)
                 {
                     throw new HAProxyProtocolException(
                         "incomplete IPv6 address information: " +
-                                Math.Min(addressInfoLen, header.ReadableBytes).ToString(CultureInfo.InvariantCulture) +
+                                Math.Min(addressInfoLen, header.ReadableBytes()).ToString(CultureInfo.InvariantCulture) +
                                 " bytes (expected: 36+ bytes)");
                 }
 
@@ -371,7 +371,7 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
                     " (expected: < " + MAX_NESTING_LEVEL.ToString(CultureInfo.InvariantCulture) + ')');
         }
         // The type and length need three bytes. The value may be empty.
-        if (header.ReadableBytes < 3)
+        if (header.ReadableBytes() < 3)
         {
             return null;
         }
@@ -381,10 +381,10 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
 
         int length = header.ReadUnsignedShort();
 
-        if (length > header.ReadableBytes)
+        if (length > header.ReadableBytes())
         {
             throw new HAProxyProtocolException("TLV length must be smaller or equal the readable bytes (" +
-                    header.ReadableBytes.ToString(CultureInfo.InvariantCulture) + ") but was: " +
+                    header.ReadableBytes().ToString(CultureInfo.InvariantCulture) + ") but was: " +
                     length.ToString(CultureInfo.InvariantCulture));
         }
 
@@ -399,12 +399,12 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
 
             // Slice the rawContent but only retain it if we didn't see an error as otherwise we might
             // leak.
-            ByteBuf rawContent = header.Slice(header.ReaderIndex, length);
+            ByteBuf rawContent = header.Slice(header.ReaderIndex(), length);
             ByteBuf byteBuf = header.ReadSlice(length);
             byte client = byteBuf.ReadByte();
             int verify = byteBuf.ReadInt();
 
-            if (byteBuf.ReadableBytes >= 3)
+            if (byteBuf.ReadableBytes() >= 3)
             {
 
                 List<HAProxyTLV> encapsulatedTlvs = new List<HAProxyTLV>(4);
@@ -420,7 +420,7 @@ public sealed class HAProxyMessage : AbstractReferenceCounted
                         }
 
                         encapsulatedTlvs.Add(haProxyTLV);
-                    } while (byteBuf.ReadableBytes >= 3);
+                    } while (byteBuf.ReadableBytes() >= 3);
                 }
                     catch (Exception)
                 {

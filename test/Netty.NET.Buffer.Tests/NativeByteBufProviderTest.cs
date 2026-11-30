@@ -35,7 +35,7 @@ public class NativeByteBufProviderTest
         public readonly ByteBuf Left, Target, Right;
         public readonly int Initial;
         private readonly NativeMemoryOwner _borrowed;
-        private IByteBufAllocatorMetric Metric => ((IByteBufAllocatorMetricProvider)Allocator).Metric;
+        private IByteBufAllocatorMetric Metric => ((IByteBufAllocatorMetricProvider)Allocator).Metric();
         public Storage(int provider)
         {
             Initial = provider == 1 ? 9000 : 128;
@@ -50,8 +50,8 @@ public class NativeByteBufProviderTest
                 _borrowed = Native.Allocate(160);
                 _borrowed.Memory.Span.Fill(0x7e);
                 Target = new UnpooledDirectByteBuf(Allocator, _borrowed.Memory.Slice(11, Initial), 32768, Native);
-                Assert.Equal(0, Target.ReaderIndex);
-                Assert.Equal(Initial, Target.WriterIndex);
+                Assert.Equal(0, Target.ReaderIndex());
+                Assert.Equal(Initial, Target.WriterIndex());
             }
             else
             {
@@ -62,8 +62,8 @@ public class NativeByteBufProviderTest
             Right = Allocator.DirectBuffer(128, 128);
             Left.SetBytes(0, Filled(128, 0xa5));
             Right.SetBytes(0, Filled(128, 0x5a));
-            Assert.True(Target.IsDirect);
-            Assert.True(Target.IsContiguous);
+            Assert.True(Target.IsDirect());
+            Assert.True(Target.IsContiguous());
             Assert.Same(Allocator, Target.Alloc());
 
             if (provider < 2)
@@ -114,7 +114,7 @@ public class NativeByteBufProviderTest
         {
             foreach (ByteBuf b in new[] { Left, Target, Right })
             {
-                if (b.RefCnt > 0)
+                if (b.RefCnt() > 0)
                 {
                     Assert.True(b.Release());
                 }
@@ -125,7 +125,7 @@ public class NativeByteBufProviderTest
             _borrowed?.Dispose();
             (Allocator as IDisposable)?.Dispose();
             Assert.Equal(0, Native.ReservedBytes);
-            Assert.Equal(0, Metric.UsedDirectMemory);
+            Assert.Equal(0, Metric.UsedDirectMemory());
         }
     }
     private static ByteBuf Owner(ByteBuf b)
@@ -147,11 +147,11 @@ public class NativeByteBufProviderTest
 
     private static void IndicesAndMarks(ByteBuf b, int reader = 3, int writer = 100)
     {
-        Assert.Equal(reader, b.ReaderIndex);
-        Assert.Equal(writer, b.WriterIndex);
-        b.SetIndex(0, b.Capacity).ResetWriterIndex().ResetReaderIndex();
-        Assert.Equal(reader, b.ReaderIndex);
-        Assert.Equal(writer, b.WriterIndex);
+        Assert.Equal(reader, b.ReaderIndex());
+        Assert.Equal(writer, b.WriterIndex());
+        b.SetIndex(0, b.Capacity()).ResetWriterIndex().ResetReaderIndex();
+        Assert.Equal(reader, b.ReaderIndex());
+        Assert.Equal(writer, b.WriterIndex());
     }
 
     public static IEnumerable<object[]> ProviderCases()
@@ -241,11 +241,11 @@ public class NativeByteBufProviderTest
                     _ => unchecked((long)value)
                 };
                 Assert.Equal(wanted, read);
-                Assert.Equal(3, s.Target.ReaderIndex);
-                Assert.Equal(100, s.Target.WriterIndex);
+                Assert.Equal(3, s.Target.ReaderIndex());
+                Assert.Equal(100, s.Target.WriterIndex());
                 s.Target.SetIndex(0, s.Initial).ResetReaderIndex().ResetWriterIndex();
-                Assert.Equal(3, s.Target.ReaderIndex);
-                Assert.Equal(100, s.Target.WriterIndex);
+                Assert.Equal(3, s.Target.ReaderIndex());
+                Assert.Equal(100, s.Target.WriterIndex());
                 s.Neighbors();
             }
         }
@@ -297,12 +297,12 @@ public class NativeByteBufProviderTest
         int writer = grow ? s.Initial - 8 : 10;
         s.Target.SetBytes(0, Filled(s.Initial, 0xcc)).SetIndex(3, writer).MarkReaderIndex().MarkWriterIndex();
         Assert.Same(s.Target, s.Target.WriteZero(16));
-        Assert.True(s.Target.Capacity >= writer + 16);
+        Assert.True(s.Target.Capacity() >= writer + 16);
         Assert.Equal(Filled(writer, 0xcc).Concat(new byte[16]), ByteBufUtil.GetBytes(s.Target, 0, writer + 16));
-        Assert.Equal(3, s.Target.ReaderIndex);
-        Assert.Equal(writer + 16, s.Target.WriterIndex);
+        Assert.Equal(3, s.Target.ReaderIndex());
+        Assert.Equal(writer + 16, s.Target.WriterIndex());
         s.Target.ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(writer, s.Target.WriterIndex);
+        Assert.Equal(writer, s.Target.WriterIndex());
         s.Neighbors();
     }
 
@@ -328,11 +328,11 @@ public class NativeByteBufProviderTest
         try
         {
             Assert.Same(s.Allocator, copy.Alloc());
-            Assert.True(copy.IsDirect);
-            Assert.Equal(length, copy.Capacity);
-            Assert.Equal(32768, copy.MaxCapacity);
-            Assert.Equal(0, copy.ReaderIndex);
-            Assert.Equal(length, copy.WriterIndex);
+            Assert.True(copy.IsDirect());
+            Assert.Equal(length, copy.Capacity());
+            Assert.Equal(32768, copy.MaxCapacity());
+            Assert.Equal(0, copy.ReaderIndex());
+            Assert.Equal(length, copy.WriterIndex());
             Assert.Equal(Filled(length, 0x42), ByteBufUtil.GetBytes(copy));
 
             if (length > 0)
@@ -344,7 +344,7 @@ public class NativeByteBufProviderTest
             IndicesAndMarks(s.Target);
             s.Neighbors();
             Assert.True(s.Target.Release());
-            Assert.Equal(1, copy.RefCnt);
+            Assert.Equal(1, copy.RefCnt());
 
             if (length > 0)
             {
@@ -534,7 +534,7 @@ public class NativeByteBufProviderTest
         try
         {
             Assert.NotSame(old, Owner(next));
-            Assert.Equal(0, old.RefCnt);
+            Assert.Equal(0, old.RefCnt());
             Assert.Throws<IllegalReferenceCountException>(() => old.GetByte(0));
             Assert.Throws<IllegalReferenceCountException>(() => old.Retain());
             next.SetByte(0, 42);

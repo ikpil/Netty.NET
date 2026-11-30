@@ -117,22 +117,22 @@ public class CompositeByteBufIterationKernelTest
 
         public void Dispose()
         {
-            if (Retained?.RefCnt > 0)
+            if (Retained?.RefCnt() > 0)
             {
                 Retained.Release();
             }
 
-            if (Owner.RefCnt > 0)
+            if (Owner.RefCnt() > 0)
             {
                 Owner.Release();
             }
 
-            if (First.RefCnt > 0)
+            if (First.RefCnt() > 0)
             {
                 First.Release();
             }
 
-            if (Second.RefCnt > 0)
+            if (Second.RefCnt() > 0)
             {
                 Second.Release();
             }
@@ -187,15 +187,15 @@ public class CompositeByteBufIterationKernelTest
         Assert.Equal(expected.Take(mode == 2 ? 3 : 5), visited);
         Assert.Equal(logical ? visited.Count : 0, s.Observation.Gets);
         Assert.Equal(0, s.Observation.Iterations);
-        Assert.Equal(index, s.View.ReaderIndex);
-        Assert.Equal(index + 5, s.View.WriterIndex);
-        s.View.SetIndex(0, s.View.Capacity).ResetWriterIndex().ResetReaderIndex();
-        Assert.Equal(index, s.View.ReaderIndex);
-        Assert.Equal(index + 5, s.View.WriterIndex);
-        Assert.Equal(5, s.First.ReaderIndex);
-        Assert.Equal(21, s.First.WriterIndex);
-        Assert.Equal(3, s.Second.ReaderIndex);
-        Assert.Equal(19, s.Second.WriterIndex);
+        Assert.Equal(index, s.View.ReaderIndex());
+        Assert.Equal(index + 5, s.View.WriterIndex());
+        s.View.SetIndex(0, s.View.Capacity()).ResetWriterIndex().ResetReaderIndex();
+        Assert.Equal(index, s.View.ReaderIndex());
+        Assert.Equal(index + 5, s.View.WriterIndex());
+        Assert.Equal(5, s.First.ReaderIndex());
+        Assert.Equal(21, s.First.WriterIndex());
+        Assert.Equal(3, s.Second.ReaderIndex());
+        Assert.Equal(19, s.Second.WriterIndex());
     }
 
     public static IEnumerable<object[]> Searches()
@@ -233,16 +233,16 @@ public class CompositeByteBufIterationKernelTest
         try
         {
             Assert.Equal(index + 1, ByteBufUtil.IndexOf(needle, s.View));
-            Assert.Equal(1, needle.ReaderIndex);
-            Assert.Equal(3, needle.WriterIndex);
+            Assert.Equal(1, needle.ReaderIndex());
+            Assert.Equal(3, needle.WriterIndex());
         }
         finally
         {
             needle.Release();
         }
 
-        Assert.Equal(index, s.View.ReaderIndex);
-        Assert.Equal(index + 5, s.View.WriterIndex);
+        Assert.Equal(index, s.View.ReaderIndex());
+        Assert.Equal(index + 5, s.View.WriterIndex());
         Assert.True(s.Observation.Gets > 0);
         Assert.Equal(0, s.Observation.Iterations);
     }
@@ -329,18 +329,18 @@ public class CompositeByteBufIterationKernelTest
             Assert.Equal(expected.Take(mode == 0 ? 16 : 4), seen);
             Assert.Equal(form == 3 ? seen.Count : 0, s.Observation.Gets);
             Assert.Equal(0, s.Observation.Iterations);
-            Assert.Equal(2, outer.ReaderIndex);
-            Assert.Equal(18, outer.WriterIndex);
-            Assert.Equal(6 - adjustment, source.ReaderIndex);
-            Assert.Equal(26 - adjustment, source.WriterIndex);
-            Assert.Equal(2, s.Owner.RefCnt);
+            Assert.Equal(2, outer.ReaderIndex());
+            Assert.Equal(18, outer.WriterIndex());
+            Assert.Equal(6 - adjustment, source.ReaderIndex());
+            Assert.Equal(26 - adjustment, source.WriterIndex());
+            Assert.Equal(2, s.Owner.RefCnt());
         }
         finally
         {
             outer.Release();
         }
 
-        Assert.Equal(1, s.Owner.RefCnt);
+        Assert.Equal(1, s.Owner.RefCnt());
     }
 
     public static IEnumerable<object[]> CallbackCases()
@@ -380,7 +380,7 @@ public class CompositeByteBufIterationKernelTest
             {
                 if (action == 1)
                 {
-                    s.First.Capacity = 64;
+                    s.First.Capacity(64);
                     int next = (descending ? 4 : 3) + (fixedComposite ? 0 : 5);
                     s.First.SetByte(next, 0x33);
                 }
@@ -421,12 +421,12 @@ public class CompositeByteBufIterationKernelTest
 
         if (action < 2)
         {
-            Assert.Equal(2, s.Owner.ReaderIndex);
-            Assert.Equal(6, s.Owner.WriterIndex);
+            Assert.Equal(2, s.Owner.ReaderIndex());
+            Assert.Equal(6, s.Owner.WriterIndex());
         }
         else
         {
-            Assert.Equal(0, s.Owner.RefCnt);
+            Assert.Equal(0, s.Owner.RefCnt());
             Assert.Equal(0, s.Native.ReservedBytes);
         }
     }
@@ -461,8 +461,8 @@ public class CompositeByteBufIterationKernelTest
         Assert.Equal(17, s.Owner.ForEachByte(16, 4, processor.Process));
         processor.Reset();
         Assert.Equal(17, s.Owner.ForEachByte(12, 8, processor.Process));
-        Assert.Equal(0, s.Owner.ReaderIndex);
-        Assert.Equal(32, s.Owner.WriterIndex);
+        Assert.Equal(0, s.Owner.ReaderIndex());
+        Assert.Equal(32, s.Owner.WriterIndex());
     }
 
     public static IEnumerable<object[]> PooledSegments()
@@ -541,17 +541,17 @@ public class CompositeByteBufIterationKernelTest
 
             Assert.Equal(first, s.First.AsReadOnlyMemory(0, 32).ToArray());
             Assert.Equal(second, s.Second.AsReadOnlyMemory(0, 32).ToArray());
-            Assert.Equal(1, view.ReaderIndex);
-            Assert.Equal(operation >= 4 ? index + (fixedComposite ? 0 : 4) : 2, view.WriterIndex);
-            Assert.Equal(2, s.Owner.RefCnt);
-            Assert.Equal(1, view.RefCnt);
+            Assert.Equal(1, view.ReaderIndex());
+            Assert.Equal(operation >= 4 ? index + (fixedComposite ? 0 : 4) : 2, view.WriterIndex());
+            Assert.Equal(2, s.Owner.RefCnt());
+            Assert.Equal(1, view.RefCnt());
         }
         finally
         {
             view.Release();
         }
 
-        Assert.Equal(1, s.Owner.RefCnt);
+        Assert.Equal(1, s.Owner.RefCnt());
     }
 
     public static IEnumerable<object[]> PatternPairs()
@@ -593,10 +593,10 @@ public class CompositeByteBufIterationKernelTest
         Assert.Equal(14 - haystack.Offset, ByteBufUtil.IndexOf(needle.View, haystack.View));
         PutLogical(needle, 14, 0xEE);
         Assert.Equal(-1, ByteBufUtil.IndexOf(needle.View, haystack.View));
-        Assert.Equal(14 - needle.Offset, needle.View.ReaderIndex);
-        Assert.Equal(18 - needle.Offset, needle.View.WriterIndex);
-        Assert.Equal(8 - haystack.Offset, haystack.View.ReaderIndex);
-        Assert.Equal(24 - haystack.Offset, haystack.View.WriterIndex);
+        Assert.Equal(14 - needle.Offset, needle.View.ReaderIndex());
+        Assert.Equal(18 - needle.Offset, needle.View.WriterIndex());
+        Assert.Equal(8 - haystack.Offset, haystack.View.ReaderIndex());
+        Assert.Equal(24 - haystack.Offset, haystack.View.WriterIndex());
     }
 
     private sealed class HighCoordinateStorage : AbstractReferenceCountedByteBuf
@@ -607,8 +607,22 @@ public class CompositeByteBufIterationKernelTest
         {
             SetIndex(Start, int.MaxValue);
         }
-        public override int Capacity { get => int.MaxValue; set => throw new NotSupportedException(); }
-        public override bool IsDirect => false;
+
+        public override int Capacity()
+        {
+            return int.MaxValue;
+        }
+
+        public override ByteBuf Capacity(int value)
+        {
+            throw new NotSupportedException();
+        }
+
+        public override bool IsDirect()
+        {
+            return false;
+        }
+
         protected override Memory<byte> GetMemoryCore(int index, int length)
         {
             return _bytes.AsMemory(index - Start, length);
@@ -635,17 +649,17 @@ public class CompositeByteBufIterationKernelTest
             int result = descending ? composite.ForEachByteDesc(32, 8, value => value != stop)
                 : composite.ForEachByte(32, 8, value => value != stop);
             Assert.Equal(32 + stop - 1, result);
-            Assert.Equal(HighCoordinateStorage.Start, source.ReaderIndex);
-            Assert.Equal(int.MaxValue, source.WriterIndex);
-            Assert.Equal(0, composite.ReaderIndex);
-            Assert.Equal(40, composite.WriterIndex);
+            Assert.Equal(HighCoordinateStorage.Start, source.ReaderIndex());
+            Assert.Equal(int.MaxValue, source.WriterIndex());
+            Assert.Equal(0, composite.ReaderIndex());
+            Assert.Equal(40, composite.WriterIndex());
         }
         finally
         {
             composite.Release();
         }
 
-        Assert.Equal(0, source.RefCnt);
+        Assert.Equal(0, source.RefCnt());
     }
 
     [Theory]
@@ -685,9 +699,9 @@ public class CompositeByteBufIterationKernelTest
         }
 
         Assert.Equal(last ? 4 : 1, calls);
-        Assert.Equal(0, s.Owner.RefCnt);
-        Assert.Equal(1, s.First.RefCnt);
-        Assert.Equal(0, s.Second.RefCnt);
+        Assert.Equal(0, s.Owner.RefCnt());
+        Assert.Equal(1, s.First.RefCnt());
+        Assert.Equal(0, s.Second.RefCnt());
     }
 
     public static IEnumerable<object[]> HighCoordinateOperations()
@@ -791,17 +805,17 @@ public class CompositeByteBufIterationKernelTest
                     finally
                     {
                         flat.Release();
-                        composite.ReaderIndex = 0;
+                        composite.ReaderIndex(0);
                     }
 
                     break;
             }
 
             Assert.Equal(expected, source.AsReadOnlyMemory(HighCoordinateStorage.Start, 8).ToArray());
-            Assert.Equal(HighCoordinateStorage.Start, source.ReaderIndex);
-            Assert.Equal(int.MaxValue, source.WriterIndex);
-            Assert.Equal(0, composite.ReaderIndex);
-            Assert.Equal(40, composite.WriterIndex);
+            Assert.Equal(HighCoordinateStorage.Start, source.ReaderIndex());
+            Assert.Equal(int.MaxValue, source.WriterIndex());
+            Assert.Equal(0, composite.ReaderIndex());
+            Assert.Equal(40, composite.WriterIndex());
         }
         finally
         {
@@ -809,6 +823,6 @@ public class CompositeByteBufIterationKernelTest
             composite.Release();
         }
 
-        Assert.Equal(0, source.RefCnt);
+        Assert.Equal(0, source.RefCnt());
     }
 }

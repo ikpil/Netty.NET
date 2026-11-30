@@ -91,7 +91,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
         {
             AbstractHttp2StreamChannel childChannel = (AbstractHttp2StreamChannel)
                     ((Http2FrameCodec.DefaultHttp2FrameStream) stream).attachment;
-            childChannel.Pipeline.FireUserEventTriggered(@event);
+            childChannel.Pipeline().FireUserEventTriggered(@event);
             return true;
         }
     }
@@ -136,7 +136,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
             }
 
             // Notify the child-channel and close it.
-            streamChannel.Pipeline.FireExceptionCaught(cause);
+            streamChannel.Pipeline().FireExceptionCaught(cause);
             streamChannel.Unsafe().Close(streamChannel.Unsafe().VoidPromise());
         }
     }
@@ -193,19 +193,19 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
 
     protected AbstractHttp2StreamChannel(IChannel parent, Http2FrameCodec.DefaultHttp2FrameStream stream, int id,
             IChannelHandler inboundHandler)
-        : base(parent, METADATA, new Http2StreamChannelId(parent.Id, id))
+        : base(parent, METADATA, new Http2StreamChannelId(parent.Id(), id))
     {
         this.stream = stream;
         stream.attachment = this;
         windowUpdateFrameWriteListener = future => WindowUpdateFrameWriteComplete(future, this);
-        config = (Http2StreamChannelConfig) Config;
+        config = (Http2StreamChannelConfig) Config();
         @unsafe = new Http2ChannelUnsafe(this);
         SetActive(true);
 
         if (inboundHandler != null)
         {
             // Add the handler to the pipeline now that we are registered.
-            Pipeline.AddLast(inboundHandler);
+            Pipeline().AddLast(inboundHandler);
         }
     }
 
@@ -287,7 +287,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
         // prevent excessive buffering in the parent outbound buffer. If the parent is not writable
         // we will mark the child channel as writable once the parent becomes writable by calling
         // trySetWritable() later.
-        if (newWriteBufferSize < config.GetWriteBufferLowWaterMark() && Parent.IsWritable)
+        if (newWriteBufferSize < config.GetWriteBufferLowWaterMark() && Parent().IsWritable())
         {
             SetWritable(invokeLater);
         }
@@ -343,7 +343,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
 
     private void FireChannelWritabilityChanged(bool invokeLater)
     {
-        IChannelPipeline pipeline = Pipeline;
+        IChannelPipeline pipeline = Pipeline();
 
         if (invokeLater)
         {
@@ -353,7 +353,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
                 fireChannelWritabilityChangedTask = task = () => pipeline.FireChannelWritabilityChanged();
             }
 
-            EventLoop.Execute(task);
+            EventLoop().Execute(task);
         }
         else
         {
@@ -379,50 +379,59 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
         @unsafe.DoBeginRead();
     }
 
-    public override bool IsOpen => !CloseFuture.IsCompleted;
+    public override bool IsOpen()
+    {
+        return !CloseFuture().IsCompleted;
+    }
 
-    public override bool IsActive => IsOpen;
+    public override bool IsActive()
+    {
+        return IsOpen();
+    }
 
-    public override bool IsWritable => Volatile.Read(ref unwritable) == 0;
+    public override bool IsWritable()
+    {
+        return Volatile.Read(ref unwritable) == 0;
+    }
 
-    public override EndPoint LocalAddress => Parent.LocalAddress;
+    public override EndPoint LocalAddress()
+    {
+        return Parent().LocalAddress();
+    }
 
-    public override EndPoint RemoteAddress => Parent.RemoteAddress;
+    public override EndPoint RemoteAddress()
+    {
+        return Parent().RemoteAddress();
+    }
 
     protected override EndPoint LocalAddress0()
     {
-        return Parent.LocalAddress;
+        return Parent().LocalAddress();
     }
 
     protected override EndPoint RemoteAddress0()
     {
-        return Parent.RemoteAddress;
+        return Parent().RemoteAddress();
     }
 
-    public override long BytesBeforeUnwritable
+    public override long BytesBeforeUnwritable()
     {
-        get
-        {
-            // +1 because writability doesn't change until the threshold is crossed (not equal to).
-            long bytes = config.GetWriteBufferHighWaterMark() - Volatile.Read(ref totalPendingSize) + 1;
-            // If bytes is negative we know we are not writable, but if bytes is non-negative we have to check
-            // writability. Note that totalPendingSize and isWritable() use different volatile variables that are not
-            // synchronized together. totalPendingSize will be updated before isWritable().
-            return bytes > 0 && IsWritable ? bytes : 0;
-        }
+        // +1 because writability doesn't change until the threshold is crossed (not equal to).
+        long bytes = config.GetWriteBufferHighWaterMark() - Volatile.Read(ref totalPendingSize) + 1;
+        // If bytes is negative we know we are not writable, but if bytes is non-negative we have to check
+        // writability. Note that totalPendingSize and isWritable() use different volatile variables that are not
+        // synchronized together. totalPendingSize will be updated before isWritable().
+        return bytes > 0 && IsWritable() ? bytes : 0;
     }
 
-    public override long BytesBeforeWritable
+    public override long BytesBeforeWritable()
     {
-        get
-        {
-            // +1 because writability doesn't change until the threshold is crossed (not equal to).
-            long bytes = Volatile.Read(ref totalPendingSize) - config.GetWriteBufferLowWaterMark() + 1;
-            // If bytes is negative we know we are writable, but if bytes is non-negative we have to check writability.
-            // Note that totalPendingSize and isWritable() use different volatile variables that are not synchronized
-            // together. totalPendingSize will be updated before isWritable().
-            return bytes <= 0 || IsWritable ? 0 : bytes;
-        }
+        // +1 because writability doesn't change until the threshold is crossed (not equal to).
+        long bytes = Volatile.Read(ref totalPendingSize) - config.GetWriteBufferLowWaterMark() + 1;
+        // If bytes is negative we know we are writable, but if bytes is non-negative we have to check writability.
+        // Note that totalPendingSize and isWritable() use different volatile variables that are not synchronized
+        // together. totalPendingSize will be updated before isWritable().
+        return bytes <= 0 || IsWritable() ? 0 : bytes;
     }
 
     // CLR: Channel.unsafe() of the folded Unsafe; internal for Http2MultiplexHandler, Http2StreamChannelBootstrap and the
@@ -547,18 +556,18 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
 
     public override string ToString()
     {
-        return Parent.ToString() + '/' + ((Http2StreamChannelId) Id).GetSequenceId().ToString(CultureInfo.InvariantCulture) +
+        return Parent().ToString() + '/' + ((Http2StreamChannelId) Id()).GetSequenceId().ToString(CultureInfo.InvariantCulture) +
                 " (H2 - " + stream + ')';
     }
 
     internal void FireChildExceptionCaught(Exception cause)
     {
-        Pipeline.FireExceptionCaught(cause);
+        Pipeline().FireExceptionCaught(cause);
     }
 
     internal void FireChildUserEventTriggered(object evt)
     {
-        Pipeline.FireUserEventTriggered(evt);
+        Pipeline().FireUserEventTriggered(evt);
     }
 
     /**
@@ -567,9 +576,9 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
      */
     internal void FireChildRead(IHttp2Frame frame)
     {
-        Debug.Assert(EventLoop.InEventLoop());
+        Debug.Assert(EventLoop().InEventLoop());
 
-        if (!IsActive)
+        if (!IsActive())
         {
             ReferenceCountUtil.Release(frame);
         }
@@ -614,14 +623,14 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
 
     internal void FireChildReadComplete()
     {
-        Debug.Assert(EventLoop.InEventLoop());
+        Debug.Assert(EventLoop().InEventLoop());
         Debug.Assert(readStatus != ReadStatus.IDLE || !readCompletePending);
         @unsafe.NotifyReadComplete(@unsafe.RecvBufAllocHandle(), false, false);
     }
 
     internal void CloseWithError(Http2Error error)
     {
-        Debug.Assert(EventLoop.InEventLoop());
+        Debug.Assert(EventLoop().InEventLoop());
         @unsafe.Close(@unsafe.VoidPromise(), error);
     }
 
@@ -666,7 +675,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
         // true), fires channelRegistered and channelActive, and completes its Task.
         internal Task Register(IEventLoop eventLoop, CancellationToken cancellationToken)
         {
-            if (channel.IsRegistered)
+            if (channel.IsRegistered())
             {
                 return Task.FromException(new NotSupportedException("Re-register is not supported"));
             }
@@ -693,7 +702,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
         {
             if (closeInitiated)
             {
-                if (channel.CloseFuture.IsCompleted)
+                if (channel.CloseFuture().IsCompleted)
                 {
                     // Closed already.
                     promise.SetResult();
@@ -701,7 +710,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
                 else
                 { // Only needed if no VoidChannelPromise.
                     // This means close() was called before so we just register a listener and return
-                    AddListener(channel.ParentContext(), channel.CloseFuture, future => promise.SetResult());
+                    AddListener(channel.ParentContext(), channel.CloseFuture(), future => promise.SetResult());
                 }
 
                 return;
@@ -716,7 +725,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
 
             // Only ever send a reset frame if the connection is still alive and if the stream was created before
             // as otherwise we may send a RST on a stream in an invalid state and cause a connection error.
-            if (channel.Parent.IsActive && IsStreamIdValid(channel.stream.Id()))
+            if (channel.Parent().IsActive() && IsStreamIdValid(channel.stream.Id()))
             {
                 // If error is null we know that the close was not triggered by an error and so we should only
                 // try to send a RST frame if we didn't signal the end of the stream before.
@@ -757,7 +766,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
             channel.outboundClosed = true;
 
             // The promise completes after CloseFuture and before the queued task runs, as in Java.
-            if (channel.IsRegistered)
+            if (channel.IsRegistered())
             {
                 _ = channel.CloseChannel();
             }
@@ -787,7 +796,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
         {
             Debug.Assert(!fireChannelInactive);
 
-            if (!channel.IsRegistered)
+            if (!channel.IsRegistered())
             {
                 promise.SetResult();
                 return;
@@ -838,7 +847,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
 
         internal void BeginRead()
         {
-            if (!channel.IsActive)
+            if (!channel.IsActive())
             {
                 return;
             }
@@ -958,7 +967,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
 
         private bool UpdateLocalWindowIfNeeded()
         {
-            if (channel.flowControlledBytes != 0 && !channel.ParentContext().IsRemoved && channel.config.autoStreamFlowControl)
+            if (channel.flowControlledBytes != 0 && !channel.ParentContext().IsRemoved() && channel.config.autoStreamFlowControl)
             {
                 int bytes = channel.flowControlledBytes;
                 channel.flowControlledBytes = 0;
@@ -1000,7 +1009,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
             }
 
             allocHandle.ReadComplete();
-            channel.Pipeline.FireChannelReadComplete();
+            channel.Pipeline().FireChannelReadComplete();
             // Reading data may result in frames being written (e.g. WINDOW_UPDATE, RST, etc..). If the parent
             // channel is not currently reading we need to force a flush at the child channel, because we cannot
             // rely upon flush occurring in channelReadComplete on the parent channel.
@@ -1047,7 +1056,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
             allocHandle.LastBytesRead(bytes);
             allocHandle.IncMessagesRead(1);
 
-            channel.Pipeline.FireChannelRead(frame);
+            channel.Pipeline().FireChannelRead(frame);
         }
 
         private Task WriteWindowUpdateFrame(IHttp2WindowUpdateFrame windowUpdateFrame)
@@ -1084,7 +1093,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
                 return;
             }
 
-            if (!channel.IsActive ||
+            if (!channel.IsActive() ||
                     // Once the outbound side was closed we should not allow header / data frames
                     channel.outboundClosed && (msg is IHttp2HeadersFrame || msg is IHttp2DataFrame))
             {
@@ -1125,7 +1134,7 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
 
                         channel.flowControlledBytes -= updateFrame.WindowSizeIncrement();
 
-                        if (channel.ParentContext().IsRemoved)
+                        if (channel.ParentContext().IsRemoved())
                         {
                             ReferenceCountUtil.Release(msg);
                             promise.SetException(new ClosedChannelException());
@@ -1402,17 +1411,17 @@ internal abstract class AbstractHttp2StreamChannel : AbstractChannel, IHttp2Stre
 
                 if (changed)
                 {
-                    if (Channel.IsRegistered)
+                    if (Channel.IsRegistered())
                     {
                         Http2ChannelUnsafe @unsafe = ((AbstractHttp2StreamChannel) Channel).@unsafe;
 
-                        if (Channel.EventLoop.InEventLoop())
+                        if (Channel.EventLoop().InEventLoop())
                         {
                             @unsafe.UpdateLocalWindowIfNeededAndFlush();
                         }
                         else
                         {
-                            Channel.EventLoop.Execute(() => @unsafe.UpdateLocalWindowIfNeededAndFlush());
+                            Channel.EventLoop().Execute(() => @unsafe.UpdateLocalWindowIfNeededAndFlush());
                         }
                     }
                 }

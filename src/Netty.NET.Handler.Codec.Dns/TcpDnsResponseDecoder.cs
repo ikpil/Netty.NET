@@ -54,7 +54,7 @@ public sealed class TcpDnsResponseDecoder : LengthFieldBasedFrameDecoder
 
         try
         {
-            return responseDecoder.Decode(ctx.Channel.RemoteAddress, ctx.Channel.LocalAddress, frame.Slice());
+            return responseDecoder.Decode(ctx.Channel().RemoteAddress(), ctx.Channel().LocalAddress(), frame.Slice());
         }
         finally
         {

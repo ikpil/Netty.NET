@@ -24,9 +24,9 @@ public class DatagramReadBatchContractTest
         var cancellation = TestContext.Current.CancellationToken;
         var loop = new ManualIoEventLoop(Thread.CurrentThread, NioIoHandler.NewFactory());
         var channel = new NioDatagramChannel();
-        channel.Config.SetAutoRead(autoRead);
+        channel.Config().SetAutoRead(autoRead);
 #pragma warning disable CS0612, CS0618 // Match the source option for the message budget.
-        channel.Config.SetOption(ChannelOption.MAX_MESSAGES_PER_READ, 2);
+        channel.Config().SetOption(ChannelOption.MAX_MESSAGES_PER_READ, 2);
 #pragma warning restore CS0612, CS0618
         var capture = new Capture();
         using var sender = NewSender();
@@ -35,7 +35,7 @@ public class DatagramReadBatchContractTest
         {
             Bind(loop, channel, capture, cancellation);
             Send(sender, channel, 1);
-            Assert.Equal(0, sender.SendTo(Array.Empty<byte>(), channel.LocalAddress));
+            Assert.Equal(0, sender.SendTo(Array.Empty<byte>(), channel.LocalAddress()));
             Send(sender, channel, 2);
             Send(sender, channel, 3);
             Send(sender, channel, 4);
@@ -86,7 +86,7 @@ public class DatagramReadBatchContractTest
 
             Assert.Equal(new[] { "read", "complete", "error" }, capture.Events);
             Assert.Same(error, capture.Failure);
-            Assert.Equal(!fatal, channel.IsOpen);
+            Assert.Equal(!fatal, channel.IsOpen());
 
             if (!fatal)
             {
@@ -103,7 +103,7 @@ public class DatagramReadBatchContractTest
 
     private static void Bind(ManualIoEventLoop loop, NioDatagramChannel channel, Capture capture, CancellationToken cancellation)
     {
-        channel.Pipeline.AddLast(capture);
+        channel.Pipeline().AddLast(capture);
         loop.RegisterAsync(channel, cancellation).GetAwaiter().GetResult();
         channel.BindAsync(new IPEndPoint(IPAddress.Loopback, 0), cancellation).GetAwaiter().GetResult();
         // AbstractUnsafe.bind invokes channelActive later; run that ordinary task before I/O-only pumping.
@@ -117,7 +117,7 @@ public class DatagramReadBatchContractTest
 
     private static void Send(Socket sender, IChannel channel, byte value)
     {
-        Assert.Equal(1, sender.SendTo(new[] { value }, channel.LocalAddress));
+        Assert.Equal(1, sender.SendTo(new[] { value }, channel.LocalAddress()));
     }
 
     private static void PumpUntil(ManualIoEventLoop loop, Func<bool> condition)
@@ -142,7 +142,7 @@ public class DatagramReadBatchContractTest
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, DatagramPacket packet)
         {
-            Messages.Add(packet.Content.IsReadable() ? packet.Content.ReadByte() : null);
+            Messages.Add(packet.Content().IsReadable() ? packet.Content().ReadByte() : null);
             _batchSize++;
             Events.Add("read");
         }

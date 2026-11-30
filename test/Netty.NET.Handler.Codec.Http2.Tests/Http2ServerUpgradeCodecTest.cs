@@ -56,7 +56,7 @@ public class Http2ServerUpgradeCodecTest
         IServerChannel parent = new Mock<IServerChannel>().Object;
         EmbeddedChannel channel = new EmbeddedChannel(parent, DefaultChannelId.NewInstance(), true, false,
                 new ChannelInboundHandlerAdapter());
-        IChannelHandlerContext ctx = channel.Pipeline.FirstContext;
+        IChannelHandlerContext ctx = channel.Pipeline().FirstContext();
         Http2ServerUpgradeCodec codec;
 
         if (multiplexer == null)
@@ -78,8 +78,8 @@ public class Http2ServerUpgradeCodecTest
         writer.WriteInboundSettings(new Http2Settings());
         writer.WriteInboundRstStream(Http2CodecUtil.HTTP_UPGRADE_STREAM_ID, Http2Error.CANCEL.Code());
 
-        Assert.Same(handler, channel.Pipeline.Remove<T>());
-        Assert.Null(channel.Pipeline.Get<T>());
+        Assert.Same(handler, channel.Pipeline().Remove<T>());
+        Assert.Null(channel.Pipeline().Get<T>());
         Assert.True(channel.Finish());
 
         // Check that the preface was send (a.k.a the settings frame)

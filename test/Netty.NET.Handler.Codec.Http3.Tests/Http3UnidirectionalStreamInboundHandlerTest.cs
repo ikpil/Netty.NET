@@ -59,14 +59,14 @@ public class Http3UnidirectionalStreamInboundHandlerTest : IDisposable
         ByteBuf buffer = Unpooled.Buffer(8);
         Http3CodecUtils.WriteVariableLengthInteger(buffer, 0x06);
         Assert.False(channel.WriteInbound(buffer));
-        Assert.Equal(0, buffer.RefCnt);
-        Assert.Null(channel.Pipeline.Context(typeof(Http3UnidirectionalStreamInboundHandler)));
-        Assert.True(channel.IsActive);
+        Assert.Equal(0, buffer.RefCnt());
+        Assert.Null(channel.Pipeline().Context(typeof(Http3UnidirectionalStreamInboundHandler)));
+        Assert.True(channel.IsActive());
 
         // Write some buffer to the stream. This should be just released.
         ByteBuf someBuffer = Unpooled.Buffer();
         Assert.False(channel.WriteInbound(someBuffer));
-        Assert.Equal(0, someBuffer.RefCnt);
+        Assert.Equal(0, someBuffer.RefCnt());
         Assert.False(channel.Finish());
     }
 
@@ -87,9 +87,9 @@ public class Http3UnidirectionalStreamInboundHandlerTest : IDisposable
         ByteBuf buffer = Unpooled.Buffer(8);
         Http3CodecUtils.WriteVariableLengthInteger(buffer, streamType);
         Assert.False(channel.WriteInbound(buffer));
-        Assert.Equal(0, buffer.RefCnt);
-        Assert.Null(channel.Pipeline.Context(typeof(Http3UnidirectionalStreamInboundHandler)));
-        Assert.True(channel.IsActive);
+        Assert.Equal(0, buffer.RefCnt());
+        Assert.Null(channel.Pipeline().Context(typeof(Http3UnidirectionalStreamInboundHandler)));
+        Assert.True(channel.IsActive());
 
         // Write some buffer to the stream. This should be just released.
         ByteBuf someBuffer = Unpooled.Buffer().WriteLong(9);
@@ -111,17 +111,17 @@ public class Http3UnidirectionalStreamInboundHandlerTest : IDisposable
         Http3CodecUtils.WriteVariableLengthInteger(buffer, Http3CodecUtils.HTTP3_PUSH_STREAM_TYPE);
         Http3CodecUtils.WriteVariableLengthInteger(buffer, 2);
         Assert.False(channel.WriteInbound(buffer));
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
 
         if (server)
         {
-            Http3TestUtils.VerifyClose(Http3ErrorCode.H3_STREAM_CREATION_ERROR, (EmbeddedQuicChannel) channel.Parent);
+            Http3TestUtils.VerifyClose(Http3ErrorCode.H3_STREAM_CREATION_ERROR, (EmbeddedQuicChannel) channel.Parent());
         }
         else
         {
             ByteBuf b = Unpooled.Buffer();
             Assert.False(channel.WriteInbound(b));
-            Assert.Equal(0, b.RefCnt);
+            Assert.Equal(0, b.RefCnt());
         }
 
         Assert.False(channel.Finish());
@@ -196,7 +196,7 @@ public class Http3UnidirectionalStreamInboundHandlerTest : IDisposable
         Http3CodecUtils.WriteVariableLengthInteger(buffer, pushId);
 
         Assert.False(channel.WriteInbound(buffer));
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
 
         if (server)
         {
@@ -210,8 +210,8 @@ public class Http3UnidirectionalStreamInboundHandlerTest : IDisposable
             }
             else
             {
-                Assert.True(parent.IsActive);
-                Assert.NotNull(channel.Pipeline.Context(typeof(CodecHandler)));
+                Assert.True(parent.IsActive());
+                Assert.NotNull(channel.Pipeline().Context(typeof(CodecHandler)));
             }
         }
 
@@ -252,30 +252,30 @@ public class Http3UnidirectionalStreamInboundHandlerTest : IDisposable
         ByteBuf buffer = Unpooled.Buffer(8);
         Http3CodecUtils.WriteVariableLengthInteger(buffer, type);
         Assert.False(channel.WriteInbound(buffer));
-        Assert.Equal(0, buffer.RefCnt);
-        Assert.Null(channel.Pipeline.Context(typeof(Http3UnidirectionalStreamInboundHandler)));
-        Assert.NotNull(channel.Pipeline.Context(clazz));
+        Assert.Equal(0, buffer.RefCnt());
+        Assert.Null(channel.Pipeline().Context(typeof(Http3UnidirectionalStreamInboundHandler)));
+        Assert.NotNull(channel.Pipeline().Context(clazz));
 
         if (hasCodec)
         {
-            Assert.NotNull(channel.Pipeline.Context(typeof(CodecHandler)));
+            Assert.NotNull(channel.Pipeline().Context(typeof(CodecHandler)));
         }
         else
         {
-            Assert.Null(channel.Pipeline.Context(typeof(CodecHandler)));
+            Assert.Null(channel.Pipeline().Context(typeof(CodecHandler)));
         }
 
         Assert.False(channel.Finish());
 
-        channel = new EmbeddedChannel(channel.Parent, DefaultChannelId.NewInstance(),
+        channel = new EmbeddedChannel(channel.Parent(), DefaultChannelId.NewInstance(),
                 true, false, NewUniStreamInboundHandler(server, null));
 
         // Try to create the stream a second time, this should fail
         buffer = Unpooled.Buffer(8);
         Http3CodecUtils.WriteVariableLengthInteger(buffer, type);
         Assert.False(channel.WriteInbound(buffer));
-        Assert.Equal(0, buffer.RefCnt);
-        Http3TestUtils.VerifyClose(Http3ErrorCode.H3_STREAM_CREATION_ERROR, (EmbeddedQuicChannel) channel.Parent);
+        Assert.Equal(0, buffer.RefCnt());
+        Http3TestUtils.VerifyClose(Http3ErrorCode.H3_STREAM_CREATION_ERROR, (EmbeddedQuicChannel) channel.Parent());
         Assert.False(channel.Finish());
     }
 
@@ -333,7 +333,7 @@ public class Http3UnidirectionalStreamInboundHandlerTest : IDisposable
     {
         protected override void InitPushStream(IQuicStreamChannel ch)
         {
-            ch.Pipeline.AddLast(new CodecHandler());
+            ch.Pipeline().AddLast(new CodecHandler());
         }
     }
 

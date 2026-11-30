@@ -63,25 +63,28 @@ public sealed class ByteBufOutputStream : Stream
     {
         ArgumentNullException.ThrowIfNull(buffer);
 
-        buffer.AsReadOnlySequence(buffer.ReaderIndex, 0);
+        buffer.AsReadOnlySequence(buffer.ReaderIndex(), 0);
         _buffer = buffer;
-        _startIndex = buffer.WriterIndex;
+        _startIndex = buffer.WriterIndex();
         _releaseOnDispose = releaseOnDispose;
     }
 
     /**
      * Returns the number of written bytes by this stream so far.
      */
-    public int BytesWritten => _buffer.WriterIndex - _startIndex;
+    public int BytesWritten => _buffer.WriterIndex() - _startIndex;
 
     /**
      * Returns the buffer where this stream is writing data.
      */
-    public ByteBuf Buffer => _buffer;
+    public ByteBuf Buffer()
+    {
+        return _buffer;
+    }
 
     public override bool CanRead => false;
     public override bool CanSeek => false;
-    public override bool CanWrite => !_closed && !_buffer.IsReadOnly;
+    public override bool CanWrite => !_closed && !_buffer.IsReadOnly();
     public override long Length => throw new NotSupportedException();
     public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
 
@@ -195,14 +198,14 @@ public sealed class ByteBufOutputStream : Stream
         // lower-order by of multibyte characters (exactly one byte per character in the string), while
         // `writeCharSequence` will instead write a '?' replacement character.
         _buffer.EnsureWritable(value.Length);
-        int offset = _buffer.WriterIndex;
+        int offset = _buffer.WriterIndex();
 
         for (int i = 0; i < value.Length; ++i)
         {
             _buffer.SetByte(offset + i, unchecked((byte)value[i]));
         }
 
-        _buffer.WriterIndex = offset + value.Length;
+        _buffer.WriterIndex(offset + value.Length);
     }
 
     /// <summary>Writes each UTF-16 code unit as a big endian two-byte value.</summary>

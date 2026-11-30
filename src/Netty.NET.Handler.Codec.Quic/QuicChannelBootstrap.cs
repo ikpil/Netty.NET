@@ -240,7 +240,7 @@ public sealed class QuicChannelBootstrap
         EndPoint local = this.local;
         if (local == null)
         {
-            local = parent.LocalAddress;
+            local = parent.LocalAddress();
         }
 
         if (local == null)
@@ -251,7 +251,7 @@ public sealed class QuicChannelBootstrap
         EndPoint remote = this.remote;
         if (remote == null)
         {
-            remote = parent.RemoteAddress;
+            remote = parent.RemoteAddress();
         }
 
         if (remote == null)
@@ -271,7 +271,7 @@ public sealed class QuicChannelBootstrap
         Quic.SetupChannel(channel, Quic.ToOptionsArray(options), Quic.ToAttributesArray(attrs), handler, logger);
         TaskCompletionSource<IQuicChannel> promise =
                 new TaskCompletionSource<IQuicChannel>(TaskCreationOptions.RunContinuationsAsynchronously);
-        IEventLoop eventLoop = parent.EventLoop;
+        IEventLoop eventLoop = parent.EventLoop();
         _ = eventLoop.RegisterAsync(channel).ContinueWith(future =>
         {
             Exception cause = future.Exception?.InnerException;

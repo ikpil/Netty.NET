@@ -109,7 +109,7 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
 
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
-        qpackAttributes = Http3.GetQpackAttributes(ctx.Channel.Parent);
+        qpackAttributes = Http3.GetQpackAttributes(ctx.Channel().Parent());
         Debug.Assert(qpackAttributes != null);
 
         InitReadResumptionListenerIfRequired(ctx);
@@ -146,7 +146,7 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
         }
 
         // https://www.rfc-editor.org/rfc/rfc9204.html#section-2.2.2.2
-        long streamId = ((IQuicStreamChannel) ctx.Channel).StreamId();
+        long streamId = ((IQuicStreamChannel) ctx.Channel()).StreamId();
         if (!qpackDecoder.ReleaseBlockedStream(streamId))
         {
             return;
@@ -175,7 +175,7 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
         if (msg is IQuicStreamFrame)
         {
             IQuicStreamFrame streamFrame = (IQuicStreamFrame) msg;
-            buffer = streamFrame.Content.Retain();
+            buffer = streamFrame.Content().Retain();
             streamFrame.Release();
         }
         else
@@ -218,14 +218,14 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
 
         if (error)
         {
-            @in.SkipBytes(@in.ReadableBytes);
+            @in.SkipBytes(@in.ReadableBytes());
             return;
         }
 
         if (type == -1)
         {
-            int typeLen = NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex));
-            if (@in.ReadableBytes < typeLen)
+            int typeLen = NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex()));
+            if (@in.ReadableBytes() < typeLen)
             {
                 return;
             }
@@ -260,9 +260,9 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
 
         if (payLoadLength == -1)
         {
-            int payloadLen = NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex));
+            int payloadLen = NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex()));
             Debug.Assert(payloadLen <= 8);
-            if (@in.ReadableBytes < payloadLen)
+            if (@in.ReadableBytes() < payloadLen)
             {
                 return;
             }
@@ -295,7 +295,7 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
 
     private static int SkipBytes(ByteBuf @in, int payLoadLength)
     {
-        int length = Math.Min(@in.ReadableBytes, payLoadLength);
+        int length = Math.Min(@in.ReadableBytes(), payLoadLength);
         @in.SkipBytes(length);
         return length;
     }
@@ -316,7 +316,7 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
             case HTTP3_DATA_FRAME_TYPE:
                 // DATA
                 // https://tools.ietf.org/html/draft-ietf-quic-http-32#section-7.2.1
-                int readable = @in.ReadableBytes;
+                int readable = @in.ReadableBytes();
                 if (readable == 0 && payLoadLength > 0)
                 {
                     return 0;
@@ -364,7 +364,7 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
                     return 0;
                 }
 
-                int pushIdLen = NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex));
+                int pushIdLen = NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex()));
                 if (!EnforceExactIdLength(ctx, type, payLoadLength, pushIdLen))
                 {
                     return 0;
@@ -412,8 +412,8 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
                     return 0;
                 }
 
-                int readerIdx = @in.ReaderIndex;
-                int pushPromiseIdLen = NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex));
+                int readerIdx = @in.ReaderIndex();
+                int pushPromiseIdLen = NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex()));
                 if (pushPromiseIdLen > payLoadLength)
                 {
                     ConnectionError(ctx, Http3ErrorCode.H3_FRAME_ERROR,
@@ -431,7 +431,7 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
                     return payLoadLength;
                 }
 
-                @in.ReaderIndex = readerIdx;
+                @in.ReaderIndex(readerIdx);
                 return -1;
             case HTTP3_GO_AWAY_FRAME_TYPE:
                 // GO_AWAY
@@ -443,7 +443,7 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
                     return 0;
                 }
 
-                int idLen = NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex));
+                int idLen = NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex()));
                 if (!EnforceExactIdLength(ctx, type, payLoadLength, idLen))
                 {
                     return 0;
@@ -461,7 +461,7 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
                     return 0;
                 }
 
-                int pidLen = NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex));
+                int pidLen = NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex()));
                 if (!EnforceExactIdLength(ctx, type, payLoadLength, pidLen))
                 {
                     return 0;
@@ -499,7 +499,7 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
             return false;
         }
 
-        return @in.ReadableBytes >= payLoadLength;
+        return @in.ReadableBytes() >= payLoadLength;
     }
 
     /**
@@ -542,7 +542,7 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
 
         while (payLoadLength > 0)
         {
-            int keyLen = NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex));
+            int keyLen = NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex()));
             if (keyLen > payLoadLength)
             {
                 ConnectionError(ctx, Http3ErrorCode.H3_FRAME_ERROR,
@@ -568,7 +568,7 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
                 return null;
             }
 
-            int valueLen = NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex));
+            int valueLen = NumBytesForVariableLengthInteger(@in.GetByte(@in.ReaderIndex()));
             if (valueLen > payLoadLength)
             {
                 ConnectionError(ctx, Http3ErrorCode.H3_FRAME_ERROR,
@@ -614,7 +614,7 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
             Debug.Assert(readResumptionListener != null);
 
             if (qpackDecoder.Decode(qpackAttributes,
-                    ((IQuicStreamChannel) ctx.Channel).StreamId(), @in, length, sink.Accept, readResumptionListener.Run))
+                    ((IQuicStreamChannel) ctx.Channel()).StreamId(), @in, length, sink.Accept, readResumptionListener.Run))
             {
                 // Throws exception if detected any problem so far
                 sink.Finish();
@@ -720,15 +720,15 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
     {
         ByteBuf @out = ctx.Alloc().DirectBuffer(16);
         WriteVariableLengthInteger(@out, frame.Type());
-        WriteVariableLengthInteger(@out, frame.Content.ReadableBytes);
-        ByteBuf content = frame.Content.Retain();
+        WriteVariableLengthInteger(@out, frame.Content().ReadableBytes());
+        ByteBuf content = frame.Content().Retain();
         Http3CodecUtils.Write(ctx, Unpooled.WrappedUnmodifiableBuffer(@out, content), promise);
     }
 
     private void WriteHeadersFrame(IChannelHandlerContext ctx, IHttp3HeadersFrame frame, TaskCompletionSource promise)
     {
         Debug.Assert(qpackAttributes != null);
-        IQuicStreamChannel channel = (IQuicStreamChannel) ctx.Channel;
+        IQuicStreamChannel channel = (IQuicStreamChannel) ctx.Channel();
         WriteDynamicFrame(ctx, frame.Type(), frame, (f, @out) =>
         {
             qpackEncoder.EncodeHeaders(qpackAttributes, @out, ctx.Alloc(), channel.StreamId(), f.Headers());
@@ -776,22 +776,22 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
                                              TaskCompletionSource promise) where T : IHttp3Frame
     {
         ByteBuf @out = ctx.Alloc().DirectBuffer();
-        int initialWriterIndex = @out.WriterIndex;
+        int initialWriterIndex = @out.WriterIndex();
         // Move 16 bytes forward as this is the maximum amount we could ever need for the type + payload length.
         int payloadStartIndex = initialWriterIndex + 16;
-        @out.WriterIndex = payloadStartIndex;
+        @out.WriterIndex(payloadStartIndex);
 
         if (writer(frame, @out))
         {
-            int finalWriterIndex = @out.WriterIndex;
+            int finalWriterIndex = @out.WriterIndex();
             int payloadLength = finalWriterIndex - payloadStartIndex;
             int len = NumBytesForVariableLengthInteger((long) payloadLength);
-            @out.WriterIndex = payloadStartIndex - len;
+            @out.WriterIndex(payloadStartIndex - len);
             WriteVariableLengthInteger(@out, payloadLength, len);
 
             int typeLength = NumBytesForVariableLengthInteger(type);
             int startIndex = payloadStartIndex - len - typeLength;
-            @out.WriterIndex = startIndex;
+            @out.WriterIndex(startIndex);
             WriteVariableLengthInteger(@out, type, typeLength);
 
             @out.SetIndex(startIndex, finalWriterIndex);
@@ -808,7 +808,7 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
                                        TaskCompletionSource promise)
     {
         Debug.Assert(qpackAttributes != null);
-        IQuicStreamChannel channel = (IQuicStreamChannel) ctx.Channel;
+        IQuicStreamChannel channel = (IQuicStreamChannel) ctx.Channel();
         WriteDynamicFrame(ctx, frame.Type(), frame, (f, @out) =>
         {
             long id = f.Id();
@@ -863,8 +863,8 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
 
         ByteBuf @out = ctx.Alloc().DirectBuffer();
         WriteVariableLengthInteger(@out, type);
-        WriteVariableLengthInteger(@out, frame.Content.ReadableBytes);
-        ByteBuf content = frame.Content.Retain();
+        WriteVariableLengthInteger(@out, frame.Content().ReadableBytes());
+        ByteBuf content = frame.Content().Retain();
         Http3CodecUtils.Write(ctx, Unpooled.WrappedUnmodifiableBuffer(@out, content), promise);
     }
 
@@ -999,13 +999,13 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
         public void Run()
         {
             // If we are not on the handler's event executor loop, schedule resume to execute there.
-            if (ctx.Executor.InEventLoop())
+            if (ctx.Executor().InEventLoop())
             {
                 Resume();
             }
             else
             {
-                ctx.Executor.Execute(Run);
+                ctx.Executor().Execute(Run);
             }
         }
 
@@ -1068,19 +1068,19 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
         public void OperationComplete(Task<IQuicStreamChannel> future)
         {
             // If we are not on the handler's event executor loop, schedule drain to execute there.
-            if (ctx.Executor.InEventLoop())
+            if (ctx.Executor().InEventLoop())
             {
                 Drain();
             }
             else
             {
-                ctx.Executor.Execute(Drain);
+                ctx.Executor().Execute(Drain);
             }
         }
 
         internal void Enqueue(object msg, TaskCompletionSource promise)
         {
-            Debug.Assert(ctx.Channel.EventLoop.InEventLoop());
+            Debug.Assert(ctx.Channel().EventLoop().InEventLoop());
             // Touch the message to allow easier debugging of memory leaks
             ReferenceCountUtil.Touch(msg);
             queue.Add(msg, promise);
@@ -1088,20 +1088,20 @@ internal sealed class Http3FrameCodec : ByteToMessageDecoder, IChannelOutboundHa
 
         internal void EnqueueFlush()
         {
-            Debug.Assert(ctx.Channel.EventLoop.InEventLoop());
+            Debug.Assert(ctx.Channel().EventLoop().InEventLoop());
             queue.Add(FLUSH, Http3CodecUtils.NewPromise());
         }
 
         internal void Drain()
         {
-            Debug.Assert(ctx.Channel.EventLoop.InEventLoop());
+            Debug.Assert(ctx.Channel().EventLoop().InEventLoop());
             bool flushSeen = false;
 
             try
             {
                 for (;;)
                 {
-                    object entry = queue.Current;
+                    object entry = queue.Current();
                     if (entry == null)
                     {
                         break;

@@ -97,7 +97,7 @@ public class HttpSnoopServerHandler : SimpleChannelInboundHandler<object>
         {
             IHttpContent httpContent = (IHttpContent) msg;
 
-            ByteBuf content = httpContent.Content;
+            ByteBuf content = httpContent.Content();
             if (content.IsReadable())
             {
                 buf.Append("CONTENT: ");
@@ -130,10 +130,10 @@ public class HttpSnoopServerHandler : SimpleChannelInboundHandler<object>
                 if (!WriteResponse(trailer, ctx))
                 {
                     // If keep-alive is off, close the connection once the content is fully written.
-                    IChannel channel = ctx.Channel;
+                    IChannel channel = ctx.Channel();
                     _ = ctx.WriteAndFlushAsync(Unpooled.EmptyBuffer).ContinueWith(_ => channel.CloseAsync(),
                             CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                            new EventExecutorTaskScheduler(() => channel.EventLoop));
+                            new EventExecutorTaskScheduler(() => channel.EventLoop()));
                 }
             }
         }
@@ -166,7 +166,7 @@ public class HttpSnoopServerHandler : SimpleChannelInboundHandler<object>
         if (keepAlive)
         {
             // Add 'Content-Length' header only for a keep-alive connection.
-            response.Headers().SetInt(HttpHeaderNames.CONTENT_LENGTH, response.Content.ReadableBytes);
+            response.Headers().SetInt(HttpHeaderNames.CONTENT_LENGTH, response.Content().ReadableBytes());
             // Add keep alive header as per:
             // - https://www.w3.org/Protocols/HTTP/1.1/draft-ietf-http-v11-spec-01.html#Connection
             response.Headers().Set(HttpHeaderNames.CONNECTION, HttpHeaderValues.KEEP_ALIVE);

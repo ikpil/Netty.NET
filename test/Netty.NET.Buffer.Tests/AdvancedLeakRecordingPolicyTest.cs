@@ -184,7 +184,7 @@ public class AdvancedLeakRecordingPolicyTest
 
                     try
                     {
-                        Assert.Equal(4, copy.ReadableBytes);
+                        Assert.Equal(4, copy.ReadableBytes());
                     }
                     finally
                     {
@@ -193,7 +193,7 @@ public class AdvancedLeakRecordingPolicyTest
 
                     break;
                 case 8:
-                    Assert.Equal(4, b.Slice(3, 4).Capacity);
+                    Assert.Equal(4, b.Slice(3, 4).Capacity());
                     break;
                 case 9:
                     Assert.Same(b, b.Retain());
@@ -228,7 +228,7 @@ public class AdvancedLeakRecordingPolicyTest
                     Assert.Equal(4, await b.SetBytesAsync(3, input, 4, TestContext.Current.CancellationToken));
                     break;
                 default:
-                    Assert.False(b.IsReadOnly);
+                    Assert.False(b.IsReadOnly());
                     break;
             }
 
@@ -248,13 +248,13 @@ public class AdvancedLeakRecordingPolicyTest
             }
 
             Assert.Equal((operation == 3 ? 3 : 2, operation == 4 ? 33 : 32, operation == 9 ? 2 : 1),
-                (root.ReaderIndex, root.WriterIndex, root.RefCnt));
+                (root.ReaderIndex(), root.WriterIndex(), root.RefCnt()));
         }
         finally
         {
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
-                b.Release(root.RefCnt);
+                b.Release(root.RefCnt());
             }
 
             Assert.Equal(0, native.ReservedBytes);

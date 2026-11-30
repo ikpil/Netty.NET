@@ -55,7 +55,7 @@ public class DatagramConnectNotExistsSourceTest : AbstractClientSocketTest
         try
         {
             IChannel datagramChannel = await future;
-            Assert.True(datagramChannel.IsActive);
+            Assert.True(datagramChannel.IsActive());
             await datagramChannel.WriteAndFlushAsync(
                     Unpooled.CopiedBuffer("test", Encoding.ASCII));
             // CLR: OioDatagramChannel is deprecated-not-ported, so every channel takes the source's non-OIO branch.

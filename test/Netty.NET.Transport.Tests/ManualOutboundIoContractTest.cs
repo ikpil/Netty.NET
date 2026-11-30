@@ -57,7 +57,7 @@ public class ManualOutboundIoContractTest
             else
             {
                 Assert.True(connect.IsCompletedSuccessfully);
-                Assert.True(channel.IsActive);
+                Assert.True(channel.IsActive());
             }
 
             Assert.Equal(1, loop.RunNonBlockingTasks(0));
@@ -112,7 +112,7 @@ public class ManualOutboundIoContractTest
             Task connect = channel.ConnectAsync(listener.LocalEndPoint, cancellationToken: cancellation.Token);
             cancellation.Cancel();
             // The cancellation listener runs on the event loop, as a ChannelFutureListener of the connect promise.
-            PumpUntil(loop, () => connect.IsCompleted && !channel.IsOpen, TimeSpan.FromSeconds(5), tasks: true);
+            PumpUntil(loop, () => connect.IsCompleted && !channel.IsOpen(), TimeSpan.FromSeconds(5), tasks: true);
             Assert.True(connect.IsCanceled);
         }
         finally
@@ -131,13 +131,13 @@ public class ManualOutboundIoContractTest
         using var peer = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         peer.Connect(listener.LocalEndPoint);
         var channel = new NioSocketChannel(listener.Accept());
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
         const int Length = 8 * 1024 * 1024;
 
         try
         {
             loop.RegisterAsync(channel).GetAwaiter().GetResult();
-            channel.Config.SetOption(ChannelOption.SO_SNDBUF, 8192);
+            channel.Config().SetOption(ChannelOption.SO_SNDBUF, 8192);
             // Winsock may buffer more than SO_SNDBUF; whatever it does not accept continues on OP_WRITE readiness.
             Task write = channel.WriteAndFlushAsync(Unpooled.Buffer(Length).WriteZero(Length));
             var buffer = new byte[64 * 1024];

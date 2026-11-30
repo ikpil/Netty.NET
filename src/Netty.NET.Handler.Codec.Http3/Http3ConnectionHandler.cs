@@ -124,10 +124,10 @@ public abstract class Http3ConnectionHandler : ChannelInboundHandlerAdapter
 
     private void CreateControlStreamIfNeeded(IChannelHandlerContext ctx)
     {
-        if (!controlStreamCreationInProgress && Http3.GetLocalControlStream(ctx.Channel) == null)
+        if (!controlStreamCreationInProgress && Http3.GetLocalControlStream(ctx.Channel()) == null)
         {
             controlStreamCreationInProgress = true;
-            IQuicChannel channel = (IQuicChannel) ctx.Channel;
+            IQuicChannel channel = (IQuicChannel) ctx.Channel();
             // Once the channel became active we need to create a unidirectional stream and write the
             // Http3SettingsFrame to it. This needs to be the first frame on this stream.
             // https://datatracker.ietf.org/doc/html/rfc9114#name-control-streams
@@ -174,7 +174,7 @@ public abstract class Http3ConnectionHandler : ChannelInboundHandlerAdapter
             IQuicStreamChannel forStream, IHttp3RequestStreamCodecState encodeState,
             IHttp3RequestStreamCodecState decodeState)
     {
-        QpackAttributes qpackAttributes = Http3.GetQpackAttributes(forStream.Parent);
+        QpackAttributes qpackAttributes = Http3.GetQpackAttributes(forStream.Parent());
         Debug.Assert(qpackAttributes != null);
         if (localControlStreamHandler.IsServer())
         {
@@ -194,7 +194,7 @@ public abstract class Http3ConnectionHandler : ChannelInboundHandlerAdapter
             return Http3PushStreamServerValidationHandler.INSTANCE;
         }
 
-        QpackAttributes qpackAttributes = Http3.GetQpackAttributes(forStream.Parent);
+        QpackAttributes qpackAttributes = Http3.GetQpackAttributes(forStream.Parent());
         Debug.Assert(qpackAttributes != null);
 
         return new Http3PushStreamClientValidationHandler(qpackAttributes, qpackDecoder, decodeState);
@@ -202,10 +202,10 @@ public abstract class Http3ConnectionHandler : ChannelInboundHandlerAdapter
 
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
-        IQuicChannel channel = (IQuicChannel) ctx.Channel;
+        IQuicChannel channel = (IQuicChannel) ctx.Channel();
         Http3.SetQpackAttributes(channel, new QpackAttributes(channel, disableQpackDynamicTable));
 
-        if (ctx.Channel.IsActive)
+        if (ctx.Channel().IsActive())
         {
             CreateControlStreamIfNeeded(ctx);
         }
@@ -266,7 +266,10 @@ public abstract class Http3ConnectionHandler : ChannelInboundHandlerAdapter
     /**
      * Always returns {@code false} as it keeps state.
      */
-    public override bool IsSharable => false;
+    public override bool IsSharable()
+    {
+        return false;
+    }
 
     private sealed class IgnoreNonStandardSettings : Http3Settings.INonStandardHttp3SettingsValidator
     {

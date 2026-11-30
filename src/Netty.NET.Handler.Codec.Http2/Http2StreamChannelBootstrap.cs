@@ -119,7 +119,7 @@ public sealed class Http2StreamChannelBootstrap
         try
         {
             IChannelHandlerContext ctx = FindCtx();
-            IEventExecutor executor = ctx.Executor;
+            IEventExecutor executor = ctx.Executor();
             if (executor.InEventLoop())
             {
                 Open0(ctx, promise);
@@ -129,7 +129,7 @@ public sealed class Http2StreamChannelBootstrap
                 IChannelHandlerContext finalCtx = ctx;
                 executor.Execute(() =>
                 {
-                    if (channel.IsActive)
+                    if (channel.IsActive())
                     {
                         Open0(finalCtx, promise);
                     }
@@ -152,16 +152,16 @@ public sealed class Http2StreamChannelBootstrap
     {
         // First try to use cached context and if this not work lets try to lookup the context.
         IChannelHandlerContext ctx = multiplexCtx;
-        if (ctx != null && !ctx.IsRemoved)
+        if (ctx != null && !ctx.IsRemoved())
         {
             return ctx;
         }
 
-        IChannelPipeline pipeline = channel.Pipeline;
+        IChannelPipeline pipeline = channel.Pipeline();
         ctx = pipeline.Context(typeof(Http2MultiplexHandler));
         if (ctx == null)
         {
-            if (channel.IsActive)
+            if (channel.IsActive())
             {
                 throw new InvalidOperationException("Http2MultiplexCodec" + " or "
                         + StringUtil.SimpleClassName(typeof(Http2MultiplexHandler))
@@ -179,7 +179,7 @@ public sealed class Http2StreamChannelBootstrap
 
     private void Open0(IChannelHandlerContext ctx, TaskCompletionSource<IHttp2StreamChannel> promise)
     {
-        Debug.Assert(ctx.Executor.InEventLoop());
+        Debug.Assert(ctx.Executor().InEventLoop());
         if (promise.Task.IsCompleted)
         {
             return;
@@ -189,7 +189,7 @@ public sealed class Http2StreamChannelBootstrap
 
         try
         {
-            streamChannel = ((Http2MultiplexHandler) ctx.Handler).NewOutboundStream();
+            streamChannel = ((Http2MultiplexHandler) ctx.Handler()).NewOutboundStream();
         }
         catch (Exception e)
         {
@@ -208,7 +208,7 @@ public sealed class Http2StreamChannelBootstrap
             return;
         }
 
-        Task future = ctx.Channel.EventLoop.RegisterAsync(streamChannel);
+        Task future = ctx.Channel().EventLoop().RegisterAsync(streamChannel);
         Http2CodecUtil.AddListener(ctx, future, f =>
         {
             if (f.IsCompletedSuccessfully)
@@ -221,7 +221,7 @@ public sealed class Http2StreamChannelBootstrap
             }
             else
             {
-                if (streamChannel.IsRegistered)
+                if (streamChannel.IsRegistered())
                 {
                     _ = streamChannel.CloseAsync();
                 }
@@ -237,7 +237,7 @@ public sealed class Http2StreamChannelBootstrap
 
     private void Init(IChannel channel)
     {
-        IChannelPipeline p = channel.Pipeline;
+        IChannelPipeline p = channel.Pipeline();
         IChannelHandler handler = this.handler;
         if (handler != null)
         {
@@ -269,7 +269,7 @@ public sealed class Http2StreamChannelBootstrap
     {
         try
         {
-            if (!channel.Config.SetOptions(new[] { new KeyValuePair<ChannelOption, object>(option, value) }))
+            if (!channel.Config().SetOptions(new[] { new KeyValuePair<ChannelOption, object>(option, value) }))
             {
                 logger.Warn("{} Unknown channel option '{}'", channel, option);
             }

@@ -46,16 +46,16 @@ public class SocketConditionalWritabilitySourceTest : AbstractSocketTest
             sb.ChildOption(ChannelOption.WRITE_BUFFER_WATER_MARK, new WriteBufferWaterMark(8 * 1024, 16 * 1024));
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new WriterHandler(expectedBytes, maxWriteChunkSize));
+                ch.Pipeline().AddLast(new WriterHandler(expectedBytes, maxWriteChunkSize));
             }));
 
             serverChannel = await sb.BindAsync();
 
             cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new ReaderHandler(expectedBytes, latch));
+                ch.Pipeline().AddLast(new ReaderHandler(expectedBytes, latch));
             }));
-            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
             await latch.Task;
         }
         finally
@@ -84,7 +84,7 @@ public class SocketConditionalWritabilitySourceTest : AbstractSocketTest
 
         public override void Flush(IChannelHandlerContext ctx)
         {
-            if (ctx.Channel.IsWritable)
+            if (ctx.Channel().IsWritable())
             {
                 WriteRemainingBytes(ctx);
             }
@@ -96,7 +96,7 @@ public class SocketConditionalWritabilitySourceTest : AbstractSocketTest
 
         public override void ChannelWritabilityChanged(IChannelHandlerContext ctx)
         {
-            if (ctx.Channel.IsWritable)
+            if (ctx.Channel().IsWritable())
             {
                 WriteRemainingBytes(ctx);
             }
@@ -106,7 +106,7 @@ public class SocketConditionalWritabilitySourceTest : AbstractSocketTest
 
         private void WriteRemainingBytes(IChannelHandlerContext ctx)
         {
-            while (ctx.Channel.IsWritable && bytesWritten < expectedBytes)
+            while (ctx.Channel().IsWritable() && bytesWritten < expectedBytes)
             {
                 int chunkSize = Math.Min(expectedBytes - bytesWritten, maxWriteChunkSize);
                 bytesWritten += chunkSize;
@@ -130,7 +130,7 @@ public class SocketConditionalWritabilitySourceTest : AbstractSocketTest
         {
             if (msg is ByteBuf)
             {
-                totalRead += ((ByteBuf) msg).ReadableBytes;
+                totalRead += ((ByteBuf) msg).ReadableBytes();
                 if (totalRead == expectedBytes)
                 {
                     latch.TrySetResult();

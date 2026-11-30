@@ -123,7 +123,7 @@ public class RedisEncoderTest : IDisposable
     public void ShouldEncodeFullBulkString()
     {
         ByteBuf bulkString = ByteBufOf("bulk\nstring\ntest").Retain();
-        int length = bulkString.ReadableBytes;
+        int length = bulkString.ReadableBytes();
         IRedisMessage msg = new FullBulkStringRedisMessage(bulkString);
 
         bool result = channel.WriteOutbound(msg);

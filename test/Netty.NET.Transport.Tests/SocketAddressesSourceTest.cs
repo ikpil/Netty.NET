@@ -72,20 +72,20 @@ public class SocketAddressesSourceTest : AbstractSocketTest
 
             clientChannel = await cb.Handler(new ChannelInboundHandlerAdapter()).RegisterAsync();
 
-            Assert.Null(clientChannel.LocalAddress);
-            Assert.Null(clientChannel.RemoteAddress);
+            Assert.Null(clientChannel.LocalAddress());
+            Assert.Null(clientChannel.RemoteAddress());
 
             if (withLocalAddress)
             {
-                await clientChannel.ConnectAsync(serverChannel.LocalAddress, NewSocketAddress());
+                await clientChannel.ConnectAsync(serverChannel.LocalAddress(), NewSocketAddress());
             }
             else
             {
-                await clientChannel.ConnectAsync(serverChannel.LocalAddress);
+                await clientChannel.ConnectAsync(serverChannel.LocalAddress());
             }
 
-            AssertAddress(clientChannel.LocalAddress);
-            AssertAddress(clientChannel.RemoteAddress);
+            AssertAddress(clientChannel.LocalAddress());
+            AssertAddress(clientChannel.RemoteAddress());
 
             AssertAddress(await localAddressPromise.Task);
             AssertAddress(await remoteAddressPromise.Task);
@@ -110,8 +110,8 @@ public class SocketAddressesSourceTest : AbstractSocketTest
     {
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            localAddressPromise.SetResult(ctx.Channel.LocalAddress);
-            remoteAddressPromise.SetResult(ctx.Channel.RemoteAddress);
+            localAddressPromise.SetResult(ctx.Channel().LocalAddress());
+            remoteAddressPromise.SetResult(ctx.Channel().RemoteAddress());
         }
     }
 

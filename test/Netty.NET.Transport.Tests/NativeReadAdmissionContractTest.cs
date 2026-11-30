@@ -34,10 +34,10 @@ public class NativeReadAdmissionContractTest
                 .ConnectAsync(listener.LocalEndpoint, cancellationToken: TestContext.Current.CancellationToken);
             using var peer = await accepting;
             // The connect callback queued the receive before this barrier; no input has been sent yet.
-            await channel.EventLoop.SubmitAsync(() =>
+            await channel.EventLoop().SubmitAsync(() =>
             {
             }, TestContext.Current.CancellationToken);
-            await channel.EventLoop.SubmitAsync(() => channel.Config.SetAutoRead(false), TestContext.Current.CancellationToken);
+            await channel.EventLoop().SubmitAsync(() => channel.Config().SetAutoRead(false), TestContext.Current.CancellationToken);
             await peer.GetStream().WriteAsync(new byte[] { 1, 2, 3 }, TestContext.Current.CancellationToken);
             await Task.Delay(100, TestContext.Current.CancellationToken);
             Assert.False(received.Task.IsCompleted);
@@ -67,12 +67,12 @@ public class NativeReadAdmissionContractTest
         {
             channel = await new Bootstrap().Group(group).Channel<NioDatagramChannel>().Handler(new CapturePacket(received))
                 .BindAsync(new IPEndPoint(IPAddress.Loopback, 0), TestContext.Current.CancellationToken);
-            await channel.EventLoop.SubmitAsync(() =>
+            await channel.EventLoop().SubmitAsync(() =>
             {
             }, TestContext.Current.CancellationToken);
-            await channel.EventLoop.SubmitAsync(() => channel.Config.SetAutoRead(false), TestContext.Current.CancellationToken);
+            await channel.EventLoop().SubmitAsync(() => channel.Config().SetAutoRead(false), TestContext.Current.CancellationToken);
             using var peer = new UdpClient(AddressFamily.InterNetwork);
-            await peer.SendAsync(new byte[] { 4, 5, 6 }, (IPEndPoint)channel.LocalAddress, TestContext.Current.CancellationToken);
+            await peer.SendAsync(new byte[] { 4, 5, 6 }, (IPEndPoint)channel.LocalAddress(), TestContext.Current.CancellationToken);
             await Task.Delay(100, TestContext.Current.CancellationToken);
             Assert.False(received.Task.IsCompleted);
             channel.Read();
@@ -101,17 +101,17 @@ public class NativeReadAdmissionContractTest
             server = await new ServerBootstrap().Group(group).Channel<NioServerSocketChannel>()
                 .ChildHandler(new ActionChannelInitializer<IChannel>(channel => accepted.TrySetResult(channel)))
                 .BindAsync(new IPEndPoint(IPAddress.Loopback, 0), TestContext.Current.CancellationToken);
-            await server.EventLoop.SubmitAsync(() =>
+            await server.EventLoop().SubmitAsync(() =>
             {
             }, TestContext.Current.CancellationToken);
-            await server.EventLoop.SubmitAsync(() => server.Config.SetAutoRead(false), TestContext.Current.CancellationToken);
+            await server.EventLoop().SubmitAsync(() => server.Config().SetAutoRead(false), TestContext.Current.CancellationToken);
             using var peer = new TcpClient();
-            await peer.ConnectAsync((IPEndPoint)server.LocalAddress, TestContext.Current.CancellationToken);
+            await peer.ConnectAsync((IPEndPoint)server.LocalAddress(), TestContext.Current.CancellationToken);
             await Task.Delay(100, TestContext.Current.CancellationToken);
             Assert.False(accepted.Task.IsCompleted);
             server.Read();
             child = await accepted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-            Assert.True(child.IsRegistered);
+            Assert.True(child.IsRegistered());
         }
         finally
         {
@@ -144,10 +144,10 @@ public class NativeReadAdmissionContractTest
             channel = await new Bootstrap().Group(group).Channel<NioSocketChannel>().Handler(new CaptureBytes(received))
                 .ConnectAsync(listener.LocalEndpoint, cancellationToken: TestContext.Current.CancellationToken);
             using var peer = await accepting;
-            await channel.EventLoop.SubmitAsync(() =>
+            await channel.EventLoop().SubmitAsync(() =>
             {
             }, TestContext.Current.CancellationToken);
-            var oldLoop = channel.EventLoop;
+            var oldLoop = channel.EventLoop();
             var next = group.Next();
             if (ReferenceEquals(next, oldLoop))
             {
@@ -160,7 +160,7 @@ public class NativeReadAdmissionContractTest
             await Task.Delay(100, TestContext.Current.CancellationToken);
             Assert.False(received.Task.IsCompleted);
             await next.RegisterAsync(channel, TestContext.Current.CancellationToken);
-            Assert.Same(next, channel.EventLoop);
+            Assert.Same(next, channel.EventLoop());
             Assert.Equal(new byte[] { 7, 8, 9 }, await received.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
         }
         finally
@@ -184,8 +184,8 @@ public class NativeReadAdmissionContractTest
         internal int ReadCalls;
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)
         {
-            Assert.True(ctx.Channel.IsRegistered);
-            Assert.True(ctx.Executor.InEventLoop());
+            Assert.True(ctx.Channel().IsRegistered());
+            Assert.True(ctx.Executor().InEventLoop());
             Interlocked.Increment(ref ReadCalls);
             _bytes.AddRange(msg.ReadableMemory.ToArray());
 
@@ -204,9 +204,9 @@ public class NativeReadAdmissionContractTest
     {
         protected override void ChannelRead0(IChannelHandlerContext ctx, DatagramPacket packet)
         {
-            Assert.True(ctx.Channel.IsRegistered);
-            Assert.True(ctx.Executor.InEventLoop());
-            received.TrySetResult(packet.Content.ReadableMemory.ToArray());
+            Assert.True(ctx.Channel().IsRegistered());
+            Assert.True(ctx.Executor().InEventLoop());
+            received.TrySetResult(packet.Content().ReadableMemory.ToArray());
         }
 
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)

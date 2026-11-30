@@ -104,7 +104,7 @@ public abstract class ApplicationProtocolNegotiationHandler : ChannelInboundHand
         {
             sslHandlerChecked = true;
 
-            if (ctx.Pipeline.Get<SslHandler>() == null)
+            if (ctx.Pipeline().Get<SslHandler>() == null)
             {
                 // Just remove ourself if there is no SslHandler in the pipeline and so we would otherwise
                 // buffer forever.
@@ -140,7 +140,7 @@ public abstract class ApplicationProtocolNegotiationHandler : ChannelInboundHand
             {
                 if (handshakeEvent.IsSuccess())
                 {
-                    SslHandler sslHandler = ctx.Pipeline.Get<SslHandler>();
+                    SslHandler sslHandler = ctx.Pipeline().Get<SslHandler>();
                     if (sslHandler == null)
                     {
                         throw new InvalidOperationException("cannot find an SslHandler in the pipeline (required for "
@@ -199,9 +199,9 @@ public abstract class ApplicationProtocolNegotiationHandler : ChannelInboundHand
 
     private void RemoveSelfIfPresent(IChannelHandlerContext ctx)
     {
-        IChannelPipeline pipeline = ctx.Pipeline;
+        IChannelPipeline pipeline = ctx.Pipeline();
 
-        if (!ctx.IsRemoved)
+        if (!ctx.IsRemoved())
         {
             pipeline.Remove(this);
         }
@@ -222,7 +222,7 @@ public abstract class ApplicationProtocolNegotiationHandler : ChannelInboundHand
      */
     protected virtual void HandshakeFailure(IChannelHandlerContext ctx, Exception cause)
     {
-        logger.Warn("{} TLS handshake failed:", ctx.Channel, cause);
+        logger.Warn("{} TLS handshake failed:", ctx.Channel(), cause);
         _ = ctx.CloseAsync();
     }
 
@@ -258,7 +258,7 @@ public abstract class ApplicationProtocolNegotiationHandler : ChannelInboundHand
             }
         }
 
-        logger.Warn("{} Failed to select the application-level protocol:", ctx.Channel, cause);
+        logger.Warn("{} Failed to select the application-level protocol:", ctx.Channel(), cause);
         ctx.FireExceptionCaught(cause);
         _ = ctx.CloseAsync();
     }

@@ -51,10 +51,10 @@ public class QuicEndpointChannelTest : AbstractQuicTest
             .Channel<QuicEndpointChannel>()
             .Handler(codec)
             .BindAsync(new IPEndPoint(NetUtil.LOCALHOST4, 0), cancellationToken);
-        Assert.True(endpoint.IsActive);
+        Assert.True(endpoint.IsActive());
 
         await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5)).WaitAsync(cancellationToken);
-        await endpoint.CloseFuture.WaitAsync(cancellationToken);
-        Assert.False(endpoint.IsOpen);
+        await endpoint.CloseFuture().WaitAsync(cancellationToken);
+        Assert.False(endpoint.IsOpen());
     }
 }

@@ -199,7 +199,7 @@ public abstract class SingleThreadEventLoop : SingleThreadEventExecutor, IEventL
     {
         return _pendingCloseCompletions == 0 && base.CanSuspend(state);
     }
-    protected bool HasTailTasks => _tailTasks.Count != 0;
+    protected bool HasTailTasks => _tailTasks.Size() != 0;
     protected override bool HasTasks()
     {
         return base.HasTasks() || HasTailTasks || !_closeCompletions.IsEmpty;
@@ -207,7 +207,7 @@ public abstract class SingleThreadEventLoop : SingleThreadEventExecutor, IEventL
 
     public override int PendingTasks()
     {
-        return base.PendingTasks() + _tailTasks.Count + _closeCompletions.Count;
+        return base.PendingTasks() + _tailTasks.Size() + _closeCompletions.Count;
     }
 
     protected override int GetNumOfRegisteredChannels()

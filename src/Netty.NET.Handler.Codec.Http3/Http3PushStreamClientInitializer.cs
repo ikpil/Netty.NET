@@ -41,14 +41,14 @@ public abstract class Http3PushStreamClientInitializer : ChannelInitializer<IQui
         Http3CodecUtils.VerifyIsUnidirectional(ch);
 
         Http3ConnectionHandler connectionHandler =
-                Http3CodecUtils.GetConnectionHandlerOrClose((IQuicChannel) ch.Parent);
+                Http3CodecUtils.GetConnectionHandlerOrClose((IQuicChannel) ch.Parent());
         if (connectionHandler == null)
         {
             // connection should have been closed
             return;
         }
 
-        IChannelPipeline pipeline = ch.Pipeline;
+        IChannelPipeline pipeline = ch.Pipeline();
         Http3RequestStreamDecodeStateValidator decodeStateValidator = new Http3RequestStreamDecodeStateValidator();
         // Add the encoder and decoder in the pipeline, so we can handle Http3Frames
         pipeline.AddLast(connectionHandler.NewCodec(NO_STATE, decodeStateValidator));

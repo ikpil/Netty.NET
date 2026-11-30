@@ -46,13 +46,13 @@ public class QuicStreamShutdownTest : AbstractQuicTest
             IQuicChannel quicChannel = await QuicTestUtils.NewQuicChannelBootstrap(channel)
                     .Handler(new ChannelInboundHandlerAdapter())
                     .StreamHandler(new ChannelInboundHandlerAdapter())
-                    .RemoteAddress(server.LocalAddress)
+                    .RemoteAddress(server.LocalAddress())
                     .ConnectAsync(cancellationToken);
 
             IQuicStreamChannel streamChannel = await quicChannel.CreateStreamAsync(QuicStreamType.BIDIRECTIONAL,
                     new ChannelInboundHandlerAdapter(), cancellationToken);
             await streamChannel.ShutdownInputAsync();
-            Assert.True(streamChannel.IsInputShutdown);
+            Assert.True(streamChannel.IsInputShutdown());
             await streamChannel.WriteAndFlushAsync(Unpooled.Buffer().WriteLong(8), cancellationToken);
 
             Assert.True(latch.Wait(TIMEOUT, cancellationToken));
@@ -111,7 +111,7 @@ public class QuicStreamShutdownTest : AbstractQuicTest
             IQuicChannel quicChannel = await QuicTestUtils.NewQuicChannelBootstrap(channel)
                     .Handler(new ChannelInboundHandlerAdapter())
                     .StreamHandler(new ChannelInboundHandlerAdapter())
-                    .RemoteAddress(server.LocalAddress)
+                    .RemoteAddress(server.LocalAddress())
                     .ConnectAsync(cancellationToken);
 
             IQuicStreamChannel streamChannel = await quicChannel.CreateStreamAsync(QuicStreamType.BIDIRECTIONAL,
@@ -153,7 +153,7 @@ public class QuicStreamShutdownTest : AbstractQuicTest
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
-            IQuicStreamChannel streamChannel = (IQuicStreamChannel) ctx.Channel;
+            IQuicStreamChannel streamChannel = (IQuicStreamChannel) ctx.Channel();
             _ = streamChannel.ShutdownInputAsync()
                     .ContinueWith(f =>
                     {
@@ -194,7 +194,7 @@ public class QuicStreamShutdownTest : AbstractQuicTest
 
         protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> list)
         {
-            if (@in.ReadableBytes == 4)
+            if (@in.ReadableBytes() == 4)
             {
                 CountDown(latch);
                 ctx.CloseAsync();
@@ -222,7 +222,7 @@ public class QuicStreamShutdownTest : AbstractQuicTest
             IQuicChannel quicChannel = await QuicTestUtils.NewQuicChannelBootstrap(channel)
                     .Handler(new ChannelInboundHandlerAdapter())
                     .StreamHandler(new ChannelInboundHandlerAdapter())
-                    .RemoteAddress(server.LocalAddress)
+                    .RemoteAddress(server.LocalAddress())
                     .ConnectAsync(cancellationToken);
 
             IQuicStreamChannel streamChannel = await quicChannel.CreateStreamAsync(QuicStreamType.BIDIRECTIONAL,
@@ -266,7 +266,7 @@ public class QuicStreamShutdownTest : AbstractQuicTest
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
-            IQuicStreamChannel streamChannel = (IQuicStreamChannel) ctx.Channel;
+            IQuicStreamChannel streamChannel = (IQuicStreamChannel) ctx.Channel();
             ByteBuf buffer = (ByteBuf) msg;
             buffer.Release();
             _ = streamChannel.ShutdownOutputAsync(100)

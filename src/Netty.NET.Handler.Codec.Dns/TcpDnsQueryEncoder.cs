@@ -44,7 +44,7 @@ public sealed class TcpDnsQueryEncoder : MessageToByteEncoder<IDnsQuery>
     {
         // Length is two octets as defined by RFC-7766
         // See https://tools.ietf.org/html/rfc7766#section-8
-        @out.WriterIndex = @out.WriterIndex + 2;
+        @out.WriterIndex(@out.WriterIndex() + 2);
         encoder.Encode(msg, @out);
 
         // Now fill in the correct length based on the amount of data that we wrote the ByteBuf.

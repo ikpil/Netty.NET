@@ -33,8 +33,8 @@ public class DatagramLinuxConfigSourceTest
 
         try
         {
-            Assert.True(channel.Config.SetOption(ChannelOption.IP_FREEBIND, true));
-            Assert.True(channel.Config.TryGetOption(ChannelOption.IP_FREEBIND, out bool freeBind));
+            Assert.True(channel.Config().SetOption(ChannelOption.IP_FREEBIND, true));
+            Assert.True(channel.Config().TryGetOption(ChannelOption.IP_FREEBIND, out bool freeBind));
             Assert.True(freeBind);
         }
         finally

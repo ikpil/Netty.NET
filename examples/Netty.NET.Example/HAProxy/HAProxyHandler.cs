@@ -26,7 +26,7 @@ public class HAProxyHandler : ChannelOutboundHandlerAdapter
 
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
-        ctx.Pipeline.AddBefore(ctx.Name, null, HAProxyMessageEncoder.INSTANCE);
+        ctx.Pipeline().AddBefore(ctx.Name(), null, HAProxyMessageEncoder.INSTANCE);
         base.HandlerAdded(ctx);
     }
 
@@ -40,15 +40,15 @@ public class HAProxyHandler : ChannelOutboundHandlerAdapter
             {
                 if (future1.IsCompletedSuccessfully)
                 {
-                    ctx.Pipeline.Remove(HAProxyMessageEncoder.INSTANCE);
-                    ctx.Pipeline.Remove(this);
+                    ctx.Pipeline().Remove(HAProxyMessageEncoder.INSTANCE);
+                    ctx.Pipeline().Remove(this);
                 }
                 else
                 {
                     _ = ctx.CloseAsync();
                 }
             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => ctx.Executor));
+                new EventExecutorTaskScheduler(() => ctx.Executor()));
         }
 
         return future;

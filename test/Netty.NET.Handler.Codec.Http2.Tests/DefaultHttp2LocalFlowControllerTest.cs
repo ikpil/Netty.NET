@@ -67,7 +67,7 @@ public class DefaultHttp2LocalFlowControllerTest
             });
         }
 
-        ctx.Setup(c => c.Executor).Returns(executor.Object);
+        ctx.Setup(c => c.Executor()).Returns(executor.Object);
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public class DefaultHttp2LocalFlowControllerTest
         // Close the stream
         IHttp2Stream stream = connection.Stream(STREAM_ID);
         stream.Close();
-        Assert.Equal(State.CLOSED, stream.StreamState);
+        Assert.Equal(State.CLOSED, stream.StreamState());
         Assert.Null(connection.Stream(STREAM_ID));
 
         // The window update for the connection should made it through but not the update for the already closed
@@ -417,7 +417,7 @@ public class DefaultHttp2LocalFlowControllerTest
     private static ByteBuf DummyData(int size)
     {
         ByteBuf buffer = Unpooled.Buffer(size);
-        buffer.WriterIndex = size;
+        buffer.WriterIndex(size);
         return buffer;
     }
 

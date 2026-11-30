@@ -33,7 +33,12 @@ public class ByteBufNativeCopyLeaseTest
         public int Calls, Initial, Maximum, Writes;
         public byte[] Input;
         public ByteBuf Last;
-        public override bool IsDirectBufferPooled => false;
+
+        public override bool IsDirectBufferPooled()
+        {
+            return false;
+        }
+
         protected override ByteBuf NewHeapBuffer(int initialCapacity, int maxCapacity)
         {
             throw new InvalidOperationException("Native copy must use DirectBuffer.");
@@ -75,7 +80,11 @@ public class ByteBufNativeCopyLeaseTest
         : UnpooledDirectByteBuf(allocator, 16, 64, allocator.SourceNative)
     {
         public bool ReadOnly;
-        public override bool IsReadOnly => ReadOnly;
+
+        public override bool IsReadOnly()
+        {
+            return ReadOnly;
+        }
     }
 
     private static readonly byte[] Bytes = [128, 129, 130, 131, 132, 133, 134, 135,
@@ -103,7 +112,7 @@ public class ByteBufNativeCopyLeaseTest
         };
         if (!ReferenceEquals(root, view))
         {
-            view.SetIndex(1, view.Capacity - 1).MarkReaderIndex().MarkWriterIndex();
+            view.SetIndex(1, view.Capacity() - 1).MarkReaderIndex().MarkWriterIndex();
         }
 
         return (root, view, form == 5 ? 3 : form is 4 or 6 ? 2 : 0);
@@ -112,17 +121,17 @@ public class ByteBufNativeCopyLeaseTest
     private static void AssertIndices(ByteBuf root, ByteBuf view)
     {
         int reader = ReferenceEquals(root, view) ? 3 : 1;
-        int writer = ReferenceEquals(root, view) ? 11 : Math.Min(view.Capacity, 16) - 1;
-        Assert.Equal(reader, view.ReaderIndex);
-        Assert.Equal(writer, view.WriterIndex);
-        Assert.Equal(3, root.ReaderIndex);
-        Assert.Equal(11, root.WriterIndex);
-        view.SetIndex(0, view.Capacity).ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(reader, view.ReaderIndex);
-        Assert.Equal(writer, view.WriterIndex);
-        root.SetIndex(0, root.Capacity).ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(3, root.ReaderIndex);
-        Assert.Equal(11, root.WriterIndex);
+        int writer = ReferenceEquals(root, view) ? 11 : Math.Min(view.Capacity(), 16) - 1;
+        Assert.Equal(reader, view.ReaderIndex());
+        Assert.Equal(writer, view.WriterIndex());
+        Assert.Equal(3, root.ReaderIndex());
+        Assert.Equal(11, root.WriterIndex());
+        view.SetIndex(0, view.Capacity()).ResetReaderIndex().ResetWriterIndex();
+        Assert.Equal(reader, view.ReaderIndex());
+        Assert.Equal(writer, view.WriterIndex());
+        root.SetIndex(0, root.Capacity()).ResetReaderIndex().ResetWriterIndex();
+        Assert.Equal(3, root.ReaderIndex());
+        Assert.Equal(11, root.WriterIndex());
     }
 
     public static IEnumerable<object[]> PortableCases()
@@ -147,8 +156,8 @@ public class ByteBufNativeCopyLeaseTest
     {
         var allocator = new ProbeAllocator { FailAllocation = failure == 1, FailWrite = failure == 2 };
         var (root, view, offset) = Create(allocator, form);
-        int index = range switch { 0 => -1, 1 => view.Capacity, 4 => view.Capacity - 1, _ => 3 };
-        int length = range switch { 0 or 1 => 0, 2 => 4, 3 => view.Capacity - 3, _ => 2 };
+        int index = range switch { 0 => -1, 1 => view.Capacity(), 4 => view.Capacity() - 1, _ => 3 };
+        int length = range switch { 0 or 1 => 0, 2 => 4, 3 => view.Capacity() - 3, _ => 2 };
         bool invalid = range is 0 or 4;
 
         try
@@ -166,12 +175,12 @@ public class ByteBufNativeCopyLeaseTest
                 ByteBuf result = view.Copy(index, length);
                 Assert.Same(allocator.Last, result);
                 Assert.Same(allocator, result.Alloc());
-                Assert.True(result.IsDirect);
-                Assert.False(result.IsReadOnly);
-                Assert.Equal(length, result.Capacity);
-                Assert.Equal(64, result.MaxCapacity);
-                Assert.Equal(0, result.ReaderIndex);
-                Assert.Equal(length, result.WriterIndex);
+                Assert.True(result.IsDirect());
+                Assert.False(result.IsReadOnly());
+                Assert.Equal(length, result.Capacity());
+                Assert.Equal(64, result.MaxCapacity());
+                Assert.Equal(0, result.ReaderIndex());
+                Assert.Equal(length, result.WriterIndex());
                 Assert.Equal(Bytes.AsSpan(offset + index, length).ToArray(), result.AsReadOnlySpan(0, length).ToArray());
 
                 if (length > 0)
@@ -199,16 +208,16 @@ public class ByteBufNativeCopyLeaseTest
             // Java leaves that result owned by the allocator/caller's failure path.
             if (!invalid && failure == 2)
             {
-                Assert.Equal(0, allocator.Last.RefCnt);
+                Assert.Equal(0, allocator.Last.RefCnt());
             }
 
             Assert.Equal(16, allocator.SourceNative.ReservedBytes);
-            Assert.Equal(1, root.RefCnt);
+            Assert.Equal(1, root.RefCnt());
             AssertIndices(root, view);
         }
         finally
         {
-            if (allocator.Last is { RefCnt: > 0 })
+            if (allocator.Last?.RefCnt() > 0)
             {
                 allocator.Last.Release();
             }
@@ -241,11 +250,11 @@ public class ByteBufNativeCopyLeaseTest
         byte[] expected = Bytes.AsSpan(offset + 3, 4).ToArray();
         allocator.Callback = () =>
         {
-            Assert.Equal(1, root.RefCnt);
+            Assert.Equal(1, root.RefCnt());
 
             if (action is 0 or 2)
             {
-                root.Capacity = 32;
+                root.Capacity(32);
                 root.SetByte(offset + 3, 99);
                 Assert.Equal(48, allocator.SourceNative.ReservedBytes);
                 if (action == 2)
@@ -256,7 +265,7 @@ public class ByteBufNativeCopyLeaseTest
             else
             {
                 Assert.True(root.Release());
-                Assert.Equal(0, root.RefCnt);
+                Assert.Equal(0, root.RefCnt());
                 Assert.Equal(16, allocator.SourceNative.ReservedBytes);
             }
         };
@@ -272,8 +281,8 @@ public class ByteBufNativeCopyLeaseTest
                 ByteBuf result = view.Copy(3, 4);
                 Assert.Same(allocator.Last, result);
                 Assert.Equal(expected, result.AsReadOnlySpan(0, 4).ToArray());
-                Assert.Equal(0, result.ReaderIndex);
-                Assert.Equal(4, result.WriterIndex);
+                Assert.Equal(0, result.ReaderIndex());
+                Assert.Equal(4, result.WriterIndex());
             }
 
             Assert.Equal(action is 0 or 2 ? 32 : 0, allocator.SourceNative.ReservedBytes);
@@ -287,7 +296,7 @@ public class ByteBufNativeCopyLeaseTest
 
             if (action == 3)
             {
-                Assert.Equal(0, allocator.Last.RefCnt);
+                Assert.Equal(0, allocator.Last.RefCnt());
             }
 
             if (action is 0 or 2)
@@ -298,12 +307,12 @@ public class ByteBufNativeCopyLeaseTest
         }
         finally
         {
-            if (allocator.Last is { RefCnt: > 0 })
+            if (allocator.Last?.RefCnt() > 0)
             {
                 allocator.Last.Release();
             }
 
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
                 root.Release();
             }

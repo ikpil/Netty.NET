@@ -53,7 +53,7 @@ public class DatagramUnicastInetSourceTest : DatagramUnicastSourceTest
 
     protected override bool IsConnected(IChannel channel)
     {
-        return ((IDatagramChannel) channel).IsConnected;
+        return ((IDatagramChannel) channel).IsConnected();
     }
 
     protected override Task<IChannel> SetupClientChannel(Bootstrap cb, byte[] bytes, CountDownLatch latch,
@@ -70,7 +70,7 @@ public class DatagramUnicastInetSourceTest : DatagramUnicastSourceTest
     {
         sb.Handler(new ActionChannelInitializer<IChannel>(ch =>
         {
-            ch.Pipeline.AddLast(new ServerHandler(bytes, sender, latch, errorRef, echo));
+            ch.Pipeline().AddLast(new ServerHandler(bytes, sender, latch, errorRef, echo));
         }));
 
         return sb.BindAsync(NewSocketAddress());
@@ -109,23 +109,23 @@ public class DatagramUnicastInetSourceTest : DatagramUnicastSourceTest
         {
             try
             {
-                ByteBuf buf = msg.Content;
-                Assert.Equal(bytes.Length, buf.ReadableBytes);
+                ByteBuf buf = msg.Content();
+                Assert.Equal(bytes.Length, buf.ReadableBytes());
 
                 for (int i = 0; i < bytes.Length; i++)
                 {
-                    Assert.Equal(bytes[i], buf.GetByte(buf.ReaderIndex + i));
+                    Assert.Equal(bytes[i], buf.GetByte(buf.ReaderIndex() + i));
                 }
 
-                IPEndPoint localAddress = (IPEndPoint) ctx.Channel.LocalAddress;
+                IPEndPoint localAddress = (IPEndPoint) ctx.Channel().LocalAddress();
                 if (IsAnyLocalAddress(localAddress.Address))
                 {
-                    Assert.Equal(localAddress.Port, msg.Recipient.Port);
+                    Assert.Equal(localAddress.Port, msg.Recipient().Port);
                 }
                 else
                 {
                     // Test that the channel's localAddress is equal to the message's recipient
-                    Assert.Equal(localAddress, msg.Recipient);
+                    Assert.Equal(localAddress, msg.Recipient());
                 }
             }
             finally
@@ -149,35 +149,35 @@ public class DatagramUnicastInetSourceTest : DatagramUnicastSourceTest
             {
                 if (sender == null)
                 {
-                    Assert.NotNull(msg.Sender);
+                    Assert.NotNull(msg.Sender());
                 }
                 else
                 {
                     IPEndPoint senderAddress = (IPEndPoint) sender;
                     if (IsAnyLocalAddress(senderAddress.Address))
                     {
-                        Assert.Equal(senderAddress.Port, msg.Sender.Port);
+                        Assert.Equal(senderAddress.Port, msg.Sender().Port);
                     }
                     else
                     {
-                        Assert.Equal(sender, msg.Sender);
+                        Assert.Equal(sender, msg.Sender());
                     }
                 }
 
-                ByteBuf buf = msg.Content;
-                Assert.Equal(bytes.Length, buf.ReadableBytes);
+                ByteBuf buf = msg.Content();
+                Assert.Equal(bytes.Length, buf.ReadableBytes());
 
                 for (int i = 0; i < bytes.Length; i++)
                 {
-                    Assert.Equal(bytes[i], buf.GetByte(buf.ReaderIndex + i));
+                    Assert.Equal(bytes[i], buf.GetByte(buf.ReaderIndex() + i));
                 }
 
                 // Test that the channel's localAddress is equal to the message's recipient
-                Assert.Equal(ctx.Channel.LocalAddress, msg.Recipient);
+                Assert.Equal(ctx.Channel().LocalAddress(), msg.Recipient());
 
                 if (echo)
                 {
-                    _ = ctx.WriteAndFlushAsync(new DatagramPacket(buf.RetainedDuplicate(), msg.Sender));
+                    _ = ctx.WriteAndFlushAsync(new DatagramPacket(buf.RetainedDuplicate(), msg.Sender()));
                 }
             }
             finally

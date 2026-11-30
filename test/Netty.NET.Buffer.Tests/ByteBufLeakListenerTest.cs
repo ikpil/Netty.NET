@@ -126,9 +126,9 @@ public class ByteBufLeakListenerTest : IDisposable
         }
         finally
         {
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
-                root.Release(root.RefCnt);
+                root.Release(root.RefCnt());
             }
 
             (allocator as IDisposable)?.Dispose();

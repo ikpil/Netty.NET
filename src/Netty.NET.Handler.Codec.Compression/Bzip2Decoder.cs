@@ -111,7 +111,7 @@ public class Bzip2Decoder : ByteToMessageDecoder
             switch (currentState)
             {
             case State.INIT:
-                if (@in.ReadableBytes < 4)
+                if (@in.ReadableBytes() < 4)
                 {
                     return;
                 }
@@ -379,7 +379,7 @@ public class Bzip2Decoder : ByteToMessageDecoder
                 goto case State.DECODE_HUFFMAN_DATA;
             case State.DECODE_HUFFMAN_DATA:
                 blockDecompressor = this.blockDecompressor;
-                int oldReaderIndex = @in.ReaderIndex;
+                int oldReaderIndex = @in.ReaderIndex();
                 bool decoded = blockDecompressor.DecodeHuffmanData(this.huffmanStageDecoder);
                 if (!decoded)
                 {
@@ -389,7 +389,7 @@ public class Bzip2Decoder : ByteToMessageDecoder
                 // It used to avoid "Bzip2Decoder.decode() did not read anything but decoded a message" exception.
                 // Because previous operation may read only a few bits from Bzip2BitReader.bitBuffer and
                 // don't read incoming ByteBuf.
-                if (@in.ReaderIndex == oldReaderIndex && @in.IsReadable())
+                if (@in.ReaderIndex() == oldReaderIndex && @in.IsReadable())
                 {
                     reader.Refill();
                 }
@@ -427,7 +427,7 @@ public class Bzip2Decoder : ByteToMessageDecoder
                 return;
             case State.EOF:
             case State.CORRUPTED:
-                @in.SkipBytes(@in.ReadableBytes);
+                @in.SkipBytes(@in.ReadableBytes());
                 return;
             default:
                 throw new InvalidOperationException();

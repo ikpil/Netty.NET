@@ -88,10 +88,10 @@ public class CompressorHttp2ConnectionEncoderTest
 
         IHttp2Stream stream = connection.Stream(STREAM_ID);
         Assert.False(promise.Task.IsCompleted);
-        Assert.True(encoder.compressor.IsOpen);
+        Assert.True(encoder.compressor.IsOpen());
 
         promise.SetException(cause);
-        Assert.True(encoder.compressor.IsOpen);
+        Assert.True(encoder.compressor.IsOpen());
 
         stream.Close();
         AssertClosed(encoder.compressor);
@@ -113,7 +113,7 @@ public class CompressorHttp2ConnectionEncoderTest
 
         Assert.True(promise.Task.IsCompleted);
         Assert.False(promise.Task.IsCompletedSuccessfully);
-        Assert.True(encoder.compressor.IsOpen);
+        Assert.True(encoder.compressor.IsOpen());
 
         stream.Close();
         AssertClosed(encoder.compressor);
@@ -148,7 +148,7 @@ public class CompressorHttp2ConnectionEncoderTest
         Http2ConnectionHandler handler = new Http2ConnectionHandlerBuilder().FrameListener(new Http2FrameAdapter())
                 .Codec(decoder, encoder).Build();
         EmbeddedChannel channel = new EmbeddedChannel(handler);
-        IChannelHandlerContext ctx = channel.Pipeline.Context(handler);
+        IChannelHandlerContext ctx = channel.Pipeline().Context(handler);
 
         IHttp2Headers headers = new DefaultHttp2Headers();
         headers.Set(CONTENT_ENCODING, GZIP);
@@ -217,7 +217,7 @@ public class CompressorHttp2ConnectionEncoderTest
     private static IChannelHandlerContext MockContext()
     {
         Mock<IChannelHandlerContext> ctx = new Mock<IChannelHandlerContext>();
-        ctx.Setup(c => c.Executor).Returns(ImmediateEventExecutor.INSTANCE);
+        ctx.Setup(c => c.Executor()).Returns(ImmediateEventExecutor.INSTANCE);
         return ctx.Object;
     }
 
@@ -231,7 +231,7 @@ public class CompressorHttp2ConnectionEncoderTest
 
     private static void AssertClosed(TestEmbeddedChannel compressor)
     {
-        Assert.False(compressor.IsOpen);
+        Assert.False(compressor.IsOpen());
         Assert.Equal(1, compressor.cleanupCalls);
     }
 

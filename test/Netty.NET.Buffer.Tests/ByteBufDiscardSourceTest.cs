@@ -42,20 +42,20 @@ public class ByteBufDiscardSourceTest
                     .AddComponent(new UnpooledHeapByteBuf(length / 2).SetIndex(0, length / 2), true)
                     .AddComponent(new UnpooledDirectByteBuf(length - length / 2, int.MaxValue, Native)
                         .SetIndex(0, length - length / 2), true),
-                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas[0], length, int.MaxValue),
-                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas[0], length, int.MaxValue)
+                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas()[0], length, int.MaxValue),
+                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas()[0], length, int.MaxValue)
             };
             Root.Clear();
         }
 
         public void Dispose()
         {
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Root.Release();
             }
 
-            Assert.Equal(0, Root.RefCnt);
+            Assert.Equal(0, Root.RefCnt());
             _pool?.Dispose();
             Assert.Equal(0, Native.ReservedBytes);
         }
@@ -108,26 +108,26 @@ public class ByteBufDiscardSourceTest
         if (scenario == DiscardCase.AllReadable)
         {
             // Test case for https://github.com/netty/netty/issues/325
-            buffer.WriterIndex = buffer.Capacity;
-            buffer.ReaderIndex = buffer.WriterIndex;
+            buffer.WriterIndex(buffer.Capacity());
+            buffer.ReaderIndex(buffer.WriterIndex());
             Assert.Same(buffer, buffer.DiscardReadBytes());
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(0, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(0, buffer.WriterIndex());
             return;
         }
 
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
         if (scenario == DiscardCase.SmallPrefix)
         {
-            for (int i = 0; i < buffer.Capacity; i += 4)
+            for (int i = 0; i < buffer.Capacity(); i += 4)
             {
                 buffer.WriteInt(i);
             }
         }
         else
         {
-            for (int i = 0; i < buffer.Capacity; ++i)
+            for (int i = 0; i < buffer.Capacity(); ++i)
             {
                 buffer.WriteByte(unchecked((byte)i));
             }
@@ -138,27 +138,27 @@ public class ByteBufDiscardSourceTest
         if (scenario == DiscardCase.SmallPrefix)
         {
             // Make sure there's no effect if called when readerIndex is 0.
-            buffer.ReaderIndex = capacity / 4;
+            buffer.ReaderIndex(capacity / 4);
             buffer.MarkReaderIndex();
-            buffer.WriterIndex = capacity / 3;
+            buffer.WriterIndex(capacity / 3);
             buffer.MarkWriterIndex();
-            buffer.ReaderIndex = 0;
-            buffer.WriterIndex = capacity / 2;
+            buffer.ReaderIndex(0);
+            buffer.WriterIndex(capacity / 2);
             Assert.Same(buffer, buffer.DiscardReadBytes());
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(capacity / 2, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(capacity / 2, buffer.WriterIndex());
             Assert.Equal(copy[..(capacity / 2)], ByteBufUtil.GetBytes(buffer, 0, capacity / 2));
             buffer.ResetReaderIndex();
-            Assert.Equal(capacity / 4, buffer.ReaderIndex);
+            Assert.Equal(capacity / 4, buffer.ReaderIndex());
             buffer.ResetWriterIndex();
-            Assert.Equal(capacity / 3, buffer.WriterIndex);
+            Assert.Equal(capacity / 3, buffer.WriterIndex());
 
             // Make sure bytes after writerIndex is not copied.
-            buffer.ReaderIndex = 1;
-            buffer.WriterIndex = capacity / 2;
+            buffer.ReaderIndex(1);
+            buffer.WriterIndex(capacity / 2);
             buffer.DiscardReadBytes();
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(capacity / 2 - 1, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(capacity / 2 - 1, buffer.WriterIndex());
             Assert.Equal(copy[1..(capacity / 2)], ByteBufUtil.GetBytes(buffer, 0, capacity / 2 - 1));
             byte[] writable = ByteBufUtil.GetBytes(buffer, capacity / 2 - 1, capacity / 2);
 
@@ -176,17 +176,17 @@ public class ByteBufDiscardSourceTest
 
             // Marks also should be relocated.
             buffer.ResetReaderIndex();
-            Assert.Equal(capacity / 4 - 1, buffer.ReaderIndex);
+            Assert.Equal(capacity / 4 - 1, buffer.ReaderIndex());
             buffer.ResetWriterIndex();
-            Assert.Equal(capacity / 3 - 1, buffer.WriterIndex);
+            Assert.Equal(capacity / 3 - 1, buffer.WriterIndex());
         }
         else
         {
             // Discard the first (CAPACITY / 2 - 1) bytes.
             buffer.SetIndex(capacity / 2 - 1, capacity - 1);
             buffer.DiscardReadBytes();
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(capacity / 2, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(capacity / 2, buffer.WriterIndex());
 
             for (int i = 0; i < capacity / 2; ++i)
             {
@@ -195,7 +195,7 @@ public class ByteBufDiscardSourceTest
             }
         }
 
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
     }
 
     public static IEnumerable<object[]> MarkCases()
@@ -250,16 +250,16 @@ public class ByteBufDiscardSourceTest
 
         byte[] unread = bytes[reader..writer];
         Assert.Same(buffer, some ? buffer.DiscardSomeReadBytes() : buffer.DiscardReadBytes());
-        Assert.Equal(reader - removed, buffer.ReaderIndex);
-        Assert.Equal(writer - removed, buffer.WriterIndex);
-        Assert.Equal(provider == 2 ? 16 - removed : 16, buffer.Capacity);
-        Assert.Equal(expected, ByteBufUtil.GetBytes(buffer, 0, buffer.Capacity));
-        Assert.Equal(unread, ByteBufUtil.GetBytes(buffer, buffer.ReaderIndex, buffer.ReadableBytes));
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(reader - removed, buffer.ReaderIndex());
+        Assert.Equal(writer - removed, buffer.WriterIndex());
+        Assert.Equal(provider == 2 ? 16 - removed : 16, buffer.Capacity());
+        Assert.Equal(expected, ByteBufUtil.GetBytes(buffer, 0, buffer.Capacity()));
+        Assert.Equal(unread, ByteBufUtil.GetBytes(buffer, buffer.ReaderIndex(), buffer.ReadableBytes()));
+        Assert.Equal(1, buffer.RefCnt());
         buffer.ResetReaderIndex();
-        Assert.Equal(Math.Max(0, markedReader - removed), buffer.ReaderIndex);
+        Assert.Equal(Math.Max(0, markedReader - removed), buffer.ReaderIndex());
         buffer.ResetWriterIndex();
-        Assert.Equal(Math.Max(0, markedWriter - removed), buffer.WriterIndex);
+        Assert.Equal(Math.Max(0, markedWriter - removed), buffer.WriterIndex());
     }
 
     private sealed class Failure : Exception;
@@ -326,15 +326,15 @@ public class ByteBufDiscardSourceTest
             }
 
             Assert.Equal(1, calls.Count);
-            Assert.Equal(fail ? 4 : 0, buffer.ReaderIndex);
-            Assert.Equal(fail ? 8 : 4, buffer.WriterIndex);
+            Assert.Equal(fail ? 4 : 0, buffer.ReaderIndex());
+            Assert.Equal(fail ? 8 : 4, buffer.WriterIndex());
             Assert.Equal(fail ? bytes : new byte[] { 83, 101, 127, 139, 83, 101, 127, 139 },
                 ByteBufUtil.GetBytes(buffer, 0, 8));
             buffer.ResetReaderIndex();
-            Assert.Equal(fail ? 5 : 1, buffer.ReaderIndex);
+            Assert.Equal(fail ? 5 : 1, buffer.ReaderIndex());
             buffer.ResetWriterIndex();
-            Assert.Equal(fail ? 7 : 3, buffer.WriterIndex);
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(fail ? 7 : 3, buffer.WriterIndex());
+            Assert.Equal(1, buffer.RefCnt());
         }
         finally
         {

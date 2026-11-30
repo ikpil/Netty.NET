@@ -122,7 +122,7 @@ internal sealed class PoolChunkList : IPoolChunkListMetric
             {
                 Debug.Assert(ReferenceEquals(cur, chunk));
 
-                if (cur.FreeBytes <= _freeMinThreshold)
+                if (cur.FreeBytes() <= _freeMinThreshold)
                 {
                     Remove(cur);
                     _nextList.Add(cur);
@@ -140,7 +140,7 @@ internal sealed class PoolChunkList : IPoolChunkListMetric
         Debug.Assert(Monitor.IsEntered(_arena.SyncRoot));
         PoolArena.FreeHandle(chunk, handle);
 
-        if (chunk.FreeBytes > _freeMaxThreshold)
+        if (chunk.FreeBytes() > _freeMaxThreshold)
         {
             Remove(chunk);
 
@@ -153,8 +153,8 @@ internal sealed class PoolChunkList : IPoolChunkListMetric
 
     private bool Move(PoolChunk chunk)
     {
-        Debug.Assert(chunk.Usage < _maxUsage);
-        if (chunk.FreeBytes > _freeMaxThreshold)
+        Debug.Assert(chunk.Usage() < _maxUsage);
+        if (chunk.FreeBytes() > _freeMaxThreshold)
         {
             // Move the PoolChunk down the PoolChunkList linked-list.
             return Move0(chunk);
@@ -175,7 +175,7 @@ internal sealed class PoolChunkList : IPoolChunkListMetric
         {
             // There is no previous PoolChunkList so return false which result in having the PoolChunk destroyed and
             // all memory associated with the PoolChunk will be released.
-            Debug.Assert(chunk.Usage == 0);
+            Debug.Assert(chunk.Usage() == 0);
             return false;
         }
 
@@ -186,7 +186,7 @@ internal sealed class PoolChunkList : IPoolChunkListMetric
     {
         Debug.Assert(Monitor.IsEntered(_arena.SyncRoot));
 
-        if (chunk.FreeBytes <= _freeMinThreshold)
+        if (chunk.FreeBytes() <= _freeMinThreshold)
         {
             _nextList.Add(chunk);
             return;
@@ -237,8 +237,16 @@ internal sealed class PoolChunkList : IPoolChunkListMetric
         cur.Prev = cur.Next = null;
     }
 
-    public int MinUsage => MinUsage0(_minUsage);
-    public int MaxUsage => Math.Min(_maxUsage, 100);
+    public int MinUsage()
+    {
+        return MinUsage0(_minUsage);
+    }
+
+    public int MaxUsage()
+    {
+        return Math.Min(_maxUsage, 100);
+    }
+
     private static int MinUsage0(int value)
     {
         return Math.Max(1, value);

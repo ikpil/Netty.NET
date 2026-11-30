@@ -48,24 +48,24 @@ public class SocketShutdownOutputByPeerSourceTest : AbstractServerSocketTest
         {
             sc = await sb.ChildHandler(h).ChildOption(ChannelOption.ALLOW_HALF_CLOSURE, true).BindAsync();
 
-            await ConnectAsync(s, sc.LocalAddress);
+            await ConnectAsync(s, sc.LocalAddress());
             Write(s, 1);
 
             Assert.Equal(1, (int) await h.queue.Reader.ReadAsync(cancellation));
 
-            Assert.True(h.ch.IsOpen);
-            Assert.True(h.ch.IsActive);
-            Assert.False(h.ch.IsInputShutdown);
-            Assert.False(h.ch.IsOutputShutdown);
+            Assert.True(h.ch.IsOpen());
+            Assert.True(h.ch.IsActive());
+            Assert.False(h.ch.IsInputShutdown());
+            Assert.False(h.ch.IsOutputShutdown());
 
             ShutdownOutput(s);
 
             await h.halfClosure.Task.WaitAsync(cancellation);
 
-            Assert.True(h.ch.IsOpen);
-            Assert.True(h.ch.IsActive);
-            Assert.True(h.ch.IsInputShutdown);
-            Assert.False(h.ch.IsOutputShutdown);
+            Assert.True(h.ch.IsOpen());
+            Assert.True(h.ch.IsActive());
+            Assert.True(h.ch.IsInputShutdown());
+            Assert.False(h.ch.IsOutputShutdown());
 
             while (h.closure.Task.IsCompleted && Volatile.Read(ref h.halfClosureCount) != 1)
             {
@@ -100,24 +100,24 @@ public class SocketShutdownOutputByPeerSourceTest : AbstractServerSocketTest
         {
             sc = await sb.ChildHandler(h).BindAsync();
 
-            await ConnectAsync(s, sc.LocalAddress);
+            await ConnectAsync(s, sc.LocalAddress());
             Write(s, 1);
 
             Assert.Equal(1, (int) await h.queue.Reader.ReadAsync(cancellation));
 
-            Assert.True(h.ch.IsOpen);
-            Assert.True(h.ch.IsActive);
-            Assert.False(h.ch.IsInputShutdown);
-            Assert.False(h.ch.IsOutputShutdown);
+            Assert.True(h.ch.IsOpen());
+            Assert.True(h.ch.IsActive());
+            Assert.False(h.ch.IsInputShutdown());
+            Assert.False(h.ch.IsOutputShutdown());
 
             ShutdownOutput(s);
 
             await h.closure.Task.WaitAsync(cancellation);
 
-            Assert.False(h.ch.IsOpen);
-            Assert.False(h.ch.IsActive);
-            Assert.True(h.ch.IsInputShutdown);
-            Assert.True(h.ch.IsOutputShutdown);
+            Assert.False(h.ch.IsOpen());
+            Assert.False(h.ch.IsActive());
+            Assert.True(h.ch.IsInputShutdown());
+            Assert.True(h.ch.IsOutputShutdown());
 
             while (h.halfClosure.Task.IsCompleted && Volatile.Read(ref h.halfClosureCount) != 0)
             {
@@ -227,7 +227,7 @@ public class SocketShutdownOutputByPeerSourceTest : AbstractServerSocketTest
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            ch = (IDuplexChannel) ctx.Channel;
+            ch = (IDuplexChannel) ctx.Channel();
         }
 
         public override void ChannelInactive(IChannelHandlerContext ctx)

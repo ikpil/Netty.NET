@@ -176,13 +176,13 @@ public class CloseWebSocketFrame : WebSocketFrame
      */
     public int StatusCode()
     {
-        ByteBuf binaryData = Content;
-        if (binaryData == null || binaryData.ReadableBytes < 2)
+        ByteBuf binaryData = Content();
+        if (binaryData == null || binaryData.ReadableBytes() < 2)
         {
             return -1;
         }
 
-        return binaryData.GetUnsignedShort(binaryData.ReaderIndex);
+        return binaryData.GetUnsignedShort(binaryData.ReaderIndex());
     }
 
     /**
@@ -191,13 +191,13 @@ public class CloseWebSocketFrame : WebSocketFrame
      */
     public string ReasonText()
     {
-        ByteBuf binaryData = Content;
-        if (binaryData == null || binaryData.ReadableBytes <= 2)
+        ByteBuf binaryData = Content();
+        if (binaryData == null || binaryData.ReadableBytes() <= 2)
         {
             return "";
         }
 
-        return binaryData.ToString(binaryData.ReaderIndex + 2, binaryData.ReadableBytes - 2, Encoding.UTF8);
+        return binaryData.ToString(binaryData.ReaderIndex() + 2, binaryData.ReadableBytes() - 2, Encoding.UTF8);
     }
 
     public override CloseWebSocketFrame Copy()

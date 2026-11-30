@@ -40,7 +40,7 @@ public class ReadOnlyUnsafeDirectByteBufferBufTest : ReadOnlyDirectByteBufferBuf
 
         try
         {
-            nint address = ManagedMemoryTest.Address(buf.AsReadOnlyMemory(0, buf.Capacity));
+            nint address = ManagedMemoryTest.Address(buf.AsReadOnlyMemory(0, buf.Capacity()));
             Assert.NotEqual(0, address);
             Assert.Equal(ManagedMemoryTest.Address(memory), address);
         }

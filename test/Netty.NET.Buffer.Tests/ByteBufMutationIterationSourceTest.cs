@@ -42,20 +42,20 @@ public class ByteBufMutationIterationSourceTest
                     .AddComponent(new UnpooledHeapByteBuf(length / 2).SetIndex(0, length / 2), true)
                     .AddComponent(new UnpooledDirectByteBuf(length - length / 2, int.MaxValue, Native)
                         .SetIndex(0, length - length / 2), true),
-                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas[0], length, int.MaxValue),
-                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas[0], length, int.MaxValue)
+                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas()[0], length, int.MaxValue),
+                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas()[0], length, int.MaxValue)
             };
             Root.Clear();
         }
 
         public void Dispose()
         {
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Root.Release();
             }
 
-            Assert.Equal(0, Root.RefCnt);
+            Assert.Equal(0, Root.RefCnt());
             _pool?.Dispose();
             Assert.Equal(0, Native.ReservedBytes);
         }
@@ -107,7 +107,7 @@ public class ByteBufMutationIterationSourceTest
                 Assert.Throws<IllegalReferenceCountException>(() => buffer.WriteZero(1));
             }
 
-            Assert.Equal(0, buffer.WriterIndex);
+            Assert.Equal(0, buffer.WriterIndex());
             return;
         }
 
@@ -130,9 +130,9 @@ public class ByteBufMutationIterationSourceTest
 
         var random = new Random(12345);
 
-        for (int i = 0; i < buffer.Capacity;)
+        for (int i = 0; i < buffer.Capacity();)
         {
-            int length = Math.Min(buffer.Capacity - i, random.Next(32));
+            int length = Math.Min(buffer.Capacity() - i, random.Next(32));
 
             if (scenario == ZeroCase.Set)
             {
@@ -146,10 +146,10 @@ public class ByteBufMutationIterationSourceTest
             i += length;
         }
 
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(capacity, buffer.WriterIndex);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(capacity, buffer.WriterIndex());
         Assert.Equal(new byte[capacity], ByteBufUtil.GetBytes(buffer, 0, capacity));
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
     }
 
     // Supplemental state/ownership checks; named original bodies execute on the actual seven roots.
@@ -197,8 +197,8 @@ public class ByteBufMutationIterationSourceTest
                 };
             });
             Assert.Equal(0, calls);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(0, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(0, buffer.WriterIndex());
             return;
         }
 
@@ -217,8 +217,8 @@ public class ByteBufMutationIterationSourceTest
             Assert.Equal(-1, scenario == IterationCase.FourBytesDescending ? buffer.ForEachByteDesc(processor) : buffer.ForEachByte(processor));
             Assert.Equal(expected, bytes);
             Assert.Equal(scenario == IterationCase.FourBytesDescending ? -1 : bytes.Length, index);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(4, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(4, buffer.WriterIndex());
         }
         else
         {
@@ -232,7 +232,7 @@ public class ByteBufMutationIterationSourceTest
                 buffer.SetIndex(capacity / 4, capacity * 3 / 4);
             }
 
-            int reader = buffer.ReaderIndex, writer = buffer.WriterIndex;
+            int reader = buffer.ReaderIndex(), writer = buffer.WriterIndex();
             int index = scenario switch { IterationCase.ReadableForward => capacity / 4, IterationCase.AbortAtMiddle => capacity / 3, _ => capacity * 3 / 4 - 1 };
             int lastIndex = 0, calls = 0;
             // ByteProcessor becomes a synchronous Func<byte, bool>; captured locals replace AtomicInteger.
@@ -259,11 +259,11 @@ public class ByteBufMutationIterationSourceTest
             Assert.Equal(scenario == IterationCase.AbortAtMiddle ? capacity / 2 : -1, result);
             Assert.Equal(scenario switch { IterationCase.ReadableForward => capacity * 3 / 4 - 1, IterationCase.AbortAtMiddle => capacity / 2, _ => capacity / 4 }, lastIndex);
             Assert.Equal(scenario == IterationCase.AbortAtMiddle ? capacity / 2 - capacity / 3 + 1 : capacity / 2, calls);
-            Assert.Equal(reader, buffer.ReaderIndex);
-            Assert.Equal(writer, buffer.WriterIndex);
+            Assert.Equal(reader, buffer.ReaderIndex());
+            Assert.Equal(writer, buffer.WriterIndex());
         }
 
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
     }
 
     private static readonly Action<ByteBuf>[] ReleasedWrites =
@@ -308,8 +308,8 @@ public class ByteBufMutationIterationSourceTest
         using var s = new Storage(provider, 8);
         ReleaseBuffer(s.Root);
         Assert.Throws<IllegalReferenceCountException>(() => ReleasedWrites[(int)operation](s.Root));
-        Assert.Equal(0, s.Root.RefCnt);
-        Assert.Equal(0, s.Root.ReaderIndex);
-        Assert.Equal(0, s.Root.WriterIndex);
+        Assert.Equal(0, s.Root.RefCnt());
+        Assert.Equal(0, s.Root.ReaderIndex());
+        Assert.Equal(0, s.Root.WriterIndex());
     }
 }

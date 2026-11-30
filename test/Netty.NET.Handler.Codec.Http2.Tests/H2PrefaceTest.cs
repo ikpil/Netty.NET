@@ -61,11 +61,11 @@ public class H2PrefaceTest
         Bootstrap clientBootstrap = new Bootstrap()
                 .Group(eventLoopGroup)
                 .Channel<NioSocketChannel>()
-                .RemoteAddress(backend.LocalAddress)
+                .RemoteAddress(backend.LocalAddress())
                 .Handler(new ClientInitializer(streamRequestResponseListener));
         IChannel channel = await clientBootstrap.RegisterAsync(TestContext.Current.CancellationToken);
-        Task cf = channel.ConnectAsync(clientBootstrap.Config.RemoteAddress, null, TestContext.Current.CancellationToken);
-        TaskScheduler listenerScheduler = new EventExecutorTaskScheduler(() => channel.EventLoop);
+        Task cf = channel.ConnectAsync(clientBootstrap.Config().RemoteAddress(), null, TestContext.Current.CancellationToken);
+        TaskScheduler listenerScheduler = new EventExecutorTaskScheduler(() => channel.EventLoop());
 
         try
         {
@@ -88,7 +88,7 @@ public class H2PrefaceTest
                             listenerScheduler);
                     break;
                 case OpenMode.SubmitInListener:
-                    _ = cf.ContinueWith(f => channel.EventLoop.SubmitAsync(() =>
+                    _ = cf.ContinueWith(f => channel.EventLoop().SubmitAsync(() =>
                     {
                         _ = streamChannelBootstrap.OpenAsync().ContinueWith(
                                 streamRequestResponseListener.OperationComplete, CancellationToken.None,
@@ -122,9 +122,9 @@ public class H2PrefaceTest
 
         protected override void InitChannel(ISocketChannel ch)
         {
-            ch.Pipeline.AddLast(Http2FrameCodecBuilder.ForServer().Build());
-            ch.Pipeline.AddLast(new Http2MultiplexHandler(new ServerStreamInitializer()));
-            ch.Pipeline.AddLast(new ExceptionForwarder(streamRequestResponseListener));
+            ch.Pipeline().AddLast(Http2FrameCodecBuilder.ForServer().Build());
+            ch.Pipeline().AddLast(new Http2MultiplexHandler(new ServerStreamInitializer()));
+            ch.Pipeline().AddLast(new ExceptionForwarder(streamRequestResponseListener));
         }
     }
 
@@ -132,7 +132,7 @@ public class H2PrefaceTest
     {
         protected override void InitChannel(IHttp2StreamChannel ch)
         {
-            ch.Pipeline.AddLast(new H2ServerHandler());
+            ch.Pipeline().AddLast(new H2ServerHandler());
         }
     }
 
@@ -147,11 +147,11 @@ public class H2PrefaceTest
 
         protected override void InitChannel(ISocketChannel ch)
         {
-            ch.Pipeline.AddLast(Http2FrameCodecBuilder.ForClient()
+            ch.Pipeline().AddLast(Http2FrameCodecBuilder.ForClient()
                     .InitialSettings(Http2Settings.DefaultSettings())
                     .Build());
-            ch.Pipeline.AddLast(new Http2MultiplexHandler(new ChannelInboundHandlerAdapter()));
-            ch.Pipeline.AddLast(new ExceptionForwarder(streamRequestResponseListener));
+            ch.Pipeline().AddLast(new Http2MultiplexHandler(new ChannelInboundHandlerAdapter()));
+            ch.Pipeline().AddLast(new ExceptionForwarder(streamRequestResponseListener));
         }
     }
 
@@ -193,7 +193,7 @@ public class H2PrefaceTest
         public void OperationComplete(Task<IHttp2StreamChannel> future)
         {
             IHttp2StreamChannel streamChannel = future.IsCompletedSuccessfully ? future.Result : null;
-            streamChannel.Pipeline.AddLast(new ResponseHandler(this));
+            streamChannel.Pipeline().AddLast(new ResponseHandler(this));
             IHttp2Headers headers = new DefaultHttp2Headers()
                     .Method(Http2TestUtil.Of("GET"))
                     .Path(Http2TestUtil.Of("/test"))
@@ -206,7 +206,7 @@ public class H2PrefaceTest
                     responseHeaders.TrySetException(Http2CodecUtil.Cause(f));
                 }
             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                    new EventExecutorTaskScheduler(() => streamChannel.EventLoop));
+                    new EventExecutorTaskScheduler(() => streamChannel.EventLoop()));
         }
     }
 

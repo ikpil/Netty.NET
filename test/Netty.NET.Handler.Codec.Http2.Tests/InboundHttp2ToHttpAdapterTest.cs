@@ -100,9 +100,9 @@ public class InboundHttp2ToHttpAdapterTest : IAsyncLifetime
             this.serverConnectedChannel = null;
         }
 
-        Task serverGroup = sb.Config.Group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
-        Task serverChildGroup = sb.Config.ChildGroup.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
-        Task clientGroup = cb.Config.Group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        Task serverGroup = sb.Config().Group().ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        Task serverChildGroup = sb.Config().ChildGroup().ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        Task clientGroup = cb.Config().Group().ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
         await serverGroup;
         await serverChildGroup;
         await clientGroup;
@@ -735,7 +735,7 @@ public class InboundHttp2ToHttpAdapterTest : IAsyncLifetime
 
         serverChannel = await sb.BindAsync(new LocalAddress(GetType()));
 
-        clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
+        clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
         Assert.True(prefaceWrittenLatch.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
         Assert.True(serverChannelLatch.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
         Assert.True(clientHandlersAddedLatch.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
@@ -755,7 +755,7 @@ public class InboundHttp2ToHttpAdapterTest : IAsyncLifetime
         protected override void InitChannel(IChannel ch)
         {
             test.serverConnectedChannel = ch;
-            IChannelPipeline p = ch.Pipeline;
+            IChannelPipeline p = ch.Pipeline();
             IHttp2Connection connection = new DefaultHttp2Connection(true);
 
             test.serverHandler = new Http2ConnectionHandlerBuilder().FrameListener(
@@ -791,7 +791,7 @@ public class InboundHttp2ToHttpAdapterTest : IAsyncLifetime
 
         protected override void InitChannel(IChannel ch)
         {
-            IChannelPipeline p = ch.Pipeline;
+            IChannelPipeline p = ch.Pipeline();
             IHttp2Connection connection = new DefaultHttp2Connection(false);
 
             test.clientHandler = new Http2ConnectionHandlerBuilder().FrameListener(
@@ -850,7 +850,7 @@ public class InboundHttp2ToHttpAdapterTest : IAsyncLifetime
             if (evt == Http2ConnectionPrefaceAndSettingsFrameWrittenEvent.INSTANCE)
             {
                 CountDown(prefaceWrittenLatch);
-                ctx.Pipeline.Remove(this);
+                ctx.Pipeline().Remove(this);
             }
         }
     }
@@ -918,7 +918,7 @@ public class InboundHttp2ToHttpAdapterTest : IAsyncLifetime
 
     private IChannelHandlerContext CtxClient()
     {
-        return clientChannel.Pipeline.FirstContext;
+        return clientChannel.Pipeline().FirstContext();
     }
 
     private TaskCompletionSource NewPromiseClient()
@@ -928,7 +928,7 @@ public class InboundHttp2ToHttpAdapterTest : IAsyncLifetime
 
     private IChannelHandlerContext CtxServer()
     {
-        return serverConnectedChannel.Pipeline.FirstContext;
+        return serverConnectedChannel.Pipeline().FirstContext();
     }
 
     private TaskCompletionSource NewPromiseServer()

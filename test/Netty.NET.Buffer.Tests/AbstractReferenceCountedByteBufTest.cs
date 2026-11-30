@@ -30,9 +30,9 @@ public class AbstractReferenceCountedByteBufTest
     {
         var buffer = new CountingBuffer();
         buffer.SetCount(int.MaxValue);
-        Assert.Equal(int.MaxValue, buffer.RefCnt);
+        Assert.Equal(int.MaxValue, buffer.RefCnt());
         Assert.Throws<IllegalReferenceCountException>(() => buffer.Retain());
-        Assert.Equal(int.MaxValue, buffer.RefCnt);
+        Assert.Equal(int.MaxValue, buffer.RefCnt());
         Assert.True(buffer.Release(int.MaxValue));
     }
 
@@ -40,9 +40,9 @@ public class AbstractReferenceCountedByteBufTest
     public void TestRetainOverflow2()
     {
         var buffer = new CountingBuffer();
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
         Assert.Throws<IllegalReferenceCountException>(() => buffer.Retain(int.MaxValue));
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
         Assert.True(buffer.Release());
     }
 
@@ -51,7 +51,7 @@ public class AbstractReferenceCountedByteBufTest
     {
         var buffer = new CountingBuffer();
         buffer.SetCount(0);
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
         Assert.Throws<IllegalReferenceCountException>(() => buffer.Release(int.MaxValue));
         buffer.SetCount(1);
         Assert.True(buffer.Release());
@@ -71,7 +71,7 @@ public class AbstractReferenceCountedByteBufTest
     {
         var buffer = new CountingBuffer();
         Assert.True(buffer.Release());
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
         Assert.Throws<IllegalReferenceCountException>(() => buffer.Retain());
         // The failed retain does not deallocate a second time.
         Assert.Equal(1, buffer.Deallocations);
@@ -82,7 +82,7 @@ public class AbstractReferenceCountedByteBufTest
     {
         var buffer = new CountingBuffer();
         Assert.True(buffer.Release());
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
         Assert.Throws<IllegalReferenceCountException>(() => buffer.Retain(2));
         // The failed retain does not deallocate a second time.
         Assert.Equal(1, buffer.Deallocations);
@@ -97,7 +97,7 @@ public class AbstractReferenceCountedByteBufTest
         var buffer = new CountingBuffer();
         Assert.Throws<ArgumentException>(() => buffer.Retain(change));
         Assert.Throws<ArgumentException>(() => buffer.Release(change));
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(1, buffer.RefCnt());
         Assert.True(buffer.Release());
     }
 
@@ -108,7 +108,7 @@ public class AbstractReferenceCountedByteBufTest
         buffer.Retain(49);
         bool[] releases = await Task.WhenAll(Enumerable.Range(0, 50).Select(_ => Task.Run(() => buffer.Release())));
         Assert.Single(releases, final => final);
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
         Assert.Equal(1, buffer.Deallocations);
         Assert.Throws<IllegalReferenceCountException>(() => buffer.GetByte(0));
     }

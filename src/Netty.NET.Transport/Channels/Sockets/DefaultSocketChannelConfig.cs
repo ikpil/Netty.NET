@@ -174,7 +174,7 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         if (ReferenceEquals(option, ChannelOption.TCP_MD5SIG) && IsLinuxTcp)
         {
             var keys = LazyInitializer.EnsureInitialized(ref _tcpMd5Keys,
-                () => new LinuxTcpMd5Keys(JavaSocket, Channel.Parent is IServerChannel));
+                () => new LinuxTcpMd5Keys(JavaSocket, Channel.Parent() is IServerChannel));
             keys.Replace((IReadOnlyDictionary<IPAddress, byte[]>)value);
             return true;
         }

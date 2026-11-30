@@ -203,7 +203,7 @@ public abstract class AbstractIntegrationTest
                 decompressed.AddComponent(msg, true);
             }
 
-            @in.ReaderIndex = 0;
+            @in.ReaderIndex(0);
             Assert.Equal(@in, decompressed);
         }
         finally
@@ -270,8 +270,8 @@ public abstract class AbstractIntegrationTest
 
         HugeDecompressIncomingHandler endHandler = new HugeDecompressIncomingHandler(memoryLimit, digest);
         EmbeddedChannel decompressChannel = CreateDecoder();
-        decompressChannel.Pipeline.AddLast(endHandler);
-        decompressChannel.Config.SetAllocator(allocator);
+        decompressChannel.Pipeline().AddLast(endHandler);
+        decompressChannel.Config().SetAllocator(allocator);
         decompressChannel.WriteInbound(compressed);
         decompressChannel.FinishAndReleaseAll();
         Assert.Equal((long) chunkSize * numberOfChunks, endHandler.total);
@@ -293,18 +293,18 @@ public abstract class AbstractIntegrationTest
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             ByteBuf buf = (ByteBuf) msg;
-            total += buf.ReadableBytes;
+            total += buf.ReadableBytes();
 
             try
             {
-                foreach (ReadOnlyMemory<byte> segment in buf.AsReadOnlySequence(buf.ReaderIndex, buf.ReadableBytes))
+                foreach (ReadOnlyMemory<byte> segment in buf.AsReadOnlySequence(buf.ReaderIndex(), buf.ReadableBytes()))
                 {
                     digest.AppendData(segment.Span);
                 }
 
                 PooledByteBufAllocator allocator = (PooledByteBufAllocator) ctx.Alloc();
-                Assert.True(allocator.Metric.UsedHeapMemory < memoryLimit);
-                Assert.True(allocator.Metric.UsedDirectMemory < memoryLimit);
+                Assert.True(allocator.Metric().UsedHeapMemory() < memoryLimit);
+                Assert.True(allocator.Metric().UsedDirectMemory() < memoryLimit);
             }
             finally
             {

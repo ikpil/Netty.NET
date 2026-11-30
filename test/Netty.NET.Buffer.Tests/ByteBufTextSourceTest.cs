@@ -47,20 +47,20 @@ public class ByteBufTextSourceTest
                     .AddComponent(new UnpooledHeapByteBuf(length / 2).SetIndex(0, length / 2), true)
                     .AddComponent(new UnpooledDirectByteBuf(length - length / 2, int.MaxValue, Native)
                         .SetIndex(0, length - length / 2), true),
-                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas[0], length, maximum),
-                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas[0], length, maximum)
+                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas()[0], length, maximum),
+                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas()[0], length, maximum)
             };
             Root.Clear();
         }
 
         public void Dispose()
         {
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Root.Release();
             }
 
-            Assert.Equal(0, Root.RefCnt);
+            Assert.Equal(0, Root.RefCnt());
             _pool?.Dispose();
             Assert.Equal(0, Native.ReservedBytes);
         }
@@ -113,9 +113,9 @@ public class ByteBufTextSourceTest
         buffer.WriteBytes(copied);
         Assert.Equal("Hello, World!", buffer.ToString(Encoding.Latin1));
         // ToString(Encoding) reads without consuming.
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(13, buffer.WriterIndex);
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(13, buffer.WriterIndex());
+        Assert.Equal(1, buffer.RefCnt());
     }
 
     [Theory]
@@ -218,15 +218,15 @@ public class ByteBufTextSourceTest
     {
         using var s = new Storage(provider, 1);
         ByteBuf buf = s.Root;
-        int writerIndex = buf.Capacity - 1;
-        buf.WriterIndex = writerIndex;
+        int writerIndex = buf.Capacity() - 1;
+        buf.WriterIndex(writerIndex);
         int written = buf.WriteCharSequence("AB", charset);
-        Assert.Equal(writerIndex, buf.WriterIndex - written);
+        Assert.Equal(writerIndex, buf.WriterIndex() - written);
         bool utf16 = ReferenceEquals(charset, UTF_16);
         Assert.Equal(utf16 ? 4 : 2, written);
         Assert.Equal(utf16 ? new byte[] { 0, 65, 0, 66 } : new byte[] { 65, 66 },
             ByteBufUtil.GetBytes(buf, writerIndex, written));
-        Assert.Equal(1, buf.RefCnt);
+        Assert.Equal(1, buf.RefCnt());
     }
 
     [Theory]
@@ -263,11 +263,11 @@ public class ByteBufTextSourceTest
         ByteBuf buf = s.Root;
         buf.SetByte(0, 90);
         Assert.Throws<ArgumentOutOfRangeException>(() => buf.SetCharSequence(0, "AB", charset));
-        Assert.Equal(1, buf.Capacity);
+        Assert.Equal(1, buf.Capacity());
         Assert.Equal(90, buf.GetByte(0));
-        Assert.Equal(0, buf.ReaderIndex);
-        Assert.Equal(0, buf.WriterIndex);
-        Assert.Equal(1, buf.RefCnt);
+        Assert.Equal(0, buf.ReaderIndex());
+        Assert.Equal(0, buf.WriterIndex());
+        Assert.Equal(1, buf.RefCnt());
     }
 
     [Theory]
@@ -312,9 +312,9 @@ public class ByteBufTextSourceTest
         int bytes = buf.SetCharSequence(1, sequence, charset);
         Assert.Equal(sequence, buf.GetCharSequence(1, bytes, charset).ToString());
         Assert.Equal(ExpectedLength(charset), bytes);
-        Assert.Equal(0, buf.ReaderIndex);
-        Assert.Equal(0, buf.WriterIndex);
-        Assert.Equal(1, buf.RefCnt);
+        Assert.Equal(0, buf.ReaderIndex());
+        Assert.Equal(0, buf.WriterIndex());
+        Assert.Equal(1, buf.RefCnt());
     }
 
     [Theory]
@@ -351,14 +351,14 @@ public class ByteBufTextSourceTest
         ByteBuf buf = s.Root;
         string sequence = Encoding.ASCII.Equals(charset)
                 ? ASCII_CHARS : EXTENDED_ASCII_CHARS;
-        buf.WriterIndex = 1;
+        buf.WriterIndex(1);
         int bytes = buf.WriteCharSequence(sequence, charset);
-        buf.ReaderIndex = 1;
+        buf.ReaderIndex(1);
         Assert.Equal(sequence, buf.ReadCharSequence(bytes, charset).ToString());
         Assert.Equal(ExpectedLength(charset), bytes);
-        Assert.Equal(1 + bytes, buf.ReaderIndex);
-        Assert.Equal(1 + bytes, buf.WriterIndex);
-        Assert.Equal(1, buf.RefCnt);
+        Assert.Equal(1 + bytes, buf.ReaderIndex());
+        Assert.Equal(1 + bytes, buf.WriterIndex());
+        Assert.Equal(1, buf.RefCnt());
     }
 
     [Theory]
@@ -395,14 +395,14 @@ public class ByteBufTextSourceTest
         ByteBuf buf = s.Root;
         string sequence = Encoding.ASCII.Equals(charset)
                 ? ASCII_CHARS : EXTENDED_ASCII_CHARS;
-        buf.WriterIndex = 1;
+        buf.WriterIndex(1);
         int bytes = buf.WriteCharSequence(sequence, charset);
-        buf.ReaderIndex = 1;
+        buf.ReaderIndex(1);
         Assert.Equal(sequence, buf.ReadString(bytes, charset));
         Assert.Equal(ExpectedLength(charset), bytes);
-        Assert.Equal(1 + bytes, buf.ReaderIndex);
-        Assert.Equal(1 + bytes, buf.WriterIndex);
-        Assert.Equal(1, buf.RefCnt);
+        Assert.Equal(1 + bytes, buf.ReaderIndex());
+        Assert.Equal(1 + bytes, buf.WriterIndex());
+        Assert.Equal(1, buf.RefCnt());
     }
 
     [Fact]
@@ -412,12 +412,12 @@ public class ByteBufTextSourceTest
         ByteBuf buffer = s.Root;
         const string sequence = "ÖÄÜ€";
         int maxBytes = ByteBufUtil.Utf8MaxBytes(sequence);
-        Assert.True(buffer.WritableBytes < maxBytes);
+        Assert.True(buffer.WritableBytes() < maxBytes);
         Assert.Throws<ArgumentOutOfRangeException>(() => buffer.SetCharSequence(0, sequence, Encoding.UTF8));
-        Assert.Equal(4, buffer.Capacity);
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(0, buffer.WriterIndex);
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(4, buffer.Capacity());
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(0, buffer.WriterIndex());
+        Assert.Equal(1, buffer.RefCnt());
     }
 
     [Fact]
@@ -427,13 +427,13 @@ public class ByteBufTextSourceTest
         ByteBuf buffer = s.Root;
         const string sequence = "ÖÄÜ€";
         int maxBytes = ByteBufUtil.Utf8MaxBytes(sequence);
-        Assert.True(buffer.WritableBytes < maxBytes);
-        int capacity = buffer.Capacity;
+        Assert.True(buffer.WritableBytes() < maxBytes);
+        int capacity = buffer.Capacity();
         // This should expand the buffer.
         Assert.Equal(9, buffer.WriteCharSequence(sequence, Encoding.UTF8));
-        Assert.NotEqual(capacity, buffer.Capacity);
-        Assert.Equal(9, buffer.WriterIndex);
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.NotEqual(capacity, buffer.Capacity());
+        Assert.Equal(9, buffer.WriterIndex());
+        Assert.Equal(1, buffer.RefCnt());
     }
 
     public static IEnumerable<object[]> EncodingCases()
@@ -474,15 +474,15 @@ public class ByteBufTextSourceTest
         expectedWire.CopyTo(expectedContent, 7);
         Assert.Equal(expectedContent, ByteBufUtil.GetBytes(buffer, 0, 16));
         Assert.Equal(expectedText, buffer.ToString(7, expectedWire.Length, encoding));
-        Assert.Equal(2, buffer.ReaderIndex);
-        Assert.Equal(4, buffer.WriterIndex);
+        Assert.Equal(2, buffer.ReaderIndex());
+        Assert.Equal(4, buffer.WriterIndex());
         buffer.SetIndex(7, 7 + expectedWire.Length);
         Assert.Equal(expectedText, buffer.ReadString(expectedWire.Length, encoding));
-        Assert.Equal(7 + expectedWire.Length, buffer.ReaderIndex);
+        Assert.Equal(7 + expectedWire.Length, buffer.ReaderIndex());
         buffer.ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(2, buffer.ReaderIndex);
-        Assert.Equal(4, buffer.WriterIndex);
-        Assert.Equal(16, buffer.Capacity);
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(2, buffer.ReaderIndex());
+        Assert.Equal(4, buffer.WriterIndex());
+        Assert.Equal(16, buffer.Capacity());
+        Assert.Equal(1, buffer.RefCnt());
     }
 }

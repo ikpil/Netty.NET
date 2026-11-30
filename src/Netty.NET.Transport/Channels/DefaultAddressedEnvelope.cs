@@ -29,6 +29,10 @@ namespace Netty.NET.Transport.Channels;
  */
 public class DefaultAddressedEnvelope<T, TAddress> : IAddressedEnvelope<T, TAddress> where TAddress : EndPoint
 {
+    private readonly T _content;
+    private readonly TAddress _sender;
+    private readonly TAddress _recipient;
+
     /**
      * Creates a new instance with the specified {@code message}, {@code recipient} address, and
      * {@code sender} address.
@@ -48,61 +52,78 @@ public class DefaultAddressedEnvelope<T, TAddress> : IAddressedEnvelope<T, TAddr
             throw new ArgumentNullException("recipient and sender");
         }
 
-        Content = message;
-        Recipient = recipient;
-        Sender = sender;
+        _content = message;
+        _recipient = recipient;
+        _sender = sender;
     }
-    public T Content { get; }
-    public TAddress Sender { get; }
-    public TAddress Recipient { get; }
-    public int RefCnt => Content is IReferenceCounted counted ? counted.RefCnt : 1;
+
+    public T Content()
+    {
+        return _content;
+    }
+
+    public TAddress Sender()
+    {
+        return _sender;
+    }
+
+    public TAddress Recipient()
+    {
+        return _recipient;
+    }
+
+    public int RefCnt()
+    {
+        return Content() is IReferenceCounted counted ? counted.RefCnt() : 1;
+    }
+
     public IReferenceCounted Retain()
     {
-        ReferenceCountUtil.Retain(Content);
+        ReferenceCountUtil.Retain(Content());
         return this;
     }
 
     public IReferenceCounted Retain(int increment)
     {
-        ReferenceCountUtil.Retain(Content, increment);
+        ReferenceCountUtil.Retain(Content(), increment);
         return this;
     }
 
     public bool Release()
     {
-        return ReferenceCountUtil.Release(Content);
+        return ReferenceCountUtil.Release(Content());
     }
 
     public bool Release(int decrement)
     {
-        return ReferenceCountUtil.Release(Content, decrement);
+        return ReferenceCountUtil.Release(Content(), decrement);
     }
 
     public IReferenceCounted Touch()
     {
-        ReferenceCountUtil.Touch(Content);
+        ReferenceCountUtil.Touch(Content());
         return this;
     }
 
     public IReferenceCounted Touch(object hint)
     {
-        ReferenceCountUtil.Touch(Content, hint);
+        ReferenceCountUtil.Touch(Content(), hint);
         return this;
     }
 
     public override string ToString()
     {
-        string recipient = Recipient?.ToString() ?? "null";
+        string recipient = Recipient()?.ToString() ?? "null";
 
-        if (Sender != null)
+        if (Sender() != null)
         {
             return StringUtil.SimpleClassName(this) +
-                    '(' + Sender + " => " + recipient + ", " + Content + ')';
+                    '(' + Sender() + " => " + recipient + ", " + Content() + ')';
         }
         else
         {
             return StringUtil.SimpleClassName(this) +
-                    "(=> " + recipient + ", " + Content + ')';
+                    "(=> " + recipient + ", " + Content() + ')';
         }
     }
 }

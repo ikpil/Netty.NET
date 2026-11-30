@@ -42,20 +42,20 @@ public class ByteBufScalarSourceTest
                     .AddComponent(new UnpooledHeapByteBuf(length / 2).SetIndex(0, length / 2), true)
                     .AddComponent(new UnpooledDirectByteBuf(length - length / 2, int.MaxValue, Native)
                         .SetIndex(0, length - length / 2), true),
-                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas[0], length, int.MaxValue),
-                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas[0], length, int.MaxValue)
+                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas()[0], length, int.MaxValue),
+                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas()[0], length, int.MaxValue)
             };
             Root.Clear();
         }
 
         public void Dispose()
         {
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Root.Release();
             }
 
-            Assert.Equal(0, Root.RefCnt);
+            Assert.Equal(0, Root.RefCnt());
             _pool?.Dispose();
             Assert.Equal(0, Native.ReservedBytes);
         }
@@ -143,7 +143,7 @@ public class ByteBufScalarSourceTest
         s.Root.Clear();
         Assert.True(s.Root.Release());
         Assert.Throws<IllegalReferenceCountException>(() => ReleasedOperations[operation](s.Root));
-        Assert.Equal(0, s.Root.RefCnt);
+        Assert.Equal(0, s.Root.RefCnt());
     }
 
     public static IEnumerable<object[]> BoundaryCases()
@@ -199,11 +199,11 @@ public class ByteBufScalarSourceTest
             4 => 4,
             _ => 8
         };
-        int index = negative ? -1 : s.Root.Capacity - width + 1;
+        int index = negative ? -1 : s.Root.Capacity() - width + 1;
         Assert.Throws<ArgumentOutOfRangeException>(() => GetBoundaryValue(s.Root, operation, index));
-        Assert.Equal(0, s.Root.ReaderIndex);
-        Assert.Equal(0, s.Root.WriterIndex);
-        Assert.Equal(1, s.Root.RefCnt);
+        Assert.Equal(0, s.Root.ReaderIndex());
+        Assert.Equal(0, s.Root.WriterIndex());
+        Assert.Equal(1, s.Root.RefCnt());
     }
 
     public static IEnumerable<object[]> Providers()
@@ -222,9 +222,9 @@ public class ByteBufScalarSourceTest
         s.Root.WriteByte(0);
         Assert.Equal(0, s.Root.ReadByte());
         Assert.Throws<ArgumentOutOfRangeException>(() => s.Root.ReadByte());
-        Assert.Equal(1, s.Root.ReaderIndex);
-        Assert.Equal(1, s.Root.WriterIndex);
-        Assert.Equal(1, s.Root.RefCnt);
+        Assert.Equal(1, s.Root.ReaderIndex());
+        Assert.Equal(1, s.Root.WriterIndex());
+        Assert.Equal(1, s.Root.RefCnt());
     }
 
     private static int Width(int operation)
@@ -320,21 +320,21 @@ public class ByteBufScalarSourceTest
                 long numeric = width == 8 ? unchecked((long)bits) : width is 1 or 3 ? (long)masked
                     : (masked & (1UL << (width * 8 - 1))) == 0 ? (long)masked : (long)masked - (1L << (width * 8));
                 Assert.Equal(numeric, Get(s.Root, operation));
-                Assert.Equal(2, s.Root.ReaderIndex);
-                Assert.Equal(6, s.Root.WriterIndex);
+                Assert.Equal(2, s.Root.ReaderIndex());
+                Assert.Equal(6, s.Root.WriterIndex());
                 s.Root.SetIndex(15, 15 + width);
                 Assert.Equal(numeric, Read(s.Root, operation));
-                Assert.Equal(15 + width, s.Root.ReaderIndex);
-                Assert.Equal(15 + width, s.Root.WriterIndex);
+                Assert.Equal(15 + width, s.Root.ReaderIndex());
+                Assert.Equal(15 + width, s.Root.WriterIndex());
                 s.Root.SetIndex(15, 15 + width - 1);
                 Assert.Throws<ArgumentOutOfRangeException>(() => Read(s.Root, operation));
-                Assert.Equal(15, s.Root.ReaderIndex);
-                Assert.Equal(15 + width - 1, s.Root.WriterIndex);
+                Assert.Equal(15, s.Root.ReaderIndex());
+                Assert.Equal(15 + width - 1, s.Root.WriterIndex());
                 s.Root.ResetReaderIndex().ResetWriterIndex();
-                Assert.Equal(2, s.Root.ReaderIndex);
-                Assert.Equal(6, s.Root.WriterIndex);
+                Assert.Equal(2, s.Root.ReaderIndex());
+                Assert.Equal(6, s.Root.WriterIndex());
                 Assert.Equal(expected, ByteBufUtil.GetBytes(s.Root, 0, 32));
-                Assert.Equal(1, s.Root.RefCnt);
+                Assert.Equal(1, s.Root.RefCnt());
             }
         }
     }
@@ -351,11 +351,11 @@ public class ByteBufScalarSourceTest
             Assert.Equal(value, s.Root.GetByte(0));
             Assert.Equal(value < 128 ? value : value - 256, unchecked((sbyte)s.Root.GetByte(0)));
             Assert.Equal(value, s.Root.ReadByte());
-            Assert.Equal(1, s.Root.ReaderIndex);
+            Assert.Equal(1, s.Root.ReaderIndex());
             s.Root.SetIndex(0, 1);
             Assert.Equal(value != 0, s.Root.ReadBoolean());
-            Assert.Equal(1, s.Root.ReaderIndex);
-            Assert.Equal(1, s.Root.WriterIndex);
+            Assert.Equal(1, s.Root.ReaderIndex());
+            Assert.Equal(1, s.Root.WriterIndex());
         }
     }
 }

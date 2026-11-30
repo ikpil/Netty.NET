@@ -65,7 +65,7 @@ public class SpdyHeaderBlockRawDecoder : SpdyHeaderBlockDecoder
 
     private static int ReadLengthField(ByteBuf buffer)
     {
-        int length = GetSignedInt(buffer, buffer.ReaderIndex);
+        int length = GetSignedInt(buffer, buffer.ReaderIndex());
         buffer.SkipBytes(LENGTH_FIELD_SIZE);
         return length;
     }
@@ -81,7 +81,7 @@ public class SpdyHeaderBlockRawDecoder : SpdyHeaderBlockDecoder
 
             if (headerBlock.IsReadable())
             {
-                cumulation = alloc.Buffer(headerBlock.ReadableBytes);
+                cumulation = alloc.Buffer(headerBlock.ReadableBytes());
                 cumulation.WriteBytes(headerBlock);
             }
         }
@@ -110,7 +110,7 @@ public class SpdyHeaderBlockRawDecoder : SpdyHeaderBlockDecoder
             switch(state)
             {
                 case State.READ_NUM_HEADERS:
-                    if (headerBlock.ReadableBytes < LENGTH_FIELD_SIZE)
+                    if (headerBlock.ReadableBytes() < LENGTH_FIELD_SIZE)
                     {
                         return;
                     }
@@ -134,7 +134,7 @@ public class SpdyHeaderBlockRawDecoder : SpdyHeaderBlockDecoder
                     break;
 
                 case State.READ_NAME_LENGTH:
-                    if (headerBlock.ReadableBytes < LENGTH_FIELD_SIZE)
+                    if (headerBlock.ReadableBytes() < LENGTH_FIELD_SIZE)
                     {
                         return;
                     }
@@ -162,7 +162,7 @@ public class SpdyHeaderBlockRawDecoder : SpdyHeaderBlockDecoder
                     break;
 
                 case State.READ_NAME:
-                    if (headerBlock.ReadableBytes < length)
+                    if (headerBlock.ReadableBytes() < length)
                     {
                         return;
                     }
@@ -185,7 +185,7 @@ public class SpdyHeaderBlockRawDecoder : SpdyHeaderBlockDecoder
                     break;
 
                 case State.SKIP_NAME:
-                    skipLength = Math.Min(headerBlock.ReadableBytes, length);
+                    skipLength = Math.Min(headerBlock.ReadableBytes(), length);
                     headerBlock.SkipBytes(skipLength);
                     length -= skipLength;
 
@@ -197,7 +197,7 @@ public class SpdyHeaderBlockRawDecoder : SpdyHeaderBlockDecoder
                     break;
 
                 case State.READ_VALUE_LENGTH:
-                    if (headerBlock.ReadableBytes < LENGTH_FIELD_SIZE)
+                    if (headerBlock.ReadableBytes() < LENGTH_FIELD_SIZE)
                     {
                         return;
                     }
@@ -246,7 +246,7 @@ public class SpdyHeaderBlockRawDecoder : SpdyHeaderBlockDecoder
                     break;
 
                 case State.READ_VALUE:
-                    if (headerBlock.ReadableBytes < length)
+                    if (headerBlock.ReadableBytes() < length)
                     {
                         return;
                     }
@@ -325,7 +325,7 @@ public class SpdyHeaderBlockRawDecoder : SpdyHeaderBlockDecoder
                     break;
 
                 case State.SKIP_VALUE:
-                    skipLength = Math.Min(headerBlock.ReadableBytes, length);
+                    skipLength = Math.Min(headerBlock.ReadableBytes(), length);
                     headerBlock.SkipBytes(skipLength);
                     length -= skipLength;
 
@@ -349,7 +349,7 @@ public class SpdyHeaderBlockRawDecoder : SpdyHeaderBlockDecoder
                     break;
 
                 case State.ERROR:
-                    headerBlock.SkipBytes(headerBlock.ReadableBytes);
+                    headerBlock.SkipBytes(headerBlock.ReadableBytes());
                     return;
 
                 default:

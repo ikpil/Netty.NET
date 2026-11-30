@@ -16,7 +16,7 @@ public class PipelineOptionalRemovalContractTest
         {
             var handler = new RemovalCounter();
             var channel = new EmbeddedChannel(handler);
-            string name = channel.Pipeline.Context(handler).Name;
+            string name = channel.Pipeline().Context(handler).Name();
             IChannelHandler first = null, second = null;
             Exception firstError = null, secondError = null;
             int ready = 0;
@@ -26,7 +26,7 @@ public class PipelineOptionalRemovalContractTest
 
                 try
                 {
-                    first = ((DefaultChannelPipeline)channel.Pipeline).RemoveIfExists(name);
+                    first = ((DefaultChannelPipeline)channel.Pipeline()).RemoveIfExists(name);
                 }
                 catch (Exception error)
                 {
@@ -38,7 +38,7 @@ public class PipelineOptionalRemovalContractTest
 
             try
             {
-                second = ((DefaultChannelPipeline)channel.Pipeline).RemoveIfExists(name);
+                second = ((DefaultChannelPipeline)channel.Pipeline()).RemoveIfExists(name);
             }
             catch (Exception error)
             {
@@ -54,7 +54,7 @@ public class PipelineOptionalRemovalContractTest
                 Assert.True(first == null ^ second == null);
                 Assert.Same(handler, first ?? second);
                 Assert.Equal(1, handler.Removals);
-                Assert.Null(channel.Pipeline.Context(handler));
+                Assert.Null(channel.Pipeline().Context(handler));
             }
             finally
             {

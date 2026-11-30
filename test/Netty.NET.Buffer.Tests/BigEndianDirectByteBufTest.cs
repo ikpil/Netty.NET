@@ -29,7 +29,7 @@ public class BigEndianDirectByteBufTest : AbstractContiguousByteBufTest
     {
         ByteBuf result = NewDirectBuffer(length, maxCapacity);
         // CLR default multibyte access is always big-endian; no mutable order facade exists.
-        Assert.Equal(0, result.WriterIndex);
+        Assert.Equal(0, result.WriterIndex());
         return result;
     }
 
@@ -48,7 +48,7 @@ public class BigEndianDirectByteBufTest : AbstractContiguousByteBufTest
     public void TestIsContiguous()
     {
         ByteBuf buf = NewBuffer(4);
-        Assert.True(buf.IsContiguous);
+        Assert.True(buf.IsContiguous());
         buf.Release();
     }
 

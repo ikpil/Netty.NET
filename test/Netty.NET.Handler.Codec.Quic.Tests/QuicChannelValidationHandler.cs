@@ -35,8 +35,8 @@ internal class QuicChannelValidationHandler : ChannelInboundHandlerAdapter
 
     public override void ChannelActive(IChannelHandlerContext ctx)
     {
-        localAddress = (QuicConnectionAddress) ctx.Channel.LocalAddress;
-        remoteAddress = (QuicConnectionAddress) ctx.Channel.RemoteAddress;
+        localAddress = (QuicConnectionAddress) ctx.Channel().LocalAddress();
+        remoteAddress = (QuicConnectionAddress) ctx.Channel().RemoteAddress();
         wasActive = true;
         ctx.FireChannelActive();
     }

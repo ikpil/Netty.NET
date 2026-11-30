@@ -89,33 +89,45 @@ public class UnpooledHeapByteBuf : AbstractReferenceCountedByteBuf
     {
         return _array.AsMemory(index, length);
     }
-    public override bool IsContiguous => true;
-    public override bool IsDirect => false;
-    public override int Capacity
-    {
-        get => _array.Length;
-        set
-        {
-            CheckNewCapacity(value);
-            if (value == _array.Length)
-            {
-                return;
-            }
 
-            byte[] replacement = new byte[value];
-            _array.AsSpan(0, Math.Min(value, _array.Length)).CopyTo(replacement);
-            // Publish only after successful allocation/copy; failure retains old data and indices.
-            int previousCapacity = _array.Length;
-            _array = replacement;
-            _metric?.AddHeap((long)value - previousCapacity);
-            TrimIndicesToCapacity(value);
-        }
+    public override bool IsContiguous()
+    {
+        return true;
     }
+
+    public override bool IsDirect()
+    {
+        return false;
+    }
+
+    public override int Capacity()
+    {
+        return _array.Length;
+    }
+
+    public override ByteBuf Capacity(int value)
+    {
+        CheckNewCapacity(value);
+        if (value == _array.Length)
+        {
+            return this;
+        }
+
+        byte[] replacement = new byte[value];
+        _array.AsSpan(0, Math.Min(value, _array.Length)).CopyTo(replacement);
+        // Publish only after successful allocation/copy; failure retains old data and indices.
+        int previousCapacity = _array.Length;
+        _array = replacement;
+        _metric?.AddHeap((long)value - previousCapacity);
+        TrimIndicesToCapacity(value);
+        return this;
+    }
+
     public override ByteBuf Copy(int index, int length)
     {
         CheckIndex(index, length);
 
-        ByteBuf result = Alloc().HeapBuffer(length, MaxCapacity);
+        ByteBuf result = Alloc().HeapBuffer(length, MaxCapacity());
 
         // CLR spans preserve the original array-write extension point without exposing the backing array.
         try

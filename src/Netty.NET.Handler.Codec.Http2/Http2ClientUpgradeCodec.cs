@@ -127,14 +127,14 @@ public class Http2ClientUpgradeCodec : HttpClientUpgradeHandler.IUpgradeCodec
         try
         {
             // Add the handler to the pipeline.
-            ctx.Pipeline.AddAfter(ctx.Name, handlerName, upgradeToHandler);
+            ctx.Pipeline().AddAfter(ctx.Name(), handlerName, upgradeToHandler);
 
             // Add the Http2 Multiplex handler as this handler handle events produced by the connectionHandler.
             // See https://github.com/netty/netty/issues/9495
             if (http2MultiplexHandler != null)
             {
-                string name = ctx.Pipeline.Context(connectionHandler).Name;
-                ctx.Pipeline.AddAfter(name, null, http2MultiplexHandler);
+                string name = ctx.Pipeline().Context(connectionHandler).Name();
+                ctx.Pipeline().AddAfter(name, null, http2MultiplexHandler);
             }
 
             // Reserve local stream 1 for the response.

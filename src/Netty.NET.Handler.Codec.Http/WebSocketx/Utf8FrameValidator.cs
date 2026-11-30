@@ -75,7 +75,7 @@ public class Utf8FrameValidator : ChannelInboundHandlerAdapter
                                 (utf8Validator != null && utf8Validator.IsChecking()))
                         {
                             // Check UTF-8 correctness for this payload
-                            CheckUTF8String(frame.Content);
+                            CheckUTF8String(frame.Content());
 
                             // This does a second check to make sure UTF-8
                             // correctness for entire text message
@@ -92,7 +92,7 @@ public class Utf8FrameValidator : ChannelInboundHandlerAdapter
                         // First text or binary frame for a fragmented set
                         if (frame is TextWebSocketFrame)
                         {
-                            CheckUTF8String(frame.Content);
+                            CheckUTF8String(frame.Content());
                         }
                     }
                     else
@@ -100,7 +100,7 @@ public class Utf8FrameValidator : ChannelInboundHandlerAdapter
                         // Subsequent frames - only check if init frame is text
                         if (utf8Validator != null && utf8Validator.IsChecking())
                         {
-                            CheckUTF8String(frame.Content);
+                            CheckUTF8String(frame.Content());
                         }
                     }
 
@@ -132,7 +132,7 @@ public class Utf8FrameValidator : ChannelInboundHandlerAdapter
     {
         frame.Release();
 
-        if (closeOnProtocolViolation && ctx.Channel.IsOpen)
+        if (closeOnProtocolViolation && ctx.Channel().IsOpen())
         {
             WebSocketCloseStatus closeStatus = ex.CloseStatus();
             string reasonText = ex.Message;
@@ -142,7 +142,7 @@ public class Utf8FrameValidator : ChannelInboundHandlerAdapter
             }
 
             CloseWebSocketFrame closeFrame = new CloseWebSocketFrame(closeStatus.Code(), reasonText);
-            _ = ctx.WriteAndFlushAsync(closeFrame).ContinueWith(_ => ctx.Channel.CloseAsync(), CancellationToken.None,
+            _ = ctx.WriteAndFlushAsync(closeFrame).ContinueWith(_ => ctx.Channel().CloseAsync(), CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }
 

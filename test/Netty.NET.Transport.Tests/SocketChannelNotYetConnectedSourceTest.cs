@@ -86,7 +86,7 @@ public class SocketChannelNotYetConnectedSourceTest : AbstractClientSocketTest
 
             TaskCompletionSource readLatch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             bootstrap.Handler(new ReadFortyTwo(readLatch));
-            await bootstrap.ConnectAsync(serverChannel.LocalAddress);
+            await bootstrap.ConnectAsync(serverChannel.LocalAddress());
 
             await readLatch.Task.WaitAsync(TestContext.Current.CancellationToken);
             await group.ShutdownGracefullyAsync();
@@ -104,7 +104,7 @@ public class SocketChannelNotYetConnectedSourceTest : AbstractClientSocketTest
 
         try
         {
-            client = await fixture.Client.Option(ChannelOption.AUTO_READ, autoRead).Handler(new ReadFortyTwo(read)).ConnectAsync(server.LocalAddress);
+            client = await fixture.Client.Option(ChannelOption.AUTO_READ, autoRead).Handler(new ReadFortyTwo(read)).ConnectAsync(server.LocalAddress());
             await read.Task.WaitAsync(TimeSpan.FromSeconds(5));
         }
         finally
@@ -133,15 +133,15 @@ public class SocketChannelNotYetConnectedSourceTest : AbstractClientSocketTest
     {
         public override void HandlerAdded(IChannelHandlerContext ctx)
         {
-            Assert.False(ctx.Channel.IsActive);
+            Assert.False(ctx.Channel().IsActive());
             ctx.Read();
         }
 
         protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
         {
-            Assert.True(@in.ReadableBytes <= sizeof(int));
+            Assert.True(@in.ReadableBytes() <= sizeof(int));
 
-            if (@in.ReadableBytes == sizeof(int))
+            if (@in.ReadableBytes() == sizeof(int))
             {
                 Assert.Equal(42, @in.ReadInt());
                 readLatch.TrySetResult();

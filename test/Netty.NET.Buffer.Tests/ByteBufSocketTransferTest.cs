@@ -73,17 +73,17 @@ public class ByteBufSocketTransferTest
         int sent = await Get(b, async, 7, pair.Local, 9, pair.Token);
         Assert.InRange(sent, 1, 9);
         Assert.Equal(ByteBufUtil.GetBytes(b, 7, sent), pair.Receive(sent));
-        Assert.Equal(2, b.ReaderIndex);
-        Assert.Equal(18, b.WriterIndex);
+        Assert.Equal(2, b.ReaderIndex());
+        Assert.Equal(18, b.WriterIndex());
         sent = await Read(b, async, pair.Local, 12, pair.Token);
         Assert.InRange(sent, 1, 12);
         Assert.Equal(ByteBufUtil.GetBytes(b, 2, sent), pair.Receive(sent));
-        Assert.Equal(2 + sent, b.ReaderIndex);
-        Assert.Equal(18, b.WriterIndex);
+        Assert.Equal(2 + sent, b.ReaderIndex());
+        Assert.Equal(18, b.WriterIndex());
         b.ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(2, b.ReaderIndex);
-        Assert.Equal(18, b.WriterIndex);
-        Assert.Equal(1, b.RefCnt);
+        Assert.Equal(2, b.ReaderIndex());
+        Assert.Equal(18, b.WriterIndex());
+        Assert.Equal(1, b.RefCnt());
         Assert.False(pair.Local.SafeHandle.IsClosed);
     }
 
@@ -101,15 +101,15 @@ public class ByteBufSocketTransferTest
             int count = await Set(b, async, 7 + total, pair.Local, 12 - total, pair.Token);
             Assert.InRange(count, 1, 3 - total);
             total += count;
-            Assert.Equal(2, b.ReaderIndex);
-            Assert.Equal(5, b.WriterIndex);
+            Assert.Equal(2, b.ReaderIndex());
+            Assert.Equal(5, b.WriterIndex());
         }
 
         Assert.Equal(new byte[] { 91, 92, 93 }, ByteBufUtil.GetBytes(b, 7, 3));
         Assert.Equal(0, b.GetByte(10));
         Assert.Equal(0, await Set(b, async, 7, pair.Local, 12, pair.Token));
         Assert.Equal(0, await Write(b, async, pair.Local, 12, pair.Token));
-        Assert.Equal(5, b.WriterIndex);
+        Assert.Equal(5, b.WriterIndex());
 
         using var second = new Pair();
         second.SendAndFinish([81, 82, 83]);
@@ -120,15 +120,15 @@ public class ByteBufSocketTransferTest
             int count = await Write(b, async, second.Local, 12, second.Token);
             Assert.InRange(count, 1, 3 - total);
             total += count;
-            Assert.Equal(5 + total, b.WriterIndex);
+            Assert.Equal(5 + total, b.WriterIndex());
         }
 
         Assert.Equal(new byte[] { 81, 82, 83 }, ByteBufUtil.GetBytes(b, 5, 3));
         Assert.Equal(0, await Write(b, async, second.Local, 12, second.Token));
         b.ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(2, b.ReaderIndex);
-        Assert.Equal(5, b.WriterIndex);
-        Assert.Equal(1, b.RefCnt);
+        Assert.Equal(2, b.ReaderIndex());
+        Assert.Equal(5, b.WriterIndex());
+        Assert.Equal(1, b.RefCnt());
     }
 
     [Theory]
@@ -142,8 +142,8 @@ public class ByteBufSocketTransferTest
         Assert.Equal(0, b.SetBytes(7, pair.Local, 12));
         Assert.Equal(0, b.WriteBytes(pair.Local, 12));
         Assert.Equal(new byte[24], ByteBufUtil.GetBytes(b, 0, 24));
-        Assert.Equal(2, b.ReaderIndex);
-        Assert.Equal(5, b.WriterIndex);
+        Assert.Equal(2, b.ReaderIndex());
+        Assert.Equal(5, b.WriterIndex());
     }
 
     [Theory]
@@ -164,10 +164,10 @@ public class ByteBufSocketTransferTest
 
             for (int i = 0; i < 64; i++)
             {
-                int before = b.ReaderIndex;
-                int count = b.ReadBytes(pair.Local, b.ReadableBytes);
+                int before = b.ReaderIndex();
+                int count = b.ReadBytes(pair.Local, b.ReadableBytes());
                 Assert.InRange(count, 0, length - before);
-                Assert.Equal(before + count, b.ReaderIndex);
+                Assert.Equal(before + count, b.ReaderIndex());
 
                 if (count == 0)
                 {
@@ -178,12 +178,12 @@ public class ByteBufSocketTransferTest
                 sent = true;
                 // Socket buffer sizes are advisory. Windows may accept the whole
                 // request; resubmit without draining the peer to reach WouldBlock.
-                b.ReaderIndex = 0;
+                b.ReaderIndex(0);
             }
 
             Assert.True(sent);
             Assert.True(blocked);
-            Assert.Equal(length, b.WriterIndex);
+            Assert.Equal(length, b.WriterIndex());
         }
         finally
         {
@@ -206,8 +206,8 @@ public class ByteBufSocketTransferTest
         Assert.Equal(0, await Set(b, async, 24, pair.Local, 0, pair.Token));
         await Assert.ThrowsAsync<ObjectDisposedException>(async () => await Get(b, async, 0, pair.Local, 1, pair.Token));
         await Assert.ThrowsAsync<ObjectDisposedException>(async () => await Write(b, async, pair.Local, 1, pair.Token));
-        Assert.Equal(2, b.ReaderIndex);
-        Assert.Equal(5, b.WriterIndex);
+        Assert.Equal(2, b.ReaderIndex());
+        Assert.Equal(5, b.WriterIndex());
         Assert.Equal(new byte[24], ByteBufUtil.GetBytes(b, 0, 24));
     }
 
@@ -221,11 +221,11 @@ public class ByteBufSocketTransferTest
         using var canceled = new CancellationTokenSource();
         canceled.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await b.WriteBytesAsync(pair.Local, 8, canceled.Token));
-        Assert.Equal(24, b.Capacity);
+        Assert.Equal(24, b.Capacity());
         pair.SendAndFinish([]);
         Assert.Equal(0, b.WriteBytes(pair.Local, 8));
-        Assert.True(b.Capacity >= 32);
-        Assert.Equal(24, b.WriterIndex);
+        Assert.True(b.Capacity() >= 32);
+        Assert.Equal(24, b.WriterIndex());
     }
 
     [Theory]
@@ -240,13 +240,13 @@ public class ByteBufSocketTransferTest
         Assert.False(pending.IsCompleted);
         canceled.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await pending);
-        Assert.Equal(2, b.ReaderIndex);
-        Assert.Equal(5, b.WriterIndex);
+        Assert.Equal(2, b.ReaderIndex());
+        Assert.Equal(5, b.WriterIndex());
         Assert.Equal(new byte[24], ByteBufUtil.GetBytes(b, 0, 24));
         pair.SendAndFinish([76]);
         Assert.Equal(1, await b.WriteBytesAsync(pair.Local, 12, pair.Token));
         Assert.Equal(76, b.GetByte(5));
-        Assert.Equal(6, b.WriterIndex);
+        Assert.Equal(6, b.WriterIndex());
     }
 
     [Theory]
@@ -276,7 +276,7 @@ public class ByteBufSocketTransferTest
         count = await Read(b, async, pair.Local, 3, pair.Token);
         Assert.Equal(new byte[count], pair.Receive(count));
         Assert.Equal(7, tracker.Records);
-        Assert.Equal(2 + count, origin.ReaderIndex);
+        Assert.Equal(2 + count, origin.ReaderIndex());
         using var input = new Pair();
         input.SendAndFinish([68]);
         Assert.Equal(1, await Set(b, async, 7, input.Local, 3, input.Token));
@@ -287,7 +287,7 @@ public class ByteBufSocketTransferTest
         Assert.Equal(1, await Write(b, async, relativeInput.Local, 3, relativeInput.Token));
         Assert.Equal(9, tracker.Records);
         Assert.Equal(69, origin.GetByte(5));
-        Assert.Equal(6, origin.WriterIndex);
+        Assert.Equal(6, origin.WriterIndex());
         Assert.True(b.Release());
         Assert.Equal(1, tracker.Closes);
     }
@@ -339,9 +339,9 @@ public class ByteBufSocketTransferTest
 
         public void Dispose()
         {
-            if (Buffer.RefCnt != 0)
+            if (Buffer.RefCnt() != 0)
             {
-                Buffer.Release(Buffer.RefCnt);
+                Buffer.Release(Buffer.RefCnt());
             }
 
             _allocator?.Dispose();

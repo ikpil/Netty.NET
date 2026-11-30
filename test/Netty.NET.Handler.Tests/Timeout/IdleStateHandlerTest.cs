@@ -396,10 +396,10 @@ public class IdleStateHandlerTest
 
         internal object Consume()
         {
-            ChannelOutboundBuffer buf = OutboundBuffer;
+            ChannelOutboundBuffer buf = OutboundBuffer();
             if (buf != null)
             {
-                object msg = buf.Current;
+                object msg = buf.Current();
                 if (msg != null)
                 {
                     ReferenceCountUtil.Retain(msg);
@@ -419,10 +419,10 @@ public class IdleStateHandlerTest
          */
         internal object ConsumePart(int byteCount)
         {
-            ChannelOutboundBuffer buf = OutboundBuffer;
+            ChannelOutboundBuffer buf = OutboundBuffer();
             if (buf != null)
             {
-                object msg = buf.Current;
+                object msg = buf.Current();
                 if (msg != null)
                 {
                     ReferenceCountUtil.Retain(msg);

@@ -70,8 +70,8 @@ public class BootstrapInitContractTest
             IChannel channel = await new Bootstrap().Group(group).Channel<LocalChannel>()
                 .Option(ChannelOption.SO_BROADCAST, true)
                 .Handler(new ChannelInboundHandlerAdapter()).RegisterAsync();
-            Assert.True(channel.IsRegistered);
-            Assert.True(channel.IsOpen);
+            Assert.True(channel.IsRegistered());
+            Assert.True(channel.IsOpen());
             await channel.CloseAsync();
         }
         finally
@@ -90,16 +90,16 @@ public class BootstrapInitContractTest
             var serverAddress = new LocalAddress(typeof(BootstrapInitContractTest));
             IChannel server = await new ServerBootstrap().Group(group).Channel<LocalServerChannel>()
                 .ChildHandler(new ChannelInboundHandlerAdapter()).BindAsync(serverAddress);
-            await server.EventLoop.SubmitAsync(() =>
+            await server.EventLoop().SubmitAsync(() =>
             {
             });
             Assert.Equal(new[] { "ServerBootstrap+ServerBootstrapAcceptor#0", "DefaultChannelPipeline$TailContext#0" },
-                server.Pipeline.Names());
+                server.Pipeline().Names());
             var clientAddress = new LocalAddress(typeof(BootstrapInitContractTest));
             IChannel client = await new Bootstrap().Group(group).Channel<LocalChannel>()
                 .LocalAddress(clientAddress).Handler(new ChannelInboundHandlerAdapter())
                 .ConnectAsync(serverAddress);
-            Assert.Equal(clientAddress, client.LocalAddress);
+            Assert.Equal(clientAddress, client.LocalAddress());
             await client.CloseAsync();
             await server.CloseAsync();
         }
@@ -118,9 +118,9 @@ public class BootstrapInitContractTest
         {
             var bootstrap = new Bootstrap().Group(group).Channel<LocalChannel>();
             // AbstractBootstrap.toString: simpleClassName(this) + '(' + config() + ')'.
-            Assert.Equal("Bootstrap(" + bootstrap.Config + ")", bootstrap.ToString());
+            Assert.Equal("Bootstrap(" + bootstrap.Config() + ")", bootstrap.ToString());
             var serverBootstrap = new ServerBootstrap().Group(group).Channel<LocalServerChannel>();
-            Assert.Equal("ServerBootstrap(" + serverBootstrap.Config + ")", serverBootstrap.ToString());
+            Assert.Equal("ServerBootstrap(" + serverBootstrap.Config() + ")", serverBootstrap.ToString());
         }
         finally
         {

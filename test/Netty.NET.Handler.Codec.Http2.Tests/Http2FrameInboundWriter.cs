@@ -135,67 +135,82 @@ internal sealed class Http2FrameInboundWriter
             this.channel = channel;
         }
 
-        public IChannel Channel => channel;
+        public IChannel Channel()
+        {
+            return channel;
+        }
 
-        public IEventExecutor Executor => channel.EventLoop;
+        public IEventExecutor Executor()
+        {
+            return channel.EventLoop();
+        }
 
-        public string Name => "WriteInbound";
+        public string Name()
+        {
+            return "WriteInbound";
+        }
 
-        public IChannelHandler Handler => this;
+        public IChannelHandler Handler()
+        {
+            return this;
+        }
 
-        public bool IsRemoved => false;
+        public bool IsRemoved()
+        {
+            return false;
+        }
 
         public IChannelInboundInvoker FireChannelRegistered()
         {
-            channel.Pipeline.FireChannelRegistered();
+            channel.Pipeline().FireChannelRegistered();
             return this;
         }
 
         public IChannelInboundInvoker FireChannelUnregistered()
         {
-            channel.Pipeline.FireChannelUnregistered();
+            channel.Pipeline().FireChannelUnregistered();
             return this;
         }
 
         public IChannelInboundInvoker FireChannelActive()
         {
-            channel.Pipeline.FireChannelActive();
+            channel.Pipeline().FireChannelActive();
             return this;
         }
 
         public IChannelInboundInvoker FireChannelInactive()
         {
-            channel.Pipeline.FireChannelInactive();
+            channel.Pipeline().FireChannelInactive();
             return this;
         }
 
         public IChannelInboundInvoker FireExceptionCaught(Exception cause)
         {
-            channel.Pipeline.FireExceptionCaught(cause);
+            channel.Pipeline().FireExceptionCaught(cause);
             return this;
         }
 
         public IChannelInboundInvoker FireUserEventTriggered(object evt)
         {
-            channel.Pipeline.FireUserEventTriggered(evt);
+            channel.Pipeline().FireUserEventTriggered(evt);
             return this;
         }
 
         public IChannelInboundInvoker FireChannelRead(object msg)
         {
-            channel.Pipeline.FireChannelRead(msg);
+            channel.Pipeline().FireChannelRead(msg);
             return this;
         }
 
         public IChannelInboundInvoker FireChannelReadComplete()
         {
-            channel.Pipeline.FireChannelReadComplete();
+            channel.Pipeline().FireChannelReadComplete();
             return this;
         }
 
         public IChannelInboundInvoker FireChannelWritabilityChanged()
         {
-            channel.Pipeline.FireChannelWritabilityChanged();
+            channel.Pipeline().FireChannelWritabilityChanged();
             return this;
         }
 
@@ -207,11 +222,14 @@ internal sealed class Http2FrameInboundWriter
 
         public IChannelOutboundInvoker Flush()
         {
-            channel.Pipeline.FireChannelReadComplete();
+            channel.Pipeline().FireChannelReadComplete();
             return this;
         }
 
-        public IChannelPipeline Pipeline => channel.Pipeline;
+        public IChannelPipeline Pipeline()
+        {
+            return channel.Pipeline();
+        }
 
         public IByteBufAllocator Alloc()
         {

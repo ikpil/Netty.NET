@@ -77,32 +77,32 @@ public class CompositeByteBufDiscardTest
 
         try
         {
-            Assert.Equal(1, composite.RefCnt);
-            Assert.Equal(5, buffer.RefCnt);
-            Assert.Equal(4, composite.NumComponents);
-            Assert.Equal(2, composite.Capacity);
-            Assert.Equal(0, composite.WriterIndex);
+            Assert.Equal(1, composite.RefCnt());
+            Assert.Equal(5, buffer.RefCnt());
+            Assert.Equal(4, composite.NumComponents());
+            Assert.Equal(2, composite.Capacity());
+            Assert.Equal(0, composite.WriterIndex());
             // releasing composite should release the 4 components
             Assert.True(composite.Release());
-            Assert.Equal(0, composite.RefCnt);
-            Assert.Equal(1, buffer.RefCnt);
-            Assert.Equal(1, s4.RefCnt);
-            Assert.Equal(2, buffer.ReaderIndex);
+            Assert.Equal(0, composite.RefCnt());
+            Assert.Equal(1, buffer.RefCnt());
+            Assert.Equal(1, s4.RefCnt());
+            Assert.Equal(2, buffer.ReaderIndex());
             // last remaining ref to buffer
             Assert.True(buffer.Release());
-            Assert.Equal(0, buffer.RefCnt);
-            Assert.All(new[] { s1, s2, s3, s4 }, view => Assert.Equal(0, view.RefCnt));
+            Assert.Equal(0, buffer.RefCnt());
+            Assert.All(new[] { s1, s2, s3, s4 }, view => Assert.Equal(0, view.RefCnt()));
         }
         finally
         {
-            if (composite.RefCnt > 0)
+            if (composite.RefCnt() > 0)
             {
                 composite.Release();
             }
 
-            if (buffer.RefCnt > 0)
+            if (buffer.RefCnt() > 0)
             {
-                buffer.Release(buffer.RefCnt);
+                buffer.Release(buffer.RefCnt());
             }
         }
     }
@@ -128,32 +128,32 @@ public class CompositeByteBufDiscardTest
 
         try
         {
-            Assert.Equal(1, composite.RefCnt);
-            Assert.Equal(pooled ? 2 : 5, buffer.RefCnt);
-            Assert.All(new[] { s1, s2, s3 }, view => Assert.Equal(pooled ? 2 : 5, view.RefCnt));
-            Assert.Equal(pooled ? 1 : 5, s4.RefCnt);
-            Assert.Equal(4, composite.NumComponents);
-            Assert.Equal(2, composite.Capacity);
+            Assert.Equal(1, composite.RefCnt());
+            Assert.Equal(pooled ? 2 : 5, buffer.RefCnt());
+            Assert.All(new[] { s1, s2, s3 }, view => Assert.Equal(pooled ? 2 : 5, view.RefCnt()));
+            Assert.Equal(pooled ? 1 : 5, s4.RefCnt());
+            Assert.Equal(4, composite.NumComponents());
+            Assert.Equal(2, composite.Capacity());
             // releasing composite should release the 4 components
             Assert.True(composite.Release());
-            Assert.Equal(0, composite.RefCnt);
-            Assert.Equal(1, buffer.RefCnt);
-            Assert.All(new[] { s1, s2, s3, s4 }, view => Assert.Equal(pooled ? 0 : 1, view.RefCnt));
+            Assert.Equal(0, composite.RefCnt());
+            Assert.Equal(1, buffer.RefCnt());
+            Assert.All(new[] { s1, s2, s3, s4 }, view => Assert.Equal(pooled ? 0 : 1, view.RefCnt()));
             // last remaining ref to buffer
             Assert.True(buffer.Release());
-            Assert.Equal(0, buffer.RefCnt);
-            Assert.All(new[] { s1, s2, s3, s4 }, view => Assert.Equal(0, view.RefCnt));
+            Assert.Equal(0, buffer.RefCnt());
+            Assert.All(new[] { s1, s2, s3, s4 }, view => Assert.Equal(0, view.RefCnt()));
         }
         finally
         {
-            if (composite.RefCnt > 0)
+            if (composite.RefCnt() > 0)
             {
                 composite.Release();
             }
 
-            if (buffer.RefCnt > 0)
+            if (buffer.RefCnt() > 0)
             {
-                buffer.Release(buffer.RefCnt);
+                buffer.Release(buffer.RefCnt());
             }
         }
     }
@@ -170,23 +170,23 @@ public class CompositeByteBufDiscardTest
 
         try
         {
-            Assert.Equal(4, composite.Capacity);
+            Assert.Equal(4, composite.Capacity());
             // reduce capacity down to two, will drop the second component
-            composite.Capacity = 2;
-            Assert.Equal(2, composite.Capacity);
-            Assert.Equal(1, composite.NumComponents);
-            Assert.Equal(1, b1.RefCnt);
-            Assert.Equal(0, b2.RefCnt);
+            composite.Capacity(2);
+            Assert.Equal(2, composite.Capacity());
+            Assert.Equal(1, composite.NumComponents());
+            Assert.Equal(1, b1.RefCnt());
+            Assert.Equal(0, b2.RefCnt());
             Assert.Equal(1, composite.GetShort(0));
             // releasing composite should release the components
             Assert.True(composite.Release());
-            Assert.Equal(0, composite.RefCnt);
-            Assert.Equal(0, b1.RefCnt);
-            Assert.Equal(0, b2.RefCnt);
+            Assert.Equal(0, composite.RefCnt());
+            Assert.Equal(0, b1.RefCnt());
+            Assert.Equal(0, b2.RefCnt());
         }
         finally
         {
-            if (composite.RefCnt > 0)
+            if (composite.RefCnt() > 0)
             {
                 composite.Release();
             }
@@ -204,42 +204,42 @@ public class CompositeByteBufDiscardTest
         // (so that we can be sure to cover this case)
         ByteBuf buffer = s.Allocator.Buffer().WriteShort(1).WriteShort(2);
         ByteBuf b1 = buffer.ReadRetainedSlice(2);
-        ByteBuf b2 = b1.RetainedSlice(b1.ReaderIndex, 2);
+        ByteBuf b2 = b1.RetainedSlice(b1.ReaderIndex(), 2);
         // composite takes ownership of b1 and b2
         CompositeByteBuf composite = new UnpooledByteBufAllocator(direct, s.Native).CompositeBuffer().AddComponents(b1, b2);
 
         try
         {
-            Assert.Equal(4, composite.Capacity);
-            Assert.Equal(pooled ? 2 : 3, buffer.RefCnt);
-            Assert.Equal(pooled ? 2 : 3, b1.RefCnt);
+            Assert.Equal(4, composite.Capacity());
+            Assert.Equal(pooled ? 2 : 3, buffer.RefCnt());
+            Assert.Equal(pooled ? 2 : 3, b1.RefCnt());
             // reduce capacity down to two, will drop the second component
-            composite.Capacity = 2;
-            Assert.Equal(2, composite.Capacity);
+            composite.Capacity(2);
+            Assert.Equal(2, composite.Capacity());
             Assert.Equal(1, b1.GetShort(0));
-            Assert.Equal(pooled ? 1 : 2, b1.RefCnt);
-            Assert.Equal(pooled ? 0 : 2, b2.RefCnt);
+            Assert.Equal(pooled ? 1 : 2, b1.RefCnt());
+            Assert.Equal(pooled ? 0 : 2, b2.RefCnt());
             // releasing composite should release the components
             Assert.True(composite.Release());
-            Assert.Equal(0, composite.RefCnt);
-            Assert.Equal(pooled ? 0 : 1, b1.RefCnt);
-            Assert.Equal(pooled ? 0 : 1, b2.RefCnt);
+            Assert.Equal(0, composite.RefCnt());
+            Assert.Equal(pooled ? 0 : 1, b1.RefCnt());
+            Assert.Equal(pooled ? 0 : 1, b2.RefCnt());
             // release last remaining ref to buffer
             Assert.True(buffer.Release());
-            Assert.Equal(0, buffer.RefCnt);
-            Assert.Equal(0, b1.RefCnt);
-            Assert.Equal(0, b2.RefCnt);
+            Assert.Equal(0, buffer.RefCnt());
+            Assert.Equal(0, b1.RefCnt());
+            Assert.Equal(0, b2.RefCnt());
         }
         finally
         {
-            if (composite.RefCnt > 0)
+            if (composite.RefCnt() > 0)
             {
                 composite.Release();
             }
 
-            if (buffer.RefCnt > 0)
+            if (buffer.RefCnt() > 0)
             {
-                buffer.Release(buffer.RefCnt);
+                buffer.Release(buffer.RefCnt());
             }
         }
     }
@@ -290,35 +290,35 @@ public class CompositeByteBufDiscardTest
             // component as it is still used.
             composite.SkipBytes(2);
             Discard();
-            Assert.Equal(4, composite.NumComponents);
-            Assert.Equal(some ? 2 : 0, composite.ReaderIndex);
-            Assert.Equal(some ? 16 : 14, composite.Capacity);
+            Assert.Equal(4, composite.NumComponents());
+            Assert.Equal(some ? 2 : 0, composite.ReaderIndex());
+            Assert.Equal(some ? 16 : 14, composite.Capacity());
             // Now skip 3 bytes which means we should be able to drop the first component on the next discard*ReadBytes()
             // call.
             composite.SkipBytes(3);
             Discard();
-            Assert.Equal(3, composite.NumComponents);
-            Assert.Equal(0, sources[0].RefCnt);
+            Assert.Equal(3, composite.NumComponents());
+            Assert.Equal(0, sources[0].RefCnt());
             // Now skip again 3 bytes which should bring our readerIndex == start of the 3 component.
             composite.SkipBytes(3);
             // Read one int (4 bytes) which should bring our readerIndex == start of the 4 component.
             Assert.Equal(2, composite.ReadInt());
             Discard();
             // Now all except the last component should have been dropped / released.
-            Assert.Equal(1, composite.NumComponents);
+            Assert.Equal(1, composite.NumComponents());
             Assert.Equal(3, composite.ReadInt());
             Discard();
-            Assert.Equal(0, composite.NumComponents);
-            Assert.Equal(0, composite.Capacity);
-            Assert.Equal(0, composite.ReaderIndex);
-            Assert.Equal(0, composite.WriterIndex);
+            Assert.Equal(0, composite.NumComponents());
+            Assert.Equal(0, composite.Capacity());
+            Assert.Equal(0, composite.ReaderIndex());
+            Assert.Equal(0, composite.WriterIndex());
             // These should have been released already.
-            Assert.All(sources, source => Assert.Equal(0, source.RefCnt));
+            Assert.All(sources, source => Assert.Equal(0, source.RefCnt()));
             Assert.True(composite.Release());
         }
         finally
         {
-            if (composite.RefCnt > 0)
+            if (composite.RefCnt() > 0)
             {
                 composite.Release();
             }
@@ -340,38 +340,38 @@ public class CompositeByteBufDiscardTest
         {
             contiguous.SkipBytes(6).MarkReaderIndex();
             composite.SkipBytes(6).MarkReaderIndex();
-            Assert.Equal(contiguous.ReaderIndex, composite.ReaderIndex);
-            contiguous.ReaderIndex--;
-            composite.ReaderIndex--;
-            Assert.Equal(contiguous.ReaderIndex, composite.ReaderIndex);
-            contiguous.WriterIndex--;
+            Assert.Equal(contiguous.ReaderIndex(), composite.ReaderIndex());
+            contiguous.ReaderIndex(contiguous.ReaderIndex() - 1);
+            composite.ReaderIndex(composite.ReaderIndex() - 1);
+            Assert.Equal(contiguous.ReaderIndex(), composite.ReaderIndex());
+            contiguous.WriterIndex(contiguous.WriterIndex() - 1);
             contiguous.MarkWriterIndex();
-            composite.WriterIndex--;
+            composite.WriterIndex(composite.WriterIndex() - 1);
             composite.MarkWriterIndex();
-            Assert.Equal(contiguous.WriterIndex, composite.WriterIndex);
-            contiguous.WriterIndex++;
-            composite.WriterIndex++;
-            Assert.Equal(contiguous.WriterIndex, composite.WriterIndex);
+            Assert.Equal(contiguous.WriterIndex(), composite.WriterIndex());
+            contiguous.WriterIndex(contiguous.WriterIndex() + 1);
+            composite.WriterIndex(composite.WriterIndex() + 1);
+            Assert.Equal(contiguous.WriterIndex(), composite.WriterIndex());
             Assert.True(ByteBufUtil.Equals(contiguous, composite));
             // now discard
             contiguous.DiscardReadBytes();
             composite.DiscardReadBytes();
-            Assert.Equal(contiguous.ReaderIndex, composite.ReaderIndex);
-            Assert.Equal(contiguous.WriterIndex, composite.WriterIndex);
+            Assert.Equal(contiguous.ReaderIndex(), composite.ReaderIndex());
+            Assert.Equal(contiguous.WriterIndex(), composite.WriterIndex());
             Assert.True(ByteBufUtil.Equals(contiguous, composite));
             Assert.Equal(new byte[] { 6, 7, 8, 9, 10 }, composite.ReadableSequence.ToArray());
-            Assert.Equal(0, first.RefCnt);
-            Assert.Equal(1, second.RefCnt);
-            Assert.Equal(10, contiguous.Capacity);
-            Assert.Equal(5, composite.Capacity);
+            Assert.Equal(0, first.RefCnt());
+            Assert.Equal(1, second.RefCnt());
+            Assert.Equal(10, contiguous.Capacity());
+            Assert.Equal(5, composite.Capacity());
             contiguous.ResetReaderIndex();
             composite.ResetReaderIndex();
-            Assert.Equal(contiguous.ReaderIndex, composite.ReaderIndex);
-            Assert.Equal(1, composite.ReaderIndex);
+            Assert.Equal(contiguous.ReaderIndex(), composite.ReaderIndex());
+            Assert.Equal(1, composite.ReaderIndex());
             contiguous.ResetWriterIndex();
             composite.ResetWriterIndex();
-            Assert.Equal(contiguous.WriterIndex, composite.WriterIndex);
-            Assert.Equal(4, composite.WriterIndex);
+            Assert.Equal(contiguous.WriterIndex(), composite.WriterIndex());
+            Assert.Equal(4, composite.WriterIndex());
             Assert.True(ByteBufUtil.Equals(contiguous, composite));
             Assert.Equal(new byte[] { 7, 8, 9 }, composite.ReadableSequence.ToArray());
         }
@@ -381,8 +381,8 @@ public class CompositeByteBufDiscardTest
             composite.Release();
         }
 
-        Assert.Equal(0, first.RefCnt);
-        Assert.Equal(0, second.RefCnt);
+        Assert.Equal(0, first.RefCnt());
+        Assert.Equal(0, second.RefCnt());
     }
 
     // See https://github.com/netty/netty/issues/1976
@@ -413,27 +413,27 @@ public class CompositeByteBufDiscardTest
                     source.WriteInt(i);
                 }
 
-                composite.Capacity = composite.WriterIndex;
+                composite.Capacity(composite.WriterIndex());
                 composite.AddComponent(source);
-                composite.WriterIndex = i + 4;
+                composite.WriterIndex(i + 4);
                 expected[littleEndian ? i : i + 3] = (byte)i;
             }
 
             composite.WriteByte(1);
-            Assert.Equal(64, composite.Capacity);
+            Assert.Equal(64, composite.Capacity());
             var actual = new byte[length];
             composite.ReadBytes(actual);
             Assert.Equal(expected, actual);
             Assert.Equal(1, composite.ReadByte());
-            Assert.Equal(33, composite.ReaderIndex);
-            Assert.Equal(33, composite.WriterIndex);
+            Assert.Equal(33, composite.ReaderIndex());
+            Assert.Equal(33, composite.WriterIndex());
             Assert.Same(composite, composite.DiscardSomeReadBytes());
-            Assert.Equal(1, composite.NumComponents);
-            Assert.Equal(32, composite.Capacity);
-            Assert.Equal(1, composite.ReaderIndex);
-            Assert.Equal(1, composite.WriterIndex);
-            Assert.Equal(0, composite.ReadableBytes);
-            Assert.All(sources, source => Assert.Equal(0, source.RefCnt));
+            Assert.Equal(1, composite.NumComponents());
+            Assert.Equal(32, composite.Capacity());
+            Assert.Equal(1, composite.ReaderIndex());
+            Assert.Equal(1, composite.WriterIndex());
+            Assert.Equal(0, composite.ReadableBytes());
+            Assert.All(sources, source => Assert.Equal(0, source.RefCnt()));
         }
         finally
         {
@@ -456,19 +456,19 @@ public class CompositeByteBufDiscardTest
             Assert.Same(composite, composite.ReadBytes(data));
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, data);
             Assert.Same(composite, composite.ReadBytes(Array.Empty<byte>()));
-            Assert.Equal(4, composite.ReaderIndex);
-            Assert.Equal(4, composite.WriterIndex);
-            Assert.Equal(4, composite.Capacity);
-            Assert.Equal(1, first.RefCnt);
-            Assert.Equal(1, second.RefCnt);
+            Assert.Equal(4, composite.ReaderIndex());
+            Assert.Equal(4, composite.WriterIndex());
+            Assert.Equal(4, composite.Capacity());
+            Assert.Equal(1, first.RefCnt());
+            Assert.Equal(1, second.RefCnt());
         }
         finally
         {
             composite.Release();
         }
 
-        Assert.Equal(0, first.RefCnt);
-        Assert.Equal(0, second.RefCnt);
+        Assert.Equal(0, first.RefCnt());
+        Assert.Equal(0, second.RefCnt());
     }
 
     // Test for https://github.com/netty/netty/issues/1060
@@ -481,20 +481,20 @@ public class CompositeByteBufDiscardTest
 
         try
         {
-            Assert.Equal(0, composite.NumComponents);
-            Assert.Equal(0, composite.Capacity);
+            Assert.Equal(0, composite.NumComponents());
+            Assert.Equal(0, composite.Capacity());
 
             for (int i = 0; i < 65; ++i)
             {
                 composite.WriteByte(1);
                 Assert.Equal(1, composite.ReadByte());
-                Assert.Equal(i + 1, composite.ReaderIndex);
-                Assert.Equal(i + 1, composite.WriterIndex);
-                Assert.Equal(0, composite.ReadableBytes);
+                Assert.Equal(i + 1, composite.ReaderIndex());
+                Assert.Equal(i + 1, composite.WriterIndex());
+                Assert.Equal(0, composite.ReadableBytes());
             }
 
-            Assert.Equal(128, composite.Capacity);
-            Assert.Equal(2, composite.NumComponents);
+            Assert.Equal(128, composite.Capacity());
+            Assert.Equal(2, composite.NumComponents());
         }
         finally
         {

@@ -82,7 +82,7 @@ internal static class HttpMessageUtil
         buf.Append(", version: ");
         buf.Append(msg.ProtocolVersion());
         buf.Append(", content: ");
-        buf.Append(msg.Content);
+        buf.Append(msg.Content());
         buf.Append(')');
         buf.Append(StringUtil.NEWLINE);
     }

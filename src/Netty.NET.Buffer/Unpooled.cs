@@ -114,7 +114,7 @@ public static class Unpooled
     {
         ArgumentNullException.ThrowIfNull(buffer);
 
-        int readable = buffer.ReadableBytes;
+        int readable = buffer.ReadableBytes();
         if (readable <= 0)
         {
             return EmptyBuffer;
@@ -124,8 +124,8 @@ public static class Unpooled
 
         try
         {
-            copy.SetBytes(0, buffer, buffer.ReaderIndex, readable);
-            copy.WriterIndex = readable;
+            copy.SetBytes(0, buffer, buffer.ReaderIndex(), readable);
+            copy.WriterIndex(readable);
             return copy;
         }
         catch
@@ -209,7 +209,7 @@ public static class Unpooled
         {
             ArgumentNullException.ThrowIfNull(buffer);
 
-            int readable = buffer.ReadableBytes;
+            int readable = buffer.ReadableBytes();
             if (readable <= 0)
             {
                 continue;
@@ -232,10 +232,10 @@ public static class Unpooled
 
         foreach (ByteBuf buffer in buffers)
         {
-            int readable = buffer.ReadableBytes;
+            int readable = buffer.ReadableBytes();
             // Keep zero-length reads: when there is readable input, the original
             // also checks accessibility/ranges on empty components during copying.
-            buffer.GetBytes(buffer.ReaderIndex, merged.AsSpan(offset, readable));
+            buffer.GetBytes(buffer.ReaderIndex(), merged.AsSpan(offset, readable));
             offset += readable;
         }
 
@@ -397,18 +397,29 @@ public static class Unpooled
         {
             return UnpooledByteBufAllocator.Default;
         }
-        public override bool IsContiguous => true;
-        public override bool IsDirect => false;
-        public override int Capacity
-        {
-            get => MaxCapacity;
-            set
-            {
-                CheckNewCapacity(value);
 
-                throw new NotSupportedException("A borrowed manager range has fixed capacity.");
-            }
+        public override bool IsContiguous()
+        {
+            return true;
         }
+
+        public override bool IsDirect()
+        {
+            return false;
+        }
+
+        public override int Capacity()
+        {
+            return MaxCapacity();
+        }
+
+        public override ByteBuf Capacity(int value)
+        {
+            CheckNewCapacity(value);
+
+            throw new NotSupportedException("A borrowed manager range has fixed capacity.");
+        }
+
         protected override Memory<byte> GetMemoryCore(int index, int length)
         {
             return _memory.Slice(index, length);
@@ -1062,7 +1073,7 @@ public static class Unpooled
 
         try
         {
-            copy.WriterIndex = encoding.GetBytes(text, copy.AsSpan(0, length));
+            copy.WriterIndex(encoding.GetBytes(text, copy.AsSpan(0, length)));
             return copy;
         }
         catch

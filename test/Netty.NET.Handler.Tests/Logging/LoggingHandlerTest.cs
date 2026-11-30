@@ -114,8 +114,8 @@ public class LoggingHandlerTest : IDisposable
     {
         EmbeddedChannel channel = new EmbeddedChannel(new LoggingHandler(LogLevel.WARN));
         // this is used to switch the channel to become unwritable
-        channel.Config.SetWriteBufferLowWaterMark(5);
-        channel.Config.SetWriteBufferHighWaterMark(10);
+        channel.Config().SetWriteBufferLowWaterMark(5);
+        channel.Config().SetWriteBufferHighWaterMark(10);
         _ = channel.WriteAsync("hello", TestContext.Current.CancellationToken);
 
         appender.Verify(x => x.Log(It.IsAny<InternalLogLevel>(), ArgThat(new RegexLogMatcher(".+WRITABILITY CHANGED$"))),
@@ -173,7 +173,7 @@ public class LoggingHandlerTest : IDisposable
     public void ShouldLogChannelInactive()
     {
         EmbeddedChannel channel = new EmbeddedChannel(new LoggingHandler(LogLevel.WARN));
-        channel.Pipeline.FireChannelInactive();
+        channel.Pipeline().FireChannelInactive();
         appender.Verify(x => x.Log(It.IsAny<InternalLogLevel>(), ArgThat(new RegexLogMatcher(".+INACTIVE$"))),
                 Times.Once());
     }
@@ -192,7 +192,7 @@ public class LoggingHandlerTest : IDisposable
     {
         string userTriggered = "iAmCustom!";
         EmbeddedChannel channel = new EmbeddedChannel(new LoggingHandler(LogLevel.WARN));
-        channel.Pipeline.FireUserEventTriggered(new string(userTriggered.AsSpan()));
+        channel.Pipeline().FireUserEventTriggered(new string(userTriggered.AsSpan()));
         appender.Verify(x => x.Log(It.IsAny<InternalLogLevel>(),
                 ArgThat(new RegexLogMatcher(".+USER_EVENT: " + userTriggered + '$'))), Times.Once());
     }
@@ -203,7 +203,7 @@ public class LoggingHandlerTest : IDisposable
         string msg = "illegalState";
         Exception cause = new InvalidOperationException(msg);
         EmbeddedChannel channel = new EmbeddedChannel(new LoggingHandler(LogLevel.WARN));
-        channel.Pipeline.FireExceptionCaught(cause);
+        channel.Pipeline().FireExceptionCaught(cause);
         appender.Verify(x => x.Log(It.IsAny<InternalLogLevel>(), ArgThat(new RegexLogMatcher(
                 ".+EXCEPTION: " + cause.GetType().FullName + ": " + msg + '$')), It.IsAny<Exception>()), Times.Once());
     }
@@ -240,7 +240,7 @@ public class LoggingHandlerTest : IDisposable
         EmbeddedChannel channel = new EmbeddedChannel(new LoggingHandler(LogLevel.WARN));
         channel.WriteInbound(msg);
         appender.Verify(x => x.Log(It.IsAny<InternalLogLevel>(),
-                ArgThat(new RegexLogMatcher(".+READ: " + msg.ReadableBytes + "B$", true))), Times.Once());
+                ArgThat(new RegexLogMatcher(".+READ: " + msg.ReadableBytes() + "B$", true))), Times.Once());
 
         ByteBuf handledMsg = channel.ReadInbound<ByteBuf>();
         Assert.Same(msg, handledMsg);
@@ -255,7 +255,7 @@ public class LoggingHandlerTest : IDisposable
         EmbeddedChannel channel = new EmbeddedChannel(new LoggingHandler(LogLevel.WARN, ByteBufFormat.SIMPLE));
         channel.WriteInbound(msg);
         appender.Verify(x => x.Log(It.IsAny<InternalLogLevel>(),
-                ArgThat(new RegexLogMatcher(".+READ: " + msg.ReadableBytes + "B$", false))), Times.Once());
+                ArgThat(new RegexLogMatcher(".+READ: " + msg.ReadableBytes() + "B$", false))), Times.Once());
 
         ByteBuf handledMsg = channel.ReadInbound<ByteBuf>();
         Assert.Same(msg, handledMsg);

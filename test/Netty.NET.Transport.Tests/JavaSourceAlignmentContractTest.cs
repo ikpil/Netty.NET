@@ -113,8 +113,8 @@ public class JavaSourceAlignmentContractTest
         var channel = new EmbeddedChannel(handler, sink);
         var dog = new Dog();
         var animal = new Animal();
-        channel.Pipeline.FireUserEventTriggered(dog);
-        channel.Pipeline.FireUserEventTriggered(animal);
+        channel.Pipeline().FireUserEventTriggered(dog);
+        channel.Pipeline().FireUserEventTriggered(animal);
         Assert.Equal(new Animal[] { dog }, handler.Received);
         Assert.Equal(new object[] { animal }, sink.Events);
         Assert.False(channel.Finish());
@@ -142,16 +142,16 @@ public class JavaSourceAlignmentContractTest
     public void HandlerMultiplicityUsesTheSourceMessages()
     {
         var shared = new SharableHandler();
-        Assert.True(shared.IsSharable);
+        Assert.True(shared.IsSharable());
         var e = Assert.Throws<InvalidOperationException>(shared.Check);
         Assert.Equal("ChannelHandler " + typeof(SharableHandler).FullName + " is not allowed to be shared", e.Message);
 
         var handler = new NotSharableHandler();
-        Assert.False(handler.IsSharable);
+        Assert.False(handler.IsSharable());
         handler.Check();
         var first = new EmbeddedChannel(handler);
         var second = new EmbeddedChannel();
-        var added = Assert.Throws<ChannelPipelineException>(() => second.Pipeline.AddLast(handler));
+        var added = Assert.Throws<ChannelPipelineException>(() => second.Pipeline().AddLast(handler));
         Assert.Equal(typeof(NotSharableHandler).FullName +
             " is not a @Sharable handler, so can't be added or removed multiple times.", added.Message);
         Assert.False(first.Finish());
@@ -210,10 +210,10 @@ public class JavaSourceAlignmentContractTest
     {
         var channel = new EmbeddedChannel();
         var ephemeral = new LocalAddress(channel);
-        Assert.Matches("^E:[0-9a-f]{8}$", ephemeral.Id);
-        Assert.Equal("local:" + ephemeral.Id, ephemeral.ToString());
-        Assert.Equal(((channel.GetHashCode() & 0xFFFFFFFFL) | 0x100000000L).ToString("x").Substring(1), ephemeral.Id.Substring(2));
-        Assert.Equal("abc", new LocalAddress(" 	ABC").Id);
+        Assert.Matches("^E:[0-9a-f]{8}$", ephemeral.Id());
+        Assert.Equal("local:" + ephemeral.Id(), ephemeral.ToString());
+        Assert.Equal(((channel.GetHashCode() & 0xFFFFFFFFL) | 0x100000000L).ToString("x").Substring(1), ephemeral.Id().Substring(2));
+        Assert.Equal("abc", new LocalAddress(" 	ABC").Id());
         Assert.Equal("Param 'id' must not be empty", Assert.Throws<ArgumentException>(() => new LocalAddress("  ")).Message);
         Assert.Throws<ArgumentNullException>(() => new LocalAddress("a").CompareTo(null));
         Assert.False(channel.Finish());
@@ -240,8 +240,8 @@ public class JavaSourceAlignmentContractTest
         Assert.StartsWith("DatagramPacket(" + sender + " => " + recipient + ", ", packet.ToString());
         Assert.NotEqual(packet, same);
         DatagramPacket copy = packet.Copy();
-        Assert.Equal(recipient, copy.Recipient);
-        Assert.Equal(sender, copy.Sender);
+        Assert.Equal(recipient, copy.Recipient());
+        Assert.Equal(sender, copy.Sender());
         Assert.True(copy.Release());
         Assert.True(packet.Release());
         Assert.True(same.Release());

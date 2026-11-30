@@ -126,12 +126,12 @@ public class ByteBufWritableDispatchTest
         public int Calls => Owner switch { Heap h => h.Calls, Direct d => d.Calls, Composite c => c.Calls, _ => -1 };
         public void Dispose()
         {
-            if (Owner.RefCnt > 0)
+            if (Owner.RefCnt() > 0)
             {
                 Assert.True(_tracked.Release());
             }
 
-            Assert.Equal(0, Owner.RefCnt);
+            Assert.Equal(0, Owner.RefCnt());
             Assert.Equal(1, Tracker.Closes);
             Assert.Equal(0, Native.ReservedBytes);
         }
@@ -188,14 +188,14 @@ public class ByteBufWritableDispatchTest
 
         Assert.Equal(1, storage.Calls);
         Assert.Equal(1, storage.Tracker.Records);
-        Assert.Equal(expectedCapacity, storage.Owner.Capacity);
-        Assert.Equal(1, storage.Owner.ReaderIndex);
-        Assert.Equal(3, storage.Owner.WriterIndex);
-        Assert.Equal(1, storage.Owner.RefCnt);
+        Assert.Equal(expectedCapacity, storage.Owner.Capacity());
+        Assert.Equal(1, storage.Owner.ReaderIndex());
+        Assert.Equal(3, storage.Owner.WriterIndex());
+        Assert.Equal(1, storage.Owner.RefCnt());
         Assert.Equal(new byte[] { 17, 34, 51, 68, 85, 102, 119, 136 }, storage.Owner.AsReadOnlySequence(0, 8).ToArray());
         storage.Owner.SetIndex(0, 4).ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(1, storage.Owner.ReaderIndex);
-        Assert.Equal(3, storage.Owner.WriterIndex);
+        Assert.Equal(1, storage.Owner.ReaderIndex());
+        Assert.Equal(3, storage.Owner.WriterIndex());
     }
 
     [Theory]
@@ -219,9 +219,9 @@ public class ByteBufWritableDispatchTest
         Assert.Equal(1, storage.Calls);
         Assert.Equal(1, storage.Tracker.Records);
         Assert.Equal(8, storage.Native.ReservedBytes);
-        Assert.Equal(8, storage.Owner.Capacity);
-        Assert.Equal(1, storage.Owner.ReaderIndex);
-        Assert.Equal(3, storage.Owner.WriterIndex);
+        Assert.Equal(8, storage.Owner.Capacity());
+        Assert.Equal(1, storage.Owner.ReaderIndex());
+        Assert.Equal(3, storage.Owner.WriterIndex());
         Assert.Equal(new byte[] { 17, 34, 51, 68, 85, 102, 119, 136 }, storage.Owner.AsReadOnlySequence(0, 8).ToArray());
     }
 }

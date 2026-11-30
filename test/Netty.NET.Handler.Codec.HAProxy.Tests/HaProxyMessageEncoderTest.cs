@@ -245,7 +245,7 @@ public class HaProxyMessageEncoderTest
         ByteBuf byteBuf = ch.ReadOutbound<ByteBuf>();
 
         // length
-        Assert.Equal(byteBuf.GetUnsignedShort(14), byteBuf.ReadableBytes - V2_HEADER_BYTES_LENGTH);
+        Assert.Equal(byteBuf.GetUnsignedShort(14), byteBuf.ReadableBytes() - V2_HEADER_BYTES_LENGTH);
 
         // skip to tlv section
         ByteBuf tlv = byteBuf.SkipBytes(V2_HEADER_BYTES_LENGTH + IPv4_ADDRESS_BYTES_LENGTH);
@@ -253,13 +253,13 @@ public class HaProxyMessageEncoderTest
         // alpn tlv
         Assert.Equal(alpnTlv.TypeByteValue(), tlv.ReadByte());
         short bufLength = tlv.ReadShort();
-        Assert.Equal(helloWorld.ReadableBytes, bufLength);
+        Assert.Equal(helloWorld.ReadableBytes(), bufLength);
         Assert.Equal(helloWorld, tlv.ReadSlice(bufLength));
 
         // authority tlv
         Assert.Equal(authorityTlv.TypeByteValue(), tlv.ReadByte());
         bufLength = tlv.ReadShort();
-        Assert.Equal(arbitrary.ReadableBytes, bufLength);
+        Assert.Equal(arbitrary.ReadableBytes(), bufLength);
         Assert.Equal(arbitrary, tlv.ReadSlice(bufLength));
 
         byteBuf.Release();
@@ -292,7 +292,7 @@ public class HaProxyMessageEncoderTest
 
         ByteBuf byteBuf = ch.ReadOutbound<ByteBuf>();
 
-        Assert.Equal(byteBuf.GetUnsignedShort(14), byteBuf.ReadableBytes - V2_HEADER_BYTES_LENGTH);
+        Assert.Equal(byteBuf.GetUnsignedShort(14), byteBuf.ReadableBytes() - V2_HEADER_BYTES_LENGTH);
         ByteBuf tlv = byteBuf.SkipBytes(V2_HEADER_BYTES_LENGTH + IPv4_ADDRESS_BYTES_LENGTH);
 
         // ssl tlv type
@@ -300,7 +300,7 @@ public class HaProxyMessageEncoderTest
 
         // length
         int bufLength = tlv.ReadUnsignedShort();
-        Assert.Equal(bufLength, tlv.ReadableBytes);
+        Assert.Equal(bufLength, tlv.ReadableBytes());
 
         // client, verify
         Assert.Equal(0x01, byteBuf.ReadByte());
@@ -309,13 +309,13 @@ public class HaProxyMessageEncoderTest
         // alpn tlv
         Assert.Equal(alpnTlv.TypeByteValue(), tlv.ReadByte());
         bufLength = tlv.ReadShort();
-        Assert.Equal(helloWorld.ReadableBytes, bufLength);
+        Assert.Equal(helloWorld.ReadableBytes(), bufLength);
         Assert.Equal(helloWorld, tlv.ReadSlice(bufLength));
 
         // authority tlv
         Assert.Equal(authorityTlv.TypeByteValue(), tlv.ReadByte());
         bufLength = tlv.ReadShort();
-        Assert.Equal(arbitrary.ReadableBytes, bufLength);
+        Assert.Equal(arbitrary.ReadableBytes(), bufLength);
         Assert.Equal(arbitrary, tlv.ReadSlice(bufLength));
 
         byteBuf.Release();
@@ -360,13 +360,13 @@ public class HaProxyMessageEncoderTest
             // match the original (valid) input length -- re-encoding a decoded message must not inflate
             // or shrink the frame.
             int declaredLength = encoded.GetUnsignedShort(14);
-            int actualPayloadBytes = encoded.ReadableBytes - V2_HEADER_BYTES_LENGTH;
+            int actualPayloadBytes = encoded.ReadableBytes() - V2_HEADER_BYTES_LENGTH;
             Assert.Equal(originalPayloadLength, declaredLength);
             Assert.Equal(originalPayloadLength, actualPayloadBytes);
 
             // Append trailing application data that must never be consumed as PROXY protocol bytes.
             ByteBuf input = encoder.Alloc().Buffer();
-            input.WriteBytes(encoded, encoded.ReaderIndex, encoded.ReadableBytes);
+            input.WriteBytes(encoded, encoded.ReaderIndex(), encoded.ReadableBytes());
             string appDataString = "GET /ok\r\n";
             input.WriteCharSequence(appDataString, Encoding.ASCII);
             encoded.Release();

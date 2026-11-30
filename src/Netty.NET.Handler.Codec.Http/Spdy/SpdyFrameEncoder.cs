@@ -61,19 +61,19 @@ public class SpdyFrameEncoder
     public virtual ByteBuf EncodeDataFrame(IByteBufAllocator allocator, int streamId, bool last, ByteBuf data)
     {
         byte flags = last ? SPDY_DATA_FLAG_FIN : (byte) 0;
-        int length = CheckLength(data.ReadableBytes);
+        int length = CheckLength(data.ReadableBytes());
         ByteBuf frame = allocator.IoBuffer(SPDY_HEADER_SIZE + length);
         frame.WriteInt(streamId & 0x7FFFFFFF);
         frame.WriteByte(flags);
         frame.WriteMedium(length);
-        frame.WriteBytes(data, data.ReaderIndex, length);
+        frame.WriteBytes(data, data.ReaderIndex(), length);
         return frame;
     }
 
     public virtual ByteBuf EncodeSynStreamFrame(IByteBufAllocator allocator,  int streamId, int associatedToStreamId,
             byte priority, bool last, bool unidirectional, ByteBuf headerBlock)
     {
-        int headerBlockLength = headerBlock.ReadableBytes;
+        int headerBlockLength = headerBlock.ReadableBytes();
         byte flags = last ? SPDY_FLAG_FIN : (byte) 0;
 
         if (unidirectional)
@@ -87,20 +87,20 @@ public class SpdyFrameEncoder
         frame.WriteInt(streamId);
         frame.WriteInt(associatedToStreamId);
         frame.WriteShort((priority & 0xFF) << 13);
-        frame.WriteBytes(headerBlock, headerBlock.ReaderIndex, headerBlockLength);
+        frame.WriteBytes(headerBlock, headerBlock.ReaderIndex(), headerBlockLength);
         return frame;
     }
 
     public virtual ByteBuf EncodeSynReplyFrame(IByteBufAllocator allocator, int streamId, bool last,
                                                ByteBuf headerBlock)
     {
-        int headerBlockLength = headerBlock.ReadableBytes;
+        int headerBlockLength = headerBlock.ReadableBytes();
         byte flags = last ? SPDY_FLAG_FIN : (byte) 0;
         int length = CheckLength(4L + headerBlockLength);
         ByteBuf frame = allocator.IoBuffer(SPDY_HEADER_SIZE + length);
         WriteControlFrameHeader(frame, SPDY_SYN_REPLY_FRAME, flags, length);
         frame.WriteInt(streamId);
-        frame.WriteBytes(headerBlock, headerBlock.ReaderIndex, headerBlockLength);
+        frame.WriteBytes(headerBlock, headerBlock.ReaderIndex(), headerBlockLength);
         return frame;
     }
 
@@ -172,13 +172,13 @@ public class SpdyFrameEncoder
 
     public virtual ByteBuf EncodeHeadersFrame(IByteBufAllocator allocator, int streamId, bool last, ByteBuf headerBlock)
     {
-        int headerBlockLength = headerBlock.ReadableBytes;
+        int headerBlockLength = headerBlock.ReadableBytes();
         byte flags = last ? SPDY_FLAG_FIN : (byte) 0;
         int length = CheckLength(4L + headerBlockLength);
         ByteBuf frame = allocator.IoBuffer(SPDY_HEADER_SIZE + length);
         WriteControlFrameHeader(frame, SPDY_HEADERS_FRAME, flags, length);
         frame.WriteInt(streamId);
-        frame.WriteBytes(headerBlock, headerBlock.ReaderIndex, headerBlockLength);
+        frame.WriteBytes(headerBlock, headerBlock.ReaderIndex(), headerBlockLength);
         return frame;
     }
 
@@ -195,13 +195,13 @@ public class SpdyFrameEncoder
 
     public virtual ByteBuf EncodeUnknownFrame(IByteBufAllocator allocator, int frameType, byte flags, ByteBuf data)
     {
-        int length = CheckLength(data.ReadableBytes);
+        int length = CheckLength(data.ReadableBytes());
         ByteBuf frame = allocator.IoBuffer(SPDY_HEADER_SIZE + length);
         WriteControlFrameHeader(frame, frameType, flags, length);
 
         if (length > 0)
         {
-            frame.WriteBytes(data, data.ReaderIndex, length);
+            frame.WriteBytes(data, data.ReaderIndex(), length);
         }
 
         return frame;

@@ -249,10 +249,10 @@ public class IdleStateHandler : ChannelDuplexHandler
 
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
-        this.ticker = ctx.Executor.Ticker();
-        writeListenerScheduler = new EventExecutorTaskScheduler(() => ctx.Executor);
+        this.ticker = ctx.Executor().Ticker();
+        writeListenerScheduler = new EventExecutorTaskScheduler(() => ctx.Executor());
 
-        if (ctx.Channel.IsActive && ctx.Channel.IsRegistered)
+        if (ctx.Channel().IsActive() && ctx.Channel().IsRegistered())
         {
             // channelActive() event has been fired already, which means this.channelActive() will
             // not be invoked. We have to initialize here instead.
@@ -273,7 +273,7 @@ public class IdleStateHandler : ChannelDuplexHandler
     public override void ChannelRegistered(IChannelHandlerContext ctx)
     {
         // Initialize early if channel is active already.
-        if (ctx.Channel.IsActive)
+        if (ctx.Channel().IsActive())
         {
             Initialize(ctx);
         }
@@ -408,7 +408,7 @@ public class IdleStateHandler : ChannelDuplexHandler
     internal virtual CancellationTokenSource Schedule(IChannelHandlerContext ctx, Action task, TimeSpan delay)
     {
         CancellationTokenSource future = new CancellationTokenSource();
-        _ = ctx.Executor.ScheduleAsync(task, delay, future.Token);
+        _ = ctx.Executor().ScheduleAsync(task, delay, future.Token);
         return future;
     }
 
@@ -472,14 +472,14 @@ public class IdleStateHandler : ChannelDuplexHandler
     {
         if (observeOutput)
         {
-            IChannel channel = ctx.Channel;
-            ChannelOutboundBuffer buf = (channel as AbstractChannel)?.OutboundBuffer;
+            IChannel channel = ctx.Channel();
+            ChannelOutboundBuffer buf = (channel as AbstractChannel)?.OutboundBuffer();
 
             if (buf != null)
             {
-                lastMessageHashCode = RuntimeHelpers.GetHashCode(buf.Current);
-                lastPendingWriteBytes = buf.TotalPendingWriteBytes;
-                lastFlushProgress = buf.CurrentProgress;
+                lastMessageHashCode = RuntimeHelpers.GetHashCode(buf.Current());
+                lastPendingWriteBytes = buf.TotalPendingWriteBytes();
+                lastFlushProgress = buf.CurrentProgress();
             }
         }
     }
@@ -516,13 +516,13 @@ public class IdleStateHandler : ChannelDuplexHandler
                 }
             }
 
-            IChannel channel = ctx.Channel;
-            ChannelOutboundBuffer buf = (channel as AbstractChannel)?.OutboundBuffer;
+            IChannel channel = ctx.Channel();
+            ChannelOutboundBuffer buf = (channel as AbstractChannel)?.OutboundBuffer();
 
             if (buf != null)
             {
-                int messageHashCode = RuntimeHelpers.GetHashCode(buf.Current);
-                long pendingWriteBytes = buf.TotalPendingWriteBytes;
+                int messageHashCode = RuntimeHelpers.GetHashCode(buf.Current());
+                long pendingWriteBytes = buf.TotalPendingWriteBytes();
 
                 if (messageHashCode != lastMessageHashCode || pendingWriteBytes != lastPendingWriteBytes)
                 {
@@ -535,7 +535,7 @@ public class IdleStateHandler : ChannelDuplexHandler
                     }
                 }
 
-                long flushProgress = buf.CurrentProgress;
+                long flushProgress = buf.CurrentProgress();
                 if (flushProgress != lastFlushProgress)
                 {
                     lastFlushProgress = flushProgress;
@@ -569,7 +569,7 @@ public class IdleStateHandler : ChannelDuplexHandler
 
         public void Run()
         {
-            if (!ctx.Channel.IsOpen)
+            if (!ctx.Channel().IsOpen())
             {
                 return;
             }

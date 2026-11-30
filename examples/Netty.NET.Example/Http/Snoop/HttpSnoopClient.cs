@@ -106,7 +106,7 @@ public sealed class HttpSnoopClient
             _ = ch.WriteAndFlushAsync(request);
 
             // Wait for the server to close the connection.
-            await ch.CloseFuture;
+            await ch.CloseFuture();
         }
         finally
         {

@@ -72,7 +72,7 @@ public sealed class SecureChatClient
                 // the connection.
                 if ("bye".Equals(line.ToLowerInvariant()))
                 {
-                    await ch.CloseFuture;
+                    await ch.CloseFuture();
                     break;
                 }
             }

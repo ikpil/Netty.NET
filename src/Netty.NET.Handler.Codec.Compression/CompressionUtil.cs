@@ -36,7 +36,7 @@ internal sealed class CompressionUtil
     {
         checksum.Reset();
         checksum.Update(uncompressed,
-                uncompressed.ReaderIndex, uncompressed.ReadableBytes);
+                uncompressed.ReaderIndex(), uncompressed.ReadableBytes());
 
         int checksumResult = (int) checksum.GetValue();
         if (checksumResult != currentChecksum)
@@ -49,7 +49,7 @@ internal sealed class CompressionUtil
 
     internal static ReadOnlyMemory<byte> SafeReadableNioBuffer(ByteBuf buffer)
     {
-        return SafeNioBuffer(buffer, buffer.ReaderIndex, buffer.ReadableBytes);
+        return SafeNioBuffer(buffer, buffer.ReaderIndex(), buffer.ReadableBytes());
     }
 
     // ByteBuf.nioBufferCount() has no counterpart. AsReadOnlySequence (the Buffer port's nioBuffers(int, int)) is a

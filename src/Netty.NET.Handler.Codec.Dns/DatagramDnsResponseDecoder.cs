@@ -60,7 +60,7 @@ public class DatagramDnsResponseDecoder : MessageToMessageDecoder<DatagramPacket
 
     protected virtual IDnsResponse DecodeResponse(IChannelHandlerContext ctx, DatagramPacket packet)
     {
-        return responseDecoder.Decode(packet.Sender, packet.Recipient, packet.Content);
+        return responseDecoder.Decode(packet.Sender(), packet.Recipient(), packet.Content());
     }
 
     private sealed class DatagramResponseDecoder : DnsResponseDecoder<IPEndPoint>

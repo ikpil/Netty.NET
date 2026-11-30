@@ -154,7 +154,7 @@ public class ChunkedFile : IChunkedInput<ByteBuf>
             // (https://learn.microsoft.com/en-us/dotnet/api/system.io.stream.readexactly?view=net-10.0,
             // https://learn.microsoft.com/en-us/dotnet/api/system.io.endofstreamexception?view=net-10.0).
             file.ReadExactly(buf.AsSpan(0, chunkSize));
-            buf.WriterIndex = chunkSize;
+            buf.WriterIndex(chunkSize);
             this.offset = offset + chunkSize;
             release = false;
             return buf;

@@ -186,7 +186,7 @@ public class Http2FrameCodec : Http2ConnectionHandler
      */
     internal void ForEachActiveStream(IHttp2FrameStreamVisitor streamVisitor)
     {
-        Debug.Assert(ctx.Executor.InEventLoop());
+        Debug.Assert(ctx.Executor().InEventLoop());
 
         if (Connection().NumActiveStreams() > 0)
         {
@@ -281,7 +281,7 @@ public class Http2FrameCodec : Http2ConnectionHandler
             // We schedule this on the EventExecutor to allow to have any extra handlers added to the pipeline
             // before we pass the event to the next handler. This is needed as the event may be called from within
             // handlerAdded(...) which will be run before other handlers will be added to the pipeline.
-            ctx.Executor.Execute(() => ctx.FireUserEventTriggered(evt));
+            ctx.Executor().Execute(() => ctx.FireUserEventTriggered(evt));
         }
         else if (evt is HttpServerUpgradeHandler.UpgradeEvent)
         {
@@ -339,7 +339,7 @@ public class Http2FrameCodec : Http2ConnectionHandler
         if (msg is IHttp2DataFrame)
         {
             IHttp2DataFrame dataFrame = (IHttp2DataFrame) msg;
-            Encoder().WriteDataAsync(ctx, dataFrame.Stream().Id(), dataFrame.Content,
+            Encoder().WriteDataAsync(ctx, dataFrame.Stream().Id(), dataFrame.Content(),
                     dataFrame.Padding(), dataFrame.IsEndStream(), promise);
         }
         else if (msg is IHttp2HeadersFrame)
@@ -422,7 +422,7 @@ public class Http2FrameCodec : Http2ConnectionHandler
         {
             IHttp2UnknownFrame unknownFrame = (IHttp2UnknownFrame) msg;
             Encoder().WriteFrameAsync(ctx, unknownFrame.FrameType(), unknownFrame.Stream().Id(),
-                    unknownFrame.Flags(), unknownFrame.Content, promise);
+                    unknownFrame.Flags(), unknownFrame.Content(), promise);
         }
         else if (!(msg is IHttp2Frame))
         {
@@ -476,7 +476,7 @@ public class Http2FrameCodec : Http2ConnectionHandler
             lastStreamId = int.MaxValue;
         }
 
-        GoAwayAsync(ctx, (int) lastStreamId, frame.ErrorCode(), frame.Content, promise);
+        GoAwayAsync(ctx, (int) lastStreamId, frame.ErrorCode(), frame.Content(), promise);
     }
 
     private void WriteHeadersFrame(IChannelHandlerContext ctx, IHttp2HeadersFrame headersFrame,
@@ -678,7 +678,7 @@ public class Http2FrameCodec : Http2ConnectionHandler
         IHttp2FrameStream stream = connectionStream.GetProperty<IHttp2FrameStream>(streamKey);
         if (stream == null)
         {
-            LOG.Warn("{} Stream exception thrown without stream object attached.", ctx.Channel, cause);
+            LOG.Warn("{} Stream exception thrown without stream object attached.", ctx.Channel(), cause);
             // Write a RST_STREAM
             base.OnStreamError(ctx, outbound, cause, streamException);
             return;
@@ -700,7 +700,7 @@ public class Http2FrameCodec : Http2ConnectionHandler
         // - by failing write promise
         // Receiver of the error is responsible for correct handling of this exception.
         LOG.Log(InternalLogLevel.DEBUG, "{} Stream exception thrown for unknown stream {}.",
-                ctx.Channel, streamException.StreamId(), cause);
+                ctx.Channel(), streamException.StreamId(), cause);
     }
 
     protected sealed override bool IsGracefulShutdownComplete()
@@ -944,7 +944,7 @@ public class Http2FrameCodec : Http2ConnectionHandler
         public IHttp2Stream.State State()
         {
             IHttp2Stream stream = this.stream;
-            return stream == null ? IHttp2Stream.State.IDLE : stream.StreamState;
+            return stream == null ? IHttp2Stream.State.IDLE : stream.StreamState();
         }
 
         public override string ToString()

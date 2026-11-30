@@ -110,17 +110,17 @@ public class PooledBufferEventTest
         try
         {
             buffer.SetIndex(2, 15).MarkReaderIndex().MarkWriterIndex();
-            buffer.Capacity = 24;
-            buffer.Capacity = 24;
+            buffer.Capacity(24);
+            buffer.Capacity(24);
             Assert.Single(listener.Events);
-            buffer.Capacity = 16;
+            buffer.Capacity(16);
             Assert.Equal(new[] { 1, 3, 1 }, listener.Events.Select(e => e.Id));
             Check(listener.Events[1], 3, 24, 32, 40000, direct);
             Assert.Equal(16, listener.Events[1].Number("newCapacity"));
             Check(listener.Events[2], 1, 16, 16, 40000, direct);
             Assert.True(listener.Events[0].Number("address") == listener.Events[1].Number("address"));
-            Assert.Equal(2, buffer.ReaderIndex);
-            Assert.Equal(15, buffer.WriterIndex);
+            Assert.Equal(2, buffer.ReaderIndex());
+            Assert.Equal(15, buffer.WriterIndex());
             buffer.ResetReaderIndex().ResetWriterIndex();
         }
         finally
@@ -143,7 +143,7 @@ public class PooledBufferEventTest
         using var listener = new Listener();
         ByteBuf buffer = Allocate(allocator, direct, 17, 23);
         buffer.SetIndex(7, 13);
-        buffer.Capacity = 22;
+        buffer.Capacity(22);
         buffer.Release();
         Check(listener.Events[0], 1, 17, 23, 23, direct);
         Check(listener.Events[1], 2, 22, 23, 23, direct);
@@ -179,7 +179,7 @@ public class PooledBufferEventTest
         using var allocator = NewAllocator(native, pooled: false);
         using var listener = new Listener();
         ByteBuf buffer = Allocate(allocator, direct, 17);
-        buffer.Capacity = 64;
+        buffer.Capacity(64);
         buffer.Release();
         Record allocation = Assert.Single(listener.Events);
         Check(allocation, 1, 17, 17, 40000, direct);
@@ -197,7 +197,7 @@ public class PooledBufferEventTest
         using var allocator = NewAllocator(native);
         using var listener = new Listener((EventKeywords)keyword);
         ByteBuf buffer = Allocate(allocator, true, 16);
-        buffer.Capacity = 128;
+        buffer.Capacity(128);
         buffer.Release();
         int id = keyword == 1 ? 1 : keyword == 2 ? 2 : 3;
         Assert.Equal(keyword == 1 ? 2 : 1, listener.Events.Length);
@@ -218,13 +218,13 @@ public class PooledBufferEventTest
         {
             buffer.WriteInt(0x12345678);
             buffer.SetIndex(1, 4);
-            Assert.Throws<OutOfDirectMemoryError>(() => buffer.Capacity = 20000);
+            Assert.Throws<OutOfDirectMemoryError>(() => buffer.Capacity(20000));
             Assert.Equal(new[] { 1, 3 }, listener.Events.Select(e => e.Id));
             Check(listener.Events[1], 3, 16, 16, 40000, true);
             Assert.Equal(20000, listener.Events[1].Number("newCapacity"));
-            Assert.Equal(16, buffer.Capacity);
-            Assert.Equal(1, buffer.ReaderIndex);
-            Assert.Equal(4, buffer.WriterIndex);
+            Assert.Equal(16, buffer.Capacity());
+            Assert.Equal(1, buffer.ReaderIndex());
+            Assert.Equal(4, buffer.WriterIndex());
             Assert.Equal(0x12345678, buffer.GetInt(0));
             Assert.Equal(16384, native.ReservedBytes);
         }
@@ -246,7 +246,7 @@ public class PooledBufferEventTest
         Assert.Throws<OutOfDirectMemoryError>(() => Allocate(allocator, true, 16));
         Assert.Throws<ArgumentOutOfRangeException>(() => Allocate(allocator, false, -1));
         ByteBuf buffer = Allocate(allocator, false, 16, 16);
-        Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Capacity = 17);
+        Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Capacity(17));
         buffer.Release();
         allocator.Dispose();
         Assert.Throws<ObjectDisposedException>(() => Allocate(allocator, false, 16));
@@ -300,7 +300,7 @@ public class PooledBufferEventTest
             }
         };
         buffer = Allocate(allocator, true, 16);
-        buffer.Capacity = 128;
+        buffer.Capacity(128);
         buffer.Release();
         Assert.False(held);
         Assert.Equal(new[] { 1, 3, 1, 2 }, listener.Events.Select(e => e.Id));
@@ -417,7 +417,7 @@ public class PooledBufferEventTest
         using var listener = new Listener();
         listener.Callback = _ => throw new InvalidOperationException("observer failure");
         ByteBuf buffer = Allocate(allocator, true, 16);
-        buffer.Capacity = 128;
+        buffer.Capacity(128);
         buffer.Release();
         allocator.Dispose();
         Assert.Equal(0, native.ReservedBytes);

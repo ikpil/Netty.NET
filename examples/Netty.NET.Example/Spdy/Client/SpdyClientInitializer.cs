@@ -37,7 +37,7 @@ public class SpdyClientInitializer : ChannelInitializer<ISocketChannel>
 
     protected override void InitChannel(ISocketChannel ch)
     {
-        IChannelPipeline pipeline = ch.Pipeline;
+        IChannelPipeline pipeline = ch.Pipeline();
         pipeline.AddLast("ssl", sslCtx.NewHandler(ch.Alloc()));
         pipeline.AddLast("spdyFrameCodec", new SpdyFrameCodec(SPDY_3_1));
         pipeline.AddLast("spdyFrameLogger", new SpdyFrameLogger(INFO));

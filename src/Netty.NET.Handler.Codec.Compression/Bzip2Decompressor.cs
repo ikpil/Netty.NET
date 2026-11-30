@@ -94,7 +94,7 @@ public sealed class Bzip2Decompressor : InputBufferingDecompressor
         switch (currentState)
         {
             case State.INIT:
-                if (buf.ReadableBytes < 4)
+                if (buf.ReadableBytes() < 4)
                 {
                     break;
                 }
@@ -389,7 +389,7 @@ public sealed class Bzip2Decompressor : InputBufferingDecompressor
             while ((uncByte = blockDecompressor.Read()) >= 0)
             {
                 uncompressed.WriteByte(uncByte);
-                if (uncompressed.ReadableBytes >= outputBufferSize)
+                if (uncompressed.ReadableBytes() >= outputBufferSize)
                 {
                     break;
                 }

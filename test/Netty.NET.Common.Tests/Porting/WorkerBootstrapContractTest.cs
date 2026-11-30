@@ -219,8 +219,8 @@ public class WorkerBootstrapContractTest
 
             Assert.Equal(1, starts);
             Assert.NotSame(Thread.CurrentThread, worker);
-            Assert.False(executor.TerminationFuture.IsCompleted);
-            Assert.Same(executor.TerminationFuture, executor.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero));
+            Assert.False(executor.TerminationFuture().IsCompleted);
+            Assert.Same(executor.TerminationFuture(), executor.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero));
         }
         finally
         {
@@ -266,7 +266,7 @@ public class WorkerBootstrapContractTest
             }, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             Assert.NotSame(a, b);
             Assert.Equal(2, starts);
-            Assert.Same(group.TerminationFuture, group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero));
+            Assert.Same(group.TerminationFuture(), group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero));
         }
         finally
         {

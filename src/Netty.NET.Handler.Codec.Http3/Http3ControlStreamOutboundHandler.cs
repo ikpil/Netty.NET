@@ -64,11 +64,11 @@ internal sealed class Http3ControlStreamOutboundHandler
         _ = ctx.WriteAsync(buffer);
         // Add the encoder and decoder in the pipeline so we can handle Http3Frames. This needs to happen after
         // we did write the type via a ByteBuf.
-        ctx.Pipeline.AddFirst(codec);
+        ctx.Pipeline().AddFirst(codec);
 
         Debug.Assert(localSettings != null);
         // If writing of the local settings fails let's just teardown the connection.
-        CloseOnFailure(ctx.Channel, ctx.WriteAndFlushAsync(localSettings));
+        CloseOnFailure(ctx.Channel(), ctx.WriteAndFlushAsync(localSettings));
 
         // Let the GC collect localSettings.
         localSettings = null;
@@ -150,5 +150,8 @@ internal sealed class Http3ControlStreamOutboundHandler
     }
 
     // This handle keeps state so we cant reuse it.
-    public override bool IsSharable => false;
+    public override bool IsSharable()
+    {
+        return false;
+    }
 }

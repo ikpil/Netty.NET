@@ -157,7 +157,7 @@ internal static class Http3CodecUtils
      */
     internal static void WriteVariableLengthInteger(ByteBuf @out, long value, int numBytes)
     {
-        int writerIndex = @out.WriterIndex;
+        int writerIndex = @out.WriterIndex();
 
         switch (numBytes)
         {
@@ -238,7 +238,7 @@ internal static class Http3CodecUtils
 
     internal static void CriticalStreamClosed(IChannelHandlerContext ctx)
     {
-        if (ctx.Channel.Parent.IsActive)
+        if (ctx.Channel().Parent().IsActive())
         {
             // Stream was closed while the parent channel is still active
             Http3CodecUtils.ConnectionError(
@@ -259,7 +259,7 @@ internal static class Http3CodecUtils
             ctx.FireExceptionCaught(exception);
         }
 
-        ConnectionError(ctx.Channel, exception.ErrorCode(), exception.Message);
+        ConnectionError(ctx.Channel(), exception.ErrorCode(), exception.Message);
     }
 
     /**
@@ -278,7 +278,7 @@ internal static class Http3CodecUtils
              ctx.FireExceptionCaught(new Http3Exception(errorCode, msg));
          }
 
-         ConnectionError(ctx.Channel, errorCode, msg);
+         ConnectionError(ctx.Channel(), errorCode, msg);
     }
 
     /**
@@ -320,7 +320,7 @@ internal static class Http3CodecUtils
         }
         else
         {
-            quicChannel = (IQuicChannel) channel.Parent;
+            quicChannel = (IQuicChannel) channel.Parent();
         }
 
         ByteBuf buffer;
@@ -341,12 +341,12 @@ internal static class Http3CodecUtils
 
     internal static void StreamError(IChannelHandlerContext ctx, Http3ErrorCode errorCode)
     {
-        _ = ((IQuicStreamChannel) ctx.Channel).ShutdownOutputAsync(errorCode.code);
+        _ = ((IQuicStreamChannel) ctx.Channel()).ShutdownOutputAsync(errorCode.code);
     }
 
     internal static void ReadIfNoAutoRead(IChannelHandlerContext ctx)
     {
-        if (!ctx.Channel.Config.IsAutoRead())
+        if (!ctx.Channel().Config().IsAutoRead())
         {
             ctx.Read();
         }
@@ -361,7 +361,7 @@ internal static class Http3CodecUtils
      */
     internal static Http3ConnectionHandler GetConnectionHandlerOrClose(IQuicChannel ch)
     {
-        Http3ConnectionHandler connectionHandler = ch.Pipeline.Get<Http3ConnectionHandler>();
+        Http3ConnectionHandler connectionHandler = ch.Pipeline().Get<Http3ConnectionHandler>();
         if (connectionHandler == null)
         {
             ConnectionError(ch, H3_INTERNAL_ERROR, "Couldn't obtain the " +
@@ -419,7 +419,7 @@ internal static class Http3CodecUtils
 
         _ = future.ContinueWith(static (t, state) => ((TaskCompletionSource) state).TrySetFromTask(t), promise,
                 CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => ctx.Executor));
+                new EventExecutorTaskScheduler(() => ctx.Executor()));
     }
 
     // future.addListener(listener): a continuation on Common's EventExecutorTaskScheduler over ctx.Executor, which
@@ -428,7 +428,7 @@ internal static class Http3CodecUtils
     internal static void AddListener(IChannelHandlerContext ctx, Task future, Action<Task> listener)
     {
         _ = future.ContinueWith(listener, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => ctx.Executor));
+                new EventExecutorTaskScheduler(() => ctx.Executor()));
     }
 
     // future.cause(): the exception of a faulted Task (the first inner exception of its AggregateException), a

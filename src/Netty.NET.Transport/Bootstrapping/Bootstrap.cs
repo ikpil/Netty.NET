@@ -44,11 +44,18 @@ public class Bootstrap : AbstractBootstrap
 {
     private static readonly IInternalLogger Logger = InternalLoggerFactory.GetInstance(typeof(Bootstrap));
 
+    private readonly BootstrapConfig _config;
+
     public Bootstrap()
     {
-        Config = new BootstrapConfig(this);
+        _config = new BootstrapConfig(this);
     }
-    public override BootstrapConfig Config { get; }
+
+    public override BootstrapConfig Config()
+    {
+        return _config;
+    }
+
     internal IEventLoopGroup ConfiguredGroup => _group;
     internal IEventLoop ConfiguredEventLoop => _registrationLoop;
     internal Func<IChannel> ConfiguredFactory => _factory;
@@ -374,7 +381,7 @@ public class Bootstrap : AbstractBootstrap
 
     internal void Init(IChannel channel)
     {
-        IChannelPipeline p = channel.Pipeline;
+        IChannelPipeline p = channel.Pipeline();
         p.AddLast(_handler);
 
         AbstractBootstrap.SetChannelOptions(channel, NewOptionsArray(), Logger);
@@ -524,7 +531,7 @@ public class Bootstrap : AbstractBootstrap
                 return promise.Task;
             }
 
-            IEventLoop eventLoop = channel.EventLoop;
+            IEventLoop eventLoop = channel.EventLoop();
             ExternalAddressResolver.Resolver resolver;
 
             try
@@ -682,7 +689,7 @@ public class Bootstrap : AbstractBootstrap
     {
         try
         {
-            if (!channel.IsRegistered && channel is AbstractChannel native)
+            if (!channel.IsRegistered() && channel is AbstractChannel native)
             {
                 native.CloseForcibly();
             }

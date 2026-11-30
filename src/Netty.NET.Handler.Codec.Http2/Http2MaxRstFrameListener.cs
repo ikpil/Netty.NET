@@ -62,7 +62,7 @@ internal sealed class Http2MaxRstFrameListener : Http2FrameListenerDecorator
             if (receivedRstInWindow > maxRstFramesPerWindow)
             {
                 logger.Debug("{} Maximum number {} of RST frames reached within {} seconds, " +
-                                "closing connection with {} error", ctx.Channel, maxRstFramesPerWindow,
+                                "closing connection with {} error", ctx.Channel(), maxRstFramesPerWindow,
                         nanosPerWindow / 1000000000L, RST_FRAME_RATE_EXCEEDED.Error(),
                         RST_FRAME_RATE_EXCEEDED);
                 throw RST_FRAME_RATE_EXCEEDED;

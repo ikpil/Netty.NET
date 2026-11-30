@@ -75,7 +75,7 @@ internal class Bzip2BitReader
             long readData;
             int offset;
 
-            switch (@in.ReadableBytes)
+            switch (@in.ReadableBytes())
             {
                 case 1:
                 {
@@ -165,7 +165,7 @@ internal class Bzip2BitReader
                     " (expected value greater than 0)");
         }
 
-        return bitCount >= count || (@in.ReadableBytes << 3 & int.MaxValue) >= count - bitCount;
+        return bitCount >= count || (@in.ReadableBytes() << 3 & int.MaxValue) >= count - bitCount;
     }
 
     /**

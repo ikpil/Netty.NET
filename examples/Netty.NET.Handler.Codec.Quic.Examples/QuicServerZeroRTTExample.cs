@@ -67,7 +67,7 @@ public sealed class QuicServerZeroRTTExample
                 .StreamHandler(new ActionChannelInitializer<IQuicStreamChannel>(ch =>
                 {
                     // Add a LineBasedFrameDecoder here as we just want to do some simple HTTP 0.9 handling.
-                    ch.Pipeline.AddLast(new LineBasedFrameDecoder(1024))
+                    ch.Pipeline().AddLast(new LineBasedFrameDecoder(1024))
                             .AddLast(new ByeHandler());
                 })).Build();
 
@@ -78,7 +78,7 @@ public sealed class QuicServerZeroRTTExample
                     .Channel<QuicEndpointChannel>()
                     .Handler(codec)
                     .BindAsync(new IPEndPoint(IPAddress.Any, 9999));
-            await channel.CloseFuture;
+            await channel.CloseFuture();
         }
         finally
         {
@@ -91,13 +91,13 @@ public sealed class QuicServerZeroRTTExample
     {
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            IQuicChannel channel = (IQuicChannel) ctx.Channel;
+            IQuicChannel channel = (IQuicChannel) ctx.Channel();
             // Create streams etc..
         }
 
         public override void ChannelInactive(IChannelHandlerContext ctx)
         {
-            _ = ((IQuicChannel) ctx.Channel).CollectStatsAsync().ContinueWith(f =>
+            _ = ((IQuicChannel) ctx.Channel()).CollectStatsAsync().ContinueWith(f =>
             {
                 if (f.IsCompletedSuccessfully)
                 {
@@ -106,7 +106,10 @@ public sealed class QuicServerZeroRTTExample
             }, TaskScheduler.Default);
         }
 
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
     }
 
     // The anonymous stream handler after the LineBasedFrameDecoder.
@@ -123,7 +126,7 @@ public sealed class QuicServerZeroRTTExample
                     ByteBuf buffer = ctx.Alloc().DirectBuffer();
                     buffer.WriteCharSequence("Bye\r\n", Encoding.ASCII);
                     // Write the buffer and shutdown the output by writing a FIN.
-                    IQuicStreamChannel stream = (IQuicStreamChannel) ctx.Channel;
+                    IQuicStreamChannel stream = (IQuicStreamChannel) ctx.Channel();
                     _ = ctx.WriteAndFlushAsync(buffer).ContinueWith(_ => stream.ShutdownOutputAsync(),
                             TaskScheduler.Default);
                 }

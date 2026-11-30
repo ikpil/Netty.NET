@@ -38,9 +38,9 @@ public class FlushConsolidationHandlerTest
         EmbeddedChannel channel = NewChannel(flushCount,  true);
         // Flushes should not go through immediately, as they're scheduled as an async task
         // To ensure we not run the async task directly we will call trigger the flush() via the pipeline.
-        channel.Pipeline.Flush();
+        channel.Pipeline().Flush();
         Assert.Equal(0, flushCount.Get());
-        channel.Pipeline.Flush();
+        channel.Pipeline().Flush();
         Assert.Equal(0, flushCount.Get());
         // Trigger the execution of the async task
         channel.RunPendingTasks();
@@ -58,7 +58,7 @@ public class FlushConsolidationHandlerTest
         for (int i = 0; i < EXPLICIT_FLUSH_AFTER_FLUSHES; i++)
         {
             // To ensure we not run the async task directly we will call trigger the flush() via the pipeline.
-            channel.Pipeline.Flush();
+            channel.Pipeline().Flush();
         }
 
         Assert.Equal(1, flushCount.Get());
@@ -86,12 +86,12 @@ public class FlushConsolidationHandlerTest
         Assert.Equal(1, flushCount.Get());
 
         // Simulate read loop;
-        channel.Pipeline.FireChannelRead(1L);
+        channel.Pipeline().FireChannelRead(1L);
         Assert.Equal(1, flushCount.Get());
-        channel.Pipeline.FireChannelRead(2L);
+        channel.Pipeline().FireChannelRead(2L);
         Assert.Equal(1, flushCount.Get());
         Assert.Null(channel.ReadOutbound());
-        channel.Pipeline.FireChannelReadComplete();
+        channel.Pipeline().FireChannelReadComplete();
         Assert.Equal(2, flushCount.Get());
         // Now flush again as the read loop is complete.
         channel.Flush();
@@ -109,7 +109,7 @@ public class FlushConsolidationHandlerTest
         AtomicInteger flushCount = new AtomicInteger();
         EmbeddedChannel channel = NewChannel(flushCount, false);
         // Simulate read loop;
-        channel.Pipeline.FireChannelRead(1L);
+        channel.Pipeline().FireChannelRead(1L);
         Assert.Equal(0, flushCount.Get());
         Assert.Null(channel.ReadOutbound());
         _ = channel.CloseAsync(TestContext.Current.CancellationToken);
@@ -125,7 +125,7 @@ public class FlushConsolidationHandlerTest
         AtomicInteger flushCount = new AtomicInteger();
         EmbeddedChannel channel = NewChannel(flushCount, false);
         // Simulate read loop;
-        channel.Pipeline.FireChannelRead(1L);
+        channel.Pipeline().FireChannelRead(1L);
         Assert.Equal(0, flushCount.Get());
         Assert.Null(channel.ReadOutbound());
         _ = channel.DisconnectAsync(TestContext.Current.CancellationToken);
@@ -141,10 +141,10 @@ public class FlushConsolidationHandlerTest
         AtomicInteger flushCount = new AtomicInteger();
         EmbeddedChannel channel = NewChannel(flushCount, false);
         // Simulate read loop;
-        channel.Pipeline.FireChannelRead(1L);
+        channel.Pipeline().FireChannelRead(1L);
         Assert.Equal(0, flushCount.Get());
         Assert.Null(channel.ReadOutbound());
-        channel.Pipeline.FireExceptionCaught(new InvalidOperationException());
+        channel.Pipeline().FireExceptionCaught(new InvalidOperationException());
         Assert.Equal(1, flushCount.Get());
         Assert.Equal(1L, channel.ReadOutbound<long>());
         Assert.Null(channel.ReadOutbound());
@@ -160,10 +160,10 @@ public class FlushConsolidationHandlerTest
         AtomicInteger flushCount = new AtomicInteger();
         EmbeddedChannel channel = NewChannel(flushCount, false);
         // Simulate read loop;
-        channel.Pipeline.FireChannelRead(1L);
+        channel.Pipeline().FireChannelRead(1L);
         Assert.Equal(0, flushCount.Get());
         Assert.Null(channel.ReadOutbound());
-        channel.Pipeline.Remove<FlushConsolidationHandler>();
+        channel.Pipeline().Remove<FlushConsolidationHandler>();
         Assert.Equal(1, flushCount.Get());
         Assert.Equal(1L, channel.ReadOutbound<long>());
         Assert.Null(channel.ReadOutbound());

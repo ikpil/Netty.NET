@@ -59,8 +59,8 @@ public class HttpContentEncoderTest
     {
         protected override void Encode(IChannelHandlerContext ctx, ByteBuf @in, ByteBuf @out)
         {
-            @out.WriteBytes(Encoding.ASCII.GetBytes(@in.ReadableBytes.ToString(CultureInfo.InvariantCulture)));
-            @in.SkipBytes(@in.ReadableBytes);
+            @out.WriteBytes(Encoding.ASCII.GetBytes(@in.ReadableBytes().ToString(CultureInfo.InvariantCulture)));
+            @in.SkipBytes(@in.ReadableBytes());
         }
     }
 
@@ -79,19 +79,19 @@ public class HttpContentEncoderTest
 
         IHttpContent chunk;
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("3", chunk.Content.ToString(Encoding.ASCII));
+        Assert.Equal("3", chunk.Content().ToString(Encoding.ASCII));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("2", chunk.Content.ToString(Encoding.ASCII));
+        Assert.Equal("2", chunk.Content().ToString(Encoding.ASCII));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("1", chunk.Content.ToString(Encoding.ASCII));
+        Assert.Equal("1", chunk.Content().ToString(Encoding.ASCII));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.False(chunk.Content.IsReadable());
+        Assert.False(chunk.Content().IsReadable());
         Assert.IsAssignableFrom<ILastHttpContent>(chunk);
         chunk.Release();
 
@@ -116,20 +116,20 @@ public class HttpContentEncoderTest
 
         IHttpContent chunk;
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("3", chunk.Content.ToString(Encoding.ASCII));
+        Assert.Equal("3", chunk.Content().ToString(Encoding.ASCII));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("2", chunk.Content.ToString(Encoding.ASCII));
+        Assert.Equal("2", chunk.Content().ToString(Encoding.ASCII));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("1", chunk.Content.ToString(Encoding.ASCII));
+        Assert.Equal("1", chunk.Content().ToString(Encoding.ASCII));
         Assert.IsAssignableFrom<IHttpContent>(chunk);
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.False(chunk.Content.IsReadable());
+        Assert.False(chunk.Content().IsReadable());
         Assert.IsAssignableFrom<ILastHttpContent>(chunk);
         chunk.Release();
 
@@ -156,20 +156,20 @@ public class HttpContentEncoderTest
 
         IHttpContent chunk;
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("3", chunk.Content.ToString(Encoding.ASCII));
+        Assert.Equal("3", chunk.Content().ToString(Encoding.ASCII));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("2", chunk.Content.ToString(Encoding.ASCII));
+        Assert.Equal("2", chunk.Content().ToString(Encoding.ASCII));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("1", chunk.Content.ToString(Encoding.ASCII));
+        Assert.Equal("1", chunk.Content().ToString(Encoding.ASCII));
         Assert.IsAssignableFrom<IHttpContent>(chunk);
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.False(chunk.Content.IsReadable());
+        Assert.False(chunk.Content().IsReadable());
         Assert.IsAssignableFrom<ILastHttpContent>(chunk);
         Assert.Equal("Netty", ((ILastHttpContent) chunk).TrailingHeaders().Get(Of("X-Test")));
         Assert.Equal(DecoderResult.SUCCESS, res.DecoderResult());
@@ -196,12 +196,12 @@ public class HttpContentEncoderTest
         Assert.Equal("test", res.Headers().Get(HttpHeaderNames.CONTENT_ENCODING));
 
         IHttpContent c = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal(2, c.Content.ReadableBytes);
-        Assert.Equal("42", c.Content.ToString(Encoding.ASCII));
+        Assert.Equal(2, c.Content().ReadableBytes());
+        Assert.Equal("42", c.Content().ToString(Encoding.ASCII));
         c.Release();
 
         ILastHttpContent last = ch.ReadOutbound<ILastHttpContent>();
-        Assert.Equal(0, last.Content.ReadableBytes);
+        Assert.Equal(0, last.Content().ReadableBytes());
         last.Release();
 
         Assert.Null(ch.ReadOutbound());
@@ -219,12 +219,12 @@ public class HttpContentEncoderTest
 
         AssertEncodedResponse(ch);
         IHttpContent c = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal(2, c.Content.ReadableBytes);
-        Assert.Equal("42", c.Content.ToString(Encoding.ASCII));
+        Assert.Equal(2, c.Content().ReadableBytes());
+        Assert.Equal("42", c.Content().ToString(Encoding.ASCII));
         c.Release();
 
         ILastHttpContent last = ch.ReadOutbound<ILastHttpContent>();
-        Assert.Equal(0, last.Content.ReadableBytes);
+        Assert.Equal(0, last.Content().ReadableBytes());
         last.Release();
 
         Assert.Null(ch.ReadOutbound());
@@ -245,12 +245,12 @@ public class HttpContentEncoderTest
 
         ch.WriteOutbound(ILastHttpContent.EMPTY_LAST_CONTENT);
         IHttpContent chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.Equal("0", chunk.Content.ToString(Encoding.ASCII));
+        Assert.Equal("0", chunk.Content().ToString(Encoding.ASCII));
         Assert.IsAssignableFrom<IHttpContent>(chunk);
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.False(chunk.Content.IsReadable());
+        Assert.False(chunk.Content().IsReadable());
         Assert.IsAssignableFrom<ILastHttpContent>(chunk);
         chunk.Release();
 
@@ -278,8 +278,8 @@ public class HttpContentEncoderTest
 
         // Content encoding shouldn't be modified.
         Assert.Null(res.Headers().Get(HttpHeaderNames.CONTENT_ENCODING));
-        Assert.Equal(0, res.Content.ReadableBytes);
-        Assert.Equal("", res.Content.ToString(Encoding.ASCII));
+        Assert.Equal(0, res.Content().ReadableBytes());
+        Assert.Equal("", res.Content().ToString(Encoding.ASCII));
         res.Release();
 
         Assert.Null(ch.ReadOutbound());
@@ -304,8 +304,8 @@ public class HttpContentEncoderTest
 
         // Content encoding shouldn't be modified.
         Assert.Null(res.Headers().Get(HttpHeaderNames.CONTENT_ENCODING));
-        Assert.Equal(0, res.Content.ReadableBytes);
-        Assert.Equal("", res.Content.ToString(Encoding.ASCII));
+        Assert.Equal(0, res.Content().ReadableBytes());
+        Assert.Equal("", res.Content().ToString(Encoding.ASCII));
         Assert.Equal("Netty", res.TrailingHeaders().Get(Of("X-Test")));
         Assert.Equal(DecoderResult.SUCCESS, res.DecoderResult());
         Assert.Null(ch.ReadOutbound());
@@ -376,12 +376,12 @@ public class HttpContentEncoderTest
         object o = ch.ReadOutbound();
         Assert.IsAssignableFrom<IHttpContent>(o);
         IHttpContent chunk = (IHttpContent) o;
-        Assert.Equal("28", chunk.Content.ToString(Encoding.ASCII));
+        Assert.Equal("28", chunk.Content().ToString(Encoding.ASCII));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
-        Assert.True(chunk.Content.IsReadable());
-        Assert.Equal("0", chunk.Content.ToString(Encoding.ASCII));
+        Assert.True(chunk.Content().IsReadable());
+        Assert.Equal("0", chunk.Content().ToString(Encoding.ASCII));
         chunk.Release();
 
         chunk = ch.ReadOutbound<IHttpContent>();
@@ -461,11 +461,11 @@ public class HttpContentEncoderTest
         Assert.True(channel.WriteOutbound(new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK)));
         IHttpContent content = new DefaultHttpContent(Unpooled.Buffer().WriteZero(10));
         Assert.True(channel.WriteOutbound(content));
-        Assert.Equal(1, content.RefCnt);
+        Assert.Equal(1, content.RefCnt());
         Assert.ThrowsAny<CodecException>(() => channel.FinishAndReleaseAll());
 
         Assert.True(channelInactiveCalled.Get());
-        Assert.Equal(0, content.RefCnt);
+        Assert.Equal(0, content.RefCnt());
     }
 
     [Fact]
@@ -496,7 +496,7 @@ public class HttpContentEncoderTest
                     new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK,
                             new ReadOnlyHttpHeaders(false))));
             Assert.IsAssignableFrom<NotSupportedException>(exception.InnerException);
-            Assert.False(encoder.ContentEncoder().IsOpen);
+            Assert.False(encoder.ContentEncoder().IsOpen());
 
             Assert.True(channel.WriteInbound(new DefaultFullHttpRequest(
                     HttpVersion.HTTP_1_1, HttpMethod.GET, "/second")));

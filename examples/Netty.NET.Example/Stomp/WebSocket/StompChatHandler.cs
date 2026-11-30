@@ -94,7 +94,7 @@ public class StompChatHandler : SimpleChannelInboundHandler<IStompFrame>
             }
         }
 
-        StompSubscription subscription = new StompSubscription(subscriptionId, destination, ctx.Channel);
+        StompSubscription subscription = new StompSubscription(subscriptionId, destination, ctx.Channel());
         if (subscriptions.Contains(subscription))
         {
             SendErrorFrame("duplicate subscription",
@@ -103,10 +103,10 @@ public class StompChatHandler : SimpleChannelInboundHandler<IStompFrame>
         }
 
         subscriptions.Add(subscription);
-        IChannel channel = ctx.Channel;
-        _ = channel.CloseFuture.ContinueWith(f =>
+        IChannel channel = ctx.Channel();
+        _ = channel.CloseFuture().ContinueWith(f =>
                 Get(subscription.Destination()).Remove(subscription), CancellationToken.None,
-                TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop));
+                TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop()));
 
         string receiptId = inboundFrame.Headers().GetAsString(RECEIPT);
         if (receiptId != null)
@@ -142,7 +142,7 @@ public class StompChatHandler : SimpleChannelInboundHandler<IStompFrame>
         {
             foreach (StompSubscription subscription in entry.Value)
             {
-                if (subscription.Id().Equals(subscriptionId) && subscription.Channel().Equals(ctx.Channel))
+                if (subscription.Id().Equals(subscriptionId) && subscription.Channel().Equals(ctx.Channel()))
                 {
                     entry.Value.Remove(subscription);
                     return;
@@ -154,7 +154,7 @@ public class StompChatHandler : SimpleChannelInboundHandler<IStompFrame>
     private static void OnConnect(IChannelHandlerContext ctx, IStompFrame inboundFrame)
     {
         string acceptVersions = inboundFrame.Headers().GetAsString(ACCEPT_VERSION);
-        StompVersion handshakeAcceptVersion = ctx.Channel.Attr(StompVersion.CHANNEL_ATTRIBUTE_KEY).Get();
+        StompVersion handshakeAcceptVersion = ctx.Channel().Attr(StompVersion.CHANNEL_ATTRIBUTE_KEY).Get();
         if (acceptVersions == null || !acceptVersions.Contains(handshakeAcceptVersion.Version(), StringComparison.Ordinal))
         {
             SendErrorFrame("invalid version",
@@ -191,7 +191,7 @@ public class StompChatHandler : SimpleChannelInboundHandler<IStompFrame>
 
         if (description != null)
         {
-            errorFrame.Content.WriteCharSequence(description, Encoding.UTF8);
+            errorFrame.Content().WriteCharSequence(description, Encoding.UTF8);
         }
 
         CloseOnComplete(ctx, ctx.WriteAndFlushAsync(errorFrame));
@@ -199,12 +199,12 @@ public class StompChatHandler : SimpleChannelInboundHandler<IStompFrame>
 
     private static IStompFrame TransformToMessage(IStompFrame sendFrame, StompSubscription subscription)
     {
-        IStompFrame messageFrame = new DefaultStompFrame(StompCommand.MESSAGE, sendFrame.Content.RetainedDuplicate());
+        IStompFrame messageFrame = new DefaultStompFrame(StompCommand.MESSAGE, sendFrame.Content().RetainedDuplicate());
         string id = Guid.NewGuid().ToString();
         messageFrame.Headers()
                     .Set(MESSAGE_ID, new StringCharSequence(id))
                     .Set(SUBSCRIPTION, new StringCharSequence(subscription.Id()))
-                    .Set(CONTENT_LENGTH, new StringCharSequence(messageFrame.Content.ReadableBytes.ToString(CultureInfo.InvariantCulture)));
+                    .Set(CONTENT_LENGTH, new StringCharSequence(messageFrame.Content().ReadableBytes().ToString(CultureInfo.InvariantCulture)));
 
         ICharSequence contentType = sendFrame.Headers().Get(CONTENT_TYPE);
         if (contentType != null)
@@ -222,8 +222,8 @@ public class StompChatHandler : SimpleChannelInboundHandler<IStompFrame>
 
     private static void CloseOnComplete(IChannelHandlerContext ctx, Task future)
     {
-        IChannel channel = ctx.Channel;
+        IChannel channel = ctx.Channel();
         _ = future.ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
-                TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop));
+                TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop()));
     }
 }

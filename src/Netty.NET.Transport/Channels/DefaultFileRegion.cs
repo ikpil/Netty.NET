@@ -88,7 +88,7 @@ public class DefaultFileRegion : AbstractReferenceCounted, IFileRegion
      */
     public void Open()
     {
-        if (!IsOpen() && RefCnt > 0)
+        if (!IsOpen() && RefCnt() > 0)
         {
             // Only open if this DefaultFileRegion was not released yet.
             _file = new FileStream(_path.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete,
@@ -124,7 +124,7 @@ public class DefaultFileRegion : AbstractReferenceCounted, IFileRegion
             return 0;
         }
 
-        if (RefCnt == 0)
+        if (RefCnt() == 0)
         {
             throw new IllegalReferenceCountException(0);
         }
@@ -238,7 +238,7 @@ public class DefaultFileRegion : AbstractReferenceCounted, IFileRegion
             return 0;
         }
 
-        if (RefCnt == 0)
+        if (RefCnt() == 0)
         {
             throw new IllegalReferenceCountException(0);
         }

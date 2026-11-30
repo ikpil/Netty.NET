@@ -90,7 +90,7 @@ public class ChannelInitializerExtensionContractTest
                 .BindAsync(new LocalAddress(Guid.NewGuid().ToString()));
             registration.Dispose();
             Assert.Empty(ChannelInitializerExtensions.Snapshot());
-            client = await new Bootstrap().Group(group).Channel<LocalChannel>().Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(server.LocalAddress);
+            client = await new Bootstrap().Group(group).Channel<LocalChannel>().Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(server.LocalAddress());
             Assert.Equal(1, childCalls);
         }
         finally
@@ -133,7 +133,7 @@ public class ChannelInitializerExtensionContractTest
             server.Attr(key, null).ChildAttr(key, null);
             listener = await server.Clone().BindAsync(new LocalAddress(Guid.NewGuid().ToString()));
             Assert.False(listener.HasAttr(key));
-            client = await new Bootstrap().Group(group).Channel<LocalChannel>().Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(listener.LocalAddress);
+            client = await new Bootstrap().Group(group).Channel<LocalChannel>().Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(listener.LocalAddress());
         }
         finally
         {
@@ -193,10 +193,14 @@ public class ChannelInitializerExtensionContractTest
     }
     private sealed class Recording(double priority, string name, List<string> calls, bool throws = false) : ChannelInitializerExtension
     {
-        public override double Priority => priority;
+        public override double Priority()
+        {
+            return priority;
+        }
+
         public override void PostInitializeClientChannel(IChannel channel)
         {
-            Assert.False(channel.IsRegistered);
+            Assert.False(channel.IsRegistered());
             calls.Add(name);
             if (throws)
             {
@@ -208,7 +212,7 @@ public class ChannelInitializerExtensionContractTest
     {
         public override void PostInitializeServerChildChannel(IChannel channel)
         {
-            Assert.False(channel.IsRegistered);
+            Assert.False(channel.IsRegistered());
             observed();
         }
     }

@@ -118,12 +118,12 @@ public class ByteBufHexTest
                 Assert.Equal(data[i], ByteBufUtil.DecodeHexByte(expected.AsSpan(), i * 2));
             }
 
-            Assert.Equal(3, b.ReaderIndex);
-            Assert.Equal(200, b.WriterIndex);
+            Assert.Equal(3, b.ReaderIndex());
+            Assert.Equal(200, b.WriterIndex());
             b.SetIndex(4, 201).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(3, b.ReaderIndex);
-            Assert.Equal(200, b.WriterIndex);
-            Assert.Equal(1, b.RefCnt);
+            Assert.Equal(3, b.ReaderIndex());
+            Assert.Equal(200, b.WriterIndex());
+            Assert.Equal(1, b.RefCnt());
         }
         finally
         {
@@ -149,13 +149,13 @@ public class ByteBufHexTest
             var builder = new StringBuilder("prefix");
             ByteBufUtil.AppendPrettyHexDump(builder, b);
             Assert.Equal("prefix" + expected, builder.ToString());
-            b.ReaderIndex = 1;
+            b.ReaderIndex(1);
             builder.Clear();
             ByteBufUtil.AppendPrettyHexDump(builder, b, 0, data.Length);
             Assert.Equal(expected, builder.ToString());
-            Assert.Equal(1, b.ReaderIndex);
-            Assert.Equal(data.Length, b.WriterIndex);
-            b.ReaderIndex = b.WriterIndex;
+            Assert.Equal(1, b.ReaderIndex());
+            Assert.Equal(data.Length, b.WriterIndex());
+            b.ReaderIndex(b.WriterIndex());
             Assert.Equal("", ByteBufUtil.HexDump(b));
             Assert.Equal("", ByteBufUtil.PrettyHexDump(b));
         }
@@ -188,7 +188,7 @@ public class ByteBufHexTest
                 Assert.Equal(" |" + new string('A', count) + new string(' ', 16 - count) + "|", line[58..]);
             }
 
-            Assert.Equal(9, b.ReaderIndex);
+            Assert.Equal(9, b.ReaderIndex());
         }
         finally
         {

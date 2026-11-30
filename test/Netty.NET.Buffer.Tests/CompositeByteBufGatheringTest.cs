@@ -51,8 +51,8 @@ public class CompositeByteBufGatheringTest : IDisposable
     public void Dispose()
     {
         _pooled?.Dispose();
-        Assert.Equal(0, _unpooled.Metric.UsedHeapMemory);
-        Assert.Equal(0, _unpooled.Metric.UsedDirectMemory);
+        Assert.Equal(0, _unpooled.Metric().UsedHeapMemory());
+        Assert.Equal(0, _unpooled.Metric().UsedDirectMemory());
         Assert.Equal(0, _native.ReservedBytes);
     }
 
@@ -119,10 +119,10 @@ public class CompositeByteBufGatheringTest : IDisposable
 
         ByteBuf buffer = Unpooled.WrappedBuffer(header, payload);
 
-        Assert.Equal(12, header.ReadableBytes);
-        Assert.Equal(512, payload.ReadableBytes);
+        Assert.Equal(12, header.ReadableBytes());
+        Assert.Equal(512, payload.ReadableBytes());
 
-        Assert.Equal(12 + 512, buffer.ReadableBytes);
+        Assert.Equal(12 + 512, buffer.ReadableBytes());
         int segments = 0;
 
         foreach (ReadOnlyMemory<byte> segment in buffer.ReadableSequence)
@@ -239,7 +239,7 @@ public class CompositeByteBufGatheringTest : IDisposable
     public void TestWrappedBuffer()
     {
         ByteBuf a = Unpooled.WrappedBuffer(Unpooled.WrappedBuffer(DirectBuffer(16).SetIndex(0, 16)));
-        Assert.Equal(16, a.Capacity);
+        Assert.Equal(16, a.Capacity());
         a.Release();
 
         a = Unpooled.WrappedBuffer(Unpooled.WrappedBuffer(new byte[] { 1, 2, 3 }));
@@ -310,7 +310,7 @@ public class CompositeByteBufGatheringTest : IDisposable
         c = Unpooled.WrappedBuffer(new byte[] { 2 });
 
         // to enable writeBytes
-        b.WriterIndex = b.WriterIndex - 1;
+        b.WriterIndex(b.WriterIndex() - 1);
         b.WriteBytes(c);
         Assert.False(ByteBufUtil.Equals(a, b));
 
@@ -324,7 +324,7 @@ public class CompositeByteBufGatheringTest : IDisposable
         c = Unpooled.WrappedBuffer(new byte[] { 2 });
 
         // to enable writeBytes
-        b.WriterIndex = b.WriterIndex - 2;
+        b.WriterIndex(b.WriterIndex() - 2);
         b.WriteBytes(c);
         c.Release();
         c = Unpooled.WrappedBuffer(new byte[] { 3 });
@@ -341,7 +341,7 @@ public class CompositeByteBufGatheringTest : IDisposable
         b = Unpooled.WrappedBuffer(Unpooled.WrappedBuffer(new byte[] { 0, 1, 2, 3, 4 }, 1, 3));
         c = Unpooled.WrappedBuffer(new byte[] { 0, 1, 2, 3, 4 }, 3, 1);
         // to enable writeBytes
-        b.WriterIndex = b.WriterIndex - 1;
+        b.WriterIndex(b.WriterIndex() - 1);
         b.WriteBytes(c);
         Assert.True(ByteBufUtil.Equals(a, b));
 
@@ -354,7 +354,7 @@ public class CompositeByteBufGatheringTest : IDisposable
         b = Unpooled.WrappedBuffer(Unpooled.WrappedBuffer(new byte[] { 1, 2 }, new byte[1]));
         c = Unpooled.WrappedBuffer(new byte[] { 4 });
         // to enable writeBytes
-        b.WriterIndex = b.WriterIndex - 1;
+        b.WriterIndex(b.WriterIndex() - 1);
         b.WriteBytes(c);
         Assert.False(ByteBufUtil.Equals(a, b));
 
@@ -367,7 +367,7 @@ public class CompositeByteBufGatheringTest : IDisposable
         b = Unpooled.WrappedBuffer(Unpooled.WrappedBuffer(new byte[] { 0, 1, 2, 4, 5 }, 1, 3));
         c = Unpooled.WrappedBuffer(new byte[] { 0, 1, 2, 4, 5 }, 3, 1);
         // to enable writeBytes
-        b.WriterIndex = b.WriterIndex - 1;
+        b.WriterIndex(b.WriterIndex() - 1);
         b.WriteBytes(c);
         Assert.False(ByteBufUtil.Equals(a, b));
 
@@ -381,7 +381,7 @@ public class CompositeByteBufGatheringTest : IDisposable
         c = Unpooled.WrappedBuffer(new byte[] { 4, 5, 6 });
 
         // to enable writeBytes
-        b.WriterIndex = b.WriterIndex - 7;
+        b.WriterIndex(b.WriterIndex() - 7);
         b.WriteBytes(c);
         c.Release();
         c = Unpooled.WrappedBuffer(new byte[] { 7, 8, 9, 10 });
@@ -398,7 +398,7 @@ public class CompositeByteBufGatheringTest : IDisposable
                 Unpooled.WrappedBuffer(new byte[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }, 1, 10));
         c = Unpooled.WrappedBuffer(new byte[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }, 6, 5);
         // to enable writeBytes
-        b.WriterIndex = b.WriterIndex - 5;
+        b.WriterIndex(b.WriterIndex() - 5);
         b.WriteBytes(c);
         Assert.True(ByteBufUtil.Equals(a, b));
 
@@ -411,7 +411,7 @@ public class CompositeByteBufGatheringTest : IDisposable
         b = Unpooled.WrappedBuffer(Unpooled.WrappedBuffer(new byte[] { 1, 2, 3, 4, 6 }, new byte[5]));
         c = Unpooled.WrappedBuffer(new byte[] { 7, 8, 5, 9, 10 });
         // to enable writeBytes
-        b.WriterIndex = b.WriterIndex - 5;
+        b.WriterIndex(b.WriterIndex() - 5);
         b.WriteBytes(c);
         Assert.False(ByteBufUtil.Equals(a, b));
 
@@ -425,7 +425,7 @@ public class CompositeByteBufGatheringTest : IDisposable
                 Unpooled.WrappedBuffer(new byte[] { 0, 1, 2, 3, 4, 6, 7, 8, 5, 9, 10, 11 }, 1, 10));
         c = Unpooled.WrappedBuffer(new byte[] { 0, 1, 2, 3, 4, 6, 7, 8, 5, 9, 10, 11 }, 6, 5);
         // to enable writeBytes
-        b.WriterIndex = b.WriterIndex - 5;
+        b.WriterIndex(b.WriterIndex() - 5);
         b.WriteBytes(c);
         Assert.False(ByteBufUtil.Equals(a, b));
 
@@ -634,16 +634,16 @@ public class CompositeByteBufGatheringTest : IDisposable
     public void TestisDirectMultipleBufs()
     {
         CompositeByteBuf buf = CompositeBuffer();
-        Assert.False(buf.IsDirect);
+        Assert.False(buf.IsDirect());
 
         buf.AddComponent(DirectBuffer().WriteByte(1));
 
-        Assert.True(buf.IsDirect);
+        Assert.True(buf.IsDirect());
         buf.AddComponent(DirectBuffer().WriteByte(1));
-        Assert.True(buf.IsDirect);
+        Assert.True(buf.IsDirect());
 
         buf.AddComponent(Buffer().WriteByte(1));
-        Assert.False(buf.IsDirect);
+        Assert.False(buf.IsDirect());
 
         buf.Release();
 
@@ -654,8 +654,8 @@ public class CompositeByteBufGatheringTest : IDisposable
         CompositeByteBuf buf = CompositeBuffer();
         buf.AddComponent(buf1.WriteBytes(new byte[] { 1, 2 }));
         buf.AddComponent(buf2.WriteBytes(new byte[] { 1, 2 }));
-        buf.WriterIndex = 3;
-        buf.ReaderIndex = 1;
+        buf.WriterIndex(3);
+        buf.ReaderIndex(1);
         using var channel = new TestGatheringByteChannel();
 
         try
@@ -679,20 +679,20 @@ public class CompositeByteBufGatheringTest : IDisposable
 
         if (slice)
         {
-            buf1.ReaderIndex = 1;
+            buf1.ReaderIndex(1);
             buf1 = buf1.Slice();
-            buf2.WriterIndex = 3;
+            buf2.WriterIndex(3);
             buf2 = buf2.Slice();
             buf.AddComponent(buf1);
             buf.AddComponent(buf2);
-            buf.WriterIndex = 6;
+            buf.WriterIndex(6);
         }
         else
         {
             buf.AddComponent(buf1);
             buf.AddComponent(buf2);
-            buf.WriterIndex = 7;
-            buf.ReaderIndex = 1;
+            buf.WriterIndex(7);
+            buf.ReaderIndex(1);
         }
 
         using var channel = new TestGatheringByteChannel();
@@ -701,10 +701,10 @@ public class CompositeByteBufGatheringTest : IDisposable
         {
             while (buf.IsReadable())
             {
-                int before = buf.ReaderIndex;
-                int written = buf.ReadBytes(channel.Socket, buf.ReadableBytes);
+                int before = buf.ReaderIndex();
+                int written = buf.ReadBytes(channel.Socket, buf.ReadableBytes());
                 Assert.Equal(1, written);
-                Assert.Equal(before + written, buf.ReaderIndex);
+                Assert.Equal(before + written, buf.ReaderIndex());
             }
 
             byte[] data = new byte[6];
@@ -730,8 +730,8 @@ public class CompositeByteBufGatheringTest : IDisposable
     {
         CompositeByteBuf buf = CompositeBuffer();
         buf.AddComponent(buf1.WriteBytes(new byte[] { 1, 2, 3, 4 }));
-        buf.WriterIndex = 3;
-        buf.ReaderIndex = 1;
+        buf.WriterIndex(3);
+        buf.ReaderIndex(1);
         using var channel = new TestGatheringByteChannel();
 
         try

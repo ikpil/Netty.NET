@@ -60,17 +60,17 @@ public class DefaultLastMemcacheContent : DefaultMemcacheContent, ILastMemcacheC
 
     public override ILastMemcacheContent Copy()
     {
-        return Replace(Content.Copy());
+        return Replace(Content().Copy());
     }
 
     public override ILastMemcacheContent Duplicate()
     {
-        return Replace(Content.Duplicate());
+        return Replace(Content().Duplicate());
     }
 
     public override ILastMemcacheContent RetainedDuplicate()
     {
-        return Replace(Content.RetainedDuplicate());
+        return Replace(Content().RetainedDuplicate());
     }
 
     public override ILastMemcacheContent Replace(ByteBuf content)

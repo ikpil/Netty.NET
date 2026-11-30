@@ -311,7 +311,10 @@ public abstract class SSLEngineTest : IAsyncLifetime
             return allocator.CompositeDirectBuffer(maxNumComponents);
         }
 
-        public bool IsDirectBufferPooled => allocator.IsDirectBufferPooled;
+        public bool IsDirectBufferPooled()
+        {
+            return allocator.IsDirectBufferPooled();
+        }
 
         public int CalculateNewCapacity(int minNewCapacity, int maxCapacity)
         {
@@ -400,13 +403,13 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         if (sb != null)
         {
-            serverGroupShutdownFuture = sb.Config.Group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
-            serverChildGroupShutdownFuture = sb.Config.ChildGroup.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
+            serverGroupShutdownFuture = sb.Config().Group().ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
+            serverChildGroupShutdownFuture = sb.Config().ChildGroup().ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
         }
 
         if (cb != null)
         {
-            clientGroupShutdownFuture = cb.Config.Group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
+            clientGroupShutdownFuture = cb.Config().Group().ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
         }
 
         if (serverGroupShutdownFuture != null)
@@ -671,7 +674,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
         cb.Handler(new MutualAuthKeyManagerClientInitializer(this, param, failureExpected));
 
         serverChannel = await sb.BindAsync(WildcardAddress(0), TestContext.Current.CancellationToken);
-        int port = ((IPEndPoint) serverChannel.LocalAddress).Port;
+        int port = ((IPEndPoint) serverChannel.LocalAddress()).Port;
 
         Task<IChannel> ccf = cb.ConnectAsync(new IPEndPoint(NetUtil.LOCALHOST, port), TestContext.Current.CancellationToken);
         Assert.True(await AwaitUninterruptibly(ccf));
@@ -696,9 +699,9 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Config.SetAllocator(new TestByteBufAllocator(ch.Config.GetAllocator(), param.Type()));
+            ch.Config().SetAllocator(new TestByteBufAllocator(ch.Config().GetAllocator(), param.Type()));
 
-            IChannelPipeline p = ch.Pipeline;
+            IChannelPipeline p = ch.Pipeline();
             SslHandler handler = test.serverSslCtx.NewHandler(ch.Alloc());
 
             if (serverInitEngine)
@@ -775,8 +778,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Config.SetAllocator(new TestByteBufAllocator(ch.Config.GetAllocator(), param.Type()));
-            IChannelPipeline p = ch.Pipeline;
+            ch.Config().SetAllocator(new TestByteBufAllocator(ch.Config().GetAllocator(), param.Type()));
+            IChannelPipeline p = ch.Pipeline();
 
             SslHandler handler = test.clientSslCtx.NewHandler(ch.Alloc());
             p.AddLast(handler);
@@ -919,7 +922,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 clientWritePromise));
 
         serverChannel = await sb.BindAsync(expectedHost, 0, TestContext.Current.CancellationToken);
-        int port = ((IPEndPoint) serverChannel.LocalAddress).Port;
+        int port = ((IPEndPoint) serverChannel.LocalAddress()).Port;
 
         Task<IChannel> ccf = cb.ConnectAsync(expectedHost, port, TestContext.Current.CancellationToken);
         Assert.True(await AwaitUninterruptibly(ccf));
@@ -942,8 +945,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Config.SetAllocator(new TestByteBufAllocator(ch.Config.GetAllocator(), param.Type()));
-            IChannelPipeline p = ch.Pipeline;
+            ch.Config().SetAllocator(new TestByteBufAllocator(ch.Config().GetAllocator(), param.Type()));
+            IChannelPipeline p = ch.Pipeline();
 
             SslHandler handler = test.serverSslCtx.NewHandler(ch.Alloc());
             p.AddLast(handler);
@@ -1024,8 +1027,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Config.SetAllocator(new TestByteBufAllocator(ch.Config.GetAllocator(), param.Type()));
-            IChannelPipeline p = ch.Pipeline;
+            ch.Config().SetAllocator(new TestByteBufAllocator(ch.Config().GetAllocator(), param.Type()));
+            IChannelPipeline p = ch.Pipeline();
 
             SslHandler sslHandler = test.clientSslCtx.NewHandler(ch.Alloc(), expectedHost, 0);
 
@@ -1228,7 +1231,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
         cb.Handler(new MutualAuthClientInitializer(this, param, clientCrtFile));
 
         serverChannel = await sb.BindAsync(WildcardAddress(0), TestContext.Current.CancellationToken);
-        int port = ((IPEndPoint) serverChannel.LocalAddress).Port;
+        int port = ((IPEndPoint) serverChannel.LocalAddress()).Port;
 
         Task<IChannel> ccf = cb.ConnectAsync(new IPEndPoint(NetUtil.LOCALHOST, port), TestContext.Current.CancellationToken);
         Assert.True(await AwaitUninterruptibly(ccf));
@@ -1250,9 +1253,9 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Config.SetAllocator(new TestByteBufAllocator(ch.Config.GetAllocator(), param.Type()));
+            ch.Config().SetAllocator(new TestByteBufAllocator(ch.Config().GetAllocator(), param.Type()));
 
-            IChannelPipeline p = ch.Pipeline;
+            IChannelPipeline p = ch.Pipeline();
             SslHandler handler = test.serverSslCtx.NewHandler(ch.Alloc());
             SslStream engine = handler.Engine();
 
@@ -1327,11 +1330,11 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Config.SetAllocator(new TestByteBufAllocator(ch.Config.GetAllocator(), param.Type()));
+            ch.Config().SetAllocator(new TestByteBufAllocator(ch.Config().GetAllocator(), param.Type()));
 
             SslHandler handler = test.clientSslCtx.NewHandler(ch.Alloc());
 
-            IChannelPipeline p = ch.Pipeline;
+            IChannelPipeline p = ch.Pipeline();
             p.AddLast(handler);
             p.AddLast(new MessageDelegatorChannelHandler(test.clientReceiver, test.clientLatch));
             p.AddLast(new MutualAuthClientHandler(test, param, handler, clientCrtFile));
@@ -1412,7 +1415,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // port is an SslStream, so the instanceof check has no counterpart.
     private static void VerifyApplicationLevelProtocol(IChannel channel, string expectedApplicationProtocol)
     {
-        SslHandler handler = channel.Pipeline.Get<SslHandler>();
+        SslHandler handler = channel.Pipeline().Get<SslHandler>();
         Assert.NotNull(handler);
         string appProto = handler.ApplicationProtocol();
         Assert.Equal(expectedApplicationProtocol, appProto);
@@ -1442,7 +1445,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 buf.WriteBytes(buffer);
                 buffer.Release();
 
-                if (buf.ReadableBytes < message.ReadableBytes)
+                if (buf.ReadableBytes() < message.ReadableBytes())
                 {
                     if (!receiver.messages.TryTake(out buffer, TimeSpan.FromSeconds(1)))
                     {
@@ -1509,8 +1512,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 .SessionCacheSize(0)
                 .SessionTimeout(0);
 
-        if (serverApn.NegotiationProtocol == ApplicationProtocolConfig.Protocol.NPN ||
-                serverApn.NegotiationProtocol == ApplicationProtocolConfig.Protocol.NPN_AND_ALPN)
+        if (serverApn.NegotiationProtocol() == ApplicationProtocolConfig.Protocol.NPN ||
+                serverApn.NegotiationProtocol() == ApplicationProtocolConfig.Protocol.NPN_AND_ALPN)
         {
             // NPN is not really well supported with TLSv1.3 so force to use TLSv1.2
             // See https://github.com/openssl/openssl/issues/3665
@@ -1525,8 +1528,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 .SessionCacheSize(0)
                 .SessionTimeout(0);
 
-        if (clientApn.NegotiationProtocol == ApplicationProtocolConfig.Protocol.NPN ||
-                clientApn.NegotiationProtocol == ApplicationProtocolConfig.Protocol.NPN_AND_ALPN)
+        if (clientApn.NegotiationProtocol() == ApplicationProtocolConfig.Protocol.NPN ||
+                clientApn.NegotiationProtocol() == ApplicationProtocolConfig.Protocol.NPN_AND_ALPN)
         {
             // NPN is not really well supported with TLSv1.3 so force to use TLSv1.2
             // See https://github.com/openssl/openssl/issues/3665
@@ -1547,7 +1550,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         SetupClient(type, @delegate, null, 0);
 
-        Task<IChannel> ccf = cb.ConnectAsync(ConnectAddress(serverChannel.LocalAddress), TestContext.Current.CancellationToken);
+        Task<IChannel> ccf = cb.ConnectAsync(ConnectAddress(serverChannel.LocalAddress()), TestContext.Current.CancellationToken);
         await ccf;
         Assert.True(ccf.IsCompletedSuccessfully);
         clientChannel = ccf.Result;
@@ -1609,12 +1612,12 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Config.SetAllocator(new TestByteBufAllocator(ch.Config.GetAllocator(), type));
+            ch.Config().SetAllocator(new TestByteBufAllocator(ch.Config().GetAllocator(), type));
 
-            IChannelPipeline p = ch.Pipeline;
+            IChannelPipeline p = ch.Pipeline();
 
             SslHandler sslHandler = test.serverSslCtx.NewHandler(ch.Alloc());
-            test.serverSslHandshakeFuture = sslHandler.HandshakeTask;
+            test.serverSslHandshakeFuture = sslHandler.HandshakeTask();
             p.AddLast(sslHandler);
             p.AddLast(new MessageDelegatorChannelHandler(test.serverReceiver, test.serverLatch));
             p.AddLast(new SetupServerHandler(test));
@@ -1670,14 +1673,14 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         protected override void InitChannel(IChannel ch)
         {
-            TestByteBufAllocator alloc = new TestByteBufAllocator(ch.Config.GetAllocator(), type);
-            ch.Config.SetAllocator(alloc);
+            TestByteBufAllocator alloc = new TestByteBufAllocator(ch.Config().GetAllocator(), type);
+            ch.Config().SetAllocator(alloc);
 
-            IChannelPipeline p = ch.Pipeline;
+            IChannelPipeline p = ch.Pipeline();
 
             SslHandler sslHandler = host != null ? test.clientSslCtx.NewHandler(alloc, host, port) :
                     test.clientSslCtx.NewHandler(alloc);
-            test.clientSslHandshakeFuture = sslHandler.HandshakeTask;
+            test.clientSslHandshakeFuture = sslHandler.HandshakeTask();
 
             p.AddLast(sslHandler);
             p.AddLast(new MessageDelegatorChannelHandler(test.clientReceiver, test.clientLatch));
@@ -1755,7 +1758,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 .Channel<NioSocketChannel>()
                 .Handler(new RenegotiationClientInitializer(this, param));
 
-        Task<IChannel> ccf = cb.ConnectAsync(ConnectAddress(serverChannel.LocalAddress), TestContext.Current.CancellationToken);
+        Task<IChannel> ccf = cb.ConnectAsync(ConnectAddress(serverChannel.LocalAddress()), TestContext.Current.CancellationToken);
         clientChannel = await ccf;
         Assert.True(ccf.IsCompletedSuccessfully);
 
@@ -1775,9 +1778,9 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         protected override void InitChannel(ISocketChannel ch)
         {
-            ch.Config.SetAllocator(new TestByteBufAllocator(ch.Config.GetAllocator(), param.Type()));
+            ch.Config().SetAllocator(new TestByteBufAllocator(ch.Config().GetAllocator(), param.Type()));
 
-            IChannelPipeline p = ch.Pipeline;
+            IChannelPipeline p = ch.Pipeline();
 
             SslHandler handler = test.serverSslCtx.NewHandler(ch.Alloc());
 
@@ -1816,7 +1819,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
             // The server then attempts to trigger a flush operation once the application data is
             // received from the client. The flush will encrypt all data and should not result in
             // deadlock.
-            _ = ctx.Channel.EventLoop.ScheduleAsync(() =>
+            _ = ctx.Channel().EventLoop().ScheduleAsync(() =>
             {
                 _ = ctx.WriteAndFlushAsync(ctx.Alloc().Buffer(1).WriteByte(101));
             }, TimeSpan.FromMilliseconds(500));
@@ -1841,9 +1844,9 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         protected override void InitChannel(ISocketChannel ch)
         {
-            ch.Config.SetAllocator(new TestByteBufAllocator(ch.Config.GetAllocator(), param.Type()));
+            ch.Config().SetAllocator(new TestByteBufAllocator(ch.Config().GetAllocator(), param.Type()));
 
-            IChannelPipeline p = ch.Pipeline;
+            IChannelPipeline p = ch.Pipeline();
 
             SslHandler sslHandler = test.clientSslCtx.NewHandler(ch.Alloc());
 
@@ -1885,7 +1888,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
             ReferenceCountUtil.Release(msg);
             // Simulate a request that the server's application logic will think is invalid.
             _ = ctx.WriteAndFlushAsync(ctx.Alloc().Buffer(1).WriteByte(102));
-            _ = ctx.Pipeline.Get<SslHandler>().RenegotiateAsync();
+            _ = ctx.Pipeline().Get<SslHandler>().RenegotiateAsync();
         }
     }
 

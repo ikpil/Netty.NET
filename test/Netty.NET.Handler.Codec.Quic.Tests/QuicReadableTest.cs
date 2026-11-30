@@ -57,7 +57,7 @@ public class QuicReadableTest : AbstractQuicTest
             IQuicChannel quicChannel = await QuicTestUtils.NewQuicChannelBootstrap(channel)
                     .Handler(clientHandler)
                     .StreamHandler(new ChannelInboundHandlerAdapter())
-                    .RemoteAddress(server.LocalAddress)
+                    .RemoteAddress(server.LocalAddress())
                     .ConnectAsync(cancellationToken);
 
             List<IChannel> streams = new List<IChannel>();
@@ -122,7 +122,7 @@ public class QuicReadableTest : AbstractQuicTest
         public override void ChannelRegistered(IChannelHandlerContext ctx)
         {
             // Ensure we dont read from the streams so all of these will be reported as readable
-            ctx.Channel.Config.SetAutoRead(false);
+            ctx.Channel().Config().SetAutoRead(false);
         }
 
         public override void ChannelActive(IChannelHandlerContext ctx)
@@ -137,14 +137,14 @@ public class QuicReadableTest : AbstractQuicTest
             if (counter > readStreams)
             {
                 // Now set it to readable again for some channels
-                ctx.Channel.Config.SetAutoRead(true);
+                ctx.Channel().Config().SetAutoRead(true);
             }
         }
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             ByteBuf buffer = (ByteBuf) msg;
-            Interlocked.Add(ref bytesRead.Value, buffer.ReadableBytes);
+            Interlocked.Add(ref bytesRead.Value, buffer.ReadableBytes());
             buffer.Release();
         }
 
@@ -153,7 +153,10 @@ public class QuicReadableTest : AbstractQuicTest
             Volatile.Write(ref serverErrorRef.Value, cause);
         }
 
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
     }
 
     // The anonymous client stream handler of testCorrectlyHandleReadableStreams.

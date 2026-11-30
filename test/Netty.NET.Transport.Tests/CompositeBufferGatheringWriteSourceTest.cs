@@ -49,12 +49,12 @@ public class CompositeBufferGatheringWriteSourceTest : AbstractSocketTest
             TaskCompletionSource latch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             StrongBox<object> clientReceived = new StrongBox<object>();
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
-                    ch.Pipeline.AddLast(new SingleCompositeBufferServerHandler())));
+                    ch.Pipeline().AddLast(new SingleCompositeBufferServerHandler())));
             cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
-                    ch.Pipeline.AddLast(new ClientHandler(this, EXPECTED_BYTES, clientReceived, latch))));
+                    ch.Pipeline().AddLast(new ClientHandler(this, EXPECTED_BYTES, clientReceived, latch))));
 
             serverChannel = await sb.BindAsync();
-            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
 
             ByteBuf expected = NewCompositeBuffer(clientChannel.Alloc());
             await latch.Task;
@@ -111,19 +111,19 @@ public class CompositeBufferGatheringWriteSourceTest : AbstractSocketTest
             const int soSndBuf = 1024;
             IByteBufAllocator alloc = IByteBufAllocator.Default;
             ByteBuf expectedContent = alloc.Buffer(soSndBuf * 2);
-            expectedContent.WriteBytes(NewRandomBytes(expectedContent.WritableBytes));
+            expectedContent.WriteBytes(NewRandomBytes(expectedContent.WritableBytes()));
             TaskCompletionSource latch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             StrongBox<object> clientReceived = new StrongBox<object>();
             sb.ChildOption(ChannelOption.SO_SNDBUF, soSndBuf)
               .ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
-                    ch.Pipeline.AddLast(new PartialWriteServerHandler(
+                    ch.Pipeline().AddLast(new PartialWriteServerHandler(
                             this, soSndBuf, expectedContent, clientReceived, latch))));
             cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
-                    ch.Pipeline.AddLast(new ClientHandler(
-                            this, expectedContent.ReadableBytes, clientReceived, latch))));
+                    ch.Pipeline().AddLast(new ClientHandler(
+                            this, expectedContent.ReadableBytes(), clientReceived, latch))));
 
             serverChannel = await sb.BindAsync();
-            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
 
             await latch.Task;
             object received = Volatile.Read(ref clientReceived.Value);
@@ -194,30 +194,30 @@ public class CompositeBufferGatheringWriteSourceTest : AbstractSocketTest
     {
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            owner.CompositeBufferPartialWriteDoesNotCorruptDataInitServerConfig(ctx.Channel.Config,
+            owner.CompositeBufferPartialWriteDoesNotCorruptDataInitServerConfig(ctx.Channel().Config(),
                     soSndBuf);
             // First single write
             int offset = soSndBuf - 100;
-            _ = ctx.WriteAsync(expectedContent.RetainedSlice(expectedContent.ReaderIndex, offset));
+            _ = ctx.WriteAsync(expectedContent.RetainedSlice(expectedContent.ReaderIndex(), offset));
 
             // Build and write CompositeByteBuf
             CompositeByteBuf compositeByteBuf = ctx.Alloc().CompositeBuffer();
             compositeByteBuf.AddComponent(
-                    expectedContent.RetainedSlice(expectedContent.ReaderIndex + offset, 50), true);
+                    expectedContent.RetainedSlice(expectedContent.ReaderIndex() + offset, 50), true);
             offset += 50;
             compositeByteBuf.AddComponent(
-                    expectedContent.RetainedSlice(expectedContent.ReaderIndex + offset, 200), true);
+                    expectedContent.RetainedSlice(expectedContent.ReaderIndex() + offset, 200), true);
             offset += 200;
             _ = ctx.WriteAsync(compositeByteBuf);
 
             // Write a single buffer that is smaller than the second component of the CompositeByteBuf
             // above but small enough to fit in the remaining space allowed by the soSndBuf amount.
-            _ = ctx.WriteAsync(expectedContent.RetainedSlice(expectedContent.ReaderIndex + offset, 50));
+            _ = ctx.WriteAsync(expectedContent.RetainedSlice(expectedContent.ReaderIndex() + offset, 50));
             offset += 50;
 
             // Write the remainder of the content
-            CloseOnFailure(ctx.WriteAndFlushAsync(expectedContent.RetainedSlice(expectedContent.ReaderIndex + offset,
-                    expectedContent.ReadableBytes - expectedContent.ReaderIndex - offset)), ctx);
+            CloseOnFailure(ctx.WriteAndFlushAsync(expectedContent.RetainedSlice(expectedContent.ReaderIndex() + offset,
+                    expectedContent.ReadableBytes() - expectedContent.ReaderIndex() - offset)), ctx);
         }
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
@@ -263,7 +263,7 @@ public class CompositeBufferGatheringWriteSourceTest : AbstractSocketTest
                 {
                     aggregator.WriteBytes((ByteBuf) msg);
 
-                    if (!acked && aggregator.ReadableBytes >= expectedBytes)
+                    if (!acked && aggregator.ReadableBytes() >= expectedBytes)
                     {
                         acked = true;
 
@@ -304,7 +304,7 @@ public class CompositeBufferGatheringWriteSourceTest : AbstractSocketTest
             {
                 try
                 {
-                    Assert.Equal(expectedBytes, aggregator.ReadableBytes);
+                    Assert.Equal(expectedBytes, aggregator.ReadableBytes());
                 }
                 catch (Exception cause)
                 {
@@ -326,7 +326,7 @@ public class CompositeBufferGatheringWriteSourceTest : AbstractSocketTest
         compositeByteBuf.AddComponent(alloc.DirectBuffer(4).WriteInt(100), true);
         compositeByteBuf.AddComponent(alloc.DirectBuffer(8).WriteLong(123), true);
         compositeByteBuf.AddComponent(alloc.DirectBuffer(8).WriteLong(456), true);
-        Assert.Equal(EXPECTED_BYTES, compositeByteBuf.ReadableBytes);
+        Assert.Equal(EXPECTED_BYTES, compositeByteBuf.ReadableBytes());
         return compositeByteBuf;
     }
 

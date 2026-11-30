@@ -39,7 +39,7 @@ public class AbstractNioChannelSourceTest
             // separate "registered" boolean and may pass, after which the scheduled clearReadPendingRunnable
             // ends up calling removeReadOp() on the EventLoop once the registration has already been cleared.
             await channel.DeregisterAsync(TestContext.Current.CancellationToken);
-            Assert.False(channel.IsRegistered);
+            Assert.False(channel.IsRegistered());
             // Before the fix this threw a NullPointerException (or AssertionError with -ea) because
             // removeReadOp() dereferenced the now-null registration via registration().
             Assert.Null(Record.Exception(channel.ClearReadPending));

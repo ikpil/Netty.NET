@@ -98,10 +98,10 @@ public abstract class AbstractEncoderTest : AbstractCompressionTest, IAsyncLifet
 
     protected virtual void TestCompression(ByteBuf data)
     {
-        int dataLength = data.ReadableBytes;
+        int dataLength = data.ReadableBytes();
         Assert.True(channel.WriteOutbound(data.Retain()));
         Assert.True(channel.Finish());
-        Assert.Equal(0, data.ReadableBytes);
+        Assert.Equal(0, data.ReadableBytes());
 
         ByteBuf decompressed = ReadDecompressed(dataLength);
         Assert.Equal(data.ResetReaderIndex(), decompressed);
@@ -112,7 +112,7 @@ public abstract class AbstractEncoderTest : AbstractCompressionTest, IAsyncLifet
 
     protected virtual void TestCompressionOfBatchedFlow(ByteBuf data)
     {
-        int dataLength = data.ReadableBytes;
+        int dataLength = data.ReadableBytes();
         int written = 0, length = rand.Next(100);
         ByteBuf @in;
 
@@ -120,7 +120,7 @@ public abstract class AbstractEncoderTest : AbstractCompressionTest, IAsyncLifet
         {
             @in = data.RetainedSlice(written, length);
             Assert.True(channel.WriteOutbound(@in));
-            Assert.Equal(0, @in.ReadableBytes);
+            Assert.Equal(0, @in.ReadableBytes());
             written += length;
             length = rand.Next(100);
         }
@@ -128,7 +128,7 @@ public abstract class AbstractEncoderTest : AbstractCompressionTest, IAsyncLifet
         @in = data.RetainedSlice(written, dataLength - written);
         Assert.True(channel.WriteOutbound(@in));
         Assert.True(channel.Finish());
-        Assert.Equal(0, @in.ReadableBytes);
+        Assert.Equal(0, @in.ReadableBytes());
 
         ByteBuf decompressed = ReadDecompressed(dataLength);
         Assert.Equal(data, decompressed);

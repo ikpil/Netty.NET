@@ -196,7 +196,7 @@ public sealed class MqttEncoder : MessageToMessageEncoder<MqttMessage>
             if (variableHeader.IsWillFlag())
             {
                 willPropertiesBuf = EncodePropertiesIfNeeded(mqttVersion, ctx.Alloc(), payload.WillProperties());
-                payloadBufferSize += willPropertiesBuf.ReadableBytes;
+                payloadBufferSize += willPropertiesBuf.ReadableBytes();
             }
             else
             {
@@ -205,7 +205,7 @@ public sealed class MqttEncoder : MessageToMessageEncoder<MqttMessage>
 
             try
             {
-                int variableHeaderBufferSize = 2 + protocolNameBytes.Length + 4 + propertiesBuf.ReadableBytes;
+                int variableHeaderBufferSize = 2 + protocolNameBytes.Length + 4 + propertiesBuf.ReadableBytes();
 
                 int variablePartSize = variableHeaderBufferSize + payloadBufferSize;
                 int fixedHeaderBufferSize = 1 + GetVariableLengthInt(variablePartSize);
@@ -301,7 +301,7 @@ public sealed class MqttEncoder : MessageToMessageEncoder<MqttMessage>
 
         try
         {
-            int variablePartSize = 2 + propertiesBuf.ReadableBytes;
+            int variablePartSize = 2 + propertiesBuf.ReadableBytes();
             int fixedHeaderBufferSize = 1 + GetVariableLengthInt(variablePartSize);
             ByteBuf buf = ctx.Alloc().Buffer(fixedHeaderBufferSize + variablePartSize);
             buf.WriteByte(GetFixedHeaderByte1(message.FixedHeader()));
@@ -330,7 +330,7 @@ public sealed class MqttEncoder : MessageToMessageEncoder<MqttMessage>
 
         try
         {
-            int variableHeaderBufferSize = 2 + propertiesBuf.ReadableBytes;
+            int variableHeaderBufferSize = 2 + propertiesBuf.ReadableBytes();
             int payloadBufferSize = 0;
 
             MqttFixedHeader mqttFixedHeader = message.FixedHeader();
@@ -407,7 +407,7 @@ public sealed class MqttEncoder : MessageToMessageEncoder<MqttMessage>
 
         try
         {
-            int variableHeaderBufferSize = 2 + propertiesBuf.ReadableBytes;
+            int variableHeaderBufferSize = 2 + propertiesBuf.ReadableBytes();
             int payloadBufferSize = 0;
 
             MqttFixedHeader mqttFixedHeader = message.FixedHeader();
@@ -457,7 +457,7 @@ public sealed class MqttEncoder : MessageToMessageEncoder<MqttMessage>
 
         try
         {
-            int variableHeaderBufferSize = 2 + propertiesBuf.ReadableBytes;
+            int variableHeaderBufferSize = 2 + propertiesBuf.ReadableBytes();
             int payloadBufferSize = message.Payload().GrantedQoSLevels().Count;
             int variablePartSize = variableHeaderBufferSize + payloadBufferSize;
             int fixedHeaderBufferSize = 1 + GetVariableLengthInt(variablePartSize);
@@ -497,7 +497,7 @@ public sealed class MqttEncoder : MessageToMessageEncoder<MqttMessage>
 
             try
             {
-                int variableHeaderBufferSize = 2 + propertiesBuf.ReadableBytes;
+                int variableHeaderBufferSize = 2 + propertiesBuf.ReadableBytes();
                 MqttUnsubAckPayload payload = message.Payload();
                 int payloadBufferSize = writeReasonCodes && payload != null
                         ? payload.UnsubscribeReasonCodes().Count : 0;
@@ -555,8 +555,8 @@ public sealed class MqttEncoder : MessageToMessageEncoder<MqttMessage>
         {
             bool qosLevelGreaterZero = mqttFixedHeader.QosLevel().Value() > 0;
             int variableHeaderBufferSize = 2 + topicNameBytes +
-                    (qosLevelGreaterZero ? 2 : 0) + propertiesBuf.ReadableBytes;
-            int payloadBufferSize = payload.ReadableBytes;
+                    (qosLevelGreaterZero ? 2 : 0) + propertiesBuf.ReadableBytes();
+            int payloadBufferSize = payload.ReadableBytes();
             int variablePartSize = variableHeaderBufferSize + payloadBufferSize;
             int fixedHeaderBufferSize = 1 + GetVariableLengthInt(variablePartSize);
 
@@ -601,7 +601,7 @@ public sealed class MqttEncoder : MessageToMessageEncoder<MqttMessage>
             {
                 propertiesBuf = EncodeProperties(ctx.Alloc(), variableHeader.Properties());
                 includeReasonCode = true;
-                variableHeaderBufferSize = 3 + propertiesBuf.ReadableBytes;
+                variableHeaderBufferSize = 3 + propertiesBuf.ReadableBytes();
             }
             else
             {
@@ -677,7 +677,7 @@ public sealed class MqttEncoder : MessageToMessageEncoder<MqttMessage>
             {
                 propertiesBuf = EncodeProperties(ctx.Alloc(), variableHeader.Properties());
                 includeReasonCode = true;
-                variableHeaderBufferSize = 1 + propertiesBuf.ReadableBytes;
+                variableHeaderBufferSize = 1 + propertiesBuf.ReadableBytes();
             }
             else
             {
@@ -825,7 +825,7 @@ public sealed class MqttEncoder : MessageToMessageEncoder<MqttMessage>
                     }
                 }
 
-                WriteVariableLengthInt(propertiesHeaderBuf, propertiesBuf.ReadableBytes);
+                WriteVariableLengthInt(propertiesHeaderBuf, propertiesBuf.ReadableBytes());
                 propertiesHeaderBuf.WriteBytes(propertiesBuf);
 
                 return propertiesHeaderBuf;
@@ -904,9 +904,9 @@ public sealed class MqttEncoder : MessageToMessageEncoder<MqttMessage>
     {
         int maxUtf8Length = NullableMaxUtf8Bytes(s);
         buf.EnsureWritable(maxUtf8Length + 2);
-        int writerIndex = buf.WriterIndex;
+        int writerIndex = buf.WriterIndex();
         int startUtf8String = writerIndex + 2;
-        buf.WriterIndex = startUtf8String;
+        buf.WriterIndex(startUtf8String);
         int utf8Length = s != null? ReserveAndWriteUtf8(buf, s, maxUtf8Length) : 0;
         buf.SetShort(writerIndex, utf8Length);
     }

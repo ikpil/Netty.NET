@@ -602,17 +602,17 @@ public class QpackEncoderDecoderTest : IDisposable
     private void Encode(ByteBuf buf, IHttp3Headers headers, long streamId = 1)
     {
         encoder.EncodeHeaders(attributes, buf, UnpooledByteBufAllocator.Default, streamId, headers);
-        Assert.True(parent.IsActive, "Parent channel closed.");
+        Assert.True(parent.IsActive(), "Parent channel closed.");
     }
 
     private void Decode(ByteBuf buf, IHttp3Headers headers)
     {
-        decoder.Decode(attributes, 1, buf, buf.ReadableBytes,
+        decoder.Decode(attributes, 1, buf, buf.ReadableBytes(),
                 new Http3HeadersSink(headers, 1024, false, false).Accept, () =>
                 {
                     try
                     {
-                        decoder.Decode(attributes, 1, buf, buf.ReadableBytes,
+                        decoder.Decode(attributes, 1, buf, buf.ReadableBytes(),
                                 new Http3HeadersSink(headers, 1024, false, false).Accept,
                                 () => throw new InvalidOperationException("Decode resumption suspended."));
                     }
@@ -621,7 +621,7 @@ public class QpackEncoderDecoderTest : IDisposable
                         throw new XunitException("Decode failed.", e);
                     }
                 });
-        Assert.True(parent.IsActive, "Parent channel closed.");
+        Assert.True(parent.IsActive(), "Parent channel closed.");
     }
 
     private void VerifyDecodedHeader(ICharSequence name, ICharSequence value)

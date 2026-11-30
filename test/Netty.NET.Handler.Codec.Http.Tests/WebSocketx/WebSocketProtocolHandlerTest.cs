@@ -69,7 +69,7 @@ public class WebSocketProtocolHandlerTest
 
         // a Pong frame was written to the channel
         PongWebSocketFrame response = channel.ReadOutbound<PongWebSocketFrame>();
-        Assert.Equal(pingData, response.Content);
+        Assert.Equal(pingData, response.Content());
 
         pingData.Release();
         Assert.False(channel.Finish());
@@ -84,9 +84,9 @@ public class WebSocketProtocolHandlerTest
         string text4 = "Hello, world #4";
 
         EmbeddedChannel channel = new EmbeddedChannel();
-        channel.Config.SetAutoRead(false);
-        channel.Pipeline.AddLast(new FlowControlHandler());
-        channel.Pipeline.AddLast(new ProtocolHandler());
+        channel.Config().SetAutoRead(false);
+        channel.Pipeline().AddLast(new FlowControlHandler());
+        channel.Pipeline().AddLast(new ProtocolHandler());
 
         // When
         Assert.False(channel.WriteInbound(
@@ -105,7 +105,7 @@ public class WebSocketProtocolHandlerTest
 
         // Then - pong frame was written to the outbound
         PongWebSocketFrame response1 = channel.ReadOutbound<PongWebSocketFrame>();
-        Assert.Equal(text1, response1.Content.ToString(Encoding.UTF8));
+        Assert.Equal(text1, response1.Content().ToString(Encoding.UTF8));
 
         // And - one requested message was handled and propagated inbound
         TextWebSocketFrame message2 = channel.ReadInbound<TextWebSocketFrame>();
@@ -192,7 +192,7 @@ public class WebSocketProtocolHandlerTest
                 false, WebSocketCloseStatus.NORMAL_CLOSURE, 1);
         EmbeddedChannel channel = new EmbeddedChannel(@ref, handler);
 
-        IChannelHandlerContext ctx = channel.Pipeline.Context(typeof(WebSocketProtocolHandler));
+        IChannelHandlerContext ctx = channel.Pipeline().Context(typeof(WebSocketProtocolHandler));
         Task future = channel.WriteAndFlushAsync(new CloseWebSocketFrame());
         _ = handler.CloseAsync(ctx, CancellationToken.None);
 
@@ -228,13 +228,13 @@ public class WebSocketProtocolHandlerTest
 
         _ = channel.WriteAndFlushAsync(new CloseWebSocketFrame());
 
-        while (channel.IsOpen)
+        while (channel.IsOpen())
         {
             Thread.Sleep(10);
             channel.RunPendingTasks();
         }
 
-        Assert.False(channel.IsOpen);
+        Assert.False(channel.IsOpen());
         Assert.False(channel.Finish());
     }
 

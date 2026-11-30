@@ -94,7 +94,7 @@ public class AdaptiveThreadLocalAllocatorTest
             }
         }, fast);
         Assert.Equal(0, a.HeapPool.LocalBindingCount);
-        Assert.Equal(fast && (mapping || nonEventLoop) ? 0 : 131072, a.UsedHeapMemory);
+        Assert.Equal(fast && (mapping || nonEventLoop) ? 0 : 131072, a.UsedHeapMemory());
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class AdaptiveThreadLocalAllocatorTest
             {
                 Assert.Equal(0, low.HeapPool.LocalBindingCount);
                 Assert.NotNull(normal.HeapPool.ThreadLocalGroup.GetIfExists()?[0]);
-                Assert.Equal(262144, normal.UsedHeapMemory);
+                Assert.Equal(262144, normal.UsedHeapMemory());
             }
             finally
             {
@@ -119,8 +119,8 @@ public class AdaptiveThreadLocalAllocatorTest
                 large.Release();
             }
         }, true);
-        Assert.Equal(131072, low.UsedHeapMemory);
-        Assert.Equal(262144, normal.UsedHeapMemory);
+        Assert.Equal(131072, low.UsedHeapMemory());
+        Assert.Equal(262144, normal.UsedHeapMemory());
     }
 
     [Theory]
@@ -157,12 +157,12 @@ public class AdaptiveThreadLocalAllocatorTest
         Assert.True(thread.Thread.Join(TimeSpan.FromSeconds(15)));
         Assert.Null(error);
         Assert.Equal(0, a.HeapPool.LocalBindingCount + a.DirectPool.LocalBindingCount);
-        Assert.Equal(131072, a.UsedHeapMemory + a.UsedDirectMemory);
+        Assert.Equal(131072, a.UsedHeapMemory() + a.UsedDirectMemory());
         Assert.Equal(12345, live.GetInt(0));
         live.Release();
-        Assert.Equal(131072, a.UsedHeapMemory + a.UsedDirectMemory);
+        Assert.Equal(131072, a.UsedHeapMemory() + a.UsedDirectMemory());
         lease.Dispose();
-        Assert.Equal(0, a.UsedHeapMemory + a.UsedDirectMemory);
+        Assert.Equal(0, a.UsedHeapMemory() + a.UsedDirectMemory());
         Assert.Equal(0, native.ReservedBytes);
     }
 
@@ -181,7 +181,7 @@ public class AdaptiveThreadLocalAllocatorTest
                 throw new InvalidOperationException("scope failure");
             }));
             Assert.True(previous.Freed);
-            Assert.Equal(0, a.UsedHeapMemory);
+            Assert.Equal(0, a.UsedHeapMemory());
             FastThreadLocalThread.RunWithFastThreadLocal(() =>
             {
                 var b = a.HeapBuffer(7);
@@ -189,7 +189,7 @@ public class AdaptiveThreadLocalAllocatorTest
                 Assert.NotSame(previous, a.HeapPool.ThreadLocalGroup.GetIfExists()?[0]);
             });
         });
-        Assert.Equal(0, a.UsedHeapMemory);
+        Assert.Equal(0, a.UsedHeapMemory());
         Assert.Equal(0, a.HeapPool.LocalBindingCount);
     }
 
@@ -214,7 +214,7 @@ public class AdaptiveThreadLocalAllocatorTest
                     try
                     {
                         Assert.Null(a.HeapPool.ThreadLocalGroup.GetIfExists()?[0]);
-                        Assert.Equal(262144, a.UsedHeapMemory);
+                        Assert.Equal(262144, a.UsedHeapMemory());
                     }
                     finally
                     {
@@ -228,7 +228,7 @@ public class AdaptiveThreadLocalAllocatorTest
                 b.Release();
             }
         }, ImmediateEventExecutor.INSTANCE)(), true);
-        Assert.Equal(131072, a.UsedHeapMemory);
+        Assert.Equal(131072, a.UsedHeapMemory());
     }
 
     [Theory]
@@ -291,10 +291,10 @@ public class AdaptiveThreadLocalAllocatorTest
 
             Assert.Null(error);
             Assert.Equal(54321, held.GetInt(0));
-            Assert.Equal(131072, a.UsedHeapMemory + a.UsedDirectMemory);
+            Assert.Equal(131072, a.UsedHeapMemory() + a.UsedDirectMemory());
             held.Release();
             lease.Dispose();
-            Assert.Equal(0, a.UsedHeapMemory + a.UsedDirectMemory);
+            Assert.Equal(0, a.UsedHeapMemory() + a.UsedDirectMemory());
             Assert.Equal(0, native.ReservedBytes);
             Assert.Equal(0, a.HeapPool.LocalBindingCount + a.DirectPool.LocalBindingCount);
         }
@@ -321,7 +321,7 @@ public class AdaptiveThreadLocalAllocatorTest
             }
 
             live.Clear();
-            long before = a.UsedHeapMemory + a.UsedDirectMemory;
+            long before = a.UsedHeapMemory() + a.UsedDirectMemory();
 
             for (int poll = 0; poll < 40; poll++)
             {
@@ -338,10 +338,10 @@ public class AdaptiveThreadLocalAllocatorTest
                 live.Clear();
             }
 
-            long after = a.UsedHeapMemory + a.UsedDirectMemory;
+            long after = a.UsedHeapMemory() + a.UsedDirectMemory();
             Assert.True(after < before, $"Before purge: {before}, after purge: {after}");
             Assert.InRange(after, 131072, 4 * 131072);
         }, true);
-        Assert.Equal(0, a.UsedHeapMemory + a.UsedDirectMemory);
+        Assert.Equal(0, a.UsedHeapMemory() + a.UsedDirectMemory());
     }
 }

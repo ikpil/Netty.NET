@@ -240,7 +240,7 @@ public class ByteBufUtilTest
         int count = ByteBufUtil.ReserveAndWriteUtf8(buf2, usAscii, 5, 18, 16);
 
         Assert.Equal(buf, buf2);
-        Assert.Equal(buf.ReadableBytes, count);
+        Assert.Equal(buf.ReadableBytes(), count);
 
         buf.Release();
         buf2.Release();
@@ -474,7 +474,7 @@ public class ByteBufUtilTest
             }, timeout.Token)).ToArray();
             await Task.WhenAll(workers);
             Assert.Equal(59999, completed);
-            Assert.Equal((0, 13, 1), (b.ReaderIndex, b.WriterIndex, b.RefCnt));
+            Assert.Equal((0, 13, 1), (b.ReaderIndex(), b.WriterIndex(), b.RefCnt()));
         }
         finally
         {
@@ -494,11 +494,11 @@ public class ByteBufUtilTest
             buf.SetByte(0, 0x05);
 
             ByteBuf slice = buf.Slice(1, 4);
-            slice.WriterIndex = 0;
+            slice.WriterIndex(0);
 
-            Assert.True(MemoryMarshal.TryGetArray(slice.AsReadOnlyMemory(0, slice.Capacity), out ArraySegment<byte> array));
+            Assert.True(MemoryMarshal.TryGetArray(slice.AsReadOnlyMemory(0, slice.Capacity()), out ArraySegment<byte> array));
             Assert.Equal(1, array.Offset);
-            Assert.Equal(buf.Capacity, array.Array!.Length);
+            Assert.Equal(buf.Capacity(), array.Array!.Length);
 
             CheckGetBytes(slice);
         }
@@ -520,11 +520,11 @@ public class ByteBufUtilTest
             buf.SetByte(4, 0x05);
 
             ByteBuf slice = buf.Slice(0, 4);
-            slice.WriterIndex = 0;
+            slice.WriterIndex(0);
 
-            Assert.True(MemoryMarshal.TryGetArray(slice.AsReadOnlyMemory(0, slice.Capacity), out ArraySegment<byte> array));
+            Assert.True(MemoryMarshal.TryGetArray(slice.AsReadOnlyMemory(0, slice.Capacity()), out ArraySegment<byte> array));
             Assert.Equal(0, array.Offset);
-            Assert.True(array.Array!.Length > slice.Capacity);
+            Assert.True(array.Array!.Length > slice.Capacity());
 
             CheckGetBytes(slice);
         }
@@ -565,14 +565,14 @@ public class ByteBufUtilTest
             Assert.Equal(-1, ByteBufUtil.IndexOf(CopyBytes(NettyUtf8.GetBytes("abc123def")), haystack));
 
             ByteBuf needle = Copy("abc12", NettyUtf8);
-            haystack.ReaderIndex = 1;
-            needle.ReaderIndex = 1;
+            haystack.ReaderIndex(1);
+            needle.ReaderIndex(1);
             Assert.Equal(1, ByteBufUtil.IndexOf(needle, haystack));
-            haystack.ReaderIndex = 2;
-            needle.ReaderIndex = 3;
+            haystack.ReaderIndex(2);
+            needle.ReaderIndex(3);
             Assert.Equal(3, ByteBufUtil.IndexOf(needle, haystack));
-            haystack.ReaderIndex = 1;
-            needle.ReaderIndex = 2;
+            haystack.ReaderIndex(1);
+            needle.ReaderIndex(2);
             Assert.Equal(2, ByteBufUtil.IndexOf(needle, haystack));
             haystack.Release();
 
@@ -592,7 +592,7 @@ public class ByteBufUtilTest
         {
             foreach (ByteBuf copy in copies)
             {
-                if (copy.RefCnt > 0)
+                if (copy.RefCnt() > 0)
                 {
                     copy.Release();
                 }
@@ -604,14 +604,14 @@ public class ByteBufUtilTest
     public void TestIndexOfNeedleWithReaderIndex()
     {
         ByteBuf needle = Unpooled.CopiedBuffer("abc123", Encoding.ASCII);
-        needle.ReaderIndex = 3;
+        needle.ReaderIndex(3);
         ByteBuf haystack = Unpooled.CopiedBuffer("ab1123", Encoding.ASCII);
         Assert.Equal(3, ByteBufUtil.IndexOf(needle, haystack));
         haystack.Release();
         needle.Release();
 
         needle = Unpooled.CopiedBuffer("xab", Encoding.ASCII);
-        needle.ReaderIndex = 1;
+        needle.ReaderIndex(1);
         haystack = Unpooled.CopiedBuffer("aab", Encoding.ASCII);
         Assert.Equal(1, ByteBufUtil.IndexOf(needle, haystack));
         haystack.Release();
@@ -803,7 +803,7 @@ public class ByteBufUtilTest
 
         byte[] expected = { 0x01, 0x02, 0x03, 0x04 };
         Assert.Equal(expected, ByteBufUtil.GetBytes(buf));
-        Assert.Equal(expected, ByteBufUtil.GetBytes(buf, 0, buf.ReadableBytes, false));
+        Assert.Equal(expected, ByteBufUtil.GetBytes(buf, 0, buf.ReadableBytes(), false));
 
         expected = new byte[] { 0x01, 0x02, 0x03 };
         Assert.Equal(expected, ByteBufUtil.GetBytes(buf, 0, 3));
@@ -821,7 +821,7 @@ public class ByteBufUtilTest
     private static void TestDecodeString(string text, Encoding charset)
     {
         ByteBuf buffer = Unpooled.CopiedBuffer(text, charset);
-        Assert.Equal(text, buffer.ToString(0, buffer.ReadableBytes, charset));
+        Assert.Equal(text, buffer.ToString(0, buffer.ReadableBytes(), charset));
         buffer.Release();
     }
 
@@ -903,7 +903,7 @@ public class ByteBufUtilTest
             }
 
             ByteBuf needle = Unpooled.Buffer().WriteBytes(prefix).WriteBytes(needleBytes);
-            needle.ReaderIndex = prefix.Length;
+            needle.ReaderIndex(prefix.Length);
             ByteBuf haystack = Unpooled.WrappedBuffer(haystackBytes);
             Assert.Equal(naiveIndexOf(needleBytes, haystackBytes), ByteBufUtil.IndexOf(needle, haystack));
             needle.Release();
@@ -1093,7 +1093,7 @@ public class ByteBufUtilTest
         ByteBufUtil.WriteUtf8(buf2, surrogateString);
 
         Assert.Equal(buf, buf2);
-        Assert.Equal(buf.ReadableBytes, ByteBufUtil.Utf8Bytes(surrogateString));
+        Assert.Equal(buf.ReadableBytes(), ByteBufUtil.Utf8Bytes(surrogateString));
 
         buf.Release();
         buf2.Release();
@@ -1116,7 +1116,7 @@ public class ByteBufUtilTest
         ByteBufUtil.WriteUtf8(buf2, surrogateString);
 
         Assert.Equal(buf, buf2);
-        Assert.Equal(buf.ReadableBytes, ByteBufUtil.Utf8Bytes(surrogateString));
+        Assert.Equal(buf.ReadableBytes(), ByteBufUtil.Utf8Bytes(surrogateString));
 
         buf.Release();
         buf2.Release();
@@ -1139,7 +1139,7 @@ public class ByteBufUtilTest
         ByteBufUtil.WriteUtf8(buf2, surrogateString);
 
         Assert.Equal(buf, buf2);
-        Assert.Equal(buf.ReadableBytes, ByteBufUtil.Utf8Bytes(surrogateString));
+        Assert.Equal(buf.ReadableBytes(), ByteBufUtil.Utf8Bytes(surrogateString));
 
         buf.Release();
         buf2.Release();
@@ -1163,7 +1163,7 @@ public class ByteBufUtilTest
         ByteBufUtil.WriteUtf8(buf2, surrogateString);
 
         Assert.Equal(buf, buf2);
-        Assert.Equal(buf.ReadableBytes, ByteBufUtil.Utf8Bytes(surrogateString));
+        Assert.Equal(buf.ReadableBytes(), ByteBufUtil.Utf8Bytes(surrogateString));
 
         buf.Release();
         buf2.Release();
@@ -1187,7 +1187,7 @@ public class ByteBufUtilTest
         ByteBufUtil.WriteUtf8(buf2, surrogateString);
 
         Assert.Equal(buf, buf2);
-        Assert.Equal(buf.ReadableBytes, ByteBufUtil.Utf8Bytes(surrogateString));
+        Assert.Equal(buf.ReadableBytes(), ByteBufUtil.Utf8Bytes(surrogateString));
         buf.Release();
         buf2.Release();
 
@@ -1210,7 +1210,7 @@ public class ByteBufUtilTest
         ByteBufUtil.WriteUtf8(buf2, surrogateString);
 
         Assert.Equal(buf, buf2);
-        Assert.Equal(buf.ReadableBytes, ByteBufUtil.Utf8Bytes(surrogateString));
+        Assert.Equal(buf.ReadableBytes(), ByteBufUtil.Utf8Bytes(surrogateString));
 
         buf.Release();
         buf2.Release();
@@ -1231,7 +1231,7 @@ public class ByteBufUtilTest
         ByteBufUtil.WriteUtf8(buf2, surrogateString);
 
         Assert.Equal(buf, buf2);
-        Assert.Equal(buf.ReadableBytes, ByteBufUtil.Utf8Bytes(surrogateString));
+        Assert.Equal(buf.ReadableBytes(), ByteBufUtil.Utf8Bytes(surrogateString));
 
         buf.Release();
         buf2.Release();
@@ -1252,7 +1252,7 @@ public class ByteBufUtilTest
         ByteBufUtil.WriteUtf8(buf2, surrogateString);
 
         Assert.Equal(buf, buf2);
-        Assert.Equal(buf.ReadableBytes, ByteBufUtil.Utf8Bytes(surrogateString));
+        Assert.Equal(buf.ReadableBytes(), ByteBufUtil.Utf8Bytes(surrogateString));
 
         buf.Release();
         buf2.Release();

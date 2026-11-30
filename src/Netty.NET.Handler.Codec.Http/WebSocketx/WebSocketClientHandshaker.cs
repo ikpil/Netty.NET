@@ -286,7 +286,7 @@ public abstract class WebSocketClientHandshaker
      */
     public Task HandshakeAsync(IChannel channel, TaskCompletionSource promise)
     {
-        IChannelPipeline pipeline = channel.Pipeline;
+        IChannelPipeline pipeline = channel.Pipeline();
         HttpResponseDecoder decoder = pipeline.Get<HttpResponseDecoder>();
         if (decoder == null)
         {
@@ -347,7 +347,7 @@ public abstract class WebSocketClientHandshaker
                     return;
                 }
 
-                pipeline.AddAfter(ctx.Name, "ws-encoder", NewWebSocketEncoder());
+                pipeline.AddAfter(ctx.Name(), "ws-encoder", NewWebSocketEncoder());
 
                 promise.SetResult();
             }
@@ -417,7 +417,7 @@ public abstract class WebSocketClientHandshaker
 
         SetHandshakeComplete();
 
-        IChannelPipeline p = channel.Pipeline;
+        IChannelPipeline p = channel.Pipeline();
         // Remove decompressor from pipeline if its in use
         HttpContentDecompressor decompressor = p.Get<HttpContentDecompressor>();
         if (decompressor != null)
@@ -442,16 +442,16 @@ public abstract class WebSocketClientHandshaker
                         "an HttpRequestEncoder or HttpClientCodec");
             }
 
-            HttpClientCodec codec =  (HttpClientCodec) ctx.Handler;
+            HttpClientCodec codec =  (HttpClientCodec) ctx.Handler();
             // Remove the encoder part of the codec as the user may start writing frames after this method returns.
             codec.RemoveOutboundHandler();
 
-            p.AddAfter(ctx.Name, "ws-decoder", NewWebsocketDecoder());
+            p.AddAfter(ctx.Name(), "ws-decoder", NewWebsocketDecoder());
 
             // Delay the removal of the decoder so the user can setup the pipeline if needed to handle
             // WebSocketFrame messages.
             // See https://github.com/netty/netty/issues/4533
-            channel.EventLoop.Execute(() => p.Remove(codec));
+            channel.EventLoop().Execute(() => p.Remove(codec));
         }
         else
         {
@@ -462,12 +462,12 @@ public abstract class WebSocketClientHandshaker
             }
 
             IChannelHandlerContext context = ctx;
-            p.AddAfter(context.Name, "ws-decoder", NewWebsocketDecoder());
+            p.AddAfter(context.Name(), "ws-decoder", NewWebsocketDecoder());
 
             // Delay the removal of the decoder so the user can setup the pipeline if needed to handle
             // WebSocketFrame messages.
             // See https://github.com/netty/netty/issues/4533
-            channel.EventLoop.Execute(() => p.Remove(context.Handler));
+            channel.EventLoop().Execute(() => p.Remove(context.Handler()));
         }
     }
 
@@ -515,7 +515,7 @@ public abstract class WebSocketClientHandshaker
         }
         else
         {
-            IChannelPipeline p = channel.Pipeline;
+            IChannelPipeline p = channel.Pipeline();
             IChannelHandlerContext ctx = p.Context(typeof(HttpResponseDecoder));
             if (ctx == null)
             {
@@ -528,7 +528,7 @@ public abstract class WebSocketClientHandshaker
                 }
             }
 
-            string aggregatorCtx = ctx.Name;
+            string aggregatorCtx = ctx.Name();
 
             // Content-Length and Transfer-Encoding must not be sent in any response with a status code of 1xx or 204.
             if (version == WebSocketVersion.V00)
@@ -536,7 +536,7 @@ public abstract class WebSocketClientHandshaker
                 // Add aggregator and ensure we feed the HttpResponse so it is aggregated. A limit of 8192 should be
                 // more then enough for the websockets handshake payload.
                 aggregatorCtx = "httpAggregator";
-                p.AddAfter(ctx.Name, aggregatorCtx, new HttpObjectAggregator(8192));
+                p.AddAfter(ctx.Name(), aggregatorCtx, new HttpObjectAggregator(8192));
             }
 
             p.AddAfter(aggregatorCtx, "handshaker", new HandshakeResponseHandler(this, channel, promise));
@@ -592,7 +592,7 @@ public abstract class WebSocketClientHandshaker
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
         {
             // Remove ourself and fail the handshake promise.
-            ctx.Pipeline.Remove(this);
+            ctx.Pipeline().Remove(this);
             promise.SetException(cause);
         }
 
@@ -623,7 +623,7 @@ public abstract class WebSocketClientHandshaker
         {
             if (response is IFullHttpResponse)
             {
-                ctx.Pipeline.Remove(this);
+                ctx.Pipeline().Remove(this);
                 TryFinishHandshake((IFullHttpResponse) response);
                 return;
             }
@@ -636,7 +636,7 @@ public abstract class WebSocketClientHandshaker
 
                 try
                 {
-                    ctx.Pipeline.Remove(this);
+                    ctx.Pipeline().Remove(this);
                     TryFinishHandshake(handshakeResponse);
                 }
                 finally
@@ -777,7 +777,7 @@ public abstract class WebSocketClientHandshaker
     {
         ObjectUtil.CheckNotNull(ctx, "ctx");
 
-        return Close0(ctx, ctx.Channel, frame, promise);
+        return Close0(ctx, ctx.Channel(), frame, promise);
     }
 
     private Task Close0(IChannelOutboundInvoker invoker, IChannel channel,
@@ -786,7 +786,7 @@ public abstract class WebSocketClientHandshaker
         Notify(invoker.WriteAndFlushAsync(frame), promise);
         long forceCloseTimeoutMillis = Volatile.Read(ref this.forceCloseTimeoutMillis);
         WebSocketClientHandshaker handshaker = this;
-        if (forceCloseTimeoutMillis <= 0 || !channel.IsActive || forceCloseInit != 0)
+        if (forceCloseTimeoutMillis <= 0 || !channel.IsActive() || forceCloseInit != 0)
         {
             return promise.Task;
         }
@@ -797,19 +797,19 @@ public abstract class WebSocketClientHandshaker
             // a server to receive CloseFrame. Thus this should be handled
             // by the application separately.
             // Also, close might be called twice from different threads.
-            if (future.IsCompletedSuccessfully && channel.IsActive &&
+            if (future.IsCompletedSuccessfully && channel.IsActive() &&
                     Interlocked.CompareExchange(ref handshaker.forceCloseInit, 1, 0) == 0)
             {
                 CancellationTokenSource forceCloseFuture = new CancellationTokenSource();
-                _ = channel.EventLoop.ScheduleAsync(() =>
+                _ = channel.EventLoop().ScheduleAsync(() =>
                 {
-                    if (channel.IsActive)
+                    if (channel.IsActive())
                     {
                         _ = invoker.CloseAsync();
                         forceCloseComplete = true;
                     }
                 }, TimeSpan.FromMilliseconds(forceCloseTimeoutMillis), forceCloseFuture.Token);
-                _ = channel.CloseFuture.ContinueWith(f => forceCloseFuture.Cancel(), CancellationToken.None,
+                _ = channel.CloseFuture().ContinueWith(f => forceCloseFuture.Cancel(), CancellationToken.None,
                         TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             }
         }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);

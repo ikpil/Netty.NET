@@ -53,8 +53,8 @@ public class DatagramDnsResponseEncoder
                           IAddressedEnvelope<IDnsResponse, IPEndPoint> @in, IList<object> @out)
     {
 
-        IPEndPoint recipient = @in.Recipient;
-        IDnsResponse response = @in.Content;
+        IPEndPoint recipient = @in.Recipient();
+        IDnsResponse response = @in.Content();
         ByteBuf buf = AllocateBuffer(ctx, @in);
 
         DnsMessageUtil.EncodeDnsResponse(recordEncoder, response, buf);

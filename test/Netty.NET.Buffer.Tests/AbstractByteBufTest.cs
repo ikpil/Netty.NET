@@ -104,7 +104,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         byte[] value = new byte[BLOCK_SIZE * 2];
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(value);
             buffer.SetBytes(i, value.AsSpan(random.Next(BLOCK_SIZE), BLOCK_SIZE));
@@ -113,7 +113,7 @@ public abstract class AbstractByteBufTest : IDisposable
         random = new Random(seed);
         byte[] expectedValue = new byte[BLOCK_SIZE * 2];
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(expectedValue);
             int valueOffset = random.Next(BLOCK_SIZE);
@@ -131,7 +131,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         byte[] value = new byte[BLOCK_SIZE];
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(value);
             buffer.SetBytes(i, value);
@@ -141,7 +141,7 @@ public abstract class AbstractByteBufTest : IDisposable
         byte[] expectedValueContent = new byte[BLOCK_SIZE];
         ByteBuf expectedValue = WrappedBuffer(expectedValueContent);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(expectedValueContent);
             buffer.GetBytes(i, value);
@@ -158,7 +158,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         byte[] value = new byte[BLOCK_SIZE * 2];
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(value);
             buffer.SetBytes(i, value.AsSpan(random.Next(BLOCK_SIZE), BLOCK_SIZE));
@@ -168,7 +168,7 @@ public abstract class AbstractByteBufTest : IDisposable
         byte[] expectedValueContent = new byte[BLOCK_SIZE * 2];
         ByteBuf expectedValue = WrappedBuffer(expectedValueContent);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(expectedValueContent);
             int valueOffset = random.Next(BLOCK_SIZE);
@@ -185,24 +185,24 @@ public abstract class AbstractByteBufTest : IDisposable
     public void TestSequentialByteArrayTransfer1()
     {
         byte[] value = new byte[BLOCK_SIZE];
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(value);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(i, buffer.WriterIndex());
             buffer.WriteBytes(value);
         }
 
         random = new Random(seed);
         byte[] expectedValue = new byte[BLOCK_SIZE];
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(expectedValue);
-            Assert.Equal(i, buffer.ReaderIndex);
-            Assert.Equal(CAPACITY, buffer.WriterIndex);
+            Assert.Equal(i, buffer.ReaderIndex());
+            Assert.Equal(CAPACITY, buffer.WriterIndex());
             buffer.ReadBytes(value);
 
             for (int j = 0; j < BLOCK_SIZE; j++)
@@ -216,13 +216,13 @@ public abstract class AbstractByteBufTest : IDisposable
     public void TestSequentialByteArrayTransfer2()
     {
         byte[] value = new byte[BLOCK_SIZE * 2];
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(value);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(i, buffer.WriterIndex());
             int readerIndex = random.Next(BLOCK_SIZE);
             buffer.WriteBytes(value.AsSpan(readerIndex, BLOCK_SIZE));
         }
@@ -230,12 +230,12 @@ public abstract class AbstractByteBufTest : IDisposable
         random = new Random(seed);
         byte[] expectedValue = new byte[BLOCK_SIZE * 2];
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(expectedValue);
             int valueOffset = random.Next(BLOCK_SIZE);
-            Assert.Equal(i, buffer.ReaderIndex);
-            Assert.Equal(CAPACITY, buffer.WriterIndex);
+            Assert.Equal(i, buffer.ReaderIndex());
+            Assert.Equal(CAPACITY, buffer.WriterIndex());
             buffer.ReadBytes(value.AsSpan(valueOffset, BLOCK_SIZE));
 
             for (int j = valueOffset; j < valueOffset + BLOCK_SIZE; j++)
@@ -348,7 +348,7 @@ public abstract class AbstractByteBufTest : IDisposable
         buffer.SkipBytes(content1.Length);
         buffer.WriteCharSequence(content2, Encoding.ASCII);
         buffer.SkipBytes(content2.Length);
-        Assert.True(buffer.ReaderIndex <= buffer.WriterIndex);
+        Assert.True(buffer.ReaderIndex() <= buffer.WriterIndex());
 
         try
         {
@@ -366,14 +366,14 @@ public abstract class AbstractByteBufTest : IDisposable
     protected void AssertOriginalCapacityEnforceMaxCapacity()
     {
         ByteBuf buffer = NewBuffer(3, 13);
-        Assert.Equal(13, buffer.MaxCapacity);
-        Assert.Equal(3, buffer.Capacity);
+        Assert.Equal(13, buffer.MaxCapacity());
+        Assert.Equal(3, buffer.Capacity());
 
         try
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
             {
-                buffer.Capacity = 14;
+                buffer.Capacity(14);
             });
         }
         finally
@@ -385,14 +385,14 @@ public abstract class AbstractByteBufTest : IDisposable
     protected void AssertOriginalCapacityNegative()
     {
         ByteBuf buffer = NewBuffer(3, 13);
-        Assert.Equal(13, buffer.MaxCapacity);
-        Assert.Equal(3, buffer.Capacity);
+        Assert.Equal(13, buffer.MaxCapacity());
+        Assert.Equal(3, buffer.Capacity());
 
         try
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
             {
-                buffer.Capacity = -1;
+                buffer.Capacity(-1);
             });
         }
         finally
@@ -404,14 +404,14 @@ public abstract class AbstractByteBufTest : IDisposable
     protected void AssertOriginalCapacityDecrease()
     {
         ByteBuf buffer = NewBuffer(3, 13);
-        Assert.Equal(13, buffer.MaxCapacity);
-        Assert.Equal(3, buffer.Capacity);
+        Assert.Equal(13, buffer.MaxCapacity());
+        Assert.Equal(3, buffer.Capacity());
 
         try
         {
-            buffer.Capacity = 2;
-            Assert.Equal(2, buffer.Capacity);
-            Assert.Equal(13, buffer.MaxCapacity);
+            buffer.Capacity(2);
+            Assert.Equal(2, buffer.Capacity());
+            Assert.Equal(13, buffer.MaxCapacity());
         }
         finally
         {
@@ -422,14 +422,14 @@ public abstract class AbstractByteBufTest : IDisposable
     protected void AssertOriginalCapacityIncrease()
     {
         ByteBuf buffer = NewBuffer(3, 13);
-        Assert.Equal(13, buffer.MaxCapacity);
-        Assert.Equal(3, buffer.Capacity);
+        Assert.Equal(13, buffer.MaxCapacity());
+        Assert.Equal(3, buffer.Capacity());
 
         try
         {
-            buffer.Capacity = 4;
-            Assert.Equal(4, buffer.Capacity);
-            Assert.Equal(13, buffer.MaxCapacity);
+            buffer.Capacity(4);
+            Assert.Equal(4, buffer.Capacity());
+            Assert.Equal(13, buffer.MaxCapacity());
         }
         finally
         {
@@ -440,34 +440,34 @@ public abstract class AbstractByteBufTest : IDisposable
     protected void AssertOriginalMaxFastWritableBytesTracksWrittenBytes()
     {
         ByteBuf buf = NewBuffer(4, 10);
-        int max = buf.MaxFastWritableBytes;
+        int max = buf.MaxFastWritableBytes();
         buf.WriteByte(1);
-        Assert.Equal(max - 1, buf.MaxFastWritableBytes);
+        Assert.Equal(max - 1, buf.MaxFastWritableBytes());
         buf.Release();
     }
 
     protected void AssertOriginalMaxFastWritableBytes()
     {
         ByteBuf buffer = NewBuffer(150, 500);
-        buffer.WriterIndex = 100;
-        Assert.Equal(50, buffer.WritableBytes);
-        Assert.Equal(150, buffer.Capacity);
-        Assert.Equal(500, buffer.MaxCapacity);
-        Assert.Equal(400, buffer.MaxWritableBytes);
+        buffer.WriterIndex(100);
+        Assert.Equal(50, buffer.WritableBytes());
+        Assert.Equal(150, buffer.Capacity());
+        Assert.Equal(500, buffer.MaxCapacity());
+        Assert.Equal(400, buffer.MaxWritableBytes());
         // Default implementation has fast writable == writable
-        Assert.Equal(50, buffer.MaxFastWritableBytes);
+        Assert.Equal(50, buffer.MaxFastWritableBytes());
         buffer.Release();
     }
 
     private void AssertSliceCapacityChange(bool retainedSlice)
     {
         ByteBuf buf = NewBuffer(8);
-        ByteBuf slice = retainedSlice ? buf.RetainedSlice(buf.ReaderIndex + 1, 3)
-                                      : buf.Slice(buf.ReaderIndex + 1, 3);
+        ByteBuf slice = retainedSlice ? buf.RetainedSlice(buf.ReaderIndex() + 1, 3)
+                                      : buf.Slice(buf.ReaderIndex() + 1, 3);
 
         try
         {
-            slice.Capacity = 10;
+            slice.Capacity(10);
         }
         finally
         {
@@ -518,7 +518,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
     private static void AssertReadGatheringByteChannelMultipleThreads(ByteBuf buffer, byte[] expectedBytes, bool slice)
     {
-        Assert.Equal(buffer.ReadableBytes, expectedBytes.Length);
+        Assert.Equal(buffer.ReadableBytes(), expectedBytes.Length);
         int remaining = 60000;
         var errors = new ConcurrentQueue<Exception>();
         using var completed = new ManualResetEventSlim();
@@ -557,7 +557,7 @@ public abstract class AbstractByteBufTest : IDisposable
                             }
 
                             // Never happens
-                            buf.ReadBytes(channel.Socket, buf.ReadableBytes);
+                            buf.ReadBytes(channel.Socket, buf.ReadableBytes());
                         }
 
                         Assert.Equal(expectedBytes, channel.WrittenBytes(expectedBytes.Length));
@@ -717,8 +717,8 @@ public abstract class AbstractByteBufTest : IDisposable
                 bufs[i] = NewBuffer(bufSize);
                 // Make the supplemental content assertion independent of stale pooled allocation contents.
                 bufs[i].SetZero(0, bufSize);
-                readerIndices[i] = bufs[i].ReaderIndex;
-                writerIndices[i] = bufs[i].WriterIndex;
+                readerIndices[i] = bufs[i].ReaderIndex();
+                writerIndices[i] = bufs[i].WriterIndex();
             }
 
             char[] cs = new char[bufSize / maxBytesPerChar];
@@ -778,8 +778,8 @@ public abstract class AbstractByteBufTest : IDisposable
             {
                 ByteBuf buf = bufs[i];
                 Assert.Equal(expected, ByteBufUtil.GetBytes(buf, 0, expected.Length));
-                Assert.Equal(readerIndices[i], buf.ReaderIndex);
-                Assert.Equal(writerIndices[i], buf.WriterIndex);
+                Assert.Equal(readerIndices[i], buf.ReaderIndex());
+                Assert.Equal(writerIndices[i], buf.WriterIndex());
             }
         }
         catch (Exception cause)
@@ -1028,7 +1028,7 @@ public abstract class AbstractByteBufTest : IDisposable
                         while (buf.IsReadable())
                         {
                             // Never happens
-                            buf.ReadBytes(output, buf.ReadableBytes);
+                            buf.ReadBytes(output, buf.ReadableBytes());
                         }
 
                         Assert.Equal(expectedBytes, output.ToArray());
@@ -1207,17 +1207,17 @@ public abstract class AbstractByteBufTest : IDisposable
                 buffer.ResetReaderIndex();
                 buffer.ResetWriterIndex();
                 buffer.WriteBytes(bytes);
-                int oldReaderIndex = buffer.ReaderIndex;
+                int oldReaderIndex = buffer.ReaderIndex();
                 Assert.Equal(len, buffer.ReadBytes(channel.SafeFileHandle, 10, len));
-                Assert.Equal(oldReaderIndex + len, buffer.ReaderIndex);
+                Assert.Equal(oldReaderIndex + len, buffer.ReaderIndex());
                 Assert.Equal(channelPosition, channel.Position);
                 buffer2 = NewBuffer(len);
                 buffer2.ResetReaderIndex();
                 buffer2.ResetWriterIndex();
-                int oldWriterIndex = buffer2.WriterIndex;
+                int oldWriterIndex = buffer2.WriterIndex();
                 Assert.Equal(len, buffer2.WriteBytes(channel.SafeFileHandle, 10, len));
                 Assert.Equal(channelPosition, channel.Position);
-                Assert.Equal(oldWriterIndex + len, buffer2.WriterIndex);
+                Assert.Equal(oldWriterIndex + len, buffer2.WriterIndex());
                 Assert.Equal((byte)'a', buffer2.GetByte(0));
                 Assert.Equal((byte)'b', buffer2.GetByte(1));
                 Assert.Equal((byte)'c', buffer2.GetByte(2));
@@ -1255,17 +1255,17 @@ public abstract class AbstractByteBufTest : IDisposable
                 buffer.ResetReaderIndex();
                 buffer.ResetWriterIndex();
                 buffer.WriteBytes(bytes);
-                int oldReaderIndex = buffer.ReaderIndex;
+                int oldReaderIndex = buffer.ReaderIndex();
                 Assert.Equal(len, buffer.GetBytes(oldReaderIndex, channel.SafeFileHandle, 10, len));
-                Assert.Equal(oldReaderIndex, buffer.ReaderIndex);
+                Assert.Equal(oldReaderIndex, buffer.ReaderIndex());
                 Assert.Equal(channelPosition, channel.Position);
                 buffer2 = NewBuffer(len);
                 buffer2.ResetReaderIndex();
                 buffer2.ResetWriterIndex();
-                int oldWriterIndex = buffer2.WriterIndex;
+                int oldWriterIndex = buffer2.WriterIndex();
                 Assert.Equal(buffer2.SetBytes(oldWriterIndex, channel.SafeFileHandle, 10, len), len);
                 Assert.Equal(channelPosition, channel.Position);
-                Assert.Equal(oldWriterIndex, buffer2.WriterIndex);
+                Assert.Equal(oldWriterIndex, buffer2.WriterIndex());
                 Assert.Equal((byte)'a', buffer2.GetByte(oldWriterIndex));
                 Assert.Equal((byte)'b', buffer2.GetByte(oldWriterIndex + 1));
                 Assert.Equal((byte)'c', buffer2.GetByte(oldWriterIndex + 2));
@@ -1339,7 +1339,7 @@ public abstract class AbstractByteBufTest : IDisposable
             if (buffer != null)
             {
                 Assert.True(buffer.Release());
-                Assert.Equal(0, buffer.RefCnt);
+                Assert.Equal(0, buffer.RefCnt());
 
                 try
                 {
@@ -1358,7 +1358,7 @@ public abstract class AbstractByteBufTest : IDisposable
             // Heap peers omitted by the Java GC-owned fixture also have CLR reference-counted facades.
             foreach (ByteBuf peer in _peers)
             {
-                if (peer.RefCnt > 0)
+                if (peer.RefCnt() > 0)
                 {
                     peer.Release();
                 }
@@ -1375,26 +1375,26 @@ public abstract class AbstractByteBufTest : IDisposable
         byte[] valueContent = new byte[BLOCK_SIZE];
         ByteBuf value = WrappedBuffer(valueContent);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(valueContent);
             value.SetIndex(0, BLOCK_SIZE);
             buffer.SetBytes(i, value);
-            Assert.Equal(BLOCK_SIZE, value.ReaderIndex);
-            Assert.Equal(BLOCK_SIZE, value.WriterIndex);
+            Assert.Equal(BLOCK_SIZE, value.ReaderIndex());
+            Assert.Equal(BLOCK_SIZE, value.WriterIndex());
         }
 
         random = new Random(seed);
         byte[] expectedValueContent = new byte[BLOCK_SIZE];
         ByteBuf expectedValue = WrappedBuffer(expectedValueContent);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(expectedValueContent);
             value.Clear();
             buffer.GetBytes(i, value);
-            Assert.Equal(0, value.ReaderIndex);
-            Assert.Equal(BLOCK_SIZE, value.WriterIndex);
+            Assert.Equal(0, value.ReaderIndex());
+            Assert.Equal(BLOCK_SIZE, value.WriterIndex());
 
             for (int j = 0; j < BLOCK_SIZE; j++)
             {
@@ -1410,7 +1410,7 @@ public abstract class AbstractByteBufTest : IDisposable
         byte[] valueContent = new byte[BLOCK_SIZE * 2];
         ByteBuf value = WrappedBuffer(valueContent);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(valueContent);
             buffer.SetBytes(i, value, random.Next(BLOCK_SIZE), BLOCK_SIZE);
@@ -1420,7 +1420,7 @@ public abstract class AbstractByteBufTest : IDisposable
         byte[] expectedValueContent = new byte[BLOCK_SIZE * 2];
         ByteBuf expectedValue = WrappedBuffer(expectedValueContent);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(expectedValueContent);
             int valueOffset = random.Next(BLOCK_SIZE);
@@ -1440,20 +1440,20 @@ public abstract class AbstractByteBufTest : IDisposable
         byte[] tmp = new byte[BLOCK_SIZE * 2];
         ByteBuf value = DirectBuffer(BLOCK_SIZE * 2);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(tmp);
-            value.SetBytes(0, tmp.AsSpan(0, value.Capacity));
+            value.SetBytes(0, tmp.AsSpan(0, value.Capacity()));
             buffer.SetBytes(i, value, random.Next(BLOCK_SIZE), BLOCK_SIZE);
         }
 
         random = new Random(seed);
         ByteBuf expectedValue = DirectBuffer(BLOCK_SIZE * 2);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(tmp);
-            expectedValue.SetBytes(0, tmp.AsSpan(0, expectedValue.Capacity));
+            expectedValue.SetBytes(0, tmp.AsSpan(0, expectedValue.Capacity()));
             int valueOffset = random.Next(BLOCK_SIZE);
             buffer.GetBytes(i, value, valueOffset, BLOCK_SIZE);
 
@@ -1473,28 +1473,28 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         byte[] valueContent = new byte[BLOCK_SIZE * 2];
         ByteBuf value = WrappedBuffer(valueContent);
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(valueContent);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(i, buffer.WriterIndex());
             buffer.WriteBytes(value, random.Next(BLOCK_SIZE), BLOCK_SIZE);
-            Assert.Equal(0, value.ReaderIndex);
-            Assert.Equal(valueContent.Length, value.WriterIndex);
+            Assert.Equal(0, value.ReaderIndex());
+            Assert.Equal(valueContent.Length, value.WriterIndex());
         }
 
         random = new Random(seed);
         byte[] expectedValueContent = new byte[BLOCK_SIZE * 2];
         ByteBuf expectedValue = WrappedBuffer(expectedValueContent);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(expectedValueContent);
             int valueOffset = random.Next(BLOCK_SIZE);
-            Assert.Equal(i, buffer.ReaderIndex);
-            Assert.Equal(CAPACITY, buffer.WriterIndex);
+            Assert.Equal(i, buffer.ReaderIndex());
+            Assert.Equal(CAPACITY, buffer.WriterIndex());
             buffer.ReadBytes(value, valueOffset, BLOCK_SIZE);
 
             for (int j = valueOffset; j < valueOffset + BLOCK_SIZE; j++)
@@ -1502,8 +1502,8 @@ public abstract class AbstractByteBufTest : IDisposable
                 Assert.Equal(expectedValue.GetByte(j), value.GetByte(j));
             }
 
-            Assert.Equal(0, value.ReaderIndex);
-            Assert.Equal(valueContent.Length, value.WriterIndex);
+            Assert.Equal(0, value.ReaderIndex());
+            Assert.Equal(valueContent.Length, value.WriterIndex());
         }
 
     }
@@ -1513,33 +1513,33 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         byte[] valueContent = new byte[BLOCK_SIZE * 2];
         ByteBuf value = WrappedBuffer(valueContent);
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(valueContent);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(i, buffer.WriterIndex());
             int readerIndex = random.Next(BLOCK_SIZE);
-            value.ReaderIndex = readerIndex;
-            value.WriterIndex = readerIndex + BLOCK_SIZE;
+            value.ReaderIndex(readerIndex);
+            value.WriterIndex(readerIndex + BLOCK_SIZE);
             buffer.WriteBytes(value);
-            Assert.Equal(readerIndex + BLOCK_SIZE, value.WriterIndex);
-            Assert.Equal(value.WriterIndex, value.ReaderIndex);
+            Assert.Equal(readerIndex + BLOCK_SIZE, value.WriterIndex());
+            Assert.Equal(value.WriterIndex(), value.ReaderIndex());
         }
 
         random = new Random(seed);
         byte[] expectedValueContent = new byte[BLOCK_SIZE * 2];
         ByteBuf expectedValue = WrappedBuffer(expectedValueContent);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(expectedValueContent);
             int valueOffset = random.Next(BLOCK_SIZE);
-            Assert.Equal(i, buffer.ReaderIndex);
-            Assert.Equal(CAPACITY, buffer.WriterIndex);
-            value.ReaderIndex = valueOffset;
-            value.WriterIndex = valueOffset;
+            Assert.Equal(i, buffer.ReaderIndex());
+            Assert.Equal(CAPACITY, buffer.WriterIndex());
+            value.ReaderIndex(valueOffset);
+            value.WriterIndex(valueOffset);
             buffer.ReadBytes(value, BLOCK_SIZE);
 
             for (int j = valueOffset; j < valueOffset + BLOCK_SIZE; j++)
@@ -1547,8 +1547,8 @@ public abstract class AbstractByteBufTest : IDisposable
                 Assert.Equal(expectedValue.GetByte(j), value.GetByte(j));
             }
 
-            Assert.Equal(valueOffset, value.ReaderIndex);
-            Assert.Equal(valueOffset + BLOCK_SIZE, value.WriterIndex);
+            Assert.Equal(valueOffset, value.ReaderIndex());
+            Assert.Equal(valueOffset + BLOCK_SIZE, value.WriterIndex());
         }
 
     }
@@ -1558,30 +1558,30 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         byte[] valueContent = new byte[BLOCK_SIZE * 2];
         ByteBuf value = DirectBuffer(BLOCK_SIZE * 2);
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(valueContent);
             value.SetBytes(0, valueContent);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(i, buffer.WriterIndex());
             buffer.WriteBytes(value, random.Next(BLOCK_SIZE), BLOCK_SIZE);
-            Assert.Equal(0, value.ReaderIndex);
-            Assert.Equal(0, value.WriterIndex);
+            Assert.Equal(0, value.ReaderIndex());
+            Assert.Equal(0, value.WriterIndex());
         }
 
         random = new Random(seed);
         byte[] expectedValueContent = new byte[BLOCK_SIZE * 2];
         ByteBuf expectedValue = WrappedBuffer(expectedValueContent);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(expectedValueContent);
             int valueOffset = random.Next(BLOCK_SIZE);
             value.SetBytes(0, valueContent);
-            Assert.Equal(i, buffer.ReaderIndex);
-            Assert.Equal(CAPACITY, buffer.WriterIndex);
+            Assert.Equal(i, buffer.ReaderIndex());
+            Assert.Equal(CAPACITY, buffer.WriterIndex());
             buffer.ReadBytes(value, valueOffset, BLOCK_SIZE);
 
             for (int j = valueOffset; j < valueOffset + BLOCK_SIZE; j++)
@@ -1589,8 +1589,8 @@ public abstract class AbstractByteBufTest : IDisposable
                 Assert.Equal(expectedValue.GetByte(j), value.GetByte(j));
             }
 
-            Assert.Equal(0, value.ReaderIndex);
-            Assert.Equal(0, value.WriterIndex);
+            Assert.Equal(0, value.ReaderIndex());
+            Assert.Equal(0, value.WriterIndex());
         }
 
         value.Release();
@@ -1603,36 +1603,36 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         byte[] valueContent = new byte[BLOCK_SIZE * 2];
         ByteBuf value = DirectBuffer(BLOCK_SIZE * 2);
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(valueContent);
             value.SetBytes(0, valueContent);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(i, buffer.WriterIndex());
             int readerIndex = random.Next(BLOCK_SIZE);
-            value.ReaderIndex = 0;
-            value.WriterIndex = readerIndex + BLOCK_SIZE;
-            value.ReaderIndex = readerIndex;
+            value.ReaderIndex(0);
+            value.WriterIndex(readerIndex + BLOCK_SIZE);
+            value.ReaderIndex(readerIndex);
             buffer.WriteBytes(value);
-            Assert.Equal(readerIndex + BLOCK_SIZE, value.WriterIndex);
-            Assert.Equal(value.WriterIndex, value.ReaderIndex);
+            Assert.Equal(readerIndex + BLOCK_SIZE, value.WriterIndex());
+            Assert.Equal(value.WriterIndex(), value.ReaderIndex());
         }
 
         random = new Random(seed);
         byte[] expectedValueContent = new byte[BLOCK_SIZE * 2];
         ByteBuf expectedValue = WrappedBuffer(expectedValueContent);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(expectedValueContent);
             value.SetBytes(0, valueContent);
             int valueOffset = random.Next(BLOCK_SIZE);
-            Assert.Equal(i, buffer.ReaderIndex);
-            Assert.Equal(CAPACITY, buffer.WriterIndex);
-            value.ReaderIndex = valueOffset;
-            value.WriterIndex = valueOffset;
+            Assert.Equal(i, buffer.ReaderIndex());
+            Assert.Equal(CAPACITY, buffer.WriterIndex());
+            value.ReaderIndex(valueOffset);
+            value.WriterIndex(valueOffset);
             buffer.ReadBytes(value, BLOCK_SIZE);
 
             for (int j = valueOffset; j < valueOffset + BLOCK_SIZE; j++)
@@ -1640,8 +1640,8 @@ public abstract class AbstractByteBufTest : IDisposable
                 Assert.Equal(expectedValue.GetByte(j), value.GetByte(j));
             }
 
-            Assert.Equal(valueOffset, value.ReaderIndex);
-            Assert.Equal(valueOffset + BLOCK_SIZE, value.WriterIndex);
+            Assert.Equal(valueOffset, value.ReaderIndex());
+            Assert.Equal(valueOffset + BLOCK_SIZE, value.WriterIndex());
         }
 
         value.Release();
@@ -1654,31 +1654,31 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         byte[] valueContent = new byte[BLOCK_SIZE * 2];
         ByteBuf value = WrappedMemory(new byte[BLOCK_SIZE * 2].AsMemory());
-        value.WriterIndex = 0;
-        buffer.WriterIndex = 0;
+        value.WriterIndex(0);
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(valueContent);
             value.SetBytes(0, valueContent);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(i, buffer.WriterIndex());
             buffer.WriteBytes(value, random.Next(BLOCK_SIZE), BLOCK_SIZE);
-            Assert.Equal(0, value.ReaderIndex);
-            Assert.Equal(0, value.WriterIndex);
+            Assert.Equal(0, value.ReaderIndex());
+            Assert.Equal(0, value.WriterIndex());
         }
 
         random = new Random(seed);
         byte[] expectedValueContent = new byte[BLOCK_SIZE * 2];
         ByteBuf expectedValue = WrappedBuffer(expectedValueContent);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(expectedValueContent);
             int valueOffset = random.Next(BLOCK_SIZE);
             value.SetBytes(0, valueContent);
-            Assert.Equal(i, buffer.ReaderIndex);
-            Assert.Equal(CAPACITY, buffer.WriterIndex);
+            Assert.Equal(i, buffer.ReaderIndex());
+            Assert.Equal(CAPACITY, buffer.WriterIndex());
             buffer.ReadBytes(value, valueOffset, BLOCK_SIZE);
 
             for (int j = valueOffset; j < valueOffset + BLOCK_SIZE; j++)
@@ -1686,8 +1686,8 @@ public abstract class AbstractByteBufTest : IDisposable
                 Assert.Equal(expectedValue.GetByte(j), value.GetByte(j));
             }
 
-            Assert.Equal(0, value.ReaderIndex);
-            Assert.Equal(0, value.WriterIndex);
+            Assert.Equal(0, value.ReaderIndex());
+            Assert.Equal(0, value.WriterIndex());
         }
 
     }
@@ -1697,37 +1697,37 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         byte[] valueContent = new byte[BLOCK_SIZE * 2];
         ByteBuf value = WrappedMemory(new byte[BLOCK_SIZE * 2].AsMemory());
-        value.WriterIndex = 0;
-        buffer.WriterIndex = 0;
+        value.WriterIndex(0);
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(valueContent);
             value.SetBytes(0, valueContent);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(i, buffer.WriterIndex());
             int readerIndex = random.Next(BLOCK_SIZE);
-            value.ReaderIndex = 0;
-            value.WriterIndex = readerIndex + BLOCK_SIZE;
-            value.ReaderIndex = readerIndex;
+            value.ReaderIndex(0);
+            value.WriterIndex(readerIndex + BLOCK_SIZE);
+            value.ReaderIndex(readerIndex);
             buffer.WriteBytes(value);
-            Assert.Equal(readerIndex + BLOCK_SIZE, value.WriterIndex);
-            Assert.Equal(value.WriterIndex, value.ReaderIndex);
+            Assert.Equal(readerIndex + BLOCK_SIZE, value.WriterIndex());
+            Assert.Equal(value.WriterIndex(), value.ReaderIndex());
         }
 
         random = new Random(seed);
         byte[] expectedValueContent = new byte[BLOCK_SIZE * 2];
         ByteBuf expectedValue = WrappedBuffer(expectedValueContent);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(expectedValueContent);
             value.SetBytes(0, valueContent);
             int valueOffset = random.Next(BLOCK_SIZE);
-            Assert.Equal(i, buffer.ReaderIndex);
-            Assert.Equal(CAPACITY, buffer.WriterIndex);
-            value.ReaderIndex = valueOffset;
-            value.WriterIndex = valueOffset;
+            Assert.Equal(i, buffer.ReaderIndex());
+            Assert.Equal(CAPACITY, buffer.WriterIndex());
+            value.ReaderIndex(valueOffset);
+            value.WriterIndex(valueOffset);
             buffer.ReadBytes(value, BLOCK_SIZE);
 
             for (int j = valueOffset; j < valueOffset + BLOCK_SIZE; j++)
@@ -1735,8 +1735,8 @@ public abstract class AbstractByteBufTest : IDisposable
                 Assert.Equal(expectedValue.GetByte(j), value.GetByte(j));
             }
 
-            Assert.Equal(valueOffset, value.ReaderIndex);
-            Assert.Equal(valueOffset + BLOCK_SIZE, value.WriterIndex);
+            Assert.Equal(valueOffset, value.ReaderIndex());
+            Assert.Equal(valueOffset + BLOCK_SIZE, value.WriterIndex());
         }
 
     }
@@ -1744,25 +1744,25 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestSequentialCopiedBufferTransfer1()
     {
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             byte[] value = new byte[BLOCK_SIZE];
             random.NextBytes(value);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(i, buffer.WriterIndex());
             buffer.WriteBytes(value);
         }
 
         random = new Random(seed);
         byte[] expectedValue = new byte[BLOCK_SIZE];
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(expectedValue);
-            Assert.Equal(i, buffer.ReaderIndex);
-            Assert.Equal(CAPACITY, buffer.WriterIndex);
+            Assert.Equal(i, buffer.ReaderIndex());
+            Assert.Equal(CAPACITY, buffer.WriterIndex());
             ByteBuf actualValue = buffer.ReadBytes(BLOCK_SIZE);
             Assert.Equal(WrappedBuffer(expectedValue), actualValue);
 
@@ -1777,10 +1777,10 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestStreamTransfer1()
     {
-        byte[] expected = new byte[buffer.Capacity];
+        byte[] expected = new byte[buffer.Capacity()];
         random.NextBytes(expected);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             using var input = new MemoryStream(expected, i, BLOCK_SIZE, false);
             Assert.Equal(BLOCK_SIZE, buffer.SetBytes(i, input, BLOCK_SIZE));
@@ -1791,7 +1791,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
         using var output = new MemoryStream();
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             buffer.GetBytes(i, output, BLOCK_SIZE);
         }
@@ -1802,25 +1802,25 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestStreamTransfer2()
     {
-        byte[] expected = new byte[buffer.Capacity];
+        byte[] expected = new byte[buffer.Capacity()];
         random.NextBytes(expected);
         buffer.Clear();
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             using var input = new MemoryStream(expected, i, BLOCK_SIZE, false);
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(i, buffer.WriterIndex());
             buffer.WriteBytes(input, BLOCK_SIZE);
-            Assert.Equal(i + BLOCK_SIZE, buffer.WriterIndex);
+            Assert.Equal(i + BLOCK_SIZE, buffer.WriterIndex());
         }
 
         using var output = new MemoryStream();
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
-            Assert.Equal(i, buffer.ReaderIndex);
+            Assert.Equal(i, buffer.ReaderIndex());
             buffer.ReadBytes(output, BLOCK_SIZE);
-            Assert.Equal(i + BLOCK_SIZE, buffer.ReaderIndex);
+            Assert.Equal(i + BLOCK_SIZE, buffer.ReaderIndex());
         }
 
         Assert.Equal(expected, output.ToArray());
@@ -1885,23 +1885,23 @@ public abstract class AbstractByteBufTest : IDisposable
         buffer.Clear();
         buffer.WriteBytes(new byte[] { 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08 });
         Assert.Equal(0x0201, buffer.ReadShortLE());
-        buffer.ReaderIndex = 0;
+        buffer.ReaderIndex(0);
         Assert.Equal(0x0201, buffer.ReadUnsignedShortLE());
-        buffer.ReaderIndex = 0;
+        buffer.ReaderIndex(0);
         Assert.Equal(0x030201, buffer.ReadMediumLE());
-        buffer.ReaderIndex = 0;
+        buffer.ReaderIndex(0);
         Assert.Equal(0x030201, buffer.ReadUnsignedMediumLE());
-        buffer.ReaderIndex = 0;
+        buffer.ReaderIndex(0);
         Assert.Equal(0x04030201, buffer.ReadIntLE());
-        buffer.ReaderIndex = 0;
+        buffer.ReaderIndex(0);
         Assert.Equal(0x04030201U, buffer.ReadUnsignedIntLE());
-        buffer.ReaderIndex = 0;
+        buffer.ReaderIndex(0);
         Assert.Equal(0x04030201, BitConverter.SingleToInt32Bits(buffer.ReadFloatLE()));
-        buffer.ReaderIndex = 0;
+        buffer.ReaderIndex(0);
         Assert.Equal(0x0807060504030201L, buffer.ReadLongLE());
-        buffer.ReaderIndex = 0;
+        buffer.ReaderIndex(0);
         Assert.Equal(0x0807060504030201L, BitConverter.DoubleToInt64Bits(buffer.ReadDoubleLE()));
-        buffer.ReaderIndex = 0;
+        buffer.ReaderIndex(0);
 
         Assert.Equal(0x0201, buffer.GetShortLE(0));
         Assert.Equal(0x0201, buffer.GetUnsignedShortLE(0));
@@ -1958,7 +1958,7 @@ public abstract class AbstractByteBufTest : IDisposable
         {
             // Independent heap/native reference storage replaces the JVM ByteBuffer;
             // the BCL writes and reads the selected order without using Netty codecs.
-            byte[] allocation = GC.AllocateUninitializedArray<byte>(buffer.Capacity, pinned: direct);
+            byte[] allocation = GC.AllocateUninitializedArray<byte>(buffer.Capacity(), pinned: direct);
             Span<byte> reference = allocation;
             short expected = unchecked((short)(NextSignedInt32() & 0xFFFF));
 
@@ -1971,7 +1971,7 @@ public abstract class AbstractByteBufTest : IDisposable
                 BinaryPrimitives.WriteInt16LittleEndian(reference, expected);
             }
 
-            int bufferIndex = buffer.Capacity - 2;
+            int bufferIndex = buffer.Capacity() - 2;
 
             if (testBigEndian)
             {
@@ -1997,7 +1997,7 @@ public abstract class AbstractByteBufTest : IDisposable
         {
             // Independent heap/native reference storage replaces the JVM ByteBuffer;
             // the BCL writes and reads the selected order without using Netty codecs.
-            byte[] allocation = GC.AllocateUninitializedArray<byte>(buffer.Capacity, pinned: direct);
+            byte[] allocation = GC.AllocateUninitializedArray<byte>(buffer.Capacity(), pinned: direct);
             Span<byte> reference = allocation;
             int expected = NextSignedInt32() & 0x00FFFFFF;
 
@@ -2010,7 +2010,7 @@ public abstract class AbstractByteBufTest : IDisposable
                 BinaryPrimitives.WriteInt32LittleEndian(reference, expected);
             }
 
-            int bufferIndex = buffer.Capacity - 3;
+            int bufferIndex = buffer.Capacity() - 3;
 
             if (testBigEndian)
             {
@@ -2036,7 +2036,7 @@ public abstract class AbstractByteBufTest : IDisposable
         {
             // Independent heap/native reference storage replaces the JVM ByteBuffer;
             // the BCL writes and reads the selected order without using Netty codecs.
-            byte[] allocation = GC.AllocateUninitializedArray<byte>(buffer.Capacity, pinned: direct);
+            byte[] allocation = GC.AllocateUninitializedArray<byte>(buffer.Capacity(), pinned: direct);
             Span<byte> reference = allocation;
             int expected = NextSignedInt32();
 
@@ -2049,7 +2049,7 @@ public abstract class AbstractByteBufTest : IDisposable
                 BinaryPrimitives.WriteInt32LittleEndian(reference, expected);
             }
 
-            int bufferIndex = buffer.Capacity - 4;
+            int bufferIndex = buffer.Capacity() - 4;
 
             if (testBigEndian)
             {
@@ -2075,7 +2075,7 @@ public abstract class AbstractByteBufTest : IDisposable
         {
             // Independent heap/native reference storage replaces the JVM ByteBuffer;
             // the BCL writes and reads the selected order without using Netty codecs.
-            byte[] allocation = GC.AllocateUninitializedArray<byte>(buffer.Capacity, pinned: direct);
+            byte[] allocation = GC.AllocateUninitializedArray<byte>(buffer.Capacity(), pinned: direct);
             Span<byte> reference = allocation;
             long expected = NextSignedInt64();
 
@@ -2088,7 +2088,7 @@ public abstract class AbstractByteBufTest : IDisposable
                 BinaryPrimitives.WriteInt64LittleEndian(reference, expected);
             }
 
-            int bufferIndex = buffer.Capacity - 8;
+            int bufferIndex = buffer.Capacity() - 8;
 
             if (testBigEndian)
             {
@@ -2263,10 +2263,10 @@ public abstract class AbstractByteBufTest : IDisposable
 
         try
         {
-            dup.Capacity = 10;
-            Assert.Equal(buf.Capacity, dup.Capacity);
-            dup.Capacity = 5;
-            Assert.Equal(buf.Capacity, dup.Capacity);
+            dup.Capacity(10);
+            Assert.Equal(buf.Capacity(), dup.Capacity());
+            dup.Capacity(5);
+            Assert.Equal(buf.Capacity(), dup.Capacity());
         }
         finally
         {
@@ -2285,8 +2285,8 @@ public abstract class AbstractByteBufTest : IDisposable
         ByteBuf expected = NewBuffer(3).ResetWriterIndex();
         buf.WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
         expected.WriteBytes(new byte[] { 4, 5, 6 });
-        ByteBuf slice = retainedSlice ? buf.RetainedSlice(buf.ReaderIndex + 3, 3)
-                                      : buf.Slice(buf.ReaderIndex + 3, 3);
+        ByteBuf slice = retainedSlice ? buf.RetainedSlice(buf.ReaderIndex() + 3, 3)
+                                      : buf.Slice(buf.ReaderIndex() + 3, 3);
 
         try
         {
@@ -2295,7 +2295,7 @@ public abstract class AbstractByteBufTest : IDisposable
             ByteBuf b = slice.RetainedDuplicate();
             Assert.Equal(0, slice.CompareTo(b));
             b.Release();
-            Assert.Equal(0, slice.CompareTo(slice.Slice(0, slice.Capacity)));
+            Assert.Equal(0, slice.CompareTo(slice.Slice(0, slice.Capacity())));
         }
         finally
         {
@@ -2317,14 +2317,14 @@ public abstract class AbstractByteBufTest : IDisposable
         buf.WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
         expected1.WriteBytes(new byte[] { 6, 7, 8 });
         expected2.WriteBytes(new byte[] { 7, 8 });
-        ByteBuf slice1 = retainedSlice1 ? buf.RetainedSlice(buf.ReaderIndex + 5, 3)
-                                        : buf.Slice(buf.ReaderIndex + 5, 3).Retain();
+        ByteBuf slice1 = retainedSlice1 ? buf.RetainedSlice(buf.ReaderIndex() + 5, 3)
+                                        : buf.Slice(buf.ReaderIndex() + 5, 3).Retain();
         Assert.Equal(0, slice1.CompareTo(expected1));
         // Simulate a handler that releases the original buffer, and propagates a slice.
         buf.Release();
 
-        ByteBuf slice2 = retainedSlice2 ? slice1.RetainedSlice(slice1.ReaderIndex + 1, 2)
-                                        : slice1.Slice(slice1.ReaderIndex + 1, 2).Retain();
+        ByteBuf slice2 = retainedSlice2 ? slice1.RetainedSlice(slice1.ReaderIndex() + 1, 2)
+                                        : slice1.Slice(slice1.ReaderIndex() + 1, 2).Retain();
         Assert.Equal(0, slice2.CompareTo(expected2));
 
         // Cleanup the expected buffers used for testing.
@@ -2339,9 +2339,9 @@ public abstract class AbstractByteBufTest : IDisposable
 
         // Reference counting may be shared, or may be independently tracked, but at this point all buffers should
         // be deallocated and have a reference count of 0.
-        Assert.Equal(0, buf.RefCnt);
-        Assert.Equal(0, slice1.RefCnt);
-        Assert.Equal(0, slice2.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
+        Assert.Equal(0, slice1.RefCnt());
+        Assert.Equal(0, slice2.RefCnt());
     }
 
     private void TestDuplicateReleaseOriginal(bool retainedDuplicate1, bool retainedDuplicate2)
@@ -2349,7 +2349,7 @@ public abstract class AbstractByteBufTest : IDisposable
         ByteBuf buf = NewBuffer(8).ResetWriterIndex();
         ByteBuf expected = NewBuffer(8).ResetWriterIndex();
         buf.WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
-        expected.WriteBytes(buf, buf.ReaderIndex, buf.ReadableBytes);
+        expected.WriteBytes(buf, buf.ReaderIndex(), buf.ReadableBytes());
         ByteBuf dup1 = retainedDuplicate1 ? buf.RetainedDuplicate()
                                           : buf.Duplicate().Retain();
         Assert.Equal(0, dup1.CompareTo(expected));
@@ -2371,9 +2371,9 @@ public abstract class AbstractByteBufTest : IDisposable
 
         // Reference counting may be shared, or may be independently tracked, but at this point all buffers should
         // be deallocated and have a reference count of 0.
-        Assert.Equal(0, buf.RefCnt);
-        Assert.Equal(0, dup1.RefCnt);
-        Assert.Equal(0, dup2.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
+        Assert.Equal(0, dup1.RefCnt());
+        Assert.Equal(0, dup2.RefCnt());
     }
 
     private void TestMultipleRetainedSliceReleaseOriginal(bool retainedSlice1, bool retainedSlice2)
@@ -2386,20 +2386,20 @@ public abstract class AbstractByteBufTest : IDisposable
         expected1.WriteBytes(new byte[] { 6, 7, 8 });
         expected2.WriteBytes(new byte[] { 7, 8 });
         expected3.WriteBytes(new byte[] { 6, 7 });
-        ByteBuf slice1 = retainedSlice1 ? buf.RetainedSlice(buf.ReaderIndex + 5, 3)
-                                        : buf.Slice(buf.ReaderIndex + 5, 3).Retain();
+        ByteBuf slice1 = retainedSlice1 ? buf.RetainedSlice(buf.ReaderIndex() + 5, 3)
+                                        : buf.Slice(buf.ReaderIndex() + 5, 3).Retain();
         Assert.Equal(0, slice1.CompareTo(expected1));
         // Simulate a handler that releases the original buffer, and propagates a slice.
         buf.Release();
 
-        ByteBuf slice2 = retainedSlice2 ? slice1.RetainedSlice(slice1.ReaderIndex + 1, 2)
-                                        : slice1.Slice(slice1.ReaderIndex + 1, 2).Retain();
+        ByteBuf slice2 = retainedSlice2 ? slice1.RetainedSlice(slice1.ReaderIndex() + 1, 2)
+                                        : slice1.Slice(slice1.ReaderIndex() + 1, 2).Retain();
         Assert.Equal(0, slice2.CompareTo(expected2));
 
         // The handler created a slice of the slice and is now done with it.
         slice2.Release();
 
-        ByteBuf slice3 = slice1.RetainedSlice(slice1.ReaderIndex, 2);
+        ByteBuf slice3 = slice1.RetainedSlice(slice1.ReaderIndex(), 2);
         Assert.Equal(0, slice3.CompareTo(expected3));
 
         // The handler created another slice of the slice and is now done with it.
@@ -2415,10 +2415,10 @@ public abstract class AbstractByteBufTest : IDisposable
 
         // Reference counting may be shared, or may be independently tracked, but at this point all buffers should
         // be deallocated and have a reference count of 0.
-        Assert.Equal(0, buf.RefCnt);
-        Assert.Equal(0, slice1.RefCnt);
-        Assert.Equal(0, slice2.RefCnt);
-        Assert.Equal(0, slice3.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
+        Assert.Equal(0, slice1.RefCnt());
+        Assert.Equal(0, slice2.RefCnt());
+        Assert.Equal(0, slice3.RefCnt());
     }
 
     private void TestMultipleRetainedDuplicateReleaseOriginal(bool retainedDuplicate1, bool retainedDuplicate2)
@@ -2426,7 +2426,7 @@ public abstract class AbstractByteBufTest : IDisposable
         ByteBuf buf = NewBuffer(8).ResetWriterIndex();
         ByteBuf expected = NewBuffer(8).ResetWriterIndex();
         buf.WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
-        expected.WriteBytes(buf, buf.ReaderIndex, buf.ReadableBytes);
+        expected.WriteBytes(buf, buf.ReaderIndex(), buf.ReadableBytes());
         ByteBuf dup1 = retainedDuplicate1 ? buf.RetainedDuplicate()
                                           : buf.Duplicate().Retain();
         Assert.Equal(0, dup1.CompareTo(expected));
@@ -2463,10 +2463,10 @@ public abstract class AbstractByteBufTest : IDisposable
 
         // Reference counting may be shared, or may be independently tracked, but at this point all buffers should
         // be deallocated and have a reference count of 0.
-        Assert.Equal(0, buf.RefCnt);
-        Assert.Equal(0, dup1.RefCnt);
-        Assert.Equal(0, dup2.RefCnt);
-        Assert.Equal(0, dup3.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
+        Assert.Equal(0, dup1.RefCnt());
+        Assert.Equal(0, dup2.RefCnt());
+        Assert.Equal(0, dup3.RefCnt());
     }
 
     private void TestDuplicateContents0(bool retainedDuplicate)
@@ -2482,7 +2482,7 @@ public abstract class AbstractByteBufTest : IDisposable
             ByteBuf b = dup.RetainedDuplicate();
             Assert.Equal(0, dup.CompareTo(b));
             b.Release();
-            Assert.Equal(0, dup.CompareTo(dup.Slice(dup.ReaderIndex, dup.ReadableBytes)));
+            Assert.Equal(0, dup.CompareTo(dup.Slice(dup.ReaderIndex(), dup.ReadableBytes())));
         }
         finally
         {
@@ -2499,9 +2499,9 @@ public abstract class AbstractByteBufTest : IDisposable
     public void TestDuplicateRelease()
     {
         ByteBuf buf = NewBuffer(8);
-        Assert.Equal(1, buf.RefCnt);
+        Assert.Equal(1, buf.RefCnt());
         Assert.True(buf.Duplicate().Release());
-        Assert.Equal(0, buf.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
     }
 
     // CLR: the two inherited bodies that only exercise the deprecated ByteBuf.order()/order(ByteOrder) facade
@@ -2513,7 +2513,7 @@ public abstract class AbstractByteBufTest : IDisposable
     public void TestSliceEndianness()
     {
         // CLR ByteBuf has no mutable order() facade.
-        byte[] bytes = new byte[buffer.Capacity];
+        byte[] bytes = new byte[buffer.Capacity()];
         random.NextBytes(bytes);
 
         for (int i = 0; i < bytes.Length; ++i)
@@ -2521,18 +2521,18 @@ public abstract class AbstractByteBufTest : IDisposable
             buffer.SetByte(i, bytes[i]);
         }
 
-        AssertSliceEndianness(bytes, buffer.Slice(0, buffer.Capacity), 0, buffer.Capacity);
-        AssertSliceEndianness(bytes, buffer.Slice(0, buffer.Capacity - 1), 0, buffer.Capacity - 1);
-        AssertSliceEndianness(bytes, buffer.Slice(1, buffer.Capacity - 1), 1, buffer.Capacity - 1);
-        AssertSliceEndianness(bytes, buffer.Slice(1, buffer.Capacity - 2), 1, buffer.Capacity - 2);
+        AssertSliceEndianness(bytes, buffer.Slice(0, buffer.Capacity()), 0, buffer.Capacity());
+        AssertSliceEndianness(bytes, buffer.Slice(0, buffer.Capacity() - 1), 0, buffer.Capacity() - 1);
+        AssertSliceEndianness(bytes, buffer.Slice(1, buffer.Capacity() - 1), 1, buffer.Capacity() - 1);
+        AssertSliceEndianness(bytes, buffer.Slice(1, buffer.Capacity() - 2), 1, buffer.Capacity() - 2);
     }
 
     private static void AssertSliceEndianness(byte[] bytes, ByteBuf slice, int offset, int length)
     {
         Assert.Equal(BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(offset, 4)), slice.GetInt(0));
         Assert.Equal(BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(offset, 4)), slice.GetIntLE(0));
-        Assert.Equal(0, slice.ReaderIndex);
-        Assert.Equal(length, slice.WriterIndex);
+        Assert.Equal(0, slice.ReaderIndex());
+        Assert.Equal(length, slice.WriterIndex());
     }
 
     [Fact]
@@ -2576,7 +2576,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         try
         {
-            buffer.WriterIndex = 0;
+            buffer.WriterIndex(0);
         }
         catch (ArgumentOutOfRangeException)
         {
@@ -2585,7 +2585,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
-            buffer.ReaderIndex = -1;
+            buffer.ReaderIndex(-1);
         });
     }
 
@@ -2594,7 +2594,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         try
         {
-            buffer.WriterIndex = buffer.Capacity;
+            buffer.WriterIndex(buffer.Capacity());
         }
         catch (ArgumentOutOfRangeException)
         {
@@ -2603,7 +2603,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
-            buffer.ReaderIndex = buffer.Capacity + 1;
+            buffer.ReaderIndex(buffer.Capacity() + 1);
         });
     }
 
@@ -2612,7 +2612,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         try
         {
-            buffer.WriterIndex = CAPACITY / 2;
+            buffer.WriterIndex(CAPACITY / 2);
         }
         catch (ArgumentOutOfRangeException)
         {
@@ -2621,17 +2621,17 @@ public abstract class AbstractByteBufTest : IDisposable
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
-            buffer.ReaderIndex = CAPACITY * 3 / 2;
+            buffer.ReaderIndex(CAPACITY * 3 / 2);
         });
     }
 
     [Fact]
     public void ReaderIndexBoundaryCheck4()
     {
-        buffer.WriterIndex = 0;
-        buffer.ReaderIndex = 0;
-        buffer.WriterIndex = buffer.Capacity;
-        buffer.ReaderIndex = buffer.Capacity;
+        buffer.WriterIndex(0);
+        buffer.ReaderIndex(0);
+        buffer.WriterIndex(buffer.Capacity());
+        buffer.ReaderIndex(buffer.Capacity());
     }
 
     [Fact]
@@ -2639,7 +2639,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
-            buffer.WriterIndex = -1;
+            buffer.WriterIndex(-1);
         });
     }
 
@@ -2648,8 +2648,8 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         try
         {
-            buffer.WriterIndex = CAPACITY;
-            buffer.ReaderIndex = CAPACITY;
+            buffer.WriterIndex(CAPACITY);
+            buffer.ReaderIndex(CAPACITY);
         }
         catch (ArgumentOutOfRangeException)
         {
@@ -2658,7 +2658,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
-            buffer.WriterIndex = buffer.Capacity + 1;
+            buffer.WriterIndex(buffer.Capacity() + 1);
         });
     }
 
@@ -2667,8 +2667,8 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         try
         {
-            buffer.WriterIndex = CAPACITY;
-            buffer.ReaderIndex = CAPACITY / 2;
+            buffer.WriterIndex(CAPACITY);
+            buffer.ReaderIndex(CAPACITY / 2);
         }
         catch (ArgumentOutOfRangeException)
         {
@@ -2677,16 +2677,16 @@ public abstract class AbstractByteBufTest : IDisposable
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
-            buffer.WriterIndex = CAPACITY / 4;
+            buffer.WriterIndex(CAPACITY / 4);
         });
     }
 
     [Fact]
     public void WriterIndexBoundaryCheck4()
     {
-        buffer.WriterIndex = 0;
-        buffer.ReaderIndex = 0;
-        buffer.WriterIndex = CAPACITY;
+        buffer.WriterIndex(0);
+        buffer.ReaderIndex(0);
+        buffer.WriterIndex(CAPACITY);
 
         buffer.WriteBytes(ReadOnlySpan<byte>.Empty);
     }
@@ -2724,20 +2724,20 @@ public abstract class AbstractByteBufTest : IDisposable
         buffer.SetIndex(CAPACITY / 4, CAPACITY / 2);
 
         buffer.SkipBytes(CAPACITY / 4);
-        Assert.Equal(CAPACITY / 4 * 2, buffer.ReaderIndex);
+        Assert.Equal(CAPACITY / 4 * 2, buffer.ReaderIndex());
 
         Assert.Throws<ArgumentOutOfRangeException>(() => buffer.SkipBytes(CAPACITY / 4 + 1));
 
         // Should remain unchanged.
-        Assert.Equal(CAPACITY / 4 * 2, buffer.ReaderIndex);
+        Assert.Equal(CAPACITY / 4 * 2, buffer.ReaderIndex());
     }
 
     [Fact]
     public void TestDiscardReadBytes()
     {
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity; i += 4)
+        for (int i = 0; i < buffer.Capacity(); i += 4)
         {
             buffer.WriteInt(i);
         }
@@ -2745,29 +2745,29 @@ public abstract class AbstractByteBufTest : IDisposable
         ByteBuf copy = Own(Unpooled.CopiedBuffer(buffer));
 
         // Make sure there's no effect if called when readerIndex is 0.
-        buffer.ReaderIndex = CAPACITY / 4;
+        buffer.ReaderIndex(CAPACITY / 4);
         buffer.MarkReaderIndex();
-        buffer.WriterIndex = CAPACITY / 3;
+        buffer.WriterIndex(CAPACITY / 3);
         buffer.MarkWriterIndex();
-        buffer.ReaderIndex = 0;
-        buffer.WriterIndex = CAPACITY / 2;
+        buffer.ReaderIndex(0);
+        buffer.WriterIndex(CAPACITY / 2);
         buffer.DiscardReadBytes();
 
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(CAPACITY / 2, buffer.WriterIndex);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(CAPACITY / 2, buffer.WriterIndex());
         Assert.Equal(copy.Slice(0, CAPACITY / 2), buffer.Slice(0, CAPACITY / 2));
         buffer.ResetReaderIndex();
-        Assert.Equal(CAPACITY / 4, buffer.ReaderIndex);
+        Assert.Equal(CAPACITY / 4, buffer.ReaderIndex());
         buffer.ResetWriterIndex();
-        Assert.Equal(CAPACITY / 3, buffer.WriterIndex);
+        Assert.Equal(CAPACITY / 3, buffer.WriterIndex());
 
         // Make sure bytes after writerIndex is not copied.
-        buffer.ReaderIndex = 1;
-        buffer.WriterIndex = CAPACITY / 2;
+        buffer.ReaderIndex(1);
+        buffer.WriterIndex(CAPACITY / 2);
         buffer.DiscardReadBytes();
 
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(CAPACITY / 2 - 1, buffer.WriterIndex);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(CAPACITY / 2 - 1, buffer.WriterIndex());
         Assert.Equal(copy.Slice(1, CAPACITY / 2 - 1), buffer.Slice(0, CAPACITY / 2 - 1));
 
         if (DiscardReadBytesDoesNotMoveWritableBytes())
@@ -2782,9 +2782,9 @@ public abstract class AbstractByteBufTest : IDisposable
 
         // Marks also should be relocated.
         buffer.ResetReaderIndex();
-        Assert.Equal(CAPACITY / 4 - 1, buffer.ReaderIndex);
+        Assert.Equal(CAPACITY / 4 - 1, buffer.ReaderIndex());
         buffer.ResetWriterIndex();
-        Assert.Equal(CAPACITY / 3 - 1, buffer.WriterIndex);
+        Assert.Equal(CAPACITY / 3 - 1, buffer.WriterIndex());
         copy.Release();
     }
 
@@ -2795,9 +2795,9 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestDiscardReadBytes2()
     {
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity; i ++)
+        for (int i = 0; i < buffer.Capacity(); i ++)
         {
             buffer.WriteByte(unchecked((byte)i));
         }
@@ -2807,8 +2807,8 @@ public abstract class AbstractByteBufTest : IDisposable
         // Discard the first (CAPACITY / 2 - 1) bytes.
         buffer.SetIndex(CAPACITY / 2 - 1, CAPACITY - 1);
         buffer.DiscardReadBytes();
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(CAPACITY / 2, buffer.WriterIndex);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(CAPACITY / 2, buffer.WriterIndex());
 
         for (int i = 0; i < CAPACITY / 2; i ++)
         {
@@ -2822,8 +2822,8 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestDiscardAllReadBytes()
     {
-        buffer.WriterIndex = buffer.Capacity;
-        buffer.ReaderIndex = buffer.WriterIndex;
+        buffer.WriterIndex(buffer.Capacity());
+        buffer.ReaderIndex(buffer.WriterIndex());
         buffer.DiscardReadBytes();
     }
 
@@ -3210,7 +3210,7 @@ public abstract class AbstractByteBufTest : IDisposable
     public void TestNioBufferAfterRelease()
     {
         ByteBuf buffer = ReleasedBuffer();
-        Assert.Throws<IllegalReferenceCountException>(() => buffer.AsReadOnlyMemory(buffer.ReaderIndex, buffer.ReadableBytes));
+        Assert.Throws<IllegalReferenceCountException>(() => buffer.AsReadOnlyMemory(buffer.ReaderIndex(), buffer.ReadableBytes()));
     }
 
     [Fact]
@@ -3228,14 +3228,14 @@ public abstract class AbstractByteBufTest : IDisposable
     protected void TestInternalNioBufferAfterRelease0<T>() where T : Exception
     {
         ByteBuf releasedBuffer = ReleasedBuffer();
-        Assert.Throws<T>(() => releasedBuffer.AsMemory(releasedBuffer.ReaderIndex, 1));
+        Assert.Throws<T>(() => releasedBuffer.AsMemory(releasedBuffer.ReaderIndex(), 1));
     }
 
     [Fact]
     public void TestNioBuffersAfterRelease()
     {
         ByteBuf buffer = ReleasedBuffer();
-        Assert.Throws<IllegalReferenceCountException>(() => buffer.AsReadOnlySequence(buffer.ReaderIndex, buffer.ReadableBytes));
+        Assert.Throws<IllegalReferenceCountException>(() => buffer.AsReadOnlySequence(buffer.ReaderIndex(), buffer.ReadableBytes()));
     }
 
     [Fact]
@@ -3409,9 +3409,9 @@ public abstract class AbstractByteBufTest : IDisposable
         expected3.WriteBytes(new byte[] { 4, 5, 6, 7 });
         expected4.WriteBytes(new byte[] { 5, 6, 7 });
 
-        ByteBuf slice1 = buf.RetainedSlice(buf.ReaderIndex + 1, 6);
+        ByteBuf slice1 = buf.RetainedSlice(buf.ReaderIndex() + 1, 6);
         Assert.Equal(0, slice1.CompareTo(expected1));
-        Assert.Equal(0, slice1.CompareTo(buf.Slice(buf.ReaderIndex + 1, 6)));
+        Assert.Equal(0, slice1.CompareTo(buf.Slice(buf.ReaderIndex() + 1, 6)));
         // Simulate a handler that releases the original buffer, and propagates a slice.
         buf.Release();
 
@@ -3431,9 +3431,9 @@ public abstract class AbstractByteBufTest : IDisposable
         // Advance the reader index on dup2.
         dup2.ReadByte();
 
-        ByteBuf slice2 = dup2.RetainedSlice(dup2.ReaderIndex, 3);
+        ByteBuf slice2 = dup2.RetainedSlice(dup2.ReaderIndex(), 3);
         Assert.Equal(0, slice2.CompareTo(expected4));
-        Assert.Equal(0, slice2.CompareTo(dup2.Slice(dup2.ReaderIndex, 3)));
+        Assert.Equal(0, slice2.CompareTo(dup2.Slice(dup2.ReaderIndex(), 3)));
 
         // Cleanup the expected buffers used for testing.
         Assert.True(expected1.Release());
@@ -3444,19 +3444,19 @@ public abstract class AbstractByteBufTest : IDisposable
         slice2.Release();
         dup2.Release();
 
-        Assert.Equal(slice2.RefCnt, dup2.RefCnt);
-        Assert.Equal(dup2.RefCnt, dup1.RefCnt);
+        Assert.Equal(slice2.RefCnt(), dup2.RefCnt());
+        Assert.Equal(dup2.RefCnt(), dup1.RefCnt());
 
         // The handler is now done with the original slice
         Assert.True(slice1.Release());
 
         // Reference counting may be shared, or may be independently tracked, but at this point all buffers should
         // be deallocated and have a reference count of 0.
-        Assert.Equal(0, buf.RefCnt);
-        Assert.Equal(0, slice1.RefCnt);
-        Assert.Equal(0, slice2.RefCnt);
-        Assert.Equal(0, dup1.RefCnt);
-        Assert.Equal(0, dup2.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
+        Assert.Equal(0, slice1.RefCnt());
+        Assert.Equal(0, slice2.RefCnt());
+        Assert.Equal(0, dup1.RefCnt());
+        Assert.Equal(0, dup2.RefCnt());
     }
 
     [Fact]
@@ -3480,7 +3480,7 @@ public abstract class AbstractByteBufTest : IDisposable
         // Advance the reader index on the dup.
         dup1.ReadByte();
 
-        ByteBuf slice1 = dup1.RetainedSlice(dup1.ReaderIndex, 6);
+        ByteBuf slice1 = dup1.RetainedSlice(dup1.ReaderIndex(), 6);
         Assert.Equal(0, slice1.CompareTo(expected1));
         Assert.Equal(0, slice1.CompareTo(slice1.Duplicate()));
 
@@ -3493,9 +3493,9 @@ public abstract class AbstractByteBufTest : IDisposable
         // Advance the reader index on dup2.
         dup2.ReadByte();
 
-        ByteBuf slice2 = dup2.RetainedSlice(dup2.ReaderIndex + 1, 3);
+        ByteBuf slice2 = dup2.RetainedSlice(dup2.ReaderIndex() + 1, 3);
         Assert.Equal(0, slice2.CompareTo(expected3));
-        Assert.Equal(0, slice2.CompareTo(dup2.Slice(dup2.ReaderIndex + 1, 3)));
+        Assert.Equal(0, slice2.CompareTo(dup2.Slice(dup2.ReaderIndex() + 1, 3)));
 
         // Cleanup the expected buffers used for testing.
         Assert.True(expected1.Release());
@@ -3505,19 +3505,19 @@ public abstract class AbstractByteBufTest : IDisposable
         slice2.Release();
         slice1.Release();
 
-        Assert.Equal(slice2.RefCnt, dup2.RefCnt);
-        Assert.Equal(dup2.RefCnt, slice1.RefCnt);
+        Assert.Equal(slice2.RefCnt(), dup2.RefCnt());
+        Assert.Equal(dup2.RefCnt(), slice1.RefCnt());
 
         // The handler is now done with the original slice
         Assert.True(dup1.Release());
 
         // Reference counting may be shared, or may be independently tracked, but at this point all buffers should
         // be deallocated and have a reference count of 0.
-        Assert.Equal(0, buf.RefCnt);
-        Assert.Equal(0, slice1.RefCnt);
-        Assert.Equal(0, slice2.RefCnt);
-        Assert.Equal(0, dup1.RefCnt);
-        Assert.Equal(0, dup2.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
+        Assert.Equal(0, slice1.RefCnt());
+        Assert.Equal(0, slice2.RefCnt());
+        Assert.Equal(0, dup1.RefCnt());
+        Assert.Equal(0, dup2.RefCnt());
     }
 
     [Fact]
@@ -3634,7 +3634,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         foreach (ByteBuf buf in bufs)
         {
-            if (buf.RefCnt > 0)
+            if (buf.RefCnt() > 0)
             {
                 buf.Release();
             }
@@ -3644,7 +3644,7 @@ public abstract class AbstractByteBufTest : IDisposable
         {
             Assert.Throws<IllegalReferenceCountException>(() =>
             {
-                Assert.Equal(0, buf.RefCnt);
+                Assert.Equal(0, buf.RefCnt());
                 buf.Slice();
             });
         }
@@ -3654,7 +3654,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         foreach (ByteBuf buf in bufs)
         {
-            if (buf.RefCnt > 0)
+            if (buf.RefCnt() > 0)
             {
                 buf.Release();
             }
@@ -3664,7 +3664,7 @@ public abstract class AbstractByteBufTest : IDisposable
         {
             Assert.Throws<IllegalReferenceCountException>(() =>
             {
-                Assert.Equal(0, buf.RefCnt);
+                Assert.Equal(0, buf.RefCnt());
                 buf.RetainedSlice();
             });
         }
@@ -3674,7 +3674,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         foreach (ByteBuf buf in bufs)
         {
-            if (buf.RefCnt > 0)
+            if (buf.RefCnt() > 0)
             {
                 buf.Release();
             }
@@ -3684,7 +3684,7 @@ public abstract class AbstractByteBufTest : IDisposable
         {
             Assert.Throws<IllegalReferenceCountException>(() =>
             {
-                Assert.Equal(0, buf.RefCnt);
+                Assert.Equal(0, buf.RefCnt());
                 buf.Duplicate();
             });
         }
@@ -3694,7 +3694,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         foreach (ByteBuf buf in bufs)
         {
-            if (buf.RefCnt > 0)
+            if (buf.RefCnt() > 0)
             {
                 buf.Release();
             }
@@ -3704,7 +3704,7 @@ public abstract class AbstractByteBufTest : IDisposable
         {
             Assert.Throws<IllegalReferenceCountException>(() =>
             {
-                Assert.Equal(0, buf.RefCnt);
+                Assert.Equal(0, buf.RefCnt());
                 buf.RetainedDuplicate();
             });
         }
@@ -3720,8 +3720,8 @@ public abstract class AbstractByteBufTest : IDisposable
         Assert.False(buf2.Release());
         buf1.Release();
         Assert.True(buf.Release());
-        Assert.Equal(0, buf1.RefCnt);
-        Assert.Equal(0, buf.RefCnt);
+        Assert.Equal(0, buf1.RefCnt());
+        Assert.Equal(0, buf.RefCnt());
     }
 
     private void TestReadRetainedSliceUnreleasable(bool initRetainedSlice, bool finalRetainedSlice)
@@ -3729,14 +3729,14 @@ public abstract class AbstractByteBufTest : IDisposable
         ByteBuf buf = NewBuffer(8);
         ByteBuf buf1 = initRetainedSlice ? buf.RetainedSlice() : buf.Slice().Retain();
         ByteBuf buf2 = Unpooled.UnreleasableBuffer(buf1);
-        ByteBuf buf3 = finalRetainedSlice ? buf2.ReadRetainedSlice(buf2.ReadableBytes)
-                                          : buf2.ReadSlice(buf2.ReadableBytes).Retain();
+        ByteBuf buf3 = finalRetainedSlice ? buf2.ReadRetainedSlice(buf2.ReadableBytes())
+                                          : buf2.ReadSlice(buf2.ReadableBytes()).Retain();
         Assert.False(buf3.Release());
         Assert.False(buf2.Release());
         buf1.Release();
         Assert.True(buf.Release());
-        Assert.Equal(0, buf1.RefCnt);
-        Assert.Equal(0, buf.RefCnt);
+        Assert.Equal(0, buf1.RefCnt());
+        Assert.Equal(0, buf.RefCnt());
     }
 
     private void TestRetainedDuplicateUnreleasable(bool initRetainedDuplicate, bool finalRetainedDuplicate)
@@ -3749,8 +3749,8 @@ public abstract class AbstractByteBufTest : IDisposable
         Assert.False(buf2.Release());
         buf1.Release();
         Assert.True(buf.Release());
-        Assert.Equal(0, buf1.RefCnt);
-        Assert.Equal(0, buf.RefCnt);
+        Assert.Equal(0, buf1.RefCnt());
+        Assert.Equal(0, buf.RefCnt());
     }
 
     private void TestMultipleLevelRetainedSliceWithNonRetained(bool doSlice1, bool doSlice2)
@@ -3768,12 +3768,12 @@ public abstract class AbstractByteBufTest : IDisposable
         expected4SliceSlice.WriteBytes(new byte[] { 5 });
         expected4DupSlice.WriteBytes(new byte[] { 4 });
 
-        ByteBuf slice1 = buf.RetainedSlice(buf.ReaderIndex + 1, 6);
+        ByteBuf slice1 = buf.RetainedSlice(buf.ReaderIndex() + 1, 6);
         Assert.Equal(0, slice1.CompareTo(expected1));
         // Simulate a handler that releases the original buffer, and propagates a slice.
         buf.Release();
 
-        ByteBuf slice2 = slice1.RetainedSlice(slice1.ReaderIndex + 1, 4);
+        ByteBuf slice2 = slice1.RetainedSlice(slice1.ReaderIndex() + 1, 4);
         Assert.Equal(0, slice2.CompareTo(expected2));
         Assert.Equal(0, slice2.CompareTo(slice2.Duplicate()));
         Assert.Equal(0, slice2.CompareTo(slice2.Slice()));
@@ -3785,7 +3785,7 @@ public abstract class AbstractByteBufTest : IDisposable
         Assert.Equal(0, slice2.CompareTo(tmpBuf));
         tmpBuf.Release();
 
-        ByteBuf slice3 = doSlice1 ? slice2.Slice(slice2.ReaderIndex + 1, 2) : slice2.Duplicate();
+        ByteBuf slice3 = doSlice1 ? slice2.Slice(slice2.ReaderIndex() + 1, 2) : slice2.Duplicate();
 
         if (doSlice1)
         {
@@ -3796,7 +3796,7 @@ public abstract class AbstractByteBufTest : IDisposable
             Assert.Equal(0, slice3.CompareTo(expected2));
         }
 
-        ByteBuf slice4 = doSlice2 ? slice3.Slice(slice3.ReaderIndex + 1, 1) : slice3.Duplicate();
+        ByteBuf slice4 = doSlice2 ? slice3.Slice(slice3.ReaderIndex() + 1, 1) : slice3.Duplicate();
 
         if (doSlice1 && doSlice2)
         {
@@ -3820,18 +3820,18 @@ public abstract class AbstractByteBufTest : IDisposable
 
         // Slice 4, 3, and 2 should effectively "share" a reference count.
         slice4.Release();
-        Assert.Equal(slice3.RefCnt, slice2.RefCnt);
-        Assert.Equal(slice3.RefCnt, slice4.RefCnt);
+        Assert.Equal(slice3.RefCnt(), slice2.RefCnt());
+        Assert.Equal(slice3.RefCnt(), slice4.RefCnt());
 
         // Slice 1 should also release the original underlying buffer without throwing exceptions
         Assert.True(slice1.Release());
 
         // Reference counting may be shared, or may be independently tracked, but at this point all buffers should
         // be deallocated and have a reference count of 0.
-        Assert.Equal(0, buf.RefCnt);
-        Assert.Equal(0, slice1.RefCnt);
-        Assert.Equal(0, slice2.RefCnt);
-        Assert.Equal(0, slice3.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
+        Assert.Equal(0, slice1.RefCnt());
+        Assert.Equal(0, slice2.RefCnt());
+        Assert.Equal(0, slice3.RefCnt());
     }
 
     private void TestRefCnt0(bool parameter)
@@ -3841,7 +3841,7 @@ public abstract class AbstractByteBufTest : IDisposable
             using var latch = new ManualResetEventSlim();
             using var innerLatch = new ManualResetEventSlim();
             ByteBuf buffer = NewBuffer(4);
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(1, buffer.RefCnt());
             Exception innerThrowable = null;
             int count = int.MaxValue;
             Thread reader = null;
@@ -3849,10 +3849,10 @@ public abstract class AbstractByteBufTest : IDisposable
             {
                 try
                 {
-                    Assert.True(parameter ? buffer.Release(buffer.RefCnt) : buffer.Release());
+                    Assert.True(parameter ? buffer.Release(buffer.RefCnt()) : buffer.Release());
                     reader = new Thread(() =>
                     {
-                        count = buffer.RefCnt;
+                        count = buffer.RefCnt();
                         latch.Set();
                     });
                     reader.Start();
@@ -3879,7 +3879,7 @@ public abstract class AbstractByteBufTest : IDisposable
                 releaser.Join();
                 reader?.Join();
 
-                if (buffer.RefCnt > 0)
+                if (buffer.RefCnt() > 0)
                 {
                     buffer.Release();
                 }
@@ -3902,16 +3902,16 @@ public abstract class AbstractByteBufTest : IDisposable
         buffer.SetByte(1, 2);
         buffer.SetByte(2, 3);
         buffer.SetByte(3, 4);
-        int readerIndex = buffer.ReaderIndex;
-        int writerIndex = buffer.WriterIndex;
+        int readerIndex = buffer.ReaderIndex();
+        int writerIndex = buffer.WriterIndex();
         buffer.GetBytes(1, window.Span);
 
         Assert.Equal((byte)0, dst[0]);
         Assert.Equal((byte)2, dst[1]);
         Assert.Equal((byte)3, dst[2]);
         Assert.Equal((byte)0, dst[3]);
-        Assert.Equal(readerIndex, buffer.ReaderIndex);
-        Assert.Equal(writerIndex, buffer.WriterIndex);
+        Assert.Equal(readerIndex, buffer.ReaderIndex());
+        Assert.Equal(writerIndex, buffer.WriterIndex());
     }
 
     [Fact]
@@ -3930,8 +3930,8 @@ public abstract class AbstractByteBufTest : IDisposable
         buffer.SetByte(1, 2);
         buffer.SetByte(2, 3);
         buffer.SetByte(3, 4);
-        int readerIndex = buffer.ReaderIndex;
-        int writerIndex = buffer.WriterIndex;
+        int readerIndex = buffer.ReaderIndex();
+        int writerIndex = buffer.WriterIndex();
         buffer.GetBytes(1, window);
 
         // JVM direct allocation is zero-initialized; The zeroed array preserves the two original guard bytes.
@@ -3939,18 +3939,18 @@ public abstract class AbstractByteBufTest : IDisposable
         Assert.Equal((byte)2, dst[1]);
         Assert.Equal((byte)3, dst[2]);
         Assert.Equal((byte)0, dst[3]);
-        Assert.Equal(readerIndex, buffer.ReaderIndex);
-        Assert.Equal(writerIndex, buffer.WriterIndex);
+        Assert.Equal(readerIndex, buffer.ReaderIndex());
+        Assert.Equal(writerIndex, buffer.WriterIndex());
     }
 
     [Fact]
     public void TestRandomByteBufferTransfer()
     {
         byte[] value = new byte[BLOCK_SIZE * 2];
-        int readerIndex = buffer.ReaderIndex;
-        int writerIndex = buffer.WriterIndex;
+        int readerIndex = buffer.ReaderIndex();
+        int writerIndex = buffer.WriterIndex();
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(value);
             int valueOffset = random.Next(BLOCK_SIZE);
@@ -3960,7 +3960,7 @@ public abstract class AbstractByteBufTest : IDisposable
         random = new Random(seed);
         byte[] expectedValue = new byte[BLOCK_SIZE * 2];
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(expectedValue);
             int valueOffset = random.Next(BLOCK_SIZE);
@@ -3976,29 +3976,29 @@ public abstract class AbstractByteBufTest : IDisposable
             // Preserve the selected external range, including bytes before and after it.
             Assert.Equal(before.AsSpan(0, valueOffset).ToArray(), value.AsSpan(0, valueOffset).ToArray());
             Assert.Equal(before.AsSpan(valueOffset + BLOCK_SIZE).ToArray(), value.AsSpan(valueOffset + BLOCK_SIZE).ToArray());
-            Assert.Equal(readerIndex, buffer.ReaderIndex);
-            Assert.Equal(writerIndex, buffer.WriterIndex);
+            Assert.Equal(readerIndex, buffer.ReaderIndex());
+            Assert.Equal(writerIndex, buffer.WriterIndex());
         }
     }
 
     [Fact]
     public void TestSequentialByteBufferTransfer()
     {
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
         byte[] value = new byte[BLOCK_SIZE * 2];
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(value);
             int valueOffset = random.Next(BLOCK_SIZE);
             buffer.WriteBytes(value.AsSpan(valueOffset, BLOCK_SIZE));
-            Assert.Equal(i + BLOCK_SIZE, buffer.WriterIndex);
+            Assert.Equal(i + BLOCK_SIZE, buffer.WriterIndex());
         }
 
         random = new Random(seed);
         byte[] expectedValue = new byte[BLOCK_SIZE * 2];
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(expectedValue);
             int valueOffset = random.Next(BLOCK_SIZE);
@@ -4012,7 +4012,7 @@ public abstract class AbstractByteBufTest : IDisposable
             }
 
             // Span has no advancing cursor; the real ByteBuf must consume the entire selected range.
-            Assert.Equal(i + BLOCK_SIZE, buffer.ReaderIndex);
+            Assert.Equal(i + BLOCK_SIZE, buffer.ReaderIndex());
             Assert.Equal(before.AsSpan(0, valueOffset).ToArray(), value.AsSpan(0, valueOffset).ToArray());
             Assert.Equal(before.AsSpan(valueOffset + BLOCK_SIZE).ToArray(), value.AsSpan(valueOffset + BLOCK_SIZE).ToArray());
         }
@@ -4074,20 +4074,20 @@ public abstract class AbstractByteBufTest : IDisposable
             buffer.WriteBytes(bytes);
             buffer2 = buffer.ReadBytes(4);
             Assert.Same(buffer.Alloc(), buffer2.Alloc());
-            Assert.Equal(4, buffer.ReaderIndex);
+            Assert.Equal(4, buffer.ReaderIndex());
             Assert.True(buffer.Release());
-            Assert.Equal(0, buffer.RefCnt);
+            Assert.Equal(0, buffer.RefCnt());
             Assert.True(buffer2.Release());
-            Assert.Equal(0, buffer2.RefCnt);
+            Assert.Equal(0, buffer2.RefCnt());
         }
         finally
         {
-            if (buffer.RefCnt > 0)
+            if (buffer.RefCnt() > 0)
             {
                 buffer.Release();
             }
 
-            if (buffer2?.RefCnt > 0)
+            if (buffer2?.RefCnt() > 0)
             {
                 buffer2.Release();
             }
@@ -4105,7 +4105,7 @@ public abstract class AbstractByteBufTest : IDisposable
         try
         {
             buffer.WriteBytes(bytes);
-            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetBytes(buffer.ReaderIndex, nioBuffer));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetBytes(buffer.ReaderIndex(), nioBuffer));
         }
         finally
         {
@@ -4123,14 +4123,14 @@ public abstract class AbstractByteBufTest : IDisposable
             buffer.WriteByte((byte)0xFF);
         }
 
-        for (int i = 0; i < buffer.Capacity;)
+        for (int i = 0; i < buffer.Capacity();)
         {
-            int length = Math.Min(buffer.Capacity - i, random.Next(32));
+            int length = Math.Min(buffer.Capacity() - i, random.Next(32));
             buffer.SetZero(i, length);
             i += length;
         }
 
-        for (int i = 0; i < buffer.Capacity; i++)
+        for (int i = 0; i < buffer.Capacity(); i++)
         {
             Assert.Equal(0, buffer.GetByte(i));
         }
@@ -4150,17 +4150,17 @@ public abstract class AbstractByteBufTest : IDisposable
 
         buffer.Clear();
 
-        for (int i = 0; i < buffer.Capacity;)
+        for (int i = 0; i < buffer.Capacity();)
         {
-            int length = Math.Min(buffer.Capacity - i, random.Next(32));
+            int length = Math.Min(buffer.Capacity() - i, random.Next(32));
             buffer.WriteZero(length);
             i += length;
         }
 
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity, buffer.WriterIndex);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity(), buffer.WriterIndex());
 
-        for (int i = 0; i < buffer.Capacity; i++)
+        for (int i = 0; i < buffer.Capacity(); i++)
         {
             Assert.Equal(0, buffer.GetByte(i));
         }
@@ -4483,8 +4483,8 @@ public abstract class AbstractByteBufTest : IDisposable
 
     protected void AssertOriginalNioBuffer1()
     {
-        Assert.True(buffer.IsContiguous);
-        byte[] value = new byte[buffer.Capacity];
+        Assert.True(buffer.IsContiguous());
+        byte[] value = new byte[buffer.Capacity()];
         random.NextBytes(value);
         buffer.Clear();
         buffer.WriteBytes(value);
@@ -4493,13 +4493,13 @@ public abstract class AbstractByteBufTest : IDisposable
 
     protected void AssertOriginalToByteBuffer2()
     {
-        Assert.True(buffer.IsContiguous);
-        byte[] value = new byte[buffer.Capacity];
+        Assert.True(buffer.IsContiguous());
+        byte[] value = new byte[buffer.Capacity()];
         random.NextBytes(value);
         buffer.Clear();
         buffer.WriteBytes(value);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             AssertRemainingEquals(value.AsSpan(i, BLOCK_SIZE), buffer.AsReadOnlyMemory(i, BLOCK_SIZE));
         }
@@ -4507,7 +4507,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
     protected void AssertOriginalToByteBuffer3()
     {
-        Assert.True(buffer.IsContiguous);
+        Assert.True(buffer.IsContiguous());
 
         // Explicit BE/LE reads of the borrowed readable region must agree with the buffer's own explicit BE/LE
         // accessors.
@@ -4545,14 +4545,14 @@ public abstract class AbstractByteBufTest : IDisposable
 
         try
         {
-            ReadOnlyMemory<byte> buf = buffer.AsReadOnlyMemory(buffer.ReaderIndex, 1);
+            ReadOnlyMemory<byte> buf = buffer.AsReadOnlyMemory(buffer.ReaderIndex(), 1);
             Assert.Equal(1, buf.Length);
             byte[] data = new byte[a];
             Random.Shared.NextBytes(data);
             buffer.WriteBytes(data);
 
             // Reacquire after growth. A prior CLR borrow must not be used across resize.
-            buf = buffer.AsReadOnlyMemory(buffer.ReaderIndex, a);
+            buf = buffer.AsReadOnlyMemory(buffer.ReaderIndex(), a);
             Assert.Equal(a, buf.Length);
             var reader = new SequenceReader<byte>(new ReadOnlySequence<byte>(buf));
 
@@ -4603,7 +4603,7 @@ public abstract class AbstractByteBufTest : IDisposable
             // CLR Span rejects ReadOnlySpan at compile time. ByteBuf destinations
             // additionally preserve the original dynamic write-permission rejection.
             Assert.Throws<NotSupportedException>(() => buffer.GetBytes(0, readOnlyDst));
-            Assert.Equal(0, readOnlyDst.WriterIndex);
+            Assert.Equal(0, readOnlyDst.WriterIndex());
             Assert.Equal(new byte[bytes.Length], ByteBufUtil.GetBytes(dst, 0, bytes.Length));
         }
         finally
@@ -4632,11 +4632,11 @@ public abstract class AbstractByteBufTest : IDisposable
 
     private static void AssertReadyOnlyNioBuffer(ByteBuf buffer)
     {
-        Assert.True(buffer.IsReadOnly);
+        Assert.True(buffer.IsReadOnly());
         // ReadOnlyMemory/ReadOnlySpan carry write prohibition in their types, not an isReadOnly flag.
         ReadOnlyMemory<byte> memory = buffer.ReadableMemory;
-        Assert.Equal(buffer.ReadableBytes, memory.Length);
-        Assert.Throws<NotSupportedException>(() => buffer.AsMemory(buffer.ReaderIndex, buffer.ReadableBytes));
+        Assert.Equal(buffer.ReadableBytes(), memory.Length);
+        Assert.Throws<NotSupportedException>(() => buffer.AsMemory(buffer.ReaderIndex(), buffer.ReadableBytes()));
     }
 
     [Fact]
@@ -4659,12 +4659,12 @@ public abstract class AbstractByteBufTest : IDisposable
 
     private static void AssertReadyOnlyNioBufferWithPositionLength(ByteBuf buffer)
     {
-        Assert.True(buffer.IsReadOnly);
+        Assert.True(buffer.IsReadOnly());
         // CLR contiguous borrows never flatten composite storage. Use the sequence contract for that range.
-        long length = buffer.IsContiguous ? buffer.AsReadOnlyMemory(0, buffer.Capacity).Length
-            : buffer.AsReadOnlySequence(0, buffer.Capacity).Length;
-        Assert.Equal(buffer.Capacity, length);
-        Assert.Throws<NotSupportedException>(() => buffer.AsMemory(0, buffer.Capacity));
+        long length = buffer.IsContiguous() ? buffer.AsReadOnlyMemory(0, buffer.Capacity()).Length
+            : buffer.AsReadOnlySequence(0, buffer.Capacity()).Length;
+        Assert.Equal(buffer.Capacity(), length);
+        Assert.Throws<NotSupportedException>(() => buffer.AsMemory(0, buffer.Capacity()));
     }
 
     [Fact]
@@ -4687,11 +4687,11 @@ public abstract class AbstractByteBufTest : IDisposable
 
     private static void AssertReadyOnlyNioBuffers(ByteBuf buffer)
     {
-        Assert.True(buffer.IsReadOnly);
+        Assert.True(buffer.IsReadOnly());
         ReadOnlySequence<byte> sequence = buffer.ReadableSequence;
-        Assert.Equal(buffer.ReadableBytes, sequence.Length);
+        Assert.Equal(buffer.ReadableBytes(), sequence.Length);
         // Each segment is statically ReadOnlyMemory<byte>; compiler probes check its write prohibition.
-        Assert.Throws<NotSupportedException>(() => buffer.AsMemory(buffer.ReaderIndex, buffer.ReadableBytes));
+        Assert.Throws<NotSupportedException>(() => buffer.AsMemory(buffer.ReaderIndex(), buffer.ReadableBytes()));
     }
 
     [Fact]
@@ -4714,10 +4714,10 @@ public abstract class AbstractByteBufTest : IDisposable
 
     private static void AssertReadyOnlyNioBuffersWithPositionLength(ByteBuf buffer)
     {
-        Assert.True(buffer.IsReadOnly);
-        ReadOnlySequence<byte> sequence = buffer.AsReadOnly().AsReadOnlySequence(0, buffer.Capacity);
-        Assert.Equal(buffer.Capacity, sequence.Length);
-        Assert.Throws<NotSupportedException>(() => buffer.AsMemory(0, buffer.Capacity));
+        Assert.True(buffer.IsReadOnly());
+        ReadOnlySequence<byte> sequence = buffer.AsReadOnly().AsReadOnlySequence(0, buffer.Capacity());
+        Assert.Equal(buffer.Capacity(), sequence.Length);
+        Assert.Throws<NotSupportedException>(() => buffer.AsMemory(0, buffer.Capacity()));
     }
 
     [Fact]
@@ -4727,7 +4727,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
         try
         {
-            var reader = new SequenceReader<byte>(new ReadOnlySequence<byte>(buf.AsReadOnlyMemory(0, buf.Capacity)));
+            var reader = new SequenceReader<byte>(new ReadOnlySequence<byte>(buf.AsReadOnlyMemory(0, buf.Capacity())));
             Assert.Equal(0, reader.Consumed);
             Assert.True(reader.Remaining >= 8);
         }
@@ -4774,7 +4774,7 @@ public abstract class AbstractByteBufTest : IDisposable
     public void TestEnsureWritableIntegerOverflow()
     {
         ByteBuf buffer = NewBuffer(CAPACITY);
-        buffer.WriterIndex = buffer.ReaderIndex;
+        buffer.WriterIndex(buffer.ReaderIndex());
         buffer.WriteByte(1);
 
         try
@@ -5305,7 +5305,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
-            buffer.GetBoolean(buffer.Capacity);
+            buffer.GetBoolean(buffer.Capacity());
         });
     }
 
@@ -5323,7 +5323,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
-            buffer.GetByte(buffer.Capacity);
+            buffer.GetByte(buffer.Capacity());
         });
     }
 
@@ -5341,7 +5341,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
-            buffer.GetShort(buffer.Capacity - 1);
+            buffer.GetShort(buffer.Capacity() - 1);
         });
     }
 
@@ -5359,7 +5359,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
-            buffer.GetMedium(buffer.Capacity - 2);
+            buffer.GetMedium(buffer.Capacity() - 2);
         });
     }
 
@@ -5377,7 +5377,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
-            buffer.GetInt(buffer.Capacity - 3);
+            buffer.GetInt(buffer.Capacity() - 3);
         });
     }
 
@@ -5395,7 +5395,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
-            buffer.GetLong(buffer.Capacity - 7);
+            buffer.GetLong(buffer.Capacity() - 7);
         });
     }
 
@@ -5422,7 +5422,7 @@ public abstract class AbstractByteBufTest : IDisposable
     private void AssertEnsureWritableDoesNotThrow(bool force)
     {
         ByteBuf buffer = NewBuffer(8);
-        buffer.WriterIndex = buffer.Capacity;
+        buffer.WriterIndex(buffer.Capacity());
         buffer.EnsureWritable(8, force);
         buffer.Release();
     }
@@ -5430,7 +5430,7 @@ public abstract class AbstractByteBufTest : IDisposable
     private void AssertEnsureWritableReadOnly(bool force)
     {
         ByteBuf buffer = NewBuffer(8);
-        buffer.WriterIndex = buffer.Capacity;
+        buffer.WriterIndex(buffer.Capacity());
         Assert.Equal(1, buffer.AsReadOnly().EnsureWritable(8, force));
         buffer.Release();
     }
@@ -5438,7 +5438,7 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestRandomByteAccess()
     {
-        for (int i = 0; i < buffer.Capacity; i ++)
+        for (int i = 0; i < buffer.Capacity(); i ++)
         {
             byte value = unchecked((byte)NextSignedInt32());
             buffer.SetByte(i, value);
@@ -5446,7 +5446,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity; i ++)
+        for (int i = 0; i < buffer.Capacity(); i ++)
         {
             byte value = unchecked((byte)NextSignedInt32());
             Assert.Equal(value, buffer.GetByte(i));
@@ -5456,7 +5456,7 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestRandomUnsignedByteAccess()
     {
-        for (int i = 0; i < buffer.Capacity; i ++)
+        for (int i = 0; i < buffer.Capacity(); i ++)
         {
             byte value = unchecked((byte)NextSignedInt32());
             buffer.SetByte(i, value);
@@ -5464,7 +5464,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity; i ++)
+        for (int i = 0; i < buffer.Capacity(); i ++)
         {
             int value = NextSignedInt32() & 0xFF;
             Assert.Equal(value, buffer.GetByte(i));
@@ -5582,32 +5582,32 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestSequentialByteAccess()
     {
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity; i ++)
+        for (int i = 0; i < buffer.Capacity(); i ++)
         {
             byte value = unchecked((byte)NextSignedInt32());
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(i, buffer.WriterIndex());
             Assert.True(buffer.IsWritable());
             buffer.WriteByte(value);
         }
 
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity, buffer.WriterIndex);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity(), buffer.WriterIndex());
         Assert.False(buffer.IsWritable());
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity; i ++)
+        for (int i = 0; i < buffer.Capacity(); i ++)
         {
             byte value = unchecked((byte)NextSignedInt32());
-            Assert.Equal(i, buffer.ReaderIndex);
+            Assert.Equal(i, buffer.ReaderIndex());
             Assert.True(buffer.IsReadable());
             Assert.Equal(value, buffer.ReadByte());
         }
 
-        Assert.Equal(buffer.Capacity, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity, buffer.WriterIndex);
+        Assert.Equal(buffer.Capacity(), buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity(), buffer.WriterIndex());
         Assert.False(buffer.IsReadable());
         Assert.False(buffer.IsWritable());
     }
@@ -5615,32 +5615,32 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestSequentialUnsignedByteAccess()
     {
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity; i ++)
+        for (int i = 0; i < buffer.Capacity(); i ++)
         {
             byte value = unchecked((byte)NextSignedInt32());
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(i, buffer.WriterIndex());
             Assert.True(buffer.IsWritable());
             buffer.WriteByte(value);
         }
 
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity, buffer.WriterIndex);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity(), buffer.WriterIndex());
         Assert.False(buffer.IsWritable());
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity; i ++)
+        for (int i = 0; i < buffer.Capacity(); i ++)
         {
             int value = NextSignedInt32() & 0xFF;
-            Assert.Equal(i, buffer.ReaderIndex);
+            Assert.Equal(i, buffer.ReaderIndex());
             Assert.True(buffer.IsReadable());
             Assert.Equal(value, buffer.ReadByte());
         }
 
-        Assert.Equal(buffer.Capacity, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity, buffer.WriterIndex);
+        Assert.Equal(buffer.Capacity(), buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity(), buffer.WriterIndex());
         Assert.False(buffer.IsReadable());
         Assert.False(buffer.IsWritable());
     }
@@ -5731,7 +5731,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
     private void AssertRandomShortAccess(bool testBigEndian)
     {
-        for (int i = 0; i < buffer.Capacity - 1; i += 2)
+        for (int i = 0; i < buffer.Capacity() - 1; i += 2)
         {
             short value = unchecked((short)NextSignedInt32());
 
@@ -5747,7 +5747,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity - 1; i += 2)
+        for (int i = 0; i < buffer.Capacity() - 1; i += 2)
         {
             short value = unchecked((short)NextSignedInt32());
 
@@ -5764,7 +5764,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
     private void AssertRandomUnsignedShortAccess(bool testBigEndian)
     {
-        for (int i = 0; i < buffer.Capacity - 1; i += 2)
+        for (int i = 0; i < buffer.Capacity() - 1; i += 2)
         {
             short value = unchecked((short)NextSignedInt32());
 
@@ -5780,7 +5780,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity - 1; i += 2)
+        for (int i = 0; i < buffer.Capacity() - 1; i += 2)
         {
             int value = NextSignedInt32() & 0xFFFF;
 
@@ -5797,7 +5797,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
     private void AssertRandomMediumAccess(bool testBigEndian)
     {
-        for (int i = 0; i < buffer.Capacity - 2; i += 3)
+        for (int i = 0; i < buffer.Capacity() - 2; i += 3)
         {
             int value = NextSignedInt32();
 
@@ -5813,7 +5813,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity - 2; i += 3)
+        for (int i = 0; i < buffer.Capacity() - 2; i += 3)
         {
             int value = NextSignedInt32() << 8 >> 8;
 
@@ -5830,7 +5830,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
     private void AssertRandomUnsignedMediumAccess(bool testBigEndian)
     {
-        for (int i = 0; i < buffer.Capacity - 2; i += 3)
+        for (int i = 0; i < buffer.Capacity() - 2; i += 3)
         {
             int value = NextSignedInt32();
 
@@ -5846,7 +5846,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity - 2; i += 3)
+        for (int i = 0; i < buffer.Capacity() - 2; i += 3)
         {
             int value = NextSignedInt32() & 0x00FFFFFF;
 
@@ -5863,7 +5863,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
     private void AssertRandomIntAccess(bool testBigEndian)
     {
-        for (int i = 0; i < buffer.Capacity - 3; i += 4)
+        for (int i = 0; i < buffer.Capacity() - 3; i += 4)
         {
             int value = NextSignedInt32();
 
@@ -5879,7 +5879,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity - 3; i += 4)
+        for (int i = 0; i < buffer.Capacity() - 3; i += 4)
         {
             int value = NextSignedInt32();
 
@@ -5896,7 +5896,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
     private void AssertRandomUnsignedIntAccess(bool testBigEndian)
     {
-        for (int i = 0; i < buffer.Capacity - 3; i += 4)
+        for (int i = 0; i < buffer.Capacity() - 3; i += 4)
         {
             int value = NextSignedInt32();
 
@@ -5912,7 +5912,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity - 3; i += 4)
+        for (int i = 0; i < buffer.Capacity() - 3; i += 4)
         {
             long value = NextSignedInt32() & 0xFFFFFFFFL;
 
@@ -5929,7 +5929,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
     private void AssertRandomLongAccess(bool testBigEndian)
     {
-        for (int i = 0; i < buffer.Capacity - 7; i += 8)
+        for (int i = 0; i < buffer.Capacity() - 7; i += 8)
         {
             long value = NextSignedInt64();
 
@@ -5945,7 +5945,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity - 7; i += 8)
+        for (int i = 0; i < buffer.Capacity() - 7; i += 8)
         {
             long value = NextSignedInt64();
 
@@ -5962,7 +5962,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
     private void AssertRandomFloatAccess(bool testBigEndian)
     {
-        for (int i = 0; i < buffer.Capacity - 7; i += 8)
+        for (int i = 0; i < buffer.Capacity() - 7; i += 8)
         {
             float value = random.NextSingle();
 
@@ -5978,7 +5978,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity - 7; i += 8)
+        for (int i = 0; i < buffer.Capacity() - 7; i += 8)
         {
             float expected = random.NextSingle();
             float actual = testBigEndian? buffer.GetFloat(i) : buffer.GetFloatLE(i);
@@ -5988,7 +5988,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
     private void AssertRandomDoubleAccess(bool testBigEndian)
     {
-        for (int i = 0; i < buffer.Capacity - 7; i += 8)
+        for (int i = 0; i < buffer.Capacity() - 7; i += 8)
         {
             double value = random.NextDouble();
 
@@ -6004,7 +6004,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity - 7; i += 8)
+        for (int i = 0; i < buffer.Capacity() - 7; i += 8)
         {
             double expected = random.NextDouble();
             double actual = testBigEndian? buffer.GetDouble(i) : buffer.GetDoubleLE(i);
@@ -6014,12 +6014,12 @@ public abstract class AbstractByteBufTest : IDisposable
 
     private void AssertSequentialShortAccess(bool testBigEndian)
     {
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity; i += 2)
+        for (int i = 0; i < buffer.Capacity(); i += 2)
         {
             short value = unchecked((short)NextSignedInt32());
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(i, buffer.WriterIndex());
             Assert.True(buffer.IsWritable());
 
             if (testBigEndian)
@@ -6032,16 +6032,16 @@ public abstract class AbstractByteBufTest : IDisposable
             }
         }
 
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity, buffer.WriterIndex);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity(), buffer.WriterIndex());
         Assert.False(buffer.IsWritable());
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity; i += 2)
+        for (int i = 0; i < buffer.Capacity(); i += 2)
         {
             short value = unchecked((short)NextSignedInt32());
-            Assert.Equal(i, buffer.ReaderIndex);
+            Assert.Equal(i, buffer.ReaderIndex());
             Assert.True(buffer.IsReadable());
 
             if (testBigEndian)
@@ -6054,20 +6054,20 @@ public abstract class AbstractByteBufTest : IDisposable
             }
         }
 
-        Assert.Equal(buffer.Capacity, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity, buffer.WriterIndex);
+        Assert.Equal(buffer.Capacity(), buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity(), buffer.WriterIndex());
         Assert.False(buffer.IsReadable());
         Assert.False(buffer.IsWritable());
     }
 
     private void AssertSequentialUnsignedShortAccess(bool testBigEndian)
     {
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity; i += 2)
+        for (int i = 0; i < buffer.Capacity(); i += 2)
         {
             short value = unchecked((short)NextSignedInt32());
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(i, buffer.WriterIndex());
             Assert.True(buffer.IsWritable());
 
             if (testBigEndian)
@@ -6080,16 +6080,16 @@ public abstract class AbstractByteBufTest : IDisposable
             }
         }
 
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity, buffer.WriterIndex);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity(), buffer.WriterIndex());
         Assert.False(buffer.IsWritable());
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity; i += 2)
+        for (int i = 0; i < buffer.Capacity(); i += 2)
         {
             int value = NextSignedInt32() & 0xFFFF;
-            Assert.Equal(i, buffer.ReaderIndex);
+            Assert.Equal(i, buffer.ReaderIndex());
             Assert.True(buffer.IsReadable());
 
             if (testBigEndian)
@@ -6102,20 +6102,20 @@ public abstract class AbstractByteBufTest : IDisposable
             }
         }
 
-        Assert.Equal(buffer.Capacity, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity, buffer.WriterIndex);
+        Assert.Equal(buffer.Capacity(), buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity(), buffer.WriterIndex());
         Assert.False(buffer.IsReadable());
         Assert.False(buffer.IsWritable());
     }
 
     private void AssertSequentialMediumAccess(bool testBigEndian)
     {
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity / 3 * 3; i += 3)
+        for (int i = 0; i < buffer.Capacity() / 3 * 3; i += 3)
         {
             int value = NextSignedInt32();
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(i, buffer.WriterIndex());
             Assert.True(buffer.IsWritable());
 
             if (testBigEndian)
@@ -6128,16 +6128,16 @@ public abstract class AbstractByteBufTest : IDisposable
             }
         }
 
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity / 3 * 3, buffer.WriterIndex);
-        Assert.Equal(buffer.Capacity % 3, buffer.WritableBytes);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity() / 3 * 3, buffer.WriterIndex());
+        Assert.Equal(buffer.Capacity() % 3, buffer.WritableBytes());
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity / 3 * 3; i += 3)
+        for (int i = 0; i < buffer.Capacity() / 3 * 3; i += 3)
         {
             int value = NextSignedInt32() << 8 >> 8;
-            Assert.Equal(i, buffer.ReaderIndex);
+            Assert.Equal(i, buffer.ReaderIndex());
             Assert.True(buffer.IsReadable());
 
             if (testBigEndian)
@@ -6150,20 +6150,20 @@ public abstract class AbstractByteBufTest : IDisposable
             }
         }
 
-        Assert.Equal(buffer.Capacity / 3 * 3, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity / 3 * 3, buffer.WriterIndex);
-        Assert.Equal(0, buffer.ReadableBytes);
-        Assert.Equal(buffer.Capacity % 3, buffer.WritableBytes);
+        Assert.Equal(buffer.Capacity() / 3 * 3, buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity() / 3 * 3, buffer.WriterIndex());
+        Assert.Equal(0, buffer.ReadableBytes());
+        Assert.Equal(buffer.Capacity() % 3, buffer.WritableBytes());
     }
 
     private void AssertSequentialUnsignedMediumAccess(bool testBigEndian)
     {
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity / 3 * 3; i += 3)
+        for (int i = 0; i < buffer.Capacity() / 3 * 3; i += 3)
         {
             int value = NextSignedInt32() & 0x00FFFFFF;
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(i, buffer.WriterIndex());
             Assert.True(buffer.IsWritable());
 
             if (testBigEndian)
@@ -6176,16 +6176,16 @@ public abstract class AbstractByteBufTest : IDisposable
             }
         }
 
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity / 3 * 3, buffer.WriterIndex);
-        Assert.Equal(buffer.Capacity % 3, buffer.WritableBytes);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity() / 3 * 3, buffer.WriterIndex());
+        Assert.Equal(buffer.Capacity() % 3, buffer.WritableBytes());
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity / 3 * 3; i += 3)
+        for (int i = 0; i < buffer.Capacity() / 3 * 3; i += 3)
         {
             int value = NextSignedInt32() & 0x00FFFFFF;
-            Assert.Equal(i, buffer.ReaderIndex);
+            Assert.Equal(i, buffer.ReaderIndex());
             Assert.True(buffer.IsReadable());
 
             if (testBigEndian)
@@ -6198,20 +6198,20 @@ public abstract class AbstractByteBufTest : IDisposable
             }
         }
 
-        Assert.Equal(buffer.Capacity / 3 * 3, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity / 3 * 3, buffer.WriterIndex);
-        Assert.Equal(0, buffer.ReadableBytes);
-        Assert.Equal(buffer.Capacity % 3, buffer.WritableBytes);
+        Assert.Equal(buffer.Capacity() / 3 * 3, buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity() / 3 * 3, buffer.WriterIndex());
+        Assert.Equal(0, buffer.ReadableBytes());
+        Assert.Equal(buffer.Capacity() % 3, buffer.WritableBytes());
     }
 
     private void AssertSequentialIntAccess(bool testBigEndian)
     {
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity; i += 4)
+        for (int i = 0; i < buffer.Capacity(); i += 4)
         {
             int value = NextSignedInt32();
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(i, buffer.WriterIndex());
             Assert.True(buffer.IsWritable());
 
             if (testBigEndian)
@@ -6224,16 +6224,16 @@ public abstract class AbstractByteBufTest : IDisposable
             }
         }
 
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity, buffer.WriterIndex);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity(), buffer.WriterIndex());
         Assert.False(buffer.IsWritable());
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity; i += 4)
+        for (int i = 0; i < buffer.Capacity(); i += 4)
         {
             int value = NextSignedInt32();
-            Assert.Equal(i, buffer.ReaderIndex);
+            Assert.Equal(i, buffer.ReaderIndex());
             Assert.True(buffer.IsReadable());
 
             if (testBigEndian)
@@ -6246,20 +6246,20 @@ public abstract class AbstractByteBufTest : IDisposable
             }
         }
 
-        Assert.Equal(buffer.Capacity, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity, buffer.WriterIndex);
+        Assert.Equal(buffer.Capacity(), buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity(), buffer.WriterIndex());
         Assert.False(buffer.IsReadable());
         Assert.False(buffer.IsWritable());
     }
 
     private void AssertSequentialUnsignedIntAccess(bool testBigEndian)
     {
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity; i += 4)
+        for (int i = 0; i < buffer.Capacity(); i += 4)
         {
             int value = NextSignedInt32();
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(i, buffer.WriterIndex());
             Assert.True(buffer.IsWritable());
 
             if (testBigEndian)
@@ -6272,16 +6272,16 @@ public abstract class AbstractByteBufTest : IDisposable
             }
         }
 
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity, buffer.WriterIndex);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity(), buffer.WriterIndex());
         Assert.False(buffer.IsWritable());
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity; i += 4)
+        for (int i = 0; i < buffer.Capacity(); i += 4)
         {
             long value = NextSignedInt32() & 0xFFFFFFFFL;
-            Assert.Equal(i, buffer.ReaderIndex);
+            Assert.Equal(i, buffer.ReaderIndex());
             Assert.True(buffer.IsReadable());
 
             if (testBigEndian)
@@ -6294,20 +6294,20 @@ public abstract class AbstractByteBufTest : IDisposable
             }
         }
 
-        Assert.Equal(buffer.Capacity, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity, buffer.WriterIndex);
+        Assert.Equal(buffer.Capacity(), buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity(), buffer.WriterIndex());
         Assert.False(buffer.IsReadable());
         Assert.False(buffer.IsWritable());
     }
 
     private void AssertSequentialLongAccess(bool testBigEndian)
     {
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity; i += 8)
+        for (int i = 0; i < buffer.Capacity(); i += 8)
         {
             long value = NextSignedInt64();
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(i, buffer.WriterIndex());
             Assert.True(buffer.IsWritable());
 
             if (testBigEndian)
@@ -6320,16 +6320,16 @@ public abstract class AbstractByteBufTest : IDisposable
             }
         }
 
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity, buffer.WriterIndex);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity(), buffer.WriterIndex());
         Assert.False(buffer.IsWritable());
 
         random = new Random(seed);
 
-        for (int i = 0; i < buffer.Capacity; i += 8)
+        for (int i = 0; i < buffer.Capacity(); i += 8)
         {
             long value = NextSignedInt64();
-            Assert.Equal(i, buffer.ReaderIndex);
+            Assert.Equal(i, buffer.ReaderIndex());
             Assert.True(buffer.IsReadable());
 
             if (testBigEndian)
@@ -6342,8 +6342,8 @@ public abstract class AbstractByteBufTest : IDisposable
             }
         }
 
-        Assert.Equal(buffer.Capacity, buffer.ReaderIndex);
-        Assert.Equal(buffer.Capacity, buffer.WriterIndex);
+        Assert.Equal(buffer.Capacity(), buffer.ReaderIndex());
+        Assert.Equal(buffer.Capacity(), buffer.WriterIndex());
         Assert.False(buffer.IsReadable());
         Assert.False(buffer.IsWritable());
     }
@@ -6354,7 +6354,7 @@ public abstract class AbstractByteBufTest : IDisposable
         ByteBuf buffer = NewBuffer(16);
         buffer.Clear();
         // Ensure the buffer is completely zero'ed.
-        buffer.SetZero(0, buffer.Capacity);
+        buffer.SetZero(0, buffer.Capacity());
         buffer.WriteByte((byte)0); // 0
         buffer.WriteByte((byte)0);
         buffer.WriteByte((byte)0);
@@ -6391,7 +6391,7 @@ public abstract class AbstractByteBufTest : IDisposable
         ByteBuf buffer = NewBuffer(15);
         buffer.Clear();
         // Ensure the buffer is completely zero'ed.
-        buffer.SetZero(0, buffer.Capacity);
+        buffer.SetZero(0, buffer.Capacity());
         buffer.WriteByte((byte)0); // 0
         buffer.WriteByte((byte)1);
         buffer.WriteByte((byte)2);
@@ -6408,17 +6408,17 @@ public abstract class AbstractByteBufTest : IDisposable
         buffer.WriteByte((byte)12);
         buffer.WriteByte((byte)13);
         buffer.WriteByte((byte)14); // 14
-        Assert.Equal(15, buffer.Capacity);
+        Assert.Equal(15, buffer.Capacity());
 
         for (int i = 0; i < 14; ++i)
         {
-            Assert.Equal(i, buffer.IndexOf(i, buffer.Capacity, (byte)i));
+            Assert.Equal(i, buffer.IndexOf(i, buffer.Capacity(), (byte)i));
         }
 
         // lastIndexOf
         for (int i = 0; i < 14; ++i)
         {
-            Assert.Equal(i, buffer.IndexOf(buffer.Capacity, 0, (byte)i));
+            Assert.Equal(i, buffer.IndexOf(buffer.Capacity(), 0, (byte)i));
         }
 
         buffer.Release();
@@ -6429,7 +6429,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         buffer.Clear();
         // Ensure the buffer is completely zero'ed.
-        buffer.SetZero(0, buffer.Capacity);
+        buffer.SetZero(0, buffer.Capacity());
 
         buffer.WriteByte((byte)1);
         buffer.WriteByte((byte)2);
@@ -6442,19 +6442,19 @@ public abstract class AbstractByteBufTest : IDisposable
         Assert.Equal(1, buffer.IndexOf(1, 4, (byte)2));
         Assert.Equal(3, buffer.IndexOf(4, 1, (byte)2));
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => buffer.IndexOf(0, buffer.Capacity + 1, (byte)0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => buffer.IndexOf(0, buffer.Capacity() + 1, (byte)0));
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => buffer.IndexOf(buffer.Capacity, -1, (byte)0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => buffer.IndexOf(buffer.Capacity(), -1, (byte)0));
 
-        Assert.Equal(4, buffer.IndexOf(buffer.Capacity + 1, 0, (byte)1));
-        Assert.Equal(0, buffer.IndexOf(-1, buffer.Capacity, (byte)1));
+        Assert.Equal(4, buffer.IndexOf(buffer.Capacity() + 1, 0, (byte)1));
+        Assert.Equal(0, buffer.IndexOf(-1, buffer.Capacity(), (byte)1));
     }
 
     [Fact]
     public void TestIndexOfReleaseBuffer()
     {
         ByteBuf buffer = ReleasedBuffer();
-        if (buffer.Capacity != 0)
+        if (buffer.Capacity() != 0)
         {
             Assert.Throws<IllegalReferenceCountException>(() => buffer.IndexOf(0, 1, (byte)1));
         }
@@ -6538,21 +6538,21 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void InitialState()
     {
-        Assert.Equal(CAPACITY, buffer.Capacity);
-        Assert.Equal(0, buffer.ReaderIndex);
+        Assert.Equal(CAPACITY, buffer.Capacity());
+        Assert.Equal(0, buffer.ReaderIndex());
     }
 
     [Fact]
     public void ComparableInterfaceNotViolated()
     {
-        Assert.False(buffer.IsReadOnly);
-        buffer.WriterIndex = buffer.ReaderIndex;
-        Assert.True(buffer.WritableBytes >= 4);
+        Assert.False(buffer.IsReadOnly());
+        buffer.WriterIndex(buffer.ReaderIndex());
+        Assert.True(buffer.WritableBytes() >= 4);
 
         buffer.WriteLong(0);
         ByteBuf buffer2 = NewBuffer(CAPACITY);
-        Assert.False(buffer2.IsReadOnly);
-        buffer2.WriterIndex = buffer2.ReaderIndex;
+        Assert.False(buffer2.IsReadOnly());
+        buffer2.WriterIndex(buffer2.ReaderIndex());
         // Write an unsigned integer that will cause buffer.getUnsignedInt() - buffer2.getUnsignedInt() to underflow the
         // int type and wrap around on the negative side.
         buffer2.WriteLong(0xF0000000L);
@@ -6575,7 +6575,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
-            buffer.Copy(0, buffer.Capacity + 1);
+            buffer.Copy(0, buffer.Capacity() + 1);
         });
     }
 
@@ -6584,7 +6584,7 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
-            buffer.Copy(buffer.Capacity + 1, 0);
+            buffer.Copy(buffer.Capacity() + 1, 0);
         });
     }
 
@@ -6593,14 +6593,14 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
         {
-            buffer.Copy(buffer.Capacity, 1);
+            buffer.Copy(buffer.Capacity(), 1);
         });
     }
 
     [Fact]
     public void TestCopy()
     {
-        for (int i = 0; i < buffer.Capacity; i ++)
+        for (int i = 0; i < buffer.Capacity(); i ++)
         {
             byte value = unchecked((byte)NextSignedInt32());
             buffer.SetByte(i, value);
@@ -6612,12 +6612,12 @@ public abstract class AbstractByteBufTest : IDisposable
 
         // Make sure all properties are copied.
         ByteBuf copy = Own(buffer.Copy());
-        Assert.Equal(0, copy.ReaderIndex);
-        Assert.Equal(buffer.ReadableBytes, copy.WriterIndex);
-        Assert.Equal(buffer.ReadableBytes, copy.Capacity);
+        Assert.Equal(0, copy.ReaderIndex());
+        Assert.Equal(buffer.ReadableBytes(), copy.WriterIndex());
+        Assert.Equal(buffer.ReadableBytes(), copy.Capacity());
 
         // CLR BE/LE interpretation is fixed by each accessor; no mutable byte-order identity exists.
-        for (int i = 0; i < copy.Capacity; i ++)
+        for (int i = 0; i < copy.Capacity(); i ++)
         {
             Assert.Equal(buffer.GetByte(i + readerIndex), copy.GetByte(i));
         }
@@ -6633,7 +6633,7 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestDuplicate()
     {
-        for (int i = 0; i < buffer.Capacity; i ++)
+        for (int i = 0; i < buffer.Capacity(); i ++)
         {
             byte value = unchecked((byte)NextSignedInt32());
             buffer.SetByte(i, value);
@@ -6646,14 +6646,14 @@ public abstract class AbstractByteBufTest : IDisposable
         // Make sure all properties are copied.
         ByteBuf duplicate = buffer.Duplicate();
         // CLR BE/LE interpretation is fixed by each accessor; no mutable byte-order identity exists.
-        Assert.Equal(buffer.ReadableBytes, duplicate.ReadableBytes);
+        Assert.Equal(buffer.ReadableBytes(), duplicate.ReadableBytes());
         Assert.Equal(0, buffer.CompareTo(duplicate));
 
         // Make sure the buffer content is shared.
         buffer.SetByte(readerIndex, unchecked((byte)(buffer.GetByte(readerIndex) + 1)));
-        Assert.Equal(buffer.GetByte(readerIndex), duplicate.GetByte(duplicate.ReaderIndex));
-        duplicate.SetByte(duplicate.ReaderIndex, unchecked((byte)(duplicate.GetByte(duplicate.ReaderIndex) + 1)));
-        Assert.Equal(buffer.GetByte(readerIndex), duplicate.GetByte(duplicate.ReaderIndex));
+        Assert.Equal(buffer.GetByte(readerIndex), duplicate.GetByte(duplicate.ReaderIndex()));
+        duplicate.SetByte(duplicate.ReaderIndex(), unchecked((byte)(duplicate.GetByte(duplicate.ReaderIndex()) + 1)));
+        Assert.Equal(buffer.GetByte(readerIndex), duplicate.GetByte(duplicate.ReaderIndex()));
     }
 
     // Keep the original HashSet.Contains and Count operations rather than collection enumeration assertions.
@@ -6718,9 +6718,9 @@ public abstract class AbstractByteBufTest : IDisposable
     public void TestReadOnlyRelease()
     {
         ByteBuf buf = NewBuffer(8);
-        Assert.Equal(1, buf.RefCnt);
+        Assert.Equal(1, buf.RefCnt());
         Assert.True(buf.AsReadOnly().Release());
-        Assert.Equal(0, buf.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
     }
 
     // CLR Encoding writes the exact byte length without an automatic BOM, so Encoding.BigEndianUnicode stands in for
@@ -6849,10 +6849,10 @@ public abstract class AbstractByteBufTest : IDisposable
 
         try
         {
-            int writerIndex = buf.Capacity - 1;
-            buf.WriterIndex = writerIndex;
+            int writerIndex = buf.Capacity() - 1;
+            buf.WriterIndex(writerIndex);
             int written = buf.WriteCharSequence("AB", charset);
-            Assert.Equal(writerIndex, buf.WriterIndex - written);
+            Assert.Equal(writerIndex, buf.WriterIndex() - written);
         }
         finally
         {
@@ -6988,9 +6988,9 @@ public abstract class AbstractByteBufTest : IDisposable
         ByteBuf buf = NewBuffer(1024);
         string sequence = Encoding.ASCII.Equals(charset)
                 ? ASCII_CHARS : EXTENDED_ASCII_CHARS;
-        buf.WriterIndex = 1;
+        buf.WriterIndex(1);
         int bytes = buf.WriteCharSequence(sequence, charset);
-        buf.ReaderIndex = 1;
+        buf.ReaderIndex(1);
         Assert.Equal(sequence, buf.ReadCharSequence(bytes, charset).ToString());
         buf.Release();
     }
@@ -7024,9 +7024,9 @@ public abstract class AbstractByteBufTest : IDisposable
         ByteBuf buf = NewBuffer(1024);
         string sequence = Encoding.ASCII.Equals(charset)
                 ? ASCII_CHARS : EXTENDED_ASCII_CHARS;
-        buf.WriterIndex = 1;
+        buf.WriterIndex(1);
         int bytes = buf.WriteCharSequence(sequence, charset);
-        buf.ReaderIndex = 1;
+        buf.ReaderIndex(1);
         Assert.Equal(sequence, buf.ReadString(bytes, charset));
         buf.Release();
     }
@@ -7037,7 +7037,7 @@ public abstract class AbstractByteBufTest : IDisposable
         ByteBuf buffer = Unpooled.Buffer(4, 128);
         const string sequence = "ÖÄÜ€";
         int maxBytes = ByteBufUtil.Utf8MaxBytes(sequence);
-        Assert.True(buffer.WritableBytes < maxBytes);
+        Assert.True(buffer.WritableBytes() < maxBytes);
         Assert.Throws<ArgumentOutOfRangeException>(() => buffer.SetCharSequence(0, sequence, Encoding.UTF8));
         buffer.Release();
     }
@@ -7048,11 +7048,11 @@ public abstract class AbstractByteBufTest : IDisposable
         ByteBuf buffer = Unpooled.Buffer(4, 128);
         const string sequence = "ÖÄÜ€";
         int maxBytes = ByteBufUtil.Utf8MaxBytes(sequence);
-        Assert.True(buffer.WritableBytes < maxBytes);
-        int capacity = buffer.Capacity;
+        Assert.True(buffer.WritableBytes() < maxBytes);
+        int capacity = buffer.Capacity();
         // This should expand the buffer.
         buffer.WriteCharSequence(sequence, Encoding.UTF8);
-        Assert.NotEqual(capacity, buffer.Capacity);
+        Assert.NotEqual(capacity, buffer.Capacity());
         buffer.Release();
     }
 
@@ -7204,58 +7204,58 @@ public abstract class AbstractByteBufTest : IDisposable
     public void TestSliceRelease()
     {
         ByteBuf buf = NewBuffer(8);
-        Assert.Equal(1, buf.RefCnt);
+        Assert.Equal(1, buf.RefCnt());
         Assert.True(buf.Slice().Release());
-        Assert.Equal(0, buf.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
     }
 
     [Fact]
     public void TestSliceIndex()
     {
-        Assert.Equal(0, buffer.Slice(0, buffer.Capacity).ReaderIndex);
-        Assert.Equal(0, buffer.Slice(0, buffer.Capacity - 1).ReaderIndex);
-        Assert.Equal(0, buffer.Slice(1, buffer.Capacity - 1).ReaderIndex);
-        Assert.Equal(0, buffer.Slice(1, buffer.Capacity - 2).ReaderIndex);
+        Assert.Equal(0, buffer.Slice(0, buffer.Capacity()).ReaderIndex());
+        Assert.Equal(0, buffer.Slice(0, buffer.Capacity() - 1).ReaderIndex());
+        Assert.Equal(0, buffer.Slice(1, buffer.Capacity() - 1).ReaderIndex());
+        Assert.Equal(0, buffer.Slice(1, buffer.Capacity() - 2).ReaderIndex());
 
-        Assert.Equal(buffer.Capacity, buffer.Slice(0, buffer.Capacity).WriterIndex);
-        Assert.Equal(buffer.Capacity - 1, buffer.Slice(0, buffer.Capacity - 1).WriterIndex);
-        Assert.Equal(buffer.Capacity - 1, buffer.Slice(1, buffer.Capacity - 1).WriterIndex);
-        Assert.Equal(buffer.Capacity - 2, buffer.Slice(1, buffer.Capacity - 2).WriterIndex);
+        Assert.Equal(buffer.Capacity(), buffer.Slice(0, buffer.Capacity()).WriterIndex());
+        Assert.Equal(buffer.Capacity() - 1, buffer.Slice(0, buffer.Capacity() - 1).WriterIndex());
+        Assert.Equal(buffer.Capacity() - 1, buffer.Slice(1, buffer.Capacity() - 1).WriterIndex());
+        Assert.Equal(buffer.Capacity() - 2, buffer.Slice(1, buffer.Capacity() - 2).WriterIndex());
     }
 
     [Fact]
     public void TestRetainedSliceIndex()
     {
-        ByteBuf retainedSlice = buffer.RetainedSlice(0, buffer.Capacity);
-        Assert.Equal(0, retainedSlice.ReaderIndex);
+        ByteBuf retainedSlice = buffer.RetainedSlice(0, buffer.Capacity());
+        Assert.Equal(0, retainedSlice.ReaderIndex());
         retainedSlice.Release();
 
-        retainedSlice = buffer.RetainedSlice(0, buffer.Capacity - 1);
-        Assert.Equal(0, retainedSlice.ReaderIndex);
+        retainedSlice = buffer.RetainedSlice(0, buffer.Capacity() - 1);
+        Assert.Equal(0, retainedSlice.ReaderIndex());
         retainedSlice.Release();
 
-        retainedSlice = buffer.RetainedSlice(1, buffer.Capacity - 1);
-        Assert.Equal(0, retainedSlice.ReaderIndex);
+        retainedSlice = buffer.RetainedSlice(1, buffer.Capacity() - 1);
+        Assert.Equal(0, retainedSlice.ReaderIndex());
         retainedSlice.Release();
 
-        retainedSlice = buffer.RetainedSlice(1, buffer.Capacity - 2);
-        Assert.Equal(0, retainedSlice.ReaderIndex);
+        retainedSlice = buffer.RetainedSlice(1, buffer.Capacity() - 2);
+        Assert.Equal(0, retainedSlice.ReaderIndex());
         retainedSlice.Release();
 
-        retainedSlice = buffer.RetainedSlice(0, buffer.Capacity);
-        Assert.Equal(buffer.Capacity, retainedSlice.WriterIndex);
+        retainedSlice = buffer.RetainedSlice(0, buffer.Capacity());
+        Assert.Equal(buffer.Capacity(), retainedSlice.WriterIndex());
         retainedSlice.Release();
 
-        retainedSlice = buffer.RetainedSlice(0, buffer.Capacity - 1);
-        Assert.Equal(buffer.Capacity - 1, retainedSlice.WriterIndex);
+        retainedSlice = buffer.RetainedSlice(0, buffer.Capacity() - 1);
+        Assert.Equal(buffer.Capacity() - 1, retainedSlice.WriterIndex());
         retainedSlice.Release();
 
-        retainedSlice = buffer.RetainedSlice(1, buffer.Capacity - 1);
-        Assert.Equal(buffer.Capacity - 1, retainedSlice.WriterIndex);
+        retainedSlice = buffer.RetainedSlice(1, buffer.Capacity() - 1);
+        Assert.Equal(buffer.Capacity() - 1, retainedSlice.WriterIndex());
         retainedSlice.Release();
 
-        retainedSlice = buffer.RetainedSlice(1, buffer.Capacity - 2);
-        Assert.Equal(buffer.Capacity - 2, retainedSlice.WriterIndex);
+        retainedSlice = buffer.RetainedSlice(1, buffer.Capacity() - 2);
+        Assert.Equal(buffer.Capacity() - 2, retainedSlice.WriterIndex());
         retainedSlice.Release();
     }
 
@@ -7264,20 +7264,20 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         ByteBuf slice = buffer.Slice();
         ByteBuf duplicate = slice.Duplicate();
-        Assert.Equal(slice.Capacity, duplicate.Capacity);
+        Assert.Equal(slice.Capacity(), duplicate.Capacity());
 
-        slice = buffer.Slice(0, buffer.Capacity - 2);
+        slice = buffer.Slice(0, buffer.Capacity() - 2);
         duplicate = slice.Duplicate();
-        Assert.Equal(slice.Capacity, duplicate.Capacity);
+        Assert.Equal(slice.Capacity(), duplicate.Capacity());
 
         slice = buffer.Slice();
         duplicate = slice.RetainedDuplicate();
-        Assert.Equal(slice.Capacity, duplicate.Capacity);
+        Assert.Equal(slice.Capacity(), duplicate.Capacity());
         duplicate.Release();
 
-        slice = buffer.Slice(0, buffer.Capacity - 2);
+        slice = buffer.Slice(0, buffer.Capacity() - 2);
         duplicate = slice.RetainedDuplicate();
-        Assert.Equal(slice.Capacity, duplicate.Capacity);
+        Assert.Equal(slice.Capacity(), duplicate.Capacity());
         duplicate.Release();
     }
 
@@ -7286,23 +7286,23 @@ public abstract class AbstractByteBufTest : IDisposable
     {
         ByteBuf slice = buffer.RetainedSlice();
         ByteBuf duplicate = slice.Duplicate();
-        Assert.Equal(slice.Capacity, duplicate.Capacity);
+        Assert.Equal(slice.Capacity(), duplicate.Capacity());
         slice.Release();
 
-        slice = buffer.RetainedSlice(0, buffer.Capacity - 2);
+        slice = buffer.RetainedSlice(0, buffer.Capacity() - 2);
         duplicate = slice.Duplicate();
-        Assert.Equal(slice.Capacity, duplicate.Capacity);
+        Assert.Equal(slice.Capacity(), duplicate.Capacity());
         slice.Release();
 
         slice = buffer.RetainedSlice();
         duplicate = slice.RetainedDuplicate();
-        Assert.Equal(slice.Capacity, duplicate.Capacity);
+        Assert.Equal(slice.Capacity(), duplicate.Capacity());
         slice.Release();
         duplicate.Release();
 
-        slice = buffer.RetainedSlice(0, buffer.Capacity - 2);
+        slice = buffer.RetainedSlice(0, buffer.Capacity() - 2);
         duplicate = slice.RetainedDuplicate();
-        Assert.Equal(slice.Capacity, duplicate.Capacity);
+        Assert.Equal(slice.Capacity(), duplicate.Capacity());
         slice.Release();
         duplicate.Release();
     }
@@ -7310,7 +7310,7 @@ public abstract class AbstractByteBufTest : IDisposable
     [Fact]
     public void TestRetainedSliceOfNonRetainedDerivedBufferCoversTheReadableBytes()
     {
-        for (int i = 0; i < buffer.Capacity; i++)
+        for (int i = 0; i < buffer.Capacity(); i++)
         {
             buffer.SetByte(i, i);
         }
@@ -7318,7 +7318,7 @@ public abstract class AbstractByteBufTest : IDisposable
         // a writer index below the capacity, and a reader index at zero or above
         for (int readerIndex = 0; readerIndex <= 1; readerIndex++)
         {
-            buffer.SetIndex(readerIndex, buffer.Capacity - 2);
+            buffer.SetIndex(readerIndex, buffer.Capacity() - 2);
             ByteBuf retainedDuplicate = null;
             ByteBuf retainedSlice = null;
 
@@ -7348,32 +7348,32 @@ public abstract class AbstractByteBufTest : IDisposable
                 }
             }
 
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(1, buffer.RefCnt());
         }
     }
 
     [Fact]
     public void TestSequentialSlice1()
     {
-        buffer.WriterIndex = 0;
+        buffer.WriterIndex(0);
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             byte[] value = new byte[BLOCK_SIZE];
             random.NextBytes(value);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(i, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(i, buffer.WriterIndex());
             buffer.WriteBytes(value);
         }
 
         random = new Random(seed);
         byte[] expectedValue = new byte[BLOCK_SIZE];
 
-        for (int i = 0; i < buffer.Capacity - BLOCK_SIZE + 1; i += BLOCK_SIZE)
+        for (int i = 0; i < buffer.Capacity() - BLOCK_SIZE + 1; i += BLOCK_SIZE)
         {
             random.NextBytes(expectedValue);
-            Assert.Equal(i, buffer.ReaderIndex);
-            Assert.Equal(CAPACITY, buffer.WriterIndex);
+            Assert.Equal(i, buffer.ReaderIndex());
+            Assert.Equal(CAPACITY, buffer.WriterIndex());
             ByteBuf actualValue = buffer.ReadSlice(BLOCK_SIZE);
             // CLR BE/LE interpretation is fixed by each accessor; no mutable byte-order identity exists.
             Assert.Equal(WrappedBuffer(expectedValue), actualValue);
@@ -7387,13 +7387,13 @@ public abstract class AbstractByteBufTest : IDisposable
     private void AssertSliceOutOfBounds(bool initRetainedSlice, bool finalRetainedSlice, bool indexOutOfBounds)
     {
         ByteBuf buf = NewBuffer(8);
-        ByteBuf slice = initRetainedSlice ? buf.RetainedSlice(buf.ReaderIndex + 1, 2)
-                                          : buf.Slice(buf.ReaderIndex + 1, 2);
+        ByteBuf slice = initRetainedSlice ? buf.RetainedSlice(buf.ReaderIndex() + 1, 2)
+                                          : buf.Slice(buf.ReaderIndex() + 1, 2);
 
         try
         {
-            Assert.Equal(2, slice.Capacity);
-            Assert.Equal(2, slice.MaxCapacity);
+            Assert.Equal(2, slice.Capacity());
+            Assert.Equal(2, slice.MaxCapacity());
             int index = indexOutOfBounds ? 3 : 0;
             int length = indexOutOfBounds ? 0 : 3;
 
@@ -7456,7 +7456,7 @@ public abstract class AbstractByteBufTest : IDisposable
 
         try
         {
-            Assert.Equal(buf.ReadableBytes, retainedSlice.ReadableBytes);
+            Assert.Equal(buf.ReadableBytes(), retainedSlice.ReadableBytes());
             Assert.Equal(buf.Slice(), retainedSlice);
         }
         finally

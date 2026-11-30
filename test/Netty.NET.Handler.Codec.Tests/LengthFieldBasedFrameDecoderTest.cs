@@ -40,7 +40,7 @@ public class LengthFieldBasedFrameDecoderTest
         Assert.True(channel.Finish());
 
         ByteBuf b = channel.ReadInbound<ByteBuf>();
-        Assert.Equal(5, b.ReadableBytes);
+        Assert.Equal(5, b.ReadableBytes());
         Assert.Equal(1, b.ReadInt());
         Assert.Equal<int>('a', b.ReadByte());
         b.Release();
@@ -64,12 +64,12 @@ public class LengthFieldBasedFrameDecoderTest
         buf.WriteByte('a');
         EmbeddedChannel channel = new EmbeddedChannel(new LengthFieldBasedFrameDecoder(16, 0, 4));
         Assert.Throws<TooLongFrameException>(() => channel.WriteInbound(buf.ReadRetainedSlice(14)));
-        Assert.True(channel.WriteInbound(buf.ReadRetainedSlice(buf.ReadableBytes)));
+        Assert.True(channel.WriteInbound(buf.ReadRetainedSlice(buf.ReadableBytes())));
 
         Assert.True(channel.Finish());
 
         ByteBuf b = channel.ReadInbound<ByteBuf>();
-        Assert.Equal(5, b.ReadableBytes);
+        Assert.Equal(5, b.ReadableBytes());
         Assert.Equal(1, b.ReadInt());
         Assert.Equal<int>('a', b.ReadByte());
         b.Release();
@@ -92,7 +92,7 @@ public class LengthFieldBasedFrameDecoderTest
         ByteBuf buf = Unpooled.Buffer().WriteInt(4).WriteShort(1).WriteShort(2);
         Assert.True(channel.WriteInbound(buf));
         ByteBuf b = channel.ReadInbound<ByteBuf>();
-        Assert.Equal(2, b.ReadableBytes);
+        Assert.Equal(2, b.ReadableBytes());
         Assert.Equal(2, b.ReadShort());
         b.Release();
 
@@ -113,7 +113,7 @@ public class LengthFieldBasedFrameDecoderTest
         ByteBuf buf = Unpooled.Buffer().WriteInt(8).WriteInt(1).WriteShort(2).WriteShort(3);
         Assert.True(channel.WriteInbound(buf));
         ByteBuf b = channel.ReadInbound<ByteBuf>();
-        Assert.Equal(2, b.ReadableBytes);
+        Assert.Equal(2, b.ReadableBytes());
         Assert.Equal(3, b.ReadShort());
         b.Release();
 

@@ -93,12 +93,12 @@ public class RedisArrayAggregatorTest
         Assert.False(ch.WriteInbound(new ArrayHeaderRedisMessage(2)));
 
         FullBulkStringRedisMessage redisMessage = new FullBulkStringRedisMessage(Unpooled.Buffer());
-        Assert.Equal(1, redisMessage.RefCnt);
+        Assert.Equal(1, redisMessage.RefCnt());
         Assert.False(ch.WriteInbound(redisMessage));
-        Assert.Equal(1, redisMessage.RefCnt);
+        Assert.Equal(1, redisMessage.RefCnt());
 
         Assert.Throws<PrematureChannelClosureException>(() => ch.Finish());
-        Assert.Equal(0, redisMessage.RefCnt);
+        Assert.Equal(0, redisMessage.RefCnt());
     }
 
     [Fact]
@@ -108,11 +108,11 @@ public class RedisArrayAggregatorTest
         Assert.False(ch.WriteInbound(new ArrayHeaderRedisMessage(2)));
 
         FullBulkStringRedisMessage redisMessage = new FullBulkStringRedisMessage(Unpooled.Buffer());
-        Assert.Equal(1, redisMessage.RefCnt);
+        Assert.Equal(1, redisMessage.RefCnt());
         Assert.False(ch.WriteInbound(redisMessage));
-        Assert.Equal(1, redisMessage.RefCnt);
-        ch.Pipeline.Remove<RedisArrayAggregator>();
-        Assert.Equal(0, redisMessage.RefCnt);
+        Assert.Equal(1, redisMessage.RefCnt());
+        ch.Pipeline().Remove<RedisArrayAggregator>();
+        Assert.Equal(0, redisMessage.RefCnt());
         Assert.False(ch.Finish());
     }
 }

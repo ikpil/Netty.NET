@@ -58,7 +58,7 @@ public abstract class DynamicAddressConnectHandler : ChannelOutboundHandlerAdapt
             {
                 // We only remove this handler from the pipeline once the connect was successful as otherwise
                 // the user may try to connect again.
-                ctx.Pipeline.Remove(this);
+                ctx.Pipeline().Remove(this);
             }
         }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         return future;

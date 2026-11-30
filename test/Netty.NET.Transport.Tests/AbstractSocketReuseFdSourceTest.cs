@@ -72,7 +72,7 @@ public abstract class AbstractSocketReuseFdSourceTest : AbstractSocketTest
                 globalException,
                 serverRemaining,
                 serverDonePromise);
-            sch.Pipeline.AddLast("handler", sh);
+            sch.Pipeline().AddLast("handler", sh);
         }));
 
         cb.Handler(new ActionChannelInitializer<IChannel>(sch =>
@@ -82,7 +82,7 @@ public abstract class AbstractSocketReuseFdSourceTest : AbstractSocketTest
                 globalException,
                 clientRemaining,
                 clientDonePromise);
-            sch.Pipeline.AddLast("handler", ch);
+            sch.Pipeline().AddLast("handler", ch);
         }));
 
         Action<Task> listener = future =>
@@ -97,7 +97,7 @@ public abstract class AbstractSocketReuseFdSourceTest : AbstractSocketTest
 
         for (int i = 0; i < numChannels; i++)
         {
-            _ = cb.ConnectAsync(sc.LocalAddress).ContinueWith(listener, CancellationToken.None,
+            _ = cb.ConnectAsync(sc.LocalAddress()).ContinueWith(listener, CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }
 
@@ -149,7 +149,7 @@ public abstract class AbstractSocketReuseFdSourceTest : AbstractSocketTest
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            channel = ctx.Channel;
+            channel = ctx.Channel();
 
             if (client)
             {
@@ -194,7 +194,7 @@ public abstract class AbstractSocketReuseFdSourceTest : AbstractSocketTest
         {
             if (Interlocked.CompareExchange(ref exception, cause, null) == null)
             {
-                donePromise.TrySetException(new InvalidOperationException("exceptionCaught: " + ctx.Channel, cause));
+                donePromise.TrySetException(new InvalidOperationException("exceptionCaught: " + ctx.Channel(), cause));
                 _ = ctx.CloseAsync();
             }
 

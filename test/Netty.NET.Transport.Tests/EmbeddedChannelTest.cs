@@ -40,8 +40,8 @@ public class EmbeddedChannelTest
     {
         var parent = new EmbeddedChannel();
         var channel = new EmbeddedChannel(parent, new CustomChannelId(1), true, false);
-        Assert.Same(parent, channel.Parent);
-        Assert.Null(parent.Parent);
+        Assert.Same(parent, channel.Parent());
+        Assert.Null(parent.Parent());
         Assert.False(channel.Finish());
         Assert.False(parent.Finish());
     }
@@ -50,9 +50,9 @@ public class EmbeddedChannelTest
     public void TestNotRegistered()
     {
         var channel = new EmbeddedChannel(false, false);
-        Assert.False(channel.IsRegistered);
+        Assert.False(channel.IsRegistered());
         channel.Register();
-        Assert.True(channel.IsRegistered);
+        Assert.True(channel.IsRegistered());
         Assert.False(channel.Finish());
     }
 
@@ -60,7 +60,7 @@ public class EmbeddedChannelTest
     public void TestRegistered()
     {
         var channel = new EmbeddedChannel(true, false);
-        Assert.True(channel.IsRegistered);
+        Assert.True(channel.IsRegistered());
         Assert.Throws<InvalidOperationException>(channel.Register);
         Assert.False(channel.Finish());
     }
@@ -69,7 +69,7 @@ public class EmbeddedChannelTest
     public async Task PromiseDoesNotInfiniteLoop()
     {
         var channel = new EmbeddedChannel();
-        Task listener = channel.CloseFuture.ContinueWith(_ => channel.CloseAsync(),
+        Task listener = channel.CloseFuture().ContinueWith(_ => channel.CloseAsync(),
             CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default).Unwrap();
         await channel.CloseAsync();
         await listener;
@@ -85,8 +85,8 @@ public class EmbeddedChannelTest
             ctx.FireChannelRead(second);
         }
         };
-        var channel = new EmbeddedChannel(new ActionChannelInitializer<IChannel>(ch => ch.Pipeline.AddLast(handler)));
-        Assert.Same(handler, channel.Pipeline.FirstContext.Handler);
+        var channel = new EmbeddedChannel(new ActionChannelInitializer<IChannel>(ch => ch.Pipeline().AddLast(handler)));
+        Assert.Same(handler, channel.Pipeline().FirstContext().Handler());
         Assert.True(channel.WriteInbound(3));
         Assert.True(channel.Finish());
         Assert.Same(first, channel.ReadInbound());
@@ -99,7 +99,7 @@ public class EmbeddedChannelTest
     {
         var channel = new EmbeddedChannel(new ChannelInboundHandlerAdapter());
         using var latch = new CountdownEvent(2);
-        Task future = channel.EventLoop.ScheduleAsync(() => latch.Signal(), TimeSpan.FromSeconds(1));
+        Task future = channel.EventLoop().ScheduleAsync(() => latch.Signal(), TimeSpan.FromSeconds(1));
         Task listener = future.ContinueWith(_ => latch.Signal(), CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         long next = channel.RunScheduledPendingTasks();
@@ -116,7 +116,7 @@ public class EmbeddedChannelTest
     public void TestScheduledCancelled()
     {
         var channel = new EmbeddedChannel(new ChannelInboundHandlerAdapter());
-        Task future = channel.EventLoop.ScheduleAsync(() =>
+        Task future = channel.EventLoop().ScheduleAsync(() =>
         {
         }, TimeSpan.FromDays(1));
         channel.Finish();
@@ -132,7 +132,7 @@ public class EmbeddedChannelTest
         {
             try
             {
-                Assert.True(ctx.Executor.InEventLoop());
+                Assert.True(ctx.Executor().InEventLoop());
             }
             catch (Exception cause)
             {
@@ -172,7 +172,7 @@ public class EmbeddedChannelTest
     {
         var id = new CustomChannelId(1);
         var channel = new EmbeddedChannel(id);
-        Assert.Same(id, channel.Id);
+        Assert.Same(id, channel.Id());
     }
 
     // See https://github.com/netty/netty/issues/4316.
@@ -199,7 +199,7 @@ public class EmbeddedChannelTest
             Inactive = ctx =>
             {
                 latch.Signal();
-                ctx.Executor.Execute(() =>
+                ctx.Executor().Execute(() =>
             {
                 // Should be executed.
                 latch.Signal();
@@ -252,12 +252,12 @@ public class EmbeddedChannelTest
         {
             var channel = new EmbeddedChannel();
             Assert.True(channel.WriteInbound(input));
-            Assert.Equal(1, input.RefCnt);
+            Assert.Equal(1, input.RefCnt());
             Assert.True(channel.WriteOutbound(output));
-            Assert.Equal(1, output.RefCnt);
+            Assert.Equal(1, output.RefCnt());
             Assert.True(channel.FinishAndReleaseAll());
-            Assert.Equal(0, input.RefCnt);
-            Assert.Equal(0, output.RefCnt);
+            Assert.Equal(0, input.RefCnt());
+            Assert.Equal(0, output.RefCnt());
             Assert.Null(channel.ReadInbound());
             Assert.Null(channel.ReadOutbound());
         }
@@ -277,12 +277,12 @@ public class EmbeddedChannelTest
         {
             var channel = new EmbeddedChannel();
             Assert.True(channel.WriteInbound(input));
-            Assert.Equal(1, input.RefCnt);
+            Assert.Equal(1, input.RefCnt());
             Assert.True(channel.WriteOutbound(output));
-            Assert.Equal(1, output.RefCnt);
+            Assert.Equal(1, output.RefCnt());
             Assert.True(channel.ReleaseInbound());
-            Assert.Equal(0, input.RefCnt);
-            Assert.Equal(1, output.RefCnt);
+            Assert.Equal(0, input.RefCnt());
+            Assert.Equal(1, output.RefCnt());
             Assert.True(channel.Finish());
             Assert.Null(channel.ReadInbound());
             var buffer = channel.ReadOutbound<ByteBuf>();
@@ -306,12 +306,12 @@ public class EmbeddedChannelTest
         {
             var channel = new EmbeddedChannel();
             Assert.True(channel.WriteInbound(input));
-            Assert.Equal(1, input.RefCnt);
+            Assert.Equal(1, input.RefCnt());
             Assert.True(channel.WriteOutbound(output));
-            Assert.Equal(1, output.RefCnt);
+            Assert.Equal(1, output.RefCnt());
             Assert.True(channel.ReleaseOutbound());
-            Assert.Equal(1, input.RefCnt);
-            Assert.Equal(0, output.RefCnt);
+            Assert.Equal(1, input.RefCnt());
+            Assert.Equal(0, output.RefCnt());
             Assert.True(channel.Finish());
             Assert.Null(channel.ReadOutbound());
             var buffer = channel.ReadInbound<ByteBuf>();
@@ -424,15 +424,15 @@ public class EmbeddedChannelTest
         ByteBuf outbound = Unpooled.Buffer(1).WriteByte(1);
         Assert.ThrowsAny<ClosedChannelException>(() => channel.WriteInbound(inbound));
         Assert.ThrowsAny<ClosedChannelException>(() => channel.WriteOutbound(outbound));
-        Assert.Equal(0, inbound.RefCnt);
-        Assert.Equal(0, outbound.RefCnt);
+        Assert.Equal(0, inbound.RefCnt());
+        Assert.Equal(0, outbound.RefCnt());
 
         ByteBuf oneInbound = Unpooled.Buffer(1).WriteByte(1);
         ByteBuf oneOutbound = Unpooled.Buffer(1).WriteByte(1);
         await Assert.ThrowsAnyAsync<ClosedChannelException>(() => channel.WriteOneInboundAsync(oneInbound));
         await Assert.ThrowsAnyAsync<ClosedChannelException>(() => channel.WriteOneOutboundAsync(oneOutbound));
-        Assert.Equal(0, oneInbound.RefCnt);
-        Assert.Equal(0, oneOutbound.RefCnt);
+        Assert.Equal(0, oneInbound.RefCnt());
+        Assert.Equal(0, oneOutbound.RefCnt());
     }
 
     [Fact]
@@ -468,7 +468,7 @@ public class EmbeddedChannelTest
             },
             Inactive = _ => inactive = true
         });
-        channel.Pipeline.FireExceptionCaught(new InvalidOperationException());
+        channel.Pipeline().FireExceptionCaught(new InvalidOperationException());
         Assert.True(inactive);
     }
 
@@ -485,7 +485,7 @@ public class EmbeddedChannelTest
         Assert.True(unregistered.Wait(TimeSpan.FromSeconds(5)), "Channel was not unregistered in time.");
         Assert.True(registered.Wait(TimeSpan.FromSeconds(5)), "Channel was not registered in time.");
         using var taskLatch = new CountdownEvent(1);
-        channel.EventLoop.Execute(() => taskLatch.Signal());
+        channel.EventLoop().Execute(() => taskLatch.Signal());
         channel.RunPendingTasks();
         Assert.True(taskLatch.Wait(TimeSpan.FromSeconds(5)), "Task was not executed in time.");
     }
@@ -505,10 +505,10 @@ public class EmbeddedChannelTest
     public void TestAdvanceTime()
     {
         var channel = new EmbeddedChannel();
-        Task future10 = channel.EventLoop.ScheduleAsync(() =>
+        Task future10 = channel.EventLoop().ScheduleAsync(() =>
         {
         }, TimeSpan.FromMinutes(10));
-        Task future20 = channel.EventLoop.ScheduleAsync(() =>
+        Task future20 = channel.EventLoop().ScheduleAsync(() =>
         {
         }, TimeSpan.FromMinutes(20));
         channel.RunPendingTasks();
@@ -526,16 +526,16 @@ public class EmbeddedChannelTest
         var channel = new EmbeddedChannel();
         channel.FreezeTime();
         // this future will complete after 10min
-        Task future10 = channel.EventLoop.ScheduleAsync(() =>
+        Task future10 = channel.EventLoop().ScheduleAsync(() =>
         {
         }, TimeSpan.FromMinutes(10));
         // this future will complete after 10min + 1ns
         // Adaptation: one TimeSpan tick is the smallest native CLR scheduling interval (100 ns).
-        Task future101 = channel.EventLoop.ScheduleAsync(() =>
+        Task future101 = channel.EventLoop().ScheduleAsync(() =>
         {
         }, TimeSpan.FromMinutes(10) + TimeSpan.FromTicks(1));
         // this future will complete after 20min
-        Task future20 = channel.EventLoop.ScheduleAsync(() =>
+        Task future20 = channel.EventLoop().ScheduleAsync(() =>
         {
         }, TimeSpan.FromMinutes(20));
         channel.RunPendingTasks();
@@ -559,16 +559,16 @@ public class EmbeddedChannelTest
         MockTicker ticker = Ticker.NewMockTicker();
         var channel = new EmbeddedChannel.Builder().Ticker(ticker).Build();
         // this future will complete after 10min
-        Task future10 = channel.EventLoop.ScheduleAsync(() =>
+        Task future10 = channel.EventLoop().ScheduleAsync(() =>
         {
         }, TimeSpan.FromMinutes(10));
         // this future will complete after 10min + 1ns
         // Adaptation: one TimeSpan tick retains the original strict next-deadline boundary.
-        Task future101 = channel.EventLoop.ScheduleAsync(() =>
+        Task future101 = channel.EventLoop().ScheduleAsync(() =>
         {
         }, TimeSpan.FromMinutes(10) + TimeSpan.FromTicks(1));
         // this future will complete after 20min
-        Task future20 = channel.EventLoop.ScheduleAsync(() =>
+        Task future20 = channel.EventLoop().ScheduleAsync(() =>
         {
         }, TimeSpan.FromMinutes(20));
         channel.RunPendingTasks();
@@ -589,7 +589,7 @@ public class EmbeddedChannelTest
     [Fact]
     public void TestDefaultTickerCannotSleep()
     {
-        var ticker = new EmbeddedChannel().EventLoop.Ticker();
+        var ticker = new EmbeddedChannel().EventLoop().Ticker();
         Assert.Throws<NotSupportedException>(() => ticker.Sleep(TimeSpan.FromSeconds(1)));
     }
 
@@ -600,14 +600,14 @@ public class EmbeddedChannelTest
         channel.FreezeTime();
         // simple execute
         Assert.False(channel.HasPendingTasks());
-        channel.EventLoop.Execute(() =>
+        channel.EventLoop().Execute(() =>
         {
         });
         Assert.True(channel.HasPendingTasks());
         channel.RunPendingTasks();
         Assert.False(channel.HasPendingTasks());
         // schedule in the future (note: time is frozen above)
-        channel.EventLoop.ScheduleAsync(() =>
+        channel.EventLoop().ScheduleAsync(() =>
         {
         }, TimeSpan.FromSeconds(1));
         Assert.False(channel.HasPendingTasks());
@@ -631,7 +631,7 @@ public class EmbeddedChannelTest
     {
         foreach (var buffer in buffers)
         {
-            if (buffer.RefCnt > 0)
+            if (buffer.RefCnt() > 0)
             {
                 buffer.Release();
             }
@@ -757,11 +757,11 @@ public class EmbeddedChannelTest
 
             if (delayMillis == 0)
             {
-                ctx.Executor.Execute(() => _ = WriteLater());
+                ctx.Executor().Execute(() => _ = WriteLater());
             }
             else
             {
-                ctx.Executor.ScheduleAsync(() => _ = WriteLater(), TimeSpan.FromMilliseconds(delayMillis));
+                ctx.Executor().ScheduleAsync(() => _ = WriteLater(), TimeSpan.FromMilliseconds(delayMillis));
             }
 
             return completion.Task;
@@ -830,7 +830,7 @@ public class EmbeddedChannelTest
 
             try
             {
-                _ = ctx.Channel.CloseAsync();
+                _ = ctx.Channel().CloseAsync();
             }
             finally
             {

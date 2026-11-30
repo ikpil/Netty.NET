@@ -73,22 +73,22 @@ internal sealed class PcapWriter : IDisposable
                 packetHeaderBuf,
                 (int) (timestamp / 1000L),
                 (int) (timestamp % 1000L * 1000L),
-                packet.ReadableBytes,
-                packet.ReadableBytes
+                packet.ReadableBytes(),
+                packet.ReadableBytes()
         );
 
         if (pcapWriteHandler.SharedOutputStream())
         {
             lock (outputStream)
             {
-                packetHeaderBuf.ReadBytes(outputStream, packetHeaderBuf.ReadableBytes);
-                packet.ReadBytes(outputStream, packet.ReadableBytes);
+                packetHeaderBuf.ReadBytes(outputStream, packetHeaderBuf.ReadableBytes());
+                packet.ReadBytes(outputStream, packet.ReadableBytes());
             }
         }
         else
         {
-            packetHeaderBuf.ReadBytes(outputStream, packetHeaderBuf.ReadableBytes);
-            packet.ReadBytes(outputStream, packet.ReadableBytes);
+            packetHeaderBuf.ReadBytes(outputStream, packetHeaderBuf.ReadableBytes());
+            packet.ReadBytes(outputStream, packet.ReadableBytes());
         }
     }
 

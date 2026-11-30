@@ -38,11 +38,16 @@ public class NativeSchedulingContractTest
         {
             task();
         }
-        public override Task TerminationFuture => Task.CompletedTask;
+
+        public override Task TerminationFuture()
+        {
+            return Task.CompletedTask;
+        }
+
         public override Task ShutdownGracefullyAsync(TimeSpan quietPeriod, TimeSpan timeout)
         {
             Shutdown();
-            return TerminationFuture;
+            return TerminationFuture();
         }
 
         public override void Shutdown()
@@ -391,7 +396,7 @@ public class NativeSchedulingContractTest
         internal InspectableExecutor() : base(null, new DefaultThreadFactory(typeof(InspectableExecutor)), true)
         {
         }
-        internal int ScheduledCount => _scheduledTaskQueue?.Count ?? 0;
+        internal int ScheduledCount => _scheduledTaskQueue?.Size() ?? 0;
         internal IScheduledWork ScheduledHead => PeekScheduledTask();
         protected override void Run()
         {

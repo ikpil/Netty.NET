@@ -56,7 +56,8 @@ public class ChannelGroupContractTest
         Assert.Contains(firstError, error.InnerExceptions);
         Assert.Contains(lastError, error.InnerExceptions);
         Assert.True(result.IsFaulted);
-        Assert.DoesNotContain(excluded.Invocations, call => !call.Method.IsSpecialName);
+        Assert.DoesNotContain(excluded.Invocations, call => !call.Method.IsSpecialName &&
+            call.Method.Name is not (nameof(IChannel.Id) or nameof(IChannel.CloseFuture)));
     }
 
     [Fact]
@@ -106,8 +107,8 @@ public class ChannelGroupContractTest
         var second = new EmbeddedChannel(DefaultChannelId.NewInstance());
         var excluded = new EmbeddedChannel(DefaultChannelId.NewInstance());
         var server = new Mock<IServerChannel>();
-        server.SetupGet(channel => channel.Id).Returns(DefaultChannelId.NewInstance());
-        server.SetupGet(channel => channel.CloseFuture).Returns(new TaskCompletionSource().Task);
+        server.Setup(channel => channel.Id()).Returns(DefaultChannelId.NewInstance());
+        server.Setup(channel => channel.CloseFuture()).Returns(new TaskCompletionSource().Task);
 
         foreach (IChannel channel in new IChannel[] { first, second, excluded, server.Object })
         {
@@ -115,7 +116,7 @@ public class ChannelGroupContractTest
         }
 
         ByteBuf content = Unpooled.WrappedBuffer(new byte[] { 9, 1, 2 });
-        content.ReaderIndex = 1;
+        content.ReaderIndex(1);
         object message = holder ? new DefaultByteBufHolder(content) : content;
 
         try
@@ -137,12 +138,12 @@ public class ChannelGroupContractTest
             {
                 Assert.NotSame(message, firstMessage);
                 Assert.NotSame(firstMessage, secondMessage);
-                ByteBuf firstView = holder ? Assert.IsType<DefaultByteBufHolder>(firstMessage).Content : Assert.IsAssignableFrom<ByteBuf>(firstMessage);
-                ByteBuf secondView = holder ? Assert.IsType<DefaultByteBufHolder>(secondMessage).Content : Assert.IsAssignableFrom<ByteBuf>(secondMessage);
+                ByteBuf firstView = holder ? Assert.IsType<DefaultByteBufHolder>(firstMessage).Content() : Assert.IsAssignableFrom<ByteBuf>(firstMessage);
+                ByteBuf secondView = holder ? Assert.IsType<DefaultByteBufHolder>(secondMessage).Content() : Assert.IsAssignableFrom<ByteBuf>(secondMessage);
                 Assert.Equal(1, firstView.ReadByte());
-                Assert.Equal(1, secondView.ReaderIndex);
-                Assert.Equal(1, content.ReaderIndex);
-                Assert.Equal(2, content.RefCnt);
+                Assert.Equal(1, secondView.ReaderIndex());
+                Assert.Equal(1, content.ReaderIndex());
+                Assert.Equal(2, content.RefCnt());
                 Assert.Null(excluded.ReadOutbound());
             }
             finally
@@ -151,7 +152,7 @@ public class ChannelGroupContractTest
                 ReferenceCountUtil.Release(secondMessage);
             }
 
-            Assert.Equal(0, content.RefCnt);
+            Assert.Equal(0, content.RefCnt());
             server.Verify(channel => channel.WriteAsync(It.IsAny<object>(), It.IsAny<CancellationToken>()), Times.Never);
             server.Verify(channel => channel.WriteAndFlushAsync(It.IsAny<object>(), It.IsAny<CancellationToken>()), Times.Never);
             server.Verify(channel => channel.Flush(), Times.Never);
@@ -184,7 +185,7 @@ public class ChannelGroupContractTest
             Task write = group.WriteAndFlushAsync(buffer, _ => false);
             Assert.True(write.IsCompletedSuccessfully);
             await write;
-            Assert.Equal(0, buffer.RefCnt);
+            Assert.Equal(0, buffer.RefCnt());
             Assert.Null(channel.ReadOutbound());
         }
         finally
@@ -202,8 +203,8 @@ public class ChannelGroupContractTest
         var order = new List<IChannel>();
         var child = Channel(Task.CompletedTask, operation);
         var server = new Mock<IServerChannel>();
-        server.SetupGet(channel => channel.Id).Returns(DefaultChannelId.NewInstance());
-        server.SetupGet(channel => channel.CloseFuture).Returns(new TaskCompletionSource().Task);
+        server.Setup(channel => channel.Id()).Returns(DefaultChannelId.NewInstance());
+        server.Setup(channel => channel.CloseFuture()).Returns(new TaskCompletionSource().Task);
         var group = new DefaultChannelGroup();
         group.Add(child.Object);
         group.Add(server.Object);
@@ -254,7 +255,7 @@ public class ChannelGroupContractTest
             Assert.False(snapshot.IsCompleted);
             await removed.CloseAsync();
             await snapshot.WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.True(later.IsOpen);
+            Assert.True(later.IsOpen());
         }
         finally
         {
@@ -380,18 +381,18 @@ public class ChannelGroupContractTest
         var close = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var original = Channel(close.Task, "closeFuture");
         var replacement = Channel(new TaskCompletionSource().Task, "closeFuture");
-        replacement.SetupGet(value => value.Id).Returns(original.Object.Id);
+        replacement.Setup(value => value.Id()).Returns(original.Object.Id());
         var group = new DefaultChannelGroup();
         group.Add(original.Object);
         Task snapshot = group.CreateCloseTask(out var operations);
         Assert.False(group.Remove(null));
-        Assert.True(group.RemoveById(original.Object.Id));
-        Assert.False(group.RemoveById(original.Object.Id));
+        Assert.True(group.RemoveById(original.Object.Id()));
+        Assert.False(group.RemoveById(original.Object.Id()));
         Assert.True(group.Add(replacement.Object));
         close.SetResult();
         await snapshot;
         Assert.Same(close.Task, operations[original.Object]);
-        Assert.Same(replacement.Object, group.Find(original.Object.Id));
+        Assert.Same(replacement.Object, group.Find(original.Object.Id()));
         original.Verify(value => value.CloseAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -414,8 +415,8 @@ public class ChannelGroupContractTest
     private static Mock<IChannel> Channel(Task operation, string kind)
     {
         var channel = new Mock<IChannel>();
-        channel.SetupGet(value => value.Id).Returns(DefaultChannelId.NewInstance());
-        channel.SetupGet(value => value.CloseFuture).Returns(kind == "closeFuture" ? operation : new TaskCompletionSource().Task);
+        channel.Setup(value => value.Id()).Returns(DefaultChannelId.NewInstance());
+        channel.Setup(value => value.CloseFuture()).Returns(kind == "closeFuture" ? operation : new TaskCompletionSource().Task);
         channel.Setup(value => value.WriteAsync(It.IsAny<object>(), It.IsAny<CancellationToken>())).Returns(operation);
         channel.Setup(value => value.WriteAndFlushAsync(It.IsAny<object>(), It.IsAny<CancellationToken>())).Returns(operation);
         channel.Setup(value => value.CloseAsync(It.IsAny<CancellationToken>())).Returns(operation);

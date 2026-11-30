@@ -24,14 +24,14 @@ public class LocalTransportContractTest
         try
         {
             server = await new ServerBootstrap().Group(group).Channel<LocalServerChannel>()
-                .ChildHandler(new ActionChannelInitializer<IChannel>(channel => channel.Pipeline.AddLast(new Echo())))
+                .ChildHandler(new ActionChannelInitializer<IChannel>(channel => channel.Pipeline().AddLast(new Echo())))
                 .BindAsync(LocalAddress.ANY);
             client = await new Bootstrap().Group(group).Channel<LocalChannel>().Handler(new Receive(received))
-                .ConnectAsync(server.LocalAddress).WaitAsync(TimeSpan.FromSeconds(10));
+                .ConnectAsync(server.LocalAddress()).WaitAsync(TimeSpan.FromSeconds(10));
             var buffer = Unpooled.Buffer(3).WriteBytes(new byte[] { 1, 2, 3 });
             await client.WriteAndFlushAsync(buffer).WaitAsync(TimeSpan.FromSeconds(10));
             Assert.Equal(new byte[] { 1, 2, 3 }, await received.Task.WaitAsync(TimeSpan.FromSeconds(10)));
-            await client.EventLoop.SubmitAsync(() =>
+            await client.EventLoop().SubmitAsync(() =>
             {
             });
         }

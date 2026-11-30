@@ -99,7 +99,7 @@ public sealed class Http2FrameClient
 
             Http2StreamChannelBootstrap streamChannelBootstrap = new Http2StreamChannelBootstrap(channel);
             IHttp2StreamChannel streamChannel = await streamChannelBootstrap.OpenAsync();
-            streamChannel.Pipeline.AddLast(streamFrameResponseHandler);
+            streamChannel.Pipeline().AddLast(streamFrameResponseHandler);
 
             // Send request (a HTTP/2 HEADERS frame - with ':method = GET' in this case)
             DefaultHttp2Headers headers = new DefaultHttp2Headers();

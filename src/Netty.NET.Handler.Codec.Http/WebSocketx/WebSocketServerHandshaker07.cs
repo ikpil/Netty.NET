@@ -160,7 +160,7 @@ public class WebSocketServerHandshaker07 : WebSocketServerHandshaker
 
         IFullHttpResponse res =
                 new DefaultFullHttpResponse(HTTP_1_1, HttpResponseStatus.SWITCHING_PROTOCOLS,
-                        req.Content.Alloc().Buffer(0));
+                        req.Content().Alloc().Buffer(0));
 
         if (headers != null)
         {

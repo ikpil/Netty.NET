@@ -122,7 +122,7 @@ public class QpackDecoderTest
         try
         {
             Assert.ThrowsAny<QpackException>(
-                    () => decoder.Decode(attributes, 0L, @in, @in.ReadableBytes, (n, v) =>
+                    () => decoder.Decode(attributes, 0L, @in, @in.ReadableBytes(), (n, v) =>
                     {
                     }, () =>
                     {
@@ -149,7 +149,7 @@ public class QpackDecoderTest
 
             try
             {
-                Assert.False(decoder.Decode(attributes, streamId, @in, @in.ReadableBytes, sink, () =>
+                Assert.False(decoder.Decode(attributes, streamId, @in, @in.ReadableBytes(), sink, () =>
                 {
                 }),
                         "Stream " + streamId + " should be blocked");
@@ -165,7 +165,7 @@ public class QpackDecoderTest
         try
         {
             Assert.ThrowsAny<QpackException>(
-                    () => decoder.Decode(attributes, 99L, overflow, overflow.ReadableBytes, sink, () =>
+                    () => decoder.Decode(attributes, 99L, overflow, overflow.ReadableBytes(), sink, () =>
                     {
                     }));
         }
@@ -190,7 +190,7 @@ public class QpackDecoderTest
 
             try
             {
-                Assert.False(decoder.Decode(attributes, streamId, @in, @in.ReadableBytes, sink, () =>
+                Assert.False(decoder.Decode(attributes, streamId, @in, @in.ReadableBytes(), sink, () =>
                 {
                 }),
                         "Stream " + streamId + " should be blocked");
@@ -209,7 +209,7 @@ public class QpackDecoderTest
 
             try
             {
-                Assert.False(decoder.Decode(attributes, streamId, @in, @in.ReadableBytes, sink, () =>
+                Assert.False(decoder.Decode(attributes, streamId, @in, @in.ReadableBytes(), sink, () =>
                 {
                 }),
                         "Stream " + streamId + " should be blocked after counter was released");
@@ -238,7 +238,7 @@ public class QpackDecoderTest
 
             try
             {
-                Assert.False(decoder.Decode(attributes, streamId, @in, @in.ReadableBytes, sink,
+                Assert.False(decoder.Decode(attributes, streamId, @in, @in.ReadableBytes(), sink,
                         () => Interlocked.Increment(ref abandoned)), "Stream " + streamId + " should be blocked");
             }
             finally
@@ -270,7 +270,7 @@ public class QpackDecoderTest
 
             try
             {
-                Assert.False(decoder.Decode(attributes, streamId, @in, @in.ReadableBytes, sink,
+                Assert.False(decoder.Decode(attributes, streamId, @in, @in.ReadableBytes(), sink,
                         () => Interlocked.Increment(ref resumed)), "Stream " + streamId + " should be blocked");
             }
             finally

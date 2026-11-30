@@ -56,8 +56,8 @@ public class SslHandlerHandshakeFlushTest
         try
         {
             HandshakeEventRecorder recorder = new HandshakeEventRecorder(server);
-            server.Pipeline.AddLast(serverCtx.NewHandler(server.Alloc()), recorder);
-            client.Pipeline.AddLast(clientCtx.NewHandler(client.Alloc()));
+            server.Pipeline().AddLast(serverCtx.NewHandler(server.Alloc()), recorder);
+            client.Pipeline().AddLast(clientCtx.NewHandler(client.Alloc()));
 
             for (int round = 0; round < 10 && !recorder.Fired; round++)
             {
@@ -117,7 +117,7 @@ public class SslHandlerHandshakeFlushTest
                 {
                     if (message is ByteBuf buf)
                     {
-                        bytes += buf.ReadableBytes;
+                        bytes += buf.ReadableBytes();
                     }
                 }
 

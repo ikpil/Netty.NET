@@ -210,7 +210,7 @@ public class JdkZlibTest : ZlibTest
 
             while ((msg = ch.ReadInbound<ByteBuf>()) != null)
             {
-                msg.ReadBytes(decoded, msg.ReadableBytes);
+                msg.ReadBytes(decoded, msg.ReadableBytes());
                 msg.Release();
             }
 
@@ -274,7 +274,7 @@ public class JdkZlibTest : ZlibTest
             {
                 while (@in.IsReadable())
                 {
-                    ch.WriteInbound(@in.ReadRetainedSlice(Math.Min(chunkSize, @in.ReadableBytes)));
+                    ch.WriteInbound(@in.ReadRetainedSlice(Math.Min(chunkSize, @in.ReadableBytes())));
                 }
             }
             finally
@@ -288,7 +288,7 @@ public class JdkZlibTest : ZlibTest
 
             while ((msg = ch.ReadInbound<ByteBuf>()) != null)
             {
-                msg.ReadBytes(decoded, msg.ReadableBytes);
+                msg.ReadBytes(decoded, msg.ReadableBytes());
                 msg.Release();
             }
 
@@ -471,7 +471,7 @@ public class JdkZlibTest : ZlibTest
         ByteBuf bigBuffer = Unpooled.WrappedBuffer(arrayOfArrays);
 
         EmbeddedChannel channel = new EmbeddedChannel(new JdkZlibEncoder(ZlibWrapper.NONE));
-        channel.Config.SetAllocator(new LimitedByteBufAllocator(channel.Alloc()));
+        channel.Config().SetAllocator(new LimitedByteBufAllocator(channel.Alloc()));
         Assert.True(channel.WriteOutbound(bigBuffer));
         Assert.True(channel.Finish());
         channel.CheckException();
@@ -668,7 +668,10 @@ public class JdkZlibTest : ZlibTest
             this.wrapped = wrapped;
         }
 
-        public override bool IsDirectBufferPooled => wrapped.IsDirectBufferPooled;
+        public override bool IsDirectBufferPooled()
+        {
+            return wrapped.IsDirectBufferPooled();
+        }
 
         protected override ByteBuf NewHeapBuffer(int initialCapacity, int maxCapacity)
         {

@@ -113,11 +113,11 @@ public class LastInboundHandler : ChannelDuplexHandler
     {
         if ("".Equals(writabilityStates))
         {
-            writabilityStates = ctx.Channel.IsWritable ? "true" : "false";
+            writabilityStates = ctx.Channel().IsWritable() ? "true" : "false";
         }
         else
         {
-            writabilityStates += "," + (ctx.Channel.IsWritable ? "true" : "false");
+            writabilityStates += "," + (ctx.Channel().IsWritable() ? "true" : "false");
         }
 
         base.ChannelWritabilityChanged(ctx);
@@ -247,7 +247,7 @@ public class LastInboundHandler : ChannelDuplexHandler
         }
 
         ctx.Flush();
-        EmbeddedChannel ch = (EmbeddedChannel) ctx.Channel;
+        EmbeddedChannel ch = (EmbeddedChannel) ctx.Channel();
         ch.RunPendingTasks();
         ch.CheckException();
         CheckException();
@@ -267,7 +267,7 @@ public class LastInboundHandler : ChannelDuplexHandler
 
     public IChannel Channel()
     {
-        return ctx.Channel;
+        return ctx.Channel();
     }
 
     private sealed class UserEvent

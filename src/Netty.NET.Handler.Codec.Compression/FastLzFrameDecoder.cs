@@ -116,7 +116,7 @@ public class FastLzFrameDecoder : ByteToMessageDecoder
             switch (currentState)
             {
             case State.INIT_BLOCK:
-                if (@in.ReadableBytes < 4)
+                if (@in.ReadableBytes() < 4)
                 {
                     break;
                 }
@@ -135,7 +135,7 @@ public class FastLzFrameDecoder : ByteToMessageDecoder
                 // fall through
                 goto case State.INIT_BLOCK_PARAMS;
             case State.INIT_BLOCK_PARAMS:
-                if (@in.ReadableBytes < 2 + (isCompressed ? 2 : 0) + (hasChecksum ? 4 : 0))
+                if (@in.ReadableBytes() < 2 + (isCompressed ? 2 : 0) + (hasChecksum ? 4 : 0))
                 {
                     break;
                 }
@@ -150,12 +150,12 @@ public class FastLzFrameDecoder : ByteToMessageDecoder
             case State.DECOMPRESS_DATA:
             {
                 int chunkLength = this.chunkLength;
-                if (@in.ReadableBytes < chunkLength)
+                if (@in.ReadableBytes() < chunkLength)
                 {
                     break;
                 }
 
-                int idx = @in.ReaderIndex;
+                int idx = @in.ReaderIndex();
                 int originalLength = this.originalLength;
 
                 ByteBuf output = null;
@@ -166,7 +166,7 @@ public class FastLzFrameDecoder : ByteToMessageDecoder
                     {
 
                         output = ctx.Alloc().Buffer(originalLength);
-                        int outputOffset = output.WriterIndex;
+                        int outputOffset = output.WriterIndex();
                         int decompressedBytes = Decompress(@in, idx, chunkLength,
                                 output, outputOffset, originalLength);
                         if (originalLength != decompressedBytes)
@@ -176,7 +176,7 @@ public class FastLzFrameDecoder : ByteToMessageDecoder
                                     originalLength, decompressedBytes));
                         }
 
-                        output.WriterIndex = output.WriterIndex + decompressedBytes;
+                        output.WriterIndex(output.WriterIndex() + decompressedBytes);
                     }
                     else
                     {
@@ -187,7 +187,7 @@ public class FastLzFrameDecoder : ByteToMessageDecoder
                     if (hasChecksum && checksum != null)
                     {
                         checksum.Reset();
-                        checksum.Update(output, output.ReaderIndex, output.ReadableBytes);
+                        checksum.Update(output, output.ReaderIndex(), output.ReadableBytes());
                         int checksumResult = (int) checksum.GetValue();
                         if (checksumResult != currentChecksum)
                         {
@@ -197,7 +197,7 @@ public class FastLzFrameDecoder : ByteToMessageDecoder
                         }
                     }
 
-                    if (output.ReadableBytes > 0)
+                    if (output.ReadableBytes() > 0)
                     {
                         @out.Add(output);
                     }
@@ -222,7 +222,7 @@ public class FastLzFrameDecoder : ByteToMessageDecoder
                 break;
             }
             case State.CORRUPTED:
-                @in.SkipBytes(@in.ReadableBytes);
+                @in.SkipBytes(@in.ReadableBytes());
                 break;
             default:
                 throw new InvalidOperationException();

@@ -68,8 +68,8 @@ public abstract class WebSocketProtocolHandler : MessageToMessageDecoder<WebSock
     {
         if (frame is PingWebSocketFrame)
         {
-            frame.Content.Retain();
-            _ = ctx.WriteAndFlushAsync(new PongWebSocketFrame(frame.Content));
+            frame.Content().Retain();
+            _ = ctx.WriteAndFlushAsync(new PongWebSocketFrame(frame.Content()));
             ReadIfNeeded(ctx);
             return;
         }
@@ -85,7 +85,7 @@ public abstract class WebSocketProtocolHandler : MessageToMessageDecoder<WebSock
 
     private static void ReadIfNeeded(IChannelHandlerContext ctx)
     {
-        if (!ctx.Channel.Config.IsAutoRead())
+        if (!ctx.Channel().Config().IsAutoRead())
         {
             ctx.Read();
         }
@@ -93,7 +93,7 @@ public abstract class WebSocketProtocolHandler : MessageToMessageDecoder<WebSock
 
     public virtual Task CloseAsync(IChannelHandlerContext ctx, CancellationToken cancellationToken)
     {
-        if (closeStatus == null || !ctx.Channel.IsActive)
+        if (closeStatus == null || !ctx.Channel().IsActive())
         {
             return ctx.CloseAsync(cancellationToken);
         }
@@ -108,7 +108,7 @@ public abstract class WebSocketProtocolHandler : MessageToMessageDecoder<WebSock
 
             return closeSent.Task.ContinueWith(future => ctx.CloseAsync(cancellationToken), CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously,
-                    new EventExecutorTaskScheduler(() => ctx.Executor)).Unwrap();
+                    new EventExecutorTaskScheduler(() => ctx.Executor())).Unwrap();
         }
     }
 
@@ -130,7 +130,7 @@ public abstract class WebSocketProtocolHandler : MessageToMessageDecoder<WebSock
             IChannelHandlerContext listenerCtx = ctx;
             _ = ctx.WriteAsync(msg).ContinueWith(future => notified.TrySetFromTask(future), CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously,
-                    new EventExecutorTaskScheduler(() => listenerCtx.Executor));
+                    new EventExecutorTaskScheduler(() => listenerCtx.Executor()));
             return promise.Task;
         }
         else
@@ -162,7 +162,7 @@ public abstract class WebSocketProtocolHandler : MessageToMessageDecoder<WebSock
         Flush(ctx);
         _ = closeSent.Task.ContinueWith(_ => ctx.CloseAsync(), CancellationToken.None,
                 TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => ctx.Executor)).Unwrap();
+                new EventExecutorTaskScheduler(() => ctx.Executor())).Unwrap();
         return true;
     }
 
@@ -196,7 +196,7 @@ public abstract class WebSocketProtocolHandler : MessageToMessageDecoder<WebSock
         }
 
         CancellationTokenSource timeoutTask = new CancellationTokenSource();
-        _ = ctx.Executor.ScheduleAsync(() =>
+        _ = ctx.Executor().ScheduleAsync(() =>
         {
             if (!closeSent.Task.IsCompleted)
             {
@@ -210,7 +210,7 @@ public abstract class WebSocketProtocolHandler : MessageToMessageDecoder<WebSock
         forceCloseTimeoutTask = timeoutTask;
 
         _ = closeSent.Task.ContinueWith(future => timeoutTask.Cancel(), CancellationToken.None,
-                TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => ctx.Executor));
+                TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => ctx.Executor()));
     }
 
     /**

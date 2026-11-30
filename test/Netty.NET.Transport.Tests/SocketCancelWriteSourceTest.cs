@@ -50,7 +50,7 @@ public class SocketCancelWriteSourceTest : AbstractSocketTest
         sb.ChildHandler(sh);
 
         IChannel sc = await sb.BindAsync(cancellation);
-        IChannel cc = await cb.ConnectAsync(sc.LocalAddress, cancellation);
+        IChannel cc = await cb.ConnectAsync(sc.LocalAddress(), cancellation);
 
         await CancelQueuedWrite(cc, a, cancellation);
         Task fb = cc.WriteAndFlushAsync(b, cancellation);
@@ -83,15 +83,15 @@ public class SocketCancelWriteSourceTest : AbstractSocketTest
 
         Assert.Equal(0, ch.counter);
         Assert.Equal(Unpooled.WrappedBuffer(new byte[] { (byte)'b', (byte)'c', (byte)'e' }), sh.received);
-        Assert.Equal(0, a.RefCnt);
-        Assert.Equal(0, d.RefCnt);
+        Assert.Equal(0, a.RefCnt());
+        Assert.Equal(0, d.RefCnt());
     }
 
     private static async Task CancelQueuedWrite(IChannel channel, ByteBuf message, CancellationToken cancellation)
     {
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         Task write = channel.WriteAsync(message, cancel.Token);
-        await channel.EventLoop.SubmitAsync(() =>
+        await channel.EventLoop().SubmitAsync(() =>
         {
         }, cancellation);
         Assert.False(write.IsCompleted);
@@ -109,12 +109,12 @@ public class SocketCancelWriteSourceTest : AbstractSocketTest
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            channel = ctx.Channel;
+            channel = ctx.Channel();
         }
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf @in)
         {
-            counter += @in.ReadableBytes;
+            counter += @in.ReadableBytes();
             received.WriteBytes(@in);
 
             if (counter >= 3)

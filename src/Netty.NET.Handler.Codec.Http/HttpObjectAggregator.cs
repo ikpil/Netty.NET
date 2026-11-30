@@ -256,7 +256,7 @@ public class HttpObjectAggregator
         {
             aggregated.Headers().SetInt(
                     CONTENT_LENGTH,
-                    aggregated.Content.ReadableBytes);
+                    aggregated.Content().ReadableBytes());
         }
     }
 
@@ -269,7 +269,7 @@ public class HttpObjectAggregator
             // If the client started to send data already, close because it's impossible to recover.
             // If keep-alive is off and 'Expect: 100-continue' is missing, no need to leave the connection open.
             // If auto read is false the channel must be closed or it will be stuck without a call to read()
-            if (oversized is IFullHttpMessage || !ctx.Channel.Config.IsAutoRead() ||
+            if (oversized is IFullHttpMessage || !ctx.Channel().Config().IsAutoRead() ||
                 !HttpUtil.Is100ContinueExpected(oversized) && !HttpUtil.IsKeepAlive(oversized))
             {
                 Task future = ctx.WriteAndFlushAsync(TOO_LARGE_CLOSE.RetainedDuplicate());
@@ -363,9 +363,15 @@ public class HttpObjectAggregator
             message.SetDecoderResult(result);
         }
 
-        public ByteBuf Content => content;
+        public ByteBuf Content()
+        {
+            return content;
+        }
 
-        public int RefCnt => content.RefCnt;
+        public int RefCnt()
+        {
+            return content.RefCnt();
+        }
 
         public virtual IFullHttpMessage Retain()
         {
@@ -485,17 +491,17 @@ public class HttpObjectAggregator
 
         public override IFullHttpRequest Copy()
         {
-            return Replace(Content.Copy());
+            return Replace(Content().Copy());
         }
 
         public override IFullHttpRequest Duplicate()
         {
-            return Replace(Content.Duplicate());
+            return Replace(Content().Duplicate());
         }
 
         public override IFullHttpRequest RetainedDuplicate()
         {
-            return Replace(Content.RetainedDuplicate());
+            return Replace(Content().RetainedDuplicate());
         }
 
         public override IFullHttpRequest Replace(ByteBuf content)
@@ -584,17 +590,17 @@ public class HttpObjectAggregator
 
         public override IFullHttpResponse Copy()
         {
-            return Replace(Content.Copy());
+            return Replace(Content().Copy());
         }
 
         public override IFullHttpResponse Duplicate()
         {
-            return Replace(Content.Duplicate());
+            return Replace(Content().Duplicate());
         }
 
         public override IFullHttpResponse RetainedDuplicate()
         {
-            return Replace(Content.RetainedDuplicate());
+            return Replace(Content().RetainedDuplicate());
         }
 
         public override IFullHttpResponse Replace(ByteBuf content)

@@ -123,10 +123,10 @@ internal abstract class DeflateDecoder : WebSocketExtensionDecoder
                     .Build();
         }
 
-        bool readable = msg.Content.IsReadable();
-        bool emptyDeflateBlock = EMPTY_DEFLATE_BLOCK.Equals(msg.Content);
+        bool readable = msg.Content().IsReadable();
+        bool emptyDeflateBlock = EMPTY_DEFLATE_BLOCK.Equals(msg.Content());
 
-        decoder.WriteInbound(msg.Content.Retain());
+        decoder.WriteInbound(msg.Content().Retain());
 
         if (AppendFrameTail(msg))
         {
@@ -154,7 +154,7 @@ internal abstract class DeflateDecoder : WebSocketExtensionDecoder
 
         // Correctly handle empty frames
         // See https://github.com/netty/netty/issues/4348
-        if (!emptyDeflateBlock && readable && compositeDecompressedContent.NumComponents <= 0)
+        if (!emptyDeflateBlock && readable && compositeDecompressedContent.NumComponents() <= 0)
         {
             // Sometimes after fragmentation the last frame
             // May contain left-over data that doesn't affect decompression

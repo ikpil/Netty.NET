@@ -39,7 +39,7 @@ public class ByteToMessageDecoderTest
         {
             Assert.False(removed);
             @in.ReadByte();
-            ctx.Pipeline.Remove(self);
+            ctx.Pipeline().Remove(self);
             removed = true;
         }));
 
@@ -60,7 +60,7 @@ public class ByteToMessageDecoderTest
         {
             Assert.False(removed);
             @in.ReadByte();
-            ctx.Pipeline.Remove(self);
+            ctx.Pipeline().Remove(self);
 
             // This should not let it keep call decode
             buf.WriteByte('d');
@@ -113,10 +113,10 @@ public class ByteToMessageDecoderTest
         return new EmbeddedChannel(new TestDecoder((self, ctx, @in, @out) =>
         {
             ByteBuf byteBuf = self.CallInternalBuffer();
-            Assert.Equal(1, byteBuf.RefCnt);
+            Assert.Equal(1, byteBuf.RefCnt());
             @in.ReadByte();
             // Removal from pipeline should clear internal buffer
-            ctx.Pipeline.Remove(self);
+            ctx.Pipeline().Remove(self);
         })
         {
             handlerRemoved0 = (self, ctx) => AssertCumulationReleased(self.CallInternalBuffer()),
@@ -128,8 +128,8 @@ public class ByteToMessageDecoderTest
     {
         EmbeddedChannel channel = new EmbeddedChannel(new TestDecoder((self, ctx, @in, @out) =>
         {
-            ctx.Pipeline.Remove(self);
-            Assert.True(@in.RefCnt != 0);
+            ctx.Pipeline().Remove(self);
+            Assert.True(@in.RefCnt() != 0);
         })
         {
             handlerRemoved0 = (self, ctx) => AssertCumulationReleased(self.CallInternalBuffer()),
@@ -143,7 +143,7 @@ public class ByteToMessageDecoderTest
 
     private static void AssertCumulationReleased(ByteBuf byteBuf)
     {
-        Assert.True(byteBuf == null || ReferenceEquals(byteBuf, Unpooled.EmptyBuffer) || byteBuf.RefCnt == 0,
+        Assert.True(byteBuf == null || ReferenceEquals(byteBuf, Unpooled.EmptyBuffer) || byteBuf.RefCnt() == 0,
                 "unexpected value: " + byteBuf);
     }
 
@@ -154,7 +154,7 @@ public class ByteToMessageDecoderTest
         ByteBuf buf = Unpooled.Buffer().WriteBytes(new byte[] { (byte) 'a', (byte) 'b' });
         EmbeddedChannel channel = new EmbeddedChannel(new TestDecoder((self, ctx, @in, @out) =>
         {
-            int readable = @in.ReadableBytes;
+            int readable = @in.ReadableBytes();
             Assert.True(readable > 0);
             @in.SkipBytes(readable);
         })
@@ -187,7 +187,7 @@ public class ByteToMessageDecoderTest
 
         public override void ChannelReadComplete(IChannelHandlerContext ctx)
         {
-            if (!ctx.Channel.IsActive)
+            if (!ctx.Channel().IsActive())
             {
                 queue.Add(2);
             }
@@ -223,7 +223,7 @@ public class ByteToMessageDecoderTest
         {
             if (msg == upgradeMessage)
             {
-                ctx.Pipeline.Remove(decoder);
+                ctx.Pipeline().Remove(decoder);
                 return;
             }
 
@@ -236,7 +236,7 @@ public class ByteToMessageDecoderTest
     {
         EmbeddedChannel channel = new EmbeddedChannel(new TestDecoder((self, ctx, @in, @out) =>
         {
-            int readable = @in.ReadableBytes;
+            int readable = @in.ReadableBytes();
             Assert.True(readable > 0);
             @out.Add(@in.ReadBytes(readable));
         }));
@@ -256,7 +256,7 @@ public class ByteToMessageDecoderTest
         bool decodeLast = false;
         EmbeddedChannel channel = new EmbeddedChannel(new TestDecoder((self, ctx, @in, @out) =>
         {
-            int readable = @in.ReadableBytes;
+            int readable = @in.ReadableBytes();
             Assert.True(readable > 0);
             if (!decodeLast && readable == 1)
             {
@@ -354,8 +354,8 @@ public class ByteToMessageDecoderTest
         }
 
         Assert.Same(oldCumulation.WriteError(), thrown);
-        Assert.Equal(0, @in.RefCnt);
-        Assert.Equal(1, oldCumulation.RefCnt);
+        Assert.Equal(0, @in.RefCnt());
+        Assert.Equal(1, oldCumulation.RefCnt());
         oldCumulation.Release();
     }
 
@@ -386,27 +386,30 @@ public class ByteToMessageDecoderTest
             thrown = t;
         }
 
-        Assert.Equal(0, @in.RefCnt);
+        Assert.Equal(0, @in.RefCnt());
 
         if (shouldFail)
         {
             Assert.Same(newCumulation.WriteError(), thrown);
-            Assert.Equal(1, oldCumulation.RefCnt);
+            Assert.Equal(1, oldCumulation.RefCnt());
             oldCumulation.Release();
-            Assert.Equal(0, newCumulation.RefCnt);
+            Assert.Equal(0, newCumulation.RefCnt());
         }
         else
         {
             Assert.Null(thrown);
-            Assert.Equal(0, oldCumulation.RefCnt);
-            Assert.Equal(1, newCumulation.RefCnt);
+            Assert.Equal(0, oldCumulation.RefCnt());
+            Assert.Equal(1, newCumulation.RefCnt());
             newCumulation.Release();
         }
     }
 
     private sealed class SingleBufferAllocator(ByteBuf newCumulation) : AbstractByteBufAllocator(false)
     {
-        public override bool IsDirectBufferPooled => false;
+        public override bool IsDirectBufferPooled()
+        {
+            return false;
+        }
 
         protected override ByteBuf NewHeapBuffer(int initialCapacity, int maxCapacity)
         {
@@ -429,7 +432,7 @@ public class ByteToMessageDecoderTest
         Exception expected = Assert.Throws<Exception>(() =>
                 ByteToMessageDecoder.COMPOSITE_CUMULATOR.Cumulate(UnpooledByteBufAllocator.Default, cumulation, @in));
         Assert.Same(error, expected);
-        Assert.Equal(0, @in.RefCnt);
+        Assert.Equal(0, @in.RefCnt());
         cumulation.Release();
     }
 
@@ -464,8 +467,8 @@ public class ByteToMessageDecoderTest
         ReadInterceptingHandler interceptor = new ReadInterceptingHandler();
 
         EmbeddedChannel channel = new EmbeddedChannel();
-        channel.Config.SetAutoRead(false);
-        channel.Pipeline.AddLast(interceptor, new FixedLengthFrameDecoder(3));
+        channel.Config().SetAutoRead(false);
+        channel.Pipeline().AddLast(interceptor, new FixedLengthFrameDecoder(3));
         Assert.Equal(0, interceptor.readsTriggered);
 
         // 0 complete frames, 1 partial frame: SHOULD trigger a read
@@ -512,24 +515,24 @@ public class ByteToMessageDecoderTest
         {
             // NOOP
         }));
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
         Assert.Equal(1, interceptor.readsTriggered);
-        channel.Pipeline.FireChannelReadComplete();
+        channel.Pipeline().FireChannelReadComplete();
         Assert.Equal(1, interceptor.readsTriggered);
-        channel.Pipeline.FireChannelRead(Unpooled.Buffer().WriteZero(8));
+        channel.Pipeline().FireChannelRead(Unpooled.Buffer().WriteZero(8));
         Assert.Equal(1, interceptor.readsTriggered);
         // This should trigger a read() as we did not forward any message.
-        channel.Pipeline.FireChannelReadComplete();
+        channel.Pipeline().FireChannelReadComplete();
         Assert.Equal(2, interceptor.readsTriggered);
         // Explicit calling fireChannelReadComplete() again without calling fireChannelRead(...) before should
         // not trigger another read()
-        channel.Pipeline.FireChannelReadComplete();
+        channel.Pipeline().FireChannelReadComplete();
         Assert.Equal(2, interceptor.readsTriggered);
-        channel.Pipeline.FireChannelRead(Unpooled.Buffer().WriteZero(8));
+        channel.Pipeline().FireChannelRead(Unpooled.Buffer().WriteZero(8));
         Assert.Equal(2, interceptor.readsTriggered);
 
         // This should trigger a read() as we did not forward any message.
-        channel.Pipeline.FireChannelReadComplete();
+        channel.Pipeline().FireChannelReadComplete();
         Assert.Equal(3, interceptor.readsTriggered);
         channel.FinishAndReleaseAll();
     }
@@ -545,7 +548,7 @@ public class ByteToMessageDecoderTest
 
             if (++count >= 4)
             {
-                ctx.Pipeline.Remove(self);
+                ctx.Pipeline().Remove(self);
             }
         });
         EmbeddedChannel channel = new EmbeddedChannel(decoder);
@@ -569,7 +572,7 @@ public class ByteToMessageDecoderTest
         {
             if (removeHandler)
             {
-                ctx.Pipeline.Remove(self);
+                ctx.Pipeline().Remove(self);
             }
         }));
         byte[] bytes = new byte[1024];
@@ -579,7 +582,7 @@ public class ByteToMessageDecoderTest
         Assert.Null(channel.ReadInbound());
         removeHandler = true;
         // This should trigger channelInputClosed(...)
-        channel.Pipeline.FireUserEventTriggered(ChannelInputShutdownEvent.INSTANCE);
+        channel.Pipeline().FireUserEventTriggered(ChannelInputShutdownEvent.INSTANCE);
 
         Assert.True(channel.Finish());
         AssertBuffer(Unpooled.WrappedBuffer(bytes), channel.ReadInbound<ByteBuf>());
@@ -590,16 +593,16 @@ public class ByteToMessageDecoderTest
     public void TestUnexpectRead()
     {
         EmbeddedChannel channel = new EmbeddedChannel();
-        channel.Config.SetAutoRead(false);
+        channel.Config().SetAutoRead(false);
         ReadInterceptingHandler interceptor = new ReadInterceptingHandler();
-        channel.Pipeline.AddLast(
+        channel.Pipeline().AddLast(
                 interceptor,
                 new ReplacingHandler()
         );
 
         Assert.False(channel.WriteInbound(Unpooled.WrappedBuffer(new byte[] { 1 })));
         Assert.Equal(0, interceptor.readsTriggered);
-        Assert.NotNull(channel.Pipeline.Get<FixedLengthFrameDecoder>());
+        Assert.NotNull(channel.Pipeline().Get<FixedLengthFrameDecoder>());
         Assert.False(channel.Finish());
     }
 
@@ -607,7 +610,7 @@ public class ByteToMessageDecoderTest
     {
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)
         {
-            ctx.Pipeline.Replace(this, "fix", new FixedLengthFrameDecoder(3));
+            ctx.Pipeline().Replace(this, "fix", new FixedLengthFrameDecoder(3));
         }
     }
 
@@ -663,13 +666,13 @@ public class ByteToMessageDecoderTest
     {
         ByteToMessageDecoder decoder = new TestDecoder((self, ctx, @in, @out) =>
         {
-            while (@in.ReadableBytes >= 4)
+            while (@in.ReadableBytes() >= 4)
             {
-                int index = @in.ReaderIndex;
+                int index = @in.ReaderIndex();
                 int len = @in.ReadInt();
                 Debug.Assert(len < (1 << 30), "In-plausibly long message: " + len);
 
-                if (@in.ReadableBytes >= len)
+                if (@in.ReadableBytes() >= len)
                 {
                     byte[] bytes = new byte[len];
                     @in.ReadBytes(bytes);
@@ -678,7 +681,7 @@ public class ByteToMessageDecoderTest
                 }
                 else
                 {
-                    @in.ReaderIndex = index;
+                    @in.ReaderIndex(index);
                     return;
                 }
             }
@@ -694,14 +697,14 @@ public class ByteToMessageDecoderTest
         {
             Assert.False(channel.WriteInbound(buffer)); // try reading incomplete message
             Assert.True(channel.InboundMessages().Count == 0);
-            Assert.Equal(0, buffer.ReaderIndex, "Incomplete message should still be readable in buffer");
+            Assert.Equal(0, buffer.ReaderIndex(), "Incomplete message should still be readable in buffer");
             buffer.Retain(); // buffer is allocated from the pool - reusing same buffer, the pool would call retain()
         }
 
         buffer.WriteByte('o').WriteByte(' ');
         Assert.False(channel.WriteInbound(buffer)); // try reading incomplete message
         Assert.True(channel.InboundMessages().Count == 0);
-        Assert.Equal(0, buffer.ReaderIndex, "Incomplete message should still be readable in buffer");
+        Assert.Equal(0, buffer.ReaderIndex(), "Incomplete message should still be readable in buffer");
 
         buffer.Retain(); // buffer is allocated from the pool - reusing same buffer, the pool would call retain()
         buffer.WriteByte('w').WriteByte('o').WriteByte('r').WriteByte('l').WriteByte('d');
@@ -712,7 +715,7 @@ public class ByteToMessageDecoderTest
         Assert.False(buffer.IsReadable(), "Buffer should not have remaining data after reading complete message");
 
         buffer.Release(); // we are done with the buffer - release it from the pool
-        Assert.Equal(0, buffer.RefCnt, "Buffer should be released");
+        Assert.Equal(0, buffer.RefCnt(), "Buffer should be released");
         Assert.False(channel.Finish());
     }
 
@@ -733,11 +736,11 @@ public class ByteToMessageDecoderTest
                 ctx.Read();
             }
 
-            int bytes = @in.ReadableBytes;
+            int bytes = @in.ReadableBytes();
             @out.Add(bytes);
             @in.SkipBytes(bytes);
         });
-        channel.Pipeline.AddLast(decoder);
+        channel.Pipeline().AddLast(decoder);
         ByteBuf buf1 = channel.Alloc().Buffer();
         buf1.WriteInt(42); // Adding 4 bytes.
         Assert.True(channel.WriteInbound(buf1));
@@ -771,17 +774,17 @@ public class ByteToMessageDecoderTest
             }
             else if (reentrancy == 2)
             {
-                ctx.Pipeline.Remove(self);
+                ctx.Pipeline().Remove(self);
             }
 
-            int bytes = @in.ReadableBytes;
+            int bytes = @in.ReadableBytes();
             @out.Add(bytes);
             @in.SkipBytes(bytes);
         })
         {
             handlerRemoved0 = (self, ctx) => removed = true,
         };
-        channel.Pipeline.AddLast(decoder);
+        channel.Pipeline().AddLast(decoder);
         ByteBuf buf1 = channel.Alloc().Buffer();
         buf1.WriteInt(42); // Adding 4 bytes.
         Assert.True(channel.WriteInbound(buf1));

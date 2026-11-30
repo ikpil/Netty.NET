@@ -52,7 +52,7 @@ public abstract class AbstractBinaryMemcacheEncoder<M>
     // The key and extras may have been modified after their lengths were recorded.
     private static int VerifyLength(ByteBuf buffer, int expected, string name)
     {
-        int actual = buffer?.ReadableBytes ?? 0;
+        int actual = buffer?.ReadableBytes() ?? 0;
         if (actual != expected)
         {
             throw new EncoderException($"{name} length: {actual} (expected: {expected})");

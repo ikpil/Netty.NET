@@ -35,7 +35,10 @@ public static class ObjectCleaner
     private static int _pending;
 
     /// <summary>Number of registrations waiting for collection or callback completion.</summary>
-    public static int PendingCount => Volatile.Read(ref _pending);
+    public static int GetLiveSetCount()
+    {
+        return Volatile.Read(ref _pending);
+    }
 
     /**
      * Register the given {@link Object} for which the {@link Runnable} will be executed once there are no references

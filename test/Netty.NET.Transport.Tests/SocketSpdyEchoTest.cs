@@ -194,7 +194,7 @@ public class SocketSpdyEchoTest : AbstractSocketTest
 
         sb.ChildHandler(new ActionChannelInitializer<IChannel>(channel =>
         {
-            channel.Pipeline.AddLast(
+            channel.Pipeline().AddLast(
                     new SpdyFrameCodec(version),
                     sh);
         }));
@@ -203,10 +203,10 @@ public class SocketSpdyEchoTest : AbstractSocketTest
 
         IChannel sc = await sb.BindAsync();
 
-        IChannel cc = await cb.ConnectAsync(sc.LocalAddress);
+        IChannel cc = await cb.ConnectAsync(sc.LocalAddress());
         _ = cc.WriteAndFlushAsync(frames);
 
-        while (ch.counter < frames.WriterIndex - ignoredBytes)
+        while (ch.counter < frames.WriterIndex() - ignoredBytes)
         {
             if (sh.exception.Get() != null)
             {
@@ -308,7 +308,7 @@ public class SocketSpdyEchoTest : AbstractSocketTest
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf @in)
         {
-            byte[] actual = new byte[@in.ReadableBytes];
+            byte[] actual = new byte[@in.ReadableBytes()];
             @in.ReadBytes(actual);
 
             int lastIdx = counter;

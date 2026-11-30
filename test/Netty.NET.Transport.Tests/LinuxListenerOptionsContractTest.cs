@@ -34,7 +34,7 @@ public class LinuxListenerOptionsContractTest
             Assert.Equal(10, LinuxSocketOptions.GetInt(socket, (int)SocketOptionLevel.Tcp, LinuxSocketOptions.TcpFastOpen));
 
             using var peer = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            await peer.ConnectAsync(listener.LocalAddress, token);
+            await peer.ConnectAsync(listener.LocalAddress(), token);
             await Assert.ThrowsAsync<TimeoutException>(() => child.Accepted.Task.WaitAsync(TimeSpan.FromMilliseconds(150), token));
             Assert.Equal(1, await peer.SendAsync(new byte[] { 1 }, SocketFlags.None, token));
             await child.Accepted.Task.WaitAsync(TimeSpan.FromSeconds(3), token);

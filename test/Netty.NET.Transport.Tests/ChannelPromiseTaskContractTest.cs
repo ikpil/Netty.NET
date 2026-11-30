@@ -39,7 +39,7 @@ public class ChannelPromiseTaskContractTest
         var buf = Unpooled.Buffer(1).WriteByte(1);
         Task future = fixture.Channel.WriteAndFlushAsync(buf, cancellation.Token);
         Assert.False(future.IsCompleted);
-        Assert.Equal(2, buf.RefCnt);
+        Assert.Equal(2, buf.RefCnt());
         cancellation.Cancel();
         Assert.False(future.IsCompleted);
         var e = new IOException("Native write failed.");
@@ -65,8 +65,8 @@ public class ChannelPromiseTaskContractTest
             Assert.True(future.IsCompletedSuccessfully);
         }
 
-        Assert.Equal(0, buf.RefCnt);
-        Assert.True(fixture.Channel.IsOpen);
+        Assert.Equal(0, buf.RefCnt());
+        Assert.True(fixture.Channel.IsOpen());
     }
 
     [Fact]
@@ -80,11 +80,11 @@ public class ChannelPromiseTaskContractTest
         cancellation.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => waiting.GetAwaiter().GetResult());
         Assert.False(future.IsCompleted);
-        Assert.Equal(2, buf.RefCnt);
+        Assert.Equal(2, buf.RefCnt());
         fixture.Write.SetResult();
         fixture.PumpUntil(() => future.IsCompleted);
         Assert.True(future.IsCompletedSuccessfully);
-        Assert.Equal(0, buf.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public class ChannelPromiseTaskContractTest
         using var fixture = new Fixture();
         var buf = Unpooled.Buffer(1).WriteByte(1);
         Task future = fixture.Channel.WriteAndFlushAsync(buf, TestContext.Current.CancellationToken);
-        Task<(bool, int)> consumer = future.ContinueWith(_ => (fixture.Loop.InEventLoop(), buf.RefCnt),
+        Task<(bool, int)> consumer = future.ContinueWith(_ => (fixture.Loop.InEventLoop(), buf.RefCnt()),
             TestContext.Current.CancellationToken, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         fixture.Write.SetResult();
         fixture.PumpUntil(() => consumer.IsCompleted);
@@ -113,12 +113,12 @@ public class ChannelPromiseTaskContractTest
         fixture.Write.SetException(e);
         fixture.PumpUntil(() => future.IsCompleted);
         Assert.Same(e, Assert.Throws<IOException>(() => future.GetAwaiter().GetResult()));
-        Assert.False(fixture.Channel.CloseFuture.IsCompleted);
+        Assert.False(fixture.Channel.CloseFuture().IsCompleted);
         Task closeFuture = fixture.Channel.CloseAsync(TestContext.Current.CancellationToken);
         fixture.PumpUntil(() => closeFuture.IsCompleted);
         Assert.True(closeFuture.IsCompletedSuccessfully);
-        Assert.True(fixture.Channel.CloseFuture.IsCompletedSuccessfully);
-        Assert.Equal(0, buf.RefCnt);
+        Assert.True(fixture.Channel.CloseFuture().IsCompletedSuccessfully);
+        Assert.Equal(0, buf.RefCnt());
     }
 
     private sealed class Fixture : IDisposable
@@ -170,7 +170,12 @@ internal sealed class TaskTestChannel(Func<object, Task> write) : AbstractChanne
     {
         SetActive(true);
     }
-    protected override bool ContinueOnWriteError => true;
+
+    protected override bool ContinueOnWriteError()
+    {
+        return true;
+    }
+
     protected override Task DoWrite(object msg)
     {
         return write(msg);

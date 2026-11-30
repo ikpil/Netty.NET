@@ -51,7 +51,7 @@ public class Http2ClientUpgradeCodecTest
         IFullHttpRequest request = new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.OPTIONS, "*");
 
         EmbeddedChannel channel = new EmbeddedChannel(new ChannelInboundHandlerAdapter());
-        IChannelHandlerContext ctx = channel.Pipeline.FirstContext;
+        IChannelHandlerContext ctx = channel.Pipeline().FirstContext();
 
         Http2ClientUpgradeCodec codec;
 
@@ -69,11 +69,11 @@ public class Http2ClientUpgradeCodecTest
         channel.Flush();
 
         codec.UpgradeTo(ctx, null);
-        Assert.NotNull(channel.Pipeline.Get("connectionHandler"));
+        Assert.NotNull(channel.Pipeline().Get("connectionHandler"));
 
         if (multiplexer != null)
         {
-            Assert.NotNull(channel.Pipeline.Get<Http2MultiplexHandler>());
+            Assert.NotNull(channel.Pipeline().Get<Http2MultiplexHandler>());
         }
 
         Assert.True(channel.FinishAndReleaseAll());

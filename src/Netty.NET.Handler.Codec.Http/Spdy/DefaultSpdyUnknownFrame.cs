@@ -43,17 +43,17 @@ public sealed class DefaultSpdyUnknownFrame : DefaultByteBufHolder, ISpdyUnknown
 
     public override DefaultSpdyUnknownFrame Copy()
     {
-        return Replace(Content.Copy());
+        return Replace(Content().Copy());
     }
 
     public override DefaultSpdyUnknownFrame Duplicate()
     {
-        return Replace(Content.Duplicate());
+        return Replace(Content().Duplicate());
     }
 
     public override DefaultSpdyUnknownFrame RetainedDuplicate()
     {
-        return Replace(Content.RetainedDuplicate());
+        return Replace(Content().RetainedDuplicate());
     }
 
     public override DefaultSpdyUnknownFrame Replace(ByteBuf content)

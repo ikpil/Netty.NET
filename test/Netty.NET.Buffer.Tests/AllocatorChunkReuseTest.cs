@@ -66,7 +66,7 @@ public class AllocatorChunkReuseTest(ITestOutputHelper output)
             ? new AdaptiveByteBufAllocator(false, lowMemory: false, nativeAllocator: native,
                 useCacheForNonEventLoopThreads: false)
             : new PooledByteBufAllocator(false, nativeAllocator: native);
-        var metric = ((IByteBufAllocatorMetricProvider)allocator).Metric;
+        var metric = ((IByteBufAllocatorMetricProvider)allocator).Metric();
 
         try
         {
@@ -82,7 +82,7 @@ public class AllocatorChunkReuseTest(ITestOutputHelper output)
             ((IDisposable)allocator).Dispose();
         }
 
-        Assert.Equal(0, metric.UsedHeapMemory);
+        Assert.Equal(0, metric.UsedHeapMemory());
         Assert.Equal(0, native.ReservedBytes);
     }
 
@@ -98,6 +98,6 @@ public class AllocatorChunkReuseTest(ITestOutputHelper output)
         // This checks the counter/measurement boundary without requiring unpooled reuse.
         Assert.True(allocated >= (long)BufferSize * Iterations);
         Assert.True(allocated >= AllocationLimit);
-        Assert.Equal(0, allocator.Metric.UsedHeapMemory);
+        Assert.Equal(0, allocator.Metric().UsedHeapMemory());
     }
 }

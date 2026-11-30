@@ -770,7 +770,7 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
                 string hostname = e.Key;
                 Task<IAddressedEnvelope<IDnsResponse, IPEndPoint>> f = e.Value;
 
-                IDnsResponse response = (await f).Content;
+                IDnsResponse response = (await f).Content();
                 Assert.Equal(DnsResponseCode.NOERROR, response.Code());
 
                 int answerCount = response.Count(DnsSection.ANSWER);
@@ -790,7 +790,7 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
 
                 foreach (IDnsRecord r in mxList)
                 {
-                    ByteBuf recordContent = ((IByteBufHolder)r).Content;
+                    ByteBuf recordContent = ((IByteBufHolder)r).Content();
 
                     buf.Append(StringUtil.NEWLINE);
                     buf.Append('\t');
@@ -1540,7 +1540,7 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
 
                 foreach (IDnsRecord r in mxList)
                 {
-                    ByteBuf recordContent = ((IByteBufHolder)r).Content;
+                    ByteBuf recordContent = ((IByteBufHolder)r).Content();
 
                     buf.Append(StringUtil.NEWLINE);
                     buf.Append('\t');
@@ -1580,11 +1580,11 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         Assert.IsAssignableFrom<IDnsRawRecord>(records[0]);
 
         IDnsRawRecord record = (IDnsRawRecord)records[0];
-        ByteBuf content = record.Content;
+        ByteBuf content = record.Content();
         Assert.Equal("foo.com.", record.Name());
         Assert.Equal(IDnsRecord.CLASS_IN, record.DnsClass());
         Assert.Equal(A, record.Type());
-        Assert.Equal(4, content.ReadableBytes);
+        Assert.Equal(4, content.ReadableBytes());
         Assert.Equal(0x01020304, content.ReadInt());
         record.Release();
     }
@@ -3248,8 +3248,8 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
             string name = "somehost.netty.io.";
             string name2 = "cname.netty.io.";
 
-            resolver.CnameCache().Cache(name, name2, long.MaxValue, resolver.Executor);
-            resolver.CnameCache().Cache(name2, name, long.MaxValue, resolver.Executor);
+            resolver.CnameCache().Cache(name, name2, long.MaxValue, resolver.Executor());
+            resolver.CnameCache().Cache(name2, name, long.MaxValue, resolver.Executor());
             DnsNameResolver finalResolver = resolver;
             await Assert.ThrowsAnyAsync<UnknownHostException>(() => finalResolver.ResolveAsync(name));
         }
@@ -3492,7 +3492,7 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         try
         {
             DnsNameResolver.CompleteWithRetainedResponse(promise, response);
-            Assert.Equal(cancelled ? 1 : 2, response.RefCnt);
+            Assert.Equal(cancelled ? 1 : 2, response.RefCnt());
             if (cancelled)
             {
                 Assert.True(promise.Task.IsCanceled);
@@ -3504,9 +3504,9 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
         finally
         {
-            if (response.RefCnt > 0)
+            if (response.RefCnt() > 0)
             {
-                response.Release(response.RefCnt);
+                response.Release(response.RefCnt());
             }
         }
     }
@@ -4117,9 +4117,9 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         {
             IAddressedEnvelope<IDnsResponse, IPEndPoint> envelope = await resolver.QueryAsync(
                     new DefaultDnsQuestion(hostname, DnsRecordType.TXT));
-            Assert.NotNull(envelope.Sender);
+            Assert.NotNull(envelope.Sender());
 
-            IDnsResponse response = envelope.Content;
+            IDnsResponse response = envelope.Content();
             Assert.NotNull(response);
 
             Assert.Equal(DnsResponseCode.NOERROR, response.Code());
@@ -4185,9 +4185,9 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
 
         List<string> list = new List<string>();
-        ByteBuf data = ((IDnsRawRecord)record).Content;
-        int idx = data.ReaderIndex;
-        int wIdx = data.WriterIndex;
+        ByteBuf data = ((IDnsRawRecord)record).Content();
+        int idx = data.ReaderIndex();
+        int wIdx = data.WriterIndex();
 
         while (idx < wIdx)
         {
@@ -4559,7 +4559,7 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
 
             if (truncatedBecauseOfMtu)
             {
-                datagramChannel.Pipeline.AddFirst(new TruncatingPacketHandler());
+                datagramChannel.Pipeline().AddFirst(new TruncatingPacketHandler());
             }
 
             Task<IAddressedEnvelope<IDnsResponse, IPEndPoint>> envelopeFuture = resolver.QueryAsync(
@@ -4579,9 +4579,9 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
             }
 
             IAddressedEnvelope<IDnsResponse, IPEndPoint> envelope = await envelopeFuture;
-            Assert.NotNull(envelope.Sender);
+            Assert.NotNull(envelope.Sender());
 
-            IDnsResponse response = envelope.Content;
+            IDnsResponse response = envelope.Content();
             Assert.NotNull(response);
 
             Assert.Equal(DnsResponseCode.NOERROR, response.Code());
@@ -4594,11 +4594,11 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
 
             if (tcpFallback)
             {
-                Assert.False(envelope.Content.IsTruncated());
+                Assert.False(envelope.Content().IsTruncated());
             }
             else
             {
-                Assert.True(envelope.Content.IsTruncated());
+                Assert.True(envelope.Content().IsTruncated());
             }
 
             Assert.True(envelope.Release());
@@ -4680,7 +4680,7 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
             {
                 // Truncate the packet by 1 byte.
                 DatagramPacket packet = (DatagramPacket)msg;
-                packet.Content.WriterIndex = packet.Content.WriterIndex - 1;
+                packet.Content().WriterIndex(packet.Content().WriterIndex() - 1);
             }
 
             ctx.FireChannelRead(msg);
@@ -4824,9 +4824,9 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
 
                 IAddressedEnvelope<IDnsResponse, IPEndPoint> envelope =
                         await envelopeFuture;
-                Assert.NotNull(envelope.Sender);
+                Assert.NotNull(envelope.Sender());
 
-                IDnsResponse response = envelope.Content;
+                IDnsResponse response = envelope.Content();
                 Assert.NotNull(response);
 
                 Assert.Equal(DnsResponseCode.NOERROR, response.Code());
@@ -4837,7 +4837,7 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
                 Assert.Single(texts);
                 Assert.Equal(txt, texts[0]);
 
-                Assert.False(envelope.Content.IsTruncated());
+                Assert.False(envelope.Content().IsTruncated());
                 Assert.True(envelope.Release());
             }
             else

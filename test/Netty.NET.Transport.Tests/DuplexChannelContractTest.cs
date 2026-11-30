@@ -38,28 +38,28 @@ public class DuplexChannelContractTest
         {
             client = await fixture.Client.Option(ChannelOption.AUTO_READ, false).Handler(new Signal(received)).RegisterAsync(cancellation);
             var duplex = Assert.IsAssignableFrom<IDuplexChannel>(client);
-            Assert.True(duplex.IsShutdown); // The original reports shutdown for inactive channels.
-            await client.ConnectAsync(server.LocalAddress, cancellationToken: cancellation);
+            Assert.True(duplex.IsShutdown()); // The original reports shutdown for inactive channels.
+            await client.ConnectAsync(server.LocalAddress(), cancellationToken: cancellation);
             var child = await accepted.Task.WaitAsync(cancellation);
             Assert.IsAssignableFrom<IDuplexChannel>(child);
-            Assert.False(duplex.IsInputShutdown);
-            Assert.False(duplex.IsOutputShutdown);
-            Assert.False(duplex.IsShutdown);
+            Assert.False(duplex.IsInputShutdown());
+            Assert.False(duplex.IsOutputShutdown());
+            Assert.False(duplex.IsShutdown());
             await duplex.ShutdownOutputAsync();
-            Assert.False(duplex.IsInputShutdown);
-            Assert.True(duplex.IsOutputShutdown);
-            Assert.False(duplex.IsShutdown);
+            Assert.False(duplex.IsInputShutdown());
+            Assert.True(duplex.IsOutputShutdown());
+            Assert.False(duplex.IsShutdown());
             await child.WriteAndFlushAsync(child.Alloc().Buffer(1).WriteByte(42), cancellation);
             client.Read();
             Assert.Equal(42, await received.Task.WaitAsync(cancellation));
             // The source reports the already-shut output failure, but still shuts down the input.
             await Assert.ThrowsAnyAsync<ClosedChannelException>(() => duplex.ShutdownAsync());
-            Assert.True(duplex.IsInputShutdown);
-            Assert.True(duplex.IsOutputShutdown);
-            Assert.True(duplex.IsShutdown);
-            Assert.True(duplex.IsOpen);
+            Assert.True(duplex.IsInputShutdown());
+            Assert.True(duplex.IsOutputShutdown());
+            Assert.True(duplex.IsShutdown());
+            Assert.True(duplex.IsOpen());
             await duplex.CloseAsync();
-            Assert.True(duplex.IsShutdown);
+            Assert.True(duplex.IsShutdown());
         }
         finally
         {

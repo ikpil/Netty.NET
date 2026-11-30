@@ -76,7 +76,7 @@ public class SocksAuthRequestDecoder : ReplayingDecoder<SocksAuthRequestDecoder.
             }
         }
 
-        ctx.Pipeline.Remove(this);
+        ctx.Pipeline().Remove(this);
     }
 
     [UnstableApi]

@@ -73,7 +73,7 @@ public class FixedLengthFrameDecoder : ByteToMessageDecoder
     protected virtual object Decode(
             IChannelHandlerContext ctx, ByteBuf @in)
     {
-        if (@in.ReadableBytes < frameLength)
+        if (@in.ReadableBytes() < frameLength)
         {
             return null;
         }

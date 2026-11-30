@@ -87,8 +87,8 @@ public class ReentrantChannelSourceTest
         await using var fixture = new Fixture(writability: true);
         var client = await fixture.ConnectAsync();
         SetWatermarks(client);
-        client.Pipeline.AddLast(new FlushWhenUnwritable());
-        Assert.True(client.IsWritable);
+        client.Pipeline().AddLast(new FlushWhenUnwritable());
+        Assert.True(client.IsWritable());
 
         await client.WriteAsync(CreateTestBuffer(2000)).WaitAsync(TestContext.Current.CancellationToken);
         await client.CloseAsync();
@@ -104,7 +104,7 @@ public class ReentrantChannelSourceTest
     {
         await using var fixture = new Fixture(writability: false);
         var client = await fixture.ConnectAsync();
-        client.Pipeline.AddLast(new PingPong());
+        client.Pipeline().AddLast(new PingPong());
         _ = client.WriteAndFlushAsync(CreateTestBuffer(2000));
         await client.CloseAsync(TestContext.Current.CancellationToken);
         fixture.AssertLog("WRITE\nFLUSH\nWRITE\nFLUSH\nWRITE\nFLUSH\nWRITE\nFLUSH\nWRITE\nFLUSH\nWRITE\nFLUSH\nCLOSE\n");
@@ -115,9 +115,9 @@ public class ReentrantChannelSourceTest
     {
         await using var fixture = new Fixture(writability: false);
         var client = await fixture.ConnectAsync();
-        client.Pipeline.AddLast(new CloseInFlush());
+        client.Pipeline().AddLast(new CloseInFlush());
         await client.WriteAsync(CreateTestBuffer(2000)).WaitAsync(TestContext.Current.CancellationToken);
-        await client.CloseFuture.WaitAsync(TestContext.Current.CancellationToken);
+        await client.CloseFuture().WaitAsync(TestContext.Current.CancellationToken);
         fixture.AssertLog("WRITE\nFLUSH\nCLOSE\n");
     }
 
@@ -126,12 +126,12 @@ public class ReentrantChannelSourceTest
     {
         await using var fixture = new Fixture(writability: false);
         var client = await fixture.ConnectAsync();
-        client.Pipeline.AddLast(new FailFlush());
+        client.Pipeline().AddLast(new FailFlush());
         var error = await Record.ExceptionAsync(() =>
             client.WriteAndFlushAsync(CreateTestBuffer(2000)).WaitAsync(TestContext.Current.CancellationToken));
         // FIXME:  shouldn't this contain the "intentional failure" exception?
         Assert.IsAssignableFrom<ClosedChannelException>(error);
-        await client.CloseFuture.WaitAsync(TestContext.Current.CancellationToken);
+        await client.CloseFuture().WaitAsync(TestContext.Current.CancellationToken);
         fixture.AssertLog("WRITE\nCLOSE\n");
     }
 
@@ -148,16 +148,16 @@ public class ReentrantChannelSourceTest
             var server = await new ServerBootstrap().Group(group).Channel<LocalServerChannel>()
                 .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel =>
                 {
-                    channel.Config.SetAutoRead(false);
+                    channel.Config().SetAutoRead(false);
                     // first handler splits input by \n and into strings
-                    channel.Pipeline.AddLast(new SplitInput());
+                    channel.Pipeline().AddLast(new SplitInput());
                     // second handler buffers messages, sends them on in channelReadComplete, and acts as flow
                     // control
-                    channel.Pipeline.AddLast(new DemandBuffer());
+                    channel.Pipeline().AddLast(new DemandBuffer());
                     // third handler saves incoming packets so that we can test their order
-                    channel.Pipeline.AddLast(new SaveInput(received.Writer));
+                    channel.Pipeline().AddLast(new SaveInput(received.Writer));
                     // final handler relieves backpressure, triggering reentrant channelReads
-                    channel.Pipeline.AddLast(new RequestInput());
+                    channel.Pipeline().AddLast(new RequestInput());
                 })).BindAsync(address, token);
             var client = await new Bootstrap().Group(group).Channel<LocalChannel>()
                 .Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(address, cancellationToken: token);
@@ -193,7 +193,7 @@ public class ReentrantChannelSourceTest
 
         try
         {
-            client.Pipeline.AddLast(group, "external-writer", new PassWrite());
+            client.Pipeline().AddLast(group, "external-writer", new PassWrite());
             await executor.SubmitAsync(() =>
             {
             }, token);
@@ -222,16 +222,16 @@ public class ReentrantChannelSourceTest
             }
             else
             {
-                Assert.Equal(2032, client.OutboundBuffer.TotalPendingWriteBytes);
-                Assert.False(client.IsWritable);
+                Assert.Equal(2032, client.OutboundBuffer().TotalPendingWriteBytes());
+                Assert.False(client.IsWritable());
                 cancelWrite.Cancel();
                 resumeExecutor.Set();
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(() => write.WaitAsync(token));
             }
 
-            Assert.Equal(0, client.OutboundBuffer.TotalPendingWriteBytes);
-            Assert.Equal(0, buffer.RefCnt);
-            Assert.True(client.IsWritable);
+            Assert.Equal(0, client.OutboundBuffer().TotalPendingWriteBytes());
+            Assert.Equal(0, buffer.RefCnt());
+            Assert.True(client.IsWritable());
         }
         finally
         {
@@ -242,8 +242,8 @@ public class ReentrantChannelSourceTest
 
     private static void SetWatermarks(IChannel channel)
     {
-        channel.Config.SetWriteBufferLowWaterMark(512);
-        channel.Config.SetWriteBufferHighWaterMark(1024);
+        channel.Config().SetWriteBufferLowWaterMark(512);
+        channel.Config().SetWriteBufferHighWaterMark(1024);
     }
 
     private static ByteBuf CreateTestBuffer(int length)
@@ -334,7 +334,7 @@ public class ReentrantChannelSourceTest
         {
             if (writability)
             {
-                _log.Append(ctx.Channel.IsWritable ? "WRITABILITY: writable=true\n" : "WRITABILITY: writable=false\n");
+                _log.Append(ctx.Channel().IsWritable() ? "WRITABILITY: writable=true\n" : "WRITABILITY: writable=false\n");
             }
 
             ctx.FireChannelWritabilityChanged();
@@ -345,9 +345,9 @@ public class ReentrantChannelSourceTest
     {
         public override void ChannelWritabilityChanged(IChannelHandlerContext ctx)
         {
-            if (!ctx.Channel.IsWritable)
+            if (!ctx.Channel().IsWritable())
             {
-                ctx.Channel.Flush();
+                ctx.Channel().Flush();
             }
 
             ctx.FireChannelWritabilityChanged();
@@ -370,7 +370,7 @@ public class ReentrantChannelSourceTest
         {
             if (_writes++ < 5)
             {
-                ctx.Channel.Flush();
+                ctx.Channel().Flush();
             }
 
             return ctx.WriteAsync(msg, token);
@@ -380,7 +380,7 @@ public class ReentrantChannelSourceTest
         {
             if (_flushes++ < 5)
             {
-                _ = ctx.Channel.WriteAsync(CreateTestBuffer(2000));
+                _ = ctx.Channel().WriteAsync(CreateTestBuffer(2000));
             }
 
             ctx.Flush();
@@ -392,8 +392,8 @@ public class ReentrantChannelSourceTest
         public override Task WriteAsync(IChannelHandlerContext ctx, object msg, CancellationToken token)
         {
             Task write = ctx.WriteAsync(msg, token);
-            _ = CloseOnCompletionAsync(ctx.Channel, write);
-            ctx.Channel.Flush();
+            _ = CloseOnCompletionAsync(ctx.Channel(), write);
+            ctx.Channel().Flush();
             return write;
         }
 

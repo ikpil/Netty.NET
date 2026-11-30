@@ -29,8 +29,8 @@ public class MessageToMessageDecoderTest
     {
         ReadCountHandler readCountHandler = new ReadCountHandler();
         EmbeddedChannel channel = new EmbeddedChannel(new SkipFirstDecoder());
-        channel.Config.SetAutoRead(false);
-        channel.Pipeline.AddFirst(readCountHandler);
+        channel.Config().SetAutoRead(false);
+        channel.Pipeline().AddFirst(readCountHandler);
         Assert.False(channel.WriteInbound("something"));
         Assert.Equal(1, Volatile.Read(ref readCountHandler.readCount));
         Assert.True(channel.WriteInbound("something"));

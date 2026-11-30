@@ -36,14 +36,14 @@ public sealed class Http2ClientFrameInitializer : ChannelInitializer<IChannel>
         // ensure that our 'trust all' SSL handler is the first in the pipeline if SSL is enabled.
         if (sslCtx != null)
         {
-            ch.Pipeline.AddFirst(sslCtx.NewHandler(ch.Alloc()));
+            ch.Pipeline().AddFirst(sslCtx.NewHandler(ch.Alloc()));
         }
 
         Http2FrameCodec http2FrameCodec = Http2FrameCodecBuilder.ForClient()
             .InitialSettings(Http2Settings.DefaultSettings()) // this is the default, but shows it can be changed.
             .Build();
-        ch.Pipeline.AddLast(http2FrameCodec);
-        ch.Pipeline.AddLast(new Http2MultiplexHandler(new InboundStreamHandler()));
+        ch.Pipeline().AddLast(http2FrameCodec);
+        ch.Pipeline().AddLast(new Http2MultiplexHandler(new InboundStreamHandler()));
     }
 
     private sealed class InboundStreamHandler : SimpleChannelInboundHandler<object>

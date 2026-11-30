@@ -110,13 +110,13 @@ public class AllocatorStorageContractTest
                     }
                 }
 
-                Assert.Equal(direct, buffer.IsDirect);
-                Assert.True(buffer.IsContiguous);
+                Assert.Equal(direct, buffer.IsDirect());
+                Assert.True(buffer.IsContiguous());
                 Assert.Same(s.Allocator, storage.Alloc());
-                Assert.Equal(256, buffer.Capacity);
-                Assert.Equal(0, buffer.ReaderIndex);
-                Assert.Equal(0, buffer.WriterIndex);
-                Assert.Equal(1, buffer.RefCnt);
+                Assert.Equal(256, buffer.Capacity());
+                Assert.Equal(0, buffer.ReaderIndex());
+                Assert.Equal(0, buffer.WriterIndex());
+                Assert.Equal(1, buffer.RefCnt());
             }
             finally
             {
@@ -139,15 +139,15 @@ public class AllocatorStorageContractTest
             // The memory address must always be available when we either have Unsafe available,
             // or when we have memory segments available (though CleanerJava25 only enables for Java 25+).
             // CLR: borrow an address only within a pin; no JVM capability check or persistent pointer API.
-            Span<byte> bytes = buffer.AsSpan(0, buffer.Capacity);
-            Assert.NotEqual(0, ManagedMemoryTest.Address(buffer.AsMemory(0, buffer.Capacity)));
+            Span<byte> bytes = buffer.AsSpan(0, buffer.Capacity());
+            Assert.NotEqual(0, ManagedMemoryTest.Address(buffer.AsMemory(0, buffer.Capacity())));
             bytes[0] = 0x5a;
             Assert.Equal(0x5a, buffer.GetByte(0));
-            buffer.SetByte(buffer.Capacity - 1, 0xa5);
-            Assert.Equal(0xa5, bytes[buffer.Capacity - 1]);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(0, buffer.WriterIndex);
-            Assert.Equal(1, buffer.RefCnt);
+            buffer.SetByte(buffer.Capacity() - 1, 0xa5);
+            Assert.Equal(0xa5, bytes[buffer.Capacity() - 1]);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(0, buffer.WriterIndex());
+            Assert.Equal(1, buffer.RefCnt());
         }
         finally
         {
@@ -167,18 +167,18 @@ public class AllocatorStorageContractTest
         {
             buffer.SetByte(0, 0x5a).SetByte(maximum - 1, 0xa5);
             long reserved = s.Native.ReservedBytes;
-            var metric = ((IByteBufAllocatorMetricProvider)s.Allocator).Metric;
-            long used = metric.UsedDirectMemory;
-            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Capacity = maximum + 1);
-            Assert.Equal(maximum, buffer.Capacity);
-            Assert.Equal(maximum, buffer.MaxCapacity);
+            var metric = ((IByteBufAllocatorMetricProvider)s.Allocator).Metric();
+            long used = metric.UsedDirectMemory();
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Capacity(maximum + 1));
+            Assert.Equal(maximum, buffer.Capacity());
+            Assert.Equal(maximum, buffer.MaxCapacity());
             Assert.Equal(0x5a, buffer.GetByte(0));
             Assert.Equal(0xa5, buffer.GetByte(maximum - 1));
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(0, buffer.WriterIndex);
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(0, buffer.WriterIndex());
+            Assert.Equal(1, buffer.RefCnt());
             Assert.Equal(reserved, s.Native.ReservedBytes);
-            Assert.Equal(used, metric.UsedDirectMemory);
+            Assert.Equal(used, metric.UsedDirectMemory());
         }
         finally
         {
@@ -217,11 +217,11 @@ public class AllocatorStorageContractTest
                 Assert.Equal((byte)i, directBuffer.GetByte(i));
             }
 
-            Assert.Equal(size, directBuffer.Capacity);
-            Assert.Equal(size, directBuffer.MaxCapacity);
-            Assert.Equal(0, directBuffer.ReaderIndex);
-            Assert.Equal(0, directBuffer.WriterIndex);
-            Assert.Equal(1, directBuffer.RefCnt);
+            Assert.Equal(size, directBuffer.Capacity());
+            Assert.Equal(size, directBuffer.MaxCapacity());
+            Assert.Equal(0, directBuffer.ReaderIndex());
+            Assert.Equal(0, directBuffer.WriterIndex());
+            Assert.Equal(1, directBuffer.RefCnt());
             Assert.Equal(reserved, s.Native.ReservedBytes);
         }
         finally
@@ -254,11 +254,11 @@ public class AllocatorStorageContractTest
             byte[] actual = new byte[8];
             buffer.GetBytes(0, actual);
             Assert.Equal(expected, actual);
-            Assert.Equal(8, buffer.Capacity);
-            Assert.Equal(8, buffer.MaxCapacity);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(0, buffer.WriterIndex);
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(8, buffer.Capacity());
+            Assert.Equal(8, buffer.MaxCapacity());
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(0, buffer.WriterIndex());
+            Assert.Equal(1, buffer.RefCnt());
             Assert.Equal(reserved, s.Native.ReservedBytes);
         }
         finally

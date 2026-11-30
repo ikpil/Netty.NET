@@ -60,7 +60,7 @@ public class FixedCompositeByteBufOriginalTest
             // Composite/fixed owners were registered last and consume input claims.
             for (int i = _buffers.Count - 1; i >= 0; --i)
             {
-                if (_buffers[i].RefCnt > 0)
+                if (_buffers[i].RefCnt() > 0)
                 {
                     _buffers[i].Release();
                 }
@@ -154,8 +154,8 @@ public class FixedCompositeByteBufOriginalTest
         using var stream = new MemoryStream(new byte[4]);
         using var channel = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         Assert.Throws<NotSupportedException>(() => write(buf, src, stream, channel));
-        Assert.Equal((0, 8), (buf.ReaderIndex, buf.WriterIndex));
-        Assert.Equal((0, 4), (src.ReaderIndex, src.WriterIndex));
+        Assert.Equal((0, 8), (buf.ReaderIndex(), buf.WriterIndex()));
+        Assert.Equal((0, 4), (src.ReaderIndex(), src.WriterIndex()));
         Assert.Equal(0, stream.Position);
         Assert.Equal(new byte[8], buf.ReadableSequence.ToArray());
     }
@@ -293,11 +293,11 @@ public class FixedCompositeByteBufOriginalTest
 
         if (scenario == 2)
         {
-            b.ReaderIndex = 1;
+            b.ReaderIndex(1);
         }
 
         b.MarkReaderIndex().MarkWriterIndex();
-        int reader = b.ReaderIndex, writer = b.WriterIndex;
+        int reader = b.ReaderIndex(), writer = b.WriterIndex();
         byte[] expected = scenario == 1 ? new byte[] { 1, 2, 3, 4, 1, 2, 3, 4 } : scenario == 0 ? [2, 1] : [2, 3];
         using var pair = new Pair();
         int sent = 0;
@@ -312,21 +312,21 @@ public class FixedCompositeByteBufOriginalTest
                 : b.ReadBytes(pair.Local, request);
             Assert.InRange(count, 1, request);
             sent += count;
-            Assert.Equal(reader + sent, b.ReaderIndex);
-            Assert.Equal(writer, b.WriterIndex);
+            Assert.Equal(reader + sent, b.ReaderIndex());
+            Assert.Equal(writer, b.WriterIndex());
         }
 
         Assert.Equal(expected, pair.Receive(expected.Length));
         Assert.Equal(expected, ByteBufUtil.GetBytes(b, reader, expected.Length));
-        Assert.Equal(0, first.ReaderIndex);
+        Assert.Equal(0, first.ReaderIndex());
 
         if (second != null)
         {
-            Assert.Equal(0, second.ReaderIndex);
+            Assert.Equal(0, second.ReaderIndex());
         }
 
         b.ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal((reader, writer), (b.ReaderIndex, b.WriterIndex));
+        Assert.Equal((reader, writer), (b.ReaderIndex(), b.WriterIndex()));
     }
 
     [Fact]
@@ -338,8 +338,8 @@ public class FixedCompositeByteBufOriginalTest
         ByteBuf copy = s.Own(s.Allocator.DirectBuffer(3)), copy2 = s.Own(s.Allocator.HeapBuffer(3));
         copy.SetBytes(0, composite, 0, 3);
         copy2.SetBytes(0, composite, 0, 3);
-        copy.WriterIndex = 3;
-        copy2.WriterIndex = 3;
+        copy.WriterIndex(3);
+        copy2.WriterIndex(3);
         Assert.Equal(0, ByteBufUtil.Compare(copy, composite));
         Assert.Equal(0, ByteBufUtil.Compare(copy2, composite));
         Assert.Equal(0, ByteBufUtil.Compare(copy, copy2));
@@ -372,8 +372,8 @@ public class FixedCompositeByteBufOriginalTest
     private static void AssertCopiedWithoutConsumingInputs(ByteBuf copy, ByteBuf composite, params ByteBuf[] inputs)
     {
         Assert.Equal(new byte[] { 97, 98, 99 }, copy.ReadableSequence.ToArray());
-        Assert.Equal((0, 3), (composite.ReaderIndex, composite.WriterIndex));
-        Assert.All(inputs, component => Assert.Equal((0, 1), (component.ReaderIndex, component.WriterIndex)));
+        Assert.Equal((0, 3), (composite.ReaderIndex(), composite.WriterIndex()));
+        Assert.All(inputs, component => Assert.Equal((0, 1), (component.ReaderIndex(), component.WriterIndex())));
     }
 
     [Fact]
@@ -400,8 +400,8 @@ public class FixedCompositeByteBufOriginalTest
     {
         using var s = new Storage();
         ByteBuf buf = s.Fixed();
-        Assert.Equal((0, 0, 0, 0), (buf.Capacity, buf.MaxCapacity, buf.ReaderIndex, buf.WriterIndex));
-        Assert.True(buf.IsReadOnly);
+        Assert.Equal((0, 0, 0, 0), (buf.Capacity(), buf.MaxCapacity(), buf.ReaderIndex(), buf.WriterIndex()));
+        Assert.True(buf.IsReadOnly());
         Assert.True(buf.ReadableSequence.IsEmpty);
         Assert.Contains("components=0)", buf.ToString());
     }
@@ -444,8 +444,8 @@ public class FixedCompositeByteBufOriginalTest
         ByteBuf buf = s.Fixed();
         Assert.True(MemoryMarshal.TryGetArray(buf.AsReadOnlyMemory(0, 0), out var array));
         Assert.Equal(0, array.Count);
-        Assert.Equal(Unpooled.EmptyBuffer.IsDirect, buf.IsDirect);
-        Assert.True(buf.IsDirect);
+        Assert.Equal(Unpooled.EmptyBuffer.IsDirect(), buf.IsDirect());
+        Assert.True(buf.IsDirect());
     }
 
     [Theory]
@@ -464,7 +464,7 @@ public class FixedCompositeByteBufOriginalTest
         ByteBuf b = s.Fixed(source);
         ReadOnlyMemory<byte> memory = b.AsReadOnlyMemory(0, written);
         Assert.Equal(written, memory.Length);
-        Assert.Equal(direct, b.IsDirect);
+        Assert.Equal(direct, b.IsDirect());
 
         if (written == 0)
         {

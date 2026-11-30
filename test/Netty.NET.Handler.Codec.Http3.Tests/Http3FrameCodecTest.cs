@@ -147,15 +147,15 @@ public class Http3FrameCodecTest : IDisposable
 
             if (executor == null)
             {
-                ch.Pipeline.AddLast(frameCodec);
+                ch.Pipeline().AddLast(frameCodec);
             }
             else
             {
-                ch.Pipeline.AddLast(executor, null, frameCodec);
+                ch.Pipeline().AddLast(executor, null, frameCodec);
             }
 
-            ch.Pipeline.AddLast(encStateValidator);
-            ch.Pipeline.AddLast(decStateValidator);
+            ch.Pipeline().AddLast(encStateValidator);
+            ch.Pipeline().AddLast(decStateValidator);
         }
     }
 
@@ -502,7 +502,7 @@ public class Http3FrameCodecTest : IDisposable
         });
         AssertException(Http3ErrorCode.H3_FRAME_UNEXPECTED, e);
         VerifyClose(Http3ErrorCode.H3_FRAME_UNEXPECTED, parent);
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
     }
 
     [Theory]
@@ -633,7 +633,7 @@ public class Http3FrameCodecTest : IDisposable
         });
         AssertException(Http3ErrorCode.H3_SETTINGS_ERROR, e);
         VerifyClose(Http3ErrorCode.H3_SETTINGS_ERROR, parent);
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
     }
 
     [Theory]
@@ -722,7 +722,7 @@ public class Http3FrameCodecTest : IDisposable
                 do
                 {
                     ByteBuf slice = buffer.ReadRetainedSlice(
-                            Random.Shared.Next(buffer.ReadableBytes + 1));
+                            Random.Shared.Next(buffer.ReadableBytes() + 1));
                     bool producedData = codecChannel.WriteInbound(slice);
 
                     if (!isDataFrame)
@@ -780,7 +780,7 @@ public class Http3FrameCodecTest : IDisposable
                     break;
                 }
 
-                composite.AddComponent(dataFrame.Content, true);
+                composite.AddComponent(dataFrame.Content(), true);
             }
 
             actualFrame = new DefaultHttp3DataFrame(composite);
@@ -1247,7 +1247,7 @@ public class Http3FrameCodecTest : IDisposable
         try
         {
             Assert.False(first.WriteInboundWithFin(BlockingHeadersFrame()));
-            Assert.True(first.IsActive);
+            Assert.True(first.IsActive());
             Assert.False(second.WriteInbound(BlockingHeadersFrame()));
         }
         finally
@@ -1290,12 +1290,12 @@ public class Http3FrameCodecTest : IDisposable
                 new Http3RequestStreamEncodeStateValidator();
             Http3RequestStreamDecodeStateValidator decStateValidator =
                 new Http3RequestStreamDecodeStateValidator();
-            ch.Pipeline.AddLast(new Http3FrameCodec(IHttp3FrameTypeValidator.NO_VALIDATION,
+            ch.Pipeline().AddLast(new Http3FrameCodec(IHttp3FrameTypeValidator.NO_VALIDATION,
                 test.decoder, MAX_HEADER_SIZE, int.MaxValue, test.encoder,
                 encStateValidator, decStateValidator, new NoNonStandardSettings()));
-            ch.Pipeline.AddLast(encStateValidator);
-            ch.Pipeline.AddLast(decStateValidator);
-            ch.Pipeline.AddLast(Http3RequestStreamValidationHandler.NewServerValidator(
+            ch.Pipeline().AddLast(encStateValidator);
+            ch.Pipeline().AddLast(decStateValidator);
+            ch.Pipeline().AddLast(Http3RequestStreamValidationHandler.NewServerValidator(
                 test.qpackAttributes, test.decoder, encStateValidator, decStateValidator));
         }
     }
@@ -1330,12 +1330,12 @@ public class Http3FrameCodecTest : IDisposable
 
         while ((msg = encoderStream.ReadOutbound()) != null)
         {
-            qpackEncoderHandler.ChannelRead(encoderStream.Pipeline.FirstContext, msg);
+            qpackEncoderHandler.ChannelRead(encoderStream.Pipeline().FirstContext(), msg);
         }
 
         while ((msg = decoderStream.ReadOutbound()) != null)
         {
-            qpackDecoderHandler.ChannelRead(decoderStream.Pipeline.FirstContext, msg);
+            qpackDecoderHandler.ChannelRead(decoderStream.Pipeline().FirstContext(), msg);
         }
     }
 
@@ -1364,9 +1364,15 @@ public class Http3FrameCodecTest : IDisposable
             return 0;
         }
 
-        public ByteBuf Content => null;
+        public ByteBuf Content()
+        {
+            return null;
+        }
 
-        public int RefCnt => 0;
+        public int RefCnt()
+        {
+            return 0;
+        }
 
         public IByteBufHolder Copy()
         {

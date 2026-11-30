@@ -26,8 +26,8 @@ public class PooledDerivedByteBufTest
 {
     private static ByteBuf Root(PooledByteBufAllocator a, bool direct, int length = 16)
     {
-        ByteBuf b = direct ? new PooledDirectByteBuf((PoolDirectArena)a.DirectArenas[0], length, 64)
-            : new PooledHeapByteBuf((PoolHeapArena)a.HeapArenas[0], length, 64);
+        ByteBuf b = direct ? new PooledDirectByteBuf((PoolDirectArena)a.DirectArenas()[0], length, 64)
+            : new PooledHeapByteBuf((PoolHeapArena)a.HeapArenas()[0], length, 64);
 
         for (int i = 0; i < length; i++)
         {
@@ -65,12 +65,12 @@ public class PooledDerivedByteBufTest
         try
         {
             first = firstSlice ? root.RetainedSlice(2, 12) : root.RetainedDuplicate();
-            Assert.Equal(2, root.RefCnt);
-            Assert.Equal(1, first.RefCnt);
+            Assert.Equal(2, root.RefCnt());
+            Assert.Equal(1, first.RefCnt());
             second = secondSlice ? first.RetainedSlice(1, 8) : first.RetainedDuplicate();
-            Assert.Equal(2, root.RefCnt);
-            Assert.Equal(2, first.RefCnt);
-            Assert.Equal(1, second.RefCnt);
+            Assert.Equal(2, root.RefCnt());
+            Assert.Equal(2, first.RefCnt());
+            Assert.Equal(1, second.RefCnt());
             Assert.Same(root, first.Unwrap());
             Assert.Same(root, second.Unwrap());
             int offset = (firstSlice ? 2 : 0) + (secondSlice ? 1 : 0);
@@ -82,40 +82,40 @@ public class PooledDerivedByteBufTest
             if (childFirst)
             {
                 Assert.True(second.Release());
-                Assert.Equal(1, first.RefCnt);
-                Assert.Equal(1, root.RefCnt);
+                Assert.Equal(1, first.RefCnt());
+                Assert.Equal(1, root.RefCnt());
                 Assert.Throws<IllegalReferenceCountException>(() => second.GetByte(0));
                 Assert.True(first.Release());
             }
             else
             {
                 Assert.False(first.Release());
-                Assert.Equal(1, first.RefCnt);
+                Assert.Equal(1, first.RefCnt());
                 Assert.Equal(99, second.GetByte(0));
                 Assert.True(second.Release());
             }
 
-            Assert.Equal(0, root.RefCnt);
-            Assert.Equal(0, first.RefCnt);
-            Assert.Equal(0, second.RefCnt);
+            Assert.Equal(0, root.RefCnt());
+            Assert.Equal(0, first.RefCnt());
+            Assert.Equal(0, second.RefCnt());
             Assert.Throws<IllegalReferenceCountException>(() => first.Unwrap());
             Assert.Throws<IllegalReferenceCountException>(() => first.Retain());
         }
         finally
         {
-            if (second?.RefCnt > 0)
+            if (second?.RefCnt() > 0)
             {
-                second.Release(second.RefCnt);
+                second.Release(second.RefCnt());
             }
 
-            if (first?.RefCnt > 0)
+            if (first?.RefCnt() > 0)
             {
-                first.Release(first.RefCnt);
+                first.Release(first.RefCnt());
             }
 
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
-                root.Release(root.RefCnt);
+                root.Release(root.RefCnt());
             }
 
             a.Dispose();
@@ -134,32 +134,32 @@ public class PooledDerivedByteBufTest
 
         try
         {
-            Assert.Equal(1, borrowed.RefCnt);
-            Assert.Equal(1, alias.RefCnt);
+            Assert.Equal(1, borrowed.RefCnt());
+            Assert.Equal(1, alias.RefCnt());
             Assert.Same(root, borrowed.Unwrap());
             Assert.Same(root, alias.Unwrap());
             // A duplicate of a borrowed pooled slice uses the root's coordinates/capacity.
-            Assert.Equal(16, alias.Capacity);
-            Assert.Equal(64, alias.MaxCapacity);
-            Assert.Equal((sliced ? 2 : 0) + 1, alias.ReaderIndex);
-            Assert.Equal((sliced ? 2 : 0) + 5, alias.WriterIndex);
+            Assert.Equal(16, alias.Capacity());
+            Assert.Equal(64, alias.MaxCapacity());
+            Assert.Equal((sliced ? 2 : 0) + 1, alias.ReaderIndex());
+            Assert.Equal((sliced ? 2 : 0) + 5, alias.WriterIndex());
             Assert.Equal(0, alias.GetByte(0));
             alias.Retain(3);
-            Assert.Equal(4, owner.RefCnt);
-            Assert.Equal(2, root.RefCnt);
+            Assert.Equal(4, owner.RefCnt());
+            Assert.Equal(2, root.RefCnt());
             Assert.False(borrowed.Release(3));
             Assert.True(alias.Release());
-            Assert.Equal(0, owner.RefCnt);
-            Assert.Equal(1, root.RefCnt);
+            Assert.Equal(0, owner.RefCnt());
+            Assert.Equal(1, root.RefCnt());
             Assert.Throws<IllegalReferenceCountException>(() => borrowed.GetByte(0));
             Assert.Throws<IllegalReferenceCountException>(() => alias.GetByte(0));
             Assert.Equal(0, root.GetByte(0)); // Root still has its independent caller reference.
         }
         finally
         {
-            if (owner.RefCnt > 0)
+            if (owner.RefCnt() > 0)
             {
-                owner.Release(owner.RefCnt);
+                owner.Release(owner.RefCnt());
             }
 
             root.Release();
@@ -176,34 +176,34 @@ public class PooledDerivedByteBufTest
 
         try
         {
-            Assert.Equal(2, root.RefCnt);
-            Assert.Equal(2, first.RefCnt);
-            Assert.Equal(1, child.RefCnt);
-            Assert.Equal(duplicate ? 16 : 2, child.Capacity);
-            Assert.Equal(duplicate ? 3 : 0, child.ReaderIndex);
-            Assert.Equal(duplicate ? 7 : 2, child.WriterIndex);
+            Assert.Equal(2, root.RefCnt());
+            Assert.Equal(2, first.RefCnt());
+            Assert.Equal(1, child.RefCnt());
+            Assert.Equal(duplicate ? 16 : 2, child.Capacity());
+            Assert.Equal(duplicate ? 3 : 0, child.ReaderIndex());
+            Assert.Equal(duplicate ? 7 : 2, child.WriterIndex());
             Assert.Equal(duplicate ? 0 : 4, child.GetByte(0));
             Assert.False(first.Release());
             Assert.False(root.Release());
             Assert.True(child.Release());
-            Assert.Equal(0, first.RefCnt);
-            Assert.Equal(0, root.RefCnt);
+            Assert.Equal(0, first.RefCnt());
+            Assert.Equal(0, root.RefCnt());
         }
         finally
         {
-            if (child.RefCnt > 0)
+            if (child.RefCnt() > 0)
             {
                 child.Release();
             }
 
-            if (first.RefCnt > 0)
+            if (first.RefCnt() > 0)
             {
-                first.Release(first.RefCnt);
+                first.Release(first.RefCnt());
             }
 
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
-                root.Release(root.RefCnt);
+                root.Release(root.RefCnt());
             }
         }
     }
@@ -218,33 +218,33 @@ public class PooledDerivedByteBufTest
         try
         {
             slice.Retain(2);
-            Assert.Equal(3, slice.RefCnt);
-            Assert.Equal(1, duplicate.RefCnt);
-            Assert.Equal(3, root.RefCnt);
+            Assert.Equal(3, slice.RefCnt());
+            Assert.Equal(1, duplicate.RefCnt());
+            Assert.Equal(3, root.RefCnt());
             root.Release();
-            Assert.Equal(2, root.RefCnt);
+            Assert.Equal(2, root.RefCnt());
             ByteBuf first = reverse ? slice : duplicate, last = reverse ? duplicate : slice;
-            Assert.True(first.Release(first.RefCnt));
-            Assert.Equal(1, root.RefCnt);
+            Assert.True(first.Release(first.RefCnt()));
+            Assert.Equal(1, root.RefCnt());
             Assert.Equal(reverse ? 0 : 2, last.GetByte(0));
-            Assert.True(last.Release(last.RefCnt));
-            Assert.Equal(0, root.RefCnt);
+            Assert.True(last.Release(last.RefCnt()));
+            Assert.Equal(0, root.RefCnt());
         }
         finally
         {
-            if (slice.RefCnt > 0)
+            if (slice.RefCnt() > 0)
             {
-                slice.Release(slice.RefCnt);
+                slice.Release(slice.RefCnt());
             }
 
-            if (duplicate.RefCnt > 0)
+            if (duplicate.RefCnt() > 0)
             {
-                duplicate.Release(duplicate.RefCnt);
+                duplicate.Release(duplicate.RefCnt());
             }
 
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
-                root.Release(root.RefCnt);
+                root.Release(root.RefCnt());
             }
         }
     }
@@ -260,28 +260,28 @@ public class PooledDerivedByteBufTest
         try
         {
             ByteBuf slicedDuplicate = slice.Duplicate(), rootDuplicate = duplicate.Duplicate();
-            Assert.Equal(8, slicedDuplicate.Capacity);
-            Assert.Equal(8, slicedDuplicate.MaxCapacity);
+            Assert.Equal(8, slicedDuplicate.Capacity());
+            Assert.Equal(8, slicedDuplicate.MaxCapacity());
             slicedDuplicate.ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(0, slicedDuplicate.ReaderIndex);
-            Assert.Equal(0, slicedDuplicate.WriterIndex);
+            Assert.Equal(0, slicedDuplicate.ReaderIndex());
+            Assert.Equal(0, slicedDuplicate.WriterIndex());
             rootDuplicate.SetIndex(0, 0).ResetWriterIndex().ResetReaderIndex();
-            Assert.Equal(3, rootDuplicate.ReaderIndex);
-            Assert.Equal(13, rootDuplicate.WriterIndex);
+            Assert.Equal(3, rootDuplicate.ReaderIndex());
+            Assert.Equal(13, rootDuplicate.WriterIndex());
             duplicate.SetIndex(4, 12);
             duplicate.ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(3, duplicate.ReaderIndex);
-            Assert.Equal(13, duplicate.WriterIndex);
-            duplicate.Capacity = 32;
-            Assert.Equal(32, root.Capacity);
-            Assert.Equal(32, rootDuplicate.Capacity);
-            Assert.Equal(8, slice.Capacity);
-            Assert.Throws<NotSupportedException>(() => slice.Capacity = 8);
+            Assert.Equal(3, duplicate.ReaderIndex());
+            Assert.Equal(13, duplicate.WriterIndex());
+            duplicate.Capacity(32);
+            Assert.Equal(32, root.Capacity());
+            Assert.Equal(32, rootDuplicate.Capacity());
+            Assert.Equal(8, slice.Capacity());
+            Assert.Throws<NotSupportedException>(() => slice.Capacity(8));
             ByteBuf copy = slice.Copy(1, 3);
 
             try
             {
-                Assert.Equal(64, copy.MaxCapacity);
+                Assert.Equal(64, copy.MaxCapacity());
                 Assert.Equal(new byte[] { 3, 4, 5 }, ByteBufUtil.GetBytes(copy));
             }
             finally
@@ -310,20 +310,20 @@ public class PooledDerivedByteBufTest
             Assert.Throws<ArgumentOutOfRangeException>(() => owner.RetainedSlice(7, 2));
             ByteBuf borrowed = owner.Slice(1, 4);
             Assert.Throws<ArgumentOutOfRangeException>(() => borrowed.RetainedSlice(int.MaxValue, 1));
-            Assert.Equal(2, root.RefCnt);
-            Assert.Equal(1, owner.RefCnt);
+            Assert.Equal(2, root.RefCnt());
+            Assert.Equal(1, owner.RefCnt());
             owner.Retain(int.MaxValue - 1);
-            Assert.Equal(int.MaxValue, owner.RefCnt);
-            Assert.Equal(2, root.RefCnt);
+            Assert.Equal(int.MaxValue, owner.RefCnt());
+            Assert.Equal(2, root.RefCnt());
             Assert.Throws<IllegalReferenceCountException>(() => owner.Retain());
             Assert.True(owner.Release(int.MaxValue));
-            Assert.Equal(1, root.RefCnt);
+            Assert.Equal(1, root.RefCnt());
         }
         finally
         {
-            if (owner.RefCnt > 0)
+            if (owner.RefCnt() > 0)
             {
-                owner.Release(owner.RefCnt);
+                owner.Release(owner.RefCnt());
             }
 
             root.Release();
@@ -340,7 +340,7 @@ public class PooledDerivedByteBufTest
 
         try
         {
-            Assert.Equal(8, child.Capacity);
+            Assert.Equal(8, child.Capacity());
             Assert.Equal(2, child.GetByte(0));
             Assert.Equal(9, child.GetByte(7));
         }
@@ -366,8 +366,8 @@ public class PooledDerivedByteBufTest
             Assert.False(root.Release());
             a.Dispose();
             Assert.True(child.Release());
-            Assert.Equal(0, root.RefCnt);
-            Assert.Equal(0, a.PinnedDirectMemory);
+            Assert.Equal(0, root.RefCnt());
+            Assert.Equal(0, a.PinnedDirectMemory());
             Assert.Equal(0, native.ReservedBytes);
             Assert.Equal(3, captured[0]);
         }
@@ -375,14 +375,14 @@ public class PooledDerivedByteBufTest
         {
             pin.Dispose();
 
-            if (child.RefCnt > 0)
+            if (child.RefCnt() > 0)
             {
                 child.Release();
             }
 
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
-                root.Release(root.RefCnt);
+                root.Release(root.RefCnt());
             }
         }
 
@@ -404,8 +404,8 @@ public class PooledDerivedByteBufTest
             }
         });
         Assert.Equal(1, final);
-        Assert.Equal(0, child.RefCnt);
-        Assert.Equal(1, root.RefCnt);
+        Assert.Equal(0, child.RefCnt());
+        Assert.Equal(1, root.RefCnt());
         Assert.True(root.Release());
     }
 
@@ -435,23 +435,23 @@ public class PooledDerivedByteBufTest
             Assert.Same(root, spy.Closed);
             Assert.False(firstTracker.Close(firstReferent));
             Assert.False(childTracker.Close(childReferent));
-            Assert.Equal(0, root.RefCnt);
+            Assert.Equal(0, root.RefCnt());
         }
         finally
         {
-            if (child.RefCnt > 0)
+            if (child.RefCnt() > 0)
             {
                 child.Release();
             }
 
-            if (first.RefCnt > 0)
+            if (first.RefCnt() > 0)
             {
-                first.Release(first.RefCnt);
+                first.Release(first.RefCnt());
             }
 
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
-                wrapper.Release(root.RefCnt);
+                wrapper.Release(root.RefCnt());
             }
         }
     }
@@ -468,9 +468,9 @@ public class PooledDerivedByteBufTest
         try
         {
             Assert.Same(failure, Assert.Throws<Exception>(() => wrapper.RetainedDuplicate()));
-            Assert.Equal(1, root.RefCnt);
+            Assert.Equal(1, root.RefCnt());
             Assert.Equal(0, spy.Closes);
-            Assert.Equal(0, wrapper.Derived.RefCnt);
+            Assert.Equal(0, wrapper.Derived.RefCnt());
             Assert.False(wrapper.Tracker.Close(wrapper.Derived));
         }
         finally
@@ -510,7 +510,7 @@ public class PooledDerivedByteBufTest
             temporary.Release();
             ByteBuf third = doSlice1 ? second.Slice(1, 2) : second.Duplicate();
             Assert.Equal(doSlice1 ? new byte[] { 3, 4 } : new byte[] { 2, 3, 4, 5 }, ByteBufUtil.GetBytes(third));
-            ByteBuf fourth = doSlice2 ? third.Slice(third.ReaderIndex + 1, 1) : third.Duplicate();
+            ByteBuf fourth = doSlice2 ? third.Slice(third.ReaderIndex() + 1, 1) : third.Duplicate();
 
             if (doSlice2)
             {
@@ -525,32 +525,32 @@ public class PooledDerivedByteBufTest
             // CLR expectations are managed byte arrays, so there are no expected ByteBuf references to release.
             // Slice 4, 3, and 2 should effectively "share" a reference count.
             fourth.Release();
-            Assert.Equal(third.RefCnt, second.RefCnt);
-            Assert.Equal(third.RefCnt, fourth.RefCnt);
+            Assert.Equal(third.RefCnt(), second.RefCnt());
+            Assert.Equal(third.RefCnt(), fourth.RefCnt());
             // Slice 1 should also release the original underlying buffer without throwing exceptions
             Assert.True(first.Release());
             // Reference counting may be shared, or may be independently tracked, but at this point all buffers should
             // be deallocated and have a reference count of 0.
-            Assert.Equal(0, root.RefCnt);
-            Assert.Equal(0, first.RefCnt);
-            Assert.Equal(0, second.RefCnt);
-            Assert.Equal(0, third.RefCnt);
+            Assert.Equal(0, root.RefCnt());
+            Assert.Equal(0, first.RefCnt());
+            Assert.Equal(0, second.RefCnt());
+            Assert.Equal(0, third.RefCnt());
         }
         finally
         {
-            if (second?.RefCnt > 0)
+            if (second?.RefCnt() > 0)
             {
-                second.Release(second.RefCnt);
+                second.Release(second.RefCnt());
             }
 
-            if (first.RefCnt > 0)
+            if (first.RefCnt() > 0)
             {
-                first.Release(first.RefCnt);
+                first.Release(first.RefCnt());
             }
 
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
-                root.Release(root.RefCnt);
+                root.Release(root.RefCnt());
             }
         }
     }
@@ -565,25 +565,25 @@ public class PooledDerivedByteBufTest
         try
         {
             Assert.NotSame(Unpooled.EmptyBuffer, empty);
-            Assert.Equal(0, empty.Capacity);
-            Assert.Equal(0, empty.MaxCapacity);
-            Assert.Equal(2, root.RefCnt);
-            Assert.Equal(1, empty.RefCnt);
+            Assert.Equal(0, empty.Capacity());
+            Assert.Equal(0, empty.MaxCapacity());
+            Assert.Equal(2, root.RefCnt());
+            Assert.Equal(1, empty.RefCnt());
             Assert.True(empty.IsReadable(0));
             Assert.False(root.Release());
             Assert.True(empty.Release());
-            Assert.Equal(0, root.RefCnt);
+            Assert.Equal(0, root.RefCnt());
         }
         finally
         {
-            if (empty.RefCnt > 0)
+            if (empty.RefCnt() > 0)
             {
                 empty.Release();
             }
 
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
-                root.Release(root.RefCnt);
+                root.Release(root.RefCnt());
             }
         }
     }
@@ -602,7 +602,7 @@ public class PooledDerivedByteBufTest
         public bool Close(ByteBuf b)
         {
             Assert.Same(expected, b);
-            Assert.Equal(0, b.RefCnt);
+            Assert.Equal(0, b.RefCnt());
             Closed = b;
             return ++Closes == 1;
         }

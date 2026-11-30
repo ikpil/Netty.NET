@@ -337,7 +337,7 @@ public class CorsHandlerTest
         IHttpResponse response = channel.ReadOutbound<IHttpResponse>();
         Assert.True(HttpUtil.IsKeepAlive(response));
 
-        Assert.True(channel.IsOpen);
+        Assert.True(channel.IsOpen());
         Assert.Equal(FORBIDDEN, response.Status());
         Assert.True(ReferenceCountUtil.Release(response));
         Assert.False(channel.Finish());
@@ -355,7 +355,7 @@ public class CorsHandlerTest
         IHttpResponse response = channel.ReadOutbound<IHttpResponse>();
         Assert.True(HttpUtil.IsKeepAlive(response));
 
-        Assert.True(channel.IsOpen);
+        Assert.True(channel.IsOpen());
         Assert.Equal(FORBIDDEN, response.Status());
         Assert.True(ReferenceCountUtil.Release(response));
         Assert.False(channel.Finish());
@@ -374,7 +374,7 @@ public class CorsHandlerTest
         IHttpResponse response = channel.ReadOutbound<IHttpResponse>();
         Assert.False(HttpUtil.IsKeepAlive(response));
 
-        Assert.False(channel.IsOpen);
+        Assert.False(channel.IsOpen());
         Assert.Equal(FORBIDDEN, response.Status());
         Assert.True(ReferenceCountUtil.Release(response));
         Assert.False(channel.Finish());
@@ -389,7 +389,7 @@ public class CorsHandlerTest
         EmbeddedChannel channel = new EmbeddedChannel(new CorsHandler(config));
         IFullHttpRequest request = OptionsRequest("http://localhost:8888", "content-type, xheader1", null);
         Assert.False(channel.WriteInbound(request));
-        Assert.Equal(0, request.RefCnt);
+        Assert.Equal(0, request.RefCnt());
         Assert.True(ReferenceCountUtil.Release(channel.ReadOutbound<object>()));
         Assert.False(channel.Finish());
     }
@@ -405,7 +405,7 @@ public class CorsHandlerTest
         IHttpResponse response = channel.ReadOutbound<IHttpResponse>();
         Assert.True(HttpUtil.IsKeepAlive(response));
 
-        Assert.True(channel.IsOpen);
+        Assert.True(channel.IsOpen());
         Assert.Equal(OK, response.Status());
         Assert.True(ReferenceCountUtil.Release(response));
         Assert.False(channel.Finish());
@@ -422,7 +422,7 @@ public class CorsHandlerTest
         IHttpResponse response = channel.ReadOutbound<IHttpResponse>();
         Assert.True(HttpUtil.IsKeepAlive(response));
 
-        Assert.True(channel.IsOpen);
+        Assert.True(channel.IsOpen());
         Assert.Equal(OK, response.Status());
         Assert.True(ReferenceCountUtil.Release(response));
         Assert.False(channel.Finish());
@@ -439,7 +439,7 @@ public class CorsHandlerTest
         IHttpResponse response = channel.ReadOutbound<IHttpResponse>();
         Assert.False(HttpUtil.IsKeepAlive(response));
 
-        Assert.False(channel.IsOpen);
+        Assert.False(channel.IsOpen());
         Assert.Equal(OK, response.Status());
         Assert.True(ReferenceCountUtil.Release(response));
         Assert.False(channel.Finish());
@@ -453,7 +453,7 @@ public class CorsHandlerTest
         IFullHttpRequest request = CreateHttpRequest(GET);
         request.Headers().Set(ORIGIN, "http://localhost:8888");
         Assert.False(channel.WriteInbound(request));
-        Assert.Equal(0, request.RefCnt);
+        Assert.Equal(0, request.RefCnt());
         Assert.True(ReferenceCountUtil.Release(channel.ReadOutbound<object>()));
         Assert.False(channel.Finish());
     }

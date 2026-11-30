@@ -113,13 +113,13 @@ public class DerivedByteBufTextDispatchTest
         {
             for (int i = _owners.Count - 1; i >= 0; --i)
             {
-                if (_owners[i].RefCnt > 0)
+                if (_owners[i].RefCnt() > 0)
                 {
                     _owners[i].Release();
                 }
             }
 
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Root.Release();
             }
@@ -163,8 +163,8 @@ public class DerivedByteBufTextDispatchTest
             c.View.SetIndex(9, 9).MarkReaderIndex().MarkWriterIndex();
         }
 
-        int reader = c.View.ReaderIndex, writer = c.View.WriterIndex, claims = c.Root.RefCnt;
-        int index = operation is 0 or 3 ? empty ? c.View.Capacity : 2 : reader;
+        int reader = c.View.ReaderIndex(), writer = c.View.WriterIndex(), claims = c.Root.RefCnt();
+        int index = operation is 0 or 3 ? empty ? c.View.Capacity() : 2 : reader;
         int length = empty ? 0 : operation == 1 ? writer - reader : 5;
 
         // Operations 0 and 2 are getCharSequence/readCharSequence, which a non-retained slice delegates to its parent;
@@ -205,11 +205,11 @@ public class DerivedByteBufTextDispatchTest
             Assert.Empty(c.Observation.Calls);
         }
 
-        Assert.Equal(reader + (operation is 2 or 4 && !(forward && fail) ? length : 0), c.View.ReaderIndex);
-        Assert.Equal(writer, c.View.WriterIndex);
-        Assert.Equal((3, 40, claims), (c.Root.ReaderIndex, c.Root.WriterIndex, c.Root.RefCnt));
+        Assert.Equal(reader + (operation is 2 or 4 && !(forward && fail) ? length : 0), c.View.ReaderIndex());
+        Assert.Equal(writer, c.View.WriterIndex());
+        Assert.Equal((3, 40, claims), (c.Root.ReaderIndex(), c.Root.WriterIndex(), c.Root.RefCnt()));
         c.View.ResetWriterIndex().ResetReaderIndex();
-        Assert.Equal((reader, writer), (c.View.ReaderIndex, c.View.WriterIndex));
+        Assert.Equal((reader, writer), (c.View.ReaderIndex(), c.View.WriterIndex()));
     }
 
     public static IEnumerable<object[]> BoundsCases()
@@ -231,11 +231,11 @@ public class DerivedByteBufTextDispatchTest
     public void TextRangeGuardsPrecedeCustomParentDispatch(bool direct, int form, int range)
     {
         using var c = new Context(direct, form);
-        int index = range == 0 ? -1 : range == 1 ? c.View.Capacity : range == 2 ? 0 : int.MaxValue;
+        int index = range == 0 ? -1 : range == 1 ? c.View.Capacity() : range == 2 ? 0 : int.MaxValue;
         int length = range == 2 ? -1 : 1;
         Assert.Throws<ArgumentOutOfRangeException>(() => c.View.GetCharSequence(index, length, Encoding.UTF8));
         Assert.Empty(c.Observation.Calls);
-        Assert.Equal((1, 9), (c.View.ReaderIndex, c.View.WriterIndex));
+        Assert.Equal((1, 9), (c.View.ReaderIndex(), c.View.WriterIndex()));
     }
 
     [Theory]
@@ -245,7 +245,7 @@ public class DerivedByteBufTextDispatchTest
         using var c = new Context(direct, form);
         Assert.Throws<ArgumentNullException>(() => c.View.GetCharSequence(2, 5, null));
         Assert.Empty(c.Observation.Calls);
-        Assert.Equal((1, 9), (c.View.ReaderIndex, c.View.WriterIndex));
+        Assert.Equal((1, 9), (c.View.ReaderIndex(), c.View.WriterIndex()));
     }
 
     public static IEnumerable<object[]> Forms()
@@ -273,14 +273,14 @@ public class DerivedByteBufTextDispatchTest
         try
         {
             Assert.True(owner.Release());
-            Assert.Equal(1, root.RefCnt);
-            Assert.Equal(0, view.RefCnt);
+            Assert.Equal(1, root.RefCnt());
+            Assert.Equal(0, view.RefCnt());
             Assert.Throws<IllegalReferenceCountException>(() => view.GetCharSequence(0, 5, Encoding.UTF8));
             Assert.Empty(observation.Calls);
         }
         finally
         {
-            if (owner.RefCnt > 0)
+            if (owner.RefCnt() > 0)
             {
                 owner.Release();
             }

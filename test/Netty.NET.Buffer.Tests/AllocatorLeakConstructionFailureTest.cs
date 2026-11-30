@@ -156,24 +156,24 @@ public class AllocatorLeakConstructionFailureTest
 
                 Assert.Same(factory.Failure, Assert.Throws<InvalidOperationException>(() => Request()));
                 Assert.NotNull(factory.Tracked);
-                Assert.Equal(0, factory.Tracked.RefCnt);
+                Assert.Equal(0, factory.Tracked.RefCnt());
                 Assert.Equal(mode == 0 ? 0 : 1, factory.Closes);
 
                 if (allocator is PooledByteBufAllocator pooled)
                 {
-                    Assert.True(pooled.PinnedHeapMemory <= 0);
-                    Assert.True(pooled.PinnedDirectMemory <= 0);
+                    Assert.True(pooled.PinnedHeapMemory() <= 0);
+                    Assert.True(pooled.PinnedDirectMemory() <= 0);
                 }
 
                 if (allocator is UnpooledByteBufAllocator unpooled)
                 {
-                    Assert.Equal(0, unpooled.Metric.UsedHeapMemory);
-                    Assert.Equal(0, unpooled.Metric.UsedDirectMemory);
+                    Assert.Equal(0, unpooled.Metric().UsedHeapMemory());
+                    Assert.Equal(0, unpooled.Metric().UsedDirectMemory());
                 }
             }
             finally
             {
-                if (factory.Tracked?.RefCnt > 0)
+                if (factory.Tracked?.RefCnt() > 0)
                 {
                     factory.Tracked.Release();
                 }

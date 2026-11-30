@@ -89,9 +89,9 @@ public class Http2ConnectionHandlerTest : IDisposable
         promise = new TaskCompletionSource();
         voidPromise = new TaskCompletionSource();
 
-        channel.Setup(c => c.Metadata).Returns(new ChannelMetadata(false));
+        channel.Setup(c => c.Metadata()).Returns(new ChannelMetadata(false));
         DefaultChannelConfig config = new DefaultChannelConfig(channel.Object);
-        channel.Setup(c => c.Config).Returns(config);
+        channel.Setup(c => c.Config()).Returns(config);
 
         Exception fakeException = Http2TestUtil.FAKE_EXCEPTION;
         future = Task.FromException(fakeException);
@@ -108,8 +108,8 @@ public class Http2ConnectionHandlerTest : IDisposable
                 buf.Release();
                 return future;
             });
-        channel.Setup(c => c.IsActive).Returns(true);
-        channel.Setup(c => c.Pipeline).Returns(pipeline.Object);
+        channel.Setup(c => c.IsActive()).Returns(true);
+        channel.Setup(c => c.Pipeline()).Returns(pipeline.Object);
         connection.Setup(c => c.Remote()).Returns(remote.Object);
         remote.Setup(r => r.FlowController()).Returns(remoteFlowController.Object);
         connection.Setup(c => c.Local()).Returns(local.Object);
@@ -132,9 +132,9 @@ public class Http2ConnectionHandlerTest : IDisposable
         encoder.Setup(e => e.WriteSettingsAsync(ctx.Object, It.IsAny<Http2Settings>(),
                 It.IsAny<TaskCompletionSource>())).Returns(() => future);
         ctx.Setup(c => c.Alloc()).Returns(UnpooledByteBufAllocator.Default);
-        ctx.Setup(c => c.Channel).Returns(channel.Object);
+        ctx.Setup(c => c.Channel()).Returns(channel.Object);
         ctx.Setup(c => c.WriteAsync(It.IsAny<object>(), It.IsAny<CancellationToken>())).Returns(() => future);
-        ctx.Setup(c => c.Executor).Returns(executor);
+        ctx.Setup(c => c.Executor()).Returns(executor);
         ctx.Setup(c => c.FireChannelRead(It.IsAny<object>())).Callback((object msg) => ReferenceCountUtil.Release(msg));
     }
 
@@ -181,9 +181,9 @@ public class Http2ConnectionHandlerTest : IDisposable
     public void ClientShouldveSentPrefaceAndSettingsFrameWhenUserEventIsTriggered(bool flushPreface)
     {
         connection.Setup(c => c.IsServer()).Returns(false);
-        channel.Setup(c => c.IsActive).Returns(false);
+        channel.Setup(c => c.IsActive()).Returns(false);
         handler = NewHandler(flushPreface);
-        channel.Setup(c => c.IsActive).Returns(true);
+        channel.Setup(c => c.IsActive()).Returns(true);
 
         Http2ConnectionPrefaceAndSettingsFrameWrittenEvent evt =
                 Http2ConnectionPrefaceAndSettingsFrameWrittenEvent.INSTANCE;
@@ -216,10 +216,10 @@ public class Http2ConnectionHandlerTest : IDisposable
     public void ClientShouldSendClientPrefaceStringWhenActive()
     {
         connection.Setup(c => c.IsServer()).Returns(false);
-        channel.Setup(c => c.IsActive).Returns(false);
+        channel.Setup(c => c.IsActive()).Returns(false);
         handler = NewHandler();
         ctx.Verify(c => c.Flush(), Times.Never());
-        channel.Setup(c => c.IsActive).Returns(true);
+        channel.Setup(c => c.IsActive()).Returns(true);
         handler.ChannelActive(ctx.Object);
         ctx.Verify(c => c.WriteAsync(It.Is<object>(m => IsConnectionPreface(m)), It.IsAny<CancellationToken>()));
         ctx.Verify(c => c.Flush());
@@ -229,10 +229,10 @@ public class Http2ConnectionHandlerTest : IDisposable
     public void ServerShouldNotSendClientPrefaceStringWhenActive()
     {
         connection.Setup(c => c.IsServer()).Returns(true);
-        channel.Setup(c => c.IsActive).Returns(false);
+        channel.Setup(c => c.IsActive()).Returns(false);
         handler = NewHandler();
         ctx.Verify(c => c.Flush(), Times.Never());
-        channel.Setup(c => c.IsActive).Returns(true);
+        channel.Setup(c => c.IsActive()).Returns(true);
         handler.ChannelActive(ctx.Object);
         ctx.Verify(c => c.WriteAsync(It.Is<object>(m => IsConnectionPreface(m)), It.IsAny<CancellationToken>()),
                 Times.Never());
@@ -243,7 +243,7 @@ public class Http2ConnectionHandlerTest : IDisposable
     public void ClientShouldSendClientPrefaceStringWhenAddedAfterActive()
     {
         connection.Setup(c => c.IsServer()).Returns(false);
-        channel.Setup(c => c.IsActive).Returns(true);
+        channel.Setup(c => c.IsActive()).Returns(true);
         handler = NewHandler();
         ctx.Verify(c => c.WriteAsync(It.Is<object>(m => IsConnectionPreface(m)), It.IsAny<CancellationToken>()));
         ctx.Verify(c => c.Flush());
@@ -253,7 +253,7 @@ public class Http2ConnectionHandlerTest : IDisposable
     public void ServerShouldNotSendClientPrefaceStringWhenAddedAfterActive()
     {
         connection.Setup(c => c.IsServer()).Returns(true);
-        channel.Setup(c => c.IsActive).Returns(true);
+        channel.Setup(c => c.IsActive()).Returns(true);
         handler = NewHandler();
         ctx.Verify(c => c.WriteAsync(It.Is<object>(m => IsConnectionPreface(m)), It.IsAny<CancellationToken>()),
                 Times.Never());
@@ -263,8 +263,8 @@ public class Http2ConnectionHandlerTest : IDisposable
     [Fact]
     public void ChannelWritabilityChangedShouldNotReenterFlush()
     {
-        channel.Setup(c => c.IsActive).Returns(false);
-        channel.Setup(c => c.IsWritable).Returns(true);
+        channel.Setup(c => c.IsActive()).Returns(false);
+        channel.Setup(c => c.IsWritable()).Returns(true);
         handler = NewHandler();
         ctx.Setup(c => c.Flush()).Callback(() => handler.ChannelWritabilityChanged(ctx.Object));
 
@@ -284,7 +284,7 @@ public class Http2ConnectionHandlerTest : IDisposable
     [Fact]
     public void CloseShouldNotAllowChannelWritabilityChangedToReenterFlush()
     {
-        channel.Setup(c => c.IsWritable).Returns(true);
+        channel.Setup(c => c.IsWritable()).Returns(true);
         handler = new Http2ConnectionHandlerBuilder().Codec(decoder.Object, encoder.Object)
                 .DecoupleCloseAndGoAway(true).Build();
         handler.HandlerAdded(ctx.Object);
@@ -319,7 +319,7 @@ public class Http2ConnectionHandlerTest : IDisposable
         // outbound buffer during flush() flips it back to writable synchronously (ChannelOutboundBuffer.remove
         // fires the event inline), re-entering flush().
         EmbeddedChannel channel = new EmbeddedChannel();
-        channel.Config.SetWriteBufferWaterMark(new WriteBufferWaterMark(512, 1024));
+        channel.Config().SetWriteBufferWaterMark(new WriteBufferWaterMark(512, 1024));
 
         Http2ConnectionHandler handler = new Http2ConnectionHandlerBuilder()
                 .Server(false)
@@ -329,12 +329,12 @@ public class Http2ConnectionHandlerTest : IDisposable
                 .Build();
 
         _ = channel.ConnectAsync(new IPEndPoint(IPAddress.Any, 0), null, TestContext.Current.CancellationToken);
-        channel.Pipeline.AddLast(handler);
-        channel.Pipeline.FireChannelActive();
+        channel.Pipeline().AddLast(handler);
+        channel.Pipeline().FireChannelActive();
         // Discard the connection preface + SETTINGS the handler wrote on activation.
         channel.ReleaseOutbound();
 
-        IChannelHandlerContext ctx = channel.Pipeline.Context(handler);
+        IChannelHandlerContext ctx = channel.Pipeline().Context(handler);
         _ = handler.Encoder().WriteHeadersAsync(ctx, 3, new DefaultHttp2Headers(), 0, false, new TaskCompletionSource());
 
         // Larger than the write high-watermark but within the default 65535-byte flow-control window, so only
@@ -357,7 +357,7 @@ public class Http2ConnectionHandlerTest : IDisposable
         handler.ChannelRead(ctx.Object, CopiedBuffer("BAD_PREFACE", Encoding.UTF8));
         frameWriter.Verify(w => w.WriteGoAwayAsync(ctx.Object, int.MaxValue, PROTOCOL_ERROR.Code(),
                 It.IsAny<ByteBuf>(), It.IsAny<TaskCompletionSource>()));
-        Assert.Equal(0, LastCaptured().RefCnt);
+        Assert.Equal(0, LastCaptured().RefCnt());
     }
 
     [Fact]
@@ -372,7 +372,7 @@ public class Http2ConnectionHandlerTest : IDisposable
         handler.ChannelRead(ctx.Object, Unpooled.WrappedBuffer(ConnectionPrefaceBuf(), buf));
         frameWriter.Verify(w => w.WriteGoAwayAsync(ctx.Object, int.MaxValue, PROTOCOL_ERROR.Code(),
                 It.IsAny<ByteBuf>(), It.IsAny<TaskCompletionSource>()));
-        Assert.Equal(0, LastCaptured().RefCnt);
+        Assert.Equal(0, LastCaptured().RefCnt());
     }
 
     [Fact]
@@ -384,7 +384,7 @@ public class Http2ConnectionHandlerTest : IDisposable
         handler.ChannelRead(ctx.Object, CopiedBuffer("GET /path HTTP/1.1", Encoding.ASCII));
         frameWriter.Verify(w => w.WriteGoAwayAsync(ctx.Object, int.MaxValue, PROTOCOL_ERROR.Code(),
                 It.IsAny<ByteBuf>(), It.IsAny<TaskCompletionSource>()));
-        Assert.Equal(0, LastCaptured().RefCnt);
+        Assert.Equal(0, LastCaptured().RefCnt());
         Assert.True(goAwayDebugCap.Contains("/path"));
     }
 
@@ -400,7 +400,7 @@ public class Http2ConnectionHandlerTest : IDisposable
         handler.ChannelRead(ctx.Object, buf);
         frameWriter.Verify(w => w.WriteGoAwayAsync(ctx.Object, int.MaxValue, PROTOCOL_ERROR.Code(),
                 It.IsAny<ByteBuf>(), It.IsAny<TaskCompletionSource>()), Times.AtLeastOnce());
-        Assert.Equal(0, LastCaptured().RefCnt);
+        Assert.Equal(0, LastCaptured().RefCnt());
     }
 
     [Fact]
@@ -459,7 +459,7 @@ public class Http2ConnectionHandlerTest : IDisposable
         frameWriter.Verify(w => w.WriteGoAwayAsync(ctx.Object, int.MaxValue, PROTOCOL_ERROR.Code(),
                 It.IsAny<ByteBuf>(), It.IsAny<TaskCompletionSource>()));
         ByteBuf debugData = LastCaptured();
-        if (debugData.RefCnt > 0)
+        if (debugData.RefCnt() > 0)
         {
             debugData.Release();
         }
@@ -684,7 +684,7 @@ public class Http2ConnectionHandlerTest : IDisposable
     {
         handler = NewHandler();
         handler.ChannelActive(ctx.Object);
-        channel.Setup(c => c.IsActive).Returns(false);
+        channel.Setup(c => c.IsActive()).Returns(false);
         handler.ChannelInactive(ctx.Object);
         encoder.Verify(e => e.Close());
         decoder.Verify(d => d.Close());
@@ -708,7 +708,7 @@ public class Http2ConnectionHandlerTest : IDisposable
         stream.Setup(s => s.Id()).Returns(STREAM_ID);
         frameWriter.Setup(w => w.WriteRstStreamAsync(ctx.Object, STREAM_ID,
                 It.IsAny<long>(), It.IsAny<TaskCompletionSource>())).Returns(() => future);
-        stream.Setup(s => s.StreamState).Returns(IHttp2Stream.State.CLOSED);
+        stream.Setup(s => s.StreamState()).Returns(IHttp2Stream.State.CLOSED);
         stream.Setup(s => s.IsHeadersSent()).Returns(true);
         // The stream is "closed" but is still known about by the connection (connection().stream(..)
         // will return the stream). We should still write a RST_STREAM frame in this scenario.
@@ -721,7 +721,7 @@ public class Http2ConnectionHandlerTest : IDisposable
     public void WriteRstOnIdleStreamShouldNotWriteButStillSucceed()
     {
         handler = NewHandler();
-        stream.Setup(s => s.StreamState).Returns(IHttp2Stream.State.IDLE);
+        stream.Setup(s => s.StreamState()).Returns(IHttp2Stream.State.IDLE);
         _ = handler.ResetStreamAsync(ctx.Object, STREAM_ID, STREAM_CLOSED.Code(), promise);
         frameWriter.Verify(w => w.WriteRstStreamAsync(ctx.Object, STREAM_ID, It.IsAny<long>(),
                 It.IsAny<TaskCompletionSource>()), Times.Never());
@@ -763,7 +763,7 @@ public class Http2ConnectionHandlerTest : IDisposable
         frameWriter.Verify(w => w.WriteGoAwayAsync(ctx.Object, STREAM_ID, errorCode, data,
                 promise));
         ctx.Verify(c => c.CloseAsync(It.IsAny<CancellationToken>()));
-        Assert.Equal(0, data.RefCnt);
+        Assert.Equal(0, data.RefCnt());
     }
 
     [Fact]
@@ -781,7 +781,7 @@ public class Http2ConnectionHandlerTest : IDisposable
         _ = handler.GoAwayAsync(ctx.Object, STREAM_ID, errorCode, data, promise);
         frameWriter.Verify(w => w.WriteGoAwayAsync(ctx.Object, STREAM_ID, errorCode, data, promise));
         connection.Verify(c => c.GoAwaySent(STREAM_ID, errorCode, data));
-        Assert.Equal(0, data.RefCnt);
+        Assert.Equal(0, data.RefCnt());
     }
 
     [Fact]
@@ -804,7 +804,7 @@ public class Http2ConnectionHandlerTest : IDisposable
         _ = handler.GoAwayAsync(ctx.Object, STREAM_ID + 2, errorCode, data, promise);
         Assert.True(promise.Task.IsCompleted);
         Assert.False(promise.Task.IsCompletedSuccessfully);
-        Assert.Equal(0, data.RefCnt);
+        Assert.Equal(0, data.RefCnt());
         frameWriter.VerifyNoOtherCalls();
     }
 
@@ -852,7 +852,7 @@ public class Http2ConnectionHandlerTest : IDisposable
     [Fact]
     public void ChannelReadCompleteCallsReadWhenAutoReadFalse()
     {
-        channel.Object.Config.SetAutoRead(false);
+        channel.Object.Config().SetAutoRead(false);
         handler = NewHandler();
         handler.ChannelReadComplete(ctx.Object);
         ctx.Verify(c => c.Read(), Times.Exactly(1));
@@ -863,7 +863,7 @@ public class Http2ConnectionHandlerTest : IDisposable
     {
         connection.Setup(c => c.IsServer()).Returns(true);
         handler = NewHandler();
-        channel.Setup(c => c.IsActive).Returns(false);
+        channel.Setup(c => c.IsActive()).Returns(false);
         handler.ChannelInactive(ctx.Object);
         frameWriter.Verify(w => w.WriteGoAwayAsync(It.IsAny<IChannelHandlerContext>(), It.IsAny<int>(),
                 It.IsAny<long>(), It.IsAny<ByteBuf>(), It.IsAny<TaskCompletionSource>()), Times.Never());
@@ -875,9 +875,9 @@ public class Http2ConnectionHandlerTest : IDisposable
     public void ClientChannelClosedDoesNotSendGoAwayBeforePreface()
     {
         connection.Setup(c => c.IsServer()).Returns(false);
-        channel.Setup(c => c.IsActive).Returns(false);
+        channel.Setup(c => c.IsActive()).Returns(false);
         handler = NewHandler();
-        channel.Setup(c => c.IsActive).Returns(true);
+        channel.Setup(c => c.IsActive()).Returns(true);
         _ = handler.CloseAsync(ctx.Object, CancellationToken.None);
         frameWriter.VerifyNoOtherCalls();
     }
@@ -961,7 +961,7 @@ public class Http2ConnectionHandlerTest : IDisposable
                 .Server(true).FrameListener(new Http2FrameAdapter()).Build();
         EmbeddedChannel server = new EmbeddedChannel(serverHandler);
         EmbeddedChannel client = NewClientChannel(gracefulShutdownTimeoutMillis);
-        Http2ConnectionHandler clientHandler = client.Pipeline.Get<Http2ConnectionHandler>();
+        Http2ConnectionHandler clientHandler = client.Pipeline().Get<Http2ConnectionHandler>();
 
         try
         {
@@ -969,12 +969,12 @@ public class Http2ConnectionHandlerTest : IDisposable
             WriteHeadersOnStream3(clientHandler, client);
 
             // Close via the pipeline: EmbeddedChannel.close() would cancel the graceful shutdown timeout task.
-            Task closeFuture = client.Pipeline.CloseAsync(TestContext.Current.CancellationToken);
+            Task closeFuture = client.Pipeline().CloseAsync(TestContext.Current.CancellationToken);
             Assert.False(closeFuture.IsCompleted);
 
             // The server shuts down before it has seen stream 3 and answers with a GOAWAY that does not include it.
             client.ReleaseOutbound();
-            _ = serverHandler.GoAwayAsync(server.Pipeline.FirstContext, 0, Http2Error.NO_ERROR.Code(),
+            _ = serverHandler.GoAwayAsync(server.Pipeline().FirstContext(), 0, Http2Error.NO_ERROR.Code(),
                     Unpooled.EmptyBuffer, new TaskCompletionSource());
             server.Flush();
             ExchangeFrames(server, client);
@@ -982,7 +982,7 @@ public class Http2ConnectionHandlerTest : IDisposable
 
             Assert.Equal(0, clientHandler.Connection().NumActiveStreams());
             Assert.True(closeFuture.IsCompletedSuccessfully, "close() must complete once the GOAWAY closed the last stream");
-            Assert.False(client.IsOpen);
+            Assert.False(client.IsOpen());
         }
         finally
         {
@@ -1000,7 +1000,7 @@ public class Http2ConnectionHandlerTest : IDisposable
                 .Server(true).FrameListener(new Http2FrameAdapter()).Build();
         EmbeddedChannel server = new EmbeddedChannel(serverHandler);
         EmbeddedChannel client = NewClientChannel(gracefulShutdownTimeoutMillis);
-        Http2ConnectionHandler clientHandler = client.Pipeline.Get<Http2ConnectionHandler>();
+        Http2ConnectionHandler clientHandler = client.Pipeline().Get<Http2ConnectionHandler>();
 
         try
         {
@@ -1008,14 +1008,14 @@ public class Http2ConnectionHandlerTest : IDisposable
             WriteHeadersOnStream3(clientHandler, client);
 
             // Close via the pipeline: EmbeddedChannel.close() would cancel the graceful shutdown timeout task.
-            Task closeFuture = client.Pipeline.CloseAsync(TestContext.Current.CancellationToken);
+            Task closeFuture = client.Pipeline().CloseAsync(TestContext.Current.CancellationToken);
             Assert.False(closeFuture.IsCompleted);
 
             // The connection is lost while the graceful shutdown waits for stream 3.
-            _ = client.Pipeline.Context(clientHandler).CloseAsync(TestContext.Current.CancellationToken);
+            _ = client.Pipeline().Context(clientHandler).CloseAsync(TestContext.Current.CancellationToken);
             client.RunPendingTasks();
 
-            Assert.False(client.IsOpen);
+            Assert.False(client.IsOpen());
             Assert.Equal(0, clientHandler.Connection().NumActiveStreams());
             Assert.True(closeFuture.IsCompletedSuccessfully, "close() must complete once the channel is closed");
         }
@@ -1038,7 +1038,7 @@ public class Http2ConnectionHandlerTest : IDisposable
 
     private static void WriteHeadersOnStream3(Http2ConnectionHandler clientHandler, EmbeddedChannel client)
     {
-        IChannelHandlerContext ctx = client.Pipeline.Context(clientHandler);
+        IChannelHandlerContext ctx = client.Pipeline().Context(clientHandler);
         _ = clientHandler.Encoder().WriteHeadersAsync(ctx, 3,
                 new DefaultHttp2Headers().Method(new StringCharSequence("GET")).Path(new StringCharSequence("/"))
                         .Scheme(new StringCharSequence("http")).Authority(new StringCharSequence("netty.io")),
@@ -1060,7 +1060,7 @@ public class Http2ConnectionHandlerTest : IDisposable
     {
         for (object msg; (msg = from.ReadOutbound()) != null;)
         {
-            if (to.IsOpen)
+            if (to.IsOpen())
             {
                 to.WriteInbound(msg);
             }
@@ -1201,7 +1201,12 @@ public class Http2ConnectionHandlerTest : IDisposable
         {
             throw new NotSupportedException();
         }
-        public override Task TerminationFuture => throw new NotSupportedException();
+
+        public override Task TerminationFuture()
+        {
+            throw new NotSupportedException();
+        }
+
         public override bool IsShutdown()
         {
             return false;

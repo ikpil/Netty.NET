@@ -135,7 +135,7 @@ public class WebSocket00FrameDecoder : ReplayingDecoder<object>, IWebSocketFrame
 
     private WebSocketFrame DecodeTextFrame(IChannelHandlerContext ctx, ByteBuf buffer)
     {
-        int ridx = buffer.ReaderIndex;
+        int ridx = buffer.ReaderIndex();
         int rbytes = ActualReadableBytes();
         int delimPos = buffer.IndexOf(ridx, ridx + rbytes, (byte) 0xFF);
         if (delimPos == -1)
@@ -166,7 +166,7 @@ public class WebSocket00FrameDecoder : ReplayingDecoder<object>, IWebSocketFrame
         ByteBuf binaryData = ReadBytes(ctx.Alloc(), buffer, frameSize);
         buffer.SkipBytes(1);
 
-        int ffDelimPos = binaryData.IndexOf(binaryData.ReaderIndex, binaryData.WriterIndex, (byte) 0xFF);
+        int ffDelimPos = binaryData.IndexOf(binaryData.ReaderIndex(), binaryData.WriterIndex(), (byte) 0xFF);
         if (ffDelimPos >= 0)
         {
             binaryData.Release();

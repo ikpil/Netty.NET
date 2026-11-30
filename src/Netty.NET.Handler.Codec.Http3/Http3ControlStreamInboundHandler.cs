@@ -79,7 +79,7 @@ internal sealed class Http3ControlStreamInboundHandler
         // The user want's to be notified about control frames, add the handler to the pipeline.
         if (controlFrameHandler != null)
         {
-            ctx.Pipeline.AddLast(controlFrameHandler);
+            ctx.Pipeline().AddLast(controlFrameHandler);
         }
     }
 
@@ -149,7 +149,7 @@ internal sealed class Http3ControlStreamInboundHandler
 
     private bool HandleHttp3SettingsFrame(IChannelHandlerContext ctx, IHttp3SettingsFrame settingsFrame)
     {
-        IQuicChannel quicChannel = (IQuicChannel) ctx.Channel.Parent;
+        IQuicChannel quicChannel = (IQuicChannel) ctx.Channel().Parent();
         QpackAttributes qpackAttributes = Http3.GetQpackAttributes(quicChannel);
         Debug.Assert(qpackAttributes != null);
         Action<Task> closeOnFailure = future =>
@@ -254,7 +254,10 @@ internal sealed class Http3ControlStreamInboundHandler
     }
 
     // Not sharable as it keeps state.
-    public override bool IsSharable => false;
+    public override bool IsSharable()
+    {
+        return false;
+    }
 
     public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
     {
@@ -285,7 +288,7 @@ internal sealed class Http3ControlStreamInboundHandler
             // Just allocate 8 bytes which would be the max needed.
             ByteBuf buffer = ctx.Alloc().Buffer(8);
             Http3CodecUtils.WriteVariableLengthInteger(buffer, streamType);
-            CloseOnFailure(ctx.Channel, ctx.WriteAndFlushAsync(buffer));
+            CloseOnFailure(ctx.Channel(), ctx.WriteAndFlushAsync(buffer));
             StreamAvailable(ctx);
             ctx.FireChannelActive();
         }
@@ -333,7 +336,7 @@ internal sealed class Http3ControlStreamInboundHandler
 
         protected override void StreamAvailable(IChannelHandlerContext ctx)
         {
-            IQuicStreamChannel stream = (IQuicStreamChannel) ctx.Channel;
+            IQuicStreamChannel stream = (IQuicStreamChannel) ctx.Channel();
             attributes.EncoderStream(stream);
 
             try
@@ -362,7 +365,7 @@ internal sealed class Http3ControlStreamInboundHandler
 
         protected override void StreamAvailable(IChannelHandlerContext ctx)
         {
-            attributes.DecoderStream((IQuicStreamChannel) ctx.Channel);
+            attributes.DecoderStream((IQuicStreamChannel) ctx.Channel());
         }
 
         protected override void StreamClosed(IChannelHandlerContext ctx)

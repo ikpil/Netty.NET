@@ -46,7 +46,7 @@ public sealed class Socks5PrivateAuthRequestDecoder : ByteToMessageDecoder
         {
             if (state == State.Success)
             {
-                int readableBytes = @in.ReadableBytes;
+                int readableBytes = @in.ReadableBytes();
                 if (readableBytes > 0)
                 {
                     @out.Add(@in.ReadRetainedSlice(readableBytes));
@@ -57,17 +57,17 @@ public sealed class Socks5PrivateAuthRequestDecoder : ByteToMessageDecoder
 
             if (state == State.Failure)
             {
-                @in.SkipBytes(@in.ReadableBytes);
+                @in.SkipBytes(@in.ReadableBytes());
                 return;
             }
 
             // Check if we have enough data to decode the message
-            if (@in.ReadableBytes < 2)
+            if (@in.ReadableBytes() < 2)
             {
                 return;
             }
 
-            int startOffset = @in.ReaderIndex;
+            int startOffset = @in.ReaderIndex();
             byte version = @in.GetByte(startOffset);
             if (version != 1)
             {
@@ -78,7 +78,7 @@ public sealed class Socks5PrivateAuthRequestDecoder : ByteToMessageDecoder
             int tokenLength = @in.GetByte(startOffset + 1);
 
             // Check if the full message is available
-            if (@in.ReadableBytes < 2 + tokenLength)
+            if (@in.ReadableBytes() < 2 + tokenLength)
             {
                 return;
             }
@@ -110,7 +110,7 @@ public sealed class Socks5PrivateAuthRequestDecoder : ByteToMessageDecoder
         }
 
         state = State.Failure;
-        input.SkipBytes(input.ReadableBytes);
+        input.SkipBytes(input.ReadableBytes());
 
         ISocks5Message m = new
             DefaultSocks5PrivateAuthRequest(EmptyArrays.EMPTY_BYTES);

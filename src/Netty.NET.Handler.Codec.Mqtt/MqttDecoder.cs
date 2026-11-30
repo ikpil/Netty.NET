@@ -122,9 +122,9 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
             {
                 currentMaxBytesInMessage = maxBytesInMessage;
                 maxAllowedRemainingBytes = currentMaxBytesInMessage;
-                int startOfFixed = buffer.ReaderIndex;
+                int startOfFixed = buffer.ReaderIndex();
                 mqttFixedHeader = DecodeFixedHeader(ctx, buffer, maxAllowedRemainingBytes);
-                maxAllowedRemainingBytes -= buffer.ReaderIndex - startOfFixed;
+                maxAllowedRemainingBytes -= buffer.ReaderIndex() - startOfFixed;
                 bytesRemainingInVariablePart = mqttFixedHeader.RemainingLength();
                 Checkpoint(DecoderState.READ_VARIABLE_HEADER);
                 // fall through
@@ -955,7 +955,7 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
             return "";
         }
 
-        int readerIndex = buffer.ReaderIndex;
+        int readerIndex = buffer.ReaderIndex();
         ReadOnlySequence<byte> nioBuf = buffer.AsReadOnlySequence(readerIndex, length);
         if (!nioBuf.IsSingleSegment)
         {
@@ -1110,7 +1110,7 @@ public sealed class MqttDecoder : ReplayingDecoder<MqttDecoder.DecoderState>
             // returns Integer.MAX_VALUE - readerIndex; touching the last byte via getByte()
             // routes through ReplayingDecoderByteBuf.checkIndex(), which throws REPLAY if the
             // buffer's writerIndex hasn't reached that position yet.
-            buffer.GetByte(buffer.ReaderIndex + totalPropertiesLength - 1);
+            buffer.GetByte(buffer.ReaderIndex() + totalPropertiesLength - 1);
         }
 
         MqttProperties decodedProperties = new MqttProperties();

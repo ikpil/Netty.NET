@@ -50,7 +50,10 @@ public abstract class AbstractMixedHttpData<D> : AbstractReferenceCounted, IHttp
         wrapped.SetMaxSize(maxSize);
     }
 
-    public virtual ByteBuf Content => wrapped.Content;
+    public virtual ByteBuf Content()
+    {
+        return wrapped.Content();
+    }
 
     public virtual void CheckSize(long newSize)
     {
@@ -78,9 +81,9 @@ public abstract class AbstractMixedHttpData<D> : AbstractReferenceCounted, IHttp
         {
             try
             {
-                CheckSize(wrapped.Length() + buffer.ReadableBytes);
+                CheckSize(wrapped.Length() + buffer.ReadableBytes());
 
-                if (wrapped.Length() + buffer.ReadableBytes > limitSize)
+                if (wrapped.Length() + buffer.ReadableBytes() > limitSize)
                 {
                     D diskData = MakeDiskData();
                     ByteBuf data = ((AbstractMemoryHttpData) (object) wrapped).GetByteBuf();
@@ -157,7 +160,7 @@ public abstract class AbstractMixedHttpData<D> : AbstractReferenceCounted, IHttp
     {
         try
         {
-            CheckSize(buffer.ReadableBytes);
+            CheckSize(buffer.ReadableBytes());
         }
         catch (IOException)
         {
@@ -165,7 +168,7 @@ public abstract class AbstractMixedHttpData<D> : AbstractReferenceCounted, IHttp
             throw;
         }
 
-        if (buffer.ReadableBytes > limitSize)
+        if (buffer.ReadableBytes() > limitSize)
         {
             if (wrapped is AbstractMemoryHttpData)
             {

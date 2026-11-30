@@ -89,8 +89,15 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
         _outboundHandler = outboundHandler;
     }
 
-    protected TInbound InboundHandler => _inboundHandler;
-    protected TOutbound OutboundHandler => _outboundHandler;
+    protected TInbound InboundHandler()
+    {
+        return _inboundHandler;
+    }
+
+    protected TOutbound OutboundHandler()
+    {
+        return _outboundHandler;
+    }
 
     private void CheckAdded()
     {
@@ -404,17 +411,43 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
         internal readonly IChannelHandlerContext Ctx;
         private readonly IChannelHandler _handler;
         internal bool Removed { get; private set; }
+
         internal DelegatingChannelHandlerContext(IChannelHandlerContext ctx, IChannelHandler handler)
         {
             Ctx = ctx;
             _handler = handler;
         }
-        public IChannel Channel => Ctx.Channel;
-        public IEventExecutor Executor => Ctx.Executor;
-        public string Name => Ctx.Name;
-        public IChannelHandler Handler => Ctx.Handler;
-        public bool IsRemoved => Removed || Ctx.IsRemoved;
-        public IChannelPipeline Pipeline => Ctx.Pipeline;
+
+        public IChannel Channel()
+        {
+            return Ctx.Channel();
+        }
+
+        public IEventExecutor Executor()
+        {
+            return Ctx.Executor();
+        }
+
+        public string Name()
+        {
+            return Ctx.Name();
+        }
+
+        public IChannelHandler Handler()
+        {
+            return Ctx.Handler();
+        }
+
+        public bool IsRemoved()
+        {
+            return Removed || Ctx.IsRemoved();
+        }
+
+        public IChannelPipeline Pipeline()
+        {
+            return Ctx.Pipeline();
+        }
+
         public IByteBufAllocator Alloc()
         {
             return Ctx.Alloc();
@@ -422,12 +455,12 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
 
         public IAttribute<T> Attr<T>(AttributeKey<T> key) where T : class
         {
-            return Ctx.Channel.Attr(key);
+            return Ctx.Channel().Attr(key);
         }
 
         public bool HasAttr<T>(AttributeKey<T> key) where T : class
         {
-            return Ctx.Channel.HasAttr(key);
+            return Ctx.Channel().HasAttr(key);
         }
 
         public IChannelInboundInvoker FireChannelRegistered()
@@ -538,13 +571,13 @@ public class CombinedChannelDuplexHandler<TInbound, TOutbound> : ChannelDuplexHa
 
         internal void Remove()
         {
-            if (Executor.InEventLoop())
+            if (Executor().InEventLoop())
             {
                 RemoveOnExecutor();
             }
             else
             {
-                Executor.Execute(RemoveOnExecutor);
+                Executor().Execute(RemoveOnExecutor);
             }
         }
 

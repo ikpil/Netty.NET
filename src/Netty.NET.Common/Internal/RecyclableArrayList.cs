@@ -125,7 +125,10 @@ public sealed class RecyclableArrayList : Collection<object>
     /**
      * Returns {@code true} if any elements where added or set. This will be reset once {@link #recycle()} was called.
      */
-    public bool InsertSinceRecycled => _insertSinceRecycled;
+    public bool InsertSinceRecycled()
+    {
+        return _insertSinceRecycled;
+    }
 
     /**
      * Clear and recycle this instance.

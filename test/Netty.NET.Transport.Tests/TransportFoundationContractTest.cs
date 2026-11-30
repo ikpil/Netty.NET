@@ -67,7 +67,7 @@ public class TransportFoundationContractTest
         Parallel.For(0, same.Length, i => same[i] = ChannelOption.ValueOf<int>(prefix));
         Assert.All(same, value => Assert.Same(same[0], value));
         var separate = Enumerable.Range(0, 50).Select(i => ChannelOption.ValueOf<int>(prefix + i)).ToArray();
-        Assert.Equal(50, separate.Select(o => o.Id).Distinct().Count());
+        Assert.Equal(50, separate.Select(o => o.Id()).Distinct().Count());
         Assert.NotEqual(0, separate[0].CompareTo(separate[1]));
         Assert.Equal(0, same[0].CompareTo(same[1]));
         Assert.Same(ChannelOption.AUTO_READ, ChannelOption<bool>.ValueOf("AUTO_READ"));
@@ -81,7 +81,7 @@ public class TransportFoundationContractTest
         Assert.Same(estimator.NewHandle(), estimator.NewHandle());
         var buffer = Unpooled.Buffer(32);
         buffer.WriteBytes(new byte[10]);
-        buffer.ReaderIndex = 3;
+        buffer.ReaderIndex(3);
         var holder = new DefaultByteBufHolder(buffer);
         var file = new DefaultFileRegion(new FileInfo("unused-region-file"), 0, long.MaxValue);
 
@@ -167,11 +167,11 @@ public class TransportFoundationContractTest
         IReferenceCounted counted = region;
         Assert.Same(region, region.Retain());
         Assert.Same(region, counted.Retain(2));
-        Assert.Equal(4, region.RefCnt);
+        Assert.Equal(4, region.RefCnt());
         Assert.Same(region, region.Touch());
         Assert.Same(region, region.Touch("hint"));
         Assert.Same(region, counted.Touch());
-        Assert.Equal(4, region.RefCnt);
+        Assert.Equal(4, region.RefCnt());
         Assert.False(region.Release(3));
         Assert.True(region.Release());
         Assert.Throws<IllegalReferenceCountException>(() => region.Retain());

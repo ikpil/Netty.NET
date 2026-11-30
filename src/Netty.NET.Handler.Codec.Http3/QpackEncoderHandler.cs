@@ -66,17 +66,17 @@ internal sealed class QpackEncoderHandler : ByteToMessageDecoder
 
         if (discard)
         {
-            @in.SkipBytes(@in.ReadableBytes);
+            @in.SkipBytes(@in.ReadableBytes());
             return;
         }
 
         if (pendingName != null)
         {
-            DecodeInsertLiteralValue(ctx, @in, Http3.GetQpackAttributes(ctx.Channel.Parent));
+            DecodeInsertLiteralValue(ctx, @in, Http3.GetQpackAttributes(ctx.Channel().Parent()));
             return;
         }
 
-        byte b = @in.GetByte(@in.ReaderIndex);
+        byte b = @in.GetByte(@in.ReaderIndex());
 
         // 4.3.1. Set Dynamic Table Capacity
         //
@@ -106,7 +106,7 @@ internal sealed class QpackEncoderHandler : ByteToMessageDecoder
             return;
         }
 
-        QpackAttributes qpackAttributes = Http3.GetQpackAttributes(ctx.Channel.Parent);
+        QpackAttributes qpackAttributes = Http3.GetQpackAttributes(ctx.Channel().Parent());
         Debug.Assert(qpackAttributes != null);
         if (!qpackAttributes.DynamicTableDisabled() && !qpackAttributes.DecoderStreamAvailable())
         {
@@ -128,7 +128,7 @@ internal sealed class QpackEncoderHandler : ByteToMessageDecoder
         //   +-------------------------------+
         if ((b & 0b1000_0000) == 0b1000_0000)
         {
-            int readerIndex = @in.ReaderIndex;
+            int readerIndex = @in.ReaderIndex();
             // T == 1 implies static table index.
             // https://www.rfc-editor.org/rfc/rfc9204.html#name-insert-with-name-reference
             bool isStaticTableIndex = QpackUtil.FirstByteEquals(@in, 0b1100_0000);
@@ -145,7 +145,7 @@ internal sealed class QpackEncoderHandler : ByteToMessageDecoder
                 if (value == null)
                 {
                     // Reset readerIndex
-                    @in.ReaderIndex = readerIndex;
+                    @in.ReaderIndex(readerIndex);
                     // Not enough readable bytes
                     return;
                 }
@@ -175,13 +175,13 @@ internal sealed class QpackEncoderHandler : ByteToMessageDecoder
         //   +-------------------------------+
         if ((b & 0b1100_0000) == 0b0100_0000)
         {
-            int readerIndex = @in.ReaderIndex;
+            int readerIndex = @in.ReaderIndex();
             bool nameHuffEncoded = QpackUtil.FirstByteEquals(@in, 0b0110_0000);
             int nameLength = DecodePrefixedIntegerAsInt(@in, 5);
             if (nameLength < 0)
             {
                 // Reset readerIndex
-                @in.ReaderIndex = readerIndex;
+                @in.ReaderIndex(readerIndex);
                 // Not enough readable bytes
                 return;
             }
@@ -190,10 +190,10 @@ internal sealed class QpackEncoderHandler : ByteToMessageDecoder
             {
                 CheckStringLiteralLength(nameHuffEncoded, nameLength);
 
-                if (@in.ReadableBytes < nameLength)
+                if (@in.ReadableBytes() < nameLength)
                 {
                     // Reset readerIndex
-                    @in.ReaderIndex = readerIndex;
+                    @in.ReaderIndex(readerIndex);
                     // Not enough readable bytes
                     return;
                 }
@@ -218,12 +218,12 @@ internal sealed class QpackEncoderHandler : ByteToMessageDecoder
         //   +---+---+---+-------------------+
         if ((b & 0b1110_0000) == 0b0000_0000)
         {
-            int readerIndex = @in.ReaderIndex;
+            int readerIndex = @in.ReaderIndex();
             int index = DecodePrefixedIntegerAsInt(@in, 5);
             if (index < 0)
             {
                 // Reset readerIndex
-                @in.ReaderIndex = readerIndex;
+                @in.ReaderIndex(readerIndex);
                 // Not enough readable bytes
                 return;
             }
@@ -306,7 +306,7 @@ internal sealed class QpackEncoderHandler : ByteToMessageDecoder
 
     private ICharSequence DecodeLiteralValue(ByteBuf @in)
     {
-        int readerIndex = @in.ReaderIndex;
+        int readerIndex = @in.ReaderIndex();
         int valueLength = DecodePrefixedIntegerAsInt(@in, 7);
         if (valueLength < 0)
         {
@@ -316,9 +316,9 @@ internal sealed class QpackEncoderHandler : ByteToMessageDecoder
 
         bool valueHuffEncoded = QpackUtil.ByteEquals(@in, readerIndex, 0b1000_0000);
         CheckStringLiteralLength(valueHuffEncoded, valueLength);
-        if (@in.ReadableBytes < valueLength)
+        if (@in.ReadableBytes() < valueLength)
         {
-            @in.ReaderIndex = readerIndex;
+            @in.ReaderIndex(readerIndex);
             return null;
         }
 
@@ -348,7 +348,7 @@ internal sealed class QpackEncoderHandler : ByteToMessageDecoder
         {
             return huffmanDecoder.Decode(@in, length);
         }
-        if (@in.ReadableBytes < length)
+        if (@in.ReadableBytes() < length)
         {
             throw INVALID_LENGTH_STRING_LITERAL;
         }

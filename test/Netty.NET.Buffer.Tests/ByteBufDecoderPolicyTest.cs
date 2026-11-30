@@ -32,23 +32,23 @@ public class ByteBufDecoderPolicyTest
 
         try
         {
-            buffer.WriterIndex = 100;
-            Assert.Equal(50, buffer.WritableBytes);
-            Assert.Equal(150, buffer.Capacity);
-            Assert.Equal(500, buffer.MaxCapacity);
-            Assert.Equal(400, buffer.MaxWritableBytes);
+            buffer.WriterIndex(100);
+            Assert.Equal(50, buffer.WritableBytes());
+            Assert.Equal(150, buffer.Capacity());
+            Assert.Equal(500, buffer.MaxCapacity());
+            Assert.Equal(400, buffer.MaxWritableBytes());
             // Default implementation has fast writable == writable
-            Assert.Equal(50, buffer.MaxFastWritableBytes);
-            Assert.True(buffer.IsContiguous);
+            Assert.Equal(50, buffer.MaxFastWritableBytes());
+            Assert.True(buffer.IsContiguous());
             buffer.WriteByte(1);
-            Assert.Equal(49, buffer.MaxFastWritableBytes);
-            buffer.SetZero(0, buffer.Capacity).SetIndex(20, 101).MarkReaderIndex().MarkWriterIndex();
-            int previous = buffer.MaxFastWritableBytes;
+            Assert.Equal(49, buffer.MaxFastWritableBytes());
+            buffer.SetZero(0, buffer.Capacity()).SetIndex(20, 101).MarkReaderIndex().MarkWriterIndex();
+            int previous = buffer.MaxFastWritableBytes();
             buffer.DiscardReadBytes();
-            Assert.Equal(previous + 20, buffer.MaxFastWritableBytes);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(81, buffer.WriterIndex);
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(previous + 20, buffer.MaxFastWritableBytes());
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(81, buffer.WriterIndex());
+            Assert.Equal(1, buffer.RefCnt());
         }
         finally
         {
@@ -77,7 +77,7 @@ public class ByteBufDecoderPolicyTest
 
         try
         {
-            int capacity = owner.Capacity, reader = capacity == 0 ? 0 : 2, writer = capacity == 0 ? 0 : 6;
+            int capacity = owner.Capacity(), reader = capacity == 0 ? 0 : 2, writer = capacity == 0 ? 0 : 6;
             owner.SetIndex(reader, writer);
             bool contiguous = kind is not (2 or 3 or 4 or 5);
             ByteBuf[] views = { owner, owner.Duplicate(), owner.AsReadOnly(), owner.Slice(0, capacity),
@@ -85,27 +85,27 @@ public class ByteBufDecoderPolicyTest
 
             foreach (ByteBuf view in views)
             {
-                int r = view.ReaderIndex, w = view.WriterIndex;
-                Assert.Equal(contiguous, view.IsContiguous);
-                Assert.Equal(view.WritableBytes, view.MaxFastWritableBytes);
-                Assert.Equal(r, view.ReaderIndex);
-                Assert.Equal(w, view.WriterIndex);
-                Assert.Equal(1, view.RefCnt);
+                int r = view.ReaderIndex(), w = view.WriterIndex();
+                Assert.Equal(contiguous, view.IsContiguous());
+                Assert.Equal(view.WritableBytes(), view.MaxFastWritableBytes());
+                Assert.Equal(r, view.ReaderIndex());
+                Assert.Equal(w, view.WriterIndex());
+                Assert.Equal(1, view.RefCnt());
             }
 
             if (kind == 3)
             {
                 Assert.True(owner.TryGetReadOnlyMemory(0, capacity, out _));
                 Assert.True(owner.ReadableSequence.IsSingleSegment);
-                Assert.False(owner.IsContiguous);
-                Assert.False(owner.Slice(0, 4).IsContiguous);
+                Assert.False(owner.IsContiguous());
+                Assert.False(owner.Slice(0, 4).IsContiguous());
             }
 
             ByteBuf readOnly = owner.AsReadOnly();
-            Assert.Equal(capacity - writer, readOnly.MaxFastWritableBytes);
+            Assert.Equal(capacity - writer, readOnly.MaxFastWritableBytes());
             Assert.False(readOnly.IsWritable(0));
-            Assert.Equal(reader, owner.ReaderIndex);
-            Assert.Equal(writer, owner.WriterIndex);
+            Assert.Equal(reader, owner.ReaderIndex());
+            Assert.Equal(writer, owner.WriterIndex());
         }
         finally
         {
@@ -121,25 +121,25 @@ public class ByteBufDecoderPolicyTest
 
         try
         {
-            Assert.False(buffer.IsContiguous);
-            Assert.Equal(0, buffer.MaxFastWritableBytes);
+            Assert.False(buffer.IsContiguous());
+            Assert.Equal(0, buffer.MaxFastWritableBytes());
             buffer.AddComponent(Unpooled.WrappedBuffer(new byte[4]), true);
-            Assert.False(buffer.IsContiguous);
+            Assert.False(buffer.IsContiguous());
             Assert.True(buffer.TryGetReadOnlyMemory(0, 4, out _));
             buffer.AddComponent(Unpooled.WrappedBuffer(new byte[4]), true).SetIndex(2, 6);
             ByteBuf view = buffer.Duplicate();
-            Assert.False(view.IsContiguous);
-            Assert.Equal(2, view.MaxFastWritableBytes);
+            Assert.False(view.IsContiguous());
+            Assert.Equal(2, view.MaxFastWritableBytes());
             buffer.Consolidate();
-            Assert.Equal(1, buffer.NumComponents);
-            Assert.False(buffer.IsContiguous);
-            Assert.False(view.IsContiguous);
-            Assert.Equal(2, buffer.MaxFastWritableBytes);
-            buffer.Capacity = 12;
-            Assert.Equal(6, buffer.MaxFastWritableBytes);
-            buffer.RemoveComponents(0, buffer.NumComponents).Clear();
-            Assert.False(buffer.IsContiguous);
-            Assert.Equal(0, buffer.MaxFastWritableBytes);
+            Assert.Equal(1, buffer.NumComponents());
+            Assert.False(buffer.IsContiguous());
+            Assert.False(view.IsContiguous());
+            Assert.Equal(2, buffer.MaxFastWritableBytes());
+            buffer.Capacity(12);
+            Assert.Equal(6, buffer.MaxFastWritableBytes());
+            buffer.RemoveComponents(0, buffer.NumComponents()).Clear();
+            Assert.False(buffer.IsContiguous());
+            Assert.Equal(0, buffer.MaxFastWritableBytes());
         }
         finally
         {
@@ -156,23 +156,23 @@ public class ByteBufDecoderPolicyTest
         {
             ByteBuf wrapped = new SimpleLeakAwareByteBuf(owner, new Tracker());
             ByteBuf unreleasable = Unpooled.UnreleasableBuffer(owner);
-            Assert.True(wrapped.IsContiguous);
-            Assert.True(unreleasable.IsContiguous);
-            Assert.Equal(10, wrapped.MaxFastWritableBytes);
-            Assert.Equal(10, unreleasable.MaxFastWritableBytes);
-            Assert.Equal(2, owner.WritableBytes);
-            Assert.Equal(2, owner.Duplicate().MaxFastWritableBytes);
-            Assert.Equal(2, owner.AsReadOnly().MaxFastWritableBytes);
-            Assert.Equal(0, wrapped.Slice(2, 3).MaxFastWritableBytes);
+            Assert.True(wrapped.IsContiguous());
+            Assert.True(unreleasable.IsContiguous());
+            Assert.Equal(10, wrapped.MaxFastWritableBytes());
+            Assert.Equal(10, unreleasable.MaxFastWritableBytes());
+            Assert.Equal(2, owner.WritableBytes());
+            Assert.Equal(2, owner.Duplicate().MaxFastWritableBytes());
+            Assert.Equal(2, owner.AsReadOnly().MaxFastWritableBytes());
+            Assert.Equal(0, wrapped.Slice(2, 3).MaxFastWritableBytes());
             wrapped.WriteByte(9);
-            Assert.Equal(9, owner.MaxFastWritableBytes);
-            Assert.Equal(9, unreleasable.MaxFastWritableBytes);
+            Assert.Equal(9, owner.MaxFastWritableBytes());
+            Assert.Equal(9, unreleasable.MaxFastWritableBytes());
             owner.EnsureWritable(4);
-            Assert.Equal(16, owner.Capacity);
-            Assert.Equal(9, wrapped.MaxFastWritableBytes);
-            Assert.Equal(9, wrapped.WritableBytes);
+            Assert.Equal(16, owner.Capacity());
+            Assert.Equal(9, wrapped.MaxFastWritableBytes());
+            Assert.Equal(9, wrapped.WritableBytes());
             Assert.Equal(9, owner.GetByte(6));
-            Assert.Equal(1, owner.RefCnt);
+            Assert.Equal(1, owner.RefCnt());
         }
         finally
         {
@@ -220,45 +220,45 @@ public class ByteBufDecoderPolicyTest
         ByteBuf read = null;
         buffer.SetIndex(1, 5).MarkReaderIndex().MarkWriterIndex();
         byte[] expected = ByteBufUtil.GetBytes(buffer, 1, 3);
-        long heap = allocator.Metric.UsedHeapMemory, direct = allocator.Metric.UsedDirectMemory;
+        long heap = allocator.Metric().UsedHeapMemory(), direct = allocator.Metric().UsedDirectMemory();
 
         try
         {
             read = buffer.ReadBytes(3);
             Assert.Same(allocator, read.Alloc());
-            Assert.Equal(preferDirect, read.IsDirect);
-            Assert.False(read.IsReadOnly);
-            Assert.True(read.IsContiguous);
-            Assert.Equal(3, read.Capacity);
-            Assert.Equal(buffer.MaxCapacity, read.MaxCapacity);
-            Assert.Equal(0, read.ReaderIndex);
-            Assert.Equal(3, read.WriterIndex);
-            Assert.Equal(4, buffer.ReaderIndex);
-            Assert.Equal(5, buffer.WriterIndex);
+            Assert.Equal(preferDirect, read.IsDirect());
+            Assert.False(read.IsReadOnly());
+            Assert.True(read.IsContiguous());
+            Assert.Equal(3, read.Capacity());
+            Assert.Equal(buffer.MaxCapacity(), read.MaxCapacity());
+            Assert.Equal(0, read.ReaderIndex());
+            Assert.Equal(3, read.WriterIndex());
+            Assert.Equal(4, buffer.ReaderIndex());
+            Assert.Equal(5, buffer.WriterIndex());
             Assert.Equal(expected, ByteBufUtil.GetBytes(read));
-            Assert.Equal(1, owner.RefCnt);
-            Assert.Equal(heap + (preferDirect ? 0 : 3), allocator.Metric.UsedHeapMemory);
-            Assert.Equal(direct + (preferDirect ? 3 : 0), allocator.Metric.UsedDirectMemory);
+            Assert.Equal(1, owner.RefCnt());
+            Assert.Equal(heap + (preferDirect ? 0 : 3), allocator.Metric().UsedHeapMemory());
+            Assert.Equal(direct + (preferDirect ? 3 : 0), allocator.Metric().UsedDirectMemory());
             read.SetByte(0, 99);
             Assert.Equal(expected[0], buffer.GetByte(1));
             read.SetByte(0, expected[0]);
             buffer.ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(1, buffer.ReaderIndex);
-            Assert.Equal(5, buffer.WriterIndex);
+            Assert.Equal(1, buffer.ReaderIndex());
+            Assert.Equal(5, buffer.WriterIndex());
             owner.Release();
-            Assert.Equal(0, owner.RefCnt);
+            Assert.Equal(0, owner.RefCnt());
             Assert.Equal(expected, ByteBufUtil.GetBytes(read));
             Assert.True(read.Release());
             read = null;
-            Assert.Equal(0, allocator.Metric.UsedHeapMemory);
-            Assert.Equal(0, allocator.Metric.UsedDirectMemory);
+            Assert.Equal(0, allocator.Metric().UsedHeapMemory());
+            Assert.Equal(0, allocator.Metric().UsedDirectMemory());
             Assert.Equal(0, native.ReservedBytes);
         }
         finally
         {
             read?.Release();
 
-            if (owner.RefCnt > 0)
+            if (owner.RefCnt() > 0)
             {
                 owner.Release();
             }
@@ -278,14 +278,14 @@ public class ByteBufDecoderPolicyTest
             Assert.Throws<ArgumentOutOfRangeException>(() => source.ReadBytes(-1));
             Assert.Throws<ArgumentOutOfRangeException>(() => source.ReadBytes(4));
             Assert.Equal(0, allocator.Calls);
-            Assert.Equal(2, source.ReaderIndex);
+            Assert.Equal(2, source.ReaderIndex());
             source.Release();
             Assert.Throws<IllegalReferenceCountException>(() => source.ReadBytes(0));
             Assert.Equal(0, allocator.Calls);
         }
         finally
         {
-            if (source.RefCnt > 0)
+            if (source.RefCnt() > 0)
             {
                 source.Release();
             }
@@ -306,10 +306,10 @@ public class ByteBufDecoderPolicyTest
             Assert.Equal((3, 32), allocator.Requested);
             Assert.Equal(1, allocator.Calls);
             Assert.Same(allocator, read.Alloc());
-            Assert.Equal(preferDirect, read.IsDirect);
-            Assert.Equal(8, read.Capacity);
-            Assert.Equal(3, read.WriterIndex);
-            Assert.Equal(5, source.ReaderIndex);
+            Assert.Equal(preferDirect, read.IsDirect());
+            Assert.Equal(8, read.Capacity());
+            Assert.Equal(3, read.WriterIndex());
+            Assert.Equal(5, source.ReaderIndex());
             Assert.Equal(new byte[] { 3, 4, 5 }, ByteBufUtil.GetBytes(read));
             Assert.Equal(new byte[5], ByteBufUtil.GetBytes(read, 3, 5));
         }
@@ -344,9 +344,9 @@ public class ByteBufDecoderPolicyTest
 
             Assert.Equal(1, allocator.Calls);
             Assert.Equal((3, 32), allocator.Requested);
-            Assert.Equal(2, source.ReaderIndex);
-            Assert.Equal(7, source.WriterIndex);
-            Assert.Equal(1, source.RefCnt);
+            Assert.Equal(2, source.ReaderIndex());
+            Assert.Equal(7, source.WriterIndex());
+            Assert.Equal(1, source.RefCnt());
 
             if (failure == 0)
             {
@@ -354,7 +354,7 @@ public class ByteBufDecoderPolicyTest
             }
             else
             {
-                Assert.Equal(0, allocator.Last.RefCnt);
+                Assert.Equal(0, allocator.Last.RefCnt());
             }
 
             Assert.Equal(0, allocator.Native.ReservedBytes);
@@ -374,12 +374,12 @@ public class ByteBufDecoderPolicyTest
 
         try
         {
-            Assert.True(writable.IsContiguous);
-            Assert.True(readOnly.IsContiguous);
+            Assert.True(writable.IsContiguous());
+            Assert.True(readOnly.IsContiguous());
             writable.SetIndex(1, 5);
             readOnly.SetIndex(2, 6);
-            Assert.Equal(3, writable.MaxFastWritableBytes);
-            Assert.Equal(2, readOnly.MaxFastWritableBytes);
+            Assert.Equal(3, writable.MaxFastWritableBytes());
+            Assert.Equal(2, readOnly.MaxFastWritableBytes());
             writable.SetByte(2, 77);
             Assert.Equal(77, readOnly.GetByte(2));
         }
@@ -399,20 +399,36 @@ public class ByteBufDecoderPolicyTest
         internal ReservedBuffer() : base(16)
         {
         }
-        public override bool IsDirect => false;
-        public override bool IsContiguous => true;
-        public override int MaxFastWritableBytes => _storage.Length - WriterIndex;
-        public override int Capacity
-        {
-            get => _capacity;
-            set
-            {
-                CheckNewCapacity(value);
 
-                _capacity = value;
-                TrimIndicesToCapacity(value);
-            }
+        public override bool IsDirect()
+        {
+            return false;
         }
+
+        public override bool IsContiguous()
+        {
+            return true;
+        }
+
+        public override int MaxFastWritableBytes()
+        {
+            return _storage.Length - WriterIndex();
+        }
+
+        public override int Capacity()
+        {
+            return _capacity;
+        }
+
+        public override ByteBuf Capacity(int value)
+        {
+            CheckNewCapacity(value);
+
+            _capacity = value;
+            TrimIndicesToCapacity(value);
+            return this;
+        }
+
         protected override Memory<byte> GetMemoryCore(int index, int length)
         {
             return _storage.AsMemory(index, length);
@@ -430,7 +446,12 @@ public class ByteBufDecoderPolicyTest
         internal NativeMemoryAllocator Native { get; } = new();
         internal bool FailAllocation, ReadOnly; internal int ExtraCapacity, Calls;
         internal (int Initial, int Maximum) Requested; internal ByteBuf Last;
-        public override bool IsDirectBufferPooled => false;
+
+        public override bool IsDirectBufferPooled()
+        {
+            return false;
+        }
+
         protected override ByteBuf NewHeapBuffer(int initialCapacity, int maxCapacity)
         {
             return Allocate(initialCapacity, maxCapacity, false);

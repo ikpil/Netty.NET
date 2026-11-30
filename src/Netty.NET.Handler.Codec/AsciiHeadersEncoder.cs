@@ -78,7 +78,7 @@ public sealed class AsciiHeadersEncoder
         int nameLen = name.Length();
         int valueLen = value.Length();
         int entryLen = nameLen + valueLen + 4;
-        int offset = buf.WriterIndex;
+        int offset = buf.WriterIndex();
         buf.EnsureWritable(entryLen);
         WriteAscii(buf, offset, name);
         offset += nameLen;
@@ -112,7 +112,7 @@ public sealed class AsciiHeadersEncoder
                 throw new InvalidOperationException("Unexpected newline type: " + newlineType);
         }
 
-        buf.WriterIndex = offset;
+        buf.WriterIndex(offset);
     }
 
     private static void WriteAscii(ByteBuf buf, int offset, ICharSequence value)

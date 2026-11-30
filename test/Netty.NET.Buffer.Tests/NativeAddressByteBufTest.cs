@@ -38,7 +38,7 @@ public class NativeAddressByteBufTest
 
         try
         {
-            Assert.Equal(3, buffer.ReadableBytes);
+            Assert.Equal(3, buffer.ReadableBytes());
             Assert.Equal(1, buffer.GetByte(0));
             storage[2] = 9;
             Assert.Equal(9, buffer.GetByte(1));

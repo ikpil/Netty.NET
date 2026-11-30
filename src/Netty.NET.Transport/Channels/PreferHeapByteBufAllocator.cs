@@ -65,7 +65,12 @@ public sealed class PreferHeapByteBufAllocator : IByteBufAllocator
     {
         return _allocator.CompositeDirectBuffer(maxNumComponents);
     }
-    public bool IsDirectBufferPooled => _allocator.IsDirectBufferPooled;
+
+    public bool IsDirectBufferPooled()
+    {
+        return _allocator.IsDirectBufferPooled();
+    }
+
     public int CalculateNewCapacity(int minimumNewCapacity, int maxCapacity)
     {
         return _allocator.CalculateNewCapacity(minimumNewCapacity, maxCapacity);

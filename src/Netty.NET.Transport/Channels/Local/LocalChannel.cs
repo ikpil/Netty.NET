@@ -93,8 +93,8 @@ public class LocalChannel : AbstractChannel
         finishReadTask = FinishReadTask;
         _unsafe = new LocalUnsafe(this);
         this.peer = peer;
-        localAddress = (LocalAddress)parent.LocalAddress;
-        remoteAddress = (LocalAddress)peer.LocalAddress;
+        localAddress = (LocalAddress)parent.LocalAddress();
+        remoteAddress = (LocalAddress)peer.LocalAddress();
     }
 
     private void ReadTask()
@@ -118,9 +118,15 @@ public class LocalChannel : AbstractChannel
         return config;
     }
 
-    public override bool IsOpen => state != State.CLOSED && base.IsOpen;
+    public override bool IsOpen()
+    {
+        return state != State.CLOSED && base.IsOpen();
+    }
 
-    public override bool IsActive => state == State.CONNECTED && base.IsActive;
+    public override bool IsActive()
+    {
+        return state == State.CONNECTED && base.IsActive();
+    }
 
     protected override bool IsCompatible(IEventLoop loop)
     {
@@ -140,7 +146,7 @@ public class LocalChannel : AbstractChannel
 
     protected override void DoRegister()
     {
-        IEventLoop loop = EventLoop;
+        IEventLoop loop = EventLoop();
         if (loop is IIoEventLoop ioEventLoop)
         {
             Debug.Assert(registration == null);
@@ -154,7 +160,7 @@ public class LocalChannel : AbstractChannel
 
     protected override void DoDeregister()
     {
-        IEventLoop loop = EventLoop;
+        IEventLoop loop = EventLoop();
         if (loop is IIoEventLoop)
         {
             IIoRegistration registration = this.registration;
@@ -215,7 +221,7 @@ public class LocalChannel : AbstractChannel
                 // Update all internal state before the closeFuture is notified.
                 if (localAddress != null)
                 {
-                    if (Parent == null)
+                    if (Parent() == null)
                     {
                         LocalChannelRegistry.Unregister(localAddress);
                     }
@@ -249,7 +255,7 @@ public class LocalChannel : AbstractChannel
                 }
             }
 
-            if (peer != null && Parent == null && closedFrom != State.CONNECTED)
+            if (peer != null && Parent() == null && closedFrom != State.CONNECTED)
             {
                 // The accepted channel did not complete the connection. Don't touch it: it may not have an event
                 // loop yet and is owned by the server channel or its own event loop. When it is registered it sees
@@ -263,8 +269,8 @@ public class LocalChannel : AbstractChannel
                 // Always call peer.eventLoop().execute() even if peer.eventLoop().inEventLoop() is true.
                 // This ensures that if both channels are on the same event loop, the peer's channelInActive
                 // event is triggered *after* this peer's channelInActive event
-                IEventLoop peerEventLoop = peer.EventLoop;
-                bool peerIsActive = peer.IsActive;
+                IEventLoop peerEventLoop = peer.EventLoop();
+                bool peerIsActive = peer.IsActive();
 
                 try
                 {
@@ -310,7 +316,7 @@ public class LocalChannel : AbstractChannel
         {
             // Deliver all queued data, including reads deferred behind this close.
             FinishPeerRead0(this);
-            while (!inboundBuffer.IsEmpty && IsOpen)
+            while (!inboundBuffer.IsEmpty && IsOpen())
             {
                 readInProgress = false;
                 ReadInbound();
@@ -339,8 +345,8 @@ public class LocalChannel : AbstractChannel
     private void ReadInbound()
     {
         IRecvByteBufAllocator.IHandle handle = RecvBufAllocHandle();
-        handle.Reset(Config);
-        IChannelPipeline pipeline = Pipeline;
+        handle.Reset(Config());
+        IChannelPipeline pipeline = Pipeline();
 
         do
         {
@@ -353,28 +359,28 @@ public class LocalChannel : AbstractChannel
             {
                 ByteBuf msg = (ByteBuf)received;
                 ByteBuf output = handle.Allocate(Alloc());
-                if (msg.ReadableBytes < output.WritableBytes)
+                if (msg.ReadableBytes() < output.WritableBytes())
                 {
                     // We have an opportunity to coalesce buffers.
-                    output.WriteBytes(msg, msg.ReaderIndex, msg.ReadableBytes);
+                    output.WriteBytes(msg, msg.ReaderIndex(), msg.ReadableBytes());
                     msg.Release();
 
                     while (inboundBuffer.TryPeek(out received) && received is ByteBuf peeked &&
-                            peeked.ReadableBytes < output.WritableBytes)
+                            peeked.ReadableBytes() < output.WritableBytes())
                     {
                         inboundBuffer.TryDequeue(out _);
                         msg = peeked;
-                        output.WriteBytes(msg, msg.ReaderIndex, msg.ReadableBytes);
+                        output.WriteBytes(msg, msg.ReaderIndex(), msg.ReadableBytes());
                         msg.Release();
                     }
 
-                    handle.LastBytesRead(output.ReadableBytes);
+                    handle.LastBytesRead(output.ReadableBytes());
                     received = output; // Send the coalesced buffer down the pipeline.
                 }
                 else
                 {
                     // It won't be profitable to coalesce buffers this time around.
-                    handle.LastBytesRead(output.Capacity);
+                    handle.LastBytesRead(output.Capacity());
                     output.Release();
                 }
             }
@@ -420,7 +426,7 @@ public class LocalChannel : AbstractChannel
         {
             try
             {
-                EventLoop.Execute(readTask);
+                EventLoop().Execute(readTask);
             }
             catch (Exception cause)
             {
@@ -456,7 +462,7 @@ public class LocalChannel : AbstractChannel
 
             for (;;)
             {
-                object msg = @in.Current;
+                object msg = @in.Current();
                 if (msg == null)
                 {
                     break;
@@ -519,7 +525,7 @@ public class LocalChannel : AbstractChannel
     private void FinishPeerRead(LocalChannel peer)
     {
         // If the peer is also writing, then we must schedule the event on the event loop to preserve read order.
-        if (peer.EventLoop == EventLoop && !peer.writeInProgress)
+        if (peer.EventLoop() == EventLoop() && !peer.writeInProgress)
         {
             FinishPeerRead0(peer);
         }
@@ -535,7 +541,7 @@ public class LocalChannel : AbstractChannel
         // we keep track of the task, and coordinate later that our read can't happen until the peer is done.
         if (writeInProgress)
         {
-            Task future = EventLoop.SubmitAsync(finishReadTask);
+            Task future = EventLoop().SubmitAsync(finishReadTask);
             if (future.IsFaulted && future.Exception.InnerException is RejectedExecutionException)
             {
                 future.GetAwaiter().GetResult();
@@ -545,7 +551,7 @@ public class LocalChannel : AbstractChannel
         }
         else
         {
-            EventLoop.Execute(finishReadTask);
+            EventLoop().Execute(finishReadTask);
         }
     }
 
@@ -636,7 +642,7 @@ public class LocalChannel : AbstractChannel
             // Store the peer in a local variable as it may be set to null if doClose() is called.
             // See https://github.com/netty/netty/issues/2144
             LocalChannel peer = _channel.peer;
-            if (peer != null && _channel.Parent != null)
+            if (peer != null && _channel.Parent() != null)
             {
                 // Set our state before the peer's, so the peer sees this channel as active once it is connected.
                 State oldState = _channel.state;
@@ -652,13 +658,13 @@ public class LocalChannel : AbstractChannel
 #pragma warning restore CS0420
                 {
                     peer.SetActive(true);
-                    peer.remoteAddress = (LocalAddress)_channel.Parent.LocalAddress;
+                    peer.remoteAddress = (LocalAddress)_channel.Parent().LocalAddress();
 
                     // Always call peer.eventLoop().execute() even if peer.eventLoop().inEventLoop() is true.
                     // This ensures that if both channels are on the same event loop, the peer's channelActive
                     // event is triggered *after* this channel's channelRegistered event, so that this channel's
                     // pipeline is fully initialized by ChannelInitializer before any channelRead events.
-                    peer.EventLoop.Execute(() =>
+                    peer.EventLoop().Execute(() =>
                     {
                         TaskCompletionSource promise = peer.connectPromise;
 
@@ -666,7 +672,7 @@ public class LocalChannel : AbstractChannel
                         // yet. connectPromise may be set to null if doClose() was called in the meantime.
                         if (promise != null && promise.TrySetResult())
                         {
-                            peer.Pipeline.FireChannelActive();
+                            peer.Pipeline().FireChannelActive();
                             // AbstractChannel holds a read() issued before activation until the channel is active.
                             peer.BeginReadIfRequestedBeforeActive();
                         }
@@ -679,11 +685,11 @@ public class LocalChannel : AbstractChannel
                     _channel.peer = null;
                     _channel.state = oldState;
                     _channel.SetActive(false);
-                    _channel.EventLoop.Execute(CloseNow);
+                    _channel.EventLoop().Execute(CloseNow);
                 }
             }
 
-            IEventLoop loop = _channel.EventLoop;
+            IEventLoop loop = _channel.EventLoop();
             if (!(loop is IIoEventLoop) && loop is SingleThreadEventExecutor executor)
             {
                 executor.AddShutdownHook(shutdownHook);
@@ -692,7 +698,7 @@ public class LocalChannel : AbstractChannel
 
         public void Unregistered()
         {
-            IEventLoop loop = _channel.EventLoop;
+            IEventLoop loop = _channel.EventLoop();
             if (!(loop is IIoEventLoop) && loop is SingleThreadEventExecutor executor)
             {
                 executor.RemoveShutdownHook(shutdownHook);

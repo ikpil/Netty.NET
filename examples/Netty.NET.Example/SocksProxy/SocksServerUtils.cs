@@ -29,10 +29,10 @@ public sealed class SocksServerUtils
      */
     public static void CloseOnFlush(IChannel ch)
     {
-        if (ch.IsActive)
+        if (ch.IsActive())
         {
             _ = ch.WriteAndFlushAsync(Unpooled.EmptyBuffer).ContinueWith(_ => ch.CloseAsync(), CancellationToken.None,
-                TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => ch.EventLoop));
+                TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => ch.EventLoop()));
         }
     }
 

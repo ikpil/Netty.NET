@@ -49,13 +49,13 @@ public class PerFrameDeflateEncoderTest
 
         // test
         Assert.NotNull(compressedFrame);
-        Assert.NotNull(compressedFrame.Content);
+        Assert.NotNull(compressedFrame.Content());
         Assert.Equal(IWebSocketExtension.RSV1 | IWebSocketExtension.RSV3, compressedFrame.Rsv());
 
-        Assert.True(decoderChannel.WriteInbound(compressedFrame.Content));
+        Assert.True(decoderChannel.WriteInbound(compressedFrame.Content()));
         Assert.True(decoderChannel.WriteInbound(DeflateDecoder.FRAME_TAIL.Duplicate()));
         ByteBuf uncompressedPayload = decoderChannel.ReadInbound<ByteBuf>();
-        Assert.Equal(300, uncompressedPayload.ReadableBytes);
+        Assert.Equal(300, uncompressedPayload.ReadableBytes());
 
         byte[] finalPayload = new byte[300];
         uncompressedPayload.ReadBytes(finalPayload);
@@ -81,12 +81,12 @@ public class PerFrameDeflateEncoderTest
 
         // test
         Assert.NotNull(newFrame);
-        Assert.NotNull(newFrame.Content);
+        Assert.NotNull(newFrame.Content());
         Assert.Equal(IWebSocketExtension.RSV3 | IWebSocketExtension.RSV1, newFrame.Rsv());
-        Assert.Equal(300, newFrame.Content.ReadableBytes);
+        Assert.Equal(300, newFrame.Content().ReadableBytes());
 
         byte[] finalPayload = new byte[300];
-        newFrame.Content.ReadBytes(finalPayload);
+        newFrame.Content().ReadBytes(finalPayload);
         Assert.Equal(finalPayload, payload);
         newFrame.Release();
     }
@@ -133,7 +133,7 @@ public class PerFrameDeflateEncoderTest
         Assert.False(compressedFrame2.IsFinalFragment());
         Assert.True(compressedFrame3.IsFinalFragment());
 
-        Assert.True(decoderChannel.WriteInbound(compressedFrame1.Content));
+        Assert.True(decoderChannel.WriteInbound(compressedFrame1.Content()));
         Assert.True(decoderChannel.WriteInbound(DeflateDecoder.FRAME_TAIL.Duplicate()));
         ByteBuf uncompressedPayload1 = decoderChannel.ReadInbound<ByteBuf>();
         byte[] finalPayload1 = new byte[100];
@@ -141,7 +141,7 @@ public class PerFrameDeflateEncoderTest
         Assert.Equal(finalPayload1, payload1);
         uncompressedPayload1.Release();
 
-        Assert.True(decoderChannel.WriteInbound(compressedFrame2.Content));
+        Assert.True(decoderChannel.WriteInbound(compressedFrame2.Content()));
         Assert.True(decoderChannel.WriteInbound(DeflateDecoder.FRAME_TAIL.Duplicate()));
         ByteBuf uncompressedPayload2 = decoderChannel.ReadInbound<ByteBuf>();
         byte[] finalPayload2 = new byte[100];
@@ -149,7 +149,7 @@ public class PerFrameDeflateEncoderTest
         Assert.Equal(finalPayload2, payload2);
         uncompressedPayload2.Release();
 
-        Assert.True(decoderChannel.WriteInbound(compressedFrame3.Content));
+        Assert.True(decoderChannel.WriteInbound(compressedFrame3.Content()));
         Assert.True(decoderChannel.WriteInbound(DeflateDecoder.FRAME_TAIL.Duplicate()));
         ByteBuf uncompressedPayload3 = decoderChannel.ReadInbound<ByteBuf>();
         byte[] finalPayload3 = new byte[100];
@@ -174,8 +174,8 @@ public class PerFrameDeflateEncoderTest
 
         // test
         Assert.NotNull(outboundFrame);
-        Assert.NotNull(outboundFrame.Content);
-        Assert.Equal(payload, ByteBufUtil.GetBytes(outboundFrame.Content));
+        Assert.NotNull(outboundFrame.Content());
+        Assert.Equal(payload, ByteBufUtil.GetBytes(outboundFrame.Content()));
         Assert.Equal(0, outboundFrame.Rsv());
         Assert.True(outboundFrame.Release());
 

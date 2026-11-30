@@ -235,8 +235,8 @@ public class DiskFileUploadTest
 
             f1.AddContent(buffer, true);
             ByteBuf buf = f1.GetByteBuf();
-            Assert.Equal(0, buf.ReaderIndex);
-            Assert.Equal(bytes.Length, buf.WriterIndex);
+            Assert.Equal(0, buf.ReaderIndex());
+            Assert.Equal(bytes.Length, buf.WriterIndex());
             Assert.Equal(bytes, ByteBufUtil.GetBytes(buf));
         }
         finally

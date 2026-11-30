@@ -136,7 +136,7 @@ public class ReplayingDecoderByteBufTest
 
         ReplayingDecoderByteBuf buffer = new ReplayingDecoderByteBuf(buf);
         ByteBuf slice = buffer.RetainedSlice(0, 4);
-        Assert.Equal(2, slice.RefCnt);
+        Assert.Equal(2, slice.RefCnt());
 
         i = 0;
 
@@ -147,8 +147,8 @@ public class ReplayingDecoderByteBufTest
 
         slice.Release();
         buf.Release();
-        Assert.Equal(0, slice.RefCnt);
-        Assert.Equal(0, buf.RefCnt);
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, slice.RefCnt());
+        Assert.Equal(0, buf.RefCnt());
+        Assert.Equal(0, buffer.RefCnt());
     }
 }

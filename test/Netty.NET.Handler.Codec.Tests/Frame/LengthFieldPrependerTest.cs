@@ -45,8 +45,8 @@ public class LengthFieldPrependerTest
         EmbeddedChannel ch = new EmbeddedChannel(new LengthFieldPrepender(4));
         ch.WriteOutbound(msg);
         ByteBuf buf = ch.ReadOutbound<ByteBuf>();
-        Assert.Equal(4, buf.ReadableBytes);
-        Assert.Equal(msg.ReadableBytes, buf.ReadInt());
+        Assert.Equal(4, buf.ReadableBytes());
+        Assert.Equal(msg.ReadableBytes(), buf.ReadInt());
         buf.Release();
 
         buf = ch.ReadOutbound<ByteBuf>();
@@ -60,7 +60,7 @@ public class LengthFieldPrependerTest
         EmbeddedChannel ch = new EmbeddedChannel(new LengthFieldPrepender(4, true));
         ch.WriteOutbound(msg);
         ByteBuf buf = ch.ReadOutbound<ByteBuf>();
-        Assert.Equal(4, buf.ReadableBytes);
+        Assert.Equal(4, buf.ReadableBytes());
         Assert.Equal(5, buf.ReadInt());
         buf.Release();
 
@@ -75,8 +75,8 @@ public class LengthFieldPrependerTest
         EmbeddedChannel ch = new EmbeddedChannel(new LengthFieldPrepender(4, -1));
         ch.WriteOutbound(msg);
         ByteBuf buf = ch.ReadOutbound<ByteBuf>();
-        Assert.Equal(4, buf.ReadableBytes);
-        Assert.Equal(msg.ReadableBytes - 1, buf.ReadInt());
+        Assert.Equal(4, buf.ReadableBytes());
+        Assert.Equal(msg.ReadableBytes() - 1, buf.ReadInt());
         buf.Release();
 
         buf = ch.ReadOutbound<ByteBuf>();
@@ -97,8 +97,8 @@ public class LengthFieldPrependerTest
         EmbeddedChannel ch = new EmbeddedChannel(new LengthFieldPrepender(ByteOrder.LITTLE_ENDIAN, 4, 0, false));
         ch.WriteOutbound(msg);
         ByteBuf buf = ch.ReadOutbound<ByteBuf>();
-        Assert.Equal(4, buf.ReadableBytes);
-        byte[] writtenBytes = new byte[buf.ReadableBytes];
+        Assert.Equal(4, buf.ReadableBytes());
+        byte[] writtenBytes = new byte[buf.ReadableBytes()];
         buf.GetBytes(0, writtenBytes);
         Assert.Equal(1, writtenBytes[0]);
         Assert.Equal(0, writtenBytes[1]);

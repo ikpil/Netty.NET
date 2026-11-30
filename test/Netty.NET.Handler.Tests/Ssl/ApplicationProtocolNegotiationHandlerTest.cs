@@ -46,7 +46,7 @@ public class ApplicationProtocolNegotiationHandlerTest
 
         Assert.True(channel.WriteInbound(msg));
         Assert.True(channel.WriteInbound(msg2));
-        Assert.Null(channel.Pipeline.Context(alpnHandler));
+        Assert.Null(channel.Pipeline().Context(alpnHandler));
         Assert.Equal(msg, channel.ReadInbound<string>());
         Assert.Equal(msg2, channel.ReadInbound<string>());
 
@@ -61,11 +61,11 @@ public class ApplicationProtocolNegotiationHandlerTest
         EmbeddedChannel channel = new EmbeddedChannel(alpnHandler);
         AuthenticationException exception = new AuthenticationException("error");
         SslHandshakeCompletionEvent completionEvent = new SslHandshakeCompletionEvent(exception);
-        channel.Pipeline.FireUserEventTriggered(completionEvent);
-        channel.Pipeline.FireExceptionCaught(new DecoderException(exception));
+        channel.Pipeline().FireUserEventTriggered(completionEvent);
+        channel.Pipeline().FireExceptionCaught(new DecoderException(exception));
         Assert.Equal(1, alpnHandler.FailureCount);
         Assert.Same(exception, alpnHandler.Cause);
-        Assert.Null(channel.Pipeline.Context(alpnHandler));
+        Assert.Null(channel.Pipeline().Context(alpnHandler));
         Assert.False(channel.FinishAndReleaseAll());
     }
 
@@ -92,7 +92,7 @@ public class ApplicationProtocolNegotiationHandlerTest
             ? new SslHandshakeTimeoutException("timed out")
             : new ClosedChannelException();
 
-        channel.Pipeline.FireUserEventTriggered(new SslHandshakeCompletionEvent(cause));
+        channel.Pipeline().FireUserEventTriggered(new SslHandshakeCompletionEvent(cause));
 
         Assert.Equal(1, alpnHandler.FailureCount);
         Assert.Same(cause, alpnHandler.Cause);
@@ -133,17 +133,17 @@ public class ApplicationProtocolNegotiationHandlerTest
 
         if (addLater)
         {
-            channel.Pipeline.AddLast(alpnHandler);
-            channel.Pipeline.AddFirst(new SslHandler(engine));
+            channel.Pipeline().AddLast(alpnHandler);
+            channel.Pipeline().AddFirst(new SslHandler(engine));
         }
         else
         {
-            channel.Pipeline.AddLast(new SslHandler(engine));
-            channel.Pipeline.AddLast(alpnHandler);
+            channel.Pipeline().AddLast(new SslHandler(engine));
+            channel.Pipeline().AddLast(alpnHandler);
         }
 
-        channel.Pipeline.FireUserEventTriggered(SslHandshakeCompletionEvent.SUCCESS);
-        Assert.Null(channel.Pipeline.Context(alpnHandler));
+        channel.Pipeline().FireUserEventTriggered(SslHandshakeCompletionEvent.SUCCESS);
+        Assert.Null(channel.Pipeline().Context(alpnHandler));
         // Should produce the close_notify messages
         channel.ReleaseOutbound();
         _ = channel.CloseAsync();
@@ -162,8 +162,8 @@ public class ApplicationProtocolNegotiationHandlerTest
     {
         IChannelHandler alpnHandler = new FailingAlpnHandler();
         EmbeddedChannel channel = new EmbeddedChannel(alpnHandler);
-        channel.Pipeline.FireUserEventTriggered(SslHandshakeCompletionEvent.SUCCESS);
-        Assert.Null(channel.Pipeline.Context(alpnHandler));
+        channel.Pipeline().FireUserEventTriggered(SslHandshakeCompletionEvent.SUCCESS);
+        Assert.Null(channel.Pipeline().Context(alpnHandler));
         Assert.Throws<InvalidOperationException>(() => channel.FinishAndReleaseAll());
     }
 
@@ -200,8 +200,8 @@ public class ApplicationProtocolNegotiationHandlerTest
 
         EmbeddedChannel channel = new EmbeddedChannel(new SslHandler(engine), new SuccessBytesHandler(someBytes),
                 alpnHandler);
-        channel.Pipeline.FireUserEventTriggered(SslHandshakeCompletionEvent.SUCCESS);
-        Assert.Null(channel.Pipeline.Context(alpnHandler));
+        channel.Pipeline().FireUserEventTriggered(SslHandshakeCompletionEvent.SUCCESS);
+        Assert.Null(channel.Pipeline().Context(alpnHandler));
         Assert.Equal(someBytes, channelReadData.Get());
         Assert.True(channelReadCompleteCalled.Get());
         Assert.Null(channel.ReadInbound());
@@ -264,7 +264,7 @@ public class ApplicationProtocolNegotiationHandlerTest
     {
         public void Consume(IChannelHandlerContext ctx)
         {
-            _ = ctx.Channel.CloseAsync();
+            _ = ctx.Channel().CloseAsync();
         }
     }
 
@@ -294,7 +294,7 @@ public class ApplicationProtocolNegotiationHandlerTest
         protected override void ConfigurePipeline(IChannelHandlerContext ctx, string protocol)
         {
             Assert.Equal(ApplicationProtocolNames.HTTP_1_1, protocol);
-            ctx.Pipeline.AddLast(new ReadRecorder(channelReadData, channelReadCompleteCalled));
+            ctx.Pipeline().AddLast(new ReadRecorder(channelReadData, channelReadCompleteCalled));
 
             if (pipelineConfigurator != null)
             {

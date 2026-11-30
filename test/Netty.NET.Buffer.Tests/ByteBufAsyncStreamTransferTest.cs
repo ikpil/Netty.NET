@@ -63,16 +63,16 @@ public class ByteBufAsyncStreamTransferTest
         {
             Task<int> pending = b.WriteBytesAsync(input, 10, TestContext.Current.CancellationToken).AsTask();
             Assert.False(pending.IsCompleted);
-            Assert.True(b.Capacity >= 12);
-            Assert.Equal(2, b.WriterIndex);
-            Assert.Equal(1, b.ReaderIndex);
+            Assert.True(b.Capacity() >= 12);
+            Assert.Equal(2, b.WriterIndex());
+            Assert.Equal(1, b.ReaderIndex());
             Assert.Equal(new byte[6], Bytes(b, 2, 6));
-            Assert.Equal(1, b.RefCnt);
+            Assert.Equal(1, b.RefCnt());
             input.Complete();
             await Finish(pending);
             Assert.Equal(4, (await pending));
-            Assert.Equal(6, b.WriterIndex);
-            Assert.Equal(1, b.ReaderIndex);
+            Assert.Equal(6, b.WriterIndex());
+            Assert.Equal(1, b.ReaderIndex());
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, Bytes(b, 2, 4));
             Assert.Equal(1, input.Calls);
             Assert.Equal(10, input.RequestedLength);
@@ -89,20 +89,20 @@ public class ByteBufAsyncStreamTransferTest
     public async Task DelayedRelativeOutputAdvancesReaderOnlyAfterCompletion(int kind)
     {
         ByteBuf b = Owner(kind).WriteBytes(new byte[] { 9, 1, 2, 3, 4 });
-        b.ReaderIndex = 1;
+        b.ReaderIndex(1);
         using var output = new DelayedStream();
 
         try
         {
             Task pending = b.ReadBytesAsync(output, 4, TestContext.Current.CancellationToken).AsTask();
             Assert.False(pending.IsCompleted);
-            Assert.Equal(1, b.ReaderIndex);
-            Assert.Equal(5, b.WriterIndex);
+            Assert.Equal(1, b.ReaderIndex());
+            Assert.Equal(5, b.WriterIndex());
             Assert.Null(output.Accepted);
             output.Complete();
             await Finish(pending);
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, output.Accepted);
-            Assert.Equal(5, b.ReaderIndex);
+            Assert.Equal(5, b.ReaderIndex());
             Assert.Equal(1, output.Calls);
             Assert.False(output.Disposed);
         }
@@ -128,14 +128,14 @@ public class ByteBufAsyncStreamTransferTest
             await Finish(read);
             Assert.Equal(4, (await read));
             Assert.Equal(1, input.Calls);
-            Assert.Equal(1, b.ReaderIndex);
-            Assert.Equal(2, b.WriterIndex);
+            Assert.Equal(1, b.ReaderIndex());
+            Assert.Equal(2, b.WriterIndex());
             Task write = b.GetBytesAsync(2, output, 4, TestContext.Current.CancellationToken).AsTask();
             output.Complete();
             await Finish(write);
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, output.Accepted);
-            Assert.Equal(1, b.ReaderIndex);
-            Assert.Equal(2, b.WriterIndex);
+            Assert.Equal(1, b.ReaderIndex());
+            Assert.Equal(2, b.WriterIndex());
         }
         finally
         {
@@ -159,9 +159,9 @@ public class ByteBufAsyncStreamTransferTest
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => b.ReadBytesAsync(stream, 2, cts.Token).AsTask());
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => b.GetBytesAsync(0, stream, 2, cts.Token).AsTask());
             Assert.Equal(0, stream.Calls);
-            Assert.Equal(8, b.Capacity);
-            Assert.Equal(0, b.ReaderIndex);
-            Assert.Equal(2, b.WriterIndex);
+            Assert.Equal(8, b.Capacity());
+            Assert.Equal(0, b.ReaderIndex());
+            Assert.Equal(2, b.WriterIndex());
         }
         finally
         {
@@ -174,7 +174,7 @@ public class ByteBufAsyncStreamTransferTest
     public async Task PendingInputCancellationDoesNotPublishAndKeepsReservedCapacity(int kind)
     {
         ByteBuf b = Owner(kind);
-        b.WriterIndex = 2;
+        b.WriterIndex(2);
         using var stream = new DelayedStream();
         using var cts = new CancellationTokenSource();
 
@@ -183,13 +183,13 @@ public class ByteBufAsyncStreamTransferTest
             Task<int> pending = b.WriteBytesAsync(stream, 30, cts.Token).AsTask();
             Assert.Equal(cts.Token, stream.Token);
             Assert.False(pending.IsCompleted);
-            int capacity = b.Capacity;
+            int capacity = b.Capacity();
             Assert.True(capacity >= 32);
             cts.Cancel();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
             Assert.True(pending.IsCanceled);
-            Assert.Equal(capacity, b.Capacity);
-            Assert.Equal(2, b.WriterIndex);
+            Assert.Equal(capacity, b.Capacity());
+            Assert.Equal(2, b.WriterIndex());
             Assert.Equal(new byte[6], Bytes(b, 2, 6));
             Assert.False(stream.Disposed);
         }
@@ -205,7 +205,7 @@ public class ByteBufAsyncStreamTransferTest
     public async Task FailedOrCanceledOutputCanAcceptPrefixWithoutAdvancingReader(int kind, bool cancel)
     {
         ByteBuf b = Owner(kind).WriteBytes(new byte[] { 9, 1, 2, 3, 4 });
-        b.ReaderIndex = 1;
+        b.ReaderIndex(1);
         using var stream = new DelayedStream { Fail = !cancel, CancelAfterCopy = cancel };
         using var cts = new CancellationTokenSource();
         stream.Cancellation = cts;
@@ -225,8 +225,8 @@ public class ByteBufAsyncStreamTransferTest
             }
 
             Assert.Equal(new byte[] { 1 }, stream.Accepted);
-            Assert.Equal(1, b.ReaderIndex);
-            Assert.Equal(5, b.WriterIndex);
+            Assert.Equal(1, b.ReaderIndex());
+            Assert.Equal(5, b.WriterIndex());
             Assert.False(stream.Disposed);
         }
         finally
@@ -241,7 +241,7 @@ public class ByteBufAsyncStreamTransferTest
     public async Task FailedOrCanceledReadAfterTouchingStagingPublishesNothing(int kind, bool cancel)
     {
         ByteBuf b = Owner(kind);
-        b.WriterIndex = 1;
+        b.WriterIndex(1);
         using var stream = new DelayedStream { Fail = !cancel, CancelAfterCopy = cancel };
         using var cts = new CancellationTokenSource();
         stream.Cancellation = cts;
@@ -261,7 +261,7 @@ public class ByteBufAsyncStreamTransferTest
             }
 
             Assert.Equal(new byte[8], Bytes(b, 0, 8));
-            Assert.Equal(1, b.WriterIndex);
+            Assert.Equal(1, b.WriterIndex());
         }
         finally
         {
@@ -284,8 +284,8 @@ public class ByteBufAsyncStreamTransferTest
             cts.Cancel();
             stream.Complete();
             await Finish(pending);
-            Assert.Equal(input ? 8 : 4, b.WriterIndex);
-            Assert.Equal(input ? 0 : 4, b.ReaderIndex);
+            Assert.Equal(input ? 8 : 4, b.WriterIndex());
+            Assert.Equal(input ? 0 : 4, b.ReaderIndex());
 
             if (input)
             {
@@ -315,8 +315,8 @@ public class ByteBufAsyncStreamTransferTest
             stream.Complete();
             await Finish(pending);
             Assert.Equal(0, (await pending));
-            Assert.Equal(0, b.WriterIndex);
-            Assert.True(b.Capacity >= 30);
+            Assert.Equal(0, b.WriterIndex());
+            Assert.True(b.Capacity() >= 30);
             Assert.Equal(1, stream.Calls);
         }
         finally
@@ -337,7 +337,7 @@ public class ByteBufAsyncStreamTransferTest
             Task<int> pending = b.WriteBytesAsync(stream, 8, TestContext.Current.CancellationToken).AsTask();
             stream.Complete();
             await Assert.ThrowsAsync<IOException>(() => pending.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
-            Assert.Equal(0, b.WriterIndex);
+            Assert.Equal(0, b.WriterIndex());
             Assert.Equal(new byte[8], Bytes(b, 0, 8));
         }
         finally
@@ -368,7 +368,7 @@ public class ByteBufAsyncStreamTransferTest
             await Assert.ThrowsAsync<ArgumentNullException>(() => b.ReadBytesAsync((Stream)null, 0, TestContext.Current.CancellationToken).AsTask());
             await Assert.ThrowsAsync<ArgumentNullException>(() => b.WriteBytesAsync((Stream)null, 0, TestContext.Current.CancellationToken).AsTask());
             Assert.Equal(0, stream.Calls);
-            Assert.Equal(8, b.Capacity);
+            Assert.Equal(8, b.Capacity());
         }
         finally
         {
@@ -395,7 +395,7 @@ public class ByteBufAsyncStreamTransferTest
             stream.Complete();
             await Finish(pending);
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, stream.Accepted);
-            Assert.Equal(4, b.ReaderIndex);
+            Assert.Equal(4, b.ReaderIndex());
         }
         finally
         {
@@ -426,13 +426,13 @@ public class ByteBufAsyncStreamTransferTest
         try
         {
             await b.ReadBytesAsync(output, 8, TestContext.Current.CancellationToken);
-            Assert.Equal(8, b.ReaderIndex);
-            Assert.Equal(16, b.WriterIndex);
+            Assert.Equal(8, b.ReaderIndex());
+            Assert.Equal(16, b.WriterIndex());
             Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }, Bytes(b, 8, 8));
             using var input = new ByteBufInputStream(b);
             Assert.Equal(8, await b.WriteBytesAsync(input, 8, TestContext.Current.CancellationToken));
-            Assert.Equal(16, b.ReaderIndex);
-            Assert.Equal(24, b.WriterIndex);
+            Assert.Equal(16, b.ReaderIndex());
+            Assert.Equal(24, b.WriterIndex());
             Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }, Bytes(b, 16, 8));
         }
         finally
@@ -456,14 +456,14 @@ public class ByteBufAsyncStreamTransferTest
             first.Complete();
             await Finish(pending);
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, Bytes(b, 2, 4));
-            Assert.Equal(0, b.WriterIndex);
-            Assert.Equal(4, slice.WriterIndex);
+            Assert.Equal(0, b.WriterIndex());
+            Assert.Equal(4, slice.WriterIndex());
             pending = wrapper.WriteBytesAsync(second, 4, TestContext.Current.CancellationToken).AsTask();
-            Assert.Equal(0, b.WriterIndex);
+            Assert.Equal(0, b.WriterIndex());
             second.Complete();
             await Finish(pending);
-            Assert.Equal(4, b.WriterIndex);
-            Assert.Equal(4, wrapper.WriterIndex);
+            Assert.Equal(4, b.WriterIndex());
+            Assert.Equal(4, wrapper.WriterIndex());
         }
         finally
         {
@@ -483,7 +483,7 @@ public class ByteBufAsyncStreamTransferTest
             Task<int> pending = b.WriteBytesAsync(stream, 4, TestContext.Current.CancellationToken).AsTask();
             stream.Complete();
             await Assert.ThrowsAsync<NotSupportedException>(() => pending.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
-            Assert.Equal(0, b.WriterIndex);
+            Assert.Equal(0, b.WriterIndex());
             Assert.Equal(new byte[] { 1, 2, 0, 0 }, Bytes(b, 0, 4));
         }
         finally
@@ -507,7 +507,7 @@ public class ByteBufAsyncStreamTransferTest
                 }
                 else
                 {
-                    b.Capacity = 64;
+                    b.Capacity(64);
                 }
             }
         };
@@ -519,8 +519,8 @@ public class ByteBufAsyncStreamTransferTest
             stream.Complete();
             await Finish(pending);
             Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }, stream.Accepted);
-            Assert.Equal(8, b.ReaderIndex);
-            Assert.Equal(8, b.WriterIndex);
+            Assert.Equal(8, b.ReaderIndex());
+            Assert.Equal(8, b.WriterIndex());
         }
         finally
         {
@@ -533,7 +533,7 @@ public class ByteBufAsyncStreamTransferTest
     public async Task SuspendedInputRechecksCallbackResizedNativeStorage(bool shrink)
     {
         ByteBuf b = Owner(1);
-        using var stream = new DelayedStream { Callback = () => b.Capacity = shrink ? 4 : 64 };
+        using var stream = new DelayedStream { Callback = () => b.Capacity(shrink ? 4 : 64) };
 
         try
         {
@@ -552,7 +552,7 @@ public class ByteBufAsyncStreamTransferTest
                 Assert.Equal(new byte[] { 1, 2, 3, 4 }, Bytes(b, 2, 4));
             }
 
-            Assert.Equal(0, b.WriterIndex);
+            Assert.Equal(0, b.WriterIndex());
         }
         finally
         {
@@ -595,7 +595,7 @@ public class ByteBufAsyncStreamTransferTest
             await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => b.ReadBytesAsync(stream, 1, cts.Token).AsTask());
             await Assert.ThrowsAsync<ArgumentNullException>(() => b.WriteBytesAsync((Stream)null, 0, cts.Token).AsTask());
             await Assert.ThrowsAsync<NotSupportedException>(() => b.AsReadOnly().WriteBytesAsync(stream, 0, cts.Token).AsTask());
-            Assert.Equal(8, b.Capacity);
+            Assert.Equal(8, b.Capacity());
             Assert.Equal(0, stream.Calls);
         }
         finally

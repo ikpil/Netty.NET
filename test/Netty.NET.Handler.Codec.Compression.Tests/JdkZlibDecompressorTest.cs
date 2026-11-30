@@ -179,7 +179,7 @@ public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
                             output.AddComponent(decompressor.TakeOutput(), true);
                             break;
                         case IDecompressor.Status.COMPLETE:
-                            byte[] actual = new byte[output.ReadableBytes];
+                            byte[] actual = new byte[output.ReadableBytes()];
                             output.ReadBytes(actual.AsSpan());
                             Assert.Equal(expected, actual);
                             return;
@@ -287,7 +287,7 @@ public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
                             output.AddComponent(decompressor.TakeOutput(), true);
                             break;
                         case IDecompressor.Status.COMPLETE:
-                            byte[] bytes = new byte[output.ReadableBytes];
+                            byte[] bytes = new byte[output.ReadableBytes()];
                             output.ReadBytes(bytes.AsSpan());
                             return bytes;
                         default:

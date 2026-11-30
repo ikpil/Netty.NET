@@ -77,7 +77,7 @@ public class WebSocketServerHandler : SimpleChannelInboundHandler<object>
             IFullHttpResponse res = new DefaultFullHttpResponse(req.ProtocolVersion(), OK, content);
 
             res.Headers().Set(HttpHeaderNames.CONTENT_TYPE, "text/html; charset=UTF-8");
-            HttpUtil.SetContentLength(res, content.ReadableBytes);
+            HttpUtil.SetContentLength(res, content.ReadableBytes());
 
             SendHttpResponse(ctx, req, res);
             return;
@@ -97,7 +97,7 @@ public class WebSocketServerHandler : SimpleChannelInboundHandler<object>
         handshaker = wsFactory.NewHandshaker(req);
         if (handshaker == null)
         {
-            _ = WebSocketServerHandshakerFactory.SendUnsupportedVersionResponseAsync(ctx.Channel);
+            _ = WebSocketServerHandshakerFactory.SendUnsupportedVersionResponseAsync(ctx.Channel());
         }
         else
         {
@@ -117,7 +117,7 @@ public class WebSocketServerHandler : SimpleChannelInboundHandler<object>
 
         if (frame is PingWebSocketFrame)
         {
-            _ = ctx.WriteAsync(new PongWebSocketFrame(frame.Content.Retain()));
+            _ = ctx.WriteAsync(new PongWebSocketFrame(frame.Content().Retain()));
             return;
         }
 
@@ -141,8 +141,8 @@ public class WebSocketServerHandler : SimpleChannelInboundHandler<object>
         HttpResponseStatus responseStatus = res.Status();
         if (responseStatus.Code() != 200)
         {
-            ByteBufUtil.WriteUtf8(res.Content, responseStatus.ToString());
-            HttpUtil.SetContentLength(res, res.Content.ReadableBytes);
+            ByteBufUtil.WriteUtf8(res.Content(), responseStatus.ToString());
+            HttpUtil.SetContentLength(res, res.Content().ReadableBytes());
         }
 
         // Send the response and close the connection if necessary.
@@ -152,9 +152,9 @@ public class WebSocketServerHandler : SimpleChannelInboundHandler<object>
 
         if (!keepAlive)
         {
-            IChannel channel = ctx.Channel;
+            IChannel channel = ctx.Channel();
             _ = future.ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
-                    TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop));
+                    TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop()));
         }
     }
 

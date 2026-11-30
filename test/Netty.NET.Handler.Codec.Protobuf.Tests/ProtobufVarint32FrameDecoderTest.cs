@@ -172,7 +172,7 @@ public class ProtobufVarint32FrameDecoderTest
         {
             ByteBuf wire = Unpooled.Buffer();
             ProtobufVarint32LengthFieldPrepender.WriteRawVarint32(wire, length);
-            int prefixLength = wire.ReadableBytes;
+            int prefixLength = wire.ReadableBytes();
             byte[] payload = new byte[length];
             // Mark the last byte so a frame that starts or ends at the wrong position is detected.
             payload[length - 1] = 1;
@@ -185,13 +185,13 @@ public class ProtobufVarint32FrameDecoderTest
                 string message = "length: " + length.ToString(CultureInfo.InvariantCulture) + ", split after: "
                         + split.ToString(CultureInfo.InvariantCulture);
                 Assert.False(channel.WriteInbound(wire.RetainedSlice(0, split)), message);
-                Assert.True(channel.WriteInbound(wire.RetainedSlice(split, wire.ReadableBytes - split)), message);
+                Assert.True(channel.WriteInbound(wire.RetainedSlice(split, wire.ReadableBytes() - split)), message);
 
                 ByteBuf actual = channel.ReadInbound<ByteBuf>();
 
                 try
                 {
-                    Assert.Equal(length, actual.ReadableBytes, message);
+                    Assert.Equal(length, actual.ReadableBytes(), message);
                     Assert.Equal(expected, actual, message);
                 }
                 finally
@@ -241,7 +241,7 @@ public class ProtobufVarint32FrameDecoderTest
         {
             ByteBuf buf = WrappedBuffer(bytes);
             ProtobufVarint32FrameDecoder.ReadRawVarint32(buf);
-            Assert.Equal(0, buf.ReaderIndex, "readerIndex must not move for "
+            Assert.Equal(0, buf.ReaderIndex(), "readerIndex must not move for "
                     + bytes.Length.ToString(CultureInfo.InvariantCulture) + " incomplete bytes");
             buf.Release();
         }

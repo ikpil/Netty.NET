@@ -54,32 +54,32 @@ public class SocksPortUnificationServerHandler : ByteToMessageDecoder
 
     protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
     {
-        int readerIndex = @in.ReaderIndex;
-        if (@in.WriterIndex == readerIndex)
+        int readerIndex = @in.ReaderIndex();
+        if (@in.WriterIndex() == readerIndex)
         {
             return;
         }
 
-        IChannelPipeline p = ctx.Pipeline;
+        IChannelPipeline p = ctx.Pipeline();
         byte versionVal = @in.GetByte(readerIndex);
         SocksVersion version = SocksVersion.ValueOf(versionVal);
 
         if (version == SocksVersion.SOCKS4a)
         {
             LogKnownVersion(ctx, version);
-            p.AddAfter(ctx.Name, null, Socks4ServerEncoder.INSTANCE);
-            p.AddAfter(ctx.Name, null, new Socks4ServerDecoder());
+            p.AddAfter(ctx.Name(), null, Socks4ServerEncoder.INSTANCE);
+            p.AddAfter(ctx.Name(), null, new Socks4ServerDecoder());
         }
         else if (version == SocksVersion.SOCKS5)
         {
             LogKnownVersion(ctx, version);
-            p.AddAfter(ctx.Name, null, socks5encoder);
-            p.AddAfter(ctx.Name, null, new Socks5InitialRequestDecoder());
+            p.AddAfter(ctx.Name(), null, socks5encoder);
+            p.AddAfter(ctx.Name(), null, new Socks5InitialRequestDecoder());
         }
         else
         {
             LogUnknownVersion(ctx, versionVal);
-            @in.SkipBytes(@in.ReadableBytes);
+            @in.SkipBytes(@in.ReadableBytes());
             _ = ctx.CloseAsync();
             return;
         }
@@ -89,14 +89,14 @@ public class SocksPortUnificationServerHandler : ByteToMessageDecoder
 
     private static void LogKnownVersion(IChannelHandlerContext ctx, SocksVersion version)
     {
-        logger.Debug("{} Protocol version: {}({})", ctx.Channel, version);
+        logger.Debug("{} Protocol version: {}({})", ctx.Channel(), version);
     }
 
     private static void LogUnknownVersion(IChannelHandlerContext ctx, byte versionVal)
     {
         if (logger.IsDebugEnabled())
         {
-            logger.Debug("{} Unknown protocol version: {}", ctx.Channel, versionVal & 0xFF);
+            logger.Debug("{} Unknown protocol version: {}", ctx.Channel(), versionVal & 0xFF);
         }
     }
 }

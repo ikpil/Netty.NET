@@ -46,12 +46,12 @@ public class ReflectiveChannelFactoryContractTest
     [Fact]
     public void BootstrapChannelUsesTheReflectiveFactory()
     {
-        Assert.IsType<LocalChannel>(new Bootstrap().Channel(typeof(LocalChannel)).Config.ChannelFactory());
-        Assert.IsType<LocalServerChannel>(new ServerBootstrap().Channel<LocalServerChannel>().Config.ChannelFactory());
+        Assert.IsType<LocalChannel>(new Bootstrap().Channel(typeof(LocalChannel)).Config().ChannelFactory()());
+        Assert.IsType<LocalServerChannel>(new ServerBootstrap().Channel<LocalServerChannel>().Config().ChannelFactory()());
         Assert.Throws<ArgumentNullException>(() => new Bootstrap().Channel(null));
         // ServerBootstrap is AbstractBootstrap<ServerBootstrap, ServerChannel>.
         Assert.Throws<ArgumentException>(() => new ServerBootstrap().Channel(typeof(LocalChannel)));
-        var failing = new Bootstrap().Channel<ThrowingChannel>().Config.ChannelFactory;
+        var failing = new Bootstrap().Channel<ThrowingChannel>().Config().ChannelFactory();
         Assert.Throws<ChannelException>(() => failing());
     }
 

@@ -56,7 +56,7 @@ public sealed class DoTClient
             {
                 //just print the IP after query
                 IDnsRawRecord raw = (IDnsRawRecord) record;
-                Console.WriteLine(NetUtil.BytesToIpAddress(ByteBufUtil.GetBytes(raw.Content)));
+                Console.WriteLine(NetUtil.BytesToIpAddress(ByteBufUtil.GetBytes(raw.Content())));
             }
         }
     }
@@ -76,7 +76,7 @@ public sealed class DoTClient
                     .Channel<NioSocketChannel>()
                     .Handler(new ActionChannelInitializer<ISocketChannel>(ch =>
                     {
-                        IChannelPipeline p = ch.Pipeline;
+                        IChannelPipeline p = ch.Pipeline();
                         p.AddLast(sslContext.NewHandler(ch.Alloc(), DNS_SERVER_HOST, DNS_SERVER_PORT))
                                 .AddLast(new TcpDnsQueryEncoder())
                                 .AddLast(new TcpDnsResponseDecoder())
@@ -88,7 +88,7 @@ public sealed class DoTClient
             IDnsQuery query = new DefaultDnsQuery(randomID, DnsOpCode.QUERY)
                     .SetRecord(DnsSection.QUESTION, new DefaultDnsQuestion(QUERY_DOMAIN, DnsRecordType.A));
             await ch.WriteAndFlushAsync(query);
-            bool success = await Task.WhenAny(ch.CloseFuture, Task.Delay(TimeSpan.FromSeconds(10))) == ch.CloseFuture;
+            bool success = await Task.WhenAny(ch.CloseFuture(), Task.Delay(TimeSpan.FromSeconds(10))) == ch.CloseFuture();
             if (!success)
             {
                 Console.Error.WriteLine("dns query timeout!");

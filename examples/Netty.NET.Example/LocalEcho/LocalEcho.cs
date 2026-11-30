@@ -47,11 +47,11 @@ public sealed class LocalEcho
               .Channel<LocalServerChannel>()
               .Handler(new ActionChannelInitializer<LocalServerChannel>(ch =>
               {
-                  ch.Pipeline.AddLast(new LoggingHandler(LogLevel.INFO));
+                  ch.Pipeline().AddLast(new LoggingHandler(LogLevel.INFO));
               }))
               .ChildHandler(new ActionChannelInitializer<LocalChannel>(ch =>
               {
-                  ch.Pipeline.AddLast(
+                  ch.Pipeline().AddLast(
                           new LoggingHandler(LogLevel.INFO),
                           new LocalEchoServerHandler());
               }));
@@ -61,7 +61,7 @@ public sealed class LocalEcho
               .Channel<LocalChannel>()
               .Handler(new ActionChannelInitializer<LocalChannel>(ch =>
               {
-                  ch.Pipeline.AddLast(
+                  ch.Pipeline().AddLast(
                           new LoggingHandler(LogLevel.INFO),
                           new LocalEchoClientHandler());
               }));

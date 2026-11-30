@@ -64,7 +64,7 @@ public class DatagramMulticastIsolationContractTest
             var bootstrap = new Bootstrap().Group(group).ChannelFactory(() => new NioDatagramChannel(socketFamily, dualMode))
                 .Option(ChannelOption.IP_MULTICAST_IF, iface).Option(ChannelOption.SO_REUSEADDR, true);
             var member = (NioDatagramChannel)await bootstrap.Clone().Handler(new Capture(memberPackets.Writer)).BindAsync(new IPEndPoint(any, 0), cancellation);
-            var local = Assert.IsType<IPEndPoint>(member.LocalAddress);
+            var local = Assert.IsType<IPEndPoint>(member.LocalAddress());
             var other = (NioDatagramChannel)await bootstrap.Clone().Handler(new Capture(otherPackets.Writer)).BindAsync(local, cancellation);
             var sender = await bootstrap.Clone().Handler(new ChannelInboundHandlerAdapter())
                 .BindAsync(new IPEndPoint(dualMode ? any : source, 0), cancellation);
@@ -73,7 +73,7 @@ public class DatagramMulticastIsolationContractTest
             await JoinAsync(member);
             await member.ConnectAsync(peer.LocalEndPoint, cancellationToken: cancellation);
             await member.DisconnectAsync(cancellation);
-            Assert.Equal(local, member.LocalAddress);
+            Assert.Equal(local, member.LocalAddress());
 
             await SendAsync(1);
             Assert.Equal(1, await memberPackets.Reader.ReadAsync(cancellation));
@@ -129,7 +129,7 @@ public class DatagramMulticastIsolationContractTest
     {
         protected override void ChannelRead0(IChannelHandlerContext ctx, DatagramPacket msg)
         {
-            writer.TryWrite(msg.Content.ReadInt());
+            writer.TryWrite(msg.Content().ReadInt());
         }
     }
 }

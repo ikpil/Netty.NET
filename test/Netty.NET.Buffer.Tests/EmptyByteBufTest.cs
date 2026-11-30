@@ -28,7 +28,7 @@ public class EmptyByteBufTest
     public void TestIsContiguous()
     {
         var empty = new EmptyByteBuf(UnpooledByteBufAllocator.Default);
-        Assert.True(empty.IsContiguous);
+        Assert.True(empty.IsContiguous());
     }
 
     [Fact]
@@ -49,9 +49,9 @@ public class EmptyByteBufTest
         try
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => empty.WriteBytes(nonEmpty));
-            Assert.Equal(0, nonEmpty.ReaderIndex);
-            Assert.Equal(1, nonEmpty.WriterIndex);
-            Assert.Equal(0, empty.WriterIndex);
+            Assert.Equal(0, nonEmpty.ReaderIndex());
+            Assert.Equal(1, nonEmpty.WriterIndex());
+            Assert.Equal(0, empty.WriterIndex());
         }
         finally
         {
@@ -86,11 +86,11 @@ public class EmptyByteBufTest
         Assert.True(sequence.IsSingleSegment);
         Assert.Equal(0, sequence.Length);
         Assert.Equal(0, sequence.First.Length);
-        Assert.Equal(empty.AsMemory(0, 0), empty.AsMemory(empty.ReaderIndex, 0));
+        Assert.Equal(empty.AsMemory(0, 0), empty.AsMemory(empty.ReaderIndex(), 0));
         Assert.Equal(empty.ReadableMemory, sequence.First);
         Assert.Equal(sequence.Start, sequence.End);
-        Assert.Equal(0, empty.ReaderIndex);
-        Assert.Equal(0, empty.WriterIndex);
+        Assert.Equal(0, empty.ReaderIndex());
+        Assert.Equal(0, empty.WriterIndex());
     }
 
     [Fact]
@@ -124,9 +124,9 @@ public class EmptyByteBufTest
             Assert.Same(empty, allocator.HeapBuffer(0, 0));
             Assert.Same(empty, allocator.DirectBuffer(0, 0));
             AssertEmptyMemoryPins(empty);
-            IByteBufAllocatorMetric metric = ((IByteBufAllocatorMetricProvider)allocator).Metric;
-            Assert.Equal(0, metric.UsedHeapMemory);
-            Assert.Equal(0, metric.UsedDirectMemory);
+            IByteBufAllocatorMetric metric = ((IByteBufAllocatorMetricProvider)allocator).Metric();
+            Assert.Equal(0, metric.UsedHeapMemory());
+            Assert.Equal(0, metric.UsedDirectMemory());
             Assert.Equal(0, native.ReservedBytes);
         }
         finally
@@ -147,13 +147,13 @@ public class EmptyByteBufTest
             {
                 Assert.True(empty.AsMemory(0, 0).IsEmpty);
                 Assert.False(empty.Release());
-                Assert.Equal(1, empty.RefCnt);
+                Assert.Equal(1, empty.RefCnt());
                 Assert.True(empty.ReadableMemory.IsEmpty);
             }
         }
 
         Assert.True(empty.AsMemory(0, 0).IsEmpty);
-        Assert.Equal(1, empty.RefCnt);
+        Assert.Equal(1, empty.RefCnt());
     }
 
     [Fact]
@@ -186,8 +186,8 @@ public class EmptyByteBufTest
         var empty = new EmptyByteBuf(UnpooledByteBufAllocator.Default);
         Encoding encoding = Encoding.GetEncoding(encodingName);
         Assert.Equal(string.Empty, empty.ReadCharSequence(0, encoding).ToString());
-        Assert.Equal(0, empty.ReaderIndex);
-        Assert.Equal(0, empty.WriterIndex);
+        Assert.Equal(0, empty.ReaderIndex());
+        Assert.Equal(0, empty.WriterIndex());
     }
 
     [Theory]
@@ -200,8 +200,8 @@ public class EmptyByteBufTest
         Encoding encoding = Encoding.GetEncoding(encodingName);
         Assert.Equal(string.Empty, empty.ReadString(0, encoding));
         Assert.Equal(string.Empty, empty.ToString(0, 0, encoding));
-        Assert.Equal(0, empty.ReaderIndex);
-        Assert.Equal(0, empty.WriterIndex);
+        Assert.Equal(0, empty.ReaderIndex());
+        Assert.Equal(0, empty.WriterIndex());
     }
 
     [Theory]
@@ -212,7 +212,7 @@ public class EmptyByteBufTest
     {
         var empty = new EmptyByteBuf(UnpooledByteBufAllocator.Default);
         Assert.Throws<ArgumentOutOfRangeException>(() => empty.ReadString(length, Encoding.ASCII));
-        Assert.Equal(0, empty.ReaderIndex);
+        Assert.Equal(0, empty.ReaderIndex());
     }
 
     [Fact]
@@ -237,7 +237,7 @@ public class EmptyByteBufTest
     public void EmptyOwnershipIsPermanentlyAccessible()
     {
         ByteBuf empty = Unpooled.EmptyBuffer;
-        Assert.Equal(1, empty.RefCnt);
+        Assert.Equal(1, empty.RefCnt());
         Assert.Same(empty, empty.Retain());
         Assert.Same(empty, empty.Retain(int.MaxValue));
         Assert.Same(empty, empty.Retain(0));
@@ -246,7 +246,7 @@ public class EmptyByteBufTest
         Assert.False(empty.Release(int.MaxValue));
         Assert.False(empty.Release(0));
         Assert.False(empty.Release(-1));
-        Assert.Equal(1, empty.RefCnt);
+        Assert.Equal(1, empty.RefCnt());
         Assert.Equal(0, empty.AsMemory(0, 0).Length);
     }
 
@@ -254,17 +254,17 @@ public class EmptyByteBufTest
     public void EmptyReadableWritableAndBoundsContracts()
     {
         ByteBuf empty = Unpooled.EmptyBuffer;
-        Assert.Equal(0, empty.Capacity);
-        Assert.Equal(0, empty.MaxCapacity);
+        Assert.Equal(0, empty.Capacity());
+        Assert.Equal(0, empty.MaxCapacity());
         Assert.False(empty.IsReadable());
         Assert.False(empty.IsWritable());
-        Assert.True(empty.IsDirect);
+        Assert.True(empty.IsDirect());
         Assert.Equal(0, empty.EnsureWritable(0, false));
         Assert.Equal(1, empty.EnsureWritable(1, true));
         Assert.Throws<ArgumentOutOfRangeException>(() => empty.GetByte(0));
         Assert.Throws<ArgumentOutOfRangeException>(() => empty.SetIndex(0, 1));
         Assert.Throws<ArgumentOutOfRangeException>(() => empty.EnsureWritable(1));
-        Assert.Throws<NotSupportedException>(() => empty.Capacity = 0);
+        Assert.Throws<NotSupportedException>(() => empty.Capacity(0));
         Assert.Throws<ArgumentOutOfRangeException>(() => empty.Slice(1, 0));
     }
 
@@ -276,8 +276,8 @@ public class EmptyByteBufTest
         try
         {
             Assert.Same(Unpooled.EmptyBuffer, buffer.ReadBytes(0));
-            Assert.Equal(1, buffer.RefCnt);
-            Assert.Equal(0, buffer.ReaderIndex);
+            Assert.Equal(1, buffer.RefCnt());
+            Assert.Equal(0, buffer.ReaderIndex());
             Assert.False(Unpooled.EmptyBuffer.Release());
         }
         finally
@@ -304,7 +304,7 @@ public class EmptyByteBufTest
         Assert.Equal(0, empty.WriteCharSequence(text, encoding));
         Assert.Throws<ArgumentOutOfRangeException>(() => empty.SetCharSequence(1, text, encoding));
         Assert.Throws<ArgumentOutOfRangeException>(() => empty.WriteCharSequence("a", encoding));
-        Assert.Equal((0, 0, 1), (empty.ReaderIndex, empty.WriterIndex, empty.RefCnt));
+        Assert.Equal((0, 0, 1), (empty.ReaderIndex(), empty.WriterIndex(), empty.RefCnt()));
         Assert.False(empty.Release());
     }
 
@@ -318,7 +318,7 @@ public class EmptyByteBufTest
         Assert.Throws<ArgumentNullException>(() => empty.ReadString(0, null));
         Assert.Throws<ArgumentNullException>(() => empty.SetCharSequence(0, string.Empty, null));
         Assert.Throws<ArgumentNullException>(() => empty.WriteCharSequence(string.Empty, null));
-        Assert.Equal((0, 0, 1), (empty.ReaderIndex, empty.WriterIndex, empty.RefCnt));
+        Assert.Equal((0, 0, 1), (empty.ReaderIndex(), empty.WriterIndex(), empty.RefCnt()));
         Assert.False(empty.Release());
     }
 

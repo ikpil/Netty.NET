@@ -95,7 +95,7 @@ public class LinuxServerSocketConfigSourceTest
             var channel = await new ServerBootstrap().Group(loop).ChannelFactory(static () => new NioServerSocketChannel())
                 .ChildHandler(new ChannelInboundHandlerAdapter()).BindAsync(new IPEndPoint(Socket.OSSupportsIPv6 ? IPAddress.IPv6Any : IPAddress.Any, 0),
                     TestContext.Current.CancellationToken);
-            assert(channel.Config);
+            assert(channel.Config());
         }
         finally
         {

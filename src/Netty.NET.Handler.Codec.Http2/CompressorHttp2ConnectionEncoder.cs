@@ -332,13 +332,13 @@ public class CompressorHttp2ConnectionEncoder : DecoratingHttp2ConnectionEncoder
             return NewCompressionChannel(ctx, ZlibWrapper.ZLIB);
         }
 
-        IChannel channel = ctx.Channel;
+        IChannel channel = ctx.Channel();
         if (Brotli.IsAvailable() && brotliOptions != null && BR.ContentEqualsIgnoreCase(contentEncoding))
         {
             return new EmbeddedChannel.Builder()
-                    .ChannelId(channel.Id)
-                    .HasDisconnect(channel.Metadata.HasDisconnect())
-                    .Config(channel.Config)
+                    .ChannelId(channel.Id())
+                    .HasDisconnect(channel.Metadata().HasDisconnect())
+                    .Config(channel.Config())
                     .Handlers(new BrotliEncoder(brotliOptions))
                     .Build();
         }
@@ -349,9 +349,9 @@ public class CompressorHttp2ConnectionEncoder : DecoratingHttp2ConnectionEncoder
         if (snappyOptions != null && SNAPPY.ContentEqualsIgnoreCase(contentEncoding))
         {
             return new EmbeddedChannel.Builder()
-                    .ChannelId(channel.Id)
-                    .HasDisconnect(channel.Metadata.HasDisconnect())
-                    .Config(channel.Config)
+                    .ChannelId(channel.Id())
+                    .HasDisconnect(channel.Metadata().HasDisconnect())
+                    .Config(channel.Config())
                     .Handlers(new SnappyFrameEncoder())
                     .Build();
         }
@@ -380,16 +380,16 @@ public class CompressorHttp2ConnectionEncoder : DecoratingHttp2ConnectionEncoder
      */
     private EmbeddedChannel NewCompressionChannel(IChannelHandlerContext ctx, ZlibWrapper wrapper)
     {
-        IChannel channel = ctx.Channel;
+        IChannel channel = ctx.Channel();
 
         if (supportsCompressionOptions)
         {
             if (wrapper == ZlibWrapper.GZIP && gzipCompressionOptions != null)
             {
                 return new EmbeddedChannel.Builder()
-                        .ChannelId(channel.Id)
-                        .HasDisconnect(channel.Metadata.HasDisconnect())
-                        .Config(channel.Config)
+                        .ChannelId(channel.Id())
+                        .HasDisconnect(channel.Metadata().HasDisconnect())
+                        .Config(channel.Config())
                         .Handlers(ZlibCodecFactory.NewZlibEncoder(wrapper,
                                 gzipCompressionOptions.CompressionLevel(),
                                 gzipCompressionOptions.WindowBits(),
@@ -400,9 +400,9 @@ public class CompressorHttp2ConnectionEncoder : DecoratingHttp2ConnectionEncoder
             else if (wrapper == ZlibWrapper.ZLIB && deflateOptions != null)
             {
                 return new EmbeddedChannel.Builder()
-                        .ChannelId(channel.Id)
-                        .HasDisconnect(channel.Metadata.HasDisconnect())
-                        .Config(channel.Config)
+                        .ChannelId(channel.Id())
+                        .HasDisconnect(channel.Metadata().HasDisconnect())
+                        .Config(channel.Config())
                         .Handlers(ZlibCodecFactory.NewZlibEncoder(wrapper,
                                 deflateOptions.CompressionLevel(),
                                 deflateOptions.WindowBits(),
@@ -418,9 +418,9 @@ public class CompressorHttp2ConnectionEncoder : DecoratingHttp2ConnectionEncoder
         else
         {
             return new EmbeddedChannel.Builder()
-                    .ChannelId(channel.Id)
-                    .HasDisconnect(channel.Metadata.HasDisconnect())
-                    .Config(channel.Config)
+                    .ChannelId(channel.Id())
+                    .HasDisconnect(channel.Metadata().HasDisconnect())
+                    .Config(channel.Config())
                     .Handlers(ZlibCodecFactory.NewZlibEncoder(wrapper, compressionLevel, windowBits, memLevel))
                     .Build();
         }

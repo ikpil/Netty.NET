@@ -51,7 +51,7 @@ public class ManualIoEventLoopSourceTest
             eventLoop.RunNow();
         }
 
-        eventLoop.TerminationFuture.GetAwaiter().GetResult();
+        eventLoop.TerminationFuture().GetAwaiter().GetResult();
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class ManualIoEventLoopSourceTest
             eventLoop.RunNow();
         }
 
-        eventLoop.TerminationFuture.GetAwaiter().GetResult();
+        eventLoop.TerminationFuture().GetAwaiter().GetResult();
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public class ManualIoEventLoopSourceTest
             eventLoop.RunNow();
         }
 
-        eventLoop.TerminationFuture.GetAwaiter().GetResult();
+        eventLoop.TerminationFuture().GetAwaiter().GetResult();
     }
 
     [Fact(Timeout = 10000)]

@@ -29,5 +29,8 @@ internal sealed class DefaultChannelHandlerContext : AbstractChannelHandlerConte
         _handler = handler;
     }
 
-    public override IChannelHandler Handler => _handler;
+    public override IChannelHandler Handler()
+    {
+        return _handler;
+    }
 }

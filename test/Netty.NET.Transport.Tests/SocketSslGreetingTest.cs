@@ -103,7 +103,7 @@ public class SocketSslGreetingTest : AbstractSocketTest
 
         sb.ChildHandler(new ActionChannelInitializer<IChannel>(sch =>
         {
-            IChannelPipeline p = sch.Pipeline;
+            IChannelPipeline p = sch.Pipeline();
             p.AddLast(NewSslHandler(serverCtx, sch.Alloc()));
             p.AddLast(new LoggingHandler(LOG_LEVEL));
             p.AddLast(sh);
@@ -111,14 +111,14 @@ public class SocketSslGreetingTest : AbstractSocketTest
 
         cb.Handler(new ActionChannelInitializer<IChannel>(sch =>
         {
-            IChannelPipeline p = sch.Pipeline;
+            IChannelPipeline p = sch.Pipeline();
             p.AddLast(NewSslHandler(clientCtx, sch.Alloc()));
             p.AddLast(new LoggingHandler(LOG_LEVEL));
             p.AddLast(ch);
         }));
 
         IChannel sc = await sb.BindAsync();
-        IChannel cc = await cb.ConnectAsync(sc.LocalAddress);
+        IChannel cc = await cb.ConnectAsync(sc.LocalAddress());
 
         await ch.latch.Task;
 
@@ -185,7 +185,7 @@ public class SocketSslGreetingTest : AbstractSocketTest
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            channel = ctx.Channel;
+            channel = ctx.Channel();
             _ = channel.WriteAndFlushAsync(ctx.Alloc().Buffer().WriteByte('a'));
         }
 
@@ -211,7 +211,7 @@ public class SocketSslGreetingTest : AbstractSocketTest
                     // expected
                     // Starting from Java15 this method throws UnsupportedOperationException as it was
                     // deprecated before and getPeerCertificates() should be used
-                    SslStream session = ctx.Pipeline.Get<SslHandler>().Engine();
+                    SslStream session = ctx.Pipeline().Get<SslHandler>().Engine();
                     Assert.Null(session.RemoteCertificate);
                 }
             }

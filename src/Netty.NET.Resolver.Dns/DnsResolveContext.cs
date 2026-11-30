@@ -331,7 +331,7 @@ internal static class DnsResolveContext
                 continue;
             }
 
-            ByteBuf recordContent = ((IByteBufHolder) r).Content;
+            ByteBuf recordContent = ((IByteBufHolder) r).Content();
             string domainName = DecodeDomainName(recordContent);
             if (domainName == null)
             {
@@ -441,7 +441,7 @@ internal static class DnsResolveContext
                 return;
             }
 
-            ByteBuf recordContent = ((IByteBufHolder) r).Content;
+            ByteBuf recordContent = ((IByteBufHolder) r).Content();
             string domainName = DecodeDomainName(recordContent);
             if (domainName == null)
             {
@@ -510,7 +510,7 @@ internal static class DnsResolveContext
                     serverName.Update(parent.NewRedirectServerAddress(resolved), r.TimeToLive());
 
                     // Cache the server now.
-                    Cache(serverName, authoritativeCache, parent.Executor);
+                    Cache(serverName, authoritativeCache, parent.Executor());
                     return;
                 }
 
@@ -529,7 +529,7 @@ internal static class DnsResolveContext
                 if (serverName.address == null)
                 {
                     // These will be resolved on the fly if needed.
-                    CacheUnresolved(serverName, authoritativeCache, parent.Executor);
+                    CacheUnresolved(serverName, authoritativeCache, parent.Executor());
 
                     // Try to resolve via cache as we had no ADDITIONAL entry for the server.
 
@@ -1160,7 +1160,7 @@ internal abstract class DnsResolveContext<T> where T : class
     {
         try
         {
-            IDnsResponse res = envelope.Content;
+            IDnsResponse res = envelope.Content();
             DnsResponseCode code = res.Code();
             if (code == DnsResponseCode.NOERROR)
             {
@@ -1175,7 +1175,7 @@ internal abstract class DnsResolveContext<T> where T : class
                 if (type == DnsRecordType.CNAME)
                 {
                     OnResponseCNAME(question,
-                            BuildAliasMap(question.Name(), envelope.Content, CnameCache(), parent.Executor),
+                            BuildAliasMap(question.Name(), envelope.Content(), CnameCache(), parent.Executor()),
                             queryLifecycleObserver, promise);
                     return;
                 }
@@ -1247,7 +1247,7 @@ internal abstract class DnsResolveContext<T> where T : class
             IDnsQuestion question, IAddressedEnvelope<IDnsResponse, IPEndPoint> envelope,
             IDnsQueryLifecycleObserver queryLifecycleObserver, TaskCompletionSource<IReadOnlyList<T>> promise)
     {
-        IDnsResponse res = envelope.Content;
+        IDnsResponse res = envelope.Content();
 
         // Check if we have answers, if not this may be an non authority NS and so redirects must be handled.
         if (res.Count(DnsSection.ANSWER) == 0)
@@ -1302,8 +1302,8 @@ internal abstract class DnsResolveContext<T> where T : class
     {
 
         // We often get a bunch of CNAMES as well when we asked for A/AAAA.
-        IDnsResponse response = envelope.Content;
-        Dictionary<string, string> cnames = BuildAliasMap(question.Name(), response, CnameCache(), parent.Executor);
+        IDnsResponse response = envelope.Content();
+        Dictionary<string, string> cnames = BuildAliasMap(question.Name(), response, CnameCache(), parent.Executor());
         int answerCount = response.Count(DnsSection.ANSWER);
 
         bool found = false;
@@ -1386,7 +1386,7 @@ internal abstract class DnsResolveContext<T> where T : class
                         {
                             logger.Debug("{} Ignoring record {} for [{}: {}] as it contains a different name than " +
                                             "the question name [{}]. Cnames: {}, Search domains: {}",
-                                    channel, r.ToString(), response.Id(), envelope.Sender,
+                                    channel, r.ToString(), response.Id(), envelope.Sender(),
                                     questionName, cnames, parent.SearchDomains());
                         }
 
@@ -1395,7 +1395,7 @@ internal abstract class DnsResolveContext<T> where T : class
                 }
             }
 
-            T converted = ConvertRecord(r, hostname, additionals, parent.Executor);
+            T converted = ConvertRecord(r, hostname, additionals, parent.Executor());
             if (converted == null)
             {
                 if (logger.IsDebugEnabled())
@@ -1403,7 +1403,7 @@ internal abstract class DnsResolveContext<T> where T : class
                     logger.Debug("{} Ignoring record {} for [{}: {}] as the converted record is null. "
                                     + "Hostname [{}], Additionals: {}",
                             channel, r.ToString(), response.Id(),
-                            envelope.Sender, hostname, additionals);
+                            envelope.Sender(), hostname, additionals);
                 }
 
                 continue;

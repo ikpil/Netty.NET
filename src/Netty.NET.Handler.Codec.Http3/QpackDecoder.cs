@@ -120,7 +120,7 @@ internal sealed class QpackDecoder
     public bool Decode(QpackAttributes qpackAttributes, long streamId, ByteBuf @in,
                        int length, Action<ICharSequence, ICharSequence> sink, Action whenDecoded)
     {
-        int initialReaderIdx = @in.ReaderIndex;
+        int initialReaderIdx = @in.ReaderIndex();
         int requiredInsertCount = DecodeRequiredInsertCount(qpackAttributes, @in);
         if (ShouldWaitForDynamicTableUpdates(requiredInsertCount))
         {
@@ -133,16 +133,16 @@ internal sealed class QpackDecoder
             }
 
             streams.Add(new BlockedStream(streamId, whenDecoded));
-            @in.ReaderIndex = initialReaderIdx;
+            @in.ReaderIndex(initialReaderIdx);
             return false;
         }
 
-        @in = @in.ReadSlice(length - (@in.ReaderIndex - initialReaderIdx));
+        @in = @in.ReadSlice(length - (@in.ReaderIndex() - initialReaderIdx));
         int @base = DecodeBase(@in, requiredInsertCount);
 
         while (@in.IsReadable())
         {
-            byte b = @in.GetByte(@in.ReaderIndex);
+            byte b = @in.GetByte(@in.ReaderIndex());
             if (IsIndexed(b))
             {
                 DecodeIndexed(@in, sink, @base);
@@ -513,7 +513,7 @@ internal sealed class QpackDecoder
         {
             return huffmanDecoder.Decode(@in, length);
         }
-        if (@in.ReadableBytes < length)
+        if (@in.ReadableBytes() < length)
         {
             throw INVALID_LENGTH_ENCODED_LITERAL;
         }
@@ -597,7 +597,7 @@ internal sealed class QpackDecoder
         // +---+---------------------------+
         // | S |      Delta Base (7+)      |
         // +---+---------------------------+
-        bool s = (buf.GetByte(buf.ReaderIndex) & 0b1000_0000) == 0b1000_0000;
+        bool s = (buf.GetByte(buf.ReaderIndex()) & 0b1000_0000) == 0b1000_0000;
         int deltaBase = DecodePrefixedIntOrThrow(buf, 7);
         // https://www.rfc-editor.org/rfc/rfc9204.html#name-base
         //    if S == 0:

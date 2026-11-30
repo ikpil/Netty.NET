@@ -33,46 +33,46 @@ public class BinaryMemcacheMessageTest
         try
         {
             TestSettingLengths(new DefaultBinaryMemcacheRequest(), 0, 0, 0);
-            TestSettingLengths(new DefaultBinaryMemcacheRequest(key.Retain()), key.ReadableBytes, 0, 0);
+            TestSettingLengths(new DefaultBinaryMemcacheRequest(key.Retain()), key.ReadableBytes(), 0, 0);
             TestSettingLengths(new DefaultBinaryMemcacheRequest(key.Retain(), extras.Retain()),
-                    key.ReadableBytes, extras.ReadableBytes, 0);
+                    key.ReadableBytes(), extras.ReadableBytes(), 0);
 
             TestSettingLengths(new DefaultBinaryMemcacheResponse(), 0, 0, 0);
-            TestSettingLengths(new DefaultBinaryMemcacheResponse(key.Retain()), key.ReadableBytes, 0, 0);
+            TestSettingLengths(new DefaultBinaryMemcacheResponse(key.Retain()), key.ReadableBytes(), 0, 0);
             TestSettingLengths(new DefaultBinaryMemcacheResponse(key.Retain(), extras.Retain()),
-                    key.ReadableBytes, extras.ReadableBytes, 0);
+                    key.ReadableBytes(), extras.ReadableBytes(), 0);
 
             TestSettingLengths(new DefaultFullBinaryMemcacheRequest(key.Retain(), extras.Retain()),
-                    key.ReadableBytes, extras.ReadableBytes, 0);
+                    key.ReadableBytes(), extras.ReadableBytes(), 0);
             TestSettingLengths(new DefaultFullBinaryMemcacheRequest(null, extras.Retain()),
-                    0, extras.ReadableBytes, 0);
+                    0, extras.ReadableBytes(), 0);
             TestSettingLengths(new DefaultFullBinaryMemcacheRequest(key.Retain(), null),
-                    key.ReadableBytes, 0, 0);
+                    key.ReadableBytes(), 0, 0);
             TestSettingLengths(new DefaultFullBinaryMemcacheRequest(null, null), 0, 0, 0);
             TestSettingLengths(new DefaultFullBinaryMemcacheRequest(key.Retain(), extras.Retain(), content.Retain()),
-                    key.ReadableBytes, extras.ReadableBytes, content.ReadableBytes);
+                    key.ReadableBytes(), extras.ReadableBytes(), content.ReadableBytes());
             TestSettingLengths(new DefaultFullBinaryMemcacheRequest(null, extras.Retain(), content.Retain()),
-                    0, extras.ReadableBytes, content.ReadableBytes);
+                    0, extras.ReadableBytes(), content.ReadableBytes());
             TestSettingLengths(new DefaultFullBinaryMemcacheRequest(key.Retain(), null, content.Retain()),
-                    key.ReadableBytes, 0, content.ReadableBytes);
+                    key.ReadableBytes(), 0, content.ReadableBytes());
             TestSettingLengths(new DefaultFullBinaryMemcacheRequest(null, null, content.Retain()),
-                    0, 0, content.ReadableBytes);
+                    0, 0, content.ReadableBytes());
 
             TestSettingLengths(new DefaultFullBinaryMemcacheResponse(key.Retain(), extras.Retain()),
-                    key.ReadableBytes, extras.ReadableBytes, 0);
+                    key.ReadableBytes(), extras.ReadableBytes(), 0);
             TestSettingLengths(new DefaultFullBinaryMemcacheResponse(null, extras.Retain()),
-                    0, extras.ReadableBytes, 0);
+                    0, extras.ReadableBytes(), 0);
             TestSettingLengths(new DefaultFullBinaryMemcacheResponse(key.Retain(), null),
-                    key.ReadableBytes, 0, 0);
+                    key.ReadableBytes(), 0, 0);
             TestSettingLengths(new DefaultFullBinaryMemcacheResponse(null, null), 0, 0, 0);
             TestSettingLengths(new DefaultFullBinaryMemcacheResponse(key.Retain(), extras.Retain(), content.Retain()),
-                    key.ReadableBytes, extras.ReadableBytes, content.ReadableBytes);
+                    key.ReadableBytes(), extras.ReadableBytes(), content.ReadableBytes());
             TestSettingLengths(new DefaultFullBinaryMemcacheResponse(null, extras.Retain(), content.Retain()),
-                    0, extras.ReadableBytes, content.ReadableBytes);
+                    0, extras.ReadableBytes(), content.ReadableBytes());
             TestSettingLengths(new DefaultFullBinaryMemcacheResponse(key.Retain(), null, content.Retain()),
-                    key.ReadableBytes, 0, content.ReadableBytes);
+                    key.ReadableBytes(), 0, content.ReadableBytes());
             TestSettingLengths(new DefaultFullBinaryMemcacheResponse(null, null, content.Retain()),
-                    0, 0, content.ReadableBytes);
+                    0, 0, content.ReadableBytes());
         }
         finally
         {
@@ -97,26 +97,26 @@ public class BinaryMemcacheMessageTest
             Assert.Equal(initialKeyLength + initialExtrasLength + contentLength, message.TotalBodyLength());
 
             message.SetKey(key.Retain());
-            Assert.Equal(key.ReadableBytes, message.KeyLength());
+            Assert.Equal(key.ReadableBytes(), message.KeyLength());
             Assert.Equal(initialExtrasLength, message.ExtrasLength());
-            Assert.Equal(key.ReadableBytes + initialExtrasLength + contentLength, message.TotalBodyLength());
+            Assert.Equal(key.ReadableBytes() + initialExtrasLength + contentLength, message.TotalBodyLength());
 
             message.SetExtras(extras.Retain());
-            Assert.Equal(key.ReadableBytes, message.KeyLength());
-            Assert.Equal(extras.ReadableBytes, message.ExtrasLength());
-            Assert.Equal(key.ReadableBytes + extras.ReadableBytes + contentLength, message.TotalBodyLength());
+            Assert.Equal(key.ReadableBytes(), message.KeyLength());
+            Assert.Equal(extras.ReadableBytes(), message.ExtrasLength());
+            Assert.Equal(key.ReadableBytes() + extras.ReadableBytes() + contentLength, message.TotalBodyLength());
 
             // Replace the previous key
             message.SetKey(key2.Retain());
-            Assert.Equal(key2.ReadableBytes, message.KeyLength());
-            Assert.Equal(extras.ReadableBytes, message.ExtrasLength());
-            Assert.Equal(key2.ReadableBytes + extras.ReadableBytes + contentLength, message.TotalBodyLength());
+            Assert.Equal(key2.ReadableBytes(), message.KeyLength());
+            Assert.Equal(extras.ReadableBytes(), message.ExtrasLength());
+            Assert.Equal(key2.ReadableBytes() + extras.ReadableBytes() + contentLength, message.TotalBodyLength());
 
             // Replace the previous extras
             message.SetExtras(extras2.Retain());
-            Assert.Equal(key2.ReadableBytes, message.KeyLength());
-            Assert.Equal(extras2.ReadableBytes, message.ExtrasLength());
-            Assert.Equal(key2.ReadableBytes + extras2.ReadableBytes + contentLength, message.TotalBodyLength());
+            Assert.Equal(key2.ReadableBytes(), message.KeyLength());
+            Assert.Equal(extras2.ReadableBytes(), message.ExtrasLength());
+            Assert.Equal(key2.ReadableBytes() + extras2.ReadableBytes() + contentLength, message.TotalBodyLength());
         }
         finally
         {

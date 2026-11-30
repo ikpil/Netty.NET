@@ -12,22 +12,21 @@ public class IpPreferenceContractTest
     private const string IPv6Key = "java.net.preferIPv6Addresses";
 
     [Fact]
-    public void PreferencesAreReadOnlyNativePropertiesWithoutGetterAliases()
+    public void PreferencesArePublicStaticParameterlessMethods()
     {
         Type type = typeof(NetUtil);
 
         foreach (string name in new[] { "IsIpV4StackPreferred", "IsIpV6AddressesPreferred" })
         {
-            PropertyInfo property = type.GetProperty(name);
-            Assert.NotNull(property);
-            Assert.Equal(typeof(bool), property.PropertyType);
-            Assert.True(property.GetMethod.IsStatic);
-            Assert.True(property.GetMethod.IsPublic);
-            Assert.Null(property.SetMethod);
+            MethodInfo method = type.GetMethod(name, Type.EmptyTypes);
+            Assert.NotNull(method);
+            Assert.Equal(typeof(bool), method.ReturnType);
+            Assert.True(method.IsStatic);
+            Assert.True(method.IsPublic);
         }
 
-        Assert.Null(type.GetProperty("PreferIPv4Stack"));
-        Assert.Null(type.GetProperty("PreferIPv6Addresses"));
+        Assert.Null(type.GetMethod("PreferIPv4Stack", Type.EmptyTypes));
+        Assert.Null(type.GetMethod("PreferIPv6Addresses", Type.EmptyTypes));
     }
 
     [Theory]
@@ -69,7 +68,7 @@ public class IpPreferenceContractTest
             }
             else
             {
-                Assert.NotNull(type.GetProperty(firstMember).GetValue(null));
+                Assert.NotNull(type.GetMethod(firstMember, Type.EmptyTypes).Invoke(null, null));
             }
 
             Environment.SetEnvironmentVariable(IPv4Key, "false");
@@ -104,6 +103,6 @@ public class IpPreferenceContractTest
 
     private static bool Read(Type type, string name)
     {
-        return (bool)type.GetProperty(name).GetValue(null);
+        return (bool)type.GetMethod(name, Type.EmptyTypes).Invoke(null, null);
     }
 }

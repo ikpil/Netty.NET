@@ -55,7 +55,10 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
     private sealed class DiscardHandler : ChannelInboundHandlerAdapter
     {
 
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
@@ -181,14 +184,14 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
         sb.Channel<NioServerSocketChannel>();
         sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
         {
-            ch.Pipeline.AddLast(codec);
+            ch.Pipeline().AddLast(codec);
 
             if (multiplexer != null)
             {
-                ch.Pipeline.AddLast(multiplexer);
+                ch.Pipeline().AddLast(multiplexer);
             }
 
-            ch.Pipeline.AddLast(new ServerSettingsAckHandler(serverConnectedChannelRef, serverConnectedChannelLatch,
+            ch.Pipeline().AddLast(new ServerSettingsAckHandler(serverConnectedChannelRef, serverConnectedChannelLatch,
                     serverAckOneLatch, serverAckAllLatch));
         }));
         serverChannel = await sb.BindAsync(new IPEndPoint(NetUtil.LOCALHOST, 0));
@@ -198,11 +201,11 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
         bs.Channel<NioSocketChannel>();
         bs.Handler(new ActionChannelInitializer<IChannel>(ch =>
         {
-            ch.Pipeline.AddLast(ForClient().AutoAckSettingsFrame(false).Build());
-            ch.Pipeline.AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
-            ch.Pipeline.AddLast(new ClientSettingsHandler(clientSettingsLatch));
+            ch.Pipeline().AddLast(ForClient().AutoAckSettingsFrame(false).Build());
+            ch.Pipeline().AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
+            ch.Pipeline().AddLast(new ClientSettingsHandler(clientSettingsLatch));
         }));
-        clientChannel = await bs.ConnectAsync(serverChannel.LocalAddress);
+        clientChannel = await bs.ConnectAsync(serverChannel.LocalAddress());
         serverConnectedChannelLatch.Wait(TestContext.Current.CancellationToken);
         serverConnectedChannel = serverConnectedChannelRef.Get();
 
@@ -241,7 +244,7 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            serverConnectedChannelRef.Set(ctx.Channel);
+            serverConnectedChannelRef.Set(ctx.Channel());
             CountDown(serverConnectedChannelLatch);
         }
 
@@ -290,8 +293,8 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             sb.Channel<NioServerSocketChannel>();
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new Http2FrameCodecBuilder(true).Build());
-                ch.Pipeline.AddLast(new Http2MultiplexHandler(new DelayedResponseHandler(executorService)));
+                ch.Pipeline().AddLast(new Http2FrameCodecBuilder(true).Build());
+                ch.Pipeline().AddLast(new Http2MultiplexHandler(new DelayedResponseHandler(executorService)));
             }));
             serverChannel = await sb.BindAsync(new IPEndPoint(NetUtil.LOCALHOST, 0));
 
@@ -301,10 +304,10 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             bs.Channel<NioSocketChannel>();
             bs.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new Http2FrameCodecBuilder(false).Build());
-                ch.Pipeline.AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
+                ch.Pipeline().AddLast(new Http2FrameCodecBuilder(false).Build());
+                ch.Pipeline().AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
             }));
-            clientChannel = await bs.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await bs.ConnectAsync(serverChannel.LocalAddress());
             Http2StreamChannelBootstrap h2Bootstrap = new Http2StreamChannelBootstrap(clientChannel);
             h2Bootstrap.Handler(new EndStreamDataLatchHandler(latch, false));
             IHttp2StreamChannel streamChannel = await h2Bootstrap.OpenAsync();
@@ -341,7 +344,7 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
                                         Unpooled.CopiedBuffer(
                                                 "Hello World", Encoding.ASCII),
                                         true));
-                                ctx.Channel.EventLoop.Execute(() =>
+                                ctx.Channel().EventLoop().Execute(() =>
                                 {
                                     ctx.Flush();
                                 });
@@ -374,7 +377,10 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             ReferenceCountUtil.Release(msg);
         }
 
-        public override bool IsSharable => sharable || base.IsSharable;
+        public override bool IsSharable()
+        {
+            return sharable || base.IsSharable();
+        }
     }
 
     // The body is ported, as the source compiles it. On SslStream the TLSv1.2 body would not pass either: measured
@@ -434,9 +440,9 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             sb.Channel<NioServerSocketChannel>();
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(sslCtx0.NewHandler(ch.Alloc()));
-                ch.Pipeline.AddLast(new Http2FrameCodecBuilder(true).Build());
-                ch.Pipeline.AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
+                ch.Pipeline().AddLast(sslCtx0.NewHandler(ch.Alloc()));
+                ch.Pipeline().AddLast(new Http2FrameCodecBuilder(true).Build());
+                ch.Pipeline().AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
             }));
             serverChannel = await sb.BindAsync(new IPEndPoint(NetUtil.LOCALHOST, 0));
 
@@ -466,12 +472,12 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             bs.Channel<NioSocketChannel>();
             bs.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(clientCtx0.NewHandler(ch.Alloc()));
-                ch.Pipeline.AddLast(new Http2FrameCodecBuilder(false).Build());
-                ch.Pipeline.AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
-                ch.Pipeline.AddLast(new SslExceptionClientHandler(tlsv13, latch, errorRef));
+                ch.Pipeline().AddLast(clientCtx0.NewHandler(ch.Alloc()));
+                ch.Pipeline().AddLast(new Http2FrameCodecBuilder(false).Build());
+                ch.Pipeline().AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
+                ch.Pipeline().AddLast(new SslExceptionClientHandler(tlsv13, latch, errorRef));
             }));
-            clientChannel = await bs.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await bs.ConnectAsync(serverChannel.LocalAddress());
             latch.Wait(TestContext.Current.CancellationToken);
             Exception error = errorRef.Get();
             if (error != null)
@@ -526,7 +532,7 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
                     }
 
                     Http2StreamChannelBootstrap h2Bootstrap =
-                            new Http2StreamChannelBootstrap(ctx.Channel);
+                            new Http2StreamChannelBootstrap(ctx.Channel());
                     h2Bootstrap.Handler(new SslExceptionStreamHandler(latch));
                     Task<IHttp2StreamChannel> openFuture = h2Bootstrap.OpenAsync();
                     Http2CodecUtil.AddListener(ctx, openFuture, future =>
@@ -623,8 +629,8 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             sb.Channel<NioServerSocketChannel>();
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(serverCtx0.NewHandler(ch.Alloc()));
-                ch.Pipeline.AddLast(new Http2NegotiationHandler());
+                ch.Pipeline().AddLast(serverCtx0.NewHandler(ch.Alloc()));
+                ch.Pipeline().AddLast(new Http2NegotiationHandler());
             }));
             serverChannel = await sb.BindAsync(new IPEndPoint(NetUtil.LOCALHOST, 0));
 
@@ -647,12 +653,12 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             bs.Channel<NioSocketChannel>();
             bs.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(clientCtx0.NewHandler(ch.Alloc()));
-                ch.Pipeline.AddLast(new Http2FrameCodecBuilder(false).Build());
-                ch.Pipeline.AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
-                ch.Pipeline.AddLast(new HandshakeSuccessClientHandler(latch));
+                ch.Pipeline().AddLast(clientCtx0.NewHandler(ch.Alloc()));
+                ch.Pipeline().AddLast(new Http2FrameCodecBuilder(false).Build());
+                ch.Pipeline().AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
+                ch.Pipeline().AddLast(new HandshakeSuccessClientHandler(latch));
             }));
-            clientChannel = await bs.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await bs.ConnectAsync(serverChannel.LocalAddress());
 
             latch.Wait(TestContext.Current.CancellationToken);
         }
@@ -671,8 +677,8 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
 
         protected override void ConfigurePipeline(IChannelHandlerContext ctx, string protocol)
         {
-            ctx.Pipeline.AddLast(new Http2FrameCodecBuilder(true).Build());
-            ctx.Pipeline.AddLast(new Http2MultiplexHandler(new HelloWorldStreamHandler()));
+            ctx.Pipeline().AddLast(new Http2FrameCodecBuilder(true).Build());
+            ctx.Pipeline().AddLast(new Http2MultiplexHandler(new HelloWorldStreamHandler()));
         }
     }
 
@@ -712,7 +718,7 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
                 if (handshakeCompletionEvent.IsSuccess())
                 {
                     Http2StreamChannelBootstrap h2Bootstrap =
-                            new Http2StreamChannelBootstrap(ctx.Channel);
+                            new Http2StreamChannelBootstrap(ctx.Channel());
                     h2Bootstrap.Handler(new EndStreamDataLatchHandler(latch, false));
                     Task<IHttp2StreamChannel> openFuture = h2Bootstrap.OpenAsync();
                     Http2CodecUtil.AddListener(ctx, openFuture, future =>
@@ -761,9 +767,9 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
                 // using a short sndbuf size will trigger writability events
-                ch.Config.SetOption(ChannelOption.SO_SNDBUF, 1);
-                ch.Pipeline.AddLast(new Http2FrameCodecBuilder(true).Build());
-                ch.Pipeline.AddLast(new Http2MultiplexHandler(new StreamInitializer(handlerInactivatedFlushed,
+                ch.Config().SetOption(ChannelOption.SO_SNDBUF, 1);
+                ch.Pipeline().AddLast(new Http2FrameCodecBuilder(true).Build());
+                ch.Pipeline().AddLast(new Http2MultiplexHandler(new StreamInitializer(handlerInactivatedFlushed,
                         handleInactivatedNotFlushed, latchHandlerInactive)));
             }));
             serverChannel = await sb.BindAsync(new IPEndPoint(NetUtil.LOCALHOST, 0));
@@ -774,11 +780,11 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             bs.Channel<NioSocketChannel>();
             bs.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new Http2FrameCodecBuilder(false).Build());
-                ch.Pipeline.AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
+                ch.Pipeline().AddLast(new Http2FrameCodecBuilder(false).Build());
+                ch.Pipeline().AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
             }));
 
-            clientChannel = await bs.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await bs.ConnectAsync(serverChannel.LocalAddress());
             Http2StreamChannelBootstrap h2Bootstrap = new Http2StreamChannelBootstrap(clientChannel);
             h2Bootstrap.Handler(new EndStreamDataLatchHandler(latchClientResponses, true));
 
@@ -848,8 +854,8 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.Remove(this);
-            ch.Pipeline.AddLast(new MultiplexInboundStream(handlerInactivatedFlushed,
+            ch.Pipeline().Remove(this);
+            ch.Pipeline().AddLast(new MultiplexInboundStream(handlerInactivatedFlushed,
                     handleInactivatedNotFlushed, latchHandlerInactive));
         }
     }
@@ -873,14 +879,14 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
                     .Group(group)
                     .ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
                     {
-                        IChannelPipeline pipeline = ch.Pipeline;
+                        IChannelPipeline pipeline = ch.Pipeline();
                         pipeline.AddLast(ForServer().Build());
                         pipeline.AddLast(new Http2FrameIgnore<IHttp2SettingsFrame>(typeof(IHttp2SettingsFrame)));
                         pipeline.AddLast(new Http2FrameIgnore<IHttp2SettingsAckFrame>(typeof(IHttp2SettingsAckFrame)));
                         pipeline.AddLast(new Http2MultiplexHandler(
                                 new ActionChannelInitializer<IHttp2StreamChannel>(ch =>
                                 {
-                                    IChannelPipeline pipeline = ch.Pipeline;
+                                    IChannelPipeline pipeline = ch.Pipeline();
                                     pipeline.AddLast(new Http2StreamFrameToHttpObjectCodec(true, true));
                                     pipeline.AddLast(new HttpObjectAggregator(16384));
                                     pipeline.AddLast(new FullHttpRequestResponder());
@@ -893,7 +899,7 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
                     .Group(group)
                     .Handler(new ActionChannelInitializer<IChannel>(ch =>
                     {
-                        IChannelPipeline pipeline = ch.Pipeline;
+                        IChannelPipeline pipeline = ch.Pipeline();
                         pipeline.AddLast(ForClient().Build());
                         pipeline.AddLast(new Http2FrameIgnore<IHttp2SettingsFrame>(typeof(IHttp2SettingsFrame)));
                         pipeline.AddLast(new Http2FrameIgnore<IHttp2SettingsAckFrame>(typeof(IHttp2SettingsAckFrame)));
@@ -908,7 +914,7 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             clientStreamChannel = await new Http2StreamChannelBootstrap(clientChannel)
                     .Handler(new ActionChannelInitializer<IChannel>(ch =>
                     {
-                        IChannelPipeline pipeline = ch.Pipeline;
+                        IChannelPipeline pipeline = ch.Pipeline();
                         pipeline.AddLast(new Http2StreamFrameToHttpObjectCodec(false, true));
                         pipeline.AddLast(new HttpObjectAggregator(16384));
                         pipeline.AddLast(new FullHttpResponseLatch(clientReceivedResponseLatch));
@@ -956,7 +962,7 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
                     new DefaultFullHttpResponse(
                             msg.ProtocolVersion(), HttpResponseStatus.OK,
                             Unpooled.CopiedBuffer("hello", Encoding.ASCII))),
-                    future => ctx.Channel.CloseAsync());
+                    future => ctx.Channel().CloseAsync());
         }
     }
 
@@ -1016,8 +1022,8 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             inSb.Channel<LocalServerChannel>();
             inSb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new Http2FrameCodecBuilder(true).Build());
-                ch.Pipeline.AddLast(new Http2MultiplexHandler(new PayloadResponder(payloadBytes)));
+                ch.Pipeline().AddLast(new Http2FrameCodecBuilder(true).Build());
+                ch.Pipeline().AddLast(new Http2MultiplexHandler(new PayloadResponder(payloadBytes)));
             }));
             inServerChannel = await inSb.BindAsync(inAddress);
 
@@ -1026,8 +1032,8 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             inBs.Channel<LocalChannel>();
             inBs.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new Http2FrameCodecBuilder(false).Build());
-                ch.Pipeline.AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
+                ch.Pipeline().AddLast(new Http2FrameCodecBuilder(false).Build());
+                ch.Pipeline().AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
             }));
             inClientChannel = await inBs.ConnectAsync(inAddress);
 
@@ -1045,15 +1051,15 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             outSb.Channel<LocalServerChannel>();
             outSb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new Http2FrameCodecBuilder(true).Build());
-                ch.Pipeline.AddLast(new Http2MultiplexHandler(new ActionChannelInitializer<IHttp2StreamChannel>(ch =>
+                ch.Pipeline().AddLast(new Http2FrameCodecBuilder(true).Build());
+                ch.Pipeline().AddLast(new Http2MultiplexHandler(new ActionChannelInitializer<IHttp2StreamChannel>(ch =>
                 {
-                    ch.Config.SetAutoRead(false);
-                    _ = ch.EventLoop.ScheduleAsync(() =>
+                    ch.Config().SetAutoRead(false);
+                    _ = ch.EventLoop().ScheduleAsync(() =>
                     {
-                        ch.Config.SetAutoRead(true);
+                        ch.Config().SetAutoRead(true);
                     }, TimeSpan.FromMilliseconds(500));
-                    ch.Pipeline.AddLast(new DataCollector(received, outComplete, failure));
+                    ch.Pipeline().AddLast(new DataCollector(received, outComplete, failure));
                 })));
             }));
             outServerChannel = await outSb.BindAsync(outAddress);
@@ -1063,8 +1069,8 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             outBs.Channel<LocalChannel>();
             outBs.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new Http2FrameCodecBuilder(false).Build());
-                ch.Pipeline.AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
+                ch.Pipeline().AddLast(new Http2FrameCodecBuilder(false).Build());
+                ch.Pipeline().AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
             }));
             outClientChannel = await outBs.ConnectAsync(outAddress);
 
@@ -1082,7 +1088,7 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             // so this ends up calling Http2StreamChannelConfig#setAutoRead() from a thread other than the one
             // "in" is registered to.
             IHttp2StreamChannel finalInStream = inStream;
-            outStream.Pipeline.AddLast(new WritabilityToAutoReadMirror(finalInStream, finalOutStream));
+            outStream.Pipeline().AddLast(new WritabilityToAutoReadMirror(finalInStream, finalOutStream));
 
             await inStream.WriteAndFlushAsync(new DefaultHttp2HeadersFrame(new DefaultHttp2Headers(), true));
 
@@ -1094,7 +1100,7 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
                 throw new XunitException(ThrowableUtil.ThrowableToString(cause), cause);
             }
 
-            Assert.Equal(payloadLength, received.ReadableBytes);
+            Assert.Equal(payloadLength, received.ReadableBytes());
             byte[] actual = new byte[payloadLength];
             received.ReadBytes(actual);
             Assert.Equal(payloadBytes, actual);
@@ -1191,7 +1197,7 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
                 if (msg is IHttp2DataFrame)
                 {
                     IHttp2DataFrame data = (IHttp2DataFrame) msg;
-                    received.WriteBytes(data.Content);
+                    received.WriteBytes(data.Content());
 
                     if (data.IsEndStream())
                     {
@@ -1225,7 +1231,7 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             {
                 IHttp2DataFrame data = (IHttp2DataFrame) msg;
                 _ = finalOutStream.WriteAndFlushAsync(
-                        new DefaultHttp2DataFrame(data.Content.Retain(), data.IsEndStream()));
+                        new DefaultHttp2DataFrame(data.Content().Retain(), data.IsEndStream()));
             }
 
             ReferenceCountUtil.Release(msg);
@@ -1245,7 +1251,7 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
 
         public override void ChannelWritabilityChanged(IChannelHandlerContext ctx)
         {
-            finalInStream.Config.SetAutoRead(finalOutStream.IsWritable);
+            finalInStream.Config().SetAutoRead(finalOutStream.IsWritable());
         }
     }
 
@@ -1283,8 +1289,8 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             sb.Channel<LocalServerChannel>();
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new Http2FrameCodecBuilder(true).Build());
-                ch.Pipeline.AddLast(new Http2MultiplexHandler(new PayloadResponder(payloadBytes)));
+                ch.Pipeline().AddLast(new Http2FrameCodecBuilder(true).Build());
+                ch.Pipeline().AddLast(new Http2MultiplexHandler(new PayloadResponder(payloadBytes)));
             }));
             serverChannel = await sb.BindAsync(serverAddress);
 
@@ -1293,8 +1299,8 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
             bs.Channel<LocalChannel>();
             bs.Handler(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(new Http2FrameCodecBuilder(false).Build());
-                ch.Pipeline.AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
+                ch.Pipeline().AddLast(new Http2FrameCodecBuilder(false).Build());
+                ch.Pipeline().AddLast(new Http2MultiplexHandler(DISCARD_HANDLER));
             }));
             clientChannel = await bs.ConnectAsync(serverAddress);
 
@@ -1319,7 +1325,7 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
                 while (!stop.Get())
                 {
                     v = !v;
-                    finalClientStream.Config.SetAutoRead(v);
+                    finalClientStream.Config().SetAutoRead(v);
                     Thread.Yield();
                 }
             }) { Name = "setAutoRead-hammer" };
@@ -1339,7 +1345,7 @@ public class Http2MultiplexTransportTest : IAsyncLifetime
                 throw new XunitException(ThrowableUtil.ThrowableToString(cause), cause);
             }
 
-            Assert.Equal(payloadLength, received.ReadableBytes);
+            Assert.Equal(payloadLength, received.ReadableBytes());
             byte[] actual = new byte[payloadLength];
             received.ReadBytes(actual);
             Assert.Equal(payloadBytes, actual);

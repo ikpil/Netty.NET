@@ -50,7 +50,7 @@ public class DatagramPacketDecoder : MessageToMessageDecoder<DatagramPacket>
     {
         if (msg is DatagramPacket)
         {
-            return decoder.AcceptInboundMessage(((DatagramPacket) msg).Content);
+            return decoder.AcceptInboundMessage(((DatagramPacket) msg).Content());
         }
 
         return false;
@@ -58,7 +58,7 @@ public class DatagramPacketDecoder : MessageToMessageDecoder<DatagramPacket>
 
     protected override void Decode(IChannelHandlerContext ctx, DatagramPacket msg, IList<object> @out)
     {
-        decoder.InvokeDecode(ctx, msg.Content, @out);
+        decoder.InvokeDecode(ctx, msg.Content(), @out);
     }
 
     public override void ChannelRegistered(IChannelHandlerContext ctx)
@@ -111,5 +111,8 @@ public class DatagramPacketDecoder : MessageToMessageDecoder<DatagramPacket>
         decoder.HandlerRemoved(ctx);
     }
 
-    public override bool IsSharable => decoder.IsSharable;
+    public override bool IsSharable()
+    {
+        return decoder.IsSharable();
+    }
 }

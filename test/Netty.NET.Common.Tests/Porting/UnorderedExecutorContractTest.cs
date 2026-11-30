@@ -98,7 +98,7 @@ public class UnorderedExecutorContractTest
             });
             Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
             var future = executor.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
-            Assert.Same(executor.TerminationFuture, future);
+            Assert.Same(executor.TerminationFuture(), future);
             Assert.False(future.IsCompleted);
             Assert.True(executor.IsShutdown());
             Assert.True(executor.IsShuttingDown());
@@ -176,8 +176,8 @@ public class UnorderedExecutorContractTest
             }, executor.StopToken);
             Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
             var delayed = executor.ScheduleAsync(() => 1, TimeSpan.FromDays(1));
-            Assert.Same(executor.TerminationFuture, executor.StopAsync());
-            Assert.Same(executor.TerminationFuture, executor.StopAsync());
+            Assert.Same(executor.TerminationFuture(), executor.StopAsync());
+            Assert.Same(executor.TerminationFuture(), executor.StopAsync());
             Assert.ThrowsAny<OperationCanceledException>(() => running.WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult());
             Assert.True(running.IsCanceled);
             Assert.True(delayed.IsCanceled);
@@ -617,11 +617,11 @@ public class UnorderedExecutorContractTest
             var future = executor.ScheduleAsync(() => 3, TimeSpan.FromDays(1), cancellation.Token);
             executor.Shutdown();
             Assert.False(future.IsCanceled);
-            Assert.False(executor.TerminationFuture.IsCompleted);
+            Assert.False(executor.TerminationFuture().IsCompleted);
             cancellation.Cancel();
             Assert.True(future.IsCanceled);
             Assert.True(executor.AwaitTermination(TimeSpan.FromSeconds(5)));
-            Assert.True(executor.TerminationFuture.IsCompletedSuccessfully);
+            Assert.True(executor.TerminationFuture().IsCompletedSuccessfully);
         }
         finally
         {

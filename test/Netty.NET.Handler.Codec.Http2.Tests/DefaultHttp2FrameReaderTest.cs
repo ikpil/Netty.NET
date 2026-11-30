@@ -180,7 +180,7 @@ public class DefaultHttp2FrameReaderTest : IDisposable
         {
             payload.WriteByte(1);
 
-            WriteFrameHeader(input, payload.ReadableBytes, (byte) 0xff, new Http2Flags(), 0);
+            WriteFrameHeader(input, payload.ReadableBytes(), (byte) 0xff, new Http2Flags(), 0);
             input.WriteBytes(payload);
             frameReader.ReadFrame(ctx.Object, input, listener.Object);
 
@@ -352,7 +352,7 @@ public class DefaultHttp2FrameReaderTest : IDisposable
         {
             payload.WriteByte(1);
 
-            WriteFrameHeader(input, payload.ReadableBytes, DATA, new Http2Flags().EndOfStream(true), 0);
+            WriteFrameHeader(input, payload.ReadableBytes(), DATA, new Http2Flags().EndOfStream(true), 0);
             input.WriteBytes(payload);
             Assert.ThrowsAny<Http2Exception>(() => frameReader.ReadFrame(ctx.Object, input, listener.Object));
         }
@@ -607,8 +607,8 @@ public class DefaultHttp2FrameReaderTest : IDisposable
         try
         {
             hpackEncoder.EncodeHeaders(streamId, headerBlock, headers, IHttp2HeadersEncoder.NEVER_SENSITIVE);
-            WriteFrameHeader(output, headerBlock.ReadableBytes, HEADERS, flags, streamId);
-            output.WriteBytes(headerBlock, headerBlock.ReadableBytes);
+            WriteFrameHeader(output, headerBlock.ReadableBytes(), HEADERS, flags, streamId);
+            output.WriteBytes(headerBlock, headerBlock.ReadableBytes());
         }
         finally
         {
@@ -625,11 +625,11 @@ public class DefaultHttp2FrameReaderTest : IDisposable
         try
         {
             hpackEncoder.EncodeHeaders(streamId, headerBlock, headers, IHttp2HeadersEncoder.NEVER_SENSITIVE);
-            WriteFrameHeader(output, headerBlock.ReadableBytes, HEADERS,
+            WriteFrameHeader(output, headerBlock.ReadableBytes(), HEADERS,
                     new Http2Flags().EndOfHeaders(true), streamId);
-            output.WriteBytes(headerBlock, headerBlock.ReadableBytes);
+            output.WriteBytes(headerBlock, headerBlock.ReadableBytes());
 
-            WriteFrameHeader(output, dataPayload.ReadableBytes, DATA, new Http2Flags().EndOfStream(true), streamId);
+            WriteFrameHeader(output, dataPayload.ReadableBytes(), DATA, new Http2Flags().EndOfStream(true), streamId);
             output.WriteBytes(dataPayload);
         }
         finally
@@ -649,8 +649,8 @@ public class DefaultHttp2FrameReaderTest : IDisposable
             headerBlock.WriteInt(streamDependency);
             headerBlock.WriteByte(weight - 1);
             hpackEncoder.EncodeHeaders(streamId, headerBlock, headers, IHttp2HeadersEncoder.NEVER_SENSITIVE);
-            WriteFrameHeader(output, headerBlock.ReadableBytes, HEADERS, flags, streamId);
-            output.WriteBytes(headerBlock, headerBlock.ReadableBytes);
+            WriteFrameHeader(output, headerBlock.ReadableBytes(), HEADERS, flags, streamId);
+            output.WriteBytes(headerBlock, headerBlock.ReadableBytes());
         }
         finally
         {
@@ -667,8 +667,8 @@ public class DefaultHttp2FrameReaderTest : IDisposable
         try
         {
             hpackEncoder.EncodeHeaders(streamId, headerBlock, headers, IHttp2HeadersEncoder.NEVER_SENSITIVE);
-            WriteFrameHeader(output, headerBlock.ReadableBytes, CONTINUATION, flags, streamId);
-            output.WriteBytes(headerBlock, headerBlock.ReadableBytes);
+            WriteFrameHeader(output, headerBlock.ReadableBytes(), CONTINUATION, flags, streamId);
+            output.WriteBytes(headerBlock, headerBlock.ReadableBytes());
         }
         finally
         {

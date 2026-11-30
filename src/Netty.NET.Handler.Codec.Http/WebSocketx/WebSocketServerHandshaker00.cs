@@ -154,7 +154,7 @@ public class WebSocketServerHandshaker00 : WebSocketServerHandshaker
         // Create the WebSocket handshake response.
         IFullHttpResponse res = new DefaultFullHttpResponse(HTTP_1_1, new HttpResponseStatus(101,
                 isHixie76 ? "WebSocket Protocol Handshake" : "Web Socket Protocol Handshake"),
-                req.Content.Alloc().Buffer(0));
+                req.Content().Alloc().Buffer(0));
 
         if (headers != null)
         {
@@ -197,13 +197,13 @@ public class WebSocketServerHandshaker00 : WebSocketServerHandshaker
                            BEGINNING_SPACE.Replace(key1, "").Length);
             int b = (int) (HttpUtil.ParseLong(BEGINNING_DIGIT.Replace(key2, "")) /
                            BEGINNING_SPACE.Replace(key2, "").Length);
-            long c = req.Content.ReadLong();
+            long c = req.Content().ReadLong();
             byte[] inputArray = new byte[16];
             ByteBuf input = Unpooled.WrappedBuffer(inputArray).SetIndex(0, 0);
             input.WriteInt(a);
             input.WriteInt(b);
             input.WriteLong(c);
-            res.Content.WriteBytes(WebSocketUtil.Md5(inputArray));
+            res.Content().WriteBytes(WebSocketUtil.Md5(inputArray));
         }
         else
         {

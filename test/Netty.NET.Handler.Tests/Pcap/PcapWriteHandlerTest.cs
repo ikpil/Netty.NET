@@ -93,7 +93,7 @@ public class PcapWriteHandlerTest
             Assert.True(channelFutureClient.IsCompletedSuccessfully);
 
             DatagramPacket datagram = new DatagramPacket(payload.Copy(),
-                    (IPEndPoint) serverChannel.LocalAddress);
+                    (IPEndPoint) serverChannel.LocalAddress());
             Task write = clientChannel.WriteAndFlushAsync(datagram);
             await write;
             Assert.True(write.IsCompletedSuccessfully);
@@ -104,8 +104,8 @@ public class PcapWriteHandlerTest
             // if sharedOutputStream is true or writeGlobalHeaders is false, we don't verify the global headers.
             VerifyUdpCapture(!sharedOutputStream && writeGlobalHeaders,
                     byteBuf, payload,
-                    (IPEndPoint) serverChannel.LocalAddress,
-                    (IPEndPoint) clientChannel.LocalAddress
+                    (IPEndPoint) serverChannel.LocalAddress(),
+                    (IPEndPoint) clientChannel.LocalAddress()
             );
 
             // If sharedOutputStream is true, we don't close the outputStream.
@@ -175,7 +175,7 @@ public class PcapWriteHandlerTest
 
             // We fake a client
             EmbeddedChannel embeddedChannel = new EmbeddedDatagramChannel(clientAddr, serverAddr);
-            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.CreateBuilder()
+            embeddedChannel.Pipeline().AddLast(PcapWriteHandler.CreateBuilder()
                     .Build(new ByteBufOutputStream(pcapBuffer)));
 
             Assert.True(embeddedChannel.WriteOutbound(payload.RetainedDuplicate()));
@@ -210,7 +210,7 @@ public class PcapWriteHandlerTest
 
             // We fake a client
             EmbeddedChannel embeddedChannel = new EmbeddedDatagramChannel(clientAddr, serverAddr);
-            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.CreateBuilder()
+            embeddedChannel.Pipeline().AddLast(PcapWriteHandler.CreateBuilder()
                     .Build(new ByteBufOutputStream(pcapBuffer)));
 
             Assert.True(embeddedChannel.WriteOutbound(payload.RetainedDuplicate()));
@@ -219,7 +219,7 @@ public class PcapWriteHandlerTest
             read.Release();
 
             // Verify only the PCAP global header was written. Large UDP payload should be discarded
-            Assert.Equal(24, pcapBuffer.ReadableBytes);
+            Assert.Equal(24, pcapBuffer.ReadableBytes());
 
             Assert.False(embeddedChannel.FinishAndReleaseAll());
         }
@@ -246,16 +246,16 @@ public class PcapWriteHandlerTest
         {
             // We fake a client
             EmbeddedChannel embeddedChannel = new EmbeddedDatagramChannel(clientAddr, serverAddr);
-            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.CreateBuilder()
+            embeddedChannel.Pipeline().AddLast(PcapWriteHandler.CreateBuilder()
                     .Build(new ByteBufOutputStream(pcapBuffer)));
 
             Assert.True(embeddedChannel.WriteOutbound(datagram.RetainedDuplicate()));
             DatagramPacket read = embeddedChannel.ReadOutbound<DatagramPacket>();
-            Assert.Equal(datagram.Content, read.Content);
+            Assert.Equal(datagram.Content(), read.Content());
             read.Release();
 
             // Verify only the PCAP global header was written. Large UDP payload should be discarded
-            Assert.Equal(24, pcapBuffer.ReadableBytes);
+            Assert.Equal(24, pcapBuffer.ReadableBytes());
 
             Assert.False(embeddedChannel.FinishAndReleaseAll());
         }
@@ -279,7 +279,7 @@ public class PcapWriteHandlerTest
 
             // We fake a client
             EmbeddedChannel embeddedChannel = new EmbeddedDatagramChannel(clientAddr, serverAddr);
-            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.CreateBuilder()
+            embeddedChannel.Pipeline().AddLast(PcapWriteHandler.CreateBuilder()
                     .CaptureZeroByte(true)
                     .Build(new ByteBufOutputStream(pcapBuffer)));
 
@@ -319,7 +319,7 @@ public class PcapWriteHandlerTest
 
             // We fake a client
             EmbeddedChannel embeddedChannel = new EmbeddedDatagramChannel(clientAddr, serverAddr);
-            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.CreateBuilder()
+            embeddedChannel.Pipeline().AddLast(PcapWriteHandler.CreateBuilder()
                     .Build(new ByteBufOutputStream(pcapBuffer)));
 
             Assert.True(embeddedChannel.WriteOutbound(payload.RetainedDuplicate()));
@@ -333,7 +333,7 @@ public class PcapWriteHandlerTest
             read.Release();
 
             // Verify only the PCAP global header was written. Large UDP payload should be discarded
-            Assert.Equal(24, pcapBuffer.ReadableBytes);
+            Assert.Equal(24, pcapBuffer.ReadableBytes());
 
             Assert.False(embeddedChannel.FinishAndReleaseAll());
         }
@@ -358,18 +358,18 @@ public class PcapWriteHandlerTest
         {
             // We fake a client
             EmbeddedChannel embeddedChannel = new EmbeddedDatagramChannel(clientAddr, serverAddr);
-            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.CreateBuilder()
+            embeddedChannel.Pipeline().AddLast(PcapWriteHandler.CreateBuilder()
                     .CaptureZeroByte(true)
                     .Build(new ByteBufOutputStream(pcapBuffer)));
 
             Assert.True(embeddedChannel.WriteOutbound(outbound.RetainedDuplicate()));
             DatagramPacket read = embeddedChannel.ReadOutbound<DatagramPacket>();
-            Assert.Equal(outbound.Content, read.Content);
+            Assert.Equal(outbound.Content(), read.Content());
             read.Release();
 
             Assert.True(embeddedChannel.WriteInbound(inbound.RetainedDuplicate()));
             read = embeddedChannel.ReadInbound<DatagramPacket>();
-            Assert.Equal(inbound.Content, read.Content);
+            Assert.Equal(inbound.Content(), read.Content());
             read.Release();
 
             VerifyUdpCapture(true, pcapBuffer, payload, serverAddr, clientAddr);
@@ -401,21 +401,21 @@ public class PcapWriteHandlerTest
         {
             // We fake a client
             EmbeddedChannel embeddedChannel = new EmbeddedDatagramChannel(clientAddr, serverAddr);
-            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.CreateBuilder()
+            embeddedChannel.Pipeline().AddLast(PcapWriteHandler.CreateBuilder()
                     .Build(new ByteBufOutputStream(pcapBuffer)));
 
             Assert.True(embeddedChannel.WriteOutbound(outbound.RetainedDuplicate()));
             DatagramPacket read = embeddedChannel.ReadOutbound<DatagramPacket>();
-            Assert.Equal(outbound.Content, read.Content);
+            Assert.Equal(outbound.Content(), read.Content());
             read.Release();
 
             Assert.True(embeddedChannel.WriteInbound(inbound.RetainedDuplicate()));
             read = embeddedChannel.ReadInbound<DatagramPacket>();
-            Assert.Equal(inbound.Content, read.Content);
+            Assert.Equal(inbound.Content(), read.Content());
             read.Release();
 
             // Verify only the PCAP global header was written. Large UDP payload should be discarded
-            Assert.Equal(24, pcapBuffer.ReadableBytes);
+            Assert.Equal(24, pcapBuffer.ReadableBytes());
 
             Assert.False(embeddedChannel.FinishAndReleaseAll());
         }
@@ -443,14 +443,14 @@ public class PcapWriteHandlerTest
             CloseDetectingByteBufOutputStream outputStream = new CloseDetectingByteBufOutputStream(pcapBuffer);
             // We fake a client
             EmbeddedChannel embeddedChannel = new EmbeddedDatagramChannel(clientAddr, serverAddr);
-            embeddedChannel.Pipeline.AddLast(PcapWriteHandler.CreateBuilder()
+            embeddedChannel.Pipeline().AddLast(PcapWriteHandler.CreateBuilder()
                     .Build(outputStream));
-            embeddedChannel.Pipeline.FireExceptionCaught(exception);
+            embeddedChannel.Pipeline().FireExceptionCaught(exception);
 
             Assert.True(outputStream.CloseCalled());
 
             // Verify only the PCAP global header was written.
-            Assert.Equal(24, pcapBuffer.ReadableBytes);
+            Assert.Equal(24, pcapBuffer.ReadableBytes());
 
             // Verify thrown exception
             Exception t = Assert.ThrowsAny<Exception>(() => embeddedChannel.CheckException());
@@ -515,13 +515,13 @@ public class PcapWriteHandlerTest
                     .Option(ChannelOption.TCP_NODELAY, true)
                     .Handler(new ClientInitializer(payload, clientLatch));
 
-            IPEndPoint serverAddress = (IPEndPoint) serverChannel.LocalAddress;
+            IPEndPoint serverAddress = (IPEndPoint) serverChannel.LocalAddress();
             // Start the client.
             Task<IChannel> clientChannelFuture = cb.ConnectAsync(serverAddress);
             IChannel clientChannel = await clientChannelFuture;
             Assert.True(clientChannelFuture.IsCompletedSuccessfully);
 
-            IPEndPoint clientAddress = (IPEndPoint) clientChannel.LocalAddress;
+            IPEndPoint clientAddress = (IPEndPoint) clientChannel.LocalAddress();
 
             Assert.True(await AwaitLatch(serverLatch, 5));
             Assert.True(await AwaitLatch(clientLatch, 5));
@@ -1089,7 +1089,7 @@ public class PcapWriteHandlerTest
                                          long sequenceNumber,
                                          long ackNumber)
     {
-        int expectedPayloadLength = expectedPayload.ReadableBytes;
+        int expectedPayloadLength = expectedPayload.ReadableBytes();
 
         // Verify data
         ByteBuf tcpPacket = VerifyTcpBaseHeaders(byteBuf, destinationAddr, expectedPayloadLength);
@@ -1257,7 +1257,7 @@ public class PcapWriteHandlerTest
             VerifyGlobalHeaders(byteBuf);
         }
 
-        int expectedPayloadLength = expectedPayload.ReadableBytes;
+        int expectedPayloadLength = expectedPayload.ReadableBytes();
 
         // Verify Pcap Packet Header
         byteBuf.ReadInt(); // Just read, we don't care about timestamps for now
@@ -1350,7 +1350,7 @@ public class PcapWriteHandlerTest
 
         protected override void InitChannel(ISocketChannel ch)
         {
-            IChannelPipeline p = ch.Pipeline;
+            IChannelPipeline p = ch.Pipeline();
             p.AddLast(PcapWriteHandler.CreateBuilder().SharedOutputStream(sharedOutputStream)
                     .WritePcapGlobalHeader(writeGlobalHeaders)
                     .Build(new ByteBufOutputStream(byteBuf)));
@@ -1373,10 +1373,10 @@ public class PcapWriteHandlerTest
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             ByteBuf buf = (ByteBuf) msg;
-            read += buf.ReadableBytes;
+            read += buf.ReadableBytes();
             _ = ctx.WriteAndFlushAsync(buf);
 
-            if (read == payload.ReadableBytes)
+            if (read == payload.ReadableBytes())
             {
                 serverLatch.TrySetResult();
             }
@@ -1401,7 +1401,7 @@ public class PcapWriteHandlerTest
 
         protected override void InitChannel(ISocketChannel ch)
         {
-            IChannelPipeline p = ch.Pipeline;
+            IChannelPipeline p = ch.Pipeline();
             p.AddLast(new ClientHandler(payload, clientLatch));
         }
     }
@@ -1421,10 +1421,10 @@ public class PcapWriteHandlerTest
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
             ByteBuf buf = (ByteBuf) msg;
-            read += buf.ReadableBytes;
+            read += buf.ReadableBytes();
             buf.Release();
 
-            if (read == payload.ReadableBytes)
+            if (read == payload.ReadableBytes())
             {
                 clientLatch.TrySetResult();
             }
@@ -1601,7 +1601,10 @@ public class PcapWriteHandlerTest
             this.remote = remote;
         }
 
-        public bool IsConnected => true;
+        public bool IsConnected()
+        {
+            return true;
+        }
 
         protected override IChannelConfig NewConfig()
         {
@@ -1614,9 +1617,15 @@ public class PcapWriteHandlerTest
             return config;
         }
 
-        public override IPEndPoint LocalAddress => (IPEndPoint) base.LocalAddress;
+        public override IPEndPoint LocalAddress()
+        {
+            return (IPEndPoint) base.LocalAddress();
+        }
 
-        public override IPEndPoint RemoteAddress => (IPEndPoint) base.RemoteAddress;
+        public override IPEndPoint RemoteAddress()
+        {
+            return (IPEndPoint) base.RemoteAddress();
+        }
 
         protected override EndPoint LocalAddress0()
         {

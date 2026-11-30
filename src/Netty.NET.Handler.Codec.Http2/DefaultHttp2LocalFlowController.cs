@@ -156,7 +156,7 @@ public class DefaultHttp2LocalFlowController : IHttp2LocalFlowController
 
     public virtual void InitialWindowSize(int newWindowSize)
     {
-        Debug.Assert(ctx == null || ctx.Executor.InEventLoop());
+        Debug.Assert(ctx == null || ctx.Executor().InEventLoop());
         int delta = newWindowSize - initialWindowSize;
         initialWindowSize = newWindowSize;
 
@@ -182,7 +182,7 @@ public class DefaultHttp2LocalFlowController : IHttp2LocalFlowController
 
     public virtual void IncrementWindowSize(IHttp2Stream stream, int delta)
     {
-        Debug.Assert(ctx != null && ctx.Executor.InEventLoop());
+        Debug.Assert(ctx != null && ctx.Executor().InEventLoop());
         IFlowState state = State(stream);
         // Just add the delta to the stream-specific initial window size so that the next time the window
         // expands it will grow to the new initial size.
@@ -192,7 +192,7 @@ public class DefaultHttp2LocalFlowController : IHttp2LocalFlowController
 
     public virtual bool ConsumeBytes(IHttp2Stream stream, int numBytes)
     {
-        Debug.Assert(ctx != null && ctx.Executor.InEventLoop());
+        Debug.Assert(ctx != null && ctx.Executor().InEventLoop());
         CheckPositiveOrZero(numBytes, "numBytes");
         if (numBytes == 0)
         {
@@ -243,7 +243,7 @@ public class DefaultHttp2LocalFlowController : IHttp2LocalFlowController
      */
     public virtual void WindowUpdateRatio(float ratio)
     {
-        Debug.Assert(ctx == null || ctx.Executor.InEventLoop());
+        Debug.Assert(ctx == null || ctx.Executor().InEventLoop());
         CheckValidRatio(ratio);
         windowUpdateRatio = ratio;
     }
@@ -273,7 +273,7 @@ public class DefaultHttp2LocalFlowController : IHttp2LocalFlowController
      */
     public virtual void WindowUpdateRatio(IHttp2Stream stream, float ratio)
     {
-        Debug.Assert(ctx != null && ctx.Executor.InEventLoop());
+        Debug.Assert(ctx != null && ctx.Executor().InEventLoop());
         CheckValidRatio(ratio);
         IFlowState state = State(stream);
         state.WindowUpdateRatio(ratio);
@@ -294,8 +294,8 @@ public class DefaultHttp2LocalFlowController : IHttp2LocalFlowController
     public virtual void ReceiveFlowControlledFrame(IHttp2Stream stream, ByteBuf data, int padding,
             bool endOfStream)
     {
-        Debug.Assert(ctx != null && ctx.Executor.InEventLoop());
-        int dataLength = data.ReadableBytes + padding;
+        Debug.Assert(ctx != null && ctx.Executor().InEventLoop());
+        int dataLength = data.ReadableBytes() + padding;
 
         // Apply the connection-level flow control
         IFlowState connectionState = ConnectionState();
@@ -327,14 +327,14 @@ public class DefaultHttp2LocalFlowController : IHttp2LocalFlowController
 
     private static bool IsActive(IHttp2Stream stream)
     {
-        IHttp2Stream.State state = stream.StreamState;
+        IHttp2Stream.State state = stream.StreamState();
         return state == IHttp2Stream.State.OPEN || state == IHttp2Stream.State.HALF_CLOSED_LOCAL ||
                 state == IHttp2Stream.State.HALF_CLOSED_REMOTE;
     }
 
     private static bool IsClosed(IHttp2Stream stream)
     {
-        return stream.StreamState == IHttp2Stream.State.CLOSED;
+        return stream.StreamState() == IHttp2Stream.State.CLOSED;
     }
 
     /**
@@ -409,7 +409,7 @@ public class DefaultHttp2LocalFlowController : IHttp2LocalFlowController
 
         public void Window(int initialWindowSize)
         {
-            Debug.Assert(controller.ctx == null || controller.ctx.Executor.InEventLoop());
+            Debug.Assert(controller.ctx == null || controller.ctx.Executor().InEventLoop());
             window = processedWindow = initialStreamWindowSize = initialWindowSize;
         }
 
@@ -435,7 +435,7 @@ public class DefaultHttp2LocalFlowController : IHttp2LocalFlowController
 
         public void WindowUpdateRatio(float ratio)
         {
-            Debug.Assert(controller.ctx == null || controller.ctx.Executor.InEventLoop());
+            Debug.Assert(controller.ctx == null || controller.ctx.Executor().InEventLoop());
             streamWindowUpdateRatio = ratio;
         }
 

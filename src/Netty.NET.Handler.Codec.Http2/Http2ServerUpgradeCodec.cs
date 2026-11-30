@@ -137,7 +137,7 @@ public class Http2ServerUpgradeCodec : HttpServerUpgradeHandler.IUpgradeCodec
         }
         catch (Exception cause)
         {
-            logger.Info("{} Error during upgrade to HTTP/2", ctx.Channel, cause);
+            logger.Info("{} Error during upgrade to HTTP/2", ctx.Channel(), cause);
             return false;
         }
     }
@@ -147,17 +147,17 @@ public class Http2ServerUpgradeCodec : HttpServerUpgradeHandler.IUpgradeCodec
         try
         {
             // Add the HTTP/2 connection handler to the pipeline immediately following the current handler.
-            ctx.Pipeline.AddAfter(ctx.Name, handlerName, connectionHandler);
+            ctx.Pipeline().AddAfter(ctx.Name(), handlerName, connectionHandler);
 
             // Add also all extra handlers as these may handle events / messages produced by the connectionHandler.
             // See https://github.com/netty/netty/issues/9314
             if (handlers != null)
             {
-                string name = ctx.Pipeline.Context(connectionHandler).Name;
+                string name = ctx.Pipeline().Context(connectionHandler).Name();
 
                 for (int i = handlers.Length - 1; i >= 0; i--)
                 {
-                    ctx.Pipeline.AddAfter(name, null, handlers[i]);
+                    ctx.Pipeline().AddAfter(name, null, handlers[i]);
                 }
             }
 
@@ -231,8 +231,8 @@ public class Http2ServerUpgradeCodec : HttpServerUpgradeHandler.IUpgradeCodec
      */
     private static ByteBuf CreateSettingsFrame(IChannelHandlerContext ctx, ByteBuf payload)
     {
-        ByteBuf frame = ctx.Alloc().Buffer(FRAME_HEADER_LENGTH + payload.ReadableBytes);
-        WriteFrameHeader(frame, payload.ReadableBytes, SETTINGS, new Http2Flags(), 0);
+        ByteBuf frame = ctx.Alloc().Buffer(FRAME_HEADER_LENGTH + payload.ReadableBytes());
+        WriteFrameHeader(frame, payload.ReadableBytes(), SETTINGS, new Http2Flags(), 0);
         frame.WriteBytes(payload);
         payload.Release();
         return frame;

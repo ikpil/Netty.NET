@@ -107,12 +107,12 @@ public class ByteBufDiscardDispatchTest
         try
         {
             buffer.WriteBytes(new byte[] { 0, 1, 2, 3, 4, 5, 6, 7 });
-            buffer.ReaderIndex = Math.Min(reader + 1, 8);
+            buffer.ReaderIndex(Math.Min(reader + 1, 8));
             buffer.MarkReaderIndex();
-            buffer.ReaderIndex = reader;
-            buffer.WriterIndex = Math.Max(reader, 7);
+            buffer.ReaderIndex(reader);
+            buffer.WriterIndex(Math.Max(reader, 7));
             buffer.MarkWriterIndex();
-            buffer.WriterIndex = 8;
+            buffer.WriterIndex(8);
             Assert.Same(buffer, buffer.DiscardSomeReadBytes());
             bool compact = reader >= 4;
             Assert.Equal(0, calls.Full);
@@ -123,17 +123,17 @@ public class ByteBufDiscardDispatchTest
                 Assert.Equal((0, reader, 8 - reader), calls.Range);
             }
 
-            Assert.Equal(compact ? 0 : reader, buffer.ReaderIndex);
-            Assert.Equal(compact ? 8 - reader : 8, buffer.WriterIndex);
-            Assert.Equal(8, buffer.Capacity);
-            var content = new byte[buffer.ReadableBytes];
-            buffer.GetBytes(buffer.ReaderIndex, content);
+            Assert.Equal(compact ? 0 : reader, buffer.ReaderIndex());
+            Assert.Equal(compact ? 8 - reader : 8, buffer.WriterIndex());
+            Assert.Equal(8, buffer.Capacity());
+            var content = new byte[buffer.ReadableBytes()];
+            buffer.GetBytes(buffer.ReaderIndex(), content);
             Assert.Equal(new byte[] { 0, 1, 2, 3, 4, 5, 6, 7 }[reader..], content);
             buffer.ResetReaderIndex();
-            Assert.Equal(compact ? reader == 8 ? 0 : 1 : reader + 1, buffer.ReaderIndex);
+            Assert.Equal(compact ? reader == 8 ? 0 : 1 : reader + 1, buffer.ReaderIndex());
             buffer.ResetWriterIndex();
-            Assert.Equal(compact ? Math.Max(reader, 7) - reader : 7, buffer.WriterIndex);
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(compact ? Math.Max(reader, 7) - reader : 7, buffer.WriterIndex());
+            Assert.Equal(1, buffer.RefCnt());
         }
         finally
         {
@@ -155,25 +155,25 @@ public class ByteBufDiscardDispatchTest
         try
         {
             buffer.WriteBytes(new byte[] { 0, 1, 2, 3, 4, 5, 6, 7 });
-            buffer.ReaderIndex = 5;
+            buffer.ReaderIndex(5);
             buffer.MarkReaderIndex();
-            buffer.ReaderIndex = 4;
-            buffer.WriterIndex = 7;
+            buffer.ReaderIndex(4);
+            buffer.WriterIndex(7);
             buffer.MarkWriterIndex();
-            buffer.WriterIndex = 8;
+            buffer.WriterIndex(8);
             Assert.Same(calls.Error, Assert.Throws<Failure>(() => buffer.DiscardSomeReadBytes()));
             Assert.Equal(0, calls.Full);
             Assert.Equal(1, calls.Copy);
             Assert.Equal((0, 4, 4), calls.Range);
-            Assert.Equal(4, buffer.ReaderIndex);
-            Assert.Equal(8, buffer.WriterIndex);
+            Assert.Equal(4, buffer.ReaderIndex());
+            Assert.Equal(8, buffer.WriterIndex());
             var content = new byte[8];
             buffer.GetBytes(0, content);
             Assert.Equal(new byte[] { 0, 1, 2, 3, 4, 5, 6, 7 }, content);
             buffer.ResetReaderIndex();
-            Assert.Equal(5, buffer.ReaderIndex);
+            Assert.Equal(5, buffer.ReaderIndex());
             buffer.ResetWriterIndex();
-            Assert.Equal(7, buffer.WriterIndex);
+            Assert.Equal(7, buffer.WriterIndex());
         }
         finally
         {

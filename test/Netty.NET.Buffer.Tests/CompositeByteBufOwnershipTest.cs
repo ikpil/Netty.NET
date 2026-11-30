@@ -132,15 +132,15 @@ public class CompositeByteBufOwnershipTest
             (int start, int count, int expectedParts) = (offset, length, expectedListSize);
             parts = composite.Decompose(start, count);
             Assert.Equal(expectedParts, parts.Count);
-            Assert.Equal(4, root.RefCnt);
-            Assert.All(components, component => Assert.Equal(pooled ? 1 : 4, component.RefCnt));
+            Assert.Equal(4, root.RefCnt());
+            Assert.All(components, component => Assert.Equal(pooled ? 1 : 4, component.RefCnt()));
             var actual = new List<byte>();
 
             foreach (ByteBuf part in parts)
             {
-                Assert.Equal(0, part.ReaderIndex);
-                Assert.Equal(part.Capacity, part.WriterIndex);
-                actual.AddRange(Read(part, 0, part.ReadableBytes));
+                Assert.Equal(0, part.ReaderIndex());
+                Assert.Equal(part.Capacity(), part.WriterIndex());
+                actual.AddRange(Read(part, 0, part.ReadableBytes()));
             }
 
             byte[] expected = new byte[count];
@@ -161,10 +161,10 @@ public class CompositeByteBufOwnershipTest
                 root.SetByte(100 + start, bytes[100 + start]);
             }
 
-            Assert.Equal(0, composite.ReaderIndex);
-            Assert.Equal(700, composite.WriterIndex);
-            Assert.Equal(0, root.ReaderIndex);
-            Assert.Equal(1024, root.WriterIndex);
+            Assert.Equal(0, composite.ReaderIndex());
+            Assert.Equal(700, composite.WriterIndex());
+            Assert.Equal(0, root.ReaderIndex());
+            Assert.Equal(1024, root.WriterIndex());
 
             if (rootFirst)
             {
@@ -175,34 +175,34 @@ public class CompositeByteBufOwnershipTest
             else
             {
                 Assert.True(composite.Release());
-                Assert.Equal(1, root.RefCnt);
+                Assert.Equal(1, root.RefCnt());
 
                 if (pooled)
                 {
-                    Assert.All(parts, part => Assert.Equal(0, part.RefCnt));
+                    Assert.All(parts, part => Assert.Equal(0, part.RefCnt()));
                 }
                 else
                 {
-                    Assert.All(parts, part => Assert.Equal(1, part.RefCnt));
+                    Assert.All(parts, part => Assert.Equal(1, part.RefCnt()));
                 }
 
                 Assert.True(root.Release());
             }
 
-            Assert.Equal(0, root.RefCnt);
-            Assert.All(components, component => Assert.Equal(0, component.RefCnt));
-            Assert.All(parts, part => Assert.Equal(0, part.RefCnt));
+            Assert.Equal(0, root.RefCnt());
+            Assert.All(components, component => Assert.Equal(0, component.RefCnt()));
+            Assert.All(parts, part => Assert.Equal(0, part.RefCnt()));
         }
         finally
         {
-            if (composite.RefCnt > 0)
+            if (composite.RefCnt() > 0)
             {
                 composite.Release();
             }
 
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
-                root.Release(root.RefCnt);
+                root.Release(root.RefCnt());
             }
         }
     }
@@ -243,12 +243,12 @@ public class CompositeByteBufOwnershipTest
 
             IReadOnlyList<ByteBuf> parts = composite.Decompose(count == 1 ? 0 : 100, count == 1 ? 100 : 150);
             Assert.Equal(count, parts.Count);
-            Assert.Equal(pooled ? 1 + count : 1 + 2 * count, root.RefCnt);
+            Assert.Equal(pooled ? 1 + count : 1 + 2 * count, root.RefCnt());
 
             for (int i = 0; i < count; ++i)
             {
-                Assert.Equal(components[i].RefCnt, parts[i].RefCnt);
-                Assert.Equal(pooled ? 2 : 1 + 2 * count, parts[i].RefCnt);
+                Assert.Equal(components[i].RefCnt(), parts[i].RefCnt());
+                Assert.Equal(pooled ? 2 : 1 + 2 * count, parts[i].RefCnt());
             }
 
             // Consume the explicit Retain claim, not the composite's transferred claim.
@@ -259,12 +259,12 @@ public class CompositeByteBufOwnershipTest
 
             for (int i = 0; i < count; ++i)
             {
-                Assert.Equal(components[i].RefCnt, parts[i].RefCnt);
+                Assert.Equal(components[i].RefCnt(), parts[i].RefCnt());
             }
 
-            Assert.All(components, component => Assert.Equal(pooled ? 1 : 1 + count, component.RefCnt));
+            Assert.All(components, component => Assert.Equal(pooled ? 1 : 1 + count, component.RefCnt()));
             Assert.True(composite.Release());
-            Assert.Equal(1, root.RefCnt);
+            Assert.Equal(1, root.RefCnt());
 
             if (pooled)
             {
@@ -279,27 +279,27 @@ public class CompositeByteBufOwnershipTest
             }
 
             Assert.True(root.Release());
-            Assert.All(parts, part => Assert.Equal(0, part.RefCnt));
-            Assert.All(components, component => Assert.Equal(0, component.RefCnt));
+            Assert.All(parts, part => Assert.Equal(0, part.RefCnt()));
+            Assert.All(components, component => Assert.Equal(0, component.RefCnt()));
         }
         finally
         {
-            if (composite.RefCnt > 0)
+            if (composite.RefCnt() > 0)
             {
                 composite.Release();
             }
 
             foreach (ByteBuf component in components)
             {
-                if (pooled && component.RefCnt > 0)
+                if (pooled && component.RefCnt() > 0)
                 {
-                    component.Release(component.RefCnt);
+                    component.Release(component.RefCnt());
                 }
             }
 
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
-                root.Release(root.RefCnt);
+                root.Release(root.RefCnt());
             }
         }
     }
@@ -326,8 +326,8 @@ public class CompositeByteBufOwnershipTest
             }
 
             composite.SetIndex(1, count * 2);
-            Assert.Equal(count, composite.NumComponents);
-            Assert.Equal(count * 2, composite.Capacity);
+            Assert.Equal(count, composite.NumComponents());
+            Assert.Equal(count * 2, composite.Capacity());
 
             if (removeCount == 1)
             {
@@ -338,17 +338,17 @@ public class CompositeByteBufOwnershipTest
                 Assert.Same(composite, composite.RemoveComponents(removeAt, removeCount));
             }
 
-            Assert.Equal(count - removeCount, composite.NumComponents);
-            Assert.Equal((count - removeCount) * 2, composite.Capacity);
-            Assert.Equal(1, composite.ReaderIndex);
-            Assert.Equal(count * 2, composite.WriterIndex);
+            Assert.Equal(count - removeCount, composite.NumComponents());
+            Assert.Equal((count - removeCount) * 2, composite.Capacity());
+            Assert.Equal(1, composite.ReaderIndex());
+            Assert.Equal(count * 2, composite.WriterIndex());
             var expected = new List<byte>();
             int remainingIndex = 0;
 
             for (int i = 0; i < count; ++i)
             {
                 bool removed = i >= removeAt && i < removeAt + removeCount;
-                Assert.Equal(removed ? 0 : 1, sources[i].RefCnt);
+                Assert.Equal(removed ? 0 : 1, sources[i].RefCnt());
                 if (removed)
                 {
                     continue;
@@ -356,22 +356,22 @@ public class CompositeByteBufOwnershipTest
 
                 Assert.Equal(remainingIndex * 2, composite.ToByteIndex(remainingIndex));
                 Assert.Equal(remainingIndex, composite.ToComponentIndex(remainingIndex * 2));
-                Assert.Equal(1, sources[i].ReaderIndex);
-                Assert.Equal(3, sources[i].WriterIndex);
+                Assert.Equal(1, sources[i].ReaderIndex());
+                Assert.Equal(3, sources[i].WriterIndex());
                 expected.Add(unchecked((byte)(2 * i + 1)));
                 expected.Add(unchecked((byte)(2 * i + 2)));
                 remainingIndex++;
             }
 
-            Assert.Equal(expected.ToArray(), Read(composite, 0, composite.Capacity));
-            Assert.Same(composite, composite.RemoveComponents(composite.NumComponents, 0));
+            Assert.Equal(expected.ToArray(), Read(composite, 0, composite.Capacity()));
+            Assert.Same(composite, composite.RemoveComponents(composite.NumComponents(), 0));
         }
         finally
         {
             composite.Release();
         }
 
-        Assert.All(sources, source => Assert.Equal(0, source.RefCnt));
+        Assert.All(sources, source => Assert.Equal(0, source.RefCnt()));
     }
 
     [Fact]
@@ -383,9 +383,9 @@ public class CompositeByteBufOwnershipTest
         try
         {
             buf.AddComponent(Unpooled.WrappedBuffer(new byte[] { 1, 2 }));
-            Assert.Equal(1, buf.NumComponents);
+            Assert.Equal(1, buf.NumComponents());
             buf.RemoveComponent(0);
-            Assert.Equal(0, buf.NumComponents);
+            Assert.Equal(0, buf.NumComponents());
         }
         finally
         {
@@ -403,9 +403,9 @@ public class CompositeByteBufOwnershipTest
         {
             buf.AddComponent(Unpooled.WrappedBuffer(new byte[] { 1, 2 }));
             buf.AddComponent(Unpooled.WrappedBuffer(new byte[] { 1, 2 }));
-            Assert.Equal(2, buf.NumComponents);
+            Assert.Equal(2, buf.NumComponents());
             buf.RemoveComponent(1);
-            Assert.Equal(1, buf.NumComponents);
+            Assert.Equal(1, buf.NumComponents());
         }
         finally
         {
@@ -426,11 +426,11 @@ public class CompositeByteBufOwnershipTest
                 buf.AddComponent(Unpooled.WrappedBuffer(new byte[] { 1, 2 }));
             }
 
-            Assert.Equal(10, buf.NumComponents);
-            Assert.Equal(20, buf.Capacity);
+            Assert.Equal(10, buf.NumComponents());
+            Assert.Equal(20, buf.Capacity());
             buf.RemoveComponents(4, 3);
-            Assert.Equal(7, buf.NumComponents);
-            Assert.Equal(14, buf.Capacity);
+            Assert.Equal(7, buf.NumComponents());
+            Assert.Equal(14, buf.Capacity());
         }
         finally
         {

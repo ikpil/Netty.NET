@@ -153,7 +153,12 @@ public class AutoScalingChooserContractTest
         {
             return shuttingDown;
         }
-        public override Task TerminationFuture => termination.Task;
+
+        public override Task TerminationFuture()
+        {
+            return termination.Task;
+        }
+
         public override bool TrySuspend()
         {
             ++suspensionAttempts;

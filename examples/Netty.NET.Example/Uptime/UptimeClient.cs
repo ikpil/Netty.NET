@@ -57,7 +57,7 @@ public sealed class UptimeClient
                 .RemoteAddress(HOST, PORT)
                 .Handler(new ActionChannelInitializer<ISocketChannel>(ch =>
                 {
-                    ch.Pipeline.AddLast(new IdleStateHandler(READ_TIMEOUT, 0, 0), handler);
+                    ch.Pipeline().AddLast(new IdleStateHandler(READ_TIMEOUT, 0, 0), handler);
                 }));
         _ = bs.ConnectAsync();
     }

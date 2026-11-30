@@ -21,10 +21,10 @@ public interface IByteBufAllocatorMetric
     /**
      * Returns the number of bytes of heap memory used by a {@link ByteBufAllocator} or {@code -1} if unknown.
      */
-    long UsedHeapMemory { get; }
+    long UsedHeapMemory();
 
     /**
      * Returns the number of bytes of direct memory used by a {@link ByteBufAllocator} or {@code -1} if unknown.
      */
-    long UsedDirectMemory { get; }
+    long UsedDirectMemory();
 }

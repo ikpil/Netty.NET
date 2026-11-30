@@ -57,7 +57,7 @@ public class SharedSizeClassedChunkCacheTest
                 a.Release();
             }
 
-            Assert.Equal(0, Registry.TotalCapacity);
+            Assert.Equal(0, Registry.TotalCapacity());
         }
     }
 
@@ -146,7 +146,7 @@ public class SharedSizeClassedChunkCacheTest
         Assert.Null(f.Cache.PollChunk(4096));
         f.Claims[0].Release();
         Assert.Same(chunk, f.Cache.PollChunk(4096));
-        Assert.Equal(4096, chunk.RemainingCapacity);
+        Assert.Equal(4096, chunk.RemainingCapacity());
     }
 
     [Fact]
@@ -231,7 +231,7 @@ public class SharedSizeClassedChunkCacheTest
         f.Cache.OfferChunk(busy);
         f.Cache.OfferChunk(idle);
         f.Cache.Dispose();
-        Assert.True(f.Cache.IsEmpty);
+        Assert.True(f.Cache.IsEmpty());
         Assert.True(idle.IsDeallocated);
         Assert.False(busy.IsDeallocated);
         Assert.False(f.Cache.OfferChunk(f.Chunk(0)));

@@ -172,11 +172,11 @@ public class JdkZlibDecoder : ZlibDecoder
         if (finished)
         {
             // Skip data received after finished.
-            @in.SkipBytes(@in.ReadableBytes);
+            @in.SkipBytes(@in.ReadableBytes());
             return;
         }
 
-        int readableBytes = @in.ReadableBytes;
+        int readableBytes = @in.ReadableBytes();
         if (readableBytes == 0)
         {
             return;
@@ -190,7 +190,7 @@ public class JdkZlibDecoder : ZlibDecoder
                 return;
             }
 
-            bool nowrap = !LooksLikeZlib(@in.GetShort(@in.ReaderIndex));
+            bool nowrap = !LooksLikeZlib(@in.GetShort(@in.ReaderIndex()));
             inflater = new Inflater(nowrap);
             decideZlibOrNone = false;
         }
@@ -218,7 +218,7 @@ public class JdkZlibDecoder : ZlibDecoder
                 }
 
                 // Some bytes may have been consumed, and so we must re-set the number of readable bytes.
-                readableBytes = @in.ReadableBytes;
+                readableBytes = @in.ReadableBytes();
                 if (readableBytes == 0)
                 {
                     return;
@@ -235,7 +235,7 @@ public class JdkZlibDecoder : ZlibDecoder
             else
             {
                 byte[] array = new byte[readableBytes];
-                @in.GetBytes(@in.ReaderIndex, array);
+                @in.GetBytes(@in.ReaderIndex(), array);
                 inflater.SetInput(array);
             }
         }
@@ -253,8 +253,8 @@ public class JdkZlibDecoder : ZlibDecoder
 
             while (pendingOutput || !inflater.NeedsInput())
             {
-                int writerIndex = decompressed.WriterIndex;
-                int writable = decompressed.WritableBytes;
+                int writerIndex = decompressed.WriterIndex();
+                int writable = decompressed.WritableBytes();
                 ArraySegment<byte> outSegment = ArrayOf(decompressed, writerIndex, writable);
                 byte[] outArray = outSegment.Array;
                 int outIndex = outSegment.Offset;
@@ -263,14 +263,14 @@ public class JdkZlibDecoder : ZlibDecoder
 
                 if (outputLength > 0)
                 {
-                    decompressed.WriterIndex = writerIndex + outputLength;
+                    decompressed.WriterIndex(writerIndex + outputLength);
 
                     if (crc != null)
                     {
                         crc.Update(outArray, outIndex, outputLength);
                     }
 
-                    if (maxAllocation == 0 && decompressed.ReadableBytes >= maxForwardBytes)
+                    if (maxAllocation == 0 && decompressed.ReadableBytes() >= maxForwardBytes)
                     {
                         // Forward the buffer once it exceeds the threshold to bound memory
                         // while avoiding excessive fireChannelRead calls.
@@ -397,7 +397,7 @@ public class JdkZlibDecoder : ZlibDecoder
         switch (gzipState)
         {
             case GzipState.HEADER_START:
-                if (@in.ReadableBytes < 10)
+                if (@in.ReadableBytes() < 10)
                 {
                     return false;
                 }
@@ -433,7 +433,7 @@ public class JdkZlibDecoder : ZlibDecoder
                 }
 
                 // mtime (int)
-                crc.Update(@in, @in.ReaderIndex, 4);
+                crc.Update(@in, @in.ReaderIndex(), 4);
                 @in.SkipBytes(4);
 
                 crc.Update(@in.ReadByte()); // extra flags
@@ -445,7 +445,7 @@ public class JdkZlibDecoder : ZlibDecoder
             case GzipState.FLG_READ:
                 if ((flags & FEXTRA) != 0)
                 {
-                    if (@in.ReadableBytes < 2)
+                    if (@in.ReadableBytes() < 2)
                     {
                         return false;
                     }
@@ -468,12 +468,12 @@ public class JdkZlibDecoder : ZlibDecoder
             case GzipState.XLEN_READ:
                 if (xlen != -1)
                 {
-                    if (@in.ReadableBytes < xlen)
+                    if (@in.ReadableBytes() < xlen)
                     {
                         return false;
                     }
 
-                    crc.Update(@in, @in.ReaderIndex, xlen);
+                    crc.Update(@in, @in.ReaderIndex(), xlen);
                     @in.SkipBytes(xlen);
                 }
 
@@ -559,7 +559,7 @@ public class JdkZlibDecoder : ZlibDecoder
      */
     private bool ReadGZIPFooter(ByteBuf @in)
     {
-        if (@in.ReadableBytes < 8)
+        if (@in.ReadableBytes() < 8)
         {
             return false;
         }
@@ -589,7 +589,7 @@ public class JdkZlibDecoder : ZlibDecoder
      */
     private bool VerifyCrc(ByteBuf @in)
     {
-        if (@in.ReadableBytes < 4)
+        if (@in.ReadableBytes() < 4)
         {
             return false;
         }
@@ -609,7 +609,7 @@ public class JdkZlibDecoder : ZlibDecoder
 
     private bool VerifyCrc16(ByteBuf @in)
     {
-        if (@in.ReadableBytes < 2)
+        if (@in.ReadableBytes() < 2)
         {
             return false;
         }
@@ -646,7 +646,7 @@ public class JdkZlibDecoder : ZlibDecoder
         // Discard bytes of the cumulation buffer if needed.
         DiscardSomeReadBytes();
 
-        if (needsRead && !ctx.Channel.Config.IsAutoRead())
+        if (needsRead && !ctx.Channel().Config().IsAutoRead())
         {
             ctx.Read();
         }
@@ -656,7 +656,7 @@ public class JdkZlibDecoder : ZlibDecoder
 
     private static bool TryGetArray(ByteBuf @in, out ArraySegment<byte> array)
     {
-        ReadOnlySequence<byte> range = @in.AsReadOnlySequence(@in.ReaderIndex, @in.ReadableBytes);
+        ReadOnlySequence<byte> range = @in.AsReadOnlySequence(@in.ReaderIndex(), @in.ReadableBytes());
         if (range.IsSingleSegment && MemoryMarshal.TryGetArray(range.First, out array))
         {
             return true;

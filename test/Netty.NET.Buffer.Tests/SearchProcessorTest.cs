@@ -83,9 +83,9 @@ public class SearchProcessorTest
                 Assert.Equal(expected[i], buffer.ForEachByte(processor.Process));
             }
 
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(6, buffer.WriterIndex);
-            Assert.Equal(1, owner.RefCnt);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(6, buffer.WriterIndex());
+            Assert.Equal(1, owner.RefCnt());
         }
         finally
         {
@@ -120,13 +120,13 @@ public class SearchProcessorTest
 
             foreach (int end in expected)
             {
-                Assert.Equal(end, buffer.ForEachByte(start, buffer.ReadableBytes - start, processor.Process));
+                Assert.Equal(end, buffer.ForEachByte(start, buffer.ReadableBytes() - start, processor.Process));
                 start = end + 1;
             }
 
-            Assert.Equal(-1, buffer.ForEachByte(start, buffer.ReadableBytes - start, processor.Process));
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(haystack.Length, buffer.WriterIndex);
+            Assert.Equal(-1, buffer.ForEachByte(start, buffer.ReadableBytes() - start, processor.Process));
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(haystack.Length, buffer.WriterIndex());
         }
         finally
         {
@@ -219,9 +219,9 @@ public class SearchProcessorTest
                     }
 
                     buffer.ResetReaderIndex().ResetWriterIndex();
-                    Assert.Equal(0, buffer.ReaderIndex);
-                    Assert.Equal(chunk.Length, buffer.WriterIndex);
-                    Assert.Equal(1, owner.RefCnt);
+                    Assert.Equal(0, buffer.ReaderIndex());
+                    Assert.Equal(chunk.Length, buffer.WriterIndex());
+                    Assert.Equal(1, owner.RefCnt());
                 }
                 finally
                 {

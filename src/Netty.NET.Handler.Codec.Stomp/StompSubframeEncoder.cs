@@ -180,7 +180,7 @@ public class StompSubframeEncoder : MessageToMessageEncoder<IStompSubframe>
 
     private ByteBuf EncodeFullFrame(IStompFrame frame, IChannelHandlerContext ctx)
     {
-        int contentReadableBytes = frame.Content.ReadableBytes;
+        int contentReadableBytes = frame.Content().ReadableBytes();
         ByteBuf buf = ctx.Alloc().Buffer(HeadersSubFrameSize(frame) + contentReadableBytes);
 
         try
@@ -195,7 +195,7 @@ public class StompSubframeEncoder : MessageToMessageEncoder<IStompSubframe>
 
         if (contentReadableBytes > 0)
         {
-            buf.WriteBytes(frame.Content);
+            buf.WriteBytes(frame.Content());
         }
 
         return buf.WriteByte(StompConstants.NUL);
@@ -260,13 +260,13 @@ public class StompSubframeEncoder : MessageToMessageEncoder<IStompSubframe>
     {
         if (content is ILastStompContentSubframe)
         {
-            ByteBuf buf = ctx.Alloc().Buffer(content.Content.ReadableBytes + 1);
-            buf.WriteBytes(content.Content);
+            ByteBuf buf = ctx.Alloc().Buffer(content.Content().ReadableBytes() + 1);
+            buf.WriteBytes(content.Content());
             buf.WriteByte(StompConstants.NUL);
             return buf;
         }
 
-        return content.Content.Retain();
+        return content.Content().Retain();
     }
 
     private static bool ShouldEscape(StompCommand command)

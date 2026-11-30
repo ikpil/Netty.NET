@@ -63,8 +63,8 @@ public class AdaptiveByteBufAllocatorGrowthTest(AdaptiveByteBufAllocatorGrowthTe
                 _pool.Complete();
                 _pool.Completion.GetAwaiter().GetResult();
                 Allocator.Dispose();
-                Assert.Equal(0, Allocator.UsedHeapMemory);
-                Assert.Equal(0, Allocator.UsedDirectMemory);
+                Assert.Equal(0, Allocator.UsedHeapMemory());
+                Assert.Equal(0, Allocator.UsedDirectMemory());
             }
             finally
             {

@@ -198,6 +198,7 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
 {
     private readonly ConcurrentDictionary<IChannelId, IChannel> _channels = new();
     private readonly bool _stayClosed;
+    private readonly string _name;
     private int _closed;
     /**
      * Creates a new group with a generated name and the provided {@link EventExecutor} to notify the
@@ -223,25 +224,30 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
      */
     public DefaultChannelGroup(string name = null, bool stayClosed = false)
     {
-        Name = name ?? "group-" + Guid.NewGuid().ToString("N");
+        _name = name ?? "group-" + Guid.NewGuid().ToString("N");
         _stayClosed = stayClosed;
     }
+
     /**
      * Returns the name of this group.  A group name is purely for helping
      * you to distinguish one group from others.
      */
-    public string Name { get; }
+    public string Name()
+    {
+        return _name;
+    }
+
     public int Count => _channels.Count;
     public bool Add(IChannel channel)
     {
         ArgumentNullException.ThrowIfNull(channel);
 
-        bool added = _channels.TryAdd(channel.Id, channel);
+        bool added = _channels.TryAdd(channel.Id(), channel);
         if (added)
         {
             var group = new WeakReference<DefaultChannelGroup>(this);
             var member = new WeakReference<IChannel>(channel);
-            channel.CloseFuture.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(() =>
+            channel.CloseFuture().ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(() =>
             {
                 if (group.TryGetTarget(out var owner) && member.TryGetTarget(out var value))
                 {
@@ -271,7 +277,7 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
 
     public bool Remove(IChannel channel)
     {
-        return channel != null && _channels.TryRemove(new KeyValuePair<IChannelId, IChannel>(channel.Id, channel));
+        return channel != null && _channels.TryRemove(new KeyValuePair<IChannelId, IChannel>(channel.Id(), channel));
     }
 
     public bool RemoveById(IChannelId id)
@@ -281,7 +287,7 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
 
     public bool Contains(IChannel channel)
     {
-        return channel != null && _channels.TryGetValue(channel.Id, out var value) && ReferenceEquals(value, channel);
+        return channel != null && _channels.TryGetValue(channel.Id(), out var value) && ReferenceEquals(value, channel);
     }
 
     /**
@@ -597,14 +603,14 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
     public Task CreateCloseTask(out IReadOnlyDictionary<IChannel, Task> operations, Func<IChannel, bool> matcher = null)
     {
         var tasks = _channels.Values.Where(channel => matcher == null || matcher(channel))
-            .Select(channel => new KeyValuePair<IChannel, Task>(channel, channel.CloseFuture)).ToList();
+            .Select(channel => new KeyValuePair<IChannel, Task>(channel, channel.CloseFuture())).ToList();
         operations = Snapshot(tasks);
         return CompleteAsync(tasks);
     }
 
     public override string ToString()
     {
-        return string.Create(CultureInfo.InvariantCulture, $"{StringUtil.SimpleClassName(this)}(name: {Name}, size: {Count})");
+        return string.Create(CultureInfo.InvariantCulture, $"{StringUtil.SimpleClassName(this)}(name: {Name()}, size: {Count})");
     }
 
     // Use await/WaitAsync for completion. Task continuations do not inherit event-loop affinity, and native Task.Wait
@@ -836,7 +842,7 @@ public class DefaultChannelGroup : IReadOnlyCollection<IChannel>, ISet<IChannel>
             return 1;
         }
 
-        int byName = string.CompareOrdinal(Name, other.Name);
+        int byName = string.CompareOrdinal(Name(), other.Name());
         return byName != 0 ? byName : RuntimeHelpers.GetHashCode(this).CompareTo(RuntimeHelpers.GetHashCode(other));
     }
 }

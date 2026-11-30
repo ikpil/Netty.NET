@@ -52,7 +52,7 @@ public class ManualIoEventLoopContractTest
             var listener = await new ServerBootstrap().Group(loop).Channel<NioServerSocketChannel>()
                 .ChildHandler(echo).BindAsync(new IPEndPoint(IPAddress.Loopback, 0), cancellation);
             using var peer = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            await peer.ConnectAsync(listener.LocalAddress, cancellation);
+            await peer.ConnectAsync(listener.LocalAddress(), cancellation);
             Assert.Equal(1, await peer.SendAsync(new byte[] { 42 }, SocketFlags.None, cancellation));
             var data = new byte[1];
             Assert.Equal(1, await peer.ReceiveAsync(data, SocketFlags.None, cancellation));
@@ -60,11 +60,11 @@ public class ManualIoEventLoopContractTest
             var observed = await echo.Observed.Task.WaitAsync(cancellation);
             Assert.Same(loop, observed.Executor);
             Assert.Same(owner, observed.Thread);
-            Assert.Same(listener, observed.Channel.Parent);
+            Assert.Same(listener, observed.Channel.Parent());
 
             await loop.StopAsync().WaitAsync(cancellation);
-            Assert.False(listener.IsOpen);
-            Assert.False(observed.Channel.IsOpen);
+            Assert.False(listener.IsOpen());
+            Assert.False(observed.Channel.IsOpen());
         }
         finally
         {
@@ -146,11 +146,11 @@ public class ManualIoEventLoopContractTest
             deregister.GetAwaiter().GetResult();
             second.RegisterAsync(channel, cancellation).GetAwaiter().GetResult();
             Terminate(first);
-            Assert.True(channel.IsRegistered);
-            Assert.True(channel.IsOpen);
-            Assert.Same(second, channel.EventLoop);
+            Assert.True(channel.IsRegistered());
+            Assert.True(channel.IsOpen());
+            Assert.Same(second, channel.EventLoop());
             Terminate(second);
-            Assert.False(channel.IsOpen);
+            Assert.False(channel.IsOpen());
         }
         finally
         {
@@ -166,7 +166,7 @@ public class ManualIoEventLoopContractTest
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)
         {
-            Observed.TrySetResult((ctx.Channel, ThreadExecutorMap.CurrentExecutor(), Thread.CurrentThread));
+            Observed.TrySetResult((ctx.Channel(), ThreadExecutorMap.CurrentExecutor(), Thread.CurrentThread));
             Assert.True(loop.InEventLoop());
             _ = ctx.WriteAndFlushAsync(Unpooled.WrappedBuffer(new[] { msg.ReadByte() }));
         }

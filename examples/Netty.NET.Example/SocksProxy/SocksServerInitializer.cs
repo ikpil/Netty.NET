@@ -24,7 +24,7 @@ public sealed class SocksServerInitializer : ChannelInitializer<ISocketChannel>
 {
     protected override void InitChannel(ISocketChannel ch)
     {
-        ch.Pipeline.AddLast(
+        ch.Pipeline().AddLast(
                 new LoggingHandler(LogLevel.DEBUG),
                 new SocksPortUnificationServerHandler(),
                 SocksServerHandler.INSTANCE);

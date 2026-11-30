@@ -234,7 +234,7 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
 
     private void SetActiveOnOpen(bool activeOnOpen)
     {
-        if (Channel.IsRegistered)
+        if (Channel.IsRegistered())
         {
             throw new InvalidOperationException("Can only changed before channel was registered");
         }

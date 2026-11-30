@@ -42,7 +42,7 @@ public class UniqueIpFilter : AbstractRemoteAddressFilter<IPEndPoint>
         }
         else
         {
-            _ = ctx.Channel.CloseFuture.ContinueWith(future => connected.TryRemove(remoteIp, out _),
+            _ = ctx.Channel().CloseFuture().ContinueWith(future => connected.TryRemove(remoteIp, out _),
                     CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             return true;
         }

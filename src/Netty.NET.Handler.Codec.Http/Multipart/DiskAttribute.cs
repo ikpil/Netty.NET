@@ -126,7 +126,7 @@ public class DiskAttribute : AbstractDiskHttpData, IAttribute
 
         if (definedSize > 0)
         {
-            definedSize = buffer.ReadableBytes;
+            definedSize = buffer.ReadableBytes();
         }
 
         SetContent(buffer);
@@ -134,7 +134,7 @@ public class DiskAttribute : AbstractDiskHttpData, IAttribute
 
     public override void AddContent(ByteBuf buffer, bool last)
     {
-        long newDefinedSize = size + buffer.ReadableBytes;
+        long newDefinedSize = size + buffer.ReadableBytes();
 
         try
         {
@@ -225,19 +225,19 @@ public class DiskAttribute : AbstractDiskHttpData, IAttribute
 
     public override IAttribute Copy()
     {
-        ByteBuf content = Content;
+        ByteBuf content = Content();
         return Replace(content != null ? content.Copy() : null);
     }
 
     public override IAttribute Duplicate()
     {
-        ByteBuf content = Content;
+        ByteBuf content = Content();
         return Replace(content != null ? content.Duplicate() : null);
     }
 
     public override IAttribute RetainedDuplicate()
     {
-        ByteBuf content = Content;
+        ByteBuf content = Content();
         if (content != null)
         {
             content = content.RetainedDuplicate();

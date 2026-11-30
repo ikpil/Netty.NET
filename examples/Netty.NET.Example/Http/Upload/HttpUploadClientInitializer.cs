@@ -34,7 +34,7 @@ public class HttpUploadClientInitializer : ChannelInitializer<ISocketChannel>
 
     protected override void InitChannel(ISocketChannel ch)
     {
-        IChannelPipeline pipeline = ch.Pipeline;
+        IChannelPipeline pipeline = ch.Pipeline();
 
         if (sslCtx != null)
         {

@@ -43,15 +43,15 @@ public class HeapByteBufTest
 
         try
         {
-            Assert.Equal(Capacity, buffer.Capacity);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(0, buffer.WriterIndex);
-            Assert.Equal(0, buffer.ReadableBytes);
-            Assert.Equal(Capacity, buffer.WritableBytes);
+            Assert.Equal(Capacity, buffer.Capacity());
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(0, buffer.WriterIndex());
+            Assert.Equal(0, buffer.ReadableBytes());
+            Assert.Equal(Capacity, buffer.WritableBytes());
             Assert.False(buffer.IsReadable());
             Assert.True(buffer.IsWritable());
-            Assert.Equal(1, buffer.RefCnt);
-            Assert.Equal(UsesDirectMemory, buffer.IsDirect);
+            Assert.Equal(1, buffer.RefCnt());
+            Assert.Equal(UsesDirectMemory, buffer.IsDirect());
         }
         finally
         {
@@ -73,8 +73,8 @@ public class HeapByteBufTest
         try
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.SetIndex(reader, writer));
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(0, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(0, buffer.WriterIndex());
         }
         finally
         {
@@ -89,14 +89,14 @@ public class HeapByteBufTest
 
         try
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.ReaderIndex = -1);
-            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.ReaderIndex = 1);
-            buffer.WriterIndex = 8;
-            buffer.ReaderIndex = 4;
-            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.WriterIndex = 3);
-            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.WriterIndex = 9);
-            Assert.Equal(4, buffer.ReaderIndex);
-            Assert.Equal(8, buffer.WriterIndex);
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.ReaderIndex(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.ReaderIndex(1));
+            buffer.WriterIndex(8);
+            buffer.ReaderIndex(4);
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.WriterIndex(3));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.WriterIndex(9));
+            Assert.Equal(4, buffer.ReaderIndex());
+            Assert.Equal(8, buffer.WriterIndex());
         }
         finally
         {
@@ -116,21 +116,21 @@ public class HeapByteBufTest
                 buffer.WriteByte(i);
             }
 
-            buffer.ReaderIndex = 7;
-            buffer.Capacity = 5;
-            Assert.Equal(5, buffer.ReaderIndex);
-            Assert.Equal(5, buffer.WriterIndex);
+            buffer.ReaderIndex(7);
+            buffer.Capacity(5);
+            Assert.Equal(5, buffer.ReaderIndex());
+            Assert.Equal(5, buffer.WriterIndex());
             Assert.Equal(new byte[] { 0, 1, 2, 3, 4 }, buffer.AsMemory(0, 5).ToArray());
-            buffer.Capacity = 13;
-            Assert.Equal(13, buffer.MaxCapacity);
-            Assert.Equal(5, buffer.WriterIndex);
+            buffer.Capacity(13);
+            Assert.Equal(13, buffer.MaxCapacity());
+            Assert.Equal(5, buffer.WriterIndex());
             Assert.Equal(new byte[] { 0, 1, 2, 3, 4 }, buffer.AsMemory(0, 5).ToArray());
-            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Capacity = 14);
-            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Capacity = -1);
-            Assert.Equal(13, buffer.Capacity);
-            buffer.Capacity = 0;
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(0, buffer.WriterIndex);
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Capacity(14));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Capacity(-1));
+            Assert.Equal(13, buffer.Capacity());
+            buffer.Capacity(0);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(0, buffer.WriterIndex());
         }
         finally
         {
@@ -150,8 +150,8 @@ public class HeapByteBufTest
         try
         {
             Assert.Equal(status, buffer.EnsureWritable(requested, false));
-            Assert.Equal(capacity, buffer.Capacity);
-            Assert.Equal(0, buffer.WriterIndex);
+            Assert.Equal(capacity, buffer.Capacity());
+            Assert.Equal(0, buffer.WriterIndex());
         }
         finally
         {
@@ -166,14 +166,14 @@ public class HeapByteBufTest
 
         try
         {
-            buffer.WriterIndex = 8;
+            buffer.WriterIndex(8);
             Assert.Equal(1, buffer.EnsureWritable(6, false));
-            Assert.Equal(8, buffer.Capacity);
+            Assert.Equal(8, buffer.Capacity());
             Assert.Equal(3, buffer.EnsureWritable(6, true));
-            Assert.Equal(13, buffer.Capacity);
+            Assert.Equal(13, buffer.Capacity());
             Assert.Equal(1, buffer.EnsureWritable(6, true));
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.EnsureWritable(int.MaxValue));
-            Assert.Equal(8, buffer.WriterIndex);
+            Assert.Equal(8, buffer.WriterIndex());
         }
         finally
         {
@@ -196,32 +196,32 @@ public class HeapByteBufTest
 
             copy = buffer.Copy();
             // Make sure there's no effect if called when readerIndex is 0.
-            buffer.ReaderIndex = Capacity / 4;
+            buffer.ReaderIndex(Capacity / 4);
             buffer.MarkReaderIndex();
-            buffer.WriterIndex = Capacity / 3;
+            buffer.WriterIndex(Capacity / 3);
             buffer.MarkWriterIndex();
             buffer.SetIndex(0, Capacity / 2);
             buffer.DiscardReadBytes();
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(Capacity / 2, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(Capacity / 2, buffer.WriterIndex());
             Assert.Equal(copy.AsMemory(0, Capacity / 2).ToArray(), buffer.AsMemory(0, Capacity / 2).ToArray());
             buffer.ResetReaderIndex();
-            Assert.Equal(Capacity / 4, buffer.ReaderIndex);
+            Assert.Equal(Capacity / 4, buffer.ReaderIndex());
             buffer.ResetWriterIndex();
-            Assert.Equal(Capacity / 3, buffer.WriterIndex);
+            Assert.Equal(Capacity / 3, buffer.WriterIndex());
 
             // Make sure bytes after writerIndex is not copied.
             buffer.SetIndex(Capacity / 4, Capacity / 2);
             byte[] writable = buffer.AsMemory(Capacity / 2, Capacity / 2).ToArray();
             buffer.DiscardReadBytes();
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(Capacity / 4, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(Capacity / 4, buffer.WriterIndex());
             Assert.Equal(copy.AsMemory(Capacity / 4, Capacity / 4).ToArray(), buffer.ReadableMemory.ToArray());
             Assert.Equal(writable, buffer.AsMemory(Capacity / 2, Capacity / 2).ToArray());
             buffer.ResetReaderIndex();
-            Assert.Equal(0, buffer.ReaderIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
             buffer.ResetWriterIndex();
-            Assert.Equal(Capacity / 3 - Capacity / 4, buffer.WriterIndex);
+            Assert.Equal(Capacity / 3 - Capacity / 4, buffer.WriterIndex());
         }
         finally
         {
@@ -237,16 +237,16 @@ public class HeapByteBufTest
 
         try
         {
-            buffer.ReaderIndex = 3;
+            buffer.ReaderIndex(3);
             buffer.DiscardSomeReadBytes();
-            Assert.Equal(3, buffer.ReaderIndex);
-            buffer.ReaderIndex = 4;
+            Assert.Equal(3, buffer.ReaderIndex());
+            buffer.ReaderIndex(4);
             buffer.DiscardSomeReadBytes();
-            Assert.Equal(0, buffer.ReaderIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
             Assert.Equal(new byte[] { 4, 5, 6, 7 }, buffer.ReadableMemory.ToArray());
             buffer.SkipBytes(4).DiscardSomeReadBytes();
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(0, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(0, buffer.WriterIndex());
         }
         finally
         {
@@ -261,15 +261,15 @@ public class HeapByteBufTest
 
         try
         {
-            buffer.ReaderIndex = 2;
+            buffer.ReaderIndex(2);
             buffer.MarkReaderIndex().MarkWriterIndex().Clear();
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(0, buffer.WriterIndex);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(0, buffer.WriterIndex());
             Assert.Equal(3, buffer.GetByte(2));
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.ResetReaderIndex());
             buffer.ResetWriterIndex().ResetReaderIndex();
-            Assert.Equal(2, buffer.ReaderIndex);
-            Assert.Equal(4, buffer.WriterIndex);
+            Assert.Equal(2, buffer.ReaderIndex());
+            Assert.Equal(4, buffer.WriterIndex());
         }
         finally
         {
@@ -290,14 +290,14 @@ public class HeapByteBufTest
             ByteBuf duplicate = buffer.Duplicate();
             Assert.Equal(new byte[] { 2, 3, 4, 5 }, copy.ReadableMemory.ToArray());
             Assert.Equal(buffer.ReadableMemory.ToArray(), duplicate.ReadableMemory.ToArray());
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(1, buffer.RefCnt());
             duplicate.ReadByte();
-            Assert.Equal(1, buffer.ReaderIndex);
+            Assert.Equal(1, buffer.ReaderIndex());
             duplicate.SetByte(2, 99);
             Assert.Equal(99, buffer.GetByte(2));
             Assert.Equal(3, copy.GetByte(1));
             duplicate.ResetReaderIndex();
-            Assert.Equal(1, duplicate.ReaderIndex);
+            Assert.Equal(1, duplicate.ReaderIndex());
         }
         finally
         {
@@ -318,7 +318,7 @@ public class HeapByteBufTest
             foreach (ByteBuf slice in new[] { buffer.Slice(), buffer.Slice(0, Capacity - 2) })
             {
                 ByteBuf duplicate = retain ? slice.RetainedDuplicate() : slice.Duplicate();
-                Assert.Equal(slice.Capacity, duplicate.Capacity);
+                Assert.Equal(slice.Capacity(), duplicate.Capacity());
 
                 if (retain)
                 {
@@ -326,7 +326,7 @@ public class HeapByteBufTest
                 }
             }
 
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(1, buffer.RefCnt());
         }
         finally
         {
@@ -371,7 +371,7 @@ public class HeapByteBufTest
                     retainedSlice.Release();
                 }
 
-                Assert.Equal(1, buffer.RefCnt);
+                Assert.Equal(1, buffer.RefCnt());
             }
         }
         finally
@@ -386,7 +386,7 @@ public class HeapByteBufTest
 
         try
         {
-            Assert.Equal(buffer.ReadableBytes, slice.ReadableBytes);
+            Assert.Equal(buffer.ReadableBytes(), slice.ReadableBytes());
             Assert.Equal(buffer.ReadableMemory.ToArray(), slice.ReadableMemory.ToArray());
         }
         finally
@@ -401,7 +401,7 @@ public class HeapByteBufTest
         ByteBuf buffer = NewCopiedBuffer(new byte[] { 1, 2, 3 });
         ByteBuf ordinary = buffer.Slice(1, 2);
         ByteBuf retained = buffer.RetainedSlice(1, 2);
-        Assert.Equal(2, buffer.RefCnt);
+        Assert.Equal(2, buffer.RefCnt());
         Assert.False(buffer.Release());
         Assert.Equal(2, retained.ReadByte());
         Assert.True(retained.Release());
@@ -417,16 +417,16 @@ public class HeapByteBufTest
         try
         {
             ByteBuf slice = buffer.ReadSlice(2);
-            Assert.Equal(2, buffer.ReaderIndex);
+            Assert.Equal(2, buffer.ReaderIndex());
             Assert.Equal(new byte[] { 1, 2 }, slice.ReadableMemory.ToArray());
             ByteBuf retained = buffer.ReadRetainedSlice(2);
 
             try
             {
-                Assert.Equal(4, buffer.ReaderIndex);
-                Assert.Equal(2, buffer.RefCnt);
+                Assert.Equal(4, buffer.ReaderIndex());
+                Assert.Equal(2, buffer.RefCnt());
                 Assert.Throws<ArgumentOutOfRangeException>(() => buffer.ReadSlice(1));
-                Assert.Equal(4, buffer.ReaderIndex);
+                Assert.Equal(4, buffer.ReaderIndex());
             }
             finally
             {
@@ -448,13 +448,13 @@ public class HeapByteBufTest
         {
             ByteBuf duplicate = buffer.Duplicate();
             ByteBuf slice = buffer.Slice(2, 4);
-            duplicate.Capacity = 4;
-            Assert.Equal(4, buffer.Capacity);
-            Assert.Equal(4, duplicate.Capacity);
-            Assert.Equal(4, slice.Capacity);
+            duplicate.Capacity(4);
+            Assert.Equal(4, buffer.Capacity());
+            Assert.Equal(4, duplicate.Capacity());
+            Assert.Equal(4, slice.Capacity());
             Assert.Equal(3, slice.GetByte(0));
             Assert.Throws<ArgumentOutOfRangeException>(() => slice.GetInt(0));
-            Assert.Throws<NotSupportedException>(() => slice.Capacity = 4);
+            Assert.Throws<NotSupportedException>(() => slice.Capacity(4));
         }
         finally
         {
@@ -476,8 +476,8 @@ public class HeapByteBufTest
             Assert.Equal(2, copied.GetByte(1));
             wrapped.SetByte(2, 8);
             Assert.Equal(8, input[2]);
-            Assert.Equal(3, wrapped.WriterIndex);
-            Assert.Equal(3, wrapped.MaxCapacity);
+            Assert.Equal(3, wrapped.WriterIndex());
+            Assert.Equal(3, wrapped.MaxCapacity());
             Assert.Throws<ArgumentNullException>(() => Unpooled.WrappedBuffer((byte[])null));
         }
         finally

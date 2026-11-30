@@ -90,7 +90,7 @@ public class InsecureQuicTokenHandlerTest : AbstractQuicTest
             }
 
             InsecureQuicTokenHandler.INSTANCE.WriteToken(@out, dcid, validAddress);
-            Assert.InRange(@out.ReadableBytes, int.MinValue, InsecureQuicTokenHandler.INSTANCE.MaxTokenLength());
+            Assert.InRange(@out.ReadableBytes(), int.MinValue, InsecureQuicTokenHandler.INSTANCE.MaxTokenLength());
             Assert.NotEqual(-1, InsecureQuicTokenHandler.INSTANCE.ValidateToken(@out, validAddress));
             IQuicTokenHandler.TokenValidationResult result =
                     handler.ValidateToken(@out, validAddress, dcid);

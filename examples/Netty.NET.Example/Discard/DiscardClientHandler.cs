@@ -72,12 +72,12 @@ public class DiscardClientHandler : SimpleChannelInboundHandler<object>
         Task future = ctx.WriteAndFlushAsync(content.RetainedDuplicate());
         if (future.IsCompleted)
         {
-            ctx.Executor.Execute(() => trafficGenerator(future));
+            ctx.Executor().Execute(() => trafficGenerator(future));
         }
         else
         {
             _ = future.ContinueWith(trafficGenerator, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => ctx.Executor));
+                new EventExecutorTaskScheduler(() => ctx.Executor()));
         }
     }
 
@@ -98,7 +98,7 @@ public class DiscardClientHandler : SimpleChannelInboundHandler<object>
             else
             {
                 Console.Error.WriteLine(future.Exception?.InnerException ?? new TaskCanceledException(future));
-                _ = ctx.Channel.CloseAsync();
+                _ = ctx.Channel().CloseAsync();
             }
         };
     }

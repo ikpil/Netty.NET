@@ -71,8 +71,8 @@ public class DatagramWriteBudgetContractTest
     {
         var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
         var channel = new RecordingDatagram();
-        channel.Config.SetAutoRead(false);
-        channel.Config.SetOption(ChannelOption.MAX_MESSAGES_PER_WRITE, budget);
+        channel.Config().SetAutoRead(false);
+        channel.Config().SetOption(ChannelOption.MAX_MESSAGES_PER_WRITE, budget);
         var marker = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         try
@@ -80,11 +80,11 @@ public class DatagramWriteBudgetContractTest
             await group.RegisterAsync(channel, TestContext.Current.CancellationToken);
             await channel.BindAsync(new IPEndPoint(IPAddress.Loopback, 0), TestContext.Current.CancellationToken);
             Task[] writes = null;
-            await channel.EventLoop.SubmitAsync(() =>
+            await channel.EventLoop().SubmitAsync(() =>
             {
                 writes = Enqueue(channel, 6);
                 channel.Flush();
-                channel.EventLoop.Execute(() => marker.TrySetResult(channel.Attempts.Count));
+                channel.EventLoop().Execute(() => marker.TrySetResult(channel.Attempts.Count));
             }, TestContext.Current.CancellationToken);
             // runAllTasks keeps running queued work, so the marker runs between the first and the next write quantum.
             Assert.Equal(budget, await marker.Task.WaitAsync(TestContext.Current.CancellationToken));
@@ -106,7 +106,7 @@ public class DatagramWriteBudgetContractTest
         {
             if (id == 1)
             {
-                fixture.Channel.Config.SetOption(ChannelOption.MAX_MESSAGES_PER_WRITE, next);
+                fixture.Channel.Config().SetOption(ChannelOption.MAX_MESSAGES_PER_WRITE, next);
             }
 
             return Task.CompletedTask;
@@ -134,8 +134,8 @@ public class DatagramWriteBudgetContractTest
         Assert.Same(error, Assert.Throws<IOException>(() => writes[0].GetAwaiter().GetResult()));
         fixture.PumpUntil(() => writes.All(write => write.IsCompleted));
         Assert.All(writes.Skip(1), write => Assert.True(write.IsCompletedSuccessfully));
-        Assert.All(buffers, buffer => Assert.Equal(0, buffer.RefCnt));
-        Assert.True(fixture.Channel.IsOpen);
+        Assert.All(buffers, buffer => Assert.Equal(0, buffer.RefCnt()));
+        Assert.True(fixture.Channel.IsOpen());
     }
 
     [Theory]
@@ -151,7 +151,7 @@ public class DatagramWriteBudgetContractTest
         var writes = Enqueue(fixture.Channel, 3);
         fixture.Channel.Flush();
         Assert.True(cancelled.IsCanceled);
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
         Assert.Equal(budget, fixture.Channel.Attempts.Count);
         Assert.Equal(-1, fixture.Channel.Attempts[0]);
         fixture.PumpUntil(() => writes.All(write => write.IsCompleted));
@@ -206,7 +206,7 @@ public class DatagramWriteBudgetContractTest
         close.GetAwaiter().GetResult();
         Assert.True(first.IsCompletedSuccessfully);
         Assert.ThrowsAny<ClosedChannelException>(() => pending.GetAwaiter().GetResult());
-        Assert.Equal(0, second.RefCnt);
+        Assert.Equal(0, second.RefCnt());
         Assert.Equal(new[] { 1 }, fixture.Channel.Attempts);
     }
 
@@ -229,7 +229,7 @@ public class DatagramWriteBudgetContractTest
 
         try
         {
-            channel.Config.SetOption(ChannelOption.MAX_MESSAGES_PER_WRITE, 1);
+            channel.Config().SetOption(ChannelOption.MAX_MESSAGES_PER_WRITE, 1);
             Task[] writes = Enqueue(channel, 5);
             channel.Flush();
             Assert.All(writes, write => Assert.True(write.IsCompletedSuccessfully));
@@ -250,8 +250,8 @@ public class DatagramWriteBudgetContractTest
     {
         var loop = new ManualIoEventLoop(Thread.CurrentThread, NioIoHandler.NewFactory());
         var sender = new NioDatagramChannel(family);
-        sender.Config.SetAutoRead(false);
-        sender.Config.SetOption(ChannelOption.MAX_MESSAGES_PER_WRITE, 1);
+        sender.Config().SetAutoRead(false);
+        sender.Config().SetOption(ChannelOption.MAX_MESSAGES_PER_WRITE, 1);
         using var receiver = new Socket(family, SocketType.Dgram, ProtocolType.Udp);
         var loopback = family == AddressFamily.InterNetwork ? IPAddress.Loopback : IPAddress.IPv6Loopback;
         receiver.Bind(new IPEndPoint(loopback, 0));
@@ -300,7 +300,7 @@ public class DatagramWriteBudgetContractTest
             PumpUntil(loop, () => sent.IsCompleted);
             sent.GetAwaiter().GetResult();
             Assert.True(cancelled.IsCanceled);
-            Assert.Equal(0, payload.RefCnt);
+            Assert.Equal(0, payload.RefCnt());
 
             Assert.True(receiver.Poll(2_000_000, SelectMode.SelectRead));
             Assert.Equal(1, receiver.Receive(bytes));
@@ -340,11 +340,11 @@ public class DatagramWriteBudgetContractTest
         internal Fixture(RecordingDatagram channel, int? budget)
         {
             Channel = channel;
-            Channel.Config.SetAutoRead(false);
+            Channel.Config().SetAutoRead(false);
 
             if (budget.HasValue)
             {
-                Channel.Config.SetOption(ChannelOption.MAX_MESSAGES_PER_WRITE, budget.Value);
+                Channel.Config().SetOption(ChannelOption.MAX_MESSAGES_PER_WRITE, budget.Value);
             }
 
             Loop.RegisterAsync(Channel).GetAwaiter().GetResult();
@@ -372,7 +372,7 @@ public class DatagramWriteBudgetContractTest
         protected override bool DoWriteMessage(object msg, ChannelOutboundBuffer @in)
         {
             var buffer = Assert.IsAssignableFrom<ByteBuf>(msg);
-            int id = buffer.IsReadable() ? buffer.GetByte(buffer.ReaderIndex) : -1;
+            int id = buffer.IsReadable() ? buffer.GetByte(buffer.ReaderIndex()) : -1;
             Attempts.Add(id);
             Write?.Invoke(id)?.GetAwaiter().GetResult();
             return true;

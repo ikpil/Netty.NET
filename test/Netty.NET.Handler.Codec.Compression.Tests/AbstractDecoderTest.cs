@@ -149,7 +149,7 @@ public abstract class AbstractDecoderTest : AbstractCompressionTest, IAsyncLifet
 
     protected virtual void TestDecompressionOfBatchedFlow(ByteBuf expected, ByteBuf data)
     {
-        int compressedLength = data.ReadableBytes;
+        int compressedLength = data.ReadableBytes();
         int written = 0, length = rand.Next(100);
         ByteBuf compressedBuf;
 

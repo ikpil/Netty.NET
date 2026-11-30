@@ -271,7 +271,7 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (IsConnected)
+        if (IsConnected())
         {
             // Winsock DisconnectEx is for connection-oriented sockets. Connecting a datagram socket
             // to a zero address removes its default peer without replacing the bound socket.
@@ -331,10 +331,14 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
     [DllImport("libc", EntryPoint = "connect", SetLastError = true)]
     private static extern int ConnectNative(SafeSocketHandle socket, byte[] address, uint length);
 
-    public bool IsConnected => RemoteAddress != null;
+    public bool IsConnected()
+    {
+        return RemoteAddress() != null;
+    }
+
 #pragma warning disable CS0612, CS0618 // Preserve the original optional active-on-registration setting.
     private bool ActiveOnRegistration =>
-        Config.TryGetOption(ChannelOption.DATAGRAM_CHANNEL_ACTIVE_ON_REGISTRATION, out bool active) && active;
+        Config().TryGetOption(ChannelOption.DATAGRAM_CHANNEL_ACTIVE_ON_REGISTRATION, out bool active) && active;
 #pragma warning restore CS0612, CS0618
     protected override void DoRegister()
     {
@@ -383,16 +387,15 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         _memberships.Clear();
         JavaChannel().Dispose();
     }
-    protected override bool ContinueOnWriteError
+
+    protected override bool ContinueOnWriteError()
     {
-        get
-        {
-            // Continue on write error as a DatagramChannel can write to multiple remote peers
-            //
-            // See https://github.com/netty/netty/issues/2665
-            return true;
-        }
+        // Continue on write error as a DatagramChannel can write to multiple remote peers
+        //
+        // See https://github.com/netty/netty/issues/2665
+        return true;
     }
+
     private static readonly string EXPECTED_TYPES =
             " (expected: " + StringUtil.SimpleClassName(typeof(DatagramPacket)) + ", " +
             StringUtil.SimpleClassName(typeof(IAddressedEnvelope<,>)) + '<' +
@@ -402,7 +405,7 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
 
     private static void CheckUnresolved(IAddressedEnvelope<object, EndPoint> envelope)
     {
-        if (envelope.Recipient is DnsEndPoint)
+        if (envelope.Recipient() is DnsEndPoint)
         {
             throw new SocketException((int)SocketError.HostNotFound);
         }
@@ -413,13 +416,13 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         if (msg is DatagramPacket p)
         {
             CheckUnresolved(p);
-            ByteBuf content = p.Content;
+            ByteBuf content = p.Content();
             if (IsSingleDirectBuffer(content) || p is SegmentedDatagramPacket)
             {
                 return p;
             }
 
-            return new DatagramPacket(NewDirectBuffer(p, content), p.Recipient);
+            return new DatagramPacket(NewDirectBuffer(p, content), p.Recipient());
         }
 
         if (msg is ByteBuf buf)
@@ -436,14 +439,14 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         {
             CheckUnresolved(e);
 
-            if (e.Content is ByteBuf content)
+            if (e.Content() is ByteBuf content)
             {
                 if (IsSingleDirectBuffer(content))
                 {
                     return e;
                 }
 
-                return new DefaultAddressedEnvelope<ByteBuf, EndPoint>(NewDirectBuffer(e, content), e.Recipient);
+                return new DefaultAddressedEnvelope<ByteBuf, EndPoint>(NewDirectBuffer(e, content), e.Recipient());
             }
         }
 
@@ -457,7 +460,7 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
      */
     private static bool IsSingleDirectBuffer(ByteBuf buf)
     {
-        return buf.IsDirect && buf.ReadableSequence.IsSingleSegment;
+        return buf.IsDirect() && buf.ReadableSequence.IsSingleSegment;
     }
 
     protected override bool DoWriteMessage(object msg, ChannelOutboundBuffer @in)
@@ -473,8 +476,8 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
 
         if (msg is IAddressedEnvelope<ByteBuf, EndPoint> envelope)
         {
-            remoteAddress = envelope.Recipient;
-            data = envelope.Content;
+            remoteAddress = envelope.Recipient();
+            data = envelope.Content();
         }
         else
         {
@@ -482,21 +485,21 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             remoteAddress = null;
         }
 
-        int dataLen = data.ReadableBytes;
-        if (remoteAddress == null && !IsConnected)
+        int dataLen = data.ReadableBytes();
+        if (remoteAddress == null && !IsConnected())
         {
             throw new SocketException((int)SocketError.NotConnected);
         }
 
         ReadOnlySequence<byte> nioData = data.ReadableSequence;
 
-        if (msg is SegmentedDatagramPacket segmented && dataLen > segmented.SegmentSize)
+        if (msg is SegmentedDatagramPacket segmented && dataLen > segmented.SegmentSize())
         {
-            int segmentSize = segmented.SegmentSize;
+            int segmentSize = segmented.SegmentSize();
 
             // Each segment is a separate datagram. Resume at the last accepted byte
             // if the socket becomes non-writable partway through this message.
-            for (int offset = (int)@in.CurrentProgress; offset < dataLen;)
+            for (int offset = (int)@in.CurrentProgress(); offset < dataLen;)
             {
                 int count = Math.Min(segmentSize, dataLen - offset);
                 if (SendDatagram(nioData.Slice(offset, count), remoteAddress) <= 0)
@@ -560,16 +563,16 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
     protected override int DoReadMessages(List<object> buf)
     {
         Socket ch = JavaChannel();
-        IChannelConfig config = Config;
+        IChannelConfig config = Config();
         IRecvByteBufAllocator.IHandle allocHandle = RecvBufAllocHandle();
 
         ByteBuf data = allocHandle.Allocate(config.GetAllocator());
-        allocHandle.AttemptedBytesRead(data.WritableBytes);
+        allocHandle.AttemptedBytesRead(data.WritableBytes());
         bool free = true;
 
         try
         {
-            Memory<byte> nioData = data.AsMemory(data.WriterIndex, data.WritableBytes);
+            Memory<byte> nioData = data.AsMemory(data.WriterIndex(), data.WritableBytes());
             IPEndPoint any = ch.AddressFamily == AddressFamily.InterNetworkV6
                 ? new IPEndPoint(IPAddress.IPv6Any, 0) : new IPEndPoint(IPAddress.Any, 0);
             SocketReceiveFromResult result;
@@ -584,8 +587,8 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             }
 
             allocHandle.LastBytesRead(result.ReceivedBytes);
-            data.WriterIndex += result.ReceivedBytes;
-            buf.Add(new DatagramPacket(data, (IPEndPoint)LocalAddress, (IPEndPoint)Normalize(result.RemoteEndPoint)));
+            data.WriterIndex(data.WriterIndex() + result.ReceivedBytes);
+            buf.Add(new DatagramPacket(data, (IPEndPoint)LocalAddress(), (IPEndPoint)Normalize(result.RemoteEndPoint)));
             free = false;
             return 1;
         }
@@ -670,8 +673,8 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             }
 
             NetworkInterface networkInterface = interfaceAddress == null || interfaceAddress.Equals(IPAddress.Any)
-                ? ((DefaultDatagramChannelConfig)Config).GetNetworkInterface0() : FindInterface(interfaceAddress);
-            var local = (LocalAddress as IPEndPoint)?.Address;
+                ? ((DefaultDatagramChannelConfig)Config()).GetNetworkInterface0() : FindInterface(interfaceAddress);
+            var local = (LocalAddress() as IPEndPoint)?.Address;
             var address = networkInterface != null && (interfaceAddress == null || interfaceAddress.Equals(IPAddress.Any))
                 ? InterfaceAddress(networkInterface, AddressFamily.InterNetwork)
                 : interfaceAddress ?? (local?.AddressFamily == AddressFamily.InterNetwork ? local : IPAddress.Any);
@@ -886,8 +889,8 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         NetworkInterface networkInterface;
         try
         {
-            networkInterface = ((DefaultDatagramChannelConfig)Config).GetNetworkInterface0()
-                ?? FindInterface(((IPEndPoint) LocalAddress)?.Address ?? IPAddress.Any)
+            networkInterface = ((DefaultDatagramChannelConfig)Config()).GetNetworkInterface0()
+                ?? FindInterface(((IPEndPoint) LocalAddress())?.Address ?? IPAddress.Any)
                 ?? throw new InvalidOperationException("No local multicast interface is selected.");
         }
         catch (Exception e) when (e is SocketException or NetworkInformationException or InvalidOperationException)

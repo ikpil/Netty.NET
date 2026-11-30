@@ -229,7 +229,7 @@ public class PerMessageDeflateClientExtensionHandshakerTest
         TextWebSocketFrame secondFrameDecompressed = decoderChannel.ReadInbound<TextWebSocketFrame>();
 
         Assert.NotNull(firstFrameDecompressed);
-        Assert.NotNull(firstFrameDecompressed.Content);
+        Assert.NotNull(firstFrameDecompressed.Content());
         Assert.IsAssignableFrom<TextWebSocketFrame>(firstFrameDecompressed);
         Assert.Equal("{\"info\":\"Welcome to the BitMEX Realtime API.\",\"version\"" +
                      ":\"2018-10-02T22:53:23.000Z\",\"timestamp\":\"2018-10-15T06:43:40.437Z\"," +
@@ -238,7 +238,7 @@ public class PerMessageDeflateClientExtensionHandshakerTest
         Assert.True(firstFrameDecompressed.Release());
 
         Assert.NotNull(secondFrameDecompressed);
-        Assert.NotNull(secondFrameDecompressed.Content);
+        Assert.NotNull(secondFrameDecompressed.Content());
         Assert.IsAssignableFrom<TextWebSocketFrame>(secondFrameDecompressed);
         Assert.Equal("{\"success\":true,\"subscribe\":\"orderBookL2:XBTUSD\"," +
                      "\"request\":{\"op\":\"subscribe\",\"args\":[\"orderBookL2:XBTUSD\"]}}",

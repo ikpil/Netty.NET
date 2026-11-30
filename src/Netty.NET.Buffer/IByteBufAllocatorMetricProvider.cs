@@ -21,5 +21,5 @@ public interface IByteBufAllocatorMetricProvider
     /**
      * Returns a {@link ByteBufAllocatorMetric} for a {@link ByteBufAllocator}.
      */
-    IByteBufAllocatorMetric Metric { get; }
+    IByteBufAllocatorMetric Metric();
 }

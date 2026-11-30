@@ -68,10 +68,10 @@ public class AdaptiveChunkTest
 
         try
         {
-            Assert.Equal(capacity, registry.TotalCapacity);
-            Assert.Equal(direct, chunk.IsDirect);
+            Assert.Equal(capacity, registry.TotalCapacity());
+            Assert.Equal(direct, chunk.IsDirect());
             Assert.True(chunk.Pooled);
-            Assert.True(chunk.HasFullCapacity);
+            Assert.True(chunk.HasFullCapacity());
 
             for (int i = 0; i < count; i++)
             {
@@ -83,9 +83,9 @@ public class AdaptiveChunkTest
             }
 
             Assert.Null(chunk.TryAllocate(segment));
-            Assert.Equal(0, chunk.RemainingCapacity);
-            Assert.False(chunk.HasFullCapacity);
-            Assert.False(chunk.HasRemainingCapacity);
+            Assert.Equal(0, chunk.RemainingCapacity());
+            Assert.False(chunk.HasFullCapacity());
+            Assert.False(chunk.HasRemainingCapacity());
 
             for (int i = 0; i < count; i++)
             {
@@ -104,22 +104,22 @@ public class AdaptiveChunkTest
                 live[i].Release();
             }
 
-            Assert.True(chunk.HasFullCapacity);
-            Assert.Equal(count * segment, chunk.RemainingCapacity);
+            Assert.True(chunk.HasFullCapacity());
+            Assert.Equal(count * segment, chunk.RemainingCapacity());
             var reused = chunk.TryAllocate(Math.Min(7, segment));
             live.Add(reused);
             Assert.Equal(local ? remainder : (count - 1) * segment, reused.Offset);
             Assert.Equal(Math.Min(7, segment), reused.Length);
             chunk.Dispose();
             chunk.Dispose();
-            Assert.Equal(capacity, registry.TotalCapacity);
-            Assert.Equal(1, storage.RefCnt);
+            Assert.Equal(capacity, registry.TotalCapacity());
+            Assert.Equal(1, storage.RefCnt());
             Assert.Throws<ObjectDisposedException>(() => chunk.TryAllocate(segment));
             reused.Release();
             reused.Release();
             Assert.True(chunk.IsDeallocated);
-            Assert.Equal(0, storage.RefCnt);
-            Assert.Equal(0, registry.TotalCapacity);
+            Assert.Equal(0, storage.RefCnt());
+            Assert.Equal(0, registry.TotalCapacity());
             Assert.Equal(0, native.ReservedBytes);
         }
         finally
@@ -182,7 +182,7 @@ public class AdaptiveChunkTest
         }
 
         chunk.Dispose();
-        Assert.Equal(0, registry.TotalCapacity);
+        Assert.Equal(0, registry.TotalCapacity());
         Assert.Equal(0, native.ReservedBytes);
     }
 
@@ -203,25 +203,25 @@ public class AdaptiveChunkTest
         second.Memory.Span.Fill(31);
         var lease = first.AcquireLease();
         first.Release();
-        Assert.False(chunk.HasUnprocessedFreelistEntries);
-        Assert.Equal(0, chunk.RemainingCapacity);
+        Assert.False(chunk.HasUnprocessedFreelistEntries());
+        Assert.Equal(0, chunk.RemainingCapacity());
         lease.Dispose();
-        Assert.True(chunk.HasUnprocessedFreelistEntries);
-        Assert.Equal(65536, chunk.RemainingCapacity);
+        Assert.True(chunk.HasUnprocessedFreelistEntries());
+        Assert.Equal(65536, chunk.RemainingCapacity());
         Assert.Contains("remaining: 0, free list: 1", chunk.ToString());
         var replacement = chunk.TryAllocate(32768);
         Assert.Equal(0, replacement.Offset);
-        Assert.False(chunk.HasUnprocessedFreelistEntries);
-        Assert.Equal(32768, chunk.RemainingCapacity);
+        Assert.False(chunk.HasUnprocessedFreelistEntries());
+        Assert.Equal(32768, chunk.RemainingCapacity());
         Assert.Equal(31, second.Memory.Span[0]);
         chunk.Dispose();
         Assert.False(chunk.IsDeallocated);
-        Assert.Equal(131072, registry.TotalCapacity);
+        Assert.Equal(131072, registry.TotalCapacity());
         replacement.Release();
         second.Release();
         Assert.True(chunk.IsDeallocated);
-        Assert.Equal(0, storage.RefCnt);
-        Assert.Equal(0, registry.TotalCapacity);
+        Assert.Equal(0, storage.RefCnt());
+        Assert.Equal(0, registry.TotalCapacity());
         Assert.Equal(0, native.ReservedBytes);
     }
 
@@ -243,12 +243,12 @@ public class AdaptiveChunkTest
         chunk.Dispose();
         allocation.Release();
         Assert.False(chunk.IsDeallocated);
-        Assert.Equal(37, registry.TotalCapacity);
+        Assert.Equal(37, registry.TotalCapacity());
         Assert.Equal(121, bytes[36]);
         lease.Dispose();
         copied.Dispose();
         Assert.True(chunk.IsDeallocated);
-        Assert.Equal(0, registry.TotalCapacity);
+        Assert.Equal(0, registry.TotalCapacity());
         Assert.Equal(0, native.ReservedBytes);
     }
 
@@ -266,8 +266,8 @@ public class AdaptiveChunkTest
         };
         int size = kind == 1 ? 16896 : 32768;
         Assert.Throws<InvalidOperationException>(() => chunk.TryAllocate(size));
-        Assert.Equal(131072, chunk.RemainingCapacity);
-        Assert.Equal(1, storage.RefCnt);
+        Assert.Equal(131072, chunk.RemainingCapacity());
+        Assert.Equal(1, storage.RefCnt());
         storage.Fail = false;
         var live = new List<AdaptiveChunkAllocation>();
 
@@ -290,8 +290,8 @@ public class AdaptiveChunkTest
 
         Assert.Equal(kind == 1 ? 7 : 4, live.Count);
         chunk.Dispose();
-        Assert.Equal(0, registry.TotalCapacity);
-        Assert.Equal(0, storage.RefCnt);
+        Assert.Equal(0, registry.TotalCapacity());
+        Assert.Equal(0, storage.RefCnt());
     }
 
     private sealed class FaultingHeap(int capacity) : UnpooledHeapByteBuf(capacity, capacity)
@@ -347,7 +347,7 @@ public class AdaptiveChunkTest
         }
 
         chunk.Dispose();
-        Assert.Equal(0, registry.TotalCapacity);
+        Assert.Equal(0, registry.TotalCapacity());
         Assert.Equal(0, native.ReservedBytes);
     }
 
@@ -410,8 +410,8 @@ public class AdaptiveChunkTest
 
             Assert.Null(error);
             Assert.True(chunk.IsDeallocated);
-            Assert.Equal(0, storage.RefCnt);
-            Assert.Equal(0, registry.TotalCapacity);
+            Assert.Equal(0, storage.RefCnt());
+            Assert.Equal(0, registry.TotalCapacity());
             Assert.Equal(0, native.ReservedBytes);
         }
     }
@@ -426,8 +426,8 @@ public class AdaptiveChunkTest
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new SizeClassedChunk(storage, registry, 7));
             Assert.Throws<ArgumentOutOfRangeException>(() => new BuddyChunk(storage, registry));
-            Assert.Equal(0, registry.TotalCapacity);
-            Assert.Equal(1, storage.RefCnt);
+            Assert.Equal(0, registry.TotalCapacity());
+            Assert.Equal(1, storage.RefCnt());
         }
         finally
         {
@@ -452,7 +452,7 @@ public class AdaptiveChunkTest
         }
 
         Assert.True(chunk.IsDeallocated);
-        Assert.Equal(0, registry.TotalCapacity);
+        Assert.Equal(0, registry.TotalCapacity());
         Assert.Equal(0, native.ReservedBytes);
     }
 

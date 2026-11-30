@@ -78,18 +78,18 @@ public class LocalTransportThreadModel3SourceTest
 
             if (!inbound)
             {
-                channel.Config.SetAutoRead(false);
+                channel.Config().SetAutoRead(false);
             }
 
             for (int i = 0; i < 5; i++)
             {
-                channel.Pipeline.AddLast(executors[0], $"h{i + 1}", new EventForwarder());
+                channel.Pipeline().AddLast(executors[0], $"h{i + 1}", new EventForwarder());
             }
 
             var recorder = new EventRecorder(inbound);
-            channel.Pipeline.AddLast(executors[0], "recorder", recorder);
+            channel.Pipeline().AddLast(executors[0], "recorder", recorder);
             await clients.RegisterAsync(channel, token);
-            await channel.ConnectAsync(server.LocalAddress, cancellationToken: token);
+            await channel.ConnectAsync(server.LocalAddress(), cancellationToken: token);
 
             var choices = inbound
                 ? new[] { EventType.UserEvent, EventType.MessageReceived, EventType.MessageReceivedLast, EventType.ExceptionCaught }
@@ -101,14 +101,14 @@ public class LocalTransportThreadModel3SourceTest
                 while (true)
                 {
                     await Task.Delay(100, stopModifier.Token);
-                    if (!channel.IsRegistered)
+                    if (!channel.IsRegistered())
                     {
                         continue;
                     }
 
                     //EventForwardHandler forwardHandler = forwarders[random.nextInt(forwarders.length)];
-                    var handler = channel.Pipeline.RemoveFirst();
-                    channel.Pipeline.AddBefore(executors[Random.Shared.Next(executors.Length)], "recorder", Guid.NewGuid().ToString(), handler);
+                    var handler = channel.Pipeline().RemoveFirst();
+                    channel.Pipeline().AddBefore(executors[Random.Shared.Next(executors.Length)], "recorder", Guid.NewGuid().ToString(), handler);
                 }
             }, stopModifier.Token);
 
@@ -117,22 +117,22 @@ public class LocalTransportThreadModel3SourceTest
                 switch (evt)
                 {
                     case EventType.ExceptionCaught:
-                        channel.Pipeline.FireExceptionCaught(cause);
+                        channel.Pipeline().FireExceptionCaught(cause);
                         break;
                     case EventType.MessageReceived:
-                        channel.Pipeline.FireChannelRead("");
+                        channel.Pipeline().FireChannelRead("");
                         break;
                     case EventType.MessageReceivedLast:
-                        channel.Pipeline.FireChannelReadComplete();
+                        channel.Pipeline().FireChannelReadComplete();
                         break;
                     case EventType.UserEvent:
-                        channel.Pipeline.FireUserEventTriggered("");
+                        channel.Pipeline().FireUserEventTriggered("");
                         break;
                     case EventType.Write:
-                        _ = channel.Pipeline.WriteAsync("");
+                        _ = channel.Pipeline().WriteAsync("");
                         break;
                     case EventType.Read:
-                        channel.Pipeline.Read();
+                        channel.Pipeline().Read();
                         break;
                 }
             }

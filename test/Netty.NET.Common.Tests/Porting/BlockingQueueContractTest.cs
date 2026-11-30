@@ -18,7 +18,7 @@ public class BlockingQueueContractTest
         Assert.True(queue.TryEnqueue("last"));
         Assert.True(queue.TryPeek(out var head));
         Assert.Equal("first", head);
-        Assert.Equal(3, queue.Count);
+        Assert.Equal(3, queue.Size());
         Assert.True(queue.TryRemove("middle"));
         Assert.False(queue.TryRemove("missing"));
         Assert.Equal("first", queue.Take());
@@ -137,6 +137,6 @@ public class BlockingQueueContractTest
         Assert.Null(failure);
         Assert.Equal("head", head);
         Assert.True(restored);
-        Assert.Equal(1, queue.Count);
+        Assert.Equal(1, queue.Size());
     }
 }

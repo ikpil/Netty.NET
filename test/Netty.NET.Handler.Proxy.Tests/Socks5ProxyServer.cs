@@ -53,7 +53,7 @@ internal sealed class Socks5ProxyServer : ProxyServer
 
     protected override void Configure(ISocketChannel ch)
     {
-        IChannelPipeline p = ch.Pipeline;
+        IChannelPipeline p = ch.Pipeline();
 
         switch (testMode)
         {
@@ -77,7 +77,7 @@ internal sealed class Socks5ProxyServer : ProxyServer
     {
         if (username == null && privateToken == null)
         {
-            ctx.Pipeline.Replace(DECODER, DECODER, new Socks5CommandRequestDecoder());
+            ctx.Pipeline().Replace(DECODER, DECODER, new Socks5CommandRequestDecoder());
             _ = ctx.WriteAsync(new DefaultSocks5InitialResponse(Socks5AuthMethod.NO_AUTH));
             return true;
         }
@@ -102,7 +102,7 @@ internal sealed class Socks5ProxyServer : ProxyServer
 
                 if (hasPrivateMethod)
                 {
-                    ctx.Pipeline.Replace(DECODER, DECODER, new Socks5PrivateAuthRequestDecoder());
+                    ctx.Pipeline().Replace(DECODER, DECODER, new Socks5PrivateAuthRequestDecoder());
                     _ = ctx.WriteAsync(new DefaultSocks5InitialResponse(Socks5AuthMethod.ValueOf(privateAuthMethod)));
                     return false;
                 }
@@ -110,13 +110,13 @@ internal sealed class Socks5ProxyServer : ProxyServer
 
             if (username != null)
             {
-                ctx.Pipeline.Replace(DECODER, DECODER, new Socks5PasswordAuthRequestDecoder());
+                ctx.Pipeline().Replace(DECODER, DECODER, new Socks5PasswordAuthRequestDecoder());
                 _ = ctx.WriteAsync(new DefaultSocks5InitialResponse(Socks5AuthMethod.PASSWORD));
                 return false;
             }
 
             // Neither private nor password auth was matched
-            ctx.Pipeline.Replace(DECODER, DECODER, new Socks5PasswordAuthRequestDecoder());
+            ctx.Pipeline().Replace(DECODER, DECODER, new Socks5PasswordAuthRequestDecoder());
             _ = ctx.WriteAsync(new DefaultSocks5InitialResponse(Socks5AuthMethod.PASSWORD));
             return false;
         }
@@ -126,12 +126,12 @@ internal sealed class Socks5ProxyServer : ProxyServer
             ISocks5PasswordAuthRequest req = (ISocks5PasswordAuthRequest) msg;
             if (req.Username().Equals(username) && req.Password().Equals(password))
             {
-                ctx.Pipeline.Replace(DECODER, DECODER, new Socks5CommandRequestDecoder());
+                ctx.Pipeline().Replace(DECODER, DECODER, new Socks5CommandRequestDecoder());
                 _ = ctx.WriteAsync(new DefaultSocks5PasswordAuthResponse(Socks5PasswordAuthStatus.SUCCESS));
                 return true;
             }
 
-            ctx.Pipeline.Replace(DECODER, DECODER, new Socks5PasswordAuthRequestDecoder());
+            ctx.Pipeline().Replace(DECODER, DECODER, new Socks5PasswordAuthRequestDecoder());
             _ = ctx.WriteAsync(new DefaultSocks5PasswordAuthResponse(Socks5PasswordAuthStatus.FAILURE));
             return false;
         }
@@ -141,12 +141,12 @@ internal sealed class Socks5ProxyServer : ProxyServer
             ISocks5PrivateAuthRequest req = (ISocks5PrivateAuthRequest) msg;
             if (ArraysEquals(req.PrivateToken(), privateToken))
             {
-                ctx.Pipeline.Replace(DECODER, DECODER, new Socks5CommandRequestDecoder());
+                ctx.Pipeline().Replace(DECODER, DECODER, new Socks5CommandRequestDecoder());
                 _ = ctx.WriteAsync(new DefaultSocks5PrivateAuthResponse(Socks5PrivateAuthStatus.SUCCESS));
                 return true;
             }
 
-            ctx.Pipeline.Replace(DECODER, DECODER, new Socks5PrivateAuthRequestDecoder());
+            ctx.Pipeline().Replace(DECODER, DECODER, new Socks5PrivateAuthRequestDecoder());
             _ = ctx.WriteAsync(new DefaultSocks5PrivateAuthResponse(Socks5PrivateAuthStatus.FAILURE));
             return false;
         }
@@ -192,8 +192,8 @@ internal sealed class Socks5ProxyServer : ProxyServer
 
             _ = ctx.WriteAsync(res);
 
-            ctx.Pipeline.Remove(ENCODER);
-            ctx.Pipeline.Remove(DECODER);
+            ctx.Pipeline().Remove(ENCODER);
+            ctx.Pipeline().Remove(DECODER);
 
             return true;
         }
@@ -225,7 +225,7 @@ internal sealed class Socks5ProxyServer : ProxyServer
             ISocks5CommandRequest req = (ISocks5CommandRequest) msg;
             Assert.Equal(Socks5CommandType.CONNECT, req.Type());
 
-            ctx.Pipeline.AddBefore(ctx.Name, "lineDecoder", new LineBasedFrameDecoder(64, false, true));
+            ctx.Pipeline().AddBefore(ctx.Name(), "lineDecoder", new LineBasedFrameDecoder(64, false, true));
 
             ISocks5CommandResponse res;
             bool sendGreeting = false;
@@ -243,8 +243,8 @@ internal sealed class Socks5ProxyServer : ProxyServer
 
             _ = ctx.WriteAsync(res);
 
-            ctx.Pipeline.Remove(ENCODER);
-            ctx.Pipeline.Remove(DECODER);
+            ctx.Pipeline().Remove(ENCODER);
+            ctx.Pipeline().Remove(DECODER);
 
             if (sendGreeting)
             {

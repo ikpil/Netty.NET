@@ -180,7 +180,7 @@ internal static class DnsMessageUtil
 
         IAddressedEnvelope<object, EndPoint> envelope = (IAddressedEnvelope<object, EndPoint>) msg;
 
-        EndPoint addr = envelope.Sender;
+        EndPoint addr = envelope.Sender();
         if (addr != null)
         {
             buf.Append("from: ")
@@ -188,7 +188,7 @@ internal static class DnsMessageUtil
                .Append(", ");
         }
 
-        addr = envelope.Recipient;
+        addr = envelope.Recipient();
         if (addr != null)
         {
             buf.Append("to: ")

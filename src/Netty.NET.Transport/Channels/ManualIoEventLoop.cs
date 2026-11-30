@@ -541,7 +541,7 @@ public class ManualIoEventLoop : AbstractScheduledEventExecutor, IIoEventLoop
         }
 
         Shutdown0(ToNanos(quietPeriod), ToNanos(timeout), ST_SHUTTING_DOWN);
-        return TerminationFuture;
+        return TerminationFuture();
     }
 
     private static long ToNanos(TimeSpan duration)
@@ -558,10 +558,13 @@ public class ManualIoEventLoop : AbstractScheduledEventExecutor, IIoEventLoop
     public sealed override Task StopAsync()
     {
         Shutdown0(-1, -1, ST_SHUTDOWN);
-        return TerminationFuture;
+        return TerminationFuture();
     }
 
-    public sealed override Task TerminationFuture => _terminationFuture.Task;
+    public sealed override Task TerminationFuture()
+    {
+        return _terminationFuture.Task;
+    }
 
     public sealed override bool IsShuttingDown()
     {

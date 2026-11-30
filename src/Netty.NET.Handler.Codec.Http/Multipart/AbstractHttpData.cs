@@ -168,18 +168,15 @@ public abstract class AbstractHttpData : AbstractReferenceCounted, IHttpData
         return definedSize;
     }
 
-    public virtual ByteBuf Content
+    public virtual ByteBuf Content()
     {
-        get
+        try
         {
-            try
-            {
-                return GetByteBuf();
-            }
-            catch (IOException e)
-            {
-                throw new ChannelException(e);
-            }
+            return GetByteBuf();
+        }
+        catch (IOException e)
+        {
+            throw new ChannelException(e);
         }
     }
 

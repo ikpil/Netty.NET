@@ -82,9 +82,9 @@ public abstract class ZlibDecoder : ByteToMessageDecoder
             // we therefore duplicate it when calling decompressionBufferExhausted() to guarantee non-interference
             // but wait until after to consume it so the subclass can tell how much output is really in the buffer
             DecompressionBufferExhausted(buffer.Duplicate());
-            buffer.SkipBytes(buffer.ReadableBytes);
+            buffer.SkipBytes(buffer.ReadableBytes());
             throw new DecompressionException("Decompression buffer has reached maximum size: " +
-                                             buffer.MaxCapacity.ToString(CultureInfo.InvariantCulture));
+                                             buffer.MaxCapacity().ToString(CultureInfo.InvariantCulture));
         }
 
         return buffer;

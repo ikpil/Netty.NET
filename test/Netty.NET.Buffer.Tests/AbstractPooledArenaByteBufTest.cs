@@ -44,17 +44,17 @@ public abstract class AbstractPooledArenaByteBufTest
         try
         {
             // Testing if the writerIndex and readerIndex are correct when allocate and also after we reset the mark.
-            Assert.Equal(0, buffer.WriterIndex);
-            Assert.Equal(0, buffer.ReaderIndex);
+            Assert.Equal(0, buffer.WriterIndex());
+            Assert.Equal(0, buffer.ReaderIndex());
             buffer.ResetReaderIndex();
             buffer.ResetWriterIndex();
-            Assert.Equal(0, buffer.WriterIndex);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(length, buffer.Capacity);
-            Assert.True(buffer.IsContiguous);
-            Assert.Equal(Direct, buffer.IsDirect);
+            Assert.Equal(0, buffer.WriterIndex());
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(length, buffer.Capacity());
+            Assert.True(buffer.IsContiguous());
+            Assert.Equal(Direct, buffer.IsDirect());
             Assert.Same(allocator, buffer.Alloc());
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(1, buffer.RefCnt());
         }
         finally
         {
@@ -71,7 +71,7 @@ public abstract class AbstractPooledArenaByteBufTest
         try
         {
             buffer.EnsureWritable(3);
-            Assert.True(buffer.WritableBytes >= 3);
+            Assert.True(buffer.WritableBytes() >= 3);
         }
         finally
         {
@@ -103,25 +103,25 @@ public abstract class AbstractPooledArenaByteBufTest
 
         try
         {
-            Assert.Equal(50, buffer.WritableBytes);
-            Assert.Equal(150, buffer.Capacity);
-            Assert.Equal(500, buffer.MaxCapacity);
-            Assert.Equal(400, buffer.MaxWritableBytes);
+            Assert.Equal(50, buffer.WritableBytes());
+            Assert.Equal(150, buffer.Capacity());
+            Assert.Equal(500, buffer.MaxCapacity());
+            Assert.Equal(400, buffer.MaxWritableBytes());
             int chunkSize = buffer.Allocation.ReservedLength;
             Assert.True(chunkSize >= 150);
             int remainingInAlloc = Math.Min(chunkSize - 100, 400);
-            Assert.Equal(remainingInAlloc, buffer.MaxFastWritableBytes);
+            Assert.Equal(remainingInAlloc, buffer.MaxFastWritableBytes());
             // write up to max, chunk alloc should not change (same handle)
             var allocationBefore = buffer.Allocation;
             buffer.WriteBytes(new byte[remainingInAlloc]);
             Assert.Same(allocationBefore, buffer.Allocation);
-            Assert.Equal(0, buffer.MaxFastWritableBytes);
+            Assert.Equal(0, buffer.MaxFastWritableBytes());
             // writing one more should trigger a reallocation (new handle)
             buffer.WriteByte(7);
             Assert.NotSame(allocationBefore, buffer.Allocation);
             // should not exceed maxCapacity even if chunk alloc does
-            buffer.Capacity = 500;
-            Assert.Equal(500 - buffer.WriterIndex, buffer.MaxFastWritableBytes);
+            buffer.Capacity(500);
+            Assert.Equal(500 - buffer.WriterIndex(), buffer.MaxFastWritableBytes());
         }
         finally
         {
@@ -138,8 +138,8 @@ public abstract class AbstractPooledArenaByteBufTest
 
         try
         {
-            Assert.Equal(50, buffer.WritableBytes);
-            int fastWritable = buffer.MaxFastWritableBytes;
+            Assert.Equal(50, buffer.WritableBytes());
+            int fastWritable = buffer.MaxFastWritableBytes();
             Assert.True(fastWritable > 50);
             var before = buffer.Allocation;
 
@@ -155,8 +155,8 @@ public abstract class AbstractPooledArenaByteBufTest
             }
 
             Assert.Same(before, buffer.Allocation);
-            Assert.Equal(100 + fastWritable, buffer.Capacity);
-            Assert.Equal(buffer.WritableBytes, buffer.MaxFastWritableBytes);
+            Assert.Equal(100 + fastWritable, buffer.Capacity());
+            Assert.Equal(buffer.WritableBytes(), buffer.MaxFastWritableBytes());
             Assert.Equal(0, allocator.Calculations);
         }
         finally
@@ -173,9 +173,9 @@ public abstract class AbstractPooledArenaByteBufTest
 
         try
         {
-            a.SetByte(a.Capacity - 1, 1);
+            a.SetByte(a.Capacity() - 1, 1);
             b.SetByte(0, 2);
-            Assert.Equal(1, a.GetByte(a.Capacity - 1));
+            Assert.Equal(1, a.GetByte(a.Capacity() - 1));
         }
         finally
         {
@@ -203,11 +203,11 @@ public abstract class AbstractPooledArenaByteBufTest
 
         try
         {
-            buffer.Capacity = newCapacity;
+            buffer.Capacity(newCapacity);
             Assert.Equal(sameRegion, ReferenceEquals(before, buffer.Allocation));
-            Assert.Equal(newCapacity, buffer.Capacity);
-            Assert.Equal(Math.Min(oldCapacity, newCapacity), buffer.WriterIndex);
-            Assert.Equal(Math.Min(oldCapacity / 3, newCapacity), buffer.ReaderIndex);
+            Assert.Equal(newCapacity, buffer.Capacity());
+            Assert.Equal(Math.Min(oldCapacity, newCapacity), buffer.WriterIndex());
+            Assert.Equal(Math.Min(oldCapacity / 3, newCapacity), buffer.ReaderIndex());
             Assert.Equal(bytes.AsSpan(0, Math.Min(oldCapacity, newCapacity)).ToArray(),
                 buffer.AsSpan(0, Math.Min(oldCapacity, newCapacity)).ToArray());
 
@@ -215,8 +215,8 @@ public abstract class AbstractPooledArenaByteBufTest
             {
                 buffer.ResetReaderIndex();
                 buffer.ResetWriterIndex();
-                Assert.Equal(oldCapacity / 3, buffer.ReaderIndex);
-                Assert.Equal(oldCapacity, buffer.WriterIndex);
+                Assert.Equal(oldCapacity / 3, buffer.ReaderIndex());
+                Assert.Equal(oldCapacity, buffer.WriterIndex());
             }
         }
         finally
@@ -259,7 +259,7 @@ public abstract class AbstractPooledArenaByteBufTest
 
             for (int i = 0; i < buffers.Count; ++i)
             {
-                Assert.All(buffers[i].AsSpan(0, buffers[i].Capacity).ToArray(), value => Assert.Equal((byte)i, value));
+                Assert.All(buffers[i].AsSpan(0, buffers[i].Capacity()).ToArray(), value => Assert.Equal((byte)i, value));
             }
         }
         finally
@@ -285,12 +285,12 @@ public abstract class AbstractPooledArenaByteBufTest
             Assert.NotSame(first, second);
             Assert.Same(region.Chunk, second.Allocation.Chunk);
             Assert.Equal(region.Handle, second.Allocation.Handle);
-            Assert.Equal(0, first.RefCnt);
-            Assert.Equal(1, second.RefCnt);
+            Assert.Equal(0, first.RefCnt());
+            Assert.Equal(1, second.RefCnt());
             Assert.Throws<IllegalReferenceCountException>(() => first.Release());
             Assert.Throws<IllegalReferenceCountException>(() => first.Retain());
             Assert.Throws<IllegalReferenceCountException>(() => first.GetByte(0));
-            Assert.Throws<IllegalReferenceCountException>(() => first.Capacity = 48);
+            Assert.Throws<IllegalReferenceCountException>(() => first.Capacity(48));
             second.SetByte(0, 99);
             Assert.Equal(99, second.GetByte(0));
         }
@@ -318,7 +318,7 @@ public abstract class AbstractPooledArenaByteBufTest
             first.AsSpan(0, 48).Fill(0x12);
             second.AsSpan(0, 48).Fill(0x34);
             Assert.Equal(-1, first.AsSpan(0, 48).IndexOfAnyExcept((byte)0x12));
-            Assert.Equal(0, fullChunk.FreeBytes);
+            Assert.Equal(0, fullChunk.FreeBytes());
         }
         finally
         {
@@ -327,7 +327,7 @@ public abstract class AbstractPooledArenaByteBufTest
             second.Release();
         }
 
-        Assert.Equal(fullChunk.ChunkSize, fullChunk.FreeBytes);
+        Assert.Equal(fullChunk.ChunkSize(), fullChunk.FreeBytes());
     }
 
     [Fact]
@@ -340,15 +340,15 @@ public abstract class AbstractPooledArenaByteBufTest
         PooledByteBuf[] buffers = Enumerable.Range(0, length)
             .Select(_ => (PooledByteBuf)allocator.Buffer(elemSize, elemSize)).ToArray();
         PoolChunk chunk = buffers[0].Allocation.Chunk;
-        int before = chunk.FreeBytes;
+        int before = chunk.FreeBytes();
 
         foreach (var b in buffers)
         {
             b.Release();
         }
 
-        Assert.True(before < chunk.FreeBytes);
-        Assert.Equal(chunk.ChunkSize - elemSize, chunk.FreeBytes);
+        Assert.True(before < chunk.FreeBytes());
+        Assert.Equal(chunk.ChunkSize() - elemSize, chunk.FreeBytes());
     }
 
     [Fact]
@@ -363,38 +363,38 @@ public abstract class AbstractPooledArenaByteBufTest
         {
             Assert.Same(allocator, copy.Alloc());
             Assert.IsAssignableFrom<PooledByteBuf>(copy);
-            Assert.Equal(Direct, copy.IsDirect);
+            Assert.Equal(Direct, copy.IsDirect());
             Assert.Equal(new byte[] { 20, 30 }, ByteBufUtil.GetBytes(copy));
-            Assert.Equal(500, copy.MaxCapacity);
+            Assert.Equal(500, copy.MaxCapacity());
             Assert.False(root.Release());
-            Assert.Equal(1, slice.RefCnt);
-            Assert.Equal(1, duplicate.RefCnt);
-            root.Capacity = 500;
+            Assert.Equal(1, slice.RefCnt());
+            Assert.Equal(1, duplicate.RefCnt());
+            root.Capacity(500);
             slice.SetByte(0, 77);
             Assert.Equal(77, duplicate.GetByte(1));
             Assert.Equal(20, copy.GetByte(0));
             Assert.True(duplicate.Release());
-            Assert.Equal(1, root.RefCnt);
+            Assert.Equal(1, root.RefCnt());
             Assert.True(slice.Release());
-            Assert.Equal(0, root.RefCnt);
+            Assert.Equal(0, root.RefCnt());
         }
         finally
         {
             copy.Release();
 
-            if (slice.RefCnt > 0)
+            if (slice.RefCnt() > 0)
             {
                 slice.Release();
             }
 
-            if (duplicate.RefCnt > 0)
+            if (duplicate.RefCnt() > 0)
             {
                 duplicate.Release();
             }
 
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
-                root.Release(root.RefCnt);
+                root.Release(root.RefCnt());
             }
         }
     }
@@ -412,7 +412,7 @@ public abstract class AbstractPooledArenaByteBufTest
         {
             if (replace)
             {
-                root.Capacity = 65536;
+                root.Capacity(65536);
             }
             else
             {
@@ -444,7 +444,7 @@ public abstract class AbstractPooledArenaByteBufTest
         {
             reused.Release();
 
-            if (root.RefCnt != 0)
+            if (root.RefCnt() != 0)
             {
                 root.Release();
             }
@@ -492,8 +492,8 @@ public abstract class AbstractPooledArenaByteBufTest
 
         using (var lease = composite.AcquireReadLease())
         {
-            composite.Capacity = 96;
-            Assert.Equal(0, component.RefCnt);
+            composite.Capacity(96);
+            Assert.Equal(0, component.RefCnt());
             var other = (PooledByteBuf)allocator.Buffer(48);
 
             try
@@ -536,11 +536,11 @@ public abstract class AbstractPooledArenaByteBufTest
             Assert.Equal(0x11223344, b.GetIntLE(8));
             Assert.Equal(0x5566, b.GetShort(12));
             Assert.Equal(0x778899, b.GetUnsignedMediumLE(14));
-            Assert.Equal(8, b.IndexOf(0, b.WriterIndex, 0x44));
+            Assert.Equal(8, b.IndexOf(0, b.WriterIndex(), 0x44));
             b.SetBytes(2, b.AsSpan(0, 12));
             expected.AsSpan(0, 12).CopyTo(expected.AsSpan(2));
             using var output = new MemoryStream();
-            b.GetBytes(0, output, b.WriterIndex);
+            b.GetBytes(0, output, b.WriterIndex());
             Assert.Equal(expected, output.ToArray());
             b.SetBytes(0, new MemoryStream(new byte[] { 9, 8, 7 }), 3);
             Assert.Equal(new byte[] { 9, 8, 7 }, b.AsSpan(0, 3).ToArray());
@@ -567,7 +567,7 @@ public abstract class AbstractPooledArenaByteBufTest
                 try
                 {
                     b.AsSpan(0, size).Fill((byte)(worker + 1));
-                    b.Capacity = size * 2;
+                    b.Capacity(size * 2);
                     Assert.Equal(-1, b.AsSpan(0, size).IndexOfAnyExcept((byte)(worker + 1)));
                 }
                 finally
@@ -596,10 +596,10 @@ public abstract class AbstractPooledArenaByteBufTest
 
         try
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Capacity = 101);
-            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Capacity = -1);
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Capacity(101));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Capacity(-1));
             Assert.Same(before, buffer.Allocation);
-            Assert.Equal(48, buffer.Capacity);
+            Assert.Equal(48, buffer.Capacity());
         }
         finally
         {

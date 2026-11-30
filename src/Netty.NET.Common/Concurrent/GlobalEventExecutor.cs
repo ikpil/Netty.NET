@@ -178,7 +178,7 @@ public sealed class GlobalEventExecutor : AbstractScheduledEventExecutor, IOrder
      */
     public int PendingTasks()
     {
-        return _taskQueue.Count;
+        return _taskQueue.Size();
     }
 
     /**
@@ -197,7 +197,7 @@ public sealed class GlobalEventExecutor : AbstractScheduledEventExecutor, IOrder
 
     public override Task ShutdownGracefullyAsync(TimeSpan quietPeriod, TimeSpan timeout)
     {
-        return TerminationFuture;
+        return TerminationFuture();
     }
 
     public override bool IsShuttingDown()
@@ -205,10 +205,14 @@ public sealed class GlobalEventExecutor : AbstractScheduledEventExecutor, IOrder
         return false;
     }
 
-    public override Task TerminationFuture => _terminationTask;
+    public override Task TerminationFuture()
+    {
+        return _terminationTask;
+    }
+
     public override Task StopAsync()
     {
-        return TerminationFuture;
+        return TerminationFuture();
     }
 
     [Obsolete]
@@ -344,7 +348,7 @@ public sealed class GlobalEventExecutor : AbstractScheduledEventExecutor, IOrder
 
                 IQueue<IScheduledWork> scheduledTaskQueue = _this._scheduledTaskQueue;
                 // Terminate if there is no task in the queue (except the noop task).
-                if (_this._taskQueue.IsEmpty() && (scheduledTaskQueue == null || scheduledTaskQueue.Count == 1))
+                if (_this._taskQueue.IsEmpty() && (scheduledTaskQueue == null || scheduledTaskQueue.Size() == 1))
                 {
                     // Mark the current thread as stopped.
                     // The following CAS must always success and must be uncontended,

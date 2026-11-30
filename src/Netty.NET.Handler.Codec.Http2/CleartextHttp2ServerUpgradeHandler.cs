@@ -60,9 +60,9 @@ public sealed class CleartextHttp2ServerUpgradeHandler : ByteToMessageDecoder
 
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
-        ctx.Pipeline
-                .AddAfter(ctx.Name, null, httpServerUpgradeHandler)
-                .AddAfter(ctx.Name, null, httpServerCodec);
+        ctx.Pipeline()
+                .AddAfter(ctx.Name(), null, httpServerUpgradeHandler)
+                .AddAfter(ctx.Name(), null, httpServerCodec);
     }
 
     /**
@@ -71,24 +71,24 @@ public sealed class CleartextHttp2ServerUpgradeHandler : ByteToMessageDecoder
      */
     protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
     {
-        int prefaceLength = CONNECTION_PREFACE.ReadableBytes;
-        int bytesRead = Math.Min(@in.ReadableBytes, prefaceLength);
+        int prefaceLength = CONNECTION_PREFACE.ReadableBytes();
+        int bytesRead = Math.Min(@in.ReadableBytes(), prefaceLength);
 
-        if (!ByteBufUtil.Equals(CONNECTION_PREFACE, CONNECTION_PREFACE.ReaderIndex,
-                @in, @in.ReaderIndex, bytesRead))
+        if (!ByteBufUtil.Equals(CONNECTION_PREFACE, CONNECTION_PREFACE.ReaderIndex(),
+                @in, @in.ReaderIndex(), bytesRead))
         {
-            ctx.Pipeline.Remove(this);
+            ctx.Pipeline().Remove(this);
         }
         else if (bytesRead == prefaceLength)
         {
             // Full h2 preface match, removed source codec, using http2 codec to handle
             // following network traffic
-            ctx.Pipeline
+            ctx.Pipeline()
                     .Remove(httpServerCodec)
                     .Remove(httpServerUpgradeHandler);
 
-            ctx.Pipeline.AddAfter(ctx.Name, null, http2ServerHandler);
-            ctx.Pipeline.Remove(this);
+            ctx.Pipeline().AddAfter(ctx.Name(), null, http2ServerHandler);
+            ctx.Pipeline().Remove(this);
 
             ctx.FireUserEventTriggered(PriorKnowledgeUpgradeEvent.INSTANCE);
         }

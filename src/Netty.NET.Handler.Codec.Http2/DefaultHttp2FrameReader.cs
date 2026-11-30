@@ -130,7 +130,7 @@ public class DefaultHttp2FrameReader : IHttp2FrameReader, IHttp2FrameSizePolicy,
     {
         if (readError)
         {
-            input.SkipBytes(input.ReadableBytes);
+            input.SkipBytes(input.ReadableBytes());
             return;
         }
 
@@ -148,7 +148,7 @@ public class DefaultHttp2FrameReader : IHttp2FrameReader, IHttp2FrameSizePolicy,
                 // available, causing us to exit the loop. Instead, we just want to perform
                 // the first pass at payload processing now.
                 // Wait until the entire payload has been read.
-                if (input.ReadableBytes < payloadLength)
+                if (input.ReadableBytes() < payloadLength)
                 {
                     return;
                 }
@@ -178,7 +178,7 @@ public class DefaultHttp2FrameReader : IHttp2FrameReader, IHttp2FrameSizePolicy,
     {
         // Start pre-processing the frame by reading the necessary data
         // in common between all frame types
-        if (@in.ReadableBytes < FRAME_HEADER_LENGTH)
+        if (@in.ReadableBytes() < FRAME_HEADER_LENGTH)
         {
             // Wait until the entire framing section has been read.
             return false;
@@ -243,7 +243,7 @@ public class DefaultHttp2FrameReader : IHttp2FrameReader, IHttp2FrameSizePolicy,
     {
         // When this method is called, we ensure that the payload buffer passed in
         // matches what we expect to be reading for payloadLength
-        Debug.Assert(@in.ReadableBytes == payloadLength);
+        Debug.Assert(@in.ReadableBytes() == payloadLength);
 
         // Read the payload and fire the frame event to the listener.
         switch (frameType)
@@ -445,9 +445,9 @@ public class DefaultHttp2FrameReader : IHttp2FrameReader, IHttp2FrameSizePolicy,
 
         // Determine how much data there is to read by removing the trailing
         // padding.
-        int dataLength = LengthWithoutTrailingPadding(payload.ReadableBytes, padding);
+        int dataLength = LengthWithoutTrailingPadding(payload.ReadableBytes(), padding);
 
-        payload.WriterIndex = payload.ReaderIndex + dataLength;
+        payload.WriterIndex(payload.ReaderIndex() + dataLength);
         listener.OnDataRead(ctx, streamId, payload, padding, flags.EndOfStream());
     }
 
@@ -476,7 +476,7 @@ public class DefaultHttp2FrameReader : IHttp2FrameReader, IHttp2FrameSizePolicy,
             }
 
             short weight = (short) (payload.ReadByte() + 1);
-            int lenToRead = LengthWithoutTrailingPadding(payload.ReadableBytes, padding);
+            int lenToRead = LengthWithoutTrailingPadding(payload.ReadableBytes(), padding);
 
             // Create a handler that invokes the listener when the header block is complete.
             headersContinuation = new PriorityHeadersContinuation(this, ctx, headersStreamId, headersFlags,
@@ -494,7 +494,7 @@ public class DefaultHttp2FrameReader : IHttp2FrameReader, IHttp2FrameSizePolicy,
                 padding);
 
         // Process the initial fragment, invoking the listener's callback if end of headers.
-        int len = LengthWithoutTrailingPadding(payload.ReadableBytes, padding);
+        int len = LengthWithoutTrailingPadding(payload.ReadableBytes(), padding);
         headersContinuation.ProcessFragment(flags.EndOfHeaders(), payload, len, listener);
         ResetHeadersContinuationIfEnd(flags.EndOfHeaders());
     }
@@ -655,7 +655,7 @@ public class DefaultHttp2FrameReader : IHttp2FrameReader, IHttp2FrameSizePolicy,
                 padding);
 
         // Process the initial fragment, invoking the listener's callback if end of headers.
-        int len = LengthWithoutTrailingPadding(payload.ReadableBytes, padding);
+        int len = LengthWithoutTrailingPadding(payload.ReadableBytes(), padding);
         headersContinuation.ProcessFragment(flags.EndOfHeaders(), payload, len, listener);
         ResetHeadersContinuationIfEnd(flags.EndOfHeaders());
     }
@@ -914,7 +914,7 @@ public class DefaultHttp2FrameReader : IHttp2FrameReader, IHttp2FrameSizePolicy,
             }
 
             if (reader.headersDecoder.Configuration().MaxHeaderListSizeGoAway() - len <
-                    headerBlock.ReadableBytes)
+                    headerBlock.ReadableBytes())
             {
                 HeaderSizeExceeded();
             }
@@ -927,7 +927,7 @@ public class DefaultHttp2FrameReader : IHttp2FrameReader, IHttp2FrameSizePolicy,
             else
             {
                 // Allocate a new buffer that is big enough to hold the entire header block so far.
-                ByteBuf buf = alloc.Buffer(headerBlock.ReadableBytes + len);
+                ByteBuf buf = alloc.Buffer(headerBlock.ReadableBytes() + len);
                 buf.WriteBytes(headerBlock).WriteBytes(fragment, len);
                 headerBlock.Release();
                 headerBlock = buf;

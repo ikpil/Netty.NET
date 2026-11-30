@@ -92,7 +92,7 @@ public sealed class HttpCorsServer
              .Handler(new LoggingHandler(LogLevel.INFO))
              .ChildHandler(new HttpCorsServerInitializer(sslCtx));
 
-            await (await b.BindAsync(PORT)).CloseFuture;
+            await (await b.BindAsync(PORT)).CloseFuture();
         }
         finally
         {

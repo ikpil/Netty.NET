@@ -40,13 +40,13 @@ public class SimpleChannelPoolTest
         await pool.ReleaseAsync(channel);
         var channel2 = await pool.AcquireAsync();
         Assert.Same(channel, channel2);
-        Assert.Equal(1, handler.ChannelCount);
+        Assert.Equal(1, handler.ChannelCount());
         await pool.ReleaseAsync(channel2);
         // Should fail on multiple release calls.
         await Assert.ThrowsAnyAsync<ArgumentException>(() => pool.ReleaseAsync(channel2));
-        Assert.False(channel.IsActive);
-        Assert.Equal(2, handler.AcquiredCount);
-        Assert.Equal(2, handler.ReleasedCount);
+        Assert.False(channel.IsActive());
+        Assert.Equal(2, handler.AcquiredCount());
+        Assert.Equal(2, handler.ReleasedCount());
     }
 
     [Fact]
@@ -60,9 +60,9 @@ public class SimpleChannelPoolTest
         await pool.ReleaseAsync(channel);
         await Assert.ThrowsAnyAsync<InvalidOperationException>(() => pool.ReleaseAsync(channel2));
         await channel2.CloseAsync();
-        Assert.Equal(2, handler.ChannelCount);
-        Assert.Equal(2, handler.AcquiredCount);
-        Assert.Equal(1, handler.ReleasedCount);
+        Assert.Equal(2, handler.ChannelCount());
+        Assert.Equal(2, handler.AcquiredCount());
+        Assert.Equal(1, handler.ReleasedCount());
         await channel.CloseAsync();
         await channel2.CloseAsync();
     }
@@ -97,7 +97,7 @@ public class SimpleChannelPoolTest
         bool released = false;
         var handler = new CallbackHandler(released: channel =>
         {
-            Assert.True(channel.IsActive);
+            Assert.True(channel.IsActive());
             released = true;
         });
         Func<IChannel, Task<bool>> checker = _ => Task.FromResult(false);
@@ -107,13 +107,13 @@ public class SimpleChannelPoolTest
         try
         {
             channel = await pool.AcquireAsync();
-            Assert.True(channel.IsActive);
+            Assert.True(channel.IsActive());
             Task release = pool.ReleaseAsync(channel);
             await release;
             Assert.True(release.IsCompletedSuccessfully);
             Assert.True(released);
-            await channel.CloseFuture.WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
-            Assert.False(channel.IsActive);
+            await channel.CloseFuture().WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
+            Assert.False(channel.IsActive());
         }
         finally
         {
@@ -152,7 +152,7 @@ public class SimpleChannelPoolTest
         using var pool = new SimpleChannelPool(new Bootstrap(), new CountingChannelPoolHandler());
         // Checking for the actual bootstrap object doesn't make sense here, since the pool uses a copy with a
         // modified channel handler.
-        Assert.NotNull(pool.Bootstrap);
+        Assert.NotNull(pool.Bootstrap());
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public class SimpleChannelPoolTest
     {
         var handler = new CountingChannelPoolHandler();
         using var pool = new SimpleChannelPool(new Bootstrap(), handler);
-        Assert.Same(handler, pool.Handler);
+        Assert.Same(handler, pool.Handler());
     }
 
     [Fact]
@@ -168,16 +168,16 @@ public class SimpleChannelPoolTest
     {
         var checker = ChannelHealthChecker.Active;
         using var pool = new SimpleChannelPool(new Bootstrap(), new CountingChannelPoolHandler(), checker);
-        Assert.Same(checker, pool.HealthChecker);
+        Assert.Same(checker, pool.HealthChecker());
     }
 
     [Fact]
     public void TestReleaseHealthCheck()
     {
         using var healthCheckOnRelease = new SimpleChannelPool(new Bootstrap(), new CountingChannelPoolHandler(), ChannelHealthChecker.Active, true);
-        Assert.True(healthCheckOnRelease.ReleaseHealthCheck);
+        Assert.True(healthCheckOnRelease.ReleaseHealthCheck());
         using var noHealthCheckOnRelease = new SimpleChannelPool(new Bootstrap(), new CountingChannelPoolHandler(), ChannelHealthChecker.Active, false);
-        Assert.False(noHealthCheckOnRelease.ReleaseHealthCheck);
+        Assert.False(noHealthCheckOnRelease.ReleaseHealthCheck());
     }
 
     [Fact]
@@ -191,13 +191,13 @@ public class SimpleChannelPoolTest
         await pool.ReleaseAsync(first).WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
         await pool.ReleaseAsync(second).WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
         // Assert that returned channels are open before close
-        Assert.True(first.IsOpen);
-        Assert.True(second.IsOpen);
+        Assert.True(first.IsOpen());
+        Assert.True(second.IsOpen());
         // Close asynchronously with timeout
         await pool.CloseAsync().WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
         // Assert channels were indeed closed
-        Assert.False(first.IsOpen);
-        Assert.False(second.IsOpen);
+        Assert.False(first.IsOpen());
+        Assert.False(second.IsOpen());
     }
 
     [Fact]
@@ -221,7 +221,7 @@ public class SimpleChannelPoolTest
         using var checks = new BlockingCollection<TaskCompletionSource<bool>>();
         Func<IChannel, Task<bool>> checker = channel =>
         {
-            Assert.True(channel.EventLoop.InEventLoop());
+            Assert.True(channel.EventLoop().InEventLoop());
             var check = new TaskCompletionSource<bool>();
             checks.Add(check);
             return check.Task;
@@ -236,8 +236,8 @@ public class SimpleChannelPoolTest
             channel = await pool.AcquireAsync();
             await pool.ReleaseAsync(channel);
             Assert.Empty(checks);
-            Assert.Equal(1, handler.AcquiredCount);
-            Assert.Equal(1, handler.ReleasedCount);
+            Assert.Equal(1, handler.AcquiredCount());
+            Assert.Equal(1, handler.ReleasedCount());
             // This acquire reuses the pooled Channel, so it has to pass the health check first.
             using var cancellation = new CancellationTokenSource();
             Task<IChannel> acquire = pool.AcquireAsync(cancellation.Token);
@@ -249,13 +249,13 @@ public class SimpleChannelPoolTest
             // Let the health check listener run on the EventLoop of the Channel.
             // An executor barrier alone does not await native asynchronous continuation dispatch.
             await handler.SecondRelease.Task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
-            await channel.EventLoop.SubmitAsync(() =>
+            await channel.EventLoop().SubmitAsync(() =>
             {
             }, TestContext.Current.CancellationToken);
             Assert.True(acquire.IsCanceled);
-            Assert.Equal(2, handler.AcquiredCount);
-            Assert.Equal(2, handler.ReleasedCount);
-            Assert.True(channel.IsActive);
+            Assert.Equal(2, handler.AcquiredCount());
+            Assert.Equal(2, handler.ReleasedCount());
+            Assert.True(channel.IsActive());
             // The Channel went back into the pool, so the next acquire hands out the very same Channel.
             Task<IChannel> secondAcquire = pool.AcquireAsync();
             Assert.True(checks.TryTake(out var secondHealth, Timeout));
@@ -323,7 +323,7 @@ public class SimpleChannelPoolTest
             var setup = new Setup(address);
             // Start server
             setup._server = await new ServerBootstrap().Group(setup.Group).Channel<LocalServerChannel>()
-                .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline.AddLast(new ChannelInboundHandlerAdapter())))
+                .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline().AddLast(new ChannelInboundHandlerAdapter())))
                 .BindAsync(address).WaitAsync(Timeout, TestContext.Current.CancellationToken);
             return setup;
         }

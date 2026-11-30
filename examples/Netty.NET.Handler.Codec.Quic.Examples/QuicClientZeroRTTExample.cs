@@ -51,7 +51,7 @@ public sealed class QuicClientZeroRTTExample
         {
             if (evt is SslEarlyDataReadyEvent)
             {
-                _ = CreateStream((IQuicChannel) ctx.Channel).ContinueWith(f =>
+                _ = CreateStream((IQuicChannel) ctx.Channel()).ContinueWith(f =>
                 {
                     if (f.IsCompletedSuccessfully)
                     {
@@ -103,8 +103,8 @@ public sealed class QuicClientZeroRTTExample
             // Write the data and send the FIN. After this its not possible anymore to write any more data.
             _ = streamChannel.WriteAndFlushAsync(Unpooled.CopiedBuffer("Bye\r\n", Encoding.ASCII))
                     .ContinueWith(_ => streamChannel.ShutdownOutputAsync(), TaskScheduler.Default);
-            await streamChannel.CloseFuture;
-            await quicChannel.CloseFuture;
+            await streamChannel.CloseFuture();
+            await quicChannel.CloseFuture();
             await channel.CloseAsync();
         }
         finally
@@ -146,7 +146,7 @@ public sealed class QuicClientZeroRTTExample
             if (evt == ChannelInputShutdownReadComplete.INSTANCE)
             {
                 // Close the connection once the remote peer did send the FIN for this stream.
-                ((IQuicChannel) ctx.Channel.Parent).CloseAsync(true, 0,
+                ((IQuicChannel) ctx.Channel().Parent()).CloseAsync(true, 0,
                         ctx.Alloc().DirectBuffer(16)
                                 .WriteBytes(new byte[] { (byte) 'k', (byte) 't', (byte) 'h', (byte) 'x', (byte) 'b',
                                         (byte) 'y', (byte) 'e' }));

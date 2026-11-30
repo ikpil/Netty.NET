@@ -46,11 +46,11 @@ public class PipelineHandlerAdmissionContractTest
         try
         {
             await channel.RegisterAsync(group.Next());
-            channel.Pipeline.AddLast(executor, "handler", handler);
+            channel.Pipeline().AddLast(executor, "handler", handler);
             Assert.False(added.Task.IsCompleted);
             // Source invokeHandler admits ADD_PENDING only for an unordered executor. Hold the first submitted
             // addition, run the later event on the real pool, then release the original addition afterwards.
-            channel.Pipeline.FireUserEventTriggered("event");
+            channel.Pipeline().FireUserEventTriggered("event");
             await received.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             Assert.False(added.Task.IsCompleted);
             Assert.Equal(1, handler.Events);
@@ -70,7 +70,7 @@ public class PipelineHandlerAdmissionContractTest
         internal int Errors;
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
-            ctx.Pipeline.Remove(this);
+            ctx.Pipeline().Remove(this);
             throw failure;
         }
 
@@ -145,7 +145,12 @@ public class PipelineHandlerAdmissionContractTest
         {
             return _pool.IsTerminated();
         }
-        public override Task TerminationFuture => _pool.TerminationFuture;
+
+        public override Task TerminationFuture()
+        {
+            return _pool.TerminationFuture();
+        }
+
         public override bool AwaitTermination(TimeSpan timeout)
         {
             return _pool.AwaitTermination(timeout);

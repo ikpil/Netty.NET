@@ -187,12 +187,12 @@ public class PkiTestingTlsTest
 
             if (clientChannel != null)
             {
-                await clientChannel.CloseFuture;
+                await clientChannel.CloseFuture();
             }
 
             if (serverChannel != null)
             {
-                await serverChannel.CloseFuture;
+                await serverChannel.CloseFuture();
             }
 
             await group.ShutdownGracefullyAsync(TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(1000));
@@ -214,7 +214,7 @@ public class PkiTestingTlsTest
         protected override void InitChannel(IChannel ch)
         {
             SslHandler handler = serverContext.NewHandler(ch.Alloc());
-            ch.Pipeline.AddLast(handler);
+            ch.Pipeline().AddLast(handler);
         }
     }
 
@@ -232,7 +232,7 @@ public class PkiTestingTlsTest
         protected override void InitChannel(IChannel ch)
         {
             SslHandler handler = clientContext.NewHandler(ch.Alloc(), "localhost", 0);
-            ch.Pipeline
+            ch.Pipeline()
                     .AddLast(handler)
                     .AddLast(new HandshakeResultHandler(promise));
         }

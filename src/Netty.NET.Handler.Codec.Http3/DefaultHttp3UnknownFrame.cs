@@ -36,17 +36,17 @@ public sealed class DefaultHttp3UnknownFrame : DefaultByteBufHolder, IHttp3Unkno
 
     public override IHttp3UnknownFrame Copy()
     {
-        return new DefaultHttp3UnknownFrame(type, Content.Copy());
+        return new DefaultHttp3UnknownFrame(type, Content().Copy());
     }
 
     public override IHttp3UnknownFrame Duplicate()
     {
-        return new DefaultHttp3UnknownFrame(type, Content.Duplicate());
+        return new DefaultHttp3UnknownFrame(type, Content().Duplicate());
     }
 
     public override IHttp3UnknownFrame RetainedDuplicate()
     {
-        return new DefaultHttp3UnknownFrame(type, Content.RetainedDuplicate());
+        return new DefaultHttp3UnknownFrame(type, Content().RetainedDuplicate());
     }
 
     public override IHttp3UnknownFrame Replace(ByteBuf content)
@@ -81,7 +81,7 @@ public sealed class DefaultHttp3UnknownFrame : DefaultByteBufHolder, IHttp3Unkno
     public override string ToString()
     {
         return StringUtil.SimpleClassName(this) + "(type=" + Type().ToString(CultureInfo.InvariantCulture) +
-               ", content=" + Content + ')';
+               ", content=" + Content() + ')';
     }
 
     public override bool Equals(object o)

@@ -52,9 +52,9 @@ public class ReadOnlyByteBufferBufTest : ReadOnlyDirectByteBufferBufTest
 
         Assert.Equal(buf, copy);
         Assert.Equal(buf.Alloc(), copy.Alloc());
-        Assert.Equal(buf.IsDirect, copy.IsDirect);
-        Assert.Equal(direct, copy.IsDirect);
-        Assert.False(copy.IsReadOnly);
+        Assert.Equal(buf.IsDirect(), copy.IsDirect());
+        Assert.Equal(direct, copy.IsDirect());
+        Assert.False(copy.IsReadOnly());
 
         copy.Release();
         buf.Release();

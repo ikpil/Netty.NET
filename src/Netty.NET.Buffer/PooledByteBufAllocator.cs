@@ -246,16 +246,49 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
     private readonly bool _useCacheForAllThreads;
     private readonly PoolArena[] _heapArenas;
     private readonly PoolArena[] _directArenas;
-    internal IReadOnlyList<IPoolArenaMetric> HeapArenas { get; }
-    internal IReadOnlyList<IPoolArenaMetric> DirectArenas { get; }
-    internal int ChunkSize { get; }
-    internal int SmallCacheSize { get; }
-    internal int NormalCacheSize { get; }
+    private readonly IReadOnlyList<IPoolArenaMetric> _heapArenaMetrics;
+    private readonly IReadOnlyList<IPoolArenaMetric> _directArenaMetrics;
+    private readonly int _chunkSize;
+    private readonly int _smallCacheSize;
+    private readonly int _normalCacheSize;
+    private readonly PooledByteBufAllocatorMetric _metric;
+    internal IReadOnlyList<IPoolArenaMetric> HeapArenas()
+    {
+        return _heapArenaMetrics;
+    }
+
+    internal IReadOnlyList<IPoolArenaMetric> DirectArenas()
+    {
+        return _directArenaMetrics;
+    }
+
+    internal int ChunkSize()
+    {
+        return _chunkSize;
+    }
+
+    internal int SmallCacheSize()
+    {
+        return _smallCacheSize;
+    }
+
+    internal int NormalCacheSize()
+    {
+        return _normalCacheSize;
+    }
+
     private readonly int _maxCachedBufferCapacity;
     private readonly int _cacheTrimInterval;
     private readonly TimeSpan _cacheTrimPeriod;
-    public PooledByteBufAllocatorMetric Metric { get; }
-    IByteBufAllocatorMetric IByteBufAllocatorMetricProvider.Metric => Metric;
+    public PooledByteBufAllocatorMetric Metric()
+    {
+        return _metric;
+    }
+
+    IByteBufAllocatorMetric IByteBufAllocatorMetricProvider.Metric()
+    {
+        return Metric();
+    }
 
     public PooledByteBufAllocator() : this(false)
     {
@@ -433,12 +466,12 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
             throw new ArgumentOutOfRangeException(nameof(cacheTrimPeriod));
         }
 
-        SmallCacheSize = smallCacheSize;
-        NormalCacheSize = normalCacheSize;
+        _smallCacheSize = smallCacheSize;
+        _normalCacheSize = normalCacheSize;
         _maxCachedBufferCapacity = maxCachedBufferCapacity ?? Configuration.Value.MaxCachedCapacity;
         _cacheTrimInterval = cacheTrimInterval ?? Configuration.Value.TrimInterval;
         _cacheTrimPeriod = cacheTrimPeriod ?? Configuration.Value.TrimPeriod;
-        ChunkSize = (int)chunkSize;
+        _chunkSize = (int)chunkSize;
         // Logarithm base 2. At this point we know that pageSize is a power of two.
         int shifts = BitOperations.Log2((uint)pageSize);
         _nativeAllocator = nativeAllocator ?? NativeMemoryAllocator.Shared;
@@ -447,7 +480,7 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
 
         if (nHeapArena > 0)
         {
-            var sizeClasses = new SizeClasses(pageSize, shifts, ChunkSize, 0);
+            var sizeClasses = new SizeClasses(pageSize, shifts, ChunkSize(), 0);
 
             for (int i = 0; i < nHeapArena; ++i)
             {
@@ -457,7 +490,7 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
 
         if (nDirectArena > 0)
         {
-            var sizeClasses = new SizeClasses(pageSize, shifts, ChunkSize, directMemoryCacheAlignment);
+            var sizeClasses = new SizeClasses(pageSize, shifts, ChunkSize(), directMemoryCacheAlignment);
 
             for (int i = 0; i < nDirectArena; ++i)
             {
@@ -465,13 +498,16 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
             }
         }
 
-        HeapArenas = Array.AsReadOnly<IPoolArenaMetric>(_heapArenas);
-        DirectArenas = Array.AsReadOnly<IPoolArenaMetric>(_directArenas);
-        Metric = new PooledByteBufAllocatorMetric(this);
+        _heapArenaMetrics = Array.AsReadOnly<IPoolArenaMetric>(_heapArenas);
+        _directArenaMetrics = Array.AsReadOnly<IPoolArenaMetric>(_directArenas);
+        _metric = new PooledByteBufAllocatorMetric(this);
         _threadCleanup = new ThreadCleanup(this);
     }
 
-    public override bool IsDirectBufferPooled => _directArenas.Length != 0;
+    public override bool IsDirectBufferPooled()
+    {
+        return _directArenas.Length != 0;
+    }
 
     // The source takes no allocator-wide lock: the thread's cache selects its arena, and PoolArena/PoolThreadCache
     // synchronize their own state.
@@ -540,7 +576,10 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
      * A buffer can pin more memory than its {@linkplain ByteBuf#capacity() capacity} might indicate,
      * due to implementation details of the allocator.
      */
-    public long PinnedHeapMemory => SumMemory(_heapArenas, pinned: true);
+    public long PinnedHeapMemory()
+    {
+        return SumMemory(_heapArenas, pinned: true);
+    }
 
     /**
      * Returns the number of bytes of direct memory that is currently pinned to direct buffers allocated by a
@@ -548,10 +587,20 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
      * A buffer can pin more memory than its {@linkplain ByteBuf#capacity() capacity} might indicate,
      * due to implementation details of the allocator.
      */
-    public long PinnedDirectMemory => SumMemory(_directArenas, pinned: true);
+    public long PinnedDirectMemory()
+    {
+        return SumMemory(_directArenas, pinned: true);
+    }
 
-    internal long UsedHeapMemory => SumMemory(_heapArenas, pinned: false);
-    internal long UsedDirectMemory => SumMemory(_directArenas, pinned: false);
+    internal long UsedHeapMemory()
+    {
+        return SumMemory(_heapArenas, pinned: false);
+    }
+
+    internal long UsedDirectMemory()
+    {
+        return SumMemory(_directArenas, pinned: false);
+    }
 
     private static long SumMemory(PoolArena[] arenas, bool pinned)
     {
@@ -564,7 +613,7 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
 
         foreach (PoolArena arena in arenas)
         {
-            total = unchecked(total + (pinned ? arena.NumPinnedBytes : arena.NumActiveBytes));
+            total = unchecked(total + (pinned ? arena.NumPinnedBytes() : arena.NumActiveBytes()));
             if (total < 0)
             {
                 return long.MaxValue;
@@ -577,7 +626,10 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
     /**
      * Return {@code true} if direct memory cache alignment is supported, {@code false} otherwise.
      */
-    public static bool IsDirectMemoryCacheAlignmentSupported => true;
+    public static bool IsDirectMemoryCacheAlignmentSupported()
+    {
+        return true;
+    }
 
     public void Dispose()
     {
@@ -692,7 +744,7 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
             FastThreadLocalThread.CurrentThreadHasFastThreadLocal() || executor != null;
         // No caching so just use 0 as sizes.
         binding = new ThreadBinding(thread, LeastUsedArena(_heapArenas), LeastUsedArena(_directArenas),
-            useCache ? SmallCacheSize : 0, useCache ? NormalCacheSize : 0,
+            useCache ? SmallCacheSize() : 0, useCache ? NormalCacheSize() : 0,
             useCache ? _maxCachedBufferCapacity : 0, useCache ? _cacheTrimInterval : 0);
         _threadBindings[id] = binding;
         binding.HeapArena?.AddThreadBinding();
@@ -759,14 +811,14 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
         PoolArena minArena = arenas[0];
         //optimized
         //If it is the first execution, directly return minarena and reduce the number of for loop comparisons below
-        if (minArena.NumThreadCaches == 0)
+        if (minArena.NumThreadCaches() == 0)
         {
             return minArena;
         }
 
         for (int i = 1; i < arenas.Length; ++i)
         {
-            if (arenas[i].NumThreadCaches < minArena.NumThreadCaches)
+            if (arenas[i].NumThreadCaches() < minArena.NumThreadCaches())
             {
                 minArena = arenas[i];
             }

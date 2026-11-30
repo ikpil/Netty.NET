@@ -153,9 +153,9 @@ public class DefaultByteBufAllocatorTest
             .Invoke(target, args);
     }
 
-    private static T Property<T>(object target, string name)
+    private static T Invoke<T>(object target, string name)
     {
-        return (T)target.GetType().GetProperty(name).GetValue(target);
+        return (T)target.GetType().GetMethod(name, Type.EmptyTypes).Invoke(target, null);
     }
 
     private static void CheckFactory(object allocator, string factory, bool direct)
@@ -164,8 +164,8 @@ public class DefaultByteBufAllocatorTest
 
         try
         {
-            Assert.Equal(direct, Property<bool>(b, "IsDirect"));
-            Assert.Equal(9, Property<int>(b, "Capacity"));
+            Assert.Equal(direct, Invoke<bool>(b, "IsDirect"));
+            Assert.Equal(9, Invoke<int>(b, "Capacity"));
             Assert.Same(allocator, Call(b, "Alloc"));
             Call(b, "WriteInt", 123456789);
             object copy = Call(b, "Copy");
@@ -218,7 +218,7 @@ public class DefaultByteBufAllocatorTest
         CheckFactory(allocator, "HeapBuffer", false);
         CheckFactory(allocator, "DirectBuffer", true);
         CheckFactory(allocator, "IoBuffer", true);
-        Assert.Equal(expected != "UnpooledByteBufAllocator", Property<bool>(allocator, "IsDirectBufferPooled"));
+        Assert.Equal(expected != "UnpooledByteBufAllocator", Invoke<bool>(allocator, "IsDirectBufferPooled"));
         scope.CloseAllocators();
         Assert.Equal(0, scope.NativeBytes);
     }
@@ -312,14 +312,14 @@ public class DefaultByteBufAllocatorTest
 
             try
             {
-                Assert.Equal(lowMemory ? 32768L : 262144L, Property<long>(allocator, "UsedHeapMemory"));
+                Assert.Equal(lowMemory ? 32768L : 262144L, Invoke<long>(allocator, "UsedHeapMemory"));
             }
             finally
             {
                 Call(b, "Release", 1);
             }
 
-            Assert.Equal(lowMemory ? 0L : 262144L, Property<long>(allocator, "UsedHeapMemory"));
+            Assert.Equal(lowMemory ? 0L : 262144L, Invoke<long>(allocator, "UsedHeapMemory"));
         }
     }
 
@@ -343,7 +343,7 @@ public class DefaultByteBufAllocatorTest
 
         try
         {
-            Assert.False(Property<bool>(b, "IsDirect"));
+            Assert.False(Invoke<bool>(b, "IsDirect"));
             Assert.Same(scope.Singleton("UnpooledByteBufAllocator"), Call(b, "Alloc"));
         }
         finally
@@ -409,7 +409,7 @@ public class DefaultByteBufAllocatorTest
         Assert.Equal(expectedPage, DefaultSetting<int>(scope, "DefaultPageSize"));
         Assert.Equal(expectedOrder, DefaultSetting<int>(scope, "DefaultMaxOrder"));
         object allocator = scope.Default;
-        Assert.Equal(chunk, Property<int>(Property<object>(allocator, "Metric"), "ChunkSize"));
+        Assert.Equal(chunk, Invoke<int>(Invoke<object>(allocator, "Metric"), "ChunkSize"));
 
         if (chunk < 1000000)
         {
@@ -424,14 +424,14 @@ public class DefaultByteBufAllocatorTest
         using var scope = new Scope("pooled", null);
         scope.Set(PooledConfigurationKeys[3], heap.ToString(CultureInfo.InvariantCulture));
         scope.Set(PooledConfigurationKeys[4], direct.ToString(CultureInfo.InvariantCulture));
-        object allocator = scope.Default, metric = Property<object>(allocator, "Metric");
+        object allocator = scope.Default, metric = Invoke<object>(allocator, "Metric");
         Assert.Equal(Math.Max(0, heap), DefaultSetting<int>(scope, "DefaultNumHeapArena"));
         Assert.Equal(Math.Max(0, direct), DefaultSetting<int>(scope, "DefaultNumDirectArena"));
-        Assert.Equal(Math.Max(0, heap), Property<int>(metric, "NumHeapArenas"));
-        Assert.Equal(Math.Max(0, direct), Property<int>(metric, "NumDirectArenas"));
+        Assert.Equal(Math.Max(0, heap), Invoke<int>(metric, "NumHeapArenas"));
+        Assert.Equal(Math.Max(0, direct), Invoke<int>(metric, "NumDirectArenas"));
         CheckFactory(allocator, "HeapBuffer", false);
         CheckFactory(allocator, "DirectBuffer", true);
-        Assert.Equal(direct > 0, Property<bool>(allocator, "IsDirectBufferPooled"));
+        Assert.Equal(direct > 0, Invoke<bool>(allocator, "IsDirectBufferPooled"));
     }
 
     [Theory]
@@ -452,7 +452,7 @@ public class DefaultByteBufAllocatorTest
         {
             object b = Call(allocator, "HeapBuffer", 16, 16);
             Call(b, "Release", 1);
-            Assert.Equal(fast || mapping || all ? 0L : 1L, Property<long>(arena, "NumSmallDeallocations"));
+            Assert.Equal(fast || mapping || all ? 0L : 1L, Invoke<long>(arena, "NumSmallDeallocations"));
         };
         Action run = () => {
             if (mapping)
@@ -476,12 +476,12 @@ public class DefaultByteBufAllocatorTest
 
         if (fast)
         {
-            Assert.Equal(1L, Property<long>(arena, "NumSmallDeallocations"));
-            Assert.Equal(0, Property<int>(Property<object>(allocator, "Metric"), "NumThreadLocalCaches"));
+            Assert.Equal(1L, Invoke<long>(arena, "NumSmallDeallocations"));
+            Assert.Equal(0, Invoke<int>(Invoke<object>(allocator, "Metric"), "NumThreadLocalCaches"));
         }
         else
         {
-            Assert.Equal(1, Property<int>(Property<object>(allocator, "Metric"), "NumThreadLocalCaches"));
+            Assert.Equal(1, Invoke<int>(Invoke<object>(allocator, "Metric"), "NumThreadLocalCaches"));
         }
     }
 
@@ -506,12 +506,12 @@ public class DefaultByteBufAllocatorTest
         scope.Set(PooledConfigurationKeys[0], "16384");
         scope.Set(PooledConfigurationKeys[5], "1");
         object allocator = scope.Default;
-        Assert.Equal(16384, Property<int>(Property<object>(allocator, "Metric"), "ChunkSize"));
+        Assert.Equal(16384, Invoke<int>(Invoke<object>(allocator, "Metric"), "ChunkSize"));
         Assert.Equal(256, DefaultSetting<int>(scope, "DefaultSmallCacheSize"));
         object explicitAllocator = scope.Track(Activator.CreateInstance(scope.Type("PooledByteBufAllocator"),
             false, true, true, 8192, 9, 0, 0, null, 0, null, 32768, 8192, TimeSpan.Zero));
-        Assert.Equal(4194304, Property<int>(Property<object>(explicitAllocator, "Metric"), "ChunkSize"));
-        Assert.Equal(0, Property<int>(Property<object>(explicitAllocator, "Metric"), "SmallCacheSize"));
+        Assert.Equal(4194304, Invoke<int>(Invoke<object>(explicitAllocator, "Metric"), "ChunkSize"));
+        Assert.Equal(0, Invoke<int>(Invoke<object>(explicitAllocator, "Metric"), "SmallCacheSize"));
     }
 
     [Theory]
@@ -544,7 +544,7 @@ public class DefaultByteBufAllocatorTest
             CheckFactory(allocator, "HeapBuffer", false);
         }
 
-        Assert.Equal(eligible ? 0 : 1, Property<int>(Property<object>(allocator, "Metric"), "NumThreadLocalCaches"));
+        Assert.Equal(eligible ? 0 : 1, Invoke<int>(Invoke<object>(allocator, "Metric"), "NumThreadLocalCaches"));
     }
 
     [Theory]
@@ -583,7 +583,7 @@ public class DefaultByteBufAllocatorTest
         scope.Set(PooledConfigurationKeys[9], "10");
         object allocator = scope.Default;
         MappedScope(scope, () => Assert.Throws<TargetInvocationException>(() => Call(allocator, "HeapBuffer", 16, 16)));
-        Assert.Equal(0, Property<int>(Property<object>(allocator, "Metric"), "NumThreadLocalCaches"));
+        Assert.Equal(0, Invoke<int>(Invoke<object>(allocator, "Metric"), "NumThreadLocalCaches"));
         Assert.Equal(0, scope.NativeBytes);
     }
 
@@ -600,11 +600,11 @@ public class DefaultByteBufAllocatorTest
             buffer = Call(allocator, "HeapBuffer", 16, 16);
             Call(buffer, "WriteInt", 123456789);
         });
-        Assert.Equal(0, Property<int>(Property<object>(allocator, "Metric"), "NumThreadLocalCaches"));
+        Assert.Equal(0, Invoke<int>(Invoke<object>(allocator, "Metric"), "NumThreadLocalCaches"));
         Assert.Equal(123456789, Call(buffer, "GetInt", 0));
         Call(buffer, "Release", 1);
         FastScope(scope, () => CheckFactory(allocator, "HeapBuffer", false));
-        Assert.Equal(0, Property<int>(Property<object>(allocator, "Metric"), "NumThreadLocalCaches"));
+        Assert.Equal(0, Invoke<int>(Invoke<object>(allocator, "Metric"), "NumThreadLocalCaches"));
     }
 
     [Theory]
@@ -622,9 +622,9 @@ public class DefaultByteBufAllocatorTest
 
         if (b != null)
         {
-            Assert.True(Property<bool>(b, "IsDirect"));
-            Assert.Equal(256, Property<int>(b, "Capacity"));
-            Assert.Equal(1, Property<int>(b, "RefCnt"));
+            Assert.True(Invoke<bool>(b, "IsDirect"));
+            Assert.Equal(256, Invoke<int>(b, "Capacity"));
+            Assert.Equal(1, Invoke<int>(b, "RefCnt"));
             Call(b, "Release", 1);
             Assert.Equal(0, scope.NativeBytes); // Ordinary threads do not retain idle storage.
         }

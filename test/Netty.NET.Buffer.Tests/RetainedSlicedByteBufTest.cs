@@ -22,7 +22,7 @@ public class RetainedSlicedByteBufTest : SlicedByteBufTest
     {
         ByteBuf slice = buffer.RetainedSlice(offset, length);
         buffer.Release();
-        Assert.Equal(buffer.RefCnt, slice.RefCnt);
+        Assert.Equal(buffer.RefCnt(), slice.RefCnt());
         return slice;
     }
 }

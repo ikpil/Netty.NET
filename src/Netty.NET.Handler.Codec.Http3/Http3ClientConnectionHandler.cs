@@ -139,7 +139,7 @@ public class Http3ClientConnectionHandler : Http3ConnectionHandler
                                                               IQuicStreamChannel streamChannel)
     {
         long maxTableCapacity = MaxTableCapacity();
-        streamChannel.Pipeline.AddLast(
+        streamChannel.Pipeline().AddLast(
                 new Http3UnidirectionalStreamInboundClientHandler(codecFactory, nonStandardSettingsValidator,
                         localControlStreamHandler, remoteControlStreamHandler,
                         unknownInboundStreamHandlerFactory, pushStreamHandlerFactory,

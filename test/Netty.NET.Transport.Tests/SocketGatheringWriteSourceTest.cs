@@ -112,7 +112,7 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
         sb.ChildHandler(sh);
 
         IChannel sc = await sb.BindAsync();
-        IChannel cc = await cb.ConnectAsync(sc.LocalAddress);
+        IChannel cc = await cb.ConnectAsync(sc.LocalAddress());
 
         Random rng = new Random(random.Next());
 
@@ -193,11 +193,11 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
         // Ensure all clients are on the same EventLoop.
         try
         {
-            cb = cb.Clone(cb.Config.Group.Next());
+            cb = cb.Clone(cb.Config().Group().Next());
         }
         catch (NotSupportedException)
         {
-            Assert.Skip("Not supported by this EventLoopGroup: " + cb.Config.Group);
+            Assert.Skip("Not supported by this EventLoopGroup: " + cb.Config().Group());
         }
 
         int sHandlersIdx = 0;
@@ -212,22 +212,22 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
         };
 
         cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
-                ch.Pipeline.AddLast(cHandlers[Interlocked.Increment(ref cHandlersIdx) - 1])));
+                ch.Pipeline().AddLast(cHandlers[Interlocked.Increment(ref cHandlersIdx) - 1])));
 
         sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
-                ch.Pipeline.AddLast(sHandlers[Interlocked.Increment(ref sHandlersIdx) - 1])));
+                ch.Pipeline().AddLast(sHandlers[Interlocked.Increment(ref sHandlersIdx) - 1])));
 
         IChannel sc = await sb.BindAsync();
-        IChannel cc1 = await cb.ConnectAsync(sc.LocalAddress);
-        IChannel cc2 = await cb.ConnectAsync(sc.LocalAddress);
+        IChannel cc1 = await cb.ConnectAsync(sc.LocalAddress());
+        IChannel cc2 = await cb.ConnectAsync(sc.LocalAddress());
 
-        Assert.Same(cc1.EventLoop, cc2.EventLoop);
+        Assert.Same(cc1.EventLoop(), cc2.EventLoop());
         // CLR: newPromise() plus writeAndFlush(msg, promise) become TaskCompletionSources created here and completed
         // from the Tasks that WriteAndFlushAsync returns, because outbound operations return Tasks instead of
         // accepting a caller-supplied promise (IChannel.cs).
         TaskCompletionSource p1 = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource p2 = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        cc1.EventLoop.Execute(() =>
+        cc1.EventLoop().Execute(() =>
         {
             Random rng = new Random(random.Next());
 
@@ -327,7 +327,7 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
         {
             received.WriteBytes(@in);
 
-            if (received.ReadableBytes >= expectedBytes)
+            if (received.ReadableBytes() >= expectedBytes)
             {
                 // SetResult throws when already completed, as Promise.setSuccess(null) does.
                 doneReadingPromise.SetResult();
@@ -360,7 +360,7 @@ public class SocketGatheringWriteSourceTest : AbstractSocketTest
 
         public sealed override void ChannelActive(IChannelHandlerContext ctx)
         {
-            channel = ctx.Channel;
+            channel = ctx.Channel();
 
             if (!autoRead)
             {

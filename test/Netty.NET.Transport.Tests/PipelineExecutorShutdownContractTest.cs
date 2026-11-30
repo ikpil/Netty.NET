@@ -54,7 +54,7 @@ public class PipelineExecutorShutdownContractTest
 
     private static string[] HandlerNames(IChannel channel)
     {
-        return channel.Pipeline.Names().Where(name => !name.Contains("TailContext", StringComparison.Ordinal)).ToArray();
+        return channel.Pipeline().Names().Where(name => !name.Contains("TailContext", StringComparison.Ordinal)).ToArray();
     }
 
     [Fact(Timeout = 10000)]
@@ -70,7 +70,7 @@ public class PipelineExecutorShutdownContractTest
         try
         {
             var channel = new LocalChannel();
-            channel.Pipeline.AddLast(executors, "h", new Recorder("h", log));
+            channel.Pipeline().AddLast(executors, "h", new Recorder("h", log));
             await executors.StopAsync().WaitAsync(token);
 
             await loop.RegisterAsync(channel).WaitAsync(token);
@@ -104,11 +104,11 @@ public class PipelineExecutorShutdownContractTest
         try
         {
             var channel = new LocalChannel();
-            channel.Pipeline.AddLast("a", new Recorder("a", log));
-            channel.Pipeline.AddLast(executors, "h", new Recorder("h", log));
-            channel.Pipeline.AddLast("b", new Recorder("b", log));
+            channel.Pipeline().AddLast("a", new Recorder("a", log));
+            channel.Pipeline().AddLast(executors, "h", new Recorder("h", log));
+            channel.Pipeline().AddLast("b", new Recorder("b", log));
             await group.RegisterAsync(channel).WaitAsync(token);
-            await channel.EventLoop.SubmitAsync(() =>
+            await channel.EventLoop().SubmitAsync(() =>
             {
             }, token);
             await executors.SubmitAsync(() =>
@@ -117,8 +117,8 @@ public class PipelineExecutorShutdownContractTest
             await executors.StopAsync().WaitAsync(token);
 
             await channel.CloseAsync().WaitAsync(token);
-            await channel.CloseFuture.WaitAsync(token);
-            await channel.EventLoop.SubmitAsync(() =>
+            await channel.CloseFuture().WaitAsync(token);
+            await channel.EventLoop().SubmitAsync(() =>
             {
             }, token);
 
@@ -148,8 +148,8 @@ public class PipelineExecutorShutdownContractTest
         try
         {
             var channel = new LocalChannel();
-            channel.Pipeline.AddLast("a", new Recorder("a", log));
-            channel.Pipeline.AddLast(executors, "h", new Recorder("h", log));
+            channel.Pipeline().AddLast("a", new Recorder("a", log));
+            channel.Pipeline().AddLast(executors, "h", new Recorder("h", log));
             await loop.RegisterAsync(channel).WaitAsync(token);
             await loop.SubmitAsync(() =>
             {
@@ -161,7 +161,7 @@ public class PipelineExecutorShutdownContractTest
 
             await channel.CloseAsync().WaitAsync(token);
             Exception terminated = await Assert.ThrowsAsync<RejectedExecutionException>(
-                () => loop.TerminationFuture.WaitAsync(token));
+                () => loop.TerminationFuture().WaitAsync(token));
 
             Assert.Equal("event executor terminated", terminated.Message);
             Assert.Equal(new[] { "a", "h" }, HandlerNames(channel));
@@ -191,14 +191,14 @@ public class PipelineExecutorShutdownContractTest
         try
         {
             var channel = new LocalChannel();
-            channel.Pipeline.AddLast(executors, "h", new Recorder("h", log, () =>
+            channel.Pipeline().AddLast(executors, "h", new Recorder("h", log, () =>
             {
                 reachedSeparateExecutor.TrySetResult();
-                loop.TerminationFuture.ContinueWith(_ =>
+                loop.TerminationFuture().ContinueWith(_ =>
                 {
                 }, TaskScheduler.Default).Wait(token);
             }));
-            channel.Pipeline.AddLast("b", new Recorder("b", log));
+            channel.Pipeline().AddLast("b", new Recorder("b", log));
             await loop.RegisterAsync(channel).WaitAsync(token);
             await loop.SubmitAsync(() =>
             {
@@ -212,10 +212,10 @@ public class PipelineExecutorShutdownContractTest
             await shutdown.WaitAsync(token);
             // MultithreadEventExecutorGroup's termination listener succeeds once every child has terminated, whatever
             // ended the child.
-            await executors.TerminationFuture.WaitAsync(token);
+            await executors.TerminationFuture().WaitAsync(token);
             Assert.True(executors.IsTerminated());
 
-            Assert.False(channel.IsOpen);
+            Assert.False(channel.IsOpen());
             Assert.Equal(new[] { "h", "b" }, HandlerNames(channel));
             Assert.Contains("h.exception:" + nameof(RejectedExecutionException), log);
             Assert.DoesNotContain("b.unregistered", log);
@@ -243,8 +243,8 @@ public class PipelineExecutorShutdownContractTest
         try
         {
             var channel = new LocalChannel();
-            channel.Pipeline.AddLast(executors, "h", new Recorder("h", log, () => Thread.Sleep(100)));
-            channel.Pipeline.AddLast("b", new Recorder("b", log));
+            channel.Pipeline().AddLast(executors, "h", new Recorder("h", log, () => Thread.Sleep(100)));
+            channel.Pipeline().AddLast("b", new Recorder("b", log));
             await loop.RegisterAsync(channel).WaitAsync(token);
             await loop.SubmitAsync(() =>
             {
@@ -258,7 +258,7 @@ public class PipelineExecutorShutdownContractTest
             {
             }, token);
 
-            Assert.False(channel.IsOpen);
+            Assert.False(channel.IsOpen());
             Assert.Empty(HandlerNames(channel));
             Assert.Contains("b.unregistered", log);
             Assert.Contains("b.removed", log);
@@ -288,13 +288,13 @@ public class PipelineExecutorShutdownContractTest
             Task shutdown = loop.ShutdownGracefullyAsync(TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(5));
             Assert.True(loop.IsShuttingDown());
             var channel = new LocalChannel();
-            channel.Pipeline.AddLast("b", new Recorder("b", log));
+            channel.Pipeline().AddLast("b", new Recorder("b", log));
 
             await loop.RegisterAsync(channel).WaitAsync(token);
             await shutdown.WaitAsync(token);
-            await channel.CloseFuture.WaitAsync(token);
+            await channel.CloseFuture().WaitAsync(token);
 
-            Assert.False(channel.IsOpen);
+            Assert.False(channel.IsOpen());
             Assert.Empty(HandlerNames(channel));
             Assert.Equal(new[] { "b.added", "b.unregistered", "b.removed" }, log.ToArray());
         }

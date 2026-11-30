@@ -54,9 +54,9 @@ public sealed class FallbackRequestHandler : SimpleChannelInboundHandler<IHttpRe
 
         IFullHttpResponse response = new DefaultFullHttpResponse(HTTP_1_1, OK, content);
         response.Headers().Set(CONTENT_TYPE, "text/html; charset=UTF-8");
-        response.Headers().SetInt(CONTENT_LENGTH, response.Content.ReadableBytes);
+        response.Headers().SetInt(CONTENT_LENGTH, response.Content().ReadableBytes());
 
-        _ = ctx.WriteAsync(response).ContinueWith(_ => ctx.Channel.CloseAsync(), CancellationToken.None,
+        _ = ctx.WriteAsync(response).ContinueWith(_ => ctx.Channel().CloseAsync(), CancellationToken.None,
                 TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
     }
 

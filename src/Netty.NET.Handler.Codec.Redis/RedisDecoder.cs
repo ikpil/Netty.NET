@@ -155,14 +155,14 @@ public sealed class RedisDecoder : ByteToMessageDecoder
         catch (RedisCodecException)
         {
             // Let's discard everything
-            @in.SkipBytes(@in.ReadableBytes);
+            @in.SkipBytes(@in.ReadableBytes());
             ResetDecoder();
             throw;
         }
         catch (Exception e)
         {
             // Let's discard everything
-            @in.SkipBytes(@in.ReadableBytes);
+            @in.SkipBytes(@in.ReadableBytes());
             ResetDecoder();
             throw new RedisCodecException(e);
         }
@@ -191,9 +191,9 @@ public sealed class RedisDecoder : ByteToMessageDecoder
         ByteBuf lineBytes = ReadLine(@in);
         if (lineBytes == null)
         {
-            if (@in.ReadableBytes > maxInlineMessageLength)
+            if (@in.ReadableBytes() > maxInlineMessageLength)
             {
-                throw new RedisCodecException("length: " + @in.ReadableBytes.ToString(CultureInfo.InvariantCulture) +
+                throw new RedisCodecException("length: " + @in.ReadableBytes().ToString(CultureInfo.InvariantCulture) +
                                               " (expected: <= " +
                                               maxInlineMessageLength.ToString(CultureInfo.InvariantCulture) + ")");
             }
@@ -211,14 +211,14 @@ public sealed class RedisDecoder : ByteToMessageDecoder
         ByteBuf lineByteBuf = ReadLine(@in);
         if (lineByteBuf == null)
         {
-            int readableBytes = @in.ReadableBytes;
+            int readableBytes = @in.ReadableBytes();
             if (readableBytes <= RedisConstants.POSITIVE_LONG_MAX_LENGTH)
             {
                 // fast-path
                 return false;
             }
 
-            bool isNegative = @in.GetByte(@in.ReaderIndex) == '-';
+            bool isNegative = @in.GetByte(@in.ReaderIndex()) == '-';
             int capacity = RedisConstants.POSITIVE_LONG_MAX_LENGTH + (isNegative ? 1 : 0) + 1;
             if (readableBytes > capacity)
             {
@@ -283,7 +283,7 @@ public sealed class RedisDecoder : ByteToMessageDecoder
     // $0\r\n <here> \r\n
     private bool DecodeBulkStringEndOfLine(ByteBuf @in, IList<object> @out)
     {
-        if (@in.ReadableBytes < RedisConstants.EOL_LENGTH)
+        if (@in.ReadableBytes() < RedisConstants.EOL_LENGTH)
         {
             return false;
         }
@@ -297,7 +297,7 @@ public sealed class RedisDecoder : ByteToMessageDecoder
     // ${expectedBulkLength}\r\n <here> {data...}\r\n
     private bool DecodeBulkStringContent(ByteBuf @in, IList<object> @out)
     {
-        int readableBytes = @in.ReadableBytes;
+        int readableBytes = @in.ReadableBytes();
         if (readableBytes == 0 || remainingBulkLength == 0 && readableBytes < RedisConstants.EOL_LENGTH)
         {
             return false;
@@ -368,26 +368,26 @@ public sealed class RedisDecoder : ByteToMessageDecoder
             return null;
         }
 
-        int lfIndex = @in.IndexOf(@in.ReaderIndex, @in.WriterIndex, (byte) '\n');
+        int lfIndex = @in.IndexOf(@in.ReaderIndex(), @in.WriterIndex(), (byte) '\n');
         if (lfIndex < 0)
         {
             return null;
         }
 
-        if (lfIndex == @in.ReaderIndex)
+        if (lfIndex == @in.ReaderIndex())
         {
             throw new RedisCodecException("delimiter: LF without preceding CR (expected: \\r\\n)");
         }
 
-        ByteBuf data = @in.ReadSlice(lfIndex - @in.ReaderIndex - 1); // `-1` is for CR
+        ByteBuf data = @in.ReadSlice(lfIndex - @in.ReaderIndex() - 1); // `-1` is for CR
         ReadEndOfLine(@in); // validate CR LF
         return data;
     }
 
     private long ParseRedisNumber(ByteBuf byteBuf)
     {
-        int readableBytes = byteBuf.ReadableBytes;
-        bool negative = readableBytes > 0 && byteBuf.GetByte(byteBuf.ReaderIndex) == '-';
+        int readableBytes = byteBuf.ReadableBytes();
+        bool negative = readableBytes > 0 && byteBuf.GetByte(byteBuf.ReaderIndex()) == '-';
         int extraOneByteForNegative = negative ? 1 : 0;
         if (readableBytes <= extraOneByteForNegative)
         {

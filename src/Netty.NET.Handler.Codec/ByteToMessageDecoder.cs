@@ -84,7 +84,7 @@ public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
                 return cumulation;
             }
 
-            if (!cumulation.IsReadable() && @in.IsContiguous)
+            if (!cumulation.IsReadable() && @in.IsContiguous())
             {
                 // If cumulation is empty and input buffer is contiguous, use it directly
                 cumulation.Release();
@@ -93,10 +93,10 @@ public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
 
             try
             {
-                int required = @in.ReadableBytes;
-                if (required > cumulation.MaxWritableBytes ||
-                    required > cumulation.MaxFastWritableBytes && cumulation.RefCnt > 1 ||
-                    cumulation.IsReadOnly)
+                int required = @in.ReadableBytes();
+                if (required > cumulation.MaxWritableBytes() ||
+                    required > cumulation.MaxFastWritableBytes() && cumulation.RefCnt() > 1 ||
+                    cumulation.IsReadOnly())
                 {
                     // Expand cumulation (by replacing it) under the following conditions:
                     // - cumulation cannot be resized to accommodate the additional data
@@ -105,8 +105,8 @@ public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
                     return ExpandCumulation(alloc, cumulation, @in);
                 }
 
-                cumulation.WriteBytes(@in, @in.ReaderIndex, required);
-                @in.ReaderIndex = @in.WriterIndex;
+                cumulation.WriteBytes(@in, @in.ReaderIndex(), required);
+                @in.ReaderIndex(@in.WriterIndex());
                 return cumulation;
             }
             finally
@@ -146,14 +146,14 @@ public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
 
             try
             {
-                if (cumulation is CompositeByteBuf && cumulation.RefCnt == 1)
+                if (cumulation is CompositeByteBuf && cumulation.RefCnt() == 1)
                 {
                     composite = (CompositeByteBuf) cumulation;
                     // Writer index must equal capacity if we are going to "write"
                     // new components to the end
-                    if (composite.WriterIndex != composite.Capacity)
+                    if (composite.WriterIndex() != composite.Capacity())
                     {
-                        composite.Capacity = composite.WriterIndex;
+                        composite.Capacity(composite.WriterIndex());
                     }
                 }
                 else
@@ -267,7 +267,7 @@ public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
      */
     protected int ActualReadableBytes()
     {
-        return InternalBuffer().ReadableBytes;
+        return InternalBuffer().ReadableBytes();
     }
 
     /**
@@ -301,7 +301,7 @@ public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
             // Directly set this to null, so we are sure we not access it in any other method here anymore.
             cumulation = null;
             numReads = 0;
-            int readable = buf.ReadableBytes;
+            int readable = buf.ReadableBytes();
             if (readable > 0)
             {
                 ctx.FireChannelRead(buf);
@@ -445,7 +445,7 @@ public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
         numReads = 0;
         DiscardSomeReadBytes();
 
-        if (selfFiredChannelRead && !firedChannelRead && !ctx.Channel.Config.IsAutoRead())
+        if (selfFiredChannelRead && !firedChannelRead && !ctx.Channel().Config().IsAutoRead())
         {
             ctx.Read();
         }
@@ -457,7 +457,7 @@ public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
 
     protected void DiscardSomeReadBytes()
     {
-        if (cumulation != null && !first && cumulation.RefCnt == 1)
+        if (cumulation != null && !first && cumulation.RefCnt() == 1)
         {
             // discard some bytes if possible to make more room in the
             // buffer but only if the refCnt == 1  as otherwise the user may have
@@ -548,7 +548,7 @@ public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
 
             // If callDecode(...) removed the handle from the pipeline we should not call decodeLast(...) as this would
             // be unexpected.
-            if (!ctx.IsRemoved)
+            if (!ctx.IsRemoved())
             {
                 // Use Unpooled.EMPTY_BUFFER if cumulation become null after calling callDecode(...).
                 // See https://github.com/netty/netty/issues/10802.
@@ -588,27 +588,27 @@ public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
                     //
                     // See:
                     // - https://github.com/netty/netty/issues/4635
-                    if (ctx.IsRemoved)
+                    if (ctx.IsRemoved())
                     {
                         break;
                     }
                 }
 
-                int oldInputLength = @in.ReadableBytes;
+                int oldInputLength = @in.ReadableBytes();
                 DecodeRemovalReentryProtection(ctx, @in, @out);
 
                 // Check if this handler was removed before continuing the loop.
                 // If it was removed, it is not safe to continue to operate on the buffer.
                 //
                 // See https://github.com/netty/netty/issues/1664
-                if (ctx.IsRemoved)
+                if (ctx.IsRemoved())
                 {
                     break;
                 }
 
                 if (@out.Count == 0)
                 {
-                    if (oldInputLength == @in.ReadableBytes)
+                    if (oldInputLength == @in.ReadableBytes())
                     {
                         break;
                     }
@@ -618,7 +618,7 @@ public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
                     }
                 }
 
-                if (oldInputLength == @in.ReadableBytes)
+                if (oldInputLength == @in.ReadableBytes())
                 {
                     throw new DecoderException(
                             StringUtil.SimpleClassName(GetType()) +
@@ -707,8 +707,8 @@ public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
 
     internal static ByteBuf ExpandCumulation(IByteBufAllocator alloc, ByteBuf oldCumulation, ByteBuf @in)
     {
-        int oldBytes = oldCumulation.ReadableBytes;
-        int newBytes = @in.ReadableBytes;
+        int oldBytes = oldCumulation.ReadableBytes();
+        int newBytes = @in.ReadableBytes();
         int totalBytes = oldBytes + newBytes;
         ByteBuf newCumulation = alloc.Buffer(alloc.CalculateNewCapacity(totalBytes, int.MaxValue));
         ByteBuf toRelease = newCumulation;
@@ -716,10 +716,10 @@ public abstract class ByteToMessageDecoder : ChannelInboundHandlerAdapter
         try
         {
             // This avoids redundant checks and stack depth compared to calling writeBytes(...)
-            newCumulation.SetBytes(0, oldCumulation, oldCumulation.ReaderIndex, oldBytes)
-                .SetBytes(oldBytes, @in, @in.ReaderIndex, newBytes)
-                .WriterIndex = totalBytes;
-            @in.ReaderIndex = @in.WriterIndex;
+            newCumulation.SetBytes(0, oldCumulation, oldCumulation.ReaderIndex(), oldBytes)
+                .SetBytes(oldBytes, @in, @in.ReaderIndex(), newBytes)
+                .WriterIndex(totalBytes);
+            @in.ReaderIndex(@in.WriterIndex());
             toRelease = oldCumulation;
             return newCumulation;
         }

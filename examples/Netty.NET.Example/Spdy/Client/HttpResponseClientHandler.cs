@@ -67,7 +67,7 @@ public class HttpResponseClientHandler : SimpleChannelInboundHandler<IHttpObject
         {
             IHttpContent content = (IHttpContent) msg;
 
-            Console.Write(content.Content.ToString(Encoding.UTF8));
+            Console.Write(content.Content().ToString(Encoding.UTF8));
             Console.Out.Flush();
 
             if (content is ILastHttpContent)

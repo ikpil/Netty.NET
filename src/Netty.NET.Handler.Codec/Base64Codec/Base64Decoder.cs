@@ -54,6 +54,6 @@ public class Base64Decoder : MessageToMessageDecoder<ByteBuf>
 
     protected override void Decode(IChannelHandlerContext ctx, ByteBuf msg, IList<object> @out)
     {
-        @out.Add(Base64.Decode(msg, msg.ReaderIndex, msg.ReadableBytes, dialect));
+        @out.Add(Base64.Decode(msg, msg.ReaderIndex(), msg.ReadableBytes(), dialect));
     }
 }

@@ -52,26 +52,26 @@ public class SocketShutdownOutputBySelfSourceTest : AbstractClientSocketTest
         {
             ss.Start();
             ch = (ISocketChannel) await cb.Handler(h).ConnectAsync(ss.LocalEndpoint);
-            Assert.True(ch.IsActive);
-            Assert.False(ch.IsOutputShutdown);
+            Assert.True(ch.IsActive());
+            Assert.False(ch.IsOutputShutdown());
 
             s = await ss.AcceptTcpClientAsync(cancellation);
             await ch.WriteAndFlushAsync(TestsuitePermutation.RandomBufferType(ch.Alloc(), new byte[] { 1 }, 0, 1));
             Assert.Equal(1, await ReadAsync(s.GetStream(), cancellation));
 
-            Assert.True(h.ch.IsOpen);
-            Assert.True(h.ch.IsActive);
-            Assert.False(h.ch.IsInputShutdown);
-            Assert.False(h.ch.IsOutputShutdown);
+            Assert.True(h.ch.IsOpen());
+            Assert.True(h.ch.IsActive());
+            Assert.False(h.ch.IsInputShutdown());
+            Assert.False(h.ch.IsOutputShutdown());
 
             // Make the connection half-closed and ensure read() returns -1.
             await ch.ShutdownOutputAsync();
             Assert.Equal(-1, await ReadAsync(s.GetStream(), cancellation));
 
-            Assert.True(h.ch.IsOpen);
-            Assert.True(h.ch.IsActive);
-            Assert.False(h.ch.IsInputShutdown);
-            Assert.True(h.ch.IsOutputShutdown);
+            Assert.True(h.ch.IsOpen());
+            Assert.True(h.ch.IsActive());
+            Assert.False(h.ch.IsInputShutdown());
+            Assert.True(h.ch.IsOutputShutdown());
 
             // If half-closed, the peer should be able to write something.
             s.GetStream().Write(new byte[] { 1 });
@@ -109,7 +109,7 @@ public class SocketShutdownOutputBySelfSourceTest : AbstractClientSocketTest
         {
             ss.Start();
             ISocketChannel ch = (ISocketChannel) await cb.Handler(h).ConnectAsync(ss.LocalEndpoint);
-            Assert.True(ch.IsActive);
+            Assert.True(ch.IsActive());
             s = await ss.AcceptTcpClientAsync(TestContext.Current.CancellationToken);
 
             await ch.CloseAsync();
@@ -154,8 +154,8 @@ public class SocketShutdownOutputBySelfSourceTest : AbstractClientSocketTest
             ch = (ISocketChannel) await cb.Handler(h).ConnectAsync(ss.LocalEndpoint);
             // assumeFalse(ch instanceof OioSocketChannel) always holds: OioSocketChannel is deprecated-not-ported and
             // the harness has no OIO permutation.
-            Assert.True(ch.IsActive);
-            Assert.False(ch.IsOutputShutdown);
+            Assert.True(ch.IsActive());
+            Assert.False(ch.IsOutputShutdown());
 
             s = await ss.AcceptTcpClientAsync(cancellation);
 
@@ -171,19 +171,19 @@ public class SocketShutdownOutputBySelfSourceTest : AbstractClientSocketTest
                 Assert.Equal(expectedBytes[i], await ReadAsync(s.GetStream(), cancellation));
             }
 
-            Assert.True(h.ch.IsOpen);
-            Assert.True(h.ch.IsActive);
-            Assert.False(h.ch.IsInputShutdown);
-            Assert.False(h.ch.IsOutputShutdown);
+            Assert.True(h.ch.IsOpen());
+            Assert.True(h.ch.IsActive());
+            Assert.False(h.ch.IsInputShutdown());
+            Assert.False(h.ch.IsOutputShutdown());
 
             // Make the connection half-closed and ensure read() returns -1.
             await ch.ShutdownOutputAsync();
             Assert.Equal(-1, await ReadAsync(s.GetStream(), cancellation));
 
-            Assert.True(h.ch.IsOpen);
-            Assert.True(h.ch.IsActive);
-            Assert.False(h.ch.IsInputShutdown);
-            Assert.True(h.ch.IsOutputShutdown);
+            Assert.True(h.ch.IsOpen());
+            Assert.True(h.ch.IsActive());
+            Assert.False(h.ch.IsInputShutdown());
+            Assert.True(h.ch.IsOutputShutdown());
 
             // If half-closed, the local endpoint shouldn't be able to write
             ISocketChannel finalCh = ch;
@@ -302,12 +302,12 @@ public class SocketShutdownOutputBySelfSourceTest : AbstractClientSocketTest
 
         public override void ChannelWritabilityChanged(IChannelHandlerContext ctx)
         {
-            writabilityQueue.Add(ctx.Channel.IsWritable);
+            writabilityQueue.Add(ctx.Channel().IsWritable());
         }
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            ch = (ISocketChannel) ctx.Channel;
+            ch = (ISocketChannel) ctx.Channel();
         }
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)
@@ -352,7 +352,7 @@ internal sealed class ShutdownTestHandler : SimpleChannelInboundHandler<ByteBuf>
     internal int OutputEvents;
     public override void ChannelActive(IChannelHandlerContext ctx)
     {
-        Channel = (IDuplexChannel)ctx.Channel;
+        Channel = (IDuplexChannel)ctx.Channel();
     }
 
     public override void ChannelInactive(IChannelHandlerContext ctx)

@@ -66,7 +66,7 @@ public sealed class QuicServerExample
                 .StreamHandler(new ActionChannelInitializer<IQuicStreamChannel>(ch =>
                 {
                     // Add a LineBasedFrameDecoder here as we just want to do some simple HTTP 0.9 handling.
-                    ch.Pipeline.AddLast(new LineBasedFrameDecoder(1024))
+                    ch.Pipeline().AddLast(new LineBasedFrameDecoder(1024))
                             .AddLast(new HelloWorldHandler());
                 })).Build();
 
@@ -77,7 +77,7 @@ public sealed class QuicServerExample
                     .Channel<QuicEndpointChannel>()
                     .Handler(codec)
                     .BindAsync(new IPEndPoint(IPAddress.Any, 9999));
-            await channel.CloseFuture;
+            await channel.CloseFuture();
         }
         finally
         {
@@ -90,13 +90,13 @@ public sealed class QuicServerExample
     {
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            IQuicChannel channel = (IQuicChannel) ctx.Channel;
+            IQuicChannel channel = (IQuicChannel) ctx.Channel();
             // Create streams etc..
         }
 
         public override void ChannelInactive(IChannelHandlerContext ctx)
         {
-            _ = ((IQuicChannel) ctx.Channel).CollectStatsAsync().ContinueWith(f =>
+            _ = ((IQuicChannel) ctx.Channel()).CollectStatsAsync().ContinueWith(f =>
             {
                 if (f.IsCompletedSuccessfully)
                 {
@@ -104,11 +104,14 @@ public sealed class QuicServerExample
                 }
 
                 //only test for first connection
-                ctx.Channel.Parent.CloseAsync();
+                ctx.Channel().Parent().CloseAsync();
             }, TaskScheduler.Default);
         }
 
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
     }
 
     // The anonymous stream handler after the LineBasedFrameDecoder.
@@ -125,7 +128,7 @@ public sealed class QuicServerExample
                     ByteBuf buffer = ctx.Alloc().DirectBuffer();
                     buffer.WriteCharSequence("Hello World!\r\n", Encoding.ASCII);
                     // Write the buffer and shutdown the output by writing a FIN.
-                    IQuicStreamChannel stream = (IQuicStreamChannel) ctx.Channel;
+                    IQuicStreamChannel stream = (IQuicStreamChannel) ctx.Channel();
                     _ = ctx.WriteAndFlushAsync(buffer).ContinueWith(_ => stream.ShutdownOutputAsync(),
                             TaskScheduler.Default);
                 }

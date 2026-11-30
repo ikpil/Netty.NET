@@ -82,12 +82,12 @@ public class ByteBufIterationDispatchTest
 
         public void Dispose()
         {
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Assert.True(_owner.Release());
             }
 
-            Assert.Equal(0, Root.RefCnt);
+            Assert.Equal(0, Root.RefCnt());
             Assert.Equal(1, Inner.Closes);
             Assert.Equal(_outerTracked ? 1 : 0, Outer.Closes);
             Assert.Equal(0, Native.ReservedBytes);
@@ -176,12 +176,12 @@ public class ByteBufIterationDispatchTest
 
         Assert.Equal(0, storage.Outer.Records);
         Assert.Equal(0, storage.Inner.Closes);
-        Assert.Equal(1, storage.Root.RefCnt);
-        Assert.Equal(1, buffer.ReaderIndex);
-        Assert.Equal(7, buffer.WriterIndex);
+        Assert.Equal(1, storage.Root.RefCnt());
+        Assert.Equal(1, buffer.ReaderIndex());
+        Assert.Equal(7, buffer.WriterIndex());
         storage.Root.SetIndex(0, 8).ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(1, buffer.ReaderIndex);
-        Assert.Equal(7, buffer.WriterIndex);
+        Assert.Equal(1, buffer.ReaderIndex());
+        Assert.Equal(7, buffer.WriterIndex());
         storage.Dispose();
         before = storage.Inner.Records;
         Assert.Throws<IllegalReferenceCountException>(() => Scan(buffer, operation, _ => throw failure));
@@ -297,7 +297,7 @@ public class ByteBufIterationDispatchTest
 
             if (visited.Count == 1)
             {
-                storage.Root.Capacity = 32;
+                storage.Root.Capacity(32);
                 storage.Root.SetByte(descending ? 4 : 3, 42);
             }
 
@@ -307,7 +307,7 @@ public class ByteBufIterationDispatchTest
         Assert.Equal(descending ? new byte[] { 5, 42 } : new byte[] { 2, 42 }, visited);
         Assert.Equal(1, storage.Inner.Records);
         Assert.Equal(32, storage.Native.ReservedBytes);
-        Assert.Equal(1, storage.Facade.ReaderIndex);
-        Assert.Equal(7, storage.Facade.WriterIndex);
+        Assert.Equal(1, storage.Facade.ReaderIndex());
+        Assert.Equal(7, storage.Facade.WriterIndex());
     }
 }

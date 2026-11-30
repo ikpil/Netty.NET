@@ -56,7 +56,7 @@ public class HttpDataTest
     {
         ByteBuf content = PooledByteBufAllocator.Default.Buffer();
         httpData.AddContent(content, false);
-        Assert.Equal(0, content.RefCnt);
+        Assert.Equal(0, content.RefCnt());
     }
 
     [Theory]
@@ -122,7 +122,7 @@ public class HttpDataTest
         IOException e = Assert.ThrowsAny<IOException>(() => httpData.AddContent(content, false));
         Assert.Equal(expectedMessage, e.Message);
 
-        Assert.Equal(0, content.RefCnt);
+        Assert.Equal(0, content.RefCnt());
     }
 
     private static void DoTestSetContentExceedsSize(IHttpData httpData, string expectedMessage)
@@ -133,6 +133,6 @@ public class HttpDataTest
         IOException e = Assert.ThrowsAny<IOException>(() => httpData.SetContent(content));
         Assert.Equal(expectedMessage, e.Message);
 
-        Assert.Equal(0, content.RefCnt);
+        Assert.Equal(0, content.RefCnt());
     }
 }

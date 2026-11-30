@@ -84,11 +84,11 @@ public class SimpleLeakAwareByteBufContractTest
             Assert.IsType<SimpleLeakAwareByteBuf>(view);
             Assert.Same(origin, buffer.Unwrap());
             Assert.Same(origin.Alloc(), view.Alloc());
-            Assert.Equal(retained ? 2 : 1, origin.RefCnt);
-            Assert.Equal(operation is 3 or 8 ? 3 : 1, origin.ReaderIndex);
+            Assert.Equal(retained ? 2 : 1, origin.RefCnt());
+            Assert.Equal(operation is 3 or 8 ? 3 : 1, origin.ReaderIndex());
             string expected = operation is 1 or 6 ? "020304" : operation is 3 or 8 ? "0102" : "010203040506";
             Assert.Equal(expected, ByteBufUtil.HexDump(view));
-            Assert.Equal(origin.IsReadOnly || operation == 4, view.IsReadOnly);
+            Assert.Equal(origin.IsReadOnly() || operation == 4, view.IsReadOnly());
             Assert.Same(view, view.Touch(new object()));
             Assert.Equal(0, tracker.Records);
             Assert.Equal(0, tracker.Closes);
@@ -105,14 +105,14 @@ public class SimpleLeakAwareByteBufContractTest
             }
 
             Assert.Equal(1, tracker.Closes);
-            Assert.Equal(0, origin.RefCnt);
+            Assert.Equal(0, origin.RefCnt());
             Assert.Same(origin, tracker.ClosedObject);
         }
         finally
         {
-            if (origin.RefCnt > 0)
+            if (origin.RefCnt() > 0)
             {
-                buffer.Release(origin.RefCnt);
+                buffer.Release(origin.RefCnt());
             }
         }
     }
@@ -139,18 +139,18 @@ public class SimpleLeakAwareByteBufContractTest
             Assert.Equal(buffer.GetHashCode(), copy.GetHashCode());
             Assert.True(copy.Release());
             Assert.Equal(0, tracker.Closes);
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(1, buffer.RefCnt());
             Assert.True(buffer.Release());
             Assert.Equal(1, tracker.Closes);
         }
         finally
         {
-            if (copy.RefCnt > 0)
+            if (copy.RefCnt() > 0)
             {
                 copy.Release();
             }
 
-            if (origin.RefCnt > 0)
+            if (origin.RefCnt() > 0)
             {
                 buffer.Release();
             }
@@ -243,11 +243,11 @@ public class SimpleLeakAwareByteBufContractTest
             Assert.Same(failure, Assert.Throws<IllegalReferenceCountException>(() => buffer.Retain()));
             Assert.Empty(ThrowableUtil.GetSuppressed(failure));
             Assert.Equal(0, tracker.Closes);
-            Assert.Equal(1, origin.RefCnt);
+            Assert.Equal(1, origin.RefCnt());
             Assert.Throws<ArgumentException>(() => buffer.Release(0));
             Assert.Throws<IllegalReferenceCountException>(() => buffer.Release(2));
             Assert.Equal(0, tracker.Closes);
-            Assert.Equal(1, origin.RefCnt);
+            Assert.Equal(1, origin.RefCnt());
         }
         finally
         {
@@ -276,9 +276,9 @@ public class SimpleLeakAwareByteBufContractTest
         }
         finally
         {
-            if (origin.RefCnt > 0)
+            if (origin.RefCnt() > 0)
             {
-                buffer.Release(origin.RefCnt);
+                buffer.Release(origin.RefCnt());
             }
         }
     }
@@ -297,7 +297,7 @@ public class SimpleLeakAwareByteBufContractTest
             Assert.Equal(0, tracker.Records);
             Assert.Equal(0, origin.Touches);
             Assert.Same(buffer, ReferenceCountUtil.Retain(buffer, 3));
-            Assert.Equal(4, origin.RefCnt);
+            Assert.Equal(4, origin.RefCnt());
             Assert.False(buffer.Release(3));
             Assert.Equal(0, tracker.Closes);
         }
@@ -320,7 +320,7 @@ public class SimpleLeakAwareByteBufContractTest
             Assert.Throws<ArgumentNullException>(() => new SimpleLeakAwareByteBuf(null, tracker));
             Assert.Throws<ArgumentNullException>(() => new SimpleLeakAwareByteBuf(origin, null));
             Assert.Throws<ArgumentNullException>(() => new SimpleLeakAwareByteBuf(origin, null, tracker));
-            Assert.Equal(1, origin.RefCnt);
+            Assert.Equal(1, origin.RefCnt());
             Assert.Equal(0, tracker.Closes);
         }
         finally
@@ -347,7 +347,7 @@ public class SimpleLeakAwareByteBufContractTest
         {
             Assert.Same(wrapper, wrapper.Retain());
             Assert.False(wrapper.Release());
-            Assert.Equal(1, origin.RefCnt);
+            Assert.Equal(1, origin.RefCnt());
             Assert.Equal(0, tracker.Closes);
         }
         finally
@@ -371,7 +371,7 @@ public class SimpleLeakAwareByteBufContractTest
             {
                 Assert.True(wrapper.Release());
                 Assert.Equal(1, tracker.Closes);
-                Assert.Equal(0, allocator.Metric.UsedDirectMemory);
+                Assert.Equal(0, allocator.Metric().UsedDirectMemory());
                 Assert.Equal(1, native.ReservedBytes);
             }
 
@@ -379,7 +379,7 @@ public class SimpleLeakAwareByteBufContractTest
         }
         finally
         {
-            if (origin.RefCnt > 0)
+            if (origin.RefCnt() > 0)
             {
                 wrapper.Release();
             }
@@ -398,13 +398,13 @@ public class SimpleLeakAwareByteBufContractTest
         try
         {
             Assert.Equal(2, ByteBufUtil.WriteUtf8(wrapper, "é".AsSpan()));
-            Assert.Equal(3, origin.WriterIndex);
+            Assert.Equal(3, origin.WriterIndex());
             Assert.Equal("01c3a9", ByteBufUtil.HexDump(wrapper));
             Assert.Same(allocator, wrapper.Alloc());
-            Assert.Equal(origin.Capacity, native.ReservedBytes);
-            Assert.Equal(origin.Capacity, allocator.Metric.UsedDirectMemory);
-            wrapper.Capacity = 3;
-            Assert.Equal(3, origin.Capacity);
+            Assert.Equal(origin.Capacity(), native.ReservedBytes);
+            Assert.Equal(origin.Capacity(), allocator.Metric().UsedDirectMemory());
+            Assert.Same(wrapper, wrapper.Capacity(3));
+            Assert.Equal(3, origin.Capacity());
             Assert.Equal(0, tracker.Closes);
             Assert.Equal(0, tracker.Records);
         }
@@ -427,18 +427,18 @@ public class SimpleLeakAwareByteBufContractTest
 
         try
         {
-            Assert.Equal(origin.Capacity, buffer.Capacity);
-            Assert.Equal(origin.MaxCapacity, buffer.MaxCapacity);
-            Assert.Equal(origin.IsDirect, buffer.IsDirect);
+            Assert.Equal(origin.Capacity(), buffer.Capacity());
+            Assert.Equal(origin.MaxCapacity(), buffer.MaxCapacity());
+            Assert.Equal(origin.IsDirect(), buffer.IsDirect());
             Assert.Equal(origin.IsWritable(1), buffer.IsWritable(1));
             Assert.Same(origin.Alloc(), buffer.Alloc());
             Assert.Equal(0x01020304, buffer.GetInt(1));
             buffer.SetIndex(1, 7).MarkReaderIndex().MarkWriterIndex();
-            Assert.Equal(1, origin.ReaderIndex);
-            Assert.Equal(7, origin.WriterIndex);
+            Assert.Equal(1, origin.ReaderIndex());
+            Assert.Equal(7, origin.WriterIndex());
             origin.SetIndex(2, 6).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(1, buffer.ReaderIndex);
-            Assert.Equal(7, buffer.WriterIndex);
+            Assert.Equal(1, buffer.ReaderIndex());
+            Assert.Equal(7, buffer.WriterIndex());
             Assert.Equal("010203040506", ByteBufUtil.HexDump(buffer));
             Assert.Equal(4, buffer.IndexOf(1, 7, 4));
             Assert.Equal(0, buffer.CompareTo(origin));
@@ -496,7 +496,7 @@ public class SimpleLeakAwareByteBufContractTest
         public bool Close(ByteBuf trackedObject)
         {
             Assert.Same(expected, trackedObject);
-            Assert.Equal(0, trackedObject.RefCnt);
+            Assert.Equal(0, trackedObject.RefCnt());
             ClosedObject = trackedObject;
             Closes++;
             return Closes == 1;

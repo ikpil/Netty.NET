@@ -53,7 +53,7 @@ public class AutobahnServer
             Task<IChannel> f = b.BindAsync(port);
             await f;
             Console.WriteLine("Web Socket Server started at port " + port);
-            await f.Result.CloseFuture;
+            await f.Result.CloseFuture();
         }
         finally
         {

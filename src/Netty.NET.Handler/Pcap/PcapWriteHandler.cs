@@ -165,37 +165,37 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
         if (channelType == null)
         {
             // infer channel type
-            if (ctx.Channel is ISocketChannel)
+            if (ctx.Channel() is ISocketChannel)
             {
                 channelType = ChannelType.TCP;
 
                 // If Channel belongs to `SocketChannel` then we're handling TCP.
                 // Capture correct `localAddress` and `remoteAddress`
-                if (ctx.Channel.Parent is IServerSocketChannel)
+                if (ctx.Channel().Parent() is IServerSocketChannel)
                 {
                     isServerPipeline = true;
-                    initiatorAddr = (IPEndPoint) ctx.Channel.RemoteAddress;
-                    handlerAddr = GetLocalAddress(ctx.Channel, initiatorAddr);
+                    initiatorAddr = (IPEndPoint) ctx.Channel().RemoteAddress();
+                    handlerAddr = GetLocalAddress(ctx.Channel(), initiatorAddr);
                 }
                 else
                 {
                     isServerPipeline = false;
-                    handlerAddr = (IPEndPoint) ctx.Channel.RemoteAddress;
-                    initiatorAddr = GetLocalAddress(ctx.Channel, handlerAddr);
+                    handlerAddr = (IPEndPoint) ctx.Channel().RemoteAddress();
+                    initiatorAddr = GetLocalAddress(ctx.Channel(), handlerAddr);
                 }
             }
-            else if (ctx.Channel is IDatagramChannel)
+            else if (ctx.Channel() is IDatagramChannel)
             {
                 channelType = ChannelType.UDP;
 
-                IDatagramChannel datagramChannel = (IDatagramChannel) ctx.Channel;
+                IDatagramChannel datagramChannel = (IDatagramChannel) ctx.Channel();
 
                 // If `DatagramChannel` is connected then we can get
                 // `localAddress` and `remoteAddress` from Channel.
-                if (datagramChannel.IsConnected)
+                if (datagramChannel.IsConnected())
                 {
-                    handlerAddr = (IPEndPoint) ctx.Channel.RemoteAddress;
-                    initiatorAddr = GetLocalAddress(ctx.Channel, handlerAddr);
+                    handlerAddr = (IPEndPoint) ctx.Channel().RemoteAddress();
+                    initiatorAddr = GetLocalAddress(ctx.Channel(), handlerAddr);
                 }
             }
         }
@@ -330,7 +330,7 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
         {
 
             // If bytes are 0 and `captureZeroByte` is false, we won't capture this.
-            int totalBytes = ((ByteBuf) msg).ReadableBytes;
+            int totalBytes = ((ByteBuf) msg).ReadableBytes();
             if (totalBytes == 0 && !captureZeroByte)
             {
                 logger.Debug("Discarding Zero Byte TCP Packet. isWriteOperation {}", isWriteOperation);
@@ -364,7 +364,7 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
                                  IByteBufAllocator byteBufAllocator)
     {
         ByteBuf tcpBuf = byteBufAllocator.Buffer();
-        int bytes = packet.ReadableBytes;
+        int bytes = packet.ReadableBytes();
 
         try
         {
@@ -516,48 +516,48 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
             {
 
                 // If bytes are 0 and `captureZeroByte` is false, we won't capture this.
-                if (((DatagramPacket) msg).Content.ReadableBytes == 0 && !captureZeroByte)
+                if (((DatagramPacket) msg).Content().ReadableBytes() == 0 && !captureZeroByte)
                 {
                     logger.Debug("Discarding Zero Byte UDP Packet");
                     return;
                 }
 
-                if (((DatagramPacket) msg).Content.ReadableBytes > 65507)
+                if (((DatagramPacket) msg).Content().ReadableBytes() > 65507)
                 {
                     logger.Warn("Unable to write UDP packet to PCAP. Payload of size {} exceeds max size of 65507");
                     return;
                 }
 
                 DatagramPacket datagramPacket = ((DatagramPacket) msg).Duplicate();
-                IPEndPoint srcAddr = datagramPacket.Sender;
-                IPEndPoint dstAddr = datagramPacket.Recipient;
+                IPEndPoint srcAddr = datagramPacket.Sender();
+                IPEndPoint dstAddr = datagramPacket.Recipient();
 
                 // If `datagramPacket.sender()` is `null` then DatagramPacket is initialized
                 // `sender` (local) address. In this case, we'll get source address from Channel.
                 if (srcAddr == null)
                 {
-                    srcAddr = GetLocalAddress(ctx.Channel, dstAddr);
+                    srcAddr = GetLocalAddress(ctx.Channel(), dstAddr);
                 }
 
                 logger.Debug("Writing UDP Data of {} Bytes, isWriteOperation {}, Src Addr {}, Dst Addr {}",
-                             datagramPacket.Content.ReadableBytes, isWriteOperation, srcAddr, dstAddr);
+                             datagramPacket.Content().ReadableBytes(), isWriteOperation, srcAddr, dstAddr);
 
-                UDPPacket.WritePacket(udpBuf, datagramPacket.Content, srcAddr.Port, dstAddr.Port);
+                UDPPacket.WritePacket(udpBuf, datagramPacket.Content(), srcAddr.Port, dstAddr.Port);
                 CompleteUDPWrite(srcAddr, dstAddr, udpBuf, ctx.Alloc(), ctx);
             }
             else if (msg is ByteBuf &&
-                     (!(ctx.Channel is IDatagramChannel) ||
-                      ((IDatagramChannel) ctx.Channel).IsConnected))
+                     (!(ctx.Channel() is IDatagramChannel) ||
+                      ((IDatagramChannel) ctx.Channel()).IsConnected()))
             {
 
                 // If bytes are 0 and `captureZeroByte` is false, we won't capture this.
-                if (((ByteBuf) msg).ReadableBytes == 0 && !captureZeroByte)
+                if (((ByteBuf) msg).ReadableBytes() == 0 && !captureZeroByte)
                 {
                     logger.Debug("Discarding Zero Byte UDP Packet");
                     return;
                 }
 
-                if (((ByteBuf) msg).ReadableBytes > 65507)
+                if (((ByteBuf) msg).ReadableBytes() > 65507)
                 {
                     logger.Warn("Unable to write UDP packet to PCAP. Payload of size {} exceeds max size of 65507");
                     return;
@@ -569,7 +569,7 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
                 IPEndPoint destinationAddr = isWriteOperation? handlerAddr : initiatorAddr;
 
                 logger.Debug("Writing UDP Data of {} Bytes, Src Addr {}, Dst Addr {}",
-                             byteBuf.ReadableBytes, sourceAddr, destinationAddr);
+                             byteBuf.ReadableBytes(), sourceAddr, destinationAddr);
 
                 UDPPacket.WritePacket(udpBuf, byteBuf, sourceAddr.Port, destinationAddr.Port);
                 CompleteUDPWrite(sourceAddr, destinationAddr, udpBuf, ctx.Alloc(), ctx);
@@ -656,7 +656,7 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
      */
     private static IPEndPoint GetLocalAddress(IChannel ch, IPEndPoint remote)
     {
-        IPEndPoint local = (IPEndPoint) ch.LocalAddress;
+        IPEndPoint local = (IPEndPoint) ch.LocalAddress();
         if (remote != null && (local.Address.Equals(IPAddress.Any) || local.Address.Equals(IPAddress.IPv6Any)))
         {
             if (local.Address.AddressFamily == AddressFamily.InterNetwork &&

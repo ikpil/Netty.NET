@@ -28,6 +28,8 @@ namespace Netty.NET.Resolver;
  */
 public abstract class AbstractAddressResolver<T> : IAddressResolver<T> where T : EndPoint
 {
+    private readonly IEventExecutor _executor;
+
     /**
      * @param executor the {@link EventExecutor} which is used to notify the listeners of the {@link Future} returned
      *                 by {@link #resolve(SocketAddress)}
@@ -41,14 +43,17 @@ public abstract class AbstractAddressResolver<T> : IAddressResolver<T> where T :
     {
         ArgumentNullException.ThrowIfNull(executor);
 
-        Executor = executor;
+        _executor = executor;
     }
 
     /**
      * Returns the {@link EventExecutor} which is used to notify the listeners of the {@link Future} returned
      * by {@link #resolve(SocketAddress)}.
      */
-    protected IEventExecutor Executor { get; }
+    protected IEventExecutor Executor()
+    {
+        return _executor;
+    }
 
     public virtual bool IsSupported(EndPoint address)
     {

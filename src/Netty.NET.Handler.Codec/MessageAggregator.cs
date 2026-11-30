@@ -237,7 +237,7 @@ public abstract class MessageAggregator<I, S, C, O> : MessageToMessageDecoder<I>
 
             // Send the continue response if necessary (e.g. 'Expect: 100-continue' header)
             // Check before content length. Failing an expectation may result in a different response being sent.
-            object continueResponse = NewContinueResponse(m, maxContentLength, ctx.Pipeline);
+            object continueResponse = NewContinueResponse(m, maxContentLength, ctx.Pipeline());
             if (continueResponse != null)
             {
                 // Cache the write listener for reuse.
@@ -268,7 +268,7 @@ public abstract class MessageAggregator<I, S, C, O> : MessageToMessageDecoder<I>
                 if (closeAfterWrite)
                 {
                     handleIncompleteAggregateDuringClose = false;
-                    _ = future.ContinueWith(_ => ctx.Channel.CloseAsync(), CancellationToken.None,
+                    _ = future.ContinueWith(_ => ctx.Channel().CloseAsync(), CancellationToken.None,
                             TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
                     return;
                 }
@@ -291,7 +291,7 @@ public abstract class MessageAggregator<I, S, C, O> : MessageToMessageDecoder<I>
 
                 if (m is IByteBufHolder)
                 {
-                    aggregated = BeginAggregation(m, ((IByteBufHolder) m).Content.Retain());
+                    aggregated = BeginAggregation(m, ((IByteBufHolder) m).Content().Retain());
                 }
                 else
                 {
@@ -308,7 +308,7 @@ public abstract class MessageAggregator<I, S, C, O> : MessageToMessageDecoder<I>
 
             if (m is IByteBufHolder)
             {
-                AppendPartialContent(content, ((IByteBufHolder) m).Content);
+                AppendPartialContent(content, ((IByteBufHolder) m).Content());
             }
 
             currentMessage = BeginAggregation(m, content);
@@ -323,11 +323,11 @@ public abstract class MessageAggregator<I, S, C, O> : MessageToMessageDecoder<I>
             }
 
             // Merge the received chunk into the content of the current message.
-            CompositeByteBuf content = (CompositeByteBuf) currentMessage.Content;
+            CompositeByteBuf content = (CompositeByteBuf) currentMessage.Content();
 
             C m = (C) (object) msg;
             // Handle oversized message.
-            if (content.ReadableBytes > maxContentLength - m.Content.ReadableBytes)
+            if (content.ReadableBytes() > maxContentLength - m.Content().ReadableBytes())
             {
                 // By convention, full message type extends first message type.
                 S s = (S) (object) currentMessage;
@@ -336,7 +336,7 @@ public abstract class MessageAggregator<I, S, C, O> : MessageToMessageDecoder<I>
             }
 
             // Append the content of the chunk.
-            AppendPartialContent(content, m.Content);
+            AppendPartialContent(content, m.Content());
 
             // Give the subtypes a chance to merge additional information such as trailing headers.
             Aggregate(currentMessage, m);
@@ -492,7 +492,7 @@ public abstract class MessageAggregator<I, S, C, O> : MessageToMessageDecoder<I>
         // We might need keep reading the channel until the full message is aggregated.
         //
         // See https://github.com/netty/netty/issues/6583
-        if (currentMessage != null && !ctx.Channel.Config.IsAutoRead())
+        if (currentMessage != null && !ctx.Channel().Config().IsAutoRead())
         {
             ctx.Read();
         }

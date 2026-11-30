@@ -48,8 +48,8 @@ public class SocketMultipleConnectSourceTest : AbstractSocketTest
 
             cb.Handler(new ChannelInboundHandlerAdapter());
             cc = await cb.RegisterAsync();
-            await cc.ConnectAsync(sc.LocalAddress);
-            SocketException cause = await Assert.ThrowsAsync<SocketException>(() => cc.ConnectAsync(sc.LocalAddress));
+            await cc.ConnectAsync(sc.LocalAddress());
+            SocketException cause = await Assert.ThrowsAsync<SocketException>(() => cc.ConnectAsync(sc.LocalAddress()));
             Assert.Equal(SocketError.IsConnected, cause.SocketErrorCode);
         }
         finally
@@ -74,7 +74,7 @@ public class SocketMultipleConnectSourceTest : AbstractSocketTest
         foreach (TestsuitePermutation.IBootstrapComboFactory<ServerBootstrap, Bootstrap> comboFactory
                 in SocketTestPermutation.INSTANCE.SocketWithFastOpen())
         {
-            IEventLoopGroup group = comboFactory.NewClientInstance().Config.Group;
+            IEventLoopGroup group = comboFactory.NewClientInstance().Config().Group();
             if (group is IIoEventLoopGroup && ((IIoEventLoopGroup) group).IsIoType(typeof(NioIoHandler)))
             {
                 factories.Add(comboFactory);

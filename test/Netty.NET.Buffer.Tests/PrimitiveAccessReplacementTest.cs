@@ -121,15 +121,15 @@ public class PrimitiveAccessReplacementTest
                     Assert.Equal(signed, little ? b.GetMediumLE(index) : b.GetMedium(index));
                 }
 
-                Assert.Equal(2, b.ReaderIndex);
-                Assert.Equal(48, b.WriterIndex);
-                Assert.Equal(1, b.RefCnt);
+                Assert.Equal(2, b.ReaderIndex());
+                Assert.Equal(48, b.WriterIndex());
+                Assert.Equal(1, b.RefCnt());
             }
         }
 
         b.ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(2, b.ReaderIndex);
-        Assert.Equal(48, b.WriterIndex);
+        Assert.Equal(2, b.ReaderIndex());
+        Assert.Equal(48, b.WriterIndex());
     }
 
     [Theory, MemberData(nameof(Cases))]
@@ -188,9 +188,9 @@ public class PrimitiveAccessReplacementTest
 
         public void Dispose()
         {
-            if (Buffer.RefCnt != 0)
+            if (Buffer.RefCnt() != 0)
             {
-                Buffer.Release(Buffer.RefCnt);
+                Buffer.Release(Buffer.RefCnt());
             }
 
             _allocator?.Dispose();

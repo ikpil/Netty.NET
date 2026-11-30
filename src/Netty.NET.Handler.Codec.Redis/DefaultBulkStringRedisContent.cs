@@ -84,7 +84,7 @@ public class DefaultBulkStringRedisContent : DefaultByteBufHolder, IBulkStringRe
         return new StringBuilder(StringUtil.SimpleClassName(this))
                 .Append('[')
                 .Append("content=")
-                .Append(Content)
+                .Append(Content())
                 .Append(']').ToString();
     }
 }

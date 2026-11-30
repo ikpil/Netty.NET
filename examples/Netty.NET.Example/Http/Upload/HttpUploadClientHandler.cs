@@ -61,7 +61,7 @@ public class HttpUploadClientHandler : SimpleChannelInboundHandler<IHttpObject>
         if (msg is IHttpContent)
         {
             IHttpContent chunk = (IHttpContent) msg;
-            Console.Error.WriteLine(chunk.Content.ToString(Encoding.UTF8));
+            Console.Error.WriteLine(chunk.Content().ToString(Encoding.UTF8));
 
             if (chunk is ILastHttpContent)
             {
@@ -78,7 +78,7 @@ public class HttpUploadClientHandler : SimpleChannelInboundHandler<IHttpObject>
             }
             else
             {
-                Console.Error.WriteLine(chunk.Content.ToString(Encoding.UTF8));
+                Console.Error.WriteLine(chunk.Content().ToString(Encoding.UTF8));
             }
         }
     }
@@ -86,6 +86,6 @@ public class HttpUploadClientHandler : SimpleChannelInboundHandler<IHttpObject>
     public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
     {
         Console.Error.WriteLine(cause);
-        _ = ctx.Channel.CloseAsync();
+        _ = ctx.Channel().CloseAsync();
     }
 }

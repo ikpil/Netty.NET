@@ -50,12 +50,12 @@ public class BootstrapResolutionSourceTest
             connecting = bootstrap.ConnectAsync(new DnsEndPoint("netty.io", 443), cancellationToken: cancellation.Token);
             await resolver.Started.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             cancellation.Cancel();
-            await channel.CloseFuture.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-            Assert.False(channel.IsOpen);
+            await channel.CloseFuture().WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            Assert.False(channel.IsOpen());
             Assert.NotNull(resolver.Producer);
             Assert.False(resolver.Producer.Task.IsCompleted);
             Assert.True(resolver.Producer.TrySetException(new UnknownHostException("late resolver failure")));
-            await channel.EventLoop.SubmitAsync(() =>
+            await channel.EventLoop().SubmitAsync(() =>
             {
             });
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connecting);
@@ -98,8 +98,8 @@ public class BootstrapResolutionSourceTest
             var connecting = bootstrap.ConnectAsync(LocalAddress.ANY, cancellationToken: cancellation.Token);
             cancellation.Cancel();
             release.Set();
-            await channel.CloseFuture.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-            Assert.False(channel.IsOpen);
+            await channel.CloseFuture().WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            Assert.False(channel.IsOpen());
             Assert.Equal(0, resolver.Count);
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connecting);
             Assert.True(connecting.IsCanceled);
@@ -133,12 +133,12 @@ public class BootstrapResolutionSourceTest
             var bootstrapB = new ServerBootstrap().Group(groupB).Channel<LocalServerChannel>().ChildHandler(new ChannelInboundHandlerAdapter());
             server = await bootstrapB.BindAsync(LocalAddress.ANY);
             // Connect to the server using the asynchronous resolver.
-            var connecting = bootstrapA.ConnectAsync(server.LocalAddress);
+            var connecting = bootstrapA.ConnectAsync(server.LocalAddress());
             // Should fail with the IllegalStateException.
             var error = await Assert.ThrowsAsync<InvalidOperationException>(() => connecting.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
             Assert.IsType<TestException>(error.InnerException);
-            await channel.CloseFuture.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-            Assert.False(channel.IsOpen);
+            await channel.CloseFuture().WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            Assert.False(channel.IsOpen());
         }
         finally
         {

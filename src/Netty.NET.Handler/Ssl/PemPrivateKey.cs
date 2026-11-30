@@ -86,7 +86,7 @@ public sealed class PemPrivateKey : AbstractReferenceCounted, IPemEncoded
 
             try
             {
-                int size = BEGIN_PRIVATE_KEY.Length + base64.ReadableBytes + END_PRIVATE_KEY.Length;
+                int size = BEGIN_PRIVATE_KEY.Length + base64.ReadableBytes() + END_PRIVATE_KEY.Length;
 
                 bool success = false;
                 ByteBuf pem = useDirect ? allocator.DirectBuffer(size) : allocator.Buffer(size);
@@ -155,18 +155,15 @@ public sealed class PemPrivateKey : AbstractReferenceCounted, IPemEncoded
         return true;
     }
 
-    public ByteBuf Content
+    public ByteBuf Content()
     {
-        get
+        int count = RefCnt();
+        if (count <= 0)
         {
-            int count = RefCnt;
-            if (count <= 0)
-            {
-                throw new IllegalReferenceCountException(count);
-            }
-
-            return content;
+            throw new IllegalReferenceCountException(count);
         }
+
+        return content;
     }
 
     public PemPrivateKey Copy()
@@ -232,7 +229,7 @@ public sealed class PemPrivateKey : AbstractReferenceCounted, IPemEncoded
      */
     public void Destroy()
     {
-        Release(RefCnt);
+        Release(RefCnt());
     }
 
     /**
@@ -244,7 +241,7 @@ public sealed class PemPrivateKey : AbstractReferenceCounted, IPemEncoded
      */
     public bool IsDestroyed()
     {
-        return RefCnt == 0;
+        return RefCnt() == 0;
     }
 
     IByteBufHolder IByteBufHolder.Copy()

@@ -146,7 +146,7 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
         cb.Handler(new ChannelInboundHandlerAdapter());
 
         IChannel sc = await sb.BindAsync();
-        IChannel cc = await cb.ConnectAsync(sc.LocalAddress);
+        IChannel cc = await cb.ConnectAsync(sc.LocalAddress());
 
         // Request file region which is bigger then the underlying file.
         IFileRegion region = new DefaultFileRegion(
@@ -187,7 +187,7 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
         cb.Handler(new ChannelInboundHandlerAdapter());
 
         IChannel sc = await sb.BindAsync();
-        IChannel cc = await cb.ConnectAsync(sc.LocalAddress);
+        IChannel cc = await cb.ConnectAsync(sc.LocalAddress());
 
         try
         {
@@ -261,7 +261,7 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
 
         IChannel sc = await sb.BindAsync();
 
-        IChannel cc = await cb.ConnectAsync(sc.LocalAddress);
+        IChannel cc = await cb.ConnectAsync(sc.LocalAddress());
         IFileRegion region = new DefaultFileRegion(
                 OpenRead(file), startOffset, data.Length - bufferSize);
         IFileRegion emptyRegion = new DefaultFileRegion(OpenRead(file), 0, 0);
@@ -397,7 +397,7 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            channel = ctx.Channel;
+            channel = ctx.Channel();
 
             if (!autoRead)
             {
@@ -407,7 +407,7 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf @in)
         {
-            byte[] actual = new byte[@in.ReadableBytes];
+            byte[] actual = new byte[@in.ReadableBytes()];
             @in.ReadBytes(actual);
 
             int lastIdx = counter;
@@ -550,7 +550,10 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
             this.region = region;
         }
 
-        public int RefCnt => region.RefCnt;
+        public int RefCnt()
+        {
+            return region.RefCnt();
+        }
 
         public long Position()
         {

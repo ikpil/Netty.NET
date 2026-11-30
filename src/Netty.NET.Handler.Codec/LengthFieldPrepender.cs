@@ -171,7 +171,7 @@ public class LengthFieldPrepender : MessageToMessageEncoder<ByteBuf>
     // (https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.unreachableexception).
     protected override void Encode(IChannelHandlerContext ctx, ByteBuf msg, IList<object> @out)
     {
-        int length = msg.ReadableBytes + lengthAdjustment;
+        int length = msg.ReadableBytes() + lengthAdjustment;
 
         if (lengthIncludesLengthFieldLength)
         {

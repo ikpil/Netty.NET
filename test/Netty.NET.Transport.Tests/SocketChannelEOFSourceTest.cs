@@ -60,7 +60,7 @@ public class SocketChannelEOFSourceTest : AbstractClientSocketTest
                     .Option(ChannelOption.RCVBUF_ALLOCATOR, new FixedRecvByteBufAllocator(CHUNK_BYTES))
                     .Handler(new ActionChannelInitializer<ISocketChannel>(channel =>
                     {
-                        channel.Pipeline.AddLast(handler);
+                        channel.Pipeline().AddLast(handler);
                     }));
                 ch = await bootstrap.ConnectAsync(address);
                 // CLR: Future.get(10, TimeUnit.SECONDS) is an awaited Task.WaitAsync(TimeSpan), which is "faulted
@@ -139,7 +139,7 @@ public class SocketChannelEOFSourceTest : AbstractClientSocketTest
             try
             {
                 ByteBuf bytes = (ByteBuf) message;
-                receivedBytes += bytes.ReadableBytes;
+                receivedBytes += bytes.ReadableBytes();
 
                 // CLR: this port's ByteBuf exposes its readable bytes as borrowed ReadOnlySequence segments
                 // (ByteBuf.ReadableSequence, src/Netty.NET.Buffer/ByteBuf.cs) instead of nioBuffer(); each
@@ -162,7 +162,7 @@ public class SocketChannelEOFSourceTest : AbstractClientSocketTest
                 && pauseMillis > 0
                 && readFuture == null)
             {
-                readFuture = context.Executor.ScheduleAsync(() =>
+                readFuture = context.Executor().ScheduleAsync(() =>
                 {
                     RequestRead(context);
                 }, TimeSpan.FromMilliseconds(pauseMillis), readFutureCancellation.Token);
@@ -216,7 +216,7 @@ public class SocketChannelEOFSourceTest : AbstractClientSocketTest
 
         private void RequestRead(IChannelHandlerContext context)
         {
-            if (context.Channel.IsActive)
+            if (context.Channel().IsActive())
             {
                 context.Read();
             }

@@ -50,18 +50,15 @@ internal class PemValue : AbstractReferenceCounted, IPemEncoded
         return sensitive;
     }
 
-    public ByteBuf Content
+    public ByteBuf Content()
     {
-        get
+        int count = RefCnt();
+        if (count <= 0)
         {
-            int count = RefCnt;
-            if (count <= 0)
-            {
-                throw new IllegalReferenceCountException(count);
-            }
-
-            return content;
+            throw new IllegalReferenceCountException(count);
         }
+
+        return content;
     }
 
     public PemValue Copy()

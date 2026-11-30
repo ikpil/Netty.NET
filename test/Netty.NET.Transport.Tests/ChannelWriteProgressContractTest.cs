@@ -32,7 +32,7 @@ public class ChannelWriteProgressContractTest
     {
         var channel = new EmbeddedChannel();
         var reports = new List<ChannelWriteProgress>();
-        channel.Config.WriteProgress = new Observer(reports.Add);
+        channel.Config().WriteProgress = new Observer(reports.Add);
         var queue = new ChannelOutboundBuffer(channel);
         object message = kind switch
         {
@@ -45,7 +45,7 @@ public class ChannelWriteProgressContractTest
         queue.AddFlush();
         queue.Progress(2);
         queue.Progress(3);
-        Assert.Equal(5, queue.CurrentProgress);
+        Assert.Equal(5, queue.CurrentProgress());
         Assert.Equal(new long[] { 2, 5 }, reports.Select(r => r.Progress.Completed));
 
         foreach (var report in reports)
@@ -69,11 +69,11 @@ public class ChannelWriteProgressContractTest
         var queue = new ChannelOutboundBuffer(channel);
         var first = new List<ChannelWriteProgress>();
         var second = new List<ChannelWriteProgress>();
-        channel.Config.WriteProgress = new Observer(first.Add);
+        channel.Config().WriteProgress = new Observer(first.Add);
         Task a = queue.AddMessage(Unpooled.Buffer(3).WriteZero(3), 3);
-        channel.Config.WriteProgress = new Observer(second.Add);
+        channel.Config().WriteProgress = new Observer(second.Add);
         Task b = queue.AddMessage(Unpooled.Buffer(2).WriteZero(2), 2);
-        channel.Config.WriteProgress = null;
+        channel.Config().WriteProgress = null;
         Task c = queue.AddMessage(Unpooled.Buffer(1).WriteZero(1), 1);
         queue.AddFlush();
         queue.RemoveBytes(6);
@@ -92,7 +92,7 @@ public class ChannelWriteProgressContractTest
         var queue = new ChannelOutboundBuffer(channel);
         using var cancellation = new CancellationTokenSource();
         int reports = 0;
-        channel.Config.WriteProgress = new Observer(_ => reports++);
+        channel.Config().WriteProgress = new Observer(_ => reports++);
         var buffer = Unpooled.Buffer(3).WriteZero(3);
         Task write = queue.AddMessage(buffer, 3, cancellation.Token);
         cancellation.Cancel();
@@ -101,7 +101,7 @@ public class ChannelWriteProgressContractTest
         queue.Remove();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => write);
         Assert.Equal(0, reports);
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
         channel.FinishAndReleaseAll();
     }
 
@@ -111,7 +111,7 @@ public class ChannelWriteProgressContractTest
         var channel = new EmbeddedChannel();
         var queue = new ChannelOutboundBuffer(channel);
         int reports = 0;
-        channel.Config.WriteProgress = new Observer(_ =>
+        channel.Config().WriteProgress = new Observer(_ =>
         {
             reports++;
             throw new InvalidOperationException("observer");
@@ -130,7 +130,7 @@ public class ChannelWriteProgressContractTest
         var channel = new EmbeddedChannel();
         var queue = new ChannelOutboundBuffer(channel);
         ChannelWriteProgress report = default;
-        channel.Config.WriteProgress = new Observer(value => report = value);
+        channel.Config().WriteProgress = new Observer(value => report = value);
         Task write = queue.AddMessage(Unpooled.Buffer(3).WriteZero(3), 3);
         queue.AddFlush();
         queue.Progress(1);
@@ -153,7 +153,7 @@ public class ChannelWriteProgressContractTest
         var closed = new IOException("closed from observer");
         int calls = 0;
         // The transport closes a buffer as AbstractUnsafe does: failFlushed(cause, false) and then close(cause, ...).
-        channel.Config.WriteProgress = new Observer(_ =>
+        channel.Config().WriteProgress = new Observer(_ =>
         {
             calls++;
             queue.FailFlushed(closed, false);
@@ -165,10 +165,10 @@ public class ChannelWriteProgressContractTest
         Assert.Same(closed, await Assert.ThrowsAsync<IOException>(() => first));
         Assert.Same(closed, await Assert.ThrowsAsync<IOException>(() => second));
         Assert.Equal(1, calls);
-        Assert.Equal(0, a.RefCnt);
-        Assert.Equal(0, b.RefCnt);
-        Assert.Equal(0, queue.TotalPendingWriteBytes);
-        Assert.True(queue.IsEmpty);
+        Assert.Equal(0, a.RefCnt());
+        Assert.Equal(0, b.RefCnt());
+        Assert.Equal(0, queue.TotalPendingWriteBytes());
+        Assert.True(queue.IsEmpty());
         channel.FinishAndReleaseAll();
     }
 
@@ -178,7 +178,7 @@ public class ChannelWriteProgressContractTest
         var channel = new EmbeddedChannel();
         var queue = new ChannelOutboundBuffer(channel);
         var reports = new List<ChannelWriteProgress>();
-        channel.Config.WriteProgress = new Observer(reports.Add);
+        channel.Config().WriteProgress = new Observer(reports.Add);
         Task empty = queue.AddMessage(Unpooled.EmptyBuffer, 0);
         queue.AddFlush();
         queue.Progress(0);
@@ -196,12 +196,12 @@ public class ChannelWriteProgressContractTest
         var channel = new EmbeddedChannel();
         var queue = new ChannelOutboundBuffer(channel);
         var reports = new List<ChannelWriteProgress>();
-        channel.Config.WriteProgress = new Observer(reports.Add);
+        channel.Config().WriteProgress = new Observer(reports.Add);
         Task write = queue.AddMessage(new object(), 0);
         queue.AddFlush();
         queue.Progress(long.MaxValue);
         queue.Progress(1);
-        Assert.Equal(long.MinValue, queue.CurrentProgress);
+        Assert.Equal(long.MinValue, queue.CurrentProgress());
         Assert.Equal(long.MaxValue, Assert.Single(reports).Progress.Completed);
         Assert.Null(reports[0].Progress.Total);
         queue.Remove();
@@ -214,7 +214,7 @@ public class ChannelWriteProgressContractTest
     {
         var channel = new EmbeddedChannel();
         int reports = 0;
-        channel.Config.WriteProgress = new Observer(_ => reports++);
+        channel.Config().WriteProgress = new Observer(_ => reports++);
         await channel.WriteAndFlushAsync(Unpooled.Buffer(3).WriteZero(3));
         Assert.Equal(0, reports);
         channel.FinishAndReleaseAll();
@@ -225,14 +225,14 @@ public class ChannelWriteProgressContractTest
     {
         await using var connection = await Connected.Open();
         var reports = new ConcurrentQueue<ChannelWriteProgress>();
-        connection.Channel.Config.WriteProgress = new Observer(value =>
+        connection.Channel.Config().WriteProgress = new Observer(value =>
         {
-            Assert.True(connection.Channel.EventLoop.InEventLoop());
+            Assert.True(connection.Channel.EventLoop().InEventLoop());
             Assert.False(value.Operation.IsCompleted);
             reports.Enqueue(value);
         });
         Task first = null, second = null, last = null;
-        await connection.Channel.EventLoop.SubmitAsync(() =>
+        await connection.Channel.EventLoop().SubmitAsync(() =>
         {
             first = connection.Channel.WriteAsync(Unpooled.WrappedBuffer(new byte[] { 1, 2, 3 }));
             second = connection.Channel.WriteAsync(Unpooled.WrappedBuffer(new byte[] { 4, 5, 6, 7, 8 }));
@@ -273,8 +273,8 @@ public class ChannelWriteProgressContractTest
                 synchronousFile ? FileOptions.None : FileOptions.Asynchronous);
             var reports = new ConcurrentQueue<ChannelWriteProgress>();
             bool wrongOwner = false;
-            connection.Channel.Config.WriteProgress = new Observer(value => {
-                if (!connection.Channel.EventLoop.InEventLoop())
+            connection.Channel.Config().WriteProgress = new Observer(value => {
+                if (!connection.Channel.EventLoop().InEventLoop())
                 {
                     wrongOwner = true;
                 }
@@ -295,7 +295,7 @@ public class ChannelWriteProgressContractTest
                 Assert.True(r.Operation.IsCompletedSuccessfully);
             });
             _ = Assert.Single(reports.Select(r => r.Operation).Distinct());
-            Assert.Equal(0, region.RefCnt);
+            Assert.Equal(0, region.RefCnt());
         }
         finally
         {
@@ -314,7 +314,7 @@ public class ChannelWriteProgressContractTest
             var channel = (NioDatagramChannel)await new Bootstrap().Group(group).ChannelFactory(() => new NioDatagramChannel(AddressFamily.InterNetwork))
                 .Handler(new ChannelInboundHandlerAdapter()).BindAsync(new IPEndPoint(IPAddress.Loopback, 0), TestContext.Current.CancellationToken);
             var reports = new List<ChannelWriteProgress>();
-            channel.Config.WriteProgress = new Observer(reports.Add);
+            channel.Config().WriteProgress = new Observer(reports.Add);
             byte[] bytes = { 1, 2, 3, 4, 5 };
             await channel.WriteAndFlushAsync(new DatagramPacket(Unpooled.WrappedBuffer(bytes), (IPEndPoint)peer.Client.LocalEndPoint), TestContext.Current.CancellationToken);
             Assert.Equal(bytes, (await peer.ReceiveAsync(TestContext.Current.CancellationToken)).Buffer);
@@ -337,10 +337,10 @@ public class ChannelWriteProgressContractTest
 
         try
         {
-            connection.Channel.Pipeline.AddLast(extra, "encode", new Encode());
-            connection.Channel.Config.WriteProgress = new Observer(value =>
+            connection.Channel.Pipeline().AddLast(extra, "encode", new Encode());
+            connection.Channel.Config().WriteProgress = new Observer(value =>
             {
-                observation ??= new ExecutorProgress(connection.Channel.EventLoop, value.Operation,
+                observation ??= new ExecutorProgress(connection.Channel.EventLoop(), value.Operation,
                     progress => notifications.Enqueue("progress:" + progress.Completed),
                     completed => notifications.Enqueue(completed.IsCompletedSuccessfully ? "success" : "failure"));
                 observation.Report(value.Progress);
@@ -410,7 +410,7 @@ public class ChannelWriteProgressContractTest
 
             try
             {
-                await new Bootstrap().Group(result._fixture.Client.Config.Group).ChannelFactory(() => result.Channel)
+                await new Bootstrap().Group(result._fixture.Client.Config().Group()).ChannelFactory(() => result.Channel)
                     .Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(result._listener.LocalEndpoint, cancellationToken: TestContext.Current.CancellationToken);
                 result.Peer = await result._listener.AcceptTcpClientAsync(TestContext.Current.CancellationToken);
                 return result;

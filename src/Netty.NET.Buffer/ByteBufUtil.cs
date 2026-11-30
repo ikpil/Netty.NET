@@ -60,7 +60,7 @@ public static class ByteBufUtil
 
         try
         {
-            if (result.WritableBytes == length)
+            if (result.WritableBytes() == length)
             {
                 buffer.ReadBytes(result);
             }
@@ -296,7 +296,7 @@ public static class ByteBufUtil
     {
         ArgumentNullException.ThrowIfNull(buffer);
 
-        return GetBytes(buffer, buffer.ReaderIndex, buffer.ReadableBytes);
+        return GetBytes(buffer, buffer.ReaderIndex(), buffer.ReadableBytes());
     }
 
 /**
@@ -335,7 +335,7 @@ public static class ByteBufUtil
             return Array.Empty<byte>();
         }
 
-        if (!copy && start == 0 && length == buffer.Capacity && !buffer.IsReadOnly)
+        if (!copy && start == 0 && length == buffer.Capacity() && !buffer.IsReadOnly())
         {
             try
             {
@@ -430,8 +430,8 @@ public static class ByteBufUtil
         ArgumentNullException.ThrowIfNull(buffer);
         EnsureComparisonAccessible(buffer);
 
-        int length = buffer.ReadableBytes;
-        int index = buffer.ReaderIndex;
+        int length = buffer.ReadableBytes();
+        int index = buffer.ReaderIndex();
         int hash = 1;
 
         unchecked
@@ -472,7 +472,7 @@ public static class ByteBufUtil
         ArgumentOutOfRangeException.ThrowIfNegative(length);
         EnsureComparisonAccessible(a);
         EnsureComparisonAccessible(b);
-        if (a.WriterIndex - length < aStartIndex || b.WriterIndex - length < bStartIndex)
+        if (a.WriterIndex() - length < aStartIndex || b.WriterIndex() - length < bStartIndex)
         {
             return false;
         }
@@ -521,8 +521,8 @@ public static class ByteBufUtil
         EnsureComparisonAccessible(a);
         EnsureComparisonAccessible(b);
 
-        return a.ReadableBytes == b.ReadableBytes &&
-            Equals(a, a.ReaderIndex, b, b.ReaderIndex, a.ReadableBytes);
+        return a.ReadableBytes() == b.ReadableBytes() &&
+            Equals(a, a.ReaderIndex(), b, b.ReaderIndex(), a.ReadableBytes());
     }
 
 /**
@@ -543,11 +543,11 @@ public static class ByteBufUtil
         EnsureComparisonAccessible(a);
         EnsureComparisonAccessible(b);
 
-        int aLength = a.ReadableBytes;
-        int bLength = b.ReadableBytes;
+        int aLength = a.ReadableBytes();
+        int bLength = b.ReadableBytes();
         int length = Math.Min(aLength, bLength);
-        int aIndex = a.ReaderIndex;
-        int bIndex = b.ReaderIndex;
+        int aIndex = a.ReaderIndex();
+        int bIndex = b.ReaderIndex();
 
         for (int words = length >> 2; words > 0; words--, aIndex += 4, bIndex += 4)
         {
@@ -573,7 +573,7 @@ public static class ByteBufUtil
 
     private static void EnsureComparisonAccessible(ByteBuf buffer)
     {
-        if (buffer.RefCnt == 0)
+        if (buffer.RefCnt() == 0)
         {
             throw new IllegalReferenceCountException(0);
         }
@@ -587,30 +587,30 @@ public static class ByteBufUtil
          */
     public static int IndexOf(ByteBuf needle, ByteBuf haystack)
     {
-        if (needle == null || haystack == null || needle.ReadableBytes > haystack.ReadableBytes)
+        if (needle == null || haystack == null || needle.ReadableBytes() > haystack.ReadableBytes())
         {
             return -1;
         }
-        if (needle.ReadableBytes == 0)
+        if (needle.ReadableBytes() == 0)
         {
-            return haystack.ReaderIndex;
+            return haystack.ReaderIndex();
         }
 
-        ReadOnlySpan<byte> input = needle.SupportsDirectSearch && needle.TryGetReadOnlyMemory(needle.ReaderIndex, needle.ReadableBytes, out var needleMemory)
+        ReadOnlySpan<byte> input = needle.SupportsDirectSearch && needle.TryGetReadOnlyMemory(needle.ReaderIndex(), needle.ReadableBytes(), out var needleMemory)
             ? needleMemory.Span : SearchBytes(needle);
-        ReadOnlySpan<byte> data = haystack.SupportsDirectSearch && haystack.TryGetReadOnlyMemory(haystack.ReaderIndex, haystack.ReadableBytes, out var haystackMemory)
+        ReadOnlySpan<byte> data = haystack.SupportsDirectSearch && haystack.TryGetReadOnlyMemory(haystack.ReaderIndex(), haystack.ReadableBytes(), out var haystackMemory)
             ? haystackMemory.Span : SearchBytes(haystack);
         int found = data.IndexOf(input);
-        return found < 0 ? -1 : haystack.ReaderIndex + found;
+        return found < 0 ? -1 : haystack.ReaderIndex() + found;
     }
 
     private static byte[] SearchBytes(ByteBuf buffer)
     {
-        byte[] bytes = new byte[buffer.ReadableBytes];
+        byte[] bytes = new byte[buffer.ReadableBytes()];
 
         for (int i = 0; i < bytes.Length; ++i)
         {
-            bytes[i] = buffer.GetByte(buffer.ReaderIndex + i);
+            bytes[i] = buffer.GetByte(buffer.ReaderIndex() + i);
         }
 
         return bytes;
@@ -769,7 +769,7 @@ public static class ByteBufUtil
         buffer.EnsureWritable(reserveBytes);
         int written;
 
-        if (buffer.TryGetMemory(buffer.WriterIndex, length, out var memory))
+        if (buffer.TryGetMemory(buffer.WriterIndex(), length, out var memory))
         {
             written = EncodeUtf8(text, memory.Span);
         }
@@ -777,10 +777,10 @@ public static class ByteBufUtil
         {
             byte[] bytes = new byte[length];
             written = EncodeUtf8(text, bytes);
-            buffer.SetBytes(buffer.WriterIndex, bytes.AsSpan(0, written));
+            buffer.SetBytes(buffer.WriterIndex(), bytes.AsSpan(0, written));
         }
 
-        buffer.WriterIndex += written;
+        buffer.WriterIndex(buffer.WriterIndex() + written);
         return written;
     }
 
@@ -878,7 +878,7 @@ public static class ByteBufUtil
         using var lease = buffer.PinMemoryForWrite();
         // ASCII uses 1 byte per char
         buffer.EnsureWritable(text.Length);
-        bool contiguous = buffer.TryGetMemory(buffer.WriterIndex, text.Length, out var memory);
+        bool contiguous = buffer.TryGetMemory(buffer.WriterIndex(), text.Length, out var memory);
         Span<byte> destination = contiguous ? memory.Span : new byte[text.Length];
 
         for (int i = 0; i < text.Length; ++i)
@@ -888,10 +888,10 @@ public static class ByteBufUtil
 
         if (!contiguous)
         {
-            buffer.SetBytes(buffer.WriterIndex, destination);
+            buffer.SetBytes(buffer.WriterIndex(), destination);
         }
 
-        buffer.WriterIndex += text.Length;
+        buffer.WriterIndex(buffer.WriterIndex() + text.Length);
         return text.Length;
     }
 
@@ -919,7 +919,7 @@ public static class ByteBufUtil
     {
         ArgumentNullException.ThrowIfNull(buffer);
 
-        return HexDump(buffer, buffer.ReaderIndex, buffer.ReadableBytes);
+        return HexDump(buffer, buffer.ReaderIndex(), buffer.ReadableBytes());
     }
 
 /**
@@ -1058,7 +1058,7 @@ public static class ByteBufUtil
     {
         ArgumentNullException.ThrowIfNull(buffer);
 
-        return PrettyHexDump(buffer, buffer.ReaderIndex, buffer.ReadableBytes);
+        return PrettyHexDump(buffer, buffer.ReaderIndex(), buffer.ReadableBytes());
     }
 
 /**
@@ -1081,7 +1081,7 @@ public static class ByteBufUtil
     {
         ArgumentNullException.ThrowIfNull(buffer);
 
-        AppendPrettyHexDump(dump, buffer, buffer.ReaderIndex, buffer.ReadableBytes);
+        AppendPrettyHexDump(dump, buffer, buffer.ReaderIndex(), buffer.ReadableBytes());
     }
 
 /**
@@ -1189,7 +1189,7 @@ public static class ByteBufUtil
     {
         ArgumentNullException.ThrowIfNull(buffer);
 
-        return buffer.RefCnt != 0;
+        return buffer.RefCnt() != 0;
     }
 
     /**
@@ -1200,7 +1200,7 @@ public static class ByteBufUtil
     {
         ArgumentNullException.ThrowIfNull(buffer);
 
-        int count = buffer.RefCnt;
+        int count = buffer.RefCnt();
         if (count == 0)
         {
             throw new IllegalReferenceCountException(count);
@@ -1319,7 +1319,7 @@ public static class ByteBufUtil
     {
         ArgumentNullException.ThrowIfNull(buffer);
 
-        return IsText(buffer, buffer.ReaderIndex, buffer.ReadableBytes, encoding);
+        return IsText(buffer, buffer.ReaderIndex(), buffer.ReadableBytes(), encoding);
     }
 
 /**
@@ -1341,7 +1341,7 @@ public static class ByteBufUtil
     {
         ArgumentNullException.ThrowIfNull(buffer);
         ArgumentNullException.ThrowIfNull(encoding);
-        if (index < 0 || length < 0 || index > buffer.WriterIndex - length)
+        if (index < 0 || length < 0 || index > buffer.WriterIndex() - length)
         {
             throw new ArgumentOutOfRangeException(nameof(index));
         }
@@ -1635,8 +1635,8 @@ public static class ByteBufUtil
 
         using var lease = buffer.PinMemoryForWrite();
         buffer.EnsureWritable(reserveBytes);
-        buffer.SetBytes(buffer.WriterIndex, bytes);
-        buffer.WriterIndex += bytes.Length;
+        buffer.SetBytes(buffer.WriterIndex(), bytes);
+        buffer.WriterIndex(buffer.WriterIndex() + bytes.Length);
         return bytes.Length;
     }
 

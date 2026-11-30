@@ -42,7 +42,10 @@ public class CombinedChannelDuplexHandlerSourceTest
     }
     private sealed class SharableCombined : CombinedChannelDuplexHandler<IChannelInboundHandler, IChannelOutboundHandler>
     {
-        public override bool IsSharable => true;
+        public override bool IsSharable()
+        {
+            return true;
+        }
     }
     [Fact]
     public void TestInboundRemoveBeforeAdded()
@@ -123,7 +126,7 @@ public class CombinedChannelDuplexHandlerSourceTest
 
         try
         {
-            channel.Pipeline.FireExceptionCaught(exception);
+            channel.Pipeline().FireExceptionCaught(exception);
             Assert.False(channel.Finish());
             Assert.Same(inboundHandler, queue.Dequeue());
             Assert.Same(outboundHandler, queue.Dequeue());
@@ -146,7 +149,7 @@ public class CombinedChannelDuplexHandlerSourceTest
 
         try
         {
-            channel.Pipeline.AddLast(handler);
+            channel.Pipeline().AddLast(handler);
             Assert.Equal(Event.HandlerAdded, inboundHandler.PollEvent());
             DoInboundOperations(channel);
 
@@ -182,8 +185,8 @@ public class CombinedChannelDuplexHandlerSourceTest
 
         try
         {
-            channel.Pipeline.AddLast(new OutboundEventHandler());
-            channel.Pipeline.AddLast(handler);
+            channel.Pipeline().AddLast(new OutboundEventHandler());
+            channel.Pipeline().AddLast(handler);
             Assert.Equal(Event.HandlerAdded, outboundHandler.PollEvent());
             await DoOutboundOperations(channel);
 
@@ -209,14 +212,14 @@ public class CombinedChannelDuplexHandlerSourceTest
 
     private static async Task DoOutboundOperations(IChannel channel)
     {
-        await channel.Pipeline.BindAsync(LocalAddress);
-        await channel.Pipeline.ConnectAsync(RemoteAddress, LocalAddress);
-        await channel.Pipeline.WriteAsync(Msg);
-        channel.Pipeline.Flush();
-        channel.Pipeline.Read();
-        await channel.Pipeline.DisconnectAsync();
-        await channel.Pipeline.CloseAsync();
-        await channel.Pipeline.DeregisterAsync();
+        await channel.Pipeline().BindAsync(LocalAddress);
+        await channel.Pipeline().ConnectAsync(RemoteAddress, LocalAddress);
+        await channel.Pipeline().WriteAsync(Msg);
+        channel.Pipeline().Flush();
+        channel.Pipeline().Read();
+        await channel.Pipeline().DisconnectAsync();
+        await channel.Pipeline().CloseAsync();
+        await channel.Pipeline().DeregisterAsync();
     }
 
     [Fact(Timeout = 3000)]
@@ -229,7 +232,7 @@ public class CombinedChannelDuplexHandlerSourceTest
 
         try
         {
-            var pipeline = channel.Pipeline;
+            var pipeline = channel.Pipeline();
             var timeout = TestContext.Current.CancellationToken;
             await pipeline.BindAsync(LocalAddress).WaitAsync(timeout);
             await pipeline.ConnectAsync(RemoteAddress, LocalAddress).WaitAsync(timeout);
@@ -247,15 +250,15 @@ public class CombinedChannelDuplexHandlerSourceTest
 
     private static void DoInboundOperations(IChannel channel)
     {
-        channel.Pipeline.FireChannelRegistered();
-        channel.Pipeline.FireChannelActive();
-        channel.Pipeline.FireChannelRead(Msg);
-        channel.Pipeline.FireChannelReadComplete();
-        channel.Pipeline.FireExceptionCaught(Cause);
-        channel.Pipeline.FireUserEventTriggered(UserEvent);
-        channel.Pipeline.FireChannelWritabilityChanged();
-        channel.Pipeline.FireChannelInactive();
-        channel.Pipeline.FireChannelUnregistered();
+        channel.Pipeline().FireChannelRegistered();
+        channel.Pipeline().FireChannelActive();
+        channel.Pipeline().FireChannelRead(Msg);
+        channel.Pipeline().FireChannelReadComplete();
+        channel.Pipeline().FireExceptionCaught(Cause);
+        channel.Pipeline().FireUserEventTriggered(UserEvent);
+        channel.Pipeline().FireChannelWritabilityChanged();
+        channel.Pipeline().FireChannelInactive();
+        channel.Pipeline().FireChannelUnregistered();
     }
     private sealed class InboundEventHandler : ChannelInboundHandlerAdapter
     {

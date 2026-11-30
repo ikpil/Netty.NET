@@ -78,15 +78,15 @@ public class UnpooledTextCopyingTest
         try
         {
             Assert.IsType<UnpooledHeapByteBuf>(copy);
-            Assert.False(copy.IsReadOnly);
-            Assert.Equal(expected.Length, copy.Capacity);
-            Assert.Equal(int.MaxValue, copy.MaxCapacity);
-            Assert.Equal(0, copy.ReaderIndex);
-            Assert.Equal(expected.Length, copy.WriterIndex);
-            Assert.Equal(1, copy.RefCnt);
+            Assert.False(copy.IsReadOnly());
+            Assert.Equal(expected.Length, copy.Capacity());
+            Assert.Equal(int.MaxValue, copy.MaxCapacity());
+            Assert.Equal(0, copy.ReaderIndex());
+            Assert.Equal(expected.Length, copy.WriterIndex());
+            Assert.Equal(1, copy.RefCnt());
             Assert.Equal(expected, copy.ReadableMemory.ToArray());
             copy.WriteByte(0x7f);
-            Assert.Equal(expected.Length + 1, copy.WriterIndex);
+            Assert.Equal(expected.Length + 1, copy.WriterIndex());
             Assert.Equal(expected, copy.AsMemory(0, expected.Length).ToArray());
             Assert.Equal(0x7f, copy.GetByte(expected.Length));
         }
@@ -95,7 +95,7 @@ public class UnpooledTextCopyingTest
             Assert.True(copy.Release());
         }
 
-        Assert.Equal(0, copy.RefCnt);
+        Assert.Equal(0, copy.RefCnt());
     }
 
     [Fact]
@@ -110,12 +110,12 @@ public class UnpooledTextCopyingTest
         {
             // A borrowed UTF-16 span replaces the JVM CharBuffer view without transferring ownership.
             Span<char> borrowed = MemoryMarshal.Cast<byte, char>(
-                owner.AsSpan(0, owner.Capacity));
+                owner.AsSpan(0, owner.Capacity()));
             input.CopyTo(borrowed);
             nativeCopy = Unpooled.CopiedBuffer(borrowed.Slice(1, 4), Encoding.UTF8);
-            Assert.Equal(1, owner.RefCnt);
-            Assert.Equal(0, owner.ReaderIndex);
-            Assert.Equal(0, owner.WriterIndex);
+            Assert.Equal(1, owner.RefCnt());
+            Assert.Equal(0, owner.ReaderIndex());
+            Assert.Equal(0, owner.WriterIndex());
             Array.Fill(input, 'X');
             borrowed.Fill('Y');
             Assert.True(owner.Release());
@@ -276,9 +276,9 @@ public class UnpooledTextCopyingTest
             try
             {
                 Assert.NotSame(Unpooled.EmptyBuffer, copy);
-                Assert.Equal(0, copy.Capacity);
-                Assert.Equal(0, copy.WriterIndex);
-                Assert.Equal(int.MaxValue, copy.MaxCapacity);
+                Assert.Equal(0, copy.Capacity());
+                Assert.Equal(0, copy.WriterIndex());
+                Assert.Equal(int.MaxValue, copy.MaxCapacity());
                 copy.WriteByte(7);
                 Assert.Equal(7, copy.ReadByte());
             }
@@ -302,12 +302,12 @@ public class UnpooledTextCopyingTest
             {
                 Assert.NotSame(Unpooled.EmptyBuffer, whole);
                 Assert.NotSame(whole, other);
-                Assert.Equal(0, whole.Capacity);
-                Assert.Equal(int.MaxValue, whole.MaxCapacity);
-                Assert.Equal(0, whole.WriterIndex);
-                Assert.Equal(0, whole.ReaderIndex);
+                Assert.Equal(0, whole.Capacity());
+                Assert.Equal(int.MaxValue, whole.MaxCapacity());
+                Assert.Equal(0, whole.WriterIndex());
+                Assert.Equal(0, whole.ReaderIndex());
                 whole.WriteByte(7);
-                Assert.Equal(0, other.WriterIndex);
+                Assert.Equal(0, other.WriterIndex());
                 Assert.Same(Unpooled.EmptyBuffer, Unpooled.CopiedBuffer("A", 1, 0, encoding));
                 Assert.Same(Unpooled.EmptyBuffer, Unpooled.CopiedBuffer(Array.Empty<char>(), encoding));
                 Assert.Same(Unpooled.EmptyBuffer, Unpooled.CopiedBuffer(new[] { 'A' }, 1, 0, encoding));

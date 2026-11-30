@@ -57,11 +57,11 @@ public class QuicStreamFrameTest : AbstractQuicTest
             IQuicChannel quicChannel = await QuicTestUtils.NewQuicChannelBootstrap(channel)
                     .Handler(clientHandler)
                     .StreamHandler(new ChannelInboundHandlerAdapter())
-                    .RemoteAddress(server.LocalAddress)
+                    .RemoteAddress(server.LocalAddress())
                     .ConnectAsync(cancellationToken);
 
             handler.AssertSequence();
-            await quicChannel.CloseFuture.WaitAsync(cancellationToken);
+            await quicChannel.CloseFuture().WaitAsync(cancellationToken);
 
             serverHandler.AssertState();
             clientHandler.AssertState();
@@ -87,7 +87,7 @@ public class QuicStreamFrameTest : AbstractQuicTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             base.ChannelActive(ctx);
-            IQuicChannel channel = (IQuicChannel) ctx.Channel;
+            IQuicChannel channel = (IQuicChannel) ctx.Channel();
             _ = channel.CreateStreamAsync(type, new WriteAndShutdownOutputHandler());
         }
     }
@@ -98,7 +98,7 @@ public class QuicStreamFrameTest : AbstractQuicTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             // Do the write and close the channel
-            IQuicStreamChannel streamChannel = (IQuicStreamChannel) ctx.Channel;
+            IQuicStreamChannel streamChannel = (IQuicStreamChannel) ctx.Channel();
             _ = ctx.WriteAndFlushAsync(Unpooled.Buffer().WriteZero(8))
                     .ContinueWith(_ => streamChannel.ShutdownOutputAsync(), TaskScheduler.Default);
         }
@@ -110,7 +110,7 @@ public class QuicStreamFrameTest : AbstractQuicTest
 
         public override void ChannelRegistered(IChannelHandlerContext ctx)
         {
-            ctx.Channel.Config.SetOption(QuicChannelOption.READ_FRAMES, true);
+            ctx.Channel().Config().SetOption(QuicChannelOption.READ_FRAMES, true);
             queue.Add(0);
         }
 
@@ -118,7 +118,7 @@ public class QuicStreamFrameTest : AbstractQuicTest
         {
             queue.Add(3);
             // Close the QUIC channel as well.
-            ctx.Channel.Parent.CloseAsync();
+            ctx.Channel().Parent().CloseAsync();
         }
 
         public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
@@ -127,13 +127,13 @@ public class QuicStreamFrameTest : AbstractQuicTest
             {
                 queue.Add(2);
 
-                if (((IQuicStreamChannel) ctx.Channel).Type() == QuicStreamType.BIDIRECTIONAL)
+                if (((IQuicStreamChannel) ctx.Channel()).Type() == QuicStreamType.BIDIRECTIONAL)
                 {
                     // Let's write back a fin which will also close the channel and so call channelInactive(...)
                     ctx.WriteAndFlushAsync(new DefaultQuicStreamFrame(Unpooled.EmptyBuffer, true));
                 }
 
-                ctx.Channel.Parent.CloseAsync();
+                ctx.Channel().Parent().CloseAsync();
             }
         }
 

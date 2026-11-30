@@ -74,7 +74,10 @@ public abstract class MessageToMessageCodec<INBOUND_IN, OUTBOUND_IN> : ChannelDu
             codec.Decode(ctx, (INBOUND_IN) msg, @out);
         }
 
-        public override bool IsSharable => codec.IsSharable;
+        public override bool IsSharable()
+        {
+            return codec.IsSharable();
+        }
     }
 
     private readonly MessageToMessageEncoder<object> encoder;
@@ -98,7 +101,10 @@ public abstract class MessageToMessageCodec<INBOUND_IN, OUTBOUND_IN> : ChannelDu
             codec.Encode(ctx, (OUTBOUND_IN) msg, @out);
         }
 
-        public override bool IsSharable => codec.IsSharable;
+        public override bool IsSharable()
+        {
+            return codec.IsSharable();
+        }
     }
 
     private readonly Type inboundMsgMatcher;

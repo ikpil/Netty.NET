@@ -47,7 +47,7 @@ public interface ISocks5AddressDecoder
             if (addrType == Socks5AddressType.DOMAIN)
             {
                 int length = @in.ReadByte();
-                string domain = @in.ToString(@in.ReaderIndex, length, Encoding.ASCII);
+                string domain = @in.ToString(@in.ReaderIndex(), length, Encoding.ASCII);
                 @in.SkipBytes(length);
                 return domain;
             }

@@ -32,7 +32,7 @@ public class HttpHelloWorldServerInitializer : ChannelInitializer<ISocketChannel
 
     protected override void InitChannel(ISocketChannel ch)
     {
-        IChannelPipeline p = ch.Pipeline;
+        IChannelPipeline p = ch.Pipeline();
 
         if (sslCtx != null)
         {

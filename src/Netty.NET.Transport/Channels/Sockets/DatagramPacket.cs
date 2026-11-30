@@ -42,22 +42,22 @@ public class DatagramPacket : DefaultAddressedEnvelope<ByteBuf, IPEndPoint>, IBy
 
     public virtual DatagramPacket Copy()
     {
-        return Replace(Content.Copy());
+        return Replace(Content().Copy());
     }
 
     public virtual DatagramPacket Duplicate()
     {
-        return Replace(Content.Duplicate());
+        return Replace(Content().Duplicate());
     }
 
     public virtual DatagramPacket RetainedDuplicate()
     {
-        return Replace(Content.RetainedDuplicate());
+        return Replace(Content().RetainedDuplicate());
     }
 
     public virtual DatagramPacket Replace(ByteBuf content)
     {
-        return new DatagramPacket(content, Recipient, Sender);
+        return new DatagramPacket(content, Recipient(), Sender());
     }
 
     public new DatagramPacket Retain()

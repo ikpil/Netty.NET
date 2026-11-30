@@ -76,8 +76,8 @@ public sealed class QuicClientExample
 
             // Wait for the stream channel and quic channel to be closed (this will happen after we received the FIN).
             // After this is done we will close the underlying datagram channel.
-            await streamChannel.CloseFuture;
-            await quicChannel.CloseFuture;
+            await streamChannel.CloseFuture();
+            await quicChannel.CloseFuture();
             await channel.CloseAsync();
         }
         finally
@@ -113,7 +113,7 @@ public sealed class QuicClientExample
             if (evt == ChannelInputShutdownReadComplete.INSTANCE)
             {
                 // Close the connection once the remote peer did send the FIN for this stream.
-                ((IQuicChannel) ctx.Channel.Parent).CloseAsync(true, 0,
+                ((IQuicChannel) ctx.Channel().Parent()).CloseAsync(true, 0,
                         ctx.Alloc().DirectBuffer(16)
                                 .WriteBytes(new byte[] { (byte) 'k', (byte) 't', (byte) 'h', (byte) 'x', (byte) 'b',
                                         (byte) 'y', (byte) 'e' }));

@@ -49,7 +49,7 @@ public sealed class DiscardServer
              .Handler(new LoggingHandler(LogLevel.INFO))
              .ChildHandler(new ActionChannelInitializer<ISocketChannel>(ch =>
              {
-                 IChannelPipeline p = ch.Pipeline;
+                 IChannelPipeline p = ch.Pipeline();
 
                  if (sslCtx != null)
                  {
@@ -65,7 +65,7 @@ public sealed class DiscardServer
             // Wait until the server socket is closed.
             // In this example, this does not happen, but you can do that to gracefully
             // shut down your server.
-            await f.CloseFuture;
+            await f.CloseFuture();
         }
         finally
         {

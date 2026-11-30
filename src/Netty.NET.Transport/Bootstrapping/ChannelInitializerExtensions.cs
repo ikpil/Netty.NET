@@ -36,7 +36,7 @@ internal static class ChannelInitializerExtensions
     {
         ArgumentNullException.ThrowIfNull(extension);
 
-        var entry = new Entry(extension, extension.Priority, invoke);
+        var entry = new Entry(extension, extension.Priority(), invoke);
 
         lock (Gate)
         {

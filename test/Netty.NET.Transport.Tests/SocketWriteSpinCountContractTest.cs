@@ -30,13 +30,13 @@ public class SocketWriteSpinCountContractTest
         var buf = Unpooled.Buffer(6).WriteBytes(new byte[] { 1, 2, 3, 4, 5, 6 });
         var write = fixture.Channel.WriteAndFlushAsync(buf);
         Assert.Equal(writeSpinCount, fixture.Channel.Calls);
-        Assert.Equal(writeSpinCount, buf.ReaderIndex);
+        Assert.Equal(writeSpinCount, buf.ReaderIndex());
         Assert.False(write.IsCompleted);
-        Assert.Equal(1, buf.RefCnt);
+        Assert.Equal(1, buf.RefCnt());
         fixture.PumpUntil(() => write.IsCompleted);
         write.GetAwaiter().GetResult();
         Assert.Equal(6, fixture.Channel.Calls);
-        Assert.Equal(0, buf.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
         Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6 }, fixture.Receive(6));
     }
 
@@ -68,7 +68,7 @@ public class SocketWriteSpinCountContractTest
         Assert.Equal(writeSpinCount, fixture.Channel.Calls);
         fixture.PumpUntil(() => writes.All(write => write.IsCompleted));
         Assert.All(writes, write => Assert.True(write.IsCompletedSuccessfully));
-        Assert.All(buffers, buf => Assert.Equal(0, buf.RefCnt));
+        Assert.All(buffers, buf => Assert.Equal(0, buf.RefCnt()));
         Assert.Equal(3, fixture.Channel.Calls);
         Assert.Equal(new byte[] { 1, 2, 3 }, fixture.Receive(3));
     }
@@ -101,15 +101,15 @@ public class SocketWriteSpinCountContractTest
         var write = fixture.Channel.WriteAndFlushAsync(buf);
         fixture.PumpUntil(() => write.IsCompleted);
         Assert.Same(error, Assert.Throws<IOException>(() => write.GetAwaiter().GetResult()));
-        Assert.Equal(0, buf.RefCnt);
-        Assert.False(fixture.Channel.IsOpen);
+        Assert.Equal(0, buf.RefCnt());
+        Assert.False(fixture.Channel.IsOpen());
     }
 
     [Fact]
     public void AProgressObserverCanCloseWithoutTouchingAReleasedBuffer()
     {
         using var fixture = new Fixture(1);
-        fixture.Channel.Config.WriteProgress = new Observer(value =>
+        fixture.Channel.Config().WriteProgress = new Observer(value =>
         {
             _ = fixture.Channel.CloseAsync();
         });
@@ -118,7 +118,7 @@ public class SocketWriteSpinCountContractTest
         fixture.PumpUntil(() => write.IsCompleted);
         Assert.ThrowsAny<ClosedChannelException>(() => write.GetAwaiter().GetResult());
         Assert.Equal(1, fixture.Channel.Calls);
-        Assert.Equal(0, buf.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
         Assert.Equal(new byte[] { 0 }, fixture.Receive(1));
     }
 
@@ -143,7 +143,7 @@ public class SocketWriteSpinCountContractTest
             _peer = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
             _peer.Connect(listener.LocalEndPoint);
             Channel = new Probe(listener.Accept());
-            Channel.Config.SetAutoRead(false).SetWriteSpinCount(writeSpinCount);
+            Channel.Config().SetAutoRead(false).SetWriteSpinCount(writeSpinCount);
             Loop.RegisterAsync(Channel).GetAwaiter().GetResult();
         }
 

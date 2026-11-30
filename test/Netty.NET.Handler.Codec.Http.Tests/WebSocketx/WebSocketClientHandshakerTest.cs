@@ -407,8 +407,8 @@ public abstract class WebSocketClientHandshakerTest
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, IFullHttpResponse msg)
         {
-            handshaker.FinishHandshake(ctx.Channel, msg);
-            ctx.Pipeline.Remove(this);
+            handshaker.FinishHandshake(ctx.Channel(), msg);
+            ctx.Pipeline().Remove(this);
         }
     }
 
@@ -454,11 +454,11 @@ public abstract class WebSocketClientHandshakerTest
 
         if (codec)
         {
-            ch.Pipeline.AddFirst(new HttpClientCodec());
+            ch.Pipeline().AddFirst(new HttpClientCodec());
         }
         else
         {
-            ch.Pipeline.AddFirst(new HttpRequestEncoder(), new HttpResponseDecoder());
+            ch.Pipeline().AddFirst(new HttpRequestEncoder(), new HttpResponseDecoder());
         }
 
         // We need to first write the request as HttpClientCodec will fail if we receive a response before a request
@@ -485,7 +485,7 @@ public abstract class WebSocketClientHandshakerTest
 
         try
         {
-            Assert.Equal(expect, frame.Content);
+            Assert.Equal(expect, frame.Content());
             Assert.True(frame.IsFinalFragment());
             Assert.Equal(0, frame.Rsv());
         }
@@ -586,22 +586,22 @@ public abstract class WebSocketClientHandshakerTest
 
         Task handshakeFuture = clientHandshaker.ProcessHandshakeAsync(channel, response);
         Assert.False(handshakeFuture.IsCompleted);
-        Assert.NotNull(channel.Pipeline.Get("handshaker"));
+        Assert.NotNull(channel.Pipeline().Get("handshaker"));
 
         if (clientHandshaker.Version() != WebSocketVersion.V00)
         {
-            Assert.Null(channel.Pipeline.Get("httpAggregator"));
+            Assert.Null(channel.Pipeline().Get("httpAggregator"));
             channel.WriteInbound(ILastHttpContent.EMPTY_LAST_CONTENT);
         }
         else
         {
-            Assert.NotNull(channel.Pipeline.Get("httpAggregator"));
+            Assert.NotNull(channel.Pipeline().Get("httpAggregator"));
             channel.WriteInbound(new DefaultLastHttpContent(
                     Unpooled.CopiedBuffer("8jKS'y:G*Co,Wxa-", Encoding.ASCII)));
         }
 
         Assert.True(handshakeFuture.IsCompleted);
-        Assert.Null(channel.Pipeline.Get("handshaker"));
+        Assert.Null(channel.Pipeline().Get("handshaker"));
         Assert.False(channel.Finish());
     }
 }

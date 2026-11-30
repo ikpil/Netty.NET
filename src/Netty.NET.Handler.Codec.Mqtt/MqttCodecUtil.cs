@@ -28,7 +28,7 @@ internal sealed class MqttCodecUtil
 
     internal static MqttVersion GetMqttVersion(IChannelHandlerContext ctx)
     {
-        IAttribute<MqttVersion> attr = ctx.Channel.Attr(MQTT_VERSION_KEY);
+        IAttribute<MqttVersion> attr = ctx.Channel().Attr(MQTT_VERSION_KEY);
         MqttVersion version = attr.Get();
         if (version == null)
         {
@@ -40,7 +40,7 @@ internal sealed class MqttCodecUtil
 
     internal static void SetMqttVersion(IChannelHandlerContext ctx, MqttVersion version)
     {
-        IAttribute<MqttVersion> attr = ctx.Channel.Attr(MQTT_VERSION_KEY);
+        IAttribute<MqttVersion> attr = ctx.Channel().Attr(MQTT_VERSION_KEY);
         attr.Set(version);
     }
 

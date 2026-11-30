@@ -220,8 +220,8 @@ public class ByteBufZeroDispatchTest
             Assert.Equal(1, calls.Write);
             Assert.Equal(0, calls.Set);
             Assert.Equal(1, calls.Ensure);
-            Assert.Equal(1, owner.ReaderIndex);
-            Assert.Equal(length is < 0 or > 61 ? 3 : 3 + length, owner.WriterIndex);
+            Assert.Equal(1, owner.ReaderIndex());
+            Assert.Equal(length is < 0 or > 61 ? 3 : 3 + length, owner.WriterIndex());
             Assert.Equal(10, owner.GetByte(0));
             Assert.Equal(11, owner.GetByte(1));
             Assert.Equal(12, owner.GetByte(2));
@@ -239,9 +239,9 @@ public class ByteBufZeroDispatchTest
             }
 
             owner.ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(1, owner.ReaderIndex);
-            Assert.Equal(3, owner.WriterIndex);
-            Assert.Equal(1, owner.RefCnt);
+            Assert.Equal(1, owner.ReaderIndex());
+            Assert.Equal(3, owner.WriterIndex());
+            Assert.Equal(1, owner.RefCnt());
         }
         finally
         {
@@ -266,11 +266,11 @@ public class ByteBufZeroDispatchTest
             Assert.Equal(1, calls.Write);
             Assert.Equal(1, calls.Ensure);
             Assert.Equal(new byte[] { 10, 11, 12, 0, 0, 15, 16, 17 }, ByteBufUtil.GetBytes(owner, 0, 8));
-            Assert.Equal(1, owner.ReaderIndex);
-            Assert.Equal(3, owner.WriterIndex);
+            Assert.Equal(1, owner.ReaderIndex());
+            Assert.Equal(3, owner.WriterIndex());
             owner.SetIndex(0, 4).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(1, owner.ReaderIndex);
-            Assert.Equal(3, owner.WriterIndex);
+            Assert.Equal(1, owner.ReaderIndex());
+            Assert.Equal(3, owner.WriterIndex());
         }
         finally
         {
@@ -339,10 +339,10 @@ public class ByteBufZeroDispatchTest
             Assert.Equal(write ? 7 : 5, calls.Length);
             Assert.Equal(1, inner.Records);
             Assert.Equal(0, outer.Records);
-            Assert.Equal(1, owner.ReaderIndex);
-            Assert.Equal(!failure && write ? 10 : 3, owner.WriterIndex);
-            Assert.Equal(owner.ReaderIndex, buffer.ReaderIndex);
-            Assert.Equal(owner.WriterIndex, buffer.WriterIndex);
+            Assert.Equal(1, owner.ReaderIndex());
+            Assert.Equal(!failure && write ? 10 : 3, owner.WriterIndex());
+            Assert.Equal(owner.ReaderIndex(), buffer.ReaderIndex());
+            Assert.Equal(owner.WriterIndex(), buffer.WriterIndex());
 
             if (failure)
             {
@@ -356,10 +356,10 @@ public class ByteBufZeroDispatchTest
                 }
             }
 
-            owner.SetIndex(0, Math.Min(11, owner.Capacity)).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(1, buffer.ReaderIndex);
-            Assert.Equal(3, buffer.WriterIndex);
-            Assert.Equal(1, owner.RefCnt);
+            owner.SetIndex(0, Math.Min(11, owner.Capacity())).ResetReaderIndex().ResetWriterIndex();
+            Assert.Equal(1, buffer.ReaderIndex());
+            Assert.Equal(3, buffer.WriterIndex());
+            Assert.Equal(1, owner.RefCnt());
         }
         finally
         {
@@ -384,14 +384,14 @@ public class ByteBufZeroDispatchTest
             Assert.Equal(1, calls.Write);
             Assert.Equal(1, calls.Ensure);
             Assert.Equal(0, calls.Set);
-            Assert.Equal(8, owner.Capacity);
+            Assert.Equal(8, owner.Capacity());
             Assert.Equal(8, native.ReservedBytes);
             Assert.Equal(new byte[] { 10, 11, 12, 13, 14, 15, 16, 17 }, ByteBufUtil.GetBytes(owner, 0, 8));
-            Assert.Equal(1, owner.ReaderIndex);
-            Assert.Equal(3, owner.WriterIndex);
+            Assert.Equal(1, owner.ReaderIndex());
+            Assert.Equal(3, owner.WriterIndex());
             owner.SetIndex(0, 4).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(1, owner.ReaderIndex);
-            Assert.Equal(3, owner.WriterIndex);
+            Assert.Equal(1, owner.ReaderIndex());
+            Assert.Equal(3, owner.WriterIndex());
         }
         finally
         {

@@ -59,8 +59,8 @@ public sealed class StompWebSocketClientPageHandler : SimpleChannelInboundHandle
             IFullHttpResponse notFound = new DefaultFullHttpResponse(request.ProtocolVersion(), NOT_FOUND);
             notFound.Headers().Set(CONTENT_TYPE, TEXT_PLAIN);
             string payload = "Requested resource " + request.Uri() + " not found";
-            notFound.Content.WriteCharSequence(payload, Encoding.UTF8);
-            HttpUtil.SetContentLength(notFound, notFound.Content.ReadableBytes);
+            notFound.Content().WriteCharSequence(payload, Encoding.UTF8);
+            HttpUtil.SetContentLength(notFound, notFound.Content().ReadableBytes());
             SendResponse(notFound, ctx, true);
         }
     }
@@ -161,9 +161,9 @@ public sealed class StompWebSocketClientPageHandler : SimpleChannelInboundHandle
         else
         {
             response.Headers().Set(CONNECTION, CLOSE);
-            IChannel channel = ctx.Channel;
+            IChannel channel = ctx.Channel();
             _ = ctx.WriteAsync(response).ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
-                    TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop));
+                    TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop()));
         }
 
         if (autoFlush)

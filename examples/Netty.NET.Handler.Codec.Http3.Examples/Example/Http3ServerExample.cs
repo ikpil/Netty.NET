@@ -74,11 +74,11 @@ public sealed class Http3ServerExample
                 .Handler(new ActionChannelInitializer<IQuicChannel>(ch =>
                 {
                     // Called for each connection
-                    ch.Pipeline.AddLast(new Http3ServerConnectionHandler(
+                    ch.Pipeline().AddLast(new Http3ServerConnectionHandler(
                             new ActionChannelInitializer<IQuicStreamChannel>(ch =>
                             {
                                 // Called for each request-stream,
-                                ch.Pipeline.AddLast(new RequestStreamHandler());
+                                ch.Pipeline().AddLast(new RequestStreamHandler());
                             })));
                 })).Build();
 
@@ -90,7 +90,7 @@ public sealed class Http3ServerExample
                     .Channel<QuicEndpointChannel>()
                     .Handler(codec)
                     .BindAsync(new IPEndPoint(IPAddress.Any, port));
-            await channel.CloseFuture;
+            await channel.CloseFuture();
         }
         finally
         {
@@ -119,7 +119,7 @@ public sealed class Http3ServerExample
             headersFrame.Headers().Add(new StringCharSequence("server"), new StringCharSequence("netty"));
             headersFrame.Headers().AddInt(new StringCharSequence("content-length"), CONTENT.Length);
             _ = ctx.WriteAsync(headersFrame);
-            IQuicStreamChannel stream = (IQuicStreamChannel) ctx.Channel;
+            IQuicStreamChannel stream = (IQuicStreamChannel) ctx.Channel();
             // Close only the output side after the response write completes.
             _ = ctx.WriteAndFlushAsync(new DefaultHttp3DataFrame(
                             Unpooled.WrappedBuffer(CONTENT)))

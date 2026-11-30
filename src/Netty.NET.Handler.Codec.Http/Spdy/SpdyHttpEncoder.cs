@@ -182,8 +182,8 @@ public class SpdyHttpEncoder : MessageToMessageEncoder<IHttpObject>
 
             IHttpContent chunk = (IHttpContent) msg;
 
-            chunk.Content.Retain();
-            ISpdyDataFrame spdyDataFrame = new DefaultSpdyDataFrame(currentStreamId, chunk.Content);
+            chunk.Content().Retain();
+            ISpdyDataFrame spdyDataFrame = new DefaultSpdyDataFrame(currentStreamId, chunk.Content());
 
             if (chunk is ILastHttpContent)
             {
@@ -353,7 +353,7 @@ public class SpdyHttpEncoder : MessageToMessageEncoder<IHttpObject>
         if (httpMessage is IFullHttpMessage)
         {
             IFullHttpMessage fullMessage = (IFullHttpMessage) httpMessage;
-            if (fullMessage.TrailingHeaders().IsEmpty() && !fullMessage.Content.IsReadable())
+            if (fullMessage.TrailingHeaders().IsEmpty() && !fullMessage.Content().IsReadable())
             {
                 return true;
             }

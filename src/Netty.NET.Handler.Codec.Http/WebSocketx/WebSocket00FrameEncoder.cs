@@ -47,7 +47,7 @@ public class WebSocket00FrameEncoder : MessageToMessageEncoder<WebSocketFrame>, 
         if (msg is TextWebSocketFrame)
         {
             // Text frame
-            ByteBuf data = msg.Content;
+            ByteBuf data = msg.Content();
 
             @out.Add(_0X00.Duplicate());
             @out.Add(data.Retain());
@@ -62,8 +62,8 @@ public class WebSocket00FrameEncoder : MessageToMessageEncoder<WebSocketFrame>, 
         else
         {
             // Binary frame
-            ByteBuf data = msg.Content;
-            int dataLen = data.ReadableBytes;
+            ByteBuf data = msg.Content();
+            int dataLen = data.ReadableBytes();
 
             ByteBuf buf = ctx.Alloc().Buffer(5);
             bool release = true;

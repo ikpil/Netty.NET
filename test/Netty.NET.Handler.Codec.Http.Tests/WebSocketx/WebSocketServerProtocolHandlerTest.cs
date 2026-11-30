@@ -75,7 +75,7 @@ public class WebSocketServerProtocolHandlerTest
             try
             {
                 Assert.Equal(allowed ? SWITCHING_PROTOCOLS : FORBIDDEN, response.Status());
-                Assert.Equal(allowed, channel.IsOpen);
+                Assert.Equal(allowed, channel.IsOpen());
             }
             finally
             {
@@ -103,13 +103,13 @@ public class WebSocketServerProtocolHandlerTest
     private void TestHttpUpgradeRequest0(bool full)
     {
         EmbeddedChannel ch = CreateChannel(new MockOutboundHandler(this));
-        IChannelHandlerContext handshakerCtx = ch.Pipeline.Context(typeof(WebSocketServerProtocolHandshakeHandler));
+        IChannelHandlerContext handshakerCtx = ch.Pipeline().Context(typeof(WebSocketServerProtocolHandshakeHandler));
         WriteUpgradeRequest(ch, full);
 
         IFullHttpResponse response = ch.ReadOutbound<IFullHttpResponse>();
         Assert.Equal(SWITCHING_PROTOCOLS, response.Status());
         response.Release();
-        Assert.NotNull(WebSocketServerProtocolHandler.GetHandshaker(handshakerCtx.Channel));
+        Assert.NotNull(WebSocketServerProtocolHandler.GetHandshaker(handshakerCtx.Channel()));
         Assert.False(ch.Finish());
     }
 
@@ -120,7 +120,7 @@ public class WebSocketServerProtocolHandlerTest
             if (evt is WebSocketServerProtocolHandler.HandshakeComplete)
             {
                 // We should have removed the handler already.
-                Assert.Null(ctx.Pipeline.Context(typeof(WebSocketServerProtocolHandshakeHandler)));
+                Assert.Null(ctx.Pipeline().Context(typeof(WebSocketServerProtocolHandshakeHandler)));
             }
         }
     }
@@ -129,14 +129,14 @@ public class WebSocketServerProtocolHandlerTest
     public void TestWebSocketServerProtocolHandshakeHandlerReplacedBeforeHandshake()
     {
         EmbeddedChannel ch = CreateChannel(new MockOutboundHandler(this));
-        IChannelHandlerContext handshakerCtx = ch.Pipeline.Context(typeof(WebSocketServerProtocolHandshakeHandler));
-        ch.Pipeline.AddLast(new UserEventAssertingHandler());
+        IChannelHandlerContext handshakerCtx = ch.Pipeline().Context(typeof(WebSocketServerProtocolHandshakeHandler));
+        ch.Pipeline().AddLast(new UserEventAssertingHandler());
         WriteUpgradeRequest(ch);
 
         IFullHttpResponse response = ch.ReadOutbound<IFullHttpResponse>();
         Assert.Equal(SWITCHING_PROTOCOLS, response.Status());
         response.Release();
-        Assert.NotNull(WebSocketServerProtocolHandler.GetHandshaker(handshakerCtx.Channel));
+        Assert.NotNull(WebSocketServerProtocolHandler.GetHandshaker(handshakerCtx.Channel()));
         Assert.False(ch.Finish());
     }
 
@@ -202,7 +202,7 @@ public class WebSocketServerProtocolHandlerTest
         Assert.Equal(SWITCHING_PROTOCOLS, response.Status());
         response.Release();
 
-        Assert.NotNull(ch.Pipeline.Get<Utf8FrameValidator>());
+        Assert.NotNull(ch.Pipeline().Get<Utf8FrameValidator>());
     }
 
     [Fact]
@@ -224,7 +224,7 @@ public class WebSocketServerProtocolHandlerTest
         Assert.Equal(SWITCHING_PROTOCOLS, response.Status());
         response.Release();
 
-        Assert.Null(ch.Pipeline.Get<Utf8FrameValidator>());
+        Assert.Null(ch.Pipeline().Get<Utf8FrameValidator>());
     }
 
     [Fact]
@@ -238,11 +238,11 @@ public class WebSocketServerProtocolHandlerTest
         Assert.Equal(SWITCHING_PROTOCOLS, response.Status());
         response.Release();
 
-        if (ch.Pipeline.Context(typeof(HttpRequestDecoder)) != null)
+        if (ch.Pipeline().Context(typeof(HttpRequestDecoder)) != null)
         {
             // Removing the HttpRequestDecoder because we are writing a TextWebSocketFrame and thus
             // decoding is not necessary.
-            ch.Pipeline.Remove<HttpRequestDecoder>();
+            ch.Pipeline().Remove<HttpRequestDecoder>();
         }
 
         ch.WriteInbound(new TextWebSocketFrame("payload"));
@@ -340,8 +340,8 @@ public class WebSocketServerProtocolHandlerTest
                 new MockOutboundHandler(this));
         ch.WriteInbound(httpRequest);
 
-        IChannelHandlerContext handshakerCtx = ch.Pipeline.Context(typeof(WebSocketServerProtocolHandshakeHandler));
-        Assert.Null(WebSocketServerProtocolHandler.GetHandshaker(handshakerCtx.Channel));
+        IChannelHandlerContext handshakerCtx = ch.Pipeline().Context(typeof(WebSocketServerProtocolHandshakeHandler));
+        Assert.Null(WebSocketServerProtocolHandler.GetHandshaker(handshakerCtx.Channel()));
     }
 
     [Fact]
@@ -360,7 +360,7 @@ public class WebSocketServerProtocolHandlerTest
 
         // Then client receives provided close-frame
         Assert.True(client.WriteInbound(server.ReadOutbound<ByteBuf>()));
-        Assert.False(server.IsOpen);
+        Assert.False(server.IsOpen());
 
         CloseWebSocketFrame closeMessage = client.ReadInbound<CloseWebSocketFrame>();
         Assert.Equal(closeStatus.Code(), closeMessage.StatusCode());
@@ -386,7 +386,7 @@ public class WebSocketServerProtocolHandlerTest
 
         // Then client receives NORMAL_CLOSURE close-frame
         Assert.True(client.WriteInbound(server.ReadOutbound<ByteBuf>()));
-        Assert.False(server.IsOpen);
+        Assert.False(server.IsOpen());
 
         CloseWebSocketFrame closeMessage = client.ReadInbound<CloseWebSocketFrame>();
         Assert.Equal(WebSocketCloseStatus.NORMAL_CLOSURE.Code(), closeMessage.StatusCode());
@@ -414,8 +414,8 @@ public class WebSocketServerProtocolHandlerTest
 
         // Then client receives provided close-frame
         Assert.False(server.WriteInbound(client.ReadOutbound<ByteBuf>()));
-        Assert.False(client.IsOpen);
-        Assert.False(server.IsOpen);
+        Assert.False(client.IsOpen());
+        Assert.False(server.IsOpen());
 
         CloseWebSocketFrame closeMessage = Decode<CloseWebSocketFrame>(server.ReadOutbound<ByteBuf>());
         Assert.Equal(closeStatus.Code(), closeMessage.StatusCode());
@@ -439,8 +439,8 @@ public class WebSocketServerProtocolHandlerTest
 
         // Then server receives NORMAL_CLOSURE close-frame
         Assert.False(server.WriteInbound(client.ReadOutbound<ByteBuf>()));
-        Assert.False(client.IsOpen);
-        Assert.False(server.IsOpen);
+        Assert.False(client.IsOpen());
+        Assert.False(server.IsOpen());
 
         CloseWebSocketFrame closeMessage = Decode<CloseWebSocketFrame>(server.ReadOutbound<ByteBuf>());
         CloseWebSocketFrame expectedFrame = new CloseWebSocketFrame(WebSocketCloseStatus.NORMAL_CLOSURE);
@@ -503,7 +503,7 @@ public class WebSocketServerProtocolHandlerTest
         }
 
         // Added after register() so the recorder really sits behind the WebSocketServerProtocolHandler.
-        server.Pipeline.AddLast(new RecordingOutboundHandler(writtenAfterProtocolHandler));
+        server.Pipeline().AddLast(new RecordingOutboundHandler(writtenAfterProtocolHandler));
 
         Assert.False(server.WriteInbound(client.ReadOutbound<ByteBuf>()));
         Assert.False(client.WriteInbound(server.ReadOutbound<ByteBuf>()));
@@ -513,8 +513,8 @@ public class WebSocketServerProtocolHandlerTest
 
         _ = client.CloseAsync();
         Assert.False(server.WriteInbound(client.ReadOutbound<ByteBuf>()));
-        Assert.False(client.IsOpen);
-        Assert.False(server.IsOpen);
+        Assert.False(client.IsOpen());
+        Assert.False(server.IsOpen());
 
         CloseWebSocketFrame closeMessage = Decode<CloseWebSocketFrame>(server.ReadOutbound<ByteBuf>());
         Assert.Equal(WebSocketCloseStatus.NORMAL_CLOSURE.Code(), closeMessage.StatusCode());
@@ -542,12 +542,12 @@ public class WebSocketServerProtocolHandlerTest
         // The server's echo write is stalled, simulating a peer that stopped draining its socket
         // receive buffer. The channel must not stay open indefinitely waiting on that write.
         Assert.Single(stalledWrites);
-        Assert.True(server.IsOpen);
+        Assert.True(server.IsOpen());
 
         server.AdvanceTimeBy(TimeSpan.FromMilliseconds(forceCloseTimeoutMillis * 2));
         server.RunScheduledPendingTasks();
 
-        Assert.False(server.IsOpen);
+        Assert.False(server.IsOpen());
 
         _ = client.CloseAsync();
         Assert.False(client.FinishAndReleaseAll());
@@ -567,9 +567,9 @@ public class WebSocketServerProtocolHandlerTest
         Assert.False(client.WriteInbound(server.ReadOutbound<ByteBuf>()));
 
         // The application decides to close first.
-        IChannelHandlerContext serverCtx = server.Pipeline.Context(typeof(WebSocketServerProtocolHandler));
+        IChannelHandlerContext serverCtx = server.Pipeline().Context(typeof(WebSocketServerProtocolHandler));
         Task applicationClosePromise =
-                ((WebSocketServerProtocolHandler) serverCtx.Handler).CloseAsync(serverCtx, CancellationToken.None);
+                ((WebSocketServerProtocolHandler) serverCtx.Handler()).CloseAsync(serverCtx, CancellationToken.None);
 
         // Before that echo completes, the peer's own CLOSE frame arrives too.
         Assert.True(client.WriteOutbound(new CloseWebSocketFrame(WebSocketCloseStatus.NORMAL_CLOSURE)));
@@ -577,12 +577,12 @@ public class WebSocketServerProtocolHandlerTest
 
         // Once a close frame is pending, a peer close completes the existing handshake.
         Assert.Single(stalledWrites);
-        Assert.True(server.IsOpen);
+        Assert.True(server.IsOpen());
 
         server.AdvanceTimeBy(TimeSpan.FromMilliseconds(forceCloseTimeoutMillis * 2));
         server.RunScheduledPendingTasks();
 
-        Assert.False(server.IsOpen);
+        Assert.False(server.IsOpen());
         Assert.True(applicationClosePromise.IsCompleted);
 
         _ = client.CloseAsync();
@@ -602,11 +602,11 @@ public class WebSocketServerProtocolHandlerTest
 
             Assert.True(server.WriteOutbound(new CloseWebSocketFrame(WebSocketCloseStatus.NORMAL_CLOSURE)));
             server.ReadOutbound<ByteBuf>().Release();
-            Assert.True(server.IsOpen);
+            Assert.True(server.IsOpen());
 
             Assert.True(client.WriteOutbound(new CloseWebSocketFrame(WebSocketCloseStatus.NORMAL_CLOSURE)));
             Assert.False(server.WriteInbound(client.ReadOutbound<ByteBuf>()));
-            Assert.False(server.IsOpen);
+            Assert.False(server.IsOpen());
             Assert.Null(server.ReadOutbound());
         }
         finally
@@ -672,7 +672,7 @@ public class WebSocketServerProtocolHandlerTest
             new HttpObjectAggregator(8192),
             new WebSocketClientProtocolHandler(clientConfig)
         );
-        ch.Pipeline.AddLast(handlers);
+        ch.Pipeline().AddLast(handlers);
         ch.Register();
         return ch;
     }
@@ -688,7 +688,7 @@ public class WebSocketServerProtocolHandlerTest
             new HttpObjectAggregator(8192),
             new WebSocketServerProtocolHandler(serverConfig)
         );
-        ch.Pipeline.AddLast(handlers);
+        ch.Pipeline().AddLast(handlers);
         ch.Register();
         return ch;
     }
@@ -748,7 +748,7 @@ public class WebSocketServerProtocolHandlerTest
                 IHttpRequest req = new DefaultHttpRequest(fullHttpRequest.ProtocolVersion(), fullHttpRequest.Method(),
                         fullHttpRequest.Uri(), fullHttpRequest.Headers().Copy());
                 ch.WriteInbound(req);
-                ch.WriteInbound(new DefaultHttpContent(fullHttpRequest.Content.Copy()));
+                ch.WriteInbound(new DefaultHttpContent(fullHttpRequest.Content().Copy()));
                 ch.WriteInbound(ILastHttpContent.EMPTY_LAST_CONTENT);
                 fullHttpRequest.Release();
             }
@@ -761,7 +761,7 @@ public class WebSocketServerProtocolHandlerTest
 
     private static string GetResponseMessage(IFullHttpResponse response)
     {
-        return response.Content.ToString(Encoding.UTF8);
+        return response.Content().ToString(Encoding.UTF8);
     }
 
     private sealed class MockOutboundHandler : ChannelOutboundHandlerAdapter

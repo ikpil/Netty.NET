@@ -87,8 +87,8 @@ public class ChannelMatchersContractTest
         var kept = Channel();
         var closed = Channel();
         var server = new Mock<IServerChannel>();
-        server.SetupGet(value => value.Id).Returns(DefaultChannelId.NewInstance());
-        server.SetupGet(value => value.CloseFuture).Returns(new TaskCompletionSource().Task);
+        server.Setup(value => value.Id()).Returns(DefaultChannelId.NewInstance());
+        server.Setup(value => value.CloseFuture()).Returns(new TaskCompletionSource().Task);
         server.Setup(value => value.CloseAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         var group = new DefaultChannelGroup();
         group.Add(kept.Object);
@@ -108,8 +108,8 @@ public class ChannelMatchersContractTest
     private static Mock<IChannel> Channel()
     {
         var channel = new Mock<IChannel>();
-        channel.SetupGet(value => value.Id).Returns(DefaultChannelId.NewInstance());
-        channel.SetupGet(value => value.CloseFuture).Returns(new TaskCompletionSource().Task);
+        channel.Setup(value => value.Id()).Returns(DefaultChannelId.NewInstance());
+        channel.Setup(value => value.CloseFuture()).Returns(new TaskCompletionSource().Task);
         channel.Setup(value => value.CloseAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         return channel;
     }

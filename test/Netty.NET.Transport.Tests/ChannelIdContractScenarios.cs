@@ -32,16 +32,16 @@ internal static class ChannelIdContractScenarios
                 {
                     foreach (var channel in channels)
                     {
-                        Check(ReferenceEquals(EmbeddedChannelId.Instance, channel.Id), "A default constructor generated a distinct ID.");
-                        Check(channel.Id.AsShortText() == "embedded" && channel.Id.AsLongText() == "embedded", "Embedded text changed.");
-                        Check(channel.Id.GetHashCode() == 0, "Embedded hash changed.");
+                        Check(ReferenceEquals(EmbeddedChannelId.Instance, channel.Id()), "A default constructor generated a distinct ID.");
+                        Check(channel.Id().AsShortText() == "embedded" && channel.Id().AsLongText() == "embedded", "Embedded text changed.");
+                        Check(channel.Id().GetHashCode() == 0, "Embedded hash changed.");
                     }
                 }
                 finally
                 {
                     foreach (var channel in channels)
                     {
-                        if (!channel.IsRegistered)
+                        if (!channel.IsRegistered())
                         {
                             channel.Register();
                         }
@@ -57,7 +57,7 @@ internal static class ChannelIdContractScenarios
 
                 try
                 {
-                    Check(ReferenceEquals(id, custom.Id), "An explicit ID was replaced.");
+                    Check(ReferenceEquals(id, custom.Id()), "An explicit ID was replaced.");
                 }
                 finally
                 {

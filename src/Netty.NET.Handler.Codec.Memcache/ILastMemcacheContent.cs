@@ -77,7 +77,10 @@ public interface ILastMemcacheContent : IMemcacheContent
             return this;
         }
 
-        public ByteBuf Content => Unpooled.EmptyBuffer;
+        public ByteBuf Content()
+        {
+            return Unpooled.EmptyBuffer;
+        }
 
         public DecoderResult DecoderResult()
         {
@@ -89,7 +92,10 @@ public interface ILastMemcacheContent : IMemcacheContent
             throw new NotSupportedException("read only");
         }
 
-        public int RefCnt => 1;
+        public int RefCnt()
+        {
+            return 1;
+        }
 
         public bool Release()
         {

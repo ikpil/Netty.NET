@@ -188,7 +188,7 @@ public abstract class HttpContentEncoder : MessageToMessageCodec<IHttpRequest, I
                 if (isFull)
                 {
                     // Pass through the full response with empty content and continue waiting for the next resp.
-                    if (!((IByteBufHolder) res).Content.IsReadable())
+                    if (!((IByteBufHolder) res).Content().IsReadable())
                     {
                         @out.Add(ReferenceCountUtil.Retain(res));
                         break;
@@ -315,7 +315,7 @@ public abstract class HttpContentEncoder : MessageToMessageCodec<IHttpRequest, I
                 object item = @out[i];
                 if (item is IHttpContent)
                 {
-                    messageSize += ((IHttpContent) item).Content.ReadableBytes;
+                    messageSize += ((IHttpContent) item).Content().ReadableBytes();
                 }
             }
 
@@ -357,7 +357,7 @@ public abstract class HttpContentEncoder : MessageToMessageCodec<IHttpRequest, I
 
     private bool EncodeContent(IHttpContent c, IList<object> @out)
     {
-        ByteBuf content = c.Content;
+        ByteBuf content = c.Content();
 
         Encode(content, @out);
 

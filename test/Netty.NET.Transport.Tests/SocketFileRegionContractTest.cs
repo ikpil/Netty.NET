@@ -26,7 +26,7 @@ public class SocketFileRegionContractTest
         var region = new Region(4, 4, (_, _, _) => throw new IOException("already complete"));
         await socket.Channel.WriteAndFlushAsync(region, TestContext.Current.CancellationToken);
         Assert.Empty(region.Positions);
-        Assert.Equal(0, region.RefCnt);
+        Assert.Equal(0, region.RefCnt());
     }
 
     [Fact(Timeout = 10000)]
@@ -49,7 +49,7 @@ public class SocketFileRegionContractTest
         await socket.Peer.GetStream().ReadExactlyAsync(actual, TestContext.Current.CancellationToken);
         Assert.Equal(new byte[] { 3, 4 }, actual);
         Assert.Equal(new long[] { 2 }, region.Positions);
-        Assert.Equal(0, region.RefCnt);
+        Assert.Equal(0, region.RefCnt());
     }
 
     [Fact(Timeout = 10000)]
@@ -63,7 +63,7 @@ public class SocketFileRegionContractTest
         });
         await socket.Channel.WriteAndFlushAsync(region, TestContext.Current.CancellationToken);
         Assert.Equal(new long[] { 0 }, region.Positions);
-        Assert.Equal(0, region.RefCnt);
+        Assert.Equal(0, region.RefCnt());
     }
 
     [Fact(Timeout = 10000)]
@@ -86,11 +86,11 @@ public class SocketFileRegionContractTest
         try
         {
             await retried.Task.WaitAsync(TestContext.Current.CancellationToken);
-            await socket.Channel.EventLoop.SubmitAsync(static () =>
+            await socket.Channel.EventLoop().SubmitAsync(static () =>
             {
             }, TestContext.Current.CancellationToken);
             Assert.False(write.IsCompleted);
-            Assert.True(socket.Channel.IsOpen);
+            Assert.True(socket.Channel.IsOpen());
         }
         finally
         {
@@ -100,7 +100,7 @@ public class SocketFileRegionContractTest
         await Assert.ThrowsAnyAsync<ClosedChannelException>(() => write);
         await region.Deallocated.Task.WaitAsync(TestContext.Current.CancellationToken);
         Assert.True(region.Positions.Count >= 2);
-        Assert.Equal(0, region.RefCnt);
+        Assert.Equal(0, region.RefCnt());
     }
 
     [Fact(Timeout = 10000)]
@@ -110,9 +110,9 @@ public class SocketFileRegionContractTest
         var failure = new IOException("producer failure");
         var region = new Region(1, 0, (_, _, _) => throw failure);
         Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => socket.Channel.WriteAndFlushAsync(region, TestContext.Current.CancellationToken)));
-        Assert.Equal(0, region.RefCnt);
+        Assert.Equal(0, region.RefCnt());
         Assert.True(region.Deallocated.Task.IsCompleted);
-        Assert.False(socket.Channel.IsOpen);
+        Assert.False(socket.Channel.IsOpen());
     }
 
     [Fact(Timeout = 15000)]
@@ -135,7 +135,7 @@ public class SocketFileRegionContractTest
             await write;
             Assert.Equal(data, actual);
             Assert.Equal(data.Length, region.Transferred());
-            Assert.Equal(0, region.RefCnt);
+            Assert.Equal(0, region.RefCnt());
             Assert.False(socket.OwnedSocket.Blocking);
         }
         finally
@@ -163,7 +163,7 @@ public class SocketFileRegionContractTest
         await socket.Channel.CloseAsync().WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
         await Assert.ThrowsAnyAsync<ClosedChannelException>(() => write);
         await region.Deallocated.Task.WaitAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(0, region.RefCnt);
+        Assert.Equal(0, region.RefCnt());
     }
 
     private sealed class Region(long count, long initialTransferred, Func<Region, Stream, long, long> transfer) : AbstractReferenceCounted, IFileRegion
@@ -246,8 +246,8 @@ public class SocketFileRegionContractTest
                 {
                     connected.OwnedSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { Blocking = false, SendBufferSize = 1024 };
                     var channel = new NioSocketChannel(connected.OwnedSocket);
-                    bootstrap = new Bootstrap().Group(bootstrap.Config.Group).ChannelFactory(() => channel)
-                        .Option(ChannelOption.ALLOCATOR, (IByteBufAllocator)bootstrap.Config.Options[ChannelOption.ALLOCATOR]);
+                    bootstrap = new Bootstrap().Group(bootstrap.Config().Group()).ChannelFactory(() => channel)
+                        .Option(ChannelOption.ALLOCATOR, (IByteBufAllocator)bootstrap.Config().Options()[ChannelOption.ALLOCATOR]);
                 }
 
                 connected.Channel = (NioSocketChannel)await bootstrap.Handler(new ChannelInboundHandlerAdapter())

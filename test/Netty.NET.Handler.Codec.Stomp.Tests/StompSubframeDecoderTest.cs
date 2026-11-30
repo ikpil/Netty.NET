@@ -89,7 +89,7 @@ public class StompSubframeDecoderTest : IDisposable
 
         IStompContentSubframe content = channel.ReadInbound<IStompContentSubframe>();
         Assert.IsAssignableFrom<ILastStompContentSubframe>(content);
-        string s = content.Content.ToString(Encoding.UTF8);
+        string s = content.Content().ToString(Encoding.UTF8);
         Assert.Equal("hello, queue a!!!", s);
         content.Release();
 
@@ -109,7 +109,7 @@ public class StompSubframeDecoderTest : IDisposable
 
         IStompContentSubframe content = channel.ReadInbound<IStompContentSubframe>();
         Assert.IsAssignableFrom<ILastStompContentSubframe>(content);
-        string s = content.Content.ToString(Encoding.UTF8);
+        string s = content.Content().ToString(Encoding.UTF8);
         Assert.Equal("hello, queue a!", s);
         content.Release();
 
@@ -130,22 +130,22 @@ public class StompSubframeDecoderTest : IDisposable
         Assert.Equal(StompCommand.SEND, frame.Command());
 
         IStompContentSubframe content = channel.ReadInbound<IStompContentSubframe>();
-        string s = content.Content.ToString(Encoding.UTF8);
+        string s = content.Content().ToString(Encoding.UTF8);
         Assert.Equal("hello", s);
         content.Release();
 
         content = channel.ReadInbound<IStompContentSubframe>();
-        s = content.Content.ToString(Encoding.UTF8);
+        s = content.Content().ToString(Encoding.UTF8);
         Assert.Equal(", que", s);
         content.Release();
 
         content = channel.ReadInbound<IStompContentSubframe>();
-        s = content.Content.ToString(Encoding.UTF8);
+        s = content.Content().ToString(Encoding.UTF8);
         Assert.Equal("ue a!", s);
         content.Release();
 
         content = channel.ReadInbound<IStompContentSubframe>();
-        s = content.Content.ToString(Encoding.UTF8);
+        s = content.Content().ToString(Encoding.UTF8);
         Assert.Equal("!!", s);
         content.Release();
 
@@ -160,7 +160,7 @@ public class StompSubframeDecoderTest : IDisposable
         ByteBuf incoming = Unpooled.Buffer();
         incoming.WriteBytes(Encoding.Default.GetBytes(StompTestConstants.SEND_FRAME_2));
         // Let's truncate the buffer so we don't have anything complete after the header.
-        incoming.WriterIndex = incoming.WriterIndex - 2;
+        incoming.WriterIndex(incoming.WriterIndex() - 2);
         Assert.True(channel.WriteInbound(incoming));
 
         IStompHeadersSubframe frame = channel.ReadInbound<IStompHeadersSubframe>();
@@ -213,7 +213,7 @@ public class StompSubframeDecoderTest : IDisposable
         Assert.False(frame.Headers().Contains(Of("current-time")));
 
         IStompContentSubframe content = channel.ReadInbound<IStompContentSubframe>();
-        string s = content.Content.ToString(Encoding.UTF8);
+        string s = content.Content().ToString(Encoding.UTF8);
         Assert.Equal("some body", s);
         content.Release();
     }
@@ -264,7 +264,7 @@ public class StompSubframeDecoderTest : IDisposable
 
         IStompContentSubframe contentSubFrame = channel.ReadInbound<IStompContentSubframe>();
         Assert.NotNull(contentSubFrame);
-        Assert.Equal("body", contentSubFrame.Content.ToString(Encoding.UTF8));
+        Assert.Equal("body", contentSubFrame.Content().ToString(Encoding.UTF8));
         Assert.True(contentSubFrame.Release());
     }
 

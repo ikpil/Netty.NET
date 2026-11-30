@@ -72,8 +72,8 @@ public class AdvancedLeakAwareByteBufContractTest
         {
             CleanupView(expectedView, operation);
             CleanupView(view, operation);
-            expected.Release(expected.RefCnt);
-            buffer.Release(origin.RefCnt);
+            expected.Release(expected.RefCnt());
+            buffer.Release(origin.RefCnt());
         }
 
         Assert.Equal(1, tracker.Closes);
@@ -104,8 +104,8 @@ public class AdvancedLeakAwareByteBufContractTest
 
     private static string Snapshot(ByteBuf b)
     {
-        return b.Capacity + "," + b.ReaderIndex + "," + b.WriterIndex + "," +
-            b.RefCnt + "," + ByteBufUtil.HexDump(b, 0, Math.Min(64, b.Capacity));
+        return b.Capacity() + "," + b.ReaderIndex() + "," + b.WriterIndex() + "," +
+            b.RefCnt() + "," + ByteBufUtil.HexDump(b, 0, Math.Min(64, b.Capacity()));
     }
 
     private static ByteBuf Raw(ByteBuf b)
@@ -556,73 +556,73 @@ public class AdvancedLeakAwareByteBufContractTest
             case 84: // Slice
                 {
                     view = b.Slice();
-                    result = Raw(view).Capacity+","+Raw(view).ReaderIndex+","+Raw(view).WriterIndex+","+ByteBufUtil.HexDump(Raw(view));
+                    result = Raw(view).Capacity()+","+Raw(view).ReaderIndex()+","+Raw(view).WriterIndex()+","+ByteBufUtil.HexDump(Raw(view));
                     break;
                 }
             case 85: // SliceRange
                 {
                     view = b.Slice(3,8);
-                    result = Raw(view).Capacity+","+Raw(view).ReaderIndex+","+Raw(view).WriterIndex+","+ByteBufUtil.HexDump(Raw(view));
+                    result = Raw(view).Capacity()+","+Raw(view).ReaderIndex()+","+Raw(view).WriterIndex()+","+ByteBufUtil.HexDump(Raw(view));
                     break;
                 }
             case 86: // Duplicate
                 {
                     view = b.Duplicate();
-                    result = Raw(view).Capacity+","+Raw(view).ReaderIndex+","+Raw(view).WriterIndex+","+ByteBufUtil.HexDump(Raw(view));
+                    result = Raw(view).Capacity()+","+Raw(view).ReaderIndex()+","+Raw(view).WriterIndex()+","+ByteBufUtil.HexDump(Raw(view));
                     break;
                 }
             case 87: // ReadSlice
                 {
                     view = b.ReadSlice(8);
-                    result = Raw(view).Capacity+","+Raw(view).ReaderIndex+","+Raw(view).WriterIndex+","+ByteBufUtil.HexDump(Raw(view));
+                    result = Raw(view).Capacity()+","+Raw(view).ReaderIndex()+","+Raw(view).WriterIndex()+","+ByteBufUtil.HexDump(Raw(view));
                     break;
                 }
             case 88: // ReadOnly
                 {
                     view = b.AsReadOnly();
-                    result = Raw(view).Capacity+","+Raw(view).ReaderIndex+","+Raw(view).WriterIndex+","+ByteBufUtil.HexDump(Raw(view));
+                    result = Raw(view).Capacity()+","+Raw(view).ReaderIndex()+","+Raw(view).WriterIndex()+","+ByteBufUtil.HexDump(Raw(view));
                     break;
                 }
             case 89: // RetainedSlice
                 {
                     view = b.RetainedSlice();
-                    result = Raw(view).Capacity+","+Raw(view).ReaderIndex+","+Raw(view).WriterIndex+","+ByteBufUtil.HexDump(Raw(view));
+                    result = Raw(view).Capacity()+","+Raw(view).ReaderIndex()+","+Raw(view).WriterIndex()+","+ByteBufUtil.HexDump(Raw(view));
                     break;
                 }
             case 90: // RetainedSliceRange
                 {
                     view = b.RetainedSlice(3,8);
-                    result = Raw(view).Capacity+","+Raw(view).ReaderIndex+","+Raw(view).WriterIndex+","+ByteBufUtil.HexDump(Raw(view));
+                    result = Raw(view).Capacity()+","+Raw(view).ReaderIndex()+","+Raw(view).WriterIndex()+","+ByteBufUtil.HexDump(Raw(view));
                     break;
                 }
             case 91: // RetainedDuplicate
                 {
                     view = b.RetainedDuplicate();
-                    result = Raw(view).Capacity+","+Raw(view).ReaderIndex+","+Raw(view).WriterIndex+","+ByteBufUtil.HexDump(Raw(view));
+                    result = Raw(view).Capacity()+","+Raw(view).ReaderIndex()+","+Raw(view).WriterIndex()+","+ByteBufUtil.HexDump(Raw(view));
                     break;
                 }
             case 92: // ReadRetainedSlice
                 {
                     view = b.ReadRetainedSlice(8);
-                    result = Raw(view).Capacity+","+Raw(view).ReaderIndex+","+Raw(view).WriterIndex+","+ByteBufUtil.HexDump(Raw(view));
+                    result = Raw(view).Capacity()+","+Raw(view).ReaderIndex()+","+Raw(view).WriterIndex()+","+ByteBufUtil.HexDump(Raw(view));
                     break;
                 }
             case 93: // Copy
                 {
                     view = b.Copy();
-                    result = Raw(view).Capacity+","+Raw(view).ReaderIndex+","+Raw(view).WriterIndex+","+ByteBufUtil.HexDump(Raw(view));
+                    result = Raw(view).Capacity()+","+Raw(view).ReaderIndex()+","+Raw(view).WriterIndex()+","+ByteBufUtil.HexDump(Raw(view));
                     break;
                 }
             case 94: // CopyRange
                 {
                     view = b.Copy(3,8);
-                    result = Raw(view).Capacity+","+Raw(view).ReaderIndex+","+Raw(view).WriterIndex+","+ByteBufUtil.HexDump(Raw(view));
+                    result = Raw(view).Capacity()+","+Raw(view).ReaderIndex()+","+Raw(view).WriterIndex()+","+ByteBufUtil.HexDump(Raw(view));
                     break;
                 }
             case 95: // ReadAllocated
                 {
                     view = b.ReadBytes(8);
-                    result = Raw(view).Capacity+","+Raw(view).ReaderIndex+","+Raw(view).WriterIndex+","+ByteBufUtil.HexDump(Raw(view));
+                    result = Raw(view).Capacity()+","+Raw(view).ReaderIndex()+","+Raw(view).WriterIndex()+","+ByteBufUtil.HexDump(Raw(view));
                     break;
                 }
             case 96: // GetBytesArray
@@ -656,7 +656,7 @@ public class AdvancedLeakAwareByteBufContractTest
                     try
                     {
                         b.GetBytes(3,other);
-                        result=other.ReaderIndex+","+other.WriterIndex+","+ByteBufUtil.HexDump(other,0,8);
+                        result=other.ReaderIndex()+","+other.WriterIndex()+","+ByteBufUtil.HexDump(other,0,8);
                     }
                     finally
                     {
@@ -672,7 +672,7 @@ public class AdvancedLeakAwareByteBufContractTest
                     try
                     {
                         b.GetBytes(3,other,4);
-                        result=other.ReaderIndex+","+other.WriterIndex+","+ByteBufUtil.HexDump(other,0,8);
+                        result=other.ReaderIndex()+","+other.WriterIndex()+","+ByteBufUtil.HexDump(other,0,8);
                     }
                     finally
                     {
@@ -688,7 +688,7 @@ public class AdvancedLeakAwareByteBufContractTest
                     try
                     {
                         b.GetBytes(3,other,2,4);
-                        result=other.ReaderIndex+","+other.WriterIndex+","+ByteBufUtil.HexDump(other,0,8);
+                        result=other.ReaderIndex()+","+other.WriterIndex()+","+ByteBufUtil.HexDump(other,0,8);
                     }
                     finally
                     {
@@ -704,7 +704,7 @@ public class AdvancedLeakAwareByteBufContractTest
                     try
                     {
                         b.ReadBytes(other);
-                        result=other.ReaderIndex+","+other.WriterIndex+","+ByteBufUtil.HexDump(other,0,8);
+                        result=other.ReaderIndex()+","+other.WriterIndex()+","+ByteBufUtil.HexDump(other,0,8);
                     }
                     finally
                     {
@@ -720,7 +720,7 @@ public class AdvancedLeakAwareByteBufContractTest
                     try
                     {
                         b.ReadBytes(other,4);
-                        result=other.ReaderIndex+","+other.WriterIndex+","+ByteBufUtil.HexDump(other,0,8);
+                        result=other.ReaderIndex()+","+other.WriterIndex()+","+ByteBufUtil.HexDump(other,0,8);
                     }
                     finally
                     {
@@ -736,7 +736,7 @@ public class AdvancedLeakAwareByteBufContractTest
                     try
                     {
                         b.ReadBytes(other,2,4);
-                        result=other.ReaderIndex+","+other.WriterIndex+","+ByteBufUtil.HexDump(other,0,8);
+                        result=other.ReaderIndex()+","+other.WriterIndex()+","+ByteBufUtil.HexDump(other,0,8);
                     }
                     finally
                     {
@@ -752,7 +752,7 @@ public class AdvancedLeakAwareByteBufContractTest
                     try
                     {
                         b.SetBytes(3,other);
-                        result=other.ReaderIndex+","+other.WriterIndex+","+ByteBufUtil.HexDump(other,0,8);
+                        result=other.ReaderIndex()+","+other.WriterIndex()+","+ByteBufUtil.HexDump(other,0,8);
                     }
                     finally
                     {
@@ -768,7 +768,7 @@ public class AdvancedLeakAwareByteBufContractTest
                     try
                     {
                         b.SetBytes(3,other,4);
-                        result=other.ReaderIndex+","+other.WriterIndex+","+ByteBufUtil.HexDump(other,0,8);
+                        result=other.ReaderIndex()+","+other.WriterIndex()+","+ByteBufUtil.HexDump(other,0,8);
                     }
                     finally
                     {
@@ -784,7 +784,7 @@ public class AdvancedLeakAwareByteBufContractTest
                     try
                     {
                         b.SetBytes(3,other,2,4);
-                        result=other.ReaderIndex+","+other.WriterIndex+","+ByteBufUtil.HexDump(other,0,8);
+                        result=other.ReaderIndex()+","+other.WriterIndex()+","+ByteBufUtil.HexDump(other,0,8);
                     }
                     finally
                     {
@@ -800,7 +800,7 @@ public class AdvancedLeakAwareByteBufContractTest
                     try
                     {
                         b.WriteBytes(other);
-                        result=other.ReaderIndex+","+other.WriterIndex+","+ByteBufUtil.HexDump(other,0,8);
+                        result=other.ReaderIndex()+","+other.WriterIndex()+","+ByteBufUtil.HexDump(other,0,8);
                     }
                     finally
                     {
@@ -816,7 +816,7 @@ public class AdvancedLeakAwareByteBufContractTest
                     try
                     {
                         b.WriteBytes(other,4);
-                        result=other.ReaderIndex+","+other.WriterIndex+","+ByteBufUtil.HexDump(other,0,8);
+                        result=other.ReaderIndex()+","+other.WriterIndex()+","+ByteBufUtil.HexDump(other,0,8);
                     }
                     finally
                     {
@@ -832,7 +832,7 @@ public class AdvancedLeakAwareByteBufContractTest
                     try
                     {
                         b.WriteBytes(other,2,4);
-                        result=other.ReaderIndex+","+other.WriterIndex+","+ByteBufUtil.HexDump(other,0,8);
+                        result=other.ReaderIndex()+","+other.WriterIndex()+","+ByteBufUtil.HexDump(other,0,8);
                     }
                     finally
                     {
@@ -843,7 +843,7 @@ public class AdvancedLeakAwareByteBufContractTest
                 }
             case 112: // Capacity
                 {
-                    b.Capacity=48;
+                    b.Capacity(48);
                     result="ok";
                     break;
                 }
@@ -934,8 +934,8 @@ public class AdvancedLeakAwareByteBufContractTest
     {
         var native = new NativeMemoryAllocator();
         using var allocator = new PooledByteBufAllocator(nativeAllocator: native, smallCacheSize: 4);
-        ByteBuf origin = direct ? new PooledDirectByteBuf((PoolDirectArena)allocator.DirectArenas[0], 16, 64)
-            : new PooledHeapByteBuf((PoolHeapArena)allocator.HeapArenas[0], 16, 64);
+        ByteBuf origin = direct ? new PooledDirectByteBuf((PoolDirectArena)allocator.DirectArenas()[0], 16, 64)
+            : new PooledHeapByteBuf((PoolHeapArena)allocator.HeapArenas()[0], 16, 64);
         origin.WriteInt(42);
         var tracker = new Tracker(origin);
         ByteBuf buffer = new AdvancedLeakAwareByteBuf(origin, tracker);
@@ -943,7 +943,7 @@ public class AdvancedLeakAwareByteBufContractTest
         Assert.IsType<AdvancedLeakAwareByteBuf>(view);
         Assert.Equal(1, tracker.Records);
         Assert.NotSame(tracker, AllocatorLeakDetectionTest.Tracker(view));
-        Assert.Equal(1, view.RefCnt);
+        Assert.Equal(1, view.RefCnt());
         Assert.False(buffer.Release());
         Assert.Equal(0, tracker.Closes);
         Assert.Equal(42, view.ReadInt());
@@ -1016,20 +1016,20 @@ public class AdvancedLeakAwareByteBufContractTest
 
         try
         {
-            _ = b.Capacity;
+            _ = b.Capacity();
             _ = b.Alloc();
-            _ = b.IsDirect;
-            _ = b.IsReadOnly;
-            _ = b.ReadableBytes;
-            _ = b.RefCnt;
+            _ = b.IsDirect();
+            _ = b.IsReadOnly();
+            _ = b.ReadableBytes();
+            _ = b.RefCnt();
             Assert.Equal(origin.GetHashCode(), b.GetHashCode());
             Assert.Equal(0, b.CompareTo(origin));
             Assert.True(b.Equals(origin));
             Assert.True(b.Equals((object)origin));
             b.SetIndex(1, 6).MarkReaderIndex().MarkWriterIndex().Clear().ResetWriterIndex().ResetReaderIndex();
             Assert.Equal(0, tracker.Records);
-            Assert.Equal(1, origin.ReaderIndex);
-            Assert.Equal(6, origin.WriterIndex);
+            Assert.Equal(1, origin.ReaderIndex());
+            Assert.Equal(6, origin.WriterIndex());
             object hint = explicitHint ? new object() : null;
             Assert.Same(b, b.Touch(hint));
             Assert.Equal(1, tracker.Records);
@@ -1124,8 +1124,8 @@ public class AdvancedLeakAwareByteBufContractTest
             Assert.Equal(3, tracker.Records);
             Assert.Equal(8, b.WriteBytes(stream, 8));
             Assert.Equal(4, tracker.Records);
-            Assert.Equal(10, origin.ReaderIndex);
-            Assert.Equal(40, origin.WriterIndex);
+            Assert.Equal(10, origin.ReaderIndex());
+            Assert.Equal(40, origin.WriterIndex());
             Assert.Throws<ArgumentNullException>(() => b.GetBytes(3, (Stream)null, 8));
             Assert.Equal(5, tracker.Records);
         }
@@ -1167,11 +1167,11 @@ public class AdvancedLeakAwareByteBufContractTest
 
             if (cancel)
             {
-                Assert.Equal(2, b.ReaderIndex);
+                Assert.Equal(2, b.ReaderIndex());
             }
             else
             {
-                Assert.Equal(10, b.ReaderIndex);
+                Assert.Equal(10, b.ReaderIndex());
             }
 
             if (cancel)
@@ -1197,7 +1197,7 @@ public class AdvancedLeakAwareByteBufContractTest
             }
 
             Assert.Equal(4, tracker.Records);
-            Assert.Equal(cancel ? 32 : 40, b.WriterIndex);
+            Assert.Equal(cancel ? 32 : 40, b.WriterIndex());
         }
         finally
         {
@@ -1243,8 +1243,8 @@ public class AdvancedLeakAwareByteBufContractTest
                 Assert.Equal(4, tracker.Records);
             }
 
-            Assert.Equal(10, origin.ReaderIndex);
-            Assert.Equal(40, origin.WriterIndex);
+            Assert.Equal(10, origin.ReaderIndex());
+            Assert.Equal(40, origin.WriterIndex());
         }
         finally
         {
@@ -1273,7 +1273,7 @@ public class AdvancedLeakAwareByteBufContractTest
         public bool Close(ByteBuf trackedObject)
         {
             Assert.Same(expected, trackedObject);
-            Assert.Equal(0, trackedObject.RefCnt);
+            Assert.Equal(0, trackedObject.RefCnt());
             Closed = trackedObject;
             return ++Closes == 1;
         }

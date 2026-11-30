@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.Reflection;
 using System.Text;
 using Netty.NET.Common.Internal;
 
@@ -9,7 +8,7 @@ namespace Netty.NET.Common.Tests.Porting;
 public class AdaptiveCalculatorContractTest
 {
     private static readonly Func<AdaptiveCalculator, int> ReadNext =
-        typeof(AdaptiveCalculator).GetProperty("NextSize").GetMethod.CreateDelegate<Func<AdaptiveCalculator, int>>();
+        typeof(AdaptiveCalculator).GetMethod(nameof(AdaptiveCalculator.NextSize), Type.EmptyTypes).CreateDelegate<Func<AdaptiveCalculator, int>>();
 
     [Fact]
     public void OriginalReceiveBufferRampKeepsFourBucketGrowthAndMaximumRounding()
@@ -149,13 +148,12 @@ public class AdaptiveCalculatorContractTest
     }
 
     [Fact]
-    public void NativeNextSizeIsAReadOnlyPropertyWithoutAGetterAlias()
+    public void NextSizeIsAPublicParameterlessMethod()
     {
-        var property = typeof(AdaptiveCalculator).GetProperty("NextSize");
-        Assert.NotNull(property);
-        Assert.Equal(typeof(int), property.PropertyType);
-        Assert.True(property.CanRead);
-        Assert.False(property.CanWrite);
-        Assert.Null(typeof(AdaptiveCalculator).GetMethod("NextSize", BindingFlags.Instance | BindingFlags.Public));
+        var method = typeof(AdaptiveCalculator).GetMethod(nameof(AdaptiveCalculator.NextSize), Type.EmptyTypes);
+        Assert.NotNull(method);
+        Assert.Equal(typeof(int), method.ReturnType);
+        Assert.True(method.IsPublic);
+        Assert.False(method.IsStatic);
     }
 }

@@ -152,7 +152,7 @@ public sealed class Quic
     {
         try
         {
-            if (!channel.Config.SetOptions(new[] { new KeyValuePair<ChannelOption, object>(option, value) }))
+            if (!channel.Config().SetOptions(new[] { new KeyValuePair<ChannelOption, object>(option, value) }))
             {
                 logger.Warn("Unknown channel option '{}' for channel '{}'", option, channel);
             }
@@ -210,7 +210,7 @@ public sealed class Quic
 
         if (handler != null)
         {
-            ch.Pipeline.AddLast(handler);
+            ch.Pipeline().AddLast(handler);
         }
     }
 

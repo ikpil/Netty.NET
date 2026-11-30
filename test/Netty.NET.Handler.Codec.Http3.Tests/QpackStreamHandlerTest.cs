@@ -65,7 +65,7 @@ public class QpackStreamHandlerTest
                         TestContext.Current.CancellationToken);
         ByteBuf buffer = Unpooled.Buffer();
         Assert.False(channel.WriteInbound(buffer));
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
         Assert.False(channel.Finish());
     }
 }

@@ -95,7 +95,7 @@ public class FastLzIntegrationTest : AbstractIntegrationTest
                 compressed.AddComponent(msg, true);
             }
 
-            byte[] compressedArray = new byte[compressed.ReadableBytes];
+            byte[] compressedArray = new byte[compressed.ReadableBytes()];
             compressed.ReadBytes(compressedArray);
             written = 0;
             length = rng.Next(100);

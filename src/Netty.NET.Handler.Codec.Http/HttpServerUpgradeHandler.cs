@@ -134,7 +134,10 @@ public class HttpServerUpgradeHandler : HttpObjectAggregator
             return upgradeRequest;
         }
 
-        public int RefCnt => upgradeRequest.RefCnt;
+        public int RefCnt()
+        {
+            return upgradeRequest.RefCnt();
+        }
 
         public UpgradeEvent Retain()
         {
@@ -322,7 +325,7 @@ public class HttpServerUpgradeHandler : HttpObjectAggregator
                     if (removeAfterFirstRequest)
                     {
                         // This is not an upgrade request, just remove this handler.
-                        ctx.Pipeline.Remove(this);
+                        ctx.Pipeline().Remove(this);
                     }
 
                     ReferenceCountUtil.Retain(msg);
@@ -380,7 +383,7 @@ public class HttpServerUpgradeHandler : HttpObjectAggregator
         else if (removeAfterFirstRequest)
         {
             // We handle the first request and were not able to upgrade, just remove this handler.
-            ctx.Pipeline.Remove(this);
+            ctx.Pipeline().Remove(this);
         }
 
         // The upgrade did not succeed, just allow the full request to propagate to the
@@ -504,7 +507,7 @@ public class HttpServerUpgradeHandler : HttpObjectAggregator
             upgradeCodec.UpgradeTo(ctx, request);
 
             // Remove this handler from the pipeline.
-            ctx.Pipeline.Remove(this);
+            ctx.Pipeline().Remove(this);
 
             // Notify that the upgrade has occurred. Retain the event to offset
             // the release() in the finally block.
@@ -513,7 +516,7 @@ public class HttpServerUpgradeHandler : HttpObjectAggregator
             // Add the listener last to avoid firing upgrade logic after
             // the channel is already closed since the listener may fire
             // immediately if the write failed eagerly.
-            IChannel channel = ctx.Channel;
+            IChannel channel = ctx.Channel();
             _ = writeComplete.ContinueWith(f =>
             {
                 if (!f.IsCompletedSuccessfully)

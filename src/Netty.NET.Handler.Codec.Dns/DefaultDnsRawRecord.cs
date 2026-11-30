@@ -66,21 +66,24 @@ public class DefaultDnsRawRecord : AbstractDnsRecord, IDnsRawRecord
         this.content = CheckNotNull(content, "content");
     }
 
-    public virtual ByteBuf Content => content;
+    public virtual ByteBuf Content()
+    {
+        return content;
+    }
 
     public virtual IDnsRawRecord Copy()
     {
-        return Replace(Content.Copy());
+        return Replace(Content().Copy());
     }
 
     public virtual IDnsRawRecord Duplicate()
     {
-        return Replace(Content.Duplicate());
+        return Replace(Content().Duplicate());
     }
 
     public virtual IDnsRawRecord RetainedDuplicate()
     {
-        return Replace(Content.RetainedDuplicate());
+        return Replace(Content().RetainedDuplicate());
     }
 
     public virtual IDnsRawRecord Replace(ByteBuf content)
@@ -88,39 +91,42 @@ public class DefaultDnsRawRecord : AbstractDnsRecord, IDnsRawRecord
         return new DefaultDnsRawRecord(Name(), Type(), DnsClass(), TimeToLive(), content);
     }
 
-    public virtual int RefCnt => Content.RefCnt;
+    public virtual int RefCnt()
+    {
+        return Content().RefCnt();
+    }
 
     public virtual IDnsRawRecord Retain()
     {
-        Content.Retain();
+        Content().Retain();
         return this;
     }
 
     public virtual IDnsRawRecord Retain(int increment)
     {
-        Content.Retain(increment);
+        Content().Retain(increment);
         return this;
     }
 
     public virtual bool Release()
     {
-        return Content.Release();
+        return Content().Release();
     }
 
     public virtual bool Release(int decrement)
     {
-        return Content.Release(decrement);
+        return Content().Release(decrement);
     }
 
     public virtual IDnsRawRecord Touch()
     {
-        Content.Touch();
+        Content().Touch();
         return this;
     }
 
     public virtual IDnsRawRecord Touch(object hint)
     {
-        Content.Touch(hint);
+        Content().Touch(hint);
         return this;
     }
 
@@ -208,7 +214,7 @@ public class DefaultDnsRawRecord : AbstractDnsRecord, IDnsRawRecord
         }
 
         buf.Append(' ')
-           .Append(Content.ReadableBytes.ToString(CultureInfo.InvariantCulture))
+           .Append(Content().ReadableBytes().ToString(CultureInfo.InvariantCulture))
            .Append("B)");
 
         return buf.ToString();

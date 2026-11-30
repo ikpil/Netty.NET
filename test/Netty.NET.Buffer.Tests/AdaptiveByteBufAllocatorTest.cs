@@ -70,12 +70,12 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
         AdaptiveByteBufAllocator allocator = NewUnpooledAllocator();
         ByteBuf directBuffer = allocator.DirectBuffer();
         AssertInstanceOf(directBuffer, typeof(AdaptivePoolingAllocator.AdaptiveByteBuf));
-        Assert.True(directBuffer.IsDirect);
+        Assert.True(directBuffer.IsDirect());
         directBuffer.Release();
 
         ByteBuf heapBuffer = allocator.HeapBuffer();
         AssertInstanceOf(heapBuffer, typeof(AdaptivePoolingAllocator.AdaptiveByteBuf));
-        Assert.False(heapBuffer.IsDirect);
+        Assert.False(heapBuffer.IsDirect());
         heapBuffer.Release();
     }
 
@@ -83,42 +83,42 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
     public override void TestUsedDirectMemory()
     {
         AdaptiveByteBufAllocator allocator =  NewAllocator(true);
-        IByteBufAllocatorMetric metric = allocator.Metric;
-        Assert.Equal(0, metric.UsedDirectMemory);
+        IByteBufAllocatorMetric metric = allocator.Metric();
+        Assert.Equal(0, metric.UsedDirectMemory());
         ByteBuf buffer = allocator.DirectBuffer(1024, 4096);
-        int capacity = buffer.Capacity;
-        Assert.Equal(ExpectedUsedMemory(allocator, capacity), metric.UsedDirectMemory);
+        int capacity = buffer.Capacity();
+        Assert.Equal(ExpectedUsedMemory(allocator, capacity), metric.UsedDirectMemory());
 
         // Double the size of the buffer
-        buffer.Capacity = capacity << 1;
-        capacity = buffer.Capacity;
+        buffer.Capacity(capacity << 1);
+        capacity = buffer.Capacity();
         // This is a new size class, and a new magazine with a new chunk
-        AssertEquals(2 * ExpectedUsedMemory(allocator, capacity), metric.UsedDirectMemory, buffer.ToString());
+        AssertEquals(2 * ExpectedUsedMemory(allocator, capacity), metric.UsedDirectMemory(), buffer.ToString());
 
         buffer.Release();
         // Memory is still held by the magazines
-        Assert.Equal(2 * ExpectedUsedMemory(allocator, capacity), metric.UsedDirectMemory);
+        Assert.Equal(2 * ExpectedUsedMemory(allocator, capacity), metric.UsedDirectMemory());
     }
 
     [Fact]
     public override void TestUsedHeapMemory()
     {
         AdaptiveByteBufAllocator allocator =  NewAllocator(true);
-        IByteBufAllocatorMetric metric = allocator.Metric;
-        Assert.Equal(0, metric.UsedHeapMemory);
+        IByteBufAllocatorMetric metric = allocator.Metric();
+        Assert.Equal(0, metric.UsedHeapMemory());
         ByteBuf buffer = allocator.HeapBuffer(1024, 4096);
-        int capacity = buffer.Capacity;
-        Assert.Equal(ExpectedUsedMemory(allocator, capacity), metric.UsedHeapMemory);
+        int capacity = buffer.Capacity();
+        Assert.Equal(ExpectedUsedMemory(allocator, capacity), metric.UsedHeapMemory());
 
         // Double the size of the buffer
-        buffer.Capacity = capacity << 1;
-        capacity = buffer.Capacity;
+        buffer.Capacity(capacity << 1);
+        capacity = buffer.Capacity();
         // This is a new size class, and a new magazine with a new chunk
-        AssertEquals(2 * ExpectedUsedMemory(allocator, capacity), metric.UsedHeapMemory, buffer.ToString());
+        AssertEquals(2 * ExpectedUsedMemory(allocator, capacity), metric.UsedHeapMemory(), buffer.ToString());
 
         buffer.Release();
         // Memory is still held by the magazines
-        Assert.Equal(2 * ExpectedUsedMemory(allocator, capacity), metric.UsedHeapMemory);
+        Assert.Equal(2 * ExpectedUsedMemory(allocator, capacity), metric.UsedHeapMemory());
     }
 
     [Fact]
@@ -126,10 +126,10 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
     {
         AdaptiveByteBufAllocator allocator = NewAllocator(false);
         LinkedList<ByteBuf> bufs = new LinkedList<ByteBuf>();
-        Assert.Equal(0, allocator.UsedHeapMemory);
-        Assert.Equal(0, allocator.UsedHeapMemory);
+        Assert.Equal(0, allocator.UsedHeapMemory());
+        Assert.Equal(0, allocator.UsedHeapMemory());
         bufs.AddLast(allocator.HeapBuffer(256));
-        long usedHeapMemory = allocator.UsedHeapMemory;
+        long usedHeapMemory = allocator.UsedHeapMemory();
         int buffersPerChunk = checked((int)(usedHeapMemory / 256));
 
         for (int i = 0; i < buffersPerChunk; i++)
@@ -137,23 +137,23 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
             bufs.AddLast(allocator.HeapBuffer(256));
         }
 
-        Assert.Equal(2 * usedHeapMemory, allocator.UsedHeapMemory);
+        Assert.Equal(2 * usedHeapMemory, allocator.UsedHeapMemory());
         Pop(bufs).Release();
-        Assert.Equal(2 * usedHeapMemory, allocator.UsedHeapMemory);
+        Assert.Equal(2 * usedHeapMemory, allocator.UsedHeapMemory());
 
         while (bufs.Count != 0)
         {
             Pop(bufs).Release();
         }
 
-        Assert.Equal(2 * usedHeapMemory, allocator.UsedHeapMemory);
+        Assert.Equal(2 * usedHeapMemory, allocator.UsedHeapMemory());
 
         for (int i = 0; i < 2 * buffersPerChunk; i++)
         {
             bufs.AddLast(allocator.HeapBuffer(256));
         }
 
-        Assert.Equal(2 * usedHeapMemory, allocator.UsedHeapMemory);
+        Assert.Equal(2 * usedHeapMemory, allocator.UsedHeapMemory());
 
         while (bufs.Count != 0)
         {
@@ -366,7 +366,7 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
 
         for (int i = 0; i < reallocations.Length; i++)
         {
-            reallocations[i] = bufs[i].Capacity;
+            reallocations[i] = bufs[i].Capacity();
             bufs[i].Release();
             bufs[i] = null;
         }
@@ -395,7 +395,7 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
                     if (b != i + 1)
                     {
                         Assert.Fail("Expected byte " + (i + 1).ToString(CultureInfo.InvariantCulture) +
-                                " at index " + (bufs[i].ReaderIndex - 1).ToString(CultureInfo.InvariantCulture) +
+                                " at index " + (bufs[i].ReaderIndex() - 1).ToString(CultureInfo.InvariantCulture) +
                                 " but got " + b.ToString(CultureInfo.InvariantCulture));
                     }
                 }
@@ -441,7 +441,7 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
     private static void AssertPurgeScanEvictsIdleChunks(AdaptiveByteBufAllocator allocator, long purgePolls)
     {
         ByteBuf probe = allocator.HeapBuffer(256);
-        long chunkSize = allocator.UsedHeapMemory;
+        long chunkSize = allocator.UsedHeapMemory();
         int buffersPerChunk = (int) (chunkSize / 256);
         probe.Release();
 
@@ -461,7 +461,7 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
         }
 
         bufs.Clear();
-        long memoryAfterRelease = allocator.UsedHeapMemory;
+        long memoryAfterRelease = allocator.UsedHeapMemory();
 
         int threshold = PoolSetting<int>(allocator, "_chunkPurgeThreshold");
         // Account for pollChunk calls burned during setup (one per chunk created)
@@ -489,7 +489,7 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
             bufs.Clear();
         }
 
-        long memoryAfterPurge = allocator.UsedHeapMemory;
+        long memoryAfterPurge = allocator.UsedHeapMemory();
         Assert.True(memoryAfterPurge < memoryAfterRelease,
                 "Memory should decrease after purge scans evict idle chunks. " +
                 "Before purge: " + memoryAfterRelease.ToString(CultureInfo.InvariantCulture) +
@@ -528,17 +528,17 @@ public class AdaptiveByteBufAllocatorClrContractTest
 
         try
         {
-            Assert.Equal(preferDirect, normal.IsDirect);
-            Assert.False(heap.IsDirect);
-            Assert.True(direct.IsDirect);
+            Assert.Equal(preferDirect, normal.IsDirect());
+            Assert.False(heap.IsDirect());
+            Assert.True(direct.IsDirect());
             Assert.Same(allocator, normal.Alloc());
-            Assert.Same(allocator, allocator.Metric);
-            Assert.Equal(131072, allocator.UsedHeapMemory);
-            Assert.Equal(131072, allocator.UsedDirectMemory);
+            Assert.Same(allocator, allocator.Metric());
+            Assert.Equal(131072, allocator.UsedHeapMemory());
+            Assert.Equal(131072, allocator.UsedDirectMemory());
             Assert.Equal(131072, native.ReservedBytes);
-            Assert.True(allocator.IsDirectBufferPooled);
+            Assert.True(allocator.IsDirectBufferPooled());
             Assert.Null(AdaptiveByteBufAllocatorTest.Root(normal).Unwrap());
-            Assert.Equal(7, normal.Capacity);
+            Assert.Equal(7, normal.Capacity());
         }
         finally
         {
@@ -548,7 +548,7 @@ public class AdaptiveByteBufAllocatorClrContractTest
         }
 
         allocator.Dispose();
-        Assert.Equal(0, allocator.UsedHeapMemory + allocator.UsedDirectMemory);
+        Assert.Equal(0, allocator.UsedHeapMemory() + allocator.UsedDirectMemory());
         Assert.Equal(0, native.ReservedBytes);
     }
 
@@ -561,11 +561,11 @@ public class AdaptiveByteBufAllocatorClrContractTest
 
         try
         {
-            Assert.Equal(131072, direct ? allocator.UsedDirectMemory : allocator.UsedHeapMemory);
+            Assert.Equal(131072, direct ? allocator.UsedDirectMemory() : allocator.UsedHeapMemory());
             // Double the size of the buffer
-            buffer.Capacity = 2048;
+            buffer.Capacity(2048);
             // This is a new size class, and a new magazine with a new chunk
-            Assert.Equal(262144, direct ? allocator.UsedDirectMemory : allocator.UsedHeapMemory);
+            Assert.Equal(262144, direct ? allocator.UsedDirectMemory() : allocator.UsedHeapMemory());
         }
         finally
         {
@@ -573,7 +573,7 @@ public class AdaptiveByteBufAllocatorClrContractTest
         }
 
         // Memory is still held by the magazines
-        Assert.Equal(262144, direct ? allocator.UsedDirectMemory : allocator.UsedHeapMemory);
+        Assert.Equal(262144, direct ? allocator.UsedDirectMemory() : allocator.UsedHeapMemory());
     }
 
     [Theory]
@@ -595,7 +595,7 @@ public class AdaptiveByteBufAllocatorClrContractTest
                 live.Add(NewBuffer());
             }
 
-            Assert.Equal(262144, direct ? allocator.UsedDirectMemory : allocator.UsedHeapMemory);
+            Assert.Equal(262144, direct ? allocator.UsedDirectMemory() : allocator.UsedHeapMemory());
 
             foreach (var b in live)
             {
@@ -609,7 +609,7 @@ public class AdaptiveByteBufAllocatorClrContractTest
                 live.Add(NewBuffer());
             }
 
-            Assert.Equal(262144, direct ? allocator.UsedDirectMemory : allocator.UsedHeapMemory);
+            Assert.Equal(262144, direct ? allocator.UsedDirectMemory() : allocator.UsedHeapMemory());
         }
         finally
         {
@@ -645,7 +645,7 @@ public class AdaptiveByteBufAllocatorClrContractTest
             }
 
             live.Clear();
-            long before = direct ? allocator.UsedDirectMemory : allocator.UsedHeapMemory;
+            long before = direct ? allocator.UsedDirectMemory() : allocator.UsedHeapMemory();
 
             for (int poll = 0; poll < 128; poll++)
             {
@@ -662,7 +662,7 @@ public class AdaptiveByteBufAllocatorClrContractTest
                 live.Clear();
             }
 
-            long after = direct ? allocator.UsedDirectMemory : allocator.UsedHeapMemory;
+            long after = direct ? allocator.UsedDirectMemory() : allocator.UsedHeapMemory();
             Assert.True(after < before, $"before={before}, after={after}");
             Assert.True(after >= 2 * 131072);
         }
@@ -689,7 +689,7 @@ public class AdaptiveByteBufAllocatorClrContractTest
         for (int i = 0; i < sizes.Length; i++)
         {
             int size = sizes[i];
-            long before = direct ? allocator.UsedDirectMemory : allocator.UsedHeapMemory;
+            long before = direct ? allocator.UsedDirectMemory() : allocator.UsedHeapMemory();
             ByteBuf b = direct ? allocator.DirectBuffer(size, size + 3) : allocator.HeapBuffer(size, size + 3);
             AdaptiveChunkAllocation reservation = AdaptiveByteBufAllocatorTest.Root(b).Allocation;
             bool pooled = !lowMemory && buddy[i] != 0;
@@ -697,7 +697,7 @@ public class AdaptiveByteBufAllocatorClrContractTest
             b.SetInt(0, 12345);
             Assert.Equal(12345, b.GetInt(0));
             b.Release();
-            long after = direct ? allocator.UsedDirectMemory : allocator.UsedHeapMemory;
+            long after = direct ? allocator.UsedDirectMemory() : allocator.UsedHeapMemory();
 
             if (!pooled)
             {
@@ -708,7 +708,7 @@ public class AdaptiveByteBufAllocatorClrContractTest
         }
 
         allocator.Dispose();
-        Assert.Equal(0, allocator.UsedHeapMemory + allocator.UsedDirectMemory);
+        Assert.Equal(0, allocator.UsedHeapMemory() + allocator.UsedDirectMemory());
         Assert.Equal(0, native.ReservedBytes);
     }
 
@@ -736,7 +736,7 @@ public class AdaptiveByteBufAllocatorClrContractTest
 
                 for (int i = 0; i < buffers.Length / 2; i++)
                 {
-                    int size = buffers[i].Capacity;
+                    int size = buffers[i].Capacity();
                     buffers[i].Release();
                     buffers[i] = null;
                     buffers[i] = direct ? allocator.DirectBuffer(size, size) : allocator.HeapBuffer(size, size);
@@ -744,12 +744,12 @@ public class AdaptiveByteBufAllocatorClrContractTest
 
                 for (int i = 0; i < buffers.Length; i++)
                 {
-                    buffers[i].AsSpan(0, buffers[i].Capacity).Fill((byte)(i + 1));
+                    buffers[i].AsSpan(0, buffers[i].Capacity()).Fill((byte)(i + 1));
                 }
 
                 for (int i = 0; i < buffers.Length; i++)
                 {
-                    Assert.True(buffers[i].AsSpan(0, buffers[i].Capacity).IndexOfAnyExcept((byte)(i + 1)) < 0);
+                    Assert.True(buffers[i].AsSpan(0, buffers[i].Capacity()).IndexOfAnyExcept((byte)(i + 1)) < 0);
                 }
             }
             finally
@@ -782,7 +782,7 @@ public class AdaptiveByteBufAllocatorClrContractTest
                     b.EnsureWritable(random.Next(512, 32769));
                     Assert.Equal(worker, b.GetInt(0));
                     ByteBuf retained = b.RetainedSlice(0, 4);
-                    Assert.Equal(2, b.RefCnt);
+                    Assert.Equal(2, b.RefCnt());
                     retained.Release();
                 }
                 finally
@@ -792,7 +792,7 @@ public class AdaptiveByteBufAllocatorClrContractTest
             }
         }, TestContext.Current.CancellationToken)));
         allocator.Dispose();
-        Assert.Equal(0, allocator.UsedDirectMemory);
+        Assert.Equal(0, allocator.UsedDirectMemory());
         Assert.Equal(0, native.ReservedBytes);
     }
 
@@ -829,7 +829,7 @@ public class AdaptiveByteBufAllocatorClrContractTest
             try
             {
                 Assert.Equal(stripes == 1 ? 7 : 32, AdaptiveByteBufAllocatorTest.Root(b).Allocation.Length);
-                Assert.Equal(stripes == 1 ? 7 : 131072, allocator.UsedHeapMemory);
+                Assert.Equal(stripes == 1 ? 7 : 131072, allocator.UsedHeapMemory());
             }
             finally
             {
@@ -843,7 +843,7 @@ public class AdaptiveByteBufAllocatorClrContractTest
         }
 
         allocator.Dispose();
-        Assert.Equal(0, allocator.UsedHeapMemory);
+        Assert.Equal(0, allocator.UsedHeapMemory());
     }
 
     [Theory]
@@ -860,14 +860,14 @@ public class AdaptiveByteBufAllocatorClrContractTest
         allocator.Dispose();
         Assert.Equal(12345, child.GetInt(0));
         AdaptiveByteBuf root = AdaptiveByteBufAllocatorTest.Root(child);
-        root.Capacity = 32;
-        Assert.Throws<ObjectDisposedException>(() => root.Capacity = 33);
+        root.Capacity(32);
+        Assert.Throws<ObjectDisposedException>(() => root.Capacity(33));
         Assert.Throws<ObjectDisposedException>(() => allocator.HeapBuffer(1));
         Assert.Throws<ObjectDisposedException>(() => allocator.DirectBuffer(1));
         child.Release();
-        Assert.Equal(131072, allocator.UsedHeapMemory + allocator.UsedDirectMemory);
+        Assert.Equal(131072, allocator.UsedHeapMemory() + allocator.UsedDirectMemory());
         lease.Dispose();
-        Assert.Equal(0, allocator.UsedHeapMemory + allocator.UsedDirectMemory);
+        Assert.Equal(0, allocator.UsedHeapMemory() + allocator.UsedDirectMemory());
         Assert.Equal(0, native.ReservedBytes);
     }
 
@@ -881,10 +881,10 @@ public class AdaptiveByteBufAllocatorClrContractTest
 
         try
         {
-            Assert.Throws<OutOfDirectMemoryError>(() => b.Capacity = 33);
-            Assert.Equal(7, b.Capacity);
+            Assert.Throws<OutOfDirectMemoryError>(() => b.Capacity(33));
+            Assert.Equal(7, b.Capacity());
             Assert.Equal(12345, b.GetInt(0));
-            Assert.Equal(131072, allocator.UsedDirectMemory);
+            Assert.Equal(131072, allocator.UsedDirectMemory());
         }
         finally
         {
@@ -913,7 +913,7 @@ public class AdaptiveByteBufAllocatorClrContractTest
             Assert.Equal(12345, composite.GetInt(0));
             Assert.Equal(67890, composite.GetInt(4));
             Assert.Same(allocator, composite.Alloc());
-            Assert.Equal(direct, composite.IsDirect);
+            Assert.Equal(direct, composite.IsDirect());
         }
         finally
         {
@@ -921,7 +921,7 @@ public class AdaptiveByteBufAllocatorClrContractTest
         }
 
         allocator.Dispose();
-        Assert.Equal(0, allocator.UsedHeapMemory + allocator.UsedDirectMemory);
+        Assert.Equal(0, allocator.UsedHeapMemory() + allocator.UsedDirectMemory());
         Assert.Equal(0, native.ReservedBytes);
     }
 }

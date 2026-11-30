@@ -32,10 +32,10 @@ public class ChannelPipelineSourceTest
         var error = new InvalidOperationException();
         var boot = new SelfReplacingHandler(replacement, error);
         var channel = new EmbeddedChannel();
-        channel.Pipeline.AddLast("first", new ChannelInboundHandlerAdapter());
-        channel.Pipeline.AddLast("boot", boot);
+        channel.Pipeline().AddLast("first", new ChannelInboundHandlerAdapter());
+        channel.Pipeline().AddLast("boot", boot);
         Assert.Same(error, Assert.Throws<ChannelPipelineException>(channel.CheckException).InnerException);
-        AssertPipelineLinked(channel.Pipeline, "first", "real");
+        AssertPipelineLinked(channel.Pipeline(), "first", "real");
         Assert.Equal(1, boot.Removed);
         Assert.Equal(1, replacement.Added);
         Assert.Equal(0, replacement.Removed);
@@ -54,11 +54,11 @@ public class ChannelPipelineSourceTest
         var error = new InvalidOperationException();
         var boot = new SelfRemovingHandler(error);
         var channel = new EmbeddedChannel();
-        channel.Pipeline.AddLast("first", new ChannelInboundHandlerAdapter());
-        channel.Pipeline.AddLast("boot", boot);
-        channel.Pipeline.AddLast("last", new ChannelInboundHandlerAdapter());
+        channel.Pipeline().AddLast("first", new ChannelInboundHandlerAdapter());
+        channel.Pipeline().AddLast("boot", boot);
+        channel.Pipeline().AddLast("last", new ChannelInboundHandlerAdapter());
         Assert.Same(error, Assert.Throws<ChannelPipelineException>(channel.CheckException).InnerException);
-        AssertPipelineLinked(channel.Pipeline, "first", "last");
+        AssertPipelineLinked(channel.Pipeline(), "first", "last");
         Assert.Equal(1, boot.Removed);
         object message = new object();
         Assert.True(channel.WriteInbound(message));
@@ -74,12 +74,12 @@ public class ChannelPipelineSourceTest
         var error = new InvalidOperationException();
         var handler = new DeferredThrowingHandler(error);
         var channel = new EmbeddedChannel(false, false);
-        channel.Pipeline.AddLast("handler", handler);
-        channel.Pipeline.Replace("handler", "replacement", replacement);
+        channel.Pipeline().AddLast("handler", handler);
+        channel.Pipeline().Replace("handler", "replacement", replacement);
         // The deferred handlerAdded(...) of the replaced handler throws once the channel is registered.
         channel.Register();
         Assert.Same(error, Assert.Throws<ChannelPipelineException>(channel.CheckException).InnerException);
-        AssertPipelineLinked(channel.Pipeline, "replacement");
+        AssertPipelineLinked(channel.Pipeline(), "replacement");
         Assert.Equal(1, handler.Removed);
         Assert.Equal(1, replacement.Added);
         object message = new object();
@@ -97,10 +97,10 @@ public class ChannelPipelineSourceTest
         var handler = new LifecycleCountingHandler();
         var replacement = new LifecycleCountingHandler();
         var channel = new EmbeddedChannel();
-        channel.Pipeline.AddLast("handler", handler);
-        channel.Pipeline.AddLast("replacing", new ReplaceOnRemoval(replacement));
+        channel.Pipeline().AddLast("handler", handler);
+        channel.Pipeline().AddLast("replacing", new ReplaceOnRemoval(replacement));
         Assert.True(channel.CloseAsync(TestContext.Current.CancellationToken).IsCompletedSuccessfully);
-        AssertPipelineLinked(channel.Pipeline);
+        AssertPipelineLinked(channel.Pipeline());
         Assert.Equal(1, handler.Added);
         Assert.Equal(1, handler.Removed);
         Assert.Equal(1, replacement.Added);
@@ -118,7 +118,7 @@ public class ChannelPipelineSourceTest
             var handler = new LifecycleCountingHandler();
             var replacement = new LifecycleCountingHandler();
             var channel = new EmbeddedChannel();
-            var pipeline = channel.Pipeline;
+            var pipeline = channel.Pipeline();
             pipeline.AddLast("before", new ChannelInboundHandlerAdapter());
             pipeline.AddLast("handler", handler);
             pipeline.AddLast("after", new ChannelInboundHandlerAdapter());
@@ -203,7 +203,7 @@ public class ChannelPipelineSourceTest
 
             if (next != pipeline.Tail)
             {
-                names.Add(next.Name);
+                names.Add(next.Name());
                 // Stop early if the list contains a cycle.
                 Assert.True(names.Count <= expectedNames.Length);
             }
@@ -237,7 +237,7 @@ public class ChannelPipelineSourceTest
         internal int Removed;
         public override void HandlerAdded(IChannelHandlerContext ctx)
         {
-            ctx.Pipeline.Replace(this, "real", replacement);
+            ctx.Pipeline().Replace(this, "real", replacement);
             throw error;
         }
 
@@ -251,7 +251,7 @@ public class ChannelPipelineSourceTest
         internal int Removed;
         public override void HandlerAdded(IChannelHandlerContext ctx)
         {
-            ctx.Pipeline.Remove(this);
+            ctx.Pipeline().Remove(this);
             throw error;
         }
 
@@ -277,7 +277,7 @@ public class ChannelPipelineSourceTest
     {
         public override void HandlerRemoved(IChannelHandlerContext ctx)
         {
-            ctx.Pipeline.Replace("handler", "replacement", replacement);
+            ctx.Pipeline().Replace("handler", "replacement", replacement);
         }
     }
 }

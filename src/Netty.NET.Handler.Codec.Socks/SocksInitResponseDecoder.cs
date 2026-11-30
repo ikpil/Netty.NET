@@ -60,7 +60,7 @@ public class SocksInitResponseDecoder : ReplayingDecoder<SocksInitResponseDecode
             }
         }
 
-        ctx.Pipeline.Remove(this);
+        ctx.Pipeline().Remove(this);
     }
 
     [UnstableApi]

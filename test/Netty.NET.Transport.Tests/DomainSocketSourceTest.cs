@@ -38,7 +38,7 @@ public class DomainSocketSourceTest
 
         try
         {
-            Assert.Same(parent, child.Parent);
+            Assert.Same(parent, child.Parent());
         }
         finally
         {
@@ -80,11 +80,11 @@ public class DomainSocketSourceTest
         {
             await group.RegisterAsync(server);
             await server.BindAsync(NewAddress());
-            Assert.True(server.IsActive);
-            Assert.True(server.IsOpen);
+            Assert.True(server.IsActive());
+            Assert.True(server.IsOpen());
             await server.CloseAsync();
-            Assert.False(server.IsOpen);
-            Assert.False(server.IsActive);
+            Assert.False(server.IsOpen());
+            Assert.False(server.IsActive());
         }
         finally
         {
@@ -112,11 +112,11 @@ public class DomainSocketSourceTest
         try
         {
             await group.RegisterAsync(server);
-            Assert.True(server.IsOpen);
-            Assert.Equal(bindSocket, server.IsActive);
+            Assert.True(server.IsOpen());
+            Assert.Equal(bindSocket, server.IsActive());
             await server.CloseAsync();
-            Assert.False(server.IsOpen);
-            Assert.False(server.IsActive);
+            Assert.False(server.IsOpen());
+            Assert.False(server.IsActive());
         }
         finally
         {

@@ -72,7 +72,7 @@ public class LinuxTcpMd5SourceTest
             await Assert.ThrowsAsync<ConnectTimeoutException>(async () =>
             {
                 var client = await NewClient(group).Option(ChannelOption.TCP_MD5SIG, Keys(IPAddress.Loopback, BadKey))
-                    .Option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 1000).ConnectAsync(server.LocalAddress, cancellationToken: token);
+                    .Option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 1000).ConnectAsync(server.LocalAddress(), cancellationToken: token);
                 await client.CloseAsync(TestContext.Current.CancellationToken);
             });
         });
@@ -85,7 +85,7 @@ public class LinuxTcpMd5SourceTest
         {
             SetServerKeys(server, Keys(IPAddress.Loopback, ServerKey));
             var client = await NewClient(group).Option(ChannelOption.TCP_MD5SIG, Keys(IPAddress.Loopback, ServerKey))
-                .ConnectAsync(server.LocalAddress, cancellationToken: token);
+                .ConnectAsync(server.LocalAddress(), cancellationToken: token);
             await client.CloseAsync();
         });
     }
@@ -94,7 +94,7 @@ public class LinuxTcpMd5SourceTest
     {
         try
         {
-            Assert.True(server.Config.SetOption(ChannelOption.TCP_MD5SIG, keys));
+            Assert.True(server.Config().SetOption(ChannelOption.TCP_MD5SIG, keys));
         }
         catch (SocketException error) when (error.SocketErrorCode is SocketError.ProtocolOption or SocketError.OperationNotSupported)
         {

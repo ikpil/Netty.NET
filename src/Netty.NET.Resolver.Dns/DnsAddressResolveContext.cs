@@ -82,12 +82,12 @@ internal sealed class DnsAddressResolveContext : DnsResolveContext<IPAddress>
                IDnsRecord result, IPAddress convertedResult)
     {
         resolveCache.Cache(hostname, additionals, convertedResult, result.TimeToLive(),
-                Channel().EventLoop);
+                Channel().EventLoop());
     }
 
     internal override void Cache(string hostname, IDnsRecord[] additionals, UnknownHostException cause)
     {
-        resolveCache.Cache(hostname, additionals, cause, Channel().EventLoop);
+        resolveCache.Cache(hostname, additionals, cause, Channel().EventLoop());
     }
 
     internal override void DoSearchDomainQuery(string hostname,

@@ -21,7 +21,7 @@ public class PooledAlignedBigEndianDirectByteBufTest : PooledBigEndianDirectByte
 
     protected override IByteBufAllocator NewAllocator()
     {
-        Assert.True(PooledByteBufAllocator.IsDirectMemoryCacheAlignmentSupported);
+        Assert.True(PooledByteBufAllocator.IsDirectMemoryCacheAlignmentSupported());
 
         return new PooledByteBufAllocator(
                 true,

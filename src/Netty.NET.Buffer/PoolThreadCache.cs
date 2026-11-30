@@ -125,13 +125,13 @@ internal sealed class PoolThreadCache : IDisposable
 
         if (sizeIdx < arena.SizeClass.NSubpages)
         {
-            caches = arena.IsDirect ? _smallDirect : _smallHeap;
+            caches = arena.IsDirect() ? _smallDirect : _smallHeap;
         }
         else
         {
             // We need to subtract area.sizeClass.nSubpages as sizeIdx is the overall index for all sizes.
             sizeIdx -= arena.SizeClass.NSubpages;
-            caches = arena.IsDirect ? _normalDirect : _normalHeap;
+            caches = arena.IsDirect() ? _normalDirect : _normalHeap;
         }
 
         return caches != null && (uint)sizeIdx < (uint)caches.Length ? caches[sizeIdx] : null;

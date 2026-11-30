@@ -111,7 +111,7 @@ public sealed class DefaultHttp2GoAwayFrame : DefaultByteBufHolder, IHttp2GoAway
 
     public override IHttp2GoAwayFrame Copy()
     {
-        return new DefaultHttp2GoAwayFrame(lastStreamId, errorCode, Content.Copy());
+        return new DefaultHttp2GoAwayFrame(lastStreamId, errorCode, Content().Copy());
     }
 
     public override IHttp2GoAwayFrame Duplicate()
@@ -174,7 +174,7 @@ public sealed class DefaultHttp2GoAwayFrame : DefaultByteBufHolder, IHttp2GoAway
 
     public override string ToString()
     {
-        return StringUtil.SimpleClassName(this) + "(errorCode=" + ToJavaString(errorCode) + ", content=" + Content
+        return StringUtil.SimpleClassName(this) + "(errorCode=" + ToJavaString(errorCode) + ", content=" + Content()
                + ", extraStreamIds=" + ToJavaString(extraStreamIds) + ", lastStreamId=" + ToJavaString(lastStreamId) + ')';
     }
 }

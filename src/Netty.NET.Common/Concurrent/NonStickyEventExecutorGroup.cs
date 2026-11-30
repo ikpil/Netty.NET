@@ -94,7 +94,11 @@ public sealed class NonStickyEventExecutorGroup : IEventExecutorGroup
         return _group.ShutdownGracefullyAsync(quietPeriod, timeout);
     }
 
-    public Task TerminationFuture => _group.TerminationFuture;
+    public Task TerminationFuture()
+    {
+        return _group.TerminationFuture();
+    }
+
     public Task StopAsync()
     {
         return _group.StopAsync();

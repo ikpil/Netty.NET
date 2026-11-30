@@ -48,7 +48,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         IHttp3HeadersFrame headersFrame = ch.ReadOutbound<IHttp3HeadersFrame>();
         Assert.Equal("200", headersFrame.Headers().Status().ToString());
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
 
         Assert.False(ch.Finish());
     }
@@ -62,7 +62,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         IHttp3HeadersFrame headersFrame = ch.ReadOutbound<IHttp3HeadersFrame>();
         Assert.Equal("100", headersFrame.Headers().Status().ToString());
-        Assert.False(ch.IsOutputShutdown);
+        Assert.False(ch.IsOutputShutdown());
 
         Assert.Null(ch.ReadOutbound());
         Assert.False(ch.Finish());
@@ -91,14 +91,14 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
         }
         finally
         {
             dataFrame.Release();
         }
 
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
         Assert.False(ch.Finish());
     }
 
@@ -116,7 +116,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         IHttp3HeadersFrame trailersFrame = ch.ReadOutbound<IHttp3HeadersFrame>();
         Assert.Equal("value", trailersFrame.Headers().Get(Cs("key")).ToString());
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
 
         Assert.False(ch.Finish());
     }
@@ -138,7 +138,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
         }
         finally
         {
@@ -147,7 +147,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         IHttp3HeadersFrame trailersFrame = ch.ReadOutbound<IHttp3HeadersFrame>();
         Assert.Equal("value", trailersFrame.Headers().Get(Cs("key")).ToString());
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
 
         Assert.False(ch.Finish());
     }
@@ -161,7 +161,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         IHttp3HeadersFrame headersFrame = ch.ReadOutbound<IHttp3HeadersFrame>();
         Assert.Equal("200", headersFrame.Headers().Status().ToString());
-        Assert.False(ch.IsOutputShutdown);
+        Assert.False(ch.IsOutputShutdown());
 
         Assert.Null(ch.ReadOutbound());
         Assert.False(ch.Finish());
@@ -179,8 +179,8 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
-            Assert.False(ch.IsOutputShutdown);
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
+            Assert.False(ch.IsOutputShutdown());
         }
         finally
         {
@@ -197,12 +197,12 @@ public class Http3FrameToHttpObjectCodecTest
         EmbeddedQuicStreamChannel ch = new EmbeddedQuicStreamChannel(new Http3FrameToHttpObjectCodec(true));
         ch.WriteOutbound(ILastHttpContent.EMPTY_LAST_CONTENT);
 
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
         IHttp3DataFrame dataFrame = ch.ReadOutbound<IHttp3DataFrame>();
 
         try
         {
-            Assert.Equal(0, dataFrame.Content.ReadableBytes);
+            Assert.Equal(0, dataFrame.Content().ReadableBytes());
         }
         finally
         {
@@ -224,14 +224,14 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
         }
         finally
         {
             dataFrame.Release();
         }
 
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
         Assert.False(ch.Finish());
     }
 
@@ -249,7 +249,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
         }
         finally
         {
@@ -258,7 +258,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         IHttp3HeadersFrame headerFrame = ch.ReadOutbound<IHttp3HeadersFrame>();
         Assert.Equal("value", headerFrame.Headers().Get(Cs("key")).ToString());
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
 
         Assert.False(ch.Finish());
     }
@@ -387,7 +387,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal(0, trailers.Content.ReadableBytes);
+            Assert.Equal(0, trailers.Content().ReadableBytes());
             Assert.Equal("value", trailers.TrailingHeaders().Get("key"));
             Assert.False(trailers is IFullHttpRequest);
         }
@@ -411,7 +411,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", content.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", content.Content().ToString(Encoding.UTF8));
             Assert.False(content is ILastHttpContent);
         }
         finally
@@ -434,7 +434,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", content.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", content.Content().ToString(Encoding.UTF8));
         }
         finally
         {
@@ -445,7 +445,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.False(last.Content.IsReadable());
+            Assert.False(last.Content().IsReadable());
             Assert.True(last.TrailingHeaders().IsEmpty());
         }
         finally
@@ -470,7 +470,7 @@ public class Http3FrameToHttpObjectCodecTest
         Assert.Equal("https", headers.Scheme().ToString());
         Assert.Equal("GET", headers.Method().ToString());
         Assert.Equal("/hello/world", headers.Path().ToString());
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
 
         Assert.False(ch.Finish());
     }
@@ -494,14 +494,14 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
         }
         finally
         {
             dataFrame.Release();
         }
 
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
         Assert.False(ch.Finish());
     }
 
@@ -526,7 +526,7 @@ public class Http3FrameToHttpObjectCodecTest
         IHttp3HeadersFrame trailersFrame = ch.ReadOutbound<IHttp3HeadersFrame>();
         Assert.Equal("value", trailersFrame.Headers().Get(Cs("key")).ToString());
 
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
         Assert.False(ch.Finish());
     }
 
@@ -553,7 +553,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
         }
         finally
         {
@@ -563,7 +563,7 @@ public class Http3FrameToHttpObjectCodecTest
         IHttp3HeadersFrame trailersFrame = ch.ReadOutbound<IHttp3HeadersFrame>();
         Assert.Equal("value", trailersFrame.Headers().Get(Cs("key")).ToString());
 
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
         Assert.False(ch.Finish());
     }
 
@@ -580,7 +580,7 @@ public class Http3FrameToHttpObjectCodecTest
         Assert.Equal("https", headers.Scheme().ToString());
         Assert.Equal("GET", headers.Method().ToString());
         Assert.Equal("/hello/world", headers.Path().ToString());
-        Assert.False(ch.IsOutputShutdown);
+        Assert.False(ch.IsOutputShutdown());
 
         Assert.Null(ch.ReadOutbound());
         Assert.False(ch.Finish());
@@ -598,14 +598,14 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
         }
         finally
         {
             dataFrame.Release();
         }
 
-        Assert.False(ch.IsOutputShutdown);
+        Assert.False(ch.IsOutputShutdown());
         Assert.Null(ch.ReadOutbound());
         Assert.False(ch.Finish());
     }
@@ -616,12 +616,12 @@ public class Http3FrameToHttpObjectCodecTest
         EmbeddedQuicStreamChannel ch = new EmbeddedQuicStreamChannel(new Http3FrameToHttpObjectCodec(false));
         ch.WriteOutbound(ILastHttpContent.EMPTY_LAST_CONTENT);
 
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
         IHttp3DataFrame dataFrame = ch.ReadOutbound<IHttp3DataFrame>();
 
         try
         {
-            Assert.Equal(0, dataFrame.Content.ReadableBytes);
+            Assert.Equal(0, dataFrame.Content().ReadableBytes());
         }
         finally
         {
@@ -643,14 +643,14 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
         }
         finally
         {
             dataFrame.Release();
         }
 
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
         Assert.False(ch.Finish());
     }
 
@@ -666,7 +666,7 @@ public class Http3FrameToHttpObjectCodecTest
         IHttp3HeadersFrame headerFrame = ch.ReadOutbound<IHttp3HeadersFrame>();
         Assert.Equal("value", headerFrame.Headers().Get(Cs("key")).ToString());
 
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
         Assert.False(ch.Finish());
     }
 
@@ -684,7 +684,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", dataFrame.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", dataFrame.Content().ToString(Encoding.UTF8));
         }
         finally
         {
@@ -694,7 +694,7 @@ public class Http3FrameToHttpObjectCodecTest
         IHttp3HeadersFrame headerFrame = ch.ReadOutbound<IHttp3HeadersFrame>();
         Assert.Equal("value", headerFrame.Headers().Get(Cs("key")).ToString());
 
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
         Assert.False(ch.Finish());
     }
 
@@ -713,7 +713,7 @@ public class Http3FrameToHttpObjectCodecTest
         Assert.Equal("https", headers.Scheme().ToString());
         Assert.Equal("GET", headers.Method().ToString());
         Assert.Equal("/hello/world", headers.Path().ToString());
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
 
         Assert.False(ch.Finish());
     }
@@ -735,13 +735,13 @@ public class Http3FrameToHttpObjectCodecTest
         Assert.Equal("https", headers.Scheme().ToString());
         Assert.Equal("GET", headers.Method().ToString());
         Assert.Equal("/hello/world", headers.Path().ToString());
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
 
         IHttp3DataFrame dataFrame = ch.ReadOutbound<IHttp3DataFrame>();
 
         try
         {
-            Assert.Equal(0, dataFrame.Content.ReadableBytes);
+            Assert.Equal(0, dataFrame.Content().ReadableBytes());
         }
         finally
         {
@@ -769,10 +769,10 @@ public class Http3FrameToHttpObjectCodecTest
         Assert.Equal("https", headers.Scheme().ToString());
         Assert.Equal("GET", headers.Method().ToString());
         Assert.Equal("/hello/world", headers.Path().ToString());
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
 
         IHttp3DataFrame dataFrame = ch.ReadOutbound<IHttp3DataFrame>();
-        Assert.Equal("foo", dataFrame.Content.ToString(Encoding.UTF8));
+        Assert.Equal("foo", dataFrame.Content().ToString(Encoding.UTF8));
 
         Assert.False(ch.Finish());
     }
@@ -797,10 +797,10 @@ public class Http3FrameToHttpObjectCodecTest
         Assert.Equal("https", headers.Scheme().ToString());
         Assert.Equal("GET", headers.Method().ToString());
         Assert.Equal("/hello/world", headers.Path().ToString());
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
 
         IHttp3DataFrame dataFrame = ch.ReadOutbound<IHttp3DataFrame>();
-        Assert.Equal("foo", dataFrame.Content.ToString(Encoding.UTF8));
+        Assert.Equal("foo", dataFrame.Content().ToString(Encoding.UTF8));
 
         IHttp3HeadersFrame trailingHeadersFrame = ch.ReadOutbound<IHttp3HeadersFrame>();
         Assert.Equal("bar", trailingHeadersFrame.Headers().Get(Cs("foo")).ToString());
@@ -823,7 +823,7 @@ public class Http3FrameToHttpObjectCodecTest
         Assert.Equal("https", headers.Scheme().ToString());
         Assert.Equal("POST", headers.Method().ToString());
         Assert.Equal("/hello/world", headers.Path().ToString());
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
 
         Assert.False(ch.Finish());
     }
@@ -932,7 +932,7 @@ public class Http3FrameToHttpObjectCodecTest
         if (nonEmptyContent)
         {
             IHttp3DataFrame dataFrame = ch.ReadOutbound<IHttp3DataFrame>();
-            Assert.Equal(1, dataFrame.Content.ReadableBytes);
+            Assert.Equal(1, dataFrame.Content().ReadableBytes());
             dataFrame.Release();
         }
 
@@ -944,7 +944,7 @@ public class Http3FrameToHttpObjectCodecTest
         else if (!nonEmptyContent && !headers)
         {
             IHttp3DataFrame dataFrame = ch.ReadOutbound<IHttp3DataFrame>();
-            Assert.Equal(0, dataFrame.Content.ReadableBytes);
+            Assert.Equal(0, dataFrame.Content().ReadableBytes());
             dataFrame.Release();
         }
 
@@ -953,7 +953,7 @@ public class Http3FrameToHttpObjectCodecTest
             Assert.False(fullPromise.IsCompleted);
         }
 
-        Assert.False(ch.IsOutputShutdown);
+        Assert.False(ch.IsOutputShutdown());
 
         foreach (TaskCompletionSource framePromise in framePromises)
         {
@@ -962,11 +962,11 @@ public class Http3FrameToHttpObjectCodecTest
 
         if (last)
         {
-            Assert.True(ch.IsOutputShutdown);
+            Assert.True(ch.IsOutputShutdown());
         }
         else
         {
-            Assert.False(ch.IsOutputShutdown);
+            Assert.False(ch.IsOutputShutdown());
         }
 
         if (!voidPromise)
@@ -1074,7 +1074,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal(0, trailers.Content.ReadableBytes);
+            Assert.Equal(0, trailers.Content().ReadableBytes());
             Assert.Equal("value", trailers.TrailingHeaders().Get("key"));
             Assert.False(trailers is IFullHttpRequest);
         }
@@ -1098,7 +1098,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", content.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", content.Content().ToString(Encoding.UTF8));
             Assert.False(content is ILastHttpContent);
         }
         finally
@@ -1121,7 +1121,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.Equal("hello world", content.Content.ToString(Encoding.UTF8));
+            Assert.Equal("hello world", content.Content().ToString(Encoding.UTF8));
         }
         finally
         {
@@ -1132,7 +1132,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         try
         {
-            Assert.False(last.Content.IsReadable());
+            Assert.False(last.Content().IsReadable());
             Assert.True(last.TrailingHeaders().IsEmpty());
         }
         finally
@@ -1157,7 +1157,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         Assert.Equal("https", headers.Scheme().ToString());
         Assert.Equal("example.com", headers.Authority().ToString());
-        Assert.True(ch.IsOutputShutdown);
+        Assert.True(ch.IsOutputShutdown());
 
         Assert.False(ch.Finish());
     }
@@ -1198,12 +1198,12 @@ public class Http3FrameToHttpObjectCodecTest
                             .Build())
                     .Build();
             IChannel client = await bootstrap.Clone().Handler(clientCodec).BindAsync("127.0.0.1", 0, cancellationToken);
-            client.Config.SetAutoRead(true);
+            client.Config().SetAutoRead(true);
 
             IQuicChannel quicChannel = await IQuicChannel.NewBootstrap(client)
                     .Handler(new ClientConnectionInitializer())
-                    .RemoteAddress(server.LocalAddress)
-                    .LocalAddress(client.LocalAddress)
+                    .RemoteAddress(server.LocalAddress())
+                    .LocalAddress(client.LocalAddress())
                     .ConnectAsync(cancellationToken);
 
             BlockingCollection<object> received = new BlockingCollection<object>();
@@ -1219,7 +1219,7 @@ public class Http3FrameToHttpObjectCodecTest
             Assert.IsNotAssignableFrom<ILastHttpContent>(respHeaders);
             IHttpContent respBody = (IHttpContent) Poll(received, TimeSpan.FromSeconds(20));
             Assert.NotNull(respBody);
-            Assert.Equal("foo", respBody.Content.ToString(Encoding.UTF8));
+            Assert.Equal("foo", respBody.Content().ToString(Encoding.UTF8));
             respBody.Release();
 
             ILastHttpContent last = (ILastHttpContent) Poll(received, TimeSpan.FromSeconds(20));
@@ -1249,7 +1249,7 @@ public class Http3FrameToHttpObjectCodecTest
     {
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast(new Http3ServerConnectionHandler(new ResponseHandler()));
+            ch.Pipeline().AddLast(new Http3ServerConnectionHandler(new ResponseHandler()));
         }
     }
 
@@ -1265,7 +1265,7 @@ public class Http3FrameToHttpObjectCodecTest
                 _ = ctx.WriteAsync(new DefaultHttp3DataFrame(ByteBufUtil.EncodeString(
                         ctx.Alloc(), "foo".AsSpan(), Encoding.UTF8)));
                 // send a fin, this also flushes
-                _ = ((IDuplexChannel) ctx.Channel).ShutdownOutputAsync();
+                _ = ((IDuplexChannel) ctx.Channel()).ShutdownOutputAsync();
             }
             else
             {
@@ -1278,7 +1278,7 @@ public class Http3FrameToHttpObjectCodecTest
     {
         protected override void InitChannel(IQuicChannel ch)
         {
-            ch.Pipeline.AddLast(new Http3ClientConnectionHandler());
+            ch.Pipeline().AddLast(new Http3ClientConnectionHandler());
         }
     }
 
@@ -1293,7 +1293,7 @@ public class Http3FrameToHttpObjectCodecTest
 
         protected override void InitRequestStream(IQuicStreamChannel ch)
         {
-            ch.Pipeline
+            ch.Pipeline()
                     .AddLast(new Http3FrameToHttpObjectCodec(false))
                     .AddLast(new ReceivingHandler(received));
         }

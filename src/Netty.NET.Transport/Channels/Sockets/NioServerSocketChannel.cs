@@ -135,17 +135,15 @@ public class NioServerSocketChannel : AbstractNioMessageChannel, IServerSocketCh
             return null;
         }
     }
-    public override bool IsActive
+
+    public override bool IsActive()
     {
-        get
-        {
-            // As java.nio.ServerSocketChannel.isBound() will continue to return true even after the channel was closed
-            // we will also need to check if it is open.
-            // CLR: Socket.IsBound likewise stays true after Dispose
-            // (https://learn.microsoft.com/dotnet/api/system.net.sockets.socket.isbound); AbstractChannel's lifecycle
-            // flag tracks bind/close as well.
-            return IsOpen && JavaChannel().IsBound && base.IsActive;
-        }
+        // As java.nio.ServerSocketChannel.isBound() will continue to return true even after the channel was closed
+        // we will also need to check if it is open.
+        // CLR: Socket.IsBound likewise stays true after Dispose
+        // (https://learn.microsoft.com/dotnet/api/system.net.sockets.socket.isbound); AbstractChannel's lifecycle
+        // flag tracks bind/close as well.
+        return IsOpen() && JavaChannel().IsBound && base.IsActive();
     }
 
     protected override EndPoint LocalAddress0()
@@ -170,7 +168,7 @@ public class NioServerSocketChannel : AbstractNioMessageChannel, IServerSocketCh
         JavaChannel().Bind(address);
 
         if (OperatingSystem.IsLinux() && JavaChannel().ProtocolType == ProtocolType.Tcp &&
-            Config.TryGetOption(ChannelOption.TCP_FASTOPEN, out int fastOpen) && fastOpen > 0)
+            Config().TryGetOption(ChannelOption.TCP_FASTOPEN, out int fastOpen) && fastOpen > 0)
         {
             try
             {
@@ -182,7 +180,7 @@ public class NioServerSocketChannel : AbstractNioMessageChannel, IServerSocketCh
             }
         }
 
-        Config.TryGetOption(ChannelOption.SO_BACKLOG, out int backlog);
+        Config().TryGetOption(ChannelOption.SO_BACKLOG, out int backlog);
         JavaChannel().Listen(backlog);
         SetActive(true);
         return Task.CompletedTask;

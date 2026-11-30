@@ -78,11 +78,11 @@ internal static class NativeAotNetworkScenarios
             var payload = Payload(256 * 1024);
             var received = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
             server = new ServerBootstrap().Group(group).Channel<NioServerSocketChannel>()
-                .ChildHandler(new ActionChannelInitializer<IChannel>(ch => ch.Pipeline.AddLast(new Echo())))
+                .ChildHandler(new ActionChannelInitializer<IChannel>(ch => ch.Pipeline().AddLast(new Echo())))
                 .BindAsync(IPAddress.Loopback, 0).WaitAsync(Timeout).GetAwaiter().GetResult();
             client = new Bootstrap().Group(group).Channel<NioSocketChannel>()
                 .Handler(new Collector(payload.Length, received))
-                .ConnectAsync(server.LocalAddress).WaitAsync(Timeout).GetAwaiter().GetResult();
+                .ConnectAsync(server.LocalAddress()).WaitAsync(Timeout).GetAwaiter().GetResult();
             client.WriteAndFlushAsync(Unpooled.WrappedBuffer(payload)).WaitAsync(Timeout).GetAwaiter().GetResult();
             var echoed = received.Task.WaitAsync(Timeout).GetAwaiter().GetResult();
             Check(echoed.AsSpan().SequenceEqual(payload), "The TCP echo changed the payload.");
@@ -110,7 +110,7 @@ internal static class NativeAotNetworkScenarios
             sender = new Bootstrap().Group(group).ChannelFactory(() => new NioDatagramChannel(AddressFamily.InterNetwork))
                 .Handler(new ChannelInboundHandlerAdapter())
                 .BindAsync(IPAddress.Loopback, 0).WaitAsync(Timeout).GetAwaiter().GetResult();
-            sender.WriteAndFlushAsync(new DatagramPacket(Unpooled.WrappedBuffer(payload), (IPEndPoint)receiver.LocalAddress))
+            sender.WriteAndFlushAsync(new DatagramPacket(Unpooled.WrappedBuffer(payload), (IPEndPoint)receiver.LocalAddress()))
                 .WaitAsync(Timeout).GetAwaiter().GetResult();
             var datagram = received.Task.WaitAsync(Timeout).GetAwaiter().GetResult();
             Check(datagram.AsSpan().SequenceEqual(payload), "The UDP datagram changed.");
@@ -151,7 +151,7 @@ internal static class NativeAotNetworkScenarios
 
             try
             {
-                var chunk = new byte[buffer.ReadableBytes];
+                var chunk = new byte[buffer.ReadableBytes()];
                 buffer.ReadBytes(chunk);
                 _bytes.Write(chunk);
 
@@ -186,8 +186,8 @@ internal static class NativeAotNetworkScenarios
 
             try
             {
-                var bytes = new byte[packet.Content.ReadableBytes];
-                packet.Content.ReadBytes(bytes);
+                var bytes = new byte[packet.Content().ReadableBytes()];
+                packet.Content().ReadBytes(bytes);
                 received.TrySetResult(bytes);
             }
             finally

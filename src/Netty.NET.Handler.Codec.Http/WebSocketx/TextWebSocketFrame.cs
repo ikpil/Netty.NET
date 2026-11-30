@@ -97,7 +97,7 @@ public class TextWebSocketFrame : WebSocketFrame
      */
     public string Text()
     {
-        return Content.ToString(Encoding.UTF8);
+        return Content().ToString(Encoding.UTF8);
     }
 
     public override TextWebSocketFrame Copy()

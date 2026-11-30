@@ -23,7 +23,7 @@ public class AutobahnServerInitializer : ChannelInitializer<ISocketChannel>
 {
     protected override void InitChannel(ISocketChannel ch)
     {
-        IChannelPipeline pipeline = ch.Pipeline;
+        IChannelPipeline pipeline = ch.Pipeline();
         pipeline.AddLast("encoder", new HttpResponseEncoder());
         pipeline.AddLast("decoder", new HttpRequestDecoder());
         pipeline.AddLast("handler", new AutobahnServerHandler());

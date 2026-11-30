@@ -50,13 +50,13 @@ public sealed class HttpServer
         b.Group(group).Channel<NioServerSocketChannel>().Handler(new LoggingHandler(LogLevel.INFO))
         .ChildHandler(new ActionChannelInitializer<ISocketChannel>(ch =>
         {
-            ch.Pipeline.AddLast(new HttpRequestDecoder(),
+            ch.Pipeline().AddLast(new HttpRequestDecoder(),
                                   new HttpResponseEncoder(),
                                   new HttpObjectAggregator(MAX_CONTENT_LENGTH),
                                   new Http1RequestHandler());
         }));
 
         IChannel ch = await b.BindAsync(PORT);
-        return ch.CloseFuture;
+        return ch.CloseFuture();
     }
 }

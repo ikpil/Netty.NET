@@ -44,7 +44,10 @@ public sealed class UnpooledByteBufAllocator : AbstractByteBufAllocator, IByteBu
     /// removes its capacity immediately. NativeMemoryAllocator.ReservedBytes includes storage
     /// still held by Netty.NET operation leases. Runtime pins are owned by the caller.
     /// Individual counters are atomic; reading both is not a transactional snapshot.</remarks>
-    public IByteBufAllocatorMetric Metric => _metric;
+    public IByteBufAllocatorMetric Metric()
+    {
+        return _metric;
+    }
 
     /**
      * Create a new instance which uses leak-detection for direct buffers.
@@ -75,7 +78,10 @@ public sealed class UnpooledByteBufAllocator : AbstractByteBufAllocator, IByteBu
         _disableLeakDetector = disableLeakDetector;
     }
 
-    public override bool IsDirectBufferPooled => false;
+    public override bool IsDirectBufferPooled()
+    {
+        return false;
+    }
 
     protected override ByteBuf NewHeapBuffer(int initialCapacity, int maxCapacity)
     {
@@ -104,8 +110,17 @@ public sealed class UnpooledByteBufAllocator : AbstractByteBufAllocator, IByteBu
     {
         private long _heapBytes;
         private long _directBytes;
-        public long UsedHeapMemory => Volatile.Read(ref _heapBytes);
-        public long UsedDirectMemory => Volatile.Read(ref _directBytes);
+
+        public long UsedHeapMemory()
+        {
+            return Volatile.Read(ref _heapBytes);
+        }
+
+        public long UsedDirectMemory()
+        {
+            return Volatile.Read(ref _directBytes);
+        }
+
         internal void AddHeap(long amount)
         {
             Interlocked.Add(ref _heapBytes, amount);
@@ -118,7 +133,7 @@ public sealed class UnpooledByteBufAllocator : AbstractByteBufAllocator, IByteBu
 
         public override string ToString()
         {
-            return string.Create(CultureInfo.InvariantCulture, $"{StringUtil.SimpleClassName(this)}(usedHeapMemory: {UsedHeapMemory}; usedDirectMemory: {UsedDirectMemory})");
+            return string.Create(CultureInfo.InvariantCulture, $"{StringUtil.SimpleClassName(this)}(usedHeapMemory: {UsedHeapMemory()}; usedDirectMemory: {UsedDirectMemory()})");
         }
     }
 }

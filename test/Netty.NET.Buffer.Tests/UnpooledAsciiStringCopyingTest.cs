@@ -84,11 +84,11 @@ public class UnpooledAsciiStringCopyingTest
                 Assert.NotSame(Unpooled.EmptyBuffer, copy);
             }
 
-            Assert.Equal(expected.Length, copy.Capacity);
-            Assert.Equal(range && payload.Length == 0 ? 0 : int.MaxValue, copy.MaxCapacity);
-            Assert.Equal((0, expected.Length, 1), (copy.ReaderIndex, copy.WriterIndex, copy.RefCnt));
-            Assert.False(copy.IsReadOnly);
-            Assert.False(copy.IsDirect && expected.Length > 0);
+            Assert.Equal(expected.Length, copy.Capacity());
+            Assert.Equal(range && payload.Length == 0 ? 0 : int.MaxValue, copy.MaxCapacity());
+            Assert.Equal((0, expected.Length, 1), (copy.ReaderIndex(), copy.WriterIndex(), copy.RefCnt()));
+            Assert.False(copy.IsReadOnly());
+            Assert.False(copy.IsDirect() && expected.Length > 0);
             Assert.Equal(expected, ByteBufUtil.GetBytes(copy));
 
             if (payload.Length > 0)
@@ -104,7 +104,7 @@ public class UnpooledAsciiStringCopyingTest
             else
             {
                 copy.WriteByte(42);
-                Assert.Equal(expected.Length + 1, copy.WriterIndex);
+                Assert.Equal(expected.Length + 1, copy.WriterIndex());
             }
         }
         finally
@@ -155,7 +155,7 @@ public class UnpooledAsciiStringCopyingTest
 
             try
             {
-                Assert.Equal(0, range.ReadableBytes);
+                Assert.Equal(0, range.ReadableBytes());
                 Assert.NotSame(Unpooled.EmptyBuffer, range);
             }
             finally

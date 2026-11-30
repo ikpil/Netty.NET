@@ -26,7 +26,7 @@ public abstract class Http2MultiplexClientUpgradeTest<C> where C : Http2FrameCod
     {
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            _ = ctx.Channel.CloseAsync();
+            _ = ctx.Channel().CloseAsync();
         }
     }
 
@@ -38,7 +38,7 @@ public abstract class Http2MultiplexClientUpgradeTest<C> where C : Http2FrameCod
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            IHttp2StreamChannel ch = (IHttp2StreamChannel) ctx.Channel;
+            IHttp2StreamChannel ch = (IHttp2StreamChannel) ctx.Channel();
             stateOnActive = ch.Stream().State();
             streamId = ch.Stream().Id();
             base.ChannelActive(ctx);

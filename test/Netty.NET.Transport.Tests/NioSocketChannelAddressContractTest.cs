@@ -29,10 +29,10 @@ public class NioSocketChannelAddressContractTest
         try
         {
             server = await NewServer(group, IPAddress.Loopback, null);
-            client = await NewClient(group).ConnectAsync(server.LocalAddress).WaitAsync(Timeout);
+            client = await NewClient(group).ConnectAsync(server.LocalAddress()).WaitAsync(Timeout);
             await client.CloseAsync().WaitAsync(Timeout);
-            Assert.False(client.IsOpen);
-            Assert.Equal(server.LocalAddress, client.RemoteAddress);
+            Assert.False(client.IsOpen());
+            Assert.Equal(server.LocalAddress(), client.RemoteAddress());
         }
         finally
         {
@@ -50,14 +50,14 @@ public class NioSocketChannelAddressContractTest
         try
         {
             server = await NewServer(group, IPAddress.Loopback, accepted);
-            client = await NewClient(group).ConnectAsync(server.LocalAddress).WaitAsync(Timeout);
+            client = await NewClient(group).ConnectAsync(server.LocalAddress()).WaitAsync(Timeout);
             // The client closes when it reads the child's close, so its address is read first.
-            EndPoint clientAddress = client.LocalAddress;
+            EndPoint clientAddress = client.LocalAddress();
             Assert.NotNull(clientAddress);
             IChannel child = await accepted.Task.WaitAsync(Timeout);
             await child.CloseAsync().WaitAsync(Timeout);
-            Assert.False(child.IsOpen);
-            Assert.Equal(clientAddress, child.RemoteAddress);
+            Assert.False(child.IsOpen());
+            Assert.Equal(clientAddress, child.RemoteAddress());
         }
         finally
         {
@@ -76,8 +76,8 @@ public class NioSocketChannelAddressContractTest
         {
             await Assert.ThrowsAnyAsync<Exception>(() => new Bootstrap().Group(group).ChannelFactory(() => channel)
                 .Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(endpoint).WaitAsync(Timeout));
-            Assert.False(channel.IsOpen);
-            Assert.Equal(endpoint, channel.RemoteAddress);
+            Assert.False(channel.IsOpen());
+            Assert.Equal(endpoint, channel.RemoteAddress());
         }
         finally
         {
@@ -99,10 +99,10 @@ public class NioSocketChannelAddressContractTest
         try
         {
             server = await NewServer(group, loopback, null);
-            int port = ((IPEndPoint)server.LocalAddress).Port;
+            int port = ((IPEndPoint)server.LocalAddress()).Port;
             client = await NewClient(group).ConnectAsync(new IPEndPoint(wildcard, port)).WaitAsync(Timeout);
-            Assert.True(client.IsActive);
-            Assert.Equal(new IPEndPoint(loopback, port), client.RemoteAddress);
+            Assert.True(client.IsActive());
+            Assert.Equal(new IPEndPoint(loopback, port), client.RemoteAddress());
         }
         finally
         {
@@ -120,13 +120,13 @@ public class NioSocketChannelAddressContractTest
         try
         {
             server = await NewServer(group, IPAddress.Loopback, accepted);
-            client = await NewClient(group).ConnectAsync(server.LocalAddress).WaitAsync(Timeout);
+            client = await NewClient(group).ConnectAsync(server.LocalAddress()).WaitAsync(Timeout);
             IChannel child = await accepted.Task.WaitAsync(Timeout);
-            EndPoint clientAddress = child.RemoteAddress;
+            EndPoint clientAddress = child.RemoteAddress();
             Assert.NotNull(clientAddress);
             await client.CloseAsync().WaitAsync(Timeout);
-            Assert.False(client.IsOpen);
-            Assert.Equal(clientAddress, client.LocalAddress);
+            Assert.False(client.IsOpen());
+            Assert.Equal(clientAddress, client.LocalAddress());
         }
         finally
         {
@@ -144,11 +144,11 @@ public class NioSocketChannelAddressContractTest
         try
         {
             server = await NewServer(group, IPAddress.Loopback, accepted);
-            client = await NewClient(group).ConnectAsync(server.LocalAddress).WaitAsync(Timeout);
+            client = await NewClient(group).ConnectAsync(server.LocalAddress()).WaitAsync(Timeout);
             IChannel child = await accepted.Task.WaitAsync(Timeout);
             await child.CloseAsync().WaitAsync(Timeout);
-            Assert.False(child.IsOpen);
-            Assert.Equal(server.LocalAddress, child.LocalAddress);
+            Assert.False(child.IsOpen());
+            Assert.Equal(server.LocalAddress(), child.LocalAddress());
         }
         finally
         {
@@ -166,8 +166,8 @@ public class NioSocketChannelAddressContractTest
         {
             channel = await NewClient(group).BindAsync(new IPEndPoint(IPAddress.Loopback, 0)).WaitAsync(Timeout);
             await channel.CloseAsync().WaitAsync(Timeout);
-            Assert.False(channel.IsOpen);
-            IPEndPoint local = Assert.IsType<IPEndPoint>(channel.LocalAddress);
+            Assert.False(channel.IsOpen());
+            IPEndPoint local = Assert.IsType<IPEndPoint>(channel.LocalAddress());
             Assert.Equal(IPAddress.Loopback, local.Address);
             Assert.NotEqual(0, local.Port);
         }
@@ -189,8 +189,8 @@ public class NioSocketChannelAddressContractTest
         {
             await Assert.ThrowsAnyAsync<Exception>(() => new Bootstrap().Group(group).ChannelFactory(() => channel)
                 .Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(endpoint, local).WaitAsync(Timeout));
-            Assert.False(channel.IsOpen);
-            Assert.Equal(local, channel.LocalAddress);
+            Assert.False(channel.IsOpen());
+            Assert.Equal(local, channel.LocalAddress());
         }
         finally
         {

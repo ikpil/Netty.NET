@@ -77,9 +77,15 @@ public interface IQuicStreamFrame : IByteBufHolder
             return this;
         }
 
-        public ByteBuf Content => Unpooled.EmptyBuffer;
+        public ByteBuf Content()
+        {
+            return Unpooled.EmptyBuffer;
+        }
 
-        public int RefCnt => 1;
+        public int RefCnt()
+        {
+            return 1;
+        }
 
         public bool Release()
         {

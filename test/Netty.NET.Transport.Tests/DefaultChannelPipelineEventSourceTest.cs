@@ -42,8 +42,8 @@ public class DefaultChannelPipelineEventSourceTest
         var latch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var handler = new ThrowReadComplete(latch);
         await fixture.Register();
-        fixture.Channel.Pipeline.AddLast(handler);
-        fixture.Channel.Pipeline.FireChannelReadComplete();
+        fixture.Channel.Pipeline().AddLast(handler);
+        fixture.Channel.Pipeline().FireChannelReadComplete();
         await latch.Task.WaitAsync(TestContext.Current.CancellationToken);
         Assert.Equal(1, handler.Count);
     }
@@ -55,8 +55,8 @@ public class DefaultChannelPipelineEventSourceTest
         var latch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var handler = new ThrowReadComplete(latch);
         await fixture.Register();
-        fixture.Channel.Pipeline.AddLast(new ReadCompleteOnException(), handler);
-        fixture.Channel.Pipeline.FireExceptionCaught(new Exception());
+        fixture.Channel.Pipeline().AddLast(new ReadCompleteOnException(), handler);
+        fixture.Channel.Pipeline().FireExceptionCaught(new Exception());
         await latch.Task.WaitAsync(TestContext.Current.CancellationToken);
         Assert.Equal(1, handler.Count);
     }
@@ -66,7 +66,7 @@ public class DefaultChannelPipelineEventSourceTest
     {
         await using var fixture = new Fixture();
         var latch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        fixture.Channel.Pipeline.AddLast(new ActionChannelInitializer<IChannel>(ch => ch.Pipeline.AddLast(new RegisteredSignal(latch))));
+        fixture.Channel.Pipeline().AddLast(new ActionChannelInitializer<IChannel>(ch => ch.Pipeline().AddLast(new RegisteredSignal(latch))));
         var registration = fixture.Register();
         await latch.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
         await registration;
@@ -87,7 +87,7 @@ public class DefaultChannelPipelineEventSourceTest
             server = await new ServerBootstrap().Group(group).Channel<LocalServerChannel>()
                 .ChildHandler(new PeerReceiver(accepted)).BindAsync(LocalAddress.ANY);
             self = await new Bootstrap().Group(group).Channel<LocalChannel>()
-                .Handler(new ActionChannelInitializer<LocalChannel>(ch => ch.Pipeline.AddLast(handler))).ConnectAsync(server.LocalAddress);
+                .Handler(new ActionChannelInitializer<LocalChannel>(ch => ch.Pipeline().AddLast(handler))).ConnectAsync(server.LocalAddress());
             peer = await accepted.Task;
             await server.CloseAsync();
             await peer.WriteAndFlushAsync(holder);
@@ -113,7 +113,7 @@ public class DefaultChannelPipelineEventSourceTest
 
             await group.StopAsync();
 
-            if (holder.RefCnt != 0)
+            if (holder.RefCnt() != 0)
             {
                 holder.Release();
             }
@@ -127,15 +127,15 @@ public class DefaultChannelPipelineEventSourceTest
     {
         await using var fixture = new Fixture();
         var anchor = new ContextAnchor();
-        fixture.Channel.Pipeline.AddLast(anchor);
+        fixture.Channel.Pipeline().AddLast(anchor);
         await fixture.Register();
         var events = Channel.CreateUnbounded<string>();
-        fixture.Channel.Pipeline.AddLast(new InboundEvents(events.Writer));
-        var context = fixture.Channel.Pipeline.Context(anchor);
+        fixture.Channel.Pipeline().AddLast(new InboundEvents(events.Writer));
+        var context = fixture.Channel.Pipeline().Context(anchor);
 
         if (inEventLoop)
         {
-            await fixture.Channel.EventLoop.SubmitAsync(() => ExecuteInboundOperations(context));
+            await fixture.Channel.EventLoop().SubmitAsync(() => ExecuteInboundOperations(context));
         }
         else
         {
@@ -148,7 +148,7 @@ public class DefaultChannelPipelineEventSourceTest
         }
 
         Assert.False(events.Reader.TryPeek(out _));
-        fixture.Channel.Pipeline.RemoveLast();
+        fixture.Channel.Pipeline().RemoveLast();
     }
 
     private static void ExecuteInboundOperations(IChannelHandlerContext ctx)
@@ -171,16 +171,16 @@ public class DefaultChannelPipelineEventSourceTest
     {
         await using var fixture = new Fixture();
         var anchor = new ContextAnchor();
-        fixture.Channel.Pipeline.AddLast(anchor);
+        fixture.Channel.Pipeline().AddLast(anchor);
         await fixture.Register();
         var events = Channel.CreateUnbounded<string>();
-        fixture.Channel.Pipeline.AddFirst(new OutboundEvents(events.Writer));
-        var context = fixture.Channel.Pipeline.Context(anchor);
+        fixture.Channel.Pipeline().AddFirst(new OutboundEvents(events.Writer));
+        var context = fixture.Channel.Pipeline().Context(anchor);
         Task[] operations = null;
 
         if (inEventLoop)
         {
-            await fixture.Channel.EventLoop.SubmitAsync(() =>
+            await fixture.Channel.EventLoop().SubmitAsync(() =>
                     {
                         operations = ExecuteOutboundOperations(context);
                     });
@@ -197,7 +197,7 @@ public class DefaultChannelPipelineEventSourceTest
 
         Assert.False(events.Reader.TryPeek(out _));
         await Task.WhenAll(operations);
-        fixture.Channel.Pipeline.RemoveFirst();
+        fixture.Channel.Pipeline().RemoveFirst();
     }
 
     private static Task[] ExecuteOutboundOperations(IChannelHandlerContext ctx)
@@ -222,7 +222,7 @@ public class DefaultChannelPipelineEventSourceTest
         try
         {
             Assert.Same(exception, await error.Task.WaitAsync(TestContext.Current.CancellationToken));
-            Assert.False(channel.IsActive);
+            Assert.False(channel.IsActive());
         }
         finally
         {
@@ -240,7 +240,7 @@ public class DefaultChannelPipelineEventSourceTest
 
         try
         {
-            fixture.Channel.Pipeline.AddLast(new ActionChannelInitializer<IChannel>(ch => ch.Pipeline.AddLast(executor, null, new UnregistrationSignals(unregistered, removed))));
+            fixture.Channel.Pipeline().AddLast(new ActionChannelInitializer<IChannel>(ch => ch.Pipeline().AddLast(executor, null, new UnregistrationSignals(unregistered, removed))));
             var registration = fixture.Register();
             var close = fixture.Channel.CloseAsync();
             var deregister = fixture.Channel.DeregisterAsync();
@@ -265,8 +265,8 @@ public class DefaultChannelPipelineEventSourceTest
 
         try
         {
-            fixture.Channel.Pipeline.AddLast(group1, null, new CheckExceptionHandler(exception, completed));
-            fixture.Channel.Pipeline.AddFirst(new ThrowAddedRemoved(exception, null, () => added = true));
+            fixture.Channel.Pipeline().AddLast(group1, null, new CheckExceptionHandler(exception, completed));
+            fixture.Channel.Pipeline().AddFirst(new ThrowAddedRemoved(exception, null, () => added = true));
             Assert.False(added);
             var registration = fixture.Register();
             await completed.Task.WaitAsync(TestContext.Current.CancellationToken);
@@ -289,10 +289,10 @@ public class DefaultChannelPipelineEventSourceTest
 
         try
         {
-            fixture.Channel.Pipeline.AddLast("foo", new ThrowAddedRemoved(null, exception));
-            fixture.Channel.Pipeline.AddLast(group1, null, new CheckExceptionHandler(exception, completed));
+            fixture.Channel.Pipeline().AddLast("foo", new ThrowAddedRemoved(null, exception));
+            fixture.Channel.Pipeline().AddLast(group1, null, new CheckExceptionHandler(exception, completed));
             await fixture.Register();
-            fixture.Channel.Pipeline.Remove("foo");
+            fixture.Channel.Pipeline().Remove("foo");
             await completed.Task.WaitAsync(TestContext.Current.CancellationToken);
         }
         finally
@@ -314,11 +314,11 @@ public class DefaultChannelPipelineEventSourceTest
 
         try
         {
-            fixture.Channel.Pipeline.AddLast(group1, null, new CheckExceptionHandler(exceptionAdded, completed));
-            fixture.Channel.Pipeline.AddFirst("foo", new ThrowAddedRemoved(exceptionAdded, exceptionRemoved, removed: latch));
+            fixture.Channel.Pipeline().AddLast(group1, null, new CheckExceptionHandler(exceptionAdded, completed));
+            fixture.Channel.Pipeline().AddFirst("foo", new ThrowAddedRemoved(exceptionAdded, exceptionRemoved, removed: latch));
             await fixture.Register();
             await latch.Task.WaitAsync(TestContext.Current.CancellationToken);
-            Assert.Null(fixture.Channel.Pipeline.Context("foo"));
+            Assert.Null(fixture.Channel.Pipeline().Context("foo"));
             await completed.Task.WaitAsync(TestContext.Current.CancellationToken);
         }
         finally
@@ -339,10 +339,10 @@ public class DefaultChannelPipelineEventSourceTest
         try
         {
             await fixture.Register();
-            fixture.Channel.Pipeline.AddLast(executors, null, new BlockingAdded(unblock, triggered));
+            fixture.Channel.Pipeline().AddLast(executors, null, new BlockingAdded(unblock, triggered));
             // Trigger an event, as we use UnorderedEventExecutor userEventTriggered should be called even when
             // handlerAdded(...) blocks.
-            fixture.Channel.Pipeline.FireUserEventTriggered("");
+            fixture.Channel.Pipeline().FireUserEventTriggered("");
             await triggered.Task.WaitAsync(TestContext.Current.CancellationToken);
         }
         finally
@@ -370,16 +370,16 @@ public class DefaultChannelPipelineEventSourceTest
                 var channel = new LocalChannel();
                 await channel.RegisterAsync(group.Next());
                 using var latch = new ManualResetEventSlim();
-                channel.Pipeline.AddLast(new DelayedRemoval(latch));
+                channel.Pipeline().AddLast(new DelayedRemoval(latch));
                 // Close the pipeline which will call destroy0(). This will remove each handler in the pipeline and
                 // should call handlerRemoved(...) if and only if handlerAdded(...) was called for the handler before.
-                var close = channel.Pipeline.CloseAsync();
-                channel.Pipeline.AddLast(new VerifyAddedBeforeRemoved(cause => error = cause));
+                var close = channel.Pipeline().CloseAsync();
+                channel.Pipeline().AddLast(new VerifyAddedBeforeRemoved(cause => error = cause));
                 latch.Set();
-                await channel.CloseFuture;
+                await channel.CloseFuture();
                 await close;
                 // Schedule something on the EventLoop to ensure all other scheduled tasks had a chance to complete.
-                await channel.EventLoop.SubmitAsync(() =>
+                await channel.EventLoop().SubmitAsync(() =>
                 {
                     // NOOP
                 });
@@ -416,20 +416,20 @@ public class DefaultChannelPipelineEventSourceTest
 
         try
         {
-            fixture.Channel.Config.SetOption(ChannelOption.SINGLE_EVENTEXECUTOR_PER_GROUP, false);
+            fixture.Channel.Config().SetOption(ChannelOption.SINGLE_EVENTEXECUTOR_PER_GROUP, false);
 
             if (!lateRegister)
             {
                 await fixture.Register();
             }
 
-            fixture.Channel.Pipeline.AddFirst(new ChannelDuplexHandler());
+            fixture.Channel.Pipeline().AddFirst(new ChannelDuplexHandler());
             var signals = new List<TaskCompletionSource>(numHandlers);
 
             for (int i = 0; i < numHandlers; i++)
             {
                 var latch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                fixture.Channel.Pipeline.AddFirst(executors, "h" + i, new BadChannelHandler(latch));
+                fixture.Channel.Pipeline().AddFirst(executors, "h" + i, new BadChannelHandler(latch));
                 signals.Add(latch);
             }
 
@@ -442,7 +442,7 @@ public class DefaultChannelPipelineEventSourceTest
             {
                 // Wait until the latch was countDown which means handlerRemoved(...) was called.
                 await signals[i].Task.WaitAsync(token);
-                Assert.Null(fixture.Channel.Pipeline.Get("h" + i));
+                Assert.Null(fixture.Channel.Pipeline().Get("h" + i));
             }
         }
         finally
@@ -474,13 +474,13 @@ public class DefaultChannelPipelineEventSourceTest
 
         void Run()
         {
-            fixture.Channel.Pipeline.AddLast(new WriteOnUserEvent(userEvent, writeObject));
-            fixture.Channel.Pipeline.AddFirst(new EventFromAdded(userEvent, writeObject, done));
+            fixture.Channel.Pipeline().AddLast(new WriteOnUserEvent(userEvent, writeObject));
+            fixture.Channel.Pipeline().AddFirst(new EventFromAdded(userEvent, writeObject, done));
         }
 
         if (executeInEventLoop)
         {
-            await fixture.Channel.EventLoop.SubmitAsync(Run);
+            await fixture.Channel.EventLoop().SubmitAsync(Run);
         }
         else
         {
@@ -541,7 +541,7 @@ public class DefaultChannelPipelineEventSourceTest
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         Assert.True(cancellation.IsCancellationRequested);
-        Task result = operation(fixture.Channel.Pipeline, cancellation.Token);
+        Task result = operation(fixture.Channel.Pipeline(), cancellation.Token);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => result);
         Assert.True(result.IsCanceled);
         await registration;
@@ -555,11 +555,11 @@ public class DefaultChannelPipelineEventSourceTest
         cancellation.Cancel();
         Assert.True(cancellation.IsCancellationRequested);
         var buffer = Unpooled.Buffer();
-        Assert.Equal(1, buffer.RefCnt);
-        Task result = flush ? fixture.Channel.Pipeline.WriteAndFlushAsync(buffer, cancellation.Token) : fixture.Channel.Pipeline.WriteAsync(buffer, cancellation.Token);
+        Assert.Equal(1, buffer.RefCnt());
+        Task result = flush ? fixture.Channel.Pipeline().WriteAndFlushAsync(buffer, cancellation.Token) : fixture.Channel.Pipeline().WriteAsync(buffer, cancellation.Token);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => result);
         Assert.True(result.IsCanceled);
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
         await registration;
     }
     private sealed class Fixture : IAsyncDisposable
@@ -575,7 +575,7 @@ public class DefaultChannelPipelineEventSourceTest
         {
             // A test may already have closed the channel and stopped a handler's executor. Closing again would
             // travel the not yet destroyed pipeline (destruction follows the deferred deregistration).
-            if (Channel.IsOpen)
+            if (Channel.IsOpen())
             {
                 await Channel.CloseAsync();
             }
@@ -601,7 +601,7 @@ public class DefaultChannelPipelineEventSourceTest
         {
             if (cause is TestException)
             {
-                ctx.Executor.Execute(() => latch.TrySetResult());
+                ctx.Executor().Execute(() => latch.TrySetResult());
             }
 
             Count++;
@@ -651,7 +651,7 @@ public class DefaultChannelPipelineEventSourceTest
     {
         public override void ChannelRegistered(IChannelHandlerContext ctx)
         {
-            peer.TrySetResult(ctx.Channel);
+            peer.TrySetResult(ctx.Channel());
         }
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
@@ -804,7 +804,7 @@ public class DefaultChannelPipelineEventSourceTest
             // Execute this later so we are sure the exception is handled first.
             if (removed != null)
             {
-                ctx.Executor.Execute(() => removed.TrySetResult());
+                ctx.Executor().Execute(() => removed.TrySetResult());
             }
 
             if (removedException != null)

@@ -73,7 +73,7 @@ public class TelnetServerHandler : SimpleChannelInboundHandler<string>
         // if the client has sent 'bye'.
         if (close)
         {
-            _ = future.ContinueWith(_ => ctx.Channel.CloseAsync(), CancellationToken.None,
+            _ = future.ContinueWith(_ => ctx.Channel().CloseAsync(), CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }
     }

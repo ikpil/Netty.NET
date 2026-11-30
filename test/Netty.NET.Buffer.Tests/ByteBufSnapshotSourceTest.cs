@@ -43,20 +43,20 @@ public class ByteBufSnapshotSourceTest
                     .AddComponent(new UnpooledHeapByteBuf(length / 2).SetIndex(0, length / 2), true)
                     .AddComponent(new UnpooledDirectByteBuf(length - length / 2, int.MaxValue, Native)
                         .SetIndex(0, length - length / 2), true),
-                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas[0], length, int.MaxValue),
-                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas[0], length, int.MaxValue)
+                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas()[0], length, int.MaxValue),
+                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas()[0], length, int.MaxValue)
             };
             Root.Clear();
         }
 
         public void Dispose()
         {
-            if (Root.RefCnt > 0)
+            if (Root.RefCnt() > 0)
             {
                 Root.Release();
             }
 
-            Assert.Equal(0, Root.RefCnt);
+            Assert.Equal(0, Root.RefCnt());
             _pool?.Dispose();
             Assert.Equal(0, Native.ReservedBytes);
         }
@@ -93,9 +93,9 @@ public class ByteBufSnapshotSourceTest
         {
             if (scenario == SnapshotCase.ReadOnlyRelease)
             {
-                Assert.Equal(1, buffer.RefCnt);
+                Assert.Equal(1, buffer.RefCnt());
                 Assert.True(buffer.AsReadOnly().Release());
-                Assert.Equal(0, buffer.RefCnt);
+                Assert.Equal(0, buffer.RefCnt());
             }
             else
             {
@@ -120,9 +120,9 @@ public class ByteBufSnapshotSourceTest
                 _ => (capacity, 1)
             };
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Copy(index, length));
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(0, buffer.WriterIndex);
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(0, buffer.WriterIndex());
+            Assert.Equal(1, buffer.RefCnt());
             return;
         }
 
@@ -144,10 +144,10 @@ public class ByteBufSnapshotSourceTest
 
             try
             {
-                Assert.Equal(0, copy.ReaderIndex);
-                Assert.Equal(buffer.ReadableBytes, copy.WriterIndex);
-                Assert.Equal(buffer.ReadableBytes, copy.Capacity);
-                Assert.Equal(bytes[reader..writer], ByteBufUtil.GetBytes(copy, 0, copy.Capacity));
+                Assert.Equal(0, copy.ReaderIndex());
+                Assert.Equal(buffer.ReadableBytes(), copy.WriterIndex());
+                Assert.Equal(buffer.ReadableBytes(), copy.Capacity());
+                Assert.Equal(bytes[reader..writer], ByteBufUtil.GetBytes(copy, 0, copy.Capacity()));
                 // Make sure the buffer content is independent from each other.
                 buffer.SetByte(reader, unchecked((byte)(buffer.GetByte(reader) + 1)));
                 Assert.NotEqual(buffer.GetByte(reader), copy.GetByte(0));
@@ -157,28 +157,28 @@ public class ByteBufSnapshotSourceTest
             finally
             {
                 Assert.True(copy.Release());
-                Assert.Equal(0, copy.RefCnt);
+                Assert.Equal(0, copy.RefCnt());
             }
         }
         else
         {
             // Make sure all properties are copied.
             ByteBuf duplicate = buffer.Duplicate();
-            Assert.Equal(buffer.ReadableBytes, duplicate.ReadableBytes);
+            Assert.Equal(buffer.ReadableBytes(), duplicate.ReadableBytes());
             Assert.Equal(0, buffer.CompareTo(duplicate));
             // Make sure the buffer content is shared.
             buffer.SetByte(reader, unchecked((byte)(buffer.GetByte(reader) + 1)));
-            Assert.Equal(buffer.GetByte(reader), duplicate.GetByte(duplicate.ReaderIndex));
-            duplicate.SetByte(duplicate.ReaderIndex, unchecked((byte)(duplicate.GetByte(duplicate.ReaderIndex) + 1)));
-            Assert.Equal(buffer.GetByte(reader), duplicate.GetByte(duplicate.ReaderIndex));
-            duplicate.ReaderIndex++;
-            Assert.Equal(reader, buffer.ReaderIndex);
-            Assert.Equal(writer, buffer.WriterIndex);
+            Assert.Equal(buffer.GetByte(reader), duplicate.GetByte(duplicate.ReaderIndex()));
+            duplicate.SetByte(duplicate.ReaderIndex(), unchecked((byte)(duplicate.GetByte(duplicate.ReaderIndex()) + 1)));
+            Assert.Equal(buffer.GetByte(reader), duplicate.GetByte(duplicate.ReaderIndex()));
+            duplicate.ReaderIndex(duplicate.ReaderIndex() + 1);
+            Assert.Equal(reader, buffer.ReaderIndex());
+            Assert.Equal(writer, buffer.WriterIndex());
         }
 
-        Assert.Equal(reader, buffer.ReaderIndex);
-        Assert.Equal(writer, buffer.WriterIndex);
-        Assert.Equal(1, buffer.RefCnt);
+        Assert.Equal(reader, buffer.ReaderIndex());
+        Assert.Equal(writer, buffer.WriterIndex());
+        Assert.Equal(1, buffer.RefCnt());
     }
 
     // Inherited AbstractByteBufTest.testSliceEndianness over the five providers.
@@ -198,12 +198,12 @@ public class ByteBufSnapshotSourceTest
             buffer.SetByte(i, bytes[i]);
         }
 
-        AssertSliceEndianness(bytes, buffer.Slice(0, buffer.Capacity), 0, capacity);
-        AssertSliceEndianness(bytes, buffer.Slice(0, buffer.Capacity - 1), 0, capacity - 1);
-        AssertSliceEndianness(bytes, buffer.Slice(1, buffer.Capacity - 1), 1, capacity - 1);
-        AssertSliceEndianness(bytes, buffer.Slice(1, buffer.Capacity - 2), 1, capacity - 2);
-        Assert.Equal(0, buffer.ReaderIndex);
-        Assert.Equal(0, buffer.WriterIndex);
+        AssertSliceEndianness(bytes, buffer.Slice(0, buffer.Capacity()), 0, capacity);
+        AssertSliceEndianness(bytes, buffer.Slice(0, buffer.Capacity() - 1), 0, capacity - 1);
+        AssertSliceEndianness(bytes, buffer.Slice(1, buffer.Capacity() - 1), 1, capacity - 1);
+        AssertSliceEndianness(bytes, buffer.Slice(1, buffer.Capacity() - 2), 1, capacity - 2);
+        Assert.Equal(0, buffer.ReaderIndex());
+        Assert.Equal(0, buffer.WriterIndex());
     }
 
     private static void AssertSliceEndianness(byte[] bytes, ByteBuf slice, int offset, int length)
@@ -211,8 +211,8 @@ public class ByteBufSnapshotSourceTest
         // Explicit BE/LE accessors replace mutable Java order identities.
         Assert.Equal(BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(offset, 4)), slice.GetInt(0));
         Assert.Equal(BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(offset, 4)), slice.GetIntLE(0));
-        Assert.Equal(0, slice.ReaderIndex);
-        Assert.Equal(length, slice.WriterIndex);
+        Assert.Equal(0, slice.ReaderIndex());
+        Assert.Equal(length, slice.WriterIndex());
     }
 
     public static IEnumerable<object[]> IndexedCases()
@@ -242,12 +242,12 @@ public class ByteBufSnapshotSourceTest
         }
 
         s.Root.SetBytes(0, bytes).SetIndex(5, 9).MarkReaderIndex().MarkWriterIndex();
-        Assert.False(s.Root.IsReadOnly);
+        Assert.False(s.Root.IsReadOnly());
         ByteBuf source = form == 0 ? s.Root : s.Root.AsReadOnly().SetIndex(3, 7).MarkReaderIndex().MarkWriterIndex();
 
         if (form == 1)
         {
-            Assert.True(source.IsReadOnly);
+            Assert.True(source.IsReadOnly());
             Assert.Same(source, source.AsReadOnly());
         }
 
@@ -257,22 +257,22 @@ public class ByteBufSnapshotSourceTest
             1 => (32, 0),
             _ => (0, 32)
         };
-        int reader = source.ReaderIndex, writer = source.WriterIndex;
+        int reader = source.ReaderIndex(), writer = source.WriterIndex();
         ByteBuf copy = source.Copy(index, length);
 
         try
         {
             Assert.Equal(bytes[index..(index + length)], ByteBufUtil.GetBytes(copy, 0, length));
-            Assert.Equal(length, copy.Capacity);
-            Assert.Equal(0, copy.ReaderIndex);
-            Assert.Equal(length, copy.WriterIndex);
-            Assert.False(copy.IsReadOnly);
-            Assert.Equal(provider is 1 or 4, copy.IsDirect);
+            Assert.Equal(length, copy.Capacity());
+            Assert.Equal(0, copy.ReaderIndex());
+            Assert.Equal(length, copy.WriterIndex());
+            Assert.False(copy.IsReadOnly());
+            Assert.Equal(provider is 1 or 4, copy.IsDirect());
             Assert.Same(source.Alloc(), copy.Alloc());
-            Assert.Equal(source.MaxCapacity, copy.MaxCapacity);
-            Assert.Equal(1, copy.RefCnt);
-            Assert.Equal(1, source.RefCnt);
-            Assert.Equal(1, s.Root.RefCnt);
+            Assert.Equal(source.MaxCapacity(), copy.MaxCapacity());
+            Assert.Equal(1, copy.RefCnt());
+            Assert.Equal(1, source.RefCnt());
+            Assert.Equal(1, s.Root.RefCnt());
 
             if (length != 0)
             {
@@ -282,29 +282,29 @@ public class ByteBufSnapshotSourceTest
                 Assert.Equal(bytes[index + length - 1], s.Root.GetByte(index + length - 1));
             }
 
-            Assert.Equal(reader, source.ReaderIndex);
-            Assert.Equal(writer, source.WriterIndex);
-            Assert.Equal(5, s.Root.ReaderIndex);
-            Assert.Equal(9, s.Root.WriterIndex);
-            source.SetIndex(0, source.Capacity).ResetWriterIndex().ResetReaderIndex();
-            Assert.Equal(reader, source.ReaderIndex);
-            Assert.Equal(writer, source.WriterIndex);
+            Assert.Equal(reader, source.ReaderIndex());
+            Assert.Equal(writer, source.WriterIndex());
+            Assert.Equal(5, s.Root.ReaderIndex());
+            Assert.Equal(9, s.Root.WriterIndex());
+            source.SetIndex(0, source.Capacity()).ResetWriterIndex().ResetReaderIndex();
+            Assert.Equal(reader, source.ReaderIndex());
+            Assert.Equal(writer, source.WriterIndex());
 
             if (form != 0)
             {
                 s.Root.SetIndex(0, 32).ResetWriterIndex().ResetReaderIndex();
             }
 
-            Assert.Equal(5, s.Root.ReaderIndex);
-            Assert.Equal(9, s.Root.WriterIndex);
+            Assert.Equal(5, s.Root.ReaderIndex());
+            Assert.Equal(9, s.Root.WriterIndex());
         }
         finally
         {
             Assert.True(copy.Release());
-            Assert.Equal(0, copy.RefCnt);
+            Assert.Equal(0, copy.RefCnt());
         }
 
-        Assert.Equal(1, s.Root.RefCnt);
+        Assert.Equal(1, s.Root.RefCnt());
     }
 
     [Theory]
@@ -320,6 +320,6 @@ public class ByteBufSnapshotSourceTest
             Assert.Throws<IllegalReferenceCountException>(() => s.Root.Copy(index, length));
         }
 
-        Assert.Equal(0, s.Root.RefCnt);
+        Assert.Equal(0, s.Root.RefCnt());
     }
 }

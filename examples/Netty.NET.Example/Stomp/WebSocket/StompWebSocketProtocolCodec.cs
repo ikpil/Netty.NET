@@ -34,8 +34,8 @@ public class StompWebSocketProtocolCodec : MessageToMessageCodec<WebSocketFrame,
         if (evt is WebSocketServerProtocolHandler.HandshakeComplete)
         {
             StompVersion stompVersion = StompVersion.FindBySubProtocol(((HandshakeComplete) evt).SelectedSubprotocol());
-            ctx.Channel.Attr(StompVersion.CHANNEL_ATTRIBUTE_KEY).Set(stompVersion);
-            ctx.Pipeline
+            ctx.Channel().Attr(StompVersion.CHANNEL_ATTRIBUTE_KEY).Set(stompVersion);
+            ctx.Pipeline()
                .AddLast(new WebSocketFrameAggregator(65536))
                .AddLast(new StompSubframeDecoder())
                .AddLast(new StompSubframeAggregator(65536))
@@ -57,7 +57,7 @@ public class StompWebSocketProtocolCodec : MessageToMessageCodec<WebSocketFrame,
     {
         if (webSocketFrame is TextWebSocketFrame || webSocketFrame is BinaryWebSocketFrame)
         {
-            @out.Add(webSocketFrame.Content.Retain());
+            @out.Add(webSocketFrame.Content().Retain());
         }
         else
         {

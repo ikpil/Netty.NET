@@ -20,7 +20,7 @@ public class AdaptiveBigEndianDirectByteBufTest : AbstractAdaptiveByteBufTest
     protected override ByteBuf Alloc(AdaptiveByteBufAllocator allocator, int length, int maxCapacity)
     {
         ByteBuf buffer = allocator.DirectBuffer(length, maxCapacity);
-        Assert.True(buffer.IsDirect);
+        Assert.True(buffer.IsDirect());
         return buffer;
     }
 }

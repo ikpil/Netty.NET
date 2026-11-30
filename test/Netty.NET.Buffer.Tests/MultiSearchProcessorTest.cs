@@ -67,7 +67,7 @@ public class MultiSearchProcessorTest
 
         try
         {
-            int length = haystack.ReadableBytes;
+            int length = haystack.ReadableBytes();
             IMultiSearchProcessor processor = Factory("one", "two", "three").NewSearchProcessor();
             Assert.Equal(-1, processor.GetFoundNeedleId());
             Assert.Equal(2, haystack.ForEachByte(processor.Process));
@@ -80,9 +80,9 @@ public class MultiSearchProcessorTest
             Assert.Equal(0, processor.GetFoundNeedleId()); // index of "one" in needles[]
             Assert.Equal(-1, haystack.ForEachByte(17, length - 17, processor.Process));
             Assert.Equal(0, processor.GetFoundNeedleId());
-            Assert.Equal(0, haystack.ReaderIndex);
-            Assert.Equal(length, haystack.WriterIndex);
-            Assert.Equal(1, owner.RefCnt);
+            Assert.Equal(0, haystack.ReaderIndex());
+            Assert.Equal(length, haystack.WriterIndex());
+            Assert.Equal(1, owner.RefCnt());
         }
         finally
         {
@@ -98,7 +98,7 @@ public class MultiSearchProcessorTest
 
         try
         {
-            int length = haystack.ReadableBytes;
+            int length = haystack.ReadableBytes();
             IMultiSearchProcessor processor = Factory("ab", "bc", "cd").NewSearchProcessor();
             Assert.Equal(1, haystack.ForEachByte(processor.Process));
             Assert.Equal(0, processor.GetFoundNeedleId()); // index of "ab" in needles[]
@@ -106,8 +106,8 @@ public class MultiSearchProcessorTest
             Assert.Equal(1, processor.GetFoundNeedleId()); // index of "bc" in needles[]
             Assert.Equal(3, haystack.ForEachByte(3, length - 3, processor.Process));
             Assert.Equal(2, processor.GetFoundNeedleId()); // index of "cd" in needles[]
-            Assert.Equal(0, haystack.ReaderIndex);
-            Assert.Equal(length, haystack.WriterIndex);
+            Assert.Equal(0, haystack.ReaderIndex());
+            Assert.Equal(length, haystack.WriterIndex());
         }
         finally
         {
@@ -192,9 +192,9 @@ public class MultiSearchProcessorTest
                     }
 
                     buffer.ResetReaderIndex().ResetWriterIndex();
-                    Assert.Equal(0, buffer.ReaderIndex);
-                    Assert.Equal(chunk.Length, buffer.WriterIndex);
-                    Assert.Equal(1, owner.RefCnt);
+                    Assert.Equal(0, buffer.ReaderIndex());
+                    Assert.Equal(chunk.Length, buffer.WriterIndex());
+                    Assert.Equal(1, owner.RefCnt());
                 }
                 finally
                 {

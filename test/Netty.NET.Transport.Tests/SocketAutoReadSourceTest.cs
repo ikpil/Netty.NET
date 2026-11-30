@@ -66,7 +66,7 @@ public class SocketAutoReadSourceTest : AbstractSocketTest
                     .Option(ChannelOption.RECVBUF_ALLOCATOR, new TestRecvByteBufAllocator())
                     .Handler(clientInitializer);
 
-            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
 
             // 3 bytes means 3 independent reads for TestRecvByteBufAllocator
             _ = clientChannel.WriteAndFlushAsync(RandomBufferType(clientChannel.Alloc(), new byte[3], 0, 3));
@@ -131,7 +131,7 @@ public class SocketAutoReadSourceTest : AbstractSocketTest
         protected override void InitChannel(IChannel ch)
         {
             channel = ch;
-            ch.Pipeline.AddLast(autoReadHandler);
+            ch.Pipeline().AddLast(autoReadHandler);
         }
     }
 
@@ -155,7 +155,7 @@ public class SocketAutoReadSourceTest : AbstractSocketTest
 
             if (count.IncrementAndGet() == 1)
             {
-                ctx.Channel.Config.SetAutoRead(false);
+                ctx.Channel().Config().SetAutoRead(false);
             }
 
             if (callRead)

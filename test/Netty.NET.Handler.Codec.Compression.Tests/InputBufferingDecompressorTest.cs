@@ -29,7 +29,7 @@ public class InputBufferingDecompressorTest
 
         decompressor.AddInput(input);
 
-        Assert.Equal(0, input.RefCnt);
+        Assert.Equal(0, input.RefCnt());
         Assert.Equal(0, decompressor.processInputCalls);
     }
 
@@ -43,11 +43,11 @@ public class InputBufferingDecompressorTest
 
         Assert.Equal(1, decompressor.processInputCalls);
         Assert.Equal(1, decompressor.Available());
-        Assert.Equal(1, input.RefCnt);
+        Assert.Equal(1, input.RefCnt());
 
         decompressor.Close();
 
-        Assert.Equal(0, input.RefCnt);
+        Assert.Equal(0, input.RefCnt());
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class InputBufferingDecompressorTest
                 {
                     decompressor.AddInput(input);
                 }));
-        Assert.Equal(0, input.RefCnt);
+        Assert.Equal(0, input.RefCnt());
     }
 
     [Fact]
@@ -74,10 +74,10 @@ public class InputBufferingDecompressorTest
         decompressor.AddInput(input);
         ByteBuf output = decompressor.TakeOutput();
 
-        Assert.Equal(1, output.ReadableBytes);
+        Assert.Equal(1, output.ReadableBytes());
         Assert.Equal(2, output.ReadByte());
         Assert.Equal(0, decompressor.Available());
-        Assert.Equal(0, input.RefCnt);
+        Assert.Equal(0, input.RefCnt());
 
         output.Release();
     }
@@ -93,7 +93,7 @@ public class InputBufferingDecompressorTest
 
         Assert.Same(decompressor.statusException,
                 Assert.Throws<DecompressionException>(() => decompressor.TakeOutput()));
-        Assert.Equal(0, decompressor.lastOutput.RefCnt);
+        Assert.Equal(0, decompressor.lastOutput.RefCnt());
         decompressor.Close();
     }
 
@@ -107,7 +107,7 @@ public class InputBufferingDecompressorTest
         decompressor.Close();
         decompressor.Close();
 
-        Assert.Equal(0, input.RefCnt);
+        Assert.Equal(0, input.RefCnt());
     }
 
     private sealed class TestInputBufferingDecompressor : InputBufferingDecompressor
@@ -137,7 +137,7 @@ public class InputBufferingDecompressorTest
 
         internal override ByteBuf ProcessOutput(ByteBuf buf)
         {
-            ByteBuf output = allocator.Buffer(buf.ReadableBytes);
+            ByteBuf output = allocator.Buffer(buf.ReadableBytes());
             output.WriteBytes(buf);
             lastOutput = output;
             return output;

@@ -67,12 +67,12 @@ public class PipelineMaskAndTaskContractTest
         try
         {
             await channel.RegisterAsync(group.Next());
-            channel.Pipeline.AddLast(executor, null, new BlockUserEvent(entered, release, firstRemoved)).AddLast(new RecordEvents(received.Writer, lastRemoved));
+            channel.Pipeline().AddLast(executor, null, new BlockUserEvent(entered, release, firstRemoved)).AddLast(new RecordEvents(received.Writer, lastRemoved));
             installed = true;
-            channel.Pipeline.FireUserEventTriggered("event");
+            channel.Pipeline().FireUserEventTriggered("event");
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-            channel.Pipeline.FireChannelRead("message");
-            await channel.EventLoop.SubmitAsync(() =>
+            channel.Pipeline().FireChannelRead("message");
+            await channel.EventLoop().SubmitAsync(() =>
             {
             });
             Assert.False(received.Reader.TryPeek(out _));
@@ -106,7 +106,7 @@ public class PipelineMaskAndTaskContractTest
 
         try
         {
-            channel.Pipeline.AddLast(new ForeignCompletion(producer), new OwnerObserver(callbacks.Writer));
+            channel.Pipeline().AddLast(new ForeignCompletion(producer), new OwnerObserver(callbacks.Writer));
             await channel.RegisterAsync(group.Next());
             await channel.BindAsync(new LocalAddress("foreign-bind"));
             await channel.ConnectAsync(new LocalAddress("foreign-connect"));
@@ -118,9 +118,9 @@ public class PipelineMaskAndTaskContractTest
         finally
         {
             // Remove the handlers before closing so we don't intercept it.
-            while (channel.Pipeline.LastContext != null)
+            while (channel.Pipeline().LastContext() != null)
             {
-                channel.Pipeline.RemoveLast();
+                channel.Pipeline().RemoveLast();
             }
 
             await channel.CloseAsync();
@@ -257,7 +257,7 @@ public class PipelineMaskAndTaskContractTest
         {
             await operation.ConfigureAwait(false);
             // Native Task consumers choose scheduling. Restore explicit ownership before touching handler state.
-            await c.Executor.SubmitAsync(() => callbacks.TryWrite(c.Executor.InEventLoop())).ConfigureAwait(false);
+            await c.Executor().SubmitAsync(() => callbacks.TryWrite(c.Executor().InEventLoop())).ConfigureAwait(false);
         }
 
         public override Task BindAsync(IChannelHandlerContext c, EndPoint address, CancellationToken token)

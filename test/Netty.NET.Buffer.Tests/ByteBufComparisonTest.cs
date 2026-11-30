@@ -113,9 +113,9 @@ public class ByteBufComparisonTest
                     Assert.Equal(0, ByteBufUtil.Compare(b, a));
                     Assert.False(a == b); // C# reference identity remains available separately from content equality.
                     b.SetIndex(4, 34).ResetReaderIndex().ResetWriterIndex();
-                    Assert.Equal(3, b.ReaderIndex);
-                    Assert.Equal(35, b.WriterIndex);
-                    Assert.Equal(1, b.RefCnt);
+                    Assert.Equal(3, b.ReaderIndex());
+                    Assert.Equal(35, b.WriterIndex());
+                    Assert.Equal(1, b.RefCnt());
                 }
                 finally
                 {
@@ -124,9 +124,9 @@ public class ByteBufComparisonTest
             }
 
             a.SetIndex(2, 34).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(1, a.ReaderIndex);
-            Assert.Equal(33, a.WriterIndex);
-            Assert.Equal(1, a.RefCnt);
+            Assert.Equal(1, a.ReaderIndex());
+            Assert.Equal(33, a.WriterIndex());
+            Assert.Equal(1, a.RefCnt());
             Assert.False(a.Equals((object)null));
             Assert.False(a.Equals(new object()));
             Assert.False(a.Equals((ByteBuf)null));
@@ -320,11 +320,11 @@ public class ByteBufComparisonTest
             Assert.Equal(2, set.Count);
             Assert.Contains(aCopy, set);
             Assert.Contains(bCopy, set);
-            probe.WriteBytes(a.Duplicate(), a.ReadableBytes);
+            probe.WriteBytes(a.Duplicate(), a.ReadableBytes());
             Assert.True(set.Remove(probe));
             Assert.DoesNotContain(a, set);
             Assert.Single(set);
-            probe.Clear().WriteBytes(b.Duplicate(), b.ReadableBytes);
+            probe.Clear().WriteBytes(b.Duplicate(), b.ReadableBytes());
             Assert.True(set.Remove(probe));
             Assert.DoesNotContain(b, set);
             Assert.Empty(set);

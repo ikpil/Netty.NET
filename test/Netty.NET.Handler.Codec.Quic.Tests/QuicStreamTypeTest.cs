@@ -48,7 +48,7 @@ public class QuicStreamTypeTest : AbstractQuicTest
             IQuicChannel quicChannel = await QuicTestUtils.NewQuicChannelBootstrap(channel)
                     .Handler(clientHandler)
                     .StreamHandler(new ChannelInboundHandlerAdapter())
-                    .RemoteAddress(server.LocalAddress)
+                    .RemoteAddress(server.LocalAddress())
                     .ConnectAsync(cancellationToken);
             IQuicStreamChannel streamChannel = await quicChannel.CreateStreamAsync(
                     QuicStreamType.UNIDIRECTIONAL, new ChannelInboundHandlerAdapter(), cancellationToken);
@@ -82,7 +82,7 @@ public class QuicStreamTypeTest : AbstractQuicTest
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            IQuicStreamChannel channel = (IQuicStreamChannel) ctx.Channel;
+            IQuicStreamChannel channel = (IQuicStreamChannel) ctx.Channel();
             Assert.Equal(QuicStreamType.UNIDIRECTIONAL, channel.Type());
             Assert.False(channel.IsLocalCreated());
             _ = ctx.WriteAndFlushAsync(Unpooled.Buffer().WriteZero(8))
@@ -119,10 +119,10 @@ public class QuicStreamTypeTest : AbstractQuicTest
             IQuicChannel quicChannel = await QuicTestUtils.NewQuicChannelBootstrap(channel)
                     .Handler(clientHandler)
                     .StreamHandler(new ClientStreamHandler(clientWritePromise))
-                    .RemoteAddress(server.LocalAddress)
+                    .RemoteAddress(server.LocalAddress())
                     .ConnectAsync(cancellationToken);
 
-            await quicChannel.CloseFuture.WaitAsync(cancellationToken);
+            await quicChannel.CloseFuture().WaitAsync(cancellationToken);
             await serverWritePromise.Task.WaitAsync(cancellationToken);
             Assert.True(serverWritePromise.Task.IsCompletedSuccessfully);
             Assert.IsAssignableFrom<NotSupportedException>(await clientWritePromise.Task.WaitAsync(cancellationToken));
@@ -150,7 +150,7 @@ public class QuicStreamTypeTest : AbstractQuicTest
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
             base.ChannelActive(ctx);
-            IQuicChannel channel = (IQuicChannel) ctx.Channel;
+            IQuicChannel channel = (IQuicChannel) ctx.Channel();
             _ = channel.CreateStreamAsync(QuicStreamType.UNIDIRECTIONAL, new ServerStreamWriteHandler(serverWritePromise));
         }
     }
@@ -203,7 +203,7 @@ public class QuicStreamTypeTest : AbstractQuicTest
         public override void ChannelInactive(IChannelHandlerContext ctx)
         {
             // Close the QUIC channel as well.
-            ctx.Channel.Parent.CloseAsync();
+            ctx.Channel().Parent().CloseAsync();
         }
 
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)

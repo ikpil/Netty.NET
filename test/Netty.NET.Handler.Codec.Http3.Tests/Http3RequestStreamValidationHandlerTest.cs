@@ -56,9 +56,9 @@ public class Http3RequestStreamValidationHandlerTest : Http3FrameTypeValidationH
         {
             Http3RequestStreamEncodeStateValidator encStateValidator = new Http3RequestStreamEncodeStateValidator();
             Http3RequestStreamDecodeStateValidator decStateValidator = new Http3RequestStreamDecodeStateValidator();
-            ch.Pipeline.AddLast(encStateValidator);
-            ch.Pipeline.AddLast(decStateValidator);
-            ch.Pipeline.AddLast(Http3RequestStreamValidationHandler.NewServerValidator(test.qpackAttributes,
+            ch.Pipeline().AddLast(encStateValidator);
+            ch.Pipeline().AddLast(decStateValidator);
+            ch.Pipeline().AddLast(Http3RequestStreamValidationHandler.NewServerValidator(test.qpackAttributes,
                     test.decoder, encStateValidator, decStateValidator));
         }
     }
@@ -84,7 +84,7 @@ public class Http3RequestStreamValidationHandlerTest : Http3FrameTypeValidationH
         AssertException(Http3ErrorCode.H3_FRAME_UNEXPECTED, e);
 
         VerifyClose(Http3ErrorCode.H3_FRAME_UNEXPECTED, parent);
-        Assert.Equal(0, dataFrame.RefCnt);
+        Assert.Equal(0, dataFrame.RefCnt());
         Assert.False(channel.Finish());
     }
 
@@ -111,7 +111,7 @@ public class Http3RequestStreamValidationHandlerTest : Http3FrameTypeValidationH
 
         VerifyClose(Http3ErrorCode.H3_FRAME_UNEXPECTED, parent);
         Assert.True(channel.Finish());
-        Assert.Equal(0, dataFrame3.RefCnt);
+        Assert.Equal(0, dataFrame3.RefCnt());
 
         AssertFrameEquals(headersFrame, channel.ReadInbound<IHttp3Frame>());
         AssertFrameEquals(dataFrame, channel.ReadInbound<IHttp3Frame>());
@@ -133,7 +133,7 @@ public class Http3RequestStreamValidationHandlerTest : Http3FrameTypeValidationH
         AssertException(Http3ErrorCode.H3_FRAME_UNEXPECTED, e);
 
         Assert.False(channel.Finish());
-        Assert.Equal(0, dataFrame.RefCnt);
+        Assert.Equal(0, dataFrame.RefCnt());
     }
 
     [Theory]
@@ -157,7 +157,7 @@ public class Http3RequestStreamValidationHandlerTest : Http3FrameTypeValidationH
         AssertException(Http3ErrorCode.H3_FRAME_UNEXPECTED, e);
 
         Assert.True(channel.Finish());
-        Assert.Equal(0, dat3Frame3.RefCnt);
+        Assert.Equal(0, dat3Frame3.RefCnt());
 
         AssertFrameEquals(headersFrame, channel.ReadOutbound<IHttp3Frame>());
         AssertFrameEquals(dataFrame, channel.ReadOutbound<IHttp3Frame>());
@@ -178,7 +178,7 @@ public class Http3RequestStreamValidationHandlerTest : Http3FrameTypeValidationH
         AssertException(Http3ErrorCode.H3_FRAME_UNEXPECTED, e);
 
         // We should have closed the channel.
-        Assert.False(channel.IsActive);
+        Assert.False(channel.IsActive());
         Assert.False(channel.Finish());
         Assert.Null(channel.ReadOutbound());
     }
@@ -218,7 +218,7 @@ public class Http3RequestStreamValidationHandlerTest : Http3FrameTypeValidationH
         responseHeadersFrame.Headers().SetLong(HttpHeaderNames.CONTENT_LENGTH, 10);
 
         Assert.True(channel.WriteInbound(responseHeadersFrame));
-        channel.Pipeline.FireUserEventTriggered(ChannelInputShutdownReadComplete.INSTANCE);
+        channel.Pipeline().FireUserEventTriggered(ChannelInputShutdownReadComplete.INSTANCE);
 
         Assert.True(channel.FinishAndReleaseAll());
     }
@@ -281,7 +281,7 @@ public class Http3RequestStreamValidationHandlerTest : Http3FrameTypeValidationH
             }
             else
             {
-                channel.Pipeline.FireUserEventTriggered(ChannelInputShutdownReadComplete.INSTANCE);
+                channel.Pipeline().FireUserEventTriggered(ChannelInputShutdownReadComplete.INSTANCE);
                 channel.CheckException();
             }
         }
@@ -347,7 +347,7 @@ public class Http3RequestStreamValidationHandlerTest : Http3FrameTypeValidationH
             }
             else
             {
-                channel.Pipeline.FireUserEventTriggered(ChannelInputShutdownReadComplete.INSTANCE);
+                channel.Pipeline().FireUserEventTriggered(ChannelInputShutdownReadComplete.INSTANCE);
                 channel.CheckException();
             }
         }
@@ -632,9 +632,9 @@ public class Http3RequestStreamValidationHandlerTest : Http3FrameTypeValidationH
         {
             Http3RequestStreamEncodeStateValidator encStateValidator = new Http3RequestStreamEncodeStateValidator();
             Http3RequestStreamDecodeStateValidator decStateValidator = new Http3RequestStreamDecodeStateValidator();
-            ch.Pipeline.AddLast(encStateValidator);
-            ch.Pipeline.AddLast(decStateValidator);
-            ch.Pipeline.AddLast(Http3RequestStreamValidationHandler.NewClientValidator(goAwayReceivedSupplier,
+            ch.Pipeline().AddLast(encStateValidator);
+            ch.Pipeline().AddLast(decStateValidator);
+            ch.Pipeline().AddLast(Http3RequestStreamValidationHandler.NewClientValidator(goAwayReceivedSupplier,
                     test.qpackAttributes, test.decoder, encStateValidator, decStateValidator));
         }
     }

@@ -120,10 +120,10 @@ public class TrafficShapingHandlerTest : IClassFixture<TrafficShapingHandlerTest
 
         Assert.False(promise.IsCompleted);
         Assert.Null(ch.ReadOutbound());
-        Assert.Equal(1, holder.RefCnt);
+        Assert.Equal(1, holder.RefCnt());
 
         ch.CloseAsync().GetAwaiter().GetResult();
-        Assert.Equal(0, holder.RefCnt);
+        Assert.Equal(0, holder.RefCnt());
         Assert.True(promise.IsCompleted);
         Assert.IsAssignableFrom<ClosedChannelException>(promise.Exception?.InnerException);
         Assert.False(ch.FinishAndReleaseAll());
@@ -150,7 +150,7 @@ public class TrafficShapingHandlerTest : IClassFixture<TrafficShapingHandlerTest
             await ch.WriteAndFlushAsync(Unpooled.WrappedBuffer(Encoding.UTF8.GetBytes("bar")));
             Assert.NotNull(attr.Get());
             IChannel clientChannel = ch;
-            await ch.EventLoop.SubmitAsync(() => clientChannel.Pipeline.Remove("traffic-shaping"));
+            await ch.EventLoop().SubmitAsync(() => clientChannel.Pipeline().Remove("traffic-shaping"));
             //the attribute--reopen task must be released.
             Assert.Null(attr.Get());
         }
@@ -172,7 +172,7 @@ public class TrafficShapingHandlerTest : IClassFixture<TrafficShapingHandlerTest
     {
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast(new EchoHandler());
+            ch.Pipeline().AddLast(new EchoHandler());
         }
     }
 
@@ -195,7 +195,7 @@ public class TrafficShapingHandlerTest : IClassFixture<TrafficShapingHandlerTest
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline.AddLast("traffic-shaping", trafficHandler);
+            ch.Pipeline().AddLast("traffic-shaping", trafficHandler);
         }
     }
 

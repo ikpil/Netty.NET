@@ -90,7 +90,7 @@ public sealed class FastLzFrameDecompressor : InputBufferingDecompressor
         switch (currentState)
         {
             case State.INIT_BLOCK:
-                if (buf.ReadableBytes < 4)
+                if (buf.ReadableBytes() < 4)
                 {
                     break;
                 }
@@ -109,7 +109,7 @@ public sealed class FastLzFrameDecompressor : InputBufferingDecompressor
                 // fall through
                 goto case State.INIT_BLOCK_PARAMS;
             case State.INIT_BLOCK_PARAMS:
-                if (buf.ReadableBytes < 2 + (isCompressed ? 2 : 0) + (hasChecksum ? 4 : 0))
+                if (buf.ReadableBytes() < 2 + (isCompressed ? 2 : 0) + (hasChecksum ? 4 : 0))
                 {
                     break;
                 }
@@ -164,12 +164,12 @@ public sealed class FastLzFrameDecompressor : InputBufferingDecompressor
     internal override ByteBuf ProcessOutput(ByteBuf @in)
     {
         int chunkLength = this.chunkLength;
-        if (@in.ReadableBytes < chunkLength)
+        if (@in.ReadableBytes() < chunkLength)
         {
             throw new InvalidOperationException("Not in state NEED_OUTPUT");
         }
 
-        int idx = @in.ReaderIndex;
+        int idx = @in.ReaderIndex();
         int originalLength = this.originalLength;
 
         ByteBuf output = null;
@@ -179,7 +179,7 @@ public sealed class FastLzFrameDecompressor : InputBufferingDecompressor
             if (isCompressed)
             {
                 output = allocator.Buffer(originalLength);
-                int outputOffset = output.WriterIndex;
+                int outputOffset = output.WriterIndex();
                 int decompressedBytes = Decompress(@in, idx, chunkLength,
                         output, outputOffset, originalLength);
                 if (originalLength != decompressedBytes)
@@ -189,7 +189,7 @@ public sealed class FastLzFrameDecompressor : InputBufferingDecompressor
                             originalLength, decompressedBytes));
                 }
 
-                output.WriterIndex = output.WriterIndex + decompressedBytes;
+                output.WriterIndex(output.WriterIndex() + decompressedBytes);
             }
             else
             {
@@ -200,7 +200,7 @@ public sealed class FastLzFrameDecompressor : InputBufferingDecompressor
             if (hasChecksum && checksum != null)
             {
                 checksum.Reset();
-                checksum.Update(output, output.ReaderIndex, output.ReadableBytes);
+                checksum.Update(output, output.ReaderIndex(), output.ReadableBytes());
                 int checksumResult = (int) checksum.GetValue();
                 if (checksumResult != currentChecksum)
                 {

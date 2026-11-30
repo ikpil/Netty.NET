@@ -138,7 +138,7 @@ internal sealed class HpackDecoder
     {
         byte b;
 
-        while (@in.IsReadable() && ((b = @in.GetByte(@in.ReaderIndex)) & 0x20) == 0x20 && ((b & 0xC0) == 0x00))
+        while (@in.IsReadable() && ((b = @in.GetByte(@in.ReaderIndex())) & 0x20) == 0x20 && ((b & 0xC0) == 0x00))
         {
             @in.ReadByte();
             int index = b & 0x1F;
@@ -291,7 +291,7 @@ internal sealed class HpackDecoder
 
                 case READ_LITERAL_HEADER_NAME:
                     // Wait until entire name is readable
-                    if (@in.ReadableBytes < nameLength)
+                    if (@in.ReadableBytes() < nameLength)
                     {
                         throw NotEnoughDataException(@in);
                     }
@@ -332,7 +332,7 @@ internal sealed class HpackDecoder
 
                 case READ_LITERAL_HEADER_VALUE:
                     // Wait until entire value is readable
-                    if (@in.ReadableBytes < valueLength)
+                    if (@in.ReadableBytes() < valueLength)
                     {
                         throw NotEnoughDataException(@in);
                     }
@@ -546,7 +546,7 @@ internal sealed class HpackDecoder
      */
     internal static int DecodeULE128(ByteBuf @in, int result)
     {
-        int readerIndex = @in.ReaderIndex;
+        int readerIndex = @in.ReaderIndex();
         long v = DecodeULE128(@in, (long) result);
         if (v > int.MaxValue)
         {
@@ -555,7 +555,7 @@ internal sealed class HpackDecoder
             // OR
             // 0x0 + 0x7f + (0x7f << 7) + (0x7f << 14) + (0x7f << 21) + (0x7 << 28)
             // we should reset the readerIndex if we overflowed the int type.
-            @in.ReaderIndex = readerIndex;
+            @in.ReaderIndex(readerIndex);
             throw DECODE_ULE_128_TO_INT_DECOMPRESSION_EXCEPTION;
         }
 
@@ -571,9 +571,9 @@ internal sealed class HpackDecoder
     {
         Debug.Assert(result <= 0x7f && result >= 0);
         bool resultStartedAtZero = result == 0;
-        int writerIndex = @in.WriterIndex;
+        int writerIndex = @in.WriterIndex();
 
-        for (int readerIndex = @in.ReaderIndex, shift = 0; readerIndex < writerIndex; ++readerIndex, shift += 7)
+        for (int readerIndex = @in.ReaderIndex(), shift = 0; readerIndex < writerIndex; ++readerIndex, shift += 7)
         {
             byte b = @in.GetByte(readerIndex);
             if (shift == 56 && ((b & 0x80) != 0 || b == 0x7F && !resultStartedAtZero))
@@ -590,7 +590,7 @@ internal sealed class HpackDecoder
 
             if ((b & 0x80) == 0)
             {
-                @in.ReaderIndex = readerIndex + 1;
+                @in.ReaderIndex(readerIndex + 1);
                 return result + ((b & 0x7FL) << shift);
             }
 

@@ -43,25 +43,25 @@ public class DirectByteBufReallocationTest
             Buffer.SetBytes(0, Prefix(initial)).SetIndex(initial / 2, initial)
                 .MarkReaderIndex().MarkWriterIndex();
             Assert.Same(Allocator, Buffer.Alloc());
-            Assert.True(Buffer.IsDirect);
-            Assert.True(Buffer.IsContiguous);
+            Assert.True(Buffer.IsDirect());
+            Assert.True(Buffer.IsContiguous());
         }
 
         public void Accounting(int capacity, long reserved)
         {
             Assert.Equal(reserved, Native.ReservedBytes);
-            Assert.Equal(Factory ? capacity : 0, Allocator.Metric.UsedDirectMemory);
+            Assert.Equal(Factory ? capacity : 0, Allocator.Metric().UsedDirectMemory());
         }
 
         public void Dispose()
         {
-            if (Buffer.RefCnt != 0)
+            if (Buffer.RefCnt() != 0)
             {
                 Assert.True(Buffer.Release());
             }
 
             Assert.Equal(0, Native.ReservedBytes);
-            Assert.Equal(0, Allocator.Metric.UsedDirectMemory);
+            Assert.Equal(0, Allocator.Metric().UsedDirectMemory());
         }
     }
 
@@ -89,14 +89,14 @@ public class DirectByteBufReallocationTest
         ByteBuf b = s.Buffer;
         Memory<byte> old = b.AsMemory(0, initial);
         Assert.True(NativeMemoryOwner.TryGetOwner(old, out var previous));
-        b.Capacity = target;
-        Assert.Equal(target, b.Capacity);
-        Assert.Equal(64, b.MaxCapacity);
-        Assert.Equal(1, b.RefCnt);
+        b.Capacity(target);
+        Assert.Equal(target, b.Capacity());
+        Assert.Equal(64, b.MaxCapacity());
+        Assert.Equal(1, b.RefCnt());
         Assert.Same(s.Allocator, b.Alloc());
         Assert.Equal(Prefix(Math.Min(initial, target)), b.AsMemory(0, Math.Min(initial, target)).ToArray());
-        Assert.Equal(Math.Min(initial / 2, target), b.ReaderIndex);
-        Assert.Equal(Math.Min(initial, target), b.WriterIndex);
+        Assert.Equal(Math.Min(initial / 2, target), b.ReaderIndex());
+        Assert.Equal(Math.Min(initial, target), b.WriterIndex());
         s.Accounting(target, Math.Max(1, target));
         Assert.True(NativeMemoryOwner.TryGetOwner(b.AsMemory(0, target), out var replacement));
 
@@ -111,10 +111,10 @@ public class DirectByteBufReallocationTest
             Assert.Throws<ObjectDisposedException>(() => old.ToArray());
         }
 
-        b.Capacity = 64;
+        b.Capacity(64);
         b.SetIndex(0, 64).ResetWriterIndex().ResetReaderIndex();
-        Assert.Equal(initial / 2, b.ReaderIndex);
-        Assert.Equal(initial, b.WriterIndex);
+        Assert.Equal(initial / 2, b.ReaderIndex());
+        Assert.Equal(initial, b.WriterIndex());
         s.Accounting(64, 64);
     }
 
@@ -129,29 +129,29 @@ public class DirectByteBufReallocationTest
     {
         using var s = new Storage(factory, budget: budget);
         ByteBuf b = s.Buffer;
-        b.ReaderIndex = 3;
+        b.ReaderIndex(3);
         b.MarkReaderIndex();
         Memory<byte> old = b.AsMemory(0, 8);
 
         if (succeeds)
         {
-            b.Capacity = target;
+            b.Capacity(target);
             Assert.Throws<ObjectDisposedException>(() => old.ToArray());
         }
         else
         {
-            Assert.Throws<OutOfDirectMemoryError>(() => b.Capacity = target);
+            Assert.Throws<OutOfDirectMemoryError>(() => b.Capacity(target));
             Assert.Equal(Prefix(8), old.ToArray());
         }
 
         int capacity = succeeds ? target : 8;
-        Assert.Equal(capacity, b.Capacity);
+        Assert.Equal(capacity, b.Capacity());
         Assert.Equal(Prefix(8), b.AsMemory(0, 8).ToArray());
-        Assert.Equal(3, b.ReaderIndex);
-        Assert.Equal(8, b.WriterIndex);
+        Assert.Equal(3, b.ReaderIndex());
+        Assert.Equal(8, b.WriterIndex());
         b.SetIndex(0, capacity).ResetWriterIndex().ResetReaderIndex();
-        Assert.Equal(3, b.ReaderIndex);
-        Assert.Equal(8, b.WriterIndex);
+        Assert.Equal(3, b.ReaderIndex());
+        Assert.Equal(8, b.WriterIndex());
         s.Accounting(capacity, capacity);
     }
 
@@ -166,16 +166,16 @@ public class DirectByteBufReallocationTest
         ByteBuf b = s.Buffer;
         Memory<byte> old = b.AsMemory(0, 8);
         Assert.True(NativeMemoryOwner.TryGetOwner(old, out var previous));
-        Assert.Throws<ArgumentOutOfRangeException>(() => b.Capacity = target);
-        Assert.Equal(8, b.Capacity);
-        Assert.Equal(4, b.ReaderIndex);
-        Assert.Equal(8, b.WriterIndex);
+        Assert.Throws<ArgumentOutOfRangeException>(() => b.Capacity(target));
+        Assert.Equal(8, b.Capacity());
+        Assert.Equal(4, b.ReaderIndex());
+        Assert.Equal(8, b.WriterIndex());
         Assert.Equal(Prefix(8), old.ToArray());
         Assert.True(NativeMemoryOwner.TryGetOwner(b.AsMemory(0, 8), out var current));
         Assert.Same(previous, current);
         b.SetIndex(0, 8).ResetWriterIndex().ResetReaderIndex();
-        Assert.Equal(4, b.ReaderIndex);
-        Assert.Equal(8, b.WriterIndex);
+        Assert.Equal(4, b.ReaderIndex());
+        Assert.Equal(8, b.WriterIndex());
         s.Accounting(8, 8);
     }
 
@@ -186,7 +186,7 @@ public class DirectByteBufReallocationTest
     {
         using var s = new Storage(factory);
         Assert.True(s.Buffer.Release());
-        Assert.Throws<IllegalReferenceCountException>(() => s.Buffer.Capacity = 8);
+        Assert.Throws<IllegalReferenceCountException>(() => s.Buffer.Capacity(8));
         s.Accounting(0, 0);
     }
 
@@ -203,14 +203,14 @@ public class DirectByteBufReallocationTest
 
         try
         {
-            b.Capacity = 16;
+            b.Capacity(16);
             Assert.Equal(Prefix(8), oldBytes.ToArray());
             Assert.Equal(Prefix(8), b.AsMemory(0, 8).ToArray());
             b.SetByte(0, 99);
             Assert.Equal(1, oldBytes[0]);
             s.Accounting(16, 16);
             Assert.True(b.Release());
-            Assert.Equal(0, b.RefCnt);
+            Assert.Equal(0, b.RefCnt());
             Assert.Throws<ObjectDisposedException>(() => old.ToArray());
             Assert.Equal(Prefix(8), oldBytes.ToArray());
             s.Accounting(0, 0);
@@ -240,16 +240,16 @@ public class DirectByteBufReallocationTest
 
             try
             {
-                b.Capacity = 16;
+                b.Capacity(16);
                 Assert.Same(creator, b.Alloc());
                 Assert.Equal(Prefix(24).Skip(offset).Take(8), b.AsMemory(0, 8).ToArray());
-                Assert.Equal(0, b.ReaderIndex);
-                Assert.Equal(8, b.WriterIndex);
+                Assert.Equal(0, b.ReaderIndex());
+                Assert.Equal(8, b.WriterIndex());
                 b.SetByte(0, 99);
                 Assert.Equal(Prefix(24).Skip(offset).Take(8), borrowed.ToArray());
                 Assert.Equal(24, external.ReservedBytes);
                 Assert.Equal(16, replacement.ReservedBytes);
-                Assert.Equal(0, creator.Metric.UsedDirectMemory);
+                Assert.Equal(0, creator.Metric().UsedDirectMemory());
             }
             finally
             {

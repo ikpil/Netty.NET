@@ -43,16 +43,16 @@ public sealed class MqttHeartBeatBroker
             b.Channel<NioServerSocketChannel>();
             b.ChildHandler(new ActionChannelInitializer<ISocketChannel>(ch =>
             {
-                ch.Pipeline.AddLast("encoder", MqttEncoder.INSTANCE);
-                ch.Pipeline.AddLast("decoder", new MqttDecoder());
-                ch.Pipeline.AddLast("heartBeatHandler", new IdleStateHandler(TimeSpan.FromSeconds(45), TimeSpan.Zero, TimeSpan.Zero));
-                ch.Pipeline.AddLast("handler", MqttHeartBeatBrokerHandler.INSTANCE);
+                ch.Pipeline().AddLast("encoder", MqttEncoder.INSTANCE);
+                ch.Pipeline().AddLast("decoder", new MqttDecoder());
+                ch.Pipeline().AddLast("heartBeatHandler", new IdleStateHandler(TimeSpan.FromSeconds(45), TimeSpan.Zero, TimeSpan.Zero));
+                ch.Pipeline().AddLast("handler", MqttHeartBeatBrokerHandler.INSTANCE);
             }));
 
             IChannel f = await b.BindAsync(1883);
             Console.WriteLine("Broker initiated...");
 
-            await f.CloseFuture;
+            await f.CloseFuture();
         }
         finally
         {

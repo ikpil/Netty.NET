@@ -97,7 +97,7 @@ internal abstract class DeflateEncoder : WebSocketExtensionEncoder
     {
         ByteBuf compressedContent;
 
-        if (msg.Content.IsReadable())
+        if (msg.Content().IsReadable())
         {
             compressedContent = CompressContent(ctx, msg);
         }
@@ -158,7 +158,7 @@ internal abstract class DeflateEncoder : WebSocketExtensionEncoder
                     .Build();
         }
 
-        encoder.WriteOutbound(msg.Content.Retain());
+        encoder.WriteOutbound(msg.Content().Retain());
 
         CompositeByteBuf fullCompressedContent = ctx.Alloc().CompositeBuffer();
 
@@ -179,7 +179,7 @@ internal abstract class DeflateEncoder : WebSocketExtensionEncoder
             fullCompressedContent.AddComponent(partCompressedContent, true);
         }
 
-        if (fullCompressedContent.NumComponents <= 0)
+        if (fullCompressedContent.NumComponents() <= 0)
         {
             fullCompressedContent.Release();
             throw new CodecException("cannot read compressed buffer");
@@ -194,7 +194,7 @@ internal abstract class DeflateEncoder : WebSocketExtensionEncoder
 
         if (RemoveFrameTail(msg))
         {
-            int realLength = fullCompressedContent.ReadableBytes - FRAME_TAIL.ReadableBytes;
+            int realLength = fullCompressedContent.ReadableBytes() - FRAME_TAIL.ReadableBytes();
             compressedContent = fullCompressedContent.Slice(0, realLength);
         }
         else

@@ -49,7 +49,7 @@ public class DefaultAttributeMap : IAttributeMap
                     // has no user callback or side effect. Always inspect the published result.
                     var attribute = (DefaultAttribute<T>)attributes.GetOrAdd(key,
                         static (key, map) => new DefaultAttribute<T>(map, (AttributeKey<T>)key), this);
-                    if (!attribute.IsRemoved)
+                    if (!attribute.IsRemoved())
                     {
                         return attribute;
                     }
@@ -121,7 +121,11 @@ public class DefaultAttributeMap : IAttributeMap
         private DefaultAttributeMap attributeMap = map;
         private T value;
 
-        internal bool IsRemoved => Volatile.Read(ref attributeMap) == null;
+        internal bool IsRemoved()
+        {
+            return Volatile.Read(ref attributeMap) == null;
+        }
+
         public AttributeKey<T> Key()
         {
             return key;

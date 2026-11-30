@@ -198,9 +198,9 @@ public class Http2StaticFileServerHandler : ChannelDuplexHandler
 
             // Write the content.
             Task sendFileFuture;
-            IChannelConfig config = ctx.Channel.Config;
+            IChannelConfig config = ctx.Channel().Config();
             IProgress<ChannelWriteProgress> previousProgress = config.WriteProgress;
-            SendFileProgressListener listener = new SendFileProgressListener(ctx.Channel);
+            SendFileProgressListener listener = new SendFileProgressListener(ctx.Channel());
             config.WriteProgress = listener;
 
             try
@@ -242,7 +242,7 @@ public class Http2StaticFileServerHandler : ChannelDuplexHandler
         {
             this.future = future;
             _ = future.ContinueWith(OperationComplete, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                    new EventExecutorTaskScheduler(() => ctx.Executor));
+                    new EventExecutorTaskScheduler(() => ctx.Executor()));
         }
 
         public void Report(ChannelWriteProgress value)
@@ -276,7 +276,7 @@ public class Http2StaticFileServerHandler : ChannelDuplexHandler
     {
         Console.Error.WriteLine(cause);
 
-        if (ctx.Channel.IsActive)
+        if (ctx.Channel().IsActive())
         {
             SendError(ctx, INTERNAL_SERVER_ERROR);
         }

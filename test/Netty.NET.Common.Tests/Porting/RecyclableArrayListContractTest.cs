@@ -22,7 +22,7 @@ public class RecyclableArrayListContractTest
             Assert.IsAssignableFrom<IList<object>>(list);
             Assert.IsAssignableFrom<IList>(list);
             Assert.Empty(list);
-            Assert.False(list.InsertSinceRecycled);
+            Assert.False(list.InsertSinceRecycled());
         }
         finally
         {
@@ -57,7 +57,7 @@ public class RecyclableArrayListContractTest
             }
 
             Assert.Empty(list);
-            Assert.Equal(previouslyInserted, list.InsertSinceRecycled);
+            Assert.Equal(previouslyInserted, list.InsertSinceRecycled());
         }
         finally
         {
@@ -96,7 +96,7 @@ public class RecyclableArrayListContractTest
             });
             Assert.Equal("items", error.ParamName);
             Assert.Equal(previouslyInserted ? new[] { original } : Array.Empty<object>(), list.ToArray());
-            Assert.Equal(previouslyInserted, list.InsertSinceRecycled);
+            Assert.Equal(previouslyInserted, list.InsertSinceRecycled());
         }
         finally
         {
@@ -126,7 +126,7 @@ public class RecyclableArrayListContractTest
             });
             Assert.Equal("items", error.ParamName);
             Assert.Empty(list);
-            Assert.False(list.InsertSinceRecycled);
+            Assert.False(list.InsertSinceRecycled());
         }
         finally
         {
@@ -158,11 +158,11 @@ public class RecyclableArrayListContractTest
             };
             Assert.Throws<ArgumentNullException>(() => write(null));
             Assert.Empty(list);
-            Assert.False(list.InsertSinceRecycled);
+            Assert.False(list.InsertSinceRecycled());
             object original = new object(), replacement = new object();
             write(original);
             Assert.Same(original, Assert.Single(list));
-            Assert.True(list.InsertSinceRecycled);
+            Assert.True(list.InsertSinceRecycled());
             Assert.Throws<ArgumentNullException>(() => list[0] = null);
             Assert.Throws<ArgumentNullException>(() => ((IList<object>)list)[0] = null);
             Assert.Throws<ArgumentNullException>(() => ((IList)list)[0] = null);
@@ -196,7 +196,7 @@ public class RecyclableArrayListContractTest
             Assert.Same(last, Assert.Single(list));
             list.Clear();
             Assert.Empty(list);
-            Assert.True(list.InsertSinceRecycled);
+            Assert.True(list.InsertSinceRecycled());
         }
         finally
         {
@@ -237,7 +237,7 @@ public class RecyclableArrayListContractTest
 
             Assert.Equal(1, enumerations);
             Assert.Equal(new[] { first, second }, list.ToArray());
-            Assert.True(list.InsertSinceRecycled);
+            Assert.True(list.InsertSinceRecycled());
         }
         finally
         {
@@ -272,7 +272,7 @@ public class RecyclableArrayListContractTest
                 }
             });
             Assert.Empty(list);
-            Assert.False(list.InsertSinceRecycled);
+            Assert.False(list.InsertSinceRecycled());
         }
         finally
         {
@@ -322,7 +322,7 @@ public class RecyclableArrayListContractTest
             Assert.Throws<ArgumentOutOfRangeException>(() => list.Insert(-1, new object()));
             Assert.Throws<ArgumentOutOfRangeException>(() => list[0] = new object());
             Assert.Empty(list);
-            Assert.False(list.InsertSinceRecycled);
+            Assert.False(list.InsertSinceRecycled());
         }
         finally
         {
@@ -380,11 +380,11 @@ public class RecyclableArrayListContractTest
             {
                 Assert.Same(list, next);
                 Assert.Empty(next);
-                Assert.False(next.InsertSinceRecycled);
+                Assert.False(next.InsertSinceRecycled());
                 Assert.Same(payload, Assert.Single(exported));
                 Assert.Equal(0, payload.Disposals);
                 next.Add(new object());
-                Assert.True(next.InsertSinceRecycled);
+                Assert.True(next.InsertSinceRecycled());
             }
             finally
             {

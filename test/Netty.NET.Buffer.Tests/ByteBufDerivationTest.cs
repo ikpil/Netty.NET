@@ -45,10 +45,10 @@ public class ByteBufDerivationTest
 
     private static void SameShape(ByteBuf expected, ByteBuf actual)
     {
-        Assert.Equal(expected.ReaderIndex, actual.ReaderIndex);
-        Assert.Equal(expected.WriterIndex, actual.WriterIndex);
-        Assert.Equal(expected.Capacity, actual.Capacity);
-        Assert.Equal(expected.MaxCapacity, actual.MaxCapacity);
+        Assert.Equal(expected.ReaderIndex(), actual.ReaderIndex());
+        Assert.Equal(expected.WriterIndex(), actual.WriterIndex());
+        Assert.Equal(expected.Capacity(), actual.Capacity());
+        Assert.Equal(expected.MaxCapacity(), actual.MaxCapacity());
     }
 
     [Theory] [InlineData(false)] [InlineData(true)]
@@ -59,13 +59,13 @@ public class ByteBufDerivationTest
             root.SetIndex(1, 7);
             ByteBuf slice = root.Slice(1, 7);
             Assert.Same(root, slice.Unwrap());
-            Assert.Equal(0, slice.ReaderIndex);
-            Assert.Equal(7, slice.WriterIndex);
-            Assert.Equal(7, slice.Capacity);
-            Assert.Equal(7, slice.MaxCapacity);
+            Assert.Equal(0, slice.ReaderIndex());
+            Assert.Equal(7, slice.WriterIndex());
+            Assert.Equal(7, slice.Capacity());
+            Assert.Equal(7, slice.MaxCapacity());
             slice.SetIndex(1, 6);
-            Assert.Equal(1, root.ReaderIndex);
-            Assert.Equal(7, root.WriterIndex);
+            Assert.Equal(1, root.ReaderIndex());
+            Assert.Equal(7, root.WriterIndex());
         });
     }
 
@@ -77,8 +77,8 @@ public class ByteBufDerivationTest
             ByteBuf slice = root.Slice(1, 7), second = slice.Slice(0, 6);
             Assert.NotSame(slice, second);
             Assert.Same(root, second.Unwrap());
-            Assert.Equal(6, second.WriterIndex);
-            Assert.Equal(6, second.Capacity);
+            Assert.Equal(6, second.WriterIndex());
+            Assert.Equal(6, second.Capacity());
         });
     }
 
@@ -92,8 +92,8 @@ public class ByteBufDerivationTest
             Assert.Same(root, duplicate.Unwrap());
             SameShape(root, duplicate);
             duplicate.SetIndex(2, 6);
-            Assert.Equal(1, root.ReaderIndex);
-            Assert.Equal(7, root.WriterIndex);
+            Assert.Equal(1, root.ReaderIndex());
+            Assert.Equal(7, root.WriterIndex());
         });
     }
 
@@ -117,11 +117,11 @@ public class ByteBufDerivationTest
         {
             root.SetIndex(1, 7);
             ByteBuf readOnly = root.AsReadOnly();
-            Assert.True(readOnly.IsReadOnly);
+            Assert.True(readOnly.IsReadOnly());
             Assert.Same(root, readOnly.Unwrap());
             SameShape(root, readOnly);
             readOnly.SetIndex(2, 6);
-            Assert.Equal(1, root.ReaderIndex);
+            Assert.Equal(1, root.ReaderIndex());
         });
     }
 
@@ -135,7 +135,7 @@ public class ByteBufDerivationTest
             // CLR AsReadOnly is idempotent; Duplicate supplies the independent read-only view
             // requested by the original deprecated Unpooled.unmodifiableBuffer factory.
             Assert.NotSame(readOnly, second);
-            Assert.True(second.IsReadOnly);
+            Assert.True(second.IsReadOnly());
             Assert.Same(root, second.Unwrap());
             SameShape(readOnly, second);
         });
@@ -148,7 +148,7 @@ public class ByteBufDerivationTest
         {
             root.SetIndex(1, 7);
             ByteBuf duplicate = root.Duplicate().SetIndex(2, 6), readOnly = duplicate.AsReadOnly();
-            Assert.True(readOnly.IsReadOnly);
+            Assert.True(readOnly.IsReadOnly());
             Assert.Same(root, readOnly.Unwrap());
             SameShape(duplicate, readOnly);
         });
@@ -161,7 +161,7 @@ public class ByteBufDerivationTest
         {
             root.SetIndex(1, 7);
             ByteBuf readOnly = root.AsReadOnly().SetIndex(2, 6), duplicate = readOnly.Duplicate();
-            Assert.True(duplicate.IsReadOnly);
+            Assert.True(duplicate.IsReadOnly());
             Assert.Same(root, duplicate.Unwrap());
             SameShape(readOnly, duplicate);
         });
@@ -190,14 +190,14 @@ public class ByteBufDerivationTest
         WithRoot(direct, root =>
         {
             root.SetIndex(1, 7);
-            Assert.Equal(0x04030201, root.GetIntLE(root.ReaderIndex));
-            Assert.Equal(0x01020304, root.GetInt(root.ReaderIndex));
+            Assert.Equal(0x04030201, root.GetIntLE(root.ReaderIndex()));
+            Assert.Equal(0x01020304, root.GetInt(root.ReaderIndex()));
             root.SetIndex(2, 6);
-            Assert.Equal(0x05040302, root.GetIntLE(root.ReaderIndex));
-            Assert.Equal(0x02030405, root.GetInt(root.ReaderIndex));
-            Assert.Equal(2, root.ReaderIndex);
-            Assert.Equal(6, root.WriterIndex);
-            Assert.Equal(1, root.RefCnt);
+            Assert.Equal(0x05040302, root.GetIntLE(root.ReaderIndex()));
+            Assert.Equal(0x02030405, root.GetInt(root.ReaderIndex()));
+            Assert.Equal(2, root.ReaderIndex());
+            Assert.Equal(6, root.WriterIndex());
+            Assert.Equal(1, root.RefCnt());
         });
     }
 
@@ -218,7 +218,7 @@ public class ByteBufDerivationTest
                 switch ((random >> 16) % 4)
                 {
                     case 0:
-                        derived = derived.Slice(1, derived.Capacity - 1);
+                        derived = derived.Slice(1, derived.Capacity() - 1);
                         offset++;
                         break;
                     case 1:
@@ -242,7 +242,7 @@ public class ByteBufDerivationTest
 
                 Assert.Equal(unchecked((int)expected), little ? derived.GetIntLE(0) : derived.GetInt(0));
                 Assert.InRange(Depth(derived), 0, 2);
-                Assert.Equal(1, derived.RefCnt);
+                Assert.Equal(1, derived.RefCnt());
             }
         }, 10000);
     }
@@ -267,12 +267,12 @@ public class ByteBufDerivationTest
                 ByteBuf NextSlice()
                 {
                     offset++;
-                    return derived.Slice(1, derived.Capacity - 1);
+                    return derived.Slice(1, derived.Capacity() - 1);
                 }
 
                 Assert.InRange(Depth(derived), 1, 2);
                 Assert.Equal(unchecked((byte)offset), derived.GetByte(0));
-                Assert.Equal(1, derived.RefCnt);
+                Assert.Equal(1, derived.RefCnt());
             }
         }, 10000);
     }
@@ -287,13 +287,13 @@ public class ByteBufDerivationTest
             SameShape(slice, duplicate);
             duplicate.ResetReaderIndex();
             duplicate.ResetWriterIndex();
-            Assert.Equal(0, duplicate.ReaderIndex);
-            Assert.Equal(0, duplicate.WriterIndex);
-            Assert.Throws<NotSupportedException>(() => duplicate.Capacity = 7);
+            Assert.Equal(0, duplicate.ReaderIndex());
+            Assert.Equal(0, duplicate.WriterIndex());
+            Assert.Throws<NotSupportedException>(() => duplicate.Capacity(7));
             duplicate.SetByte(0, 77);
             Assert.Equal(77, root.GetByte(2));
-            Assert.Equal(1, slice.ReaderIndex);
-            Assert.Equal(5, slice.WriterIndex);
+            Assert.Equal(1, slice.ReaderIndex());
+            Assert.Equal(5, slice.WriterIndex());
         });
     }
 
@@ -304,12 +304,12 @@ public class ByteBufDerivationTest
         ByteBuf root = direct ? new UnpooledDirectByteBuf(8, 32, native) : new UnpooledHeapByteBuf(8, 32);
         root.WriteLong(0x0102030405060708);
         ByteBuf retained = root.Slice(1, 7).Duplicate().RetainedSlice(1, 5);
-        Assert.Equal(2, root.RefCnt);
+        Assert.Equal(2, root.RefCnt());
         Assert.Same(root, retained.Unwrap());
-        root.Capacity = 4;
+        root.Capacity(4);
         Assert.Equal(3, retained.GetByte(0));
         Assert.Throws<ArgumentOutOfRangeException>(() => retained.GetByte(4));
-        root.Capacity = 16;
+        root.Capacity(16);
         retained.SetByte(4, 99);
         Assert.Equal(99, root.GetByte(6));
         Assert.False(root.Release());
@@ -325,32 +325,32 @@ public class ByteBufDerivationTest
     {
         var native = new NativeMemoryAllocator();
         using var allocator = new PooledByteBufAllocator(nativeAllocator: native, maxOrder: 1);
-        ByteBuf root = direct ? new PooledDirectByteBuf((PoolDirectArena)allocator.DirectArenas[0], 8, 32)
-            : new PooledHeapByteBuf((PoolHeapArena)allocator.HeapArenas[0], 8, 32);
+        ByteBuf root = direct ? new PooledDirectByteBuf((PoolDirectArena)allocator.DirectArenas()[0], 8, 32)
+            : new PooledHeapByteBuf((PoolHeapArena)allocator.HeapArenas()[0], 8, 32);
         root.WriteLong(0x0102030405060708);
         ByteBuf owner = root.RetainedSlice(1, 7);
 
         try
         {
             ByteBuf borrowed = (readOnly ? owner.AsReadOnly() : owner).Duplicate().Slice(1, 4).Duplicate();
-            Assert.Equal(1, borrowed.RefCnt);
-            Assert.Equal(2, root.RefCnt);
+            Assert.Equal(1, borrowed.RefCnt());
+            Assert.Equal(2, root.RefCnt());
             Assert.Equal(3, borrowed.GetByte(readOnly ? 0 : 2));
             borrowed.Retain();
-            Assert.Equal(2, owner.RefCnt);
-            Assert.Equal(2, root.RefCnt);
+            Assert.Equal(2, owner.RefCnt());
+            Assert.Equal(2, root.RefCnt());
             Assert.False(owner.Release());
             Assert.True(borrowed.Release());
-            Assert.Equal(0, owner.RefCnt);
-            Assert.Equal(1, root.RefCnt);
+            Assert.Equal(0, owner.RefCnt());
+            Assert.Equal(1, root.RefCnt());
             Assert.Throws<IllegalReferenceCountException>(() => borrowed.GetByte(0));
             Assert.Equal(1, root.GetByte(0));
         }
         finally
         {
-            if (owner.RefCnt > 0)
+            if (owner.RefCnt() > 0)
             {
-                owner.Release(owner.RefCnt);
+                owner.Release(owner.RefCnt());
             }
 
             root.Release();
@@ -376,19 +376,19 @@ public class ByteBufDerivationTest
             Assert.IsType(advanced ? typeof(AdvancedLeakAwareByteBuf) : typeof(SimpleLeakAwareByteBuf), derived);
             Assert.Equal(3, derived.GetByte(0));
             derived.Retain();
-            Assert.Equal(2, root.RefCnt);
+            Assert.Equal(2, root.RefCnt());
             Assert.False(facade.Release());
             Assert.Equal(0, tracker.Closes);
             Assert.True(derived.Release());
             Assert.Equal(1, tracker.Closes);
-            Assert.Equal(0, root.RefCnt);
+            Assert.Equal(0, root.RefCnt());
             Assert.Throws<IllegalReferenceCountException>(() => derived.GetByte(0));
         }
         finally
         {
-            if (root.RefCnt > 0)
+            if (root.RefCnt() > 0)
             {
-                root.Release(root.RefCnt);
+                root.Release(root.RefCnt());
             }
         }
 

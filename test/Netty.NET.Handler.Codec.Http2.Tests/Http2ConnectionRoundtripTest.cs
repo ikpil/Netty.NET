@@ -97,9 +97,9 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
             return;
         }
 
-        Task serverGroup = sb.Config.Group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
-        Task serverChildGroup = sb.Config.ChildGroup.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
-        Task clientGroup = cb.Config.Group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        Task serverGroup = sb.Config().Group().ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        Task serverChildGroup = sb.Config().ChildGroup().ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        Task clientGroup = cb.Config().Group().ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
         await serverGroup;
         await serverChildGroup;
         await clientGroup;
@@ -297,9 +297,9 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
                 It.IsAny<ByteBuf>(), 0, It.IsAny<bool>()))
             .Returns((IChannelHandlerContext ctx, int streamId, ByteBuf buf, int padding, bool endOfStream) =>
             {
-                int processedBytes = buf.ReadableBytes + padding;
+                int processedBytes = buf.ReadableBytes() + padding;
 
-                buf.ReadBytes(@out, buf.ReadableBytes);
+                buf.ReadBytes(@out, buf.ReadableBytes());
                 SignalIfPending(serverDataLatch);
                 return processedBytes;
             });
@@ -493,7 +493,7 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
 
         // Create a latch to track when the close occurs.
         CountdownEvent closeLatch = new CountdownEvent(1);
-        Listen(clientChannel.CloseFuture, future => closeLatch.Signal());
+        Listen(clientChannel.CloseFuture(), future => closeLatch.Signal());
 
         // Create a single stream by sending a HEADERS frame to the server.
         IHttp2Headers headers = DummyHeaders();
@@ -509,12 +509,12 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
         Assert.True(requestLatch.Wait(DEFAULT_AWAIT_TIMEOUT_SECONDS, TestContext.Current.CancellationToken));
 
         // Add a handler that will immediately throw an exception.
-        clientChannel.Pipeline.AddFirst(new ThrowingHandler(Http2Exception.ConnectionError(PROTOCOL_ERROR,
+        clientChannel.Pipeline().AddFirst(new ThrowingHandler(Http2Exception.ConnectionError(PROTOCOL_ERROR,
                 "Fake Exception")));
 
         // Wait for the close to occur.
         Assert.True(closeLatch.Wait(DEFAULT_AWAIT_TIMEOUT_SECONDS, TestContext.Current.CancellationToken));
-        Assert.False(clientChannel.IsOpen);
+        Assert.False(clientChannel.IsOpen());
     }
 
     [Fact]
@@ -529,7 +529,7 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
 
         // Create a latch to track when the close occurs.
         CountdownEvent closeLatch = new CountdownEvent(1);
-        Listen(clientChannel.CloseFuture, future => closeLatch.Signal());
+        Listen(clientChannel.CloseFuture(), future => closeLatch.Signal());
 
         // Create a single stream by sending a HEADERS frame to the server.
         RunInChannel(clientChannel, new ActionRunnable(() =>
@@ -545,7 +545,7 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
 
         // Wait for the close to occur.
         Assert.True(closeLatch.Wait(DEFAULT_AWAIT_TIMEOUT_SECONDS, TestContext.Current.CancellationToken));
-        Assert.False(clientChannel.IsOpen);
+        Assert.False(clientChannel.IsOpen());
     }
 
     private enum WriteEmptyBufferMode
@@ -634,7 +634,7 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
         {
             _ = http2Client.Encoder().WriteHeadersAsync(Ctx(), 3, EmptyHttp2Headers.INSTANCE, 0, (short) 16, false,
                     0, false, NewPromise());
-            clientChannel.Pipeline.AddFirst(new FailingWriteHandler(this));
+            clientChannel.Pipeline().AddFirst(new FailingWriteHandler(this));
 
             http2Client.Encoder().FlowController().InitialWindowSize(4);
             _ = http2Client.Encoder().WriteDataAsync(Ctx(), 3, RandomBytes(8), 0, false, dataPromise);
@@ -688,7 +688,7 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
 
         // Create a latch to track when the close occurs.
         CountdownEvent closeLatch = new CountdownEvent(1);
-        Listen(clientChannel.CloseFuture, future => closeLatch.Signal());
+        Listen(clientChannel.CloseFuture(), future => closeLatch.Signal());
 
         // Create a single stream by sending a HEADERS frame to the server.
         IHttp2Headers headers = DummyHeaders();
@@ -704,11 +704,11 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
         Assert.True(requestLatch.Wait(DEFAULT_AWAIT_TIMEOUT_SECONDS, TestContext.Current.CancellationToken));
 
         // Add a handler that will immediately throw an exception.
-        clientChannel.Pipeline.AddFirst(new ThrowingHandler(Http2TestUtil.FAKE_EXCEPTION));
+        clientChannel.Pipeline().AddFirst(new ThrowingHandler(Http2TestUtil.FAKE_EXCEPTION));
 
         // The close should NOT occur.
         Assert.False(closeLatch.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
-        Assert.True(clientChannel.IsOpen);
+        Assert.True(clientChannel.IsOpen());
 
         // Set the timeout very low because we know graceful shutdown won't complete
         SetClientGracefulShutdownTime(0);
@@ -837,7 +837,7 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
         clientListener.Setup(l => l.OnGoAwayRead(It.IsAny<IChannelHandlerContext>(), It.IsAny<int>(),
                 It.IsAny<long>(), It.IsAny<ByteBuf>())).Callback(() =>
         {
-            clientStream3State = http2Client.Connection().Stream(3).StreamState;
+            clientStream3State = http2Client.Connection().Stream(3).StreamState();
             SignalIfPending(clientGoAwayLatch);
         });
 
@@ -917,9 +917,9 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
                 It.IsAny<ByteBuf>(), 0, It.IsAny<bool>()))
             .Returns((IChannelHandlerContext ctx, int streamId, ByteBuf buf, int padding, bool endOfStream) =>
             {
-                int processedBytes = buf.ReadableBytes + padding;
+                int processedBytes = buf.ReadableBytes() + padding;
 
-                buf.ReadBytes(@out, buf.ReadableBytes);
+                buf.ReadBytes(@out, buf.ReadableBytes());
                 return processedBytes;
             });
 
@@ -988,7 +988,7 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
                 It.IsAny<ByteBuf>(), It.IsAny<int>(), It.IsAny<bool>()))
             .Returns((IChannelHandlerContext ctx, int streamId, ByteBuf buf, int padding, bool endOfStream) =>
             {
-                int processedBytes = buf.ReadableBytes + padding;
+                int processedBytes = buf.ReadableBytes() + padding;
 
                 int streamIndex = (streamId - 3) / 2;
                 StringBuilder builder = receivedData[streamIndex];
@@ -1141,9 +1141,9 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
 
         serverChannel = await sb.BindAsync(new LocalAddress(GetType()));
 
-        clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
+        clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
         Assert.True(prefaceWrittenLatch.Wait(DEFAULT_AWAIT_TIMEOUT_SECONDS, TestContext.Current.CancellationToken));
-        http2Client = clientChannel.Pipeline.Get<Http2ConnectionHandler>();
+        http2Client = clientChannel.Pipeline().Get<Http2ConnectionHandler>();
         Assert.True(serverInitLatch.Wait(DEFAULT_AWAIT_TIMEOUT_SECONDS, TestContext.Current.CancellationToken));
         http2Server = Volatile.Read(ref serverHandlerRef[0]);
     }
@@ -1167,7 +1167,7 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
         protected override void InitChannel(IChannel ch)
         {
             test.serverConnectedChannel = ch;
-            IChannelPipeline p = ch.Pipeline;
+            IChannelPipeline p = ch.Pipeline();
             test.serverFrameCountDown =
                     new FrameCountDown(test.serverListener.Object, test.serverSettingsAckLatch,
                             test.requestLatch, test.dataLatch, test.trailersLatch, test.goAwayLatch);
@@ -1200,7 +1200,7 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
 
         protected override void InitChannel(IChannel ch)
         {
-            IChannelPipeline p = ch.Pipeline;
+            IChannelPipeline p = ch.Pipeline();
             p.AddLast(new Http2ConnectionHandlerBuilder()
                     .Server(false)
                     .FrameListener(test.clientListener.Object)
@@ -1225,19 +1225,19 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
             if (evt == Http2ConnectionPrefaceAndSettingsFrameWrittenEvent.INSTANCE)
             {
                 prefaceWrittenLatch.Signal();
-                ctx.Pipeline.Remove(this);
+                ctx.Pipeline().Remove(this);
             }
         }
     }
 
     private IChannelHandlerContext Ctx()
     {
-        return clientChannel.Pipeline.FirstContext;
+        return clientChannel.Pipeline().FirstContext();
     }
 
     private IChannelHandlerContext ServerCtx()
     {
-        return serverConnectedChannel.Pipeline.FirstContext;
+        return serverConnectedChannel.Pipeline().FirstContext();
     }
 
     private TaskCompletionSource NewPromise()
@@ -1268,7 +1268,7 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
         listener.Setup(l => l.OnDataRead(It.IsAny<IChannelHandlerContext>(), It.IsAny<int>(),
                 It.IsAny<ByteBuf>(), It.IsAny<int>(), It.IsAny<bool>()))
             .Returns((IChannelHandlerContext ctx, int streamId, ByteBuf buf, int padding, bool endOfStream) =>
-                buf.ReadableBytes + padding);
+                buf.ReadableBytes() + padding);
     }
 
     private void SetClientGracefulShutdownTime(long millis)

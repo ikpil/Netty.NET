@@ -68,7 +68,10 @@ public sealed class LocalAddress : EndPoint, IComparable<LocalAddress>
     /**
      * Returns the ID of this address.
      */
-    public string Id => id;
+    public string Id()
+    {
+        return id;
+    }
 
     public override int GetHashCode()
     {

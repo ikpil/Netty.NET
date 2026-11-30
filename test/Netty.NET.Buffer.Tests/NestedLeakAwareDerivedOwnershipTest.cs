@@ -106,8 +106,8 @@ public class NestedLeakAwareDerivedOwnershipTest
                 2 => parent.RetainedDuplicate(),
                 _ => parent.ReadRetainedSlice(8)
             };
-            Assert.Equal(2, root.RefCnt);
-            Assert.Equal(pooled ? 1 : 2, child.RefCnt);
+            Assert.Equal(2, root.RefCnt());
+            Assert.Equal(pooled ? 1 : 2, child.RefCnt());
             Assert.All(trackers, t => Assert.Equal(0, t.Closes));
             IResourceLeakTracker<ByteBuf> childTracker = AllocatorLeakDetectionTest.Tracker(child);
 
@@ -121,7 +121,7 @@ public class NestedLeakAwareDerivedOwnershipTest
             }
 
             int[] records = trackers.ConvertAll(t => t.Records).ToArray();
-            byte expected = child.GetByte(child.ReaderIndex);
+            byte expected = child.GetByte(child.ReaderIndex());
 
             if (pooled)
             {
@@ -132,11 +132,11 @@ public class NestedLeakAwareDerivedOwnershipTest
             {
                 Assert.False(parent.Release());
                 parentReleased = true;
-                Assert.Equal(1, root.RefCnt);
-                Assert.Equal(1, child.RefCnt);
+                Assert.Equal(1, root.RefCnt());
+                Assert.Equal(1, child.RefCnt());
                 Assert.All(trackers, t => Assert.Equal(0, t.Closes));
                 records = trackers.ConvertAll(t => t.Records).ToArray();
-                Assert.Equal(expected, child.GetByte(child.ReaderIndex));
+                Assert.Equal(expected, child.GetByte(child.ReaderIndex()));
 
                 if (pooled)
                 {
@@ -150,26 +150,26 @@ public class NestedLeakAwareDerivedOwnershipTest
             {
                 Assert.Equal(pooled, child.Release());
                 childReleased = true;
-                Assert.Equal(1, root.RefCnt);
-                Assert.Equal(pooled ? 0 : 1, child.RefCnt);
+                Assert.Equal(1, root.RefCnt());
+                Assert.Equal(pooled ? 0 : 1, child.RefCnt());
                 Assert.All(trackers, t => Assert.Equal(0, t.Closes));
-                Assert.Equal(factory == 3 ? 10 : 2, root.ReaderIndex);
+                Assert.Equal(factory == 3 ? 10 : 2, root.ReaderIndex());
                 Assert.True(parent.Release());
                 parentReleased = true;
             }
 
-            Assert.Equal(0, root.RefCnt);
-            Assert.Equal(0, child.RefCnt);
+            Assert.Equal(0, root.RefCnt());
+            Assert.Equal(0, child.RefCnt());
             Assert.All(trackers, t => Assert.Equal(1, t.Closes));
         }
         finally
         {
-            if (!childReleased && child is { RefCnt: > 0 })
+            if (!childReleased && child?.RefCnt() > 0)
             {
                 child.Release();
             }
 
-            if (!parentReleased && parent.RefCnt > 0)
+            if (!parentReleased && parent.RefCnt() > 0)
             {
                 parent.Release();
             }

@@ -132,8 +132,8 @@ public class Bzip2Encoder : MessageToByteEncoder<ByteBuf>
                     }
 
                     Bzip2BlockCompressor blockCompressor = this.blockCompressor;
-                    int length = Math.Min(@in.ReadableBytes, blockCompressor.AvailableSize());
-                    int bytesWritten = blockCompressor.Write(@in, @in.ReaderIndex, length);
+                    int length = Math.Min(@in.ReadableBytes(), blockCompressor.AvailableSize());
+                    int bytesWritten = blockCompressor.Write(@in, @in.ReaderIndex(), length);
                     @in.SkipBytes(bytesWritten);
 
                     if (!blockCompressor.IsFull())
@@ -198,7 +198,7 @@ public class Bzip2Encoder : MessageToByteEncoder<ByteBuf>
     public Task CloseAsync(CancellationToken cancellationToken = default)
     {
         IChannelHandlerContext ctx = Ctx();
-        IEventExecutor executor = ctx.Executor;
+        IEventExecutor executor = ctx.Executor();
         if (executor.InEventLoop())
         {
             return FinishEncode(ctx, cancellationToken);

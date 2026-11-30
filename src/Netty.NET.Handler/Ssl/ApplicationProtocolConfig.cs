@@ -172,33 +172,24 @@ public sealed class ApplicationProtocolConfig
     /**
      * Get which application level protocol negotiation to use.
      */
-    public Protocol NegotiationProtocol
+    public Protocol NegotiationProtocol()
     {
-        get
-        {
-            return protocol;
-        }
+        return protocol;
     }
 
     /**
      * Get the desired behavior for the peer who selects the application protocol.
      */
-    public SelectorFailureBehavior SelectorFailure
+    public SelectorFailureBehavior SelectorFailure()
     {
-        get
-        {
-            return selectorBehavior;
-        }
+        return selectorBehavior;
     }
 
     /**
      * Get the desired behavior for the peer who is notified of the selected protocol.
      */
-    public SelectedListenerFailureBehavior ListenerFailure
+    public SelectedListenerFailureBehavior ListenerFailure()
     {
-        get
-        {
-            return selectedBehavior;
-        }
+        return selectedBehavior;
     }
 }

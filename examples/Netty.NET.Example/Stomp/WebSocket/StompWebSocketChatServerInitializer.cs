@@ -35,7 +35,7 @@ public class StompWebSocketChatServerInitializer : ChannelInitializer<ISocketCha
 
     protected override void InitChannel(ISocketChannel channel)
     {
-        channel.Pipeline
+        channel.Pipeline()
                .AddLast(new HttpServerCodec())
                .AddLast(new HttpObjectAggregator(65536))
                .AddLast(StompWebSocketClientPageHandler.INSTANCE)

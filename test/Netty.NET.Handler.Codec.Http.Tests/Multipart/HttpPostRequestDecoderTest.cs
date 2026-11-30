@@ -128,7 +128,7 @@ public class HttpPostRequestDecoderTest
                             data + "\r\n" +
                             "--" + boundary + "--\r\n";
 
-            req.Content.WriteBytes(Encoding.UTF8.GetBytes(body));
+            req.Content().WriteBytes(Encoding.UTF8.GetBytes(body));
         }
 
         // Create decoder instance to test.
@@ -175,7 +175,7 @@ public class HttpPostRequestDecoderTest
                             datas[i] + "\r\n" +
                             "--" + boundary + "--\r\n";
 
-            req.Content.WriteBytes(Encoding.UTF8.GetBytes(body));
+            req.Content().WriteBytes(Encoding.UTF8.GetBytes(body));
             // Create decoder instance to test.
             HttpPostRequestDecoder decoder = new HttpPostRequestDecoder(inMemoryFactory, req);
             Assert.NotEmpty(decoder.GetBodyHttpDatas());
@@ -218,7 +218,7 @@ public class HttpPostRequestDecoderTest
                             data + "\r\n" +
                             "--" + boundary + "--\r\n";
 
-            req.Content.WriteBytes(Encoding.UTF8.GetBytes(body));
+            req.Content().WriteBytes(Encoding.UTF8.GetBytes(body));
         }
 
         // Create decoder instance to test.
@@ -384,7 +384,7 @@ public class HttpPostRequestDecoderTest
                         data + "\r\n" +
                         "--" + boundary + "--\r\n";
 
-        req.Content.WriteBytes(Encoding.UTF8.GetBytes(body));
+        req.Content().WriteBytes(Encoding.UTF8.GetBytes(body));
         // Create decoder instance to test.
         HttpPostRequestDecoder decoder = new HttpPostRequestDecoder(inMemoryFactory, req);
         Assert.NotEmpty(decoder.GetBodyHttpDatas());
@@ -411,7 +411,7 @@ public class HttpPostRequestDecoderTest
                         data + "\r\n" +
                         "--" + boundary + "--\r\n";
 
-        req.Content.WriteBytes(Encoding.UTF8.GetBytes(body));
+        req.Content().WriteBytes(Encoding.UTF8.GetBytes(body));
         // Create decoder instance to test.
         HttpPostRequestDecoder decoder = new HttpPostRequestDecoder(inMemoryFactory, req);
         Assert.NotEmpty(decoder.GetBodyHttpDatas());
@@ -447,7 +447,7 @@ public class HttpPostRequestDecoderTest
                             data + "\r\n" +
                             "--" + boundary + "--\r\n";
 
-            req.Content.WriteBytes(Encoding.UTF8.GetBytes(body));
+            req.Content().WriteBytes(Encoding.UTF8.GetBytes(body));
         }
 
         // Create decoder instance to test without any exception.
@@ -520,7 +520,7 @@ public class HttpPostRequestDecoderTest
                         data + "\r\n" +
                         "--" + boundary + "--\r\n";
 
-        req.Content.WriteBytes(Encoding.UTF8.GetBytes(body));
+        req.Content().WriteBytes(Encoding.UTF8.GetBytes(body));
 
         // Create decoder instance to test.
         try
@@ -557,7 +557,7 @@ public class HttpPostRequestDecoderTest
                         "\r\n" +
                         "--" + boundary + "--\r\n";
 
-        req.Content.WriteBytes(Encoding.UTF8.GetBytes(body));
+        req.Content().WriteBytes(Encoding.UTF8.GetBytes(body));
 
         // Create decoder instance to test.
         try
@@ -758,7 +758,7 @@ public class HttpPostRequestDecoderTest
                         data + "\r\n" +
                         "--" + boundary + "--\r\n";
 
-        req.Content.WriteBytes(Encoding.UTF8.GetBytes(body));
+        req.Content().WriteBytes(Encoding.UTF8.GetBytes(body));
         // Create decoder instance to test.
         HttpPostRequestDecoder decoder = new HttpPostRequestDecoder(inMemoryFactory, req);
         Assert.NotEmpty(decoder.GetBodyHttpDatas());

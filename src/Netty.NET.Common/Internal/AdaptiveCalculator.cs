@@ -170,5 +170,8 @@ public sealed class AdaptiveCalculator
         }
     }
 
-    public int NextSize => _nextSize;
+    public int NextSize()
+    {
+        return _nextSize;
+    }
 }

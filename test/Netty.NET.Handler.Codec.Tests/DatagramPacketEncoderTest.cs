@@ -78,9 +78,9 @@ public class DatagramPacketEncoderTest : IDisposable
 
         try
         {
-            Assert.Equal("netty", packet.Content.ToString(Encoding.UTF8));
-            Assert.Equal(recipient, packet.Recipient);
-            Assert.Equal(sender, packet.Sender);
+            Assert.Equal("netty", packet.Content().ToString(Encoding.UTF8));
+            Assert.Equal(recipient, packet.Recipient());
+            Assert.Equal(sender, packet.Sender());
         }
         finally
         {
@@ -135,7 +135,7 @@ public class DatagramPacketEncoderTest : IDisposable
 
         DatagramPacketEncoder<IAddressedEnvelope<ByteBuf, IPEndPoint>> encoder =
                 new DatagramPacketEncoder<IAddressedEnvelope<ByteBuf, IPEndPoint>>(wrapped);
-        Assert.Equal(wrapped.IsSharable, encoder.IsSharable);
+        Assert.Equal(wrapped.IsSharable(), encoder.IsSharable());
     }
 
     private sealed class TestMessageToMessageEncoder
@@ -155,6 +155,9 @@ public class DatagramPacketEncoderTest : IDisposable
             // NOOP
         }
 
-        public override bool IsSharable => sharable;
+        public override bool IsSharable()
+        {
+            return sharable;
+        }
     }
 }

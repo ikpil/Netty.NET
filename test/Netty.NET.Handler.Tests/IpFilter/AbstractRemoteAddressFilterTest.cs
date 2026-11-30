@@ -34,8 +34,8 @@ public class AbstractRemoteAddressFilterTest
         EmbeddedChannel channel = new InetEmbeddedChannel(filter);
 
         // The channel must be closed rather than left open and unfiltered when accept() throws.
-        Assert.False(channel.IsActive);
-        Assert.False(channel.IsOpen);
+        Assert.False(channel.IsActive());
+        Assert.False(channel.IsOpen());
 
         Assert.Throws<Exception>(() =>
         {
@@ -66,7 +66,7 @@ public class AbstractRemoteAddressFilterTest
 
         protected override EndPoint RemoteAddress0()
         {
-            return IsActive ? new IPEndPoint(IPAddress.Parse("10.0.0.1"), 1234) : null;
+            return IsActive() ? new IPEndPoint(IPAddress.Parse("10.0.0.1"), 1234) : null;
         }
     }
 }

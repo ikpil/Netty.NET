@@ -45,10 +45,10 @@ public class DefaultMaxMessagesRecvByteBufAllocatorTest
         DefaultMaxMessagesRecvByteBufAllocator allocator = NewAllocator(false);
         IRecvByteBufAllocator.IHandle handle = allocator.NewHandle();
         EmbeddedChannel channel = new EmbeddedChannel();
-        handle.Reset(channel.Config);
+        handle.Reset(channel.Config());
         handle.IncMessagesRead(1);
         Assert.False(handle.ContinueReading());
-        handle.Reset(channel.Config);
+        handle.Reset(channel.Config());
         handle.IncMessagesRead(1);
         handle.AttemptedBytesRead(1);
         handle.LastBytesRead(1);
@@ -62,12 +62,12 @@ public class DefaultMaxMessagesRecvByteBufAllocatorTest
         DefaultMaxMessagesRecvByteBufAllocator allocator = NewAllocator(true);
         IRecvByteBufAllocator.IHandle handle = allocator.NewHandle();
         EmbeddedChannel channel = new EmbeddedChannel();
-        handle.Reset(channel.Config);
+        handle.Reset(channel.Config());
         handle.IncMessagesRead(1);
         Assert.True(handle.ContinueReading());
         handle.IncMessagesRead(1);
         Assert.False(handle.ContinueReading());
-        handle.Reset(channel.Config);
+        handle.Reset(channel.Config());
         handle.AttemptedBytesRead(0);
         handle.LastBytesRead(0);
         Assert.True(handle.ContinueReading());

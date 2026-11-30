@@ -100,7 +100,7 @@ public class SslHandlerCoalescingBufferQueueTest
         SslHandlerCoalescingBufferQueue queue = new TestQueue(channel, 16, false);
 
         ByteBuf original = testScenario.bufferSupplier();
-        original.WriterIndex = 8;
+        original.WriterIndex(8);
         ByteBuf first = testScenario.bufferWrapper(original);
         first.Retain();
         queue.Add(first);
@@ -108,12 +108,12 @@ public class SslHandlerCoalescingBufferQueueTest
         queue.Add(second);
 
         TaskCompletionSource promise = new TaskCompletionSource();
-        Assert.False(queue.IsEmpty);
+        Assert.False(queue.IsEmpty());
         ByteBuf buffer = queue.Remove(UnpooledByteBufAllocator.Default, 128, promise);
 
         try
         {
-            Assert.Equal(16, buffer.ReadableBytes);
+            Assert.Equal(16, buffer.ReadableBytes());
             Assert.Equal(1, buffer.ReadLong());
             Assert.Equal(3, buffer.ReadLong());
         }
@@ -122,13 +122,13 @@ public class SslHandlerCoalescingBufferQueueTest
             buffer.Release();
         }
 
-        Assert.True(queue.IsEmpty);
-        Assert.Equal(8, original.WriterIndex);
-        original.WriterIndex = original.Capacity;
+        Assert.True(queue.IsEmpty());
+        Assert.Equal(8, original.WriterIndex());
+        original.WriterIndex(original.Capacity());
         Assert.Equal(2, original.GetLong(8));
         first.Release();
-        Assert.Equal(0, first.RefCnt);
-        Assert.Equal(0, second.RefCnt);
+        Assert.Equal(0, first.RefCnt());
+        Assert.Equal(0, second.RefCnt());
     }
 
     private sealed class TestQueue : SslHandlerCoalescingBufferQueue

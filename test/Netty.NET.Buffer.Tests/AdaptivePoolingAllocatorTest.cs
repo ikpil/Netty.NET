@@ -64,7 +64,7 @@ public class AdaptivePoolingAllocatorTest
     // Allocates through the pool and checks whether the reservation came from a pooled chunk.
     private static void AssertRouting(AdaptivePoolingAllocator pool, int size, bool pooled)
     {
-        long before = pool.UsedMemory;
+        long before = pool.UsedMemory();
         var buffer = (AdaptiveByteBuf)pool.Allocate(size, size);
 
         try
@@ -83,7 +83,7 @@ public class AdaptivePoolingAllocatorTest
 
         if (!pooled)
         {
-            Assert.Equal(before, pool.UsedMemory);
+            Assert.Equal(before, pool.UsedMemory());
         }
     }
 
@@ -107,15 +107,15 @@ public class AdaptivePoolingAllocatorTest
         try
         {
             Assert.IsType<SizeClassedChunk>(chunk);
-            Assert.Equal(ChunkSizes[index], chunk.Capacity);
-            Assert.Equal(ChunkSizes[index], pool.UsedMemory);
+            Assert.Equal(ChunkSizes[index], chunk.Capacity());
+            Assert.Equal(ChunkSizes[index], pool.UsedMemory());
         }
         finally
         {
             chunk.Dispose();
         }
 
-        Assert.Equal(0, pool.UsedMemory);
+        Assert.Equal(0, pool.UsedMemory());
         Assert.True(ChunkSizes[index] / Segments[index] >= 32);
     }
 
@@ -168,7 +168,7 @@ public class AdaptivePoolingAllocatorTest
                 {
                     Assert.False(buffer.Allocation.IsPooled);
                     Assert.Equal(reservations[i], buffer.Allocation.Length);
-                    Assert.Equal(chunks[i], pool.UsedMemory);
+                    Assert.Equal(chunks[i], pool.UsedMemory());
                 }
                 finally
                 {
@@ -183,7 +183,7 @@ public class AdaptivePoolingAllocatorTest
             try
             {
                 Assert.IsType<BuddyChunk>(chunk);
-                Assert.Equal(chunks[i], chunk.Capacity);
+                Assert.Equal(chunks[i], chunk.Capacity());
             }
             finally
             {
@@ -193,7 +193,7 @@ public class AdaptivePoolingAllocatorTest
             Assert.Equal(reservations[i], controller.ComputeBufferCapacity(requests[i], requests[i], false));
         }
 
-        Assert.Equal(0, pool.UsedMemory);
+        Assert.Equal(0, pool.UsedMemory());
     }
 
     [Fact]
@@ -213,12 +213,12 @@ public class AdaptivePoolingAllocatorTest
             buffer.Release();
         }
 
-        Assert.Equal(0, low.UsedMemory);
+        Assert.Equal(0, low.UsedMemory());
         Chunk chunk = TestChunkAllocator.BuddyController(normal).NewChunkAllocation(32769, normal.LargeBufferMagazineGroup.Magazines[0]);
 
         try
         {
-            Assert.Equal(524288, chunk.Capacity);
+            Assert.Equal(524288, chunk.Capacity());
         }
         finally
         {
@@ -230,7 +230,7 @@ public class AdaptivePoolingAllocatorTest
 
         try
         {
-            Assert.Equal(262144, chunk.Capacity);
+            Assert.Equal(262144, chunk.Capacity());
         }
         finally
         {
@@ -248,12 +248,12 @@ public class AdaptivePoolingAllocatorTest
         Assert.Throws<ArgumentOutOfRangeException>(() => controller.ComputeBufferCapacity(-1, 100, false));
         Assert.Throws<ArgumentOutOfRangeException>(() => controller.ComputeBufferCapacity(100, 99, false));
         Assert.Throws<ArgumentOutOfRangeException>(() => controller.ComputeBufferCapacity(0, -1, false));
-        Assert.Equal(0, p.UsedMemory);
+        Assert.Equal(0, p.UsedMemory());
         Chunk chunk = controller.NewChunkAllocation(16897, magazine);
 
         try
         {
-            Assert.Equal(262144, chunk.Capacity);
+            Assert.Equal(262144, chunk.Capacity());
         }
         finally
         {
@@ -291,6 +291,6 @@ public class AdaptivePoolingAllocatorTest
         }
 
         Assert.Equal(8388608, Assert.Throws<RecordedChunkSize>(() => controller.NewChunkAllocation(1048576, magazine)).Size);
-        Assert.Equal(0, p.UsedMemory);
+        Assert.Equal(0, p.UsedMemory());
     }
 }

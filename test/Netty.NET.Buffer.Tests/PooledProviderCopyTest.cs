@@ -75,7 +75,12 @@ public class PooledProviderCopyTest
         internal readonly List<ByteBuf> Created = [];
         internal bool RequestedDirect;
         internal int RequestedCapacity, RequestedMaximum;
-        public override bool IsDirectBufferPooled => false;
+
+        public override bool IsDirectBufferPooled()
+        {
+            return false;
+        }
+
         private ByteBuf New(bool direct, int size, int max)
         {
             RequestedDirect = direct;
@@ -149,7 +154,7 @@ public class PooledProviderCopyTest
                 target = root.RetainedSlice(2, 9);
             }
 
-            int reader = root.ReaderIndex, writer = root.WriterIndex, claims = root.RefCnt;
+            int reader = root.ReaderIndex(), writer = root.WriterIndex(), claims = root.RefCnt();
 
             ByteBuf Copy()
             {
@@ -178,22 +183,22 @@ public class PooledProviderCopyTest
                 Assert.Equal(3, observation.SourceIndex);
             }
 
-            Assert.Equal(mode == 0 ? 1 : 0, destination.RefCnt);
+            Assert.Equal(mode == 0 ? 1 : 0, destination.RefCnt());
 
             if (mode == 0)
             {
                 Assert.Same(destination, result);
-                Assert.Equal(direct, result.IsDirect);
+                Assert.Equal(direct, result.IsDirect());
                 Assert.Same(allocator, result.Alloc());
-                Assert.Equal((0, 7), (result.ReaderIndex, result.WriterIndex));
+                Assert.Equal((0, 7), (result.ReaderIndex(), result.WriterIndex()));
                 Assert.Equal(data.AsSpan(3, 7).ToArray(), result.AsSpan(0, 7).ToArray());
                 result.SetByte(0, 77);
                 Assert.Equal(3, root.GetByte(3));
             }
 
-            Assert.Equal((reader, writer, claims), (root.ReaderIndex, root.WriterIndex, root.RefCnt));
+            Assert.Equal((reader, writer, claims), (root.ReaderIndex(), root.WriterIndex(), root.RefCnt()));
             root.SetIndex(4, 11).ResetWriterIndex().ResetReaderIndex();
-            Assert.Equal((3, 10), (root.ReaderIndex, root.WriterIndex));
+            Assert.Equal((3, 10), (root.ReaderIndex(), root.WriterIndex()));
             Assert.Equal(data, root.AsSpan(0, capacity).ToArray());
             Assert.Equal(new byte[capacity], guard.AsSpan(0, capacity).ToArray());
         }
@@ -209,7 +214,7 @@ public class PooledProviderCopyTest
 
             foreach (ByteBuf b in allocator.Created)
             {
-                if (b.RefCnt > 0)
+                if (b.RefCnt() > 0)
                 {
                     b.Release();
                 }

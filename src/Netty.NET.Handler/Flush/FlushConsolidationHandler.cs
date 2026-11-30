@@ -189,7 +189,7 @@ public class FlushConsolidationHandler : ChannelDuplexHandler
 
     public override void ChannelWritabilityChanged(IChannelHandlerContext ctx)
     {
-        if (!ctx.Channel.IsWritable)
+        if (!ctx.Channel().IsWritable())
         {
             // The writability of the channel changed to false, so flush all consolidated flushes now to free up memory.
             FlushIfNeeded(ctx);
@@ -231,7 +231,7 @@ public class FlushConsolidationHandler : ChannelDuplexHandler
         {
             // Run as soon as possible, but still yield to give a chance for additional writes to enqueue.
             nextScheduledFlush = new CancellationTokenSource();
-            _ = ctx.Channel.EventLoop.SubmitAsync(flushTask, nextScheduledFlush.Token);
+            _ = ctx.Channel().EventLoop().SubmitAsync(flushTask, nextScheduledFlush.Token);
         }
     }
 

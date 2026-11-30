@@ -55,7 +55,7 @@ public sealed class FactorialClient
 
             // Get the handler instance to retrieve the answer.
             FactorialClientHandler handler =
-                (FactorialClientHandler) f.Pipeline.Last;
+                (FactorialClientHandler) f.Pipeline().Last();
 
             // Print out the answer.
             Console.Error.Write(string.Format(CultureInfo.CurrentCulture, "Factorial of {0:N0} is: {1:N0}", COUNT, handler.GetFactorial()));

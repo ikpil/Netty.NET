@@ -39,8 +39,8 @@ public class SegmentedDatagramContractTest
 
             try
             {
-                Assert.Equal(packet.SegmentSize, duplicate.SegmentSize);
-                Assert.Equal(packet.Recipient, duplicate.Recipient);
+                Assert.Equal(packet.SegmentSize(), duplicate.SegmentSize());
+                Assert.Equal(packet.Recipient(), duplicate.Recipient());
                 await sender.WriteAndFlushAsync(packet, token);
                 byte[] data = new byte[8];
 
@@ -51,14 +51,14 @@ public class SegmentedDatagramContractTest
                     Assert.Equal(expected, data[..result.ReceivedBytes]);
                 }
 
-                Assert.Equal(1, duplicate.Content.ReaderIndex);
+                Assert.Equal(1, duplicate.Content().ReaderIndex());
             }
             finally
             {
                 duplicate.Release();
             }
 
-            Assert.Equal(0, content.RefCnt);
+            Assert.Equal(0, content.RefCnt());
         }
         finally
         {
@@ -99,7 +99,7 @@ public class SegmentedDatagramContractTest
             {
                 var received = await receiver.ReceiveFromAsync(actual.AsMemory(), SocketFlags.None, local, token)
                     .AsTask().WaitAsync(TimeSpan.FromSeconds(3), token);
-                Assert.Equal(sender.LocalAddress, received.RemoteEndPoint);
+                Assert.Equal(sender.LocalAddress(), received.RemoteEndPoint);
                 Assert.Equal(expected, actual[..received.ReceivedBytes]);
             }
         }

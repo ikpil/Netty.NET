@@ -27,14 +27,14 @@ public class DatagramMulticastConfigContractTest
         {
             await channel.RegisterAsync(group.Next());
             short unicastTtl = socket.Ttl;
-            Assert.True(channel.Config.TryGetOption(ChannelOption.IP_MULTICAST_TTL, out int configured));
+            Assert.True(channel.Config().TryGetOption(ChannelOption.IP_MULTICAST_TTL, out int configured));
             Assert.Equal((int)socket.GetSocketOption(level, SocketOptionName.MulticastTimeToLive),
                 configured);
 
             foreach (int ttl in new[] { 0, 17, 255 })
             {
-                Assert.True(channel.Config.SetOption(ChannelOption.IP_MULTICAST_TTL, ttl));
-                Assert.True(channel.Config.TryGetOption(ChannelOption.IP_MULTICAST_TTL, out configured));
+                Assert.True(channel.Config().SetOption(ChannelOption.IP_MULTICAST_TTL, ttl));
+                Assert.True(channel.Config().TryGetOption(ChannelOption.IP_MULTICAST_TTL, out configured));
                 Assert.Equal(ttl, configured);
                 Assert.Equal(ttl, (int)socket.GetSocketOption(level, SocketOptionName.MulticastTimeToLive));
                 Assert.Equal(unicastTtl, socket.Ttl);
@@ -42,10 +42,10 @@ public class DatagramMulticastConfigContractTest
 
             foreach (int ttl in new[] { -1, 256, int.MaxValue })
             {
-                Assert.Throws<ArgumentOutOfRangeException>(() => channel.Config.SetOption(ChannelOption.IP_MULTICAST_TTL, ttl));
+                Assert.Throws<ArgumentOutOfRangeException>(() => channel.Config().SetOption(ChannelOption.IP_MULTICAST_TTL, ttl));
             }
 
-            Assert.True(channel.Config.TryGetOption(ChannelOption.IP_MULTICAST_TTL, out configured));
+            Assert.True(channel.Config().TryGetOption(ChannelOption.IP_MULTICAST_TTL, out configured));
             Assert.Equal(255, configured);
         }
         finally

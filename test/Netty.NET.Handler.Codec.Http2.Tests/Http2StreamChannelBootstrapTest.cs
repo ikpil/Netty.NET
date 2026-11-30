@@ -53,7 +53,7 @@ public class Http2StreamChannelBootstrapTest
                     .ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
                     {
                         serverConnectedChannel = ch;
-                        ch.Pipeline.AddLast(ForServer().Build(), NewMultiplexedHandler());
+                        ch.Pipeline().AddLast(ForServer().Build(), NewMultiplexedHandler());
                         serverChannelLatch.Signal();
                     }));
             serverChannel = await sb.BindAsync(serverAddress, TestContext.Current.CancellationToken);
@@ -63,7 +63,7 @@ public class Http2StreamChannelBootstrapTest
                     .Group(group)
                     .Handler(new ActionChannelInitializer<IChannel>(ch =>
                     {
-                        ch.Pipeline.AddLast(ForClient().Build(), NewMultiplexedHandler());
+                        ch.Pipeline().AddLast(ForClient().Build(), NewMultiplexedHandler());
                     }));
             clientChannel = await cb.ConnectAsync(serverAddress, TestContext.Current.CancellationToken);
             Assert.True(serverChannelLatch.Wait(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken));
@@ -139,11 +139,11 @@ public class Http2StreamChannelBootstrapTest
         Mock<IEventExecutor> executor = new Mock<IEventExecutor>();
         executor.Setup(e => e.InEventLoop()).Returns(true);
         Mock<IChannelHandlerContext> ctx = new Mock<IChannelHandlerContext>();
-        ctx.Setup(c => c.Executor).Returns(executor.Object);
-        ctx.Setup(c => c.Handler).Returns(handler);
+        ctx.Setup(c => c.Executor()).Returns(executor.Object);
+        ctx.Setup(c => c.Handler()).Returns(handler);
         Mock<IChannelPipeline> pipeline = new Mock<IChannelPipeline>();
         pipeline.Setup(p => p.Context(typeof(Http2MultiplexHandler))).Returns(ctx.Object);
-        channel.Setup(c => c.Pipeline).Returns(pipeline.Object);
+        channel.Setup(c => c.Pipeline()).Returns(pipeline.Object);
 
         TaskCompletionSource<IHttp2StreamChannel> promise = new TaskCompletionSource<IHttp2StreamChannel>();
         _ = bootstrap.OpenAsync(promise);

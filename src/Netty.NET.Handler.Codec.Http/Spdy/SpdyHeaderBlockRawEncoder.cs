@@ -64,7 +64,7 @@ public class SpdyHeaderBlockRawEncoder : SpdyHeaderBlockEncoder
         {
             WriteLengthField(headerBlock, name.Length());
             ByteBufUtil.WriteAscii(headerBlock, name.ToString());
-            int savedIndex = headerBlock.WriterIndex;
+            int savedIndex = headerBlock.WriterIndex();
             int valueLength = 0;
             WriteLengthField(headerBlock, valueLength);
 
@@ -93,7 +93,7 @@ public class SpdyHeaderBlockRawEncoder : SpdyHeaderBlockEncoder
             if (valueLength > 0)
             {
                 SetLengthField(headerBlock, savedIndex, valueLength);
-                headerBlock.WriterIndex = headerBlock.WriterIndex - 1;
+                headerBlock.WriterIndex(headerBlock.WriterIndex() - 1);
             }
         }
 

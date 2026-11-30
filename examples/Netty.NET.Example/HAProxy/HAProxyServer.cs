@@ -43,7 +43,7 @@ public sealed class HAProxyServer
              .Channel<NioServerSocketChannel>()
              .Handler(new LoggingHandler(LogLevel.INFO))
              .ChildHandler(new HAProxyServerInitializer());
-            await (await b.BindAsync(PORT)).CloseFuture;
+            await (await b.BindAsync(PORT)).CloseFuture();
         }
         finally
         {
@@ -55,7 +55,7 @@ public sealed class HAProxyServer
     {
         protected override void InitChannel(ISocketChannel ch)
         {
-            ch.Pipeline.AddLast(
+            ch.Pipeline().AddLast(
                     new LoggingHandler(LogLevel.DEBUG),
                     new HAProxyMessageDecoder(),
                     new MessageHandler());

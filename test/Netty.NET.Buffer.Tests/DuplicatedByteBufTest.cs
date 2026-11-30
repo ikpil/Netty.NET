@@ -31,8 +31,8 @@ public class DuplicatedByteBufTest : AbstractContiguousByteBufTest
     {
         ByteBuf wrapped = Allocator.HeapBuffer(length, maxCapacity);
         ByteBuf buffer = new ByteBufView(wrapped);
-        Assert.Equal(wrapped.WriterIndex, buffer.WriterIndex);
-        Assert.Equal(wrapped.ReaderIndex, buffer.ReaderIndex);
+        Assert.Equal(wrapped.WriterIndex(), buffer.WriterIndex());
+        Assert.Equal(wrapped.ReaderIndex(), buffer.ReaderIndex());
         return buffer;
     }
 
@@ -46,7 +46,7 @@ public class DuplicatedByteBufTest : AbstractContiguousByteBufTest
     public void TestIsContiguous()
     {
         ByteBuf buf = NewBuffer(4);
-        Assert.Equal(buf.Unwrap().IsContiguous, buf.IsContiguous);
+        Assert.Equal(buf.Unwrap().IsContiguous(), buf.IsContiguous());
         buf.Release();
     }
 
@@ -66,9 +66,9 @@ public class DuplicatedByteBufTest : AbstractContiguousByteBufTest
         ByteBuf buffer = NewBuffer(8);
         ByteBuf wrapped = buffer.Unwrap();
         wrapped.WriteByte(0);
-        wrapped.ReaderIndex = wrapped.ReaderIndex + 1;
-        buffer.WriterIndex = buffer.WriterIndex + 1;
-        wrapped.Capacity = wrapped.Capacity * 2;
+        wrapped.ReaderIndex(wrapped.ReaderIndex() + 1);
+        buffer.WriterIndex(buffer.WriterIndex() + 1);
+        wrapped.Capacity(wrapped.Capacity() * 2);
 
         Assert.Equal((byte)0, buffer.ReadByte());
     }
@@ -80,19 +80,19 @@ public class DuplicatedByteBufTest : AbstractContiguousByteBufTest
 
         try
         {
-            wrapped.WriterIndex = 6;
-            wrapped.ReaderIndex = 1;
+            wrapped.WriterIndex(6);
+            wrapped.ReaderIndex(1);
             ByteBuf duplicate = new ByteBufView(wrapped);
 
             // Test writer mark
-            duplicate.WriterIndex = duplicate.WriterIndex + 1;
+            duplicate.WriterIndex(duplicate.WriterIndex() + 1);
             duplicate.ResetWriterIndex();
-            Assert.Equal(wrapped.WriterIndex, duplicate.WriterIndex);
+            Assert.Equal(wrapped.WriterIndex(), duplicate.WriterIndex());
 
             // Test reader mark
-            duplicate.ReaderIndex = duplicate.ReaderIndex + 1;
+            duplicate.ReaderIndex(duplicate.ReaderIndex() + 1);
             duplicate.ResetReaderIndex();
-            Assert.Equal(wrapped.ReaderIndex, duplicate.ReaderIndex);
+            Assert.Equal(wrapped.ReaderIndex(), duplicate.ReaderIndex());
         }
         finally
         {

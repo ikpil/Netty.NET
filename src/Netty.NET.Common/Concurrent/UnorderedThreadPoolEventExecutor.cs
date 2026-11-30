@@ -220,7 +220,12 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
             }
         }
     }
-    public Task TerminationFuture => termination.Task;
+
+    public Task TerminationFuture()
+    {
+        return termination.Task;
+    }
+
     public Task ShutdownGracefullyAsync()
     {
         return ShutdownGracefullyAsync(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(15));
@@ -282,7 +287,7 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
     public Task StopAsync()
     {
         StopCore();
-        return TerminationFuture;
+        return TerminationFuture();
     }
 
     private void StopCore()
@@ -401,7 +406,7 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
             }
         }
 
-        return TerminationFuture;
+        return TerminationFuture();
     }
 
     private void CheckGracefulShutdown()

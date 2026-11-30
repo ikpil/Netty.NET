@@ -122,7 +122,7 @@ public sealed class HttpClientCodec : CombinedChannelDuplexHandler<HttpResponseD
      */
     public void PrepareUpgradeFrom(IChannelHandlerContext ctx)
     {
-        ((Encoder) OutboundHandler).upgraded = true;
+        ((Encoder) OutboundHandler()).upgraded = true;
     }
 
     /**
@@ -131,18 +131,18 @@ public sealed class HttpClientCodec : CombinedChannelDuplexHandler<HttpResponseD
      */
     public void UpgradeFrom(IChannelHandlerContext ctx)
     {
-        IChannelPipeline p = ctx.Pipeline;
+        IChannelPipeline p = ctx.Pipeline();
         p.Remove(this);
     }
 
     public void SetSingleDecode(bool singleDecode)
     {
-        InboundHandler.SetSingleDecode(singleDecode);
+        InboundHandler().SetSingleDecode(singleDecode);
     }
 
     public bool IsSingleDecode()
     {
-        return InboundHandler.IsSingleDecode();
+        return InboundHandler().IsSingleDecode();
     }
 
     private sealed class Encoder : HttpRequestEncoder

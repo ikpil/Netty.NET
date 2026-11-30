@@ -36,7 +36,7 @@ internal static class HttpHeadersEncoder
         int valueLen = value.Length();
         int entryLen = nameLen + valueLen + 4;
         buf.EnsureWritable(entryLen);
-        int offset = buf.WriterIndex;
+        int offset = buf.WriterIndex();
         WriteAscii(buf, offset, name);
         offset += nameLen;
         ByteBufUtil.SetShortBE(buf, offset, COLON_AND_SPACE_SHORT);
@@ -45,7 +45,7 @@ internal static class HttpHeadersEncoder
         offset += valueLen;
         ByteBufUtil.SetShortBE(buf, offset, CRLF_SHORT);
         offset += 2;
-        buf.WriterIndex = offset;
+        buf.WriterIndex(offset);
     }
 
     private static void WriteAscii(ByteBuf buf, int offset, ICharSequence value)

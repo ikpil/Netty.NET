@@ -155,20 +155,20 @@ public class PoolArenaTest
         Assert.True(b1.Release());
         Assert.True(b2.Release());
 
-        Assert.True(allocator.Metric.DirectArenas.Count >= 1);
-        IPoolArenaMetric metric = allocator.Metric.DirectArenas[0];
+        Assert.True(allocator.Metric().DirectArenas().Count >= 1);
+        IPoolArenaMetric metric = allocator.Metric().DirectArenas()[0];
 
-        Assert.Equal(2, metric.NumDeallocations);
-        Assert.Equal(2, metric.NumAllocations);
+        Assert.Equal(2, metric.NumDeallocations());
+        Assert.Equal(2, metric.NumAllocations());
 
-        Assert.Equal(1, metric.NumSmallDeallocations);
-        Assert.Equal(1, metric.NumSmallAllocations);
-        Assert.Equal(1, metric.NumNormalDeallocations);
-        Assert.Equal(1, metric.NumNormalAllocations);
+        Assert.Equal(1, metric.NumSmallDeallocations());
+        Assert.Equal(1, metric.NumSmallAllocations());
+        Assert.Equal(1, metric.NumNormalDeallocations());
+        Assert.Equal(1, metric.NumNormalAllocations());
 
-        Assert.Equal(1, metric.NumChunkAllocations);
-        Assert.Equal(0, metric.NumChunkDeallocations);
-        Assert.Equal(1, metric.NumActiveChunks);
+        Assert.Equal(1, metric.NumChunkAllocations());
+        Assert.Equal(0, metric.NumChunkDeallocations());
+        Assert.Equal(1, metric.NumActiveChunks());
     }
 
     [Fact]

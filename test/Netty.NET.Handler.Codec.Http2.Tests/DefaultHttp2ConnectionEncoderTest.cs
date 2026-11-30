@@ -76,11 +76,11 @@ public class DefaultHttp2ConnectionEncoderTest
         lifecycleManager = new Mock<IHttp2LifecycleManager>();
 
         ChannelMetadata metadata = new ChannelMetadata(false, 16);
-        channel.Setup(c => c.IsActive).Returns(true);
-        channel.Setup(c => c.Pipeline).Returns(pipeline.Object);
-        channel.Setup(c => c.Metadata).Returns(metadata);
+        channel.Setup(c => c.IsActive()).Returns(true);
+        channel.Setup(c => c.Pipeline()).Returns(pipeline.Object);
+        channel.Setup(c => c.Metadata()).Returns(metadata);
         IChannelConfig config = new DefaultChannelConfig(channel.Object);
-        channel.Setup(c => c.Config).Returns(config);
+        channel.Setup(c => c.Config()).Returns(config);
 
         writer.Setup(w => w.Configuration()).Returns(writerConfig.Object);
         writerConfig.Setup(c => c.FrameSizePolicy()).Returns(frameSizePolicy.Object);
@@ -163,8 +163,8 @@ public class DefaultHttp2ConnectionEncoderTest
         remoteFlow.Setup(f => f.AddFlowControlled(It.IsAny<IHttp2Stream>(), It.IsAny<FlowControlled>()))
                 .Callback<IHttp2Stream, FlowControlled>((s, payload) => payloadCaptor.Add(payload));
         ctxMock.Setup(c => c.Alloc()).Returns(UnpooledByteBufAllocator.Default);
-        ctxMock.Setup(c => c.Channel).Returns(channel.Object);
-        ctxMock.Setup(c => c.Executor).Returns(ImmediateEventExecutor.INSTANCE);
+        ctxMock.Setup(c => c.Channel()).Returns(channel.Object);
+        ctxMock.Setup(c => c.Executor()).Returns(ImmediateEventExecutor.INSTANCE);
         ctxMock.Setup(c => c.Flush()).Returns(() =>
         {
             Assert.Fail("forbidden");
@@ -229,7 +229,7 @@ public class DefaultHttp2ConnectionEncoderTest
         payloadCaptor[^1].Write(ctx, 8);
         Assert.Equal(0, controlled.Size());
         Assert.Equal("abcd", writtenData[0]);
-        Assert.Equal(0, data.RefCnt);
+        Assert.Equal(0, data.RefCnt());
         Assert.Same(error, Cause(p.Task));
     }
 
@@ -244,7 +244,7 @@ public class DefaultHttp2ConnectionEncoderTest
         payloadCaptor[^1].Write(ctx, 8);
         Assert.Equal(0, payloadCaptor[^1].Size());
         Assert.Equal("abcdefgh", writtenData[0]);
-        Assert.Equal(0, data.RefCnt);
+        Assert.Equal(0, data.RefCnt());
         Assert.True(p.Task.IsCompletedSuccessfully);
     }
 
@@ -271,7 +271,7 @@ public class DefaultHttp2ConnectionEncoderTest
         mergedPayload.Write(ctx, 16);
         Assert.Equal(0, mergedPayload.Size());
         Assert.Equal("abcdefghabcdefgh", writtenData[0]);
-        Assert.Equal(0, data.RefCnt);
+        Assert.Equal(0, data.RefCnt());
         Assert.True(promise1.Task.IsCompletedSuccessfully);
         Assert.True(promise2.Task.IsCompletedSuccessfully);
     }
@@ -297,7 +297,7 @@ public class DefaultHttp2ConnectionEncoderTest
     {
         ByteBuf data = Unpooled.Buffer(0);
         AssertSplitPaddingOnEmptyBuffer(data);
-        Assert.Equal(0, data.RefCnt);
+        Assert.Equal(0, data.RefCnt());
     }
 
     [Fact]
@@ -334,7 +334,7 @@ public class DefaultHttp2ConnectionEncoderTest
         Assert.Single(writtenData);
         Assert.Equal("", writtenData[0]);
         Assert.Equal(10, writtenPadding[0]);
-        Assert.Equal(0, data.RefCnt);
+        Assert.Equal(0, data.RefCnt());
         Assert.True(p.Task.IsCompletedSuccessfully);
     }
 
@@ -350,7 +350,7 @@ public class DefaultHttp2ConnectionEncoderTest
         Assert.Equal(20, fc.Size());
 
         // Simulate a queued buffer being consumed out from under the queue
-        data.SkipBytes(data.ReadableBytes);
+        data.SkipBytes(data.ReadableBytes());
 
         fc.Write(ctx, 20);
 
@@ -361,7 +361,7 @@ public class DefaultHttp2ConnectionEncoderTest
         Assert.Empty(writtenData);
         // The frame reports as fully consumed so it is removed and its bytes return to flow control.
         Assert.Equal(0, fc.Size());
-        Assert.Equal(0, data.RefCnt);
+        Assert.Equal(0, data.RefCnt());
     }
 
     [Fact]
@@ -385,7 +385,7 @@ public class DefaultHttp2ConnectionEncoderTest
 
         TaskCompletionSource promise = NewPromise();
         encoder.WriteHeadersAsync(ctx, PUSH_STREAM_ID, EmptyHttp2Headers.INSTANCE, 0, false, promise);
-        Assert.Equal(IHttp2Stream.State.HALF_CLOSED_REMOTE, Stream(PUSH_STREAM_ID).StreamState);
+        Assert.Equal(IHttp2Stream.State.HALF_CLOSED_REMOTE, Stream(PUSH_STREAM_ID).StreamState());
         writer.Verify(w => w.WriteHeadersAsync(ctx, PUSH_STREAM_ID, EmptyHttp2Headers.INSTANCE,
                 0, false, promise), Times.Once());
     }
@@ -632,7 +632,7 @@ public class DefaultHttp2ConnectionEncoderTest
         CreateStream(STREAM_ID, false);
         TaskCompletionSource promise = NewPromise();
         encoder.WritePushPromiseAsync(ctx, STREAM_ID, PUSH_STREAM_ID, EmptyHttp2Headers.INSTANCE, 0, promise);
-        Assert.Equal(IHttp2Stream.State.RESERVED_LOCAL, Stream(PUSH_STREAM_ID).StreamState);
+        Assert.Equal(IHttp2Stream.State.RESERVED_LOCAL, Stream(PUSH_STREAM_ID).StreamState());
         writer.Verify(w => w.WritePushPromiseAsync(ctx, STREAM_ID, PUSH_STREAM_ID,
                 EmptyHttp2Headers.INSTANCE, 0, promise), Times.Once());
     }
@@ -876,7 +876,7 @@ public class DefaultHttp2ConnectionEncoderTest
         IHttp2Stream stream = ReservePushStream(PUSH_STREAM_ID, parent);
         TaskCompletionSource promise = NewPromise();
         encoder.WriteHeadersAsync(ctx, PUSH_STREAM_ID, EmptyHttp2Headers.INSTANCE, 0, true, promise);
-        Assert.Equal(IHttp2Stream.State.HALF_CLOSED_REMOTE, stream.StreamState);
+        Assert.Equal(IHttp2Stream.State.HALF_CLOSED_REMOTE, stream.StreamState());
         Assert.True(promise.Task.IsCompletedSuccessfully);
         lifecycleManager.Verify(m => m.CloseStreamLocal(stream, promise.Task), Times.Once());
     }

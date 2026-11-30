@@ -236,13 +236,13 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
                     .Channel<NioServerSocketChannel>()
                     .ChildHandler(new ActionChannelInitializer<ISocketChannel>(ch =>
                     {
-                        IChannelPipeline pipeline = ch.Pipeline;
+                        IChannelPipeline pipeline = ch.Pipeline();
                         pipeline.AddLast(new HttpServerCodec());
                         pipeline.AddLast(new HttpObjectAggregator(64 * 1024));
                         pipeline.AddLast(new OcspResponderHandler(ocspRequests, ocspResponseBytes));
                     }))
                     .BindAsync(IPAddress.Loopback, 0, token);
-            int ocspPort = ((IPEndPoint) ocspResponder.LocalAddress).Port;
+            int ocspPort = ((IPEndPoint) ocspResponder.LocalAddress()).Port;
 
             // The server certificate points at our local OCSP responder using the AIA extension.
             byte[] aia = AuthorityInformationAccess.OcspUri(
@@ -267,13 +267,13 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
                     .ChildHandler(new ActionChannelInitializer<ISocketChannel>(ch =>
                     {
                         acceptedServerChannel.Set(ch);
-                        ch.Pipeline.AddLast(serverSslCtx.NewHandler(ch.Alloc()));
+                        ch.Pipeline().AddLast(serverSslCtx.NewHandler(ch.Alloc()));
                         // Write back some bytes so we can validate if these are discarded or not.
                         _ = ch.WriteAndFlushAsync(ch.Alloc().Buffer(SERVER_PAYLOAD_LENGTH)
                                 .WriteZero(SERVER_PAYLOAD_LENGTH));
                     }))
                     .BindAsync(IPAddress.Loopback, 0, token);
-            int tlsPort = ((IPEndPoint) tlsServer.LocalAddress).Port;
+            int tlsPort = ((IPEndPoint) tlsServer.LocalAddress()).Port;
 
             clientSslContext = SslContextBuilder.ForClient()
                     .TrustManager(issuer.GetCertificate())
@@ -289,7 +289,7 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
                     .Option(ChannelOption.TCP_NODELAY, true)
                     .Handler(new ActionChannelInitializer<ISocketChannel>(ch =>
                     {
-                        IChannelPipeline pipeline = ch.Pipeline;
+                        IChannelPipeline pipeline = ch.Pipeline();
                         pipeline.AddLast(clientSslCtx.NewHandler(ch.Alloc(), "localhost", tlsPort));
                         pipeline.AddLast(new OcspServerCertificateValidator(
                                 closeAndThrowIfNotValid, false, ioTransport, dnsNameResolver));
@@ -297,7 +297,7 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
                     }))
                     .ConnectAsync(IPAddress.Loopback, tlsPort, token);
             outcome.verdictReceived = verdictLatch.Wait(TimeSpan.FromSeconds(20));
-            outcome.channelClosedFuture = client.CloseFuture;
+            outcome.channelClosedFuture = client.CloseFuture();
             // Wait until the channel was closed or the payload of the server was delivered, so assertions on the
             // received bytes are not racy.
             Stopwatch deadline = Stopwatch.StartNew();
@@ -372,8 +372,8 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
             response.Headers()
                     .Set(HttpHeaderNames.CONTENT_TYPE, "application/ocsp-response")
                     .Set(HttpHeaderNames.CONTENT_LENGTH,
-                            response.Content.ReadableBytes);
-            IChannel channel = ctx.Channel;
+                            response.Content().ReadableBytes());
+            IChannel channel = ctx.Channel();
             _ = ctx.WriteAndFlushAsync(response).ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }
@@ -422,7 +422,7 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
         {
             if (msg is ByteBuf)
             {
-                outcome.bytesReceived += ((ByteBuf) msg).ReadableBytes;
+                outcome.bytesReceived += ((ByteBuf) msg).ReadableBytes();
             }
 
             ReferenceCountUtil.Release(msg);

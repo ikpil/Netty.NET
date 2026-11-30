@@ -86,36 +86,36 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
         {
             SslHandler engine = serverCtx.NewHandler(sch.Alloc());
 
-            sch.Pipeline.AddLast(engine);
-            sch.Pipeline.AddLast(sh);
+            sch.Pipeline().AddLast(engine);
+            sch.Pipeline().AddLast(sh);
         }));
         IChannel sc = await sb.BindAsync();
 
         cb.Handler(new ActionChannelInitializer<IChannel>(sch =>
         {
-            IPEndPoint serverAddr = (IPEndPoint) sc.LocalAddress;
+            IPEndPoint serverAddr = (IPEndPoint) sc.LocalAddress();
             SslHandler engine = clientCtx.NewHandler(sch.Alloc(), serverAddr.Address.ToString(), serverAddr.Port);
 
-            sch.Pipeline.AddLast(clientSessionContext.NewServerHelloRecorder());
-            sch.Pipeline.AddLast(engine);
-            sch.Pipeline.AddLast(ch);
+            sch.Pipeline().AddLast(clientSessionContext.NewServerHelloRecorder());
+            sch.Pipeline().AddLast(engine);
+            sch.Pipeline().AddLast(ch);
         }));
 
         try
         {
             ClientSessionContext clientSessionCtx = clientSessionContext;
-            IChannel cc = await cb.ConnectAsync(sc.LocalAddress);
+            IChannel cc = await cb.ConnectAsync(sc.LocalAddress());
             ByteBuf msg = RandomBufferType(cc.Alloc(), new byte[] { 0xa, 0xb, 0xc, 0xd }, 0, 4);
 
             await WriteAndFlushAndClose(cc, msg);
-            await cc.CloseFuture;
+            await cc.CloseFuture();
             RethrowHandlerExceptions(sh, ch);
             ISet<string> sessions = SessionIdSet(clientSessionCtx.GetIds());
 
-            cc = await cb.ConnectAsync(sc.LocalAddress);
+            cc = await cb.ConnectAsync(sc.LocalAddress());
             msg = RandomBufferType(cc.Alloc(), new byte[] { 0xa, 0xb, 0xc, 0xd }, 0, 4);
             await WriteAndFlushAndClose(cc, msg);
-            await cc.CloseFuture;
+            await cc.CloseFuture();
             AssertEquals(sessions, SessionIdSet(clientSessionCtx.GetIds()), "Expected no new sessions");
             RethrowHandlerExceptions(sh, ch);
         }
@@ -194,7 +194,7 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf @in)
         {
-            @in.SkipBytes(@in.ReadableBytes);
+            @in.SkipBytes(@in.ReadableBytes());
         }
 
         public override void ChannelReadComplete(IChannelHandlerContext ctx)
@@ -264,7 +264,7 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
             {
                 if (cumulation != null && msg is ByteBuf buf)
                 {
-                    cumulation.WriteBytes(buf, buf.ReaderIndex, buf.ReadableBytes);
+                    cumulation.WriteBytes(buf, buf.ReaderIndex(), buf.ReadableBytes());
                     Record();
                 }
 
@@ -278,7 +278,7 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
 
             private void Record()
             {
-                if (cumulation.ReadableBytes <= SESSION_ID_LENGTH_OFFSET)
+                if (cumulation.ReadableBytes() <= SESSION_ID_LENGTH_OFFSET)
                 {
                     return;
                 }
@@ -286,7 +286,7 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
                 if (cumulation.GetByte(0) == HANDSHAKE && cumulation.GetByte(5) == SERVER_HELLO)
                 {
                     int length = cumulation.GetByte(SESSION_ID_LENGTH_OFFSET);
-                    if (cumulation.ReadableBytes < SESSION_ID_LENGTH_OFFSET + 1 + length)
+                    if (cumulation.ReadableBytes() < SESSION_ID_LENGTH_OFFSET + 1 + length)
                     {
                         return;
                     }

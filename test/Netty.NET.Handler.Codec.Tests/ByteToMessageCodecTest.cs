@@ -48,7 +48,7 @@ public class ByteToMessageCodecTest
 
         EmbeddedChannel ch = new EmbeddedChannel(codec);
         Assert.True(ch.WriteInbound(buffer));
-        ch.Pipeline.Remove(codec);
+        ch.Pipeline().Remove(codec);
         Assert.True(ch.Finish());
         Assert.Equal(1, ch.ReadInbound<int>());
 
@@ -68,7 +68,7 @@ public class ByteToMessageCodecTest
 
         protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
         {
-            if (@in.ReadableBytes >= 4)
+            if (@in.ReadableBytes() >= 4)
             {
                 @out.Add(@in.ReadInt());
             }

@@ -142,29 +142,29 @@ public class CompositeByteBufTrimFailureTest
         try
         {
             Assert.Same(first, root.ComponentSlice(0));
-            int capacity = root.Capacity;
+            int capacity = root.Capacity();
             byte[] before = ByteBufUtil.GetBytes(root, 0, capacity);
             owner.SetIndex(1, 6).MarkReaderIndex().MarkWriterIndex().SetIndex(2, capacity - 1);
             observation.Mode = mode;
 
             if (mode == 0)
             {
-                owner.Capacity = 7;
+                owner.Capacity(7);
             }
             else
             {
-                Assert.Same(observation.Failure, Assert.Throws<SliceFailure>(() => owner.Capacity = 7));
-                Assert.Equal(capacity, owner.Capacity);
-                Assert.Equal(tails + 1, root.NumComponents);
-                Assert.Equal((2, capacity - 1), (owner.ReaderIndex, owner.WriterIndex));
+                Assert.Same(observation.Failure, Assert.Throws<SliceFailure>(() => owner.Capacity(7)));
+                Assert.Equal(capacity, owner.Capacity());
+                Assert.Equal(tails + 1, root.NumComponents());
+                Assert.Equal((2, capacity - 1), (owner.ReaderIndex(), owner.WriterIndex()));
                 Assert.Equal(before, ByteBufUtil.GetBytes(root, 0, capacity));
                 Assert.Same(first, root.ComponentSlice(0));
-                Assert.Equal(1, first.RefCnt);
-                Assert.Equal(1, raw.RefCnt);
-                Assert.All(trailing, b => Assert.Equal(1, b.RefCnt));
+                Assert.Equal(1, first.RefCnt());
+                Assert.Equal(1, raw.RefCnt());
+                Assert.All(trailing, b => Assert.Equal(1, b.RefCnt()));
                 Assert.Empty(releases);
                 owner.ResetWriterIndex().ResetReaderIndex();
-                Assert.Equal((1, 6), (owner.ReaderIndex, owner.WriterIndex));
+                Assert.Equal((1, 6), (owner.ReaderIndex(), owner.WriterIndex()));
                 owner.SetIndex(2, capacity - 1);
             }
 
@@ -173,35 +173,35 @@ public class CompositeByteBufTrimFailureTest
             if (mode != 0)
             {
                 observation.Mode = 0;
-                owner.Capacity = 7;
+                owner.Capacity(7);
                 Assert.Equal(2, observation.Calls);
             }
 
-            Assert.Equal((7, 1, 2, 7), (owner.Capacity, root.NumComponents, owner.ReaderIndex, owner.WriterIndex));
+            Assert.Equal((7, 1, 2, 7), (owner.Capacity(), root.NumComponents(), owner.ReaderIndex(), owner.WriterIndex()));
             Assert.Equal(before.AsSpan(0, 7).ToArray(), ByteBufUtil.GetBytes(owner, 0, 7));
-            Assert.Equal(7, root.ComponentSlice(0).Capacity);
-            Assert.All(trailing, b => Assert.Equal(0, b.RefCnt));
+            Assert.Equal(7, root.ComponentSlice(0).Capacity());
+            Assert.All(trailing, b => Assert.Equal(0, b.RefCnt()));
             Assert.Equal(tails == 2 ? new[] { 1, 0 } : tails == 1 ? new[] { 0 } : Array.Empty<int>(), releases);
-            Assert.Equal(1, first.RefCnt);
-            Assert.Equal(1, raw.RefCnt);
+            Assert.Equal(1, first.RefCnt());
+            Assert.Equal(1, raw.RefCnt());
             owner.ResetWriterIndex().ResetReaderIndex();
-            Assert.Equal((1, 6), (owner.ReaderIndex, owner.WriterIndex));
+            Assert.Equal((1, 6), (owner.ReaderIndex(), owner.WriterIndex()));
         }
         finally
         {
-            if (owner.RefCnt > 0)
+            if (owner.RefCnt() > 0)
             {
                 owner.Release();
             }
 
-            if (first.RefCnt > 0)
+            if (first.RefCnt() > 0)
             {
                 first.Release();
             }
 
             foreach (ByteBuf b in trailing)
             {
-                if (b.RefCnt > 0)
+                if (b.RefCnt() > 0)
                 {
                     b.Release();
                 }
@@ -211,8 +211,8 @@ public class CompositeByteBufTrimFailureTest
             Assert.Equal(0, native.ReservedBytes);
         }
 
-        Assert.Equal(0, child.RefCnt);
-        Assert.Equal(0, raw.RefCnt);
+        Assert.Equal(0, child.RefCnt());
+        Assert.Equal(0, raw.RefCnt());
         Assert.Equal(facade >= 2 ? 1 : 0, tracker.Closes);
     }
 }

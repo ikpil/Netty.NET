@@ -120,13 +120,13 @@ public class WriteTimeoutHandler : ChannelOutboundHandlerAdapter
 
     public override void HandlerRemoved(IChannelHandlerContext ctx)
     {
-        Debug.Assert(ctx.Executor.InEventLoop());
+        Debug.Assert(ctx.Executor().InEventLoop());
         WriteTimeoutTask task = lastTask;
         lastTask = null;
 
         while (task != null)
         {
-            Debug.Assert(task.ctx.Executor.InEventLoop());
+            Debug.Assert(task.ctx.Executor().InEventLoop());
             task.scheduledFuture.Cancel();
             WriteTimeoutTask prev = task.prev;
             task.prev = null;
@@ -140,7 +140,7 @@ public class WriteTimeoutHandler : ChannelOutboundHandlerAdapter
         // Schedule a timeout.
         WriteTimeoutTask task = new WriteTimeoutTask(this, ctx, promise);
         task.scheduledFuture = new CancellationTokenSource();
-        Task scheduled = ctx.Executor.ScheduleAsync(task.Run,
+        Task scheduled = ctx.Executor().ScheduleAsync(task.Run,
                 TimeSpan.FromTicks(timeoutNanos / 100 + (timeoutNanos % 100 == 0 ? 0 : 1)), task.scheduledFuture.Token);
 
         if (!scheduled.IsCompleted)
@@ -152,7 +152,7 @@ public class WriteTimeoutHandler : ChannelOutboundHandlerAdapter
             if (listenerScheduler == null)
             {
                 IChannelHandlerContext listenerCtx = ctx;
-                listenerScheduler = new EventExecutorTaskScheduler(() => listenerCtx.Executor);
+                listenerScheduler = new EventExecutorTaskScheduler(() => listenerCtx.Executor());
             }
 
             // Cancel the scheduled timeout if the flush promise is complete.
@@ -163,7 +163,7 @@ public class WriteTimeoutHandler : ChannelOutboundHandlerAdapter
 
     private void AddWriteTimeoutTask(WriteTimeoutTask task)
     {
-        Debug.Assert(task.ctx.Executor.InEventLoop());
+        Debug.Assert(task.ctx.Executor().InEventLoop());
 
         if (lastTask != null)
         {
@@ -176,7 +176,7 @@ public class WriteTimeoutHandler : ChannelOutboundHandlerAdapter
 
     private void RemoveWriteTimeoutTask(WriteTimeoutTask task)
     {
-        Debug.Assert(task.ctx.Executor.InEventLoop());
+        Debug.Assert(task.ctx.Executor().InEventLoop());
 
         if (task == lastTask)
         {
@@ -267,7 +267,7 @@ public class WriteTimeoutHandler : ChannelOutboundHandlerAdapter
 
             // Check if its safe to modify the "doubly-linked-list" that we maintain. If its not we will schedule the
             // modification so its picked up by the executor..
-            if (ctx.Executor.InEventLoop())
+            if (ctx.Executor().InEventLoop())
             {
                 handler.RemoveWriteTimeoutTask(this);
             }
@@ -278,7 +278,7 @@ public class WriteTimeoutHandler : ChannelOutboundHandlerAdapter
                 //
                 // This fixes https://github.com/netty/netty/issues/11053
                 Debug.Assert(promise.IsCompleted);
-                ctx.Executor.Execute(Run);
+                ctx.Executor().Execute(Run);
             }
         }
     }

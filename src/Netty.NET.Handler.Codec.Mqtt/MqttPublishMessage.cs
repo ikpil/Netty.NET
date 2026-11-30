@@ -43,24 +43,27 @@ public class MqttPublishMessage : MqttMessage, IByteBufHolder
 
     public override ByteBuf Payload()
     {
-        return Content;
+        return Content();
     }
 
-    public virtual ByteBuf Content => (ByteBuf) base.Payload();
+    public virtual ByteBuf Content()
+    {
+        return (ByteBuf) base.Payload();
+    }
 
     public virtual MqttPublishMessage Copy()
     {
-        return Replace(Content.Copy());
+        return Replace(Content().Copy());
     }
 
     public virtual MqttPublishMessage Duplicate()
     {
-        return Replace(Content.Duplicate());
+        return Replace(Content().Duplicate());
     }
 
     public virtual MqttPublishMessage RetainedDuplicate()
     {
-        return Replace(Content.RetainedDuplicate());
+        return Replace(Content().RetainedDuplicate());
     }
 
     public virtual MqttPublishMessage Replace(ByteBuf content)
@@ -68,40 +71,43 @@ public class MqttPublishMessage : MqttMessage, IByteBufHolder
         return new MqttPublishMessage(FixedHeader(), VariableHeader(), content);
     }
 
-    public virtual int RefCnt => Content.RefCnt;
+    public virtual int RefCnt()
+    {
+        return Content().RefCnt();
+    }
 
     public virtual MqttPublishMessage Retain()
     {
-        Content.Retain();
+        Content().Retain();
         return this;
     }
 
     public virtual MqttPublishMessage Retain(int increment)
     {
-        Content.Retain(increment);
+        Content().Retain(increment);
         return this;
     }
 
     public virtual MqttPublishMessage Touch()
     {
-        Content.Touch();
+        Content().Touch();
         return this;
     }
 
     public virtual MqttPublishMessage Touch(object hint)
     {
-        Content.Touch(hint);
+        Content().Touch(hint);
         return this;
     }
 
     public virtual bool Release()
     {
-        return Content.Release();
+        return Content().Release();
     }
 
     public virtual bool Release(int decrement)
     {
-        return Content.Release(decrement);
+        return Content().Release(decrement);
     }
 
     IByteBufHolder IByteBufHolder.Copy()

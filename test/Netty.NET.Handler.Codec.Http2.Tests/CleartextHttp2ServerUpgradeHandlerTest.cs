@@ -269,8 +269,8 @@ public class CleartextHttp2ServerUpgradeHandlerTest : IDisposable
             // when it is added (requireHttp2FrameCodec,
             // src/Netty.NET.Handler.Codec.Http2/Http2ChannelDuplexHandler.cs), so the codec is added first and the
             // multiplexer right after it, as Http2ServerUpgradeCodec.upgradeTo does.
-            ch.Pipeline.AddAfter(ch.Pipeline.Context(this).Name, null, http2Codec);
-            ch.Pipeline.AddAfter(ch.Pipeline.Context(http2Codec).Name, null, http2MultiplexHandler);
+            ch.Pipeline().AddAfter(ch.Pipeline().Context(this).Name(), null, http2Codec);
+            ch.Pipeline().AddAfter(ch.Pipeline().Context(http2Codec).Name(), null, http2MultiplexHandler);
         }
     }
 
@@ -316,7 +316,7 @@ public class CleartextHttp2ServerUpgradeHandlerTest : IDisposable
         Assert.NotNull(http2ConnectionHandler.Connection().Stream(1));
 
         IHttp2Stream stream = http2ConnectionHandler.Connection().Stream(1);
-        Assert.Equal(State.HALF_CLOSED_REMOTE, stream.StreamState);
+        Assert.Equal(State.HALF_CLOSED_REMOTE, stream.StreamState());
         Assert.False(stream.IsHeadersSent());
 
         string expectedHttpResponse = "HTTP/1.1 101 Switching Protocols\r\n" +

@@ -103,22 +103,22 @@ public class SocketStringEchoTest : AbstractSocketTest
 
         sb.ChildHandler(new ActionChannelInitializer<IChannel>(sch =>
         {
-            sch.Pipeline.AddLast("framer", new DelimiterBasedFrameDecoder(512, Delimiters.LineDelimiter()));
-            sch.Pipeline.AddLast("decoder", new StringDecoder(Encoding.Latin1));
-            sch.Pipeline.AddBefore("decoder", "encoder", new StringEncoder(Encoding.Latin1));
-            sch.Pipeline.AddAfter("decoder", "handler", sh);
+            sch.Pipeline().AddLast("framer", new DelimiterBasedFrameDecoder(512, Delimiters.LineDelimiter()));
+            sch.Pipeline().AddLast("decoder", new StringDecoder(Encoding.Latin1));
+            sch.Pipeline().AddBefore("decoder", "encoder", new StringEncoder(Encoding.Latin1));
+            sch.Pipeline().AddAfter("decoder", "handler", sh);
         }));
 
         cb.Handler(new ActionChannelInitializer<IChannel>(sch =>
         {
-            sch.Pipeline.AddLast("framer", new DelimiterBasedFrameDecoder(512, Delimiters.LineDelimiter()));
-            sch.Pipeline.AddLast("decoder", new StringDecoder(Encoding.Latin1));
-            sch.Pipeline.AddBefore("decoder", "encoder", new StringEncoder(Encoding.Latin1));
-            sch.Pipeline.AddAfter("decoder", "handler", ch);
+            sch.Pipeline().AddLast("framer", new DelimiterBasedFrameDecoder(512, Delimiters.LineDelimiter()));
+            sch.Pipeline().AddLast("decoder", new StringDecoder(Encoding.Latin1));
+            sch.Pipeline().AddBefore("decoder", "encoder", new StringEncoder(Encoding.Latin1));
+            sch.Pipeline().AddAfter("decoder", "handler", ch);
         }));
 
         IChannel sc = await sb.BindAsync();
-        IChannel cc = await cb.ConnectAsync(sc.LocalAddress);
+        IChannel cc = await cb.ConnectAsync(sc.LocalAddress());
 
         foreach (string element in data)
         {
@@ -166,7 +166,7 @@ public class SocketStringEchoTest : AbstractSocketTest
 
         public override void ChannelActive(IChannelHandlerContext ctx)
         {
-            channel = ctx.Channel;
+            channel = ctx.Channel();
 
             if (!autoRead)
             {
@@ -184,7 +184,7 @@ public class SocketStringEchoTest : AbstractSocketTest
                 return;
             }
 
-            if (channel.Parent != null)
+            if (channel.Parent() != null)
             {
                 string delimiter = NextBoolean() ? "\r\n" : "\n";
                 _ = channel.WriteAsync(msg + delimiter);
@@ -215,14 +215,14 @@ public class SocketStringEchoTest : AbstractSocketTest
         {
             if (exception.CompareAndSet(null, cause))
             {
-                donePromise.TrySetException(new InvalidOperationException("exceptionCaught: " + ctx.Channel, cause));
+                donePromise.TrySetException(new InvalidOperationException("exceptionCaught: " + ctx.Channel(), cause));
                 _ = ctx.CloseAsync();
             }
         }
 
         public override void ChannelInactive(IChannelHandlerContext ctx)
         {
-            donePromise.TrySetException(new InvalidOperationException("channelInactive: " + ctx.Channel));
+            donePromise.TrySetException(new InvalidOperationException("channelInactive: " + ctx.Channel()));
         }
     }
 }

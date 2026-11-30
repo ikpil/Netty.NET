@@ -59,8 +59,8 @@ public abstract class AbstractSniHandler<T> : SslClientHelloHandler<T>
         //
 
         // We have to skip bytes until SessionID (which sum to 34 bytes in this case).
-        int offset = @in.ReaderIndex;
-        int endOffset = @in.WriterIndex;
+        int offset = @in.ReaderIndex();
+        int endOffset = @in.WriterIndex();
         offset += 34;
 
         if (endOffset - offset >= 6)
@@ -173,7 +173,7 @@ public abstract class AbstractSniHandler<T> : SslClientHelloHandler<T>
 
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
-        if (ctx.Channel.IsActive)
+        if (ctx.Channel().IsActive())
         {
             CheckStartTimeout(ctx);
         }
@@ -193,9 +193,9 @@ public abstract class AbstractSniHandler<T> : SslClientHelloHandler<T>
         }
 
         timeoutFuture = new CancellationTokenSource();
-        _ = ctx.Executor.ScheduleAsync(() =>
+        _ = ctx.Executor().ScheduleAsync(() =>
         {
-            if (ctx.Channel.IsActive)
+            if (ctx.Channel().IsActive())
             {
                 SslHandshakeTimeoutException exception = new SslHandshakeTimeoutException(
                     "handshake timed out after " + handshakeTimeoutMillis + "ms");

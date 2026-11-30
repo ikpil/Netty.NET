@@ -40,25 +40,25 @@ public class LocalCoalescingContractTest
                 .ChildOption(ChannelOption.AUTO_READ, false)
                 .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel =>
                 {
-                    channel.Pipeline.AddLast(new ReceiveTwo(received));
+                    channel.Pipeline().AddLast(new ReceiveTwo(received));
                     accepted.TrySetResult(channel);
                 })).BindAsync(LocalAddress.ANY, TestContext.Current.CancellationToken);
             var client = await new Bootstrap().Group(writers).ChannelFactory(() => sender).Handler(new ChannelInboundHandlerAdapter())
-                .ConnectAsync(server.LocalAddress, cancellationToken: TestContext.Current.CancellationToken);
+                .ConnectAsync(server.LocalAddress(), cancellationToken: TestContext.Current.CancellationToken);
             var peer = await accepted.Task;
             Task first = client.WriteAndFlushAsync(held, TestContext.Current.CancellationToken);
             await completionHeld.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-            await peer.EventLoop.SubmitAsync(() =>
+            await peer.EventLoop().SubmitAsync(() =>
             {
                 peer.Read(); // Consume the already enqueued message before the sender posts its notification.
                 peer.Read(); // Arm the next explicit read while the receiver queue is empty.
             }, TestContext.Current.CancellationToken);
             resume.Set();
             await first;
-            await sender.EventLoop.SubmitAsync(() =>
+            await sender.EventLoop().SubmitAsync(() =>
             {
             }, TestContext.Current.CancellationToken);
-            await peer.EventLoop.SubmitAsync(() =>
+            await peer.EventLoop().SubmitAsync(() =>
             {
             }, TestContext.Current.CancellationToken);
             await client.WriteAndFlushAsync(2, TestContext.Current.CancellationToken);
@@ -99,11 +99,11 @@ public class LocalCoalescingContractTest
                 .ChildOption(ChannelOption.AUTO_READ, false)
                 .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel =>
                 {
-                    channel.Pipeline.AddLast(new Receive(received));
+                    channel.Pipeline().AddLast(new Receive(received));
                     accepted.TrySetResult(channel);
                 })).BindAsync(LocalAddress.ANY, TestContext.Current.CancellationToken);
             client = await new Bootstrap().Group(group).Channel<LocalChannel>().Handler(new ChannelInboundHandlerAdapter())
-                .ConnectAsync(server.LocalAddress, cancellationToken: TestContext.Current.CancellationToken);
+                .ConnectAsync(server.LocalAddress(), cancellationToken: TestContext.Current.CancellationToken);
             var peer = await accepted.Task;
             // Caller references keep the source indices observable after the receiver's ownership is released.
             Task firstWrite = client.WriteAsync(first.Retain(), TestContext.Current.CancellationToken);
@@ -111,13 +111,13 @@ public class LocalCoalescingContractTest
             Task lastWrite = client.WriteAsync(last, TestContext.Current.CancellationToken);
             client.Flush();
             await Task.WhenAll(firstWrite, secondWrite, lastWrite);
-            await peer.EventLoop.SubmitAsync(() => peer.Read(), TestContext.Current.CancellationToken);
+            await peer.EventLoop().SubmitAsync(() => peer.Read(), TestContext.Current.CancellationToken);
             Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6, 7 }, await received.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
-            Assert.Equal(1, first.ReaderIndex);
-            Assert.Equal(0, second.ReaderIndex);
-            Assert.Equal(1, first.RefCnt);
-            Assert.Equal(1, second.RefCnt);
-            Assert.Equal(0, last.RefCnt);
+            Assert.Equal(1, first.ReaderIndex());
+            Assert.Equal(0, second.ReaderIndex());
+            Assert.Equal(1, first.RefCnt());
+            Assert.Equal(1, second.RefCnt());
+            Assert.Equal(0, last.RefCnt());
         }
         finally
         {
@@ -135,17 +135,17 @@ public class LocalCoalescingContractTest
             await group.StopAsync().WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
             // Also release leaked references when running this regression against the broken baseline.
-            while (first.RefCnt > 0)
+            while (first.RefCnt() > 0)
             {
                 first.Release();
             }
 
-            while (second.RefCnt > 0)
+            while (second.RefCnt() > 0)
             {
                 second.Release();
             }
 
-            while (last.RefCnt > 0)
+            while (last.RefCnt() > 0)
             {
                 last.Release();
             }
@@ -156,8 +156,8 @@ public class LocalCoalescingContractTest
     {
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)
         {
-            var bytes = new byte[msg.ReadableBytes];
-            msg.GetBytes(msg.ReaderIndex, bytes);
+            var bytes = new byte[msg.ReadableBytes()];
+            msg.GetBytes(msg.ReaderIndex(), bytes);
             received.TrySetResult(bytes);
         }
 

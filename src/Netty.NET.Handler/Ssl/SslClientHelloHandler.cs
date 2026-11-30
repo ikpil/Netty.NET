@@ -77,8 +77,8 @@ public abstract class SslClientHelloHandler<T> : ByteToMessageDecoder, IChannelO
         {
             try
             {
-                int readerIndex = @in.ReaderIndex + aggregatedBytes;
-                int readableBytes = @in.ReadableBytes - aggregatedBytes;
+                int readerIndex = @in.ReaderIndex() + aggregatedBytes;
+                int readableBytes = @in.ReadableBytes() - aggregatedBytes;
 
                 // Check if we have enough data to determine the record type and length.
                 while (readableBytes >= SslUtils.SSL_RECORD_HEADER_LENGTH)
@@ -98,7 +98,7 @@ public abstract class SslClientHelloHandler<T> : ByteToMessageDecoder, IChannelO
                                 handshakeFailed = true;
                                 NotSslRecordException e = new NotSslRecordException(
                                         "not an SSL/TLS record: " + ByteBufUtil.HexDump(@in));
-                                @in.SkipBytes(@in.ReadableBytes);
+                                @in.SkipBytes(@in.ReadableBytes());
                                 ctx.FireUserEventTriggered(new SniCompletionEvent(e));
                                 SslUtils.HandleHandshakeFailure(ctx, e, true);
                                 throw e;
@@ -138,7 +138,7 @@ public abstract class SslClientHelloHandler<T> : ByteToMessageDecoder, IChannelO
                                     handshakeFailed = true;
                                     NotSslRecordException e = new NotSslRecordException(
                                             "zero-length handshake record: " + ByteBufUtil.HexDump(@in));
-                                    @in.SkipBytes(@in.ReadableBytes);
+                                    @in.SkipBytes(@in.ReadableBytes());
                                     ctx.FireUserEventTriggered(new SniCompletionEvent(e));
                                     SslUtils.HandleHandshakeFailure(ctx, e, true);
                                     throw e;
@@ -173,7 +173,7 @@ public abstract class SslClientHelloHandler<T> : ByteToMessageDecoder, IChannelO
                                             TooLongFrameException e = new TooLongFrameException(
                                                     "ClientHello length exceeds " + maxClientHelloLength +
                                                             ": " + handshakeLength);
-                                            @in.SkipBytes(@in.ReadableBytes);
+                                            @in.SkipBytes(@in.ReadableBytes());
                                             ctx.FireUserEventTriggered(new SniCompletionEvent(e));
                                             SslUtils.HandleHandshakeFailure(ctx, e, true);
                                             throw e;
@@ -206,7 +206,7 @@ public abstract class SslClientHelloHandler<T> : ByteToMessageDecoder, IChannelO
 
                                 if (handshakeLength == -1)
                                 {
-                                    if (handshakeBuffer.ReadableBytes < 4)
+                                    if (handshakeBuffer.ReadableBytes() < 4)
                                     {
                                         continue;
                                     }
@@ -227,14 +227,14 @@ public abstract class SslClientHelloHandler<T> : ByteToMessageDecoder, IChannelO
                                         TooLongFrameException e = new TooLongFrameException(
                                                 "ClientHello length exceeds " + maxClientHelloLength +
                                                         ": " + handshakeLength);
-                                        @in.SkipBytes(@in.ReadableBytes);
+                                        @in.SkipBytes(@in.ReadableBytes());
                                         ctx.FireUserEventTriggered(new SniCompletionEvent(e));
                                         SslUtils.HandleHandshakeFailure(ctx, e, true);
                                         throw e;
                                     }
                                 }
 
-                                if (handshakeBuffer.ReadableBytes >= handshakeLength + 4)
+                                if (handshakeBuffer.ReadableBytes() >= handshakeLength + 4)
                                 {
                                     ByteBuf clientHello = handshakeBuffer.SetIndex(4, handshakeLength + 4).Slice();
                                     handshakeBuffer = null;
@@ -350,7 +350,7 @@ public abstract class SslClientHelloHandler<T> : ByteToMessageDecoder, IChannelO
                         }
                     }
                 }, CancellationToken.None, TaskContinuationOptions.None,
-                        new EventExecutorTaskScheduler(() => ctx.Executor));
+                        new EventExecutorTaskScheduler(() => ctx.Executor()));
 
                 // Ownership was transferred to the FutureListener.
                 clientHello = null;

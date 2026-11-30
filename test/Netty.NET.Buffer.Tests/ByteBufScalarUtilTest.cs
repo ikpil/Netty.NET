@@ -91,19 +91,19 @@ public class ByteBufScalarUtilTest
                 b.Clear().WriteByte(99).MarkReaderIndex().MarkWriterIndex();
                 Assert.Same(b, ByteBufUtil.WriteShortBE(b, value));
                 Assert.Same(b, ByteBufUtil.WriteMediumBE(b, value));
-                Assert.Equal(0, b.ReaderIndex);
-                Assert.Equal(6, b.WriterIndex);
+                Assert.Equal(0, b.ReaderIndex());
+                Assert.Equal(6, b.WriterIndex());
                 Assert.Equal(99, b.GetByte(0));
                 Assert.Equal(Octets(value, 2).Concat(Octets(value, 3)), ByteBufUtil.GetBytes(b, 1, 5));
                 Assert.Equal(unchecked((short)value), b.GetShort(1));
                 Assert.Equal(unchecked((short)ReverseWidth(value, 2)), b.GetShortLE(1));
                 Assert.Same(b, ByteBufUtil.SetShortBE(b, 9, value));
                 Assert.Equal(Octets(value, 2), ByteBufUtil.GetBytes(b, 9, 2));
-                Assert.Equal(6, b.WriterIndex);
-                Assert.Equal(0, b.ReaderIndex);
+                Assert.Equal(6, b.WriterIndex());
+                Assert.Equal(0, b.ReaderIndex());
                 b.ResetReaderIndex().ResetWriterIndex();
-                Assert.Equal(0, b.ReaderIndex);
-                Assert.Equal(1, b.WriterIndex);
+                Assert.Equal(0, b.ReaderIndex());
+                Assert.Equal(1, b.WriterIndex());
             }
         }
         finally
@@ -136,14 +136,14 @@ public class ByteBufScalarUtilTest
                 b.Clear().WriteInt(value).WriteIntLE(value).MarkReaderIndex().MarkWriterIndex();
                 Assert.Equal(value, ByteBufUtil.ReadIntBE(b));
                 Assert.Equal(unchecked((int)ReverseWidth(value, 4)), ByteBufUtil.ReadIntBE(b));
-                Assert.Equal(8, b.ReaderIndex);
-                Assert.Equal(8, b.WriterIndex);
+                Assert.Equal(8, b.ReaderIndex());
+                Assert.Equal(8, b.WriterIndex());
                 b.ResetReaderIndex().ResetWriterIndex();
-                Assert.Equal(0, b.ReaderIndex);
-                Assert.Equal(8, b.WriterIndex);
+                Assert.Equal(0, b.ReaderIndex());
+                Assert.Equal(8, b.WriterIndex());
                 ByteBuf readOnly = b.AsReadOnly();
                 Assert.Equal(value, ByteBufUtil.ReadIntBE(readOnly));
-                Assert.Equal(0, b.ReaderIndex);
+                Assert.Equal(0, b.ReaderIndex());
             }
         }
         finally
@@ -165,12 +165,12 @@ public class ByteBufScalarUtilTest
             Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.SetShortBE(b, -1, 7));
             Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.SetShortBE(b, int.MaxValue, 7));
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, ByteBufUtil.GetBytes(b));
-            b.ReaderIndex = 3;
+            b.ReaderIndex(3);
             Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.ReadUnsignedShortBE(b));
             Assert.Throws<ArgumentOutOfRangeException>(() => ByteBufUtil.ReadIntBE(b));
-            Assert.Equal(3, b.ReaderIndex);
-            Assert.Equal(4, b.WriterIndex);
-            Assert.Equal(1, b.RefCnt);
+            Assert.Equal(3, b.ReaderIndex());
+            Assert.Equal(4, b.WriterIndex());
+            Assert.Equal(1, b.RefCnt());
             ByteBuf readOnly = b.AsReadOnly();
             Assert.Throws<NotSupportedException>(() => ByteBufUtil.SetShortBE(readOnly, 0, 7));
             Assert.Throws<NotSupportedException>(() => ByteBufUtil.WriteShortBE(readOnly, 7));
@@ -200,7 +200,7 @@ public class ByteBufScalarUtilTest
             Assert.Same(view, ByteBufUtil.EnsureAccessible(view));
         }
 
-        Assert.Equal(2, b.RefCnt);
+        Assert.Equal(2, b.RefCnt());
         b.Release();
         Assert.True(ByteBufUtil.IsAccessible(b));
         retained.Release();
@@ -241,8 +241,8 @@ public class ByteBufScalarUtilTest
         {
             Assert.Equal(3, b.EnsureWritable(9, true));
             Assert.False(ByteBufUtil.EnsureWritableSuccess(3));
-            Assert.Equal(8, b.Capacity);
-            Assert.Equal(0, b.WriterIndex);
+            Assert.Equal(8, b.Capacity());
+            Assert.Equal(0, b.WriterIndex());
         }
         finally
         {

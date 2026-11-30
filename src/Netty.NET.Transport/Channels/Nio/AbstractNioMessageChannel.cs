@@ -74,9 +74,9 @@ public abstract class AbstractNioMessageChannel : AbstractNioChannel
 
         public override void Read()
         {
-            Debug.Assert(_channel.EventLoop.InEventLoop());
-            IChannelConfig config = _channel.Config;
-            IChannelPipeline pipeline = _channel.Pipeline;
+            Debug.Assert(_channel.EventLoop().InEventLoop());
+            IChannelConfig config = _channel.Config();
+            IChannelPipeline pipeline = _channel.Pipeline();
             IRecvByteBufAllocator.IHandle allocHandle = _channel.RecvBufAllocHandle();
             allocHandle.Reset(config);
 
@@ -132,7 +132,7 @@ public abstract class AbstractNioMessageChannel : AbstractNioChannel
                 {
                     _channel.InputShutdown = true;
 
-                    if (_channel.IsOpen)
+                    if (_channel.IsOpen())
                     {
                         _ = _channel.Close();
                     }
@@ -160,7 +160,7 @@ public abstract class AbstractNioMessageChannel : AbstractNioChannel
 
         while (maxMessagesPerWrite > 0)
         {
-            object msg = @in.Current;
+            object msg = @in.Current();
             if (msg == null)
             {
                 break;
@@ -170,7 +170,7 @@ public abstract class AbstractNioMessageChannel : AbstractNioChannel
             {
                 bool done = false;
 
-                for (int i = Config.GetWriteSpinCount() - 1; i >= 0; i--)
+                for (int i = Config().GetWriteSpinCount() - 1; i >= 0; i--)
                 {
                     if (DoWriteMessage(msg, @in))
                     {
@@ -191,7 +191,7 @@ public abstract class AbstractNioMessageChannel : AbstractNioChannel
             }
             catch (Exception e)
             {
-                if (ContinueOnWriteError)
+                if (ContinueOnWriteError())
                 {
                     maxMessagesPerWrite--;
                     @in.Remove(e);
@@ -203,7 +203,7 @@ public abstract class AbstractNioMessageChannel : AbstractNioChannel
             }
         }
 
-        if (@in.IsEmpty)
+        if (@in.IsEmpty())
         {
             // Wrote all messages.
             RemoveAndSubmit(NioIoOps.WRITE);
@@ -217,7 +217,7 @@ public abstract class AbstractNioMessageChannel : AbstractNioChannel
 
     protected int MaxMessagesPerWrite()
     {
-        IChannelConfig config = Config;
+        IChannelConfig config = Config();
         if (config is DefaultChannelConfig defaultChannelConfig)
         {
             return defaultChannelConfig.GetMaxMessagesPerWrite();
@@ -229,11 +229,14 @@ public abstract class AbstractNioMessageChannel : AbstractNioChannel
     /**
      * Returns {@code true} if we should continue the write loop on a write error.
      */
-    protected override bool ContinueOnWriteError => false;
+    protected override bool ContinueOnWriteError()
+    {
+        return false;
+    }
 
     protected virtual bool CloseOnReadError(Exception cause)
     {
-        if (!IsActive)
+        if (!IsActive())
         {
             // If the channel is not active anymore for whatever reason we should not try to continue reading.
             return true;

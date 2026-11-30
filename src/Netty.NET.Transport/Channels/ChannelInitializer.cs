@@ -67,7 +67,7 @@ public abstract class ChannelInitializer<T> : ChannelInboundHandlerAdapter where
      */
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
-        if (ctx.Channel.IsRegistered)
+        if (ctx.Channel().IsRegistered())
         {
             // This should always be true with our current DefaultChannelPipeline implementation.
             // The good thing about calling initChannel(...) in handlerAdded(...) is that there will be no ordering
@@ -89,7 +89,7 @@ public abstract class ChannelInitializer<T> : ChannelInboundHandlerAdapter where
         {
             // we called initChannel(...) so we need to call now pipeline.fireChannelRegistered() to ensure we not
             // miss an event.
-            ctx.Pipeline.FireChannelRegistered();
+            ctx.Pipeline().FireChannelRegistered();
             // We are done with init the Channel, removing all the state for the Channel now.
             RemoveState(ctx);
         }
@@ -113,7 +113,7 @@ public abstract class ChannelInitializer<T> : ChannelInboundHandlerAdapter where
 
         try
         {
-            InitChannel((T)ctx.Channel);
+            InitChannel((T)ctx.Channel());
         }
         catch (Exception error)
         {
@@ -123,9 +123,9 @@ public abstract class ChannelInitializer<T> : ChannelInboundHandlerAdapter where
         }
         finally
         {
-            if (!ctx.IsRemoved)
+            if (!ctx.IsRemoved())
             {
-                ctx.Pipeline.Remove(this);
+                ctx.Pipeline().Remove(this);
             }
         }
 
@@ -143,7 +143,7 @@ public abstract class ChannelInitializer<T> : ChannelInboundHandlerAdapter where
     private void RemoveState(IChannelHandlerContext ctx)
     {
         // The removal may happen in an async fashion if the EventExecutor we use does something funky.
-        if (ctx.IsRemoved)
+        if (ctx.IsRemoved())
         {
             lock (_initializing)
             {
@@ -154,7 +154,7 @@ public abstract class ChannelInitializer<T> : ChannelInboundHandlerAdapter where
         {
             // The context is not removed yet which is most likely the case because a custom EventExecutor is used.
             // Let's schedule it on the EventExecutor to give it some more time to be completed in case it is offloaded.
-            ctx.Executor.Execute(() => {
+            ctx.Executor().Execute(() => {
                 lock (_initializing)
                 {
                     _initializing.Remove(ctx);
@@ -170,7 +170,7 @@ public abstract class ChannelInitializer<T> : ChannelInboundHandlerAdapter where
     {
         if (Logger.IsWarnEnabled())
         {
-            Logger.Warn("Failed to initialize a channel. Closing: " + ctx.Channel, cause);
+            Logger.Warn("Failed to initialize a channel. Closing: " + ctx.Channel(), cause);
         }
 
         _ = ctx.CloseAsync();

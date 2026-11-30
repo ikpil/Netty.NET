@@ -93,7 +93,7 @@ public class SegmentedDatagramSourceTest
             var capture = new Capture(numBuffers, segmentSize);
             var server = NewBootstrap(loop, allocator, capture);
             var receiver = await server.BindAsync(new IPEndPoint(IPAddress.Loopback, 0), token);
-            Assert.True(receiver.Config.TryGetOption(ChannelOption.UDP_GRO, out bool configured));
+            Assert.True(receiver.Config().TryGetOption(ChannelOption.UDP_GRO, out bool configured));
             Assert.Equal(gro, configured);
 
             ByteBuf buffer;
@@ -114,7 +114,7 @@ public class SegmentedDatagramSourceTest
                 buffer = Unpooled.DirectBuffer(bufferCapacity).WriteZero(bufferCapacity);
             }
 
-            await sender.WriteAndFlushAsync(new SegmentedDatagramPacket(buffer, segmentSize, (IPEndPoint)receiver.LocalAddress), token);
+            await sender.WriteAndFlushAsync(new SegmentedDatagramPacket(buffer, segmentSize, (IPEndPoint)receiver.LocalAddress()), token);
             await capture.Completed.Task.WaitAsync(TimeSpan.FromSeconds(10), token);
         }
         finally
@@ -144,7 +144,7 @@ public class SegmentedDatagramSourceTest
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, DatagramPacket packet)
         {
-            Assert.Equal(segmentSize, packet.Content.ReadableBytes);
+            Assert.Equal(segmentSize, packet.Content().ReadableBytes());
 
             if (++_received == expected)
             {

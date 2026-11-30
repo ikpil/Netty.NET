@@ -36,7 +36,7 @@ public class ThreadConstructionContractTest
                 failure = error;
             }
         }, group: group, maxStackSize: maxStackSize, name: "native entry");
-        Assert.True(owner.CleansFastThreadLocals);
+        Assert.True(owner.WillCleanupFastThreadLocals());
         Assert.Same(group, ThreadGroup.GetThreadGroup(owner.Thread));
         Assert.Equal("native entry", owner.Thread.Name);
         owner.Thread.IsBackground = true;
@@ -88,7 +88,10 @@ public class ThreadConstructionContractTest
     private sealed class ManualWorker(Action work, bool cleanup) : FastThreadLocalThread(name: "manual cleanup")
     {
         internal Exception Failure;
-        public override bool CleansFastThreadLocals => cleanup;
+        public override bool WillCleanupFastThreadLocals()
+        {
+            return cleanup;
+        }
         public override void Run()
         {
             try
@@ -147,7 +150,10 @@ public class ThreadConstructionContractTest
 
     private sealed class ConservativeWorker(Action target) : FastThreadLocalThread(target)
     {
-        public override bool CleansFastThreadLocals => false;
+        public override bool WillCleanupFastThreadLocals()
+        {
+            return false;
+        }
     }
 
     [Fact]
@@ -184,7 +190,7 @@ public class ThreadConstructionContractTest
     {
         var group = new ThreadGroup("targetless");
         var owner = new FastThreadLocalThread(group: group, name: "native subclass");
-        Assert.False(owner.CleansFastThreadLocals);
+        Assert.False(owner.WillCleanupFastThreadLocals());
         Assert.False(FastThreadLocalThread.WillCleanupFastThreadLocals(owner.Thread));
         Assert.Same(group, ThreadGroup.GetThreadGroup(owner.Thread));
         owner.Thread.IsBackground = true;

@@ -44,9 +44,9 @@ public class FixedChannelPoolTest
         await pool.ReleaseAsync(channel);
         var channel2 = await future.WaitAsync(TimeSpan.FromSeconds(1));
         Assert.Same(channel, channel2);
-        Assert.Equal(1, handler.ChannelCount);
-        Assert.Equal(2, handler.AcquiredCount);
-        Assert.Equal(1, handler.ReleasedCount);
+        Assert.Equal(1, handler.ChannelCount());
+        Assert.Equal(2, handler.AcquiredCount());
+        Assert.Equal(1, handler.ReleasedCount());
         await t.Server.CloseAsync();
         await channel2.CloseAsync();
     }
@@ -65,7 +65,7 @@ public class FixedChannelPoolTest
             using var cancellation = new CancellationTokenSource();
             var cancelledAcquire = pool.AcquireAsync(cancellation.Token);
             await handler.AwaitChannelAcquiredAsync();
-            Assert.Equal(1, pool.AcquiredChannelCount);
+            Assert.Equal(1, pool.AcquiredChannelCount());
             cancellation.Cancel();
             Assert.True(cancelledAcquire.IsCanceled);
             var nextAcquire = pool.AcquireAsync();
@@ -73,12 +73,12 @@ public class FixedChannelPoolTest
             var next = await nextAcquire.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.True(nextAcquire.IsCompletedSuccessfully);
             Assert.True(cancelledAcquire.IsCanceled);
-            Assert.Same(handler.Channel, next);
-            Assert.Equal(1, pool.AcquiredChannelCount);
+            Assert.Same(handler.Channel(), next);
+            Assert.Equal(1, pool.AcquiredChannelCount());
             await pool.ReleaseAsync(next);
-            Assert.Equal(0, pool.AcquiredChannelCount);
+            Assert.Equal(0, pool.AcquiredChannelCount());
             await pool.CloseAsync();
-            Assert.False(handler.Channel.IsOpen);
+            Assert.False(handler.Channel().IsOpen());
         }
         finally
         {
@@ -89,9 +89,9 @@ public class FixedChannelPoolTest
                 await pool.CloseAsync();
             }
 
-            if (handler.Channel != null)
+            if (handler.Channel() != null)
             {
-                await handler.Channel.CloseAsync();
+                await handler.Channel().CloseAsync();
             }
         }
     }
@@ -125,9 +125,9 @@ public class FixedChannelPoolTest
             var next = await nextAcquire.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.True(nextAcquire.IsCompletedSuccessfully);
             Assert.Same(channel, next);
-            Assert.Equal(1, pool.AcquiredChannelCount);
+            Assert.Equal(1, pool.AcquiredChannelCount());
             await pool.ReleaseAsync(next);
-            Assert.Equal(0, pool.AcquiredChannelCount);
+            Assert.Equal(0, pool.AcquiredChannelCount());
         }
         finally
         {
@@ -163,9 +163,9 @@ public class FixedChannelPoolTest
             handler.ContinueAcquire();
             await closeFuture.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.True(closeFuture.IsCompletedSuccessfully);
-            await handler.Channel.CloseFuture.WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.False(handler.Channel.IsOpen);
-            Assert.Equal(0, pool.AcquiredChannelCount);
+            await handler.Channel().CloseFuture().WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(handler.Channel().IsOpen());
+            Assert.Equal(0, pool.AcquiredChannelCount());
         }
         finally
         {
@@ -176,9 +176,9 @@ public class FixedChannelPoolTest
                 await pool.CloseAsync();
             }
 
-            if (handler.Channel != null)
+            if (handler.Channel() != null)
             {
-                await handler.Channel.CloseAsync();
+                await handler.Channel().CloseAsync();
             }
         }
     }
@@ -275,7 +275,7 @@ public class FixedChannelPoolTest
         var channel = await pool.AcquireAsync();
         await Assert.ThrowsAnyAsync<ArgumentException>(() => pool2.ReleaseAsync(channel));
         // Nothing was acquired from pool2, so the failed release must not give back a slot there.
-        Assert.Equal(0, pool2.AcquiredChannelCount);
+        Assert.Equal(0, pool2.AcquiredChannelCount());
         await t.Server.CloseAsync();
         await channel.CloseAsync();
     }
@@ -295,8 +295,8 @@ public class FixedChannelPoolTest
         });
         await Assert.ThrowsAsync<InvalidOperationException>(() => pool.ReleaseAsync(channel));
         // Since the pool is closed, the Channel should have been closed as well.
-        await channel.CloseFuture;
-        Assert.False(channel.IsOpen);
+        await channel.CloseFuture();
+        Assert.False(channel.IsOpen());
         await t.Server.CloseAsync();
     }
 
@@ -322,16 +322,16 @@ public class FixedChannelPoolTest
         var exception = new ArgumentException();
         await using var pool = new FixedChannelPool(t.Client, new CallbackHandler(released: _ => throw exception), 1);
         var channel = await pool.AcquireAsync();
-        Assert.Equal(1, pool.AcquiredChannelCount);
+        Assert.Equal(1, pool.AcquiredChannelCount());
         var releaseFuture = pool.ReleaseAsync(channel);
         var observed = await Assert.ThrowsAsync<ArgumentException>(() => releaseFuture);
         Assert.Same(exception, observed);
         // The exception was not caused by releasing the Channel to the wrong pool, so the slot must be given back.
-        Assert.Equal(0, pool.AcquiredChannelCount);
+        Assert.Equal(0, pool.AcquiredChannelCount());
         var acquireFuture = pool.AcquireAsync();
         var acquired = await acquireFuture.WaitAsync(TimeSpan.FromSeconds(1));
         Assert.True(acquireFuture.IsCompletedSuccessfully);
-        Assert.Equal(1, pool.AcquiredChannelCount);
+        Assert.Equal(1, pool.AcquiredChannelCount());
         await t.Server.CloseAsync();
         await acquired.CloseAsync();
     }
@@ -350,7 +350,7 @@ public class FixedChannelPoolTest
         async Task CloseServerAfterPoolAsync()
         {
             await closeFuture;
-            Assert.Equal(0, pool.AcquiredChannelCount);
+            Assert.Equal(0, pool.AcquiredChannelCount());
             await t.Server.CloseAsync();
         }
 
@@ -472,7 +472,7 @@ public class FixedChannelPoolTest
             Group = new MultiThreadIoEventLoopGroup(threads, LocalIoHandler.NewFactory());
             Client = new Bootstrap().RemoteAddress(Address).Group(Group).Channel<LocalChannel>();
             ServerBootstrap = new ServerBootstrap().Group(Group).Channel<LocalServerChannel>()
-                .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline.AddLast(new ChannelInboundHandlerAdapter())));
+                .ChildHandler(new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline().AddLast(new ChannelInboundHandlerAdapter())));
         }
 
         internal async Task StartServerAsync()
@@ -496,7 +496,12 @@ public class FixedChannelPoolTest
         private readonly TaskCompletionSource _channelAcquired = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly ManualResetEventSlim _continueAcquire = new();
         private IChannel _channel;
-        internal IChannel Channel => Volatile.Read(ref _channel);
+
+        internal IChannel Channel()
+        {
+            return Volatile.Read(ref _channel);
+        }
+
         public override void ChannelCreated(IChannel channel)
         { /* NOOP */
         }

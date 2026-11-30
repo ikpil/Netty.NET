@@ -173,7 +173,7 @@ public class SocketConnectionAttemptSourceTest : AbstractClientSocketTest
 
             if (cancelled)
             {
-                Assert.True(await AwaitAsync(channel.CloseFuture, 500));
+                Assert.True(await AwaitAsync(channel.CloseFuture(), 500));
                 await Task.WhenAny(future);
                 Assert.True(future.IsCanceled);
             }
@@ -205,7 +205,7 @@ public class SocketConnectionAttemptSourceTest : AbstractClientSocketTest
         return cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
         {
             created(ch);
-            ch.Pipeline.AddLast(handler);
+            ch.Pipeline().AddLast(handler);
         }));
     }
 

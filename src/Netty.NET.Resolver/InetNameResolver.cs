@@ -43,7 +43,7 @@ public abstract class InetNameResolver : SimpleNameResolver<IPAddress>
     {
         lock (_gate)
         {
-            return _addressResolver ??= new InetSocketAddressResolver(Executor, this);
+            return _addressResolver ??= new InetSocketAddressResolver(Executor(), this);
         }
     }
 }

@@ -430,18 +430,18 @@ public class WebSocketClientProtocolHandler : WebSocketProtocolHandler
 
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
-        IChannelPipeline cp = ctx.Pipeline;
+        IChannelPipeline cp = ctx.Pipeline();
         if (cp.Get<WebSocketClientProtocolHandshakeHandler>() == null)
         {
             // Add the WebSocketClientProtocolHandshakeHandler before this one.
-            ctx.Pipeline.AddBefore(ctx.Name, typeof(WebSocketClientProtocolHandshakeHandler).FullName,
+            ctx.Pipeline().AddBefore(ctx.Name(), typeof(WebSocketClientProtocolHandshakeHandler).FullName,
                 new WebSocketClientProtocolHandshakeHandler(handshaker, clientConfig.HandshakeTimeoutMillis()));
         }
 
         if (clientConfig.WithUTF8Validator() && cp.Get<Utf8FrameValidator>() == null)
         {
             // Add the UFT8 checking before this one.
-            ctx.Pipeline.AddBefore(ctx.Name, typeof(Utf8FrameValidator).FullName,
+            ctx.Pipeline().AddBefore(ctx.Name(), typeof(Utf8FrameValidator).FullName,
                     new Utf8FrameValidator());
         }
     }

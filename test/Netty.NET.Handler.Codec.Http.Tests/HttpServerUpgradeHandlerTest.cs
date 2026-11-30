@@ -49,11 +49,11 @@ public class HttpServerUpgradeHandlerTest
         public void UpgradeTo(IChannelHandlerContext ctx, IFullHttpRequest upgradeRequest)
         {
             // Ensure that the HttpServerUpgradeHandler is still installed when this is called
-            Assert.Equal(ctx.Pipeline.Context(typeof(HttpServerUpgradeHandler)), ctx);
-            Assert.NotNull(ctx.Pipeline.Get<HttpServerUpgradeHandler>());
+            Assert.Equal(ctx.Pipeline().Context(typeof(HttpServerUpgradeHandler)), ctx);
+            Assert.NotNull(ctx.Pipeline().Get<HttpServerUpgradeHandler>());
 
             // Add a marker handler to signal that the upgrade has happened
-            ctx.Pipeline.AddAfter(ctx.Name, "marker", new ChannelInboundHandlerAdapter());
+            ctx.Pipeline().AddAfter(ctx.Name(), "marker", new ChannelInboundHandlerAdapter());
           }
     }
 
@@ -85,8 +85,8 @@ public class HttpServerUpgradeHandlerTest
         ByteBuf upgrade = Unpooled.CopiedBuffer(upgradeString, Encoding.ASCII);
 
         Assert.False(channel.WriteInbound(upgrade));
-        Assert.Null(channel.Pipeline.Get<HttpServerCodec>());
-        Assert.NotNull(channel.Pipeline.Get("marker"));
+        Assert.Null(channel.Pipeline().Get<HttpServerCodec>());
+        Assert.NotNull(channel.Pipeline().Get("marker"));
 
         channel.FlushOutbound();
         ByteBuf upgradeMessage = channel.ReadOutbound<ByteBuf>();
@@ -119,8 +119,8 @@ public class HttpServerUpgradeHandlerTest
                 // written the upgrade response, and upgraded the pipeline.
                 Assert.True(writeUpgradeMessage);
                 Assert.False(writeFlushed);
-                Assert.Null(ctx.Pipeline.Get<HttpServerCodec>());
-                Assert.NotNull(ctx.Pipeline.Get("marker"));
+                Assert.Null(ctx.Pipeline().Get<HttpServerCodec>());
+                Assert.NotNull(ctx.Pipeline().Get("marker"));
             }
             finally
             {
@@ -135,7 +135,7 @@ public class HttpServerUpgradeHandlerTest
             Assert.True(inReadCall);
             writeUpgradeMessage = true;
             TaskCompletionSource promise = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            ctx.Channel.EventLoop.Execute(() =>
+            ctx.Channel().EventLoop().Execute(() =>
             {
                 _ = ctx.WriteAsync(msg, cancellationToken).ContinueWith(t => promise.TrySetFromTask(t),
                         CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
@@ -164,8 +164,8 @@ public class HttpServerUpgradeHandlerTest
 
         // The upgrade request should not be passed to the next handler without any processing.
         Assert.True(channel.WriteInbound(upgrade));
-        Assert.NotNull(channel.Pipeline.Get<HttpServerCodec>());
-        Assert.Null(channel.Pipeline.Get("marker"));
+        Assert.NotNull(channel.Pipeline().Get<HttpServerCodec>());
+        Assert.Null(channel.Pipeline().Get("marker"));
 
         IHttpRequest req = channel.ReadInbound<IHttpRequest>();
         Assert.False(req is IFullHttpRequest); // Should not be aggregated.
@@ -223,18 +223,18 @@ public class HttpServerUpgradeHandlerTest
         ByteBuf upgrade = Unpooled.CopiedBuffer(upgradeString, Encoding.ASCII);
 
         Assert.True(channel.WriteInbound(upgrade));
-        Assert.NotNull(channel.Pipeline.Get<HttpServerCodec>());
+        Assert.NotNull(channel.Pipeline().Get<HttpServerCodec>());
 
         if (removeAfterFirst)
         {
-            Assert.Null(channel.Pipeline.Get<HttpServerUpgradeHandler>()); // Should be removed.
+            Assert.Null(channel.Pipeline().Get<HttpServerUpgradeHandler>()); // Should be removed.
         }
         else
         {
-            Assert.NotNull(channel.Pipeline.Get<HttpServerUpgradeHandler>()); // Should not be removed.
+            Assert.NotNull(channel.Pipeline().Get<HttpServerUpgradeHandler>()); // Should not be removed.
         }
 
-        Assert.Null(channel.Pipeline.Get("marker"));
+        Assert.Null(channel.Pipeline().Get("marker"));
 
         IHttpRequest req = channel.ReadInbound<IHttpRequest>();
         Assert.Equal(HttpVersion.HTTP_1_1, req.ProtocolVersion());

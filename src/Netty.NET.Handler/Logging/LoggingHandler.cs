@@ -343,7 +343,7 @@ public class LoggingHandler : ChannelDuplexHandler
      */
     protected virtual string Format(IChannelHandlerContext ctx, string eventName)
     {
-        string chStr = ctx.Channel.ToString();
+        string chStr = ctx.Channel().ToString();
         return new StringBuilder(chStr.Length + 1 + eventName.Length)
             .Append(chStr)
             .Append(' ')
@@ -388,7 +388,7 @@ public class LoggingHandler : ChannelDuplexHandler
             return FormatSimple(ctx, eventName, firstArg);
         }
 
-        string chStr = ctx.Channel.ToString();
+        string chStr = ctx.Channel().ToString();
         string arg1Str = firstArg?.ToString() ?? "null";
         string arg2Str = secondArg.ToString();
         StringBuilder buf = new StringBuilder(
@@ -403,8 +403,8 @@ public class LoggingHandler : ChannelDuplexHandler
      */
     private string FormatByteBuf(IChannelHandlerContext ctx, string eventName, ByteBuf msg)
     {
-        string chStr = ctx.Channel.ToString();
-        int length = msg.ReadableBytes;
+        string chStr = ctx.Channel().ToString();
+        int length = msg.ReadableBytes();
         if (length == 0)
         {
             StringBuilder buf = new StringBuilder(chStr.Length + 1 + eventName.Length + 4);
@@ -442,10 +442,10 @@ public class LoggingHandler : ChannelDuplexHandler
      */
     private string FormatByteBufHolder(IChannelHandlerContext ctx, string eventName, IByteBufHolder msg)
     {
-        string chStr = ctx.Channel.ToString();
+        string chStr = ctx.Channel().ToString();
         string msgStr = msg.ToString();
-        ByteBuf content = msg.Content;
-        int length = content.ReadableBytes;
+        ByteBuf content = msg.Content();
+        int length = content.ReadableBytes();
         if (length == 0)
         {
             StringBuilder buf = new StringBuilder(chStr.Length + 1 + eventName.Length + 2 + msgStr.Length + 4);
@@ -483,7 +483,7 @@ public class LoggingHandler : ChannelDuplexHandler
      */
     private static string FormatSimple(IChannelHandlerContext ctx, string eventName, object msg)
     {
-        string chStr = ctx.Channel.ToString();
+        string chStr = ctx.Channel().ToString();
         string msgStr = msg is Exception cause
                 ? ThrowableUtil.ThrowableToString(cause)
                 : msg?.ToString() ?? "null";

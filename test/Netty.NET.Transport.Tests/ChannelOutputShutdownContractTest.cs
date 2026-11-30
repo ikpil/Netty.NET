@@ -33,8 +33,8 @@ public class ChannelOutputShutdownContractTest
         var loop = new DefaultEventLoop();
         var channel = new ProbeChannel(halfClose);
         var events = new OutputEvents();
-        channel.Pipeline.AddLast(events);
-        channel.Config.SetAutoClose(autoClose);
+        channel.Pipeline().AddLast(events);
+        channel.Config().SetAutoClose(autoClose);
         Exception cause = kind switch { 0 => new IOException("original"), 1 => new SocketException((int)SocketError.ConnectionReset), _ => new InvalidOperationException("original") };
         var buffers = new[] { Unpooled.Buffer(1).WriteByte(1), Unpooled.Buffer(1).WriteByte(2), Unpooled.Buffer(1).WriteByte(3) };
         Task first = null, second = null, unflushed = null;
@@ -76,17 +76,17 @@ public class ChannelOutputShutdownContractTest
                 Assert.Equal(1, events.Count);
             }
 
-            Assert.Equal(!autoClosed && halfClose, channel.IsOpen);
-            Assert.Equal(!autoClosed && halfClose, channel.IsActive);
-            Assert.False(channel.IsWritable);
+            Assert.Equal(!autoClosed && halfClose, channel.IsOpen());
+            Assert.Equal(!autoClosed && halfClose, channel.IsActive());
+            Assert.False(channel.IsWritable());
             Assert.True(channel.AllOnOwner);
 
             foreach (var buffer in buffers)
             {
-                Assert.Equal(0, buffer.RefCnt);
+                Assert.Equal(0, buffer.RefCnt());
             }
 
-            Assert.Equal(0, channel.OutboundBuffer.TotalPendingWriteBytes);
+            Assert.Equal(0, channel.OutboundBuffer().TotalPendingWriteBytes());
             Assert.Equal(autoClosed || !halfClose ? 1 : 0, channel.NativeCloses);
         }
         finally
@@ -111,9 +111,9 @@ public class ChannelOutputShutdownContractTest
             await channel.RegisterAsync(loop);
             await channel.ShutdownAsync();
             await Assert.ThrowsAnyAsync<ClosedChannelException>(() => reentrant);
-            Assert.Equal(0, message.RefCnt);
-            Assert.True(channel.IsActive);
-            Assert.False(channel.IsWritable);
+            Assert.Equal(0, message.RefCnt());
+            Assert.True(channel.IsActive());
+            Assert.False(channel.IsWritable());
         }
         finally
         {
@@ -129,7 +129,7 @@ public class ChannelOutputShutdownContractTest
         var failure = new IOException("shutdown");
         var channel = new ProbeChannel(true) { ShutdownFailure = failure };
         var events = new OutputEvents();
-        channel.Pipeline.AddLast(events);
+        channel.Pipeline().AddLast(events);
         var buffer = Unpooled.Buffer(1).WriteByte(1);
 
         try
@@ -138,10 +138,10 @@ public class ChannelOutputShutdownContractTest
             Task write = channel.WriteAsync(buffer);
             Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => channel.ShutdownAsync()));
             await Assert.ThrowsAsync<ChannelOutputShutdownException>(() => write);
-            Assert.Equal(0, buffer.RefCnt);
+            Assert.Equal(0, buffer.RefCnt());
             Assert.Equal(1, events.Count);
-            Assert.True(channel.IsOpen);
-            Assert.False(channel.IsWritable);
+            Assert.True(channel.IsOpen());
+            Assert.False(channel.IsWritable());
         }
         finally
         {
@@ -199,7 +199,7 @@ public class ChannelOutputShutdownContractTest
 
         protected override void DoClose()
         {
-            AllOnOwner &= EventLoop.InEventLoop();
+            AllOnOwner &= EventLoop().InEventLoop();
             NativeCloses++;
         }
 
@@ -214,7 +214,7 @@ public class ChannelOutputShutdownContractTest
 
         protected override void DoShutdownOutput()
         {
-            AllOnOwner &= EventLoop.InEventLoop();
+            AllOnOwner &= EventLoop().InEventLoop();
             OutputAttempts++;
             DuringShutdown?.Invoke();
             if (ShutdownFailure != null)

@@ -33,9 +33,9 @@ public class ReadOnlyNativeProviderTest
 
         try
         {
-            Assert.Equal(8, copy.MaxCapacity);
-            copy.Capacity = 8;
-            Assert.Throws<ArgumentOutOfRangeException>(() => copy.Capacity = 9);
+            Assert.Equal(8, copy.MaxCapacity());
+            copy.Capacity(8);
+            Assert.Throws<ArgumentOutOfRangeException>(() => copy.Capacity(9));
         }
         finally
         {
@@ -74,28 +74,28 @@ public class ReadOnlyNativeProviderTest
             _ => source.Slice(2, 24).Duplicate()
         };
         view.MarkReaderIndex().MarkWriterIndex();
-        int reader = view.ReaderIndex, writer = view.WriterIndex;
+        int reader = view.ReaderIndex(), writer = view.WriterIndex();
 
         try
         {
             foreach (int length in new[] { 0, 1, 7, 24 })
             {
-                int index = Math.Min(1, view.Capacity - length);
+                int index = Math.Min(1, view.Capacity() - length);
                 byte[] expected = ByteBufUtil.GetBytes(view, index, length);
                 ByteBuf copy = view.Copy(index, length);
 
                 try
                 {
-                    Assert.Equal(32, copy.MaxCapacity);
-                    Assert.Equal(length, copy.Capacity);
+                    Assert.Equal(32, copy.MaxCapacity());
+                    Assert.Equal(length, copy.Capacity());
                     Assert.Same(allocator, copy.Alloc());
-                    Assert.True(copy.IsDirect);
-                    Assert.False(copy.IsReadOnly);
+                    Assert.True(copy.IsDirect());
+                    Assert.False(copy.IsReadOnly());
                     Assert.Equal(expected, ByteBufUtil.GetBytes(copy));
-                    Assert.Equal(length, copy.WriterIndex);
-                    Assert.Equal(0, copy.ReaderIndex);
-                    copy.Capacity = 32;
-                    Assert.Throws<ArgumentOutOfRangeException>(() => copy.Capacity = 33);
+                    Assert.Equal(length, copy.WriterIndex());
+                    Assert.Equal(0, copy.ReaderIndex());
+                    copy.Capacity(32);
+                    Assert.Throws<ArgumentOutOfRangeException>(() => copy.Capacity(33));
                     Assert.Equal(expected, ByteBufUtil.GetBytes(copy, 0, length));
 
                     if (length != 0)
@@ -109,14 +109,14 @@ public class ReadOnlyNativeProviderTest
                     copy.Release();
                 }
 
-                Assert.Equal(reader, view.ReaderIndex);
-                Assert.Equal(writer, view.WriterIndex);
-                Assert.Equal(1, source.RefCnt);
+                Assert.Equal(reader, view.ReaderIndex());
+                Assert.Equal(writer, view.WriterIndex());
+                Assert.Equal(1, source.RefCnt());
             }
 
             view.ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(reader, view.ReaderIndex);
-            Assert.Equal(writer, view.WriterIndex);
+            Assert.Equal(reader, view.ReaderIndex());
+            Assert.Equal(writer, view.WriterIndex());
         }
         finally
         {
@@ -171,9 +171,9 @@ public class ReadOnlyNativeProviderTest
             {
                 source.GetBytes(1, target, 3, 24);
                 Assert.Equal(owner.Memory.Slice(offset + 1, 24).ToArray(), ByteBufUtil.GetBytes(target, 3, 24));
-                Assert.Equal(0, target.WriterIndex);
-                Assert.Equal(2, source.ReaderIndex);
-                Assert.Equal(24, source.WriterIndex);
+                Assert.Equal(0, target.WriterIndex());
+                Assert.Equal(2, source.ReaderIndex());
+                Assert.Equal(24, source.WriterIndex());
             }
 
             byte[] array = new byte[30];
@@ -210,7 +210,7 @@ public class ReadOnlyNativeProviderTest
 
         try
         {
-            Assert.Equal(8, copy.MaxCapacity);
+            Assert.Equal(8, copy.MaxCapacity());
             Assert.Equal(Enumerable.Repeat((byte)71, 5), ByteBufUtil.GetBytes(copy));
             copy.WriteByte(72);
         }
@@ -242,8 +242,8 @@ public class ReadOnlyNativeProviderTest
             Assert.Throws<IllegalReferenceCountException>(() => source.GetBytes(0, dead, 0, 4));
             Assert.Throws<ArgumentOutOfRangeException>(() => source.GetBytes(9, new byte[4].AsSpan()));
             Assert.Throws<ArgumentOutOfRangeException>(() => source.Copy(9, 4));
-            Assert.Equal(0, source.ReaderIndex);
-            Assert.Equal(12, source.WriterIndex);
+            Assert.Equal(0, source.ReaderIndex());
+            Assert.Equal(12, source.WriterIndex());
         }
         finally
         {
@@ -265,10 +265,10 @@ public class ReadOnlyNativeProviderTest
         {
             Assert.Throws<NotSupportedException>(() => source.Copy(1, 4));
             Assert.Equal(8, allocator.LastMaximum);
-            Assert.Equal(0, allocator.Last.RefCnt);
+            Assert.Equal(0, allocator.Last.RefCnt());
             Assert.Equal(8, native.ReservedBytes);
             Assert.Equal(71, source.GetByte(1));
-            Assert.Equal(1, source.RefCnt);
+            Assert.Equal(1, source.RefCnt());
         }
         finally
         {
@@ -279,7 +279,12 @@ public class ReadOnlyNativeProviderTest
     private sealed class ReadOnlyTargetAllocator(NativeMemoryAllocator native) : AbstractByteBufAllocator
     {
         internal ByteBuf Last; internal int LastMaximum;
-        public override bool IsDirectBufferPooled => false;
+
+        public override bool IsDirectBufferPooled()
+        {
+            return false;
+        }
+
         protected override ByteBuf NewDirectBuffer(int initialCapacity, int maxCapacity)
         {
             LastMaximum = maxCapacity;
@@ -305,10 +310,10 @@ public class ReadOnlyNativeProviderTest
         {
             Assert.Same(allocator.Last, copy);
             Assert.Equal(8, allocator.LastMaximum);
-            Assert.Equal(8, copy.MaxCapacity);
-            Assert.Equal(0, copy.Capacity);
-            Assert.Equal(0, copy.WriterIndex);
-            Assert.Equal(1, source.RefCnt);
+            Assert.Equal(8, copy.MaxCapacity());
+            Assert.Equal(0, copy.Capacity());
+            Assert.Equal(0, copy.WriterIndex());
+            Assert.Equal(1, source.RefCnt());
         }
         finally
         {

@@ -79,7 +79,7 @@ public class DatagramPacketDecoderTest : IDisposable
     {
         MessageToMessageDecoder<ByteBuf> wrapped = new TestMessageToMessageDecoder(sharable);
         DatagramPacketDecoder decoder = new DatagramPacketDecoder(wrapped);
-        Assert.Equal(wrapped.IsSharable, decoder.IsSharable);
+        Assert.Equal(wrapped.IsSharable(), decoder.IsSharable());
     }
 
     private sealed class TestMessageToMessageDecoder : MessageToMessageDecoder<ByteBuf>
@@ -96,6 +96,9 @@ public class DatagramPacketDecoderTest : IDisposable
             // NOOP
         }
 
-        public override bool IsSharable => sharable;
+        public override bool IsSharable()
+        {
+            return sharable;
+        }
     }
 }

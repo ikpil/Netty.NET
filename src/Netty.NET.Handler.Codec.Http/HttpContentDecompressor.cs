@@ -67,15 +67,15 @@ public class HttpContentDecompressor : HttpContentDecoder
 
     protected override EmbeddedChannel NewContentDecoder(string contentEncoding)
     {
-        IChannel channel = ctx.Channel;
+        IChannel channel = ctx.Channel();
         ICharSequence encoding = new StringCharSequence(contentEncoding);
         if (GZIP.ContentEqualsIgnoreCase(encoding) ||
             X_GZIP.ContentEqualsIgnoreCase(encoding))
         {
             return new EmbeddedChannel.Builder()
-                    .ChannelId(channel.Id)
-                    .HasDisconnect(channel.Metadata.HasDisconnect())
-                    .Config(channel.Config)
+                    .ChannelId(channel.Id())
+                    .HasDisconnect(channel.Metadata().HasDisconnect())
+                    .Config(channel.Config())
                     .Handlers(ZlibCodecFactory.NewZlibDecoder(ZlibWrapper.GZIP, maxAllocation))
                     .Build();
         }
@@ -86,9 +86,9 @@ public class HttpContentDecompressor : HttpContentDecoder
             ZlibWrapper wrapper = strict ? ZlibWrapper.ZLIB : ZlibWrapper.ZLIB_OR_NONE;
             // To be strict, 'deflate' means ZLIB, but some servers were not implemented correctly.
             return new EmbeddedChannel.Builder()
-                    .ChannelId(channel.Id)
-                    .HasDisconnect(channel.Metadata.HasDisconnect())
-                    .Config(channel.Config)
+                    .ChannelId(channel.Id())
+                    .HasDisconnect(channel.Metadata().HasDisconnect())
+                    .Config(channel.Config())
                     .Handlers(ZlibCodecFactory.NewZlibDecoder(wrapper, maxAllocation))
                     .Build();
         }
@@ -96,9 +96,9 @@ public class HttpContentDecompressor : HttpContentDecoder
         if (Brotli.IsAvailable() && BR.ContentEqualsIgnoreCase(encoding))
         {
             return new EmbeddedChannel.Builder()
-                    .ChannelId(channel.Id)
-                    .HasDisconnect(channel.Metadata.HasDisconnect())
-                    .Config(channel.Config)
+                    .ChannelId(channel.Id())
+                    .HasDisconnect(channel.Metadata().HasDisconnect())
+                    .Config(channel.Config())
                     .Handlers(BrotliDecoder.NewDecoderWithMaxAllocation(maxAllocation))
                     .Build();
         }
@@ -106,9 +106,9 @@ public class HttpContentDecompressor : HttpContentDecoder
         if (SNAPPY.ContentEqualsIgnoreCase(encoding))
         {
             return new EmbeddedChannel.Builder()
-                    .ChannelId(channel.Id)
-                    .HasDisconnect(channel.Metadata.HasDisconnect())
-                    .Config(channel.Config)
+                    .ChannelId(channel.Id())
+                    .HasDisconnect(channel.Metadata().HasDisconnect())
+                    .Config(channel.Config())
                     .Handlers(new SnappyFrameDecoder())
                     .Build();
         }

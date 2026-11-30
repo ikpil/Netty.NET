@@ -52,8 +52,8 @@ public sealed class DefaultMessageSizeEstimator : IMessageSizeEstimator
         {
             return msg switch
             {
-                ByteBuf buffer => buffer.ReadableBytes,
-                IByteBufHolder holder => holder.Content.ReadableBytes,
+                ByteBuf buffer => buffer.ReadableBytes(),
+                IByteBufHolder holder => holder.Content().ReadableBytes(),
                 IFileRegion => 0,
                 _ => unknownSize
             };

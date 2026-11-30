@@ -194,7 +194,7 @@ public sealed class Http3
 
         protected override void InitRequestStream(IQuicStreamChannel ch)
         {
-            ch.Pipeline.AddLast(handler);
+            ch.Pipeline().AddLast(handler);
         }
     }
 }

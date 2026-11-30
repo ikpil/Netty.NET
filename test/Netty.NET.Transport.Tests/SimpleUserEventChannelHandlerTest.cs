@@ -38,10 +38,10 @@ public class SimpleUserEventChannelHandlerTest
     public void TestTypeMatch()
     {
         FooEvent fooEvent = new FooEvent();
-        channel.Pipeline.FireUserEventTriggered(fooEvent);
+        channel.Pipeline().FireUserEventTriggered(fooEvent);
         Assert.Equal(1, fooEventCatcher.caughtEvents.Count);
         Assert.Equal(0, allEventCatcher.caughtEvents.Count);
-        Assert.Equal(0, fooEvent.RefCnt);
+        Assert.Equal(0, fooEvent.RefCnt());
         Assert.False(channel.Finish());
     }
 
@@ -49,7 +49,7 @@ public class SimpleUserEventChannelHandlerTest
     public void TestTypeMismatch()
     {
         BarEvent barEvent = new BarEvent();
-        channel.Pipeline.FireUserEventTriggered(barEvent);
+        channel.Pipeline().FireUserEventTriggered(barEvent);
         Assert.Equal(0, fooEventCatcher.caughtEvents.Count);
         Assert.Equal(1, allEventCatcher.caughtEvents.Count);
         Assert.True(barEvent.Release());

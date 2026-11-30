@@ -78,7 +78,7 @@ public class ContinuationWebSocketFrame : WebSocketFrame
      */
     public string Text()
     {
-        return Content.ToString(Encoding.UTF8);
+        return Content().ToString(Encoding.UTF8);
     }
 
     /**

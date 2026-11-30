@@ -83,8 +83,8 @@ public class DefaultDnsRecordDecoderTest
     {
         DefaultDnsRecordDecoder decoder = new DefaultDnsRecordDecoder();
         ByteBuf buffer = Unpooled.Buffer().WriteByte(0);
-        int readerIndex = buffer.ReaderIndex;
-        int writerIndex = buffer.WriterIndex;
+        int readerIndex = buffer.ReaderIndex();
+        int writerIndex = buffer.WriterIndex();
 
         try
         {
@@ -94,8 +94,8 @@ public class DefaultDnsRecordDecoderTest
             Assert.Equal(IDnsRecord.CLASS_IN, record.DnsClass());
             Assert.Equal(60, record.TimeToLive());
             Assert.Equal(DnsRecordType.PTR, record.Type());
-            Assert.Equal(readerIndex, buffer.ReaderIndex);
-            Assert.Equal(writerIndex, buffer.WriterIndex);
+            Assert.Equal(readerIndex, buffer.ReaderIndex());
+            Assert.Equal(writerIndex, buffer.WriterIndex());
         }
         finally
         {
@@ -177,14 +177,14 @@ public class DefaultDnsRecordDecoderTest
         {
             cnameRecord = (DefaultDnsRawRecord) decoder.DecodeRecord(
                     "netty.github.io", DnsRecordType.CNAME, IDnsRecord.CLASS_IN, 60, buffer, 10, 2);
-            Assert.Equal(0, ByteBufUtil.Compare(buffer.Duplicate().SetIndex(0, 10), cnameRecord.Content),
+            Assert.Equal(0, ByteBufUtil.Compare(buffer.Duplicate().SetIndex(0, 10), cnameRecord.Content()),
                 "The rdata of CNAME-type record should be decompressed in advance");
-            Assert.Equal("netty.io.", DnsCodecUtil.DecodeDomainName(cnameRecord.Content));
+            Assert.Equal("netty.io.", DnsCodecUtil.DecodeDomainName(cnameRecord.Content()));
             nsRecord = (DefaultDnsRawRecord) decoder.DecodeRecord(
                     "netty.github.io", DnsRecordType.NS, IDnsRecord.CLASS_IN, 60, buffer, 10, 2);
-            Assert.Equal(0, ByteBufUtil.Compare(buffer.Duplicate().SetIndex(0, 10), nsRecord.Content),
+            Assert.Equal(0, ByteBufUtil.Compare(buffer.Duplicate().SetIndex(0, 10), nsRecord.Content()),
                         "The rdata of NS-type record should be decompressed in advance");
-            Assert.Equal("netty.io.", DnsCodecUtil.DecodeDomainName(nsRecord.Content));
+            Assert.Equal("netty.io.", DnsCodecUtil.DecodeDomainName(nsRecord.Content()));
         }
         finally
         {
@@ -233,11 +233,11 @@ public class DefaultDnsRecordDecoderTest
 
             expectedBuf = Unpooled.WrappedBuffer(expected);
 
-            Assert.Equal(0, ByteBufUtil.Compare(expectedBuf, mxRecord.Content),
+            Assert.Equal(0, ByteBufUtil.Compare(expectedBuf, mxRecord.Content()),
                          "The rdata of MX-type record should be decompressed in advance");
-            Assert.Equal(10, mxRecord.Content.GetUnsignedShort(0));
+            Assert.Equal(10, mxRecord.Content().GetUnsignedShort(0));
 
-            ByteBuf exchangerName = mxRecord.Content.Duplicate().SetIndex(2, mxRecord.Content.WriterIndex);
+            ByteBuf exchangerName = mxRecord.Content().Duplicate().SetIndex(2, mxRecord.Content().WriterIndex());
             Assert.Equal("netty.io.", DnsCodecUtil.DecodeDomainName(exchangerName));
         }
         finally
@@ -285,18 +285,18 @@ public class DefaultDnsRecordDecoderTest
             rawPlainRecord = (DefaultDnsRawRecord) decoder.DecodeRecord(
                     plainName, DnsRecordType.CNAME, IDnsRecord.CLASS_IN, 60, buffer, 0, 11);
             Assert.Equal(plainName, rawPlainRecord.Name());
-            Assert.Equal(plainName, DefaultDnsRecordDecoder.DecodeName(rawPlainRecord.Content));
+            Assert.Equal(plainName, DefaultDnsRecordDecoder.DecodeName(rawPlainRecord.Content()));
 
             rawUncompressedRecord = (DefaultDnsRawRecord) decoder.DecodeRecord(
                     uncompressedPlainName, DnsRecordType.CNAME, IDnsRecord.CLASS_IN, 60, buffer, 16, 4);
             Assert.Equal(uncompressedPlainName, rawUncompressedRecord.Name());
-            Assert.Equal(uncompressedPlainName, DefaultDnsRecordDecoder.DecodeName(rawUncompressedRecord.Content));
+            Assert.Equal(uncompressedPlainName, DefaultDnsRecordDecoder.DecodeName(rawUncompressedRecord.Content()));
 
             rawUncompressedIndexedRecord = (DefaultDnsRawRecord) decoder.DecodeRecord(
                     uncompressedIndexedName, DnsRecordType.CNAME, IDnsRecord.CLASS_IN, 60, buffer, 12, 8);
             Assert.Equal(uncompressedIndexedName, rawUncompressedIndexedRecord.Name());
             Assert.Equal(uncompressedIndexedName,
-                         DefaultDnsRecordDecoder.DecodeName(rawUncompressedIndexedRecord.Content));
+                         DefaultDnsRecordDecoder.DecodeName(rawUncompressedIndexedRecord.Content()));
 
             // Now lets make sure out object parsing produces the same results for PTR type.
             IDnsPtrRecord ptrRecord = (IDnsPtrRecord) decoder.DecodeRecord(
@@ -350,9 +350,9 @@ public class DefaultDnsRecordDecoderTest
 
         try
         {
-            int readerIndex = buffer.ReaderIndex;
+            int readerIndex = buffer.ReaderIndex();
             Assert.Null(decoder.DecodeRecord<IDnsRecord>(buffer));
-            Assert.Equal(readerIndex, buffer.ReaderIndex);
+            Assert.Equal(readerIndex, buffer.ReaderIndex());
         }
         finally
         {

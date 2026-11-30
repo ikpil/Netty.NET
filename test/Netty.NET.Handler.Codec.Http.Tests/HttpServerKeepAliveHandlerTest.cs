@@ -99,7 +99,7 @@ public class HttpServerKeepAliveHandlerTest
         _ = channel.WriteAndFlushAsync(response);
         IHttpResponse writtenResponse = channel.ReadOutbound<IHttpResponse>();
 
-        Assert.Equal(isKeepAliveResponseExpected, channel.IsOpen, "channel.isOpen");
+        Assert.Equal(isKeepAliveResponseExpected, channel.IsOpen(), "channel.isOpen");
         Assert.Equal(isKeepAliveResponseExpected, IsKeepAlive(writtenResponse), "response keep-alive");
         ReferenceCountUtil.Release(writtenResponse);
         Assert.False(channel.FinishAndReleaseAll());
@@ -132,7 +132,7 @@ public class HttpServerKeepAliveHandlerTest
         _ = channel.WriteAndFlushAsync(response);
         IHttpResponse writtenResponse = channel.ReadOutbound<IHttpResponse>();
 
-        Assert.False(channel.IsOpen);
+        Assert.False(channel.IsOpen());
         ReferenceCountUtil.Release(writtenResponse);
         Assert.False(channel.FinishAndReleaseAll());
     }
@@ -149,7 +149,7 @@ public class HttpServerKeepAliveHandlerTest
         _ = channel.WriteAndFlushAsync(response);
         IHttpResponse writtenResponse = channel.ReadOutbound<IHttpResponse>();
 
-        Assert.False(channel.IsOpen);
+        Assert.False(channel.IsOpen());
         ReferenceCountUtil.Release(writtenResponse);
         Assert.False(channel.FinishAndReleaseAll());
     }
@@ -181,7 +181,7 @@ public class HttpServerKeepAliveHandlerTest
 
         _ = channel.WriteAndFlushAsync(response.RetainedDuplicate());
         IHttpResponse firstResponse = channel.ReadOutbound<IHttpResponse>();
-        Assert.True(channel.IsOpen, "channel.isOpen");
+        Assert.True(channel.IsOpen(), "channel.isOpen");
         Assert.True(IsKeepAlive(firstResponse), "response keep-alive");
         ReferenceCountUtil.Release(firstResponse);
 
@@ -191,7 +191,7 @@ public class HttpServerKeepAliveHandlerTest
 
         _ = channel.WriteAndFlushAsync(informationalResp);
         IHttpResponse writtenInfoResp = channel.ReadOutbound<IHttpResponse>();
-        Assert.True(channel.IsOpen, "channel.isOpen");
+        Assert.True(channel.IsOpen(), "channel.isOpen");
         Assert.True(IsKeepAlive(writtenInfoResp), "response keep-alive");
         ReferenceCountUtil.Release(writtenInfoResp);
 
@@ -207,7 +207,7 @@ public class HttpServerKeepAliveHandlerTest
         SetupMessageLength(response, setSelfDefinedMessageLength);
         _ = channel.WriteAndFlushAsync(response.RetainedDuplicate());
         IHttpResponse secondResponse = channel.ReadOutbound<IHttpResponse>();
-        Assert.Equal(isKeepAliveResponseExpected, channel.IsOpen, "channel.isOpen");
+        Assert.Equal(isKeepAliveResponseExpected, channel.IsOpen(), "channel.isOpen");
         Assert.Equal(isKeepAliveResponseExpected, IsKeepAlive(secondResponse), "response keep-alive");
         ReferenceCountUtil.Release(secondResponse);
 
@@ -219,7 +219,7 @@ public class HttpServerKeepAliveHandlerTest
         {
             _ = channel.WriteAndFlushAsync(response);
             IHttpResponse finalResponse = channel.ReadOutbound<IHttpResponse>();
-            Assert.False(channel.IsOpen, "channel.isOpen");
+            Assert.False(channel.IsOpen(), "channel.isOpen");
             Assert.False(IsKeepAlive(finalResponse), "response keep-alive");
         }
 
@@ -254,7 +254,7 @@ public class HttpServerKeepAliveHandlerTest
         IHttpResponse writtenResponse = ch.ReadOutbound<IHttpResponse>();
 
         Assert.False(IsKeepAlive(writtenResponse));
-        Assert.False(ch.IsOpen);
+        Assert.False(ch.IsOpen());
         ReferenceCountUtil.Release(writtenResponse);
         Assert.False(ch.FinishAndReleaseAll());
     }

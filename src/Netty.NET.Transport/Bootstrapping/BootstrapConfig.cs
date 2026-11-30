@@ -31,36 +31,70 @@ public sealed class BootstrapConfig : AbstractBootstrapConfig
     {
         _bootstrap = bootstrap ?? throw new ArgumentNullException(nameof(bootstrap));
     }
-    public override IEventLoopGroup Group => _bootstrap.ConfiguredGroup;
+
+    public override IEventLoopGroup Group()
+    {
+        return _bootstrap.ConfiguredGroup;
+    }
+
     public IEventLoop RegistrationEventLoop => _bootstrap.ConfiguredEventLoop;
-    public override Func<IChannel> ChannelFactory => _bootstrap.ConfiguredFactory;
-    public override IChannelHandler Handler => _bootstrap.ConfiguredHandler;
-    public override EndPoint LocalAddress => _bootstrap.ConfiguredLocalAddress;
-    public override IReadOnlyDictionary<ChannelOption, object> Options => Freeze(_bootstrap.NewOptionsArray());
-    public override IReadOnlyDictionary<IAttributeKey, object> Attributes => Freeze(_bootstrap.NewAttributesArray());
+
+    public override Func<IChannel> ChannelFactory()
+    {
+        return _bootstrap.ConfiguredFactory;
+    }
+
+    public override IChannelHandler Handler()
+    {
+        return _bootstrap.ConfiguredHandler;
+    }
+
+    public override EndPoint LocalAddress()
+    {
+        return _bootstrap.ConfiguredLocalAddress;
+    }
+
+    public override IReadOnlyDictionary<ChannelOption, object> Options()
+    {
+        return Freeze(_bootstrap.NewOptionsArray());
+    }
+
+    public override IReadOnlyDictionary<IAttributeKey, object> Attrs()
+    {
+        return Freeze(_bootstrap.NewAttributesArray());
+    }
+
     /**
      * Returns the configured remote address or {@code null} if non is configured yet.
      */
-    public EndPoint RemoteAddress => _bootstrap.ConfiguredRemoteAddress;
+    public EndPoint RemoteAddress()
+    {
+        return _bootstrap.ConfiguredRemoteAddress;
+    }
+
     /**
      * Returns the configured {@link AddressResolverGroup}, {@code null} if resolver was disabled
      * with {@link Bootstrap#disableResolver()}, or the default if not configured yet.
      */
     // The diagnostic identity is heterogeneous because CLR resolver groups have reified endpoint type parameters.
     // Resolution itself remains strongly typed through Bootstrap.Resolver<T>.
-    public object Resolver => _bootstrap.ConfiguredResolver;
+    public object Resolver()
+    {
+        return _bootstrap.ConfiguredResolver;
+    }
+
     protected override void Describe(List<string> values)
     {
         base.Describe(values);
 
-        if (Resolver != null)
+        if (Resolver() != null)
         {
-            values.Add("resolver: " + Resolver);
+            values.Add("resolver: " + Resolver());
         }
 
-        if (RemoteAddress != null)
+        if (RemoteAddress() != null)
         {
-            values.Add("remoteAddress: " + RemoteAddress);
+            values.Add("remoteAddress: " + RemoteAddress());
         }
     }
 }

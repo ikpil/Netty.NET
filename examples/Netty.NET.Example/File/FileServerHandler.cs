@@ -59,7 +59,7 @@ public class FileServerHandler : SimpleChannelInboundHandler<string>
 
         _ = ctx.WriteAsync("OK: " + raf.Length + '\n');
 
-        if (ctx.Pipeline.Get<SslHandler>() == null)
+        if (ctx.Pipeline().Get<SslHandler>() == null)
         {
             // SSL not enabled - can use zero-copy file transfer.
             _ = ctx.WriteAsync(new DefaultFileRegion(raf, 0, length));
@@ -77,11 +77,11 @@ public class FileServerHandler : SimpleChannelInboundHandler<string>
     {
         Console.Error.WriteLine(cause);
 
-        if (ctx.Channel.IsActive)
+        if (ctx.Channel().IsActive())
         {
             _ = ctx.WriteAndFlushAsync("ERR: " +
                     cause.GetType().Name + ": " +
-                    cause.Message + '\n').ContinueWith(_ => ctx.Channel.CloseAsync(), CancellationToken.None,
+                    cause.Message + '\n').ContinueWith(_ => ctx.Channel().CloseAsync(), CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }
     }

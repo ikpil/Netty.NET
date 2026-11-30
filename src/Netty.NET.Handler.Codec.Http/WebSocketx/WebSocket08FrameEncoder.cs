@@ -117,11 +117,11 @@ public class WebSocket08FrameEncoder : MessageToMessageEncoder<WebSocketFrame>, 
 
     protected override void Encode(IChannelHandlerContext ctx, WebSocketFrame msg, IList<object> @out)
     {
-        ByteBuf data = msg.Content;
+        ByteBuf data = msg.Content();
 
         byte opcode = GetOpCode(msg);
 
-        int length = data.ReadableBytes;
+        int length = data.ReadableBytes();
 
         if (logger.IsTraceEnabled())
         {
@@ -200,8 +200,8 @@ public class WebSocket08FrameEncoder : MessageToMessageEncoder<WebSocketFrame>, 
                 {
                     if (length > 0)
                     {
-                        int i = data.ReaderIndex;
-                        int end = data.WriterIndex;
+                        int i = data.ReaderIndex();
+                        int end = data.WriterIndex();
 
                         // CLR: the Buffer port has no order(); both buffers are big-endian, so their orders always
                         // match and srcOrder == dstOrder holds (see the class comment).
@@ -290,8 +290,8 @@ public class WebSocket08FrameEncoder : MessageToMessageEncoder<WebSocketFrame>, 
 
     private static void AddBuffers(ByteBuf buf, ByteBuf data, IList<object> @out)
     {
-        int readableBytes = data.ReadableBytes;
-        if (buf.WritableBytes >= readableBytes)
+        int readableBytes = data.ReadableBytes();
+        if (buf.WritableBytes() >= readableBytes)
         {
             // merge buffers as this is cheaper then a gathering write if the payload is small enough
             buf.WriteBytes(data);

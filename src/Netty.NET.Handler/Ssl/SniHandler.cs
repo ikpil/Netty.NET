@@ -207,7 +207,7 @@ public class SniHandler : AbstractSniHandler<SslContext>
         try
         {
             sslHandler = NewSslHandler(sslContext, ctx.Alloc());
-            ctx.Pipeline.Replace(this, typeof(SslHandler).FullName, sslHandler);
+            ctx.Pipeline().Replace(this, typeof(SslHandler).FullName, sslHandler);
             sslHandler = null;
         }
         finally

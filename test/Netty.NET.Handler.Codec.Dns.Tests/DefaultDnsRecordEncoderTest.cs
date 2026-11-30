@@ -150,7 +150,7 @@ public class DefaultDnsRecordEncoderTest
         if (lowOrderBitsToPreserve > 0)
         {
             // Pad the leftover of the last byte with zeros.
-            int idx = addressPart.WriterIndex - 1;
+            int idx = addressPart.WriterIndex() - 1;
             byte lastByte = addressPart.GetByte(idx);
             int paddingMask = -1 << 8 - lowOrderBitsToPreserve;
             addressPart.SetByte(idx, lastByte & paddingMask);
@@ -172,7 +172,7 @@ public class DefaultDnsRecordEncoderTest
             Assert.Equal(0, @out.ReadByte()); // Name
             Assert.Equal(DnsRecordType.OPT.IntValue(), @out.ReadUnsignedShort()); // Opt
             Assert.Equal(payloadSize, @out.ReadUnsignedShort()); // payload
-            Assert.Equal(record.TimeToLive(), (long) @out.GetUnsignedInt(@out.ReaderIndex));
+            Assert.Equal(record.TimeToLive(), (long) @out.GetUnsignedInt(@out.ReaderIndex()));
 
             // Read unpacked TTL.
             Assert.Equal(extendedRcode, @out.ReadByte());
@@ -184,12 +184,12 @@ public class DefaultDnsRecordEncoderTest
             Assert.Equal(0, @out.ReadShort());
 
             int payloadLength = @out.ReadUnsignedShort();
-            Assert.Equal(payloadLength, @out.ReadableBytes);
+            Assert.Equal(payloadLength, @out.ReadableBytes());
 
             Assert.Equal(8, @out.ReadShort()); // As defined by RFC.
 
             int rdataLength = @out.ReadUnsignedShort();
-            Assert.Equal(rdataLength, @out.ReadableBytes);
+            Assert.Equal(rdataLength, @out.ReadableBytes());
 
             Assert.Equal((short) (address.AddressFamily == AddressFamily.InterNetwork ? 1 : 2), @out.ReadShort());
 

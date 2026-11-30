@@ -53,7 +53,7 @@ public class DefaultChannelConfig : IChannelConfig
     {
         ArgumentNullException.ThrowIfNull(channel);
 
-        SetRecvByteBufAllocator(allocator, channel.Metadata);
+        SetRecvByteBufAllocator(allocator, channel.Metadata());
         Channel = channel;
     }
 #pragma warning disable CS0612, CS0618 // The original config explicitly supports deprecated option aliases.

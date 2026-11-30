@@ -37,7 +37,7 @@ public class PooledAllocatorDiagnosticsTest
     {
         var text = new StringBuilder();
 
-        foreach (var entry in new[] { (allocator.Metric.HeapArenas, "heap"), (allocator.Metric.DirectArenas, "direct") })
+        foreach (var entry in new[] { (allocator.Metric().HeapArenas(), "heap"), (allocator.Metric().DirectArenas(), "direct") })
         {
             text.Append(FormattableString.Invariant($"{entry.Item1.Count} {entry.Item2} arena(s):")).Append(Environment.NewLine);
 
@@ -46,7 +46,7 @@ public class PooledAllocatorDiagnosticsTest
                 for (int i = 0; i < Labels.Length; i++)
                 {
                     text.Append("Chunk(s) at ").Append(Labels[i]).Append(':').Append(Environment.NewLine);
-                    var chunks = arena.ChunkLists[i].ToArray();
+                    var chunks = arena.ChunkLists()[i].ToArray();
                     if (chunks.Length == 0)
                     {
                         text.Append("none");
@@ -61,8 +61,8 @@ public class PooledAllocatorDiagnosticsTest
                             }
 
                         IPoolChunkMetric chunk = chunks[j];
-                        int usage = chunk.FreeBytes == 0 ? 100 : Math.Min(99, 100 - (int)(100L * chunk.FreeBytes / chunk.ChunkSize));
-                        text.Append(FormattableString.Invariant($"Chunk(<id>: {usage}%, {chunk.ChunkSize - chunk.FreeBytes}/{chunk.ChunkSize})"));
+                        int usage = chunk.FreeBytes() == 0 ? 100 : Math.Min(99, 100 - (int)(100L * chunk.FreeBytes() / chunk.ChunkSize()));
+                        text.Append(FormattableString.Invariant($"Chunk(<id>: {usage}%, {chunk.ChunkSize() - chunk.FreeBytes()}/{chunk.ChunkSize()})"));
                     }
                     }
 
@@ -71,16 +71,16 @@ public class PooledAllocatorDiagnosticsTest
 
                 text.Append("small subpages:");
 
-                foreach (var group in arena.SmallSubpages.GroupBy(s => arena.Size2SizeIdx(s.ElementSize)).OrderBy(g => g.Key))
+                foreach (var group in arena.SmallSubpages().GroupBy(s => arena.Size2SizeIdx(s.ElementSize())).OrderBy(g => g.Key))
                 {
                     text.Append(Environment.NewLine).Append(group.Key.ToString(CultureInfo.InvariantCulture)).Append(": ");
 
                     foreach (IPoolSubpageMetric page in group)
                     {
                         var subpage = (PoolSubpage)page;
-                        int offset = Enumerable.Range(0, subpage.Chunk.ChunkSize / subpage.Chunk.PageSize)
+                        int offset = Enumerable.Range(0, subpage.Chunk.ChunkSize() / subpage.Chunk.PageSize)
                             .Single(i => ReferenceEquals(subpage.Chunk.SubpageAt(i), subpage));
-                        text.Append(FormattableString.Invariant($"({offset}: {page.MaxNumElements - page.NumAvailable}/{page.MaxNumElements}, offset: {offset}, length: {subpage.RunSize}, elemSize: {page.ElementSize})"));
+                        text.Append(FormattableString.Invariant($"({offset}: {page.MaxNumElements() - page.NumAvailable()}/{page.MaxNumElements()}, offset: {offset}, length: {subpage.RunSize}, elemSize: {page.ElementSize()})"));
                     }
                 }
 
@@ -98,7 +98,7 @@ public class PooledAllocatorDiagnosticsTest
         var native = new NativeMemoryAllocator();
         using var allocator = new PooledByteBufAllocator(false, heaps, directs, pageSize: 4096, maxOrder: 2, nativeAllocator: native);
         Assert.Equal(Model(allocator), Normalize(allocator.DumpStats()));
-        Assert.Equal(0, allocator.Metric.NumThreadLocalCaches);
+        Assert.Equal(0, allocator.Metric().NumThreadLocalCaches());
         Assert.Equal(0, native.ReservedBytes);
         var live = new List<ByteBuf>();
 
@@ -123,9 +123,9 @@ public class PooledAllocatorDiagnosticsTest
 
             foreach (ByteBuf b in live)
             {
-                Assert.Equal(0, b.ReaderIndex);
-                Assert.Equal(0, b.WriterIndex);
-                Assert.Equal(1, b.RefCnt);
+                Assert.Equal(0, b.ReaderIndex());
+                Assert.Equal(0, b.WriterIndex());
+                Assert.Equal(1, b.RefCnt());
             }
 
             foreach (ByteBuf b in live)
@@ -173,7 +173,7 @@ public class PooledAllocatorDiagnosticsTest
         {
             foreach (ByteBuf b in live)
             {
-                if (b.RefCnt != 0)
+                if (b.RefCnt() != 0)
                 {
                     b.Release();
                 }
@@ -213,7 +213,7 @@ public class PooledAllocatorDiagnosticsTest
         {
             foreach (ByteBuf b in live)
             {
-                if (b.RefCnt != 0)
+                if (b.RefCnt() != 0)
                 {
                     b.Release();
                 }
@@ -271,7 +271,7 @@ public class PooledAllocatorDiagnosticsTest
         var native = new NativeMemoryAllocator();
         using var allocator = new PooledByteBufAllocator(false, 0, 1, pageSize: 4096, maxOrder: 2, nativeAllocator: native);
         ByteBuf b = allocator.DirectBuffer(16, 16);
-        string dump = allocator.DumpStats(), metric = allocator.Metric.ToString();
+        string dump = allocator.DumpStats(), metric = allocator.Metric().ToString();
         CultureInfo before = CultureInfo.CurrentCulture;
         var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
         culture.NumberFormat.NegativeSign = "minus";
@@ -280,7 +280,7 @@ public class PooledAllocatorDiagnosticsTest
         {
             CultureInfo.CurrentCulture = culture;
             Assert.Equal(dump, allocator.DumpStats());
-            Assert.Equal(metric, allocator.Metric.ToString());
+            Assert.Equal(metric, allocator.Metric().ToString());
             var head = PoolSubpage.CreatePoolHeads(new SizeClasses(4096, 12, 16384, 0))[0];
             Assert.Contains("offset: -1", head.ToString());
             Assert.DoesNotContain("minus", head.ToString());
@@ -357,31 +357,31 @@ public class PooledAllocatorDiagnosticsTest
         var native = new NativeMemoryAllocator();
         using var allocator = new PooledByteBufAllocator(false, heaps, directs, pageSize: 4096, maxOrder: 2,
             nativeAllocator: native, smallCacheSize: 3, normalCacheSize: 5);
-        PooledByteBufAllocatorMetric metric = allocator.Metric;
-        Assert.Same(metric, ((IByteBufAllocatorMetricProvider)allocator).Metric);
-        Assert.Equal(heaps, metric.NumHeapArenas);
-        Assert.Equal(directs, metric.NumDirectArenas);
-        Assert.Same(allocator.HeapArenas, metric.HeapArenas);
-        Assert.Same(allocator.DirectArenas, metric.DirectArenas);
-        Assert.Throws<NotSupportedException>(() => ((ICollection<IPoolArenaMetric>)metric.HeapArenas).Clear());
-        Assert.Throws<NotSupportedException>(() => ((ICollection<IPoolArenaMetric>)metric.DirectArenas).Clear());
+        PooledByteBufAllocatorMetric metric = allocator.Metric();
+        Assert.Same(metric, ((IByteBufAllocatorMetricProvider)allocator).Metric());
+        Assert.Equal(heaps, metric.NumHeapArenas());
+        Assert.Equal(directs, metric.NumDirectArenas());
+        Assert.Same(allocator.HeapArenas(), metric.HeapArenas());
+        Assert.Same(allocator.DirectArenas(), metric.DirectArenas());
+        Assert.Throws<NotSupportedException>(() => ((ICollection<IPoolArenaMetric>)metric.HeapArenas()).Clear());
+        Assert.Throws<NotSupportedException>(() => ((ICollection<IPoolArenaMetric>)metric.DirectArenas()).Clear());
 #pragma warning disable CS0618
-        Assert.Equal(0, metric.TinyCacheSize);
+        Assert.Equal(0, metric.TinyCacheSize());
 #pragma warning restore CS0618
-        Assert.Equal(3, metric.SmallCacheSize);
-        Assert.Equal(5, metric.NormalCacheSize);
-        Assert.Equal(16384, metric.ChunkSize);
-        Assert.Equal(0, metric.NumThreadLocalCaches);
+        Assert.Equal(3, metric.SmallCacheSize());
+        Assert.Equal(5, metric.NormalCacheSize());
+        Assert.Equal(16384, metric.ChunkSize());
+        Assert.Equal(0, metric.NumThreadLocalCaches());
         ByteBuf heap = allocator.HeapBuffer(16, 16), direct = allocator.DirectBuffer(4096, 4096);
 
         try
         {
-            Assert.Equal(heaps == 0 ? -1 : 16384, metric.UsedHeapMemory);
-            Assert.Equal(directs == 0 ? -1 : 16384, metric.UsedDirectMemory);
-            Assert.Equal(heaps + directs == 0 ? 0 : 1, metric.NumThreadLocalCaches);
+            Assert.Equal(heaps == 0 ? -1 : 16384, metric.UsedHeapMemory());
+            Assert.Equal(directs == 0 ? -1 : 16384, metric.UsedDirectMemory());
+            Assert.Equal(heaps + directs == 0 ? 0 : 1, metric.NumThreadLocalCaches());
             Assert.Equal(FormattableString.Invariant($"PooledByteBufAllocatorMetric(usedHeapMemory: {(heaps == 0 ? -1 : 16384)}; usedDirectMemory: {(directs == 0 ? -1 : 16384)}; numHeapArenas: {heaps}; numDirectArenas: {directs}; smallCacheSize: 3; normalCacheSize: 5; numThreadLocalCaches: {(heaps + directs == 0 ? 0 : 1)}; chunkSize: 16384)"), metric.ToString());
             allocator.ReleaseCurrentThreadBinding();
-            Assert.Equal(0, metric.NumThreadLocalCaches);
+            Assert.Equal(0, metric.NumThreadLocalCaches());
         }
         finally
         {

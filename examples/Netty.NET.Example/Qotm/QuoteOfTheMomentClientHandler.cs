@@ -25,7 +25,7 @@ public class QuoteOfTheMomentClientHandler : SimpleChannelInboundHandler<Datagra
 
     protected override void ChannelRead0(IChannelHandlerContext ctx, DatagramPacket msg)
     {
-        string response = msg.Content.ToString(Encoding.UTF8);
+        string response = msg.Content().ToString(Encoding.UTF8);
         if (response.StartsWith("QOTM: ", StringComparison.Ordinal))
         {
             Console.WriteLine("Quote of the Moment: " + response.Substring(6));

@@ -292,7 +292,7 @@ public abstract class ReplayingDecoder<S> : ByteToMessageDecoder
     protected void Checkpoint()
     {
         replayable.FlushReaderIndex();
-        checkpoint = InternalBuffer().ReaderIndex;
+        checkpoint = InternalBuffer().ReaderIndex();
     }
 
     /**
@@ -357,7 +357,7 @@ public abstract class ReplayingDecoder<S> : ByteToMessageDecoder
         {
             while (@in.IsReadable())
             {
-                int oldReaderIndex = checkpoint = @in.ReaderIndex;
+                int oldReaderIndex = checkpoint = @in.ReaderIndex();
                 int outSize = @out.Count;
 
                 if (outSize > 0)
@@ -370,7 +370,7 @@ public abstract class ReplayingDecoder<S> : ByteToMessageDecoder
                     //
                     // See:
                     // - https://github.com/netty/netty/issues/4635
-                    if (ctx.IsRemoved)
+                    if (ctx.IsRemoved())
                     {
                         break;
                     }
@@ -379,7 +379,7 @@ public abstract class ReplayingDecoder<S> : ByteToMessageDecoder
                 }
 
                 S oldState = state;
-                int oldInputLength = @in.ReadableBytes;
+                int oldInputLength = @in.ReadableBytes();
 
                 try
                 {
@@ -390,14 +390,14 @@ public abstract class ReplayingDecoder<S> : ByteToMessageDecoder
                     // If it was removed, it is not safe to continue to operate on the buffer.
                     //
                     // See https://github.com/netty/netty/issues/1664
-                    if (ctx.IsRemoved)
+                    if (ctx.IsRemoved())
                     {
                         break;
                     }
 
                     if (outSize == @out.Count)
                     {
-                        if (oldInputLength == @in.ReadableBytes && IsSameState(oldState, state))
+                        if (oldInputLength == @in.ReadableBytes() && IsSameState(oldState, state))
                         {
                             throw new DecoderException(
                                     StringUtil.SimpleClassName(GetType()) + ".decode() must consume the inbound " +
@@ -419,7 +419,7 @@ public abstract class ReplayingDecoder<S> : ByteToMessageDecoder
                     // If it was removed, it is not safe to continue to operate on the buffer.
                     //
                     // See https://github.com/netty/netty/issues/1664
-                    if (ctx.IsRemoved)
+                    if (ctx.IsRemoved())
                     {
                         break;
                     }
@@ -428,7 +428,7 @@ public abstract class ReplayingDecoder<S> : ByteToMessageDecoder
                     int checkpoint = this.checkpoint;
                     if (checkpoint >= 0)
                     {
-                        @in.ReaderIndex = checkpoint;
+                        @in.ReaderIndex(checkpoint);
                     }
                     else
                     {
@@ -439,7 +439,7 @@ public abstract class ReplayingDecoder<S> : ByteToMessageDecoder
                     break;
                 }
 
-                if (oldReaderIndex == @in.ReaderIndex && IsSameState(oldState, state))
+                if (oldReaderIndex == @in.ReaderIndex() && IsSameState(oldState, state))
                 {
                     throw new DecoderException(
                            StringUtil.SimpleClassName(GetType()) + ".decode() method must consume the inbound data " +

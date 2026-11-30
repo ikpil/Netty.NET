@@ -41,7 +41,7 @@ public class EventLoopLifecycleContractTest
                 TaskContinuationOptions.None, TaskScheduler.Default);
             await Assert.ThrowsAsync<RejectedExecutionException>(() => registration);
             Assert.True(await observed.WaitAsync(TestContext.Current.CancellationToken));
-            Assert.False(channel.IsOpen);
+            Assert.False(channel.IsOpen());
         }
         finally
         {
@@ -67,12 +67,12 @@ public class EventLoopLifecycleContractTest
             // AbstractUnsafe.register: IllegalStateException("registered to an event loop already").
             var again = await Assert.ThrowsAsync<InvalidOperationException>(() => channel.RegisterAsync(loop));
             Assert.Equal("registered to an event loop already", again.Message);
-            Assert.True(channel.IsOpen);
+            Assert.True(channel.IsOpen());
             // AbstractUnsafe.register: IllegalStateException("incompatible event loop type: " + class name).
             var incompatible = new IncompatibleLocalChannel();
             var error = await Assert.ThrowsAsync<InvalidOperationException>(() => incompatible.RegisterAsync(loop));
             Assert.Equal("incompatible event loop type: " + typeof(DefaultEventLoop).FullName, error.Message);
-            Assert.False(incompatible.IsRegistered);
+            Assert.False(incompatible.IsRegistered());
             await channel.CloseAsync();
         }
         finally

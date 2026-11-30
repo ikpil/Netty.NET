@@ -64,14 +64,16 @@ internal sealed class AdvancedLeakAwareByteBuf : SimpleLeakAwareByteBuf
         }
     }
 
-    public override int Capacity
+    public override int Capacity()
     {
-        get => Buffer.Capacity;
-        set
-        {
-            RecordLeakNonRefCountingOperation(_leak);
-            Buffer.Capacity = value;
-        }
+        return Buffer.Capacity();
+    }
+
+    public override ByteBuf Capacity(int value)
+    {
+        RecordLeakNonRefCountingOperation(_leak);
+        Buffer.Capacity(value);
+        return this;
     }
 
     public override ByteBuf Retain(int increment = 1)

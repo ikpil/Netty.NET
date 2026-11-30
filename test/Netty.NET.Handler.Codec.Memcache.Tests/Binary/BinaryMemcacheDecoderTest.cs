@@ -147,7 +147,7 @@ public class BinaryMemcacheDecoderTest : IDisposable
                 Assert.IsAssignableFrom<ILastMemcacheContent>(content);
             }
 
-            Assert.Equal(2, content.Content.ReadableBytes);
+            Assert.Equal(2, content.Content().ReadableBytes());
             content.Release();
         }
 
@@ -184,8 +184,8 @@ public class BinaryMemcacheDecoderTest : IDisposable
         Assert.IsAssignableFrom<IMemcacheContent>(content1);
         Assert.IsAssignableFrom<ILastMemcacheContent>(content2);
 
-        Assert.Equal(3, content1.Content.ReadableBytes);
-        Assert.Equal(5, content2.Content.ReadableBytes);
+        Assert.Equal(3, content1.Content().ReadableBytes());
+        Assert.Equal(5, content2.Content().ReadableBytes());
 
         content1.Release();
         content2.Release();
@@ -237,7 +237,7 @@ public class BinaryMemcacheDecoderTest : IDisposable
         // First message first content chunk
         IMemcacheContent content = channel.ReadInbound<IMemcacheContent>();
         Assert.IsAssignableFrom<ILastMemcacheContent>(content);
-        Assert.Equal(msgBody, content.Content.ToString(Encoding.UTF8));
+        Assert.Equal(msgBody, content.Content().ToString(Encoding.UTF8));
         content.Release();
 
         // Second message
@@ -249,13 +249,13 @@ public class BinaryMemcacheDecoderTest : IDisposable
         // Second message first content chunk
         content = channel.ReadInbound<IMemcacheContent>();
         Assert.IsAssignableFrom<IMemcacheContent>(content);
-        Assert.Equal(msgBody.Substring(0, 7), content.Content.ToString(Encoding.UTF8));
+        Assert.Equal(msgBody.Substring(0, 7), content.Content().ToString(Encoding.UTF8));
         content.Release();
 
         // Second message second content chunk
         content = channel.ReadInbound<IMemcacheContent>();
         Assert.IsAssignableFrom<ILastMemcacheContent>(content);
-        Assert.Equal(msgBody.Substring(7, 9 - 7), content.Content.ToString(Encoding.UTF8));
+        Assert.Equal(msgBody.Substring(7, 9 - 7), content.Content().ToString(Encoding.UTF8));
         content.Release();
 
         // Third message
@@ -267,7 +267,7 @@ public class BinaryMemcacheDecoderTest : IDisposable
         // Third message first content chunk
         content = channel.ReadInbound<IMemcacheContent>();
         Assert.IsAssignableFrom<ILastMemcacheContent>(content);
-        Assert.Equal(msgBody, content.Content.ToString(Encoding.UTF8));
+        Assert.Equal(msgBody, content.Content().ToString(Encoding.UTF8));
         content.Release();
     }
 
@@ -346,7 +346,7 @@ public class BinaryMemcacheDecoderTest : IDisposable
 
         IMemcacheContent content = channel.ReadInbound<IMemcacheContent>();
         Assert.IsAssignableFrom<ILastMemcacheContent>(content);
-        Assert.Equal("ABCD", content.Content.ToString(Encoding.UTF8));
+        Assert.Equal("ABCD", content.Content().ToString(Encoding.UTF8));
         content.Release();
 
         Assert.Null(channel.ReadInbound());
@@ -361,8 +361,8 @@ public class BinaryMemcacheDecoderTest : IDisposable
         // A rejected header must not hand any part of the stream to the application. Before the length fields were
         // validated, the key of such a message could contain the bytes of the message following it, including its
         // opaque, which correlates a response to the request that asked for it.
-        Assert.Equal(0, message.Key() == null ? 0 : message.Key().ReadableBytes);
-        Assert.Equal(0, message.Extras() == null ? 0 : message.Extras().ReadableBytes);
+        Assert.Equal(0, message.Key() == null ? 0 : message.Key().ReadableBytes());
+        Assert.Equal(0, message.Extras() == null ? 0 : message.Extras().ReadableBytes());
         message.Release();
     }
 
@@ -386,7 +386,7 @@ public class BinaryMemcacheDecoderTest : IDisposable
         Assert.NotNull(message);
         Assert.True(message.DecoderResult().IsSuccess());
         Assert.NotNull(message.Extras());
-        Assert.Equal(128, message.Extras().ReadableBytes);
+        Assert.Equal(128, message.Extras().ReadableBytes());
         Assert.Equal(128, message.ExtrasLength() & 0xFF);
         Assert.Equal(128, message.TotalBodyLength());
         message.Release();
@@ -417,7 +417,7 @@ public class BinaryMemcacheDecoderTest : IDisposable
         Assert.NotNull(message);
         Assert.True(message.DecoderResult().IsSuccess());
         Assert.NotNull(message.Key());
-        Assert.Equal(32768, message.Key().ReadableBytes);
+        Assert.Equal(32768, message.Key().ReadableBytes());
         Assert.Equal(32768, message.KeyLength() & 0xFFFF);
         Assert.Equal(32768, message.TotalBodyLength());
         message.Release();
@@ -491,12 +491,12 @@ public class BinaryMemcacheDecoderTest : IDisposable
         Assert.NotNull(message);
         Assert.True(message.DecoderResult().IsSuccess());
         Assert.NotNull(message.Key());
-        Assert.Equal(32768, message.Key().ReadableBytes);
+        Assert.Equal(32768, message.Key().ReadableBytes());
         message.Release();
 
         IMemcacheContent content = channel.ReadInbound<IMemcacheContent>();
         Assert.NotNull(content);
-        Assert.Equal("value", content.Content.ToString(Encoding.UTF8));
+        Assert.Equal("value", content.Content().ToString(Encoding.UTF8));
         // Not the last chunk: the vast majority of the value is still outstanding.
         Assert.False(content is ILastMemcacheContent);
         content.Release();

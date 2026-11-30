@@ -79,14 +79,20 @@ internal sealed class EmbeddedQuicChannel : EmbeddedChannel, IQuicChannel
 
         public override void HandlerAdded(IChannelHandlerContext ctx)
         {
-            channelConsumer(ctx.Channel);
+            channelConsumer(ctx.Channel());
             base.HandlerAdded(ctx);
         }
     }
 
-    public override EndPoint LocalAddress => null;
+    public override EndPoint LocalAddress()
+    {
+        return null;
+    }
 
-    public override EndPoint RemoteAddress => null;
+    public override EndPoint RemoteAddress()
+    {
+        return null;
+    }
 
     public EndPoint LocalSocketAddress()
     {

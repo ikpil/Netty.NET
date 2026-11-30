@@ -185,7 +185,7 @@ public class RedisDecoderTest : IDisposable
 
         FullBulkStringRedisMessage msg = channel.ReadInbound<FullBulkStringRedisMessage>();
 
-        Assert.Equal(content, BytesOf(msg.Content));
+        Assert.Equal(content, BytesOf(msg.Content()));
 
         ReferenceCountUtil.Release(msg);
     }
@@ -202,7 +202,7 @@ public class RedisDecoderTest : IDisposable
 
         FullBulkStringRedisMessage msg = channel.ReadInbound<FullBulkStringRedisMessage>();
 
-        Assert.Equal(content, BytesOf(msg.Content));
+        Assert.Equal(content, BytesOf(msg.Content()));
 
         ReferenceCountUtil.Release(msg);
     }
@@ -335,7 +335,7 @@ public class RedisDecoderTest : IDisposable
         ArrayRedisMessage msg = channel.ReadInbound<ArrayRedisMessage>();
 
         IList<IRedisMessage> children = msg.Children();
-        ByteBuf childBuf = ((FullBulkStringRedisMessage) children[0]).Content;
+        ByteBuf childBuf = ((FullBulkStringRedisMessage) children[0]).Content();
         ReferenceCountUtil.Release(msg);
         Assert.Throws<IllegalReferenceCountException>(() => ReferenceCountUtil.Release(childBuf));
     }

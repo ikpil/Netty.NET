@@ -29,7 +29,7 @@ internal sealed class PendingBytesTracker
     internal PendingBytesTracker(IChannel channel)
     {
         _channel = channel ?? throw new ArgumentNullException(nameof(channel));
-        _pipeline = (DefaultChannelPipeline)channel.Pipeline;
+        _pipeline = (DefaultChannelPipeline)channel.Pipeline();
         _estimator = _pipeline.EstimatorHandle() ?? throw new InvalidOperationException("Message size estimator returned a null handle.");
     }
 
@@ -44,8 +44,8 @@ internal sealed class PendingBytesTracker
             // We need to guard against null as channel.unsafe().outboundBuffer() may returned null
             // if the channel was already closed when constructing the PendingBytesTracker.
             // See https://github.com/netty/netty/issues/3967
-            var buffer = _pipeline.Owner.OutboundBuffer;
-            if (_channel.IsOpen && !buffer.IsClosed)
+            var buffer = _pipeline.Owner.OutboundBuffer();
+            if (_channel.IsOpen() && !buffer.IsClosed)
             {
                 return buffer;
             }

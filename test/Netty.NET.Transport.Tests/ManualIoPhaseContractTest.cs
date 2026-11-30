@@ -25,9 +25,9 @@ public class ManualIoPhaseContractTest
         var loop = new ManualIoEventLoop(Thread.CurrentThread, NioIoHandler.NewFactory());
         var receiver = new NioDatagramChannel(AddressFamily.InterNetwork);
         var allocator = new ObservedDatagramAllocator();
-        receiver.Config.SetRecvByteBufAllocator(allocator);
+        receiver.Config().SetRecvByteBufAllocator(allocator);
         var reads = new ReadBytes();
-        receiver.Pipeline.AddLast(reads);
+        receiver.Pipeline().AddLast(reads);
 
         try
         {
@@ -37,7 +37,7 @@ public class ManualIoPhaseContractTest
             Assert.Equal(1, loop.RunNonBlockingTasks(0));
             Assert.Equal(0, loop.RunNow(-1)); // Starts the receive without reporting an I/O event.
             using var peer = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-            Assert.Equal(1, peer.SendTo(new byte[] { 42 }, receiver.LocalAddress));
+            Assert.Equal(1, peer.SendTo(new byte[] { 42 }, receiver.LocalAddress()));
             Assert.Equal(0, loop.RunNonBlockingTasks(0));
             Assert.Empty(reads.Values);
             bool ran = false;
@@ -99,7 +99,7 @@ public class ManualIoPhaseContractTest
         using var rawAccepted = rawListener.Accept();
         AbstractNioByteChannel channel = domain ? new NioDomainSocketChannel(rawAccepted) : new NioSocketChannel(rawAccepted);
         var reads = new ReadBytes();
-        channel.Pipeline.AddLast(reads);
+        channel.Pipeline().AddLast(reads);
         var loop = new ManualIoEventLoop(Thread.CurrentThread, NioIoHandler.NewFactory());
 
         try
@@ -148,7 +148,7 @@ public class ManualIoPhaseContractTest
             try
             {
                 Owner = ThreadExecutorMap.CurrentExecutor();
-                ByteBuf data = msg is DatagramPacket packet ? packet.Content : (ByteBuf)msg;
+                ByteBuf data = msg is DatagramPacket packet ? packet.Content() : (ByteBuf)msg;
                 Values.Add(data.ReadByte());
             }
             finally

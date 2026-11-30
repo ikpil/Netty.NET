@@ -46,9 +46,9 @@ public class WebSocketUtf8FrameValidatorTest
         TextWebSocketFrame frame = new TextWebSocketFrame(Unpooled.CopiedBuffer(new byte[] { unchecked((byte) -50) }));
         Assert.ThrowsAny<CorruptedWebSocketFrameException>(() => channel.WriteInbound(frame));
 
-        Assert.True(channel.IsActive);
+        Assert.True(channel.IsActive());
         Assert.False(channel.Finish());
-        Assert.Equal(0, frame.RefCnt);
+        Assert.Equal(0, frame.RefCnt());
     }
 
     private void AssertCorruptedFrameExceptionHandling(byte[] data)
@@ -57,7 +57,7 @@ public class WebSocketUtf8FrameValidatorTest
         TextWebSocketFrame frame = new TextWebSocketFrame(Unpooled.CopiedBuffer(data));
         Assert.ThrowsAny<CorruptedWebSocketFrameException>(() => channel.WriteInbound(frame));
 
-        Assert.False(channel.IsActive);
+        Assert.False(channel.IsActive());
 
         CloseWebSocketFrame closeFrame = channel.ReadOutbound<CloseWebSocketFrame>();
         Assert.NotNull(closeFrame);
@@ -65,7 +65,7 @@ public class WebSocketUtf8FrameValidatorTest
         Assert.Equal(1007, closeFrame.StatusCode());
         Assert.True(closeFrame.Release());
 
-        Assert.Equal(0, frame.RefCnt);
+        Assert.Equal(0, frame.RefCnt());
         Assert.False(channel.Finish());
     }
 

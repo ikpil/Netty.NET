@@ -288,7 +288,7 @@ public class WebSocket08FrameDecoder : ByteToMessageDecoder, IWebSocketFrameDeco
             // Read frame payload length
             if (framePayloadLen1 == 126)
             {
-                if (@in.ReadableBytes < 2)
+                if (@in.ReadableBytes() < 2)
                 {
                     return;
                 }
@@ -302,7 +302,7 @@ public class WebSocket08FrameDecoder : ByteToMessageDecoder, IWebSocketFrameDeco
             }
             else if (framePayloadLen1 == 127)
             {
-                if (@in.ReadableBytes < 8)
+                if (@in.ReadableBytes() < 8)
                 {
                     return;
                 }
@@ -343,7 +343,7 @@ public class WebSocket08FrameDecoder : ByteToMessageDecoder, IWebSocketFrameDeco
         case State.MASKING_KEY:
             if (frameMasked)
             {
-                if (@in.ReadableBytes < 4)
+                if (@in.ReadableBytes() < 4)
                 {
                     return;
                 }
@@ -354,7 +354,7 @@ public class WebSocket08FrameDecoder : ByteToMessageDecoder, IWebSocketFrameDeco
             state = State.PAYLOAD;
             goto case State.PAYLOAD;
         case State.PAYLOAD:
-            if (@in.ReadableBytes < framePayloadLength)
+            if (@in.ReadableBytes() < framePayloadLength)
             {
                 return;
             }
@@ -466,8 +466,8 @@ public class WebSocket08FrameDecoder : ByteToMessageDecoder, IWebSocketFrameDeco
 
     private void Unmask(ByteBuf frame)
     {
-        int i = frame.ReaderIndex;
-        int end = frame.WriterIndex;
+        int i = frame.ReaderIndex();
+        int end = frame.WriterIndex();
 
         int intMask = mask;
         if (intMask == 0)
@@ -512,7 +512,7 @@ public class WebSocket08FrameDecoder : ByteToMessageDecoder, IWebSocketFrameDeco
     private void ProtocolViolation(IChannelHandlerContext ctx, ByteBuf @in, CorruptedWebSocketFrameException ex)
     {
         state = State.CORRUPT;
-        int readableBytes = @in.ReadableBytes;
+        int readableBytes = @in.ReadableBytes();
         if (readableBytes > 0)
         {
             // Fix for memory leak, caused by ByteToMessageDecoder#channelRead:
@@ -520,7 +520,7 @@ public class WebSocket08FrameDecoder : ByteToMessageDecoder, IWebSocketFrameDeco
             @in.SkipBytes(readableBytes);
         }
 
-        if (ctx.Channel.IsActive && config.CloseOnProtocolViolation())
+        if (ctx.Channel().IsActive() && config.CloseOnProtocolViolation())
         {
             object closeMessage;
 
@@ -540,7 +540,7 @@ public class WebSocket08FrameDecoder : ByteToMessageDecoder, IWebSocketFrameDeco
                 closeMessage = new CloseWebSocketFrame(closeStatus, reasonText);
             }
 
-            _ = ctx.WriteAndFlushAsync(closeMessage).ContinueWith(_ => ctx.Channel.CloseAsync(),
+            _ = ctx.WriteAndFlushAsync(closeMessage).ContinueWith(_ => ctx.Channel().CloseAsync(),
                     CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }
 
@@ -570,13 +570,13 @@ public class WebSocket08FrameDecoder : ByteToMessageDecoder, IWebSocketFrameDeco
             return;
         }
 
-        if (buffer.ReadableBytes < 2)
+        if (buffer.ReadableBytes() < 2)
         {
             ProtocolViolation(ctx, buffer, WebSocketCloseStatus.INVALID_PAYLOAD_DATA, "Invalid close frame body");
         }
 
         // Must have 2 byte integer within the valid range
-        int statusCode = buffer.GetShort(buffer.ReaderIndex);
+        int statusCode = buffer.GetShort(buffer.ReaderIndex());
         if (!WebSocketCloseStatus.IsValidStatusCode(statusCode))
         {
             ProtocolViolation(ctx, buffer, "Invalid close frame getStatus code: " +
@@ -584,11 +584,11 @@ public class WebSocket08FrameDecoder : ByteToMessageDecoder, IWebSocketFrameDeco
         }
 
         // May have UTF-8 message
-        if (buffer.ReadableBytes > 2)
+        if (buffer.ReadableBytes() > 2)
         {
             try
             {
-                new Utf8Validator().Check(buffer, buffer.ReaderIndex + 2, buffer.ReadableBytes - 2);
+                new Utf8Validator().Check(buffer, buffer.ReaderIndex() + 2, buffer.ReadableBytes() - 2);
             }
             catch (CorruptedWebSocketFrameException ex)
             {

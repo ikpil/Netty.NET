@@ -26,13 +26,16 @@ internal sealed class PooledDirectByteBuf : PooledByteBuf
     {
     }
 
-    public override bool IsDirect => true;
+    public override bool IsDirect()
+    {
+        return true;
+    }
 
     public override ByteBuf Copy(int index, int length)
     {
         CheckIndex(index, length);
 
-        ByteBuf copy = Alloc().DirectBuffer(length, MaxCapacity);
+        ByteBuf copy = Alloc().DirectBuffer(length, MaxCapacity());
 
         try
         {

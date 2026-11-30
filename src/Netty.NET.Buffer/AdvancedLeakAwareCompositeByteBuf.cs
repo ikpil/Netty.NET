@@ -37,23 +37,22 @@ internal sealed class AdvancedLeakAwareCompositeByteBuf : SimpleLeakAwareComposi
     {
     }
 
-    public override bool IsReadOnly
+    public override bool IsReadOnly()
     {
-        get
-        {
-            RecordLeakNonRefCountingOperation(Leak);
-            return Wrapped.IsReadOnly;
-        }
+        RecordLeakNonRefCountingOperation(Leak);
+        return Wrapped.IsReadOnly();
     }
 
-    public override int Capacity
+    public override int Capacity()
     {
-        get => Wrapped.Capacity;
-        set
-        {
-            RecordLeakNonRefCountingOperation(Leak);
-            Wrapped.Capacity = value;
-        }
+        return Wrapped.Capacity();
+    }
+
+    public override ByteBuf Capacity(int value)
+    {
+        RecordLeakNonRefCountingOperation(Leak);
+        Wrapped.Capacity(value);
+        return this;
     }
 
     public override CompositeByteBuf Retain(int increment = 1)

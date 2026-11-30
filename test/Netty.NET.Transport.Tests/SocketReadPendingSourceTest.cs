@@ -57,7 +57,7 @@ public class SocketReadPendingSourceTest : AbstractSocketTest
               // We intend to do 2 reads per read loop wakeup
               .Option(ChannelOption.RECVBUF_ALLOCATOR, new TestNumReadsRecvByteBufAllocator(2))
               .Handler(clientInitializer);
-            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress);
+            clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress());
 
             // 4 bytes means 2 read loops for TestNumReadsRecvByteBufAllocator
             _ = clientChannel.WriteAndFlushAsync(RandomBufferType(clientChannel.Alloc(), new byte[4], 0, 4));
@@ -109,7 +109,7 @@ public class SocketReadPendingSourceTest : AbstractSocketTest
         protected override void InitChannel(IChannel ch)
         {
             channel = ch;
-            ch.Pipeline.AddLast(readPendingHandler);
+            ch.Pipeline().AddLast(readPendingHandler);
             channelInitLatch.TrySetResult();
         }
     }

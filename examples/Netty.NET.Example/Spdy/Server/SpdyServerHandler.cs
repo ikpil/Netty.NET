@@ -54,7 +54,7 @@ public class SpdyServerHandler : SimpleChannelInboundHandler<object>
 
             IFullHttpResponse response = new DefaultFullHttpResponse(HTTP_1_1, OK, content);
             response.Headers().Set(CONTENT_TYPE, "text/plain; charset=UTF-8");
-            response.Headers().SetInt(CONTENT_LENGTH, response.Content.ReadableBytes);
+            response.Headers().SetInt(CONTENT_LENGTH, response.Content().ReadableBytes());
 
             if (keepAlive)
             {
@@ -69,9 +69,9 @@ public class SpdyServerHandler : SimpleChannelInboundHandler<object>
             {
                 // Tell the client we're going to close the connection.
                 response.Headers().Set(CONNECTION, CLOSE);
-                IChannel channel = ctx.Channel;
+                IChannel channel = ctx.Channel();
                 _ = ctx.WriteAsync(response).ContinueWith(_ => channel.CloseAsync(), CancellationToken.None,
-                        TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop));
+                        TaskContinuationOptions.ExecuteSynchronously, new EventExecutorTaskScheduler(() => channel.EventLoop()));
             }
         }
     }

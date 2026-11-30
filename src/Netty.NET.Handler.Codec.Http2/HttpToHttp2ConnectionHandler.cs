@@ -101,7 +101,7 @@ public class HttpToHttp2ConnectionHandler : Http2ConnectionHandler
         TaskCompletionSource promise = NewPromise();
         bool release = true;
         SimpleChannelPromiseAggregator promiseAggregator =
-                new SimpleChannelPromiseAggregator(promise, ctx.Channel, ctx.Executor);
+                new SimpleChannelPromiseAggregator(promise, ctx.Channel(), ctx.Executor());
 
         try
         {
@@ -124,7 +124,7 @@ public class HttpToHttp2ConnectionHandler : Http2ConnectionHandler
 
                 // Convert and write the headers.
                 IHttp2Headers http2Headers = HttpConversionUtil.ToHttp2Headers(httpMsg, validateHeaders);
-                endStream = msg is IFullHttpMessage && !((IFullHttpMessage) msg).Content.IsReadable();
+                endStream = msg is IFullHttpMessage && !((IFullHttpMessage) msg).Content().IsReadable();
                 WriteHeaders(ctx, encoder, currentStreamId, httpMsg.Headers(), http2Headers,
                         endStream, promiseAggregator);
             }
@@ -146,7 +146,7 @@ public class HttpToHttp2ConnectionHandler : Http2ConnectionHandler
                 }
 
                 // Write the data
-                ByteBuf content = ((IHttpContent) msg).Content;
+                ByteBuf content = ((IHttpContent) msg).Content();
                 endStream = isLastContent && trailers.IsEmpty();
                 _ = encoder.WriteDataAsync(ctx, currentStreamId, content, 0, endStream, promiseAggregator.NewPromise());
                 release = false;

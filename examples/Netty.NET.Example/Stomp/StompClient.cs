@@ -49,14 +49,14 @@ public sealed class StompClient
             b.Group(group).Channel<NioSocketChannel>();
             b.Handler(new ActionChannelInitializer<ISocketChannel>(ch =>
             {
-                IChannelPipeline pipeline = ch.Pipeline;
+                IChannelPipeline pipeline = ch.Pipeline();
                 pipeline.AddLast("decoder", new StompSubframeDecoder());
                 pipeline.AddLast("encoder", new StompSubframeEncoder());
                 pipeline.AddLast("aggregator", new StompSubframeAggregator(1048576));
                 pipeline.AddLast("handler", new StompClientHandler());
             }));
 
-            await (await b.ConnectAsync(HOST, PORT)).CloseFuture;
+            await (await b.ConnectAsync(HOST, PORT)).CloseFuture();
         }
         finally
         {

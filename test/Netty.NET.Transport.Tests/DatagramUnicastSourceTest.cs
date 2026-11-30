@@ -186,12 +186,12 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         SemaphoreSlim semaphore = new SemaphoreSlim(0);
         IChannel server = await sb.Handler(new ActionChannelInitializer<IChannel>(ch =>
         {
-            ch.Pipeline.AddLast(new ReleaseSemaphoreHandler(semaphore));
+            ch.Pipeline().AddLast(new ReleaseSemaphoreHandler(semaphore));
         })).BindAsync(NewSocketAddress());
 
         try
         {
-            EndPoint address = server.LocalAddress;
+            EndPoint address = server.LocalAddress();
             EndPoint bindaddr = NewSocketAddress();
             using Socket client = new Socket(bindaddr.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
             client.Bind(bindaddr);
@@ -233,7 +233,7 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
             {
                 server = await serverBootstrap.Handler(new DatagramRecorder(received, latch)).BindAsync(NewSocketAddress());
                 client = await clientBootstrap.Handler(new NothingSentHandler()).BindAsync(NewSocketAddress());
-                EndPoint remote = server.LocalAddress is IPEndPoint inet ? ConvertAnyAddress(inet) : server.LocalAddress;
+                EndPoint remote = server.LocalAddress() is IPEndPoint inet ? ConvertAnyAddress(inet) : server.LocalAddress();
 
                 List<Task> writes = new List<Task>(messages.Length - 1);
                 for (int i = 0; i < messages.Length - 1; i++)
@@ -261,7 +261,7 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
     {
         protected override void ChannelRead0(IChannelHandlerContext ctx, IByteBufHolder msg)
         {
-            received.Enqueue(msg.Content.ToString(Encoding.ASCII));
+            received.Enqueue(msg.Content().ToString(Encoding.ASCII));
             latch.CountDown();
         }
     }
@@ -282,7 +282,7 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
 
         IChannel sc = await sb.Handler(new ActionChannelInitializer<IChannel>(ch =>
         {
-            ch.Pipeline.AddLast(new DropHandler());
+            ch.Pipeline().AddLast(new DropHandler());
         })).BindAsync(serverAddress);
 
         IChannel cc = await cb.Option(ChannelOption.DATAGRAM_CHANNEL_ACTIVE_ON_REGISTRATION, true).
@@ -290,7 +290,7 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
 
         try
         {
-            IPEndPoint goodHost = ConvertAnyAddress((IPEndPoint) sc.LocalAddress);
+            IPEndPoint goodHost = ConvertAnyAddress((IPEndPoint) sc.LocalAddress());
             EndPoint unresolvedHost = new DnsEndPoint("NOT_A_REAL_ADDRESS", goodHost.Port);
 
             Assert.IsType<IPEndPoint>(goodHost);
@@ -308,14 +308,14 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
                             Unpooled.CopiedBuffer(message, Encoding.ASCII), unresolvedHost)))).SocketErrorCode);
 
             // DatagramChannel should still be open after sending to unresolved address
-            Assert.True(cc.IsOpen);
+            Assert.True(cc.IsOpen());
 
             // DatagramChannel should still be able to send messages outbound
             await cc.WriteAndFlushAsync(new DatagramPacket(Unpooled.CopiedBuffer(message, Encoding.ASCII), goodHost));
             Assert.Equal(SocketError.HostNotFound, (await Assert.ThrowsAsync<SocketException>(() => cc.WriteAndFlushAsync(
                     new DefaultAddressedEnvelope<ByteBuf, EndPoint>(
                             Unpooled.CopiedBuffer(message, Encoding.ASCII), unresolvedHost)))).SocketErrorCode);
-            Assert.True(cc.IsOpen);
+            Assert.True(cc.IsOpen());
         }
         finally
         {
@@ -339,7 +339,7 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
             if (bindClient)
             {
                 cc = await cb.BindAsync(NewSocketAddress());
-                sender = cc.LocalAddress;
+                sender = cc.LocalAddress();
             }
             else
             {
@@ -352,9 +352,9 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
             StrongBox<Exception> errorRef = new StrongBox<Exception>();
             sc = await SetupServerChannel(sb, bytes, sender, latch, errorRef, false);
 
-            EndPoint localAddr = sc.LocalAddress;
+            EndPoint localAddr = sc.LocalAddress();
             EndPoint addr = localAddr is IPEndPoint ?
-                    ConvertAnyAddress((IPEndPoint) sc.LocalAddress) : localAddr;
+                    ConvertAnyAddress((IPEndPoint) sc.LocalAddress()) : localAddr;
 
             List<Task> futures = new List<Task>(count);
             for (int i = 0; i < count; i++)
@@ -414,11 +414,11 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
             CountDownLatch clientLatch = new CountDownLatch(count);
             StrongBox<Exception> clientErrorRef = new StrongBox<Exception>();
             cc = await SetupClientChannel(cb, bytes, clientLatch, clientErrorRef);
-            sc = await SetupServerChannel(sb, bytes, cc.LocalAddress, latch, errorRef, true);
+            sc = await SetupServerChannel(sb, bytes, cc.LocalAddress(), latch, errorRef, true);
 
-            EndPoint localAddr = sc.LocalAddress;
+            EndPoint localAddr = sc.LocalAddress();
             EndPoint addr = localAddr is IPEndPoint ?
-                    ConvertAnyAddress((IPEndPoint) sc.LocalAddress) : localAddr;
+                    ConvertAnyAddress((IPEndPoint) sc.LocalAddress()) : localAddr;
             await cc.ConnectAsync(addr);
 
             List<Task> futures = new List<Task>(count);
@@ -463,9 +463,9 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
 
             Assert.True(IsConnected(cc));
 
-            Assert.NotNull(cc.LocalAddress);
-            Assert.NotNull(cc.RemoteAddress);
-            int localPort = ((IPEndPoint) cc.LocalAddress).Port;
+            Assert.NotNull(cc.LocalAddress());
+            Assert.NotNull(cc.RemoteAddress());
+            int localPort = ((IPEndPoint) cc.LocalAddress()).Port;
 
             if (SupportDisconnect())
             {
@@ -488,9 +488,9 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
                 }
 
                 Assert.False(IsConnected(cc));
-                Assert.NotNull(cc.LocalAddress);
-                Assert.Equal(localPort, ((IPEndPoint) cc.LocalAddress).Port);
-                Assert.Null(cc.RemoteAddress);
+                Assert.NotNull(cc.LocalAddress());
+                Assert.Equal(localPort, ((IPEndPoint) cc.LocalAddress()).Port);
+                Assert.Null(cc.RemoteAddress());
 
                 // CLR: NioDatagramChannel fails a write without a recipient on a disconnected channel with
                 // SocketError.NotConnected in place of java.nio.channels.NotYetConnectedException; the awaited failure
@@ -545,7 +545,7 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         ByteBuf buf = Unpooled.DirectBuffer(BAD_PREFIX.Length + EXPECTED.Length);
         buf.WriteBytes(BAD_PREFIX);
         buf.WriteBytes(EXPECTED);
-        buf.ReaderIndex = BAD_PREFIX.Length;
+        buf.ReaderIndex(BAD_PREFIX.Length);
 
         try
         {
@@ -554,7 +554,7 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
                 await TestWriteOffsetBytebuf0(sb, cb, buf.Retain(), EXPECTED, type);
             }
 
-            Assert.Equal(1, buf.RefCnt);
+            Assert.Equal(1, buf.RefCnt());
         }
         finally
         {
@@ -575,7 +575,7 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         try
         {
             sc = await sb.BindAsync(NewSocketAddress());
-            EndPoint serverAddress = sc.LocalAddress;
+            EndPoint serverAddress = sc.LocalAddress();
             if (serverAddress is IPEndPoint)
             {
                 // Correctly ha
@@ -751,9 +751,9 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
     {
         protected override void ChannelRead0(IChannelHandlerContext ctx, IByteBufHolder packet)
         {
-            ByteBuf content = packet.Content;
-            byte[] bytes = new byte[content.ReadableBytes];
-            content.GetBytes(content.ReaderIndex, bytes);
+            ByteBuf content = packet.Content();
+            byte[] bytes = new byte[content.ReadableBytes()];
+            content.GetBytes(content.ReaderIndex(), bytes);
             received.TrySetResult(bytes);
         }
     }

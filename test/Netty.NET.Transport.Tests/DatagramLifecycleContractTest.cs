@@ -32,8 +32,8 @@ public class DatagramLifecycleContractTest
 
         try
         {
-            Assert.True(channel.Config.SetOption(ChannelOption.IP_MULTICAST_IF, iface));
-            Assert.True(channel.Config.TryGetOption(ChannelOption.IP_MULTICAST_IF, out var actual));
+            Assert.True(channel.Config().SetOption(ChannelOption.IP_MULTICAST_IF, iface));
+            Assert.True(channel.Config().TryGetOption(ChannelOption.IP_MULTICAST_IF, out var actual));
             Assert.Equal(iface.Id, actual.Id);
 
             if (ipv6)
@@ -45,31 +45,31 @@ public class DatagramLifecycleContractTest
                 Assert.Equal(address, new IPAddress(socket.GetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, 4)));
             }
 
-            Assert.True(channel.Config.SetOption(ChannelOption.IP_MULTICAST_ADDR, address));
-            Assert.True(channel.Config.TryGetOption(ChannelOption.IP_MULTICAST_ADDR, out var selected));
+            Assert.True(channel.Config().SetOption(ChannelOption.IP_MULTICAST_ADDR, address));
+            Assert.True(channel.Config().TryGetOption(ChannelOption.IP_MULTICAST_ADDR, out var selected));
             Assert.Equal(address, selected);
 
             foreach (bool disabled in new[] { false, true })
             {
-                channel.Config.SetOption(ChannelOption.IP_MULTICAST_LOOP_DISABLED, disabled);
+                channel.Config().SetOption(ChannelOption.IP_MULTICAST_LOOP_DISABLED, disabled);
                 Assert.Equal(!disabled, socket.MulticastLoopback);
             }
 
-            var options = channel.Config.GetOptions();
+            var options = channel.Config().GetOptions();
 
             if (ipv6 && OperatingSystem.IsLinux())
             {
-                Assert.True(channel.Config.SetOption(ChannelOption.IP_TOS, 184));
+                Assert.True(channel.Config().SetOption(ChannelOption.IP_TOS, 184));
                 byte[] trafficClass = new byte[sizeof(int)];
                 Assert.Equal(sizeof(int), socket.GetRawSocketOption((int)SocketOptionLevel.IPv6, 67, trafficClass));
                 Assert.Equal(184, BitConverter.ToInt32(trafficClass));
                 socket.SetRawSocketOption((int)SocketOptionLevel.IPv6, 67, BitConverter.GetBytes(32));
-                Assert.True(channel.Config.TryGetOption(ChannelOption.IP_TOS, out int actualTrafficClass));
+                Assert.True(channel.Config().TryGetOption(ChannelOption.IP_TOS, out int actualTrafficClass));
                 Assert.Equal(32, actualTrafficClass);
             }
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => channel.Config.SetOption(ChannelOption.IP_TOS, -1));
-            Assert.Throws<ArgumentOutOfRangeException>(() => channel.Config.SetOption(ChannelOption.IP_TOS, 256));
+            Assert.Throws<ArgumentOutOfRangeException>(() => channel.Config().SetOption(ChannelOption.IP_TOS, -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => channel.Config().SetOption(ChannelOption.IP_TOS, 256));
 
             foreach (var option in new ChannelOption[] { ChannelOption.IP_MULTICAST_IF, ChannelOption.IP_MULTICAST_ADDR,
                 ChannelOption.IP_MULTICAST_TTL, ChannelOption.IP_MULTICAST_LOOP_DISABLED, ChannelOption.IP_TOS,
@@ -78,19 +78,19 @@ public class DatagramLifecycleContractTest
                 Assert.True(options.ContainsKey(option));
             }
 
-            channel.Config.SetOption(ChannelOption.DATAGRAM_CHANNEL_ACTIVE_ON_REGISTRATION, true);
+            channel.Config().SetOption(ChannelOption.DATAGRAM_CHANNEL_ACTIVE_ON_REGISTRATION, true);
             await channel.RegisterAsync(group.Next());
-            Assert.True(channel.IsActive);
-            Assert.Null(channel.LocalAddress);
-            Assert.Throws<InvalidOperationException>(() => channel.Config.SetOption(ChannelOption.DATAGRAM_CHANNEL_ACTIVE_ON_REGISTRATION, false));
+            Assert.True(channel.IsActive());
+            Assert.Null(channel.LocalAddress());
+            Assert.Throws<InvalidOperationException>(() => channel.Config().SetOption(ChannelOption.DATAGRAM_CHANNEL_ACTIVE_ON_REGISTRATION, false));
             await channel.DeregisterAsync();
-            Assert.False(channel.IsActive);
+            Assert.False(channel.IsActive());
             await channel.RegisterAsync(group.Next());
-            Assert.True(channel.IsActive);
+            Assert.True(channel.IsActive());
         }
         finally
         {
-            if (channel.IsRegistered)
+            if (channel.IsRegistered())
             {
                 await channel.CloseAsync();
             }
@@ -180,7 +180,7 @@ public class DatagramLifecycleContractTest
             var bootstrap = new Bootstrap().Group(group).ChannelFactory(() => new NioDatagramChannel(family))
                 .Handler(new Capture(messages.Writer)).Option(ChannelOption.IP_MULTICAST_TTL, 23);
             channel = implicitBind ? await bootstrap.RegisterAsync() : await bootstrap.BindAsync(new IPEndPoint(wildcard ? any : loopback, 0));
-            int port = (channel.LocalAddress as IPEndPoint)?.Port ?? 0;
+            int port = (channel.LocalAddress() as IPEndPoint)?.Port ?? 0;
 
             for (int i = 0; i < 5; i++)
             {
@@ -194,7 +194,7 @@ public class DatagramLifecycleContractTest
                     await channel.DisconnectAsync(cancellation);
                 }
 
-                var local = Assert.IsType<IPEndPoint>(channel.LocalAddress);
+                var local = Assert.IsType<IPEndPoint>(channel.LocalAddress());
 
                 if (port == 0)
                 {
@@ -209,9 +209,9 @@ public class DatagramLifecycleContractTest
                     Assert.Equal(!connected && wildcard ? any : loopback, local.Address);
                 }
 
-                Assert.True(channel.IsActive);
-                Assert.Equal(connected, ((NioDatagramChannel)channel).IsConnected);
-                Assert.True(channel.Config.TryGetOption(ChannelOption.IP_MULTICAST_TTL, out var ttl));
+                Assert.True(channel.IsActive());
+                Assert.Equal(connected, ((NioDatagramChannel)channel).IsConnected());
+                Assert.True(channel.Config().TryGetOption(ChannelOption.IP_MULTICAST_TTL, out var ttl));
                 Assert.Equal(23, ttl);
                 var sender = connected ? peer : otherPeer;
                 await sender.SendToAsync(new byte[] { (byte)i }, SocketFlags.None, new IPEndPoint(loopback, port), cancellation);
@@ -246,8 +246,8 @@ public class DatagramLifecycleContractTest
                 .Option(ChannelOption.SO_BROADCAST, false).Handler(new ChannelInboundHandlerAdapter())
                 .BindAsync(new IPEndPoint(IPAddress.Any, 0), cancellation);
             await Assert.ThrowsAsync<SocketException>(() => channel.ConnectAsync(new IPEndPoint(IPAddress.Broadcast, 9), cancellationToken: cancellation));
-            await channel.CloseFuture.WaitAsync(cancellation);
-            Assert.False(channel.IsOpen);
+            await channel.CloseFuture().WaitAsync(cancellation);
+            Assert.False(channel.IsOpen());
         }
         finally
         {
@@ -272,7 +272,7 @@ public class DatagramLifecycleContractTest
 
         try
         {
-            var config = Assert.IsType<DefaultDatagramChannelConfig>(channel.Config);
+            var config = Assert.IsType<DefaultDatagramChannelConfig>(channel.Config());
 
             Assert.Same(config, config.SetBroadcast(true));
             Assert.True(config.IsBroadcast());
@@ -375,7 +375,7 @@ public class DatagramLifecycleContractTest
     {
         protected override void ChannelRead0(IChannelHandlerContext ctx, DatagramPacket msg)
         {
-            writer.TryWrite(msg.Content.ReadByte());
+            writer.TryWrite(msg.Content().ReadByte());
         }
     }
 }

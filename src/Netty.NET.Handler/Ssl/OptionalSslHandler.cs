@@ -38,7 +38,7 @@ public class OptionalSslHandler : ByteToMessageDecoder
 
     protected override void Decode(IChannelHandlerContext context, ByteBuf @in, IList<object> @out)
     {
-        if (@in.ReadableBytes < SslUtils.SSL_RECORD_HEADER_LENGTH)
+        if (@in.ReadableBytes() < SslUtils.SSL_RECORD_HEADER_LENGTH)
         {
             return;
         }
@@ -60,7 +60,7 @@ public class OptionalSslHandler : ByteToMessageDecoder
         try
         {
             sslHandler = NewSslHandler(context, sslContext);
-            context.Pipeline.Replace(this, NewSslHandlerName(), sslHandler);
+            context.Pipeline().Replace(this, NewSslHandlerName(), sslHandler);
             sslHandler = null;
         }
         finally
@@ -79,11 +79,11 @@ public class OptionalSslHandler : ByteToMessageDecoder
         IChannelHandler handler = NewNonSslHandler(context);
         if (handler != null)
         {
-            context.Pipeline.Replace(this, NewNonSslHandlerName(), handler);
+            context.Pipeline().Replace(this, NewNonSslHandlerName(), handler);
         }
         else
         {
-            context.Pipeline.Remove(this);
+            context.Pipeline().Remove(this);
         }
     }
 

@@ -220,7 +220,7 @@ public class HttpProxyHandlerTest
                 new ServerBootstrap().Channel<LocalServerChannel>().Group(group).ChildHandler(
                     new ActionChannelInitializer<IChannel>(ch =>
                     {
-                        ch.Pipeline.AddFirst(new HttpResponseEncoder());
+                        ch.Pipeline().AddFirst(new HttpResponseEncoder());
                         DefaultFullHttpResponse response = new DefaultFullHttpResponse(
                             HttpVersion.HTTP_1_1,
                             HttpResponseStatus.BAD_GATEWAY);
@@ -233,8 +233,8 @@ public class HttpProxyHandlerTest
             Task<IChannel> cf = new Bootstrap().Channel<LocalChannel>().Group(group).Handler(
                 new ActionChannelInitializer<IChannel>(ch =>
                 {
-                    ch.Pipeline.AddFirst(new HttpProxyHandler(addr));
-                    ch.Pipeline.AddLast(new ExceptionRecorder(exception));
+                    ch.Pipeline().AddFirst(new HttpProxyHandler(addr));
+                    ch.Pipeline().AddLast(new ExceptionRecorder(exception));
                 })).ConnectAsync(destination, TestContext.Current.CancellationToken);
             clientChannel = await cf;
             await clientChannel.CloseAsync(TestContext.Current.CancellationToken);
@@ -341,8 +341,8 @@ public class HttpProxyHandlerTest
     {
         EmbeddedChannel channel = new InactiveEmbeddedChannel(new HttpProxyHandler(
                 new IPEndPoint(NetUtil.LOCALHOST, 8080)));
-        Assert.NotNull(channel.Pipeline.Get<HttpProxyHandler>());
-        Assert.Null(channel.Pipeline.Get<HttpClientCodec>());
+        Assert.NotNull(channel.Pipeline().Get<HttpProxyHandler>());
+        Assert.Null(channel.Pipeline().Get<HttpClientCodec>());
     }
 
     private sealed class InactiveEmbeddedChannel : EmbeddedChannel
@@ -351,13 +351,10 @@ public class HttpProxyHandlerTest
         {
         }
 
-        public override bool IsActive
+        public override bool IsActive()
         {
-            get
-            {
-                // We want to simulate that the Channel did not become active yet.
-                return false;
-            }
+            // We want to simulate that the Channel did not become active yet.
+            return false;
         }
     }
 
@@ -373,15 +370,15 @@ public class HttpProxyHandlerTest
         Assert.False(writeFuture.IsCompleted);
 
         active.Set(true);
-        channel.Pipeline.FireChannelActive();
+        channel.Pipeline().FireChannelActive();
         ByteBuf connectRequest = channel.ReadOutbound<ByteBuf>();
         Assert.StartsWith("CONNECT ", connectRequest.ToString(Encoding.ASCII));
         connectRequest.Release();
         channel.WriteInbound(Unpooled.CopiedBuffer("HTTP/1.1 200 OK\r\n\r\n", Encoding.ASCII));
 
-        Assert.True(handler.ConnectTask.IsCompletedSuccessfully);
+        Assert.True(handler.ConnectTask().IsCompletedSuccessfully);
         Assert.True(writeFuture.IsCompletedSuccessfully);
-        Assert.Null(channel.Pipeline.Get<HttpProxyHandler>());
+        Assert.Null(channel.Pipeline().Get<HttpProxyHandler>());
         Assert.Same(msg, channel.ReadOutbound<object>());
         msg.Release();
         Assert.False(channel.FinishAndReleaseAll());
@@ -394,7 +391,7 @@ public class HttpProxyHandlerTest
             if (evt is ProxyConnectionEvent)
             {
                 // The handshake is done, so the proxy handler is not needed anymore.
-                ctx.Pipeline.Remove<HttpProxyHandler>();
+                ctx.Pipeline().Remove<HttpProxyHandler>();
             }
 
             ctx.FireUserEventTriggered(evt);
@@ -410,7 +407,10 @@ public class HttpProxyHandlerTest
             this.active = active;
         }
 
-        public override bool IsActive => active != null && active.Get();
+        public override bool IsActive()
+        {
+            return active != null && active.Get();
+        }
     }
 
     private static async Task<IPAddress> AddressByName(string host)

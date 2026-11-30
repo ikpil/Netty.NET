@@ -42,9 +42,9 @@ public class UnreleasableByteBufTest
 
     private static void Free(ByteBuf owner)
     {
-        if (owner.RefCnt > 0)
+        if (owner.RefCnt() > 0)
         {
-            owner.Release(owner.RefCnt);
+            owner.Release(owner.RefCnt());
         }
     }
 
@@ -56,17 +56,17 @@ public class UnreleasableByteBufTest
 
         try
         {
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(1, buffer.RefCnt());
             Assert.False(buffer.Release());
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(1, buffer.RefCnt());
             Assert.False(buffer.Release());
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(1, buffer.RefCnt());
             buffer.Retain(5);
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(1, buffer.RefCnt());
             buffer.Retain();
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.Equal(1, buffer.RefCnt());
             Assert.True(buffer.Unwrap().Release());
-            Assert.Equal(0, buffer.RefCnt);
+            Assert.Equal(0, buffer.RefCnt());
         }
         finally
         {
@@ -123,16 +123,16 @@ public class UnreleasableByteBufTest
             ByteBuf third = shape switch
             {
                 0 => final ? second.RetainedSlice() : second.Slice().Retain(),
-                1 => final ? second.ReadRetainedSlice(second.ReadableBytes) : second.ReadSlice(second.ReadableBytes).Retain(),
+                1 => final ? second.ReadRetainedSlice(second.ReadableBytes()) : second.ReadSlice(second.ReadableBytes()).Retain(),
                 _ => final ? second.RetainedDuplicate() : second.Duplicate().Retain()
             };
-            Assert.Equal(2, owner.RefCnt);
+            Assert.Equal(2, owner.RefCnt());
             Assert.False(third.Release());
             Assert.False(second.Release());
             Assert.False(first.Release());
             Assert.True(owner.Release());
-            Assert.Equal(0, first.RefCnt);
-            Assert.Equal(0, owner.RefCnt);
+            Assert.Equal(0, first.RefCnt());
+            Assert.Equal(0, owner.RefCnt());
             Assert.Throws<IllegalReferenceCountException>(() => third.AsReadOnlyMemory(0, 0));
         }
         finally
@@ -153,29 +153,29 @@ public class UnreleasableByteBufTest
         try
         {
             Assert.Same(owner, buffer.Unwrap());
-            Assert.Equal(owner.IsDirect, buffer.IsDirect);
+            Assert.Equal(owner.IsDirect(), buffer.IsDirect());
             Assert.Equal(1, buffer.ReadByte());
-            Assert.Equal(1, owner.ReaderIndex);
-            owner.ReaderIndex = 2;
-            Assert.Equal(2, buffer.ReaderIndex);
+            Assert.Equal(1, owner.ReaderIndex());
+            owner.ReaderIndex(2);
+            Assert.Equal(2, buffer.ReaderIndex());
             buffer.MarkReaderIndex();
-            owner.ReaderIndex = 4;
+            owner.ReaderIndex(4);
             owner.ResetReaderIndex();
-            Assert.Equal(2, buffer.ReaderIndex);
+            Assert.Equal(2, buffer.ReaderIndex());
             owner.MarkWriterIndex();
-            buffer.WriterIndex = 5;
+            buffer.WriterIndex(5);
             buffer.ResetWriterIndex();
-            Assert.Equal(6, owner.WriterIndex);
+            Assert.Equal(6, owner.WriterIndex());
             Assert.Same(buffer, buffer.SetIndex(1, 5));
-            Assert.Equal(1, owner.ReaderIndex);
-            Assert.Equal(5, owner.WriterIndex);
+            Assert.Equal(1, owner.ReaderIndex());
+            Assert.Equal(5, owner.WriterIndex());
             buffer.SetByte(2, 77);
             Assert.Equal(77, owner.GetByte(2));
             Assert.Same(buffer, buffer.Clear());
             buffer.WriteInt(0x12345678);
-            Assert.Equal(4, owner.WriterIndex);
+            Assert.Equal(4, owner.WriterIndex());
             Assert.Equal(0x12345678, owner.ReadInt());
-            Assert.Equal(4, buffer.ReaderIndex);
+            Assert.Equal(4, buffer.ReaderIndex());
         }
         finally
         {
@@ -196,19 +196,19 @@ public class UnreleasableByteBufTest
         {
             ByteBuf[] views = { buffer.Slice(), buffer.Slice(1, 2), buffer.RetainedSlice(), buffer.RetainedSlice(1, 2),
                 buffer.Duplicate(), buffer.RetainedDuplicate(), buffer.AsReadOnly(), buffer.ReadSlice(1), buffer.ReadRetainedSlice(1) };
-            Assert.Equal(2, owner.ReaderIndex);
-            Assert.Equal(1, owner.RefCnt);
+            Assert.Equal(2, owner.ReaderIndex());
+            Assert.Equal(1, owner.RefCnt());
 
             foreach (ByteBuf view in views)
             {
                 Assert.Same(view, view.Retain(-1));
                 Assert.False(view.Release(int.MaxValue));
                 Assert.Same(view, view.Touch("ignored"));
-                Assert.Equal(1, view.RefCnt);
+                Assert.Equal(1, view.RefCnt());
             }
 
-            views[0].ReaderIndex = 1;
-            Assert.Equal(2, buffer.ReaderIndex);
+            views[0].ReaderIndex(1);
+            Assert.Equal(2, buffer.ReaderIndex());
             ByteBuf readOnly = views[6];
             Assert.Same(readOnly, readOnly.AsReadOnly());
             Assert.Throws<NotSupportedException>(() => readOnly.SetByte(0, 1));
@@ -217,7 +217,7 @@ public class UnreleasableByteBufTest
 
             foreach (ByteBuf view in views)
             {
-                Assert.Equal(0, view.RefCnt);
+                Assert.Equal(0, view.RefCnt());
                 Assert.False(view.Release());
                 Assert.Throws<IllegalReferenceCountException>(() => view.AsReadOnlyMemory(0, 0));
             }
@@ -249,17 +249,17 @@ public class UnreleasableByteBufTest
                 Assert.False(reference.Release(count));
                 Assert.Same(second, reference.Touch());
                 Assert.Same(second, reference.Touch(count));
-                Assert.Equal(1, owner.RefCnt);
+                Assert.Equal(1, owner.RefCnt());
             }
 
             first.WriteByte(7);
-            Assert.Equal(1, second.WriterIndex);
+            Assert.Equal(1, second.WriterIndex());
             Assert.Equal(7, second.ReadByte());
-            Assert.Equal(1, first.ReaderIndex);
+            Assert.Equal(1, first.ReaderIndex());
             Assert.True(owner.Release());
             Assert.Same(second, second.Retain());
             Assert.False(second.Release());
-            Assert.Equal(0, second.RefCnt);
+            Assert.Equal(0, second.RefCnt());
         }
         finally
         {
@@ -281,8 +281,8 @@ public class UnreleasableByteBufTest
         {
             copy = buffer.Copy(1, 2);
             read = buffer.ReadBytes(2);
-            Assert.Equal(2, owner.ReaderIndex);
-            Assert.Equal(1, owner.RefCnt);
+            Assert.Equal(2, owner.ReaderIndex());
+            Assert.Equal(1, owner.RefCnt());
             owner.SetByte(1, 7);
             Assert.True(owner.Release());
             Assert.Equal(new byte[] { 2, 3 }, copy.ReadableSequence.ToArray());
@@ -309,15 +309,15 @@ public class UnreleasableByteBufTest
 
         try
         {
-            buffer.ReaderIndex = 3;
+            buffer.ReaderIndex(3);
             Assert.Same(buffer, buffer.DiscardSomeReadBytes());
-            Assert.Equal(0, first.RefCnt);
-            Assert.Equal(4, buffer.Capacity);
-            Assert.Equal(1, owner.ReaderIndex);
-            Assert.Equal(4, owner.WriterIndex);
+            Assert.Equal(0, first.RefCnt());
+            Assert.Equal(4, buffer.Capacity());
+            Assert.Equal(1, owner.ReaderIndex());
+            Assert.Equal(4, owner.WriterIndex());
             Assert.Same(buffer, buffer.DiscardReadBytes());
-            Assert.Equal(3, buffer.Capacity);
-            Assert.Equal(0, owner.ReaderIndex);
+            Assert.Equal(3, buffer.Capacity());
+            Assert.Equal(0, owner.ReaderIndex());
             Assert.Equal(new byte[] { 4, 5, 6 }, buffer.ReadableSequence.ToArray());
         }
         finally
@@ -325,8 +325,8 @@ public class UnreleasableByteBufTest
             Free(owner);
         }
 
-        Assert.Equal(0, second.RefCnt);
-        Assert.Equal(0, third.RefCnt);
+        Assert.Equal(0, second.RefCnt());
+        Assert.Equal(0, third.RefCnt());
     }
 
     [Fact]
@@ -340,12 +340,12 @@ public class UnreleasableByteBufTest
         {
             buffer.WriteBytes(owner.AsReadOnlySpan(0, 4));
             Assert.Equal(new byte[] { 1, 2, 3, 4, 1, 2, 3, 4 }, owner.ReadableMemory.ToArray());
-            Assert.Equal(8, owner.WriterIndex);
-            Assert.Equal(64, buffer.Capacity);
-            buffer.ReaderIndex = 6;
-            buffer.Capacity = 3;
-            Assert.Equal(3, buffer.ReaderIndex);
-            Assert.Equal(3, buffer.WriterIndex);
+            Assert.Equal(8, owner.WriterIndex());
+            Assert.Equal(64, buffer.Capacity());
+            buffer.ReaderIndex(6);
+            buffer.Capacity(3);
+            Assert.Equal(3, buffer.ReaderIndex());
+            Assert.Equal(3, buffer.WriterIndex());
             Assert.Equal(3, allocator.ReservedBytes);
             Assert.False(buffer.Release());
             Assert.Equal(3, allocator.ReservedBytes);
@@ -369,7 +369,7 @@ public class UnreleasableByteBufTest
             composite.AddComponent(Unpooled.UnreleasableBuffer(owner), true);
             Assert.Equal(0x01020304, composite.ReadInt());
             Assert.True(composite.Release());
-            Assert.Equal(1, owner.RefCnt);
+            Assert.Equal(1, owner.RefCnt());
             Assert.Equal(0x01020304, owner.GetInt(0));
         }
         finally
@@ -393,7 +393,7 @@ public class UnreleasableByteBufTest
         ByteBuf owner = Unpooled.Buffer(1);
         owner.Release();
         ByteBuf dead = Unpooled.UnreleasableBuffer(owner);
-        Assert.Equal(0, dead.RefCnt);
+        Assert.Equal(0, dead.RefCnt());
         Assert.Same(dead, dead.Retain(5));
         Assert.False(dead.Release(-1));
         Assert.Throws<IllegalReferenceCountException>(() => dead.GetByte(0));
@@ -414,7 +414,7 @@ public class UnreleasableByteBufTest
             buffer.Duplicate().Touch();
             buffer.AsReadOnly().Touch();
             Assert.Equal(0, owner.TouchCalls);
-            Assert.Equal(1, owner.RefCnt);
+            Assert.Equal(1, owner.RefCnt());
         }
         finally
         {
@@ -437,9 +437,9 @@ public class UnreleasableByteBufTest
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.ReadRetainedSlice(5));
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Slice(-1, 0));
             Assert.Throws<ArgumentOutOfRangeException>(() => buffer.RetainedSlice(1, int.MaxValue));
-            Assert.Equal(0, owner.ReaderIndex);
-            Assert.Equal(4, owner.WriterIndex);
-            Assert.Equal(1, owner.RefCnt);
+            Assert.Equal(0, owner.ReaderIndex());
+            Assert.Equal(4, owner.WriterIndex());
+            Assert.Equal(1, owner.RefCnt());
         }
         finally
         {
@@ -460,16 +460,16 @@ public class UnreleasableByteBufTest
         {
             ByteBuf buffer = Unpooled.UnreleasableBuffer(owner);
             buffer.WriteBytes(owner, 2);
-            Assert.Equal(2, owner.ReaderIndex);
-            Assert.Equal(6, owner.WriterIndex);
+            Assert.Equal(2, owner.ReaderIndex());
+            Assert.Equal(6, owner.WriterIndex());
             Assert.Equal(new byte[] { 1, 2, 3, 4, 1, 2 }, buffer.AsReadOnlySequence(0, 6).ToArray());
             ByteBuf target = Unpooled.UnreleasableBuffer(destination);
             Assert.Same(buffer, buffer.ReadBytes(target, 3));
-            Assert.Equal(5, owner.ReaderIndex);
-            Assert.Equal(3, destination.WriterIndex);
+            Assert.Equal(5, owner.ReaderIndex());
+            Assert.Equal(3, destination.WriterIndex());
             Assert.Equal(new byte[] { 3, 4, 1 }, destination.ReadableSequence.ToArray());
-            Assert.Equal(1, owner.RefCnt);
-            Assert.Equal(1, destination.RefCnt);
+            Assert.Equal(1, owner.RefCnt());
+            Assert.Equal(1, destination.RefCnt());
         }
         finally
         {
@@ -514,15 +514,15 @@ public class UnreleasableByteBufTest
 
                 try
                 {
-                    Assert.Equal(kind == 1, copy.IsDirect);
-                    Assert.False(copy.IsReadOnly);
-                    Assert.Equal(owner.MaxCapacity, copy.MaxCapacity);
-                    Assert.Equal(2, copy.Capacity);
+                    Assert.Equal(kind == 1, copy.IsDirect());
+                    Assert.False(copy.IsReadOnly());
+                    Assert.Equal(owner.MaxCapacity(), copy.MaxCapacity());
+                    Assert.Equal(2, copy.Capacity());
                     Assert.Equal(new byte[] { 2, 3 }, copy.ReadableMemory.ToArray());
                     copy.WriteByte(7);
-                    Assert.Equal(0, source.ReaderIndex);
-                    Assert.Equal(4, source.WriterIndex);
-                    Assert.Equal(1, owner.RefCnt);
+                    Assert.Equal(0, source.ReaderIndex());
+                    Assert.Equal(4, source.WriterIndex());
+                    Assert.Equal(1, owner.RefCnt());
                 }
                 finally
                 {

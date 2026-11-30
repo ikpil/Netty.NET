@@ -213,7 +213,7 @@ public class EmbeddedChannel : AbstractChannel
 
     private void Setup(bool register, params IChannelHandler[] handlers)
     {
-        IChannelPipeline p = Pipeline;
+        IChannelPipeline p = Pipeline();
         p.AddLast(new SetupInitializer(handlers));
 
         if (register)
@@ -225,7 +225,7 @@ public class EmbeddedChannel : AbstractChannel
 
     private void Setup(bool register, IChannelHandler handler)
     {
-        IChannelPipeline p = Pipeline;
+        IChannelPipeline p = Pipeline();
         p.AddLast(handler);
 
         if (register)
@@ -246,7 +246,7 @@ public class EmbeddedChannel : AbstractChannel
 
         protected override void InitChannel(IChannel ch)
         {
-            IChannelPipeline pipeline = ch.Pipeline;
+            IChannelPipeline pipeline = ch.Pipeline();
 
             foreach (IChannelHandler h in _handlers)
             {
@@ -359,7 +359,7 @@ public class EmbeddedChannel : AbstractChannel
 
         try
         {
-            IChannelPipeline p = Pipeline;
+            IChannelPipeline p = Pipeline();
 
             foreach (object m in msgs)
             {
@@ -391,7 +391,7 @@ public class EmbeddedChannel : AbstractChannel
         {
             if (CheckOpen(true))
             {
-                Pipeline.FireChannelRead(msg);
+                Pipeline().FireChannelRead(msg);
             }
             else
             {
@@ -426,7 +426,7 @@ public class EmbeddedChannel : AbstractChannel
         {
             if (CheckOpen(recordException))
             {
-                Pipeline.FireChannelReadComplete();
+                Pipeline().FireChannelReadComplete();
                 RunPendingTasks();
             }
         }
@@ -697,7 +697,7 @@ public class EmbeddedChannel : AbstractChannel
         {
             future = base.DisconnectAsync(cancellationToken);
 
-            if (!Metadata.HasDisconnect())
+            if (!Metadata().HasDisconnect())
             {
                 _cancelRemainingScheduledTasks = true;
             }
@@ -925,7 +925,7 @@ public class EmbeddedChannel : AbstractChannel
 
     private EmbeddedEventLoop.FreezableTicker FreezableTicker()
     {
-        Ticker ticker = EventLoop.Ticker();
+        Ticker ticker = EventLoop().Ticker();
         if (ticker is EmbeddedEventLoop.FreezableTicker freezableTicker)
         {
             return freezableTicker;
@@ -1001,7 +1001,7 @@ public class EmbeddedChannel : AbstractChannel
      */
     private bool CheckOpen(bool recordException)
     {
-        if (!IsOpen)
+        if (!IsOpen())
         {
             if (recordException)
             {
@@ -1016,9 +1016,9 @@ public class EmbeddedChannel : AbstractChannel
 
     private EmbeddedEventLoop EmbeddedEventLoop()
     {
-        if (IsRegistered)
+        if (IsRegistered())
         {
-            return (EmbeddedEventLoop)base.EventLoop;
+            return (EmbeddedEventLoop)base.EventLoop();
         }
 
         return _loop;
@@ -1055,12 +1055,12 @@ public class EmbeddedChannel : AbstractChannel
 
     protected override EndPoint LocalAddress0()
     {
-        return IsActive ? LOCAL_ADDRESS : null;
+        return IsActive() ? LOCAL_ADDRESS : null;
     }
 
     protected override EndPoint RemoteAddress0()
     {
-        return IsActive ? REMOTE_ADDRESS : null;
+        return IsActive() ? REMOTE_ADDRESS : null;
     }
 
     protected override void DoRegister()

@@ -185,7 +185,7 @@ public class OcspServerCertificateValidator : ByteToMessageDecoder, IChannelOutb
             // If not, then just forward the event to next handler in pipeline and remove ourselves from pipeline.
             if (sslHandshakeCompletionEvent.IsSuccess())
             {
-                X509Certificate2[] certificates = ctx.Pipeline.Get<SslHandler>()
+                X509Certificate2[] certificates = ctx.Pipeline().Get<SslHandler>()
                         .PeerCertificates();
 
                 Debug.Assert(certificates.Length >= 2, "There must an end-entity certificate and issuer certificate");
@@ -289,7 +289,7 @@ public class OcspServerCertificateValidator : ByteToMessageDecoder, IChannelOutb
                             ctx.FireUserEventTriggered(evt);
                             // Lets remove ourselves from the pipeline because we are done processing validation.
                             // This will also forward all the buffered bytes to the next handler.
-                            ctx.Pipeline.Remove(this);
+                            ctx.Pipeline().Remove(this);
                         }
 
                         if (readPending)
@@ -299,7 +299,7 @@ public class OcspServerCertificateValidator : ByteToMessageDecoder, IChannelOutb
                         }
                     }
                 }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                        new EventExecutorTaskScheduler(() => ctx.Executor));
+                        new EventExecutorTaskScheduler(() => ctx.Executor()));
             }
             else
             {

@@ -48,7 +48,7 @@ public class NioSocketChannelTest
             sb.ChildHandler(new FlushAfterGatheredHandler());
             server = await sb.BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
             using var s = new TcpClient();
-            await s.ConnectAsync(IPAddress.Loopback, ((IPEndPoint)server.LocalAddress).Port);
+            await s.ConnectAsync(IPAddress.Loopback, ((IPEndPoint)server.LocalAddress()).Port);
             var buf = new byte[3];
             await s.GetStream().ReadExactlyAsync(buf).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
             Assert.Equal("abc", Encoding.ASCII.GetString(buf));
@@ -100,7 +100,7 @@ public class NioSocketChannelTest
                 .ChildHandler(new FlushCloseHandler(futures, closed));
             server = await sb.BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
             using var s = new TcpClient();
-            await s.ConnectAsync(IPAddress.Loopback, ((IPEndPoint)server.LocalAddress).Port);
+            await s.ConnectAsync(IPAddress.Loopback, ((IPEndPoint)server.LocalAddress()).Port);
             var buf = new byte[8192];
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
@@ -169,11 +169,11 @@ public class NioSocketChannelTest
         {
             sc = await new ServerBootstrap().Group(group).Channel<NioServerSocketChannel>()
                 .ChildOption(ChannelOption.SO_KEEPALIVE, true)
-                .ChildHandler(new ActionChannelInitializer<IChannel>(ch => ch.Pipeline.AddLast(
+                .ChildHandler(new ActionChannelInitializer<IChannel>(ch => ch.Pipeline().AddLast(
                     new ReRegisterHandler(group, sameEventLoop, latch, eventLoopCheck))))
                 .BindAsync(new IPEndPoint(IPAddress.Loopback, 0), TestContext.Current.CancellationToken);
             cc = await new Bootstrap().Group(group).Channel<NioSocketChannel>()
-                .Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(sc.LocalAddress, cancellationToken: TestContext.Current.CancellationToken);
+                .Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(sc.LocalAddress(), cancellationToken: TestContext.Current.CancellationToken);
             await cc.WriteAndFlushAsync(Unpooled.WrappedBuffer(bytes), TestContext.Current.CancellationToken);
             Assert.True(latch.Wait(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
             await eventLoopCheck.Task.WaitAsync(TestContext.Current.CancellationToken);
@@ -227,9 +227,9 @@ public class NioSocketChannelTest
             try
             {
                 await ctx.DeregisterAsync().ConfigureAwait(false);
-                Assert.NotSame(loop, ctx.Channel.EventLoop);
+                Assert.NotSame(loop, ctx.Channel().EventLoop());
                 eventLoopCheck.TrySetResult();
-                await group.Next().RegisterAsync(ctx.Channel).ConfigureAwait(false);
+                await group.Next().RegisterAsync(ctx.Channel()).ConfigureAwait(false);
             }
             catch (Exception error)
             {
@@ -287,7 +287,7 @@ public class NioSocketChannelTest
             Task first = ctx.WriteAsync(ctx.Alloc().Buffer().WriteZero(1048576));
             futures.Enqueue(first);
             bool closing = false;
-            ctx.Channel.Config.WriteProgress = new Observer(report =>
+            ctx.Channel().Config().WriteProgress = new Observer(report =>
             {
                 if (closing || ReferenceEquals(report.Operation, first) || !first.IsCompletedSuccessfully)
                 {

@@ -58,7 +58,7 @@ public class DatagramConnectedWriteExceptionSourceTest : AbstractClientSocketTes
                 .Handler(new ServerReceivedHandler(serverReceivedLatch));
 
         IChannel serverChannel = await serverBootstrap.BindAsync(new IPEndPoint(NetUtil.LOCALHOST, 0));
-        IPEndPoint serverAddress = (IPEndPoint) serverChannel.LocalAddress;
+        IPEndPoint serverAddress = (IPEndPoint) serverChannel.LocalAddress();
 
         clientBootstrap.Option(ChannelOption.AUTO_READ, false)
                 .Handler(new NoOpHandler());

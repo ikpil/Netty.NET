@@ -25,7 +25,7 @@ public class ChannelPoolContractTest
         pool.CompleteConnect.TrySetResult();
         await handler.Released.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Equal(1, handler.Acquired);
-        Assert.True(channel.IsActive);
+        Assert.True(channel.IsActive());
         Assert.Same(channel, await pool.AcquireAsync(TestContext.Current.CancellationToken));
         await pool.ReleaseAsync(channel);
     }
@@ -39,7 +39,7 @@ public class ChannelPoolContractTest
         var handler = new ObservedHandler();
         await using var pool = new SimpleChannelPool(setup.Client, handler, channel =>
         {
-            Assert.True(channel.EventLoop.InEventLoop());
+            Assert.True(channel.EventLoop().InEventLoop());
             started.TrySetResult();
             return check.Task;
         }, false);
@@ -71,7 +71,7 @@ public class ChannelPoolContractTest
         check.SetException(new IOException("Health check failed."));
         var second = await acquire.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.NotSame(first, second);
-        Assert.False(first.IsOpen);
+        Assert.False(first.IsOpen());
         await pool.ReleaseAsync(second);
     }
 
@@ -102,7 +102,7 @@ public class ChannelPoolContractTest
         var owner = setup.Group.Next();
         await using var pool = new SimpleChannelPool(setup.Client.Clone(owner), new ObservedHandler());
         var channel = await pool.AcquireAsync(TestContext.Current.CancellationToken);
-        Assert.Same(owner, channel.EventLoop);
+        Assert.Same(owner, channel.EventLoop());
         await pool.ReleaseAsync(channel);
     }
 
@@ -121,13 +121,13 @@ public class ChannelPoolContractTest
         var results = await Task.WhenAll(Task.Run(() => map.Get("key"), TestContext.Current.CancellationToken),
             Task.Run(() => map.Get("key"), TestContext.Current.CancellationToken));
         Assert.Same(results[0], results[1]);
-        Assert.Equal(1, map.Size);
+        Assert.Equal(1, map.Size());
         Assert.Equal(2, created.Count);
         Assert.Single(created, pool => pool.Closed);
         Assert.False(results[0].Closed);
         await map.CloseAsync();
         Assert.All(created, pool => Assert.True(pool.Closed));
-        Assert.True(map.IsEmpty);
+        Assert.True(map.IsEmpty());
     }
 
     private sealed class ObservedHandler : AbstractChannelPoolHandler
@@ -137,18 +137,18 @@ public class ChannelPoolContractTest
         internal readonly TaskCompletionSource Released = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public override void ChannelCreated(IChannel channel)
         {
-            Assert.True(channel.EventLoop.InEventLoop());
+            Assert.True(channel.EventLoop().InEventLoop());
         }
 
         public override void ChannelAcquired(IChannel channel)
         {
-            Assert.True(channel.EventLoop.InEventLoop());
+            Assert.True(channel.EventLoop().InEventLoop());
             Interlocked.Increment(ref _acquired);
         }
 
         public override void ChannelReleased(IChannel channel)
         {
-            Assert.True(channel.EventLoop.InEventLoop());
+            Assert.True(channel.EventLoop().InEventLoop());
             Released.TrySetResult();
         }
     }

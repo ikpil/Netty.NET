@@ -28,15 +28,15 @@ public class UnpooledPrimitiveCopyingTest
         try
         {
             Assert.IsType<UnpooledHeapByteBuf>(buffer);
-            Assert.False(buffer.IsReadOnly);
-            Assert.Equal(expected.Length, buffer.Capacity);
-            Assert.Equal(int.MaxValue, buffer.MaxCapacity);
-            Assert.Equal(0, buffer.ReaderIndex);
-            Assert.Equal(expected.Length, buffer.WriterIndex);
-            Assert.Equal(1, buffer.RefCnt);
+            Assert.False(buffer.IsReadOnly());
+            Assert.Equal(expected.Length, buffer.Capacity());
+            Assert.Equal(int.MaxValue, buffer.MaxCapacity());
+            Assert.Equal(0, buffer.ReaderIndex());
+            Assert.Equal(expected.Length, buffer.WriterIndex());
+            Assert.Equal(1, buffer.RefCnt());
             Assert.Equal(expected, buffer.ReadableMemory.ToArray());
             buffer.WriteByte(0x7f);
-            Assert.Equal(expected.Length + 1, buffer.WriterIndex);
+            Assert.Equal(expected.Length + 1, buffer.WriterIndex());
             Assert.Equal(expected, buffer.AsMemory(0, expected.Length).ToArray());
             Assert.Equal(0x7f, buffer.GetByte(expected.Length));
         }
@@ -45,7 +45,7 @@ public class UnpooledPrimitiveCopyingTest
             Assert.True(buffer.Release());
         }
 
-        Assert.Equal(0, buffer.RefCnt);
+        Assert.Equal(0, buffer.RefCnt());
     }
 
     // The original single-value and sequence factory tests are UnpooledTest.TestWrapSingleInt ... TestWrapBoolean.
@@ -56,7 +56,7 @@ public class UnpooledPrimitiveCopyingTest
 
         try
         {
-            Assert.Equal(1, copy.Capacity);
+            Assert.Equal(1, copy.Capacity());
             Assert.True(copy.ReadBoolean());
             Assert.False(copy.IsReadable());
         }
@@ -108,10 +108,10 @@ public class UnpooledPrimitiveCopyingTest
         foreach (ByteBuf result in new[] { fromNull, fromEmpty, fromSpan, fromNoArguments })
         {
             Assert.Same(Unpooled.EmptyBuffer, result);
-            Assert.Equal(0, result.Capacity);
-            Assert.Equal(0, result.MaxCapacity);
+            Assert.Equal(0, result.Capacity());
+            Assert.Equal(0, result.MaxCapacity());
             Assert.False(result.Release());
-            Assert.Equal(1, result.RefCnt);
+            Assert.Equal(1, result.RefCnt());
         }
     }
 

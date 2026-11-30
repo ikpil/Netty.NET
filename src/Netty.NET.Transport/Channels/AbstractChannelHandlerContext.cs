@@ -83,37 +83,43 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         _ordered = executor == null || executor is IOrderedEventExecutor;
     }
 
-    public IChannel Channel => _pipeline.Channel;
+    public IChannel Channel()
+    {
+        return _pipeline.Channel();
+    }
 
-    public IChannelPipeline Pipeline => _pipeline;
+    public IChannelPipeline Pipeline()
+    {
+        return _pipeline;
+    }
 
     public IByteBufAllocator Alloc()
     {
-        return Channel.Config.GetAllocator();
+        return Channel().Config().GetAllocator();
     }
 
-    public IEventExecutor Executor
+    public IEventExecutor Executor()
     {
-        get
+        IEventExecutor ex = contextExecutor;
+        if (ex == null)
         {
-            IEventExecutor ex = contextExecutor;
-            if (ex == null)
-            {
-                contextExecutor = ex = childExecutor ?? Channel.EventLoop;
-            }
-
-            return ex;
+            contextExecutor = ex = childExecutor ?? Channel().EventLoop();
         }
+
+        return ex;
     }
 
-    public string Name => _name;
+    public string Name()
+    {
+        return _name;
+    }
 
-    public abstract IChannelHandler Handler { get; }
+    public abstract IChannelHandler Handler();
 
     public IChannelInboundInvoker FireChannelRegistered()
     {
         AbstractChannelHandlerContext next = FindContextInbound(ChannelHandlerMask.MaskChannelRegistered);
-        if (next.Executor.InEventLoop())
+        if (next.Executor().InEventLoop())
         {
             if (next.InvokeHandler())
             {
@@ -122,7 +128,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    IChannelHandler handler = next.Handler;
+                    IChannelHandler handler = next.Handler();
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
                     {
@@ -145,7 +151,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         }
         else
         {
-            next.Executor.Execute(() => FireChannelRegistered());
+            next.Executor().Execute(() => FireChannelRegistered());
         }
 
         return this;
@@ -154,7 +160,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
     public IChannelInboundInvoker FireChannelUnregistered()
     {
         AbstractChannelHandlerContext next = FindContextInbound(ChannelHandlerMask.MaskChannelUnregistered);
-        if (next.Executor.InEventLoop())
+        if (next.Executor().InEventLoop())
         {
             if (next.InvokeHandler())
             {
@@ -163,7 +169,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    IChannelHandler handler = next.Handler;
+                    IChannelHandler handler = next.Handler();
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
                     {
@@ -186,7 +192,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         }
         else
         {
-            next.Executor.Execute(() => FireChannelUnregistered());
+            next.Executor().Execute(() => FireChannelUnregistered());
         }
 
         return this;
@@ -195,7 +201,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
     public IChannelInboundInvoker FireChannelActive()
     {
         AbstractChannelHandlerContext next = FindContextInbound(ChannelHandlerMask.MaskChannelActive);
-        if (next.Executor.InEventLoop())
+        if (next.Executor().InEventLoop())
         {
             if (next.InvokeHandler())
             {
@@ -204,7 +210,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    IChannelHandler handler = next.Handler;
+                    IChannelHandler handler = next.Handler();
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
                     {
@@ -227,7 +233,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         }
         else
         {
-            next.Executor.Execute(() => FireChannelActive());
+            next.Executor().Execute(() => FireChannelActive());
         }
 
         return this;
@@ -236,7 +242,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
     public IChannelInboundInvoker FireChannelInactive()
     {
         AbstractChannelHandlerContext next = FindContextInbound(ChannelHandlerMask.MaskChannelInactive);
-        if (next.Executor.InEventLoop())
+        if (next.Executor().InEventLoop())
         {
             if (next.InvokeHandler())
             {
@@ -245,7 +251,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    IChannelHandler handler = next.Handler;
+                    IChannelHandler handler = next.Handler();
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
                     {
@@ -268,7 +274,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         }
         else
         {
-            next.Executor.Execute(() => FireChannelInactive());
+            next.Executor().Execute(() => FireChannelInactive());
         }
 
         return this;
@@ -279,7 +285,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         AbstractChannelHandlerContext next = FindContextInbound(ChannelHandlerMask.MaskExceptionCaught);
         ObjectUtil.CheckNotNull(cause, "cause");
 
-        if (next.Executor.InEventLoop())
+        if (next.Executor().InEventLoop())
         {
             next.InvokeExceptionCaught(cause);
         }
@@ -287,7 +293,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         {
             try
             {
-                next.Executor.Execute(() => next.InvokeExceptionCaught(cause));
+                next.Executor().Execute(() => next.InvokeExceptionCaught(cause));
             }
             catch (Exception t)
             {
@@ -308,7 +314,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         {
             try
             {
-                Handler.ExceptionCaught(this, cause);
+                Handler().ExceptionCaught(this, cause);
             }
             catch (Exception error)
             {
@@ -339,7 +345,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         ObjectUtil.CheckNotNull(@event, "event");
 
         AbstractChannelHandlerContext next = FindContextInbound(ChannelHandlerMask.MaskUserEventTriggered);
-        if (next.Executor.InEventLoop())
+        if (next.Executor().InEventLoop())
         {
             if (next.InvokeHandler())
             {
@@ -348,7 +354,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    IChannelHandler handler = next.Handler;
+                    IChannelHandler handler = next.Handler();
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
                     {
@@ -371,7 +377,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         }
         else
         {
-            next.Executor.Execute(() => FireUserEventTriggered(@event));
+            next.Executor().Execute(() => FireUserEventTriggered(@event));
         }
 
         return this;
@@ -380,7 +386,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
     public IChannelInboundInvoker FireChannelRead(object msg)
     {
         AbstractChannelHandlerContext next = FindContextInbound(ChannelHandlerMask.MaskChannelRead);
-        if (next.Executor.InEventLoop())
+        if (next.Executor().InEventLoop())
         {
             object m = _pipeline.Touch(msg, next);
 
@@ -391,7 +397,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    IChannelHandler handler = next.Handler;
+                    IChannelHandler handler = next.Handler();
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
                     {
@@ -414,7 +420,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         }
         else
         {
-            next.Executor.Execute(() => FireChannelRead(msg));
+            next.Executor().Execute(() => FireChannelRead(msg));
         }
 
         return this;
@@ -423,7 +429,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
     public IChannelInboundInvoker FireChannelReadComplete()
     {
         AbstractChannelHandlerContext next = FindContextInbound(ChannelHandlerMask.MaskChannelReadComplete);
-        if (next.Executor.InEventLoop())
+        if (next.Executor().InEventLoop())
         {
             if (next.InvokeHandler())
             {
@@ -432,7 +438,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    IChannelHandler handler = next.Handler;
+                    IChannelHandler handler = next.Handler();
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
                     {
@@ -455,7 +461,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         }
         else
         {
-            next.Executor.Execute(GetInvokeTasks().fireChannelReadCompleteTask);
+            next.Executor().Execute(GetInvokeTasks().fireChannelReadCompleteTask);
         }
 
         return this;
@@ -464,7 +470,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
     public IChannelInboundInvoker FireChannelWritabilityChanged()
     {
         AbstractChannelHandlerContext next = FindContextInbound(ChannelHandlerMask.MaskChannelWritabilityChanged);
-        if (next.Executor.InEventLoop())
+        if (next.Executor().InEventLoop())
         {
             if (next.InvokeHandler())
             {
@@ -473,7 +479,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    IChannelHandler handler = next.Handler;
+                    IChannelHandler handler = next.Handler();
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
                     {
@@ -496,7 +502,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         }
         else
         {
-            next.Executor.Execute(GetInvokeTasks().fireChannelWritabilityChangedTask);
+            next.Executor().Execute(GetInvokeTasks().fireChannelWritabilityChangedTask);
         }
 
         return this;
@@ -512,7 +518,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         }
 
         AbstractChannelHandlerContext next = FindContextOutbound(ChannelHandlerMask.MaskBind);
-        IEventExecutor executor = next.Executor;
+        IEventExecutor executor = next.Executor();
         if (executor.InEventLoop())
         {
             if (next.InvokeHandler())
@@ -522,7 +528,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    IChannelHandler handler = next.Handler;
+                    IChannelHandler handler = next.Handler();
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
                     {
@@ -556,7 +562,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         }
 
         AbstractChannelHandlerContext next = FindContextOutbound(ChannelHandlerMask.MaskConnect);
-        IEventExecutor executor = next.Executor;
+        IEventExecutor executor = next.Executor();
         if (executor.InEventLoop())
         {
             if (next.InvokeHandler())
@@ -566,7 +572,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    IChannelHandler handler = next.Handler;
+                    IChannelHandler handler = next.Handler();
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
                     {
@@ -591,7 +597,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
 
     public Task DisconnectAsync(CancellationToken cancellationToken = default)
     {
-        if (!Channel.Metadata.HasDisconnect())
+        if (!Channel().Metadata().HasDisconnect())
         {
             // Translate disconnect to close if the channel has no notion of disconnect-reconnect.
             // So far, UDP/IP is the only transport that has such behavior.
@@ -604,7 +610,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         }
 
         AbstractChannelHandlerContext next = FindContextOutbound(ChannelHandlerMask.MaskDisconnect);
-        IEventExecutor executor = next.Executor;
+        IEventExecutor executor = next.Executor();
         if (executor.InEventLoop())
         {
             if (next.InvokeHandler())
@@ -614,7 +620,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    IChannelHandler handler = next.Handler;
+                    IChannelHandler handler = next.Handler();
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
                     {
@@ -646,7 +652,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         }
 
         AbstractChannelHandlerContext next = FindContextOutbound(ChannelHandlerMask.MaskClose);
-        IEventExecutor executor = next.Executor;
+        IEventExecutor executor = next.Executor();
         if (executor.InEventLoop())
         {
             if (next.InvokeHandler())
@@ -656,7 +662,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    IChannelHandler handler = next.Handler;
+                    IChannelHandler handler = next.Handler();
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
                     {
@@ -688,7 +694,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         }
 
         AbstractChannelHandlerContext next = FindContextOutbound(ChannelHandlerMask.MaskDeregister);
-        IEventExecutor executor = next.Executor;
+        IEventExecutor executor = next.Executor();
         if (executor.InEventLoop())
         {
             if (next.InvokeHandler())
@@ -698,7 +704,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    IChannelHandler handler = next.Handler;
+                    IChannelHandler handler = next.Handler();
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
                     {
@@ -726,7 +732,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
     public IChannelOutboundInvoker Read()
     {
         AbstractChannelHandlerContext next = FindContextOutbound(ChannelHandlerMask.MaskRead);
-        if (next.Executor.InEventLoop())
+        if (next.Executor().InEventLoop())
         {
             if (next.InvokeHandler())
             {
@@ -735,7 +741,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    IChannelHandler handler = next.Handler;
+                    IChannelHandler handler = next.Handler();
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
                     {
@@ -758,7 +764,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         }
         else
         {
-            next.Executor.Execute(GetInvokeTasks().readTask);
+            next.Executor().Execute(GetInvokeTasks().readTask);
         }
 
         return this;
@@ -772,7 +778,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
     public IChannelOutboundInvoker Flush()
     {
         AbstractChannelHandlerContext next = FindContextOutbound(ChannelHandlerMask.MaskFlush);
-        IEventExecutor executor = next.Executor;
+        IEventExecutor executor = next.Executor();
         if (executor.InEventLoop())
         {
             if (next.InvokeHandler())
@@ -782,7 +788,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                     // DON'T CHANGE
                     // Duplex handlers implements both out/in interfaces causing a scalability issue
                     // see https://bugs.openjdk.org/browse/JDK-8180450
-                    IChannelHandler handler = next.Handler;
+                    IChannelHandler handler = next.Handler();
                     DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                     if (handler == headContext)
                     {
@@ -823,7 +829,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
             AbstractChannelHandlerContext next = FindContextOutbound(flush ?
                 ChannelHandlerMask.MaskWrite | ChannelHandlerMask.MaskFlush : ChannelHandlerMask.MaskWrite);
             object m = _pipeline.Touch(msg, next);
-            IEventExecutor executor = next.Executor;
+            IEventExecutor executor = next.Executor();
             if (executor.InEventLoop())
             {
                 if (next.InvokeHandler())
@@ -835,7 +841,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                         // DON'T CHANGE
                         // Duplex handlers implements both out/in interfaces causing a scalability issue
                         // see https://bugs.openjdk.org/browse/JDK-8180450
-                        IChannelHandler handler = next.Handler;
+                        IChannelHandler handler = next.Handler();
                         DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                         if (handler == headContext)
                         {
@@ -858,7 +864,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                             // DON'T CHANGE
                             // Duplex handlers implements both out/in interfaces causing a scalability issue
                             // see https://bugs.openjdk.org/browse/JDK-8180450
-                            IChannelHandler handler = next.Handler;
+                            IChannelHandler handler = next.Handler();
                             DefaultChannelPipeline.HeadContext headContext = _pipeline.Head;
                             if (handler == headContext)
                             {
@@ -931,7 +937,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
     private AbstractChannelHandlerContext FindContextInbound(int mask)
     {
         AbstractChannelHandlerContext ctx = this;
-        IEventExecutor currentExecutor = Executor;
+        IEventExecutor currentExecutor = Executor();
 
         do
         {
@@ -944,7 +950,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
     private AbstractChannelHandlerContext FindContextOutbound(int mask)
     {
         AbstractChannelHandlerContext ctx = this;
-        IEventExecutor currentExecutor = Executor;
+        IEventExecutor currentExecutor = Executor();
 
         do
         {
@@ -963,7 +969,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
             // everything to preserve ordering.
             //
             // See https://github.com/netty/netty/issues/10067
-            (ctx.Executor == currentExecutor && (ctx._executionMask & mask) == 0);
+            (ctx.Executor() == currentExecutor && (ctx._executionMask & mask) == 0);
     }
 
     internal void SetRemoved()
@@ -1004,7 +1010,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         // any pipeline events ctx.handler() will miss them because the state will not allow it.
         if (SetAddComplete())
         {
-            Handler.HandlerAdded(this);
+            Handler().HandlerAdded(this);
         }
     }
 
@@ -1015,7 +1021,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
             // Only call handlerRemoved(...) if we called handlerAdded(...) before.
             if (_handlerState == ADD_COMPLETE)
             {
-                Handler.HandlerRemoved(this);
+                Handler().HandlerRemoved(this);
             }
         }
         finally
@@ -1040,16 +1046,19 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         return handlerState == ADD_COMPLETE || (!_ordered && handlerState == ADD_PENDING);
     }
 
-    public bool IsRemoved => _handlerState == REMOVE_COMPLETE;
+    public bool IsRemoved()
+    {
+        return _handlerState == REMOVE_COMPLETE;
+    }
 
     public IAttribute<T> Attr<T>(AttributeKey<T> key) where T : class
     {
-        return Channel.Attr(key);
+        return Channel().Attr(key);
     }
 
     public bool HasAttr<T>(AttributeKey<T> key) where T : class
     {
-        return Channel.HasAttr(key);
+        return Channel().HasAttr(key);
     }
 
     private bool SafeExecute(IEventExecutor executor, Action runnable,
@@ -1083,9 +1092,9 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
                 {
                     promise.TrySetException(cause);
                 }
-                else if (Channel.IsRegistered)
+                else if (Channel().IsRegistered())
                 {
-                    Channel.Pipeline.FireExceptionCaught(cause);
+                    Channel().Pipeline().FireExceptionCaught(cause);
                 }
             }
 
@@ -1137,7 +1146,7 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
 
     public override string ToString()
     {
-        return "ChannelHandlerContext" + '(' + _name + ", " + Channel + ')';
+        return "ChannelHandlerContext" + '(' + _name + ", " + Channel() + ')';
     }
 
     internal Tasks GetInvokeTasks()

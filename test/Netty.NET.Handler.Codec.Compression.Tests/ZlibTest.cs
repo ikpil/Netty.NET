@@ -212,7 +212,7 @@ public abstract class ZlibTest
                 chDecoderZlib.WriteInbound(deflatedData);
             }
 
-            byte[] decompressed = new byte[data.ReadableBytes];
+            byte[] decompressed = new byte[data.ReadableBytes()];
             int offset = 0;
 
             for (;;)
@@ -223,7 +223,7 @@ public abstract class ZlibTest
                     break;
                 }
 
-                int length = buf.ReadableBytes;
+                int length = buf.ReadableBytes();
                 buf.ReadBytes(decompressed.AsSpan(offset, length));
                 offset += length;
                 buf.Release();
@@ -502,7 +502,7 @@ public abstract class ZlibTest
         ZlibDecoder decoder = CreateDecoder(ZlibWrapper.ZLIB, maxAllocation);
         EmbeddedChannel chDecoder = new EmbeddedChannel(decoder);
         TestByteBufAllocator alloc = new TestByteBufAllocator(chDecoder.Alloc());
-        chDecoder.Config.SetAllocator(alloc);
+        chDecoder.Config().SetAllocator(alloc);
 
         DecompressionException e = Assert.Throws<DecompressionException>(() =>
         {
@@ -603,7 +603,7 @@ public abstract class ZlibTest
             buf.Release();
         }
 
-        byte[] bytes = new byte[all.ReadableBytes];
+        byte[] bytes = new byte[all.ReadableBytes()];
         all.ReadBytes(bytes.AsSpan());
         all.Release();
         return bytes;
@@ -646,7 +646,10 @@ public abstract class ZlibTest
             return maxAllocation;
         }
 
-        public override bool IsDirectBufferPooled => wrapped.IsDirectBufferPooled;
+        public override bool IsDirectBufferPooled()
+        {
+            return wrapped.IsDirectBufferPooled();
+        }
 
         protected override ByteBuf NewHeapBuffer(int initialCapacity, int maxCapacity)
         {

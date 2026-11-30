@@ -49,7 +49,12 @@ public class DefaultPromiseTest
         {
             return Task.CompletedTask;
         }
-        public override Task TerminationFuture => Task.CompletedTask;
+
+        public override Task TerminationFuture()
+        {
+            return Task.CompletedTask;
+        }
+
         public override void Shutdown()
         {
         }

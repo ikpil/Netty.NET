@@ -24,8 +24,8 @@ public class RetainedDuplicatedByteBufTest : DuplicatedByteBufTest
         ByteBuf buffer = wrapped.RetainedDuplicate();
         wrapped.Release();
 
-        Assert.Equal(wrapped.WriterIndex, buffer.WriterIndex);
-        Assert.Equal(wrapped.ReaderIndex, buffer.ReaderIndex);
+        Assert.Equal(wrapped.WriterIndex(), buffer.WriterIndex());
+        Assert.Equal(wrapped.ReaderIndex(), buffer.ReaderIndex());
         return buffer;
     }
 }

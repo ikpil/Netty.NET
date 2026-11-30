@@ -104,7 +104,7 @@ public class SocketNativeFileRegionContractTest
             Task write = fixture.Channel.WriteAndFlushAsync(region);
             fixture.PumpUntil(() => write.IsCompleted);
             Assert.ThrowsAny<IOException>(() => write.GetAwaiter().GetResult());
-            Assert.Equal(0, region.RefCnt);
+            Assert.Equal(0, region.RefCnt());
         }
         finally
         {

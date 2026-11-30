@@ -330,8 +330,8 @@ public class HttpPostRequestEncoderTest
         while (! encoder.IsEndOfInput())
         {
             IHttpContent httpContent = encoder.ReadChunk((IByteBufAllocator) null);
-            ByteBuf content = httpContent.Content;
-            int refCnt = content.RefCnt;
+            ByteBuf content = httpContent.Content();
+            int refCnt = content.RefCnt();
             Assert.True((ReferenceEquals(content.Unwrap(), content) || content.Unwrap() == null) && refCnt == 1 ||
                     !ReferenceEquals(content.Unwrap(), content) && refCnt == 2,
                     "content: " + content + " content.unwrap(): " + content.Unwrap() + " refCnt: " + refCnt);
@@ -433,7 +433,7 @@ public class HttpPostRequestEncoderTest
 
         IHttpContent httpContent = encoder.ReadChunk((IByteBufAllocator) null);
 
-        int readable = httpContent.Content.ReadableBytes;
+        int readable = httpContent.Content().ReadableBytes();
         bool expectedSize = readable >= expectedSizeMin && readable <= expectedSizeMax;
         Assert.True(expectedSize, "Chunk size is not in expected range (" + expectedSizeMin + " - "
                 + expectedSizeMax + "), was: " + readable);
@@ -495,7 +495,7 @@ public class HttpPostRequestEncoderTest
         while (!encoder.IsEndOfInput())
         {
             IHttpContent httpContent = encoder.ReadChunk((IByteBufAllocator) null);
-            chunks.Append(httpContent.Content.ToString(Encoding.UTF8));
+            chunks.Append(httpContent.Content().ToString(Encoding.UTF8));
             httpContent.Release();
         }
 

@@ -96,8 +96,8 @@ public class NetworkDefaultsContractTest
                 Read(type, member);
                 Environment.SetEnvironmentVariable(ipv4Key, "false");
                 Environment.SetEnvironmentVariable(ipv6Key, "true");
-                Assert.True((bool)Read(type, "IsIpV4StackPreferred"));
-                Assert.False((bool)Read(type, "IsIpV6AddressesPreferred"));
+                Assert.True((bool)type.GetMethod(nameof(NetUtil.IsIpV4StackPreferred), Type.EmptyTypes).Invoke(null, null));
+                Assert.False((bool)type.GetMethod(nameof(NetUtil.IsIpV6AddressesPreferred), Type.EmptyTypes).Invoke(null, null));
             });
         }
         finally

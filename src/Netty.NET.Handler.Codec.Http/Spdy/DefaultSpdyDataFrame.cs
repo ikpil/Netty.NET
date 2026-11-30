@@ -54,7 +54,7 @@ public class DefaultSpdyDataFrame : DefaultSpdyStreamFrame, ISpdyDataFrame
 
     private static ByteBuf Validate(ByteBuf data)
     {
-        if (data.ReadableBytes > SpdyCodecUtil.SPDY_MAX_LENGTH)
+        if (data.ReadableBytes() > SpdyCodecUtil.SPDY_MAX_LENGTH)
         {
             throw new ArgumentException("data payload cannot exceed "
                     + SpdyCodecUtil.SPDY_MAX_LENGTH.ToString(CultureInfo.InvariantCulture) + " bytes");
@@ -75,21 +75,24 @@ public class DefaultSpdyDataFrame : DefaultSpdyStreamFrame, ISpdyDataFrame
         return this;
     }
 
-    public virtual ByteBuf Content => ByteBufUtil.EnsureAccessible(data);
+    public virtual ByteBuf Content()
+    {
+        return ByteBufUtil.EnsureAccessible(data);
+    }
 
     public virtual ISpdyDataFrame Copy()
     {
-        return Replace(Content.Copy());
+        return Replace(Content().Copy());
     }
 
     public virtual ISpdyDataFrame Duplicate()
     {
-        return Replace(Content.Duplicate());
+        return Replace(Content().Duplicate());
     }
 
     public virtual ISpdyDataFrame RetainedDuplicate()
     {
-        return Replace(Content.RetainedDuplicate());
+        return Replace(Content().RetainedDuplicate());
     }
 
     public virtual ISpdyDataFrame Replace(ByteBuf content)
@@ -99,7 +102,10 @@ public class DefaultSpdyDataFrame : DefaultSpdyStreamFrame, ISpdyDataFrame
         return frame;
     }
 
-    public virtual int RefCnt => data.RefCnt;
+    public virtual int RefCnt()
+    {
+        return data.RefCnt();
+    }
 
     public virtual ISpdyDataFrame Retain()
     {
@@ -148,13 +154,13 @@ public class DefaultSpdyDataFrame : DefaultSpdyStreamFrame, ISpdyDataFrame
             .Append(StringUtil.NEWLINE)
             .Append("--> Size = ");
 
-        if (RefCnt == 0)
+        if (RefCnt() == 0)
         {
             buf.Append("(freed)");
         }
         else
         {
-            buf.Append(Content.ReadableBytes.ToString(CultureInfo.InvariantCulture));
+            buf.Append(Content().ReadableBytes().ToString(CultureInfo.InvariantCulture));
         }
 
         return buf.ToString();

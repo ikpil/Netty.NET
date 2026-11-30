@@ -63,8 +63,8 @@ public class DuplicatedByteBufFactoryTest
                 2 => new CompositeByteBuf(16, false, _native)
                     .AddComponent(new UnpooledHeapByteBuf(4, 4).SetIndex(0, 4), true)
                     .AddComponent(new UnpooledDirectByteBuf(4, 4, _native).SetIndex(0, 4), true),
-                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas[0], 8, 64),
-                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas[0], 8, 64)
+                3 => new PooledHeapByteBuf((PoolHeapArena)_pool.HeapArenas()[0], 8, 64),
+                _ => new PooledDirectByteBuf((PoolDirectArena)_pool.DirectArenas()[0], 8, 64)
             };
             Root.Clear();
             Buffer = retained ? Root.RetainedDuplicate() : Root.Duplicate();
@@ -74,19 +74,19 @@ public class DuplicatedByteBufFactoryTest
                 Root.Release();
             }
 
-            Assert.Equal(Root.ReaderIndex, Buffer.ReaderIndex);
-            Assert.Equal(Root.WriterIndex, Buffer.WriterIndex);
-            Assert.Equal(1, Buffer.RefCnt);
+            Assert.Equal(Root.ReaderIndex(), Buffer.ReaderIndex());
+            Assert.Equal(Root.WriterIndex(), Buffer.WriterIndex());
+            Assert.Equal(1, Buffer.RefCnt());
         }
 
         public void Dispose()
         {
-            if (Buffer.RefCnt > 0)
+            if (Buffer.RefCnt() > 0)
             {
-                Buffer.Release(Buffer.RefCnt);
+                Buffer.Release(Buffer.RefCnt());
             }
 
-            Assert.Equal(0, Root.RefCnt);
+            Assert.Equal(0, Root.RefCnt());
             _pool?.Dispose();
             Assert.Equal(0, _native.ReservedBytes);
         }
@@ -108,10 +108,10 @@ public class DuplicatedByteBufFactoryTest
     public void TestIsContiguous(int provider, bool retained)
     {
         using var s = new Storage(provider, retained);
-        Assert.Equal(s.Root.IsContiguous, s.Buffer.IsContiguous);
-        Assert.Equal(provider != 2, s.Buffer.IsContiguous);
-        Assert.Equal(s.Root.IsDirect, s.Buffer.IsDirect);
-        Assert.Equal(s.Root.MaxCapacity, s.Buffer.MaxCapacity);
+        Assert.Equal(s.Root.IsContiguous(), s.Buffer.IsContiguous());
+        Assert.Equal(provider != 2, s.Buffer.IsContiguous());
+        Assert.Equal(s.Root.IsDirect(), s.Buffer.IsDirect());
+        Assert.Equal(s.Root.MaxCapacity(), s.Buffer.MaxCapacity());
     }
 
     [Fact]
@@ -127,13 +127,13 @@ public class DuplicatedByteBufFactoryTest
     {
         using var s = new Storage(provider, retained);
         s.Root.WriteByte(0);
-        s.Root.ReaderIndex++;
-        s.Buffer.WriterIndex++;
-        s.Root.Capacity *= 2;
-        Assert.Equal(16, s.Buffer.Capacity);
+        s.Root.ReaderIndex(s.Root.ReaderIndex() + 1);
+        s.Buffer.WriterIndex(s.Buffer.WriterIndex() + 1);
+        s.Root.Capacity(s.Root.Capacity() * 2);
+        Assert.Equal(16, s.Buffer.Capacity());
         Assert.Equal(0, s.Buffer.ReadByte());
-        Assert.Equal(1, s.Root.ReaderIndex);
-        Assert.Equal(1, s.Root.WriterIndex);
+        Assert.Equal(1, s.Root.ReaderIndex());
+        Assert.Equal(1, s.Root.WriterIndex());
     }
 
     [Theory]
@@ -144,20 +144,20 @@ public class DuplicatedByteBufFactoryTest
         s.Buffer.SetIndex(1, 6);
         ByteBuf duplicate = new ByteBufView(s.Buffer);
         // Test writer mark
-        duplicate.WriterIndex++;
+        duplicate.WriterIndex(duplicate.WriterIndex() + 1);
         duplicate.ResetWriterIndex();
-        Assert.Equal(s.Buffer.WriterIndex, duplicate.WriterIndex);
+        Assert.Equal(s.Buffer.WriterIndex(), duplicate.WriterIndex());
         // Test reader mark
-        duplicate.ReaderIndex++;
+        duplicate.ReaderIndex(duplicate.ReaderIndex() + 1);
         duplicate.ResetReaderIndex();
-        Assert.Equal(s.Buffer.ReaderIndex, duplicate.ReaderIndex);
+        Assert.Equal(s.Buffer.ReaderIndex(), duplicate.ReaderIndex());
         s.Buffer.SetIndex(2, 7).MarkReaderIndex().MarkWriterIndex();
         duplicate.SetIndex(3, 8).ResetWriterIndex().ResetReaderIndex();
-        Assert.Equal(1, duplicate.ReaderIndex);
-        Assert.Equal(6, duplicate.WriterIndex);
+        Assert.Equal(1, duplicate.ReaderIndex());
+        Assert.Equal(6, duplicate.WriterIndex());
         s.Buffer.ResetReaderIndex().ResetWriterIndex();
-        Assert.Equal(2, s.Buffer.ReaderIndex);
-        Assert.Equal(7, s.Buffer.WriterIndex);
+        Assert.Equal(2, s.Buffer.ReaderIndex());
+        Assert.Equal(7, s.Buffer.WriterIndex());
     }
 
 
@@ -168,16 +168,16 @@ public class DuplicatedByteBufFactoryTest
         using var s = new Storage(provider, retained);
         s.Buffer.SetIndex(1, 6);
         ByteBuf duplicate = s.Buffer.Duplicate();
-        Assert.Equal(1, duplicate.ReaderIndex);
-        Assert.Equal(6, duplicate.WriterIndex);
+        Assert.Equal(1, duplicate.ReaderIndex());
+        Assert.Equal(6, duplicate.WriterIndex());
         // PooledDuplicatedByteBuf.duplicate0 constructs from unwrap(), then
         // setIndex restores the owner's current indices without replacing marks.
         duplicate.SetIndex(0, 8).ResetWriterIndex().ResetReaderIndex();
         bool rootMarks = provider >= 3 && retained;
-        Assert.Equal(rootMarks ? 0 : 1, duplicate.ReaderIndex);
-        Assert.Equal(rootMarks ? 0 : 6, duplicate.WriterIndex);
-        Assert.Equal(1, s.Buffer.ReaderIndex);
-        Assert.Equal(6, s.Buffer.WriterIndex);
+        Assert.Equal(rootMarks ? 0 : 1, duplicate.ReaderIndex());
+        Assert.Equal(rootMarks ? 0 : 6, duplicate.WriterIndex());
+        Assert.Equal(1, s.Buffer.ReaderIndex());
+        Assert.Equal(6, s.Buffer.WriterIndex());
     }
 
     // Inherited AbstractByteBufTest methods follow; Storage stands in for newBuffer(8) of both original factories.
@@ -273,14 +273,14 @@ public class DuplicatedByteBufFactoryTest
 
         try
         {
-            dup.Capacity = 10;
-            Assert.Equal(10, buf.Capacity);
-            Assert.Equal(buf.Capacity, dup.Capacity);
-            dup.Capacity = 5;
-            Assert.Equal(5, buf.Capacity);
-            Assert.Equal(buf.Capacity, dup.Capacity);
-            Assert.Equal(0, buf.ReaderIndex);
-            Assert.Equal(0, buf.WriterIndex);
+            dup.Capacity(10);
+            Assert.Equal(10, buf.Capacity());
+            Assert.Equal(buf.Capacity(), dup.Capacity());
+            dup.Capacity(5);
+            Assert.Equal(5, buf.Capacity());
+            Assert.Equal(buf.Capacity(), dup.Capacity());
+            Assert.Equal(0, buf.ReaderIndex());
+            Assert.Equal(0, buf.WriterIndex());
         }
         finally
         {
@@ -320,9 +320,9 @@ public class DuplicatedByteBufFactoryTest
 
         // Reference counting may be shared, or may be independently tracked, but at this point all buffers should
         // be deallocated and have a reference count of 0.
-        Assert.Equal(0, buf.RefCnt);
-        Assert.Equal(0, dup1.RefCnt);
-        Assert.Equal(0, dup2.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
+        Assert.Equal(0, dup1.RefCnt());
+        Assert.Equal(0, dup2.RefCnt());
         Assert.Throws<IllegalReferenceCountException>(() => dup2.GetByte(0));
     }
 
@@ -368,10 +368,10 @@ public class DuplicatedByteBufFactoryTest
 
         // Reference counting may be shared, or may be independently tracked, but at this point all buffers should
         // be deallocated and have a reference count of 0.
-        Assert.Equal(0, buf.RefCnt);
-        Assert.Equal(0, dup1.RefCnt);
-        Assert.Equal(0, dup2.RefCnt);
-        Assert.Equal(0, dup3.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
+        Assert.Equal(0, dup1.RefCnt());
+        Assert.Equal(0, dup2.RefCnt());
+        Assert.Equal(0, dup3.RefCnt());
     }
 
     private static void TestDuplicateContents0(int provider, bool factoryRetained, bool retainedDuplicate)
@@ -396,14 +396,14 @@ public class DuplicatedByteBufFactoryTest
                 b.Release();
             }
 
-            Assert.Equal(0, dup.CompareTo(dup.Slice(dup.ReaderIndex, dup.ReadableBytes)));
+            Assert.Equal(0, dup.CompareTo(dup.Slice(dup.ReaderIndex(), dup.ReadableBytes())));
             // Mutations are shared while the reader indices stay independent.
             dup.SetByte(3, 99);
             Assert.Equal(99, buf.GetByte(3));
             buf.SetByte(4, 88);
             Assert.Equal(88, dup.GetByte(4));
-            dup.ReaderIndex = 2;
-            Assert.Equal(0, buf.ReaderIndex);
+            dup.ReaderIndex(2);
+            Assert.Equal(0, buf.ReaderIndex());
         }
         finally
         {
@@ -420,9 +420,9 @@ public class DuplicatedByteBufFactoryTest
     {
         using var s = new Storage(provider, retained);
         ByteBuf buf = s.Buffer;
-        Assert.Equal(1, buf.RefCnt);
+        Assert.Equal(1, buf.RefCnt());
         Assert.True(buf.Duplicate().Release());
-        Assert.Equal(0, buf.RefCnt);
-        Assert.Equal(0, s.Root.RefCnt);
+        Assert.Equal(0, buf.RefCnt());
+        Assert.Equal(0, s.Root.RefCnt());
     }
 }

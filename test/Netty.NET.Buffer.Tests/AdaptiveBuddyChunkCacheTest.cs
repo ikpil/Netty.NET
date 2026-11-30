@@ -36,7 +36,7 @@ public class AdaptiveBuddyChunkCacheTest
         Assert.Same(second, cache.PollChunk(32768));
         Assert.Same(first, cache.PollChunk(131072));
         Assert.Same(large, cache.PollChunk(131073));
-        Assert.True(cache.IsEmpty);
+        Assert.True(cache.IsEmpty());
     }
 
     [Fact]
@@ -53,9 +53,9 @@ public class AdaptiveBuddyChunkCacheTest
         a.Release();
         b.Release();
         Assert.Same(large, cache.PollChunk(65536));
-        Assert.False(large.HasUnprocessedFreelistEntries);
+        Assert.False(large.HasUnprocessedFreelistEntries());
         Assert.Same(small, cache.PollChunk(131072));
-        Assert.True(cache.IsEmpty);
+        Assert.True(cache.IsEmpty());
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public class AdaptiveBuddyChunkCacheTest
             }
 
             Assert.Equal(4, cache.Count);
-            Assert.Equal(524288, registry.TotalCapacity);
+            Assert.Equal(524288, registry.TotalCapacity());
             allocations[0].Release();
             allocations[1].Release();
             var idle = new BuddyChunk(new UnpooledHeapByteBuf(131072, 131072), registry);
@@ -103,7 +103,7 @@ public class AdaptiveBuddyChunkCacheTest
             }
         }
 
-        Assert.Equal(0, registry.TotalCapacity);
+        Assert.Equal(0, registry.TotalCapacity());
     }
 
     [Fact]
@@ -112,14 +112,14 @@ public class AdaptiveBuddyChunkCacheTest
         var registry = new ChunkRegistry();
         using var chunk = new BuddyChunk(new UnpooledHeapByteBuf(131072, 131072), registry);
         var a = chunk.TryAllocate(32768);
-        Assert.Equal(98304, chunk.RemainingCapacity);
+        Assert.Equal(98304, chunk.RemainingCapacity());
         Assert.Null(chunk.TryAllocate(98304));
-        Assert.Equal(98304, chunk.RemainingCapacity);
+        Assert.Equal(98304, chunk.RemainingCapacity());
         var b = chunk.TryAllocate(65536);
         Assert.Equal(65536, b.Offset);
         a.Release();
         b.Release();
         chunk.Dispose();
-        Assert.Equal(0, registry.TotalCapacity);
+        Assert.Equal(0, registry.TotalCapacity());
     }
 }

@@ -258,7 +258,7 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
         }
 
         if (OperatingSystem.IsLinux() &&
-            Config.TryGetOption(ChannelOption.TCP_FASTOPEN_CONNECT, out bool fastOpen) && fastOpen)
+            Config().TryGetOption(ChannelOption.TCP_FASTOPEN_CONNECT, out bool fastOpen) && fastOpen)
         {
             try
             {
@@ -281,11 +281,11 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
 
     protected override void DoWrite(ChannelOutboundBuffer @in)
     {
-        int writeSpinCount = Config.GetWriteSpinCount();
+        int writeSpinCount = Config().GetWriteSpinCount();
 
         do
         {
-            if (@in.IsEmpty)
+            if (@in.IsEmpty())
             {
                 // All written so clear OP_WRITE
                 ClearOpWrite();
@@ -296,7 +296,7 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
             // Ensure the pending writes are made of ByteBufs only.
             int maxBytesPerGatheringWrite = GetMaxBytesPerGatheringWrite();
             ReadOnlyMemory<byte>[] nioBuffers = @in.NioBuffers(1024, maxBytesPerGatheringWrite);
-            int nioBufferCnt = @in.NioBufferCount;
+            int nioBufferCnt = @in.NioBufferCount();
 
             // Always use nioBuffers() to workaround data-corruption.
             // See https://github.com/netty/netty/issues/2761
@@ -330,7 +330,7 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
                     // Zero length buffers are not added to nioBuffers by ChannelOutboundBuffer, so there is no need
                     // to check if the total size of all the buffers is non-zero.
                     // We limit the max amount to int above so cast is safe
-                    long attemptedBytes = @in.NioBufferSize;
+                    long attemptedBytes = @in.NioBufferSize();
                     long localWrittenBytes = WriteSocket(nioBuffers, 0, nioBufferCnt);
                     if (localWrittenBytes <= 0)
                     {
@@ -348,7 +348,7 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
             }
         } while (writeSpinCount > 0);
 
-        if (@in.IsEmpty)
+        if (@in.IsEmpty())
         {
             ClearOpWrite();
         }
@@ -358,25 +358,22 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
         }
     }
 
-    public override EndPoint LocalAddress
+    public override EndPoint LocalAddress()
     {
-        get
+        var address = base.LocalAddress();
+        if (address is not IPEndPoint { Port: 0 } || !IsActive() || !OperatingSystem.IsLinux())
         {
-            var address = base.LocalAddress;
-            if (address is not IPEndPoint { Port: 0 } || !IsActive || !OperatingSystem.IsLinux())
-            {
-                return address;
-            }
+            return address;
+        }
 
-            // Socket.LocalEndPoint may cache the address-only bind. Connect assigns the kernel port.
-            if (Volatile.Read(ref _assignedLocalAddress) is { } assigned)
-            {
-                return assigned;
-            }
-
-            assigned = Normalize(LinuxSocketOptions.GetLocalEndpoint(JavaChannel()));
-            Volatile.Write(ref _assignedLocalAddress, assigned);
+        // Socket.LocalEndPoint may cache the address-only bind. Connect assigns the kernel port.
+        if (Volatile.Read(ref _assignedLocalAddress) is { } assigned)
+        {
             return assigned;
         }
+
+        assigned = Normalize(LinuxSocketOptions.GetLocalEndpoint(JavaChannel()));
+        Volatile.Write(ref _assignedLocalAddress, assigned);
+        return assigned;
     }
 }

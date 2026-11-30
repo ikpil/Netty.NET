@@ -47,15 +47,42 @@ public class WrappedByteBuf : ByteBuf
         Buffer = buffer;
     }
 
-    public override int Capacity { get => Buffer.Capacity; set => Buffer.Capacity = value; }
+    public override int Capacity()
+    {
+        return Buffer.Capacity();
+    }
+
+    public override ByteBuf Capacity(int value)
+    {
+        Buffer.Capacity(value);
+        return this;
+    }
+
     public override IByteBufAllocator Alloc()
     {
         return Buffer.Alloc();
     }
-    public override bool IsContiguous => Buffer.IsContiguous;
-    public override int MaxFastWritableBytes => Buffer.MaxFastWritableBytes;
-    public override bool IsDirect => Buffer.IsDirect;
-    public override bool IsReadOnly => Buffer.IsReadOnly;
+
+    public override bool IsContiguous()
+    {
+        return Buffer.IsContiguous();
+    }
+
+    public override int MaxFastWritableBytes()
+    {
+        return Buffer.MaxFastWritableBytes();
+    }
+
+    public override bool IsDirect()
+    {
+        return Buffer.IsDirect();
+    }
+
+    public override bool IsReadOnly()
+    {
+        return Buffer.IsReadOnly();
+    }
+
     public override bool IsReadable(int size)
     {
         return Buffer.IsReadable(size);
@@ -75,7 +102,12 @@ public class WrappedByteBuf : ByteBuf
     {
         return StringUtil.SimpleClassName(this) + '(' + Buffer.ToString() + ')';
     }
-    public override int RefCnt => Buffer.RefCnt;
+
+    public override int RefCnt()
+    {
+        return Buffer.RefCnt();
+    }
+
     public override ByteBuf Retain(int increment = 1)
     {
         Buffer.Retain(increment);

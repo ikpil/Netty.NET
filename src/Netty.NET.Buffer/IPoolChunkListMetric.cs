@@ -26,10 +26,10 @@ public interface IPoolChunkListMetric : IEnumerable<IPoolChunkMetric>
     /**
      * Return the minimum usage of the chunk list before which chunks are promoted to the previous list.
      */
-    int MinUsage { get; }
+    int MinUsage();
 
     /**
      * Return the maximum usage of the chunk list after which chunks are promoted to the next list.
      */
-    int MaxUsage { get; }
+    int MaxUsage();
 }

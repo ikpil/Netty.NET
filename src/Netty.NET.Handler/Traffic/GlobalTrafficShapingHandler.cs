@@ -245,8 +245,8 @@ public class GlobalTrafficShapingHandler : AbstractTrafficShapingHandler
     private PerChannel GetOrSetPerChannel(IChannelHandlerContext ctx)
     {
         // ensure creation is limited to one thread per channel
-        IChannel channel = ctx.Channel;
-        IChannelId key = channel.Id;
+        IChannel channel = ctx.Channel();
+        IChannelId key = channel.Id();
         channelQueues.TryGetValue(key, out PerChannel perChannel);
 
         if (perChannel == null)
@@ -270,8 +270,8 @@ public class GlobalTrafficShapingHandler : AbstractTrafficShapingHandler
 
     public override void HandlerRemoved(IChannelHandlerContext ctx)
     {
-        IChannel channel = ctx.Channel;
-        IChannelId key = channel.Id;
+        IChannel channel = ctx.Channel();
+        IChannelId key = channel.Id();
         channelQueues.TryRemove(key, out PerChannel perChannel);
 
         if (perChannel != null)
@@ -279,7 +279,7 @@ public class GlobalTrafficShapingHandler : AbstractTrafficShapingHandler
             // write operations need synchronization
             lock (perChannel)
             {
-                if (channel.IsActive)
+                if (channel.IsActive())
                 {
                     foreach (ToSend toSend in perChannel.messagesQueue)
                     {
@@ -314,7 +314,7 @@ public class GlobalTrafficShapingHandler : AbstractTrafficShapingHandler
 
     protected internal override long CheckWaitReadTime(IChannelHandlerContext ctx, long wait, long now)
     {
-        IChannelId key = ctx.Channel.Id;
+        IChannelId key = ctx.Channel().Id();
         channelQueues.TryGetValue(key, out PerChannel perChannel);
 
         if (perChannel != null)
@@ -331,7 +331,7 @@ public class GlobalTrafficShapingHandler : AbstractTrafficShapingHandler
 
     protected internal override void InformReadOperation(IChannelHandlerContext ctx, long now)
     {
-        IChannelId key = ctx.Channel.Id;
+        IChannelId key = ctx.Channel().Id();
         channelQueues.TryGetValue(key, out PerChannel perChannel);
 
         if (perChannel != null)
@@ -363,8 +363,8 @@ public class GlobalTrafficShapingHandler : AbstractTrafficShapingHandler
             long size, long writedelay, long now,
             CancellationToken cancellationToken)
     {
-        IChannel channel = ctx.Channel;
-        IChannelId key = channel.Id;
+        IChannel channel = ctx.Channel();
+        IChannelId key = channel.Id();
         channelQueues.TryGetValue(key, out PerChannel perChannel);
 
         if (perChannel == null)
@@ -414,7 +414,7 @@ public class GlobalTrafficShapingHandler : AbstractTrafficShapingHandler
 
         long futureNow = newToSend.relativeTimeAction;
         PerChannel forSchedule = perChannel;
-        _ = ctx.Executor.ScheduleAsync(() => SendAllValid(ctx, forSchedule, futureNow), TimeSpan.FromMilliseconds(delay));
+        _ = ctx.Executor().ScheduleAsync(() => SendAllValid(ctx, forSchedule, futureNow), TimeSpan.FromMilliseconds(delay));
         return newToSend.promise.Task;
     }
 

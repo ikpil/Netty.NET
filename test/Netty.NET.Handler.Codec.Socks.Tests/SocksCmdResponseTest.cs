@@ -193,7 +193,7 @@ public class SocksCmdResponseTest
 
     private static void AssertByteBufEquals(byte[] expected, ByteBuf actual)
     {
-        byte[] actualBytes = new byte[actual.ReadableBytes];
+        byte[] actualBytes = new byte[actual.ReadableBytes()];
         actual.ReadBytes(actualBytes);
         Assert.Equal(expected.Length, actualBytes.Length, "Generated response has incorrect length");
         Assert.Equal(expected, actualBytes, "Generated response differs from expected");

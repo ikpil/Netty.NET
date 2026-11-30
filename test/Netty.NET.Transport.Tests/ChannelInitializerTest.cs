@@ -67,22 +67,22 @@ public class ChannelInitializerTest : IAsyncLifetime
     {
         var error = new Exception();
         Exception cause = null;
-        var pipeline = new LocalChannel().Pipeline;
+        var pipeline = new LocalChannel().Pipeline();
 
         if (registerFirst)
         {
-            await _group.RegisterAsync(pipeline.Channel);
+            await _group.RegisterAsync(pipeline.Channel());
         }
 
         pipeline.AddFirst(new ThrowingInitializer(error, value => cause = value));
 
         if (!registerFirst)
         {
-            await _group.RegisterAsync(pipeline.Channel);
+            await _group.RegisterAsync(pipeline.Channel());
         }
 
-        await pipeline.Channel.CloseAsync();
-        await pipeline.Channel.CloseFuture;
+        await pipeline.Channel().CloseAsync();
+        await pipeline.Channel().CloseFuture();
         Assert.Same(error, cause);
     }
 
@@ -95,13 +95,13 @@ public class ChannelInitializerTest : IAsyncLifetime
         var handler4 = new ChannelInboundHandlerAdapter();
         _client.Handler(new ActionChannelInitializer<IChannel>(channel =>
         {
-            channel.Pipeline.AddLast(handler1);
-            channel.Pipeline.AddLast(new ActionChannelInitializer<IChannel>(ch =>
+            channel.Pipeline().AddLast(handler1);
+            channel.Pipeline().AddLast(new ActionChannelInitializer<IChannel>(ch =>
             {
-                ch.Pipeline.AddLast(handler2);
-                ch.Pipeline.AddLast(handler3);
+                ch.Pipeline().AddLast(handler2);
+                ch.Pipeline().AddLast(handler3);
             }));
-            channel.Pipeline.AddLast(handler4);
+            channel.Pipeline().AddLast(handler4);
         })).LocalAddress(LocalAddress.ANY);
         IChannel channel = await _client.BindAsync();
 
@@ -109,11 +109,11 @@ public class ChannelInitializerTest : IAsyncLifetime
         {
             // Execute some task on the EventLoop and wait until its done to be sure all handlers are added to the
             // pipeline.
-            await channel.EventLoop.SubmitAsync(() =>
+            await channel.EventLoop().SubmitAsync(() =>
             {
                 // NOOP
             });
-            using var handlers = channel.Pipeline.GetEnumerator();
+            using var handlers = channel.Pipeline().GetEnumerator();
             Assert.True(handlers.MoveNext());
             Assert.Same(handler1, handlers.Current.Value);
             Assert.True(handlers.MoveNext());
@@ -138,8 +138,8 @@ public class ChannelInitializerTest : IAsyncLifetime
         _client.Handler(new ActionChannelInitializer<IChannel>(channel =>
         {
             Interlocked.Increment(ref initChannelCalled);
-            channel.Pipeline.AddLast(handler);
-            channel.Pipeline.FireChannelRegistered();
+            channel.Pipeline().AddLast(handler);
+            channel.Pipeline().FireChannelRegistered();
         }))
             .LocalAddress(LocalAddress.ANY);
         IChannel channel = await _client.BindAsync();
@@ -148,7 +148,7 @@ public class ChannelInitializerTest : IAsyncLifetime
         {
             // Execute some task on the EventLoop and wait until its done to be sure all handlers are added to the
             // pipeline.
-            await channel.EventLoop.SubmitAsync(() =>
+            await channel.EventLoop().SubmitAsync(() =>
             {
                 // NOOP
             });
@@ -165,14 +165,14 @@ public class ChannelInitializerTest : IAsyncLifetime
     public async Task FirstHandlerInPipelineShouldReceiveChannelRegisteredEvent()
     {
         await TestChannelRegisteredEventPropagation(
-            new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline.AddFirst(_testHandler)));
+            new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline().AddFirst(_testHandler)));
     }
 
     [Fact(Timeout = TIMEOUT_MILLIS)]
     public async Task LastHandlerInPipelineShouldReceiveChannelRegisteredEvent()
     {
         await TestChannelRegisteredEventPropagation(
-            new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline.AddLast(_testHandler)));
+            new ActionChannelInitializer<LocalChannel>(channel => channel.Pipeline().AddLast(_testHandler)));
     }
 
     [Fact]
@@ -196,11 +196,11 @@ public class ChannelInitializerTest : IAsyncLifetime
 
             if (first)
             {
-                ch.Pipeline.AddFirst(handler);
+                ch.Pipeline().AddFirst(handler);
             }
             else
             {
-                ch.Pipeline.AddLast(handler);
+                ch.Pipeline().AddLast(handler);
             }
         }));
         channel.Finish();
@@ -238,7 +238,7 @@ public class ChannelInitializerTest : IAsyncLifetime
         {
             var bootstrap = new ServerBootstrap().Channel<LocalServerChannel>().Group(_group).LocalAddress(address)
                 .ChildHandler(new ActionChannelInitializer<LocalChannel>(ch =>
-                    ch.Pipeline.AddLast(executor, "initializer", new ExecutorInitializer(
+                    ch.Pipeline().AddLast(executor, "initializer", new ExecutorInitializer(
                         () => Interlocked.Increment(ref invokeCount), () => Interlocked.Increment(ref completeCount),
                         value => error = value, latch))));
             server = await bootstrap.BindAsync();
@@ -247,8 +247,8 @@ public class ChannelInitializerTest : IAsyncLifetime
             await client.WriteAndFlushAsync("Hello World");
             await client.CloseAsync();
             await server.CloseAsync();
-            await client.CloseFuture;
-            await server.CloseFuture;
+            await client.CloseFuture();
+            await server.CloseFuture();
             // Wait until the handler is removed from the pipeline and so no more events are handled by it.
             Assert.True(latch.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
             Assert.Equal(1, invokeCount);
@@ -308,9 +308,9 @@ public class ChannelInitializerTest : IAsyncLifetime
         protected override void InitChannel(IChannel channel)
         {
             invoked();
-            var context = channel.Pipeline.Context(this);
+            var context = channel.Pipeline().Context(this);
             Assert.NotNull(context);
-            channel.Pipeline.AddAfter(context.Executor, context.Name, null, new RemovedHandler(latch));
+            channel.Pipeline().AddAfter(context.Executor(), context.Name(), null, new RemovedHandler(latch));
             complete();
         }
 
@@ -360,7 +360,12 @@ public class ChannelInitializerTest : IAsyncLifetime
         {
             return _worker.IsTerminated();
         }
-        public override Task TerminationFuture => _worker.TerminationFuture;
+
+        public override Task TerminationFuture()
+        {
+            return _worker.TerminationFuture();
+        }
+
         public override bool AwaitTermination(TimeSpan timeout)
         {
             return _worker.AwaitTermination(timeout);

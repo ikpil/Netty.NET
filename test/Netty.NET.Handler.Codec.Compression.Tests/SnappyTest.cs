@@ -188,7 +188,7 @@ public class SnappyTest : IDisposable
                    "text-based legacy protocols";
         ByteBuf @in = Unpooled.WrappedBuffer(Encoding.ASCII.GetBytes(srcStr));
         ByteBuf @out = Unpooled.Buffer(180);
-        snappy.Encode(@in, @out, @in.ReadableBytes);
+        snappy.Encode(@in, @out, @in.ReadableBytes());
 
         // The only compressibility in the above are the words:
         // "the ", "rotocols", " of ", "TP, " and "and ". So this is a literal,
@@ -252,7 +252,7 @@ public class SnappyTest : IDisposable
         ByteBuf outDecoded = Unpooled.Buffer();
         snappy.Decode(@out, outDecoded);
         Assert.Equal(srcStr,
-            outDecoded.GetCharSequence(0, outDecoded.WriterIndex, Encoding.ASCII).ToString());
+            outDecoded.GetCharSequence(0, outDecoded.WriterIndex(), Encoding.ASCII).ToString());
 
         @in.Release();
         @out.Release();

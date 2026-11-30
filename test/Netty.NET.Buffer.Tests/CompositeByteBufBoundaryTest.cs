@@ -31,8 +31,8 @@ public class CompositeByteBufBoundaryTest : IDisposable
 
     public void Dispose()
     {
-        Assert.Equal(0, _allocator.Metric.UsedHeapMemory);
-        Assert.Equal(0, _allocator.Metric.UsedDirectMemory);
+        Assert.Equal(0, _allocator.Metric().UsedHeapMemory());
+        Assert.Equal(0, _allocator.Metric().UsedDirectMemory());
         Assert.Equal(0, _native.ReservedBytes);
     }
 
@@ -46,8 +46,8 @@ public class CompositeByteBufBoundaryTest : IDisposable
         try
         {
             compositeByteBuf.AddComponents(new ByteBuf[] { buffer, null }, true);
-            Assert.Equal(8, compositeByteBuf.ReadableBytes);
-            Assert.Equal(1, compositeByteBuf.NumComponents);
+            Assert.Equal(8, compositeByteBuf.ReadableBytes());
+            Assert.Equal(1, compositeByteBuf.NumComponents());
         }
         finally
         {
@@ -67,7 +67,7 @@ public class CompositeByteBufBoundaryTest : IDisposable
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
             {
-                for (int i = 0; i >= 0; i = unchecked(i + buffer.ReadableBytes))
+                for (int i = 0; i >= 0; i = unchecked(i + buffer.ReadableBytes()))
                 {
                     ByteBuf duplicate = buffer.Duplicate();
                     compositeByteBuf.AddComponent(duplicate);
@@ -80,7 +80,7 @@ public class CompositeByteBufBoundaryTest : IDisposable
             compositeByteBuf.Release();
 
             // CLR preflight leaves a rejected array input caller-owned; single insertion can consume it.
-            if (buffer.RefCnt > 0)
+            if (buffer.RefCnt() > 0)
             {
                 buffer.Release();
             }
@@ -99,7 +99,7 @@ public class CompositeByteBufBoundaryTest : IDisposable
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
             {
-                for (int i = 0; i >= 0; i = unchecked(i + buffer.ReadableBytes))
+                for (int i = 0; i >= 0; i = unchecked(i + buffer.ReadableBytes()))
                 {
                     ByteBuf duplicate = buffer.Duplicate();
                     compositeByteBuf.AddComponents(duplicate);
@@ -112,7 +112,7 @@ public class CompositeByteBufBoundaryTest : IDisposable
             compositeByteBuf.Release();
 
             // CLR preflight leaves a rejected array input caller-owned; single insertion can consume it.
-            if (buffer.RefCnt > 0)
+            if (buffer.RefCnt() > 0)
             {
                 buffer.Release();
             }
@@ -131,7 +131,7 @@ public class CompositeByteBufBoundaryTest : IDisposable
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
             {
-                for (int i = 0; i >= 0; i = unchecked(i + buffer.ReadableBytes))
+                for (int i = 0; i >= 0; i = unchecked(i + buffer.ReadableBytes()))
                 {
                     ByteBuf duplicate = buffer.Duplicate();
                     compositeByteBuf.AddComponents((IEnumerable<ByteBuf>)new[] { duplicate });
@@ -144,7 +144,7 @@ public class CompositeByteBufBoundaryTest : IDisposable
             compositeByteBuf.Release();
 
             // CLR preflight leaves a rejected array input caller-owned; single insertion can consume it.
-            if (buffer.RefCnt > 0)
+            if (buffer.RefCnt() > 0)
             {
                 buffer.Release();
             }
@@ -220,7 +220,7 @@ public class CompositeByteBufBoundaryTest : IDisposable
             buffer1.SkipBytes(9);
             buffer1.WriteBytes(sourceData.AsSpan(0, bufferSize));
             composite.AddFlattenedComponents(buffer1, true);
-            Assert.Equal(bufferSize, composite.ReadableBytes);
+            Assert.Equal(bufferSize, composite.ReadableBytes());
 
             Array.Fill(sourceData, (byte)0x02);
             ByteBuf buffer2 = _allocator.DirectBuffer(2 * bufferSize);
@@ -228,7 +228,7 @@ public class CompositeByteBufBoundaryTest : IDisposable
             buffer2.SkipBytes(32781);
             buffer2.WriteBytes(sourceData.AsSpan(0, bufferSize));
             composite.AddFlattenedComponents(buffer2, true);
-            Assert.Equal(2 * bufferSize, composite.ReadableBytes);
+            Assert.Equal(2 * bufferSize, composite.ReadableBytes());
 
             composite.SkipBytes(bufferSize + 9);
             Assert.Equal((byte)0x02, composite.ReadByte());

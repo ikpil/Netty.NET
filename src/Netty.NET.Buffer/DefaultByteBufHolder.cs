@@ -35,7 +35,10 @@ public class DefaultByteBufHolder : IByteBufHolder
         _data = data;
     }
 
-    public virtual ByteBuf Content => ByteBufUtil.EnsureAccessible(_data);
+    public virtual ByteBuf Content()
+    {
+        return ByteBufUtil.EnsureAccessible(_data);
+    }
 
     /**
      * {@inheritDoc}
@@ -79,7 +82,10 @@ public class DefaultByteBufHolder : IByteBufHolder
         return new DefaultByteBufHolder(content);
     }
 
-    public virtual int RefCnt => _data.RefCnt;
+    public virtual int RefCnt()
+    {
+        return _data.RefCnt();
+    }
 
     public virtual IByteBufHolder Retain()
     {

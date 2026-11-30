@@ -46,7 +46,7 @@ public class SocketBufReleaseSourceTest : AbstractSocketTest
         cb.Handler(clientHandler);
 
         IChannel sc = await sb.BindAsync();
-        IChannel cc = await cb.ConnectAsync(sc.LocalAddress);
+        IChannel cc = await cb.ConnectAsync(sc.LocalAddress());
 
         // Ensure the server socket accepted the client connection *and* initialized pipeline successfully.
         await serverHandler.channelFuture.Task;
@@ -72,7 +72,7 @@ public class SocketBufReleaseSourceTest : AbstractSocketTest
 
         public override void HandlerAdded(IChannelHandlerContext ctx)
         {
-            channelFuture.SetResult(ctx.Channel);
+            channelFuture.SetResult(ctx.Channel());
         }
 
         public override void ChannelActive(IChannelHandlerContext ctx)
@@ -87,7 +87,7 @@ public class SocketBufReleaseSourceTest : AbstractSocketTest
             // CLR: addListener(future -> latch.countDown()) is a ContinueWith continuation, which "executes
             // asynchronously when the target Task completes" whatever its final state, as the listener runs for
             // success and failure alike (https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.continuewith).
-            _ = ctx.Channel.WriteAndFlushAsync(buf).ContinueWith(future => latch.TrySetResult(), TaskScheduler.Default);
+            _ = ctx.Channel().WriteAndFlushAsync(buf).ContinueWith(future => latch.TrySetResult(), TaskScheduler.Default);
         }
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, object msg)
@@ -98,7 +98,7 @@ public class SocketBufReleaseSourceTest : AbstractSocketTest
         public async Task Check()
         {
             await latch.Task;
-            Assert.Equal(1, buf.RefCnt);
+            Assert.Equal(1, buf.RefCnt());
         }
 
         internal void Release()

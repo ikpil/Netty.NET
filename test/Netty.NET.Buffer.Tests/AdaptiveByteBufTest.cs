@@ -69,31 +69,31 @@ public class AdaptiveByteBufTest
             buffer.SetBytes(0, Pattern(7));
             buffer.SetIndex(2, 5).MarkReaderIndex().MarkWriterIndex();
             buffer.SetIndex(3, 6);
-            buffer.Capacity = 32;
+            buffer.Capacity(32);
             Assert.Same(original, buffer.Allocation);
-            Assert.Equal((3, 6), (buffer.ReaderIndex, buffer.WriterIndex));
+            Assert.Equal((3, 6), (buffer.ReaderIndex(), buffer.WriterIndex()));
             buffer.ResetWriterIndex().ResetReaderIndex();
-            Assert.Equal((2, 5), (buffer.ReaderIndex, buffer.WriterIndex));
+            Assert.Equal((2, 5), (buffer.ReaderIndex(), buffer.WriterIndex()));
             buffer.SetBytes(0, Pattern(32));
-            buffer.Capacity = 0;
+            buffer.Capacity(0);
             Assert.Same(original, buffer.Allocation);
-            Assert.Equal((0, 0), (buffer.ReaderIndex, buffer.WriterIndex));
-            buffer.Capacity = 32;
+            Assert.Equal((0, 0), (buffer.ReaderIndex(), buffer.WriterIndex()));
+            buffer.Capacity(32);
             Assert.Equal(Pattern(32), buffer.AsSpan(0, 32).ToArray());
             buffer.SetIndex(3, 7).MarkReaderIndex().MarkWriterIndex();
             buffer.SetIndex(4, 9);
             ByteBuf view = buffer.Slice(2, 5), duplicate = buffer.Duplicate();
-            buffer.Capacity = 33;
+            buffer.Capacity(33);
             Assert.NotSame(original, buffer.Allocation);
             Assert.Equal(64, buffer.Allocation.Length);
             Assert.Equal(Pattern(32), buffer.AsSpan(0, 32).ToArray());
-            Assert.Equal((4, 9), (buffer.ReaderIndex, buffer.WriterIndex));
+            Assert.Equal((4, 9), (buffer.ReaderIndex(), buffer.WriterIndex()));
             Assert.Equal(Pattern(7)[2..], view.AsSpan(0, 5).ToArray());
-            Assert.Equal(33, duplicate.Capacity);
+            Assert.Equal(33, duplicate.Capacity());
             buffer.ResetWriterIndex().ResetReaderIndex();
-            Assert.Equal((3, 7), (buffer.ReaderIndex, buffer.WriterIndex));
-            buffer.Capacity = 5;
-            Assert.Equal((3, 5), (buffer.ReaderIndex, buffer.WriterIndex));
+            Assert.Equal((3, 7), (buffer.ReaderIndex(), buffer.WriterIndex()));
+            buffer.Capacity(5);
+            Assert.Equal((3, 5), (buffer.ReaderIndex(), buffer.WriterIndex()));
         }
         finally
         {
@@ -121,13 +121,13 @@ public class AdaptiveByteBufTest
             {
                 int fast = allocator.ComputeBufferCapacity(direct, requested, maximum);
                 Assert.Equal(fast, buffer.Allocation.Length);
-                Assert.Equal(Math.Min(fast, maximum), buffer.MaxFastWritableBytes);
-                buffer.WriterIndex = requested;
+                Assert.Equal(Math.Min(fast, maximum), buffer.MaxFastWritableBytes());
+                buffer.WriterIndex(requested);
                 AdaptiveChunkAllocation before = buffer.Allocation;
                 buffer.EnsureWritable(3);
-                Assert.Equal(maximum, buffer.Capacity);
-                Assert.Equal(3, buffer.WritableBytes);
-                Assert.Equal(requested, buffer.WriterIndex);
+                Assert.Equal(maximum, buffer.Capacity());
+                Assert.Equal(3, buffer.WritableBytes());
+                Assert.Equal(requested, buffer.WriterIndex());
 
                 if (fast >= maximum)
                 {
@@ -170,7 +170,7 @@ public class AdaptiveByteBufTest
             ByteBuf unwrappedRetained = retained is SimpleLeakAwareByteBuf ? retained.Unwrap().Unwrap() : retained.Unwrap();
             Assert.IsType<AdaptiveByteBuf>(unwrappedRetained);
             Assert.Same(root, unwrappedRetained);
-            Assert.Equal(2, buffer.RefCnt);
+            Assert.Equal(2, buffer.RefCnt());
             Assert.False(retained.Release());
         }
         finally
@@ -187,23 +187,23 @@ public class AdaptiveByteBufTest
         var root = Buffer(allocator, direct, 7, 1000);
         root.SetBytes(0, Pattern(7));
         ByteBuf slice = root.RetainedSlice(2, 5), duplicate = slice.RetainedDuplicate();
-        Assert.Equal(3, root.RefCnt);
+        Assert.Equal(3, root.RefCnt());
         Assert.False(root.Release());
-        Assert.Equal(2, slice.RefCnt);
+        Assert.Equal(2, slice.RefCnt());
         Assert.Same(root, slice.Unwrap());
         var nested = duplicate.Slice(1, 3);
-        root.Capacity = 100;
+        root.Capacity(100);
         Assert.Equal(new byte[] { 3, 4, 5 }, nested.AsSpan(0, 3).ToArray());
         Assert.False(duplicate.Release());
         Assert.True(slice.Release());
-        Assert.Equal(0, nested.RefCnt);
+        Assert.Equal(0, nested.RefCnt());
         Assert.Null(root.Allocation);
         Assert.Throws<IllegalReferenceCountException>(() => nested.GetByte(0));
         Assert.Throws<IllegalReferenceCountException>(() => root.Alloc());
-        Assert.Throws<IllegalReferenceCountException>(() => root.Capacity = 8);
+        Assert.Throws<IllegalReferenceCountException>(() => root.Capacity(8));
         ByteBuf fresh = Buffer(allocator, direct, 7, 1000);
         Assert.NotSame(root, fresh);
-        Assert.Equal(0, root.RefCnt);
+        Assert.Equal(0, root.RefCnt());
         fresh.Release();
     }
 
@@ -227,14 +227,14 @@ public class AdaptiveByteBufTest
                 // chunk (eight buffers, next power of two) or the dedicated chunk's maximum.
                 int expectedMax = requested == 7 ? 131072 : requested == 16897 && !lowMemory ? 262144 : max;
                 Assert.Equal(requested == 7 || requested == 16897 && !lowMemory, allocator.IsPooled(requested));
-                Assert.Equal(expectedMax, copy.MaxCapacity);
-                Assert.Equal(direct, copy.IsDirect);
+                Assert.Equal(expectedMax, copy.MaxCapacity());
+                Assert.Equal(direct, copy.IsDirect());
                 Assert.Same(allocator, copy.Alloc());
-                Assert.Equal((0, 5), (copy.ReaderIndex, copy.WriterIndex));
+                Assert.Equal((0, 5), (copy.ReaderIndex(), copy.WriterIndex()));
                 Assert.Equal(new byte[] { 1, 2, 3, 4, 5 }, copy.AsSpan(0, 5).ToArray());
                 copy.SetByte(0, 99);
                 Assert.Equal(1, buffer.GetByte(1));
-                Assert.Equal((2, 6), (buffer.ReaderIndex, buffer.WriterIndex));
+                Assert.Equal((2, 6), (buffer.ReaderIndex(), buffer.WriterIndex()));
                 buffer.Release();
                 buffer = null;
                 Assert.Equal(99, copy.GetByte(0));
@@ -314,7 +314,7 @@ public class AdaptiveByteBufTest
             Assert.Throws<ArgumentOutOfRangeException>(() => b.GetBytes(4, stream, 8));
             Assert.Throws<ArgumentOutOfRangeException>(() => b.SetBytes(4, stream, 8));
             Assert.Equal(Pattern(7), b.AsSpan(0, 7).ToArray());
-            Assert.Equal((0, 0), (b.ReaderIndex, b.WriterIndex));
+            Assert.Equal((0, 0), (b.ReaderIndex(), b.WriterIndex()));
         }
         finally
         {
@@ -350,7 +350,7 @@ public class AdaptiveByteBufTest
             b.SetZero(5, 19);
             Assert.Equal(19, await b.SetBytesAsync(5, file, 29, 19, TestContext.Current.CancellationToken));
             Assert.Equal(Pattern(64), b.AsSpan(0, 64).ToArray());
-            Assert.Equal((3, 61), (b.ReaderIndex, b.WriterIndex));
+            Assert.Equal((3, 61), (b.ReaderIndex(), b.WriterIndex()));
         }
         finally
         {
@@ -419,13 +419,13 @@ public class AdaptiveByteBufTest
 
         try
         {
-            Assert.Throws<OutOfDirectMemoryError>(() => b.Capacity = 33);
-            Assert.Equal(7, b.Capacity);
+            Assert.Throws<OutOfDirectMemoryError>(() => b.Capacity(33));
+            Assert.Equal(7, b.Capacity());
             Assert.Same(original, b.Allocation);
             Assert.Equal(Pattern(7), b.AsSpan(0, 7).ToArray());
-            Assert.Equal((3, 6), (b.ReaderIndex, b.WriterIndex));
+            Assert.Equal((3, 6), (b.ReaderIndex(), b.WriterIndex()));
             b.ResetWriterIndex().ResetReaderIndex();
-            Assert.Equal((2, 5), (b.ReaderIndex, b.WriterIndex));
+            Assert.Equal((2, 5), (b.ReaderIndex(), b.WriterIndex()));
             Assert.Equal(131072, allocator.UsedDirectMemory);
             Assert.Equal(131072, native.ReservedBytes);
         }
@@ -450,10 +450,10 @@ public class AdaptiveByteBufTest
         ReadOnlySpan<byte> oldBytes = child.AsReadOnlySpan(0, 5);
         root.Release();
         allocator.Dispose();
-        Assert.Equal(1, child.RefCnt);
+        Assert.Equal(1, child.RefCnt());
         Assert.Equal(new byte[] { 1, 2, 3, 4, 5 }, child.AsSpan(0, 5).ToArray());
-        root.Capacity = 32;
-        Assert.Throws<ObjectDisposedException>(() => root.Capacity = 33);
+        root.Capacity(32);
+        Assert.Throws<ObjectDisposedException>(() => root.Capacity(33));
         child.Release();
         Assert.Equal(131072, allocator.UsedHeapMemory + allocator.UsedDirectMemory);
         Assert.Equal(1, oldBytes[0]);
@@ -473,8 +473,8 @@ public class AdaptiveByteBufTest
         using var chunk = new Chunk(raw, registry);
         Assert.Throws<InvalidOperationException>(() => new AdaptiveByteBuf(7, 7, (_, _) => chunk.TryAllocate(3)));
         chunk.Dispose();
-        Assert.Equal(0, raw.RefCnt);
-        Assert.Equal(0, registry.TotalCapacity);
+        Assert.Equal(0, raw.RefCnt());
+        Assert.Equal(0, registry.TotalCapacity());
     }
 
     [Theory]
@@ -491,10 +491,10 @@ public class AdaptiveByteBufTest
         {
             foreach (int capacity in new[] { 33, 641, 1153, 4097, 16897, 32769, 1048577 })
             {
-                b.Capacity = capacity;
+                b.Capacity(capacity);
                 Assert.Equal(Pattern(previousLength), b.AsSpan(0, previousLength).ToArray());
-                Assert.Equal((2, 5), (b.ReaderIndex, b.WriterIndex));
-                Assert.Equal(direct, b.IsDirect);
+                Assert.Equal((2, 5), (b.ReaderIndex(), b.WriterIndex()));
+                Assert.Equal(direct, b.IsDirect());
                 b.SetBytes(0, Pattern(capacity));
                 previousLength = capacity;
             }
@@ -522,8 +522,8 @@ public class AdaptiveByteBufTest
             // 640-byte segments leave a 512-byte tail, shifting local offsets.
             Assert.Equal(1152, b.Allocation.Offset);
             b.SetBytes(0, Pattern(513));
-            b.Capacity = 640;
-            b.Capacity = 641;
+            b.Capacity(640);
+            b.Capacity(641);
             Assert.Equal(Pattern(513), b.AsSpan(0, 513).ToArray());
             var retained = b.RetainedSlice(1, 5);
             b.Release();
@@ -559,19 +559,19 @@ public class AdaptiveByteBufTest
 
         try
         {
-            Assert.Throws<InvalidOperationException>(() => b.Capacity = 1048577);
+            Assert.Throws<InvalidOperationException>(() => b.Capacity(1048577));
             Assert.True(manager.Disposed);
             Assert.Same(old, b.Allocation);
-            Assert.Equal(7, b.Capacity);
+            Assert.Equal(7, b.Capacity());
             Assert.Equal(Pattern(7), b.AsSpan(0, 7).ToArray());
-            Assert.Equal((2, 5), (b.ReaderIndex, b.WriterIndex));
+            Assert.Equal((2, 5), (b.ReaderIndex(), b.WriterIndex()));
             b.SetIndex(3, 6).ResetWriterIndex().ResetReaderIndex();
-            Assert.Equal((2, 5), (b.ReaderIndex, b.WriterIndex));
+            Assert.Equal((2, 5), (b.ReaderIndex(), b.WriterIndex()));
             Assert.Equal(131072, allocator.UsedHeapMemory);
             allocator.AfterReservation = null;
-            b.Capacity = 1048577;
+            b.Capacity(1048577);
             Assert.Equal(Pattern(7), b.AsSpan(0, 7).ToArray());
-            Assert.Equal((2, 5), (b.ReaderIndex, b.WriterIndex));
+            Assert.Equal((2, 5), (b.ReaderIndex(), b.WriterIndex()));
         }
         finally
         {
@@ -615,8 +615,22 @@ public class AdaptiveByteBufTest
         {
             return allocator;
         }
-        public override int Capacity { get => memory.Memory.Length; set => throw new NotSupportedException(); }
-        public override bool IsDirect => false;
+
+        public override int Capacity()
+        {
+            return memory.Memory.Length;
+        }
+
+        public override ByteBuf Capacity(int value)
+        {
+            throw new NotSupportedException();
+        }
+
+        public override bool IsDirect()
+        {
+            return false;
+        }
+
         protected override Memory<byte> GetMemoryCore(int index, int length)
         {
             return memory.Memory.Slice(index, length);

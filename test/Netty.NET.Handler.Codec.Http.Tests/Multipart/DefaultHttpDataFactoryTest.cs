@@ -97,10 +97,10 @@ public class DefaultHttpDataFactoryTest : IDisposable
         Assert.NotNull(attribute2.GetByteBuf());
         Assert.NotNull(file1.GetByteBuf());
         Assert.NotNull(file2.GetByteBuf());
-        Assert.Equal(1, attribute1.RefCnt);
-        Assert.Equal(1, attribute2.RefCnt);
-        Assert.Equal(1, file1.RefCnt);
-        Assert.Equal(1, file2.RefCnt);
+        Assert.Equal(1, attribute1.RefCnt());
+        Assert.Equal(1, attribute2.RefCnt());
+        Assert.Equal(1, file1.RefCnt());
+        Assert.Equal(1, file2.RefCnt());
 
         // Clean up by req1
         factory.CleanRequestHttpData(req1);
@@ -108,14 +108,14 @@ public class DefaultHttpDataFactoryTest : IDisposable
         // Assert that data belonging to req1 has been cleaned up
         Assert.Null(attribute1.GetByteBuf());
         Assert.Null(file1.GetByteBuf());
-        Assert.Equal(0, attribute1.RefCnt);
-        Assert.Equal(0, file1.RefCnt);
+        Assert.Equal(0, attribute1.RefCnt());
+        Assert.Equal(0, file1.RefCnt());
 
         // But not req2
         Assert.NotNull(attribute2.GetByteBuf());
         Assert.NotNull(file2.GetByteBuf());
-        Assert.Equal(1, attribute2.RefCnt);
-        Assert.Equal(1, file2.RefCnt);
+        Assert.Equal(1, attribute2.RefCnt());
+        Assert.Equal(1, file2.RefCnt());
     }
 
     [Fact]
@@ -151,19 +151,19 @@ public class DefaultHttpDataFactoryTest : IDisposable
         // Assert that attribute1 and file1 have been cleaned up
         Assert.Null(attribute1.GetByteBuf());
         Assert.Null(file1.GetByteBuf());
-        Assert.Equal(0, attribute1.RefCnt);
-        Assert.Equal(0, file1.RefCnt);
+        Assert.Equal(0, attribute1.RefCnt());
+        Assert.Equal(0, file1.RefCnt());
 
         // But not attribute2 and file2
         Assert.NotNull(attribute2.GetByteBuf());
         Assert.NotNull(file2.GetByteBuf());
-        Assert.Equal(1, attribute2.RefCnt);
-        Assert.Equal(1, file2.RefCnt);
+        Assert.Equal(1, attribute2.RefCnt());
+        Assert.Equal(1, file2.RefCnt());
 
         // Cleanup attribute2 and file2 manually to avoid memory leak, not via factory
         attribute2.Release();
         file2.Release();
-        Assert.Equal(0, attribute2.RefCnt);
-        Assert.Equal(0, file2.RefCnt);
+        Assert.Equal(0, attribute2.RefCnt());
+        Assert.Equal(0, file2.RefCnt());
     }
 }

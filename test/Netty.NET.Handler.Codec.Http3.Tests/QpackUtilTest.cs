@@ -55,7 +55,7 @@ public class QpackUtilTest
         try
         {
             Assert.Equal(10L, QpackUtil.DecodePrefixedInteger(@in, 5));
-            Assert.Equal(0, @in.ReadableBytes);
+            Assert.Equal(0, @in.ReadableBytes());
         }
         finally
         {
@@ -101,7 +101,7 @@ public class QpackUtilTest
         try
         {
             Assert.Equal(1337L, QpackUtil.DecodePrefixedInteger(@in, 5));
-            Assert.Equal(0, @in.ReadableBytes);
+            Assert.Equal(0, @in.ReadableBytes());
         }
         finally
         {
@@ -117,10 +117,10 @@ public class QpackUtilTest
 
         try
         {
-            int readerIndex = @in.ReaderIndex;
+            int readerIndex = @in.ReaderIndex();
             Assert.Equal(-1L, QpackUtil.DecodePrefixedInteger(@in, 5));
             // readerIndex must be reset so a subsequent decode attempt re-reads the same bytes.
-            Assert.Equal(readerIndex, @in.ReaderIndex);
+            Assert.Equal(readerIndex, @in.ReaderIndex());
         }
         finally
         {

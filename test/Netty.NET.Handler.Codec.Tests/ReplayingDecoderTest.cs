@@ -100,8 +100,8 @@ public class ReplayingDecoderTest
     {
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
         {
-            ctx.Pipeline.Replace(this, "less-bloated", new LineDecoder());
-            ctx.Pipeline.FireChannelRead(msg);
+            ctx.Pipeline().Replace(this, "less-bloated", new LineDecoder());
+            ctx.Pipeline().FireChannelRead(msg);
         }
     }
 
@@ -158,7 +158,7 @@ public class ReplayingDecoderTest
         {
             Assert.False(removed);
             @in.ReadByte();
-            ctx.Pipeline.Remove(this);
+            ctx.Pipeline().Remove(this);
             removed = true;
         }
     }
@@ -184,7 +184,7 @@ public class ReplayingDecoderTest
         protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
         {
             Assert.False(removed);
-            ctx.Pipeline.Remove(this);
+            ctx.Pipeline().Remove(this);
 
             @in.ReadBytes(1000);
 
@@ -213,7 +213,7 @@ public class ReplayingDecoderTest
         {
             Assert.False(removed);
             @in.ReadByte();
-            ctx.Pipeline.Remove(this);
+            ctx.Pipeline().Remove(this);
 
             // This should not let it keep call decode
             buf.WriteByte('d');
@@ -242,7 +242,7 @@ public class ReplayingDecoderTest
 
         protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
         {
-            int readable = @in.ReadableBytes;
+            int readable = @in.ReadableBytes();
             Assert.True(readable > 0);
             @in.SkipBytes(readable);
             @out.Add("data");
@@ -269,7 +269,7 @@ public class ReplayingDecoderTest
 
         public override void ChannelReadComplete(IChannelHandlerContext ctx)
         {
-            if (!ctx.Channel.IsActive)
+            if (!ctx.Channel().IsActive())
             {
                 queue.Add(2);
             }
@@ -286,7 +286,7 @@ public class ReplayingDecoderTest
         EmbeddedChannel channel = new EmbeddedChannel(new ChannelInputShutdownEventDecoder(error));
 
         Assert.False(channel.WriteInbound(Unpooled.WrappedBuffer(new byte[] {0, 1})));
-        channel.Pipeline.FireUserEventTriggered(ChannelInputShutdownEvent.INSTANCE);
+        channel.Pipeline().FireUserEventTriggered(ChannelInputShutdownEvent.INSTANCE);
         Assert.False(channel.FinishAndReleaseAll());
 
         Exception err = error.Get();
@@ -344,8 +344,8 @@ public class ReplayingDecoderTest
     {
         protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
         {
-            ctx.Pipeline.Remove(this);
-            Assert.True(@in.RefCnt != 0);
+            ctx.Pipeline().Remove(this);
+            Assert.True(@in.RefCnt() != 0);
         }
 
         protected override void HandlerRemoved0(IChannelHandlerContext ctx)
@@ -356,7 +356,7 @@ public class ReplayingDecoderTest
 
     private static void AssertCumulationReleased(ByteBuf byteBuf)
     {
-        Assert.True(byteBuf == null || byteBuf == Unpooled.EmptyBuffer || byteBuf.RefCnt == 0,
+        Assert.True(byteBuf == null || byteBuf == Unpooled.EmptyBuffer || byteBuf.RefCnt() == 0,
                 "unexpected value: " + byteBuf);
     }
 }

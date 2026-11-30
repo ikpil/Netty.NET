@@ -43,6 +43,10 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     private readonly TaskCompletionSource _closeFuture = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Lazy<IChannelConfig> _config;
     private readonly DefaultChannelPipeline _pipeline;
+    private readonly IChannelId _id;
+    private readonly IChannel _parent;
+    private readonly ChannelMetadata _metadata;
+    private readonly ChannelOutboundBuffer _outboundBuffer;
     private volatile IEventLoop _eventLoop;
     private bool _closeInitiated;
     private bool _closePending;
@@ -70,14 +74,18 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
      */
     protected AbstractChannel(IChannel parent, ChannelMetadata metadata, IChannelId id = null)
     {
-        Parent = parent;
-        Metadata = metadata ?? throw new ArgumentNullException(nameof(metadata));
-        Id = id ?? NewId();
+        _parent = parent;
+        _metadata = metadata ?? throw new ArgumentNullException(nameof(metadata));
+        _id = id ?? NewId();
         _config = new Lazy<IChannelConfig>(NewConfig);
         _pipeline = NewChannelPipeline();
-        OutboundBuffer = new ChannelOutboundBuffer(this);
+        _outboundBuffer = new ChannelOutboundBuffer(this);
     }
-    public IChannelId Id { get; }
+
+    public IChannelId Id()
+    {
+        return _id;
+    }
 
     /**
      * Returns a new {@link DefaultChannelId} instance. Subclasses may override this method to assign custom
@@ -87,69 +95,98 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     {
         return DefaultChannelId.NewInstance();
     }
-    public IChannel Parent { get; }
-    public IEventLoop EventLoop => _eventLoop ?? throw new InvalidOperationException("Channel is not registered to an event loop.");
+
+    public IChannel Parent()
+    {
+        return _parent;
+    }
+
+    public IEventLoop EventLoop()
+    {
+        return _eventLoop ?? throw new InvalidOperationException("Channel is not registered to an event loop.");
+    }
+
     protected IEventLoop AssignedEventLoop => _eventLoop;
-    public IChannelConfig Config => _config.Value;
-    public ChannelMetadata Metadata { get; }
-    public IChannelPipeline Pipeline => _pipeline;
+
+    public IChannelConfig Config()
+    {
+        return _config.Value;
+    }
+
+    public ChannelMetadata Metadata()
+    {
+        return _metadata;
+    }
+
+    public IChannelPipeline Pipeline()
+    {
+        return _pipeline;
+    }
+
     public IByteBufAllocator Alloc()
     {
-        return Config.GetAllocator();
-    }
-    public virtual bool IsOpen => _open;
-    public bool IsRegistered => _registered;
-    public virtual bool IsActive => _active;
-    public virtual EndPoint LocalAddress
-    {
-        get
-        {
-            EndPoint localAddress = this.localAddress;
-            if (localAddress == null)
-            {
-                try
-                {
-                    this.localAddress = localAddress = LocalAddress0();
-                }
-                catch (OutOfMemoryException)
-                {
-                    throw;
-                }
-                catch (Exception)
-                {
-                    // Sometimes fails on a closed socket in Windows.
-                    return null;
-                }
-            }
-
-            return localAddress;
-        }
+        return Config().GetAllocator();
     }
 
-    public virtual EndPoint RemoteAddress
+    public virtual bool IsOpen()
     {
-        get
-        {
-            EndPoint remoteAddress = this.remoteAddress;
-            if (remoteAddress == null)
-            {
-                try
-                {
-                    this.remoteAddress = remoteAddress = RemoteAddress0();
-                }
-                catch (OutOfMemoryException)
-                {
-                    throw;
-                }
-                catch (Exception)
-                {
-                    // Sometimes fails on a closed socket in Windows.
-                    return null;
-                }
-            }
+        return _open;
+    }
 
-            return remoteAddress;
+    public bool IsRegistered()
+    {
+        return _registered;
+    }
+
+    public virtual bool IsActive()
+    {
+        return _active;
+    }
+
+    public virtual EndPoint LocalAddress()
+    {
+        EndPoint localAddress = this.localAddress;
+        if (localAddress == null)
+        {
+            try
+            {
+                this.localAddress = localAddress = LocalAddress0();
+            }
+            catch (OutOfMemoryException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                // Sometimes fails on a closed socket in Windows.
+                return null;
+            }
         }
+
+        return localAddress;
+    }
+
+    public virtual EndPoint RemoteAddress()
+    {
+        EndPoint remoteAddress = this.remoteAddress;
+        if (remoteAddress == null)
+        {
+            try
+            {
+                this.remoteAddress = remoteAddress = RemoteAddress0();
+            }
+            catch (OutOfMemoryException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                // Sometimes fails on a closed socket in Windows.
+                return null;
+            }
+        }
+
+        return remoteAddress;
     }
 
     /**
@@ -161,20 +198,41 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
      * Return the {@link SocketAddress} which the {@link Channel} is connected to.
      */
     protected abstract EndPoint RemoteAddress0();
-    public Task CloseFuture => _closeFuture.Task;
+
+    public Task CloseFuture()
+    {
+        return _closeFuture.Task;
+    }
+
     /**
      * Returns the {@link ChannelOutboundBuffer} of the {@link Channel} where the pending write requests are stored.
      */
     // CLR: Channel.Unsafe is folded into AbstractChannel (2026-11-16 owner decision); this member is Unsafe.outboundBuffer().
-    public ChannelOutboundBuffer OutboundBuffer { get; }
+    public ChannelOutboundBuffer OutboundBuffer()
+    {
+        return _outboundBuffer;
+    }
+
     // CLR: IsWritable, BytesBeforeUnwritable and BytesBeforeWritable are virtual because a channel whose writes
     // bypass the ChannelOutboundBuffer computes them itself, as Java's AbstractHttp2StreamChannel does
     // (codec-http2, src/Netty.NET.Handler.Codec.Http2/AbstractHttp2StreamChannel.cs).
-    public virtual bool IsWritable => _open && !OutboundBuffer.IsClosed && OutboundBuffer.IsWritable;
+    public virtual bool IsWritable()
+    {
+        return _open && !OutboundBuffer().IsClosed && OutboundBuffer().IsWritable();
+    }
+
     // isWritable() is currently assuming if there is no outboundBuffer then the channel is not writable.
     // We should be consistent with that here.
-    public virtual long BytesBeforeUnwritable => _open && !OutboundBuffer.IsClosed ? OutboundBuffer.BytesBeforeUnwritable : 0;
-    public virtual long BytesBeforeWritable => _open && !OutboundBuffer.IsClosed ? OutboundBuffer.BytesBeforeWritable : long.MaxValue;
+    public virtual long BytesBeforeUnwritable()
+    {
+        return _open && !OutboundBuffer().IsClosed ? OutboundBuffer().BytesBeforeUnwritable() : 0;
+    }
+
+    public virtual long BytesBeforeWritable()
+    {
+        return _open && !OutboundBuffer().IsClosed ? OutboundBuffer().BytesBeforeWritable() : long.MaxValue;
+    }
+
     protected virtual IChannelConfig NewConfig()
     {
         return new DefaultChannelConfig(this);
@@ -195,7 +253,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     // CLR: Unsafe.recvBufAllocHandle() (Channel.Unsafe is folded into AbstractChannel, 2026-11-16 owner decision).
     protected IRecvByteBufAllocator.IHandle RecvBufAllocHandle()
     {
-        return _receiveHandle ??= Config.GetRecvByteBufAllocator().NewHandle();
+        return _receiveHandle ??= Config().GetRecvByteBufAllocator().NewHandle();
     }
 
     protected void SetActive(bool active)
@@ -277,17 +335,17 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
                     // Ensure we call handlerAdded(...) before we actually notify the promise. This is needed as the
                     // user may already fire events through the pipeline in the ChannelFutureListener.
                     _pipeline.InvokeHandlerAddedIfNeeded();
-                    Pipeline.FireChannelRegistered();
+                    Pipeline().FireChannelRegistered();
 
                     // Only fire a channelActive if the channel has never been registered. This prevents firing
                     // multiple channel actives if the channel is deregistered and re-registered.
-                    if (IsActive)
+                    if (IsActive())
                     {
                         if (firstRegistration)
                         {
-                            Pipeline.FireChannelActive();
+                            Pipeline().FireChannelActive();
                         }
-                        else if (Config.IsAutoRead())
+                        else if (Config().IsAutoRead())
                         {
                             // This channel was registered before and autoRead() is set. This means we need to
                             // begin read again so that we process inbound data.
@@ -325,8 +383,8 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
                 finally
                 {
                     var cause = new IOException("Channel registration failed.");
-                    OutboundBuffer.FailFlushed(cause, false);
-                    OutboundBuffer.Close(cause, false);
+                    OutboundBuffer().FailFlushed(cause, false);
+                    OutboundBuffer().Close(cause, false);
                     _closeFuture.TrySetResult();
                 }
 
@@ -347,7 +405,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
 
     protected internal Task OnLoopAsync(Action action)
     {
-        var loop = EventLoop;
+        var loop = EventLoop();
         if (loop.InEventLoop())
         {
             try
@@ -405,13 +463,13 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
 
     protected internal void ExecuteOnLoop(Action action)
     {
-        if (EventLoop.InEventLoop())
+        if (EventLoop().InEventLoop())
         {
             action();
         }
         else
         {
-            EventLoop.Execute(action);
+            EventLoop().Execute(action);
         }
     }
 
@@ -443,8 +501,8 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         finally
         {
             ClosedChannelException cause = StacklessClosedChannelException.NewInstance(typeof(AbstractChannel), "closeForcibly()");
-            OutboundBuffer.FailFlushed(cause, false);
-            OutboundBuffer.Close(cause);
+            OutboundBuffer().FailFlushed(cause, false);
+            OutboundBuffer().Close(cause);
             _closeFuture.TrySetResult();
         }
     }
@@ -529,7 +587,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     protected internal virtual Task BindTransportAsync(EndPoint address, CancellationToken cancellationToken)
     {
         // See: https://github.com/netty/netty/issues/576
-        if (Config.TryGetOption(ChannelOption.SO_BROADCAST, out bool broadcast) && broadcast &&
+        if (Config().TryGetOption(ChannelOption.SO_BROADCAST, out bool broadcast) && broadcast &&
             address is IPEndPoint inetAddress &&
             !IsAnyLocalAddress(inetAddress.Address) &&
             !PlatformDependent.IsWindows() && !MaybeSuperUser())
@@ -542,14 +600,14 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
                     "address (" + address + ") anyway as requested.");
         }
 
-        bool wasActive = IsActive;
+        bool wasActive = IsActive();
         return Operation(() => DoBindAsync(address, cancellationToken), () =>
         {
-            if (!wasActive && IsActive)
+            if (!wasActive && IsActive())
             {
                 InvokeLater(() =>
                 {
-                    Pipeline.FireChannelActive();
+                    Pipeline().FireChannelActive();
 
                     // BeginRead holds a read() issued before activation until the channel is active.
                     if (_readBeforeActive)
@@ -571,7 +629,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     // CLR: Unsafe.connect(remoteAddress, localAddress, promise) (Channel.Unsafe is folded into AbstractChannel).
     protected internal virtual Task ConnectTransportAsync(EndPoint remote, EndPoint local, CancellationToken cancellationToken)
     {
-        bool wasActive = IsActive;
+        bool wasActive = IsActive();
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _ = ConnectCoreAsync();
         return completion.Task;
@@ -589,9 +647,9 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
 
                     completion.TrySetResult();
 
-                    if (!wasActive && IsActive)
+                    if (!wasActive && IsActive())
                     {
-                        Pipeline.FireChannelActive();
+                        Pipeline().FireChannelActive();
 
                         if (_readBeforeActive)
                         {
@@ -619,21 +677,21 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     // CLR: Unsafe.disconnect(promise) (Channel.Unsafe is folded into AbstractChannel).
     protected internal virtual Task DisconnectTransportAsync(CancellationToken cancellationToken)
     {
-        if (!Metadata.HasDisconnect())
+        if (!Metadata().HasDisconnect())
         {
             return Close();
         }
 
-        bool wasActive = IsActive;
+        bool wasActive = IsActive();
         return Operation(() => DoDisconnectAsync(cancellationToken), () =>
         {
             // Reset remoteAddress and localAddress
             remoteAddress = null;
             localAddress = null;
 
-            if (wasActive && !IsActive)
+            if (wasActive && !IsActive())
             {
-                InvokeLater(() => Pipeline.FireChannelInactive());
+                InvokeLater(() => Pipeline().FireChannelInactive());
             }
 
             CloseIfClosed(); // doDisconnect() might have closed the channel
@@ -661,8 +719,8 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         }
 
         _closeInitiated = true;
-        bool wasActive = IsActive;
-        ChannelOutboundBuffer outboundBuffer = OutboundBuffer;
+        bool wasActive = IsActive();
+        ChannelOutboundBuffer outboundBuffer = OutboundBuffer();
         // Disallow adding any messages and flushes to outboundBuffer.
         outboundBuffer.BeginOutputShutdown();
         // CLR socket completions replace selection keys. Quiesce logical read/write admission before offloading disposal.
@@ -675,11 +733,11 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
             _closePending = true;
             // Reserve the owner callback before starting native close, including during immediate shutdown.
             // This is CLR completion admission, not a Java Executor/Promise facade.
-            Action<Action> invokeLater = EventLoop switch
+            Action<Action> invokeLater = EventLoop() switch
             {
                 SingleThreadEventLoop loop => loop.ReserveCloseCompletion(),
                 ManualIoEventLoop loop => loop.ReserveCloseCompletion(),
-                _ => EventLoop.Execute
+                _ => EventLoop().Execute
             };
 
             try
@@ -784,7 +842,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
             return;
         }
 
-        _ = Deregister(wasActive && !IsActive);
+        _ = Deregister(wasActive && !IsActive());
     }
 
     /**
@@ -846,7 +904,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
             {
                 if (fireChannelInactive)
                 {
-                    Pipeline.FireChannelInactive();
+                    Pipeline().FireChannelInactive();
                 }
 
                 // Some transports like local and AIO does not allow the deregistration of
@@ -856,7 +914,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
                 if (_registered)
                 {
                     _registered = false;
-                    Pipeline.FireChannelUnregistered();
+                    Pipeline().FireChannelUnregistered();
                 }
 
                 promise.TrySetResult();
@@ -880,7 +938,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
             //         -> handlerA.channelInactive() - (2) another inbound handler method called while in (1) yet
             //
             // which means the execution of two inbound handler methods of the same handler overlap undesirably.
-            IEventLoop loop = EventLoop;
+            IEventLoop loop = EventLoop();
             if (loop.IsShutdown() && loop.InEventLoop())
             {
                 // StopAsync closes ordinary task admission before shutdown hooks close channels. The owner still
@@ -912,7 +970,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     // CLR: Unsafe.write(msg, promise) (Channel.Unsafe is folded into AbstractChannel).
     protected internal virtual Task WriteTransportAsync(object msg, CancellationToken cancellationToken)
     {
-        if (!_open || OutboundBuffer.IsClosed)
+        if (!_open || OutboundBuffer().IsClosed)
         {
             // release message now to prevent resource-leak
             ReferenceCountUtil.Release(msg);
@@ -929,7 +987,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         {
             msg = FilterOutboundMessage(msg);
             int size = Math.Max(0, _pipeline.EstimatorHandle().Size(msg));
-            return OutboundBuffer.AddMessage(msg, size, cancellationToken);
+            return OutboundBuffer().AddMessage(msg, size, cancellationToken);
         }
         catch (Exception error)
         {
@@ -945,19 +1003,19 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     // CLR: Unsafe.flush() (Channel.Unsafe is folded into AbstractChannel).
     protected internal virtual void FlushTransport()
     {
-        if (OutboundBuffer.IsClosed)
+        if (OutboundBuffer().IsClosed)
         {
             return;
         }
 
-        OutboundBuffer.AddFlush();
+        OutboundBuffer().AddFlush();
         Flush0();
     }
 
     protected virtual void Flush0()
     {
         // Avoid re-entrance
-        if (_writing || OutboundBuffer.IsEmpty)
+        if (_writing || OutboundBuffer().IsEmpty())
         {
             return;
         }
@@ -965,21 +1023,21 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         _writing = true;
 
         // Mark all pending write requests as failure if the channel is inactive.
-        if (!IsActive)
+        if (!IsActive())
         {
             try
             {
                 // Check if we need to generate the exception at all.
-                if (!OutboundBuffer.IsEmpty)
+                if (!OutboundBuffer().IsEmpty())
                 {
                     if (_open)
                     {
-                        OutboundBuffer.FailFlushed(new SocketException((int)SocketError.NotConnected), true);
+                        OutboundBuffer().FailFlushed(new SocketException((int)SocketError.NotConnected), true);
                     }
                     else
                     {
                         // Do not trigger channelWritabilityChanged because the channel is closed already.
-                        OutboundBuffer.FailFlushed(NewClosedChannelException(_initialCloseCause, "flush0()"), false);
+                        OutboundBuffer().FailFlushed(NewClosedChannelException(_initialCloseCause, "flush0()"), false);
                     }
                 }
             }
@@ -999,7 +1057,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
 
         try
         {
-            DoWrite(OutboundBuffer);
+            DoWrite(OutboundBuffer());
         }
         catch (Exception t)
         {
@@ -1025,7 +1083,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
 
         try
         {
-            while (_open && OutboundBuffer.Current is { } message)
+            while (_open && OutboundBuffer().Current() is { } message)
             {
                 bool pending = false;
 
@@ -1045,7 +1103,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
                         ReferenceCountUtil.Release(message);
                     }
 
-                    await OnLoopAsync(() => OutboundBuffer.Remove()).ConfigureAwait(false);
+                    await OnLoopAsync(() => OutboundBuffer().Remove()).ConfigureAwait(false);
                 }
                 catch (Exception error)
                 {
@@ -1055,7 +1113,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
                 }
 
                 // The next iteration must inspect state on the event loop, including after an asynchronous write.
-                if (!EventLoop.InEventLoop())
+                if (!EventLoop().InEventLoop())
                 {
                     handedOff = true;
 
@@ -1081,7 +1139,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         }
         finally
         {
-            if (!handedOff && EventLoop.InEventLoop())
+            if (!handedOff && EventLoop().InEventLoop())
             {
                 _writing = false;
                 DoWriteComplete();
@@ -1126,7 +1184,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         }
         catch (Exception e)
         {
-            InvokeLater(() => Pipeline.FireExceptionCaught(e));
+            InvokeLater(() => Pipeline().FireExceptionCaught(e));
             _ = Close();
         }
     }
@@ -1139,22 +1197,27 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     {
         return msg;
     }
-    protected virtual bool ContinueOnWriteError => false;
+
+    protected virtual bool ContinueOnWriteError()
+    {
+        return false;
+    }
+
     protected virtual void HandleWriteError(Exception t)
     {
-        if (OutboundBuffer.IsClosed)
+        if (OutboundBuffer().IsClosed)
         {
             return;
         }
 
-        if (ContinueOnWriteError)
+        if (ContinueOnWriteError())
         {
-            OutboundBuffer.Remove(t);
+            OutboundBuffer().Remove(t);
             return;
         }
 
         // Java SocketException is an IOException; native CLR socket failures use a separate hierarchy.
-        if (Config.IsAutoClose() && !ContinueOnWriteError && t is IOException or SocketException)
+        if (Config().IsAutoClose() && !ContinueOnWriteError() && t is IOException or SocketException)
         {
             CloseOnWriteError(t);
             return;
@@ -1166,7 +1229,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         }
         catch (Exception shutdownFailure)
         {
-            Pipeline.FireExceptionCaught(shutdownFailure);
+            Pipeline().FireExceptionCaught(shutdownFailure);
         }
     }
 
@@ -1182,13 +1245,13 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
     protected void ShutdownOutput(Exception cause)
     {
         EnsureOpen();
-        if (OutboundBuffer.IsClosed)
+        if (OutboundBuffer().IsClosed)
         {
             throw new ClosedChannelException();
         }
 
         // Disallow adding any messages and flushes to outboundBuffer.
-        OutboundBuffer.BeginOutputShutdown();
+        OutboundBuffer().BeginOutputShutdown();
         _outputShutdownCause = cause == null ? new ChannelOutputShutdownException("Channel output shutdown")
             : new ChannelOutputShutdownException("Channel output shutdown", cause);
 
@@ -1204,9 +1267,9 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         }
         finally
         {
-            OutboundBuffer.FailFlushed(_outputShutdownCause, false);
-            OutboundBuffer.Close(_outputShutdownCause, true);
-            Pipeline.FireUserEventTriggered(ChannelOutputShutdownEvent.INSTANCE);
+            OutboundBuffer().FailFlushed(_outputShutdownCause, false);
+            OutboundBuffer().Close(_outputShutdownCause, true);
+            Pipeline().FireUserEventTriggered(ChannelOutputShutdownEvent.INSTANCE);
         }
     }
 
@@ -1307,48 +1370,48 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
 
     public virtual Task BindAsync(EndPoint address, CancellationToken cancellationToken = default)
     {
-        return Pipeline.BindAsync(address, cancellationToken);
+        return Pipeline().BindAsync(address, cancellationToken);
     }
 
     public virtual Task ConnectAsync(EndPoint remote, EndPoint localAddress = null, CancellationToken cancellationToken = default)
     {
-        return Pipeline.ConnectAsync(remote, localAddress, cancellationToken);
+        return Pipeline().ConnectAsync(remote, localAddress, cancellationToken);
     }
 
     public virtual Task DisconnectAsync(CancellationToken cancellationToken = default)
     {
-        return Pipeline.DisconnectAsync(cancellationToken);
+        return Pipeline().DisconnectAsync(cancellationToken);
     }
 
     public virtual Task CloseAsync(CancellationToken cancellationToken = default)
     {
-        return Pipeline.CloseAsync(cancellationToken);
+        return Pipeline().CloseAsync(cancellationToken);
     }
 
     public virtual Task DeregisterAsync(CancellationToken cancellationToken = default)
     {
-        return Pipeline.DeregisterAsync(cancellationToken);
+        return Pipeline().DeregisterAsync(cancellationToken);
     }
 
     public virtual Task WriteAsync(object msg, CancellationToken cancellationToken = default)
     {
-        return Pipeline.WriteAsync(msg, cancellationToken);
+        return Pipeline().WriteAsync(msg, cancellationToken);
     }
 
     public virtual Task WriteAndFlushAsync(object msg, CancellationToken cancellationToken = default)
     {
-        return Pipeline.WriteAndFlushAsync(msg, cancellationToken);
+        return Pipeline().WriteAndFlushAsync(msg, cancellationToken);
     }
 
     public virtual IChannelOutboundInvoker Read()
     {
-        Pipeline.Read();
+        Pipeline().Read();
         return this;
     }
 
     public virtual IChannelOutboundInvoker Flush()
     {
-        Pipeline.Flush();
+        Pipeline().Flush();
         return this;
     }
 
@@ -1357,7 +1420,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
      */
     public sealed override int GetHashCode()
     {
-        return Id.GetHashCode();
+        return Id().GetHashCode();
     }
 
     /**
@@ -1371,12 +1434,12 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
 
     public int CompareTo(IChannel other)
     {
-        return other == null ? 1 : Id.CompareTo(other.Id);
+        return other == null ? 1 : Id().CompareTo(other.Id());
     }
 
     protected void CloseIfClosed()
     {
-        if (IsOpen)
+        if (IsOpen())
         {
             return;
         }
@@ -1425,20 +1488,20 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
      */
     public override string ToString()
     {
-        bool active = IsActive;
+        bool active = IsActive();
         if (_strValActive == active && _strVal != null)
         {
             return _strVal;
         }
 
-        EndPoint remoteAddr = RemoteAddress;
-        EndPoint localAddr = LocalAddress;
+        EndPoint remoteAddr = RemoteAddress();
+        EndPoint localAddr = LocalAddress();
 
         if (remoteAddr != null)
         {
             StringBuilder buf = new StringBuilder(96)
                 .Append("[id: 0x")
-                .Append(Id.AsShortText())
+                .Append(Id().AsShortText())
                 .Append(", L:")
                 .Append(localAddr?.ToString() ?? "null")
                 .Append(active ? " - " : " ! ")
@@ -1451,7 +1514,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         {
             StringBuilder buf = new StringBuilder(64)
                 .Append("[id: 0x")
-                .Append(Id.AsShortText())
+                .Append(Id().AsShortText())
                 .Append(", L:")
                 .Append(localAddr)
                 .Append(']');
@@ -1461,7 +1524,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         {
             StringBuilder buf = new StringBuilder(16)
                 .Append("[id: 0x")
-                .Append(Id.AsShortText())
+                .Append(Id().AsShortText())
                 .Append(']');
             _strVal = buf.ToString();
         }

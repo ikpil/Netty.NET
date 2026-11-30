@@ -34,7 +34,10 @@ public interface ILastBulkStringRedisContent : IBulkStringRedisContent
     private sealed class EmptyLastBulkStringRedisContent : ILastBulkStringRedisContent
     {
 
-        public ByteBuf Content => Unpooled.EmptyBuffer;
+        public ByteBuf Content()
+        {
+            return Unpooled.EmptyBuffer;
+        }
 
         public ILastBulkStringRedisContent Copy()
         {
@@ -66,7 +69,10 @@ public interface ILastBulkStringRedisContent : IBulkStringRedisContent
             return this;
         }
 
-        public int RefCnt => 1;
+        public int RefCnt()
+        {
+            return 1;
+        }
 
         public ILastBulkStringRedisContent Touch()
         {

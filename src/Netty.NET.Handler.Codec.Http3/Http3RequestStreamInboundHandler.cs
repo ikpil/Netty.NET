@@ -131,7 +131,7 @@ public abstract class Http3RequestStreamInboundHandler : ChannelInboundHandlerAd
      */
     protected virtual void HandleQuicException(IChannelHandlerContext ctx, QuicException exception)
     {
-        logger.Debug("Caught QuicException on channel {}", ctx.Channel, exception);
+        logger.Debug("Caught QuicException on channel {}", ctx.Channel(), exception);
     }
 
     /**
@@ -143,7 +143,7 @@ public abstract class Http3RequestStreamInboundHandler : ChannelInboundHandlerAd
     protected virtual void HandleHttp3Exception(IChannelHandlerContext ctx,
                                                 Http3Exception exception)
     {
-        logger.Error("Caught Http3Exception on channel {}", ctx.Channel, exception);
+        logger.Error("Caught Http3Exception on channel {}", ctx.Channel(), exception);
     }
 
     /**
@@ -155,6 +155,6 @@ public abstract class Http3RequestStreamInboundHandler : ChannelInboundHandlerAd
      */
     protected IQuicStreamChannel ControlStream(IChannelHandlerContext ctx)
     {
-        return Http3.GetLocalControlStream(ctx.Channel.Parent);
+        return Http3.GetLocalControlStream(ctx.Channel().Parent());
     }
 }

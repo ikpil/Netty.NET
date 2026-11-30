@@ -47,7 +47,7 @@ internal class SpdyHeaderBlockZlibEncoder : SpdyHeaderBlockRawEncoder
 
     private int SetInput(ByteBuf decompressed)
     {
-        int len = decompressed.ReadableBytes;
+        int len = decompressed.ReadableBytes();
 
         if (TryGetArray(decompressed, out ArraySegment<byte> array))
         {
@@ -56,7 +56,7 @@ internal class SpdyHeaderBlockZlibEncoder : SpdyHeaderBlockRawEncoder
         else
         {
             byte[] @in = new byte[len];
-            decompressed.GetBytes(decompressed.ReaderIndex, @in);
+            decompressed.GetBytes(decompressed.ReaderIndex(), @in);
             compressor.SetInput(@in, 0, @in.Length);
         }
 
@@ -73,7 +73,7 @@ internal class SpdyHeaderBlockZlibEncoder : SpdyHeaderBlockRawEncoder
             while (CompressInto(compressed))
             {
                 // Although unlikely, it's possible that the compressed size is larger than the decompressed size
-                compressed.EnsureWritable(compressed.Capacity << 1);
+                compressed.EnsureWritable(compressed.Capacity() << 1);
             }
 
             release = false;
@@ -90,12 +90,12 @@ internal class SpdyHeaderBlockZlibEncoder : SpdyHeaderBlockRawEncoder
 
     private bool CompressInto(ByteBuf compressed)
     {
-        int toWrite = compressed.WritableBytes;
-        ArraySegment<byte> outSegment = ArrayOf(compressed, compressed.WriterIndex, toWrite);
+        int toWrite = compressed.WritableBytes();
+        ArraySegment<byte> outSegment = ArrayOf(compressed, compressed.WriterIndex(), toWrite);
         byte[] @out = outSegment.Array;
         int off = outSegment.Offset;
         int numBytes = compressor.Deflate(@out, off, toWrite, Deflater.SYNC_FLUSH);
-        compressed.WriterIndex = compressed.WriterIndex + numBytes;
+        compressed.WriterIndex(compressed.WriterIndex() + numBytes);
         return numBytes == toWrite;
     }
 
@@ -141,7 +141,7 @@ internal class SpdyHeaderBlockZlibEncoder : SpdyHeaderBlockRawEncoder
 
     private static bool TryGetArray(ByteBuf @in, out ArraySegment<byte> array)
     {
-        ReadOnlySequence<byte> range = @in.AsReadOnlySequence(@in.ReaderIndex, @in.ReadableBytes);
+        ReadOnlySequence<byte> range = @in.AsReadOnlySequence(@in.ReaderIndex(), @in.ReadableBytes());
         if (range.IsSingleSegment && MemoryMarshal.TryGetArray(range.First, out array))
         {
             return true;

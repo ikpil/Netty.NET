@@ -39,7 +39,7 @@ public class LineEncoderTest
 
         try
         {
-            byte[] data = new byte[buf.ReadableBytes];
+            byte[] data = new byte[buf.ReadableBytes()];
             buf.ReadBytes(data);
             byte[] expected = Encoding.UTF8.GetBytes(msg + lineSeparator.Value());
             Assert.Equal(expected, data);

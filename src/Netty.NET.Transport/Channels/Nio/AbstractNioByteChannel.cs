@@ -101,7 +101,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
 
     protected virtual bool IsInputShutdown0()
     {
-        return IsInputShutdown;
+        return IsInputShutdown();
     }
 
     protected override AbstractNioUnsafe NewUnsafe()
@@ -133,7 +133,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
         {
             if (!_channel.IsInputShutdown0())
             {
-                if (IsAllowHalfClosure(_channel.Config))
+                if (IsAllowHalfClosure(_channel.Config()))
                 {
                     _ = _channel.ShutdownInputAsync();
                     pipeline.FireUserEventTriggered(ChannelInputShutdownEvent.INSTANCE);
@@ -191,14 +191,14 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
 
         public sealed override void Read()
         {
-            IChannelConfig config = _channel.Config;
+            IChannelConfig config = _channel.Config();
             if (_channel.ShouldBreakReadReady(config))
             {
                 _channel.ClearReadPending();
                 return;
             }
 
-            IChannelPipeline pipeline = _channel.Pipeline;
+            IChannelPipeline pipeline = _channel.Pipeline();
             IByteBufAllocator allocator = config.GetAllocator();
             IRecvByteBufAllocator.IHandle allocHandle = _channel.RecvBufAllocHandle();
             allocHandle.Reset(config);
@@ -266,11 +266,11 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
     {
         base.DoBeginRead();
 
-        if (ReadPending && _inputShutdown && !_inputClosedSeenErrorOnRead && IsAllowHalfClosure(Config))
+        if (ReadPending && _inputShutdown && !_inputClosedSeenErrorOnRead && IsAllowHalfClosure(Config()))
         {
-            EventLoop.Execute(() =>
+            EventLoop().Execute(() =>
             {
-                if (IsOpen && IsRegistered && ReadPending && !_inputClosedSeenErrorOnRead)
+                if (IsOpen() && IsRegistered() && ReadPending && !_inputClosedSeenErrorOnRead)
                 {
                     Unsafe().Read();
                 }
@@ -294,14 +294,14 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
      */
     protected int DoWrite0(ChannelOutboundBuffer @in)
     {
-        object msg = @in.Current;
+        object msg = @in.Current();
         if (msg == null)
         {
             // Directly return here so incompleteWrite(...) is not called.
             return 0;
         }
 
-        return DoWriteInternal(@in, @in.Current);
+        return DoWriteInternal(@in, @in.Current());
     }
 
     private int DoWriteInternal(ChannelOutboundBuffer @in, object msg)
@@ -360,11 +360,11 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
 
     protected override void DoWrite(ChannelOutboundBuffer @in)
     {
-        int writeSpinCount = Config.GetWriteSpinCount();
+        int writeSpinCount = Config().GetWriteSpinCount();
 
         do
         {
-            object msg = @in.Current;
+            object msg = @in.Current();
             if (msg == null)
             {
                 // Wrote all messages.
@@ -411,7 +411,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
             ClearOpWrite();
 
             // Schedule flush again later so other tasks can be picked up in the meantime
-            EventLoop.Execute(_flushTask);
+            EventLoop().Execute(_flushTask);
         }
     }
 
@@ -451,14 +451,14 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
     protected virtual int DoReadBytes(ByteBuf byteBuf)
     {
         IRecvByteBufAllocator.IHandle allocHandle = RecvBufAllocHandle();
-        allocHandle.AttemptedBytesRead(byteBuf.WritableBytes);
+        allocHandle.AttemptedBytesRead(byteBuf.WritableBytes());
         int attempted = allocHandle.AttemptedBytesRead();
         if (_inputShutdown)
         {
             return -1;
         }
 
-        int read = JavaChannel().Receive(byteBuf.AsSpan(byteBuf.WriterIndex, attempted), SocketFlags.None,
+        int read = JavaChannel().Receive(byteBuf.AsSpan(byteBuf.WriterIndex(), attempted), SocketFlags.None,
             out SocketError error);
 
         switch (error)
@@ -479,7 +479,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
             return -1;
         }
 
-        byteBuf.WriterIndex += read;
+        byteBuf.WriterIndex(byteBuf.WriterIndex() + read);
         return read;
     }
 
@@ -490,7 +490,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
      */
     protected virtual int DoWriteBytes(ByteBuf buf)
     {
-        int expectedWrittenBytes = buf.ReadableBytes;
+        int expectedWrittenBytes = buf.ReadableBytes();
         return buf.ReadBytes(JavaChannel(), expectedWrittenBytes);
     }
 
@@ -663,7 +663,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
 
     protected override bool DoConnect(EndPoint remoteAddress, EndPoint localAddress)
     {
-        if (IsActive)
+        if (IsActive())
         {
             throw new SocketException((int)SocketError.IsConnected);
         }
@@ -756,9 +756,21 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
         }
     }
 
-    public bool IsInputShutdown => _inputShutdown || !IsActive;
-    public bool IsOutputShutdown => OutboundBuffer.IsClosed || !IsActive;
-    public bool IsShutdown => IsInputShutdown && IsOutputShutdown;
+    public bool IsInputShutdown()
+    {
+        return _inputShutdown || !IsActive();
+    }
+
+    public bool IsOutputShutdown()
+    {
+        return OutboundBuffer().IsClosed || !IsActive();
+    }
+
+    public bool IsShutdown()
+    {
+        return IsInputShutdown() && IsOutputShutdown();
+    }
+
     public Task ShutdownOutputAsync()
     {
         return OnLoopAsync(() => ShutdownOutput(null));

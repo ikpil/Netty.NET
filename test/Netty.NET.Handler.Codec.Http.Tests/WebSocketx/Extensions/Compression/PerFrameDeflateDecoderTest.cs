@@ -47,7 +47,7 @@ public class PerFrameDeflateDecoderTest
 
         BinaryWebSocketFrame compressedFrame = new BinaryWebSocketFrame(true,
                 RSV1 | RSV3,
-                compressedPayload.Slice(0, compressedPayload.ReadableBytes - 4));
+                compressedPayload.Slice(0, compressedPayload.ReadableBytes() - 4));
 
         // execute
         Assert.True(decoderChannel.WriteInbound(compressedFrame));
@@ -55,12 +55,12 @@ public class PerFrameDeflateDecoderTest
 
         // test
         Assert.NotNull(uncompressedFrame);
-        Assert.NotNull(uncompressedFrame.Content);
+        Assert.NotNull(uncompressedFrame.Content());
         Assert.Equal(RSV3, uncompressedFrame.Rsv());
-        Assert.Equal(300, uncompressedFrame.Content.ReadableBytes);
+        Assert.Equal(300, uncompressedFrame.Content().ReadableBytes());
 
         byte[] finalPayload = new byte[300];
-        uncompressedFrame.Content.ReadBytes(finalPayload);
+        uncompressedFrame.Content().ReadBytes(finalPayload);
         Assert.Equal(finalPayload, payload);
         uncompressedFrame.Release();
     }
@@ -83,12 +83,12 @@ public class PerFrameDeflateDecoderTest
 
         // test
         Assert.NotNull(newFrame);
-        Assert.NotNull(newFrame.Content);
+        Assert.NotNull(newFrame.Content());
         Assert.Equal(RSV3, newFrame.Rsv());
-        Assert.Equal(300, newFrame.Content.ReadableBytes);
+        Assert.Equal(300, newFrame.Content().ReadableBytes());
 
         byte[] finalPayload = new byte[300];
-        newFrame.Content.ReadBytes(finalPayload);
+        newFrame.Content().ReadBytes(finalPayload);
         Assert.Equal(finalPayload, payload);
         newFrame.Release();
     }
@@ -112,9 +112,9 @@ public class PerFrameDeflateDecoderTest
 
         // test
         Assert.NotNull(uncompressedFrame);
-        Assert.NotNull(uncompressedFrame.Content);
+        Assert.NotNull(uncompressedFrame.Content());
         Assert.Equal(RSV3, uncompressedFrame.Rsv());
-        Assert.Equal(0, uncompressedFrame.Content.ReadableBytes);
+        Assert.Equal(0, uncompressedFrame.Content().ReadableBytes());
         uncompressedFrame.Release();
     }
 
@@ -139,8 +139,8 @@ public class PerFrameDeflateDecoderTest
         BinaryWebSocketFrame inboundBinaryFrame = decoderChannel.ReadInbound<BinaryWebSocketFrame>();
 
         Assert.NotNull(inboundBinaryFrame);
-        Assert.NotNull(inboundBinaryFrame.Content);
-        Assert.Equal(compressedPayload, inboundBinaryFrame.Content);
+        Assert.NotNull(inboundBinaryFrame.Content());
+        Assert.Equal(compressedPayload, inboundBinaryFrame.Content());
         Assert.Equal(5, inboundBinaryFrame.Rsv());
 
         Assert.True(inboundBinaryFrame.Release());

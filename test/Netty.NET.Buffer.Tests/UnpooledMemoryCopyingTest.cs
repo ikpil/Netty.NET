@@ -43,13 +43,13 @@ public class UnpooledMemoryCopyingTest
         try
         {
             Assert.IsType<UnpooledHeapByteBuf>(copy);
-            Assert.False(copy.IsDirect);
-            Assert.False(copy.IsReadOnly);
-            Assert.Equal(8, copy.Capacity);
-            Assert.Equal(8, copy.MaxCapacity);
-            Assert.Equal(0, copy.ReaderIndex);
-            Assert.Equal(8, copy.WriterIndex);
-            Assert.Equal(1, copy.RefCnt);
+            Assert.False(copy.IsDirect());
+            Assert.False(copy.IsReadOnly());
+            Assert.Equal(8, copy.Capacity());
+            Assert.Equal(8, copy.MaxCapacity());
+            Assert.Equal(0, copy.ReaderIndex());
+            Assert.Equal(8, copy.WriterIndex());
+            Assert.Equal(1, copy.RefCnt());
             Assert.Same(UnpooledByteBufAllocator.Default, copy.Alloc());
             Assert.Equal(new byte[] { 2, 3, 4, 5, 6, 7, 8, 9 }, ByteBufUtil.GetBytes(copy));
             Assert.Equal(8, range.Length);
@@ -58,13 +58,13 @@ public class UnpooledMemoryCopyingTest
             Assert.Equal(2, copy.GetByte(0));
             copy.SetByte(1, 42);
             Assert.Equal(3, storage.Memory.Span[3]);
-            Assert.Equal(1, source.ReaderIndex);
-            Assert.Equal(15, source.WriterIndex);
-            Assert.Equal(1, source.RefCnt);
+            Assert.Equal(1, source.ReaderIndex());
+            Assert.Equal(15, source.WriterIndex());
+            Assert.Equal(1, source.RefCnt());
             source.SetIndex(2, 14).ResetReaderIndex().ResetWriterIndex();
-            Assert.Equal(1, source.ReaderIndex);
-            Assert.Equal(15, source.WriterIndex);
-            Assert.Throws<ArgumentOutOfRangeException>(() => copy.Capacity = 9);
+            Assert.Equal(1, source.ReaderIndex());
+            Assert.Equal(15, source.WriterIndex());
+            Assert.Throws<ArgumentOutOfRangeException>(() => copy.Capacity(9));
         }
         finally
         {
@@ -94,8 +94,8 @@ public class UnpooledMemoryCopyingTest
         try
         {
             Assert.IsType<UnpooledHeapByteBuf>(copy);
-            Assert.Equal(6, copy.MaxCapacity);
-            Assert.Equal(6, copy.WriterIndex);
+            Assert.Equal(6, copy.MaxCapacity());
+            Assert.Equal(6, copy.WriterIndex());
             Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6 }, ByteBufUtil.GetBytes(copy));
             a.Memory.Span[1] = 99;
             copy.SetByte(2, 42);
@@ -259,17 +259,17 @@ public class UnpooledMemoryCopyingTest
 
         try
         {
-            Assert.Equal(1, source.RefCnt);
+            Assert.Equal(1, source.RefCnt());
             source.Release();
             Assert.Equal(0, native.ReservedBytes);
-            Assert.Equal(0, allocator.Metric.UsedDirectMemory);
-            Assert.Equal(0, allocator.Metric.UsedHeapMemory);
+            Assert.Equal(0, allocator.Metric().UsedDirectMemory());
+            Assert.Equal(0, allocator.Metric().UsedHeapMemory());
             Assert.Equal(0x0102030405060708L, copy.ReadLong());
             Assert.Equal(0x0102030405060708L, copy.ReadLong());
         }
         finally
         {
-            if (source.RefCnt > 0)
+            if (source.RefCnt() > 0)
             {
                 source.Release();
             }
@@ -288,13 +288,13 @@ public class UnpooledMemoryCopyingTest
         try
         {
             copy.SetIndex(6, 8);
-            copy.Capacity = 4;
-            Assert.Equal(4, copy.ReaderIndex);
-            Assert.Equal(4, copy.WriterIndex);
-            copy.Capacity = 8;
+            copy.Capacity(4);
+            Assert.Equal(4, copy.ReaderIndex());
+            Assert.Equal(4, copy.WriterIndex());
+            copy.Capacity(8);
             Assert.Equal(new byte[] { 1, 2, 3, 4, 0, 0, 0, 0 }, copy.AsMemory(0, 8).ToArray());
-            Assert.Equal(8, copy.MaxCapacity);
-            Assert.Throws<ArgumentOutOfRangeException>(() => copy.Capacity = 9);
+            Assert.Equal(8, copy.MaxCapacity());
+            Assert.Throws<ArgumentOutOfRangeException>(() => copy.Capacity(9));
         }
         finally
         {

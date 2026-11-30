@@ -45,28 +45,28 @@ public sealed class SocksServerConnectHandler : SimpleChannelInboundHandler<ISoc
 
                         if (future.IsCompletedSuccessfully)
                         {
-                            Task responseFuture = ctx.Channel.WriteAndFlushAsync(
+                            Task responseFuture = ctx.Channel().WriteAndFlushAsync(
                                     new DefaultSocks4CommandResponse(Socks4CommandStatus.SUCCESS));
 
                             _ = responseFuture.ContinueWith(channelFuture =>
                             {
-                                ctx.Pipeline.Remove(this);
-                                outboundChannel.Pipeline.AddLast(new RelayHandler(ctx.Channel));
-                                ctx.Pipeline.AddLast(new RelayHandler(outboundChannel));
+                                ctx.Pipeline().Remove(this);
+                                outboundChannel.Pipeline().AddLast(new RelayHandler(ctx.Channel()));
+                                ctx.Pipeline().AddLast(new RelayHandler(outboundChannel));
                             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                                new EventExecutorTaskScheduler(() => ctx.Channel.EventLoop));
+                                new EventExecutorTaskScheduler(() => ctx.Channel().EventLoop()));
                         }
                         else
                         {
-                            _ = ctx.Channel.WriteAndFlushAsync(
+                            _ = ctx.Channel().WriteAndFlushAsync(
                                     new DefaultSocks4CommandResponse(Socks4CommandStatus.REJECTED_OR_FAILED));
-                            SocksServerUtils.CloseOnFlush(ctx.Channel);
+                            SocksServerUtils.CloseOnFlush(ctx.Channel());
                         }
                     }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                    new EventExecutorTaskScheduler(() => ctx.Executor));
+                    new EventExecutorTaskScheduler(() => ctx.Executor()));
 
-            IChannel inboundChannel = ctx.Channel;
-            b.Group(inboundChannel.EventLoop)
+            IChannel inboundChannel = ctx.Channel();
+            b.Group(inboundChannel.EventLoop())
                     .Channel<NioSocketChannel>()
                     .Option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 10000)
                     .Option(ChannelOption.SO_KEEPALIVE, true)
@@ -81,13 +81,13 @@ public sealed class SocksServerConnectHandler : SimpleChannelInboundHandler<ISoc
                 else
                 {
                     // Close the connection if the connection attempt has failed.
-                    _ = ctx.Channel.WriteAndFlushAsync(
+                    _ = ctx.Channel().WriteAndFlushAsync(
                             new DefaultSocks4CommandResponse(Socks4CommandStatus.REJECTED_OR_FAILED)
                     );
-                    SocksServerUtils.CloseOnFlush(ctx.Channel);
+                    SocksServerUtils.CloseOnFlush(ctx.Channel());
                 }
             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => inboundChannel.EventLoop));
+                new EventExecutorTaskScheduler(() => inboundChannel.EventLoop()));
         }
         else if (message is ISocks5CommandRequest)
         {
@@ -101,7 +101,7 @@ public sealed class SocksServerConnectHandler : SimpleChannelInboundHandler<ISoc
                         if (future.IsCompletedSuccessfully)
                         {
                             Task responseFuture =
-                                    ctx.Channel.WriteAndFlushAsync(new DefaultSocks5CommandResponse(
+                                    ctx.Channel().WriteAndFlushAsync(new DefaultSocks5CommandResponse(
                                             Socks5CommandStatus.SUCCESS,
                                             request.DstAddrType(),
                                             request.DstAddr(),
@@ -109,23 +109,23 @@ public sealed class SocksServerConnectHandler : SimpleChannelInboundHandler<ISoc
 
                             _ = responseFuture.ContinueWith(f =>
                             {
-                                ctx.Pipeline.Remove(this);
-                                outboundChannel.Pipeline.AddLast(new RelayHandler(ctx.Channel));
-                                ctx.Pipeline.AddLast(new RelayHandler(outboundChannel));
+                                ctx.Pipeline().Remove(this);
+                                outboundChannel.Pipeline().AddLast(new RelayHandler(ctx.Channel()));
+                                ctx.Pipeline().AddLast(new RelayHandler(outboundChannel));
                             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                                new EventExecutorTaskScheduler(() => ctx.Channel.EventLoop));
+                                new EventExecutorTaskScheduler(() => ctx.Channel().EventLoop()));
                         }
                         else
                         {
-                            _ = ctx.Channel.WriteAndFlushAsync(new DefaultSocks5CommandResponse(
+                            _ = ctx.Channel().WriteAndFlushAsync(new DefaultSocks5CommandResponse(
                                     Socks5CommandStatus.FAILURE, request.DstAddrType()));
-                            SocksServerUtils.CloseOnFlush(ctx.Channel);
+                            SocksServerUtils.CloseOnFlush(ctx.Channel());
                         }
                     }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                    new EventExecutorTaskScheduler(() => ctx.Executor));
+                    new EventExecutorTaskScheduler(() => ctx.Executor()));
 
-            IChannel inboundChannel = ctx.Channel;
-            b.Group(inboundChannel.EventLoop)
+            IChannel inboundChannel = ctx.Channel();
+            b.Group(inboundChannel.EventLoop())
                     .Channel<NioSocketChannel>()
                     .Option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 10000)
                     .Option(ChannelOption.SO_KEEPALIVE, true)
@@ -140,12 +140,12 @@ public sealed class SocksServerConnectHandler : SimpleChannelInboundHandler<ISoc
                 else
                 {
                     // Close the connection if the connection attempt has failed.
-                    _ = ctx.Channel.WriteAndFlushAsync(
+                    _ = ctx.Channel().WriteAndFlushAsync(
                             new DefaultSocks5CommandResponse(Socks5CommandStatus.FAILURE, request.DstAddrType()));
-                    SocksServerUtils.CloseOnFlush(ctx.Channel);
+                    SocksServerUtils.CloseOnFlush(ctx.Channel());
                 }
             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,
-                new EventExecutorTaskScheduler(() => inboundChannel.EventLoop));
+                new EventExecutorTaskScheduler(() => inboundChannel.EventLoop()));
         }
         else
         {
@@ -155,6 +155,6 @@ public sealed class SocksServerConnectHandler : SimpleChannelInboundHandler<ISoc
 
     public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
     {
-        SocksServerUtils.CloseOnFlush(ctx.Channel);
+        SocksServerUtils.CloseOnFlush(ctx.Channel());
     }
 }

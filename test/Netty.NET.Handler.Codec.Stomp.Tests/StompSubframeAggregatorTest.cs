@@ -70,7 +70,7 @@ public class StompSubframeAggregatorTest : IDisposable
         IStompFrame frame = channel.ReadInbound<IStompFrame>();
         Assert.NotNull(frame);
         Assert.Equal(StompCommand.SEND, frame.Command());
-        Assert.Equal("hello, queue a!!!", frame.Content.ToString(Encoding.UTF8));
+        Assert.Equal("hello, queue a!!!", frame.Content().ToString(Encoding.UTF8));
         frame.Release();
 
         Assert.Null(channel.ReadInbound());
@@ -86,7 +86,7 @@ public class StompSubframeAggregatorTest : IDisposable
         IStompFrame frame = channel.ReadInbound<IStompFrame>();
         Assert.NotNull(frame);
         Assert.Equal(StompCommand.SEND, frame.Command());
-        Assert.Equal("body", frame.Content.ToString(Encoding.UTF8));
+        Assert.Equal("body", frame.Content().ToString(Encoding.UTF8));
         frame.Release();
 
         Assert.Null(channel.ReadInbound());
@@ -106,7 +106,7 @@ public class StompSubframeAggregatorTest : IDisposable
         IStompFrame frame = channel.ReadInbound<IStompFrame>();
         Assert.NotNull(frame);
         Assert.Equal(StompCommand.SEND, frame.Command());
-        Assert.Equal("first part of body\nsecond part of body", frame.Content.ToString(Encoding.UTF8));
+        Assert.Equal("first part of body\nsecond part of body", frame.Content().ToString(Encoding.UTF8));
         frame.Release();
 
         Assert.Null(channel.ReadInbound());

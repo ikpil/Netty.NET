@@ -94,7 +94,7 @@ internal sealed class PooledDerivedByteBuf : AbstractReferenceCountedByteBuf
 
     internal static PooledDerivedByteBuf NewSlice(ByteBuf root, ByteBuf parent, int index, int length)
     {
-        if (index < 0 || length < 0 || index > root.Capacity - length)
+        if (index < 0 || length < 0 || index > root.Capacity() - length)
         {
             throw new ArgumentOutOfRangeException(nameof(index));
         }
@@ -104,7 +104,7 @@ internal sealed class PooledDerivedByteBuf : AbstractReferenceCountedByteBuf
 
     internal static PooledDerivedByteBuf NewDuplicate(ByteBuf root, ByteBuf parent, int reader, int writer)
     {
-        return new(root, parent, 0, root.MaxCapacity, reader, writer, false, true);
+        return new(root, parent, 0, root.MaxCapacity(), reader, writer, false, true);
     }
 
     // Called from within SimpleLeakAwareByteBuf and AdvancedLeakAwareByteBuf.
@@ -123,9 +123,22 @@ internal sealed class PooledDerivedByteBuf : AbstractReferenceCountedByteBuf
     {
         return Root.Alloc();
     }
-    public override bool IsDirect => Root.IsDirect;
-    public override bool IsReadOnly => Root.IsReadOnly;
-    public override bool IsContiguous => Root.IsContiguous;
+
+    public override bool IsDirect()
+    {
+        return Root.IsDirect();
+    }
+
+    public override bool IsReadOnly()
+    {
+        return Root.IsReadOnly();
+    }
+
+    public override bool IsContiguous()
+    {
+        return Root.IsContiguous();
+    }
+
     public override ICharSequence GetCharSequence(int index, int length, Encoding charset)
     {
         // Only non-retained slices inherit the unpooled slice's character delegate
@@ -140,20 +153,24 @@ internal sealed class PooledDerivedByteBuf : AbstractReferenceCountedByteBuf
 
         return Root.GetCharSequence(_offset + index, length, charset);
     }
-    public override int Capacity
-    {
-        get => _fixedCapacity ? MaxCapacity : Root.Capacity;
-        set
-        {
-            EnsureCanWrite();
-            if (_fixedCapacity)
-            {
-                throw new NotSupportedException("A slice has fixed capacity.");
-            }
 
-            Root.Capacity = value;
-        }
+    public override int Capacity()
+    {
+        return _fixedCapacity ? MaxCapacity() : Root.Capacity();
     }
+
+    public override ByteBuf Capacity(int value)
+    {
+        EnsureCanWrite();
+        if (_fixedCapacity)
+        {
+            throw new NotSupportedException("A slice has fixed capacity.");
+        }
+
+        Root.Capacity(value);
+        return this;
+    }
+
     protected override Memory<byte> GetMemoryCore(int index, int length)
     {
         return Root.AsMemory(_offset + index, length);
@@ -270,12 +287,12 @@ internal sealed class PooledDerivedByteBuf : AbstractReferenceCountedByteBuf
     // Readable iteration stays on this view; indexed iteration follows the original root delegates.
     public override int ForEachByte(Func<byte, bool> processor)
     {
-        return base.ForEachByte(ReaderIndex, ReadableBytes, processor);
+        return base.ForEachByte(ReaderIndex(), ReadableBytes(), processor);
     }
 
     public override int ForEachByteDesc(Func<byte, bool> processor)
     {
-        return base.ForEachByteDesc(ReaderIndex, ReadableBytes, processor);
+        return base.ForEachByteDesc(ReaderIndex(), ReadableBytes(), processor);
     }
 
     public override int ForEachByte(int index, int length, Func<byte, bool> processor)
@@ -691,11 +708,16 @@ internal sealed class PooledDerivedByteBuf : AbstractReferenceCountedByteBuf
         }
 
         EnsureWritable(8);
-        Root.SetLongLE(WriterIndex, value);
-        WriterIndex += 8;
+        Root.SetLongLE(WriterIndex(), value);
+        WriterIndex(WriterIndex() + 8);
         return this;
     }
-    public override int RefCnt => _referenceCountDelegate?.RefCnt ?? base.RefCnt;
+
+    public override int RefCnt()
+    {
+        return _referenceCountDelegate?.RefCnt() ?? base.RefCnt();
+    }
+
     public override ByteBuf Retain(int increment = 1)
     {
         if (IsIndependent)
@@ -736,7 +758,7 @@ internal sealed class PooledDerivedByteBuf : AbstractReferenceCountedByteBuf
 
     public override ByteBuf RetainedSlice()
     {
-        return RetainedSlice(ReaderIndex, ReadableBytes);
+        return RetainedSlice(ReaderIndex(), ReadableBytes());
     }
 
     public override ByteBuf RetainedSlice(int index, int length)
@@ -762,13 +784,13 @@ internal sealed class PooledDerivedByteBuf : AbstractReferenceCountedByteBuf
         EnsureAccessible();
         if (IsIndependent && _fixedCapacity)
         {
-            return Slice(0, Capacity).SetIndex(ReaderIndex, WriterIndex);
+            return Slice(0, Capacity()).SetIndex(ReaderIndex(), WriterIndex());
         }
 
         // All reference count methods should be inherited from this object (this is the "parent").
         ByteBuf marks = !IsIndependent && !_fixedCapacity ? this : Root;
-        return new PooledDerivedByteBuf(Root, _referenceCountDelegate ?? this, 0, Root.MaxCapacity,
-            marks.ReaderIndex, marks.WriterIndex, false, false).SetIndex(_offset + ReaderIndex, _offset + WriterIndex);
+        return new PooledDerivedByteBuf(Root, _referenceCountDelegate ?? this, 0, Root.MaxCapacity(),
+            marks.ReaderIndex(), marks.WriterIndex(), false, false).SetIndex(_offset + ReaderIndex(), _offset + WriterIndex());
     }
 
     public override ByteBuf RetainedDuplicate()
@@ -776,8 +798,8 @@ internal sealed class PooledDerivedByteBuf : AbstractReferenceCountedByteBuf
         EnsureAccessible();
 
         return IsIndependent && _fixedCapacity
-            ? RetainedSlice(0, Capacity).SetIndex(ReaderIndex, WriterIndex)
-            : NewDuplicate(Root, this, _offset + ReaderIndex, _offset + WriterIndex);
+            ? RetainedSlice(0, Capacity()).SetIndex(ReaderIndex(), WriterIndex())
+            : NewDuplicate(Root, this, _offset + ReaderIndex(), _offset + WriterIndex());
     }
 
     protected override void Deallocate()

@@ -63,7 +63,7 @@ public class BinaryMemcacheEncoderTest : IDisposable
         Assert.True(result);
 
         ByteBuf written = channel.ReadOutbound<ByteBuf>();
-        Assert.Equal(DEFAULT_HEADER_SIZE, written.ReadableBytes);
+        Assert.Equal(DEFAULT_HEADER_SIZE, written.ReadableBytes());
         Assert.Equal((byte) 0x80, written.ReadByte());
         Assert.Equal((byte) 0x00, written.ReadByte());
         written.Release();
@@ -80,7 +80,7 @@ public class BinaryMemcacheEncoderTest : IDisposable
         Assert.True(result);
 
         ByteBuf written = channel.ReadOutbound<ByteBuf>();
-        Assert.Equal(DEFAULT_HEADER_SIZE, written.ReadableBytes);
+        Assert.Equal(DEFAULT_HEADER_SIZE, written.ReadableBytes());
         Assert.Equal((byte) 0xAA, written.ReadByte());
         Assert.Equal(BinaryMemcacheOpcodes.GET, written.ReadByte());
         written.Release();
@@ -91,7 +91,7 @@ public class BinaryMemcacheEncoderTest : IDisposable
     {
         string extrasContent = "netty<3memcache";
         ByteBuf extras = Unpooled.CopiedBuffer(extrasContent, Encoding.UTF8);
-        int extrasLength = extras.ReadableBytes;
+        int extrasLength = extras.ReadableBytes();
 
         IBinaryMemcacheRequest request = new DefaultBinaryMemcacheRequest(Unpooled.EmptyBuffer, extras);
 
@@ -99,7 +99,7 @@ public class BinaryMemcacheEncoderTest : IDisposable
         Assert.True(result);
 
         ByteBuf written = channel.ReadOutbound<ByteBuf>();
-        Assert.Equal(DEFAULT_HEADER_SIZE + extrasLength, written.ReadableBytes);
+        Assert.Equal(DEFAULT_HEADER_SIZE + extrasLength, written.ReadableBytes());
         written.SkipBytes(DEFAULT_HEADER_SIZE);
         Assert.Equal(extrasContent, written.ReadSlice(extrasLength).ToString(Encoding.UTF8));
         written.Release();
@@ -109,7 +109,7 @@ public class BinaryMemcacheEncoderTest : IDisposable
     public void ShouldEncodeKey()
     {
         ByteBuf key = Unpooled.CopiedBuffer("netty", Encoding.UTF8);
-        int keyLength = key.ReadableBytes;
+        int keyLength = key.ReadableBytes();
 
         IBinaryMemcacheRequest request = new DefaultBinaryMemcacheRequest(key);
 
@@ -117,7 +117,7 @@ public class BinaryMemcacheEncoderTest : IDisposable
         Assert.True(result);
 
         ByteBuf written = channel.ReadOutbound<ByteBuf>();
-        Assert.Equal(DEFAULT_HEADER_SIZE + keyLength, written.ReadableBytes);
+        Assert.Equal(DEFAULT_HEADER_SIZE + keyLength, written.ReadableBytes());
         written.SkipBytes(DEFAULT_HEADER_SIZE);
         Assert.Equal("netty", written.ReadSlice(keyLength).ToString(Encoding.UTF8));
         written.Release();
@@ -130,7 +130,7 @@ public class BinaryMemcacheEncoderTest : IDisposable
             new DefaultMemcacheContent(Unpooled.CopiedBuffer("Netty", Encoding.UTF8));
         DefaultLastMemcacheContent content2 =
             new DefaultLastMemcacheContent(Unpooled.CopiedBuffer(" Rocks!", Encoding.UTF8));
-        int totalBodyLength = content1.Content.ReadableBytes + content2.Content.ReadableBytes;
+        int totalBodyLength = content1.Content().ReadableBytes() + content2.Content().ReadableBytes();
 
         IBinaryMemcacheRequest request = new DefaultBinaryMemcacheRequest();
         request.SetTotalBodyLength(totalBodyLength);
@@ -143,20 +143,20 @@ public class BinaryMemcacheEncoderTest : IDisposable
         Assert.True(result);
 
         ByteBuf written = channel.ReadOutbound<ByteBuf>();
-        Assert.Equal(DEFAULT_HEADER_SIZE, written.ReadableBytes);
+        Assert.Equal(DEFAULT_HEADER_SIZE, written.ReadableBytes());
         written.Release();
 
         written = channel.ReadOutbound<ByteBuf>();
-        Assert.Equal(content1.Content.ReadableBytes, written.ReadableBytes);
+        Assert.Equal(content1.Content().ReadableBytes(), written.ReadableBytes());
         Assert.Equal("Netty",
-                written.ReadSlice(content1.Content.ReadableBytes).ToString(Encoding.UTF8)
+                written.ReadSlice(content1.Content().ReadableBytes()).ToString(Encoding.UTF8)
         );
         written.Release();
 
         written = channel.ReadOutbound<ByteBuf>();
-        Assert.Equal(content2.Content.ReadableBytes, written.ReadableBytes);
+        Assert.Equal(content2.Content().ReadableBytes(), written.ReadableBytes());
         Assert.Equal(" Rocks!",
-                written.ReadSlice(content2.Content.ReadableBytes).ToString(Encoding.UTF8)
+                written.ReadSlice(content2.Content().ReadableBytes()).ToString(Encoding.UTF8)
         );
         written.Release();
     }

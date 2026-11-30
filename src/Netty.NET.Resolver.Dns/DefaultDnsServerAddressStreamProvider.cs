@@ -122,8 +122,8 @@ public sealed class DefaultDnsServerAddressStreamProvider : IDnsServerAddressStr
                 // Depending if IPv6 or IPv4 is used choose the correct DNS servers provided by google:
                 // https://developers.google.com/speed/public-dns/docs/using
                 // https://docs.oracle.com/javase/7/docs/api/java/net/doc-files/net-properties.html
-                if (NetUtil.IsIpV6AddressesPreferred ||
-                        (NetUtil.LOCALHOST.AddressFamily == AddressFamily.InterNetworkV6 && !NetUtil.IsIpV4StackPreferred))
+                if (NetUtil.IsIpV6AddressesPreferred() ||
+                        (NetUtil.LOCALHOST.AddressFamily == AddressFamily.InterNetworkV6 && !NetUtil.IsIpV4StackPreferred()))
                 {
                     defaultNameServers.AddRange(new[]
                     {

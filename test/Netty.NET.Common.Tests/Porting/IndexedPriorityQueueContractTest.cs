@@ -93,7 +93,7 @@ public class IndexedPriorityQueueContractTest
     {
         var queue = new DefaultPriorityQueue<object>(Comparer<object>.Create((_, _) => 0), 0);
         Assert.Throws<ArgumentException>(() => queue.Offer(new object()));
-        Assert.Equal(0, queue.Count);
+        Assert.Equal(0, queue.Size());
     }
 
     [Fact]

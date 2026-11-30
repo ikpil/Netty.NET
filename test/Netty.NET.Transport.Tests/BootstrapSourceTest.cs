@@ -43,7 +43,7 @@ public class BootstrapSourceTest
             var future = new Bootstrap().Group(group).ChannelFactory(() => created = new SourceTestChannel())
                 .Option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 4242).Handler(new ChannelInboundHandlerAdapter()).RegisterAsync();
             await Assert.ThrowsAsync<NotSupportedException>(() => future);
-            Assert.False(created.IsActive);
+            Assert.False(created.IsActive());
         }
         finally
         {
@@ -84,7 +84,7 @@ public class BootstrapSourceTest
             await new Bootstrap().Group(group).Channel<LocalChannel>().Option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 4242)
                 .Attr(key, "value").Handler(new ActionChannelInitializer<LocalChannel>(channel =>
                 {
-                    Assert.True(channel.Config.TryGetOption(ChannelOption.CONNECT_TIMEOUT_MILLIS, out int value));
+                    Assert.True(channel.Config().TryGetOption(ChannelOption.CONNECT_TIMEOUT_MILLIS, out int value));
                     Assert.Equal(4242, value);
                     Assert.Equal("value", channel.Attr(key).Get());
                 })).BindAsync(LocalAddress.ANY);

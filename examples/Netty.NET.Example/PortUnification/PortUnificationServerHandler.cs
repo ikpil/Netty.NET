@@ -51,7 +51,7 @@ public class PortUnificationServerHandler : ByteToMessageDecoder
     protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
     {
         // Will use the first five bytes to detect a protocol.
-        if (@in.ReadableBytes < 5)
+        if (@in.ReadableBytes() < 5)
         {
             return;
         }
@@ -62,8 +62,8 @@ public class PortUnificationServerHandler : ByteToMessageDecoder
         }
         else
         {
-            int magic1 = @in.GetByte(@in.ReaderIndex);
-            int magic2 = @in.GetByte(@in.ReaderIndex + 1);
+            int magic1 = @in.GetByte(@in.ReaderIndex());
+            int magic2 = @in.GetByte(@in.ReaderIndex() + 1);
             if (IsGzip(magic1, magic2))
             {
                 EnableGzip(ctx);
@@ -126,7 +126,7 @@ public class PortUnificationServerHandler : ByteToMessageDecoder
 
     private void EnableSsl(IChannelHandlerContext ctx)
     {
-        IChannelPipeline p = ctx.Pipeline;
+        IChannelPipeline p = ctx.Pipeline();
         p.AddLast("ssl", sslCtx.NewHandler(ctx.Alloc()));
         p.AddLast("unificationA", new PortUnificationServerHandler(sslCtx, false, detectGzip));
         p.Remove(this);
@@ -134,7 +134,7 @@ public class PortUnificationServerHandler : ByteToMessageDecoder
 
     private void EnableGzip(IChannelHandlerContext ctx)
     {
-        IChannelPipeline p = ctx.Pipeline;
+        IChannelPipeline p = ctx.Pipeline();
         p.AddLast("gzipdeflater", ZlibCodecFactory.NewZlibEncoder(ZlibWrapper.GZIP));
         p.AddLast("gzipinflater", ZlibCodecFactory.NewZlibDecoder(ZlibWrapper.GZIP, MAX_CONTENT_LENGTH));
         p.AddLast("unificationB", new PortUnificationServerHandler(sslCtx, detectSsl, false));
@@ -143,7 +143,7 @@ public class PortUnificationServerHandler : ByteToMessageDecoder
 
     private void SwitchToHttp(IChannelHandlerContext ctx)
     {
-        IChannelPipeline p = ctx.Pipeline;
+        IChannelPipeline p = ctx.Pipeline();
         p.AddLast("decoder", new HttpRequestDecoder());
         p.AddLast("encoder", new HttpResponseEncoder());
         p.AddLast("deflater", new HttpContentCompressor((ICompressionOptions[]) null));
@@ -153,7 +153,7 @@ public class PortUnificationServerHandler : ByteToMessageDecoder
 
     private void SwitchToFactorial(IChannelHandlerContext ctx)
     {
-        IChannelPipeline p = ctx.Pipeline;
+        IChannelPipeline p = ctx.Pipeline();
         p.AddLast("decoder", new BigIntegerDecoder());
         p.AddLast("encoder", new NumberEncoder());
         p.AddLast("handler", new FactorialServerHandler());

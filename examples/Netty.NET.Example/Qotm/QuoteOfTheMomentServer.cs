@@ -46,7 +46,7 @@ public sealed class QuoteOfTheMomentServer
              .Option(ChannelOption.SO_BROADCAST, true)
              .Handler(new QuoteOfTheMomentServerHandler());
 
-            await (await b.BindAsync(PORT)).CloseFuture;
+            await (await b.BindAsync(PORT)).CloseFuture();
         }
         finally
         {

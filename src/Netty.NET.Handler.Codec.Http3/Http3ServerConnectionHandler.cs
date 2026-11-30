@@ -131,7 +131,7 @@ public sealed class Http3ServerConnectionHandler : Http3ConnectionHandler
     protected internal override void InitBidirectionalStream(IChannelHandlerContext ctx,
                                                              IQuicStreamChannel streamChannel)
     {
-        IChannelPipeline pipeline = streamChannel.Pipeline;
+        IChannelPipeline pipeline = streamChannel.Pipeline();
         Http3RequestStreamEncodeStateValidator encodeStateValidator = new Http3RequestStreamEncodeStateValidator();
         Http3RequestStreamDecodeStateValidator decodeStateValidator = new Http3RequestStreamDecodeStateValidator();
         // Add the encoder and decoder in the pipeline so we can handle Http3Frames
@@ -146,7 +146,7 @@ public sealed class Http3ServerConnectionHandler : Http3ConnectionHandler
                                                               IQuicStreamChannel streamChannel)
     {
         long maxTableCapacity = MaxTableCapacity();
-        streamChannel.Pipeline.AddLast(
+        streamChannel.Pipeline().AddLast(
                 new Http3UnidirectionalStreamInboundServerHandler(codecFactory, nonStandardSettingsValidator,
                         localControlStreamHandler, remoteControlStreamHandler,
                         unknownInboundStreamHandlerFactory,

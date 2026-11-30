@@ -48,7 +48,7 @@ public class LocalServerChannel : AbstractServerChannel
 
     protected override void DoRegister()
     {
-        IEventLoop loop = EventLoop;
+        IEventLoop loop = EventLoop();
         if (loop is IIoEventLoop ioEventLoop)
         {
             Debug.Assert(_registration == null);
@@ -62,7 +62,7 @@ public class LocalServerChannel : AbstractServerChannel
 
     protected override void DoDeregister()
     {
-        IEventLoop loop = EventLoop;
+        IEventLoop loop = EventLoop();
         if (loop is IIoEventLoop)
         {
             IIoRegistration registration = _registration;
@@ -101,7 +101,7 @@ public class LocalServerChannel : AbstractServerChannel
 
         public void Registered()
         {
-            IEventLoop loop = _channel.EventLoop;
+            IEventLoop loop = _channel.EventLoop();
             if (!(loop is IIoEventLoop) && loop is SingleThreadEventExecutor executor)
             {
                 executor.AddShutdownHook(_shutdownHook);
@@ -110,7 +110,7 @@ public class LocalServerChannel : AbstractServerChannel
 
         public void Unregistered()
         {
-            IEventLoop loop = _channel.EventLoop;
+            IEventLoop loop = _channel.EventLoop();
             if (!(loop is IIoEventLoop) && loop is SingleThreadEventExecutor executor)
             {
                 executor.RemoveShutdownHook(_shutdownHook);
@@ -127,9 +127,16 @@ public class LocalServerChannel : AbstractServerChannel
         return new ServerConfig(this);
     }
 
-    public override bool IsOpen => state < 2 && base.IsOpen;
+    public override bool IsOpen()
+    {
+        return state < 2 && base.IsOpen();
+    }
 
-    public override bool IsActive => state == 1 && base.IsActive;
+    public override bool IsActive()
+    {
+        return state == 1 && base.IsActive();
+    }
+
     protected override EndPoint LocalAddress0()
     {
         return _local;
@@ -180,13 +187,13 @@ public class LocalServerChannel : AbstractServerChannel
     {
         LocalChannel child = NewLocalChannel(peer);
 
-        if (EventLoop.InEventLoop())
+        if (EventLoop().InEventLoop())
         {
             Serve0(child);
         }
         else
         {
-            EventLoop.Execute(() => Serve0(child));
+            EventLoop().Execute(() => Serve0(child));
         }
 
         return child;
@@ -212,8 +219,8 @@ public class LocalServerChannel : AbstractServerChannel
     private void ReadInbound()
     {
         IRecvByteBufAllocator.IHandle handle = RecvBufAllocHandle();
-        handle.Reset(Config);
-        IChannelPipeline pipeline = Pipeline;
+        handle.Reset(Config());
+        IChannelPipeline pipeline = Pipeline();
 
         do
         {
@@ -232,7 +239,7 @@ public class LocalServerChannel : AbstractServerChannel
 
     private void Serve0(LocalChannel child)
     {
-        if (!IsOpen)
+        if (!IsOpen())
         {
             child.CloseForcibly();
             return;

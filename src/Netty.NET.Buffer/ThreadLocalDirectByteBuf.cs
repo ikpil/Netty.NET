@@ -28,8 +28,16 @@ internal sealed class ThreadLocalDirectByteBuf : AbstractReferenceCountedByteBuf
     {
         return UnpooledByteBufAllocator.Default;
     }
-    public override bool IsDirect => true;
-    public override bool IsContiguous => true;
+
+    public override bool IsDirect()
+    {
+        return true;
+    }
+
+    public override bool IsContiguous()
+    {
+        return true;
+    }
 
     internal static ByteBuf Create(ThreadLocalDirectBufferCache cache, NativeMemoryOwner owner = null)
     {
@@ -67,55 +75,59 @@ internal sealed class ThreadLocalDirectByteBuf : AbstractReferenceCountedByteBuf
 
         return _allocation.AcquireLease();
     }
-    public override int Capacity
+
+    public override int Capacity()
     {
-        get => _capacity;
-        set
-        {
-            CheckNewCapacity(value);
-            if (value == _capacity)
-            {
-                return;
-            }
-
-            NativeMemoryOwner owner = _native.Allocate(value, clear: true);
-            ThreadLocalDirectAllocation replacement;
-
-            try
-            {
-                replacement = new ThreadLocalDirectAllocation(owner, _cache);
-            }
-            catch
-            {
-                owner.Dispose();
-                throw;
-            }
-
-            try
-            {
-                _allocation.Memory.Span.Slice(0, Math.Min(value, _capacity)).CopyTo(replacement.Memory.Span);
-            }
-            catch
-            {
-                replacement.DisableCaching();
-                replacement.Release();
-                throw;
-            }
-
-            ThreadLocalDirectAllocation previous = _allocation;
-            _allocation = replacement;
-            _capacity = value;
-            TrimIndicesToCapacity(value);
-            // Java resizing frees the previous backing; only final release caches.
-            previous.DisableCaching();
-            previous.Release();
-        }
+        return _capacity;
     }
+
+    public override ByteBuf Capacity(int value)
+    {
+        CheckNewCapacity(value);
+        if (value == _capacity)
+        {
+            return this;
+        }
+
+        NativeMemoryOwner owner = _native.Allocate(value, clear: true);
+        ThreadLocalDirectAllocation replacement;
+
+        try
+        {
+            replacement = new ThreadLocalDirectAllocation(owner, _cache);
+        }
+        catch
+        {
+            owner.Dispose();
+            throw;
+        }
+
+        try
+        {
+            _allocation.Memory.Span.Slice(0, Math.Min(value, _capacity)).CopyTo(replacement.Memory.Span);
+        }
+        catch
+        {
+            replacement.DisableCaching();
+            replacement.Release();
+            throw;
+        }
+
+        ThreadLocalDirectAllocation previous = _allocation;
+        _allocation = replacement;
+        _capacity = value;
+        TrimIndicesToCapacity(value);
+        // Java resizing frees the previous backing; only final release caches.
+        previous.DisableCaching();
+        previous.Release();
+        return this;
+    }
+
     public override ByteBuf Copy(int index, int length)
     {
         CheckIndex(index, length);
 
-        ByteBuf result = Alloc().DirectBuffer(length, MaxCapacity);
+        ByteBuf result = Alloc().DirectBuffer(length, MaxCapacity());
 
         try
         {

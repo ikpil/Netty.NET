@@ -140,13 +140,13 @@ public class DelegatingDecompressorFrameListener : Http2FrameListenerDecorator
      */
     protected virtual EmbeddedChannel NewContentDecompressor(IChannelHandlerContext ctx, ICharSequence contentEncoding)
     {
-        IChannel channel = ctx.Channel;
+        IChannel channel = ctx.Channel();
         if (GZIP.ContentEqualsIgnoreCase(contentEncoding) || X_GZIP.ContentEqualsIgnoreCase(contentEncoding))
         {
             return new EmbeddedChannel.Builder()
-                    .ChannelId(channel.Id)
-                    .HasDisconnect(channel.Metadata.HasDisconnect())
-                    .Config(channel.Config)
+                    .ChannelId(channel.Id())
+                    .HasDisconnect(channel.Metadata().HasDisconnect())
+                    .Config(channel.Config())
                     .Handlers(ZlibCodecFactory.NewZlibDecoder(ZlibWrapper.GZIP, maxAllocation))
                     .Build();
         }
@@ -156,9 +156,9 @@ public class DelegatingDecompressorFrameListener : Http2FrameListenerDecorator
             ZlibWrapper wrapper = strict ? ZlibWrapper.ZLIB : ZlibWrapper.ZLIB_OR_NONE;
             // To be strict, 'deflate' means ZLIB, but some servers were not implemented correctly.
             return new EmbeddedChannel.Builder()
-                    .ChannelId(channel.Id)
-                    .HasDisconnect(channel.Metadata.HasDisconnect())
-                    .Config(channel.Config)
+                    .ChannelId(channel.Id())
+                    .HasDisconnect(channel.Metadata().HasDisconnect())
+                    .Config(channel.Config())
                     .Handlers(ZlibCodecFactory.NewZlibDecoder(wrapper, maxAllocation))
                     .Build();
         }
@@ -166,18 +166,18 @@ public class DelegatingDecompressorFrameListener : Http2FrameListenerDecorator
         if (Brotli.IsAvailable() && BR.ContentEqualsIgnoreCase(contentEncoding))
         {
             return new EmbeddedChannel.Builder()
-                    .ChannelId(channel.Id)
-                    .HasDisconnect(channel.Metadata.HasDisconnect())
-                    .Config(channel.Config)
+                    .ChannelId(channel.Id())
+                    .HasDisconnect(channel.Metadata().HasDisconnect())
+                    .Config(channel.Config())
                     .Handlers(BrotliDecoder.NewDecoderWithMaxAllocation(maxAllocation))
                     .Build();
         }
         if (SNAPPY.ContentEqualsIgnoreCase(contentEncoding))
         {
             return new EmbeddedChannel.Builder()
-                    .ChannelId(channel.Id)
-                    .HasDisconnect(channel.Metadata.HasDisconnect())
-                    .Config(channel.Config)
+                    .ChannelId(channel.Id())
+                    .HasDisconnect(channel.Metadata().HasDisconnect())
+                    .Config(channel.Config())
                     .Handlers(new SnappyFrameDecoder())
                     .Build();
         }
@@ -373,7 +373,7 @@ public class DelegatingDecompressorFrameListener : Http2FrameListenerDecorator
                                    IHttp2FrameListener listener)
         {
             this.decompressor = decompressor;
-            this.decompressor.Pipeline.AddLast(new DecompressorHandler(this, connection, listener));
+            this.decompressor.Pipeline().AddLast(new DecompressorHandler(this, connection, listener));
         }
 
         private sealed class DecompressorHandler : ChannelInboundHandlerAdapter
@@ -404,7 +404,7 @@ public class DelegatingDecompressorFrameListener : Http2FrameListenerDecorator
                     // Also take padding into account.
                     owner.IncrementDecompressedBytes(owner.padding);
 
-                    owner.IncrementDecompressedBytes(buf.ReadableBytes);
+                    owner.IncrementDecompressedBytes(buf.ReadableBytes());
                     // Immediately return the bytes back to the flow controller. ConsumedBytesConverter will convert
                     // from the decompressed amount which the user knows about to the compressed amount which flow
                     // control knows about.
@@ -437,7 +437,7 @@ public class DelegatingDecompressorFrameListener : Http2FrameListenerDecorator
         internal int Decompress(IChannelHandlerContext ctx, IHttp2Stream stream, ByteBuf data, int padding,
                                 bool endOfStream)
         {
-            int compressedBytes = data.ReadableBytes + padding;
+            int compressedBytes = data.ReadableBytes() + padding;
             IncrementCompressedBytes(compressedBytes);
 
             try
@@ -447,7 +447,7 @@ public class DelegatingDecompressorFrameListener : Http2FrameListenerDecorator
                 this.dataDecompressed = false;
                 this.targetCtx = ctx;
 
-                if (!decompressor.IsOpen)
+                if (!decompressor.IsOpen())
                 {
                     // Fail before retaining the data to avoid a retain/release round trip.
                     throw new ClosedChannelException();

@@ -75,7 +75,7 @@ public abstract class AbstractBinaryMemcacheDecoder<M>
             case State.READ_HEADER:
                 try
             {
-                if (@in.ReadableBytes < 24)
+                if (@in.ReadableBytes() < 24)
                 {
                     return;
                 }
@@ -100,7 +100,7 @@ public abstract class AbstractBinaryMemcacheDecoder<M>
                 int extrasLength = currentMessage.ExtrasLength() & 0xFF;
                 if (extrasLength > 0)
                 {
-                    if (@in.ReadableBytes < extrasLength)
+                    if (@in.ReadableBytes() < extrasLength)
                     {
                         return;
                     }
@@ -124,7 +124,7 @@ public abstract class AbstractBinaryMemcacheDecoder<M>
                 int keyLength = currentMessage.KeyLength() & 0xFFFF;
                 if (keyLength > 0)
                 {
-                    if (@in.ReadableBytes < keyLength)
+                    if (@in.ReadableBytes() < keyLength)
                     {
                         return;
                     }
@@ -149,7 +149,7 @@ public abstract class AbstractBinaryMemcacheDecoder<M>
                 int valueLength = currentMessage.TotalBodyLength()
                     - (currentMessage.KeyLength() & 0xFFFF)
                     - (currentMessage.ExtrasLength() & 0xFF);
-                int toRead = @in.ReadableBytes;
+                int toRead = @in.ReadableBytes();
 
                 if (valueLength > 0)
                 {

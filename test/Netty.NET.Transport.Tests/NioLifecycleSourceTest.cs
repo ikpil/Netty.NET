@@ -177,7 +177,7 @@ public class NioEventLoopSourceTest
 
             try
             {
-                selectableChannel.Connect(channel.LocalAddress);
+                selectableChannel.Connect(channel.LocalAddress());
             }
             catch (SocketException e) when (e.SocketErrorCode == SocketError.WouldBlock)
             {
@@ -247,11 +247,11 @@ public class TcpServerSocketSourceTest
         {
             await group.RegisterAsync(channel);
             await channel.BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
-            Assert.True(channel.IsActive);
-            Assert.True(channel.IsOpen);
+            Assert.True(channel.IsActive());
+            Assert.True(channel.IsOpen());
             await channel.CloseAsync();
-            Assert.False(channel.IsOpen);
-            Assert.False(channel.IsActive);
+            Assert.False(channel.IsOpen());
+            Assert.False(channel.IsActive());
         }
         finally
         {
@@ -282,11 +282,11 @@ public class AbstractSocketChannelOptionsSourceTest
         try
         {
             bool value1 = (int)socket.GetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress) != 0;
-            Assert.True(channel.Config.TryGetOption(ChannelOption.SO_REUSEADDR, out bool value2));
+            Assert.True(channel.Config().TryGetOption(ChannelOption.SO_REUSEADDR, out bool value2));
             Assert.Equal(value1, value2);
-            channel.Config.SetOption(ChannelOption.SO_REUSEADDR, !value2);
+            channel.Config().SetOption(ChannelOption.SO_REUSEADDR, !value2);
             bool value3 = (int)socket.GetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress) != 0;
-            Assert.True(channel.Config.TryGetOption(ChannelOption.SO_REUSEADDR, out bool value4));
+            Assert.True(channel.Config().TryGetOption(ChannelOption.SO_REUSEADDR, out bool value4));
             Assert.Equal(value3, value4);
             Assert.NotEqual(value1, value4);
         }
@@ -309,7 +309,7 @@ public class AbstractSocketChannelOptionsSourceTest
 
         try
         {
-            channel.Config.GetOptions();
+            channel.Config().GetOptions();
         }
         finally
         {
