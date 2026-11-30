@@ -19,6 +19,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
+using Netty.NET.Common;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Nio;
@@ -83,6 +84,102 @@ public class NioIoHandlerSourceTest
         channel.Close();
         handler.PrepareToDestroy();
         handler.Destroy();
+    }
+
+    [Fact]
+    public void TestMillisBeforeDeadlineRoundsUp()
+    {
+        long now = 1_000_000_000L;
+        // The timeout is only 0 if the deadline is within 5 microseconds, or already reached.
+        Assert.Equal(0L, NioIoHandler.MillisBeforeDeadline(now - 1, now));
+        Assert.Equal(0L, NioIoHandler.MillisBeforeDeadline(now, now));
+        Assert.Equal(0L, NioIoHandler.MillisBeforeDeadline(now + 1, now));
+        Assert.Equal(0L, NioIoHandler.MillisBeforeDeadline(now + 4_999, now));
+        // Everything from 5 microseconds up to 1 ms is rounded up to 1 ms, also less than 0.5 ms.
+        // After that the timeout grows by 1 ms every ms, 5 microseconds early.
+        Assert.Equal(1L, NioIoHandler.MillisBeforeDeadline(now + 5_000, now));
+        Assert.Equal(1L, NioIoHandler.MillisBeforeDeadline(now + 100_000, now));
+        Assert.Equal(1L, NioIoHandler.MillisBeforeDeadline(now + 499_999, now));
+        Assert.Equal(1L, NioIoHandler.MillisBeforeDeadline(now + 500_000, now));
+        Assert.Equal(1L, NioIoHandler.MillisBeforeDeadline(now + 999_999, now));
+        Assert.Equal(1L, NioIoHandler.MillisBeforeDeadline(now + 1_000_000, now));
+        Assert.Equal(1L, NioIoHandler.MillisBeforeDeadline(now + 1_004_999, now));
+        Assert.Equal(2L, NioIoHandler.MillisBeforeDeadline(now + 1_005_000, now));
+        Assert.Equal(2L, NioIoHandler.MillisBeforeDeadline(now + 2_004_999, now));
+        Assert.Equal(3L, NioIoHandler.MillisBeforeDeadline(now + 2_005_000, now));
+        Assert.Equal(1_000L, NioIoHandler.MillisBeforeDeadline(now + 1_000_000_000L, now));
+    }
+
+    [Fact]
+    public void TestMillisBeforeDeadlineDoesNotOverflow()
+    {
+        long maxMillis = long.MaxValue / 1_000_000L;
+        // Far deadlines are capped so they never look like a deadline that is already reached.
+        Assert.Equal(maxMillis, NioIoHandler.MillisBeforeDeadline(long.MaxValue - 1, 0));
+        Assert.Equal(maxMillis, NioIoHandler.MillisBeforeDeadline(long.MaxValue - 995_000L, 0));
+        Assert.Equal(maxMillis, NioIoHandler.MillisBeforeDeadline(long.MaxValue - 995_001L, 0));
+        Assert.Equal(maxMillis, NioIoHandler.MillisBeforeDeadline(long.MaxValue - 1_000_000L, 0));
+        Assert.True(NioIoHandler.MillisBeforeDeadline(long.MaxValue - 10_000_000L, 0) > 0);
+    }
+
+    [Fact]
+    public void TestNoBusySpinIfDeadlineIsLessThanHalfAMillisecondAway()
+    {
+        IThreadAwareExecutor executor = new NoTaskExecutor();
+        DeadlineContext context = new DeadlineContext();
+        IIoHandler handler = NioIoHandler.NewFactory().NewHandler(executor);
+        try
+        {
+            context.Deadline = SystemTimer.NanoTime() + 300_000L;
+            // An event loop calls Run again while the task is not due. If selection returns without waiting,
+            // the loop can make many more calls before reaching the deadline.
+            int iterations = 0;
+            while (SystemTimer.NanoTime() < context.Deadline)
+            {
+                handler.Run(context);
+                iterations++;
+            }
+
+            Assert.True(iterations <= 3, $"Run returned {iterations} times before the deadline");
+        }
+        finally
+        {
+            handler.PrepareToDestroy();
+            handler.Destroy();
+        }
+    }
+
+    private sealed class NoTaskExecutor : IThreadAwareExecutor
+    {
+        public bool IsExecutorThread(Thread thread)
+        {
+            return true;
+        }
+
+        public void Execute(Action command)
+        {
+            throw new NotSupportedException();
+        }
+    }
+
+    private sealed class DeadlineContext : IIoHandlerContext
+    {
+        internal long Deadline { get; set; }
+
+        public bool CanBlock()
+        {
+            return true;
+        }
+
+        public long DelayNanos(long currentTimeNanos)
+        {
+            return Math.Max(0, Deadline - currentTimeNanos);
+        }
+
+        public long DeadlineNanos()
+        {
+            return Deadline;
+        }
     }
 
     private sealed class MainThreadExecutor(Thread current, ConcurrentQueue<Action> tasks) : IThreadAwareExecutor
