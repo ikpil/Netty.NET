@@ -374,6 +374,40 @@ public class ByteBufInputStreamTest : IDisposable
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void TestZeroLengthBulkReadsAtEndOfStream(int length)
+    {
+        ByteBuf buffer = Unpooled.Buffer(1).WriteByte(42);
+        using var input = new ByteBufInputStream(buffer, length, true);
+
+        Assert.Equal(0, input.Read(Array.Empty<byte>(), 0, 0));
+        Assert.Equal(length == 0 ? -1 : 42, input.ReadByte());
+        Assert.Equal(-1, input.ReadByte());
+        Assert.Equal(0, input.Read(Array.Empty<byte>(), 0, 0));
+        Assert.Equal(0, input.Read(new byte[1], 1, 0));
+        Assert.Equal(length, input.BytesRead);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void TestBulkReadValidatesArgumentsBeforeCheckingAvailableBytes(int length)
+    {
+        ByteBuf buffer = Unpooled.Buffer(1).WriteByte(42);
+        byte[] bytes = new byte[1];
+        using var input = new ByteBufInputStream(buffer, length, true);
+
+        Assert.Throws<ArgumentNullException>(() => input.Read(null, 0, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => input.Read(bytes, -1, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => input.Read(bytes, 0, -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => input.Read(bytes, 2, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => input.Read(bytes, 0, 2));
+        Assert.Throws<ArgumentOutOfRangeException>(() => input.Read(bytes, int.MaxValue, 1));
+        Assert.Equal(0, input.BytesRead);
+    }
+
+    [Theory]
     [InlineData("0000", "")]
     [InlineData("000400c08041", "000000000041")]
     [InlineData("0002c181", "0041")]
