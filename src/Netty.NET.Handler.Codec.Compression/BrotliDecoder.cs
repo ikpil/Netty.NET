@@ -37,7 +37,7 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
     private const int DEFAULT_INPUT_BUFFER_SIZE = 8 * 1024;
 
     // Limit each pull to 64 KiB so one decode step cannot forward an unbounded output chunk.
-    private const int MAX_OUTPUT_BUFFER_SIZE = 64 * 1024;
+    internal const int DEFAULT_OUTPUT_BUFFER_SIZE = 64 * 1024;
 
     private enum State
     {
@@ -94,7 +94,7 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
     {
         this.inputBufferSize = ObjectUtil.CheckPositive(inputBufferSize, nameof(inputBufferSize));
         maxForwardBytes = outputBufferSize > 0 ? outputBufferSize : defaultMaxForwardBytes;
-        this.outputBufferSize = maxForwardBytes > 0 ? maxForwardBytes : MAX_OUTPUT_BUFFER_SIZE;
+        this.outputBufferSize = maxForwardBytes > 0 ? maxForwardBytes : DEFAULT_OUTPUT_BUFFER_SIZE;
     }
 
     /**
@@ -231,7 +231,7 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
     {
         decoder = new SystemBrotliDecoder();
         inputBuffer = new byte[inputBufferSize];
-        outputBuffer = new byte[Math.Min(outputBufferSize, MAX_OUTPUT_BUFFER_SIZE)];
+        outputBuffer = new byte[Math.Min(outputBufferSize, DEFAULT_OUTPUT_BUFFER_SIZE)];
     }
 
     protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)
