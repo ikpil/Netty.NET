@@ -146,6 +146,150 @@ public class LocalChannelSourceTest
         }
     }
 
+    [Fact(Timeout = 30000)]
+    public async Task TestPeerWritesMoreThanOneReadAndClosesDeliversAllData()
+    {
+        await using var groups = new Groups();
+        await TestPeerWritesMoreThanOneReadAndClosesDeliversAllData0(
+                groups.First, groups.Second, TestContext.Current.CancellationToken);
+    }
+
+    [Fact(Timeout = 30000)]
+    public async Task TestPeerWritesMoreThanOneReadAndClosesDeliversAllDataSameEventLoop()
+    {
+        await using var groups = new Groups();
+        await TestPeerWritesMoreThanOneReadAndClosesDeliversAllData0(
+                groups.First, groups.First, TestContext.Current.CancellationToken);
+    }
+
+    private static async Task TestPeerWritesMoreThanOneReadAndClosesDeliversAllData0(
+            IEventLoopGroup serverGroup, IEventLoopGroup clientGroup, CancellationToken cancellationToken)
+    {
+        const int messages = 100;
+        var receivedBeforeInactive = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var received = new List<object>();
+
+        ServerBootstrap sb = new ServerBootstrap()
+                .Group(serverGroup)
+                .Channel<LocalServerChannel>()
+                .ChildHandler(new ReadBeforeInactive(received.Add,
+                        () => receivedBeforeInactive.TrySetResult(received.Count)));
+        Bootstrap cb = new Bootstrap()
+                .Group(clientGroup)
+                .Channel<LocalChannel>()
+                .Handler(new ChannelInboundHandlerAdapter());
+
+        IChannel sc = null;
+        IChannel cc = null;
+        try
+        {
+            sc = await sb.BindAsync(TestAddress, cancellationToken);
+            cc = await cb.ConnectAsync(TestAddress, cancellationToken);
+            // Write more messages than the peer reads in one go and close right away.
+            await cc.EventLoop().SubmitAsync(() =>
+            {
+                for (int i = 0; i < messages; i++)
+                {
+                    _ = cc.WriteAsync(i);
+                }
+
+                cc.Flush();
+                _ = cc.CloseAsync();
+            }).WaitAsync(cancellationToken);
+
+            int count = await receivedBeforeInactive.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+            Assert.Equal(messages, count);
+            for (int i = 0; i < messages; i++)
+            {
+                Assert.Equal(i, received[i]);
+            }
+        }
+        finally
+        {
+            await CloseChannel(cc);
+            await CloseChannel(sc);
+        }
+    }
+
+    [Fact(Timeout = 30000)]
+    public async Task TestPeerWritesAndClosesDeliversAllBufferedDataWithAutoReadOff()
+    {
+        await using var groups = new Groups();
+        const int messages = 100;
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        var receivedBeforeInactive = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var received = new List<int>();
+
+        // The accepted channel never calls Read(). Like epoll and kqueue on FIN, it delivers buffered data before
+        // becoming inactive.
+        ServerBootstrap sb = new ServerBootstrap()
+                .Group(groups.First, groups.Second)
+                .Channel<LocalServerChannel>()
+                .ChildOption(ChannelOption.AUTO_READ, false)
+                .ChildHandler(new ReadBeforeInactive(msg =>
+                {
+                    ByteBuf buf = (ByteBuf) msg;
+                    try
+                    {
+                        while (buf.IsReadable())
+                        {
+                            received.Add(buf.ReadByte());
+                        }
+                    }
+                    finally
+                    {
+                        buf.Release();
+                    }
+                }, () => receivedBeforeInactive.TrySetResult(received.Count)));
+        Bootstrap cb = new Bootstrap()
+                .Group(groups.First)
+                .Channel<LocalChannel>()
+                .Handler(new ChannelInboundHandlerAdapter());
+
+        IChannel sc = null;
+        IChannel cc = null;
+        try
+        {
+            sc = await sb.BindAsync(TestAddress, cancellationToken);
+            cc = await cb.ConnectAsync(TestAddress, cancellationToken);
+            await cc.EventLoop().SubmitAsync(() =>
+            {
+                for (int i = 0; i < messages; i++)
+                {
+                    _ = cc.WriteAsync(Unpooled.DirectBuffer(1).WriteByte(i));
+                }
+
+                cc.Flush();
+                _ = cc.CloseAsync();
+            }).WaitAsync(cancellationToken);
+
+            int count = await receivedBeforeInactive.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+            Assert.Equal(messages, count);
+            for (int i = 0; i < messages; i++)
+            {
+                Assert.Equal(i, received[i]);
+            }
+        }
+        finally
+        {
+            await CloseChannel(cc);
+            await CloseChannel(sc);
+        }
+    }
+
+    private sealed class ReadBeforeInactive(Action<object> read, Action inactive) : ChannelInboundHandlerAdapter
+    {
+        public override void ChannelRead(IChannelHandlerContext ctx, object msg)
+        {
+            read(msg);
+        }
+
+        public override void ChannelInactive(IChannelHandlerContext ctx)
+        {
+            inactive();
+        }
+    }
+
     private sealed class PeerReadBeforeInactive(object expected, TaskCompletionSource<bool> outcome)
         : ChannelInboundHandlerAdapter
     {
