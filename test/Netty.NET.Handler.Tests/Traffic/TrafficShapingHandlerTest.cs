@@ -129,6 +129,103 @@ public class TrafficShapingHandlerTest : IClassFixture<TrafficShapingHandlerTest
         Assert.False(ch.FinishAndReleaseAll());
     }
 
+    [Fact]
+    public async Task TestChannelsWithCollidingHashCodesDoNotShareState()
+    {
+        DefaultEventExecutor executor = new DefaultEventExecutor();
+        try
+        {
+            GlobalTrafficShapingHandler handler1 = new GlobalTrafficShapingHandler(executor, 100, 0, 1000, 500);
+            try
+            {
+                await TestChannelsWithCollidingHashCodesDoNotShareState0(handler1, handler1.QueuesSize, () =>
+                {
+                });
+            }
+            finally
+            {
+                handler1.Release();
+            }
+
+            GlobalChannelTrafficShapingHandler handler2 =
+                    new GlobalChannelTrafficShapingHandler(executor, 100, 0, 100, 0, 1000, 500);
+            try
+            {
+                await TestChannelsWithCollidingHashCodesDoNotShareState0(handler2, handler2.QueuesSize,
+                        () => Assert.Equal(2, handler2.ChannelTrafficCounters().Count));
+            }
+            finally
+            {
+                handler2.Release();
+            }
+        }
+        finally
+        {
+            await executor.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        }
+    }
+
+    private static async Task TestChannelsWithCollidingHashCodesDoNotShareState0(
+            AbstractTrafficShapingHandler handler, Func<long> queuesSize, Action perChannelCheck)
+    {
+        EmbeddedChannel a = new EmbeddedChannel(new CollidingChannelId("A"), handler);
+        EmbeddedChannel b = new EmbeddedChannel(new CollidingChannelId("B"), handler);
+        try
+        {
+            perChannelCheck();
+            Task writeOnB = b.WriteAndFlushAsync(Unpooled.WrappedBuffer(new byte[1000]),
+                    TestContext.Current.CancellationToken);
+            Assert.False(writeOnB.IsCompleted);
+
+            await a.CloseAsync(TestContext.Current.CancellationToken);
+            Assert.True(b.IsActive());
+            Assert.Null(writeOnB.Exception);
+            Assert.False(writeOnB.IsCanceled);
+            Assert.Equal(1000L, queuesSize());
+        }
+        finally
+        {
+            a.FinishAndReleaseAll();
+            b.FinishAndReleaseAll();
+        }
+    }
+
+    // A fixed hash models distinct default channel IDs whose 32-bit hashes collide.
+    private sealed class CollidingChannelId : IChannelId
+    {
+        private readonly string name;
+
+        public CollidingChannelId(string name)
+        {
+            this.name = name;
+        }
+
+        public string AsShortText()
+        {
+            return name;
+        }
+
+        public string AsLongText()
+        {
+            return name;
+        }
+
+        public int CompareTo(IChannelId other)
+        {
+            return string.CompareOrdinal(name, other.AsLongText());
+        }
+
+        public override int GetHashCode()
+        {
+            return 42;
+        }
+
+        public override bool Equals(object obj)
+        {
+            return obj is CollidingChannelId other && other.name == name;
+        }
+    }
+
     private async Task TestHandlerRemove0(AbstractTrafficShapingHandler trafficHandler)
     {
         IChannel svrChannel = null;
