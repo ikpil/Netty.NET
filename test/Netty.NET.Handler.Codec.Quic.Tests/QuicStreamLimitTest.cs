@@ -42,7 +42,7 @@ public class QuicStreamLimitTest : AbstractQuicTest
     [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
     public async Task TestStreamLimitEnforcedWhenCreatingViaClientBidirectional(IExecutor executor)
     {
-        await TestStreamLimitEnforcedWhenCreatingViaClient(executor, QuicStreamType.BIDIRECTIONAL,
+        await TestClientStreamLimit(executor, QuicStreamType.BIDIRECTIONAL, retryAfterLimitRestored: false,
                 TestContext.Current.CancellationToken);
     }
 
@@ -50,12 +50,30 @@ public class QuicStreamLimitTest : AbstractQuicTest
     [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
     public async Task TestStreamLimitEnforcedWhenCreatingViaClientUnidirectional(IExecutor executor)
     {
-        await TestStreamLimitEnforcedWhenCreatingViaClient(executor, QuicStreamType.UNIDIRECTIONAL,
+        await TestClientStreamLimit(executor, QuicStreamType.UNIDIRECTIONAL, retryAfterLimitRestored: false,
                 TestContext.Current.CancellationToken);
     }
 
-    private static async Task TestStreamLimitEnforcedWhenCreatingViaClient(IExecutor executor, QuicStreamType type,
-            CancellationToken cancellationToken)
+    [Theory(Timeout = TIMEOUT)]
+    [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
+    public async Task TestStreamCreationSucceedsAfterFailedCreationAndLimitRestoredViaClientBidirectional(
+            IExecutor executor)
+    {
+        await TestClientStreamLimit(executor, QuicStreamType.BIDIRECTIONAL, retryAfterLimitRestored: true,
+                TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = TIMEOUT)]
+    [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
+    public async Task TestStreamCreationSucceedsAfterFailedCreationAndLimitRestoredViaClientUnidirectional(
+            IExecutor executor)
+    {
+        await TestClientStreamLimit(executor, QuicStreamType.UNIDIRECTIONAL, retryAfterLimitRestored: true,
+                TestContext.Current.CancellationToken);
+    }
+
+    private static async Task TestClientStreamLimit(IExecutor executor, QuicStreamType type,
+            bool retryAfterLimitRestored, CancellationToken cancellationToken)
     {
         QuicChannelValidationHandler serverHandler = new QuicChannelValidationHandler();
         IChannel server = await QuicTestUtils.NewServer(
@@ -89,10 +107,29 @@ public class QuicStreamLimitTest : AbstractQuicTest
             Exception cause = await Cause(quicChannel.CreateStreamAsync(
                     type, new ChannelInboundHandlerAdapter(), cancellationToken));
             Assert.IsAssignableFrom<QuicException>(cause);
+
+            if (retryAfterLimitRestored)
+            {
+                // Repeated failed creations while the limit is exhausted must not consume stream ids.
+                for (int i = 0; i < 5; i++)
+                {
+                    Exception repeatedCause = await Cause(quicChannel.CreateStreamAsync(
+                            type, new ChannelInboundHandlerAdapter(), cancellationToken));
+                    Assert.IsAssignableFrom<QuicException>(repeatedCause);
+                }
+            }
+
             await stream.CloseAsync(cancellationToken);
             Assert.True(latch2.Wait(TIMEOUT, cancellationToken));
 
             Assert.Equal(1, quicChannel.PeerAllowedStreams(type));
+            if (retryAfterLimitRestored)
+            {
+                IQuicStreamChannel stream2 = await quicChannel.CreateStreamAsync(
+                        type, new ChannelInboundHandlerAdapter(), cancellationToken);
+                await stream2.CloseAsync(cancellationToken);
+            }
+
             await quicChannel.CloseAsync(cancellationToken);
 
             serverHandler.AssertState();
