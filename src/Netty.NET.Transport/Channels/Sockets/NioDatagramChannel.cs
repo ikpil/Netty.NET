@@ -462,6 +462,12 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
 
     protected override bool DoWriteMessage(object msg, ChannelOutboundBuffer @in)
     {
+        // A cancelled entry carries an empty buffer, which the socket would send as a datagram.
+        if (@in.IsCurrentCancelled)
+        {
+            return true;
+        }
+
         EndPoint remoteAddress;
         ByteBuf data;
 

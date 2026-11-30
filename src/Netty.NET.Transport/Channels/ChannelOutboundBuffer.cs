@@ -299,6 +299,8 @@ public sealed class ChannelOutboundBuffer
         }
     }
 
+    internal bool IsCurrentCancelled => flushedEntry?.cancelled == true;
+
     /**
      * Return the current message flush progress.
      * @return {@code 0} if nothing was flushed before for the current message or there is no current message
