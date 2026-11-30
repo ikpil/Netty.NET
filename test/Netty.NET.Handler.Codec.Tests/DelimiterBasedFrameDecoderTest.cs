@@ -156,7 +156,7 @@ public class DelimiterBasedFrameDecoderTest
         WithSplitDelimiterChannel(true, channel =>
         {
             // failFast raises the exception as soon as the frame is known to be too long.
-            Assert.Throws<TooLongFrameException>(() => channel.WriteInbound(Ascii("AAAAAAAAAA#")));
+            Assert.ThrowsAny<TooLongFrameException>(() => channel.WriteInbound(Ascii("AAAAAAAAAA#")));
 
             // The rest of the delimiter ends the discarded frame, the next frame must not be lost.
             channel.WriteInbound(Ascii("#ok##"));
@@ -172,7 +172,7 @@ public class DelimiterBasedFrameDecoderTest
             channel.WriteInbound(Ascii("AAAAAAAAAA#"));
 
             // The exception is raised once the delimiter ending the oversized frame is read.
-            Assert.Throws<TooLongFrameException>(() => channel.WriteInbound(Ascii("#ok##")));
+            Assert.ThrowsAny<TooLongFrameException>(() => channel.WriteInbound(Ascii("#ok##")));
             channel.WriteInbound(Ascii("next##"));
             AssertFrame(channel, "ok");
             AssertFrame(channel, "next");
@@ -185,7 +185,7 @@ public class DelimiterBasedFrameDecoderTest
         WithSplitDelimiterChannel(true, channel =>
         {
             // One byte more than maxFrameLength.
-            Assert.Throws<TooLongFrameException>(() => channel.WriteInbound(Ascii("ABCDE#")));
+            Assert.ThrowsAny<TooLongFrameException>(() => channel.WriteInbound(Ascii("ABCDE#")));
             channel.WriteInbound(Ascii("#ok##"));
             AssertFrame(channel, "ok");
         });

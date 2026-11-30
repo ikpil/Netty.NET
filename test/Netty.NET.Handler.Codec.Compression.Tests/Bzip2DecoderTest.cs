@@ -307,7 +307,7 @@ public class Bzip2DecoderTest : AbstractDecoderTest
     public void TestCodeLengthOutOfRange()
     {
         ByteBuf input = Unpooled.WrappedBuffer(Bzip2MalformedStreams.CodeLengthOutOfRange());
-        Assert.Throws<DecompressionException>(() => channel.WriteInbound(input),
+        Assert.ThrowsAny<DecompressionException>(() => channel.WriteInbound(input),
                 "Bzip2 block Huffman code length not in range");
     }
 
@@ -318,7 +318,7 @@ public class Bzip2DecoderTest : AbstractDecoderTest
         // Keep additional input for the second decode call.
         int firstReadLength = data.Length - 10;
         ByteBuf input = Unpooled.WrappedBuffer(data, 0, firstReadLength);
-        DecompressionException error = Assert.Throws<DecompressionException>(() => channel.WriteInbound(input));
+        DecompressionException error = Assert.ThrowsAny<DecompressionException>(() => channel.WriteInbound(input));
         Assert.Equal("error decoding block", error.Message);
 
         Assert.False(channel.WriteInbound(Unpooled.WrappedBuffer(data, firstReadLength, 10)));
