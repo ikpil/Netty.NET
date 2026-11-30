@@ -917,6 +917,115 @@ public abstract class DefaultHttp2RemoteFlowControllerTest
     }
 
     [Fact]
+    public void WindowUpdateForReservedStreamShouldBeKeptWhenActivated()
+    {
+        IHttp2Stream pushStream = ReservePushStreamOnServer();
+        Assert.Equal(0, controller.WindowSize(pushStream));
+
+        // The peer may send WINDOW_UPDATE for a locally reserved stream (RFC 9113, section 5.1).
+        controller.IncrementWindowSize(pushStream, 100);
+        pushStream.Open(false);
+        Assert.Equal(DEFAULT_WINDOW_SIZE + 100, controller.WindowSize(pushStream));
+    }
+
+    [Fact]
+    public void InitialWindowSizeChangeForReservedStreamShouldBeAppliedWhenActivated()
+    {
+        IHttp2Stream pushStream = ReservePushStreamOnServer();
+
+        // The peer only grants credit for the pushed stream via WINDOW_UPDATE.
+        controller.InitialWindowSize(0);
+        listener.Invocations.Clear();
+        controller.IncrementWindowSize(pushStream, 100);
+        listener.Verify(l => l.WritabilityChanged(pushStream), Times.Once());
+        Assert.True(controller.IsWritable(pushStream));
+        listener.Invocations.Clear();
+
+        // Activation keeps the stream writable, so it does not notify the listener again.
+        pushStream.Open(false);
+        listener.Verify(l => l.WritabilityChanged(pushStream), Times.Never());
+        Assert.True(controller.IsWritable(pushStream));
+        Assert.Equal(100, controller.WindowSize(pushStream));
+
+        FakeFlowControlled data = new FakeFlowControlled(100);
+        controller.AddFlowControlled(pushStream, data);
+        controller.WritePendingBytes();
+        data.AssertFullyWritten();
+    }
+
+    [Fact]
+    public void InitialWindowSizeChangeAndWindowUpdateForReservedStreamShouldBeAddedWhenActivated()
+    {
+        IHttp2Stream pushStream = ReservePushStreamOnServer();
+
+        // The reserved stream holds only the WINDOW_UPDATE credit until activation.
+        controller.InitialWindowSize(1000);
+        controller.IncrementWindowSize(pushStream, 100);
+        Assert.Equal(100, controller.WindowSize(pushStream));
+
+        pushStream.Open(false);
+        Assert.Equal(1100, controller.WindowSize(pushStream));
+    }
+
+    [Fact]
+    public void WindowUpdateThatOverflowsReservedStreamWhenActivatedShouldFail()
+    {
+        IHttp2Stream pushStream = ReservePushStreamOnServer();
+
+        // Activation adds the initial window size, which limits the available credit now.
+        controller.IncrementWindowSize(pushStream, MAX_INITIAL_WINDOW_SIZE - DEFAULT_WINDOW_SIZE);
+        StreamException error = Assert.ThrowsAny<StreamException>(
+                () => controller.IncrementWindowSize(pushStream, 1));
+        Assert.Equal(FLOW_CONTROL_ERROR, error.Error());
+        Assert.Equal(MAX_INITIAL_WINDOW_SIZE - DEFAULT_WINDOW_SIZE, controller.WindowSize(pushStream));
+
+        pushStream.Open(false);
+        Assert.Equal(MAX_INITIAL_WINDOW_SIZE, controller.WindowSize(pushStream));
+    }
+
+    [Fact]
+    public void WindowUpdateForReservedStreamShouldFailIfInitialWindowSizeLeavesNoRoom()
+    {
+        IHttp2Stream pushStream = ReservePushStreamOnServer();
+        controller.InitialWindowSize(MAX_INITIAL_WINDOW_SIZE);
+
+        StreamException error = Assert.ThrowsAny<StreamException>(
+                () => controller.IncrementWindowSize(pushStream, 1));
+        Assert.Equal(FLOW_CONTROL_ERROR, error.Error());
+        Assert.Equal(0, controller.WindowSize(pushStream));
+
+        pushStream.Open(false);
+        Assert.Equal(MAX_INITIAL_WINDOW_SIZE, controller.WindowSize(pushStream));
+    }
+
+    [Fact]
+    public void InitialWindowSizeChangeThatOverflowsReservedStreamIsClampedWhenActivated()
+    {
+        IHttp2Stream pushStream = ReservePushStreamOnServer();
+        controller.IncrementWindowSize(pushStream, 1000);
+
+        // A SETTINGS_INITIAL_WINDOW_SIZE increase checks only active streams (RFC 9113, section 6.9.2).
+        controller.InitialWindowSize(MAX_INITIAL_WINDOW_SIZE);
+        Assert.Equal(1000, controller.WindowSize(pushStream));
+        Assert.Equal(MAX_INITIAL_WINDOW_SIZE, Window(STREAM_A));
+
+        // Activation clamps the window and logs a warning.
+        pushStream.Open(false);
+        Assert.Equal(MAX_INITIAL_WINDOW_SIZE, controller.WindowSize(pushStream));
+    }
+
+    private IHttp2Stream ReservePushStreamOnServer()
+    {
+        connection = new DefaultHttp2Connection(true);
+        controller = new DefaultHttp2RemoteFlowController(connection, NewDistributor(connection), listener.Object);
+        connection.Remote().FlowController(controller);
+        controller.ChannelHandlerContext(ctx.Object);
+
+        IHttp2Stream parent = connection.Remote().CreateStream(STREAM_A, false);
+        return connection.Local().ReservePushStream(2, parent);
+    }
+
+    [Fact]
     public void InvalidParentStreamIdThrows()
     {
         Assert.ThrowsAny<TraceAssertException>(
