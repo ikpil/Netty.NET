@@ -307,10 +307,12 @@ public class PerMessageDeflateEncoderTest
     public void TestEmptyNotFinFirstFragmentKeepsRsv1()
     {
         EmbeddedChannel encoderChannel = new EmbeddedChannel(new PerMessageDeflateEncoder(9, 15, false));
+
         try
         {
             Assert.True(encoderChannel.WriteOutbound(new TextWebSocketFrame(false, 0, "")));
             TextWebSocketFrame frame = encoderChannel.ReadOutbound<TextWebSocketFrame>();
+
             try
             {
                 Assert.False(frame.IsFinalFragment());
@@ -321,6 +323,8 @@ public class PerMessageDeflateEncoderTest
             {
                 frame.Release();
             }
+
+            Assert.False(encoderChannel.Finish());
         }
         finally
         {
@@ -329,9 +333,10 @@ public class PerMessageDeflateEncoderTest
     }
 
     [Fact]
-    public void TestEmptyNotFinContinuationDoesNotSetRsv1()
+    public void TestEmptyNotFinContinuationFragmentDoesNotSetRsv1()
     {
         EmbeddedChannel encoderChannel = new EmbeddedChannel(new PerMessageDeflateEncoder(9, 15, false));
+
         try
         {
             Assert.True(encoderChannel.WriteOutbound(new TextWebSocketFrame(false, 0, "Hello")));
@@ -339,6 +344,7 @@ public class PerMessageDeflateEncoderTest
             Assert.True(encoderChannel.WriteOutbound(new ContinuationWebSocketFrame(false, 0, Unpooled.EmptyBuffer)));
 
             ContinuationWebSocketFrame frame = encoderChannel.ReadOutbound<ContinuationWebSocketFrame>();
+
             try
             {
                 Assert.False(frame.IsFinalFragment());
@@ -349,10 +355,54 @@ public class PerMessageDeflateEncoderTest
             {
                 frame.Release();
             }
+
+            Assert.False(encoderChannel.Finish());
         }
         finally
         {
             encoderChannel.FinishAndReleaseAll();
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TestRoundTripWithEmptyNotFinFragments(bool noContext)
+    {
+        string text = "Hello world, hello world, hello world!";
+        EmbeddedChannel encoderChannel = new EmbeddedChannel(new PerMessageDeflateEncoder(9, 15, noContext));
+        EmbeddedChannel decoderChannel = new EmbeddedChannel(new PerMessageDeflateDecoder(noContext, 0));
+
+        try
+        {
+            Assert.True(encoderChannel.WriteOutbound(new TextWebSocketFrame(false, 0, Unpooled.EmptyBuffer)));
+            Assert.True(encoderChannel.WriteOutbound(new ContinuationWebSocketFrame(false, 0, text)));
+            Assert.True(encoderChannel.WriteOutbound(new ContinuationWebSocketFrame(false, 0, Unpooled.EmptyBuffer)));
+            Assert.True(encoderChannel.WriteOutbound(new ContinuationWebSocketFrame(true, 0, text)));
+            Assert.True(encoderChannel.WriteOutbound(new TextWebSocketFrame(true, 0, text)));
+
+            StringBuilder messages = new StringBuilder();
+            WebSocketFrame encoded;
+
+            while ((encoded = encoderChannel.ReadOutbound<WebSocketFrame>()) != null)
+            {
+                DecodeFrame(decoderChannel, encoded, messages);
+            }
+
+            Assert.Equal(text + text + '|' + text + '|', messages.ToString());
+            Assert.False(encoderChannel.Finish());
+            Assert.False(decoderChannel.Finish());
+        }
+        finally
+        {
+            try
+            {
+                encoderChannel.FinishAndReleaseAll();
+            }
+            finally
+            {
+                decoderChannel.FinishAndReleaseAll();
+            }
         }
     }
 
@@ -392,31 +442,36 @@ public class PerMessageDeflateEncoderTest
 
         foreach (WebSocketFrame frame in EncodeMessageWithEmptyFinalFragmentThenMessage(encoderChannel, text))
         {
-            decoderChannel.WriteInbound(frame);
-
-            for (;;)
-            {
-                WebSocketFrame decoded = decoderChannel.ReadInbound<WebSocketFrame>();
-                if (decoded == null)
-                {
-                    break;
-                }
-
-                messages.Append(decoded.Content().ToString(Encoding.UTF8));
-
-                if (decoded.IsFinalFragment())
-                {
-                    messages.Append('|');
-                }
-
-                decoded.Release();
-            }
+            DecodeFrame(decoderChannel, frame, messages);
         }
 
         Assert.Equal(text + '|' + text + '|', messages.ToString());
 
         Assert.False(encoderChannel.Finish());
         Assert.False(decoderChannel.Finish());
+    }
+
+    private static void DecodeFrame(EmbeddedChannel decoderChannel, WebSocketFrame encoded, StringBuilder messages)
+    {
+        decoderChannel.WriteInbound(encoded);
+        WebSocketFrame decoded;
+
+        while ((decoded = decoderChannel.ReadInbound<WebSocketFrame>()) != null)
+        {
+            try
+            {
+                messages.Append(decoded.Content().ToString(Encoding.UTF8));
+
+                if (decoded.IsFinalFragment())
+                {
+                    messages.Append('|');
+                }
+            }
+            finally
+            {
+                decoded.Release();
+            }
+        }
     }
 
     /**
