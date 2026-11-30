@@ -15,9 +15,13 @@
  */
 
 using System;
+using System.IO;
 using System.Net.Security;
 using System.Security.Authentication;
+using System.Threading;
+using System.Threading.Tasks;
 using Netty.NET.Buffer;
+using Netty.NET.Common;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Handler.Codec;
 using Netty.NET.Handler.Ssl;
@@ -84,25 +88,126 @@ public class ApplicationProtocolNegotiationHandlerTest
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void TestHandshakeFailureWithoutDecoderException(bool timeout)
+    public void TestHandshakeFailureEvent(bool timeout)
     {
-        var alpnHandler = new RecordingAlpnHandler();
-        var channel = new EmbeddedChannel(alpnHandler);
+        var alpnHandler = new RecordingAlpnHandler(closeOnFailure: true);
+        var recorder = new HandshakeEventRecorder();
+        var channel = new EmbeddedChannel(alpnHandler, recorder);
         Exception cause = timeout
             ? new SslHandshakeTimeoutException("timed out")
             : new ClosedChannelException();
+        var completionEvent = new SslHandshakeCompletionEvent(cause);
 
-        channel.Pipeline().FireUserEventTriggered(new SslHandshakeCompletionEvent(cause));
+        try
+        {
+            channel.Pipeline().FireUserEventTriggered(completionEvent);
 
-        Assert.Equal(1, alpnHandler.FailureCount);
-        Assert.Same(cause, alpnHandler.Cause);
-        Assert.False(channel.FinishAndReleaseAll());
+            Assert.Equal(1, alpnHandler.FailureCount);
+            Assert.Same(cause, alpnHandler.Cause);
+            Assert.Same(completionEvent, recorder.CompletionEvent);
+            Assert.False(channel.IsOpen());
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
     }
 
-    private sealed class RecordingAlpnHandler : ApplicationProtocolNegotiationHandler
+    [Fact]
+    public void TestHandshakeFailureCallbackThrows()
     {
-        public RecordingAlpnHandler() : base(ApplicationProtocolNames.HTTP_1_1)
+        var callbackFailure = new Exception("handshake failure callback failed");
+        var cause = new SslHandshakeTimeoutException("timed out");
+        var completionEvent = new SslHandshakeCompletionEvent(cause);
+        var alpnHandler = new ThrowingAlpnHandler(callbackFailure);
+        var recorder = new HandshakeEventRecorder();
+        var channel = new EmbeddedChannel(alpnHandler, recorder);
+
+        try
         {
+            channel.Pipeline().FireUserEventTriggered(completionEvent);
+
+            Assert.Equal(1, recorder.EventCount);
+            Assert.Same(completionEvent, recorder.CompletionEvent);
+            Assert.Equal(1, alpnHandler.FailureCount);
+            Assert.Same(cause, alpnHandler.Cause);
+            Assert.Equal(1, recorder.ExceptionCount);
+            Assert.Same(callbackFailure, recorder.Exception);
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TestHandshakeTimeoutEventAndException(bool exceptionDuringEvent)
+    {
+        var cause = new SslHandshakeTimeoutException("timed out");
+        var alpnHandler = new RecordingAlpnHandler();
+        var recorder = new HandshakeEventRecorder(ctx =>
+        {
+            if (exceptionDuringEvent)
+            {
+                ctx.Pipeline().FireExceptionCaught(new DecoderException(cause));
+            }
+        });
+        var channel = new EmbeddedChannel(alpnHandler, recorder);
+
+        try
+        {
+            channel.Pipeline().FireUserEventTriggered(new SslHandshakeCompletionEvent(cause));
+            Assert.Equal(1, alpnHandler.FailureCount);
+
+            if (!exceptionDuringEvent)
+            {
+                channel.Pipeline().FireExceptionCaught(new DecoderException(cause));
+            }
+
+            Assert.Equal(1, alpnHandler.FailureCount);
+            Assert.Same(cause, alpnHandler.Cause);
+            Assert.Null(channel.Pipeline().Context(alpnHandler));
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
+    [Fact]
+    public void TestHandshakeTransportFailureUsesChannelInactive()
+    {
+        var writeFailure = new IOException("write failed");
+        var writeFailureHandler = new WriteFailureHandler(writeFailure);
+        var recorder = new HandshakeEventRecorder();
+        var alpnHandler = new TransportFailureAlpnHandler();
+        var channel = new EmbeddedChannel(writeFailureHandler, recorder, alpnHandler);
+
+        try
+        {
+            channel.Pipeline().AddAfter(channel.Pipeline().Context(writeFailureHandler).Name(),
+                    "ssl", new SslHandler(NewClientModeSSLEngine()));
+
+            var eventCause = Assert.IsAssignableFrom<AuthenticationException>(recorder.CompletionEvent?.Cause());
+            Assert.Same(writeFailure, eventCause.InnerException);
+            Assert.IsAssignableFrom<ClosedChannelException>(alpnHandler.FirstFailure);
+            Assert.False(channel.IsOpen());
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
+    private class RecordingAlpnHandler : ApplicationProtocolNegotiationHandler
+    {
+        private readonly bool closeOnFailure;
+
+        internal RecordingAlpnHandler(bool closeOnFailure = false) : base(ApplicationProtocolNames.HTTP_1_1)
+        {
+            this.closeOnFailure = closeOnFailure;
         }
 
         public int FailureCount { get; private set; }
@@ -117,6 +222,96 @@ public class ApplicationProtocolNegotiationHandlerTest
         {
             FailureCount++;
             Cause = cause;
+            if (closeOnFailure)
+            {
+                base.HandshakeFailure(ctx, cause);
+            }
+        }
+    }
+
+    private sealed class ThrowingAlpnHandler : RecordingAlpnHandler
+    {
+        private readonly Exception callbackFailure;
+
+        internal ThrowingAlpnHandler(Exception callbackFailure)
+        {
+            this.callbackFailure = callbackFailure;
+        }
+
+        protected override void HandshakeFailure(IChannelHandlerContext ctx, Exception cause)
+        {
+            base.HandshakeFailure(ctx, cause);
+            throw callbackFailure;
+        }
+
+        public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
+        {
+            ctx.FireExceptionCaught(cause);
+        }
+    }
+
+    private sealed class TransportFailureAlpnHandler : RecordingAlpnHandler
+    {
+        public Exception FirstFailure { get; private set; }
+
+        protected override void HandshakeFailure(IChannelHandlerContext ctx, Exception cause)
+        {
+            FirstFailure ??= cause;
+        }
+
+        public override void ChannelInactive(IChannelHandlerContext ctx)
+        {
+            FirstFailure ??= new ClosedChannelException();
+            base.ChannelInactive(ctx);
+        }
+    }
+
+    private sealed class HandshakeEventRecorder : ChannelInboundHandlerAdapter
+    {
+        private readonly Action<IChannelHandlerContext> onHandshakeEvent;
+
+        internal HandshakeEventRecorder(Action<IChannelHandlerContext> onHandshakeEvent = null)
+        {
+            this.onHandshakeEvent = onHandshakeEvent;
+        }
+
+        public int EventCount { get; private set; }
+        public int ExceptionCount { get; private set; }
+        public SslHandshakeCompletionEvent CompletionEvent { get; private set; }
+        public Exception Exception { get; private set; }
+
+        public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
+        {
+            if (evt is SslHandshakeCompletionEvent completionEvent)
+            {
+                EventCount++;
+                CompletionEvent = completionEvent;
+                onHandshakeEvent?.Invoke(ctx);
+            }
+
+            ctx.FireUserEventTriggered(evt);
+        }
+
+        public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
+        {
+            ExceptionCount++;
+            Exception = cause;
+        }
+    }
+
+    private sealed class WriteFailureHandler : ChannelOutboundHandlerAdapter
+    {
+        private readonly IOException writeFailure;
+
+        internal WriteFailureHandler(IOException writeFailure)
+        {
+            this.writeFailure = writeFailure;
+        }
+
+        public override Task WriteAsync(IChannelHandlerContext ctx, object msg, CancellationToken cancellationToken)
+        {
+            ReferenceCountUtil.Release(msg);
+            return Task.FromException(writeFailure);
         }
     }
 
