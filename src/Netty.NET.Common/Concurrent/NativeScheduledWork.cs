@@ -40,6 +40,7 @@ internal sealed class NativeScheduledWork<T> : ITaskScheduledWork, IPriorityQueu
     private readonly Func<bool> _canReschedule;
     private readonly Action<ITaskScheduledWork> _enqueue;
     private readonly Action<ITaskScheduledWork> _remove;
+    private readonly Action _onCancellation;
     private Func<CancellationToken, T> _function;
     private ExecutionContext _context;
     // Invocation ownership: waiting, running, or finished. Task alone owns the result.
@@ -54,7 +55,8 @@ internal sealed class NativeScheduledWork<T> : ITaskScheduledWork, IPriorityQueu
 
     internal NativeScheduledWork(Func<CancellationToken, T> function, CancellationToken token, long deadline,
         long period, Func<long> clock, Func<bool> canRun, Action<ITaskScheduledWork> enqueue,
-        Action<ITaskScheduledWork> remove, bool captureContext = true, Func<bool> canReschedule = null)
+        Action<ITaskScheduledWork> remove, bool captureContext = true, Func<bool> canReschedule = null,
+        Action onCancellation = null)
     {
         // One opaque callback owns every submission, due transfer and cancellation
         // dispatch. Periodic execution and a full ready queue do not recreate it.
@@ -69,6 +71,7 @@ internal sealed class NativeScheduledWork<T> : ITaskScheduledWork, IPriorityQueu
         _canReschedule = canReschedule ?? canRun;
         _enqueue = enqueue;
         _remove = remove;
+        _onCancellation = onCancellation;
         _registration = token.UnsafeRegister(static state => ((NativeScheduledWork<T>)state).Cancel(), this);
 
         // The callback can run before UnsafeRegister returns. The constructor and
@@ -155,6 +158,8 @@ internal sealed class NativeScheduledWork<T> : ITaskScheduledWork, IPriorityQueu
             _registration.Unregister();
             RemoveCanceled();
         }
+
+        _onCancellation?.Invoke();
     }
 
     private void RemoveCanceled()
@@ -179,6 +184,7 @@ internal sealed class NativeScheduledWork<T> : ITaskScheduledWork, IPriorityQueu
         }
 
         _registration.Unregister();
+        _onCancellation?.Invoke();
     }
 
     public void Reject(Exception error)
@@ -298,11 +304,18 @@ internal sealed class NativeScheduledWork<T> : ITaskScheduledWork, IPriorityQueu
 
     private void FinishCanceled(CancellationToken token = default)
     {
+        bool cancelled;
+
         lock (_gate)
         {
             _invocation = 2;
             ReleaseInvocation();
-            _completion.TrySetCanceled(token);
+            cancelled = _completion.TrySetCanceled(token);
+        }
+
+        if (cancelled)
+        {
+            _onCancellation?.Invoke();
         }
     }
 

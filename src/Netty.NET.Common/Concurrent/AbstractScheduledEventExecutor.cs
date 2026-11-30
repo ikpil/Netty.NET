@@ -360,7 +360,7 @@ public abstract class AbstractScheduledEventExecutor : AbstractEventExecutor
     }
 
     internal Task<T> ScheduleNative<T>(Func<CancellationToken, T> function, TimeSpan delay, long period,
-        CancellationToken token, bool captureContext = true)
+        CancellationToken token, bool captureContext = true, Action onCancellation = null)
     {
         ValidateScheduled0(delay);
 
@@ -371,12 +371,13 @@ public abstract class AbstractScheduledEventExecutor : AbstractEventExecutor
 
         if (token.IsCancellationRequested)
         {
+            onCancellation?.Invoke();
             return Task.FromCanceled<T>(token);
         }
 
         var task = new NativeScheduledWork<T>(function, token,
             DeadlineNanos(GetCurrentTimeNanos(), ToNanos(delay)), period, nativeClock,
-            nativeCanExecute, nativeEnqueue, nativeRemove, captureContext, nativeCanRun);
+            nativeCanExecute, nativeEnqueue, nativeRemove, captureContext, nativeCanRun, onCancellation);
 
         try
         {

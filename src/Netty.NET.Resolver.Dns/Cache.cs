@@ -230,7 +230,7 @@ internal abstract class Cache<E> where E : class
                 ScheduledFuture oldFuture = Volatile.Read(ref expirationFuture);
                 if (oldFuture == null || oldFuture.GetDelay() > ttl)
                 {
-                    ScheduledFuture newFuture = ScheduledFuture.Schedule(loop, Run, ttl);
+                    ScheduledFuture newFuture = ScheduledFuture.Schedule(loop, Run, ttl, RemoveIfCancelled);
                     // It is possible that
                     // 1. task will fire in between this line, or
                     // 2. multiple timers may be set if there is concurrency
@@ -239,17 +239,10 @@ internal abstract class Cache<E> where E : class
                     // (2) This is a trade-off to avoid concurrency resulting in contention on a synchronized block.
                     if (ReferenceEquals(Interlocked.CompareExchange(ref expirationFuture, newFuture, oldFuture), oldFuture))
                     {
-                        if (newFuture.Completion.IsCompleted)
+                        // The loop may have terminated before the timer was published.
+                        if (newFuture.Completion.IsCanceled)
                         {
                             RemoveIfCancelled(newFuture);
-                        }
-                        else
-                        {
-                            _ = newFuture.Completion.ContinueWith(
-                                _ => RemoveIfCancelled(newFuture),
-                                CancellationToken.None,
-                                TaskContinuationOptions.OnlyOnCanceled | TaskContinuationOptions.ExecuteSynchronously,
-                                TaskScheduler.Default);
                         }
 
                         if (oldFuture != null)
@@ -275,8 +268,7 @@ internal abstract class Cache<E> where E : class
         private void RemoveIfCancelled(ScheduledFuture future)
         {
             // A superseded timer must not evict the current cache entry.
-            if (future.Completion.IsCanceled &&
-                ReferenceEquals(Interlocked.CompareExchange(ref expirationFuture, CANCELLED, future), future))
+            if (ReferenceEquals(Interlocked.CompareExchange(ref expirationFuture, CANCELLED, future), future))
             {
                 Run();
             }
@@ -321,12 +313,7 @@ internal abstract class Cache<E> where E : class
         }
     }
 
-    // CLR: java.util.concurrent.ScheduledFuture has no CLR counterpart. loop.schedule(task, ttl, SECONDS) is
-    // loop.ScheduleAsync(Action, TimeSpan, CancellationToken) and cancel(...) is CancellationTokenSource.Cancel(), as
-    // handler's SslHandler and AbstractSniHandler map ScheduledFuture; getDelay(TimeUnit.SECONDS), "the remaining delay
-    // associated with this object" (https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/Delayed.html),
-    // needs the deadline that the JDK ScheduledFutureTask keeps, so this private type keeps the deadline read from the
-    // loop's Ticker with the token source and exposes the scheduled task so the cache can observe cancellation.
+    // The Task and token source provide completion and cancellation. The ticker tracks the remaining delay.
     private class ScheduledFuture
     {
         private readonly CancellationTokenSource cancellation;
@@ -337,31 +324,50 @@ internal abstract class Cache<E> where E : class
         {
         }
 
-        internal Task Completion { get; }
+        internal Task Completion { get; private set; }
 
-        private ScheduledFuture(CancellationTokenSource cancellation, Ticker ticker, long deadlineNanos, Task completion)
+        private ScheduledFuture(CancellationTokenSource cancellation, Ticker ticker, long deadlineNanos)
         {
             this.cancellation = cancellation;
             this.ticker = ticker;
             this.deadlineNanos = deadlineNanos;
-            Completion = completion;
         }
 
         // CLR: loop.schedule(this, ttl, TimeUnit.SECONDS). The executor faults the returned Task when it rejects the
         // work (Common's AbstractScheduledEventExecutor.ScheduleNative), where the JDK schedule(...) throws
         // RejectedExecutionException, so a Task that is already faulted rethrows its exception here.
-        internal static ScheduledFuture Schedule(IEventLoop loop, Action task, int ttl)
+        internal static ScheduledFuture Schedule(IEventLoop loop, Action task, int ttl,
+            Action<ScheduledFuture> onCancellation)
         {
+            if (loop is not AbstractScheduledEventExecutor executor)
+            {
+                throw new NotSupportedException("This executor does not support deadline scheduling.");
+            }
+
             CancellationTokenSource cancellation = new CancellationTokenSource();
             Ticker ticker = loop.Ticker();
             long deadlineNanos = ticker.NanoTime() + ttl * 1_000_000_000L;
-            Task scheduled = loop.ScheduleAsync(task, TimeSpan.FromSeconds(ttl), cancellation.Token);
+            TimeSpan delay = TimeSpan.FromSeconds(Math.Max(0, ttl));
+            ScheduledFuture future = new ScheduledFuture(cancellation, ticker, deadlineNanos);
+            Action notifyCancellation = () =>
+            {
+                onCancellation(future);
+            };
+
+            // Notify the cache before the event loop finishes shutting down.
+            Task scheduled = executor.ScheduleNative<object>(_ =>
+            {
+                task();
+                return null;
+            }, delay, 0, cancellation.Token, onCancellation: notifyCancellation);
+
             if (scheduled.IsFaulted)
             {
                 scheduled.GetAwaiter().GetResult();
             }
 
-            return new ScheduledFuture(cancellation, ticker, deadlineNanos, scheduled);
+            future.Completion = scheduled;
+            return future;
         }
 
         internal virtual bool Cancel(bool mayInterruptIfRunning)
