@@ -18,11 +18,7 @@ using System.Collections.Generic;
 
 namespace Netty.NET.Handler.Codec.Mqtt.Tests;
 
-// CLR: @ParameterizedTest with @MethodSource("data") is [Theory] with [MemberData(nameof(Data))]; Integer is int.
-// testUnsubAckMessageIdAsShort, testSubAckMessageIdAsShort and testPubAckMessageIdAsShort only exercise the
-// @Deprecated packetId(short) overloads, which name packetId(int) as their replacement and are not ported; they
-// are recorded as CLR-inapplicable in docs/codec-mqtt-porting-manifest.json, and the AsInt tests below cover
-// packetId(int) with the same inputs.
+// Netty's deprecated packetId(short) overloads delegate to packetId(int) with the same unsigned ID.
 public class MqttMessageBuildersPacketIdTest
 {
 

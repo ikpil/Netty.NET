@@ -381,6 +381,83 @@ public class MqttCodecTest : IDisposable
     }
 
     [Fact]
+    public void TestSetMaxBytesInMessageAppliesToSubsequentMessages()
+    {
+        const int smallMaxBytesInMessage = 16;
+        const int largeMaxBytesInMessage = 256;
+        byte[] payload = new byte[64];
+        MqttDecoder decoder = new MqttDecoder(smallMaxBytesInMessage);
+
+        Assert.Equal(smallMaxBytesInMessage, decoder.MaxBytesInMessage());
+        EmbeddedChannel decoderChannel = new EmbeddedChannel(decoder);
+
+        try
+        {
+            decoder.SetMaxBytesInMessage(largeMaxBytesInMessage);
+
+            Assert.Equal(largeMaxBytesInMessage, decoder.MaxBytesInMessage());
+            Assert.True(decoderChannel.WriteInbound(EncodePublish(payload)));
+            MqttPublishMessage accepted = decoderChannel.ReadInbound<MqttPublishMessage>();
+
+            try
+            {
+                Assert.True(accepted.DecoderResult().IsSuccess());
+                Assert.Equal(payload.Length, accepted.Payload().ReadableBytes());
+            }
+            finally
+            {
+                ReferenceCountUtil.Release(accepted);
+            }
+
+            // A rejection leaves the decoder in BAD_MESSAGE, so check it last.
+            decoder.SetMaxBytesInMessage(smallMaxBytesInMessage);
+
+            Assert.True(decoderChannel.WriteInbound(EncodePublish(payload)));
+            MqttMessage rejected = decoderChannel.ReadInbound<MqttMessage>();
+
+            try
+            {
+                Assert.True(rejected.DecoderResult().IsFailure());
+                Assert.IsAssignableFrom<TooLongFrameException>(rejected.DecoderResult().Cause());
+            }
+            finally
+            {
+                ReferenceCountUtil.Release(rejected);
+            }
+        }
+        finally
+        {
+            decoderChannel.FinishAndReleaseAll();
+        }
+    }
+
+    [Fact]
+    public void TestSetMaxBytesInMessageRejectsNonPositive()
+    {
+        MqttDecoder decoder = new MqttDecoder(16);
+
+        Assert.Throws<ArgumentException>(() => decoder.SetMaxBytesInMessage(0));
+        Assert.Throws<ArgumentException>(() => decoder.SetMaxBytesInMessage(-1));
+        Assert.Equal(16, decoder.MaxBytesInMessage());
+    }
+
+    private ByteBuf EncodePublish(byte[] payload)
+    {
+        MqttFixedHeader fixedHeader = new MqttFixedHeader(MqttMessageType.PUBLISH, false, AT_MOST_ONCE, false, 0);
+        MqttPublishVariableHeader variableHeader = new MqttPublishVariableHeader("t", -1);
+        MqttPublishMessage message = new MqttPublishMessage(fixedHeader, variableHeader, Unpooled.WrappedBuffer(payload));
+
+        try
+        {
+            return MqttEncoder.DoEncode(ctx.Object, message);
+        }
+        finally
+        {
+            message.Release();
+        }
+    }
+
+    [Fact]
     public void TestPublishMessageIncompleteVariableHeaderStillFailsWhenCurrentPacketTooLarge()
     {
         // Same hand-crafting rationale as the test above: a malformed (incomplete-topic) PUBLISH
