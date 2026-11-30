@@ -233,6 +233,43 @@ public class ByteBufOutputStreamTest : IDisposable
         Assert.Equal(Convert.FromHexString("ffffff00007fc00000800000007ff80000000000008000000000000000"), buffer.ReadableSequence.ToArray());
     }
 
+    [Fact]
+    public void WriteFloatingPointValuesMustMatchDataOutputStream()
+    {
+        uint[] floatBits =
+        {
+            0x00000000, 0x80000000,
+            0x3f800000, 0xbf800000,
+            0x7f800000, 0xff800000,
+            0x7fc00001, 0xffc00001
+        };
+        ulong[] doubleBits =
+        {
+            0x0000000000000000, 0x8000000000000000,
+            0x3ff0000000000000, 0xbff0000000000000,
+            0x7ff0000000000000, 0xfff0000000000000,
+            0x7ff8000000000001, 0xfff8000000000001
+        };
+        ByteBuf buffer = Unpooled.Buffer();
+        using var output = new ByteBufOutputStream(buffer, true);
+        foreach (uint bits in floatBits)
+        {
+            output.WriteSingle(BitConverter.Int32BitsToSingle(unchecked((int) bits)));
+        }
+
+        foreach (ulong bits in doubleBits)
+        {
+            output.WriteDouble(BitConverter.Int64BitsToDouble(unchecked((long) bits)));
+        }
+
+        // DataOutputStream encodes big-endian bits and canonicalizes either sign of NaN.
+        byte[] expected = Convert.FromHexString(
+                "00000000800000003f800000bf8000007f800000ff8000007fc000007fc00000" +
+                "000000000000000080000000000000003ff0000000000000bff0000000000000" +
+                "7ff0000000000000fff00000000000007ff80000000000007ff8000000000000");
+        Assert.Equal(expected, buffer.ReadableSequence.ToArray());
+    }
+
     [Theory]
     [InlineData(0)] [InlineData(1)] [InlineData(2)]
     public void SpanAndArraySubrangeWritesPreserveSourceAndReader(int kind)
