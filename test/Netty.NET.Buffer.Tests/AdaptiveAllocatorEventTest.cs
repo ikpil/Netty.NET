@@ -168,14 +168,16 @@ public class AdaptiveAllocatorEventTest
         OnThread(true, () =>
         {
             // Prime the cache.
-            Allocate(allocator, direct, 128).Release();
+            Allocate(allocator, direct, 128, int.MaxValue).Release();
             using var listener = Listen((EventKeywords)7);
             // Allocate out of the cache.
-            Allocate(allocator, direct, 128).Release();
+            Allocate(allocator, direct, 128, int.MaxValue).Release();
             Assert.Equal(new[] { 1, 2 }, listener.Events.Select(e => e.Id));
-            Assert.True(listener.Events[0].Flag("chunkThreadLocal"));
-            Assert.True(listener.Events[0].Flag("chunkPooled"));
-            Assert.Equal(128, listener.Events[0].Number("maxFastCapacity"));
+            Record allocation = listener.Events[0];
+            CheckBufferEvent(allocation, 1, direct);
+            Assert.True(allocation.Flag("chunkThreadLocal"));
+            Assert.True(allocation.Flag("chunkPooled"));
+            CheckBufferEvent(listener.Events[1], 2, direct);
         });
         allocator.Dispose();
         Assert.Equal(0, native.ReservedBytes);
