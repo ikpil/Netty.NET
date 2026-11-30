@@ -22,6 +22,7 @@ using System.Text;
 using Netty.NET.Buffer;
 using Netty.NET.Transport.Channels;
 using Xunit.Sdk;
+using SharpZipDeflater = ICSharpCode.SharpZipLib.Zip.Compression.Deflater;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
@@ -96,6 +97,46 @@ public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
         {
             decompressor.Close();
         }
+    }
+
+    [Fact]
+    public void TestDictionaryMismatchThrowsDecompressionException()
+    {
+        Assert.SkipUnless(wrapper == ZlibWrapper.ZLIB, "wrapper == ZlibWrapper.ZLIB");
+        byte[] compressed = DeflateWithDictionary(Encoding.UTF8.GetBytes("hello"),
+                Encoding.UTF8.GetBytes("some dictionary"));
+        IDecompressor decompressor = JdkZlibDecompressor.CreateBuilder().Wrapper(ZlibWrapper.ZLIB)
+                .Dictionary(Encoding.UTF8.GetBytes("another dictionary"))
+                .Build(IByteBufAllocator.Default);
+        try
+        {
+            Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
+            decompressor.AddInput(Unpooled.WrappedBuffer(compressed));
+            Assert.ThrowsAny<DecompressionException>(() =>
+            {
+                while (decompressor.GetStatus() == IDecompressor.Status.NEED_OUTPUT)
+                {
+                    decompressor.TakeOutput().Release();
+                }
+            });
+        }
+        finally
+        {
+            decompressor.Close();
+        }
+    }
+
+    // SharpZipLib supplies the preset dictionary support for the independent test encoder.
+    internal static byte[] DeflateWithDictionary(byte[] data, byte[] dictionary)
+    {
+        SharpZipDeflater deflater = new SharpZipDeflater();
+        deflater.SetDictionary(dictionary);
+        deflater.SetInput(data);
+        deflater.Finish();
+        byte[] output = new byte[data.Length + 64];
+        int length = deflater.Deflate(output);
+        Assert.True(deflater.IsFinished);
+        return output.AsSpan(0, length).ToArray();
     }
 
     [Fact]

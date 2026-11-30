@@ -480,6 +480,19 @@ public class JdkZlibTest : ZlibTest
     }
 
     [Fact]
+    public void TestDictionaryMismatchThrowsDecompressionException()
+    {
+        byte[] compressed = JdkZlibDecompressorTest.DeflateWithDictionary(Encoding.UTF8.GetBytes("hello"),
+                Encoding.UTF8.GetBytes("some dictionary"));
+        EmbeddedChannel channel = new EmbeddedChannel(
+                new JdkZlibDecoder(Encoding.UTF8.GetBytes("another dictionary"), 0));
+        ByteBuf input = Unpooled.WrappedBuffer(compressed);
+        Assert.ThrowsAny<DecompressionException>(() => channel.WriteInbound(input));
+        // The remaining input is decoded again when the channel is closed.
+        Assert.ThrowsAny<DecompressionException>(() => channel.FinishAndReleaseAll());
+    }
+
+    [Fact]
     public void TestAllowDefaultCompression()
     {
         Assert.Null(Record.Exception(() => new JdkZlibEncoder(Deflater.DEFAULT_COMPRESSION)));
