@@ -345,6 +345,76 @@ public class DefaultHttp2FrameWriterTest : IDisposable
     }
 
     [Fact]
+    public void WriteFrameExceedingMaxFrameSizeFailsPromiseAndReleasesPayload()
+    {
+        frameWriter.MaxFrameSize(Http2CodecUtil.MAX_FRAME_SIZE_LOWER_BOUND);
+        ByteBuf payload = Unpooled.Buffer().WriteZero(Http2CodecUtil.MAX_FRAME_SIZE_LOWER_BOUND + 1);
+
+        Task write = frameWriter.WriteFrameAsync(ctx.Object, 0x0f, 0, new Http2Flags(), payload, promise);
+
+        Assert.True(write.IsCompleted);
+        Assert.True(write.IsFaulted);
+        ArgumentException cause = Assert.IsAssignableFrom<ArgumentException>(write.Exception.InnerException);
+        Assert.Contains("0xf", cause.Message);
+        // Nothing must have been written and the payload must have been released.
+        Assert.Equal(0, outbound.ReadableBytes());
+        Assert.Equal(0, payload.RefCnt());
+        ctx.Verify(c => c.WriteAsync(It.IsAny<object>(), It.IsAny<CancellationToken>()), Times.Never());
+    }
+
+    [Fact]
+    public void WriteFrameAtMaxFrameSizeSucceeds()
+    {
+        frameWriter.MaxFrameSize(Http2CodecUtil.MAX_FRAME_SIZE_LOWER_BOUND);
+        ByteBuf payload = Unpooled.Buffer().WriteZero(Http2CodecUtil.MAX_FRAME_SIZE_LOWER_BOUND);
+
+        Task write = frameWriter.WriteFrameAsync(ctx.Object, 0x0f, 0, new Http2Flags(), payload, promise);
+
+        // The mocked context never completes the writes, so check that the write was accepted.
+        Assert.False(write.IsCompleted && !write.IsCompletedSuccessfully);
+        Assert.Equal(Http2CodecUtil.FRAME_HEADER_LENGTH + Http2CodecUtil.MAX_FRAME_SIZE_LOWER_BOUND,
+                outbound.ReadableBytes());
+        // The 24-bit payload length field must hold exactly the payload size.
+        Assert.Equal(Http2CodecUtil.MAX_FRAME_SIZE_LOWER_BOUND, outbound.GetUnsignedMedium(0));
+    }
+
+    [Fact]
+    public void WriteSettingsExceedingMaxFrameSizeFailsPromise()
+    {
+        frameWriter.MaxFrameSize(Http2CodecUtil.MAX_FRAME_SIZE_LOWER_BOUND);
+        Http2Settings settings = new Http2Settings();
+        // Each setting takes six bytes. Add one entry more than fits in one frame.
+        int entries = Http2CodecUtil.MAX_FRAME_SIZE_LOWER_BOUND / Http2CodecUtil.SETTING_ENTRY_LENGTH + 1;
+        for (int i = 0; i < entries; i++)
+        {
+            settings.Put((char) (0x100 + i), 0L);
+        }
+
+        Task write = frameWriter.WriteSettingsAsync(ctx.Object, settings, promise);
+
+        Assert.True(write.IsCompleted);
+        Assert.True(write.IsFaulted);
+        ArgumentException cause = Assert.IsAssignableFrom<ArgumentException>(write.Exception.InnerException);
+        Assert.Contains("0x4", cause.Message);
+        Assert.Equal(0, outbound.ReadableBytes());
+    }
+
+    [Fact]
+    public void WriteGoAwayTruncatesDebugDataExceedingMaxFrameSize()
+    {
+        frameWriter.MaxFrameSize(Http2CodecUtil.MAX_FRAME_SIZE_LOWER_BOUND);
+        ByteBuf debugData = Unpooled.Buffer().WriteZero(Http2CodecUtil.MAX_FRAME_SIZE_LOWER_BOUND);
+        frameWriter.WriteGoAwayAsync(ctx.Object, 0, Http2Error.NO_ERROR.Code(), debugData, promise);
+
+        // Eight bytes of stream ID and error code plus the truncated debug data fill exactly one frame.
+        Assert.Equal(Http2CodecUtil.MAX_FRAME_SIZE_LOWER_BOUND, outbound.GetUnsignedMedium(0));
+        Assert.Equal(Http2CodecUtil.FRAME_HEADER_LENGTH + Http2CodecUtil.MAX_FRAME_SIZE_LOWER_BOUND,
+                outbound.ReadableBytes());
+        // The original debug data buffer must have been released.
+        Assert.Equal(0, debugData.RefCnt());
+    }
+
+    [Fact]
     public void WritePriority()
     {
         frameWriter.WritePriorityAsync(
