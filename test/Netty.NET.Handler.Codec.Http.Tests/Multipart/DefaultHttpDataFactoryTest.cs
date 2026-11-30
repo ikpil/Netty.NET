@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.IO;
 using System.Text;
 using Netty.NET.Buffer;
 using Netty.NET.Handler.Codec.Http.Multipart;
@@ -73,6 +74,42 @@ public class DefaultHttpDataFactoryTest : IDisposable
         Assert.Equal(dir, ((DiskFileUpload) fu).GetBaseDirectory());
         Assert.True(((DiskAttribute) attr).DeleteOnExit());
         Assert.True(((DiskFileUpload) fu).DeleteOnExit());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CustomBaseDirUsedForAttributeFile(bool withInitialValue)
+    {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("netty-multipart-");
+        try
+        {
+            factory = new DefaultHttpDataFactory(true);
+            factory.SetBaseDir(directory.FullName);
+            IAttribute attribute;
+            if (withInitialValue)
+            {
+                attribute = factory.CreateAttribute(req1, "attribute", "value");
+            }
+            else
+            {
+                attribute = factory.CreateAttribute(req1, "attribute");
+                attribute.SetValue("value");
+            }
+
+            FileInfo file = attribute.GetFile();
+            Assert.Equal("value", attribute.GetValue());
+            Assert.True(File.Exists(file.FullName));
+            Assert.Equal(directory.FullName, file.DirectoryName);
+
+            factory.CleanRequestHttpData(req1);
+            Assert.False(File.Exists(file.FullName));
+        }
+        finally
+        {
+            CleanupFactory();
+            directory.Delete();
+        }
     }
 
     [Fact]
