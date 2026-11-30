@@ -63,4 +63,14 @@ public class Bzip2DecompressorTest : AbstractDecompressorTest
                     "incorrect selector index");
         }
     }
+
+    [Fact]
+    public void TestCodeLengthOutOfRange()
+    {
+        using IDecompressor decompressor = CreateDecompressor().Build(IByteBufAllocator.Default);
+        Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
+        Assert.Throws<DecompressionException>(() => decompressor.AddInput(
+                Unpooled.WrappedBuffer(Bzip2MalformedStreams.CodeLengthOutOfRange())),
+                "Bzip2 block Huffman code length not in range");
+    }
 }

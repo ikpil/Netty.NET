@@ -36,13 +36,7 @@ internal sealed class Bzip2MalformedStreams
      */
     internal static byte[] SelectorIndexOutOfRange()
     {
-        BitWriter bits = new BitWriter();
-        bits.WriteBit(0);            // randomised = false
-        bits.WriteBits(0, 24);       // bwtStartPointer
-        bits.WriteBits(0x0001, 16);  // huffmanInUse16: only the range 0xF0-0xFF is in use
-        bits.WriteBits(0x8000, 16);  // symbol sub-bitmap: only 0xF0 is used
-        bits.WriteBits(2, 3);        // totalTables = 2 (minimum allowed -> valid indices 0 or 1)
-        bits.WriteBits(1, 15);       // totalSelectors = 1
+        BitWriter bits = StartBlock();
 
         for (int i = 0; i < 9; i++)
         {
@@ -51,7 +45,62 @@ internal sealed class Bzip2MalformedStreams
 
         bits.WriteBit(0);            // unary-coded selector index = 9 (out of range)
 
-        MemoryStream @out = new MemoryStream();
+        return EncodeStream(bits);
+    }
+
+    // Both Huffman tables declare a length outside the decoder's accepted range.
+    internal static byte[] CodeLengthOutOfRange()
+    {
+        BitWriter bits = StartBlock();
+        bits.WriteBit(0);
+
+        for (int table = 0; table < 2; table++)
+        {
+            bits.WriteBits(31, 5);
+            bits.WriteBits(0, 3);
+        }
+
+        return EncodeStream(bits);
+    }
+
+    // The single selector covers the first 50 symbols, but the block continues.
+    internal static byte[] TooFewSelectors()
+    {
+        BitWriter bits = StartBlock();
+        bits.WriteBit(0);
+
+        for (int table = 0; table < 2; table++)
+        {
+            bits.WriteBits(1, 5);
+            bits.WriteBit(0);
+            bits.WriteBits(2, 2);
+            bits.WriteBit(0);
+            bits.WriteBit(0);
+        }
+
+        for (int i = 0; i < 400; i++)
+        {
+            bits.WriteBit(0);
+        }
+
+        return EncodeStream(bits);
+    }
+
+    private static BitWriter StartBlock()
+    {
+        BitWriter bits = new BitWriter();
+        bits.WriteBit(0);            // randomised = false
+        bits.WriteBits(0, 24);       // bwtStartPointer
+        bits.WriteBits(0x0001, 16);  // huffmanInUse16: only the range 0xF0-0xFF is in use
+        bits.WriteBits(0x8000, 16);  // symbol sub-bitmap: only 0xF0 is used
+        bits.WriteBits(2, 3);        // totalTables = 2 (minimum allowed -> valid indices 0 or 1)
+        bits.WriteBits(1, 15);       // totalSelectors = 1
+        return bits;
+    }
+
+    private static byte[] EncodeStream(BitWriter bits)
+    {
+        using var @out = new MemoryStream();
         WriteMedium(@out, MAGIC_NUMBER);
         @out.WriteByte((byte) '1');  // block size digit
         WriteMedium(@out, BLOCK_HEADER_MAGIC_1);

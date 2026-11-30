@@ -303,6 +303,28 @@ public class Bzip2DecoderTest : AbstractDecoderTest
         Assert.False(channel.Finish());
     }
 
+    [Fact]
+    public void TestCodeLengthOutOfRange()
+    {
+        ByteBuf input = Unpooled.WrappedBuffer(Bzip2MalformedStreams.CodeLengthOutOfRange());
+        Assert.Throws<DecompressionException>(() => channel.WriteInbound(input),
+                "Bzip2 block Huffman code length not in range");
+    }
+
+    [Fact]
+    public void TestNoDecodingAfterError()
+    {
+        byte[] data = Bzip2MalformedStreams.TooFewSelectors();
+        // Keep additional input for the second decode call.
+        int firstReadLength = data.Length - 10;
+        ByteBuf input = Unpooled.WrappedBuffer(data, 0, firstReadLength);
+        DecompressionException error = Assert.Throws<DecompressionException>(() => channel.WriteInbound(input));
+        Assert.Equal("error decoding block", error.Message);
+
+        Assert.False(channel.WriteInbound(Unpooled.WrappedBuffer(data, firstReadLength, 10)));
+        Assert.False(channel.Finish());
+    }
+
     // Use SharpZipLib to produce input independently of the decoder under test.
     protected override byte[] Compress(byte[] data)
     {
