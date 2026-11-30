@@ -22,6 +22,7 @@ using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Codec.Http;
+using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Embedded;
 using static Netty.NET.Handler.Codec.Http.HttpServerUpgradeHandler;
@@ -226,6 +227,143 @@ public class CleartextHttp2ServerUpgradeHandlerTest : IDisposable
 
         Assert.Single(userEvents);
         Assert.IsAssignableFrom<PriorKnowledgeUpgradeEvent>(userEvents[0]);
+    }
+
+    [Theory]
+    [InlineData("Upgrade-Insecure-Request://")]
+    public void UpgradeWithRequestTargetThatIsInvalidForHttp2(string requestTarget)
+    {
+        AssertUpgradeStreamReset("GET " + requestTarget + " HTTP/1.1\r\n" +
+                "Host: example.com\r\n" +
+                "Connection: Upgrade, HTTP2-Settings\r\n" +
+                "Upgrade: h2c\r\n" +
+                "HTTP2-Settings: AAMAAABkAAQAAP__\r\n\r\n");
+    }
+
+    [Theory]
+    [InlineData("Cookie: a=b;  c=d")]
+    [InlineData("TE: a,\"b")]
+    public void UpgradeWithHeaderThatIsInvalidForHttp2(string header)
+    {
+        AssertUpgradeStreamReset("GET / HTTP/1.1\r\n" +
+                "Host: example.com\r\n" +
+                header + "\r\n" +
+                "Connection: Upgrade, HTTP2-Settings\r\n" +
+                "Upgrade: h2c\r\n" +
+                "HTTP2-Settings: AAMAAABkAAQAAP__\r\n\r\n");
+    }
+
+    [Theory]
+    [InlineData("Cookie: a=b;  c=d")]
+    [InlineData("TE: a,\"b")]
+    public void UpgradeWithTrailerThatIsInvalidForHttp2(string trailer)
+    {
+        AssertUpgradeStreamReset("POST / HTTP/1.1\r\n" +
+                "Host: example.com\r\n" +
+                "Transfer-Encoding: chunked\r\n" +
+                "Connection: Upgrade, HTTP2-Settings\r\n" +
+                "Upgrade: h2c\r\n" +
+                "HTTP2-Settings: AAMAAABkAAQAAP__\r\n\r\n" +
+                "0\r\n" +
+                trailer + "\r\n\r\n");
+    }
+
+    private void AssertUpgradeStreamReset(string upgradeString)
+    {
+        List<Exception> childExceptions = new List<Exception>();
+        Http2FrameCodec http2Codec = new Http2FrameCodecBuilder(true).Build();
+        var streamInitializer = new ActionChannelInitializer<IChannel>(ch =>
+                ch.Pipeline().AddLast(new ExceptionCollector(childExceptions)));
+        var multiplexHandler = new Http2MultiplexHandler(streamInitializer, streamInitializer);
+        var httpServerCodec = new HttpServerCodec();
+        var upgradeHandler = new HttpServerUpgradeHandler(httpServerCodec,
+                new FrameCodecUpgradeCodecFactory(http2Codec, multiplexHandler));
+        channel = new EmbeddedChannel(new CleartextHttp2ServerUpgradeHandler(
+                httpServerCodec, upgradeHandler, http2Codec));
+
+        Assert.False(channel.WriteInbound(Unpooled.CopiedBuffer(upgradeString, Encoding.Latin1)));
+        channel.CheckException();
+
+        // The request cannot be converted to HTTP/2 headers, so the upgraded stream must be reset.
+        var streamException = Assert.IsAssignableFrom<Http2Exception.StreamException>(Assert.Single(childExceptions));
+        Assert.Equal(Http2CodecUtil.HTTP_UPGRADE_STREAM_ID, streamException.StreamId());
+        Assert.Equal(Http2Error.PROTOCOL_ERROR, streamException.Error());
+        Assert.IsAssignableFrom<ArgumentException>(streamException.InnerException);
+        Assert.Equal(0, http2Codec.Connection().NumActiveStreams());
+
+        ByteBuf responseBuffer = channel.ReadOutbound<ByteBuf>();
+        try
+        {
+            Assert.StartsWith("HTTP/1.1 101 Switching Protocols", responseBuffer.ToString(Encoding.ASCII));
+        }
+        finally
+        {
+            responseBuffer.Release();
+        }
+
+        CompositeByteBuf frames = Unpooled.CompositeBuffer();
+        try
+        {
+            ByteBuf frame;
+            while ((frame = channel.ReadOutbound<ByteBuf>()) != null)
+            {
+                frames.AddComponent(frame, true);
+            }
+
+            var listener = new Mock<IHttp2FrameListener>();
+            new DefaultHttp2FrameReader().ReadFrame(null, frames, listener.Object);
+            listener.Verify(l => l.OnRstStreamRead(null, It.IsAny<int>(), It.IsAny<long>()), Times.Once());
+            listener.Verify(l => l.OnRstStreamRead(null, Http2CodecUtil.HTTP_UPGRADE_STREAM_ID,
+                    Http2Error.PROTOCOL_ERROR.Code()), Times.Once());
+        }
+        finally
+        {
+            frames.Release();
+        }
+    }
+
+    [Fact]
+    public void UpgradeAfterChannelClosed()
+    {
+        List<Exception> exceptions = new List<Exception>();
+        var httpServerCodec = new HttpServerCodec();
+        var upgradeHandler = new HttpServerUpgradeHandler(httpServerCodec,
+                new FrameCodecUpgradeCodecFactory(Http2FrameCodecBuilder.ForServer().Build(),
+                        new ExceptionCollector(exceptions)), 1024);
+        channel = new EmbeddedChannel(new CleartextHttp2ServerUpgradeHandler(
+                httpServerCodec, upgradeHandler, Http2FrameCodecBuilder.ForServer().Build()));
+
+        // The oversized first request closes the channel before the pipelined upgrade is handled.
+        string request = "POST / HTTP/1.1\r\n" +
+                "Host: example.com\r\n" +
+                "Upgrade: h2c\r\n" +
+                "Connection: close\r\n" +
+                "Content-Length: 2000\r\n\r\n" +
+                new string('x', 2000) +
+                "GET / HTTP/1.1\r\n" +
+                "Host: example.com\r\n" +
+                "Connection: Upgrade, HTTP2-Settings\r\n" +
+                "Upgrade: h2c\r\n" +
+                "HTTP2-Settings: AAMAAABkAAQAAP__\r\n\r\n";
+
+        channel.WriteInbound(Unpooled.CopiedBuffer(request, Encoding.ASCII));
+        Assert.False(channel.IsOpen());
+        Assert.IsAssignableFrom<Http2Exception>(Assert.Single(exceptions));
+    }
+
+    private sealed class ExceptionCollector : ChannelInboundHandlerAdapter
+    {
+        private readonly List<Exception> exceptions;
+
+        internal ExceptionCollector(List<Exception> exceptions)
+        {
+            this.exceptions = exceptions;
+        }
+
+        public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
+        {
+            exceptions.Add(cause);
+        }
     }
 
     private sealed class EmptyChannelInitializer : ChannelInitializer<IChannel>
