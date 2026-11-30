@@ -45,8 +45,10 @@ public class ReadOnlyHttpHeadersTest
     {
         ReadOnlyHttpHeaders headers = new ReadOnlyHttpHeaders(false, CONTENT_LENGTH,
                 new StringCharSequence("not a number"));
+
         Assert.Null(headers.GetInt(CONTENT_LENGTH));
         Assert.Equal(-1, headers.GetInt(CONTENT_LENGTH, -1));
+
         Assert.Null(headers.GetShort(CONTENT_LENGTH));
         Assert.Equal((short) -1, headers.GetShort(CONTENT_LENGTH, -1));
     }
@@ -127,10 +129,13 @@ public class ReadOnlyHttpHeadersTest
         ReadOnlyHttpHeaders headers = new ReadOnlyHttpHeaders(false,
                 ACCEPT, APPLICATION_JSON, CONTENT_LENGTH, ZERO, ACCEPT, APPLICATION_OCTET_STREAM);
         IIterator<string> itr = headers.ValueStringIterator(ACCEPT);
+
         Assert.True(itr.HasNext());
         Assert.True(APPLICATION_JSON.ContentEqualsIgnoreCase(new StringCharSequence(itr.Next())));
+
         Assert.True(itr.HasNext());
         Assert.True(APPLICATION_OCTET_STREAM.ContentEqualsIgnoreCase(new StringCharSequence(itr.Next())));
+
         Assert.False(itr.HasNext());
     }
 
@@ -140,10 +145,13 @@ public class ReadOnlyHttpHeadersTest
         ReadOnlyHttpHeaders headers = new ReadOnlyHttpHeaders(false,
                 ACCEPT, APPLICATION_JSON, CONTENT_LENGTH, ZERO, ACCEPT, APPLICATION_OCTET_STREAM);
         IIterator<ICharSequence> itr = headers.ValueCharSequenceIterator(ACCEPT);
+
         Assert.True(itr.HasNext());
         Assert.True(APPLICATION_JSON.ContentEqualsIgnoreCase(itr.Next()));
+
         Assert.True(itr.HasNext());
         Assert.True(APPLICATION_OCTET_STREAM.ContentEqualsIgnoreCase(itr.Next()));
+
         Assert.False(itr.HasNext());
     }
 
@@ -159,6 +167,7 @@ public class ReadOnlyHttpHeadersTest
     {
         AsciiString name = AsciiString.Cached("x");
         ICharSequence value = new StringCharSequence("a\r\nb");
+
         Assert.Throws<ArgumentException>(() => new ReadOnlyHttpHeaders(true, name, value));
         new ReadOnlyHttpHeaders(false, name, value);
     }
