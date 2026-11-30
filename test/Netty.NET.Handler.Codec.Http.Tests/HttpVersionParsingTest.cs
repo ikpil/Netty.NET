@@ -23,23 +23,6 @@ namespace Netty.NET.Handler.Codec.Http.Tests;
 
 public class HttpVersionParsingTest
 {
-    [Theory]
-    [InlineData("HTTP/2147483648.1")]
-    [InlineData("HTTP/1.2147483648")]
-    [InlineData("HTTP/4294967296.0")]
-    public void RejectsOverflowingVersionNumber(string text)
-    {
-        Assert.Throws<ArgumentException>(() => HttpVersion.ValueOf(text));
-    }
-
-    [Fact]
-    public void AcceptsMaximumVersionNumbers()
-    {
-        HttpVersion version = HttpVersion.ValueOf("HTTP/2147483647.2147483647");
-        Assert.Equal(int.MaxValue, version.MajorVersion());
-        Assert.Equal(int.MaxValue, version.MinorVersion());
-    }
-
     [Fact]
     public void TestStandardVersions()
     {
@@ -182,6 +165,33 @@ public class HttpVersionParsingTest
         Assert.Same(HttpVersion.HTTP_1_1, HttpVersion.ValueOf("HTTP/1.1", true));
         Assert.Same(HttpVersion.HTTP_1_0, HttpVersion.ValueOf("HTTP/1.0"));
         Assert.Equal("ICAP", HttpVersion.ValueOf("icap/1.0").ProtocolName());
+    }
+
+    [Theory]
+    [InlineData("H/9999999999.1")]
+    [InlineData("H/1.9999999999")]
+    [InlineData("H/2147483648.0")]
+    [InlineData("H/0.2147483648")]
+    [InlineData("H/4294967296.1")]
+    [InlineData("H/21474836470.1")]
+    [InlineData("HTTP/2147483648.1")]
+    [InlineData("HTTP/1.2147483648")]
+    [InlineData("HTTP/4294967296.0")]
+    public void TestVersionNumberOverflowIsRejected(string text)
+    {
+        Assert.Throws<ArgumentException>(() => HttpVersion.ValueOf(text));
+    }
+
+    [Theory]
+    [InlineData("H/2147483647.0002147483647", "H/2147483647.2147483647")]
+    [InlineData("HTTP/2147483647.2147483647", "HTTP/2147483647.2147483647")]
+    public void TestMaxVersionNumber(string text, string expectedText)
+    {
+        HttpVersion version = HttpVersion.ValueOf(text);
+
+        Assert.Equal(int.MaxValue, version.MajorVersion());
+        Assert.Equal(int.MaxValue, version.MinorVersion());
+        Assert.Equal(expectedText, version.Text());
     }
 
     public static readonly TheoryData<string> IllegalTokens = new TheoryData<string>
