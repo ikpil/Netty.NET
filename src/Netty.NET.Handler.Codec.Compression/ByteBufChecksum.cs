@@ -20,6 +20,7 @@ using System.IO.Hashing;
 using System.Runtime.InteropServices;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
+using SystemCrc32 = System.IO.Hashing.Crc32;
 
 namespace Netty.NET.Handler.Codec.Compression;
 
@@ -130,10 +131,10 @@ internal abstract class ByteBufChecksum : NonCryptographicHashAlgorithm
             {
                 Update(array.Array, array.Offset, len);
             }
-            else if (checksum is System.IO.Hashing.Crc32)
+            else if (checksum is SystemCrc32)
             {
                 ReadOnlyMemory<byte> byteBuffer = GetSafeBuffer(b, off, len);
-                ((System.IO.Hashing.Crc32) checksum).Append(byteBuffer.Span);
+                ((SystemCrc32) checksum).Append(byteBuffer.Span);
             }
             else if (checksum is Adler32)
             {
@@ -166,7 +167,7 @@ internal abstract class ByteBufChecksum : NonCryptographicHashAlgorithm
         {
             switch (checksum)
             {
-                case System.IO.Hashing.Crc32 crc32:
+                case SystemCrc32 crc32:
                     return crc32.GetCurrentHashAsUInt32();
                 case Adler32 adler32:
                     return adler32.GetCurrentHashAsUInt32();

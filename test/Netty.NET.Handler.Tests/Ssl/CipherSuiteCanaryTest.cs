@@ -127,7 +127,7 @@ public class CipherSuiteCanaryTest : IClassFixture<CipherSuiteCanaryTest.BeforeA
                 .SslProvider(serverSslProvider)
                 .Ciphers(ciphers)
                 // As this is not a TLSv1.3 cipher we should ensure we talk something else.
-                .Protocols(Netty.NET.Handler.Ssl.SslProtocols.TLS_v1_2)
+                .Protocols(SslProtocols.TLS_v1_2)
                 .Build();
 
         try
@@ -136,7 +136,7 @@ public class CipherSuiteCanaryTest : IClassFixture<CipherSuiteCanaryTest.BeforeA
                     .SslProvider(clientSslProvider)
                     .Ciphers(ciphers)
                     // As this is not a TLSv1.3 cipher we should ensure we talk something else.
-                    .Protocols(Netty.NET.Handler.Ssl.SslProtocols.TLS_v1_2)
+                    .Protocols(SslProtocols.TLS_v1_2)
                     .TrustManager(InsecureTrustManagerFactory.INSTANCE)
                     .Build();
 

@@ -19,6 +19,7 @@ using System.Buffers;
 using System.Diagnostics;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
+using SystemBrotliDecoder = System.IO.Compression.BrotliDecoder;
 
 namespace Netty.NET.Handler.Codec.Compression;
 
@@ -34,7 +35,7 @@ public sealed class BrotliDecompressor : IDecompressor
     private const int MAX_OUTPUT_BUFFER_SIZE = 64 * 1024;
 
     private readonly IByteBufAllocator allocator;
-    private System.IO.Compression.BrotliDecoder decoder;
+    private SystemBrotliDecoder decoder;
     private ByteBuf unusedInput;
     private readonly byte[] inputBuffer;
     private int inputOffset;
@@ -51,7 +52,7 @@ public sealed class BrotliDecompressor : IDecompressor
     internal BrotliDecompressor(Builder builder, IByteBufAllocator allocator)
     {
         this.allocator = allocator;
-        this.decoder = new System.IO.Compression.BrotliDecoder();
+        this.decoder = new SystemBrotliDecoder();
         this.inputBuffer = new byte[builder.inputBufferSize];
         this.outputBuffer = new byte[Math.Min(builder.maxOutputChunkSize, MAX_OUTPUT_BUFFER_SIZE)];
     }

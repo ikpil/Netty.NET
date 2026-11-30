@@ -19,6 +19,7 @@ using System.IO;
 using System.Net;
 using System.Text;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
 using Netty.NET.Transport.Bootstrapping;
@@ -44,7 +45,7 @@ public class SocketConnectSourceTest : AbstractSocketTest
         try
         {
             serverChannel = await sb.ChildHandler(new ChannelInboundHandlerAdapter()).BindAsync();
-            System.Threading.Channels.Channel<Task> futures = System.Threading.Channels.Channel.CreateUnbounded<Task>();
+            Channel<Task> futures = Channel.CreateUnbounded<Task>();
             clientChannel = await cb.Handler(new CloseOnUserEventHandler(futures.Writer))
                     .ConnectAsync(serverChannel.LocalAddress);
             clientChannel.Pipeline.FireUserEventTriggered("test");
@@ -120,7 +121,7 @@ public class SocketConnectSourceTest : AbstractSocketTest
 
     private async Task TestChannelEventsFiredWhenClosedDirectly0(ServerBootstrap sb, Bootstrap cb)
     {
-        System.Threading.Channels.Channel<int> events = System.Threading.Channels.Channel.CreateUnbounded<int>();
+        Channel<int> events = Channel.CreateUnbounded<int>();
 
         IChannel sc = null;
         IChannel cc = null;
@@ -343,7 +344,7 @@ public class SocketConnectSourceTest : AbstractSocketTest
         Assert.False(address.Address.Equals(IPAddress.Any) || address.Address.Equals(IPAddress.IPv6Any));
     }
 
-    private sealed class CloseOnUserEventHandler(System.Threading.Channels.ChannelWriter<Task> futures)
+    private sealed class CloseOnUserEventHandler(ChannelWriter<Task> futures)
             : ChannelInboundHandlerAdapter
     {
         public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
@@ -361,7 +362,7 @@ public class SocketConnectSourceTest : AbstractSocketTest
         }
     }
 
-    private sealed class ActiveInactiveEventsHandler(System.Threading.Channels.ChannelWriter<int> events)
+    private sealed class ActiveInactiveEventsHandler(ChannelWriter<int> events)
             : ChannelInboundHandlerAdapter
     {
         public override void ChannelActive(IChannelHandlerContext ctx)

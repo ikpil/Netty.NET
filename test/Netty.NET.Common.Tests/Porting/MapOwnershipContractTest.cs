@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Common.Internal;
@@ -110,7 +111,7 @@ public class MapOwnershipContractTest : IDisposable
 
         if (failure != null)
         {
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+            ExceptionDispatchInfo.Capture(failure).Throw();
         }
 
         Assert.Equal("parent context", marker.Value);

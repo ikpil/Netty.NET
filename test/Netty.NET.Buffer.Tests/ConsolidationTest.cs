@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using Netty.NET.Common;
@@ -65,7 +66,7 @@ public class ConsolidationTest
 
             for (int pair = 0; pair < pairs; pair++)
             {
-                string key = ((char)('a' + pair)).ToString(), value = (pair + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                string key = ((char)('a' + pair)).ToString(), value = (pair + 1).ToString(CultureInfo.InvariantCulture);
 
                 if (Current == null)
                 {

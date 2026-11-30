@@ -19,6 +19,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 
 namespace Netty.NET.Buffer;
 
@@ -103,7 +104,7 @@ internal sealed class PoolChunkList : IPoolChunkListMetric
 
     internal bool TryAllocate(int sizeIdx, out PoolChunk chunk, out long handle)
     {
-        Debug.Assert(System.Threading.Monitor.IsEntered(_arena.SyncRoot));
+        Debug.Assert(Monitor.IsEntered(_arena.SyncRoot));
         int normCapacity = _arena.SizeClass.SizeIdx2Size(sizeIdx);
         chunk = null;
         handle = -1;
@@ -136,7 +137,7 @@ internal sealed class PoolChunkList : IPoolChunkListMetric
 
     internal bool Free(PoolChunk chunk, long handle)
     {
-        Debug.Assert(System.Threading.Monitor.IsEntered(_arena.SyncRoot));
+        Debug.Assert(Monitor.IsEntered(_arena.SyncRoot));
         PoolArena.FreeHandle(chunk, handle);
 
         if (chunk.FreeBytes > _freeMaxThreshold)
@@ -183,7 +184,7 @@ internal sealed class PoolChunkList : IPoolChunkListMetric
 
     internal void Add(PoolChunk chunk)
     {
-        Debug.Assert(System.Threading.Monitor.IsEntered(_arena.SyncRoot));
+        Debug.Assert(Monitor.IsEntered(_arena.SyncRoot));
 
         if (chunk.FreeBytes <= _freeMinThreshold)
         {
@@ -273,7 +274,7 @@ internal sealed class PoolChunkList : IPoolChunkListMetric
 
     internal void Destroy()
     {
-        Debug.Assert(System.Threading.Monitor.IsEntered(_arena.SyncRoot));
+        Debug.Assert(Monitor.IsEntered(_arena.SyncRoot));
         PoolChunk chunk = _head;
 
         while (chunk != null)

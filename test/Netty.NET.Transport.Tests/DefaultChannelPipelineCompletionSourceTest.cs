@@ -16,6 +16,7 @@
 
 using System;
 using System.Net;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Common.Concurrent;
@@ -286,7 +287,7 @@ public class DefaultChannelPipelineCompletionSourceTest
 
             if (_error != null)
             {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(_error).Throw();
+                ExceptionDispatchInfo.Capture(_error).Throw();
             }
         }
     }

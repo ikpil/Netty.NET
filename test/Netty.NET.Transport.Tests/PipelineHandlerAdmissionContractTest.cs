@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Transport.Channels;
+using Netty.NET.Transport.Channels.Embedded;
 using Netty.NET.Transport.Channels.Local;
 
 namespace Netty.NET.Transport.Tests;
@@ -18,7 +19,7 @@ public class PipelineHandlerAdmissionContractTest
         var failure = new InvalidOperationException();
         var removing = new RemoveThenThrow(failure);
         var following = new CaptureFailure();
-        var channel = new Netty.NET.Transport.Channels.Embedded.EmbeddedChannel(removing, following);
+        var channel = new EmbeddedChannel(removing, following);
 
         try
         {

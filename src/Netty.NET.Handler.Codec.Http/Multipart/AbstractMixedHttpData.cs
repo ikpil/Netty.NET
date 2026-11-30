@@ -18,6 +18,7 @@ using System.IO;
 using System.Text;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Codec.Http.Multipart;
 
@@ -194,7 +195,7 @@ public abstract class AbstractMixedHttpData<D> : AbstractReferenceCounted, IHttp
         wrapped.SetContent(file);
     }
 
-    public virtual void SetContent(System.IO.Stream inputStream)
+    public virtual void SetContent(IOStream inputStream)
     {
         if (wrapped is AbstractMemoryHttpData)
         {

@@ -17,6 +17,7 @@ using System;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Common.Concurrent;
@@ -155,7 +156,7 @@ public class NioEventLoopSourceTest
     private static Task<int> RegisteredChannels(SingleThreadIoEventLoop loop)
     {
         return loop.SubmitAsync(() => ((NioIoHandler)typeof(SingleThreadIoEventLoop)
-            .GetMethod("IoHandler", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetMethod("IoHandler", BindingFlags.Instance | BindingFlags.NonPublic)!
             .Invoke(loop, null)).NumRegistered()).WaitAsync(TimeSpan.FromSeconds(1));
     }
 

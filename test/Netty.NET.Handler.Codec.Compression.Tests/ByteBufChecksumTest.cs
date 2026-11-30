@@ -17,6 +17,7 @@
 using System;
 using System.IO.Hashing;
 using Netty.NET.Buffer;
+using SystemCrc32 = System.IO.Hashing.Crc32;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
@@ -61,7 +62,7 @@ public class ByteBufChecksumTest
             TestUpdate(XxHash32(DEFAULT_SEED), ByteBufChecksum.WrapChecksum(XxHash32(DEFAULT_SEED)), buf);
 
             // CRC32 and Adler32, special-cased to use ReflectiveByteBufChecksum
-            TestUpdate(new System.IO.Hashing.Crc32(), ByteBufChecksum.WrapChecksum(new System.IO.Hashing.Crc32()), buf);
+            TestUpdate(new SystemCrc32(), ByteBufChecksum.WrapChecksum(new SystemCrc32()), buf);
             TestUpdate(new Adler32(), ByteBufChecksum.WrapChecksum(new Adler32()), buf);
         }
         finally
@@ -92,18 +93,18 @@ public class ByteBufChecksumTest
 
     private static NonCryptographicHashAlgorithm XxHash32(int seed)
     {
-        return new System.IO.Hashing.XxHash32(seed);
+        return new XxHash32(seed);
     }
 
     private static long GetValue(NonCryptographicHashAlgorithm checksum)
     {
         switch (checksum)
         {
-            case System.IO.Hashing.Crc32 crc32:
+            case SystemCrc32 crc32:
                 return crc32.GetCurrentHashAsUInt32();
             case Adler32 adler32:
                 return adler32.GetCurrentHashAsUInt32();
-            case System.IO.Hashing.XxHash32 xxHash32:
+            case XxHash32 xxHash32:
                 return xxHash32.GetCurrentHashAsUInt32();
             default:
                 throw new NotSupportedException(checksum.GetType().FullName);

@@ -356,12 +356,12 @@ public class ChannelCoreContractTest
     }
     private sealed class LoopChannel() : AbstractChannel(null, new ChannelMetadata(false))
     {
-        protected override System.Net.EndPoint LocalAddress0()
+        protected override EndPoint LocalAddress0()
         {
             return null;
         }
 
-        protected override System.Net.EndPoint RemoteAddress0()
+        protected override EndPoint RemoteAddress0()
         {
             return null;
         }
@@ -371,12 +371,12 @@ public class ChannelCoreContractTest
             SetActive(true);
         }
 
-        protected override Task DoBindAsync(System.Net.EndPoint address, CancellationToken token)
+        protected override Task DoBindAsync(EndPoint address, CancellationToken token)
         {
             return Task.CompletedTask;
         }
 
-        protected override Task DoConnectAsync(System.Net.EndPoint remote, System.Net.EndPoint local, CancellationToken token)
+        protected override Task DoConnectAsync(EndPoint remote, EndPoint local, CancellationToken token)
         {
             return Task.CompletedTask;
         }

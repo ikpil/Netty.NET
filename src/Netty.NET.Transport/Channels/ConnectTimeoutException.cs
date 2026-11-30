@@ -15,6 +15,7 @@
  */
 
 using System;
+using Netty.NET.Common.Internal;
 namespace Netty.NET.Transport.Channels;
 /**
  * {@link ConnectException} which will be thrown if a connection could
@@ -38,7 +39,7 @@ public class ConnectTimeoutException : TimeoutException
     // contract, "(cause==null ? null : cause.toString())"
     // (https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Throwable.html#%3Cinit%3E(java.lang.Throwable)),
     // built by ThrowableUtil.ThrowableToString (owner decision 2026-11-24).
-    public ConnectTimeoutException(Exception cause) : base(Netty.NET.Common.Internal.ThrowableUtil.ThrowableToString(cause), cause)
+    public ConnectTimeoutException(Exception cause) : base(ThrowableUtil.ThrowableToString(cause), cause)
     {
     }
 }

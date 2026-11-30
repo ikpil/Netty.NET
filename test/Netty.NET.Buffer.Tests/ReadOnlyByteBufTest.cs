@@ -19,6 +19,7 @@ using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Text;
@@ -245,7 +246,7 @@ public class ReadOnlyByteBufTest
             // CLR: the read-only Memory borrow replaces the read-only NIO view; the backing array is the stub's
             // 100-byte buffer and the mutable borrow is rejected.
             ReadOnlyMemory<byte> roBB = roBuf.AsReadOnlyMemory(23, 24);
-            Assert.True(System.Runtime.InteropServices.MemoryMarshal.TryGetArray(roBB, out var array));
+            Assert.True(MemoryMarshal.TryGetArray(roBB, out var array));
             Assert.Equal(100, array.Array.Length);
             Assert.Throws<NotSupportedException>(() => roBuf.AsMemory(23, 24));
 

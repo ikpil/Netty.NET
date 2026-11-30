@@ -30,7 +30,7 @@ public class TaskPromiseStateContractTest
             Assert.True(rendezvous.SignalAndWait(TimeSpan.FromSeconds(10)));
         }
 
-        Task reader = System.Threading.Tasks.Task.Run(() =>
+        Task reader = Task.Run(() =>
         {
             for (int i = 0; i < iterations; i++)
             {
@@ -60,7 +60,7 @@ public class TaskPromiseStateContractTest
                 Meet();
             }
         });
-        Task producer = System.Threading.Tasks.Task.Run(() =>
+        Task producer = Task.Run(() =>
         {
             for (int i = 0; i < iterations; i++)
             {
@@ -87,7 +87,7 @@ public class TaskPromiseStateContractTest
                 Meet();
             }
         });
-        await System.Threading.Tasks.Task.WhenAll(reader, producer).WaitAsync(TimeSpan.FromSeconds(30));
+        await Task.WhenAll(reader, producer).WaitAsync(TimeSpan.FromSeconds(30));
     }
 
     [Fact]

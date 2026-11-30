@@ -52,6 +52,7 @@
 // POSSIBILITY OF SUCH DAMAGE.
 
 
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -438,7 +439,7 @@ public class WebSocket08FrameDecoder : ByteToMessageDecoder, IWebSocketFrameDeco
                 }
                 else
                 {
-                    throw new System.NotSupportedException("Cannot decode web socket frame with opcode: "
+                    throw new NotSupportedException("Cannot decode web socket frame with opcode: "
                                                            + frameOpcode.ToString(CultureInfo.InvariantCulture));
                 }
             }

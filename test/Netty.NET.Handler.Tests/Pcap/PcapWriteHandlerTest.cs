@@ -29,6 +29,7 @@ using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Embedded;
 using Netty.NET.Transport.Channels.Nio;
 using Netty.NET.Transport.Channels.Sockets;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Tests.Pcap;
 
@@ -1457,7 +1458,7 @@ public class PcapWriteHandlerTest
         }
     }
 
-    private sealed class RecordingOutputStream : System.IO.Stream
+    private sealed class RecordingOutputStream : IOStream
     {
         private long bytesWritten;
         private MemoryStream @out;
@@ -1538,7 +1539,7 @@ public class PcapWriteHandlerTest
 
     // The other abstract Stream members describe a write-only stream whose flush() and close() do nothing, as in
     // OutputStream.
-    private sealed class DiscardEverythingOutputStream : System.IO.Stream
+    private sealed class DiscardEverythingOutputStream : IOStream
     {
         public override void WriteByte(byte b)
         {

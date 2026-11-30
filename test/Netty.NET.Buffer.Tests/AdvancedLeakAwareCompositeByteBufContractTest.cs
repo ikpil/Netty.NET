@@ -14,6 +14,7 @@
  * under the License.
  */
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -115,7 +116,7 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
                 }
             case 126:
                 {
-                    cb.AddComponents((System.Collections.Generic.IEnumerable<ByteBuf>)new ByteBuf[]{Unpooled.WrappedBuffer(new byte[]{90}),Unpooled.WrappedBuffer(new byte[]{91})},true);
+                    cb.AddComponents((IEnumerable<ByteBuf>)new ByteBuf[]{Unpooled.WrappedBuffer(new byte[]{90}),Unpooled.WrappedBuffer(new byte[]{91})},true);
                     result="ok";
                     break;
                 }
@@ -252,7 +253,7 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
                 }
             case 145:
                 {
-                    cb.AddComponents(1,(System.Collections.Generic.IEnumerable<ByteBuf>)new ByteBuf[]{Unpooled.WrappedBuffer(new byte[]{90}),Unpooled.WrappedBuffer(new byte[]{91})});
+                    cb.AddComponents(1,(IEnumerable<ByteBuf>)new ByteBuf[]{Unpooled.WrappedBuffer(new byte[]{90}),Unpooled.WrappedBuffer(new byte[]{91})});
                     result="ok";
                     break;
                 }
@@ -436,7 +437,7 @@ public class AdvancedLeakAwareCompositeByteBufContractTest
             Assert.True(generic.MoveNext());
             Assert.Same(origin.ComponentSlice(0), generic.Current);
             Assert.Equal(1, tracker.Records);
-            var iterator = ((System.Collections.IEnumerable)b).GetEnumerator();
+            var iterator = ((IEnumerable)b).GetEnumerator();
             Assert.True(iterator.MoveNext());
             Assert.Equal(2, tracker.Records);
             Assert.Equal(1, origin.RefCnt);

@@ -136,7 +136,7 @@ public class ExecutorCompletionContractTest
         await Drain(executor, registration.NotificationCompleted);
         Assert.Same(source.Task, observed);
         Assert.True(affinity);
-        Assert.False((object)Assert.IsAssignableFrom<INativeSubmission>(ExecutorWork.GetNativeSubmission(executor.LastWork)) is System.Threading.Tasks.Task);
+        Assert.False((object)Assert.IsAssignableFrom<INativeSubmission>(ExecutorWork.GetNativeSubmission(executor.LastWork)) is Task);
 
         if (outcome == 0)
         {

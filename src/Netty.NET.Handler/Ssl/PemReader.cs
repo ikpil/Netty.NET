@@ -22,6 +22,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Netty.NET.Buffer;
 using Netty.NET.Handler.Codec.Base64Codec;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Ssl;
 
@@ -46,7 +47,7 @@ internal static class PemReader
     {
         try
         {
-            using (System.IO.Stream @in = file.OpenRead())
+            using (IOStream @in = file.OpenRead())
             {
                 return ReadCertificates(@in);
             }
@@ -57,7 +58,7 @@ internal static class PemReader
         }
     }
 
-    internal static ByteBuf[] ReadCertificates(System.IO.Stream @in)
+    internal static ByteBuf[] ReadCertificates(IOStream @in)
     {
         string content;
 
@@ -144,7 +145,7 @@ internal static class PemReader
     {
         try
         {
-            using (System.IO.Stream @in = file.OpenRead())
+            using (IOStream @in = file.OpenRead())
             {
                 return ReadPrivateKey(@in);
             }
@@ -155,7 +156,7 @@ internal static class PemReader
         }
     }
 
-    internal static ByteBuf ReadPrivateKey(System.IO.Stream @in)
+    internal static ByteBuf ReadPrivateKey(IOStream @in)
     {
         string content;
 
@@ -208,7 +209,7 @@ internal static class PemReader
                 " (see https://netty.io/wiki/sslcontextbuilder-and-private-key.html for more information)");
     }
 
-    private static string ReadContent(System.IO.Stream @in)
+    private static string ReadContent(IOStream @in)
     {
         MemoryStream @out = new MemoryStream();
         byte[] buf = new byte[8192];

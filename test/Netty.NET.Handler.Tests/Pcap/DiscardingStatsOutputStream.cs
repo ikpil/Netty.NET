@@ -15,10 +15,12 @@
  */
 
 using System;
+using System.IO;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Tests.Pcap;
 
-internal sealed class DiscardingStatsOutputStream : System.IO.Stream
+internal sealed class DiscardingStatsOutputStream : IOStream
 {
 
     private int writesCount;
@@ -61,7 +63,7 @@ internal sealed class DiscardingStatsOutputStream : System.IO.Stream
         throw new NotSupportedException();
     }
 
-    public override long Seek(long offset, System.IO.SeekOrigin origin)
+    public override long Seek(long offset, SeekOrigin origin)
     {
         throw new NotSupportedException();
     }

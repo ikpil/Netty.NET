@@ -14,6 +14,7 @@
  * under the License.
  */
 
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
@@ -249,7 +250,7 @@ public sealed class HttpServerCodec : CombinedChannelDuplexHandler<HttpRequestDe
                         }
 
                         @out.Clear();
-                        throw new System.InvalidOperationException("maxPipelineDepth exceeded: " +
+                        throw new InvalidOperationException("maxPipelineDepth exceeded: " +
                                 codec.maxPipelineDepth.ToString(CultureInfo.InvariantCulture));
                     }
                 }

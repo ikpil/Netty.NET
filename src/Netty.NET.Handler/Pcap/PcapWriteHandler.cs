@@ -28,6 +28,7 @@ using Netty.NET.Common.Internal.Logging;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Sockets;
 using static Netty.NET.Common.Internal.ObjectUtil;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Pcap;
 
@@ -72,7 +73,7 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
     /**
      * {@link OutputStream} where we'll write Pcap data.
      */
-    private readonly System.IO.Stream outputStream;
+    private readonly IOStream outputStream;
 
     /**
      * {@code true} if we want to capture packets with zero bytes else {@code false}.
@@ -128,7 +129,7 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
      */
     private volatile State state = Pcap.State.INIT;
 
-    private PcapWriteHandler(Builder builder, System.IO.Stream outputStream)
+    private PcapWriteHandler(Builder builder, IOStream outputStream)
     {
         this.outputStream = outputStream;
         captureZeroByte = builder.captureZeroByte;
@@ -146,7 +147,7 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
      * @param outputStream OutputStream where Pcap data will be written.
      * @throws IOException if there is an error writing to the {@code OutputStream}
      */
-    public static void WriteGlobalHeader(System.IO.Stream outputStream)
+    public static void WriteGlobalHeader(IOStream outputStream)
     {
         PcapHeaders.WriteGlobalHeader(outputStream);
     }
@@ -772,7 +773,7 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
         }
     }
 
-    internal System.IO.Stream OutputStream()
+    internal IOStream OutputStream()
     {
         return outputStream;
     }
@@ -1010,7 +1011,7 @@ public sealed class PcapWriteHandler : ChannelDuplexHandler, IDisposable
          * @param outputStream The output stream to write the pcap data to.
          * @return The handler.
          */
-        public PcapWriteHandler Build(System.IO.Stream outputStream)
+        public PcapWriteHandler Build(IOStream outputStream)
         {
             CheckNotNull(outputStream, "outputStream");
 

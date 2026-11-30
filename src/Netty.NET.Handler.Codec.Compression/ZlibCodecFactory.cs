@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Globalization;
 using Netty.NET.Common.Internal;
 using Netty.NET.Common.Internal.Logging;
 
@@ -48,7 +49,7 @@ public sealed class ZlibCodecFactory
         bool jzlibAvailable = false;
         logger.Debug(
             "JZlib not in the classpath; the only window bits supported value will be " +
-                DEFAULT_JDK_WINDOW_SIZE.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                DEFAULT_JDK_WINDOW_SIZE.ToString(CultureInfo.InvariantCulture));
         JZLIB_AVAILABLE = jzlibAvailable;
     }
 

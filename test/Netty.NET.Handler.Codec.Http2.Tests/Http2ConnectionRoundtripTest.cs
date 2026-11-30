@@ -14,6 +14,7 @@
  */
 
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -612,7 +613,7 @@ public class Http2ConnectionRoundtripTest : IAsyncLifetime
                             (short) 16, false, 0, true, NewPromise());
                     break;
                 default:
-                    throw new System.Diagnostics.UnreachableException("Unexpected WriteEmptyBufferMode: " + mode);
+                    throw new UnreachableException("Unexpected WriteEmptyBufferMode: " + mode);
             }
 
             http2Client.Flush(Ctx());

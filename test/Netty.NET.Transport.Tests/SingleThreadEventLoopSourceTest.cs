@@ -18,6 +18,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Transport.Channels;
@@ -475,7 +476,7 @@ public class SingleThreadEventLoopSourceTest : IAsyncLifetime
     }
     private sealed class LoopC : LoopB
     {
-        internal readonly System.Threading.Channels.Channel<bool> IterationEnd = System.Threading.Channels.Channel.CreateBounded<bool>(1);
+        internal readonly Channel<bool> IterationEnd = Channel.CreateBounded<bool>(1);
         protected override void AfterRunningAllTasks()
         {
             base.AfterRunningAllTasks();

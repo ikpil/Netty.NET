@@ -21,6 +21,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Net.Security;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -39,6 +40,7 @@ using Netty.NET.Transport.Channels.Nio;
 using Netty.NET.Transport.Channels.Sockets;
 using AuthenticationException = System.Security.Authentication.AuthenticationException;
 using AuthSslProtocols = System.Security.Authentication.SslProtocols;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
@@ -541,7 +543,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
     private byte[] LoadKeyStore(string name)
     {
-        using (System.IO.Stream resourceAsStream = File.OpenRead(ResourcesUtil.GetFile(GetType(), name).FullName))
+        using (IOStream resourceAsStream = File.OpenRead(ResourcesUtil.GetFile(GetType(), name).FullName))
         {
             MemoryStream keyStore = new MemoryStream();
             resourceAsStream.CopyTo(keyStore);
@@ -1559,7 +1561,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // IPv4 peers, so the wildcard is IPv6Any there.
     private static IPEndPoint WildcardAddress(int port)
     {
-        return new IPEndPoint(System.Net.Sockets.Socket.OSSupportsIPv6 ? IPAddress.IPv6Any : IPAddress.Any, port);
+        return new IPEndPoint(Socket.OSSupportsIPv6 ? IPAddress.IPv6Any : IPAddress.Any, port);
     }
 
     // CLR: the server is bound to the wildcard address, and the source connects the client to serverChannel's local

@@ -10,6 +10,7 @@ using Netty.NET.Buffer;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Nio;
+using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Transport.Tests;
 
@@ -83,7 +84,7 @@ public class SocketLingerCloseContractTest
 
         if (immediate)
         {
-            Assert.Throws<Netty.NET.Common.Concurrent.RejectedExecutionException>(() => fixture.Loop.Execute(() =>
+            Assert.Throws<RejectedExecutionException>(() => fixture.Loop.Execute(() =>
             {
             }));
         }
@@ -317,7 +318,7 @@ public class SocketLingerCloseContractTest
         }
     }
 
-    private sealed class Probe(Socket socket) : Netty.NET.Transport.Channels.Sockets.NioSocketChannel(socket)
+    private sealed class Probe(Socket socket) : NioSocketChannel(socket)
     {
         internal readonly ManualResetEventSlim CloseEntered = new();
         internal readonly ManualResetEventSlim AllowClose = new();

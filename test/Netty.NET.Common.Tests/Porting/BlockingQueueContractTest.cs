@@ -57,7 +57,7 @@ public class BlockingQueueContractTest
         }) { IsBackground = true };
         waiter.Start();
 
-        if (SpinWait.SpinUntil(() => !waiter.IsAlive || (waiter.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0,
+        if (SpinWait.SpinUntil(() => !waiter.IsAlive || (waiter.ThreadState & ThreadState.WaitSleepJoin) != 0,
             TimeSpan.FromSeconds(5)) && waiter.IsAlive)
         {
             waiter.Interrupt();
@@ -128,7 +128,7 @@ public class BlockingQueueContractTest
         lock (gate)
         {
             waiter.Start();
-            Assert.True(SpinWait.SpinUntil(() => (waiter.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0,
+            Assert.True(SpinWait.SpinUntil(() => (waiter.ThreadState & ThreadState.WaitSleepJoin) != 0,
                 TimeSpan.FromSeconds(5)));
             waiter.Interrupt();
         }

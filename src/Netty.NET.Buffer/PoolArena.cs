@@ -405,7 +405,7 @@ internal abstract class PoolArena : IDisposable, IPoolArenaMetric
 
     internal void DestroyChunk(PoolChunk chunk)
     {
-        Debug.Assert(System.Threading.Monitor.IsEntered(_sync));
+        Debug.Assert(Monitor.IsEntered(_sync));
         ChunkStorage storage = _chunks[chunk];
         // After explicit shutdown, active storage stays in the metric registry until its last region lease returns,
         // even though it has left the lists.

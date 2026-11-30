@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
@@ -364,7 +365,7 @@ public class ChannelWriteProgressContractTest
     {
         public override Task WriteAsync(IChannelHandlerContext ctx, object msg, CancellationToken cancellationToken)
         {
-            return ctx.WriteAsync(msg is string text ? Unpooled.CopiedBuffer("wire:" + text, System.Text.Encoding.ASCII) : msg, cancellationToken);
+            return ctx.WriteAsync(msg is string text ? Unpooled.CopiedBuffer("wire:" + text, Encoding.ASCII) : msg, cancellationToken);
         }
     }
     internal sealed class Observer(Action<ChannelWriteProgress> report) : IProgress<ChannelWriteProgress>

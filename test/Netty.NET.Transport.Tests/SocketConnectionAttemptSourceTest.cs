@@ -26,6 +26,7 @@ using Netty.NET.Common.Internal.Logging;
 using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Sockets;
+using Xunit.Sdk;
 using static Netty.NET.Transport.Tests.SocketTestPermutation;
 
 namespace Netty.NET.Transport.Tests;
@@ -226,7 +227,7 @@ public class SocketConnectionAttemptSourceTest : AbstractClientSocketTest
         {
             // FailException, which Assert.Fail throws, is xUnit's counterpart of java.lang.AssertionError;
             // SetException throws when already completed, as Promise.setFailure does.
-            errorPromise.SetException(Xunit.Sdk.FailException.ForFailure("should have never been called"));
+            errorPromise.SetException(FailException.ForFailure("should have never been called"));
         }
     }
 

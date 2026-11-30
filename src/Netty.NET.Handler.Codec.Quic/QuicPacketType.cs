@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Globalization;
 
 namespace Netty.NET.Handler.Codec.Quic;
 
@@ -95,7 +96,7 @@ public sealed class QuicPacketType
                 return VERSION_NEGOTIATION;
             default:
                 throw new ArgumentException("Unknown QUIC packet type: " + ((sbyte) type).ToString(
-                        System.Globalization.CultureInfo.InvariantCulture));
+                        CultureInfo.InvariantCulture));
         }
     }
 }

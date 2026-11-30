@@ -28,6 +28,7 @@ using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Common.Internal;
 using Netty.NET.Common.Internal.Logging;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Ssl;
 
@@ -435,7 +436,7 @@ public abstract class SslContext
 
     // CLR: see ToPrivateKey(FileInfo, string, bool). markSupported/mark/reset are CanSeek and Position: a stream that
     // cannot seek is copied into a MemoryStream, the BufferedInputStream counterpart, which can return to any position.
-    protected internal static AsymmetricAlgorithm ToPrivateKey(System.IO.Stream keyInputStream, string keyPassword)
+    protected internal static AsymmetricAlgorithm ToPrivateKey(IOStream keyInputStream, string keyPassword)
     {
         if (keyInputStream == null)
         {
@@ -485,7 +486,7 @@ public abstract class SslContext
 
     // CLR-only helper replacing BouncyCastlePemReader.getPrivateKey(InputStream, String); see
     // ReadPemPrivateKey(string, string).
-    private static AsymmetricAlgorithm ReadPemPrivateKey(System.IO.Stream keyInputStream, string keyPassword)
+    private static AsymmetricAlgorithm ReadPemPrivateKey(IOStream keyInputStream, string keyPassword)
     {
         string pem;
 
@@ -626,7 +627,7 @@ public abstract class SslContext
         return GetCertificatesFromBuffers(PemReader.ReadCertificates(file));
     }
 
-    protected internal static X509Certificate2[] ToX509Certificates(System.IO.Stream @in)
+    protected internal static X509Certificate2[] ToX509Certificates(IOStream @in)
     {
         if (@in == null)
         {
@@ -651,7 +652,7 @@ public abstract class SslContext
             {
                 try
                 {
-                    using (System.IO.Stream @is = new ByteBufInputStream(certs[i], false))
+                    using (IOStream @is = new ByteBufInputStream(certs[i], false))
                     {
                         MemoryStream der = new MemoryStream();
                         @is.CopyTo(der);

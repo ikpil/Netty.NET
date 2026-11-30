@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
@@ -134,192 +135,192 @@ public class SimpleLeakAwareCompositeByteBufContractTest
         {
             case 0: // GetBoolean
                 {
-                    result = ((b.GetBoolean(3) ? 1 : 0)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = ((b.GetBoolean(3) ? 1 : 0)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 1: // ReadBoolean
                 {
-                    result = ((b.ReadBoolean() ? 1 : 0)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = ((b.ReadBoolean() ? 1 : 0)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 2: // GetByte
                 {
-                    result = (b.GetByte(3)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.GetByte(3)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 3: // ReadByte
                 {
-                    result = (b.ReadByte()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.ReadByte()).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 4: // GetShort
                 {
-                    result = (b.GetShort(3)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.GetShort(3)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 5: // ReadShort
                 {
-                    result = (b.ReadShort()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.ReadShort()).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 6: // GetUnsignedShort
                 {
-                    result = (b.GetUnsignedShort(3)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.GetUnsignedShort(3)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 7: // ReadUnsignedShort
                 {
-                    result = (b.ReadUnsignedShort()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.ReadUnsignedShort()).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 8: // GetMedium
                 {
-                    result = (b.GetMedium(3)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.GetMedium(3)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 9: // ReadMedium
                 {
-                    result = (b.ReadMedium()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.ReadMedium()).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 10: // GetUnsignedMedium
                 {
-                    result = (b.GetUnsignedMedium(3)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.GetUnsignedMedium(3)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 11: // ReadUnsignedMedium
                 {
-                    result = (b.ReadUnsignedMedium()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.ReadUnsignedMedium()).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 12: // GetInt
                 {
-                    result = (b.GetInt(3)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.GetInt(3)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 13: // ReadInt
                 {
-                    result = (b.ReadInt()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.ReadInt()).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 14: // GetUnsignedInt
                 {
-                    result = (b.GetUnsignedInt(3)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.GetUnsignedInt(3)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 15: // ReadUnsignedInt
                 {
-                    result = (b.ReadUnsignedInt()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.ReadUnsignedInt()).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 16: // GetLong
                 {
-                    result = (b.GetLong(3)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.GetLong(3)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 17: // ReadLong
                 {
-                    result = (b.ReadLong()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.ReadLong()).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 18: // GetChar
                 {
-                    result = ((int)b.GetChar(3)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = ((int)b.GetChar(3)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 19: // ReadChar
                 {
-                    result = ((int)b.ReadChar()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = ((int)b.ReadChar()).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 20: // GetFloat
                 {
-                    result = (BitConverter.SingleToInt32Bits(b.GetFloat(3))).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (BitConverter.SingleToInt32Bits(b.GetFloat(3))).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 21: // ReadFloat
                 {
-                    result = (BitConverter.SingleToInt32Bits(b.ReadFloat())).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (BitConverter.SingleToInt32Bits(b.ReadFloat())).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 22: // GetDouble
                 {
-                    result = (BitConverter.DoubleToInt64Bits(b.GetDouble(3))).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (BitConverter.DoubleToInt64Bits(b.GetDouble(3))).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 23: // ReadDouble
                 {
-                    result = (BitConverter.DoubleToInt64Bits(b.ReadDouble())).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (BitConverter.DoubleToInt64Bits(b.ReadDouble())).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 24: // GetShortLE
                 {
-                    result = (b.GetShortLE(3)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.GetShortLE(3)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 25: // ReadShortLE
                 {
-                    result = (b.ReadShortLE()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.ReadShortLE()).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 26: // GetUnsignedShortLE
                 {
-                    result = (b.GetUnsignedShortLE(3)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.GetUnsignedShortLE(3)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 27: // ReadUnsignedShortLE
                 {
-                    result = (b.ReadUnsignedShortLE()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.ReadUnsignedShortLE()).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 28: // GetMediumLE
                 {
-                    result = (b.GetMediumLE(3)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.GetMediumLE(3)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 29: // ReadMediumLE
                 {
-                    result = (b.ReadMediumLE()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.ReadMediumLE()).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 30: // GetUnsignedMediumLE
                 {
-                    result = (b.GetUnsignedMediumLE(3)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.GetUnsignedMediumLE(3)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 31: // ReadUnsignedMediumLE
                 {
-                    result = (b.ReadUnsignedMediumLE()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.ReadUnsignedMediumLE()).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 32: // GetIntLE
                 {
-                    result = (b.GetIntLE(3)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.GetIntLE(3)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 33: // ReadIntLE
                 {
-                    result = (b.ReadIntLE()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.ReadIntLE()).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 34: // GetUnsignedIntLE
                 {
-                    result = (b.GetUnsignedIntLE(3)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.GetUnsignedIntLE(3)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 35: // ReadUnsignedIntLE
                 {
-                    result = (b.ReadUnsignedIntLE()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.ReadUnsignedIntLE()).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 36: // GetLongLE
                 {
-                    result = (b.GetLongLE(3)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.GetLongLE(3)).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 37: // ReadLongLE
                 {
-                    result = (b.ReadLongLE()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result = (b.ReadLongLE()).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
             case 38: // SetBoolean

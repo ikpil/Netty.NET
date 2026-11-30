@@ -22,6 +22,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
+using SystemCrc32 = System.IO.Hashing.Crc32;
 
 namespace Netty.NET.Handler.Codec.Compression;
 
@@ -97,7 +98,7 @@ public sealed class JdkZlibDecompressor : InputBufferingDecompressor
         {
             case ZlibWrapper.GZIP:
                 inflater = new Inflater(true, true);
-                crc = ByteBufChecksum.WrapChecksum(new System.IO.Hashing.Crc32());
+                crc = ByteBufChecksum.WrapChecksum(new SystemCrc32());
                 break;
             case ZlibWrapper.NONE:
                 inflater = new Inflater(true);

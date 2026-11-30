@@ -423,7 +423,7 @@ public class SchedulingContractTest
         executor.RunQueued(issued);
         IScheduledWork work = executor.Head;
         Assert.Same(issued, work.QueueCallback);
-        Assert.False((object)work is System.Threading.Tasks.Task);
+        Assert.False((object)work is Task);
         Assert.False(task.IsCompleted);
         Assert.Equal(before ? 0 : 1, executor.lazyCalls);
         Assert.Equal(before ? 0 : 1, executor.afterCalls);

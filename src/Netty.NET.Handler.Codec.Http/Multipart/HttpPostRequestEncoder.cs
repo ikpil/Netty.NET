@@ -1460,12 +1460,12 @@ public class HttpPostRequestEncoder : IChunkedInput<IHttpContent>
             return request.Headers();
         }
 
-        public global::Netty.NET.Handler.Codec.DecoderResult DecoderResult()
+        public DecoderResult DecoderResult()
         {
             return request.DecoderResult();
         }
 
-        public void SetDecoderResult(global::Netty.NET.Handler.Codec.DecoderResult result)
+        public void SetDecoderResult(DecoderResult result)
         {
             request.SetDecoderResult(result);
         }

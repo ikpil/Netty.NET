@@ -1,5 +1,6 @@
 // Request HTTP/3 exactly so a fallback cannot pass this interoperability test.
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -80,7 +81,7 @@ public class Http3InteropTest
 
     private static Uri Uri(int port, string pathAndQuery)
     {
-        return new Uri("https://127.0.0.1:" + port.ToString(System.Globalization.CultureInfo.InvariantCulture) + pathAndQuery);
+        return new Uri("https://127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture) + pathAndQuery);
     }
 
     private static async Task AssertExampleResponse(HttpResponseMessage response, CancellationToken cancellationToken)

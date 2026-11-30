@@ -24,6 +24,7 @@ using Netty.NET.Common.Concurrent;
 using Netty.NET.Common.Internal;
 using Netty.NET.Common.Internal.Logging;
 using Netty.NET.Transport.Channels;
+using SystemCrc32 = System.IO.Hashing.Crc32;
 
 namespace Netty.NET.Handler.Codec.Compression;
 
@@ -55,7 +56,7 @@ public class JdkZlibEncoder : ZlibEncoder
     /*
      * GZIP support
      */
-    private readonly System.IO.Hashing.Crc32 crc;
+    private readonly SystemCrc32 crc;
     private static readonly byte[] gzipHeader = {0x1f, 0x8b, Deflater.DEFLATED, 0, 0, 0, 0, 0, 0, 0};
     private bool writeHeader = true;
 
@@ -136,7 +137,7 @@ public class JdkZlibEncoder : ZlibEncoder
 
         this.wrapper = wrapper;
         deflater = new Deflater(compressionLevel, wrapper != ZlibWrapper.ZLIB);
-        this.crc = wrapper == ZlibWrapper.GZIP ? new System.IO.Hashing.Crc32() : null;
+        this.crc = wrapper == ZlibWrapper.GZIP ? new SystemCrc32() : null;
     }
 
     /**

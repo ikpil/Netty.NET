@@ -44,7 +44,7 @@ public abstract class RenegotiateTest
         SslProvider sslProvider = ServerSslProvider();
         SslContext context = SslContextBuilder.ForServer(cert.Key(), cert.Cert())
                 .SslProvider(sslProvider)
-                .Protocols(Netty.NET.Handler.Ssl.SslProtocols.TLS_v1_2)
+                .Protocols(SslProtocols.TLS_v1_2)
                 .Build();
 
         try
@@ -57,7 +57,7 @@ public abstract class RenegotiateTest
             SslContext clientContext = SslContextBuilder.ForClient()
                     .TrustManager(InsecureTrustManagerFactory.INSTANCE)
                     .SslProvider(SslProvider.JDK)
-                    .Protocols(Netty.NET.Handler.Ssl.SslProtocols.TLS_v1_2)
+                    .Protocols(SslProtocols.TLS_v1_2)
                     .Build();
 
             Bootstrap bootstrap = new Bootstrap();

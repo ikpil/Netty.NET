@@ -18,9 +18,10 @@ using System;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
+using Netty.NET.Common.Test;
 using static Netty.NET.Common.Test.LeakPresenceExtension;
 
-[assembly: TestFramework(typeof(Netty.NET.Common.Test.LeakPresenceTestFramework))]
+[assembly: TestFramework(typeof(LeakPresenceTestFramework))]
 
 namespace Netty.NET.Common.Test;
 

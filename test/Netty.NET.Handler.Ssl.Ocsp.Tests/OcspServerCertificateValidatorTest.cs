@@ -382,7 +382,7 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
         protected override void ChannelRead0(IChannelHandlerContext ctx, IFullHttpRequest msg)
         {
             // SChannel can make its own OCSP GET requests during TLS setup.
-            if (msg.Method().Equals(Netty.NET.Handler.Codec.Http.HttpMethod.POST))
+            if (msg.Method().Equals(HttpMethod.POST))
             {
                 ocspRequests.IncrementAndGet();
             }

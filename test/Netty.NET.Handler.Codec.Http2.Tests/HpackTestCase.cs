@@ -38,8 +38,10 @@ using System.Text.Json;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Common.Internal;
+using Xunit.Sdk;
 using static Netty.NET.Handler.Codec.Http2.Http2CodecUtil;
 using static Netty.NET.Handler.Codec.Http2.Tests.Http2TestUtil;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
@@ -55,7 +57,7 @@ internal sealed class HpackTestCase
     {
     }
 
-    internal static HpackTestCase Load(System.IO.Stream @is)
+    internal static HpackTestCase Load(IOStream @is)
     {
         using JsonDocument document = JsonDocument.Parse(@is);
         JsonElement root = document.RootElement;
@@ -99,7 +101,7 @@ internal sealed class HpackTestCase
 
             if (!actual.AsSpan().SequenceEqual(headerBlock.encodedBytes))
             {
-                throw new Xunit.Sdk.XunitException(
+                throw new XunitException(
                         "\nEXPECTED:\n" + headerBlock.GetEncodedStr() +
                                 "\nACTUAL:\n" + StringUtil.ToHexString(actual));
             }
@@ -115,14 +117,14 @@ internal sealed class HpackTestCase
 
             if (!HeadersEqual(expectedDynamicTable, actualDynamicTable))
             {
-                throw new Xunit.Sdk.XunitException(
+                throw new XunitException(
                         "\nEXPECTED DYNAMIC TABLE:\n" + Str(expectedDynamicTable) +
                                 "\nACTUAL DYNAMIC TABLE:\n" + Str(actualDynamicTable));
             }
 
             if (headerBlock.GetTableSize() != hpackEncoder.Size())
             {
-                throw new Xunit.Sdk.XunitException(
+                throw new XunitException(
                         "\nEXPECTED TABLE SIZE: " + headerBlock.GetTableSize() +
                                 "\n ACTUAL TABLE SIZE : " + hpackEncoder.Size());
             }
@@ -147,7 +149,7 @@ internal sealed class HpackTestCase
 
             if (!HeadersEqual(expectedHeaders, actualHeaders))
             {
-                throw new Xunit.Sdk.XunitException(
+                throw new XunitException(
                         "\nEXPECTED:\n" + Str(expectedHeaders) +
                                 "\nACTUAL:\n" + Str(actualHeaders));
             }
@@ -163,14 +165,14 @@ internal sealed class HpackTestCase
 
             if (!HeadersEqual(expectedDynamicTable, actualDynamicTable))
             {
-                throw new Xunit.Sdk.XunitException(
+                throw new XunitException(
                         "\nEXPECTED DYNAMIC TABLE:\n" + Str(expectedDynamicTable) +
                                 "\nACTUAL DYNAMIC TABLE:\n" + Str(actualDynamicTable));
             }
 
             if (headerBlock.GetTableSize() != hpackDecoder.Size())
             {
-                throw new Xunit.Sdk.XunitException(
+                throw new XunitException(
                         "\nEXPECTED TABLE SIZE: " + headerBlock.GetTableSize() +
                                 "\n ACTUAL TABLE SIZE : " + hpackDecoder.Size());
             }

@@ -21,6 +21,7 @@ using System.IO.Compression;
 using System.Text;
 using Netty.NET.Buffer;
 using Netty.NET.Transport.Channels;
+using Xunit.Sdk;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
@@ -317,7 +318,7 @@ public abstract class JdkZlibDecompressorTest : AbstractDecompressorTest
             case ZlibWrapper.NONE:
                 return RawDeflate(data);
             default:
-                throw new Xunit.Sdk.XunitException("Unexpected wrapper: " + wrapper);
+                throw new XunitException("Unexpected wrapper: " + wrapper);
         }
     }
 

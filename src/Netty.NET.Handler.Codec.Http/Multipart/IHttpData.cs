@@ -17,6 +17,7 @@
 using System.IO;
 using System.Text;
 using Netty.NET.Buffer;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Codec.Http.Multipart;
 
@@ -90,7 +91,7 @@ public interface IHttpData : IInterfaceHttpData, IByteBufHolder
      *            must be not null
      * @throws IOException
      */
-    void SetContent(System.IO.Stream inputStream);
+    void SetContent(IOStream inputStream);
 
     /**
      *

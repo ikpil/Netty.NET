@@ -97,7 +97,7 @@ public abstract class AbstractPooledByteBufTest : AbstractContiguousByteBufTest
         buffer.Release();
     }
 
-    private static global::Netty.NET.Buffer.PooledByteBuf PooledByteBuf(ByteBuf buffer)
+    private static PooledByteBuf PooledByteBuf(ByteBuf buffer)
     {
         // might need to unwrap if swapped (LE) and/or leak-aware-wrapped
         while (buffer is not global::Netty.NET.Buffer.PooledByteBuf)
@@ -105,7 +105,7 @@ public abstract class AbstractPooledByteBufTest : AbstractContiguousByteBufTest
             buffer = buffer.Unwrap();
         }
 
-        return (global::Netty.NET.Buffer.PooledByteBuf) buffer;
+        return (PooledByteBuf) buffer;
     }
 
     [Fact]

@@ -17,6 +17,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Common.Concurrent;
@@ -304,7 +305,7 @@ public class FixedChannelPool : SimpleChannelPool
         {
             if (channel != null)
             {
-                await global::Netty.NET.Transport.Bootstrapping.Bootstrap.CleanupAsync(channel).ConfigureAwait(false);
+                await Bootstrap.CleanupAsync(channel).ConfigureAwait(false);
             }
 
             request.Fail(error);
@@ -320,7 +321,7 @@ public class FixedChannelPool : SimpleChannelPool
             // Since the pool is closed, we have no choice but to close the channel
             if (channel != null)
             {
-                _ = global::Netty.NET.Transport.Bootstrapping.Bootstrap.CleanupAsync(channel);
+                _ = Bootstrap.CleanupAsync(channel);
             }
 
             request.Fail(ClosedException());
@@ -386,7 +387,7 @@ public class FixedChannelPool : SimpleChannelPool
                 if (_closed)
                 {
                     // Since the pool is closed, we have no choice but to close the channel
-                    _ = global::Netty.NET.Transport.Bootstrapping.Bootstrap.CleanupAsync(channel);
+                    _ = Bootstrap.CleanupAsync(channel);
                     throw ClosedException();
                 }
 
@@ -400,13 +401,13 @@ public class FixedChannelPool : SimpleChannelPool
 
                 if (failure != null)
                 {
-                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+                    ExceptionDispatchInfo.Capture(failure).Throw();
                 }
             }).ConfigureAwait(false);
         }
         catch
         {
-            await global::Netty.NET.Transport.Bootstrapping.Bootstrap.CleanupAsync(channel).ConfigureAwait(false);
+            await Bootstrap.CleanupAsync(channel).ConfigureAwait(false);
             throw;
         }
     }

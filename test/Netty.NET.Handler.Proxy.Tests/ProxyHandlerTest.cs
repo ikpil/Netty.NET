@@ -40,6 +40,7 @@ using Netty.NET.Transport.Channels.Embedded;
 using Netty.NET.Transport.Channels.Local;
 using Netty.NET.Transport.Channels.Nio;
 using Netty.NET.Transport.Channels.Sockets;
+using Xunit.Sdk;
 
 namespace Netty.NET.Handler.Proxy.Tests;
 
@@ -749,7 +750,7 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
 
                         if (!(Cause(future) is ProxyConnectException))
                         {
-                            exceptions.Enqueue(Xunit.Sdk.FailException.ForFailure(
+                            exceptions.Enqueue(FailException.ForFailure(
                                     "Unexpected failure cause for initial write: " + Cause(future)));
                         }
                     }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously,

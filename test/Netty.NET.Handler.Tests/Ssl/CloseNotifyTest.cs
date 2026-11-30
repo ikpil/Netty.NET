@@ -53,8 +53,8 @@ public class CloseNotifyTest
     {
         return new List<object[]>
         {
-                new object[] { SslProvider.JDK, Netty.NET.Handler.Ssl.SslProtocols.TLS_v1_2 },
-                new object[] { SslProvider.JDK, Netty.NET.Handler.Ssl.SslProtocols.TLS_v1_3 },
+                new object[] { SslProvider.JDK, SslProtocols.TLS_v1_2 },
+                new object[] { SslProvider.JDK, SslProtocols.TLS_v1_3 },
         };
     }
 
@@ -63,7 +63,7 @@ public class CloseNotifyTest
     [MemberData(nameof(Data))]
     public Task EventsOrder(SslProvider provider, string protocol)
     {
-        if (Netty.NET.Handler.Ssl.SslProtocols.TLS_v1_3.Equals(protocol))
+        if (SslProtocols.TLS_v1_3.Equals(protocol))
         {
             // Ensure we support TLSv1.3
             Assert.SkipUnless(SslProvider.IsTlsv13Supported(provider), "TLSv1.3 is not supported");
@@ -147,7 +147,7 @@ public class CloseNotifyTest
 
     private static bool JdkTls13(SslProvider provider, string protocol)
     {
-        return provider == SslProvider.JDK && Netty.NET.Handler.Ssl.SslProtocols.TLS_v1_3.Equals(protocol);
+        return provider == SslProvider.JDK && SslProtocols.TLS_v1_3.Equals(protocol);
     }
 
     private static EmbeddedChannel InitChannel(SslProvider provider, string protocol, bool useClientMode,
@@ -237,9 +237,9 @@ public class CloseNotifyTest
         switch (session)
         {
             case AuthSslProtocols.Tls13:
-                return Netty.NET.Handler.Ssl.SslProtocols.TLS_v1_3;
+                return SslProtocols.TLS_v1_3;
             case AuthSslProtocols.Tls12:
-                return Netty.NET.Handler.Ssl.SslProtocols.TLS_v1_2;
+                return SslProtocols.TLS_v1_2;
             default:
                 return session.ToString();
         }

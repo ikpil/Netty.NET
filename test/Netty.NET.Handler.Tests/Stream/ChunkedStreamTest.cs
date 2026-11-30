@@ -15,8 +15,10 @@
  */
 
 using System;
+using System.IO;
 using Netty.NET.Buffer;
 using Netty.NET.Handler.Stream;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Tests.Stream;
 
@@ -36,7 +38,7 @@ public class ChunkedStreamTest
         Assert.Null(chunkedStream.ReadChunk(UnpooledByteBufAllocator.Default));
     }
 
-    private sealed class AvailableAtEndInputStream : System.IO.Stream
+    private sealed class AvailableAtEndInputStream : IOStream
     {
         public override int Read(byte[] buffer, int offset, int count)
         {
@@ -61,7 +63,7 @@ public class ChunkedStreamTest
         {
         }
 
-        public override long Seek(long offset, System.IO.SeekOrigin origin)
+        public override long Seek(long offset, SeekOrigin origin)
         {
             throw new NotSupportedException();
         }

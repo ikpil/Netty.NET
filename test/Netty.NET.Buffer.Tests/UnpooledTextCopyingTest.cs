@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace Netty.NET.Buffer.Tests;
@@ -108,7 +109,7 @@ public class UnpooledTextCopyingTest
         try
         {
             // A borrowed UTF-16 span replaces the JVM CharBuffer view without transferring ownership.
-            Span<char> borrowed = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, char>(
+            Span<char> borrowed = MemoryMarshal.Cast<byte, char>(
                 owner.AsSpan(0, owner.Capacity));
             input.CopyTo(borrowed);
             nativeCopy = Unpooled.CopiedBuffer(borrowed.Slice(1, 4), Encoding.UTF8);

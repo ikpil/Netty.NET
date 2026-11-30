@@ -82,7 +82,7 @@ public class NativeSchedulingContractTest
             order.Add(1);
             return 42;
         }, TimeSpan.FromTicks(1));
-        Assert.False((object)executor.Head is System.Threading.Tasks.Task);
+        Assert.False((object)executor.Head is Task);
         Task<string> second = executor.ScheduleAsync(() =>
         {
             order.Add(2);

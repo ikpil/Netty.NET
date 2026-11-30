@@ -21,6 +21,7 @@ using System.Security.Authentication;
 using Netty.NET.Buffer;
 using Netty.NET.Handler.Ssl;
 using Assert = XunitAssertMessages.AssertM;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
@@ -213,7 +214,7 @@ public class SslUtilsTest
         Assert.False(SslUtils.IsValidHostNameForSNI("test"), "SNI has to be FQDN");
     }
 
-    private sealed class CaptureStream : System.IO.Stream
+    private sealed class CaptureStream : IOStream
     {
         private readonly MemoryStream written = new MemoryStream();
 

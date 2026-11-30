@@ -17,6 +17,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using Netty.NET.Common.Collections;
 using Netty.NET.Common.Internal;
@@ -279,7 +280,7 @@ public sealed class CorsConfig
                 ", anyOrigin=" + JavaString(anyOrigin) +
                 ", exposedHeaders=" + CollectionToString(exposeHeaders) +
                 ", isCredentialsAllowed=" + JavaString(allowCredentials) +
-                ", maxAge=" + maxAge.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                ", maxAge=" + maxAge.ToString(CultureInfo.InvariantCulture) +
                 ", allowedRequestMethods=" + CollectionToString(allowedRequestMethods) +
                 ", allowedRequestHeaders=" + CollectionToString(allowedRequestHeaders) +
                 ", preflightHeaders=" + MapToString(preflightHeaders) +

@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 namespace Netty.NET.Buffer;
 
@@ -319,7 +320,7 @@ internal sealed class PoolChunk : IPoolChunkMetric
     {
         lock (_runsAvailLock)
         {
-            return FormattableString.Invariant($"Chunk({System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this):x}: {CalculateUsage(_freeBytes)}%, {ChunkSize - _freeBytes}/{ChunkSize})");
+            return FormattableString.Invariant($"Chunk({RuntimeHelpers.GetHashCode(this):x}: {CalculateUsage(_freeBytes)}%, {ChunkSize - _freeBytes}/{ChunkSize})");
         }
     }
 

@@ -28,6 +28,7 @@ using Netty.NET.Common.Internal;
 using Netty.NET.Common.Internal.Logging;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Sockets;
+using SystemQuicException = System.Net.Quic.QuicException;
 
 namespace Netty.NET.Handler.Codec.Quic;
 
@@ -623,14 +624,14 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
             return true;
         }
 
-        return error is System.Net.Quic.QuicException quic &&
+        return error is SystemQuicException quic &&
                (quic.QuicError == QuicError.OperationAborted || MsQuicChannel.IsConnectionError(quic));
     }
 
     // Quiche.convertToException for a stream read: a RESET_STREAM is QuicStreamResetException with the error code.
     private static Exception ReadException(Exception error)
     {
-        if (error is System.Net.Quic.QuicException quic && quic.QuicError == QuicError.StreamAborted)
+        if (error is SystemQuicException quic && quic.QuicError == QuicError.StreamAborted)
         {
             return new QuicStreamResetException("QUICHE_ERR_STREAM_RESET", quic.ApplicationErrorCode ?? -1);
         }
@@ -832,7 +833,7 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
 
     protected override void HandleWriteError(Exception t)
     {
-        if (t is System.Net.Quic.QuicException quic && quic.QuicError == QuicError.StreamAborted)
+        if (t is SystemQuicException quic && quic.QuicError == QuicError.StreamAborted)
         {
             // Once its signaled that the stream is stopped we can just fail everything.
             // That said we should not close the channel yet as there might be some data that is
@@ -850,7 +851,7 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
         parent.ConnectionError(t);
         Exception failure = t;
 
-        if (t is System.Net.Quic.QuicException || t is ObjectDisposedException)
+        if (t is SystemQuicException || t is ObjectDisposedException)
         {
             failure = IsSilentReadError(t) ? new ClosedChannelException() : MsQuicChannel.ToQuicException(t);
         }

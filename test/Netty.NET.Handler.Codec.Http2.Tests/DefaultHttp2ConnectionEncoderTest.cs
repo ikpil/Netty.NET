@@ -16,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Moq;
 using Netty.NET.Buffer;
@@ -183,7 +184,7 @@ public class DefaultHttp2ConnectionEncoderTest
     public void UnacknowledgedRemoteSettingsAreBounded()
     {
         remoteFlow.Setup(flow => flow.ChannelHandlerContext()).Returns(ctx);
-        ctxMock.Setup(context => context.CloseAsync(It.IsAny<System.Threading.CancellationToken>())).Returns(Task.CompletedTask);
+        ctxMock.Setup(context => context.CloseAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
         for (int i = 0; i < DefaultHttp2ConnectionEncoder.MaxOutstandingRemoteSettings; i++)
         {
@@ -196,7 +197,7 @@ public class DefaultHttp2ConnectionEncoderTest
         lifecycleManager.Verify(manager => manager.OnError(ctx, false,
                 It.Is<Exception>(error => error is Http2Exception &&
                         ((Http2Exception) error).Error() == Http2Error.ENHANCE_YOUR_CALM)), Times.Once());
-        ctxMock.Verify(context => context.CloseAsync(It.IsAny<System.Threading.CancellationToken>()), Times.Once());
+        ctxMock.Verify(context => context.CloseAsync(It.IsAny<CancellationToken>()), Times.Once());
     }
 
     [Fact]

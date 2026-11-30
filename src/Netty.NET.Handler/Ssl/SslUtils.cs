@@ -32,6 +32,7 @@ using Netty.NET.Common.Internal.Logging;
 using Netty.NET.Handler.Codec.Base64Codec;
 using Netty.NET.Transport.Channels;
 using AuthSslProtocols = System.Security.Authentication.SslProtocols;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Ssl;
 
@@ -301,7 +302,7 @@ internal static class SslUtils
         return server.SslProtocol;
     }
 
-    private sealed class ProbeStream : System.IO.Stream
+    private sealed class ProbeStream : IOStream
     {
         private readonly BlockingCollection<byte[]> inbound;
         private readonly BlockingCollection<byte[]> outbound;

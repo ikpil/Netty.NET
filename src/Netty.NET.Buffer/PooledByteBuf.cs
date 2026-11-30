@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Diagnostics.Tracing;
 
 namespace Netty.NET.Buffer;
 
@@ -153,7 +154,7 @@ internal abstract class PooledByteBuf : AbstractReferenceCountedByteBuf
         }
     }
 
-    private BufferAllocatorEventSource.Snapshot? CaptureEvent(System.Diagnostics.Tracing.EventKeywords keyword)
+    private BufferAllocatorEventSource.Snapshot? CaptureEvent(EventKeywords keyword)
     {
         return BufferAllocatorEventSource.Log.Capture(this, keyword,
             IsDirect ? _allocation.Memory.Slice(_allocation.Offset, _length) : default,

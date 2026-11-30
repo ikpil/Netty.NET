@@ -15,6 +15,7 @@
  */
 
 using Netty.NET.Buffer;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Pcap;
 
@@ -50,7 +51,7 @@ internal sealed class PcapHeaders
      * @param outputStream OutputStream where Pcap data will be written.
      * @throws IOException if there is an error writing to the {@code OutputStream}
      */
-    internal static void WriteGlobalHeader(System.IO.Stream outputStream)
+    internal static void WriteGlobalHeader(IOStream outputStream)
     {
         outputStream.Write(GLOBAL_HEADER, 0, GLOBAL_HEADER.Length);
     }

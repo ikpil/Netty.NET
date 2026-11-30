@@ -214,8 +214,8 @@ public class NativeExecutorTaskContractTest
         Assert.Equal(3, await tokenValue);
         Assert.Equal(5, await asyncValue);
         Assert.Equal(7, await tokenAsyncValue);
-        Assert.False((object)Assert.IsAssignableFrom<INativeSubmission>(ExecutorWork.GetNativeSubmission(first.LastSubmission)) is System.Threading.Tasks.Task);
-        Assert.False((object)Assert.IsAssignableFrom<INativeSubmission>(ExecutorWork.GetNativeSubmission(second.LastSubmission)) is System.Threading.Tasks.Task);
+        Assert.False((object)Assert.IsAssignableFrom<INativeSubmission>(ExecutorWork.GetNativeSubmission(first.LastSubmission)) is Task);
+        Assert.False((object)Assert.IsAssignableFrom<INativeSubmission>(ExecutorWork.GetNativeSubmission(second.LastSubmission)) is Task);
     }
 
     [Fact]
@@ -271,7 +271,7 @@ public class NativeExecutorTaskContractTest
         Assert.Equal(3, source.Selections);
         Assert.Equal(1, underlying.Pending);
         Assert.True(orderedChild is IOrderedEventExecutor);
-        Assert.False((object)Assert.IsAssignableFrom<INativeSubmission>(ExecutorWork.GetNativeSubmission(underlying.LastSubmission)) is System.Threading.Tasks.Task);
+        Assert.False((object)Assert.IsAssignableFrom<INativeSubmission>(ExecutorWork.GetNativeSubmission(underlying.LastSubmission)) is Task);
         underlying.RunNext();
         Assert.Equal(3, await third);
         Assert.Equal(4, await fourth);

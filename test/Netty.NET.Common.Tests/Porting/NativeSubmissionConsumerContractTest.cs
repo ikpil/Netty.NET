@@ -167,7 +167,7 @@ public class NativeSubmissionConsumerContractTest
         {
             caller.Start();
             Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
-            Assert.True(SpinWait.SpinUntil(() => (caller.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0,
+            Assert.True(SpinWait.SpinUntil(() => (caller.ThreadState & ThreadState.WaitSleepJoin) != 0,
                 TimeSpan.FromSeconds(5)));
             release.Set();
             Assert.True(caller.Join(TimeSpan.FromSeconds(5)));

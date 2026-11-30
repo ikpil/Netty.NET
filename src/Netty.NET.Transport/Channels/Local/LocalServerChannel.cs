@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
@@ -50,7 +51,7 @@ public class LocalServerChannel : AbstractServerChannel
         IEventLoop loop = EventLoop;
         if (loop is IIoEventLoop ioEventLoop)
         {
-            System.Diagnostics.Debug.Assert(_registration == null);
+            Debug.Assert(_registration == null);
             _registration = ioEventLoop.RegisterAsync(_unsafe).GetAwaiter().GetResult();
         }
         else

@@ -18,6 +18,7 @@ using System.IO;
 using System.Security.Cryptography.X509Certificates;
 using Netty.NET.Common.Internal;
 using Assert = XunitAssertMessages.AssertM;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
@@ -36,7 +37,7 @@ public static class Java8SslTestUtils
         {
             string resourceName = resourceNames[i];
 
-            using (System.IO.Stream @is = GetResourceAsStream(resourceName))
+            using (IOStream @is = GetResourceAsStream(resourceName))
             {
                 Assert.NotNull(@is, "Cannot find " + resourceName);
                 MemoryStream bytes = new MemoryStream();
@@ -48,7 +49,7 @@ public static class Java8SslTestUtils
         return certCollection;
     }
 
-    private static System.IO.Stream GetResourceAsStream(string resourceName)
+    private static IOStream GetResourceAsStream(string resourceName)
     {
         FileInfo file = ResourcesUtil.GetFile(typeof(SslContextTest), resourceName);
         return file.Exists ? file.OpenRead() : null;

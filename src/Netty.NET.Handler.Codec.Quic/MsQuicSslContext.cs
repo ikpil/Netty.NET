@@ -59,7 +59,7 @@ internal sealed class MsQuicSslContext : QuicSslContext
                               string endpointIdentificationAlgorithm,
                               KeyValuePair<SslContextOption, object>[] ctxOptions)
     {
-        Codec.Quic.Quic.EnsureAvailability();
+        Quic.EnsureAvailability();
         this.server = server;
         this.endpointIdentificationAlgorithm = endpointIdentificationAlgorithm;
         this.clientAuth = server ? clientAuth : ClientAuth.NONE;

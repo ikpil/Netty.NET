@@ -14,6 +14,7 @@
  * under the License.
  */
 
+using System;
 using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Codec.Quic;
@@ -68,9 +69,9 @@ public interface IFlushStrategy
 
     private sealed class LambdaFlushStrategy : IFlushStrategy
     {
-        private readonly System.Func<int, int, bool> shouldFlushNow;
+        private readonly Func<int, int, bool> shouldFlushNow;
 
-        internal LambdaFlushStrategy(System.Func<int, int, bool> shouldFlushNow)
+        internal LambdaFlushStrategy(Func<int, int, bool> shouldFlushNow)
         {
             this.shouldFlushNow = shouldFlushNow;
         }

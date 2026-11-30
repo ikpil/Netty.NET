@@ -17,6 +17,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Net.Sockets;
 using System.Text;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
@@ -1099,7 +1100,7 @@ public static class HttpConversionUtil
         {
             int close = s.IndexOf(']', p + 1);
             if (close <= p + 1 || !System.Net.IPAddress.TryParse(s.Substring(p + 1, close - p - 1), out System.Net.IPAddress address) ||
-                address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6)
+                address.AddressFamily != AddressFamily.InterNetworkV6)
             {
                 return -2;
             }

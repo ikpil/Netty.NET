@@ -14,6 +14,7 @@
  * under the License.
  */
 
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
@@ -353,7 +354,7 @@ public class HAProxyMessageDecoder : ByteToMessageDecoder
                 maxLength.ToString(CultureInfo.InvariantCulture) + ')', null);
     }
 
-    private void Fail(IChannelHandlerContext ctx, string errMsg, System.Exception e)
+    private void Fail(IChannelHandlerContext ctx, string errMsg, Exception e)
     {
         finished = true;
         _ = ctx.CloseAsync(); // drop connection immediately per spec

@@ -17,9 +17,14 @@
 using System;
 using System.Collections.Generic;
 using System.Net;
+using System.Net.Sockets;
+using System.Reflection;
+using Netty.NET.Buffer;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Embedded;
 using Netty.NET.Transport.Channels.Local;
+using Netty.NET.Transport.Channels.Nio;
+using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Transport.Tests;
 
@@ -229,35 +234,35 @@ public class JavaSourceAlignmentContractTest
     {
         var recipient = new IPEndPoint(IPAddress.Loopback, 1);
         var sender = new IPEndPoint(IPAddress.Loopback, 2);
-        var packet = new Channels.Sockets.DatagramPacket(Buffer.Unpooled.Buffer(1).WriteByte(1), recipient, sender);
-        var same = new Channels.Sockets.DatagramPacket(Buffer.Unpooled.Buffer(1).WriteByte(1), recipient, sender);
-        Assert.IsAssignableFrom<DefaultAddressedEnvelope<Buffer.ByteBuf, IPEndPoint>>(packet);
+        var packet = new DatagramPacket(Unpooled.Buffer(1).WriteByte(1), recipient, sender);
+        var same = new DatagramPacket(Unpooled.Buffer(1).WriteByte(1), recipient, sender);
+        Assert.IsAssignableFrom<DefaultAddressedEnvelope<ByteBuf, IPEndPoint>>(packet);
         Assert.StartsWith("DatagramPacket(" + sender + " => " + recipient + ", ", packet.ToString());
         Assert.NotEqual(packet, same);
-        Channels.Sockets.DatagramPacket copy = packet.Copy();
+        DatagramPacket copy = packet.Copy();
         Assert.Equal(recipient, copy.Recipient);
         Assert.Equal(sender, copy.Sender);
         Assert.True(copy.Release());
         Assert.True(packet.Release());
         Assert.True(same.Release());
         Assert.Equal("recipient and sender",
-            Assert.Throws<ArgumentNullException>(() => new Channels.Sockets.DatagramPacket(Buffer.Unpooled.Buffer(0), null, null)).ParamName);
+            Assert.Throws<ArgumentNullException>(() => new DatagramPacket(Unpooled.Buffer(0), null, null)).ParamName);
     }
 
     // NioDatagramChannel(DatagramChannel) and filterOutboundMessage(Object)
     [Fact]
     public void NioDatagramChannelWrapsASocketAndFiltersMessagesAsTheSource()
     {
-        using var socket = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork,
-            System.Net.Sockets.SocketType.Dgram, System.Net.Sockets.ProtocolType.Udp);
-        var channel = new Channels.Sockets.NioDatagramChannel(socket);
-        var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-        Assert.Same(socket, typeof(Channels.Nio.AbstractNioChannel).GetMethod("JavaChannel", flags)!.Invoke(channel, null));
-        Assert.Throws<ArgumentException>(() => new Channels.Sockets.NioDatagramChannel(
-            new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Stream,
-                System.Net.Sockets.ProtocolType.Tcp)));
-        var filter = typeof(Channels.Sockets.NioDatagramChannel).GetMethod("FilterOutboundMessage", flags)!;
-        var e = Assert.IsType<NotSupportedException>(Assert.Throws<System.Reflection.TargetInvocationException>(
+        using var socket = new Socket(AddressFamily.InterNetwork,
+            SocketType.Dgram, ProtocolType.Udp);
+        var channel = new NioDatagramChannel(socket);
+        var flags = BindingFlags.NonPublic | BindingFlags.Instance;
+        Assert.Same(socket, typeof(AbstractNioChannel).GetMethod("JavaChannel", flags)!.Invoke(channel, null));
+        Assert.Throws<ArgumentException>(() => new NioDatagramChannel(
+            new Socket(AddressFamily.InterNetwork, SocketType.Stream,
+                ProtocolType.Tcp)));
+        var filter = typeof(NioDatagramChannel).GetMethod("FilterOutboundMessage", flags)!;
+        var e = Assert.IsType<NotSupportedException>(Assert.Throws<TargetInvocationException>(
             () => filter.Invoke(channel, new object[] { "x" })).InnerException);
         Assert.Equal("unsupported message type: String (expected: DatagramPacket, IAddressedEnvelope<ByteBuf, EndPoint>, ByteBuf)", e.Message);
     }
@@ -266,20 +271,20 @@ public class JavaSourceAlignmentContractTest
     [Fact]
     public void ParameterlessNioDatagramChannelOpensTheDefaultDualStackFamily()
     {
-        var channel = new Channels.Sockets.NioDatagramChannel();
-        var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-        var socket = (System.Net.Sockets.Socket)typeof(Channels.Nio.AbstractNioChannel).GetMethod("JavaChannel", flags)!.Invoke(channel, null);
+        var channel = new NioDatagramChannel();
+        var flags = BindingFlags.NonPublic | BindingFlags.Instance;
+        var socket = (Socket)typeof(AbstractNioChannel).GetMethod("JavaChannel", flags)!.Invoke(channel, null);
 
         try
         {
-            if (System.Net.Sockets.Socket.OSSupportsIPv6)
+            if (Socket.OSSupportsIPv6)
             {
-                Assert.Equal(System.Net.Sockets.AddressFamily.InterNetworkV6, socket.AddressFamily);
-                Assert.Equal(System.Net.Sockets.Socket.OSSupportsIPv4, socket.DualMode);
+                Assert.Equal(AddressFamily.InterNetworkV6, socket.AddressFamily);
+                Assert.Equal(Socket.OSSupportsIPv4, socket.DualMode);
             }
             else
             {
-                Assert.Equal(System.Net.Sockets.AddressFamily.InterNetwork, socket.AddressFamily);
+                Assert.Equal(AddressFamily.InterNetwork, socket.AddressFamily);
             }
         }
         finally

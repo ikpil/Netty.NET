@@ -316,7 +316,7 @@ public class SimpleChannelPool : IChannelPool
     private static async Task CloseChannelAsync(IChannel channel)
     {
         channel.Attr(PoolKey).Set(null);
-        await global::Netty.NET.Transport.Bootstrapping.Bootstrap.CleanupAsync(channel).ConfigureAwait(false);
+        await Bootstrap.CleanupAsync(channel).ConfigureAwait(false);
     }
 
     /**

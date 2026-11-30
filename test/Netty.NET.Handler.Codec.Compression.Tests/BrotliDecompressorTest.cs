@@ -14,8 +14,10 @@
  * under the License.
  */
 
+using System;
 using Netty.NET.Buffer;
 using Netty.NET.Transport.Channels;
+using SystemBrotliEncoder = System.IO.Compression.BrotliEncoder;
 
 namespace Netty.NET.Handler.Codec.Compression.Tests;
 
@@ -68,7 +70,7 @@ public class BrotliDecompressorTest : AbstractDecompressorTest
     {
         byte[] original = new byte[512 * 1024];
         byte[] compressed = new byte[1024];
-        Assert.True(System.IO.Compression.BrotliEncoder.TryCompress(
+        Assert.True(SystemBrotliEncoder.TryCompress(
                 original, compressed, out int written, 5, 10));
 
         using IDecompressor decompressor = CreateDecompressor().Build(IByteBufAllocator.Default);
@@ -76,7 +78,7 @@ public class BrotliDecompressorTest : AbstractDecompressorTest
         for (int i = 0; i < written; i += chunkSize)
         {
             Assert.Equal(IDecompressor.Status.NEED_INPUT, decompressor.GetStatus());
-            int length = System.Math.Min(chunkSize, written - i);
+            int length = Math.Min(chunkSize, written - i);
             decompressor.AddInput(Unpooled.WrappedBuffer(compressed, i, length));
 
             while (decompressor.GetStatus() == IDecompressor.Status.NEED_OUTPUT)

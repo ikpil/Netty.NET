@@ -21,6 +21,7 @@ using Netty.NET.Common;
 using Netty.NET.Common.Internal;
 using Netty.NET.Transport.Channels;
 using static Netty.NET.Common.Internal.ObjectUtil;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Codec.Http.Multipart;
 
@@ -213,7 +214,7 @@ public abstract class AbstractHttpData : AbstractReferenceCounted, IHttpData
 
     public abstract void SetContent(FileInfo file);
 
-    public abstract void SetContent(System.IO.Stream inputStream);
+    public abstract void SetContent(IOStream inputStream);
 
     public abstract void Delete();
 

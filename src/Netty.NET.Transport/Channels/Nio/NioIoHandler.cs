@@ -16,9 +16,12 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
+using Netty.NET.Common;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Common.Internal;
 using Netty.NET.Common.Internal.Logging;
@@ -379,7 +382,7 @@ public sealed class NioIoHandler : IIoHandler
                         break;
                 }
             }
-            catch (Exception e) when (e is System.IO.IOException or SocketException)
+            catch (Exception e) when (e is IOException or SocketException)
             {
                 // If we receive an IOException here its because the Selector is messed up. Let's rebuild
                 // the selector and retry. https://github.com/netty/netty/issues/8566
@@ -434,7 +437,7 @@ public sealed class NioIoHandler : IIoHandler
 
     private static long NanoTime()
     {
-        return Netty.NET.Common.SystemTimer.NanoTime();
+        return SystemTimer.NanoTime();
     }
 
     private int ProcessSelectedKeys()
@@ -649,7 +652,7 @@ public sealed class NioIoHandler : IIoHandler
 
     internal static long MillisBeforeDeadline(long selectDeadLineNanos, long currentTimeNanos)
     {
-        System.Diagnostics.Debug.Assert(selectDeadLineNanos != long.MaxValue);
+        Debug.Assert(selectDeadLineNanos != long.MaxValue);
         long nanosBeforeDeadline = unchecked(selectDeadLineNanos - currentTimeNanos);
         // Prevent overflow when adding the rounding bias:
         // if we don't do this, it would appear as the deadline is already reached!

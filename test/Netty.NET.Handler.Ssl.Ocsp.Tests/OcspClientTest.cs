@@ -94,7 +94,7 @@ public class OcspClientTest : AbstractOcspTest
     {
         protected override void ChannelRead0(IChannelHandlerContext ctx, IFullHttpRequest request)
         {
-            Assert.Equal(Netty.NET.Handler.Codec.Http.HttpMethod.POST, request.Method());
+            Assert.Equal(HttpMethod.POST, request.Method());
             Assert.Equal("application/ocsp-request", request.Headers().GetAsString(HttpHeaderNames.CONTENT_TYPE));
 
             byte[] bytes = new byte[request.Content.ReadableBytes];

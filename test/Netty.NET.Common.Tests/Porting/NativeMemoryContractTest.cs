@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 
 using System.Buffers.Binary;
 using System.Diagnostics;
@@ -460,7 +461,7 @@ public class NativeMemoryContractTest
         {
             var owner = allocator.Allocate(16, clear: true);
             Memory<byte> memory = owner.Memory;
-            System.Buffers.MemoryHandle pin = default;
+            MemoryHandle pin = default;
             using var barrier = new Barrier(2);
             Parallel.Invoke(() =>
             {

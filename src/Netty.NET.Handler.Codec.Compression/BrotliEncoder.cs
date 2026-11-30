@@ -23,6 +23,7 @@ using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Common.Internal;
 using Netty.NET.Transport.Channels;
+using SystemBrotliEncoder = System.IO.Compression.BrotliEncoder;
 
 namespace Netty.NET.Handler.Codec.Compression;
 
@@ -189,7 +190,7 @@ public sealed class BrotliEncoder : MessageToByteEncoder<ByteBuf>
     {
 
         internal ByteBuf writableBuffer;
-        private System.IO.Compression.BrotliEncoder brotliEncoderChannel;
+        private SystemBrotliEncoder brotliEncoderChannel;
         private readonly byte[] outputBuffer = new byte[16384];
         private readonly IChannelHandlerContext ctx;
         internal readonly TaskCompletionSource closeFuture;
@@ -198,7 +199,7 @@ public sealed class BrotliEncoder : MessageToByteEncoder<ByteBuf>
 
         internal Writer(BrotliOptions parameters, IChannelHandlerContext ctx)
         {
-            brotliEncoderChannel = new System.IO.Compression.BrotliEncoder(parameters.quality, parameters.window);
+            brotliEncoderChannel = new SystemBrotliEncoder(parameters.quality, parameters.window);
             this.ctx = ctx;
             this.closeFuture = new TaskCompletionSource();
         }

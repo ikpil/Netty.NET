@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Globalization;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -383,7 +384,7 @@ internal static class Http3CodecUtils
         if (ch.Type() != QuicStreamType.UNIDIRECTIONAL)
         {
             throw new ArgumentException("Invalid stream type: " + ch.Type() + " for stream: " +
-                    ch.StreamId().ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    ch.StreamId().ToString(CultureInfo.InvariantCulture));
         }
     }
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.InteropServices.ObjectiveC;
 using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Common.Tests.Porting;
@@ -36,7 +37,7 @@ public class StringMetadataContractTest
     [Fact]
     public void FunctionPointerMetadataProvidesItsSignatureInsteadOfAnEmptyLabel()
     {
-        Type signature = typeof(System.Runtime.InteropServices.ObjectiveC.ObjectiveCMarshal)
+        Type signature = typeof(ObjectiveCMarshal)
             .GetMethod("Initialize").GetParameters()[1].ParameterType;
         Assert.True(signature.IsFunctionPointer);
         string name = StringUtil.SimpleClassName(signature);

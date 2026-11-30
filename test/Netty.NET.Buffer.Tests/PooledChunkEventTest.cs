@@ -388,7 +388,7 @@ public class PooledChunkEventTest
         {
             worker.Start();
             // The source takes no allocator-wide lock, so the worker waits on the arena lock alone.
-            Assert.True(SpinWait.SpinUntil(() => (worker.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0,
+            Assert.True(SpinWait.SpinUntil(() => (worker.ThreadState & ThreadState.WaitSleepJoin) != 0,
                 TimeSpan.FromSeconds(5)));
             Assert.True(Monitor.TryEnter(allocatorLock));
             Monitor.Exit(allocatorLock);

@@ -341,7 +341,7 @@ public class UnorderedExecutorContractTest
         {
         });
         Assert.NotNull(rejected);
-        Assert.IsNotAssignableFrom<System.Threading.Tasks.Task>(rejected);
+        Assert.IsNotAssignableFrom<Task>(rejected);
         Assert.Same(executor, observed);
         rejected = null;
         var future = executor.ScheduleAsync(() => 99, TimeSpan.Zero);

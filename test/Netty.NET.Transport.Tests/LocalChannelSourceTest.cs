@@ -17,6 +17,7 @@
 using System;
 using System.IO;
 using System.Net.Sockets;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using System.Threading;
 using System.Collections.Concurrent;
@@ -735,7 +736,7 @@ public class LocalChannelSourceTest
         const int connections = 5;
         int remaining = connections;
         var queued = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var readCompletes = System.Threading.Channels.Channel.CreateUnbounded<int>();
+        var readCompletes = Channel.CreateUnbounded<int>();
         var connectFutures = new List<Task<IChannel>>();
         var clients = new ConcurrentQueue<LocalChannel>();
         var cb = new Bootstrap().Group(groups.Shared).ChannelFactory(() =>
@@ -1004,7 +1005,7 @@ public class LocalChannelSourceTest
             return child;
         }
     }
-    private sealed class ReadCompleteCounts(System.Threading.Channels.ChannelWriter<int> counts) : ChannelInboundHandlerAdapter
+    private sealed class ReadCompleteCounts(ChannelWriter<int> counts) : ChannelInboundHandlerAdapter
     {
         private int _messagesRead;
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)

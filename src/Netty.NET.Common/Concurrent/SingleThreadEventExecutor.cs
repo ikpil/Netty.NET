@@ -1729,7 +1729,7 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
             return t.ManagedThreadId;
         }
 
-        public System.Diagnostics.StackFrame[] StackTrace()
+        public StackFrame[] StackTrace()
         {
             // CLR has no supported remote managed-thread stack API. Never substitute
             // the caller's stack for the requested thread; its owner can query itself.
@@ -1738,7 +1738,7 @@ public abstract class SingleThreadEventExecutor : AbstractScheduledEventExecutor
                 throw new NotSupportedException("Capturing another managed thread's stack is not supported by the CLR.");
             }
 
-            return new System.Diagnostics.StackTrace(1, true).GetFrames();
+            return new StackTrace(1, true).GetFrames();
         }
 
         public bool IsAlive()

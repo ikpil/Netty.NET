@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Embedded;
 using Netty.NET.Transport.Channels.Groups;
@@ -127,7 +128,7 @@ internal static class ChannelIdContractScenarios
                 {
                     var value = DefaultChannelId.NewInstance();
                     string longValue = value.AsLongText();
-                    Check(System.Text.RegularExpressions.Regex.IsMatch(longValue, "^[0-9a-f]{16}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{16}-[0-9a-f]{8}$"), "Long text layout changed.");
+                    Check(Regex.IsMatch(longValue, "^[0-9a-f]{16}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{16}-[0-9a-f]{8}$"), "Long text layout changed.");
                     Check(ids.Add(longValue), "Duplicate channel identity.");
                 }
 

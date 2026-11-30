@@ -26,6 +26,7 @@ using Netty.NET.Handler.Codec;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Embedded;
 using Assert = XunitAssertMessages.AssertM;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Codec.Http.Tests;
 
@@ -88,7 +89,7 @@ public class HttpResponseEncoderTest
             return INTEGER_OVERFLOW;
         }
 
-        public long TransferTo(System.IO.Stream target, long position)
+        public long TransferTo(IOStream target, long position)
         {
             throw new NotSupportedException();
         }

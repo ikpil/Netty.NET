@@ -28,6 +28,7 @@ using Netty.NET.Transport.Channels.Nio;
 using Netty.NET.Transport.Channels.Sockets;
 using Netty.NET.Handler.Codec.Compression;
 using Netty.NET.Handler.Codec.Http;
+using Xunit.Sdk;
 using static Netty.NET.Handler.Codec.Http2.Http2CodecUtil;
 using static Netty.NET.Handler.Codec.Http2.Tests.Http2TestUtil;
 using Assert = XunitAssertMessages.AssertM;
@@ -541,7 +542,7 @@ public class DataCompressionHttp2Test : IAsyncLifetime
         Exception cause = Volatile.Read(ref serverException);
         if (cause != null)
         {
-            throw new Xunit.Sdk.XunitException("Server-side decompression error", cause);
+            throw new XunitException("Server-side decompression error", cause);
         }
     }
 

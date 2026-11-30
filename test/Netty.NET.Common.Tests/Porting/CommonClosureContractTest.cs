@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Common.Internal;
@@ -69,7 +71,7 @@ public class CommonClosureContractTest
     {
         // @Retention(RetentionPolicy.SOURCE): the [Conditional] attribute class is not emitted to metadata.
         Assert.Empty(typeof(NonStickyEventExecutorGroup).GetCustomAttributes(typeof(UnstableApiAttribute), false));
-        Assert.NotEmpty(typeof(UnstableApiAttribute).GetCustomAttributes(typeof(System.Diagnostics.ConditionalAttribute), false));
+        Assert.NotEmpty(typeof(UnstableApiAttribute).GetCustomAttributes(typeof(ConditionalAttribute), false));
     }
 
     [Fact]
@@ -116,7 +118,7 @@ public class CommonClosureContractTest
     {
         Assert.Empty(EmptyArrays.EMPTY_MAP_ENTRY);
         Assert.IsType<KeyValuePair<object, object>[]>(EmptyArrays.EMPTY_MAP_ENTRY);
-        Assert.IsType<System.Security.Cryptography.X509Certificates.X509Certificate2[]>(EmptyArrays.EMPTY_X509_CERTIFICATES);
+        Assert.IsType<X509Certificate2[]>(EmptyArrays.EMPTY_X509_CERTIFICATES);
         Assert.Same(EmptyArrays.EMPTY_BYTES, Array.Empty<byte>());
     }
 }

@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Netty.NET.Common.Internal;
 
@@ -22,7 +23,7 @@ namespace Netty.NET.Common.Tests.Internal;
 
 public class BoundedInputStreamTest
 {
-    public static System.Collections.Generic.IEnumerable<object[]> Repetitions()
+    public static IEnumerable<object[]> Repetitions()
     {
         for (int i = 0; i < 50; i++)
         {

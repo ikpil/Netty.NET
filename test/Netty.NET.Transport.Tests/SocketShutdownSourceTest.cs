@@ -20,6 +20,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Runtime.ExceptionServices;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
 using Netty.NET.Transport.Bootstrapping;
@@ -294,8 +295,8 @@ public class SocketShutdownOutputBySelfSourceTest : AbstractClientSocketTest
     private sealed class TestHandler : SimpleChannelInboundHandler<ByteBuf>
     {
         internal volatile ISocketChannel ch;
-        internal readonly System.Threading.Channels.Channel<byte> queue =
-                System.Threading.Channels.Channel.CreateUnbounded<byte>();
+        internal readonly Channel<byte> queue =
+                Channel.CreateUnbounded<byte>();
         internal readonly BlockingCollection<bool> writabilityQueue =
                 new BlockingCollection<bool>(new ConcurrentStack<bool>());
 
@@ -344,7 +345,7 @@ public class SocketShutdownOutputBySelfSourceTest : AbstractClientSocketTest
 internal sealed class ShutdownTestHandler : SimpleChannelInboundHandler<ByteBuf>
 {
     internal volatile IDuplexChannel Channel;
-    internal readonly System.Threading.Channels.Channel<byte> Bytes = System.Threading.Channels.Channel.CreateUnbounded<byte>();
+    internal readonly Channel<byte> Bytes = System.Threading.Channels.Channel.CreateUnbounded<byte>();
     internal readonly TaskCompletionSource HalfClosure = new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal readonly TaskCompletionSource Closure = new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal int HalfClosureCount;

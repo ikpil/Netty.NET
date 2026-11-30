@@ -14,6 +14,7 @@
  * under the License.
  */
 
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -278,7 +279,7 @@ public static class CipherSuiteConverter
 
     private static string ToOpenSslHandshakeAlgo(string handshakeAlgo)
     {
-        bool export = handshakeAlgo.EndsWith("_EXPORT", System.StringComparison.Ordinal);
+        bool export = handshakeAlgo.EndsWith("_EXPORT", StringComparison.Ordinal);
         if (export)
         {
             handshakeAlgo = handshakeAlgo.Substring(0, handshakeAlgo.Length - 7);
@@ -288,7 +289,7 @@ public static class CipherSuiteConverter
         {
             handshakeAlgo = "";
         }
-        else if (handshakeAlgo.EndsWith("_anon", System.StringComparison.Ordinal))
+        else if (handshakeAlgo.EndsWith("_anon", StringComparison.Ordinal))
         {
             handshakeAlgo = 'A' + handshakeAlgo.Substring(0, handshakeAlgo.Length - 5);
         }
@@ -310,7 +311,7 @@ public static class CipherSuiteConverter
 
     private static string ToOpenSslBulkCipher(string bulkCipher)
     {
-        if (bulkCipher.StartsWith("AES_", System.StringComparison.Ordinal))
+        if (bulkCipher.StartsWith("AES_", StringComparison.Ordinal))
         {
             Match m = JAVA_AES_CBC_PATTERN.Match(bulkCipher);
             if (m.Success)
@@ -460,7 +461,7 @@ public static class CipherSuiteConverter
             handshakeAlgo = "";
             export = false;
         }
-        else if (handshakeAlgo.StartsWith("EXP-", System.StringComparison.Ordinal))
+        else if (handshakeAlgo.StartsWith("EXP-", StringComparison.Ordinal))
         {
             handshakeAlgo = handshakeAlgo.Substring(4);
             export = true;
@@ -516,7 +517,7 @@ public static class CipherSuiteConverter
 
     private static string ToJavaBulkCipher(string bulkCipher, bool export)
     {
-        if (bulkCipher.StartsWith("AES", System.StringComparison.Ordinal))
+        if (bulkCipher.StartsWith("AES", StringComparison.Ordinal))
         {
             Match m = OPENSSL_AES_CBC_PATTERN.Match(bulkCipher);
             if (m.Success)

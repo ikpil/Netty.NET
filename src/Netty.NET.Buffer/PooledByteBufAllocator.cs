@@ -404,7 +404,7 @@ public class PooledByteBufAllocator : AbstractByteBufAllocator, IByteBufAllocato
         if (maxOrder < 0 || maxOrder > 14)
         {
             throw new ArgumentOutOfRangeException(null,
-                        "maxOrder: " + maxOrder.ToString(System.Globalization.CultureInfo.InvariantCulture) + " (expected: 0-14)");
+                        "maxOrder: " + maxOrder.ToString(CultureInfo.InvariantCulture) + " (expected: 0-14)");
         }
 
         // Ensure the resulting chunkSize does not overflow.

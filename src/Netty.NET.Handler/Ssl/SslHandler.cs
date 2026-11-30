@@ -37,6 +37,8 @@ using Netty.NET.Common.Internal;
 using Netty.NET.Common.Internal.Logging;
 using Netty.NET.Handler.Codec;
 using Netty.NET.Transport.Channels;
+using AuthSslProtocols = System.Security.Authentication.SslProtocols;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Ssl;
 
@@ -3317,7 +3319,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // drains. TLS 1.3 only closes the inbound side, as the JDK engine does.
     private void EngineAcknowledgeCloseNotify()
     {
-        if (engineOutboundDone || engine.SslProtocol == System.Security.Authentication.SslProtocols.Tls13)
+        if (engineOutboundDone || engine.SslProtocol == AuthSslProtocols.Tls13)
         {
             return;
         }
@@ -3497,7 +3499,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // and collecting the records SslStream writes until DrainOutput. A zero-byte read waits for data without consuming
     // it. Inside Netty.NET.Handler.* the simple name Stream is the Netty.NET.Handler.Stream namespace, hence
     // System.IO.Stream.
-    private sealed class MediationStream : System.IO.Stream, IValueTaskSource<int>
+    private sealed class MediationStream : IOStream, IValueTaskSource<int>
     {
         private const int INITIAL_OUTPUT_CAPACITY = 4096;
         private const int RETAINED_OUTPUT_CAPACITY = 64 * 1024;

@@ -52,7 +52,7 @@ internal sealed class ThreadLocalInsecureRandom : RandomNumberGenerator
         Random().NextBytes(data);
     }
 
-    private static System.Random Random()
+    private static Random Random()
     {
         return System.Random.Shared;
     }

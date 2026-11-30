@@ -20,6 +20,7 @@ using System.Text;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Codec.Http.Multipart;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Codec.Http.Tests.Multipart;
 
@@ -177,7 +178,7 @@ public class DiskFileUploadTest
 
             try
             {
-                using (System.IO.Stream @is = new ByteBufInputStream(buf))
+                using (IOStream @is = new ByteBufInputStream(buf))
                 {
                     f1.SetContent(@is);
                     Assert.Equal(json, f1.GetString());

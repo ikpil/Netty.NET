@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Common;
 
@@ -399,7 +400,7 @@ public class PooledDerivedByteBufTest
         Parallel.For(0, 64, _ => {
             if (child.Release())
             {
-                System.Threading.Interlocked.Increment(ref final);
+                Interlocked.Increment(ref final);
             }
         });
         Assert.Equal(1, final);

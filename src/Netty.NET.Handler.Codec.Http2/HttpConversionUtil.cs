@@ -15,7 +15,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
+using System.Net.Sockets;
 using System.Text;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
@@ -736,14 +738,14 @@ public static class HttpConversionUtil
             do
             {
                 @out.Add(COOKIE, value.SubSequence(start, index, false));
-                System.Diagnostics.Debug.Assert(index + 1 < value.Length());
-                System.Diagnostics.Debug.Assert(value.CharAt(index + 1) == ' ');
+                Debug.Assert(index + 1 < value.Length());
+                Debug.Assert(value.CharAt(index + 1) == ' ');
                 // skip 2 characters "; " (see https://tools.ietf.org/html/rfc6265#section-4.2.1)
                 start = index + 2;
             } while (start < value.Length() &&
                     (index = value.IndexOf(';', start)) != -1);
 
-            System.Diagnostics.Debug.Assert(start < value.Length());
+            Debug.Assert(start < value.Length());
             @out.Add(COOKIE, value.SubSequence(start, value.Length(), false));
         }
         else
@@ -1187,7 +1189,7 @@ public static class HttpConversionUtil
         {
             int close = s.IndexOf(']', p + 1);
             if (close <= p + 1 || !System.Net.IPAddress.TryParse(s.Substring(p + 1, close - p - 1), out System.Net.IPAddress address) ||
-                address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6)
+                address.AddressFamily != AddressFamily.InterNetworkV6)
             {
                 return -2;
             }

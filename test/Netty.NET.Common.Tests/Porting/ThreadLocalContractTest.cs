@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Common.Internal;
@@ -94,7 +95,7 @@ public class ThreadLocalContractTest : IDisposable
 
         if (failure != null)
         {
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+            ExceptionDispatchInfo.Capture(failure).Throw();
         }
 
         Assert.Equal(thread.Name, local.Removed);

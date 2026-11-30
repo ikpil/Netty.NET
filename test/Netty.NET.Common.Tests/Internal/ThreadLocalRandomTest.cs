@@ -40,14 +40,14 @@ public class ThreadLocalRandomTest
                 // clear interrupted status in order to not affect other tests
                 completion.SetResult();
             }
-            catch (System.Exception cause)
+            catch (Exception cause)
             {
                 completion.TrySetException(cause);
             }
         }) { IsBackground = true };
 
         thread.Start();
-        await completion.Task.WaitAsync(System.TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-        Assert.True(thread.Join(System.TimeSpan.FromSeconds(5)));
+        await completion.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.True(thread.Join(TimeSpan.FromSeconds(5)));
     }
 }

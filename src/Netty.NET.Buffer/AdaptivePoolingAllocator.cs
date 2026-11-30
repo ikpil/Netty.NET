@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.Tracing;
 using System.Threading;
 using System.Buffers;
 using System.Runtime.InteropServices;
@@ -201,7 +202,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             return _allocation.Copy(index, length);
         }
 
-        private BufferAllocatorEventSource.Snapshot? CaptureEvent(System.Diagnostics.Tracing.EventKeywords keyword)
+        private BufferAllocatorEventSource.Snapshot? CaptureEvent(EventKeywords keyword)
         {
             return BufferAllocatorEventSource.Log.CaptureAdaptive(this, _allocation, keyword);
         }
@@ -480,7 +481,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
             _freeListCapacity = Capacity / MIN_BUDDY_SIZE;
             int maxShift = BitOperations.TrailingZeroCount((uint)_freeListCapacity);
-            System.Diagnostics.Debug.Assert(maxShift <= 30); // The top 2 bits are used for marking.
+            Debug.Assert(maxShift <= 30); // The top 2 bits are used for marking.
             // At most half of tree (all leaf nodes) can be freed.
             _buddies = new byte[_freeListCapacity << 1];
 
@@ -801,7 +802,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
 
         internal void AttachToMagazine(Magazine magazine)
         {
-            System.Diagnostics.Debug.Assert(_magazine == null);
+            Debug.Assert(_magazine == null);
             _magazine = magazine;
         }
 

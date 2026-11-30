@@ -17,6 +17,7 @@
 using System;
 using System.Collections.Generic;
 using System.Net;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
@@ -385,7 +386,7 @@ public class DefaultChannelPipelineEventSourceTest
 
                 if (error != null)
                 {
-                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+                    ExceptionDispatchInfo.Capture(error).Throw();
                 }
             }
         }

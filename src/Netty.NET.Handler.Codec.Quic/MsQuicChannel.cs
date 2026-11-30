@@ -31,6 +31,8 @@ using Netty.NET.Common.Internal;
 using Netty.NET.Common.Internal.Logging;
 using Netty.NET.Handler.Ssl;
 using Netty.NET.Transport.Channels;
+using SystemQuicStreamType = System.Net.Quic.QuicStreamType;
+using SystemQuicException = System.Net.Quic.QuicException;
 
 namespace Netty.NET.Handler.Codec.Quic;
 
@@ -298,8 +300,8 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
         try
         {
             stream = await conn.OpenOutboundStreamAsync(type == QuicStreamType.BIDIRECTIONAL
-                    ? System.Net.Quic.QuicStreamType.Bidirectional
-                    : System.Net.Quic.QuicStreamType.Unidirectional, closeCts.Token).ConfigureAwait(false);
+                    ? SystemQuicStreamType.Bidirectional
+                    : SystemQuicStreamType.Unidirectional, closeCts.Token).ConfigureAwait(false);
         }
         catch (Exception e)
         {
@@ -659,7 +661,7 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
                 ? error
                 : ToQuicException(error);
 
-        if (error is System.Net.Quic.QuicException quic)
+        if (error is SystemQuicException quic)
         {
             FireConnectCloseEventIfNeeded(quic);
         }
@@ -868,7 +870,7 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
     // QuicConnectionCloseEvent, an idle timeout marks the channel timed out, and the channel closes.
     internal void ConnectionError(Exception error)
     {
-        if (state == ChannelState.CLOSED || !(error is System.Net.Quic.QuicException quic) || !IsConnectionError(quic))
+        if (state == ChannelState.CLOSED || !(error is SystemQuicException quic) || !IsConnectionError(quic))
         {
             return;
         }
@@ -882,7 +884,7 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
         _ = Close();
     }
 
-    private void FireConnectCloseEventIfNeeded(System.Net.Quic.QuicException quic)
+    private void FireConnectCloseEventIfNeeded(SystemQuicException quic)
     {
         if (connectionCloseEvent != null || quic.QuicError != QuicError.ConnectionAborted)
         {
@@ -1035,7 +1037,7 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
     // ---- System.Net.Quic exceptions ----
 
     // The QuicError values that end the connection.
-    internal static bool IsConnectionError(System.Net.Quic.QuicException quic)
+    internal static bool IsConnectionError(SystemQuicException quic)
     {
         switch (quic.QuicError)
         {
@@ -1054,14 +1056,14 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
     private static bool IsSilentError(Exception error)
     {
         return error is ObjectDisposedException || error is OperationCanceledException ||
-               error is System.Net.Quic.QuicException quic && quic.QuicError == QuicError.OperationAborted;
+               error is SystemQuicException quic && quic.QuicError == QuicError.OperationAborted;
     }
 
     // Quiche.convertToException for System.Net.Quic: a QuicException with the QuicTransportError of the peer's
     // transport error code (APPLICATION_ERROR for an application close, INTERNAL_ERROR otherwise).
     internal static Exception ToQuicException(Exception error)
     {
-        if (!(error is System.Net.Quic.QuicException quic))
+        if (!(error is SystemQuicException quic))
         {
             return error;
         }

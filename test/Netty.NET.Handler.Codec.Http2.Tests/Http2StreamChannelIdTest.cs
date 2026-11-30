@@ -19,6 +19,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Netty.NET.Buffer;
 using Netty.NET.Transport.Channels;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
@@ -33,7 +34,7 @@ public class Http2StreamChannelIdTest
         IChannelId normalInstance = new Http2StreamChannelId(DefaultChannelId.NewInstance(), 0);
 
         ByteBuf buf = Unpooled.Buffer();
-        System.IO.Stream outStream = new ByteBufOutputStream(buf);
+        IOStream outStream = new ByteBufOutputStream(buf);
 
         try
         {
@@ -44,7 +45,7 @@ public class Http2StreamChannelIdTest
             outStream.Dispose();
         }
 
-        System.IO.Stream inStream = new ByteBufInputStream(buf, true);
+        IOStream inStream = new ByteBufInputStream(buf, true);
         IChannelId deserializedInstance;
 
         try

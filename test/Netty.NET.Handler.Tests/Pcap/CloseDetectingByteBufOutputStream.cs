@@ -15,7 +15,9 @@
  */
 
 using System;
+using System.IO;
 using Netty.NET.Buffer;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Tests.Pcap;
 
@@ -26,7 +28,7 @@ namespace Netty.NET.Handler.Tests.Pcap;
 // this System.IO.Stream forwards every member to a ByteBufOutputStream over the same buffer instead. close() is
 // Stream.Close(), which disposes the stream (Dispose(true)); the override closes the ByteBufOutputStream
 // (super.close()) and then records the call.
-internal sealed class CloseDetectingByteBufOutputStream : System.IO.Stream
+internal sealed class CloseDetectingByteBufOutputStream : IOStream
 {
 
     private readonly ByteBufOutputStream @delegate;
@@ -80,7 +82,7 @@ internal sealed class CloseDetectingByteBufOutputStream : System.IO.Stream
         return @delegate.Read(buffer, offset, count);
     }
 
-    public override long Seek(long offset, System.IO.SeekOrigin origin)
+    public override long Seek(long offset, SeekOrigin origin)
     {
         return @delegate.Seek(offset, origin);
     }

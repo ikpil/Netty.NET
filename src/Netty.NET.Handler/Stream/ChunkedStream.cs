@@ -17,6 +17,7 @@
 using System;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Stream;
 
@@ -36,7 +37,7 @@ public class ChunkedStream : IChunkedInput<ByteBuf>
 
     internal const int DEFAULT_CHUNK_SIZE = 8192;
 
-    private readonly System.IO.Stream @in;
+    private readonly IOStream @in;
     private int pushback = -1;
     private readonly int chunkSize;
     private long offset;
@@ -45,7 +46,7 @@ public class ChunkedStream : IChunkedInput<ByteBuf>
     /**
      * Creates a new instance that fetches data from the specified stream.
      */
-    public ChunkedStream(System.IO.Stream @in) : this(@in, DEFAULT_CHUNK_SIZE)
+    public ChunkedStream(IOStream @in) : this(@in, DEFAULT_CHUNK_SIZE)
     {
     }
 
@@ -55,7 +56,7 @@ public class ChunkedStream : IChunkedInput<ByteBuf>
      * @param chunkSize the number of bytes to fetch on each
      *                  {@link #readChunk(ChannelHandlerContext)} call
      */
-    public ChunkedStream(System.IO.Stream @in, int chunkSize)
+    public ChunkedStream(IOStream @in, int chunkSize)
     {
         ObjectUtil.CheckNotNull(@in, "in");
         ObjectUtil.CheckPositive(chunkSize, "chunkSize");

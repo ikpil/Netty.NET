@@ -17,11 +17,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Common.Concurrent;
+using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Embedded;
 
@@ -83,7 +85,7 @@ public class EmbeddedChannelTest
             ctx.FireChannelRead(second);
         }
         };
-        var channel = new EmbeddedChannel(new Bootstrapping.ActionChannelInitializer<IChannel>(ch => ch.Pipeline.AddLast(handler)));
+        var channel = new EmbeddedChannel(new ActionChannelInitializer<IChannel>(ch => ch.Pipeline.AddLast(handler)));
         Assert.Same(handler, channel.Pipeline.FirstContext.Handler);
         Assert.True(channel.WriteInbound(3));
         Assert.True(channel.Finish());
@@ -147,7 +149,7 @@ public class EmbeddedChannelTest
 
         if (error != null)
         {
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+            ExceptionDispatchInfo.Capture(error).Throw();
         }
     }
 

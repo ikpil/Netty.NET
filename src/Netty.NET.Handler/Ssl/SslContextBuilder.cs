@@ -22,6 +22,7 @@ using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Netty.NET.Common.Internal;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Ssl;
 
@@ -67,7 +68,7 @@ public sealed class SslContextBuilder
      *
      * @see #keyManager(InputStream, InputStream)
      */
-    public static SslContextBuilder ForServer(System.IO.Stream keyCertChainInputStream, System.IO.Stream keyInputStream)
+    public static SslContextBuilder ForServer(IOStream keyCertChainInputStream, IOStream keyInputStream)
     {
         return new SslContextBuilder(true).KeyManager(keyCertChainInputStream, keyInputStream);
     }
@@ -125,7 +126,7 @@ public sealed class SslContextBuilder
      * @see #keyManager(InputStream, InputStream, String)
      */
     public static SslContextBuilder ForServer(
-            System.IO.Stream keyCertChainInputStream, System.IO.Stream keyInputStream, string keyPassword)
+            IOStream keyCertChainInputStream, IOStream keyInputStream, string keyPassword)
     {
         return new SslContextBuilder(true).KeyManager(keyCertChainInputStream, keyInputStream, keyPassword);
     }
@@ -280,7 +281,7 @@ public sealed class SslContextBuilder
      * <p>
      * The caller is responsible for calling {@link InputStream#close()} after {@link #build()} has been called.
      */
-    public SslContextBuilder TrustManager(System.IO.Stream trustCertCollectionInputStream)
+    public SslContextBuilder TrustManager(IOStream trustCertCollectionInputStream)
     {
         try
         {
@@ -363,7 +364,7 @@ public sealed class SslContextBuilder
      *                                  responsible for calling {@link InputStream#close()} after {@link #build()}
      *                                  has been called.
      */
-    public SslContextBuilder KeyManager(System.IO.Stream keyCertChainInputStream, System.IO.Stream keyInputStream)
+    public SslContextBuilder KeyManager(IOStream keyCertChainInputStream, IOStream keyInputStream)
     {
         return KeyManager(keyCertChainInputStream, keyInputStream, null);
     }
@@ -440,7 +441,7 @@ public sealed class SslContextBuilder
      * @param keyPassword the password of the {@code keyInputStream}, or {@code null} if it's not
      *     password-protected
      */
-    public SslContextBuilder KeyManager(System.IO.Stream keyCertChainInputStream, System.IO.Stream keyInputStream,
+    public SslContextBuilder KeyManager(IOStream keyCertChainInputStream, IOStream keyInputStream,
             string keyPassword)
     {
         X509Certificate2[] keyCertChain;

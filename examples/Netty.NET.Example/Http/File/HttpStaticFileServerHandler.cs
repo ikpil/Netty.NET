@@ -16,6 +16,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -280,7 +281,7 @@ public class HttpStaticFileServerHandler : SimpleChannelInboundHandler<IFullHttp
     private static string SanitizeUri(string uri)
     {
         // Decode the path.
-        uri = System.Net.WebUtility.UrlDecode(uri);
+        uri = WebUtility.UrlDecode(uri);
 
         if (uri.Length == 0 || uri[0] != '/')
         {

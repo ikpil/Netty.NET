@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using Netty.NET.Handler.Codec.Http.Cookie;
 
 namespace Netty.NET.Handler.Codec.Http;
 
@@ -64,7 +65,7 @@ public static class ClientCookieEncoder
      * @return a Rfc6265 style Cookie header value
      */
     [Obsolete]
-    public static string Encode(Cookie.ICookie cookie)
+    public static string Encode(ICookie cookie)
     {
         return Cookie.ClientCookieEncoder.LAX.Encode(cookie);
     }
@@ -76,7 +77,7 @@ public static class ClientCookieEncoder
      * @return a Rfc6265 style Cookie header value, null if no cookies are passed.
      */
     [Obsolete]
-    public static string Encode(params Cookie.ICookie[] cookies)
+    public static string Encode(params ICookie[] cookies)
     {
         return Cookie.ClientCookieEncoder.LAX.Encode(cookies);
     }
@@ -88,7 +89,7 @@ public static class ClientCookieEncoder
      * @return a Rfc6265 style Cookie header value, null if no cookies are passed.
      */
     [Obsolete]
-    public static string Encode(IEnumerable<Cookie.ICookie> cookies)
+    public static string Encode(IEnumerable<ICookie> cookies)
     {
         return Cookie.ClientCookieEncoder.LAX.Encode(cookies);
     }

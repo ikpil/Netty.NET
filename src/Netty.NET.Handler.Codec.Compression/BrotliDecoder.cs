@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
 using Netty.NET.Transport.Channels;
+using SystemBrotliDecoder = System.IO.Compression.BrotliDecoder;
 
 namespace Netty.NET.Handler.Codec.Compression;
 
@@ -51,7 +52,7 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
     private readonly int inputBufferSize;
     private readonly int outputBufferSize;
     private readonly int maxForwardBytes;
-    private System.IO.Compression.BrotliDecoder decoder;
+    private SystemBrotliDecoder decoder;
     private bool destroyed;
     private bool needsRead;
     private ByteBuf accumBuffer;
@@ -228,7 +229,7 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
 
     public override void HandlerAdded(IChannelHandlerContext ctx)
     {
-        decoder = new System.IO.Compression.BrotliDecoder();
+        decoder = new SystemBrotliDecoder();
         inputBuffer = new byte[inputBufferSize];
         outputBuffer = new byte[Math.Min(outputBufferSize, MAX_OUTPUT_BUFFER_SIZE)];
     }

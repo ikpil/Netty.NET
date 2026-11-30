@@ -32,6 +32,7 @@
 
 using System.IO;
 using Netty.NET.Common.Internal;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Codec.Http2.Tests;
 
@@ -60,7 +61,7 @@ public class HpackTest
     [MemberData(nameof(Files), DisableDiscoveryEnumeration = true)]
     public void Test(FileInfo file)
     {
-        using (System.IO.Stream @is = File.OpenRead(
+        using (IOStream @is = File.OpenRead(
                    ResourcesUtil.GetFile(typeof(HpackTest), TEST_DIR.Substring(1) + file.Name).FullName))
         {
             HpackTestCase hpackTestCase = HpackTestCase.Load(@is);

@@ -733,7 +733,7 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
             current = CreateInvalidMessage();
         }
 
-        current.SetDecoderResult(global::Netty.NET.Handler.Codec.DecoderResult.Failure(cause));
+        current.SetDecoderResult(DecoderResult.Failure(cause));
 
         return current;
     }
@@ -762,7 +762,7 @@ public abstract class HttpObjectDecoder : ByteToMessageDecoder
         @in.SkipBytes(@in.ReadableBytes);
 
         IHttpContent chunk = new DefaultLastHttpContent(Unpooled.EmptyBuffer);
-        chunk.SetDecoderResult(global::Netty.NET.Handler.Codec.DecoderResult.Failure(cause));
+        chunk.SetDecoderResult(DecoderResult.Failure(cause));
         return chunk;
     }
 

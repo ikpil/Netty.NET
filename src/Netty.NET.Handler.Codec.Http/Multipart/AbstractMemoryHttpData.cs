@@ -19,6 +19,7 @@ using System.IO;
 using System.Text;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Codec.Http.Multipart;
 
@@ -69,7 +70,7 @@ public abstract class AbstractMemoryHttpData : AbstractHttpData
         SetCompleted();
     }
 
-    public override void SetContent(System.IO.Stream inputStream)
+    public override void SetContent(IOStream inputStream)
     {
         ObjectUtil.CheckNotNull(inputStream, "inputStream");
 

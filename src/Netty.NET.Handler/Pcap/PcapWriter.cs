@@ -17,6 +17,7 @@
 using System;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal.Logging;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Pcap;
 
@@ -33,7 +34,7 @@ internal sealed class PcapWriter : IDisposable
     /**
      * Reference declared so that we can use this as mutex in clean way.
      */
-    private readonly System.IO.Stream outputStream;
+    private readonly IOStream outputStream;
 
     /**
      * This uses {@link OutputStream} for writing Pcap data.

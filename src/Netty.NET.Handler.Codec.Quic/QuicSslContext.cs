@@ -17,6 +17,7 @@
 using System.Security.Cryptography.X509Certificates;
 using Netty.NET.Buffer;
 using Netty.NET.Handler.Ssl;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Codec.Quic;
 
@@ -34,7 +35,7 @@ public abstract class QuicSslContext : SslContext
 
     public abstract IQuicSslSessionContext SessionContext();
 
-    internal static X509Certificate2[] ToX509Certificates0(System.IO.Stream stream)
+    internal static X509Certificate2[] ToX509Certificates0(IOStream stream)
     {
         return SslContext.ToX509Certificates(stream);
     }

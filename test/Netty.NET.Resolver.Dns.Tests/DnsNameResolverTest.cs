@@ -26,6 +26,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Moq;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Common.Collections;
@@ -3433,15 +3434,15 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
     {
         const string hostname = "other-service";
         string[] searchDomains = ["ns1.svc.cluster.local", "svc.cluster.local"];
-        var cache = new Moq.Mock<IDnsCache>();
+        var cache = new Mock<IDnsCache>();
         var failure = new UnknownHostException("failed to resolve other-service.ns1.svc.cluster.local");
         cache.Setup(c => c.Get(hostname + '.' + searchDomains[0], null))
-            .Returns(new[] { Moq.Mock.Of<IDnsCacheEntry>(entry => entry.Cause() == failure) });
+            .Returns(new[] { Mock.Of<IDnsCacheEntry>(entry => entry.Cause() == failure) });
         IPAddress address = IPAddress.Parse("10.96.0.42");
         if (positiveEntry)
         {
             cache.Setup(c => c.Get(hostname + '.' + searchDomains[1], null))
-                .Returns(new[] { Moq.Mock.Of<IDnsCacheEntry>(entry => entry.Address() == address) });
+                .Returns(new[] { Mock.Of<IDnsCacheEntry>(entry => entry.Address() == address) });
         }
 
         var promise = new TaskCompletionSource<IReadOnlyList<IPAddress>>();
@@ -3464,10 +3465,10 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
     public void NegativelyCachedBareHostnameStillShortCircuits()
     {
         const string hostname = "missing-service";
-        var cache = new Moq.Mock<IDnsCache>();
+        var cache = new Mock<IDnsCache>();
         var failure = new UnknownHostException("failed to resolve missing-service");
         cache.Setup(c => c.Get(hostname, null))
-            .Returns(new[] { Moq.Mock.Of<IDnsCacheEntry>(entry => entry.Cause() == failure) });
+            .Returns(new[] { Mock.Of<IDnsCacheEntry>(entry => entry.Cause() == failure) });
         var promise = new TaskCompletionSource<IReadOnlyList<IPAddress>>();
 
         Assert.True(DnsNameResolver.DoResolveAllCached(hostname, null, promise, cache.Object,

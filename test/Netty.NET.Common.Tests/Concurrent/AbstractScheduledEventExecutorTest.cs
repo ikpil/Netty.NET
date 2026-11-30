@@ -41,7 +41,7 @@ public class AbstractScheduledEventExecutorTest
         Assert.Equal(0, executor.Head.DelayNanos());
         var ready = executor.PollScheduledTask();
         Assert.NotNull(ready);
-        Assert.False((object)ready is System.Threading.Tasks.Task);
+        Assert.False((object)ready is Task);
         ready();
         Assert.True(future.IsCompletedSuccessfully);
         Assert.Null(executor.PollScheduledTask());
@@ -55,7 +55,7 @@ public class AbstractScheduledEventExecutorTest
         Assert.Equal(0, executor.Head.DelayNanos());
         var ready = executor.PollScheduledTask();
         Assert.NotNull(ready);
-        Assert.False((object)ready is System.Threading.Tasks.Task);
+        Assert.False((object)ready is Task);
         ready();
         Assert.True(future.IsCompletedSuccessfully);
         Assert.Null(executor.PollScheduledTask());
@@ -69,7 +69,7 @@ public class AbstractScheduledEventExecutorTest
         Assert.Equal(0, executor.Head.DelayNanos());
         var ready = executor.PollScheduledTask();
         Assert.NotNull(ready);
-        Assert.False((object)ready is System.Threading.Tasks.Task);
+        Assert.False((object)ready is Task);
         ready();
         Assert.True(future.IsCompletedSuccessfully);
         Assert.Null(executor.PollScheduledTask());
@@ -83,7 +83,7 @@ public class AbstractScheduledEventExecutorTest
         Assert.Equal(0, executor.Head.DelayNanos());
         var ready = executor.PollScheduledTask();
         Assert.NotNull(ready);
-        Assert.False((object)ready is System.Threading.Tasks.Task);
+        Assert.False((object)ready is Task);
         ready();
         Assert.True(future.IsCompletedSuccessfully);
         Assert.Null(executor.PollScheduledTask());

@@ -858,7 +858,7 @@ public class ExecutorLifecycleContractTest
         var delayWork = child.scheduledSubmission;
         Assert.Equal(4, group.selections);
         Assert.Same(firstWork, child.FirstScheduled());
-        Assert.False((object)firstWork is System.Threading.Tasks.Task);
+        Assert.False((object)firstWork is Task);
         Assert.Equal(new long[] { 1, 2, 3, 4 }, new[] { firstWork.GetId(), secondWork.GetId(), rateWork.GetId(), delayWork.GetId() });
         Assert.True(firstWork.DeadlineNanos() < secondWork.DeadlineNanos());
         Assert.True(secondWork.DeadlineNanos() < rateWork.DeadlineNanos());

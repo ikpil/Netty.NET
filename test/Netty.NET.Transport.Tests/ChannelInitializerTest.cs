@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Common.Concurrent;
@@ -255,7 +256,7 @@ public class ChannelInitializerTest : IAsyncLifetime
 
             if (error != null)
             {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+                ExceptionDispatchInfo.Capture(error).Throw();
             }
         }
         finally

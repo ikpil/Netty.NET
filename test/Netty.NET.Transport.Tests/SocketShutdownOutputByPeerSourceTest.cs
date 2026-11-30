@@ -18,6 +18,7 @@ using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
 using Netty.NET.Transport.Bootstrapping;
@@ -218,8 +219,8 @@ public class SocketShutdownOutputByPeerSourceTest : AbstractServerSocketTest
     private sealed class TestHandler : SimpleChannelInboundHandler<ByteBuf>
     {
         internal volatile IDuplexChannel ch;
-        internal readonly System.Threading.Channels.Channel<byte> queue =
-                System.Threading.Channels.Channel.CreateUnbounded<byte>();
+        internal readonly Channel<byte> queue =
+                Channel.CreateUnbounded<byte>();
         internal readonly TaskCompletionSource halfClosure = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal readonly TaskCompletionSource closure = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal int halfClosureCount;

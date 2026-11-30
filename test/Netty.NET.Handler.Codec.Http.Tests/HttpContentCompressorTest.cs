@@ -31,6 +31,7 @@ using Netty.NET.Transport.Channels.Embedded;
 using Netty.NET.Transport.Channels.Local;
 using static Netty.NET.Handler.Codec.Http.Tests.HttpHeadersTestUtils;
 using Assert = XunitAssertMessages.AssertM;
+using SystemBrotliDecoder = System.IO.Compression.BrotliDecoder;
 
 namespace Netty.NET.Handler.Codec.Http.Tests;
 
@@ -896,7 +897,7 @@ public class HttpContentCompressorTest
     {
         byte[] compressed = ByteBufUtil.GetBytes(contentBuf);
         byte[] decompressed = new byte[1024];
-        using System.IO.Compression.BrotliDecoder decoder = new System.IO.Compression.BrotliDecoder();
+        using SystemBrotliDecoder decoder = new SystemBrotliDecoder();
         OperationStatus status = decoder.Decompress(compressed, decompressed, out _, out int written);
         Assert.Equal(OperationStatus.Done, status);
 

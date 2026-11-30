@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Globalization;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
 using static Netty.NET.Common.Internal.ObjectUtil;
@@ -250,7 +251,7 @@ public class HAProxyTLV : DefaultByteBufHolder
     {
         return StringUtil.SimpleClassName(this) +
                "(type: " + TlvType +
-               ", typeByteValue: " + ((sbyte) TypeByteValue()).ToString(System.Globalization.CultureInfo.InvariantCulture) +
+               ", typeByteValue: " + ((sbyte) TypeByteValue()).ToString(CultureInfo.InvariantCulture) +
                ", content: " + ContentToString() + ')';
     }
 }

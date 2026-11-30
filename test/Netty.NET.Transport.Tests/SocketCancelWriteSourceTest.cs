@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
@@ -63,7 +64,7 @@ public class SocketCancelWriteSourceTest : AbstractSocketTest
         await ch.channel.CloseAsync();
         await sc.CloseAsync();
 
-        if (sh.exception != null && !(sh.exception is System.IO.IOException))
+        if (sh.exception != null && !(sh.exception is IOException))
         {
             throw sh.exception;
         }
@@ -71,7 +72,7 @@ public class SocketCancelWriteSourceTest : AbstractSocketTest
         {
             throw sh.exception;
         }
-        if (ch.exception != null && !(ch.exception is System.IO.IOException))
+        if (ch.exception != null && !(ch.exception is IOException))
         {
             throw ch.exception;
         }

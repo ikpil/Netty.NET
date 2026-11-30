@@ -15,6 +15,7 @@
  */
 
 using System;
+using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Common;
 
@@ -49,7 +50,7 @@ public class IllegalReferenceCountException : InvalidOperationException
     {
     }
 
-    public IllegalReferenceCountException(Exception cause) : base(Internal.ThrowableUtil.ThrowableToString(cause), cause)
+    public IllegalReferenceCountException(Exception cause) : base(ThrowableUtil.ThrowableToString(cause), cause)
     {
     }
 }

@@ -17,6 +17,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.ExceptionServices;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
@@ -339,7 +341,7 @@ public class DefaultChannelPipelineMutationSourceTest
 
         await Task.WhenAll(adds).WaitAsync(TestContext.Current.CancellationToken);
         // Change the order of remove operations over all handlers in the pipeline.
-        Random.Shared.Shuffle(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(handlers));
+        Random.Shared.Shuffle(CollectionsMarshal.AsSpan(handlers));
         var removes = new List<Task>();
 
         foreach (var handler in handlers)
@@ -507,7 +509,7 @@ public class DefaultChannelPipelineMutationSourceTest
 
         if (error != null)
         {
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+            ExceptionDispatchInfo.Capture(error).Throw();
         }
     }
 
@@ -522,7 +524,7 @@ public class DefaultChannelPipelineMutationSourceTest
 
         if (error != null)
         {
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+            ExceptionDispatchInfo.Capture(error).Throw();
         }
     }
 
@@ -847,7 +849,7 @@ public class DefaultChannelPipelineMutationSourceTest
         {
             if (_error != null)
             {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(_error).Throw();
+                ExceptionDispatchInfo.Capture(_error).Throw();
             }
         }
     }
@@ -883,7 +885,7 @@ public class DefaultChannelPipelineMutationSourceTest
         {
             if (_error != null)
             {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(_error).Throw();
+                ExceptionDispatchInfo.Capture(_error).Throw();
             }
         }
     }
