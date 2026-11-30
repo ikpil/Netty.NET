@@ -79,6 +79,14 @@ public class AdaptiveAllocatorEventTest
         Assert.True(direct ? record.Number("address") != 0 : record.Number("address") == 0);
     }
 
+    private static void CheckBufferEvent(Record record, int id, bool direct)
+    {
+        Check(record, id, direct);
+        Assert.Equal(128, record.Number("size"));
+        Assert.Equal(128, record.Number("maxFastCapacity"));
+        Assert.Equal(int.MaxValue, record.Number("maxCapacity"));
+    }
+
     [Theory]
     [InlineData(false, false, false)] [InlineData(true, false, false)] [InlineData(false, true, false)] [InlineData(true, true, false)]
     [InlineData(false, false, true)] [InlineData(true, false, true)] [InlineData(false, true, true)] [InlineData(true, true, true)]
@@ -89,25 +97,23 @@ public class AdaptiveAllocatorEventTest
         using var listener = Listen();
         OnThread(fast, () =>
         {
-            ByteBuf buffer = Allocate(allocator, direct, 128, 200);
+            ByteBuf buffer = Allocate(allocator, direct, 128, int.MaxValue);
             buffer.SetIndex(7, 99);
             Record chunk = listener.Events[0], allocation = listener.Events[1];
             Check(chunk, 4, direct);
             Assert.Equal(131072, chunk.Number("capacity"));
             Assert.True(chunk.Flag("pooled"));
             Assert.Equal(fast && !low, chunk.Flag("threadLocal"));
-            Check(allocation, 1, direct);
+            CheckBufferEvent(allocation, 1, direct);
             Assert.Equal(fast && !low, allocation.Flag("chunkThreadLocal"));
             Assert.True(allocation.Flag("chunkPooled"));
-            Assert.Equal(128, allocation.Number("size"));
-            Assert.Equal(128, allocation.Number("maxFastCapacity"));
-            Assert.Equal(200, allocation.Number("maxCapacity"));
             buffer.Retain();
             Assert.False(buffer.Release());
             Assert.Equal(2, listener.Events.Length);
             buffer.Release();
-            Check(listener.Events[2], 2, direct);
-            Assert.True(allocation.Number("address") == listener.Events[2].Number("address"));
+            Record release = listener.Events[2];
+            CheckBufferEvent(release, 2, direct);
+            Assert.Equal(allocation.Number("address"), release.Number("address"));
         });
         allocator.Dispose();
         Assert.Equal(new[] { 4, 1, 2, 5 }, listener.Events.Select(e => e.Id));
