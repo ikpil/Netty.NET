@@ -20,6 +20,7 @@ using System.Text;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Common.Internal;
+using Netty.NET.Common.Test;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Embedded;
 
@@ -216,7 +217,8 @@ public abstract class AbstractIntegrationTest
     }
 
     // Hash the same stream in chunks. Calling the native hash once per byte would dominate this large transfer test.
-    [Fact]
+    [Fact(Skip = DisabledForSlowLeakDetection.Reason, SkipType = typeof(DisabledForSlowLeakDetection),
+        SkipWhen = nameof(DisabledForSlowLeakDetection.SlowLeakDetection))]
     public void TestHugeDecompress()
     {
         int chunkSize = 1024 * 1024;
