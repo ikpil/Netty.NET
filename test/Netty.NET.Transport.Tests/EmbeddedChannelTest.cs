@@ -436,6 +436,220 @@ public class EmbeddedChannelTest
     }
 
     [Fact]
+    public async Task TestWriteInboundReleasesMessagesWhenClosed()
+    {
+        EmbeddedChannel channel = await ClosedChannel();
+        ByteBuf first = RetainedBuffer();
+        ByteBuf second = RetainedBuffer();
+        try
+        {
+            Assert.ThrowsAny<ClosedChannelException>(() => channel.WriteInbound(first, second));
+            AssertReleasedOnce(first, second);
+        }
+        finally
+        {
+            ReleaseFully(first, second);
+        }
+    }
+
+    [Fact]
+    public async Task TestWriteOutboundReleasesMessagesWhenClosed()
+    {
+        EmbeddedChannel channel = await ClosedChannel();
+        ByteBuf first = RetainedBuffer();
+        ByteBuf second = RetainedBuffer();
+        try
+        {
+            Assert.ThrowsAny<ClosedChannelException>(() => channel.WriteOutbound(first, second));
+            AssertReleasedOnce(first, second);
+        }
+        finally
+        {
+            ReleaseFully(first, second);
+        }
+    }
+
+    [Fact]
+    public async Task TestWriteOneInboundReleasesMessageWhenClosed()
+    {
+        EmbeddedChannel channel = await ClosedChannel();
+        ByteBuf msg = RetainedBuffer();
+        try
+        {
+            Task write = channel.WriteOneInboundAsync(msg);
+            AssertReleasedOnce(msg);
+            await Assert.ThrowsAnyAsync<ClosedChannelException>(() => write);
+        }
+        finally
+        {
+            ReleaseFully(msg);
+        }
+    }
+
+    [Fact]
+    public async Task TestWriteOneOutboundReleasesMessageWhenClosed()
+    {
+        EmbeddedChannel channel = await ClosedChannel();
+        ByteBuf msg = RetainedBuffer();
+        try
+        {
+            Task write = channel.WriteOneOutboundAsync(msg);
+            AssertReleasedOnce(msg);
+            await Assert.ThrowsAnyAsync<ClosedChannelException>(() => write);
+        }
+        finally
+        {
+            ReleaseFully(msg);
+        }
+    }
+
+    [Fact]
+    public async Task TestWriteInboundReleasesMixedBatchWhenClosed()
+    {
+        EmbeddedChannel channel = await ClosedChannel();
+        ByteBuf buf = RetainedBuffer();
+        IByteBufHolder holder = new DefaultByteBufHolder(RetainedBuffer());
+        try
+        {
+            Assert.ThrowsAny<ClosedChannelException>(() => channel.WriteInbound(buf, "not reference counted", holder));
+            AssertReleasedOnce(buf, holder);
+        }
+        finally
+        {
+            ReleaseFully(buf, holder);
+        }
+    }
+
+    [Fact]
+    public async Task TestWriteOutboundReleasesMixedBatchWhenClosed()
+    {
+        EmbeddedChannel channel = await ClosedChannel();
+        ByteBuf buf = RetainedBuffer();
+        IByteBufHolder holder = new DefaultByteBufHolder(RetainedBuffer());
+        try
+        {
+            Assert.ThrowsAny<ClosedChannelException>(() => channel.WriteOutbound(buf, "not reference counted", holder));
+            AssertReleasedOnce(buf, holder);
+        }
+        finally
+        {
+            ReleaseFully(buf, holder);
+        }
+    }
+
+    [Fact]
+    public async Task TestQueuedInboundMessageSurvivesFailedWriteAfterClose()
+    {
+        EmbeddedChannel channel = new EmbeddedChannel();
+        ByteBuf queued = Unpooled.Buffer().WriteByte(1);
+        ByteBuf rejected = Unpooled.Buffer().WriteByte(2);
+        try
+        {
+            Assert.True(channel.WriteInbound(queued));
+            await channel.CloseAsync();
+            Assert.ThrowsAny<ClosedChannelException>(() => channel.WriteInbound(rejected));
+
+            Assert.Equal(1, queued.RefCnt());
+            Assert.Same(queued, channel.ReadInbound());
+        }
+        finally
+        {
+            ReleaseFully(queued, rejected);
+        }
+    }
+
+    [Fact]
+    public async Task TestQueuedOutboundMessageSurvivesFailedWriteAfterClose()
+    {
+        EmbeddedChannel channel = new EmbeddedChannel();
+        ByteBuf queued = Unpooled.Buffer().WriteByte(1);
+        ByteBuf rejected = Unpooled.Buffer().WriteByte(2);
+        try
+        {
+            Assert.True(channel.WriteOutbound(queued));
+            await channel.CloseAsync();
+            Assert.ThrowsAny<ClosedChannelException>(() => channel.WriteOutbound(rejected));
+
+            Assert.Equal(1, queued.RefCnt());
+            Assert.Same(queued, channel.ReadOutbound());
+        }
+        finally
+        {
+            ReleaseFully(queued, rejected);
+        }
+    }
+
+    [Fact]
+    public void TestCloseDuringWriteOutboundBatchReleasesEachMessageOnce()
+    {
+        bool closed = false;
+        EmbeddedChannel channel = new EmbeddedChannel(new OutboundActions
+        {
+            WriteAction = (ctx, msg, token) =>
+            {
+                if (!closed)
+                {
+                    closed = true;
+                    _ = ctx.Channel().CloseAsync(token);
+                }
+
+                return ctx.WriteAsync(msg, token);
+            },
+            FlushAction = ctx => ctx.Flush()
+        });
+        ByteBuf first = RetainedBuffer();
+        ByteBuf second = RetainedBuffer();
+        ByteBuf third = RetainedBuffer();
+        try
+        {
+            Exception error = Record.Exception(() =>
+            {
+                channel.WriteOutbound(first, second, third);
+            });
+            Assert.False(error is IllegalReferenceCountException);
+            AssertReleasedOnce(first, second, third);
+        }
+        finally
+        {
+            ReleaseFully(first, second, third);
+        }
+    }
+
+    private static async Task<EmbeddedChannel> ClosedChannel()
+    {
+        EmbeddedChannel channel = new EmbeddedChannel();
+        await channel.CloseAsync();
+        return channel;
+    }
+
+    // One reference belongs to the channel and one to the test.
+    private static ByteBuf RetainedBuffer()
+    {
+        return Unpooled.Buffer().WriteByte(1).Retain();
+    }
+
+    // The channel must release each message exactly once, leaving the test's reference.
+    private static void AssertReleasedOnce(params IReferenceCounted[] msgs)
+    {
+        foreach (IReferenceCounted msg in msgs)
+        {
+            Assert.Equal(1, msg.RefCnt());
+        }
+    }
+
+    private static void ReleaseFully(params IReferenceCounted[] msgs)
+    {
+        foreach (IReferenceCounted msg in msgs)
+        {
+            int count = msg.RefCnt();
+            if (count > 0)
+            {
+                msg.Release(count);
+            }
+        }
+    }
+
+    [Fact]
     public async Task TestHandleInboundMessage()
     {
         using var latch = new CountdownEvent(1);
