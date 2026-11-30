@@ -73,6 +73,81 @@ public class TcpDnsTest
     }
 
     [Fact]
+    public void TestResponseEncodeFailsIfMessageTooLarge()
+    {
+        EmbeddedChannel channel = new EmbeddedChannel(new TcpDnsResponseEncoder());
+        IDnsResponse response = new DefaultDnsResponse(1);
+        AddLargeRecords(response);
+
+        try
+        {
+            Assert.ThrowsAny<EncoderException>(() => channel.WriteOutbound(response));
+            Assert.Null(channel.ReadOutbound());
+        }
+        finally
+        {
+            Assert.False(channel.FinishAndReleaseAll());
+        }
+    }
+
+    [Fact]
+    public void TestQueryEncodeFailsIfMessageTooLarge()
+    {
+        EmbeddedChannel channel = new EmbeddedChannel(new TcpDnsQueryEncoder());
+        IDnsQuery query = new DefaultDnsQuery(1, DnsOpCode.QUERY);
+        AddLargeRecords(query);
+
+        try
+        {
+            Assert.ThrowsAny<EncoderException>(() => channel.WriteOutbound(query));
+            Assert.Null(channel.ReadOutbound());
+        }
+        finally
+        {
+            Assert.False(channel.FinishAndReleaseAll());
+        }
+    }
+
+    [Fact]
+    public void TestResponseEncodeLengthPrefixOfLargeMessage()
+    {
+        EmbeddedChannel channel = new EmbeddedChannel(new TcpDnsResponseEncoder());
+        IDnsResponse response = new DefaultDnsResponse(1);
+        // Header (12 bytes) + name (1 byte) + type, class, TTL and RDLENGTH (10 bytes) + content.
+        response.AddRecord(DnsSection.ANSWER, new DefaultDnsRawRecord(
+                ".", DnsRecordType.TXT, 1, Unpooled.WrappedBuffer(new byte[0xFFFF - 12 - 1 - 10])));
+
+        try
+        {
+            Assert.True(channel.WriteOutbound(response));
+            ByteBuf encoded = channel.ReadOutbound<ByteBuf>();
+            try
+            {
+                Assert.Equal(0xFFFF, encoded.ReadUnsignedShort());
+                Assert.Equal(0xFFFF, encoded.ReadableBytes());
+            }
+            finally
+            {
+                encoded.Release();
+            }
+        }
+        finally
+        {
+            Assert.False(channel.FinishAndReleaseAll());
+        }
+    }
+
+    private static void AddLargeRecords(IDnsMessage message)
+    {
+        // Three records of more than 30,000 bytes each exceed the two-byte length field.
+        for (int i = 0; i < 3; i++)
+        {
+            message.AddRecord(DnsSection.ADDITIONAL, new DefaultDnsRawRecord(
+                    "example.com.", DnsRecordType.TXT, 1, Unpooled.WrappedBuffer(new byte[30000])));
+        }
+    }
+
+    [Fact]
     public void TestResponseEncode()
     {
         EmbeddedChannel channel = new EmbeddedChannel(new TcpDnsResponseEncoder());
