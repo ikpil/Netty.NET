@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Globalization;
 using Netty.NET.Common;
 using Netty.NET.Common.Internal;
 using static Netty.NET.Handler.Codec.Http2.Tests.DefaultHttp2HeadersTest;
@@ -170,6 +171,36 @@ public class ReadOnlyHttp2HeadersTest
     }
 
     [Fact]
+    public void TestContainsFloat()
+    {
+        AsciiString name = AsciiString.Cached("float");
+        IHttp2Headers headers = ReadOnlyHttp2Headers.Trailers(true,
+                name, AsciiString.Cached("1.5"),
+                name, AsciiString.Cached("0.1"));
+
+        Assert.True(headers.ContainsFloat(name, 1.5f));
+        Assert.True(headers.ContainsFloat(name, 0.1f));
+        Assert.False(headers.ContainsFloat(name, 2.0f));
+        Assert.False(headers.ContainsFloat(Cs("missing"), 1.5f));
+    }
+
+    [Fact]
+    public void TestContainsTimeMillis()
+    {
+        const long millis = 784111777000L;
+        AsciiString date = AsciiString.Cached("date");
+        AsciiString epochMillis = AsciiString.Cached("x-epoch-millis");
+        IHttp2Headers headers = ReadOnlyHttp2Headers.ServerHeaders(true, AsciiString.Cached("200"),
+                date, AsciiString.Cached("Sun, 06 Nov 1994 08:49:37 GMT"),
+                epochMillis, AsciiString.Cached(millis.ToString(CultureInfo.InvariantCulture)));
+
+        Assert.Equal(millis, headers.GetTimeMillis(date));
+        Assert.True(headers.ContainsTimeMillis(date, millis));
+        Assert.False(headers.ContainsTimeMillis(date, millis + 1000));
+        Assert.False(headers.ContainsTimeMillis(epochMillis, millis));
+    }
+
+    [Fact]
     public void TestGet()
     {
         IHttp2Headers headers = NewClientHeaders();
@@ -220,6 +251,37 @@ public class ReadOnlyHttp2HeadersTest
         Assert.True(itr.HasNext());
         Assert.True(AsciiString.ContentEqualsIgnoreCase(Cs("value3"), itr.Next()));
         Assert.False(itr.HasNext());
+    }
+
+    [Fact]
+    public void TestGetNotConvertible()
+    {
+        AsciiString notANumber = new AsciiString("not-a-number");
+        AsciiString empty = new AsciiString("empty");
+        IHttp2Headers headers = ReadOnlyHttp2Headers.Trailers(false,
+                notANumber, new AsciiString("not a number"),
+                empty, AsciiString.EMPTY_STRING);
+
+        Assert.Null(headers.GetByte(notANumber));
+        Assert.Equal((sbyte) -1, headers.GetByte(notANumber, -1));
+
+        Assert.Null(headers.GetChar(empty));
+        Assert.Equal('x', headers.GetChar(empty, 'x'));
+
+        Assert.Null(headers.GetShort(notANumber));
+        Assert.Equal((short) -1, headers.GetShort(notANumber, -1));
+
+        Assert.Null(headers.GetInt(notANumber));
+        Assert.Equal(-1, headers.GetInt(notANumber, -1));
+
+        Assert.Null(headers.GetLong(notANumber));
+        Assert.Equal(-1L, headers.GetLong(notANumber, -1));
+
+        Assert.Null(headers.GetFloat(notANumber));
+        Assert.Equal(-1f, headers.GetFloat(notANumber, -1));
+
+        Assert.Null(headers.GetDouble(notANumber));
+        Assert.Equal(-1d, headers.GetDouble(notANumber, -1));
     }
 
     private static void TestValueIteratorSingleValue(IHttp2Headers headers, ICharSequence name, ICharSequence value)
