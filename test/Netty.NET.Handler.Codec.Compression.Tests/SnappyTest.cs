@@ -24,6 +24,11 @@ namespace Netty.NET.Handler.Codec.Compression.Tests;
 
 public class SnappyTest : IDisposable
 {
+    private const string LONG_TEXT = "Netty has been designed carefully with the experiences " +
+            "earned from the implementation of a lot of protocols " +
+            "such as FTP, SMTP, HTTP, and various binary and " +
+            "text-based legacy protocols";
+
     private readonly Snappy snappy = new Snappy();
 
     public void Dispose()
@@ -56,6 +61,55 @@ public class SnappyTest : IDisposable
         @in.Release();
         @out.Release();
         expected.Release();
+    }
+
+    [Fact]
+    public void TestDecodeLiteralWith4ByteLength()
+    {
+        ByteBuf input = Unpooled.WrappedBuffer(new byte[]
+        {
+            0x05, // preamble length
+            63 << 2, // literal tag + 4 byte length
+            0x04, 0x00, 0x00, 0x00, // length - 1
+            0x6e, 0x65, 0x74, 0x74, 0x79 // "netty"
+        });
+        ByteBuf output = Unpooled.Buffer(5);
+        ByteBuf expected = Unpooled.CopiedBuffer("netty", Encoding.ASCII);
+        try
+        {
+            snappy.Decode(input, output);
+            Assert.Equal(expected, output);
+        }
+        finally
+        {
+            input.Release();
+            output.Release();
+            expected.Release();
+        }
+    }
+
+    [Theory]
+    [InlineData(0x7FFFFFFFu)]
+    [InlineData(0x80000000u)]
+    [InlineData(0xFFFFFFFEu)]
+    [InlineData(0xFFFFFFFFu)]
+    public void TestDecodeLiteralWith4ByteLengthThatIsTooLarge(uint lengthMinusOne)
+    {
+        ByteBuf input = Unpooled.Buffer()
+                .WriteByte(0x05)
+                .WriteByte(63 << 2)
+                .WriteIntLE(unchecked((int) lengthMinusOne))
+                .WriteZero(16);
+        ByteBuf output = Unpooled.Buffer(5);
+        try
+        {
+            Assert.Throws<DecompressionException>(() => snappy.Decode(input, output));
+        }
+        finally
+        {
+            input.Release();
+            output.Release();
+        }
     }
 
     [Fact]
@@ -182,10 +236,7 @@ public class SnappyTest : IDisposable
     [Fact]
     public void EncodeAndDecodeLongTextUsesCopy()
     {
-        string srcStr = "Netty has been designed carefully with the experiences " +
-                   "earned from the implementation of a lot of protocols " +
-                   "such as FTP, SMTP, HTTP, and various binary and " +
-                   "text-based legacy protocols";
+        string srcStr = LONG_TEXT;
         ByteBuf @in = Unpooled.WrappedBuffer(Encoding.ASCII.GetBytes(srcStr));
         ByteBuf @out = Unpooled.Buffer(180);
         snappy.Encode(@in, @out, @in.ReadableBytes());
@@ -310,6 +361,94 @@ public class SnappyTest : IDisposable
         finally
         {
             input.Release();
+        }
+    }
+
+    [Fact]
+    public void EncodeWithNonZeroReaderIndex()
+    {
+        byte[] data = Encoding.ASCII.GetBytes(LONG_TEXT);
+        ByteBuf expectedInput = Unpooled.WrappedBuffer(data);
+        ByteBuf expected = Unpooled.Buffer();
+        ByteBuf input = Unpooled.Buffer().WriteZero(16).WriteBytes(data);
+        ByteBuf compressed = Unpooled.Buffer();
+        ByteBuf decompressed = Unpooled.Buffer();
+        try
+        {
+            snappy.Encode(expectedInput, expected, data.Length);
+            input.SkipBytes(16);
+            snappy.Encode(input, compressed, input.ReadableBytes());
+            Assert.Equal(expected, compressed, "Encoded result must not depend on the reader index");
+
+            snappy.Decode(compressed, decompressed);
+            Assert.Equal(LONG_TEXT, decompressed.ToString(Encoding.ASCII));
+        }
+        finally
+        {
+            expectedInput.Release();
+            expected.Release();
+            input.Release();
+            compressed.Release();
+            decompressed.Release();
+        }
+    }
+
+    [Fact]
+    public void TestEncodeLargeInputWithRepeatedDataFurtherAwayThanMaxCopyOffset()
+    {
+        // Repeated data is too far away to use a 16-bit copy offset.
+        byte[] period = new byte[70000];
+        new Random(42).NextBytes(period);
+        byte[] data = new byte[period.Length * 2];
+        period.CopyTo(data, 0);
+        period.CopyTo(data, period.Length);
+
+        AssertLargeInputRoundTrip(data);
+    }
+
+    [Fact]
+    public void TestEncodeLargeInputWithMatchesWithinMaxCopyOffset()
+    {
+        Random random = new Random(42);
+        byte[] period = new byte[1000];
+        random.NextBytes(period);
+        byte[] data = new byte[200000];
+        for (int i = 0; i < data.Length; i++)
+        {
+            data[i] = period[i % period.Length];
+            // Break each match so the next one needs another hash table lookup.
+            if (i % period.Length == 0)
+            {
+                data[i] = (byte) random.Next();
+            }
+        }
+
+        AssertLargeInputRoundTrip(data, maxCompressedSize: data.Length / 10);
+    }
+
+    private void AssertLargeInputRoundTrip(byte[] data, int? maxCompressedSize = null)
+    {
+        ByteBuf input = Unpooled.WrappedBuffer(data);
+        ByteBuf compressed = Unpooled.Buffer();
+        ByteBuf decompressed = Unpooled.Buffer();
+        ByteBuf expected = input.Duplicate();
+        try
+        {
+            snappy.Encode(input, compressed, data.Length);
+            if (maxCompressedSize.HasValue)
+            {
+                Assert.True(compressed.ReadableBytes() < maxCompressedSize.Value);
+            }
+
+            snappy.Reset();
+            snappy.Decode(compressed, decompressed);
+            Assert.Equal(expected, decompressed);
+        }
+        finally
+        {
+            input.Release();
+            compressed.Release();
+            decompressed.Release();
         }
     }
 
