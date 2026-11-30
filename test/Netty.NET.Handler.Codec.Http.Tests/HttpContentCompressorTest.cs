@@ -139,6 +139,38 @@ public class HttpContentCompressorTest
         }
     }
 
+    [Theory]
+    [InlineData("snappy;q=0, deflate", "deflate")]
+    [InlineData("snappy;q=0, gzip;q=0, deflate", "deflate")]
+    [InlineData("gzip, deflate, snappy;q=0", "gzip")]
+    [InlineData("snappy;q=0.1, gzip", "gzip")]
+    [InlineData("snappy;q=0.1, deflate;q=0.5", "deflate")]
+    [InlineData("snappy;q=0.2, gzip;q=0.5, deflate;q=0.3", "gzip")]
+    [InlineData("snappy, gzip", "snappy")]
+    [InlineData("gzip, snappy", "snappy")]
+    [InlineData("snappy;q=0, *;q=0.5", "gzip")]
+    public void TestDetermineEncodingHonoursQValues(string acceptEncoding, string expectedEncoding)
+    {
+        TestCompressor compressor = new TestCompressor(StandardCompressionOptions.Gzip(),
+                StandardCompressionOptions.Deflate(), StandardCompressionOptions.Snappy());
+        Assert.Equal(expectedEncoding, compressor.InvokeDetermineEncoding(acceptEncoding));
+    }
+
+    [Theory]
+    [InlineData("br;q=0, gzip", "gzip")]
+    [InlineData("gzip, br;q=0", "gzip")]
+    [InlineData("br;q=0.1, gzip", "gzip")]
+    [InlineData("br;q=0, snappy;q=0, gzip;q=0, deflate", "deflate")]
+    public void TestDetermineEncodingHonoursQValuesBrotli(string acceptEncoding, string expectedEncoding)
+    {
+        Assert.SkipUnless(IsBrotliAvailable(), "Brotli is unavailable.");
+
+        TestCompressor compressor = new TestCompressor(StandardCompressionOptions.Brotli(),
+                StandardCompressionOptions.Gzip(), StandardCompressionOptions.Deflate(),
+                StandardCompressionOptions.Snappy());
+        Assert.Equal(expectedEncoding, compressor.InvokeDetermineEncoding(acceptEncoding));
+    }
+
     [Fact]
     public void TestSplitContent()
     {
