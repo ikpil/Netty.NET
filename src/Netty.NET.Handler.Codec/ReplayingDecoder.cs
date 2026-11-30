@@ -291,7 +291,6 @@ public abstract class ReplayingDecoder<S> : ByteToMessageDecoder
      */
     protected void Checkpoint()
     {
-        replayable.FlushReaderIndex();
         checkpoint = InternalBuffer().ReaderIndex();
     }
 
@@ -384,7 +383,6 @@ public abstract class ReplayingDecoder<S> : ByteToMessageDecoder
                 try
                 {
                     DecodeRemovalReentryProtection(ctx, replayable, @out);
-                    replayable.FlushReaderIndex();
 
                     // Check if this handler was removed before continuing the loop.
                     // If it was removed, it is not safe to continue to operate on the buffer.

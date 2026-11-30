@@ -985,7 +985,19 @@ public class CompositeByteBuf : AbstractReferenceCountedByteBuf, IEnumerable<Byt
         return _components.Count == 0 ? 0 : _components[^1].EndOffset;
     }
 
-    public override ByteBuf Capacity(int value)
+    public override CompositeByteBuf ReaderIndex(int value)
+    {
+        base.ReaderIndex(value);
+        return this;
+    }
+
+    public override CompositeByteBuf WriterIndex(int value)
+    {
+        base.WriterIndex(value);
+        return this;
+    }
+
+    public override CompositeByteBuf Capacity(int value)
     {
         CheckNewCapacity(value);
 

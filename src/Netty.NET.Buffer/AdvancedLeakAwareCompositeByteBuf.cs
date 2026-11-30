@@ -48,7 +48,7 @@ internal sealed class AdvancedLeakAwareCompositeByteBuf : SimpleLeakAwareComposi
         return Wrapped.Capacity();
     }
 
-    public override ByteBuf Capacity(int value)
+    public override CompositeByteBuf Capacity(int value)
     {
         RecordLeakNonRefCountingOperation(Leak);
         Wrapped.Capacity(value);

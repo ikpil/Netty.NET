@@ -39,6 +39,28 @@ public class CompositeByteBufTest
         return buffer.ReadableSequence.ToArray();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CapacityAndIndexMutationsKeepTheCompositeInTheChain(bool wrapped)
+    {
+        CompositeByteBuf root = Unpooled.CompositeBuffer();
+        CompositeByteBuf buffer = wrapped ? new WrappedCompositeByteBuf(root) : root;
+        try
+        {
+            buffer.AddComponent(Unpooled.WrappedBuffer(new byte[] { 1 }));
+            Assert.Same(buffer, buffer.Capacity(1).WriterIndex(1).ReaderIndex(1)
+                .AddComponent(Unpooled.WrappedBuffer(new byte[] { 2 }), increaseWriterIndex: true));
+            Assert.Equal(1, root.ReaderIndex());
+            Assert.Equal(2, root.WriterIndex());
+            Assert.Equal(new byte[] { 2 }, Bytes(buffer));
+        }
+        finally
+        {
+            buffer.Release();
+        }
+    }
+
     [Fact]
     public void EmptyCompositeHasIndependentOwnershipAndCheckedAccess()
     {

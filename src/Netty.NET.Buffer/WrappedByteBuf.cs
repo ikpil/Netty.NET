@@ -34,7 +34,7 @@ namespace Netty.NET.Buffer;
  * indices on the fly because of internal optimizations made by {@link ByteBufUtil#writeAscii(ByteBuf, CharSequence)}
  * and {@link ByteBufUtil#writeUtf8(ByteBuf, CharSequence)}.
  */
-/// <remarks>CLR forwarding shares nonvirtual index state and delegates public virtual
+/// <remarks>CLR forwarding shares internal index state and delegates public virtual
 /// operations to the wrapped buffer. Views returned by this base are unwrapped;
 /// lifetime-aware subclasses wrap them as needed. Endian access is explicit;
 /// storage metadata is borrowed through Memory and scoped pins.</remarks>
@@ -56,6 +56,84 @@ public class WrappedByteBuf : ByteBuf
     {
         Buffer.Capacity(value);
         return this;
+    }
+
+    public override int MaxCapacity()
+    {
+        return Buffer.MaxCapacity();
+    }
+
+    public override int ReaderIndex()
+    {
+        return Buffer.ReaderIndex();
+    }
+
+    public override ByteBuf ReaderIndex(int value)
+    {
+        Buffer.ReaderIndex(value);
+        return this;
+    }
+
+    public override int WriterIndex()
+    {
+        return Buffer.WriterIndex();
+    }
+
+    public override ByteBuf WriterIndex(int value)
+    {
+        Buffer.WriterIndex(value);
+        return this;
+    }
+
+    public override ByteBuf SetIndex(int readerIndex, int writerIndex)
+    {
+        Buffer.SetIndex(readerIndex, writerIndex);
+        return this;
+    }
+
+    public override ByteBuf Clear()
+    {
+        Buffer.Clear();
+        return this;
+    }
+
+    public override ByteBuf MarkReaderIndex()
+    {
+        Buffer.MarkReaderIndex();
+        return this;
+    }
+
+    public override ByteBuf ResetReaderIndex()
+    {
+        Buffer.ResetReaderIndex();
+        return this;
+    }
+
+    public override ByteBuf MarkWriterIndex()
+    {
+        Buffer.MarkWriterIndex();
+        return this;
+    }
+
+    public override ByteBuf ResetWriterIndex()
+    {
+        Buffer.ResetWriterIndex();
+        return this;
+    }
+
+    public override int ReadableBytes()
+    {
+        return Buffer.ReadableBytes();
+    }
+
+    public override int WritableBytes()
+    {
+        return Buffer.WritableBytes();
+    }
+
+    public override int MaxWritableBytes()
+    {
+        return Buffer.MaxWritableBytes();
     }
 
     public override IByteBufAllocator Alloc()
@@ -83,9 +161,19 @@ public class WrappedByteBuf : ByteBuf
         return Buffer.IsReadOnly();
     }
 
+    public override bool IsReadable()
+    {
+        return Buffer.IsReadable();
+    }
+
     public override bool IsReadable(int size)
     {
         return Buffer.IsReadable(size);
+    }
+
+    public override bool IsWritable()
+    {
+        return Buffer.IsWritable();
     }
 
     public override bool IsWritable(int size)

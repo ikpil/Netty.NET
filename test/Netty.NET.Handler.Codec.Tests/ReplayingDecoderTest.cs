@@ -340,6 +340,44 @@ public class ReplayingDecoderTest
         Assert.True(channel.FinishAndReleaseAll());
     }
 
+    [Fact]
+    public void HandlerRemovedForwardsOnlyBytesAfterExplicitReaderIndexChange()
+    {
+        var capture = new CaptureRemainingBytes();
+        var channel = new EmbeddedChannel(new MoveReaderIndexAndRemove(), capture);
+        try
+        {
+            Assert.True(channel.WriteInbound(Unpooled.WrappedBuffer(new byte[] { 0x31, 0x32 })));
+            Assert.Equal(new byte[] { 0x32 }, capture.Bytes);
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
+    private sealed class MoveReaderIndexAndRemove : ReplayingDecoder<int>
+    {
+        protected override void Decode(IChannelHandlerContext ctx, ByteBuf input, IList<object> output)
+        {
+            input.ReaderIndex(input.ReaderIndex() + 1);
+            ctx.Pipeline().Remove(this);
+        }
+    }
+
+    private sealed class CaptureRemainingBytes : ChannelInboundHandlerAdapter
+    {
+        internal byte[] Bytes { get; private set; }
+
+        public override void ChannelRead(IChannelHandlerContext ctx, object message)
+        {
+            var buffer = (ByteBuf)message;
+            Bytes = new byte[buffer.ReadableBytes()];
+            buffer.GetBytes(buffer.ReaderIndex(), Bytes);
+            ctx.FireChannelRead(message);
+        }
+    }
+
     private sealed class HandlerRemovedDecoder : ReplayingDecoder<int>
     {
         protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> @out)

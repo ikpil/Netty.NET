@@ -196,8 +196,10 @@ public class ThreadDeathWatcherContractTest : IDisposable
         Assert.NotSame(firstWorker, secondWorker);
     }
 
-    [Fact]
-    public void WorkerInterruptDoesNotAbandonLiveWatcheesAndHugeAwaitRemainsInterruptible()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WorkerInterruptDoesNotAbandonLiveWatcheesAndHugeAwaitRemainsInterruptible(bool interruptBeforeWait)
     {
         using var first = new LiveThread();
         using var second = new LiveThread();
@@ -215,10 +217,15 @@ public class ThreadDeathWatcherContractTest : IDisposable
         worker.Interrupt();
         Assert.False(ThreadDeathWatcher.AwaitInactivity(TimeSpan.FromMilliseconds(20)));
         using var entered = new ManualResetEventSlim();
+        int canWait = interruptBeforeWait ? 0 : 1;
         Exception failure = null;
         var waiter = new Thread(() =>
         {
             entered.Set();
+            while (Volatile.Read(ref canWait) == 0)
+            {
+                Thread.SpinWait(32);
+            }
 
             try
             {
@@ -233,8 +240,22 @@ public class ThreadDeathWatcherContractTest : IDisposable
             IsBackground = true
         };
         waiter.Start();
-        Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
-        waiter.Interrupt();
+        try
+        {
+            Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
+            if (!interruptBeforeWait)
+            {
+                Assert.True(SpinWait.SpinUntil(
+                    () => (waiter.ThreadState & ThreadState.WaitSleepJoin) != 0, TimeSpan.FromSeconds(5)));
+            }
+
+            waiter.Interrupt();
+        }
+        finally
+        {
+            Volatile.Write(ref canWait, 1);
+        }
+
         Assert.True(waiter.Join(TimeSpan.FromSeconds(5)));
         Assert.IsType<ThreadInterruptedException>(failure);
         second.End();

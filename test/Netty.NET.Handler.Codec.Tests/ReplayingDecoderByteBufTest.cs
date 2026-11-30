@@ -14,6 +14,7 @@
  * under the License.
  */
 
+using System;
 using System.Text;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
@@ -23,6 +24,56 @@ namespace Netty.NET.Handler.Codec.Tests;
 
 public class ReplayingDecoderByteBufTest
 {
+    [Fact]
+    public void IndicesUseCumulationWhileReadableCapacityCanReplay()
+    {
+        ByteBuf cumulation = Unpooled.Buffer(8).WriteByte(0x31).WriteByte(0x32);
+        try
+        {
+            var replaying = new ReplayingDecoderByteBuf(cumulation);
+            ByteBuf buffer = replaying;
+
+            Assert.Equal(2, buffer.WriterIndex());
+            Assert.Equal(int.MaxValue, buffer.Capacity());
+            Assert.Equal(int.MaxValue, buffer.MaxCapacity());
+            Assert.Equal(int.MaxValue, buffer.ReadableBytes());
+            Assert.Same(buffer, buffer.ReaderIndex(1));
+            Assert.Equal(1, cumulation.ReaderIndex());
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.ReaderIndex(3));
+
+            ByteBuf wrapper = Unpooled.UnreleasableBuffer(buffer);
+            Assert.Equal(2, wrapper.WriterIndex());
+            Assert.Same(wrapper, wrapper.ReaderIndex(0));
+            Assert.Equal(0, buffer.ReaderIndex());
+            buffer.ReaderIndex(1);
+
+            Assert.Same(buffer, buffer.MarkReaderIndex());
+            cumulation.ReaderIndex(2);
+            Assert.Same(buffer, buffer.ResetReaderIndex());
+            Assert.Equal(1, cumulation.ReaderIndex());
+
+            Assert.Throws<NotSupportedException>(() => buffer.WriterIndex(1));
+            Assert.Throws<NotSupportedException>(() => buffer.SetIndex(0, 1));
+            Assert.Throws<NotSupportedException>(() => buffer.Clear());
+            Assert.Throws<NotSupportedException>(() => buffer.MarkWriterIndex());
+            Assert.Throws<NotSupportedException>(() => buffer.ResetWriterIndex());
+
+            replaying.Terminate();
+            Assert.Equal(2, buffer.WriterIndex());
+            Assert.Equal(8, buffer.Capacity());
+            Assert.Equal(8, buffer.MaxCapacity());
+            Assert.Equal(1, buffer.ReadableBytes());
+            Assert.True(buffer.IsReadable());
+            Assert.False(buffer.IsWritable());
+            Assert.Equal(0, buffer.WritableBytes());
+            Assert.Equal(0, buffer.MaxWritableBytes());
+        }
+        finally
+        {
+            cumulation.Release();
+        }
+    }
+
     /**
      * See https://github.com/netty/netty/issues/445
      */

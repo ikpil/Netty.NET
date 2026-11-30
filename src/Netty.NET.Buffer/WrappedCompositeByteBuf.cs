@@ -56,9 +56,36 @@ internal class WrappedCompositeByteBuf : CompositeByteBuf
         return Wrapped.Capacity();
     }
 
-    public override ByteBuf Capacity(int value)
+    public override CompositeByteBuf Capacity(int value)
     {
         Wrapped.Capacity(value);
+        return this;
+    }
+
+    public sealed override int MaxCapacity()
+    {
+        return Wrapped.MaxCapacity();
+    }
+
+    public sealed override int ReaderIndex()
+    {
+        return Wrapped.ReaderIndex();
+    }
+
+    public sealed override CompositeByteBuf ReaderIndex(int value)
+    {
+        Wrapped.ReaderIndex(value);
+        return this;
+    }
+
+    public sealed override int WriterIndex()
+    {
+        return Wrapped.WriterIndex();
+    }
+
+    public sealed override CompositeByteBuf WriterIndex(int value)
+    {
+        Wrapped.WriterIndex(value);
         return this;
     }
 

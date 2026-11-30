@@ -39,8 +39,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
     private ByteBuf buffer;
     private bool terminated;
 
-    private int syncedReaderIndex;
-
     // Unpooled.EMPTY_BUFFER is not writeable or readable.
     internal static readonly ReplayingDecoderByteBuf EMPTY_BUFFER = new ReplayingDecoderByteBuf(Unpooled.EmptyBuffer);
 
@@ -61,13 +59,11 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
     internal void SetCumulation(ByteBuf buffer)
     {
         this.buffer = buffer;
-        PullIndices();
     }
 
     internal void Terminate()
     {
         terminated = true;
-        PullIndices();
     }
 
     public override int Capacity()
@@ -83,6 +79,64 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
     }
 
     public override ByteBuf Capacity(int value)
+    {
+        throw Reject();
+    }
+
+    public override int MaxCapacity()
+    {
+        return Capacity();
+    }
+
+    public override int ReaderIndex()
+    {
+        return buffer.ReaderIndex();
+    }
+
+    public override ByteBuf ReaderIndex(int value)
+    {
+        buffer.ReaderIndex(value);
+        return this;
+    }
+
+    public override int WriterIndex()
+    {
+        return buffer.WriterIndex();
+    }
+
+    public override ByteBuf WriterIndex(int value)
+    {
+        throw Reject();
+    }
+
+    public override ByteBuf SetIndex(int readerIndex, int writerIndex)
+    {
+        throw Reject();
+    }
+
+    public override ByteBuf Clear()
+    {
+        throw Reject();
+    }
+
+    public override ByteBuf MarkReaderIndex()
+    {
+        buffer.MarkReaderIndex();
+        return this;
+    }
+
+    public override ByteBuf ResetReaderIndex()
+    {
+        buffer.ResetReaderIndex();
+        return this;
+    }
+
+    public override ByteBuf MarkWriterIndex()
+    {
+        throw Reject();
+    }
+
+    public override ByteBuf ResetWriterIndex()
     {
         throw Reject();
     }
@@ -385,7 +439,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
 
     public override int BytesBefore(byte value)
     {
-        FlushReaderIndex();
         int bytes = buffer.BytesBefore(value);
         if (bytes < 0)
         {
@@ -397,7 +450,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
 
     public override int BytesBefore(int length, byte value)
     {
-        FlushReaderIndex();
 
         return BytesBefore(buffer.ReaderIndex(), length, value);
     }
@@ -428,7 +480,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
 
     public override int ForEachByte(Func<byte, bool> processor)
     {
-        FlushReaderIndex();
         int ret = buffer.ForEachByte(processor);
         if (ret < 0)
         {
@@ -468,8 +519,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
     {
         if (terminated)
         {
-            FlushReaderIndex();
-
             return buffer.ForEachByteDesc(processor);
         }
         else
@@ -492,18 +541,26 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
     // accessors, e.g. getShortLE, getIntLE instead of creating a buffer with swapped endianness", and the Buffer
     // port has explicit BE/LE accessors and no SwappedByteBuf.
 
+    public override bool IsReadable()
+    {
+        return !terminated || buffer.IsReadable();
+    }
+
     public override bool IsReadable(int size)
     {
-        FlushReaderIndex();
         return !terminated || buffer.IsReadable(size);
     }
 
+    public override int ReadableBytes()
+    {
+        return terminated ? buffer.ReadableBytes() : int.MaxValue - buffer.ReaderIndex();
+    }
 
     public override bool ReadBoolean()
     {
         CheckReadableBytes(1);
 
-        return PullIndices(buffer.ReadBoolean());
+        return buffer.ReadBoolean();
     }
 
     // ReadByte returns the unsigned octet, so it also is readUnsignedByte().
@@ -511,7 +568,7 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
     {
         CheckReadableBytes(1);
 
-        return PullIndices(buffer.ReadByte());
+        return buffer.ReadByte();
     }
 
     public override ByteBuf ReadBytes(Span<byte> dst)
@@ -519,7 +576,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         CheckReadableBytes(dst.Length);
 
         buffer.ReadBytes(dst);
-        PullIndices();
         return this;
     }
 
@@ -528,7 +584,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         CheckReadableBytes(length);
 
         buffer.ReadBytes(dst, dstIndex, length);
-        PullIndices();
         return this;
     }
 
@@ -542,7 +597,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         CheckReadableBytes(dst.WritableBytes());
 
         buffer.ReadBytes(dst);
-        PullIndices();
         return this;
     }
 
@@ -572,21 +626,21 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
     {
         CheckReadableBytes(length);
 
-        return PullIndices(buffer.ReadBytes(length));
+        return buffer.ReadBytes(length);
     }
 
     public override ByteBuf ReadSlice(int length)
     {
         CheckReadableBytes(length);
 
-        return PullIndices(buffer.ReadSlice(length));
+        return buffer.ReadSlice(length);
     }
 
     public override ByteBuf ReadRetainedSlice(int length)
     {
         CheckReadableBytes(length);
 
-        return PullIndices(buffer.ReadRetainedSlice(length));
+        return buffer.ReadRetainedSlice(length);
     }
 
     public override ByteBuf ReadBytes(Stream @out, int length)
@@ -603,133 +657,133 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
     {
         CheckReadableBytes(4);
 
-        return PullIndices(buffer.ReadInt());
+        return buffer.ReadInt();
     }
 
     public override int ReadIntLE()
     {
         CheckReadableBytes(4);
 
-        return PullIndices(buffer.ReadIntLE());
+        return buffer.ReadIntLE();
     }
 
     public override uint ReadUnsignedInt()
     {
         CheckReadableBytes(4);
 
-        return PullIndices(buffer.ReadUnsignedInt());
+        return buffer.ReadUnsignedInt();
     }
 
     public override uint ReadUnsignedIntLE()
     {
         CheckReadableBytes(4);
 
-        return PullIndices(buffer.ReadUnsignedIntLE());
+        return buffer.ReadUnsignedIntLE();
     }
 
     public override long ReadLong()
     {
         CheckReadableBytes(8);
 
-        return PullIndices(buffer.ReadLong());
+        return buffer.ReadLong();
     }
 
     public override long ReadLongLE()
     {
         CheckReadableBytes(8);
 
-        return PullIndices(buffer.ReadLongLE());
+        return buffer.ReadLongLE();
     }
 
     public override int ReadMedium()
     {
         CheckReadableBytes(3);
 
-        return PullIndices(buffer.ReadMedium());
+        return buffer.ReadMedium();
     }
 
     public override int ReadMediumLE()
     {
         CheckReadableBytes(3);
 
-        return PullIndices(buffer.ReadMediumLE());
+        return buffer.ReadMediumLE();
     }
 
     public override int ReadUnsignedMedium()
     {
         CheckReadableBytes(3);
 
-        return PullIndices(buffer.ReadUnsignedMedium());
+        return buffer.ReadUnsignedMedium();
     }
 
     public override int ReadUnsignedMediumLE()
     {
         CheckReadableBytes(3);
 
-        return PullIndices(buffer.ReadUnsignedMediumLE());
+        return buffer.ReadUnsignedMediumLE();
     }
 
     public override short ReadShort()
     {
         CheckReadableBytes(2);
 
-        return PullIndices(buffer.ReadShort());
+        return buffer.ReadShort();
     }
 
     public override short ReadShortLE()
     {
         CheckReadableBytes(2);
 
-        return PullIndices(buffer.ReadShortLE());
+        return buffer.ReadShortLE();
     }
 
     public override ushort ReadUnsignedShort()
     {
         CheckReadableBytes(2);
 
-        return PullIndices(buffer.ReadUnsignedShort());
+        return buffer.ReadUnsignedShort();
     }
 
     public override ushort ReadUnsignedShortLE()
     {
         CheckReadableBytes(2);
 
-        return PullIndices(buffer.ReadUnsignedShortLE());
+        return buffer.ReadUnsignedShortLE();
     }
 
     public override char ReadChar()
     {
         CheckReadableBytes(2);
 
-        return PullIndices(buffer.ReadChar());
+        return buffer.ReadChar();
     }
 
     public override float ReadFloat()
     {
         CheckReadableBytes(4);
 
-        return PullIndices(buffer.ReadFloat());
+        return buffer.ReadFloat();
     }
 
     public override double ReadDouble()
     {
         CheckReadableBytes(8);
 
-        return PullIndices(buffer.ReadDouble());
+        return buffer.ReadDouble();
     }
 
     public override ICharSequence ReadCharSequence(int length, Encoding charset)
     {
         CheckReadableBytes(length);
 
-        return PullIndices(buffer.ReadCharSequence(length, charset));
+        return buffer.ReadCharSequence(length, charset);
     }
 
     public override string ReadString(int length, Encoding charset)
     {
         CheckReadableBytes(length);
 
-        return PullIndices(buffer.ReadString(length, charset));
+        return buffer.ReadString(length, charset);
     }
 
     public override ByteBuf SetBoolean(int index, bool value)
@@ -860,7 +914,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
         CheckReadableBytes(length);
 
         buffer.SkipBytes(length);
-        PullIndices();
         return this;
     }
 
@@ -933,9 +986,24 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
     }
 
 
+    public override bool IsWritable()
+    {
+        return false;
+    }
+
     public override bool IsWritable(int size)
     {
         return false;
+    }
+
+    public override int WritableBytes()
+    {
+        return 0;
+    }
+
+    public override int MaxWritableBytes()
+    {
+        return 0;
     }
 
     public override ByteBuf WriteBoolean(bool value)
@@ -1079,7 +1147,6 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
 
     private new void CheckReadableBytes(int readableBytes)
     {
-        FlushReaderIndex();
         if (buffer.ReadableBytes() < readableBytes)
         {
             throw REPLAY;
@@ -1181,35 +1248,5 @@ internal sealed class ReplayingDecoderByteBuf : ByteBuf
     protected override void SetZeroCore(int index, int length)
     {
         throw Reject();
-    }
-
-    private void PullIndices()
-    {
-        ByteBuf buffer = this.buffer;
-        if (buffer == null)
-        {
-            return;
-        }
-
-        int writerIndex = terminated ? Math.Min(buffer.WriterIndex(), buffer.Capacity()) : int.MaxValue;
-        int readerIndex = Math.Min(buffer.ReaderIndex(), writerIndex);
-        SetIndex(readerIndex, writerIndex);
-        syncedReaderIndex = readerIndex;
-    }
-
-    private T PullIndices<T>(T result)
-    {
-        PullIndices();
-        return result;
-    }
-
-    internal void FlushReaderIndex()
-    {
-        int readerIndex = ReaderIndex();
-        if (readerIndex != syncedReaderIndex)
-        {
-            buffer.ReaderIndex(readerIndex);
-            syncedReaderIndex = readerIndex;
-        }
     }
 }

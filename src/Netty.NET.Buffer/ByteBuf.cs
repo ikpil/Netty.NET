@@ -459,7 +459,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          * Returns the maximum allowed capacity of this buffer. This value provides an upper
          * bound on {@link #capacity()}.
          */
-    public int MaxCapacity()
+    public virtual int MaxCapacity()
     {
         return _maxCapacity;
     }
@@ -538,7 +538,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     /**
          * Returns the {@code readerIndex} of this buffer.
          */
-    public int ReaderIndex()
+    public virtual int ReaderIndex()
     {
         return _readerIndex;
     }
@@ -551,7 +551,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          *            less than {@code 0} or
          *            greater than {@code this.writerIndex}
          */
-    public ByteBuf ReaderIndex(int value)
+    public virtual ByteBuf ReaderIndex(int value)
     {
         CheckIndices(value, _writerIndex);
         _readerIndex = value;
@@ -561,7 +561,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     /**
          * Returns the {@code writerIndex} of this buffer.
          */
-    public int WriterIndex()
+    public virtual int WriterIndex()
     {
         return _writerIndex;
     }
@@ -574,7 +574,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          *            less than {@code this.readerIndex} or
          *            greater than {@code this.capacity}
          */
-    public ByteBuf WriterIndex(int value)
+    public virtual ByteBuf WriterIndex(int value)
     {
         CheckIndices(_readerIndex, value);
         _writerIndex = value;
@@ -585,7 +585,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          * Returns the number of readable bytes which is equal to
          * {@code (this.writerIndex - this.readerIndex)}.
          */
-    public int ReadableBytes()
+    public virtual int ReadableBytes()
     {
         return _writerIndex - _readerIndex;
     }
@@ -594,7 +594,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          * Returns the number of writable bytes which is equal to
          * {@code (this.capacity - this.writerIndex)}.
          */
-    public int WritableBytes()
+    public virtual int WritableBytes()
     {
         return Capacity() - _writerIndex;
     }
@@ -603,7 +603,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          * Returns the maximum possible number of writable bytes, which is equal to
          * {@code (this.maxCapacity - this.writerIndex)}.
          */
-    public int MaxWritableBytes()
+    public virtual int MaxWritableBytes()
     {
         return MaxCapacity() - _writerIndex;
     }
@@ -625,7 +625,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          * if and only if {@code (this.writerIndex - this.readerIndex)} is greater
          * than {@code 0}.
          */
-    public bool IsReadable()
+    public virtual bool IsReadable()
     {
         return _writerIndex > _readerIndex;
     }
@@ -646,7 +646,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          * if and only if {@code (this.capacity - this.writerIndex)} is greater
          * than {@code 0}.
          */
-    public bool IsWritable()
+    public virtual bool IsWritable()
     {
         return !IsReadOnly() && Capacity() > _writerIndex;
     }
@@ -710,7 +710,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          *         {@code readerIndex} or if the specified {@code writerIndex} is
          *         greater than {@code this.capacity}
          */
-    public ByteBuf SetIndex(int readerIndex, int writerIndex)
+    public virtual ByteBuf SetIndex(int readerIndex, int writerIndex)
     {
         CheckIndices(readerIndex, writerIndex);
         _readerIndex = readerIndex;
@@ -727,7 +727,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          * from that of NIO buffer, which sets the {@code limit} to
          * the {@code capacity} of the buffer.
          */
-    public ByteBuf Clear()
+    public virtual ByteBuf Clear()
     {
         _readerIndex = _writerIndex = 0;
         return this;
@@ -739,7 +739,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          * {@code readerIndex} by calling {@link #resetReaderIndex()}.
          * The initial value of the marked {@code readerIndex} is {@code 0}.
          */
-    public ByteBuf MarkReaderIndex()
+    public virtual ByteBuf MarkReaderIndex()
     {
         _markedReaderIndex = _readerIndex;
         return this;
@@ -751,7 +751,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          * {@code writerIndex} by calling {@link #resetWriterIndex()}.
          * The initial value of the marked {@code writerIndex} is {@code 0}.
          */
-    public ByteBuf MarkWriterIndex()
+    public virtual ByteBuf MarkWriterIndex()
     {
         _markedWriterIndex = _writerIndex;
         return this;
@@ -765,7 +765,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          *         if the current {@code writerIndex} is less than the marked
          *         {@code readerIndex}
          */
-    public ByteBuf ResetReaderIndex()
+    public virtual ByteBuf ResetReaderIndex()
     {
         ReaderIndex(_markedReaderIndex);
         return this;
@@ -779,7 +779,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
          *         if the current {@code readerIndex} is greater than the marked
          *         {@code writerIndex}
          */
-    public ByteBuf ResetWriterIndex()
+    public virtual ByteBuf ResetWriterIndex()
     {
         WriterIndex(_markedWriterIndex);
         return this;
@@ -1060,7 +1060,7 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
     {
         return AsMemory(index, length).Span;
     }
-    public ReadOnlyMemory<byte> ReadableMemory => AsReadOnlyMemory(_readerIndex, ReadableBytes());
+    public ReadOnlyMemory<byte> ReadableMemory => AsReadOnlyMemory(ReaderIndex(), ReadableBytes());
 
     /**
          * Gets a byte at the specified absolute {@code index} in this buffer.

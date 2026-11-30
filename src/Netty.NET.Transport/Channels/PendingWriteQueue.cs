@@ -80,6 +80,7 @@ public sealed class PendingWriteQueue
      */
     public int Size()
     {
+        AssertOwner();
         return _size;
     }
 
@@ -89,6 +90,7 @@ public sealed class PendingWriteQueue
      */
     public long Bytes()
     {
+        AssertOwner();
         return _bytes;
     }
 
