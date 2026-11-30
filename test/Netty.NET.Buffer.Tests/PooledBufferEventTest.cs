@@ -87,13 +87,16 @@ public class PooledBufferEventTest
         using var allocator = NewAllocator(native, cache: 4);
         using var listener = new Listener();
         // Prime the cache.
-        Allocate(allocator, direct, 128).Release();
+        Allocate(allocator, direct, 128, int.MaxValue).Release();
         // Allocate out of the cache.
-        Allocate(allocator, direct, 128).Release();
+        Allocate(allocator, direct, 128, int.MaxValue).Release();
         Assert.Equal(new[] { 1, 2, 1, 2 }, listener.Events.Select(e => e.Id));
         Assert.False(listener.Events[0].Flag("chunkThreadLocal"));
-        Assert.True(listener.Events[2].Flag("chunkThreadLocal"));
-        Assert.True(listener.Events[2].Flag("chunkPooled"));
+        Record allocation = listener.Events[2];
+        Check(allocation, 1, 128, 128, int.MaxValue, direct);
+        Assert.True(allocation.Flag("chunkThreadLocal"));
+        Assert.True(allocation.Flag("chunkPooled"));
+        Check(listener.Events[3], 2, 128, 128, int.MaxValue, direct);
         allocator.Dispose();
         Assert.Equal(0, native.ReservedBytes);
     }
