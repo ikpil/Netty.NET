@@ -38,8 +38,6 @@ namespace Netty.NET.Handler.Codec.Http2.Tests;
 /**
  * Test for data decompression in the HTTP/2 codec.
  */
-// Keep the zstd theory rows: this backend sends those payloads uncompressed. The padding-only theory accepts the
-// unused compression parameter so xUnit runs the same rows.
 // The output-limit assertions allow either bounded output or a decompression failure regardless of the contents of
 // the uninitialized buffer.
 public class DataCompressionHttp2Test : IAsyncLifetime
@@ -281,6 +279,30 @@ public class DataCompressionHttp2Test : IAsyncLifetime
                 Assert.IsAssignableFrom<DecompressionException>(rootCause);
                 Assert.Contains("maximum size", rootCause.Message);
             }
+        });
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(10)]
+    public async Task ZstdEncodingHonorsMaxAllocation(int padding)
+    {
+        byte[] text = new byte[128 * 1024];
+        for (int i = 0; i < text.Length; i++)
+        {
+            text[i] = (byte)(i % 251);
+        }
+
+        maxAllocation = 1024;
+
+        await TestEncodingMessage(padding, text, HttpHeaderValues.ZSTD, () =>
+        {
+            AwaitServer();
+            Assert.Equal(text, serverOut.ToArray());
+            Assert.InRange(maxServerOutBufferSize, 1, maxAllocation);
+            serverListener.Verify(l => l.OnHeadersRead(It.IsAny<IChannelHandlerContext>(), 3,
+                It.Is<IHttp2Headers>(h => h.Get(HttpHeaderNames.CONTENT_ENCODING) == null),
+                0, DEFAULT_PRIORITY_WEIGHT, false, padding, false), Times.Once());
         });
     }
 

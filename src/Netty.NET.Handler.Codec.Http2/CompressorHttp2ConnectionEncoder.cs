@@ -49,7 +49,7 @@ public class CompressorHttp2ConnectionEncoder : DecoratingHttp2ConnectionEncoder
     private BrotliOptions brotliOptions;
     private GzipOptions gzipCompressionOptions;
     private DeflateOptions deflateOptions;
-    private ICompressionOptions zstdOptions = null;
+    private ZstdOptions zstdOptions;
     private SnappyOptions snappyOptions;
 
     /**
@@ -71,6 +71,11 @@ public class CompressorHttp2ConnectionEncoder : DecoratingHttp2ConnectionEncoder
         if (Brotli.IsAvailable())
         {
             compressionOptions.Add(StandardCompressionOptions.Brotli());
+        }
+
+        if (Zstd.IsAvailable())
+        {
+            compressionOptions.Add(StandardCompressionOptions.Zstd());
         }
 
         return compressionOptions.ToArray();
@@ -125,6 +130,10 @@ public class CompressorHttp2ConnectionEncoder : DecoratingHttp2ConnectionEncoder
             else if (compressionOptions is DeflateOptions)
             {
                 deflateOptions = (DeflateOptions) compressionOptions;
+            }
+            else if (compressionOptions is ZstdOptions configuredZstd)
+            {
+                zstdOptions = configuredZstd;
             }
             else if (compressionOptions is SnappyOptions)
             {
@@ -344,7 +353,12 @@ public class CompressorHttp2ConnectionEncoder : DecoratingHttp2ConnectionEncoder
         }
         if (zstdOptions != null && ZSTD.ContentEqualsIgnoreCase(contentEncoding))
         {
-            throw new NotSupportedException("ZstdEncoder needs zstd-jni, which is not ported");
+            return new EmbeddedChannel.Builder()
+                    .ChannelId(channel.Id())
+                    .HasDisconnect(channel.Metadata().HasDisconnect())
+                    .Config(channel.Config())
+                    .Handlers(new ZstdEncoder(zstdOptions.CompressionLevel(), zstdOptions.BlockSize(), zstdOptions.MaxEncodeSize()))
+                    .Build();
         }
         if (snappyOptions != null && SNAPPY.ContentEqualsIgnoreCase(contentEncoding))
         {

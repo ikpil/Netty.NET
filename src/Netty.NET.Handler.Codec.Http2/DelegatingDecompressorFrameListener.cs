@@ -182,6 +182,16 @@ public class DelegatingDecompressorFrameListener : Http2FrameListenerDecorator
                     .Build();
         }
 
+        if (Zstd.IsAvailable() && ZSTD.ContentEqualsIgnoreCase(contentEncoding))
+        {
+            return new EmbeddedChannel.Builder()
+                    .ChannelId(channel.Id())
+                    .HasDisconnect(channel.Metadata().HasDisconnect())
+                    .Config(channel.Config())
+                    .Handlers(new ZstdDecoder(maxAllocation))
+                    .Build();
+        }
+
         // 'identity' or unsupported
         return null;
     }
