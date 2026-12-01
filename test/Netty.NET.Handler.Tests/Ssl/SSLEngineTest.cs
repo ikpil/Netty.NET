@@ -67,6 +67,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
     protected volatile Task<IChannel> clientSslHandshakeFuture;
 
     private static readonly Lazy<X509Bundle> CACHED_CERTIFICATE = new Lazy<X509Bundle>(NewSelfSignedCertificate);
+    private static readonly Lazy<X509Bundle> ClientCertificateChain =
+            new Lazy<X509Bundle>(NewClientCertificateChain);
 
     internal static X509Bundle NewSelfSignedCertificate()
     {
@@ -451,30 +453,11 @@ public abstract class SSLEngineTest : IAsyncLifetime
     {
         X509Bundle server = GetCachedCertificate();
 
-        // SslStream builds the chain from the leaf, so the supplementary certificates must be its issuers.
-        X509Bundle root = new CertificateBuilder()
-                .Subject("CN=Client Root CA")
-                .SetIsCertificateAuthority(true)
-                .Rsa2048()
-                .BuildSelfSigned();
-        using X509Certificate2 rootCertificate = root.GetCertificate();
-        using AsymmetricAlgorithm rootKey = (AsymmetricAlgorithm) root.GetKeyPair();
-
-        X509Bundle issuer = new CertificateBuilder()
-                .Subject("CN=Client Issuing CA")
-                .SetIsCertificateAuthority(true)
-                .Rsa2048()
-                .BuildIssuedBy(root);
-        using X509Certificate2 issuerCertificate = issuer.GetCertificate();
-        using AsymmetricAlgorithm issuerKey = (AsymmetricAlgorithm) issuer.GetKeyPair();
-
-        X509Bundle client = new CertificateBuilder()
-                .Subject("CN=Client")
-                .AddExtendedKeyUsageClientAuth()
-                .Rsa2048()
-                .BuildIssuedBy(issuer);
-        using X509Certificate2 clientCertificate = client.GetCertificate();
-        using AsymmetricAlgorithm clientKey = (AsymmetricAlgorithm) client.GetKeyPair();
+        X509Bundle client = ClientCertificateChain.Value;
+        X509Certificate2[] clientChain = client.GetCertificatePath();
+        X509Certificate2 rootCertificate = client.GetRootCertificate();
+        X509Certificate2 issuerCertificate = clientChain[1];
+        X509Certificate2 clientCertificate = clientChain[0];
 
         IList<string> ciphers = OperatingSystem.IsWindows() ? null : param.Ciphers();
         SslContext serverContext = WrapContext(param,
@@ -490,7 +473,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 .Protocols(param.Protocols())
                 .Ciphers(ciphers)
                 .TrustManager(server.GetCertificate())
-                .KeyManager(clientKey, client.GetCertificatePath())
+                .KeyManager((AsymmetricAlgorithm) client.GetKeyPair(), clientChain)
                 .EndpointIdentificationAlgorithm(null)
                 .Build());
 
@@ -504,6 +487,31 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 certificate => Assert.Equal(clientCertificate.RawData, certificate.RawData),
                 certificate => Assert.Equal(issuerCertificate.RawData, certificate.RawData),
                 certificate => Assert.Equal(rootCertificate.RawData, certificate.RawData));
+    }
+
+    private static X509Bundle NewClientCertificateChain()
+    {
+        // Windows caches intermediate CAs, so use a unique subject for each test run.
+        string id = Guid.NewGuid().ToString("N");
+        X509Bundle root = new CertificateBuilder()
+                .Subject("CN=Netty Test Client Root " + id)
+                .SetIsCertificateAuthority(true)
+                .Rsa2048()
+                .BuildSelfSigned();
+        using AsymmetricAlgorithm rootKey = (AsymmetricAlgorithm) root.GetKeyPair();
+
+        X509Bundle issuer = new CertificateBuilder()
+                .Subject("CN=Netty Test Client Issuer " + id)
+                .SetIsCertificateAuthority(true)
+                .Rsa2048()
+                .BuildIssuedBy(root);
+        using AsymmetricAlgorithm issuerKey = (AsymmetricAlgorithm) issuer.GetKeyPair();
+
+        return new CertificateBuilder()
+                .Subject("CN=Netty Test Client " + id)
+                .AddExtendedKeyUsageClientAuth()
+                .Rsa2048()
+                .BuildIssuedBy(issuer);
     }
 
     [Theory]
