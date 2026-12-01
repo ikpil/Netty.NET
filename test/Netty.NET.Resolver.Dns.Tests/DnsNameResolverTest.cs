@@ -3758,37 +3758,18 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
         }
     }
 
-    // This test is skipped because it verifies validation on the deprecated public constructor, which the port omits.
-    [Fact(Skip = "CLR-inapplicable: the @Deprecated DnsNameResolver constructor is not ported and ResolvedAddressTypes " +
-                 "cannot be null")]
-    public void TestInstanceWithNullPreferredAddressType()
+    [Fact]
+    public void TestInstanceWithDefaultPreferredAddressType()
     {
-        IDnsServerAddressStreamProvider dnsServerAddressStreamProvider =
-                DnsServerAddressStreamProviders.PlatformDefault();
-        new DnsNameResolver(
-                group.Next(), // eventLoop
-                new ReflectiveChannelFactory<IDatagramChannel>(typeof(NioDatagramChannel)).NewChannel, // channelFactory
-                null, false,
-                NoopDnsCache.INSTANCE, // resolveCache
-                NoopDnsCnameCache.INSTANCE,
-                NoopAuthoritativeDnsServerCache.INSTANCE, // authoritativeDnsServerCache
-                null,
-                NoopDnsQueryLifecycleObserverFactory.INSTANCE, // dnsQueryLifecycleObserverFactory
-                100, // queryTimeoutMillis
-                DnsNameResolver.DEFAULT_RESOLVE_ADDRESS_TYPES, // resolvedAddressTypes, see https://github.com/netty/netty/pull/8445
-                true, // recursionDesired
-                1, // maxQueriesPerResolve
-                false, // traceEnabled
-                4096, // maxPayloadSize
-                true, // optResourceEnabled
-                IHostsFileEntriesResolver.Default, // hostsFileEntriesResolver
-                dnsServerAddressStreamProvider, // dnsServerAddressStreamProvider
-                new ThreadLocalNameServerAddressStream(dnsServerAddressStreamProvider),
-                null, // searchDomains
-                1, // ndots
-                true, // decodeIdn
-                false, 0, DnsNameResolverChannelStrategy.ChannelPerResolver
-        ).Dispose();
+        // The builder supplies the default when the non-nullable address type is omitted.
+        using DnsNameResolver resolver = new DnsNameResolverBuilder(group.Next())
+            .DatagramChannelType(typeof(NioDatagramChannel))
+            .QueryTimeoutMillis(100)
+            .MaxQueriesPerResolve(1)
+            .Ndots(1)
+            .Build();
+
+        Assert.Equal(DnsNameResolver.DEFAULT_RESOLVE_ADDRESS_TYPES, resolver.ResolvedAddressTypes());
     }
 
     private static DnsEndPoint Unresolved(IPEndPoint address)
