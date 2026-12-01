@@ -700,6 +700,36 @@ public class HttpPostRequestDecoderTest
         }
     }
 
+    // https://github.com/netty/netty/issues/12295
+    [Fact]
+    public void TestDecodeContentDispositionEndingWithSemicolon()
+    {
+        const string boundary = "74e78d11b0214bdcbc2f86491eeb4902";
+        string body = "--" + boundary + "\r\n" +
+                "Content-Disposition: form-data; name=\"file\"; filename=\"image.jpg\";\r\n" +
+                "\r\n" +
+                "foo\r\n" +
+                "--" + boundary + "--";
+
+        DefaultFullHttpRequest request = new DefaultFullHttpRequest(HttpVersion.HTTP_1_1,
+                HttpMethod.POST, "http://localhost", Unpooled.WrappedBuffer(Encoding.ASCII.GetBytes(body)));
+        request.Headers().Add(HttpHeaderNames.CONTENT_TYPE, "multipart/form-data; boundary=" + boundary);
+        DefaultHttpDataFactory factory = new DefaultHttpDataFactory(false);
+
+        try
+        {
+            HttpPostRequestDecoder.ErrorDataDecoderException error =
+                    Assert.Throws<HttpPostRequestDecoder.ErrorDataDecoderException>(() =>
+                            new HttpPostRequestDecoder(factory, request));
+
+            Assert.IsAssignableFrom<IndexOutOfRangeException>(error.InnerException);
+        }
+        finally
+        {
+            Assert.True(request.Release());
+        }
+    }
+
     // https://github.com/netty/netty/pull/7265
     [Fact]
     public void TestDecodeMalformedBadCharsetContentDispositionFieldParameters()
