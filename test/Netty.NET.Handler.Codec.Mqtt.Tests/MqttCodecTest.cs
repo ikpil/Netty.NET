@@ -296,6 +296,28 @@ public class MqttCodecTest : IDisposable
     }
 
     [Fact]
+    public void TestSubscriptionIdentifierMaxValue()
+    {
+        versionAttrMock.Setup(attribute => attribute.Get()).Returns(MqttVersion.MQTT_5);
+        MqttProperties properties = new MqttProperties();
+        properties.Add(new IntegerProperty(SUBSCRIPTION_IDENTIFIER, 268_435_455));
+        MqttMessage message = CreatePubAckMessage(0x80, properties);
+
+        ByteBuf encoded = MqttEncoder.DoEncode(ctx.Object, message);
+        try
+        {
+            // Packet id, reason code, properties length, property id and a four-byte Variable Byte Integer.
+            const int remainingLength = 2 + 1 + 1 + 1 + 4;
+            Assert.Equal(2 + remainingLength, encoded.ReadableBytes());
+            Assert.Equal(remainingLength, (int)encoded.GetByte(1));
+        }
+        finally
+        {
+            encoded.Release();
+        }
+    }
+
+    [Fact]
     public void TestConnAckMessage()
     {
         MqttConnAckMessage message = CreateConnAckMessage();
