@@ -53,6 +53,45 @@ public class HaProxyMessageEncoderTest
     }
 
     [Fact]
+    public void TestUnknownEncodeProxyV1()
+    {
+        EmbeddedChannel encoder = new EmbeddedChannel(INSTANCE);
+        EmbeddedChannel decoder = new EmbeddedChannel(new HAProxyMessageDecoder());
+        ByteBuf header = null;
+        HAProxyMessage decoded = null;
+        try
+        {
+            HAProxyMessage message = new HAProxyMessage(HAProxyProtocolVersion.V1, HAProxyCommand.PROXY,
+                HAProxyProxiedProtocol.UNKNOWN, null, null, 0, 0);
+            Assert.True(encoder.WriteOutbound(message));
+
+            header = encoder.ReadOutbound<ByteBuf>();
+            Assert.Equal("PROXY UNKNOWN\r\n", header.ToString(Encoding.ASCII));
+
+            // The encoded header can be decoded again.
+            ByteBuf input = header;
+            header = null;
+            Assert.True(decoder.WriteInbound(input));
+            decoded = decoder.ReadInbound<HAProxyMessage>();
+            Assert.Equal(HAProxyProtocolVersion.V1, decoded.ProtocolVersion());
+            Assert.Equal(HAProxyProxiedProtocol.UNKNOWN, decoded.ProxiedProtocol());
+
+            bool released = decoded.Release();
+            decoded = null;
+            Assert.True(released);
+            Assert.False(decoder.Finish());
+            Assert.False(encoder.Finish());
+        }
+        finally
+        {
+            header?.Release();
+            decoded?.Release();
+            decoder.FinishAndReleaseAll();
+            encoder.FinishAndReleaseAll();
+        }
+    }
+
+    [Fact]
     public void TestIPV6EncodeProxyV1()
     {
         EmbeddedChannel ch = new EmbeddedChannel(INSTANCE);
