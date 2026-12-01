@@ -167,4 +167,99 @@ public class BinaryMemcacheEncoderTest : IDisposable
         channel.WriteOutbound(new DefaultMemcacheContent(Unpooled.EmptyBuffer));
         Assert.Throws<EncoderException>(() => channel.WriteOutbound(new DefaultBinaryMemcacheRequest()));
     }
+
+    [Fact]
+    public void ShouldEncodeExtrasLongerThan127Bytes()
+    {
+        ByteBuf key = Unpooled.CopiedBuffer("netty", Encoding.UTF8);
+        ByteBuf extras = Unpooled.Buffer().WriteZero(200);
+        ByteBuf content = Unpooled.CopiedBuffer("memcache", Encoding.UTF8);
+        IFullBinaryMemcacheRequest request = new DefaultFullBinaryMemcacheRequest(key, extras, content);
+        Assert.Equal(200 + 5 + 8, request.TotalBodyLength());
+        Assert.True(channel.WriteOutbound(request));
+
+        ByteBuf written = Unpooled.Buffer();
+        try
+        {
+            while (channel.ReadOutbound<ByteBuf>() is { } chunk)
+            {
+                try
+                {
+                    written.WriteBytes(chunk);
+                }
+                finally
+                {
+                    chunk.Release();
+                }
+            }
+
+            Assert.Equal(DEFAULT_HEADER_SIZE + 200 + 5 + 8, written.ReadableBytes());
+            Assert.Equal((byte)200, written.GetByte(4));
+            AssertDecodedRequest(written, decoded =>
+            {
+                Assert.Equal(200, decoded.Extras().ReadableBytes());
+                Assert.Equal("netty", decoded.Key().ToString(Encoding.UTF8));
+                Assert.Equal("memcache", decoded.Content().ToString(Encoding.UTF8));
+            });
+        }
+        finally
+        {
+            written.Release();
+        }
+    }
+
+    [Fact]
+    public void ShouldEncodeMaximumKeyAndExtrasLengths()
+    {
+        ByteBuf key = Unpooled.Buffer().WriteZero(65535);
+        ByteBuf extras = Unpooled.Buffer().WriteZero(255);
+        IBinaryMemcacheRequest request = new DefaultBinaryMemcacheRequest(key, extras);
+        Assert.Equal(65535 + 255, request.TotalBodyLength());
+        Assert.True(channel.WriteOutbound(request));
+
+        ByteBuf written = channel.ReadOutbound<ByteBuf>();
+        try
+        {
+            Assert.Equal(DEFAULT_HEADER_SIZE + 65535 + 255, written.ReadableBytes());
+            Assert.Equal(65535, written.GetUnsignedShort(2));
+            Assert.Equal((byte)255, written.GetByte(4));
+            AssertDecodedRequest(written, decoded =>
+            {
+                Assert.Equal(65535, decoded.Key().ReadableBytes());
+                Assert.Equal(255, decoded.Extras().ReadableBytes());
+                Assert.Equal(0, decoded.Content().ReadableBytes());
+            });
+        }
+        finally
+        {
+            written.Release();
+        }
+    }
+
+    private static void AssertDecodedRequest(ByteBuf written, Action<IFullBinaryMemcacheRequest> assertions)
+    {
+        var decoder = new EmbeddedChannel(
+            new BinaryMemcacheRequestDecoder(), new BinaryMemcacheObjectAggregator(int.MaxValue));
+
+        try
+        {
+            Assert.True(decoder.WriteInbound(written.Retain()));
+            IFullBinaryMemcacheRequest decoded = decoder.ReadInbound<IFullBinaryMemcacheRequest>();
+            try
+            {
+                assertions(decoded);
+            }
+            finally
+            {
+                decoded.Release();
+            }
+
+            Assert.Null(decoder.ReadInbound());
+            Assert.False(decoder.Finish());
+        }
+        finally
+        {
+            decoder.FinishAndReleaseAll();
+        }
+    }
 }
