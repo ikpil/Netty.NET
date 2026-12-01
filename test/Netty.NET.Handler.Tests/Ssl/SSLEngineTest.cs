@@ -444,6 +444,67 @@ public abstract class SSLEngineTest : IAsyncLifetime
         }
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public async Task TestMutualAuthSameCertChain(SSLEngineTestParam param)
+    {
+        X509Bundle server = GetCachedCertificate();
+
+        // SslStream builds the chain from the leaf, so the supplementary certificates must be its issuers.
+        X509Bundle root = new CertificateBuilder()
+                .Subject("CN=Client Root CA")
+                .SetIsCertificateAuthority(true)
+                .Rsa2048()
+                .BuildSelfSigned();
+        using X509Certificate2 rootCertificate = root.GetCertificate();
+        using AsymmetricAlgorithm rootKey = (AsymmetricAlgorithm) root.GetKeyPair();
+
+        X509Bundle issuer = new CertificateBuilder()
+                .Subject("CN=Client Issuing CA")
+                .SetIsCertificateAuthority(true)
+                .Rsa2048()
+                .BuildIssuedBy(root);
+        using X509Certificate2 issuerCertificate = issuer.GetCertificate();
+        using AsymmetricAlgorithm issuerKey = (AsymmetricAlgorithm) issuer.GetKeyPair();
+
+        X509Bundle client = new CertificateBuilder()
+                .Subject("CN=Client")
+                .AddExtendedKeyUsageClientAuth()
+                .Rsa2048()
+                .BuildIssuedBy(issuer);
+        using X509Certificate2 clientCertificate = client.GetCertificate();
+        using AsymmetricAlgorithm clientKey = (AsymmetricAlgorithm) client.GetKeyPair();
+
+        IList<string> ciphers = OperatingSystem.IsWindows() ? null : param.Ciphers();
+        SslContext serverContext = WrapContext(param,
+                SslContextBuilder.ForServer((AsymmetricAlgorithm) server.GetKeyPair(), server.GetCertificate())
+                        .SslProvider(SslServerProvider())
+                        .Protocols(param.Protocols())
+                        .Ciphers(ciphers)
+                        .TrustManager(rootCertificate)
+                        .ClientAuth(ClientAuth.REQUIRE)
+                        .Build());
+        SslContext clientContext = WrapContext(param, SslContextBuilder.ForClient()
+                .SslProvider(SslClientProvider())
+                .Protocols(param.Protocols())
+                .Ciphers(ciphers)
+                .TrustManager(server.GetCertificate())
+                .KeyManager(clientKey, client.GetCertificatePath())
+                .EndpointIdentificationAlgorithm(null)
+                .Build());
+
+        await SetupHandlers(param.Type(), param.Delegate(), serverContext, clientContext);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await clientSslHandshakeFuture.WaitAsync(cancellationToken);
+        IChannel channel = await serverSslHandshakeFuture.WaitAsync(cancellationToken);
+
+        X509Certificate2[] peerCertificates = channel.Pipeline().Get<SslHandler>().PeerCertificates();
+        Assert.Collection(peerCertificates,
+                certificate => Assert.Equal(clientCertificate.RawData, certificate.RawData),
+                certificate => Assert.Equal(issuerCertificate.RawData, certificate.RawData),
+                certificate => Assert.Equal(rootCertificate.RawData, certificate.RawData));
+    }
+
     [Theory]
     [MemberData(nameof(NewTestParams))]
     public async Task TestMutualAuthDiffCerts(SSLEngineTestParam param)
@@ -1994,15 +2055,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // CLR: cleanupClientSslEngine/cleanupServerSslEngine/unwrapEngine release an engine of newEngine that never joined a
     // pipeline (JdkSslEngine wrapper); their Javadoc:
     // Called when ever an SSLEngine is not wrapped by a {@link SslHandler} and inserted into a pipeline.
-
-    // CLR: testMutualAuthSameCertChain: the server checks that SSLSession.getPeerCertificates() (and on Java before 15
-    // getPeerCertificateChain()) report the two certificates the client's key manager sends. SslStream reports only
-    // RemoteCertificate and no peer chain, and the client's SslStreamCertificateContext sends the chain built from the
-    // leaf ("Supplementary certificates used to build the certificate chain", SslContext.BuildKeyManagerFactory), not the
-    // configured list: with the two self-signed certificates of the test the server's validation callback saw a chain
-    // of one element and an empty ExtraStore, and RemoteCertificate was the client leaf (measured for TLSv1.2 and TLSv1.3
-    // on this host, with the cipher suites left out because Windows has no CipherSuitesPolicy). Its comment:
-    // We create a new chain for certificates which contains 2 certificates
 
     // CLR: testUnwrapBehavior: two client wrap() records unwrapped by the server, with a BUFFER_OVERFLOW case. Its
     // comments:
