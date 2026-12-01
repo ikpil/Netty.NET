@@ -2121,6 +2121,38 @@ public abstract class SSLEngineTest : IAsyncLifetime
         }
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public async Task TestGetCiphersuite(SSLEngineTestParam param)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows() || OperatingSystem.IsAndroid(),
+                "CipherSuitesPolicy is not supported on this platform.");
+
+        X509Bundle certificate = GetCachedCertificate();
+        SslContext clientContext = WrapContext(param, SslContextBuilder.ForClient()
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .SslProvider(SslClientProvider())
+                .Protocols(param.Protocols())
+                .Ciphers(param.Ciphers())
+                .Build());
+        SslContext serverContext = WrapContext(param,
+                SslContextBuilder.ForServer((AsymmetricAlgorithm) certificate.GetKeyPair(), certificate.GetCertificate())
+                        .SslProvider(SslServerProvider())
+                        .Protocols(param.Protocols())
+                        .Ciphers(param.Ciphers())
+                        .Build());
+
+        await SetupHandlers(param.Type(), param.Delegate(), serverContext, clientContext);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        IChannel client = await clientSslHandshakeFuture.WaitAsync(cancellationToken);
+        IChannel server = await serverSslHandshakeFuture.WaitAsync(cancellationToken);
+
+        TlsCipherSuite clientCipher = client.Pipeline().Get<SslHandler>().Engine().NegotiatedCipherSuite;
+        TlsCipherSuite serverCipher = server.Pipeline().Get<SslHandler>().Engine().NegotiatedCipherSuite;
+        Assert.Equal(clientCipher, serverCipher);
+        Assert.Equal(param.Combo().cipher, clientCipher.ToString());
+    }
+
     [Fact(Timeout = 30000)]
     public async Task TestTLSv13DisabledIfNoValidCipherSuiteConfigured()
     {
