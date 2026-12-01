@@ -941,6 +941,69 @@ public abstract class SSLEngineTest : IAsyncLifetime
         Assert.Same(clientException, actualCause);
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestUsingX509TrustManagerVerifiesHostname(SSLEngineTestParam param)
+    {
+        return VerifyHostnameWithTrustManager(param, false);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestUsingX509TrustManagerVerifiesSNIHostname(SSLEngineTestParam param)
+    {
+        return VerifyHostnameWithTrustManager(param, true);
+    }
+
+    private async Task VerifyHostnameWithTrustManager(SSLEngineTestParam param, bool useSni)
+    {
+        const string fqdn = "something.netty.io";
+        X509Bundle cert = new CertificateBuilder()
+                .Subject("CN=" + fqdn)
+                .SetIsCertificateAuthority(true)
+                .Rsa2048()
+                .BuildSelfSigned();
+        using X509Certificate2 certificate = cert.GetCertificate();
+        using AsymmetricAlgorithm key = (AsymmetricAlgorithm) cert.GetKeyPair();
+
+        SslPolicyErrors policyErrors = SslPolicyErrors.None;
+        SslContextBuilder clientBuilder = SslContextBuilder.ForClient()
+                .TrustManager((_, _, _, errors) =>
+                {
+                    // Trust the certificate chain and keep SslStream's host name validation.
+                    policyErrors = errors;
+                    return (errors & ~SslPolicyErrors.RemoteCertificateChainErrors) == SslPolicyErrors.None;
+                })
+                .SslProvider(SslClientProvider())
+                .EndpointIdentificationAlgorithm("HTTPS");
+
+        if (useSni)
+        {
+            clientBuilder.ServerName(fqdn);
+        }
+
+        SslContext clientContext = WrapContext(param, clientBuilder.Build());
+        SslContext serverContext = WrapContext(param, SslContextBuilder.ForServer(key, certificate)
+                .SslProvider(SslServerProvider())
+                .Build());
+
+        await SetupHandlers(param.Type(), param.Delegate(), serverContext, clientContext, "127.0.0.1", 1234);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+
+        if (useSni)
+        {
+            await clientSslHandshakeFuture.WaitAsync(cancellationToken);
+            await serverSslHandshakeFuture.WaitAsync(cancellationToken);
+        }
+        else
+        {
+            await Assert.ThrowsAnyAsync<AuthenticationException>(
+                    () => clientSslHandshakeFuture.WaitAsync(cancellationToken));
+        }
+
+        Assert.Equal(!useSni, (policyErrors & SslPolicyErrors.RemoteCertificateNameMismatch) != 0);
+    }
+
     private async Task<Task> MySetupClientHostnameValidation(SSLEngineTestParam param, FileInfo serverCrtFile,
                                                          FileInfo serverKeyFile,
                                                          FileInfo clientTrustCrtFile,
@@ -1602,14 +1665,14 @@ public abstract class SSLEngineTest : IAsyncLifetime
     }
 
     protected async Task SetupHandlers(BufferType type, bool @delegate,
-                                 SslContext serverCtx, SslContext clientCtx)
+            SslContext serverCtx, SslContext clientCtx, string host = null, int port = 0)
     {
         serverSslCtx = serverCtx;
         clientSslCtx = clientCtx;
 
         await SetupServer(type, @delegate);
 
-        SetupClient(type, @delegate, null, 0);
+        SetupClient(type, @delegate, host, port);
 
         Task<IChannel> ccf = cb.ConnectAsync(ConnectAddress(serverChannel.LocalAddress()), TestContext.Current.CancellationToken);
         await ccf;
@@ -2198,14 +2261,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // CLR: testDisableProtocols (helper testDisableProtocols(param, protocol, disabledProtocols)):
     // getSupportedProtocols/setEnabledProtocols/getEnabledProtocols of an engine. Its comment:
     // It's not allowed to set only PROTOCOL_SSL_V2_HELLO if using JDK SSLEngine.
-
-    // CLR: testUsingX509TrustManagerVerifiesHostname/testUsingX509TrustManagerVerifiesSNIHostname (helper
-    // testUsingX509TrustManagerVerifiesHostname(param, useSNI)): a TrustManagerFactory built from a TrustManagerFactorySpi
-    // with an X509TrustManager and an SSLEngine handshake() of newEngine(alloc, "127.0.0.1", 1234). Its comments:
-    // Not supported when using conscrypt
-    // NOOP
-    // Provide a custom trust manager, this manager trust all certificates
-    // expected as the hostname not matches.
 
     // CLR: testSessionCache, testSessionCacheTimeout and testSessionCacheSize (helpers invalidateSessionsAndAssert,
     // assertSessionCache, doHandshakeVerifyReusedAndClose, isSessionReused, currentSessionCacheSize,
