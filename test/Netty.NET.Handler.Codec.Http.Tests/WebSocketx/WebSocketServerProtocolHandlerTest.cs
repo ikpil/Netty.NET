@@ -591,6 +591,40 @@ public class WebSocketServerProtocolHandlerTest
     }
 
     [Fact]
+    public void TestServerInitiatedCloseHandshakeWithInboundCloseFrame()
+    {
+        var channel = new EmbeddedChannel(
+            new HttpServerCodec(), new HttpObjectAggregator(65536), new WebSocketServerProtocolHandler("/ws"));
+
+        try
+        {
+            IFullHttpRequest request = new DefaultFullHttpRequest(HTTP_1_1, HttpMethod.GET, "/ws");
+            request.Headers()
+                .Set(HttpHeaderNames.HOST, "localhost")
+                .Set(HttpHeaderNames.UPGRADE, HttpHeaderValues.WEBSOCKET)
+                .Set(HttpHeaderNames.CONNECTION, HttpHeaderValues.UPGRADE)
+                .Set(HttpHeaderNames.SEC_WEBSOCKET_KEY, "dGhlIHNhbXBsZSBub25jZQ==")
+                .Set(HttpHeaderNames.SEC_WEBSOCKET_VERSION, "13");
+            Assert.False(channel.WriteInbound(request));
+            ReferenceCountUtil.Release(channel.ReadOutbound());
+
+            Assert.True(channel.WriteOutbound(new CloseWebSocketFrame(WebSocketCloseStatus.NORMAL_CLOSURE)));
+            ReferenceCountUtil.Release(channel.ReadOutbound());
+            Assert.True(channel.IsOpen());
+
+            // The peer's close completes the existing handshake without sending another frame.
+            Assert.False(channel.WriteInbound(new CloseWebSocketFrame(WebSocketCloseStatus.NORMAL_CLOSURE)));
+            Assert.False(channel.IsOpen());
+            Assert.Null(channel.ReadOutbound());
+            Assert.False(channel.FinishAndReleaseAll());
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
+    [Fact]
     public void TestServerInitiatedCloseHandshake()
     {
         EmbeddedChannel client = CreateClient();
@@ -601,13 +635,26 @@ public class WebSocketServerProtocolHandlerTest
             Assert.False(client.WriteInbound(server.ReadOutbound<ByteBuf>()));
 
             Assert.True(server.WriteOutbound(new CloseWebSocketFrame(WebSocketCloseStatus.NORMAL_CLOSURE)));
-            server.ReadOutbound<ByteBuf>().Release();
+            CloseWebSocketFrame closeMessage = Decode<CloseWebSocketFrame>(server.ReadOutbound<ByteBuf>());
+            try
+            {
+                Assert.Equal(WebSocketCloseStatus.NORMAL_CLOSURE.Code(), closeMessage.StatusCode());
+            }
+            finally
+            {
+                closeMessage.Release();
+            }
+
             Assert.True(server.IsOpen());
 
             Assert.True(client.WriteOutbound(new CloseWebSocketFrame(WebSocketCloseStatus.NORMAL_CLOSURE)));
             Assert.False(server.WriteInbound(client.ReadOutbound<ByteBuf>()));
             Assert.False(server.IsOpen());
             Assert.Null(server.ReadOutbound());
+
+            _ = client.CloseAsync();
+            Assert.False(client.FinishAndReleaseAll());
+            Assert.False(server.FinishAndReleaseAll());
         }
         finally
         {
