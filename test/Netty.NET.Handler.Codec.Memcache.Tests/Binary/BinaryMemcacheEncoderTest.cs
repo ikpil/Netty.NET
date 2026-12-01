@@ -209,6 +209,94 @@ public class BinaryMemcacheEncoderTest : IDisposable
     }
 
     [Fact]
+    public void ShouldRejectKeyLongerThan65535Bytes()
+    {
+        ByteBuf key = Unpooled.Buffer().WriteZero(65536);
+        IBinaryMemcacheRequest request = new DefaultBinaryMemcacheRequest();
+
+        try
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                _ = new DefaultBinaryMemcacheRequest(key);
+            });
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                request.SetKey(key);
+            });
+            Assert.Equal((short)0, request.KeyLength());
+            Assert.Equal(0, request.TotalBodyLength());
+        }
+        finally
+        {
+            key.Release();
+            request.Release();
+        }
+    }
+
+    [Fact]
+    public void ShouldRejectExtrasLongerThan255Bytes()
+    {
+        ByteBuf extras = Unpooled.Buffer().WriteZero(256);
+        IBinaryMemcacheRequest request = new DefaultBinaryMemcacheRequest();
+
+        try
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                _ = new DefaultBinaryMemcacheRequest(Unpooled.EmptyBuffer, extras);
+            });
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                request.SetExtras(extras);
+            });
+            Assert.Equal((byte)0, request.ExtrasLength());
+            Assert.Equal(0, request.TotalBodyLength());
+        }
+        finally
+        {
+            extras.Release();
+            request.Release();
+        }
+    }
+
+    [Fact]
+    public void ShouldKeepOldKeyAndExtrasWhenRejectingOversizedReplacement()
+    {
+        ByteBuf key = Unpooled.CopiedBuffer("netty", Encoding.UTF8);
+        ByteBuf extras = Unpooled.Buffer().WriteZero(8);
+        IBinaryMemcacheRequest request = new DefaultBinaryMemcacheRequest(key, extras);
+        ByteBuf oversizedKey = Unpooled.Buffer().WriteZero(65536);
+        ByteBuf oversizedExtras = Unpooled.Buffer().WriteZero(256);
+
+        try
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                request.SetKey(oversizedKey);
+            });
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                request.SetExtras(oversizedExtras);
+            });
+
+            Assert.Equal(1, key.RefCnt());
+            Assert.Equal(1, extras.RefCnt());
+            Assert.Same(key, request.Key());
+            Assert.Same(extras, request.Extras());
+            Assert.Equal((short)5, request.KeyLength());
+            Assert.Equal((byte)8, request.ExtrasLength());
+            Assert.Equal(13, request.TotalBodyLength());
+        }
+        finally
+        {
+            oversizedKey.Release();
+            oversizedExtras.Release();
+            request.Release();
+        }
+    }
+
+    [Fact]
     public void ShouldEncodeMaximumKeyAndExtrasLengths()
     {
         ByteBuf key = Unpooled.Buffer().WriteZero(65535);
@@ -233,6 +321,30 @@ public class BinaryMemcacheEncoderTest : IDisposable
         finally
         {
             written.Release();
+        }
+    }
+
+    [Fact]
+    public void ShouldRejectOversizedKeyAndExtrasInFullResponse()
+    {
+        ByteBuf key = Unpooled.Buffer().WriteZero(65536);
+        ByteBuf extras = Unpooled.Buffer().WriteZero(256);
+
+        try
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                _ = new DefaultFullBinaryMemcacheResponse(key, Unpooled.EmptyBuffer);
+            });
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                _ = new DefaultFullBinaryMemcacheResponse(Unpooled.EmptyBuffer, extras);
+            });
+        }
+        finally
+        {
+            key.Release();
+            extras.Release();
         }
     }
 
