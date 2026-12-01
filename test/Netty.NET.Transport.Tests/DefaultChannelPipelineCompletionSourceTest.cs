@@ -19,6 +19,7 @@ using System.Net;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Netty.NET.Buffer;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Nio;
@@ -32,6 +33,57 @@ namespace Netty.NET.Transport.Tests;
 #pragma warning disable xUnit1051 // Independently owned cleanup and original event/operation sequence.
 public class DefaultChannelPipelineCompletionSourceTest
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TestCancelledWriteReleasesMessage(bool flush)
+    {
+        var channel = new EmbeddedChannel();
+        ByteBuf message = Unpooled.Buffer(1).WriteByte(1);
+        var cancellationToken = new CancellationToken(true);
+
+        try
+        {
+            IChannelPipeline pipeline = channel.Pipeline();
+            Task write = flush
+                ? pipeline.WriteAndFlushAsync(message, cancellationToken)
+                : pipeline.WriteAsync(message, cancellationToken);
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => write);
+            Assert.Equal(0, message.RefCnt());
+            Assert.Null(channel.ReadOutbound());
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
+    [Fact]
+    public async Task TestWriteExceptionFaultsReturnedTask()
+    {
+        var failure = new ArgumentException("Write rejected by the handler.");
+        var channel = new EmbeddedChannel(new FailingWriteHandler(failure));
+
+        try
+        {
+            Task write = channel.Pipeline().WriteAsync("test", TestContext.Current.CancellationToken);
+            Assert.Same(failure, await Assert.ThrowsAsync<ArgumentException>(() => write));
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
+    private sealed class FailingWriteHandler(ArgumentException failure) : ChannelOutboundHandlerAdapter
+    {
+        public override Task WriteAsync(IChannelHandlerContext ctx, object msg, CancellationToken cancellationToken)
+        {
+            throw failure;
+        }
+    }
+
     [Fact(Timeout = 3000)]
     public async Task TestAddInListenerNio()
     {
