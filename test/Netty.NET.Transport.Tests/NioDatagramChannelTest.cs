@@ -63,6 +63,23 @@ public class NioDatagramChannelTest
     }
 
     [Fact]
+    public void TestInvalidNioChannelOption()
+    {
+        var channel = new NioDatagramChannel(AddressFamily.InterNetwork);
+        IChannelConfig config = channel.Config();
+
+        try
+        {
+            Assert.False(config.SetOption(ChannelOption.TCP_NODELAY, true));
+            Assert.False(config.TryGetOption(ChannelOption.TCP_NODELAY, out _));
+        }
+        finally
+        {
+            channel.CloseForcibly();
+        }
+    }
+
+    [Fact]
     /**
      * Test try to reproduce issue #1335
      */

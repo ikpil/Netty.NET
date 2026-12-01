@@ -3,6 +3,7 @@ using Netty.NET.Transport.Channels.Nio;
 using System.Reflection;
 using System.Collections.Generic;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Netty.NET.Common;
@@ -38,6 +39,7 @@ public class SocketConfigurationContractTest
         AssertUnsupported(config, ChannelOption.IP_TOS, 40);
         AssertUnsupported(config, ChannelOption.ALLOW_HALF_CLOSURE, true);
         AssertUnsupported(config, ChannelOption.TCP_FASTOPEN_CONNECT, true);
+        AssertUnsupportedMulticastInterface(config);
     }
 
     [Theory]
@@ -58,6 +60,7 @@ public class SocketConfigurationContractTest
         AssertUnsupported(config, ChannelOption.SO_BACKLOG, 16);
         AssertUnsupported(config, ChannelOption.TCP_FASTOPEN, 16);
         AssertUnsupported(config, ChannelOption.TCP_DEFER_ACCEPT, 16);
+        AssertUnsupportedMulticastInterface(config);
     }
 
     [Theory]
@@ -75,6 +78,7 @@ public class SocketConfigurationContractTest
         AssertUnsupported(config, ChannelOption.SO_KEEPALIVE, true);
         AssertUnsupported(config, ChannelOption.SO_LINGER, 0);
         AssertUnsupported(config, ChannelOption.IP_TOS, 40);
+        AssertUnsupportedMulticastInterface(config);
 
         if (listener)
         {
@@ -500,6 +504,12 @@ public class SocketConfigurationContractTest
     {
         Assert.True(config.TryGetOption(option, out T value));
         return value;
+    }
+
+    private static void AssertUnsupportedMulticastInterface(IChannelConfig config)
+    {
+        NetworkInterface networkInterface = NetworkInterface.GetAllNetworkInterfaces()[0];
+        AssertUnsupported(config, ChannelOption.IP_MULTICAST_IF, networkInterface);
     }
 
     private static void AssertUnsupported<T>(IChannelConfig config, ChannelOption<T> option, T value)
