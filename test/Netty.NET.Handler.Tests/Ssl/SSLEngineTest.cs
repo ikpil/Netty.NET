@@ -2012,6 +2012,52 @@ public abstract class SSLEngineTest : IAsyncLifetime
         RethrowIfNotNull(serverException);
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestProtocolMatch(SSLEngineTestParam param)
+    {
+        return TestProtocol(param, false, new[] { SslProtocols.TLS_v1_2 },
+                new[] { "TLSv1", "TLSv1.1", SslProtocols.TLS_v1_2 });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestProtocolNoMatch(SSLEngineTestParam param)
+    {
+        return TestProtocol(param, true, new[] { SslProtocols.TLS_v1_2 }, new[] { "TLSv1", "TLSv1.1" });
+    }
+
+    private async Task TestProtocol(SSLEngineTestParam param, bool handshakeFails,
+            string[] clientProtocols, string[] serverProtocols)
+    {
+        X509Bundle certificate = GetCachedCertificate();
+        SslContext clientContext = WrapContext(param, SslContextBuilder.ForClient()
+                .TrustManager(certificate.GetCertificate())
+                .SslProvider(SslClientProvider())
+                .Protocols(clientProtocols)
+                .EndpointIdentificationAlgorithm(null)
+                .Build());
+        SslContext serverContext = WrapContext(param,
+                SslContextBuilder.ForServer((AsymmetricAlgorithm) certificate.GetKeyPair(), certificate.GetCertificate())
+                        .SslProvider(SslServerProvider())
+                        .Protocols(serverProtocols)
+                        .Build());
+
+        await SetupHandlers(param.Type(), param.Delegate(), serverContext, clientContext);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+
+        if (handshakeFails)
+        {
+            await Assert.ThrowsAnyAsync<AuthenticationException>(
+                    () => clientSslHandshakeFuture.WaitAsync(cancellationToken));
+        }
+        else
+        {
+            await clientSslHandshakeFuture.WaitAsync(cancellationToken);
+            await serverSslHandshakeFuture.WaitAsync(cancellationToken);
+        }
+    }
+
     protected virtual SslContext WrapContext(SSLEngineTestParam param, SslContext context)
     {
         return context;
