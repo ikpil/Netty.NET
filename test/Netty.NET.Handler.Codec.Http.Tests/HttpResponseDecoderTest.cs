@@ -1584,6 +1584,36 @@ public class HttpResponseDecoderTest
                 version + " 200 OK\r\nHost: whatever\r\n\r\n", Encoding.ASCII));
     }
 
+    [Fact]
+    public void TestReasonPhraseWithHtabMustBeAccepted()
+    {
+        // HTAB is allowed by the RFC 9110 reason-phrase grammar.
+        var channel = new EmbeddedChannel(new HttpResponseDecoder());
+
+        try
+        {
+            Assert.True(channel.WriteInbound(Unpooled.CopiedBuffer(
+                "HTTP/1.1 200 OK\tTabbed\r\nHost: whatever\r\nContent-Length: 0\r\n\r\n", Encoding.ASCII)));
+            IHttpResponse response = channel.ReadInbound<IHttpResponse>();
+            try
+            {
+                Assert.True(response.DecoderResult().IsSuccess());
+                Assert.Equal("OK\tTabbed", response.Status().ReasonPhrase());
+            }
+            finally
+            {
+                ReferenceCountUtil.Release(response);
+            }
+
+            Assert.True(channel.Finish());
+            ReferenceCountUtil.Release(channel.ReadInbound());
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
     private static void TestInvalidHeaders0(ByteBuf responseBuffer)
     {
         EmbeddedChannel channel = new EmbeddedChannel(new HttpResponseDecoder());

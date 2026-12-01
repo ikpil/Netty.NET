@@ -103,6 +103,16 @@ public class HttpResponseStatusTest
     }
 
     [Fact]
+    public void ConstructorMustAcceptValidReasonPhrases()
+    {
+        Assert.Equal("OK", new HttpResponseStatus(200, "OK").ReasonPhrase());
+        Assert.Equal("Not Found", new HttpResponseStatus(404, "Not Found").ReasonPhrase());
+        // HTAB and obs-text are allowed by the RFC 9110 reason-phrase grammar.
+        Assert.Equal("OK\tTabbed", new HttpResponseStatus(200, "OK\tTabbed").ReasonPhrase());
+        Assert.Equal("OKé", new HttpResponseStatus(200, "OKé").ReasonPhrase());
+    }
+
+    [Fact]
     public void TestHttpStatusClassValueOf()
     {
         // status scope: [100, 600).
