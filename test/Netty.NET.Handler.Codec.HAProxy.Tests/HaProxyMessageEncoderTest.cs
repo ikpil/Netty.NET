@@ -262,6 +262,37 @@ public class HaProxyMessageEncoderTest
     }
 
     [Fact]
+    public void TestTLVEncodeMaxLength()
+    {
+        EmbeddedChannel ch = new EmbeddedChannel(INSTANCE);
+        ByteBuf header = null;
+
+        try
+        {
+            // 12 bytes of addresses and ports + 3 bytes of TLV type and length + content = 65535.
+            HAProxyTLV tlv = new HAProxyTLV(Type.OTHER, 0xE0, Unpooled.WrappedBuffer(new byte[65520]));
+            HAProxyMessage message = new HAProxyMessage(
+                HAProxyProtocolVersion.V2, HAProxyCommand.PROXY, HAProxyProxiedProtocol.TCP4,
+                "192.168.0.1", "192.168.0.11", 56324, 443, new[] { tlv });
+            Assert.True(ch.WriteOutbound(message));
+
+            header = ch.ReadOutbound<ByteBuf>();
+            Assert.Equal(65535, header.GetUnsignedShort(14));
+            Assert.Equal(V2_HEADER_BYTES_LENGTH + 65535, header.ReadableBytes());
+            Assert.Equal(65520, header.GetUnsignedShort(V2_HEADER_BYTES_LENGTH + IPv4_ADDRESS_BYTES_LENGTH + 1));
+
+            header.Release();
+            header = null;
+            Assert.False(ch.Finish());
+        }
+        finally
+        {
+            header?.Release();
+            ch.FinishAndReleaseAll();
+        }
+    }
+
+    [Fact]
     public void TestTLVEncodeProxy()
     {
         EmbeddedChannel ch = new EmbeddedChannel(INSTANCE);
