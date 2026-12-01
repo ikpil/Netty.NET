@@ -619,6 +619,27 @@ public class ByteBufUtilTest
     }
 
     [Fact]
+    public void TestIndexOfEmptyNeedle()
+    {
+        ByteBuf haystack = Unpooled.CopiedBuffer("abc", Encoding.ASCII);
+
+        try
+        {
+            Assert.Equal(0, ByteBufUtil.IndexOf(Unpooled.EmptyBuffer, haystack));
+
+            haystack.ReaderIndex(1);
+            Assert.Equal(1, ByteBufUtil.IndexOf(Unpooled.EmptyBuffer, haystack));
+
+            haystack.ReaderIndex(3);
+            Assert.Equal(3, ByteBufUtil.IndexOf(Unpooled.EmptyBuffer, haystack));
+        }
+        finally
+        {
+            haystack.Release();
+        }
+    }
+
+    [Fact]
     public void EqualsBufferSubsections()
     {
         byte[] b1 = new byte[128];
