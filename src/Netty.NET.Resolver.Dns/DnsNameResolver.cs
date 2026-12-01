@@ -1512,9 +1512,7 @@ public class DnsNameResolver : InetNameResolver
     /**
      * Sends a DNS query with the specified question with additional records using the specified name server list.
      */
-    // The Promise overload (same comment) folds into this one. When the channel is not ready yet, Java returns a
-    // second promise p that PromiseNotifier.cascade(qf, p) completes from the query future, which is the caller's
-    // promise itself.
+    // Channel registration and the query complete the same TaskCompletionSource.
     public Task<IAddressedEnvelope<IDnsResponse, IPEndPoint>> QueryAsync(
             IPEndPoint nameServerAddr, IDnsQuestion question,
             IEnumerable<IDnsRecord> additionals,
