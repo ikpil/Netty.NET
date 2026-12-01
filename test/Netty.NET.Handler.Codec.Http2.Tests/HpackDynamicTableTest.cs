@@ -40,21 +40,29 @@ public class HpackDynamicTableTest
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
+    [InlineData(3)]
     [InlineData(4)]
-    public void TestTableAtCapacity(int entries)
+    public void TestFillToCapacityWithMinimumSizedEntries(int entries)
     {
-        HpackHeaderField entry = new HpackHeaderField(AsciiString.EMPTY_STRING, AsciiString.EMPTY_STRING);
-        int capacity = entries * entry.Size();
+        long capacity = 32L * entries;
         HpackDynamicTable table = new HpackDynamicTable(capacity);
+        HpackHeaderField oldest = new HpackHeaderField(AsciiString.EMPTY_STRING, AsciiString.EMPTY_STRING);
 
-        for (int i = 0; i < entries; i++)
+        table.Add(oldest);
+
+        for (int i = 1; i < entries; i++)
         {
-            table.Add(entry);
+            table.Add(new HpackHeaderField(AsciiString.EMPTY_STRING, AsciiString.EMPTY_STRING));
         }
 
         Assert.Equal(entries, table.Length());
         Assert.Equal(capacity, table.Size());
-        Assert.Same(entry, table.GetEntry(entries));
+
+        HpackHeaderField entry = table.GetEntry(entries);
+
+        Assert.Same(oldest, entry);
+        Assert.Equal(0, entry.name.Length());
+        Assert.Equal(0, entry.value.Length());
     }
 
     [Fact]
