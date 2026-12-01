@@ -84,6 +84,14 @@ public class HttpUtilTest
     }
 
     [Fact]
+    public void RequestLineTokenValidationMustAcceptValidTokens()
+    {
+        Assert.True(HttpUtil.IsEncodingSafeStartLineToken(new StringCharSequence("/path/to/resource?q=1&r=2")));
+        Assert.True(HttpUtil.IsEncodingSafeStartLineToken(new StringCharSequence("http://localhost/é")));
+        Assert.True(HttpUtil.IsEncodingSafeStartLineToken(new StringCharSequence("")));
+    }
+
+    [Fact]
     public void TestRemoveTransferEncodingIgnoreCase()
     {
         IHttpMessage message = new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK);
