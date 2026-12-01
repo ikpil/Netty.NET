@@ -1026,6 +1026,78 @@ public class Http2ConnectionHandlerTest : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(30000L)]
+    [InlineData(-1L)]
+    public void GracefulShutdownClosesChannelWhenSubclassCloseThrows(long gracefulShutdownTimeoutMillis)
+    {
+        Http2ConnectionHandler serverHandler = new Http2ConnectionHandlerBuilder()
+            .Server(true).FrameListener(new Http2FrameAdapter()).Build();
+        var server = new EmbeddedChannel(serverHandler);
+        CloseFailingHandler clientHandler = new CloseFailingHandlerBuilder().BuildClient(gracefulShutdownTimeoutMillis);
+        var client = new EmbeddedChannel(clientHandler);
+        client.FreezeTime();
+
+        try
+        {
+            ExchangeFrames(client, server);
+            WriteHeadersOnStream3(clientHandler, client);
+
+            // Closing through the pipeline preserves the scheduled graceful shutdown timeout.
+            Task close = client.Pipeline().CloseAsync(TestContext.Current.CancellationToken);
+            Assert.True(close.IsFaulted);
+            Assert.Same(clientHandler.CloseFailure, close.Exception.InnerException);
+            Assert.True(client.IsOpen());
+
+            IChannelHandlerContext ctx = client.Pipeline().Context(clientHandler);
+            _ = clientHandler.ResetStreamAsync(ctx, 3, CANCEL.Code(), new TaskCompletionSource());
+            client.Flush();
+            client.RunPendingTasks();
+
+            Assert.Equal(0, clientHandler.Connection().NumActiveStreams());
+            Assert.False(client.IsOpen(), "the channel must be closed once the last stream is closed");
+            Assert.Same(clientHandler.CloseFailure, close.Exception.InnerException);
+        }
+        finally
+        {
+            client.FinishAndReleaseAll();
+            server.FinishAndReleaseAll();
+        }
+    }
+
+    private sealed class CloseFailingHandler : Http2ConnectionHandler
+    {
+        public readonly InvalidOperationException CloseFailure = new("close failed after super.close()");
+
+        public CloseFailingHandler(IHttp2ConnectionDecoder decoder, IHttp2ConnectionEncoder encoder, Http2Settings settings)
+            : base(decoder, encoder, settings)
+        {
+        }
+
+        public override Task CloseAsync(IChannelHandlerContext ctx, CancellationToken cancellationToken)
+        {
+            _ = base.CloseAsync(ctx, cancellationToken);
+
+            throw CloseFailure;
+        }
+    }
+
+    private sealed class CloseFailingHandlerBuilder
+        : AbstractHttp2ConnectionHandlerBuilder<CloseFailingHandler, CloseFailingHandlerBuilder>
+    {
+        public CloseFailingHandler BuildClient(long gracefulShutdownTimeoutMillis)
+        {
+            Server(false).FrameListener(new Http2FrameAdapter()).GracefulShutdownTimeoutMillis(gracefulShutdownTimeoutMillis);
+
+            return Build();
+        }
+
+        protected override CloseFailingHandler Build(IHttp2ConnectionDecoder decoder, IHttp2ConnectionEncoder encoder, Http2Settings initialSettings)
+        {
+            return new CloseFailingHandler(decoder, encoder, initialSettings);
+        }
+    }
+
     private static EmbeddedChannel NewClientChannel(long gracefulShutdownTimeoutMillis)
     {
         EmbeddedChannel client = new EmbeddedChannel(new Http2ConnectionHandlerBuilder()
