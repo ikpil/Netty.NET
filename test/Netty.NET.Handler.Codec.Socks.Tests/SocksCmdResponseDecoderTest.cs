@@ -51,6 +51,7 @@ public class SocksCmdResponseDecoderTest
         }
 
         Assert.Null(embedder.ReadInbound());
+        Assert.False(embedder.Finish());
     }
 
     /**
@@ -98,5 +99,17 @@ public class SocksCmdResponseDecoderTest
             TestSocksCmdResponseDecoderWithDifferentParams(cmdStatus, SocksAddressType.IPv6,
                     "1111:111:11:1:0:0:0:1", 80);
         }
+    }
+
+    /// <summary>
+    /// The bound domain length octet is unsigned. A bound domain of 128 to 255 characters must decode.
+    /// </summary>
+    [Fact]
+    public void TestSocksCmdResponseDecoderLongDomain()
+    {
+        TestSocksCmdResponseDecoderWithDifferentParams(
+            SocksCmdStatus.SUCCESS, SocksAddressType.DOMAIN, SocksCommonTestUtils.DomainOfLength(128), 80);
+        TestSocksCmdResponseDecoderWithDifferentParams(
+            SocksCmdStatus.SUCCESS, SocksAddressType.DOMAIN, SocksCommonTestUtils.DomainOfLength(255), 80);
     }
 }
