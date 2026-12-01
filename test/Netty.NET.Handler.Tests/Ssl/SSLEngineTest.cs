@@ -2123,6 +2123,55 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
+    public async Task TestWrapDoesNotZeroOutSrc(SSLEngineTestParam param)
+    {
+        X509Bundle certificate = GetCachedCertificate();
+        IList<string> ciphers = OperatingSystem.IsWindows() || OperatingSystem.IsAndroid() ? null : param.Ciphers();
+        SslContext clientContext = WrapContext(param, SslContextBuilder.ForClient()
+                .TrustManager(certificate.GetCertificate())
+                .SslProvider(SslClientProvider())
+                .Protocols(param.Protocols())
+                .Ciphers(ciphers)
+                .EndpointIdentificationAlgorithm(null)
+                .Build());
+        SslContext serverContext = WrapContext(param,
+                SslContextBuilder.ForServer((AsymmetricAlgorithm) certificate.GetKeyPair(), certificate.GetCertificate())
+                        .SslProvider(SslServerProvider())
+                        .Protocols(param.Protocols())
+                        .Ciphers(ciphers)
+                        .Build());
+
+        await SetupHandlers(param.Type(), param.Delegate(), serverContext, clientContext);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await clientSslHandshakeFuture.WaitAsync(cancellationToken);
+        IChannel server = await serverSslHandshakeFuture.WaitAsync(cancellationToken);
+
+        const int length = 8 * 1024;
+        ByteBuf plainServerOut = server.Alloc().Buffer(length, length);
+
+        try
+        {
+            // Fill the whole buffer.
+            for (int i = 0; i < length; i++)
+            {
+                plainServerOut.WriteByte(i);
+            }
+
+            await WriteAndVerifyReceived(plainServerOut.Retain(), server, clientLatch, clientReceiver);
+
+            for (int i = 0; i < length; i++)
+            {
+                Assert.Equal((byte) i, plainServerOut.GetByte(i));
+            }
+        }
+        finally
+        {
+            plainServerOut.Release();
+        }
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
     public async Task TestGetCiphersuite(SSLEngineTestParam param)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows() || OperatingSystem.IsAndroid(),
