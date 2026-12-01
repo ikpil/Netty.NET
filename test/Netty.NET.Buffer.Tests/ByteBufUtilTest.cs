@@ -879,6 +879,39 @@ public class ByteBufUtilTest
     }
 
     [Fact]
+    public void ToStringRejectsRangeOutsideSlice()
+    {
+        ByteBuf owner = Unpooled.WrappedBuffer("SAFE!"u8.ToArray());
+
+        try
+        {
+            ByteBuf view = owner.Slice(1, 3);
+
+            Assert.Equal("AFE", view.ToString(Encoding.UTF8));
+            Assert.Equal("A", view.ToString(0, 1, Encoding.UTF8));
+            Assert.Equal("", view.ToString(3, 0, Encoding.UTF8));
+
+            // The bytes before and after the slice are in the same backing array, so they must not be decoded.
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                view.ToString(-1, 1, Encoding.UTF8);
+            });
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                view.ToString(2, 2, Encoding.UTF8);
+            });
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                view.ToString(-1, 0, Encoding.ASCII);
+            });
+        }
+        finally
+        {
+            owner.Release();
+        }
+    }
+
+    [Fact]
     public void DecodeHexDumpWithOddLength()
     {
         Assert.Throws<ArgumentException>(() =>
