@@ -1235,6 +1235,53 @@ public class HAProxyMessageDecoderTest
     }
 
     [Fact]
+    public void TestEmptyTLVsAtEndOfHeader()
+    {
+        ByteBuf data = WrappedBuffer(new byte[]
+        {
+            0x0D, 0x0A, 0x0D, 0x0A, 0x00, 0x0D, 0x0A, 0x51, 0x55, 0x49, 0x54, 0x0A,
+            0x21, 0x11, // v2, cmd=PROXY, TCP over IPv4
+            0x00, 0x1A, // 12 bytes of addresses and ports + 14 bytes of TLVs
+            0x7F, 0x00, 0x00, 0x01,
+            0x7F, 0x00, 0x00, 0x01,
+            0x04, 0xD2,
+            0x00, 0x50,
+            0x20, 0x00, 0x08, 0x01, 0x00, 0x00, 0x00, 0x00, // PP2_TYPE_SSL, client=1, verify=0
+            0x21, 0x00, 0x00, // Empty PP2_SUBTYPE_SSL_VERSION
+            0x04, 0x00, 0x00  // Empty PP2_TYPE_NOOP
+        });
+
+        HAProxyMessage message = null;
+
+        try
+        {
+            Assert.True(ch.WriteInbound(data));
+            message = ch.ReadInbound<HAProxyMessage>();
+            IList<HAProxyTLV> tlvs = message.Tlvs();
+            Assert.Equal(3, tlvs.Count);
+
+            HAProxySSLTLV ssl = (HAProxySSLTLV)tlvs[0];
+            Assert.Equal(1, ssl.EncapsulatedTLVs().Count);
+            HAProxyTLV version = ssl.EncapsulatedTLVs()[0];
+            Assert.Equal(HAProxyTLV.Type.PP2_TYPE_SSL_VERSION, version.TlvType());
+            Assert.Equal(0, version.Content().ReadableBytes());
+            Assert.Equal(HAProxyTLV.Type.OTHER, tlvs[2].TlvType());
+            Assert.Equal((byte)0x04, tlvs[2].TypeByteValue());
+            Assert.Equal(0, tlvs[2].Content().ReadableBytes());
+
+            bool released = message.Release();
+            message = null;
+            Assert.True(released);
+            Assert.False(ch.Finish());
+        }
+        finally
+        {
+            message?.Release();
+            ch.FinishAndReleaseAll();
+        }
+    }
+
+    [Fact]
     public void TestV2IncompleteHeader()
     {
         byte[] header = new byte[13];
