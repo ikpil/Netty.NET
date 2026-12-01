@@ -80,6 +80,43 @@ public class AdaptiveByteBufAllocatorTest : AbstractByteBufAllocatorTest<Adaptiv
     }
 
     [Fact]
+    public void TestDirectBufferMemoryAddressFollowsItsSegment()
+    {
+        AdaptiveByteBufAllocator allocator = NewAllocator(true);
+        ByteBuf first = allocator.DirectBuffer(16, 1 << 20);
+        ByteBuf second = allocator.DirectBuffer(16, 1 << 20);
+        AdaptiveByteBuf secondRoot = Root(second);
+
+        try
+        {
+            AssertMemoryAddressMatchesSegment(first);
+            AssertMemoryAddressMatchesSegment(second);
+
+            AdaptiveChunkAllocation previous = secondRoot.Allocation;
+            second.EnsureWritable(128 * 1024);
+            Assert.NotSame(previous, secondRoot.Allocation);
+            AssertMemoryAddressMatchesSegment(second);
+        }
+        finally
+        {
+            first.Release();
+            second.Release();
+        }
+
+        Assert.Null(secondRoot.Allocation);
+    }
+
+    private static void AssertMemoryAddressMatchesSegment(ByteBuf buffer)
+    {
+        AdaptiveChunkAllocation allocation = Root(buffer).Allocation;
+        nint segmentAddress = ManagedMemoryTest.Address(allocation.Root.AsReadOnlyMemory(allocation.Offset, 1));
+        nint bufferAddress = ManagedMemoryTest.Address(buffer.AsReadOnlyMemory(0, buffer.Capacity()));
+
+        Assert.NotEqual(0, bufferAddress);
+        Assert.Equal(segmentAddress, bufferAddress);
+    }
+
+    [Fact]
     public override void TestUsedDirectMemory()
     {
         AdaptiveByteBufAllocator allocator =  NewAllocator(true);
