@@ -277,6 +277,28 @@ public class DefaultHttp2ConnectionEncoderTest
     }
 
     [Fact]
+    public void MergedDataFramesShouldCloseStreamOnceTheLastFrameIsWritten()
+    {
+        IHttp2Stream stream = CreateStream(STREAM_ID, false);
+
+        TaskCompletionSource promise1 = NewPromise();
+        encoder.WriteDataAsync(ctx, STREAM_ID, DummyData(), 0, false, promise1);
+        TaskCompletionSource promise2 = NewPromise();
+        encoder.WriteDataAsync(ctx, STREAM_ID, DummyData(), 0, true, promise2);
+
+        FlowControlled mergedPayload = payloadCaptor[0];
+        Assert.True(mergedPayload.Merge(ctx, payloadCaptor[1]));
+
+        mergedPayload.Write(ctx, 16);
+        Assert.Equal(0, mergedPayload.Size());
+        mergedPayload.WriteComplete();
+
+        // Use the completion of the frame that ended the stream. The first frame may have finished earlier.
+        lifecycleManager.Verify(manager => manager.CloseStreamLocal(stream, promise2.Task), Times.Once());
+        lifecycleManager.Verify(manager => manager.CloseStreamLocal(stream, promise1.Task), Times.Never());
+    }
+
+    [Fact]
     public void DataFramesDontMergeWithHeaders()
     {
         CreateStream(STREAM_ID, false);
@@ -287,10 +309,6 @@ public class DefaultHttp2ConnectionEncoderTest
         List<FlowControlled> capturedWrites = payloadCaptor;
         Assert.False(capturedWrites[0].Merge(ctx, capturedWrites[1]));
     }
-
-    // CLR: dataFramesShouldMergeUseVoidPromise is CLR-inapplicable (see the type comment); its original comment, other
-    // than those that the ported tests repeat, is:
-    // The promises won't be set since there are no listeners.
 
     [Fact]
     public void EmptyFrameShouldSplitPadding()

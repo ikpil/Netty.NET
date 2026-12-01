@@ -18,6 +18,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Reflection;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Moq;
@@ -137,6 +138,101 @@ public class Http2FrameCodecTest : IDisposable
             Assert.NotNull(settingsFrame);
             IHttp2SettingsAckFrame settingsAckFrame = inboundHandler.ReadInbound<IHttp2SettingsAckFrame>();
             Assert.NotNull(settingsAckFrame);
+        }
+    }
+
+    [Fact]
+    public void GracefulShutdownWritesAllDataOfFramesMergedWhileWaitingForTheWindow()
+    {
+        // Use the real frame writer to verify what was written to the channel.
+        var ch = new EmbeddedChannel(Http2FrameCodecBuilder.ForServer().Build());
+
+        try
+        {
+            var inboundWriter = new Http2FrameInboundWriter(ch);
+            ch.WriteInbound(ConnectionPrefaceBuf());
+            inboundWriter.WriteInboundSettings(new Http2Settings().InitialWindowSize(8));
+            inboundWriter.WriteInboundSettingsAck();
+            inboundWriter.WriteInboundHeaders(3, request, 0, true);
+
+            IHttp2FrameStream stream = null;
+            while (ch.ReadInbound() is { } message)
+            {
+                if (message is IHttp2HeadersFrame headers)
+                {
+                    stream = headers.Stream();
+                }
+
+                ReferenceCountUtil.Release(message);
+            }
+
+            Assert.NotNull(stream);
+            IChannelHandlerContext readerCtx = ch.Pipeline().FirstContext();
+            CancellationToken token = TestContext.Current.CancellationToken;
+
+            // The DATA frames are merged, but only the first fits into the window.
+            _ = ch.WriteAsync(new DefaultHttp2HeadersFrame(response).Stream(stream), token);
+            Task first = ch.WriteAsync(new DefaultHttp2DataFrame(Bb("abcdefgh")).Stream(stream), token);
+            Task last = ch.WriteAndFlushAsync(new DefaultHttp2DataFrame(Bb("ijklmnop"), true).Stream(stream), token);
+            Assert.True(first.IsCompletedSuccessfully);
+            Assert.False(last.IsCompleted);
+
+            // Close through the pipeline so EmbeddedChannel does not cancel the shutdown timeout.
+            Task close = ch.Pipeline().CloseAsync(token);
+            Assert.False(close.IsCompleted);
+            Assert.True(ch.IsActive());
+
+            inboundWriter.WriteInboundWindowUpdate(3, 8);
+            Assert.True(last.IsCompletedSuccessfully);
+            Assert.True(close.IsCompleted);
+
+            var listener = new ShutdownDataListener();
+            var reader = new DefaultHttp2FrameReader();
+            CompositeByteBuf written = Unpooled.CompositeBuffer();
+
+            try
+            {
+                while (ch.ReadOutbound<ByteBuf>() is { } buffer)
+                {
+                    written.AddComponent(buffer, increaseWriterIndex: true);
+                }
+
+                int readable;
+                do
+                {
+                    readable = written.ReadableBytes();
+                    reader.ReadFrame(readerCtx, written, listener);
+                    // A truncated frame makes no progress and is caught by the assertions below.
+                }
+                while (written.IsReadable() && written.ReadableBytes() < readable);
+            }
+            finally
+            {
+                written.Release();
+                reader.Close();
+            }
+
+            Assert.Equal("abcdefghijklmnop", listener.Data.ToString());
+            Assert.True(listener.EndOfStream);
+        }
+        finally
+        {
+            ch.FinishAndReleaseAll();
+        }
+    }
+
+    private sealed class ShutdownDataListener : Http2FrameAdapter
+    {
+        public StringBuilder Data { get; } = new StringBuilder();
+
+        public bool EndOfStream { get; private set; }
+
+        public override int OnDataRead(IChannelHandlerContext ctx, int streamId, ByteBuf data, int padding, bool endOfStream)
+        {
+            Data.Append(data.ToString(Encoding.ASCII));
+            EndOfStream |= endOfStream;
+
+            return data.ReadableBytes() + padding;
         }
     }
 
