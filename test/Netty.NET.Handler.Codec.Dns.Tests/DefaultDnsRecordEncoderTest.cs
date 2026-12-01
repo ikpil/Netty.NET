@@ -68,6 +68,44 @@ public class DefaultDnsRecordEncoderTest
     }
 
     [Fact]
+    public void TestEncodeOptCookie()
+    {
+        DefaultDnsRecordEncoder encoder = new DefaultDnsRecordEncoder();
+        byte[] cookie = { 1, 2, 3, 4, 5, 6, 7, 8 };
+        IDnsOptCookieRecord record = new DefaultDnsOptCookieRecord(1232, cookie);
+        ByteBuf output = Unpooled.Buffer();
+        ByteBuf expected = Unpooled.Buffer();
+
+        try
+        {
+            expected.WriteByte(0); // Root name.
+            expected.WriteShort(DnsRecordType.OPT.IntValue());
+            expected.WriteShort(1232);
+            expected.WriteInt(0);
+            expected.WriteShort(12); // RDLENGTH.
+            expected.WriteShort(10); // OPTION-CODE.
+            expected.WriteShort(8); // OPTION-LENGTH.
+            expected.WriteBytes(cookie);
+
+            encoder.EncodeRecord(record, output);
+
+            Assert.Equal(expected, output);
+        }
+        finally
+        {
+            output.Release();
+            expected.Release();
+        }
+    }
+
+    [Fact]
+    public void TestOptCookieRequiresEightBytes()
+    {
+        Assert.Throws<ArgumentException>(() => new DefaultDnsOptCookieRecord(1232, new byte[7]));
+        Assert.Throws<ArgumentException>(() => new DefaultDnsOptCookieRecord(1232, new byte[16]));
+    }
+
+    [Fact]
     public void TestEncodeName()
     {
         TestEncodeName0(new byte[] { 5, (byte) 'n', (byte) 'e', (byte) 't', (byte) 't', (byte) 'y', 2, (byte) 'i', (byte) 'o', 0 }, "netty.io.");
