@@ -2134,6 +2134,94 @@ public abstract class SSLEngineTest : IAsyncLifetime
     [MemberData(nameof(NewTestParams))]
     public void TestMultipleRecordsInOneBufferWithNonZeroPosition(SSLEngineTestParam param)
     {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            byte[] firstPlaintext = new byte[1024];
+            byte[] secondPlaintext = new byte[1024];
+            secondPlaintext[0] = 1;
+
+            byte[] firstRecord = WrapTlsRecord(client, firstPlaintext);
+            byte[] secondRecord = WrapTlsRecord(client, secondPlaintext);
+            const int positionOffset = 1;
+            ByteBuf combined = server.Alloc().Buffer(positionOffset + firstRecord.Length + positionOffset);
+
+            try
+            {
+                combined.WriteByte(0);
+                combined.WriteBytes(firstRecord);
+                // The buffer holds the first record and the first byte of the second.
+                combined.WriteByte(secondRecord[0]);
+                combined.SkipBytes(positionOffset);
+
+                Assert.True(server.WriteInbound(combined.Retain()));
+                Assert.Equal(positionOffset + firstRecord.Length, combined.ReaderIndex());
+                Assert.Equal(positionOffset, combined.ReadableBytes());
+                AssertTlsPlaintext(server, firstPlaintext);
+                Assert.Empty(server.InboundMessages());
+
+                Assert.True(server.WriteInbound(Unpooled.WrappedBuffer(secondRecord, positionOffset,
+                        secondRecord.Length - positionOffset)));
+                AssertTlsPlaintext(server, secondPlaintext);
+                Assert.Empty(server.InboundMessages());
+            }
+            finally
+            {
+                combined.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestMultipleRecordsInOneBufferBiggerThenPacketBufferSize(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            // A TLS 1.2 record can carry 16 KiB plus 2048 bytes of expansion and its header.
+            const int maxPacketSize = 16 * 1024 + 2048 + SslUtils.SSL_RECORD_HEADER_LENGTH;
+            const int plaintextSize = 4096;
+            ByteBuf encrypted = server.Alloc().Buffer(maxPacketSize * 2, maxPacketSize * 2);
+
+            try
+            {
+                List<byte[]> plaintexts = new List<byte[]>();
+                List<int> expectedPositions = new List<int>();
+
+                do
+                {
+                    byte[] plaintext = new byte[plaintextSize];
+                    plaintext[0] = (byte) (plaintexts.Count + 1);
+                    encrypted.WriteBytes(WrapTlsRecord(client, plaintext));
+                    plaintexts.Add(plaintext);
+                    expectedPositions.Add(encrypted.WriterIndex());
+                } while (encrypted.WriterIndex() <= maxPacketSize);
+
+                Assert.True(plaintexts.Count >= 2);
+
+                List<int> readPositions = new List<int>();
+                server.Pipeline().AddLast(new TlsRecordReadObserver(encrypted, readPositions));
+
+                Assert.True(server.WriteInbound(encrypted.Retain()));
+                Assert.Equal(expectedPositions, readPositions);
+                Assert.True(readPositions[0] < encrypted.WriterIndex());
+                Assert.Equal(encrypted.WriterIndex(), encrypted.ReaderIndex());
+
+                foreach (byte[] plaintext in plaintexts)
+                {
+                    AssertTlsPlaintext(server, plaintext);
+                }
+
+                Assert.Empty(server.InboundMessages());
+            }
+            finally
+            {
+                encrypted.Release();
+            }
+        });
+    }
+
+    private void WithEmbeddedTlsPeers(SSLEngineTestParam param, Action<EmbeddedChannel, EmbeddedChannel> verify)
+    {
         X509Bundle certificate = GetCachedCertificate();
         IList<string> ciphers = OperatingSystem.IsWindows() || OperatingSystem.IsAndroid() ? null : param.Ciphers();
         SslContext clientContext = WrapContext(param, SslContextBuilder.ForClient()
@@ -2171,38 +2259,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
             Assert.True(clientHandler.HandshakeTask().IsCompletedSuccessfully);
             Assert.True(serverHandler.HandshakeTask().IsCompletedSuccessfully);
 
-            byte[] firstPlaintext = new byte[1024];
-            byte[] secondPlaintext = new byte[1024];
-            secondPlaintext[0] = 1;
-
-            byte[] firstRecord = WrapTlsRecord(client, firstPlaintext);
-            byte[] secondRecord = WrapTlsRecord(client, secondPlaintext);
-            const int positionOffset = 1;
-            ByteBuf combined = server.Alloc().Buffer(positionOffset + firstRecord.Length + positionOffset);
-
-            try
-            {
-                combined.WriteByte(0);
-                combined.WriteBytes(firstRecord);
-                // The buffer holds the first record and the first byte of the second.
-                combined.WriteByte(secondRecord[0]);
-                combined.SkipBytes(positionOffset);
-
-                Assert.True(server.WriteInbound(combined.Retain()));
-                Assert.Equal(positionOffset + firstRecord.Length, combined.ReaderIndex());
-                Assert.Equal(positionOffset, combined.ReadableBytes());
-                AssertTlsPlaintext(server, firstPlaintext);
-                Assert.Empty(server.InboundMessages());
-
-                Assert.True(server.WriteInbound(Unpooled.WrappedBuffer(secondRecord, positionOffset,
-                        secondRecord.Length - positionOffset)));
-                AssertTlsPlaintext(server, secondPlaintext);
-                Assert.Empty(server.InboundMessages());
-            }
-            finally
-            {
-                combined.Release();
-            }
+            verify(client, server);
         }
         finally
         {
@@ -2242,6 +2299,24 @@ public abstract class SSLEngineTest : IAsyncLifetime
         finally
         {
             plaintext.Release();
+        }
+    }
+
+    private sealed class TlsRecordReadObserver : ChannelInboundHandlerAdapter
+    {
+        private readonly ByteBuf _encrypted;
+        private readonly List<int> _readPositions;
+
+        internal TlsRecordReadObserver(ByteBuf encrypted, List<int> readPositions)
+        {
+            _encrypted = encrypted;
+            _readPositions = readPositions;
+        }
+
+        public override void ChannelRead(IChannelHandlerContext ctx, object message)
+        {
+            _readPositions.Add(_encrypted.ReaderIndex());
+            ctx.FireChannelRead(message);
         }
     }
 
@@ -2469,11 +2544,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // Should have consumed the complete close_notify
     // UNWRAP/WRAP are not expected after this point
     // Ensure that calling wrap or unwrap again will not produce an SSLException
-
-    // CLR: testMultipleRecordsInOneBufferBiggerThenPacketBufferSize: several wrap() records unwrapped from one buffer.
-    // Its comments:
-    // We did not have enough room to wrap
-    // Check that we were able to wrap multiple times.
 
     // CLR: testBufferUnderFlow: unwrap() of partial records (BUFFER_UNDERFLOW; assertResultIsBufferUnderflow). Its
     // comments:
