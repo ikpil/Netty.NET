@@ -53,11 +53,6 @@ public class SocksAuthRequestDecoder : ReplayingDecoder<SocksAuthRequestDecoder.
             }
             case State.READ_USERNAME:
             {
-                // CLR: the Java int fieldLength = readByte() sign-extends, so a length octet of 0x80-0xFF is negative
-                // ("For byte, from -128 to 127, inclusive", https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.2.1)
-                // and the readString call fails; ReadByte() is the unsigned System.Byte ("Represents an 8-bit
-                // unsigned integer", https://learn.microsoft.com/en-us/dotnet/api/system.byte?view=net-10.0, owner
-                // decision in docs/common-clr-design.md), so (sbyte) keeps the Java value.
                 int fieldLength = byteBuf.ReadByte();
                 username = byteBuf.ReadString(fieldLength, Encoding.ASCII);
                 Checkpoint(State.READ_PASSWORD);

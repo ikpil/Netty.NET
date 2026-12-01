@@ -69,4 +69,36 @@ public class SocksAuthRequestDecoderTest
 
         Assert.False(ch.FinishAndReleaseAll());
     }
+
+    /// <summary>
+    /// ULEN and PLEN are unsigned octets (RFC 1929); user names and passwords of 128 to 255 bytes must decode.
+    /// </summary>
+    [Fact]
+    public void TestAuthRequestDecoderLongUsernameAndPassword()
+    {
+        string longUsername = AsciiStringOfLength(128);
+        string longPassword = AsciiStringOfLength(255);
+        var request = new SocksAuthRequest(longUsername, longPassword);
+        var channel = new EmbeddedChannel(new SocksAuthRequestDecoder());
+
+        SocksCommonTestUtils.WriteMessageIntoEmbedder(channel, request);
+        SocksAuthRequest decoded = channel.ReadInbound<SocksAuthRequest>();
+
+        Assert.Equal(longUsername, decoded.Username());
+        Assert.Equal(longPassword, decoded.Password());
+        Assert.Null(channel.ReadInbound());
+        Assert.False(channel.Finish());
+    }
+
+    private static string AsciiStringOfLength(int length)
+    {
+        char[] characters = new char[length];
+
+        for (int i = 0; i < characters.Length; i++)
+        {
+            characters[i] = (char)('a' + i % 26);
+        }
+
+        return new string(characters);
+    }
 }
