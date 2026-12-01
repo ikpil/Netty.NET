@@ -16,6 +16,7 @@
 
 using System;
 using System.Net;
+using System.Net.Sockets;
 using System.Threading.Tasks;
 using Netty.NET.Common;
 using Netty.NET.Transport.Bootstrapping;
@@ -29,6 +30,38 @@ namespace Netty.NET.Transport.Tests;
 #pragma warning disable xUnit1051
 public class NioDatagramChannelTest
 {
+    [Fact]
+    public void TestLoopbackModeDisabled()
+    {
+        using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        var channel = new NioDatagramChannel(socket);
+        var config = (IDatagramChannelConfig)channel.Config();
+
+        try
+        {
+            Assert.True(socket.MulticastLoopback);
+            Assert.False(config.IsLoopbackModeDisabled());
+            Assert.True(config.TryGetOption(ChannelOption.IP_MULTICAST_LOOP_DISABLED, out bool disabled));
+            Assert.False(disabled);
+
+            Assert.True(config.SetOption(ChannelOption.IP_MULTICAST_LOOP_DISABLED, true));
+            Assert.False(socket.MulticastLoopback);
+            Assert.True(config.IsLoopbackModeDisabled());
+            Assert.True(config.TryGetOption(ChannelOption.IP_MULTICAST_LOOP_DISABLED, out disabled));
+            Assert.True(disabled);
+
+            config.SetLoopbackModeDisabled(false);
+            Assert.True(socket.MulticastLoopback);
+            Assert.False(config.IsLoopbackModeDisabled());
+            Assert.True(config.TryGetOption(ChannelOption.IP_MULTICAST_LOOP_DISABLED, out disabled));
+            Assert.False(disabled);
+        }
+        finally
+        {
+            channel.CloseForcibly();
+        }
+    }
+
     [Fact]
     /**
      * Test try to reproduce issue #1335
