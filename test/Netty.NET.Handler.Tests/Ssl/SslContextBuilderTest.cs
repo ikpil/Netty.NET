@@ -85,6 +85,25 @@ public class SslContextBuilderTest
         TestContextFromManagers(SslProvider.JDK);
     }
 
+    [Fact]
+    public void SslContextBuilderAcceptsNullMaterial()
+    {
+        Assert.Null(Record.Exception(() => SslContextBuilder.ForClient()
+                .KeyManager((AsymmetricAlgorithm) null, (X509Certificate2[]) null)));
+        Assert.Null(Record.Exception(() => SslContextBuilder.ForClient()
+                .KeyManager((AsymmetricAlgorithm) null, null, (X509Certificate2[]) null)));
+        Assert.Null(Record.Exception(() => SslContextBuilder.ForClient()
+                .KeyManager((SslStreamCertificateContext) null)));
+        Assert.Null(Record.Exception(() => SslContextBuilder.ForClient()
+                .KeyManager((LocalCertificateSelectionCallback) null)));
+        Assert.Null(Record.Exception(() => SslContextBuilder.ForClient()
+                .TrustManager((X509Certificate2[]) null)));
+        Assert.Null(Record.Exception(() => SslContextBuilder.ForClient()
+                .TrustManager((X509ChainPolicy) null)));
+        Assert.Null(Record.Exception(() => SslContextBuilder.ForClient()
+                .TrustManager((RemoteCertificateValidationCallback) null)));
+    }
+
     private void TestServerContextWithCombinedCertAndKeyInPem(SslProvider provider)
     {
         string pem = "-----BEGIN CERTIFICATE-----\n" +
