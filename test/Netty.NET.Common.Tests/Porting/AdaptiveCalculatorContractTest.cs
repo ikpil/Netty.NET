@@ -115,6 +115,47 @@ public class AdaptiveCalculatorContractTest
         }
     }
 
+    public static TheoryData<int, int, int> Bounds { get; } = new()
+    {
+        { 81, 95, 95 },
+        { 81, 81, 81 },
+        { 513, 1023, 1023 },
+        { 2049, 4095, 4095 },
+        { 80, 80, 80 },
+        { 81, 85, 95 },
+        { 81, 90, 95 },
+        { 513, 700, 1023 },
+        { 2049, 3000, 4095 }
+    };
+
+    [Theory]
+    [MemberData(nameof(Bounds))]
+    public void GrowthStaysWithinBounds(int minimum, int initial, int maximum)
+    {
+        var calculator = new AdaptiveCalculator(minimum, initial, maximum);
+        Assert.InRange(calculator.NextSize(), minimum, maximum);
+
+        for (int i = 0; i < 10; i++)
+        {
+            calculator.Record(calculator.NextSize());
+            Assert.InRange(calculator.NextSize(), minimum, maximum);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Bounds))]
+    public void ShrinkingStaysWithinBounds(int minimum, int initial, int maximum)
+    {
+        var calculator = new AdaptiveCalculator(minimum, initial, maximum);
+        Assert.InRange(calculator.NextSize(), minimum, maximum);
+
+        for (int i = 0; i < 10; i++)
+        {
+            calculator.Record(0);
+            Assert.InRange(calculator.NextSize(), minimum, maximum);
+        }
+    }
+
     [Fact]
     public void FullSmallestBucketIsTreatedAsUnderfilledLikeTheSource()
     {
