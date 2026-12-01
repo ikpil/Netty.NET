@@ -17,6 +17,7 @@
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
+using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Codec.Quic.Tests;
@@ -182,6 +183,34 @@ public class SipHashTest
         SipHash hash = new SipHash(2, 4, REFERENCE_SEED);
         long h = hash.MacHash(new ReadOnlyMemory<byte>(param.input));
         Assert.Equal(param.expectedOutput, h);
+    }
+
+    [Theory]
+    [MemberData(nameof(Params), DisableDiscoveryEnumeration = true)]
+    public void TestReferenceCasesWithPosition(ReferenceTestParam param)
+    {
+        SipHash hash = new SipHash(2, 4, REFERENCE_SEED);
+        // Put the input at a non-zero position of a larger buffer.
+        const int position = 13;
+        byte[] bytes = new byte[position + param.input.Length + 7];
+        Array.Fill(bytes, (byte) 0x55);
+        param.input.CopyTo(bytes, position);
+
+        Assert.Equal(param.expectedOutput, hash.MacHash(bytes.AsMemory(position, param.input.Length)));
+
+        ByteBuf direct = Unpooled.DirectBuffer(bytes.Length, bytes.Length);
+
+        try
+        {
+            direct.WriteBytes(bytes);
+            direct.SetIndex(position, position + param.input.Length);
+            Assert.Equal(param.expectedOutput, hash.MacHash(direct.ReadableMemory));
+            Assert.Equal(position, direct.ReaderIndex());
+        }
+        finally
+        {
+            direct.Release();
+        }
     }
 
     [Fact]
