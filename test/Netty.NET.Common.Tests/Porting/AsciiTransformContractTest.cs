@@ -9,6 +9,18 @@ namespace Netty.NET.Common.Tests.Porting;
 
 public class AsciiTransformContractTest
 {
+    [Fact]
+    public void TestStaticTrimCharSequence()
+    {
+        Assert.Equal("abc", AsciiString.Trim(new IndexedSequence("abc")).ToString());
+        Assert.Equal("abc", AsciiString.Trim(new IndexedSequence("  abc")).ToString());
+        Assert.Equal("abc", AsciiString.Trim(new IndexedSequence("abc  ")).ToString());
+        Assert.Equal("abc", AsciiString.Trim(new IndexedSequence("  abc  ")).ToString());
+        Assert.Equal("a", AsciiString.Trim(new IndexedSequence(" a ")).ToString());
+        Assert.Equal("", AsciiString.Trim(new IndexedSequence("")).ToString());
+        Assert.Equal("", AsciiString.Trim(new IndexedSequence("   ")).ToString());
+    }
+
     [Theory]
     [InlineData(0)] [InlineData(1)] [InlineData(2)]
     public void TrimKeepsTheLastCharacterAndAcceptsAllControlInput(int representation)
