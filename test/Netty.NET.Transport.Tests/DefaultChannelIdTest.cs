@@ -14,6 +14,7 @@
  * under the License.
  */
 
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using Netty.NET.Transport.Channels;
@@ -50,6 +51,17 @@ public class DefaultChannelIdTest
         string a = DefaultChannelId.NewInstance().AsLongText().Substring(17, 4);
         string b = DefaultChannelId.NewInstance().AsLongText().Substring(17, 4);
         Assert.Equal(a, b);
+    }
+
+    [Fact]
+    public void TestDefaultProcessIdMatchesCurrentProcess()
+    {
+        using Process process = Process.GetCurrentProcess();
+        int processHandlePid = DefaultChannelId.ProcessHandlePid();
+
+        Assert.NotEqual(-1, processHandlePid);
+        Assert.Equal(process.Id, processHandlePid);
+        Assert.Equal(DefaultChannelId.DefaultProcessId(), processHandlePid);
     }
 
     [Fact]
