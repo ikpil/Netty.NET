@@ -89,6 +89,52 @@ public class WebSocketServerProtocolHandlerTest
     }
 
     [Fact]
+    public void TestAllowedOriginAccepted()
+    {
+        AssertOriginUpgrade(WebSocketRequestBuilder.Successful(), "https://other.example.com", "HTTP://Example.com");
+    }
+
+    [Fact]
+    public void TestMissingOriginNotRejected()
+    {
+        IHttpRequest request = WebSocketRequestBuilder.Successful();
+        request.Headers().Remove(HttpHeaderNames.ORIGIN);
+
+        AssertOriginUpgrade(request, "https://other.example.com");
+    }
+
+    private void AssertOriginUpgrade(IHttpRequest request, params string[] allowedOrigins)
+    {
+        WebSocketServerProtocolConfig config = WebSocketServerProtocolConfig.NewBuilder()
+            .WebsocketPath("/test")
+            .SendCloseFrame(null)
+            .AllowedOrigins(allowedOrigins)
+            .Build();
+        EmbeddedChannel channel = CreateChannel(config, null);
+
+        try
+        {
+            channel.WriteInbound(request);
+            IFullHttpResponse response = channel.ReadOutbound<IFullHttpResponse>();
+
+            try
+            {
+                Assert.Equal(SWITCHING_PROTOCOLS, response.Status());
+            }
+            finally
+            {
+                response.Release();
+            }
+
+            Assert.False(channel.Finish());
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
+    [Fact]
     public void TestHttpUpgradeRequestFull()
     {
         TestHttpUpgradeRequest0(true);
