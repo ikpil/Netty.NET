@@ -5076,6 +5076,78 @@ public abstract class AbstractByteBufTest : IDisposable
     }
 
     [Fact]
+    public void TestSetShortOutOfBounds()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            buffer.SetShort(buffer.Capacity() - 1, 1);
+        });
+    }
+
+    [Fact]
+    public void TestSetShortLEOutOfBounds()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            buffer.SetShortLE(buffer.Capacity() - 1, 1);
+        });
+    }
+
+    [Fact]
+    public void TestSetMediumOutOfBounds()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            buffer.SetMedium(buffer.Capacity() - 2, 1);
+        });
+    }
+
+    [Fact]
+    public void TestSetMediumLEOutOfBounds()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            buffer.SetMediumLE(buffer.Capacity() - 2, 1);
+        });
+    }
+
+    [Fact]
+    public void TestSetIntOutOfBounds()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            buffer.SetInt(buffer.Capacity() - 3, 1);
+        });
+    }
+
+    [Fact]
+    public void TestSetIntLEOutOfBounds()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            buffer.SetIntLE(buffer.Capacity() - 3, 1);
+        });
+    }
+
+    [Fact]
+    public void TestSetLongOutOfBounds()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            buffer.SetLong(buffer.Capacity() - 7, 1);
+        });
+    }
+
+    [Fact]
+    public void TestSetLongLEOutOfBounds()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            buffer.SetLongLE(buffer.Capacity() - 7, 1);
+        });
+    }
+
+    [Fact]
     public void TestSetShortLEAfterRelease()
     {
         Assert.Throws<IllegalReferenceCountException>(() =>
