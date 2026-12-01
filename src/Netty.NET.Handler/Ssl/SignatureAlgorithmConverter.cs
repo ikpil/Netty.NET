@@ -110,6 +110,11 @@ internal static class SignatureAlgorithmConverter
             return "Ed448";
         }
 
+        return ToJavaNameWithPattern(opensslName);
+    }
+
+    internal static string ToJavaNameWithPattern(string opensslName)
+    {
         Match matcher = PATTERN.Match(opensslName);
         if (matcher.Success)
         {
