@@ -308,6 +308,73 @@ public class DefaultHttpHeadersTest
         Assert.False(headers.Contains(new AsciiString("non-existent-name")));
     }
 
+    [Fact]
+    public void CopyShouldKeepValueValidation()
+    {
+        HttpHeaders copy = WithTestValueValidator().NewHeaders().Set("a", "b").Copy();
+
+        Assert.Throws<ArgumentException>(() =>
+        {
+            copy.Set("x", "blocked");
+        });
+    }
+
+    [Fact]
+    public void CopyOfNonValidatingHeadersShouldNotValidateValues()
+    {
+        HttpHeaders copy = WithTestValueValidator().WithValueValidation(false).NewHeaders().Copy();
+        copy.Set("x", "blocked");
+
+        Assert.Equal("blocked", copy.Get("x"));
+    }
+
+    [Fact]
+    public void AddingHeadersWithoutValueValidationShouldValidate()
+    {
+        DefaultHttpHeadersFactory validating = WithTestValueValidator();
+        HttpHeaders source = validating.WithValueValidation(false).NewHeaders().Set("x", "blocked");
+
+        Assert.Throws<ArgumentException>(() =>
+        {
+            validating.NewHeaders().Add(source);
+        });
+        Assert.Throws<ArgumentException>(() =>
+        {
+            validating.NewHeaders().Set(source);
+        });
+    }
+
+    [Fact]
+    public void IteratorEntrySetValueShouldValidate()
+    {
+        HttpHeaders headers = WithTestValueValidator().NewHeaders().Set("x", "y");
+        var entry = headers.IteratorCharSequence().Next();
+
+        Assert.Throws<ArgumentException>(() =>
+        {
+            entry.SetValue(new StringCharSequence("blocked"));
+        });
+        Assert.Equal("y", headers.Get("x"));
+        entry.SetValue(new StringCharSequence("z"));
+        Assert.Equal("z", headers.Get("x"));
+    }
+
+    private static DefaultHttpHeadersFactory WithTestValueValidator()
+    {
+        return DefaultHttpHeadersFactory.HeadersFactory().WithValueValidator(new TestValueValidator());
+    }
+
+    private sealed class TestValueValidator : DefaultHeaders.IValueValidator<ICharSequence>
+    {
+        public void Validate(ICharSequence value)
+        {
+            if (value.ToString() == "blocked")
+            {
+                throw new ArgumentException("Blocked value.", nameof(value));
+            }
+        }
+    }
+
     private static void AssertDefaultValues(DefaultHttpHeaders headers, HeaderValue headerValue)
     {
         Assert.True(ContentEquals(headerValue.AsList()[0], new StringCharSequence(headers.Get(HEADER_NAME))));

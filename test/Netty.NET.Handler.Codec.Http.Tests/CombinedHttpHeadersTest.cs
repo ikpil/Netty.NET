@@ -61,6 +61,26 @@ public class CombinedHttpHeadersTest
     }
 
     [Fact]
+    public void AddCombinedHeadersWithDifferentValueValidatorWhenEmpty()
+    {
+        DefaultHttpHeadersFactory validating = DefaultHttpHeadersFactory.HeadersFactory().WithCombiningHeaders(true);
+        DefaultHttpHeadersFactory nonValidating = validating.WithValueValidation(false);
+        HttpHeaders source = nonValidating.NewHeaders();
+        source.Add(HEADER_NAME, "a");
+        source.Add(HEADER_NAME, "b");
+
+        HttpHeaders added = validating.NewHeaders();
+        added.Add(source);
+        Assert.Equal("a,b", added.Get(HEADER_NAME));
+        Assert.Equal(new[] { "a", "b" }, added.GetAll(HEADER_NAME));
+
+        HttpHeaders set = validating.NewHeaders();
+        set.Set(source);
+        Assert.Equal("a,b", set.Get(HEADER_NAME));
+        Assert.Equal(new[] { "a", "b" }, set.GetAll(HEADER_NAME));
+    }
+
+    [Fact]
     public void AddCombinedHeadersWhenNotEmpty()
     {
         CombinedHttpHeaders headers = NewCombinedHttpHeaders();
