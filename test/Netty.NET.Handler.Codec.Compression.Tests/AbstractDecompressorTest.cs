@@ -191,7 +191,7 @@ public abstract class AbstractDecompressorTest : AbstractCompressionTest
         return composite;
     }
 
-    private static ByteBuf ReadDecompressed(IDecompressor decompressor)
+    protected static ByteBuf ReadDecompressed(IDecompressor decompressor)
     {
         CompositeByteBuf decompressed = IByteBufAllocator.Default.CompositeBuffer();
 
