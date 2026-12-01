@@ -745,11 +745,17 @@ public class DefaultHttp2ConnectionDecoderTest
         Assert.Contains(":status", AssertHeadersRejected(StrictDecode(), EmptyHttp2Headers.INSTANCE, true).Message);
     }
 
-    [Fact]
-    public void ValidResponseAcceptedWhenEnabled()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ClientAcceptsValidResponsePseudoHeaders(bool validateRequiredPseudoHeaders)
     {
+        Mock.Get(connection).Setup(c => c.IsServer()).Returns(false);
         IHttp2Headers headers = new DefaultHttp2Headers().Status(new StringCharSequence("200"));
-        StrictDecode().OnHeadersRead(ctx, STREAM_ID, headers, 0, true);
+        IHttp2FrameListener decoderListener = validateRequiredPseudoHeaders ? StrictDecode() : Decode();
+
+        decoderListener.OnHeadersRead(ctx, STREAM_ID, headers, 0, true);
+
         Mock.Get(listener).Verify(l => l.OnHeadersRead(ctx, STREAM_ID, headers, 0,
                 DEFAULT_PRIORITY_WEIGHT, false, 0, true), Times.Once());
     }
