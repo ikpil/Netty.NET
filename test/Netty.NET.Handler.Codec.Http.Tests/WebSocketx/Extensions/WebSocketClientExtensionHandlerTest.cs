@@ -17,6 +17,7 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using Moq;
+using Netty.NET.Buffer;
 using Netty.NET.Handler.Codec.Http.WebSocketx.Extensions;
 using Netty.NET.Transport.Channels.Embedded;
 using static Netty.NET.Handler.Codec.Http.Tests.WebSocketx.Extensions.WebSocketExtensionTestUtil;
@@ -34,6 +35,31 @@ public class WebSocketClientExtensionHandlerTest
             new Mock<IWebSocketClientExtension>();
     Mock<IWebSocketClientExtension> fallbackExtensionMock =
             new Mock<IWebSocketClientExtension>();
+
+    [Fact]
+    public void TestRejectExtensionReleasesResponse()
+    {
+        var channel = new EmbeddedChannel(new WebSocketClientExtensionHandler(mainHandshakerMock.Object));
+
+        try
+        {
+            IFullHttpResponse response = new DefaultFullHttpResponse(
+                HttpVersion.HTTP_1_1, HttpResponseStatus.SWITCHING_PROTOCOLS, Unpooled.Buffer().WriteZero(16));
+            response.Headers().Set(HttpHeaderNames.UPGRADE, HttpHeaderValues.WEBSOCKET);
+            response.Headers().Set(HttpHeaderNames.CONNECTION, HttpHeaderValues.UPGRADE);
+            response.Headers().Set(HttpHeaderNames.SEC_WEBSOCKET_EXTENSIONS, "main");
+
+            Assert.Throws<CodecException>(() =>
+            {
+                channel.WriteInbound(response);
+            });
+            Assert.Equal(0, response.RefCnt());
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
 
     [Fact]
     public void TestMainSuccess()
