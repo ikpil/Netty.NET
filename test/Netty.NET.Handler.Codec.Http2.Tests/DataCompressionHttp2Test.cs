@@ -285,6 +285,28 @@ public class DataCompressionHttp2Test : IAsyncLifetime
     [Theory]
     [InlineData(0)]
     [InlineData(10)]
+    public async Task BrotliEncodingHonorsMaxAllocation(int padding)
+    {
+        // Use a maxAllocation well below the default Brotli output buffer size of 64 KiB.
+        byte[] text = new byte[128 * 1024];
+        for (int i = 0; i < text.Length; i++)
+        {
+            text[i] = (byte)(i % 251);
+        }
+
+        maxAllocation = 1024;
+
+        await TestEncodingMessage(padding, text, HttpHeaderValues.BR, () =>
+        {
+            AwaitServer();
+            Assert.Equal(text, serverOut.ToArray());
+            Assert.InRange(maxServerOutBufferSize, 1, maxAllocation);
+        });
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(10)]
     public async Task ZstdEncodingHonorsMaxAllocation(int padding)
     {
         byte[] text = new byte[128 * 1024];
