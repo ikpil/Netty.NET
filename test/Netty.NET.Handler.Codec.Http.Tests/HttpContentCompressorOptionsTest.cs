@@ -14,6 +14,8 @@
  * under the License.
  */
 
+using System.Text;
+using Netty.NET.Buffer;
 using Netty.NET.Handler.Codec.Compression;
 using Netty.NET.Transport.Channels.Embedded;
 using Assert = XunitAssertMessages.AssertM;
@@ -49,6 +51,7 @@ public class HttpContentCompressorOptionsTest
             StandardCompressionOptions.Gzip(),
             StandardCompressionOptions.Deflate(),
             StandardCompressionOptions.Brotli(),
+            StandardCompressionOptions.Zstd(),
             StandardCompressionOptions.Snappy()
         );
 
@@ -74,12 +77,35 @@ public class HttpContentCompressorOptionsTest
     }
 
     [Fact]
+    public void TestGetZstdTargetContentEncoding()
+    {
+        var compressor = new TestCompressor(StandardCompressionOptions.Gzip(), StandardCompressionOptions.Deflate(),
+            StandardCompressionOptions.Brotli(), StandardCompressionOptions.Zstd(), StandardCompressionOptions.Snappy());
+
+        string[] tests =
+        {
+            "", null,
+            "*;q=0.0", null,
+            "zstd", "zstd",
+            "compress, zstd;q=0.5", "zstd",
+            "zstd; q=0.5, identity", "zstd",
+            "zstd; q=0, deflate", "deflate"
+        };
+
+        for (int i = 0; i < tests.Length; i += 2)
+        {
+            Assert.Equal(tests[i + 1], compressor.InvokeDetermineEncoding(tests[i]));
+        }
+    }
+
+    [Fact]
     public void TestGetSnappyTargetContentEncoding()
     {
         TestCompressor compressor = new TestCompressor(
                 StandardCompressionOptions.Gzip(),
                 StandardCompressionOptions.Deflate(),
                 StandardCompressionOptions.Brotli(),
+                StandardCompressionOptions.Zstd(),
                 StandardCompressionOptions.Snappy()
         );
 
@@ -99,6 +125,50 @@ public class HttpContentCompressorOptionsTest
             string contentEncoding = tests[i + 1];
             string targetEncoding = compressor.InvokeDetermineEncoding(acceptEncoding);
             Assert.Equal(contentEncoding, targetEncoding);
+        }
+    }
+
+    [Fact]
+    public void TestZstdCompressesTheHttpResponse()
+    {
+        const string content = "A response split across several independent Zstandard frames.";
+        var compressor = new EmbeddedChannel(new HttpContentCompressor(StandardCompressionOptions.Zstd(4, 8, 128)));
+        var decompressor = new EmbeddedChannel(new HttpContentDecompressor(0), new HttpObjectAggregator(int.MaxValue));
+
+        try
+        {
+            IFullHttpRequest request = NewRequest();
+            request.Headers().Set(HttpHeaderNames.ACCEPT_ENCODING, "zstd");
+            Assert.True(compressor.WriteInbound(request));
+            compressor.ReadInbound<IFullHttpRequest>().Release();
+
+            var response = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK,
+                Unpooled.CopiedBuffer(content, Encoding.UTF8));
+            Assert.True(compressor.WriteOutbound(response));
+
+            IHttpResponse encoded = compressor.ReadOutbound<IHttpResponse>();
+            Assert.Equal("zstd", encoded.Headers().Get(HttpHeaderNames.CONTENT_ENCODING));
+            decompressor.WriteInbound(encoded);
+            while (compressor.ReadOutbound() is { } part)
+            {
+                decompressor.WriteInbound(part);
+            }
+
+            IFullHttpResponse decoded = decompressor.ReadInbound<IFullHttpResponse>();
+            try
+            {
+                Assert.Equal(content, decoded.Content().ToString(Encoding.UTF8));
+                Assert.Null(decoded.Headers().Get(HttpHeaderNames.CONTENT_ENCODING));
+            }
+            finally
+            {
+                decoded.Release();
+            }
+        }
+        finally
+        {
+            compressor.FinishAndReleaseAll();
+            decompressor.FinishAndReleaseAll();
         }
     }
 

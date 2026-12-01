@@ -29,13 +29,6 @@ namespace Netty.NET.Handler.Codec.Http;
  * {@code gzip} or {@code deflate} encoding.  For more information on how this
  * handler modifies the message, please refer to {@link HttpContentDecoder}.
  */
-// CLR: the two @Deprecated constructors whose @deprecated texts name HttpContentDecompressor(int) and
-// HttpContentDecompressor(boolean, int) are not ported. zstd-jni is library-not-ported, so Zstd and ZstdDecoder
-// have no C# type and the "Zstd.isAvailable() && ZSTD" branch is left out: a "zstd" Content-Encoding is passed
-// through undecoded (null), as in Java when Zstd.isAvailable() is false. Brotli.IsAvailable() is always true (the
-// BCL BrotliDecoder, docs/codec-compression-porting.md). AsciiString.contentEqualsIgnoreCase(CharSequence) takes
-// the String encoding wrapped in StringCharSequence, and EmbeddedChannel.builder() is new
-// EmbeddedChannel.Builder() (src/Netty.NET.Transport/Channels/Embedded/EmbeddedChannel.cs).
 public class HttpContentDecompressor : HttpContentDecoder
 {
 
@@ -110,6 +103,16 @@ public class HttpContentDecompressor : HttpContentDecoder
                     .HasDisconnect(channel.Metadata().HasDisconnect())
                     .Config(channel.Config())
                     .Handlers(new SnappyFrameDecoder())
+                    .Build();
+        }
+
+        if (Zstd.IsAvailable() && ZSTD.ContentEqualsIgnoreCase(encoding))
+        {
+            return new EmbeddedChannel.Builder()
+                    .ChannelId(channel.Id())
+                    .HasDisconnect(channel.Metadata().HasDisconnect())
+                    .Config(channel.Config())
+                    .Handlers(new ZstdDecoder(maxAllocation))
                     .Build();
         }
 

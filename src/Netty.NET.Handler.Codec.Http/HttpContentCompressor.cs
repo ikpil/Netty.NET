@@ -33,14 +33,13 @@ namespace Netty.NET.Handler.Codec.Http;
  * information on how this handler modifies the message, please refer to
  * {@link HttpContentEncoder}.
  */
-// Content negotiation skips zstd because the compressor has no zstd encoder configured.
 public class HttpContentCompressor : HttpContentEncoder
 {
 
     private readonly BrotliOptions brotliOptions;
     private readonly GzipOptions gzipOptions;
     private readonly DeflateOptions deflateOptions;
-    private readonly ICompressionOptions zstdOptions;
+    private readonly ZstdOptions zstdOptions;
     private readonly SnappyOptions snappyOptions;
 
     private readonly int contentSizeThreshold;
@@ -57,6 +56,11 @@ public class HttpContentCompressor : HttpContentEncoder
         if (Brotli.IsAvailable())
         {
             options.Add(StandardCompressionOptions.Brotli());
+        }
+
+        if (Zstd.IsAvailable())
+        {
+            options.Add(StandardCompressionOptions.Zstd());
         }
 
         DEFAULT_COMPRESSION_OPTIONS = options.ToArray();
@@ -201,7 +205,7 @@ public class HttpContentCompressor : HttpContentEncoder
         BrotliOptions brotliOptions = null;
         GzipOptions gzipOptions = null;
         DeflateOptions deflateOptions = null;
-        ICompressionOptions zstdOptions = null;
+        ZstdOptions zstdOptions = null;
         SnappyOptions snappyOptions = null;
 
         if (compressionOptions == null || compressionOptions.Length == 0)
@@ -230,6 +234,10 @@ public class HttpContentCompressor : HttpContentEncoder
             else if (compressionOption is DeflateOptions)
             {
                 deflateOptions = (DeflateOptions) compressionOption;
+            }
+            else if (Zstd.IsAvailable() && compressionOption is ZstdOptions configuredZstd)
+            {
+                zstdOptions = configuredZstd;
             }
             else if (compressionOption is SnappyOptions)
             {
@@ -261,6 +269,11 @@ public class HttpContentCompressor : HttpContentEncoder
         if (Brotli.IsAvailable())
         {
             options.Add(StandardCompressionOptions.Brotli());
+        }
+
+        if (Zstd.IsAvailable())
+        {
+            options.Add(StandardCompressionOptions.Zstd());
         }
 
         return options.ToArray();
@@ -323,7 +336,7 @@ public class HttpContentCompressor : HttpContentEncoder
                     throw new InvalidOperationException("Zstd not configured");
                 }
 
-                throw new NotSupportedException("ZstdEncoder needs zstd-jni, which is not ported");
+                return new ZstdEncoder(zstdOptions);
             case "snappy":
                 if (snappyOptions == null)
                 {

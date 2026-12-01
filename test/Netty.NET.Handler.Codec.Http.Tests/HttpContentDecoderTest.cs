@@ -47,6 +47,11 @@ public class HttpContentDecoderTest
             -110, 82, -41, 102, -89, 20, 11, 10, -68, -31, 96, -116, -55, -80, -31, -91, 96, -64, 83, 51,
             -39, 13, -21, 92, -16, -119, 124, -31, 18, 78, -1, 91, 82, 105, -116, -95, -22, -11, -70, -45, 0});
 
+    private static readonly byte[] SAMPLE_ZSTD_BYTES = Bytes(new sbyte[] { 40, -75, 47, -3, 32, 73, 45, 2, 0, 2, -124, 14,
+            22, -112, -75, 109, 11, -112, 113, 101, -65, 53, 59, -25, -51, -51, -78, 40, -120, -69, -32, 110, -7,
+            -81, 28, -90, -112, 3, -23, -38, -89, -113, -98, 75, -32, -114, 1, 63, 38, 27, 97, -80, -23, -107, 66,
+            -119, 17, 47, -109, 9, 91, -80, -10, -122, -13, 108, 92, 22, -15, 69, 2, 0, 53, -27, 55, -125, 89, 6 });
+
     private static byte[] Bytes(sbyte[] p)
     {
         return Array.ConvertAll(p, b => unchecked((byte) b));
@@ -269,6 +274,75 @@ public class HttpContentDecoderTest
         AssertHasInboundMessages(channel, false);
         AssertHasOutboundMessages(channel, false);
         Assert.False(channel.Finish()); // assert that no messages are left in channel
+    }
+
+    [Fact]
+    public void TestResponseZstdDecompression()
+    {
+        var channel = new EmbeddedChannel(new HttpResponseDecoder(), new HttpContentDecompressor(0),
+            new HttpObjectAggregator(int.MaxValue));
+
+        try
+        {
+            Assert.True(channel.WriteInbound(Unpooled.WrappedBuffer(ZstdResponseHeader(), SAMPLE_ZSTD_BYTES)));
+            AssertZstdResponseDecoded(channel);
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
+    [Theory]
+    [InlineData(1500)]
+    [InlineData(7)]
+    public void TestResponseChunksZstdDecompression(int chunkSize)
+    {
+        var channel = new EmbeddedChannel(new HttpResponseDecoder(), new HttpContentDecompressor(0),
+            new HttpObjectAggregator(int.MaxValue));
+
+        try
+        {
+            Assert.False(channel.WriteInbound(Unpooled.WrappedBuffer(ZstdResponseHeader())));
+
+            for (int offset = 0; offset < SAMPLE_ZSTD_BYTES.Length;)
+            {
+                int length = Math.Min(chunkSize, SAMPLE_ZSTD_BYTES.Length - offset);
+                bool available = channel.WriteInbound(Unpooled.WrappedBuffer(SAMPLE_ZSTD_BYTES, offset, length));
+
+                offset += length;
+                Assert.Equal(offset == SAMPLE_ZSTD_BYTES.Length, available);
+            }
+
+            AssertZstdResponseDecoded(channel);
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
+    private static byte[] ZstdResponseHeader()
+    {
+        return Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Length: {SAMPLE_ZSTD_BYTES.Length}\r\nContent-Encoding: zstd\r\n\r\n");
+    }
+
+    private static void AssertZstdResponseDecoded(EmbeddedChannel channel)
+    {
+        var response = Assert.IsAssignableFrom<IFullHttpResponse>(channel.ReadInbound());
+        try
+        {
+            Assert.Null(response.Headers().Get(HttpHeaderNames.CONTENT_ENCODING));
+            Assert.Equal(SAMPLE_STRING, response.Content().ToString(Encoding.UTF8));
+        }
+        finally
+        {
+            response.Release();
+        }
+
+        AssertHasInboundMessages(channel, false);
+        AssertHasOutboundMessages(channel, false);
+        Assert.False(channel.Finish());
     }
 
     [Fact]
