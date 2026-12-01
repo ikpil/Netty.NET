@@ -376,6 +376,42 @@ public class DefaultHttp2ConnectionDecoderTest
     }
 
     [Fact]
+    public void DataReadForReservedRemoteStreamShouldThrowConnectionError()
+    {
+        DataReadForReservedStreamShouldThrowConnectionError(IHttp2Stream.State.RESERVED_REMOTE);
+    }
+
+    [Fact]
+    public void DataReadForReservedLocalStreamShouldThrowConnectionError()
+    {
+        DataReadForReservedStreamShouldThrowConnectionError(IHttp2Stream.State.RESERVED_LOCAL);
+    }
+
+    private void DataReadForReservedStreamShouldThrowConnectionError(IHttp2Stream.State state)
+    {
+        Mock.Get(stream).Setup(s => s.StreamState()).Returns(state);
+        ByteBuf data = DummyData();
+
+        try
+        {
+            Http2Exception error = Assert.ThrowsAny<Http2Exception>(() =>
+            {
+                Decode().OnDataRead(ctx, STREAM_ID, data, 10, true);
+            });
+            Assert.IsNotAssignableFrom<Http2Exception.StreamException>(error);
+            Assert.Equal(PROTOCOL_ERROR, error.Error());
+            Mock.Get(localFlow).Verify(f => f.ReceiveFlowControlledFrame(stream, data, 10, true), Times.Once());
+            Mock.Get(localFlow).Verify(f => f.ConsumeBytes(stream, data.ReadableBytes() + 10), Times.Once());
+            Mock.Get(listener).Verify(l => l.OnDataRead(ctx, It.IsAny<int>(), It.IsAny<ByteBuf>(),
+                It.IsAny<int>(), It.IsAny<bool>()), Times.Never());
+        }
+        finally
+        {
+            data.Release();
+        }
+    }
+
+    [Fact]
     public void DataReadAfterGoAwaySentForStreamInInvalidStateShouldIgnore()
     {
         // Throw an exception when checking stream state.

@@ -162,6 +162,25 @@ public class DefaultHttp2LocalFlowControllerTest
     }
 
     [Fact]
+    public void DataFrameOnReservedStreamShouldOnlyApplyConnectionFlowControl()
+    {
+        int dataSize = (int)(DEFAULT_WINDOW_SIZE * DEFAULT_WINDOW_UPDATE_RATIO) + 1;
+        IHttp2Stream reserved = connection.Remote().ReservePushStream(2, Stream(STREAM_ID));
+        Assert.Equal(State.RESERVED_REMOTE, reserved.StreamState());
+
+        ReceiveFlowControlledFrame(reserved, dataSize, 0, true);
+        // The bytes are consumed immediately for the connection window.
+        VerifyWindowUpdateSent(CONNECTION_STREAM_ID, dataSize);
+        Assert.Equal(DEFAULT_WINDOW_SIZE, Window(CONNECTION_STREAM_ID));
+        Assert.Equal(0, controller.UnconsumedBytes(connection.ConnectionStream()));
+
+        // Consuming bytes on the reserved stream must not restore them to the connection window again.
+        Assert.False(controller.ConsumeBytes(reserved, dataSize));
+        Assert.Equal(DEFAULT_WINDOW_SIZE, Window(CONNECTION_STREAM_ID));
+        VerifyWindowUpdateNotSent(2);
+    }
+
+    [Fact]
     public void WindowUpdateShouldBeWrittenWhenStreamIsClosedAndFlushed()
     {
         int dataSize = (int) (DEFAULT_WINDOW_SIZE * DEFAULT_WINDOW_UPDATE_RATIO) + 1;
