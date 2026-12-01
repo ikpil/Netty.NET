@@ -1261,6 +1261,35 @@ public class ByteBufUtilTest
 
     [Theory]
     [MemberData(nameof(NoUnsafe))]
+    public void TestWriteUtf8InvalidLeadingSurrogateFollowedByNonAscii(BufferType bufferType)
+    {
+        using var owner = new Provider(bufferType);
+
+        CheckWriteUtf8SameAsJdk(owner, "a\uD800\u00E9b");
+        CheckWriteUtf8SameAsJdk(owner, "a\uD800\u4E2Db");
+        CheckWriteUtf8SameAsJdk(owner, "a\uD800\uD83D\uDE00b");
+    }
+
+    private static void CheckWriteUtf8SameAsJdk(Provider owner, string text)
+    {
+        byte[] expected = NettyUtf8.GetBytes(text);
+        ByteBuf buffer = owner.Buffer(16);
+
+        try
+        {
+            ByteBufUtil.WriteUtf8(buffer, text);
+
+            Assert.Equal(ByteBufUtil.HexDump(expected), ByteBufUtil.HexDump(buffer));
+            Assert.Equal(expected.Length, ByteBufUtil.Utf8Bytes(text));
+        }
+        finally
+        {
+            buffer.Release();
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(NoUnsafe))]
     public void TestWriteUsAsciiString(BufferType bufferType)
     {
         using var owner = new Provider(bufferType);
