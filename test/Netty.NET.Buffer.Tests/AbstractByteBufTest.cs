@@ -6738,6 +6738,55 @@ public abstract class AbstractByteBufTest : IDisposable
     }
 
     [Fact]
+    public void TestReadUsAsciiCharSequenceOutOfBounds()
+    {
+        TestReadCharSequenceOutOfBounds(Encoding.ASCII);
+    }
+
+    [Fact]
+    public void TestReadUtf8CharSequenceOutOfBounds()
+    {
+        TestReadCharSequenceOutOfBounds(Encoding.UTF8);
+    }
+
+    private void TestReadCharSequenceOutOfBounds(Encoding charset)
+    {
+        ByteBuf buf = NewBuffer(16);
+
+        try
+        {
+            buf.Clear().WriteBytes("ab"u8);
+
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                buf.ReadCharSequence(3, charset);
+            });
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                buf.ReadString(3, charset);
+            });
+            Assert.Equal(0, buf.ReaderIndex());
+
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                buf.ToString(0, buf.Capacity() + 1, charset);
+            });
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                buf.ToString(-1, 1, charset);
+            });
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+            {
+                buf.GetCharSequence(0, buf.Capacity() + 1, charset);
+            });
+        }
+        finally
+        {
+            buf.Release();
+        }
+    }
+
+    [Fact]
     public void TestSetUsAsciiCharSequenceAfterRelease()
     {
         Assert.Throws<IllegalReferenceCountException>(() =>
