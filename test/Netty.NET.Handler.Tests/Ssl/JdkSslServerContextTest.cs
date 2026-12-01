@@ -15,6 +15,8 @@
  */
 
 using System.IO;
+using System.Security.Cryptography.X509Certificates;
+using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Ssl;
 
 namespace Netty.NET.Handler.Tests.Ssl;
@@ -31,25 +33,22 @@ namespace Netty.NET.Handler.Tests.Ssl;
 //   EnhancingX509ExtendedTrustManager; JdkSslServerContext is not ported and EnhancingX509ExtendedTrustManager is
 //   jvm-only-replaced (SslStream reports a host name mismatch as SslPolicyErrors.RemoteCertificateNameMismatch, see
 //   src/Netty.NET.Handler/Ssl/JdkSslContext.cs).
-// - testTrustManagerFactoryReturningNullDoesNotThrowNpe and its NullReturningTrustManagerFactorySpi: a TrustManagerFactory
-//   whose SPI returns a null trust manager array cannot be built from an X509ChainPolicy, and the wrapping it guards is
-//   jvm-only-replaced (see JdkSslClientContextTest). It also uses the @Deprecated SelfSignedCertificate.
-// Their original comments:
-// A TrustManagerFactory whose getTrustManagers() legitimately returns null
-// (e.g., asking SSLContext.init to fall back to the JDK default trust store)
-// previously NPE'd inside wrapTrustManagerIfNeeded. Verify the server context
-// now builds without throwing.
-// TrustManagerFactory must be initialized before SslContextBuilder will accept it;
-// without this call the builder throws before reaching the code path under test.
-// Success is "did not throw". Before the fix this call produced
-// SSLException("failed to initialize the server-side SSL context")
-// caused by NullPointerException from wrapTrustManagerIfNeeded.
-// The Provider(String, double, String) constructor is deprecated since JDK 9 in
-// favor of (String, String, String), but the replacement is unavailable on the
-// JDK 8 source level this module targets, so we suppress the deprecation warning.
-// no-op
+// A null X509ChainPolicy uses system trust, matching JSSE's null trust manager array (Netty #14488).
 public class JdkSslServerContextTest : SslContextTest
 {
+    [Fact]
+    public void TestContextBuildsWithDefaultTrustManager()
+    {
+        FileInfo certificate = ResourcesUtil.GetFile(GetType(), "test.crt");
+        FileInfo key = ResourcesUtil.GetFile(GetType(), "test_unencrypted.pem");
+
+        SslContext context = SslContextBuilder.ForServer(certificate, key)
+                .SslProvider(SslProvider.JDK)
+                .TrustManager((X509ChainPolicy) null)
+                .Build();
+
+        Assert.NotNull(context);
+    }
 
     protected override SslContext NewSslContext(FileInfo crtFile, FileInfo keyFile, string pass)
     {

@@ -15,37 +15,26 @@
  */
 
 using System.IO;
+using System.Security.Cryptography.X509Certificates;
 using Netty.NET.Handler.Ssl;
 using Netty.NET.Handler.Ssl.Util;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-//
-// testTrustManagerFactoryReturningNullDoesNotThrowNpe and its NullReturningTrustManagerFactorySpi are not ported: they
-// subclass javax.net.ssl.TrustManagerFactory with a TrustManagerFactorySpi whose engineGetTrustManagers() returns null and
-// check that the null array does not reach the EnhancingX509ExtendedTrustManager/resumption wrapping of the JDK context
-// (issue 14488). The TrustManagerFactory is an X509ChainPolicy (ssl design decision 3), which has no trust manager array
-// and no SPI, and that wrapping is jvm-only-replaced (EnhancingX509ExtendedTrustManager, ResumptionController), so the
-// null case cannot be built; the platform-default trust of a context without a policy is the null CertificateChainPolicy
-// of src/Netty.NET.Handler/Ssl/JdkSslContext.cs. The test is recorded as CLR-inapplicable in
-// docs/handler-porting-manifest.json. Its original comments:
-// Reproduces https://github.com/netty/netty/issues/14488
-// Before the fix, wrapIfNeeded did tms.length without a null check, so a
-// TrustManagerFactory whose getTrustManagers() returns null surfaced as an
-// opaque NullPointerException wrapped in SSLException. After the fix the
-// context is built successfully, matching pre-4.1.114 behavior that relied
-// on SSLContext.init accepting a null TrustManager[] to use platform defaults.
-// TrustManagerFactory must be initialized before SslContextBuilder will accept it;
-// without this call the builder throws before reaching the code path under test.
-// Success is "did not throw". Before the fix this call produced
-// SSLException("failed to initialize the client-side SSL context")
-// caused by NullPointerException from wrapIfNeeded.
-// The Provider(String, double, String) constructor is deprecated since JDK 9 in
-// favor of (String, String, String), but the replacement is unavailable on the
-// JDK 8 source level this module targets, so we suppress the deprecation warning.
-// no-op
+// A null X509ChainPolicy uses system trust, matching JSSE's null trust manager array (Netty #14488).
 public class JdkSslClientContextTest : SslContextTest
 {
+    [Fact]
+    public void TestContextBuildsWithDefaultTrustManager()
+    {
+        SslContext context = SslContextBuilder.ForClient()
+                .SslProvider(SslProvider.JDK)
+                .TrustManager((X509ChainPolicy) null)
+                .Build();
+
+        Assert.NotNull(context);
+    }
+
     protected override SslContext NewSslContext(FileInfo crtFile, FileInfo keyFile, string pass)
     {
         return SslContextBuilder.ForClient()
