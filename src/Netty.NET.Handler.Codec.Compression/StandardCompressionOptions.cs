@@ -22,9 +22,7 @@ namespace Netty.NET.Handler.Codec.Compression;
  * Standard Compression Options for {@link BrotliOptions},
  * {@link GzipOptions} and {@link DeflateOptions}
  */
-// Not ported: the @Deprecated brotli(Encoder.Parameters), whose @deprecated text names brotli(int, int, BrotliMode),
-// and zstd()/zstd(int, int, int), which return the library-not-ported ZstdOptions: zstd-jni has no BCL counterpart
-// on.NET 10.
+// The deprecated Java encoder-parameters overload is represented by Brotli(int, int, BrotliMode).
 public sealed class StandardCompressionOptions
 {
     private StandardCompressionOptions()
@@ -55,6 +53,16 @@ public sealed class StandardCompressionOptions
         ObjectUtil.CheckInRange(window, 10, 24, "window");
 
         return new BrotliOptions(quality, window, mode);
+    }
+
+    public static ZstdOptions Zstd()
+    {
+        return ZstdOptions.DEFAULT;
+    }
+
+    public static ZstdOptions Zstd(int compressionLevel, int blockSize, int maxEncodeSize)
+    {
+        return new ZstdOptions(compressionLevel, blockSize, maxEncodeSize);
     }
 
     /**
