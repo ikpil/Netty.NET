@@ -14,6 +14,8 @@
  * under the License.
  */
 
+using System;
+using System.Text;
 using Netty.NET.Buffer;
 using Netty.NET.Transport.Channels.Embedded;
 
@@ -36,5 +38,34 @@ internal sealed class SocksCommonTestUtils
         msg.EncodeAsByteBuf(buf);
 #pragma warning restore CS0618
         embedder.WriteInbound(buf);
+    }
+
+    /// <summary>
+    /// Returns a domain name of exactly <paramref name="length"/> characters made of labels of at most 63 characters.
+    /// </summary>
+    internal static string DomainOfLength(int length)
+    {
+        var domain = new StringBuilder(length);
+
+        while (domain.Length < length)
+        {
+            int remaining = length - domain.Length;
+            if (domain.Length > 0)
+            {
+                domain.Append('.');
+                remaining--;
+            }
+
+            int labelLength = Math.Min(63, remaining);
+            if (remaining - labelLength == 1)
+            {
+                // Never leave room for only a trailing dot.
+                labelLength--;
+            }
+
+            domain.Append('a', labelLength);
+        }
+
+        return domain.ToString();
     }
 }

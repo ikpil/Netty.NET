@@ -50,6 +50,7 @@ public class SocksCmdRequestDecoderTest
         }
 
         Assert.Null(embedder.ReadInbound());
+        Assert.False(embedder.Finish());
     }
 
     [Fact]
@@ -126,6 +127,23 @@ public class SocksCmdRequestDecoderTest
         foreach (SocksCmdType cmdType in SocksCmdType.Values())
         {
             TestSocksCmdRequestDecoderWithDifferentParams(cmdType, SocksAddressType.UNKNOWN, host, port);
+        }
+    }
+
+    /// <summary>
+    /// The domain length is an unsigned octet. These lengths would be negative if read as a signed byte.
+    /// </summary>
+    [Fact]
+    public void TestCmdRequestDecoderLongDomain()
+    {
+        string[] hosts = { SocksCommonTestUtils.DomainOfLength(128), SocksCommonTestUtils.DomainOfLength(255) };
+
+        foreach (SocksCmdType cmdType in SocksCmdType.Values())
+        {
+            foreach (string host in hosts)
+            {
+                TestSocksCmdRequestDecoderWithDifferentParams(cmdType, SocksAddressType.DOMAIN, host, 80);
+            }
         }
     }
 }
