@@ -2122,6 +2122,35 @@ public abstract class SSLEngineTest : IAsyncLifetime
     }
 
     [Fact(Timeout = 30000)]
+    public async Task TestTLSv13DisabledIfNoValidCipherSuiteConfigured()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows() || OperatingSystem.IsAndroid(),
+                "CipherSuitesPolicy is not supported on this platform.");
+
+        // Use a TLSv12 cipher
+        string[] ciphers = { "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256" };
+        X509Bundle certificate = GetCachedCertificate();
+        SslContext clientContext = WrapContext(null, SslContextBuilder.ForClient()
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .SslProvider(SslClientProvider())
+                .Ciphers(ciphers)
+                .Build());
+        SslContext serverContext = WrapContext(null,
+                SslContextBuilder.ForServer((AsymmetricAlgorithm) certificate.GetKeyPair(), certificate.GetCertificate())
+                        .SslProvider(SslServerProvider())
+                        .Ciphers(ciphers)
+                        .Build());
+
+        await SetupHandlers(BufferType.Direct, false, serverContext, clientContext);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        IChannel client = await clientSslHandshakeFuture.WaitAsync(cancellationToken);
+        IChannel server = await serverSslHandshakeFuture.WaitAsync(cancellationToken);
+
+        Assert.Equal(AuthSslProtocols.Tls12, client.Pipeline().Get<SslHandler>().Engine().SslProtocol);
+        Assert.Equal(AuthSslProtocols.Tls12, server.Pipeline().Get<SslHandler>().Engine().SslProtocol);
+    }
+
+    [Fact(Timeout = 30000)]
     public async Task TestTLSv13EnabledIfNoCipherSuiteConfigured()
     {
         SslProvider clientProvider = SslClientProvider();
@@ -2325,10 +2354,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // Don't specify the protocols as we want to test the default selection
 
     // TestBufferUnderflowPacketSizeDependency: an SSLEngine handshake() that fails without client trust.
-
-    // CLR: testTLSv13DisabledIfNoValidCipherSuiteConfigured checks the session protocol when the only configured
-    // cipher suite is for TLS 1.2. Its comment:
-    // Use a TLSv12 cipher
 
     // CLR: testExtraDataInLastSrcBufferForClientUnwrap (helper testExtraDataInLastSrcBufferForClientUnwrap(param,
     // clientEngine, serverEngine)): the client's unwrap() must not consume application data that follows the server's
