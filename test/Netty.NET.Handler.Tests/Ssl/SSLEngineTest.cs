@@ -2220,6 +2220,44 @@ public abstract class SSLEngineTest : IAsyncLifetime
         });
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestBufferUnderFlow(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            byte[] plaintext = new byte[1024];
+            byte[] record = WrapTlsRecord(client, plaintext);
+            int headerLength = SslUtils.SSL_RECORD_HEADER_LENGTH;
+            int lastByte = record.Length - 1;
+            ByteBuf encrypted = server.Alloc().Buffer(record.Length, record.Length);
+
+            try
+            {
+                encrypted.WriteBytes(record.AsSpan(0, headerLength - 1));
+                Assert.False(server.WriteInbound(encrypted.Retain()));
+                Assert.Equal(0, encrypted.ReaderIndex());
+
+                Assert.False(server.WriteInbound(Unpooled.WrappedBuffer(record, headerLength - 1, 1)));
+                Assert.Equal(headerLength, encrypted.WriterIndex());
+                Assert.Equal(0, encrypted.ReaderIndex());
+
+                Assert.False(server.WriteInbound(Unpooled.WrappedBuffer(record, headerLength, lastByte - headerLength)));
+                Assert.Equal(lastByte, encrypted.WriterIndex());
+                Assert.Equal(0, encrypted.ReaderIndex());
+
+                Assert.True(server.WriteInbound(Unpooled.WrappedBuffer(record, lastByte, 1)));
+                Assert.Equal(record.Length, encrypted.ReaderIndex());
+                AssertTlsPlaintext(server, plaintext);
+                Assert.Empty(server.InboundMessages());
+            }
+            finally
+            {
+                encrypted.Release();
+            }
+        });
+    }
+
     private void WithEmbeddedTlsPeers(SSLEngineTestParam param, Action<EmbeddedChannel, EmbeddedChannel> verify)
     {
         X509Bundle certificate = GetCachedCertificate();
@@ -2544,15 +2582,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // Should have consumed the complete close_notify
     // UNWRAP/WRAP are not expected after this point
     // Ensure that calling wrap or unwrap again will not produce an SSLException
-
-    // CLR: testBufferUnderFlow: unwrap() of partial records (BUFFER_UNDERFLOW; assertResultIsBufferUnderflow). Its
-    // comments:
-    // Flip so we can read it.
-    // We limit the buffer so we have less then the header to read, this should result in an BUFFER_UNDERFLOW.
-    // We limit the buffer so we can read the header but not the rest, this should result in an
-    // BUFFER_UNDERFLOW.
-    // We limit the buffer so we can read the header and partly the rest, this should result in an
-    // Reset limit so we can read the full record.
 
     // CLR: testDisableProtocols (helper testDisableProtocols(param, protocol, disabledProtocols)):
     // getSupportedProtocols/setEnabledProtocols/getEnabledProtocols of an engine. Its comment:
