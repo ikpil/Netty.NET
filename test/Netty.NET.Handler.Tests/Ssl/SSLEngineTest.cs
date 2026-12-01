@@ -2058,6 +2058,36 @@ public abstract class SSLEngineTest : IAsyncLifetime
         }
     }
 
+    [Fact(Timeout = 30000)]
+    public async Task TestTLSv13EnabledIfNoCipherSuiteConfigured()
+    {
+        SslProvider clientProvider = SslClientProvider();
+        SslProvider serverProvider = SslServerProvider();
+        Assert.SkipUnless(SslProvider.IsTlsv13Supported(clientProvider) && SslProvider.IsTlsv13Supported(serverProvider),
+                "TLSv1.3 is not supported by either client or server.");
+
+        X509Bundle certificate = GetCachedCertificate();
+        SslContext clientContext = WrapContext(null, SslContextBuilder.ForClient()
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .SslProvider(clientProvider)
+                .Protocols(SslProtocols.TLS_v1_3)
+                .Build());
+        SslContext serverContext = WrapContext(null,
+                SslContextBuilder.ForServer((AsymmetricAlgorithm) certificate.GetKeyPair(), certificate.GetCertificate())
+                        .SslProvider(serverProvider)
+                        .Protocols(SslProtocols.TLS_v1_3)
+                        .Build());
+
+        // Doesn't matter what kind of buffertype is used for this test.
+        await SetupHandlers(BufferType.Direct, false, serverContext, clientContext);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        IChannel client = await clientSslHandshakeFuture.WaitAsync(cancellationToken);
+        IChannel server = await serverSslHandshakeFuture.WaitAsync(cancellationToken);
+
+        Assert.Equal(AuthSslProtocols.Tls13, client.Pipeline().Get<SslHandler>().Engine().SslProtocol);
+        Assert.Equal(AuthSslProtocols.Tls13, server.Pipeline().Get<SslHandler>().Engine().SslProtocol);
+    }
+
     protected virtual SslContext WrapContext(SSLEngineTestParam param, SslContext context)
     {
         return context;
@@ -2241,11 +2271,9 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
     // TestBufferUnderflowPacketSizeDependency: an SSLEngine handshake() that fails without client trust.
 
-    // CLR: testTLSv13DisabledIfNoValidCipherSuiteConfigured and testTLSv13EnabledIfNoCipherSuiteConfigured: the session
-    // protocol after an SSLEngine handshake() of contexts with a TLSv1.2 cipher suite or TLSv1.3 only. Their comments:
+    // CLR: testTLSv13DisabledIfNoValidCipherSuiteConfigured checks the session protocol when the only configured
+    // cipher suite is for TLS 1.2. Its comment:
     // Use a TLSv12 cipher
-    // Doesn't matter what kind of buffertype is used for this test.
-    // TLSv1.3 is not supported by either client or server.
 
     // CLR: testExtraDataInLastSrcBufferForClientUnwrap (helper testExtraDataInLastSrcBufferForClientUnwrap(param,
     // clientEngine, serverEngine)): the client's unwrap() must not consume application data that follows the server's
