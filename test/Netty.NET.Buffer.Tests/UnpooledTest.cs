@@ -433,6 +433,41 @@ public class UnpooledTest
     }
 
     [Fact]
+    public void TestCopiedBufferCharBufferRegion()
+    {
+        const string text = "hello world";
+
+        CheckCopiedBufferCharBufferRegion(text.AsSpan());
+        CheckCopiedBufferCharBufferRegion(text.ToCharArray());
+    }
+
+    private static void CheckCopiedBufferCharBufferRegion(ReadOnlySpan<char> buffer)
+    {
+        AssertCopiedBufferRegion("llo w", buffer, 2, 5);
+        AssertCopiedBufferRegion("world", buffer, 6, 5);
+
+        ReadOnlySpan<char> remaining = buffer[1..];
+        AssertCopiedBufferRegion("lo wo", remaining, 2, 5);
+        AssertCopiedBufferRegion("world", remaining, 5, 5);
+
+        Assert.Equal("hello world", buffer.ToString());
+    }
+
+    private static void AssertCopiedBufferRegion(string expected, ReadOnlySpan<char> buffer, int offset, int length)
+    {
+        ByteBuf copied = Unpooled.CopiedBuffer(buffer.Slice(offset, length), Encoding.ASCII);
+
+        try
+        {
+            Assert.Equal(expected, copied.ToString(Encoding.ASCII));
+        }
+        finally
+        {
+            copied.Release();
+        }
+    }
+
+    [Fact]
     public void TestCopiedBuffer()
     {
         var native = new NativeMemoryAllocator();
