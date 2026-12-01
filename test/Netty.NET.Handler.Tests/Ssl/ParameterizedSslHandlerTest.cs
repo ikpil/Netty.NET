@@ -140,7 +140,7 @@ public class ParameterizedSslHandlerTest
         }
     }
 
-    private static bool ForwardTlsRecords(EmbeddedChannel from, EmbeddedChannel to)
+    internal static bool ForwardTlsRecords(EmbeddedChannel from, EmbeddedChannel to)
     {
         from.RunPendingTasks();
         bool forwarded = false;

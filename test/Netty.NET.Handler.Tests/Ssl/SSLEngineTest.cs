@@ -36,6 +36,7 @@ using Netty.NET.Handler.Ssl.Util;
 using Netty.NET.PkiTesting;
 using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
+using Netty.NET.Transport.Channels.Embedded;
 using Netty.NET.Transport.Channels.Nio;
 using Netty.NET.Transport.Channels.Sockets;
 using AuthenticationException = System.Security.Authentication.AuthenticationException;
@@ -2123,6 +2124,121 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
+    public void TestMultipleRecordsInOneBufferWithNonZeroPosition(SSLEngineTestParam param)
+    {
+        X509Bundle certificate = GetCachedCertificate();
+        IList<string> ciphers = OperatingSystem.IsWindows() || OperatingSystem.IsAndroid() ? null : param.Ciphers();
+        SslContext clientContext = WrapContext(param, SslContextBuilder.ForClient()
+                .TrustManager(certificate.GetCertificate())
+                .SslProvider(SslClientProvider())
+                .Protocols(param.Protocols())
+                .Ciphers(ciphers)
+                .EndpointIdentificationAlgorithm(null)
+                .Build());
+        SslContext serverContext = WrapContext(param,
+                SslContextBuilder.ForServer((AsymmetricAlgorithm) certificate.GetKeyPair(), certificate.GetCertificate())
+                        .SslProvider(SslServerProvider())
+                        .Protocols(param.Protocols())
+                        .Ciphers(ciphers)
+                        .Build());
+
+        EmbeddedChannel client = new EmbeddedChannel();
+        EmbeddedChannel server = new EmbeddedChannel();
+
+        try
+        {
+            client.Config().SetAllocator(new TestByteBufAllocator(client.Alloc(), param.Type()));
+            server.Config().SetAllocator(new TestByteBufAllocator(server.Alloc(), param.Type()));
+            SslHandler clientHandler = clientContext.NewHandler(client.Alloc());
+            SslHandler serverHandler = serverContext.NewHandler(server.Alloc());
+            server.Pipeline().AddLast(serverHandler);
+            client.Pipeline().AddLast(clientHandler);
+
+            while (ParameterizedSslHandlerTest.ForwardTlsRecords(client, server) |
+                    ParameterizedSslHandlerTest.ForwardTlsRecords(server, client))
+            {
+                // Drain the handshake records before writing application data.
+            }
+
+            Assert.True(clientHandler.HandshakeTask().IsCompletedSuccessfully);
+            Assert.True(serverHandler.HandshakeTask().IsCompletedSuccessfully);
+
+            byte[] firstPlaintext = new byte[1024];
+            byte[] secondPlaintext = new byte[1024];
+            secondPlaintext[0] = 1;
+
+            byte[] firstRecord = WrapTlsRecord(client, firstPlaintext);
+            byte[] secondRecord = WrapTlsRecord(client, secondPlaintext);
+            const int positionOffset = 1;
+            ByteBuf combined = server.Alloc().Buffer(positionOffset + firstRecord.Length + positionOffset);
+
+            try
+            {
+                combined.WriteByte(0);
+                combined.WriteBytes(firstRecord);
+                // The buffer holds the first record and the first byte of the second.
+                combined.WriteByte(secondRecord[0]);
+                combined.SkipBytes(positionOffset);
+
+                Assert.True(server.WriteInbound(combined.Retain()));
+                Assert.Equal(positionOffset + firstRecord.Length, combined.ReaderIndex());
+                Assert.Equal(positionOffset, combined.ReadableBytes());
+                AssertTlsPlaintext(server, firstPlaintext);
+                Assert.Empty(server.InboundMessages());
+
+                Assert.True(server.WriteInbound(Unpooled.WrappedBuffer(secondRecord, positionOffset,
+                        secondRecord.Length - positionOffset)));
+                AssertTlsPlaintext(server, secondPlaintext);
+                Assert.Empty(server.InboundMessages());
+            }
+            finally
+            {
+                combined.Release();
+            }
+        }
+        finally
+        {
+            client.FinishAndReleaseAll();
+            server.FinishAndReleaseAll();
+        }
+    }
+
+    private static byte[] WrapTlsRecord(EmbeddedChannel client, byte[] plaintext)
+    {
+        Assert.True(client.WriteOutbound(Unpooled.WrappedBuffer(plaintext)));
+        ByteBuf record = client.ReadOutbound<ByteBuf>();
+        Assert.NotNull(record);
+
+        try
+        {
+            Assert.True(record.IsReadable());
+            Assert.Empty(client.OutboundMessages());
+
+            return ByteBufUtil.GetBytes(record);
+        }
+        finally
+        {
+            record.Release();
+        }
+    }
+
+    private static void AssertTlsPlaintext(EmbeddedChannel server, byte[] expected)
+    {
+        ByteBuf plaintext = server.ReadInbound<ByteBuf>();
+        Assert.NotNull(plaintext);
+
+        try
+        {
+            Assert.Equal(expected, ByteBufUtil.GetBytes(plaintext));
+        }
+        finally
+        {
+            plaintext.Release();
+        }
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
     public async Task TestWrapDoesNotZeroOutSrc(SSLEngineTestParam param)
     {
         X509Bundle certificate = GetCachedCertificate();
@@ -2345,14 +2461,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // Should have consumed the complete close_notify
     // UNWRAP/WRAP are not expected after this point
     // Ensure that calling wrap or unwrap again will not produce an SSLException
-
-    // CLR: testMultipleRecordsInOneBufferWithNonZeroPosition: unwrap() of two records from a buffer with a non-zero
-    // position. Its comments:
-    // Choose buffer size small enough that we can put multiple buffers into one buffer and pass it into the
-    // unwrap call without exceed MAX_ENCRYPTED_PACKET_LENGTH.
-    // We need to be able to hold 2 records + positionOffset
-    // Copy the first record into the combined buffer
-    // Ensure we have the first record and a tiny amount of the second record in the buffer
 
     // CLR: testMultipleRecordsInOneBufferBiggerThenPacketBufferSize: several wrap() records unwrapped from one buffer.
     // Its comments:
