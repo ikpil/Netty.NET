@@ -1185,6 +1185,56 @@ public class HAProxyMessageDecoderTest
     }
 
     [Fact]
+    public void TestV2DecodeWithNonZeroReaderIndex()
+    {
+        ByteBuf data = Unpooled.Buffer();
+        data.WriteZero(4).SkipBytes(4);
+        data.WriteBytes(new byte[]
+        {
+            0x0D, 0x0A, 0x0D, 0x0A, 0x00, 0x0D, 0x0A, 0x51, 0x55, 0x49, 0x54, 0x0A,
+            0x21, 0x11, // v2, cmd=PROXY, TCP over IPv4
+            0x00, 0x13, // 12 bytes of addresses and ports + 7 bytes of TLV
+            0x0A, 0x00, 0x00, 0x01,
+            0x0A, 0x00, 0x00, 0x02,
+            0x04, 0x57,
+            0x08, 0xAE,
+            0x02, 0x00, 0x04, (byte)'a', (byte)'b', (byte)'c', (byte)'d', // PP2_TYPE_AUTHORITY
+            (byte)'d', (byte)'a', (byte)'t', (byte)'a'
+        });
+
+        HAProxyMessage message = null;
+        ByteBuf payload = null;
+        try
+        {
+            Assert.True(ch.WriteInbound(data));
+            message = ch.ReadInbound<HAProxyMessage>();
+            Assert.Equal("10.0.0.1", message.SourceAddress());
+            Assert.Equal("10.0.0.2", message.DestinationAddress());
+            Assert.Equal(1, message.Tlvs().Count);
+            HAProxyTLV authority = message.Tlvs()[0];
+            Assert.Equal(HAProxyTLV.Type.PP2_TYPE_AUTHORITY, authority.TlvType());
+            Assert.Equal("abcd", authority.Content().ToString(Encoding.ASCII));
+
+            bool releasedMessage = message.Release();
+            message = null;
+            Assert.True(releasedMessage);
+
+            payload = ch.ReadInbound<ByteBuf>();
+            Assert.Equal("data", payload.ToString(Encoding.ASCII));
+            bool releasedPayload = payload.Release();
+            payload = null;
+            Assert.True(releasedPayload);
+            Assert.False(ch.Finish());
+        }
+        finally
+        {
+            message?.Release();
+            payload?.Release();
+            ch.FinishAndReleaseAll();
+        }
+    }
+
+    [Fact]
     public void TestV2IncompleteHeader()
     {
         byte[] header = new byte[13];
