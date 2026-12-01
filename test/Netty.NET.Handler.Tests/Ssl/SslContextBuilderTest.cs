@@ -17,6 +17,7 @@
 using System;
 using System.IO;
 using System.Net.Security;
+using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -25,6 +26,7 @@ using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Handler.Ssl;
 using Netty.NET.PkiTesting;
+using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
@@ -102,6 +104,143 @@ public class SslContextBuilderTest
                 .TrustManager((X509ChainPolicy) null)));
         Assert.Null(Record.Exception(() => SslContextBuilder.ForClient()
                 .TrustManager((RemoteCertificateValidationCallback) null)));
+    }
+
+    [Fact]
+    public void SslContextBuilderResetToNullClearsTrustMaterial()
+    {
+        X509Bundle cert = CachedSelfSignedCertificate();
+        X509Certificate2 certificate = cert.GetCertificate();
+        SslContext serverContext = SslContextBuilder.ForServer(Key(cert), certificate).Build();
+
+        SslContextBuilder callback = SslContextBuilder.ForClient().TrustManager((_, peer, _, _) =>
+                peer != null && peer.GetRawCertData().AsSpan().SequenceEqual(certificate.RawData));
+        SslContextBuilder certificates = SslContextBuilder.ForClient().TrustManager(certificate);
+
+        CompleteHandshake(NewClientHandler(callback), NewServerHandler(serverContext));
+        CompleteHandshake(NewClientHandler(certificates), NewServerHandler(serverContext));
+
+        AssertServerCertificateRejected(SslContextBuilder.ForClient(), serverContext);
+        AssertServerCertificateRejected(callback.TrustManager((RemoteCertificateValidationCallback) null), serverContext);
+        AssertServerCertificateRejected(certificates.TrustManager((X509ChainPolicy) null), serverContext);
+        AssertServerCertificateRejected(SslContextBuilder.ForClient().TrustManager(certificate)
+                .TrustManager((X509Certificate2[]) null), serverContext);
+    }
+
+    [Fact]
+    public void SslContextBuilderResetToNullClearsKeyMaterial()
+    {
+        X509Bundle cert = CachedSelfSignedCertificate();
+        X509Certificate2 certificate = cert.GetCertificate();
+        SslStreamCertificateContext clientIdentity = cert.ToKeyManagerFactory();
+        SslContext serverContext = SslContextBuilder.ForServer(Key(cert), certificate)
+                .TrustManager(certificate)
+                .ClientAuth(ClientAuth.OPTIONAL)
+                .Build();
+
+        LocalCertificateSelectionCallback selectCertificate = (_, _, _, _, _) => clientIdentity.TargetCertificate;
+        SslContextBuilder callback = SslContextBuilder.ForClient()
+                .TrustManager(certificate)
+                .KeyManager(selectCertificate);
+        SslContextBuilder key = SslContextBuilder.ForClient()
+                .TrustManager(certificate)
+                .KeyManager(Key(cert), certificate);
+
+        AssertClientCertificate(callback, serverContext, certificate);
+        AssertClientCertificate(key, serverContext, certificate);
+
+        AssertClientCertificate(SslContextBuilder.ForClient().TrustManager(certificate), serverContext, null);
+        AssertClientCertificate(callback.KeyManager((LocalCertificateSelectionCallback) null), serverContext, null);
+        AssertClientCertificate(key.KeyManager((SslStreamCertificateContext) null), serverContext, null);
+        AssertClientCertificate(SslContextBuilder.ForClient().TrustManager(certificate).KeyManager(Key(cert), certificate)
+                .KeyManager((AsymmetricAlgorithm) null, (X509Certificate2[]) null), serverContext, null);
+    }
+
+    [Fact]
+    public void SslContextBuilderCopiesKeyCertChain()
+    {
+        X509Bundle cert = CachedSelfSignedCertificate();
+        X509Certificate2 original = cert.GetCertificate();
+        X509Bundle replacement = new CertificateBuilder()
+                .Subject("CN=replacement")
+                .Rsa2048()
+                .SetIsCertificateAuthority(true)
+                .BuildSelfSigned();
+        using X509Certificate2 replacementCertificate = replacement.GetCertificate();
+        using AsymmetricAlgorithm replacementKey = Key(replacement);
+
+        X509Certificate2[] chain = { original };
+        SslContextBuilder builder = SslContextBuilder.ForServer(Key(cert), chain);
+        chain[0] = replacementCertificate;
+
+        SslHandler clientHandler = NewClientHandler(SslContextBuilder.ForClient().TrustManager(original));
+        CompleteHandshake(clientHandler, NewServerHandler(builder.Build()), () =>
+        {
+            Assert.Equal(original.RawData, clientHandler.Engine().RemoteCertificate?.GetRawCertData());
+        });
+    }
+
+    private static void AssertServerCertificateRejected(SslContextBuilder builder, SslContext serverContext)
+    {
+        SslHandler clientHandler = NewClientHandler(builder);
+        SslHandler serverHandler = NewServerHandler(serverContext);
+        Exception failure = Record.Exception(() => CompleteHandshake(clientHandler, serverHandler));
+
+        Assert.NotNull(failure);
+        Assert.IsAssignableFrom<AuthenticationException>(clientHandler.HandshakeTask().Exception?.InnerException);
+    }
+
+    private static void AssertClientCertificate(SslContextBuilder builder, SslContext serverContext,
+            X509Certificate2 expectedCertificate)
+    {
+        SslHandler serverHandler = NewServerHandler(serverContext);
+        CompleteHandshake(NewClientHandler(builder), serverHandler, () =>
+        {
+            Assert.Equal(expectedCertificate?.RawData, serverHandler.Engine().RemoteCertificate?.GetRawCertData());
+        });
+    }
+
+    private static SslHandler NewClientHandler(SslContextBuilder builder)
+    {
+        return builder.Build().NewHandler(UnpooledByteBufAllocator.Default, "localhost", 443);
+    }
+
+    private static SslHandler NewServerHandler(SslContext context)
+    {
+        SslHandler handler = context.NewHandler(UnpooledByteBufAllocator.Default);
+        // This test must authenticate certificates on each handshake.
+        handler.ServerOptions().AllowTlsResume = false;
+        return handler;
+    }
+
+    private static void CompleteHandshake(SslHandler clientHandler, SslHandler serverHandler, Action verify = null)
+    {
+        EmbeddedChannel server = new EmbeddedChannel(serverHandler);
+        EmbeddedChannel client = new EmbeddedChannel(clientHandler);
+
+        try
+        {
+            while (ParameterizedSslHandlerTest.ForwardTlsRecords(client, server) |
+                    ParameterizedSslHandlerTest.ForwardTlsRecords(server, client))
+            {
+                // Drain the handshake records on both peers.
+            }
+
+            Assert.True(clientHandler.HandshakeTask().IsCompletedSuccessfully);
+            Assert.True(serverHandler.HandshakeTask().IsCompletedSuccessfully);
+            verify?.Invoke();
+        }
+        finally
+        {
+            try
+            {
+                client.FinishAndReleaseAll();
+            }
+            finally
+            {
+                server.FinishAndReleaseAll();
+            }
+        }
     }
 
     private void TestServerContextWithCombinedCertAndKeyInPem(SslProvider provider)
