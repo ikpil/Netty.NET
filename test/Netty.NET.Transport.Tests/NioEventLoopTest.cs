@@ -15,6 +15,10 @@
  */
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using Netty.NET.Common.Concurrent;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Nio;
 using Netty.NET.Transport.Channels.Sockets;
@@ -23,6 +27,73 @@ namespace Netty.NET.Transport.Tests;
 
 public class NioEventLoopTest : AbstractSingleThreadEventLoopTest
 {
+    [Theory(Timeout = 10_000)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TestRebuildSelector(bool throwDuringSelect)
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        IIoHandlerFactory factory = throwDuringSelect
+            ? NioIoHandler.NewFactory(new FailingSelectStrategyFactory())
+            : NioIoHandler.NewFactory();
+        var loop = new TestEventLoop(factory);
+        var channel = new NioServerSocketChannel();
+        NioIoHandler handler = loop.NioHandler();
+        NioIoHandler.SocketSelector original = handler.UnwrappedSelector();
+
+        try
+        {
+            Assert.Equal(0, original.SelectNow());
+            await loop.RegisterAsync(channel, cancellationToken);
+
+            await loop.SubmitAsync(() =>
+            {
+                NioIoHandler.DefaultNioRegistration originalRegistration = null;
+                if (!throwDuringSelect)
+                {
+                    Assert.Same(original, handler.UnwrappedSelector());
+                    originalRegistration = Assert.Single(original.Keys());
+                    handler.RebuildSelector0();
+                }
+
+                NioIoHandler.SocketSelector replacement = handler.UnwrappedSelector();
+                Assert.NotSame(original, replacement);
+                Assert.Equal(0, replacement.SelectNow());
+                Assert.Throws<ObjectDisposedException>(() =>
+                {
+                    original.SelectNow();
+                });
+
+                NioIoHandler.DefaultNioRegistration registration = Assert.Single(replacement.Keys());
+                if (originalRegistration != null)
+                {
+                    Assert.Same(originalRegistration, registration);
+                }
+
+                Assert.True(registration.IsValid());
+                Assert.Same(loop, channel.EventLoop());
+            }, cancellationToken);
+        }
+        finally
+        {
+            try
+            {
+                if (channel.IsRegistered())
+                {
+                    await channel.CloseAsync(CancellationToken.None);
+                }
+                else
+                {
+                    channel.CloseForcibly();
+                }
+            }
+            finally
+            {
+                await loop.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
+            }
+        }
+    }
+
     // The source returns true because NioEventLoop overrides registeredChannelsIterator() with a selection-key
     // iterator. The replacement SingleThreadIoEventLoop does not override it, so in the pinned source it throws
     // UnsupportedOperationException from SingleThreadEventLoop, and the CLR port does the same.
@@ -51,5 +122,38 @@ public class NioEventLoopTest : AbstractSingleThreadEventLoopTest
     protected override Type ServerChannelClass()
     {
         return typeof(NioServerSocketChannel);
+    }
+
+    private sealed class TestEventLoop(IIoHandlerFactory factory)
+        : SingleThreadIoEventLoop(null, new DefaultThreadFactory("nio-selector-test"), factory)
+    {
+        internal NioIoHandler NioHandler()
+        {
+            return (NioIoHandler)IoHandler();
+        }
+    }
+
+    private sealed class FailingSelectStrategyFactory : ISelectStrategyFactory
+    {
+        public ISelectStrategy NewSelectStrategy()
+        {
+            return new FailingSelectStrategy();
+        }
+    }
+
+    private sealed class FailingSelectStrategy : ISelectStrategy
+    {
+        private bool thrown;
+
+        public int CalculateStrategy(Func<int> selectSupplier, bool hasTasks)
+        {
+            if (!thrown)
+            {
+                thrown = true;
+                throw new IOException("Test selector failure.");
+            }
+
+            return DefaultSelectStrategy.INSTANCE.CalculateStrategy(selectSupplier, hasTasks);
+        }
     }
 }

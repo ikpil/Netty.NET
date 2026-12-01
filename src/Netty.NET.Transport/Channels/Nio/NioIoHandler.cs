@@ -314,9 +314,14 @@ public sealed class NioIoHandler : IIoHandler
             throw new InvalidOperationException("IllegalBlockingModeException: the socket must be non-blocking.");
         }
 
-        IIoRegistration registration = new DefaultNioRegistration(this, _executor, nioHandle, ops, _selector);
+        IIoRegistration registration = new DefaultNioRegistration(this, _executor, nioHandle, ops, UnwrappedSelector());
         handle.Registered();
         return registration;
+    }
+
+    internal SocketSelector UnwrappedSelector()
+    {
+        return _selector;
     }
 
     public int Run(IIoHandlerContext context)
