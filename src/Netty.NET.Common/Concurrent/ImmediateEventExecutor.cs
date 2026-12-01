@@ -50,7 +50,7 @@ public sealed class ImmediateEventExecutor : AbstractEventExecutor
     private static readonly StrongBox<bool> StrongTrue = new StrongBox<bool>(true);
     private static readonly FastThreadLocal<StrongBox<bool>> RUNNING = new FastThreadLocalFunc<StrongBox<bool>>(() => StrongFalse);
 
-    private readonly Task _terminationTask = Task.FromException(new NotSupportedException());
+    private readonly WeakReference<Task> _terminationTask = new(null);
 
     private ImmediateEventExecutor()
     {
@@ -73,7 +73,7 @@ public sealed class ImmediateEventExecutor : AbstractEventExecutor
 
     public override Task TerminationFuture()
     {
-        return _terminationTask;
+        return StacklessUnsupportedOperationException.GetTerminationTask(_terminationTask, typeof(ImmediateEventExecutor));
     }
 
     public override Task StopAsync()

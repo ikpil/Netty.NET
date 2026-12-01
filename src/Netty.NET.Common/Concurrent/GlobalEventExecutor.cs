@@ -54,7 +54,7 @@ public sealed class GlobalEventExecutor : AbstractScheduledEventExecutor, IOrder
     private readonly AtomicBoolean _started = new AtomicBoolean();
     internal volatile Thread _thread;
 
-    private readonly Task _terminationTask;
+    private readonly WeakReference<Task> _terminationTask = new(null);
 
     static GlobalEventExecutor()
     {
@@ -87,9 +87,6 @@ public sealed class GlobalEventExecutor : AbstractScheduledEventExecutor, IOrder
         _threadFactory = ThreadExecutorMap.Apply(new DefaultThreadFactory(
             GetType(), false, ThreadPriority.Normal), this);
 
-        NotSupportedException terminationFailure =
-            StacklessUnsupportedOperationException.NewInstance(typeof(GlobalEventExecutor), "terminationFuture");
-        _terminationTask = Task.FromException(terminationFailure);
         _taskRunner = new TaskRunner(this);
     }
 
@@ -207,7 +204,7 @@ public sealed class GlobalEventExecutor : AbstractScheduledEventExecutor, IOrder
 
     public override Task TerminationFuture()
     {
-        return _terminationTask;
+        return StacklessUnsupportedOperationException.GetTerminationTask(_terminationTask, typeof(GlobalEventExecutor));
     }
 
     public override Task StopAsync()
@@ -381,22 +378,6 @@ public sealed class GlobalEventExecutor : AbstractScheduledEventExecutor, IOrder
                     // -> keep this thread alive to handle the newly added entries.
                 }
             }
-        }
-    }
-
-    private sealed class StacklessUnsupportedOperationException : NotSupportedException
-    {
-        // Override fillInStackTrace() so we not populate the backtrace via a native call and so leak the
-        // Classloader. As the GlobalEventExecutor.INSTANCE is a singleton and holds on to this exception via its
-        // terminationFuture, a populated backtrace would pin the Classloader of whatever thread happened to trigger
-        // the lazy initialization of INSTANCE (see https://github.com/netty/netty/issues/17128).
-        private string _stackTrace;
-
-        public override string StackTrace => _stackTrace ??= base.StackTrace;
-
-        internal static StacklessUnsupportedOperationException NewInstance(Type clazz, string method)
-        {
-            return ThrowableUtil.UnknownStackTrace(new StacklessUnsupportedOperationException(), clazz, method);
         }
     }
 }
