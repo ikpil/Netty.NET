@@ -16,5 +16,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Netty.NET.Handler.Codec.Quic\Netty.NET.Handler.Codec.Quic.csproj" />
+    <ProjectReference Include="..\..\src\Netty.NET.PkiTesting\Netty.NET.PkiTesting.csproj" />
   </ItemGroup>
 </Project>

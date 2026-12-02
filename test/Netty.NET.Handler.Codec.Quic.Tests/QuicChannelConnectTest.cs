@@ -21,6 +21,7 @@ using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using System.Threading.Tasks;
@@ -29,6 +30,7 @@ using Netty.NET.Common;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Handler.Ssl;
 using Netty.NET.Handler.Ssl.Util;
+using Netty.NET.PkiTesting;
 using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Quic.Tests;
@@ -453,6 +455,97 @@ public class QuicChannelConnectTest : AbstractQuicTest
     public async Task TestNoSniFallbackToDefault(IExecutor executor)
     {
         await TestSniSelection(executor, null, DefaultProtocol, TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = TIMEOUT)]
+    [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
+    public async Task TestSniWithClientAuth(IExecutor executor)
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        IChannel server = null;
+        IChannel channel = null;
+
+        try
+        {
+            X509Bundle ca = new CertificateBuilder()
+                    .Subject("CN=ca.netty.io")
+                    .SetKeyUsage(true, CertificateBuilder.KeyUsage.keyCertSign,
+                            CertificateBuilder.KeyUsage.digitalSignature)
+                    .SetIsCertificateAuthority(true)
+                    .BuildSelfSigned();
+            X509Bundle serverCert = new CertificateBuilder()
+                    .SetKeyUsage(false, CertificateBuilder.KeyUsage.digitalSignature)
+                    .AddExtendedKeyUsageServerAuth()
+                    .Subject("CN=server.netty.io")
+                    .AddSanDnsName("localhost")
+                    .AddSanDnsName(SniHost)
+                    .BuildIssuedBy(ca);
+            X509Bundle clientCert = new CertificateBuilder()
+                    .SetKeyUsage(false, CertificateBuilder.KeyUsage.digitalSignature)
+                    .AddExtendedKeyUsageClientAuth()
+                    .Subject("CN=client.netty.io")
+                    .BuildIssuedBy(ca);
+
+            QuicSslContext sniContext = QuicSslContextBuilder.ForServer(
+                            (AsymmetricAlgorithm) serverCert.GetKeyPair(), null, serverCert.GetCertificatePath())
+                    .TrustManager(ca.GetRootCertificate())
+                    .ClientAuth(ClientAuth.REQUIRE)
+                    .ApplicationProtocols(QuicTestUtils.PROTOS)
+                    .Build();
+            Func<string, QuicSslContext> mapping = new DomainWildcardMappingBuilder<QuicSslContext>(sniContext)
+                    .Add(SniHost, sniContext)
+                    .Build();
+            ConcurrentQueue<string> requestedNames = new ConcurrentQueue<string>();
+            QuicSslContext serverContext = QuicSslContextBuilder.ForServer(
+                            (AsymmetricAlgorithm) serverCert.GetKeyPair(), null, serverCert.GetCertificatePath())
+                    .Sni(hostname =>
+                    {
+                        requestedNames.Enqueue(hostname);
+                        return mapping(hostname);
+                    })
+                    .ApplicationProtocols(QuicTestUtils.PROTOS)
+                    .Build();
+
+            ServerHandshakeHandler serverHandshake = new ServerHandshakeHandler();
+            server = await QuicTestUtils.NewServer(QuicTestUtils.NewQuicServerBuilder(executor, serverContext),
+                    InsecureQuicTokenHandler.INSTANCE, serverHandshake, new ChannelInboundHandlerAdapter());
+            IPEndPoint address = (IPEndPoint) server.LocalAddress();
+            QuicSslContext clientContext = QuicSslContextBuilder.ForClient()
+                    .TrustManager(ca.GetRootCertificate())
+                    .KeyManager((AsymmetricAlgorithm) clientCert.GetKeyPair(), null, clientCert.GetCertificatePath())
+                    .ApplicationProtocols(QuicTestUtils.PROTOS)
+                    .Build();
+            channel = await QuicTestUtils.NewClient(QuicTestUtils.NewQuicClientBuilder(executor)
+                    .SslEngineProvider(ch => clientContext.NewEngine(ch.Alloc(), SniHost, address.Port)));
+
+            ChannelActiveVerifyHandler clientHandler = new ChannelActiveVerifyHandler();
+            IQuicChannel quicChannel = await QuicTestUtils.NewQuicChannelBootstrap(channel)
+                    .Handler(clientHandler)
+                    .StreamHandler(new ChannelInboundHandlerAdapter())
+                    .RemoteAddress(address)
+                    .ConnectAsync(cancellationToken);
+
+            MsQuicSslEngine serverEngine = await serverHandshake.Handshake().WaitAsync(cancellationToken);
+            Assert.Equal(SniHost, Assert.Single(requestedNames));
+            Assert.Same(sniContext, serverEngine.Context);
+            Assert.True(serverEngine.ServerAuthenticationOptions().ClientCertificateRequired);
+
+            X509Certificate2[] peerCertificates = serverEngine.GetPeerCertificates();
+            Assert.NotNull(peerCertificates);
+            Assert.Contains(clientCert.GetCertificate(), peerCertificates);
+
+            await quicChannel.CloseAsync(cancellationToken);
+            await quicChannel.CloseFuture().WaitAsync(cancellationToken);
+            Assert.True(quicChannel.CloseFuture().IsCompletedSuccessfully);
+            clientHandler.AssertState();
+        }
+        finally
+        {
+            await QuicTestUtils.CloseIfNotNull(channel);
+            await QuicTestUtils.CloseIfNotNull(server);
+
+            Shutdown(executor);
+        }
     }
 
     private static async Task TestSniSelection(IExecutor executor, string peerHost, string expectedProtocol,
