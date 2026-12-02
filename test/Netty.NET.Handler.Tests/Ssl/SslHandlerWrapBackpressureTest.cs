@@ -21,10 +21,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
+using Netty.NET.Common.Concurrent;
 using Netty.NET.Handler.Ssl;
 using Netty.NET.PkiTesting;
+using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Embedded;
+using Netty.NET.Transport.Channels.Local;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
@@ -167,6 +170,91 @@ public class SslHandlerWrapBackpressureTest
         Assert.Equal(heldBytes, peers.Holder.HeldBytes);
     }
 
+    [Fact(Timeout = 30000)]
+    public async Task TestWrapIsSuspendedWhenSslHandlerUsesOtherExecutors()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        (SslContext serverContext, SslContext clientContext) = NewContexts();
+        IEventLoopGroup group = new MultiThreadIoEventLoopGroup(1, LocalIoHandler.NewFactory());
+        IEventExecutorGroup sslExecutor = new DefaultEventExecutorGroup(1);
+        byte[] data = NewData();
+        ByteBuf received = Unpooled.Buffer(data.Length);
+        PlaintextReceiver receiver = new PlaintextReceiver(received, data.Length);
+        MaxPendingWritesHandler maxPendingWrites = new MaxPendingWritesHandler();
+        IChannel server = null;
+        IChannel client = null;
+
+        try
+        {
+            server = await new ServerBootstrap().Group(group).Channel<LocalServerChannel>()
+                    .ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
+                    {
+                        ch.Pipeline().AddLast(serverContext.NewHandler(ch.Alloc()), receiver);
+                    }))
+                    .BindAsync(LocalAddress.ANY, cancellationToken);
+            client = await new Bootstrap().Group(group).Channel<LocalChannel>()
+                    .Option(ChannelOption.WRITE_BUFFER_WATER_MARK,
+                            new WriteBufferWaterMark(HighWaterMark / 2, HighWaterMark))
+                    .Handler(new ActionChannelInitializer<IChannel>(ch =>
+                    {
+                        IChannelPipeline pipeline = ch.Pipeline();
+                        pipeline.AddLast(maxPendingWrites);
+                        pipeline.AddLast(sslExecutor, null, clientContext.NewHandler(ch.Alloc()));
+                    }))
+                    .ConnectAsync(server.LocalAddress(), cancellationToken);
+            SslHandler handler = client.Pipeline().Get<SslHandler>();
+            Assert.NotSame(client.EventLoop(), client.Pipeline().Context(handler).Executor());
+            await handler.HandshakeTask().WaitAsync(cancellationToken);
+
+            await client.WriteAndFlushAsync(Unpooled.WrappedBuffer(data), cancellationToken).WaitAsync(cancellationToken);
+            await receiver.ReceivedAll().WaitAsync(cancellationToken);
+
+            Assert.InRange(maxPendingWrites.MaxPendingBytes(), 1, MaxHeldBytes);
+            Assert.Equal(data, ByteBufUtil.GetBytes(received));
+        }
+        finally
+        {
+            try
+            {
+                if (client != null)
+                {
+                    await client.CloseAsync();
+                }
+
+                if (server != null)
+                {
+                    await server.CloseAsync();
+                }
+            }
+            finally
+            {
+                await Task.WhenAll(
+                        group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5)),
+                        sslExecutor.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5)));
+                received.Release();
+                ReferenceCountUtil.Release(clientContext);
+                ReferenceCountUtil.Release(serverContext);
+            }
+        }
+    }
+
+    private static (SslContext Server, SslContext Client) NewContexts()
+    {
+        X509Bundle cert = new CertificateBuilder()
+                .Rsa2048()
+                .Subject("CN=localhost")
+                .SetIsCertificateAuthority(true)
+                .BuildSelfSigned();
+        SslContext serverContext = SslContextBuilder
+                .ForServer((AsymmetricAlgorithm) cert.GetKeyPair(), cert.GetCertificate())
+                .Build();
+        SslContext clientContext = SslContextBuilder.ForClient()
+                .TrustManager(cert.ToTrustManagerFactory())
+                .ServerName("localhost")
+                .Build();
+        return (serverContext, clientContext);
+    }
+
     private static byte[] NewData()
     {
         byte[] data = new byte[DataLength];
@@ -191,17 +279,7 @@ public class SslHandlerWrapBackpressureTest
 
         internal Peers()
         {
-            X509Bundle cert = new CertificateBuilder()
-                    .Rsa2048()
-                    .Subject("CN=localhost")
-                    .SetIsCertificateAuthority(true)
-                    .BuildSelfSigned();
-            _serverContext = SslContextBuilder.ForServer((AsymmetricAlgorithm) cert.GetKeyPair(), cert.GetCertificate())
-                    .Build();
-            _clientContext = SslContextBuilder.ForClient()
-                    .TrustManager(cert.ToTrustManagerFactory())
-                    .ServerName("localhost")
-                    .Build();
+            (_serverContext, _clientContext) = NewContexts();
             ServerSslHandler = _serverContext.NewHandler(UnpooledByteBufAllocator.Default);
             ClientSslHandler = _clientContext.NewHandler(UnpooledByteBufAllocator.Default);
             Client = new EmbeddedChannel(ClientSslHandler);
@@ -286,6 +364,77 @@ public class SslHandlerWrapBackpressureTest
                 ReferenceCountUtil.Release(_clientContext);
                 ReferenceCountUtil.Release(_serverContext);
             }
+        }
+    }
+
+    private sealed class PlaintextReceiver : ChannelInboundHandlerAdapter
+    {
+        private readonly ByteBuf _received;
+        private readonly int _expectedLength;
+        private readonly TaskCompletionSource _receivedAll =
+                new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        internal PlaintextReceiver(ByteBuf received, int expectedLength)
+        {
+            _received = received;
+            _expectedLength = expectedLength;
+        }
+
+        public override void ChannelRead(IChannelHandlerContext ctx, object msg)
+        {
+            ByteBuf buffer = (ByteBuf) msg;
+            try
+            {
+                _received.WriteBytes(buffer);
+            }
+            finally
+            {
+                buffer.Release();
+            }
+
+            if (_received.ReadableBytes() >= _expectedLength)
+            {
+                _receivedAll.TrySetResult();
+            }
+        }
+
+        public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
+        {
+            _receivedAll.TrySetException(cause);
+            ctx.FireExceptionCaught(cause);
+        }
+
+        internal Task ReceivedAll()
+        {
+            return _receivedAll.Task;
+        }
+    }
+
+    private sealed class MaxPendingWritesHandler : ChannelOutboundHandlerAdapter
+    {
+        private long _pendingBytes;
+        private long _maxPendingBytes;
+
+        public override async Task WriteAsync(IChannelHandlerContext ctx, object msg,
+                                              CancellationToken cancellationToken)
+        {
+            int bytes = ((ByteBuf) msg).ReadableBytes();
+            long pending = Interlocked.Add(ref _pendingBytes, bytes);
+            Volatile.Write(ref _maxPendingBytes, Math.Max(_maxPendingBytes, pending));
+
+            try
+            {
+                await ctx.WriteAsync(msg, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                Interlocked.Add(ref _pendingBytes, -bytes);
+            }
+        }
+
+        internal long MaxPendingBytes()
+        {
+            return Volatile.Read(ref _maxPendingBytes);
         }
     }
 
