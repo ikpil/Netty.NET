@@ -72,6 +72,40 @@ public class SslHandlerWrapBackpressureTest
     }
 
     [Fact(Timeout = 30000)]
+    public async Task TestCloseOutboundWrapsSuspendedData()
+    {
+        await VerifyCloseWrapsSuspendedData(false, TestContext.Current.CancellationToken);
+    }
+
+    [Fact(Timeout = 30000)]
+    public async Task TestCloseWrapsSuspendedData()
+    {
+        await VerifyCloseWrapsSuspendedData(true, TestContext.Current.CancellationToken);
+    }
+
+    private static async Task VerifyCloseWrapsSuspendedData(bool closeChannel, CancellationToken cancellationToken)
+    {
+        using Peers peers = new Peers();
+        byte[] data = NewData();
+        Task write = peers.Client.WriteAndFlushAsync(Unpooled.WrappedBuffer(data), cancellationToken);
+        Assert.InRange(peers.Holder.HeldBytes, 1, MaxHeldBytes);
+
+        Task close = closeChannel
+                ? peers.Client.CloseAsync(cancellationToken)
+                : peers.ClientSslHandler.CloseOutboundAsync();
+        Assert.True(peers.Holder.HeldBytes > DataLength);
+
+        peers.Holder.Release();
+        peers.Client.RunPendingTasks();
+        await write.WaitAsync(cancellationToken);
+        await close.WaitAsync(cancellationToken);
+
+        peers.TransferToServer();
+        peers.AssertServerReceived(data);
+        Assert.True(peers.ServerSslHandler.SslCloseTask().IsCompletedSuccessfully);
+    }
+
+    [Fact(Timeout = 30000)]
     public async Task TestWrapIsResumedOnceLowWaterMarkIsReached()
     {
         const int LowWaterMark = 40 * 1024;
@@ -115,6 +149,24 @@ public class SslHandlerWrapBackpressureTest
         }
     }
 
+    [Fact(Timeout = 30000)]
+    public async Task TestFailedWriteFailsSuspendedData()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        using Peers peers = new Peers();
+        Task write = peers.Client.WriteAndFlushAsync(Unpooled.WrappedBuffer(NewData()), cancellationToken);
+        int heldBytes = peers.Holder.HeldBytes;
+        Assert.InRange(heldBytes, 1, MaxHeldBytes);
+
+        // Start the outbound close below SslHandler to fail the pending transport writes.
+        await peers.Client.Pipeline().Context(peers.Holder).CloseAsync(cancellationToken);
+        peers.Client.RunPendingTasks();
+
+        Exception cause = await Record.ExceptionAsync(() => write.WaitAsync(cancellationToken));
+        Assert.IsAssignableFrom<ClosedChannelException>(cause);
+        Assert.Equal(heldBytes, peers.Holder.HeldBytes);
+    }
+
     private static byte[] NewData()
     {
         byte[] data = new byte[DataLength];
@@ -134,6 +186,8 @@ public class SslHandlerWrapBackpressureTest
 
         internal EmbeddedChannel Client { get; }
         internal FlushHoldingHandler Holder { get; } = new FlushHoldingHandler();
+        internal SslHandler ClientSslHandler { get; }
+        internal SslHandler ServerSslHandler { get; }
 
         internal Peers()
         {
@@ -148,16 +202,16 @@ public class SslHandlerWrapBackpressureTest
                     .TrustManager(cert.ToTrustManagerFactory())
                     .ServerName("localhost")
                     .Build();
-            SslHandler serverHandler = _serverContext.NewHandler(UnpooledByteBufAllocator.Default);
-            SslHandler clientHandler = _clientContext.NewHandler(UnpooledByteBufAllocator.Default);
-            Client = new EmbeddedChannel(clientHandler);
-            _server = new EmbeddedChannel(serverHandler);
+            ServerSslHandler = _serverContext.NewHandler(UnpooledByteBufAllocator.Default);
+            ClientSslHandler = _clientContext.NewHandler(UnpooledByteBufAllocator.Default);
+            Client = new EmbeddedChannel(ClientSslHandler);
+            _server = new EmbeddedChannel(ServerSslHandler);
 
             try
             {
                 Client.Config().SetWriteBufferWaterMark(new WriteBufferWaterMark(HighWaterMark / 2, HighWaterMark));
-                Task clientHandshake = clientHandler.HandshakeTask();
-                Task serverHandshake = serverHandler.HandshakeTask();
+                Task clientHandshake = ClientSslHandler.HandshakeTask();
+                Task serverHandshake = ServerSslHandler.HandshakeTask();
 
                 for (int i = 0; i < 100 && !(clientHandshake.IsCompleted && serverHandshake.IsCompleted); i++)
                 {
