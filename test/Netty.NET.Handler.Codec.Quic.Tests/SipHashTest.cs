@@ -133,6 +133,30 @@ public class SipHashTest
             new[] { 0x72, 0x45, 0x06, 0xeb, 0x4c, 0x32, 0x8a, 0x95 }
     };
 
+    private static readonly ulong[] HIGH_BIT_SIPHASH_2_4 =
+    {
+            0x726fdb47dd0e0e31UL, 0xcad12f7b27ddb802UL, 0xee020a2ca42633c2UL, 0xd28e1408552167dcUL,
+            0x3067dad1a19df0c8UL, 0x88afd40be2916184UL, 0xe23b20781abfdf34UL, 0x8d2b24fa51917090UL,
+            0x9d25fe4a6e4d49b7UL, 0x9cfba5fed13d3760UL, 0x151f179e6b380f42UL, 0xf214c1e17c4bd36cUL,
+            0xb326506e3d991f3fUL, 0xf43383957f8830cbUL, 0xa5e5d48d71586bacUL, 0x3709d8375309fb8cUL,
+            0x6064c6487802dfedUL, 0x1a2382bb5c87bc46UL, 0x44dfb6cbcb898803UL, 0x74b485dc5e9eda19UL,
+            0x3bf470ff2cc6ea8bUL, 0x3146e0166bd50515UL, 0xb1b32251cb011b47UL, 0x39012c98e0691184UL,
+            0x1f69be2606641c2eUL, 0x1d19b9456544450dUL, 0x638603a02f385403UL, 0x05ccdf4c359f0ea3UL,
+            0xc009246f6f6fcdedUL, 0x6a5c20afd4fa2477UL, 0x7898b29524be27f2UL, 0xb462bba59f460fc7UL,
+    };
+
+    private static readonly ulong[] HIGH_BIT_SIPHASH_1_3 =
+    {
+            0xabac0158050fc4dcUL, 0x336d38979e4a286bUL, 0x8825dabba9d6513dUL, 0xd317429738140ab5UL,
+            0x3315291981541962UL, 0x55abc8d58c8454b6UL, 0x4bfd1a086cea05d8UL, 0x24a42183d28800edUL,
+            0x20fadea1b8200dd2UL, 0x558de27058ffa0f7UL, 0x34b9f61e293c6686UL, 0x0c5d935eb5bb3e19UL,
+            0x62e4e8c0b4947beeUL, 0xd3f1a2faad7b96cbUL, 0xa3413ac38f444662UL, 0xf730e5d1f505db50UL,
+            0x8d7b719a5626cabeUL, 0x0ed2b1b1d2e016a2UL, 0x1d7380831104030eUL, 0x7cc48c8088ef769fUL,
+            0x65cdbb6008683d42UL, 0xb8c183fecbeca2f0UL, 0x204b6f57c02a4b66UL, 0x38f7c9c538c84cf1UL,
+            0x8d01dd9d0257aab3UL, 0x2883f66f248bcaa7UL, 0x1a86471614107a27UL, 0xd823fbf2ffdb10b4UL,
+            0xe757f8fd1f0f9329UL, 0x77982acee01d2cf0UL, 0xcab2c286fb2e7147UL, 0x0928840e7c9d4018UL,
+    };
+
     public sealed class ReferenceTestParam
     {
         internal readonly byte[] input;
@@ -211,6 +235,41 @@ public class SipHashTest
         {
             direct.Release();
         }
+    }
+
+    [Fact]
+    public void TestBytesWithHighBitSet()
+    {
+        SipHash hash24 = new SipHash(2, 4, REFERENCE_SEED);
+        SipHash hash13 = new SipHash(1, 3, REFERENCE_SEED);
+
+        for (int length = 0; length < HIGH_BIT_SIPHASH_2_4.Length; length++)
+        {
+            byte[] input = new byte[length];
+            for (int i = 0; i < input.Length; i++)
+            {
+                input[i] = (byte) (0xFF - i);
+            }
+
+            Assert.Equal(HIGH_BIT_SIPHASH_2_4[length], unchecked((ulong) hash24.MacHash(input)));
+            Assert.Equal(HIGH_BIT_SIPHASH_1_3[length], unchecked((ulong) hash13.MacHash(input)));
+        }
+    }
+
+    [Fact]
+    public void TestTrailingBytesWithHighBitSetAreNotIgnored()
+    {
+        byte[] seed = new byte[16];
+        Random.Shared.NextBytes(seed);
+        SipHash hash = new SipHash(1, 3, seed);
+
+        long h1 = hash.MacHash(new byte[] { 0x80, 1 });
+        long h2 = hash.MacHash(new byte[] { 0x80, 2 });
+        long h3 = hash.MacHash(new byte[] { 0x80, 1, 3 });
+        long h4 = hash.MacHash(new byte[] { 0x80 });
+        Assert.NotEqual(h1, h2);
+        Assert.NotEqual(h1, h3);
+        Assert.NotEqual(h1, h4);
     }
 
     [Fact]
