@@ -178,6 +178,8 @@ public class QuicStreamLimitTest : AbstractQuicTest
             {
                 IQuicStreamChannel stream2 = await quicChannel.CreateStreamAsync(
                         type, new ChannelInboundHandlerAdapter(), cancellationToken);
+                Assert.Equal(stream.StreamId() + 4, stream2.StreamId());
+
                 await stream2.CloseAsync(cancellationToken);
             }
 
