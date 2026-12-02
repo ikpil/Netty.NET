@@ -14,9 +14,22 @@
  * under the License.
  */
 
+using System.Net.Security;
+using System.Security.Cryptography.X509Certificates;
+using Netty.NET.Handler.Ssl.Util;
+
 namespace Netty.NET.Handler.Codec.Quic.Tests;
 
 // System.Net.Quic does not expose the session cache settings covered by this fixture.
 public class QuicSslContextTest
 {
+    [Fact]
+    public void TestBuilderAcceptsNullTrustAndKeyManagerFactory()
+    {
+        Assert.Null(Record.Exception(() => QuicSslContextBuilder.ForClient()
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .TrustManager((X509ChainPolicy) null)
+                .KeyManager((SslStreamCertificateContext) null, null)
+                .KeyManager((SslStreamCertificateContext) null, "password")));
+    }
 }
