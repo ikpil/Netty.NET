@@ -29,6 +29,7 @@ namespace Netty.NET.Handler.Codec.Quic.Tests;
 public class QuicStreamResetTest : AbstractQuicTest
 {
     private const int ErrorCode = 100;
+    private const int Window = 16 * 1024;
     // Well below the connection idle timeout, which would close the stream too.
     private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan EventTimeout = TimeSpan.FromSeconds(5);
@@ -90,6 +91,109 @@ public class QuicStreamResetTest : AbstractQuicTest
                 TestContext.Current.CancellationToken, shutdownOutputFirst: true);
     }
 
+    [Theory(Timeout = TIMEOUT)]
+    [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
+    public async Task TestResetReceivedAfterFinReceived(IExecutor executor)
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        IChannel server = null;
+        IChannel channel = null;
+
+        try
+        {
+            ServerStreams serverStreams = new ServerStreams();
+            server = await QuicTestUtils.NewServer(executor, new ChannelInboundHandlerAdapter(), serverStreams);
+            channel = await QuicTestUtils.NewClient(executor);
+            IQuicChannel quicChannel = await Connect(channel, server, cancellationToken);
+
+            EventCollector collector = new EventCollector();
+            IQuicStreamChannel clientStream = await quicChannel.CreateStreamAsync(
+                    QuicStreamType.BIDIRECTIONAL, collector, cancellationToken);
+            IQuicStreamChannel serverStream = await serverStreams.Open(clientStream, cancellationToken);
+
+            await serverStream.ShutdownOutputAsync().WaitAsync(cancellationToken);
+            Assert.Same(ChannelInputShutdownEvent.INSTANCE, await collector.Next(cancellationToken));
+            Assert.Same(ChannelInputShutdownReadComplete.INSTANCE, await collector.Next(cancellationToken));
+
+            // System.Net.Quic may skip the abort if the write side is already closed.
+            await serverStream.ShutdownOutputAsync(ErrorCode).WaitAsync(cancellationToken);
+
+            IQuicStreamChannel barrier = await quicChannel.CreateStreamAsync(
+                    QuicStreamType.BIDIRECTIONAL, new ChannelInboundHandlerAdapter(), cancellationToken);
+            IQuicStreamChannel serverBarrier = await serverStreams.Open(barrier, cancellationToken);
+            await serverBarrier.ShutdownOutputAsync().WaitAsync(cancellationToken);
+            await barrier.ShutdownOutputAsync().WaitAsync(cancellationToken);
+            await barrier.CloseFuture().WaitAsync(CloseTimeout, cancellationToken);
+
+            await clientStream.ShutdownOutputAsync().WaitAsync(cancellationToken);
+            await clientStream.CloseFuture().WaitAsync(CloseTimeout, cancellationToken);
+
+            Assert.False(await HasStream(clientStream, cancellationToken));
+            Assert.False(collector.HasEvents());
+
+            await quicChannel.CloseAsync(cancellationToken);
+        }
+        finally
+        {
+            await QuicTestUtils.CloseIfNotNull(channel);
+            await QuicTestUtils.CloseIfNotNull(server);
+
+            Shutdown(executor);
+        }
+    }
+
+    [Theory(Timeout = TIMEOUT)]
+    [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
+    public async Task TestResetReceivedAfterCloseRemovesStream(IExecutor executor)
+    {
+        await TestResetAfterEarlyClose(executor, closeOnRead: false, TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = TIMEOUT)]
+    [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
+    public async Task TestResetReceivedWhileDrainingRemovesStream(IExecutor executor)
+    {
+        await TestResetAfterEarlyClose(executor, closeOnRead: true, TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = TIMEOUT)]
+    [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
+    public async Task TestResetReceivedOnUnidirectionalStream(IExecutor executor)
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        IChannel server = null;
+        IChannel channel = null;
+
+        try
+        {
+            EventCollector serverCollector = new EventCollector();
+            server = await QuicTestUtils.NewServer(executor, new ChannelInboundHandlerAdapter(), serverCollector);
+            channel = await QuicTestUtils.NewClient(executor);
+            IQuicChannel quicChannel = await Connect(channel, server, cancellationToken);
+
+            IQuicStreamChannel clientStream = await quicChannel.CreateStreamAsync(
+                    QuicStreamType.UNIDIRECTIONAL, new ChannelInboundHandlerAdapter(), cancellationToken);
+            await clientStream.WriteAndFlushAsync(Unpooled.Buffer().WriteByte(0), cancellationToken);
+            await clientStream.ShutdownOutputAsync(ErrorCode).WaitAsync(cancellationToken);
+
+            IQuicStreamChannel serverStream = await AssertReset(serverCollector, cancellationToken);
+            Assert.True(await HasStream(serverStream, cancellationToken));
+            await serverStream.CloseAsync(cancellationToken);
+
+            Assert.False(await HasStream(serverStream, cancellationToken));
+            Assert.False(serverCollector.HasEvents());
+
+            await quicChannel.CloseAsync(cancellationToken);
+        }
+        finally
+        {
+            await QuicTestUtils.CloseIfNotNull(channel);
+            await QuicTestUtils.CloseIfNotNull(server);
+
+            Shutdown(executor);
+        }
+    }
+
     private static async Task TestEndOfInputThenShutdownOutputClosesStream(IExecutor executor, bool reset,
             bool readFrames, bool allowHalfClosure, CancellationToken cancellationToken, bool shutdownOutputFirst = false)
     {
@@ -101,11 +205,7 @@ public class QuicStreamResetTest : AbstractQuicTest
             ServerStreams serverStreams = new ServerStreams();
             server = await QuicTestUtils.NewServer(executor, new ChannelInboundHandlerAdapter(), serverStreams);
             channel = await QuicTestUtils.NewClient(executor);
-            IQuicChannel quicChannel = await QuicTestUtils.NewQuicChannelBootstrap(channel)
-                    .Handler(new ChannelInboundHandlerAdapter())
-                    .StreamHandler(new ChannelInboundHandlerAdapter())
-                    .RemoteAddress(server.LocalAddress())
-                    .ConnectAsync(cancellationToken);
+            IQuicChannel quicChannel = await Connect(channel, server, cancellationToken);
 
             EventCollector collector = new EventCollector();
             IQuicStreamChannel clientStream = await quicChannel.NewStreamBootstrap()
@@ -164,15 +264,109 @@ public class QuicStreamResetTest : AbstractQuicTest
         }
     }
 
-    private static async Task AssertReset(EventCollector collector, CancellationToken cancellationToken)
+    private static async Task TestResetAfterEarlyClose(IExecutor executor, bool closeOnRead,
+                                                       CancellationToken cancellationToken)
     {
-        var (cause, active, inputShutdown) = Assert.IsType<(Exception, bool, bool)>(
+        const int ResponseSize = 4 * Window;
+        IChannel server = null;
+        IChannel channel = null;
+
+        try
+        {
+            ServerStreams serverStreams = new ServerStreams();
+            server = await QuicTestUtils.NewServer(executor, new ChannelInboundHandlerAdapter(), serverStreams);
+            channel = closeOnRead
+                    ? await QuicTestUtils.NewClient(QuicTestUtils.NewQuicClientBuilder(executor)
+                            .InitialMaxStreamDataBidirectionalLocal(Window))
+                    : await QuicTestUtils.NewClient(executor);
+            IQuicChannel quicChannel = await Connect(channel, server, cancellationToken);
+
+            CloseOnFirstReadHandler closeOnFirstRead = new CloseOnFirstReadHandler();
+            IChannelHandler handler = closeOnRead ? closeOnFirstRead : new ChannelInboundHandlerAdapter();
+            IQuicStreamChannel clientStream = await quicChannel.CreateStreamAsync(
+                    QuicStreamType.BIDIRECTIONAL, handler, cancellationToken);
+            IQuicStreamChannel serverStream = await serverStreams.Open(clientStream, cancellationToken);
+            Assert.True(await HasStream(clientStream, cancellationToken));
+
+            Task responseWrite = Task.CompletedTask;
+            if (closeOnRead)
+            {
+                responseWrite = serverStream.WriteAndFlushAsync(
+                        Unpooled.DirectBuffer(ResponseSize).WriteZero(ResponseSize), cancellationToken);
+                int received = await closeOnFirstRead.FirstRead().WaitAsync(EventTimeout, cancellationToken);
+                Assert.InRange(received, 1, ResponseSize - 1);
+                await clientStream.CloseFuture().WaitAsync(CloseTimeout, cancellationToken);
+            }
+            else
+            {
+                await clientStream.CloseAsync(cancellationToken);
+            }
+
+            // The managed channel releases the stream on close; MsQuic owns the remaining input.
+            Assert.False(await HasStream(clientStream, cancellationToken));
+            await serverStream.ShutdownOutputAsync(ErrorCode).WaitAsync(cancellationToken);
+            Assert.False(await HasStream(clientStream, cancellationToken));
+
+            try
+            {
+                await responseWrite.WaitAsync(cancellationToken);
+            }
+            catch (ChannelOutputShutdownException)
+            {
+                // Closing the receiver can stop a response that is still being sent.
+            }
+
+            await quicChannel.CloseAsync(cancellationToken);
+        }
+        finally
+        {
+            await QuicTestUtils.CloseIfNotNull(channel);
+            await QuicTestUtils.CloseIfNotNull(server);
+
+            Shutdown(executor);
+        }
+    }
+
+    private static Task<IQuicChannel> Connect(IChannel channel, IChannel server, CancellationToken cancellationToken)
+    {
+        return QuicTestUtils.NewQuicChannelBootstrap(channel)
+                .Handler(new ChannelInboundHandlerAdapter())
+                .StreamHandler(new ChannelInboundHandlerAdapter())
+                .RemoteAddress(server.LocalAddress())
+                .ConnectAsync(cancellationToken);
+    }
+
+    private static async Task<IQuicStreamChannel> AssertReset(EventCollector collector,
+                                                            CancellationToken cancellationToken)
+    {
+        var (cause, stream, active, inputShutdown) = Assert.IsType<(Exception, IQuicStreamChannel, bool, bool)>(
                 await collector.Next(cancellationToken));
 
         QuicStreamResetException reset = Assert.IsType<QuicStreamResetException>(cause);
         Assert.Equal(ErrorCode, reset.ApplicationProtocolCode());
         Assert.True(active);
         Assert.True(inputShutdown);
+
+        return stream;
+    }
+
+    private sealed class CloseOnFirstReadHandler : ChannelInboundHandlerAdapter
+    {
+        private readonly TaskCompletionSource<int> _firstRead =
+                new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override void ChannelRead(IChannelHandlerContext ctx, object msg)
+        {
+            int received = ((ByteBuf) msg).ReadableBytes();
+            ReferenceCountUtil.Release(msg);
+            _ = ctx.CloseAsync();
+            _firstRead.TrySetResult(received);
+        }
+
+        internal Task<int> FirstRead()
+        {
+            return _firstRead.Task;
+        }
     }
 
     private static Task<bool> HasStream(IQuicStreamChannel stream, CancellationToken cancellationToken)
@@ -238,7 +432,7 @@ public class QuicStreamResetTest : AbstractQuicTest
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
         {
             IQuicStreamChannel stream = (IQuicStreamChannel) ctx.Channel();
-            _events.Writer.TryWrite((cause, stream.IsActive(), stream.IsInputShutdown()));
+            _events.Writer.TryWrite((cause, stream, stream.IsActive(), stream.IsInputShutdown()));
         }
 
         internal Task<object> Next(CancellationToken cancellationToken)
