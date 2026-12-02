@@ -14,6 +14,7 @@
  * under the License.
  */
 
+using System;
 using System.Net;
 using Netty.NET.Buffer;
 using Assert = XunitAssertMessages.AssertM;
@@ -65,6 +66,68 @@ public class QuicHeaderParserTest
         buffer.WriteInt(1);
         buffer.WriteByte(0); // destination connection id length == 0
         return buffer;
+    }
+
+    private sealed class TokenLengthProcessor : QuicHeaderParser.IQuicHeaderProcessor
+    {
+        internal int TokenLength { get; private set; } = -1;
+
+        public void Process(IPEndPoint sender, IPEndPoint recipient, ByteBuf packet, QuicPacketType type,
+                            long version, ByteBuf scid, ByteBuf dcid, ByteBuf token)
+        {
+            TokenLength = token.ReadableBytes();
+        }
+    }
+
+    [Fact]
+    public void TestTokenLength()
+    {
+        Assert.Equal(5, ParseTokenLength(1));
+        Assert.Equal(5, ParseTokenLength(4));
+        Assert.Equal(5, ParseTokenLength(8));
+    }
+
+    private static int ParseTokenLength(int encodedLengthBytes)
+    {
+        const int tokenLength = 5;
+        ByteBuf packet = Unpooled.Buffer();
+
+        try
+        {
+            // Initial packet with version 1, two-byte connection IDs and the encoded token length.
+            packet.WriteByte(0xc0);
+            packet.WriteInt(1);
+            packet.WriteByte(2).WriteShort(0x0102);
+            packet.WriteByte(2).WriteShort(0x0304);
+
+            switch (encodedLengthBytes)
+            {
+                case 1:
+                    packet.WriteByte(tokenLength);
+                    break;
+
+                case 4:
+                    packet.WriteInt(unchecked((int) (0x80000000U | tokenLength)));
+                    break;
+
+                case 8:
+                    packet.WriteLong(unchecked((long) (0xc000000000000000UL | tokenLength)));
+                    break;
+
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(encodedLengthBytes));
+            }
+
+            packet.WriteZero(tokenLength);
+            using QuicHeaderParser parser = new QuicHeaderParser(2);
+            TokenLengthProcessor processor = new TokenLengthProcessor();
+            parser.Parse(SENDER, SENDER, packet, processor);
+            return processor.TokenLength;
+        }
+        finally
+        {
+            packet.Release();
+        }
     }
 
     [Fact]
