@@ -261,6 +261,212 @@ public class QuicStreamChannelCloseTest : AbstractQuicTest
         }
     }
 
+    [Theory(Timeout = TIMEOUT)]
+    [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
+    public async Task TestCloseBeforeEndOfInputReturnsFlowControlCredit(IExecutor executor)
+    {
+        await VerifyFlowControlCreditAfterEarlyClose(executor, false, TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = TIMEOUT)]
+    [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
+    public async Task TestCloseOutsideOfReadBeforeEndOfInputReturnsFlowControlCredit(IExecutor executor)
+    {
+        await VerifyFlowControlCreditAfterEarlyClose(executor, true, TestContext.Current.CancellationToken);
+    }
+
+    private static async Task VerifyFlowControlCreditAfterEarlyClose(IExecutor executor, bool closeOutsideRead,
+                                                                    CancellationToken cancellationToken)
+    {
+        const int Window = 64 * 1024;
+        // The response exceeds both receive windows.
+        const int ResponseSize = 2 * Window;
+        TimeSpan responseTimeout = TimeSpan.FromSeconds(5);
+        IChannel server = null;
+        IChannel channel = null;
+
+        try
+        {
+            ResponseWriter responseWriter = new ResponseWriter(ResponseSize);
+            server = await QuicTestUtils.NewServer(executor, new ChannelInboundHandlerAdapter(), responseWriter);
+            channel = await QuicTestUtils.NewClient(QuicTestUtils.NewQuicClientBuilder(executor)
+                    .InitialMaxData(Window)
+                    .InitialMaxStreamDataBidirectionalLocal(Window));
+
+            IQuicChannel quicChannel = await QuicTestUtils.NewQuicChannelBootstrap(channel)
+                    .Handler(new ChannelInboundHandlerAdapter())
+                    .StreamHandler(new ChannelInboundHandlerAdapter())
+                    .RemoteAddress(server.LocalAddress())
+                    .ConnectAsync(cancellationToken);
+
+            FirstResponseHandler firstResponse = new FirstResponseHandler(closeOutsideRead);
+            IQuicStreamChannel cancelled = await quicChannel.CreateStreamAsync(QuicStreamType.BIDIRECTIONAL,
+                    firstResponse);
+            await WriteRequest(cancelled, cancellationToken);
+
+            int firstRead = await firstResponse.FirstRead().WaitAsync(responseTimeout, cancellationToken);
+            Assert.InRange(firstRead, 1, ResponseSize - 1);
+
+            if (closeOutsideRead)
+            {
+                await cancelled.CloseAsync(cancellationToken);
+
+                // MsQuic can complete a buffered write before the peer receives it.
+                Assert.Null(await responseWriter.FirstWrite().WaitAsync(responseTimeout, cancellationToken));
+            }
+            else
+            {
+                await cancelled.CloseFuture().WaitAsync(cancellationToken);
+            }
+
+            CompleteResponseHandler completeResponse = new CompleteResponseHandler();
+            IQuicStreamChannel stream = await quicChannel.CreateStreamAsync(QuicStreamType.BIDIRECTIONAL,
+                    completeResponse);
+            await WriteRequest(stream, cancellationToken);
+
+            int received = await completeResponse.EndOfInput().WaitAsync(responseTimeout, cancellationToken);
+            Assert.Equal(ResponseSize, received);
+
+            await stream.CloseFuture().WaitAsync(cancellationToken);
+            await quicChannel.CloseAsync(cancellationToken);
+        }
+        finally
+        {
+            await QuicTestUtils.CloseIfNotNull(channel);
+            await QuicTestUtils.CloseIfNotNull(server);
+
+            Shutdown(executor);
+        }
+    }
+
+    private static async Task WriteRequest(IQuicStreamChannel stream, CancellationToken cancellationToken)
+    {
+        await stream.WriteAndFlushAsync(Unpooled.DirectBuffer(8).WriteZero(8), cancellationToken);
+        await stream.ShutdownOutputAsync().WaitAsync(cancellationToken);
+    }
+
+    private sealed class ResponseWriter : ChannelInboundHandlerAdapter
+    {
+        private readonly int _responseSize;
+        private readonly TaskCompletionSource<Exception> _firstWrite =
+                new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        internal ResponseWriter(int responseSize)
+        {
+            _responseSize = responseSize;
+        }
+
+        internal Task<Exception> FirstWrite()
+        {
+            return _firstWrite.Task;
+        }
+
+        public override bool IsSharable()
+        {
+            return true;
+        }
+
+        public override void ChannelRead(IChannelHandlerContext ctx, object msg)
+        {
+            ReferenceCountUtil.Release(msg);
+        }
+
+        public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
+        {
+            if (evt == ChannelInputShutdownReadComplete.INSTANCE)
+            {
+                _ = WriteResponse(ctx);
+            }
+
+            ctx.FireUserEventTriggered(evt);
+        }
+
+        private async Task WriteResponse(IChannelHandlerContext ctx)
+        {
+            Exception error = await Cause(ctx.WriteAndFlushAsync(Unpooled.DirectBuffer(_responseSize)
+                    .WriteZero(_responseSize)));
+            _firstWrite.TrySetResult(error);
+
+            await ((IQuicStreamChannel) ctx.Channel()).ShutdownOutputAsync();
+        }
+    }
+
+    private sealed class FirstResponseHandler : ChannelInboundHandlerAdapter
+    {
+        private readonly bool _closeOutsideRead;
+        private readonly TaskCompletionSource<int> _firstRead =
+                new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        internal FirstResponseHandler(bool closeOutsideRead)
+        {
+            _closeOutsideRead = closeOutsideRead;
+        }
+
+        internal Task<int> FirstRead()
+        {
+            return _firstRead.Task;
+        }
+
+        public override void HandlerAdded(IChannelHandlerContext ctx)
+        {
+            if (_closeOutsideRead)
+            {
+                ctx.Channel().Config().SetAutoRead(false);
+            }
+        }
+
+        public override void ChannelActive(IChannelHandlerContext ctx)
+        {
+            if (_closeOutsideRead)
+            {
+                ctx.Read();
+            }
+
+            ctx.FireChannelActive();
+        }
+
+        public override void ChannelRead(IChannelHandlerContext ctx, object msg)
+        {
+            int count = ((ByteBuf) msg).ReadableBytes();
+            ReferenceCountUtil.Release(msg);
+
+            if (!_closeOutsideRead)
+            {
+                _ = ctx.CloseAsync();
+            }
+
+            _firstRead.TrySetResult(count);
+        }
+    }
+
+    private sealed class CompleteResponseHandler : ChannelInboundHandlerAdapter
+    {
+        private readonly TaskCompletionSource<int> _endOfInput =
+                new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _received;
+
+        internal Task<int> EndOfInput()
+        {
+            return _endOfInput.Task;
+        }
+
+        public override void ChannelRead(IChannelHandlerContext ctx, object msg)
+        {
+            _received += ((ByteBuf) msg).ReadableBytes();
+            ReferenceCountUtil.Release(msg);
+        }
+
+        public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
+        {
+            if (evt == ChannelInputShutdownReadComplete.INSTANCE)
+            {
+                _endOfInput.TrySetResult(_received);
+            }
+
+            ctx.FireUserEventTriggered(evt);
+        }
+    }
+
     private sealed class StreamCreationAndTearDownHandler : QuicChannelValidationHandler
     {
         private readonly QuicStreamType type;
