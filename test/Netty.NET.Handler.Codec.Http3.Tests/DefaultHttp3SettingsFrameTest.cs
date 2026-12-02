@@ -58,6 +58,7 @@ public class DefaultHttp3SettingsFrameTest
 
         ((IHttp3SettingsFrame) frame).Put(Http3SettingIdentifier.HTTP3_SETTINGS_QPACK_BLOCKED_STREAMS.Id(), 16L);
         Assert.Equal(16L, frame.Settings().Get(Http3SettingIdentifier.HTTP3_SETTINGS_QPACK_BLOCKED_STREAMS.Id()));
+        Assert.Equal(16L, frame.Settings().QpackBlockedStreams());
     }
 
     [Fact]
