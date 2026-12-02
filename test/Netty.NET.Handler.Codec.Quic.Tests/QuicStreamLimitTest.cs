@@ -18,6 +18,8 @@ using System;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
+using Netty.NET.Buffer;
+using Netty.NET.Common;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Sockets;
@@ -70,6 +72,55 @@ public class QuicStreamLimitTest : AbstractQuicTest
     {
         await TestClientStreamLimit(executor, QuicStreamType.UNIDIRECTIONAL, retryAfterLimitRestored: true,
                 TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = TIMEOUT)]
+    [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
+    public async Task TestStreamLimitRestoredWhenStreamClosedBeforeEndOfInput(IExecutor executor)
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        QuicChannelValidationHandler serverHandler = new QuicChannelValidationHandler();
+        IChannel server = await QuicTestUtils.NewServer(
+                QuicTestUtils.NewQuicServerBuilder(executor).InitialMaxStreamsBidirectional(1),
+                InsecureQuicTokenHandler.INSTANCE, serverHandler, new CloseOnReadHandler());
+        IChannel channel = null;
+        using SemaphoreSlim streamLimitChanged = new SemaphoreSlim(0);
+        QuicChannelValidationHandler clientHandler = new StreamCreditChangedHandler(streamLimitChanged);
+
+        try
+        {
+            IPEndPoint address = (IPEndPoint) server.LocalAddress();
+            channel = await QuicTestUtils.NewClient(executor);
+            IQuicChannel quicChannel = await QuicTestUtils.NewQuicChannelBootstrap(channel)
+                    .Handler(clientHandler)
+                    .StreamHandler(new ChannelInboundHandlerAdapter())
+                    .RemoteAddress(address)
+                    .ConnectAsync(cancellationToken);
+            Assert.True(await streamLimitChanged.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken));
+
+            // Each stream uses the only stream the server allows, so the next one can only be created once the
+            // server completed the previous one.
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.Equal(1, quicChannel.PeerAllowedStreams(QuicStreamType.BIDIRECTIONAL));
+                IQuicStreamChannel stream = await quicChannel.CreateStreamAsync(QuicStreamType.BIDIRECTIONAL,
+                        new CloseOnInputShutdownReadCompleteHandler(), cancellationToken);
+                await stream.WriteAndFlushAsync(Unpooled.DirectBuffer().WriteZero(8), cancellationToken);
+                await stream.CloseFuture().WaitAsync(cancellationToken);
+                Assert.True(await streamLimitChanged.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken),
+                        "server did not complete stream " + stream.StreamId());
+            }
+
+            await quicChannel.CloseAsync(cancellationToken);
+            serverHandler.AssertState();
+            clientHandler.AssertState();
+        }
+        finally
+        {
+            await QuicTestUtils.CloseIfNotNull(server);
+            await QuicTestUtils.CloseIfNotNull(channel);
+            Shutdown(executor);
+        }
     }
 
     private static async Task TestClientStreamLimit(IExecutor executor, QuicStreamType type,
@@ -186,6 +237,41 @@ public class QuicStreamLimitTest : AbstractQuicTest
                 {
                     CountDown(latch);
                 }
+            }
+
+            base.UserEventTriggered(ctx, evt);
+        }
+    }
+
+    private sealed class CloseOnReadHandler : ChannelInboundHandlerAdapter
+    {
+        public override bool IsSharable()
+        {
+            return true;
+        }
+
+        public override void ChannelRead(IChannelHandlerContext ctx, object message)
+        {
+            ReferenceCountUtil.Release(message);
+            // Close the stream before the FIN of the remote peer was received.
+            _ = ctx.CloseAsync();
+        }
+    }
+
+    private sealed class StreamCreditChangedHandler : QuicChannelValidationHandler
+    {
+        private readonly SemaphoreSlim _streamLimitChanged;
+
+        internal StreamCreditChangedHandler(SemaphoreSlim streamLimitChanged)
+        {
+            _streamLimitChanged = streamLimitChanged;
+        }
+
+        public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
+        {
+            if (evt is QuicStreamLimitChangedEvent)
+            {
+                _streamLimitChanged.Release();
             }
 
             base.UserEventTriggered(ctx, evt);
