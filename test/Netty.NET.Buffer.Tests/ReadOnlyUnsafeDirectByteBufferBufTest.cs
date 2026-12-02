@@ -33,6 +33,33 @@ public class ReadOnlyUnsafeDirectByteBufferBufTest : ReadOnlyDirectByteBufferBuf
     }
 
     [Fact]
+    public void TestGettersRejectOutOfBoundsIndex()
+    {
+        ByteBuf buffer = Buffer(Allocate(8));
+
+        try
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetByte(8));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetByte(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetShort(7));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetShortLE(7));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetUnsignedMedium(6));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetUnsignedMediumLE(6));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetInt(5));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetIntLE(5));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetLong(1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetLongLE(1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetLong(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetLong(int.MaxValue - 7));
+            Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetLong(int.MinValue));
+        }
+        finally
+        {
+            buffer.Release();
+        }
+    }
+
+    [Fact]
     public void TestMemoryAddress()
     {
         Memory<byte> memory = Allocate(8);
