@@ -378,6 +378,11 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
         }
     }
 
+    internal bool HasStream(long streamId)
+    {
+        return streams.ContainsKey(streamId);
+    }
+
     internal void StreamClosed(MsQuicStreamChannel streamChannel)
     {
         long streamId = streamChannel.StreamId();
