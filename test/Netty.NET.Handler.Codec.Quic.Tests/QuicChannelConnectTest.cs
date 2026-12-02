@@ -25,6 +25,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
+using Netty.NET.Common;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Handler.Ssl;
 using Netty.NET.Handler.Ssl.Util;
@@ -35,6 +36,9 @@ namespace Netty.NET.Handler.Codec.Quic.Tests;
 // Send to loopback because Windows cannot send a QUIC packet to the wildcard address.
 public class QuicChannelConnectTest : AbstractQuicTest
 {
+    private const string SniHost = "quic.netty.io";
+    private const string DefaultProtocol = "default-protocol";
+    private const string SniProtocol = "sni-protocol";
 
     [Theory(Timeout = TIMEOUT)]
     [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
@@ -428,6 +432,134 @@ public class QuicChannelConnectTest : AbstractQuicTest
         OPTIONAL_CERT,
         OPTIONAL_NO_KEYMANAGER,
         OPTIONAL_NO_KEY_IN_KEYMANAGER
+    }
+
+    [Theory(Timeout = TIMEOUT)]
+    [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
+    public async Task TestSniMatch(IExecutor executor)
+    {
+        await TestSniSelection(executor, SniHost, SniProtocol, TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = TIMEOUT)]
+    [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
+    public async Task TestSniFallbackToDefault(IExecutor executor)
+    {
+        await TestSniSelection(executor, "netty.io", DefaultProtocol, TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = TIMEOUT)]
+    [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
+    public async Task TestNoSniFallbackToDefault(IExecutor executor)
+    {
+        await TestSniSelection(executor, null, DefaultProtocol, TestContext.Current.CancellationToken);
+    }
+
+    private static async Task TestSniSelection(IExecutor executor, string peerHost, string expectedProtocol,
+                                               CancellationToken cancellationToken)
+    {
+        IChannel server = null;
+        IChannel channel = null;
+
+        try
+        {
+            QuicSslContext defaultContext = NewServerSslContextBuilder().ApplicationProtocols(DefaultProtocol).Build();
+            QuicSslContext sniContext = NewServerSslContextBuilder().ApplicationProtocols(SniProtocol).Build();
+            Func<string, QuicSslContext> mapping = new DomainWildcardMappingBuilder<QuicSslContext>(defaultContext)
+                    .Add(SniHost, sniContext)
+                    .Build();
+            ConcurrentQueue<string> requestedNames = new ConcurrentQueue<string>();
+
+            // System.Net.Quic requires all supported ALPNs before binding the listener.
+            QuicSslContext serverContext = NewServerSslContextBuilder()
+                    .ApplicationProtocols(DefaultProtocol, SniProtocol)
+                    .Sni(hostname =>
+                    {
+                        requestedNames.Enqueue(hostname);
+                        return mapping(hostname);
+                    })
+                    .Build();
+            ServerHandshakeHandler serverHandshake = new ServerHandshakeHandler();
+            server = await QuicTestUtils.NewServer(QuicTestUtils.NewQuicServerBuilder(executor, serverContext),
+                    InsecureQuicTokenHandler.INSTANCE, serverHandshake, new ChannelInboundHandlerAdapter());
+
+            IPEndPoint address = (IPEndPoint) server.LocalAddress();
+            QuicSslContext clientContext = QuicSslContextBuilder.ForClient()
+                    .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                    .ApplicationProtocols(expectedProtocol)
+                    .Build();
+            channel = await QuicTestUtils.NewClient(QuicTestUtils.NewQuicClientBuilder(executor)
+                    .SslEngineProvider(ch => peerHost == null
+                            ? clientContext.NewEngine(ch.Alloc())
+                            : clientContext.NewEngine(ch.Alloc(), peerHost, address.Port)));
+
+            ChannelActiveVerifyHandler clientHandler = new ChannelActiveVerifyHandler();
+            IQuicChannel quicChannel = await QuicTestUtils.NewQuicChannelBootstrap(channel)
+                    .Handler(clientHandler)
+                    .StreamHandler(new ChannelInboundHandlerAdapter())
+                    .RemoteAddress(address)
+                    .ConnectAsync(cancellationToken);
+
+            MsQuicSslEngine serverEngine = await serverHandshake.Handshake().WaitAsync(cancellationToken);
+            Assert.Equal(expectedProtocol, quicChannel.SslEngine().GetApplicationProtocol());
+            Assert.Equal(expectedProtocol, serverEngine.GetApplicationProtocol());
+
+            if (peerHost == null)
+            {
+                Assert.Empty(requestedNames);
+                Assert.Same(serverContext, serverEngine.Context);
+            }
+            else
+            {
+                Assert.Equal(peerHost, Assert.Single(requestedNames));
+                Assert.Same(peerHost == SniHost ? sniContext : defaultContext, serverEngine.Context);
+            }
+
+            await quicChannel.CloseAsync(cancellationToken);
+            await quicChannel.CloseFuture().WaitAsync(cancellationToken);
+            Assert.True(quicChannel.CloseFuture().IsCompletedSuccessfully);
+            clientHandler.AssertState();
+        }
+        finally
+        {
+            await QuicTestUtils.CloseIfNotNull(channel);
+            await QuicTestUtils.CloseIfNotNull(server);
+
+            Shutdown(executor);
+        }
+    }
+
+    private static QuicSslContextBuilder NewServerSslContextBuilder()
+    {
+        return QuicSslContextBuilder.ForServer(QuicTestUtils.SELF_SIGNED_CERTIFICATE.PrivateKey(), null,
+                QuicTestUtils.SELF_SIGNED_CERTIFICATE.Certificate());
+    }
+
+    private sealed class ServerHandshakeHandler : ChannelInboundHandlerAdapter
+    {
+        private readonly TaskCompletionSource<MsQuicSslEngine> _handshake =
+                new TaskCompletionSource<MsQuicSslEngine>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override bool IsSharable()
+        {
+            return true;
+        }
+
+        public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
+        {
+            if (evt is SslHandshakeCompletionEvent handshake && handshake.IsSuccess())
+            {
+                IQuicChannel channel = (IQuicChannel) ctx.Channel();
+                _handshake.TrySetResult((MsQuicSslEngine) channel.SslEngine());
+            }
+
+            ctx.FireUserEventTriggered(evt);
+        }
+
+        internal Task<MsQuicSslEngine> Handshake()
+        {
+            return _handshake.Task;
+        }
     }
 
     [Theory(Timeout = TIMEOUT)]
