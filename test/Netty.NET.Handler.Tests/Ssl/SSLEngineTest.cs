@@ -2409,6 +2409,29 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
+    public async Task TestBeginHandshakeAfterEngineClosed(SSLEngineTestParam param)
+    {
+        IList<string> ciphers = OperatingSystem.IsWindows() || OperatingSystem.IsAndroid() ? null : param.Ciphers();
+        SslContext clientContext = WrapContext(param, SslContextBuilder.ForClient()
+                .SslProvider(SslClientProvider())
+                .Protocols(param.Protocols())
+                .Ciphers(ciphers)
+                .Build());
+        using SslStream client = clientContext.NewHandler(UnpooledByteBufAllocator.Default).Engine();
+
+        client.Dispose();
+
+        SslClientAuthenticationOptions options = new SslClientAuthenticationOptions
+        {
+            TargetHost = "localhost",
+        };
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await Assert.ThrowsAsync<ObjectDisposedException>(
+                () => client.AuthenticateAsClientAsync(options, cancellationToken));
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
     public async Task TestIncompatibleCiphers(SSLEngineTestParam param)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows() || OperatingSystem.IsAndroid(),
@@ -2674,11 +2697,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // Fill the whole buffer and flip it.
 
     // TestSSLEngineUnwrapNoSslRecord: unwrap() of bytes that are no TLS record.
-
-    // CLR: testBeginHandshakeAfterEngineClosed: closeInbound()/closeOutbound() then beginHandshake(). Its comments:
-    // expected
-    // Workaround for conscrypt bug
-    // See https://github.com/google/conscrypt/issues/840
 
     // CLR: testCloseInboundAfterBeginHandshake: beginHandshake() then closeInbound(). Its comment:
     // See https://github.com/google/conscrypt/issues/839
