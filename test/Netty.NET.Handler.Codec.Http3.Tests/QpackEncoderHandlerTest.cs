@@ -17,6 +17,7 @@
 using System;
 using System.Text;
 using Netty.NET.Buffer;
+using Netty.NET.Common;
 using Netty.NET.Handler.Codec.Quic;
 using Assert = XunitAssertMessages.AssertM;
 
@@ -116,6 +117,66 @@ public class QpackEncoderHandlerTest : IDisposable
     }
 
     [Fact]
+    public void InsertWithLiteralNameDecodesHuffmanNameOnlyOnceWhenValueIsFragmented()
+    {
+        var decoder = new CountingHuffmanDecoder();
+        Setup(4096, decoder);
+        SetDynamicTableCapacity(4096);
+
+        const string name = "x-cache-key";
+        const string value = "warm-cache-entry";
+        ByteBuf instruction = encoderStream.Alloc().Buffer();
+        ByteBuf encodedName = encoderStream.Alloc().Buffer();
+        try
+        {
+            new QpackHuffmanEncoder().Encode(encodedName, new AsciiString(name));
+            QpackUtil.EncodePrefixedInteger(instruction, 0b0110_0000, 5, encodedName.ReadableBytes());
+            instruction.WriteBytes(encodedName);
+            QpackUtil.EncodePrefixedInteger(instruction, 0, 7, value.Length);
+            instruction.WriteCharSequence(value, Encoding.ASCII);
+
+            int length = instruction.ReadableBytes();
+            for (int i = 0; i < length; i++)
+            {
+                Assert.False(encoderStream.WriteInbound(instruction.ReadRetainedSlice(1)));
+                if (i < length - 1)
+                {
+                    Assert.Equal(0, dynamicTable.InsertCount());
+                }
+            }
+
+            Assert.Equal(1, dynamicTable.InsertCount());
+            Assert.Equal((long) (name.Length + value.Length + QpackHeaderField.ENTRY_OVERHEAD), dynamicTable.Size());
+            Assert.Equal(1, decoder.DecodeCount);
+            FinishStreams(true);
+        }
+        finally
+        {
+            encodedName.Release();
+            instruction.Release();
+        }
+    }
+
+    [Fact]
+    public void InsertWithLiteralNameRejectsValueLengthExceedingMaxTableCapacityAfterName()
+    {
+        Setup(64);
+        SetDynamicTableCapacity(64);
+
+        ByteBuf instruction = encoderStream.Alloc().Buffer();
+        QpackUtil.EncodePrefixedInteger(instruction, 0b0100_0000, 5, 3);
+        instruction.WriteCharSequence("foo", Encoding.ASCII);
+        QpackUtil.EncodePrefixedInteger(instruction, 0, 7, 65);
+
+        var failure = Assert.Throws<Http3Exception>(() => encoderStream.WriteInbound(instruction));
+        Assert.Equal(Http3ErrorCode.QPACK_ENCODER_STREAM_ERROR, failure.ErrorCode());
+        Assert.IsType<QpackException>(failure.InnerException);
+        Http3TestUtils.VerifyClose(Http3ErrorCode.QPACK_ENCODER_STREAM_ERROR, parent);
+        Assert.Equal(0, dynamicTable.InsertCount());
+        FinishStreams(false);
+    }
+
+    [Fact]
     public void InsertWithLiteralNameCanBeFollowedByAnotherInstructionInSameRead()
     {
         Setup(64);
@@ -160,7 +221,7 @@ public class QpackEncoderHandlerTest : IDisposable
         return buf;
     }
 
-    private void Setup(long maxTableCapacity)
+    private void Setup(long maxTableCapacity, QpackHuffmanDecoder huffmanDecoder = null)
     {
         parent = new EmbeddedQuicChannel(true);
         QpackAttributes attributes = new QpackAttributes(parent, false);
@@ -170,8 +231,11 @@ public class QpackEncoderHandlerTest : IDisposable
         QpackDecoder decoder = new QpackDecoder(maxTableCapacity, 0, dynamicTable,
                 IQpackDecoderStateSyncStrategy.AckEachInsert());
 
-        encoderStream = (EmbeddedQuicStreamChannel) parent.CreateStreamAsync(QuicStreamType.UNIDIRECTIONAL,
-                new QpackEncoderHandler(maxTableCapacity, decoder)).GetAwaiter().GetResult();
+        QpackEncoderHandler handler = huffmanDecoder == null
+            ? new QpackEncoderHandler(maxTableCapacity, decoder)
+            : new QpackEncoderHandler(maxTableCapacity, decoder, huffmanDecoder);
+        encoderStream = (EmbeddedQuicStreamChannel) parent.CreateStreamAsync(QuicStreamType.UNIDIRECTIONAL, handler)
+            .GetAwaiter().GetResult();
         attributes.EncoderStream(encoderStream);
 
         decoderStream = (EmbeddedQuicStreamChannel) parent.CreateStreamAsync(QuicStreamType.UNIDIRECTIONAL,
@@ -184,5 +248,16 @@ public class QpackEncoderHandlerTest : IDisposable
     {
         Assert.Equal(decoderPendingMessage, decoderStream.FinishAndReleaseAll(), "Unexpected decoder stream message");
         Assert.False(encoderStream.FinishAndReleaseAll(), "Unexpected encoder stream message");
+    }
+
+    private sealed class CountingHuffmanDecoder : QpackHuffmanDecoder
+    {
+        internal int DecodeCount { get; private set; }
+
+        public override AsciiString Decode(ByteBuf buffer, int length)
+        {
+            DecodeCount++;
+            return base.Decode(buffer, length);
+        }
     }
 }

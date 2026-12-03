@@ -50,11 +50,17 @@ internal sealed class QpackEncoderHandler : ByteToMessageDecoder
     private bool discard;
 
     internal QpackEncoderHandler(long? maxTableCapacity, QpackDecoder qpackDecoder)
+        : this(maxTableCapacity, qpackDecoder, new QpackHuffmanDecoder())
+    {
+    }
+
+    internal QpackEncoderHandler(long? maxTableCapacity, QpackDecoder qpackDecoder,
+        QpackHuffmanDecoder huffmanDecoder)
     {
         this.maxTableCapacity = CheckInRange(
                 maxTableCapacity == null ? 0 : maxTableCapacity.Value, 0, MAX_UNSIGNED_INT, "maxTableCapacity");
-        huffmanDecoder = new QpackHuffmanDecoder();
         this.qpackDecoder = qpackDecoder;
+        this.huffmanDecoder = huffmanDecoder;
     }
 
     protected override void Decode(IChannelHandlerContext ctx, ByteBuf @in, IList<object> __)

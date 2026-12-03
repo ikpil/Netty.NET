@@ -23,7 +23,7 @@ namespace Netty.NET.Handler.Codec.Http3;
 // The table expressions combine them as int, as Java widens them. input >> 4 of the Java (signed) byte and of the
 // System.Byte differ only in the bits above the low nibble, which processNibble masks away (input & 0x0F), and (byte)
 // state keeps the low eight bits in both.
-internal sealed class QpackHuffmanDecoder
+internal class QpackHuffmanDecoder
 {
 
     /* Scroll to the bottom! */
@@ -4675,7 +4675,7 @@ internal sealed class QpackHuffmanDecoder
      * @return the output stream for the compressed data
      * @throws QpackException EOS Decoded
      */
-    public AsciiString Decode(ByteBuf buf, int length)
+    public virtual AsciiString Decode(ByteBuf buf, int length)
     {
         if (length == 0)
         {
