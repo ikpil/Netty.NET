@@ -2258,6 +2258,72 @@ public abstract class SSLEngineTest : IAsyncLifetime
         });
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestPacketBufferSizeLimit(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            const int maxPlaintextSize = 16 * 1024;
+            const int headerLength = SslUtils.SSL_RECORD_HEADER_LENGTH;
+            const int maxPacketSize = headerLength + maxPlaintextSize + 2048;
+            byte[] plaintext = new byte[maxPlaintextSize * 2];
+            ByteBuf encrypted = server.Alloc().Buffer();
+            ByteBuf received = client.Alloc().Buffer(plaintext.Length, plaintext.Length);
+
+            try
+            {
+                Assert.True(server.WriteOutbound(Unpooled.WrappedBuffer(plaintext)));
+
+                while (server.ReadOutbound<ByteBuf>() is ByteBuf output)
+                {
+                    try
+                    {
+                        encrypted.WriteBytes(output);
+                    }
+                    finally
+                    {
+                        output.Release();
+                    }
+                }
+
+                int recordCount = 0;
+
+                while (encrypted.IsReadable())
+                {
+                    int packetLength = SslUtils.GetEncryptedPacketLength(encrypted, encrypted.ReaderIndex(), false);
+                    Assert.InRange(packetLength, headerLength + 1, maxPacketSize);
+                    Assert.True(packetLength <= encrypted.ReadableBytes());
+                    Assert.True(client.WriteInbound(encrypted.ReadRetainedSlice(packetLength)));
+                    int plaintextStart = received.WriterIndex();
+
+                    while (client.ReadInbound<ByteBuf>() is ByteBuf input)
+                    {
+                        try
+                        {
+                            received.WriteBytes(input);
+                        }
+                        finally
+                        {
+                            input.Release();
+                        }
+                    }
+
+                    Assert.InRange(received.WriterIndex() - plaintextStart, 1, maxPlaintextSize);
+                    recordCount++;
+                }
+
+                Assert.True(recordCount > 1);
+                Assert.Equal(plaintext, ByteBufUtil.GetBytes(received));
+            }
+            finally
+            {
+                encrypted.Release();
+                received.Release();
+            }
+        });
+    }
+
     private void WithEmbeddedTlsPeers(SSLEngineTestParam param, Action<EmbeddedChannel, EmbeddedChannel> verify)
     {
         X509Bundle certificate = GetCachedCertificate();
@@ -2711,10 +2777,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // comments:
     // conscrypt not correctly filters out TLSv1 and TLSv1.1 which is required now by the JDK.
     // https://github.com/google/conscrypt/issues/1013
-
-    // CLR: testPacketBufferSizeLimit: a server wrap() of more than the application buffer size. Its comments:
-    // Allocate an buffer that is bigger then the max plain record size.
-    // Fill the whole buffer and flip it.
 
     // TestSSLEngineUnwrapNoSslRecord: unwrap() of bytes that are no TLS record.
 
