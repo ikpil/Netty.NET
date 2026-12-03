@@ -1039,6 +1039,34 @@ public class SslHandlerTest
     // connect Task runs its continuations asynchronously, so a first handler (WriteBeforeActiveHandler) writes
     // from channelActive before it passes the event on, which also hands the write to SslHandler before its
     // channelActive.
+    [Fact]
+    public async Task TestOutboundClosedAfterChannelInactive()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        SslHandler handler = new SslHandler(NewClientModeSSLEngine());
+        EmbeddedChannel channel = new EmbeddedChannel();
+
+        try
+        {
+            Assert.False(channel.Finish());
+            channel.Pipeline().AddLast(handler);
+            Assert.False(handler.EngineIsOutboundDone());
+
+            await channel.CloseAsync(cancellationToken);
+
+            Assert.True(handler.EngineIsOutboundDone());
+        }
+        finally
+        {
+            if (channel.Pipeline().Context(handler) != null)
+            {
+                channel.Pipeline().Remove(handler);
+            }
+
+            channel.FinishAndReleaseAll();
+        }
+    }
+
     [Fact(Timeout = 10000)]
     public async Task TestHandshakeFailedByWriteBeforeChannelActive()
     {

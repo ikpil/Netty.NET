@@ -3029,7 +3029,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // SSLEngine.closeOutbound(): close_notify through SslStream.ShutdownAsync once the handshake succeeded.
     private void EngineCloseOutbound()
     {
-        if (engineOutboundDone)
+        if (EngineIsOutboundDone())
         {
             return;
         }
@@ -3065,6 +3065,11 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     private bool EngineIsInboundDone()
     {
         return engineInboundDone || engineClosed;
+    }
+
+    internal bool EngineIsOutboundDone()
+    {
+        return engineOutboundDone;
     }
 
     // SSLEngine.unwrap(ByteBuffer, ByteBuffer): hands len bytes of in (one whole record, from its reader index) to the
@@ -3125,7 +3130,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         EngineEnsureReading();
         EngineThrowIfFailed();
         int produced = mediation.DrainOutput(@out);
-        if (engineClosed || engineOutboundDone)
+        if (engineClosed || EngineIsOutboundDone())
         {
             return new EngineResult(Status.CLOSED, EngineResultHandshakeStatus(), 0, produced);
         }
@@ -3313,7 +3318,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // drains. TLS 1.3 only closes the inbound side, as the JDK engine does.
     private void EngineAcknowledgeCloseNotify()
     {
-        if (engineOutboundDone || engine.SslProtocol == AuthSslProtocols.Tls13)
+        if (EngineIsOutboundDone() || engine.SslProtocol == AuthSslProtocols.Tls13)
         {
             return;
         }
