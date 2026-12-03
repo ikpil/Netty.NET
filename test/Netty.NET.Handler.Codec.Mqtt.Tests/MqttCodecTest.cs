@@ -296,6 +296,44 @@ public class MqttCodecTest : IDisposable
     }
 
     [Fact]
+    public void TestPublishMessageRemainingLengthTooLarge()
+    {
+        const int chunkSize = 1024 * 1024;
+        ByteBuf chunk = Unpooled.Buffer(chunkSize).WriterIndex(chunkSize);
+        CompositeByteBuf payload = Unpooled.CompositeBuffer(300);
+        try
+        {
+            // Reuse the same storage across the composite buffer's components.
+            for (int i = 0; i < 257; i++)
+            {
+                payload.AddComponent(chunk.RetainedSlice(), increaseWriterIndex: true);
+            }
+
+            var fixedHeader = new MqttFixedHeader(MqttMessageType.PUBLISH, false, AT_MOST_ONCE, false, 0);
+            var variableHeader = new MqttPublishVariableHeader("/abc", -1);
+            var message = new MqttPublishMessage(fixedHeader, variableHeader, payload);
+
+            Assert.Throws<EncoderException>(() => MqttEncoder.DoEncode(ctx.Object, message));
+        }
+        finally
+        {
+            payload.Release();
+            chunk.Release();
+        }
+    }
+
+    [Fact]
+    public void TestSubscriptionIdentifierTooLarge()
+    {
+        versionAttrMock.Setup(attribute => attribute.Get()).Returns(MqttVersion.MQTT_5);
+        MqttProperties properties = new MqttProperties();
+        properties.Add(new IntegerProperty(SUBSCRIPTION_IDENTIFIER, 268_435_456));
+        MqttMessage message = CreatePubAckMessage(0x80, properties);
+
+        Assert.Throws<EncoderException>(() => MqttEncoder.DoEncode(ctx.Object, message));
+    }
+
+    [Fact]
     public void TestSubscriptionIdentifierMaxValue()
     {
         versionAttrMock.Setup(attribute => attribute.Get()).Returns(MqttVersion.MQTT_5);
