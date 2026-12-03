@@ -261,6 +261,23 @@ public class BinaryMemcacheEncoderTest : IDisposable
     }
 
     [Fact]
+    public void ShouldRejectExtrasModifiedAfterSetExtras()
+    {
+        ByteBuf extras = Unpooled.Buffer().WriteZero(8);
+        IBinaryMemcacheRequest request = new DefaultBinaryMemcacheRequest();
+        request.SetExtras(extras);
+        extras.WriteZero(4);
+
+        Assert.Throws<EncoderException>(() =>
+        {
+            channel.WriteOutbound(request);
+        });
+        Assert.Equal(0, extras.RefCnt());
+        Assert.Equal(0, request.RefCnt());
+        Assert.Null(channel.ReadOutbound());
+    }
+
+    [Fact]
     public void ShouldKeepOldKeyAndExtrasWhenRejectingOversizedReplacement()
     {
         ByteBuf key = Unpooled.CopiedBuffer("netty", Encoding.UTF8);
