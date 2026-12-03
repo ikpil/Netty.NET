@@ -407,6 +407,31 @@ public class SslHandlerTest
         Assert.IsAssignableFrom<AuthenticationException>(CauseOf(promise));
     }
 
+    [Fact]
+    public async Task TestReleaseSslEngine()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        SslServerAuthenticationOptions options = NewServerModeSSLEngine();
+        SslHandler handler = new SslHandler(options);
+        SslStream engine = handler.Engine();
+        EmbeddedChannel channel = new EmbeddedChannel(handler);
+
+        try
+        {
+            Assert.Same(handler, channel.Pipeline().Get<SslHandler>());
+            channel.FinishAndReleaseAll();
+            await channel.CloseAsync(cancellationToken);
+
+            Assert.Null(channel.Pipeline().Get<SslHandler>());
+            await Assert.ThrowsAsync<ObjectDisposedException>(
+                    () => engine.AuthenticateAsServerAsync(options, cancellationToken));
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
     private sealed class TlsReadTest : ChannelOutboundHandlerAdapter
     {
         private volatile bool readIssued;
