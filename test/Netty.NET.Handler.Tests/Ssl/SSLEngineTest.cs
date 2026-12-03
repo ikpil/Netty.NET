@@ -2498,6 +2498,33 @@ public abstract class SSLEngineTest : IAsyncLifetime
         Assert.Equal(AuthSslProtocols.Tls13, server.Pipeline().Get<SslHandler>().Engine().SslProtocol);
     }
 
+    [Fact(Timeout = 30000)]
+    public async Task TestDefaultProtocolsIncludeTLSv13()
+    {
+        // Don't specify the protocols as we want to test the default selection.
+        SslProvider clientProvider = SslClientProvider();
+        SslProvider serverProvider = SslServerProvider();
+        X509Bundle certificate = GetCachedCertificate();
+        SslContext clientContext = WrapContext(null, SslContextBuilder.ForClient()
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .SslProvider(clientProvider)
+                .Build());
+        SslContext serverContext = WrapContext(null,
+                SslContextBuilder.ForServer((AsymmetricAlgorithm) certificate.GetKeyPair(), certificate.GetCertificate())
+                        .SslProvider(serverProvider)
+                        .Build());
+
+        await SetupHandlers(BufferType.Direct, false, serverContext, clientContext);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        IChannel client = await clientSslHandshakeFuture.WaitAsync(cancellationToken);
+        IChannel server = await serverSslHandshakeFuture.WaitAsync(cancellationToken);
+
+        Assert.Equal(SslProvider.IsTlsv13EnabledByDefault(clientProvider),
+                client.Pipeline().Get<SslHandler>().Engine().SslProtocol == AuthSslProtocols.Tls13);
+        Assert.Equal(SslProvider.IsTlsv13EnabledByDefault(serverProvider),
+                server.Pipeline().Get<SslHandler>().Engine().SslProtocol == AuthSslProtocols.Tls13);
+    }
+
     protected virtual SslContext WrapContext(SSLEngineTestParam param, SslContext context)
     {
         return context;
@@ -2645,9 +2672,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
      * The JDK SSL engine master key retrieval relies on being able to set field access to true.
      * That is not available in JDK9+
      */
-
-    // CLR: testDefaultProtocolsIncludeTLSv13: getEnabledProtocols() of engines of contexts without protocols. Its comment:
-    // Don't specify the protocols as we want to test the default selection
 
     // TestBufferUnderflowPacketSizeDependency: an SSLEngine handshake() that fails without client trust.
 
