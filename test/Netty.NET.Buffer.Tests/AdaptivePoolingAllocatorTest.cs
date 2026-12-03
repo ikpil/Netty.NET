@@ -18,6 +18,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Threading;
 using System.Threading.Tasks;
 using static Netty.NET.Buffer.AdaptivePoolingAllocator;
 
@@ -264,6 +265,52 @@ public class AdaptivePoolingAllocatorTest
     private sealed class RecordedChunkSize(int size) : Exception
     {
         internal int Size { get; } = size;
+    }
+
+    [Fact(Timeout = 15000)]
+    public async Task MagazineRetirementAllowsLockContention()
+    {
+        const int size = 32;
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        using var allocatingChunk = new ManualResetEventSlim();
+        using var releaseAllocation = new ManualResetEventSlim();
+        int allocationCount = 0;
+        using var pool = TestChunkAllocator.Pool(allocate: (initialCapacity, maxCapacity) =>
+        {
+            if (Interlocked.Increment(ref allocationCount) == 1)
+            {
+                allocatingChunk.Set();
+                Assert.True(releaseAllocation.Wait(TimeSpan.FromSeconds(10), cancellationToken));
+            }
+
+            return new UnpooledHeapByteBuf(initialCapacity, maxCapacity);
+        });
+        MagazineGroup group = pool.SizeClassedMagazineGroups[SizeClassIndexOf(size)];
+        int initialMagazines = group.Magazines.Length;
+        var retiringThread = new TaskCompletionSource<Thread>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        Task allocation = Task.Run(() => pool.Allocate(size, size).Release(), cancellationToken);
+        Task retirement = Task.CompletedTask;
+        try
+        {
+            Assert.True(allocatingChunk.Wait(TimeSpan.FromSeconds(5), cancellationToken));
+            retirement = Task.Run(() =>
+            {
+                retiringThread.SetResult(Thread.CurrentThread);
+                pool.Allocate(size, size).Release();
+            }, cancellationToken);
+
+            Thread thread = await retiringThread.Task.WaitAsync(cancellationToken);
+            // The new magazines are published before the old magazines' allocation locks are acquired.
+            Assert.True(SpinWait.SpinUntil(() => group.Magazines.Length > initialMagazines &&
+                    !retirement.IsCompleted && (thread.ThreadState & ThreadState.WaitSleepJoin) != 0,
+                TimeSpan.FromSeconds(5)), "The retiring thread must wait for the old magazine's allocation lock.");
+        }
+        finally
+        {
+            releaseAllocation.Set();
+            await Task.WhenAll(allocation, retirement).WaitAsync(TimeSpan.FromSeconds(5));
+        }
     }
 
     [Fact]
