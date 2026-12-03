@@ -95,6 +95,21 @@ public class DefaultHttp2HeadersTest
     }
 
     [Fact]
+    public void OverwritingPseudoHeaderWithInvalidValueNotAllowed()
+    {
+        IHttp2Headers headers = new DefaultHttp2Headers();
+        headers.Authority(Cs("netty.io"));
+
+        Assert.ThrowsAny<Http2Exception>(() => headers.Authority(Cs("")));
+
+        using var iterator = headers.GetEnumerator();
+        Assert.True(iterator.MoveNext());
+        IEntry<ICharSequence, ICharSequence> entry = iterator.Current;
+        Assert.Equal(":authority", entry.GetKey().ToString());
+        Assert.ThrowsAny<Http2Exception>(() => entry.SetValue(Cs("")));
+    }
+
+    [Fact]
     public void TestPseudoHeadersWithClearDoesNotLeak()
     {
         IHttp2Headers headers = NewHeaders();
