@@ -57,6 +57,16 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
 
     private static readonly long NEXT_UPDATE_AHEAD_MILLIS = (long) TimeSpan.FromHours(1).TotalMilliseconds;
 
+    [Fact]
+    public void DefaultResolverUsesSecondFactorDefences()
+    {
+        using DnsNameResolver resolver =
+                OcspServerCertificateValidator.InvokeCreateDefaultResolver(CreateDefaultTransport());
+
+        Assert.True(resolver.IsCaseRandomizationEnabled());
+        Assert.True(resolver.IsDnsCookiesEnabled());
+    }
+
     /**
      * A fresh good response with a nextUpdate should keep the channel open.
      */
