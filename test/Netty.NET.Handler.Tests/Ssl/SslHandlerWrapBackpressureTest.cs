@@ -238,6 +238,41 @@ public class SslHandlerWrapBackpressureTest
         }
     }
 
+    [Fact(Timeout = 30000)]
+    public void TestStartTlsDoesNotWriteDataUnencryptedWhenPeerStartsHandshakeEarly()
+    {
+        (SslContext serverContext, SslContext clientContext) = NewContexts();
+        SslHandler clientSslHandler = clientContext.NewHandler(UnpooledByteBufAllocator.Default);
+        var server = new EmbeddedChannel(serverContext.NewHandler(UnpooledByteBufAllocator.Default, true));
+        var client = new EmbeddedChannel(clientSslHandler);
+        try
+        {
+            server.Config().SetWriteBufferWaterMark(new WriteBufferWaterMark(HighWaterMark / 2, HighWaterMark));
+            byte[] data = NewData();
+
+            // The peer starts TLS before the server flushes its first write.
+            Task write = server.WriteAsync(Unpooled.WrappedBuffer(data), TestContext.Current.CancellationToken);
+            Task handshake = clientSslHandler.HandshakeTask();
+            for (int i = 0; i < 100 && !(handshake.IsCompleted && write.IsCompleted); i++)
+            {
+                Transfer(client, server);
+                Transfer(server, client);
+            }
+
+            server.Flush();
+            Transfer(server, client);
+            Assert.True(write.IsCompletedSuccessfully, write.Exception?.ToString());
+            AssertReceived(client, data);
+        }
+        finally
+        {
+            client.FinishAndReleaseAll();
+            server.FinishAndReleaseAll();
+            ReferenceCountUtil.Release(clientContext);
+            ReferenceCountUtil.Release(serverContext);
+        }
+    }
+
     private static (SslContext Server, SslContext Client) NewContexts()
     {
         X509Bundle cert = new CertificateBuilder()
@@ -264,6 +299,40 @@ public class SslHandlerWrapBackpressureTest
         }
 
         return data;
+    }
+
+    private static void Transfer(EmbeddedChannel from, EmbeddedChannel to)
+    {
+        for (ByteBuf buffer = from.ReadOutbound<ByteBuf>(); buffer != null; buffer = from.ReadOutbound<ByteBuf>())
+        {
+            to.WriteInbound(buffer);
+        }
+    }
+
+    private static void AssertReceived(EmbeddedChannel channel, byte[] data)
+    {
+        ByteBuf received = Unpooled.Buffer(data.Length);
+        try
+        {
+            for (ByteBuf buffer = channel.ReadInbound<ByteBuf>(); buffer != null;
+                 buffer = channel.ReadInbound<ByteBuf>())
+            {
+                try
+                {
+                    received.WriteBytes(buffer);
+                }
+                finally
+                {
+                    buffer.Release();
+                }
+            }
+
+            Assert.Equal(data, ByteBufUtil.GetBytes(received));
+        }
+        finally
+        {
+            received.Release();
+        }
     }
 
     private sealed class Peers : IDisposable
@@ -313,38 +382,9 @@ public class SslHandlerWrapBackpressureTest
             Transfer(Client, _server);
         }
 
-        private static void Transfer(EmbeddedChannel from, EmbeddedChannel to)
-        {
-            for (ByteBuf buffer = from.ReadOutbound<ByteBuf>(); buffer != null; buffer = from.ReadOutbound<ByteBuf>())
-            {
-                to.WriteInbound(buffer);
-            }
-        }
-
         internal void AssertServerReceived(byte[] data)
         {
-            ByteBuf received = Unpooled.Buffer(data.Length);
-            try
-            {
-                for (ByteBuf buffer = _server.ReadInbound<ByteBuf>(); buffer != null;
-                     buffer = _server.ReadInbound<ByteBuf>())
-                {
-                    try
-                    {
-                        received.WriteBytes(buffer);
-                    }
-                    finally
-                    {
-                        buffer.Release();
-                    }
-                }
-
-                Assert.Equal(data, ByteBufUtil.GetBytes(received));
-            }
-            finally
-            {
-                received.Release();
-            }
+            AssertReceived(_server, data);
         }
 
         public void Dispose()
