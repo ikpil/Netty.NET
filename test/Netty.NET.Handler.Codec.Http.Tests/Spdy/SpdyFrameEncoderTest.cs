@@ -14,6 +14,7 @@
  * under the License.
  */
 
+using System;
 using Netty.NET.Buffer;
 using Netty.NET.Handler.Codec.Spdy;
 using static Netty.NET.Handler.Codec.Spdy.SpdyCodecUtil;
@@ -44,6 +45,45 @@ public class SpdyFrameEncoderTest
         {
             frame?.Release();
             data.Release();
+        }
+    }
+
+    [Fact]
+    public void TestDataFrameLongerThanTheLengthFieldIsRejected()
+    {
+        var encoder = new SpdyFrameEncoder(SpdyVersion.SPDY_3_1);
+        IByteBufAllocator allocator = UnpooledByteBufAllocator.Default;
+
+        // A 2^24 byte body would be written with the length 0.
+        ByteBuf data = allocator.Buffer(SPDY_MAX_LENGTH + 1).WriterIndex(SPDY_MAX_LENGTH + 1);
+        try
+        {
+            Assert.Throws<ArgumentException>(() => encoder.EncodeDataFrame(allocator, 1, false, data));
+        }
+        finally
+        {
+            data.Release();
+        }
+    }
+
+    [Fact]
+    public void TestHeaderBlockLongerThanTheLengthFieldIsRejected()
+    {
+        var encoder = new SpdyFrameEncoder(SpdyVersion.SPDY_3_1);
+        IByteBufAllocator allocator = UnpooledByteBufAllocator.Default;
+
+        // SYN_REPLY and HEADERS add 4 bytes for the stream id, SYN_STREAM 10.
+        ByteBuf headerBlock = allocator.Buffer(SPDY_MAX_LENGTH - 3).WriterIndex(SPDY_MAX_LENGTH - 3);
+        try
+        {
+            Assert.Throws<ArgumentException>(() => encoder.EncodeSynReplyFrame(allocator, 1, false, headerBlock));
+            Assert.Throws<ArgumentException>(() => encoder.EncodeHeadersFrame(allocator, 1, false, headerBlock));
+            Assert.Throws<ArgumentException>(
+                () => encoder.EncodeSynStreamFrame(allocator, 1, 0, 0, false, false, headerBlock));
+        }
+        finally
+        {
+            headerBlock.Release();
         }
     }
 }
