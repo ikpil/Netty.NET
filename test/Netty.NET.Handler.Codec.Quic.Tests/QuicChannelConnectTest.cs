@@ -261,6 +261,72 @@ public class QuicChannelConnectTest : AbstractQuicTest
 
     [Theory(Timeout = TIMEOUT)]
     [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
+    public async Task TestAlpnProtocolMismatch(IExecutor executor)
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        IChannel server = null;
+        IChannel channel = null;
+
+        try
+        {
+            ServerActiveHandler serverHandler = new ServerActiveHandler();
+            QuicSslContext serverContext = NewServerSslContextBuilder()
+                    .ApplicationProtocols("my-protocol")
+                    .Build();
+            server = await QuicTestUtils.NewServer(QuicTestUtils.NewQuicServerBuilder(executor, serverContext),
+                    InsecureQuicTokenHandler.INSTANCE, serverHandler, new ChannelInboundHandlerAdapter());
+            QuicSslContext clientContext = QuicSslContextBuilder.ForClient()
+                    .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                    .ApplicationProtocols("protocol")
+                    .Build();
+            channel = await QuicTestUtils.NewClient(QuicTestUtils.NewQuicClientBuilder(executor, clientContext));
+
+            HandshakeCompletionHandler clientHandler = new HandshakeCompletionHandler();
+            AuthenticationException failure = await Assert.ThrowsAsync<AuthenticationException>(() =>
+                    QuicTestUtils.NewQuicChannelBootstrap(channel)
+                            .Handler(clientHandler)
+                            .StreamHandler(new ChannelInboundHandlerAdapter())
+                            .RemoteAddress(server.LocalAddress())
+                            .ConnectAsync(cancellationToken));
+
+            // An ALPN failure is reported before the listener accepts a server channel.
+            SslHandshakeCompletionEvent handshake = await clientHandler.Completion().WaitAsync(cancellationToken);
+            Assert.False(handshake.IsSuccess());
+            Assert.Same(failure, handshake.Cause());
+            Assert.False(serverHandler.Active.IsCompleted);
+        }
+        finally
+        {
+            await QuicTestUtils.CloseIfNotNull(channel);
+            await QuicTestUtils.CloseIfNotNull(server);
+
+            Shutdown(executor);
+        }
+    }
+
+    private sealed class HandshakeCompletionHandler : ChannelInboundHandlerAdapter
+    {
+        private readonly TaskCompletionSource<SslHandshakeCompletionEvent> _completion =
+                new TaskCompletionSource<SslHandshakeCompletionEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
+        {
+            if (evt is SslHandshakeCompletionEvent handshake)
+            {
+                _completion.TrySetResult(handshake);
+            }
+
+            ctx.FireUserEventTriggered(evt);
+        }
+
+        internal Task<SslHandshakeCompletionEvent> Completion()
+        {
+            return _completion.Task;
+        }
+    }
+
+    [Theory(Timeout = TIMEOUT)]
+    [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
     public async Task TestConnectSuccessWhenTrustManagerBuildFromSameCert(IExecutor executor)
     {
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
