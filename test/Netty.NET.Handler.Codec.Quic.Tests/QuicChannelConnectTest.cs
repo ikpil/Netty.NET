@@ -23,6 +23,7 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
@@ -41,6 +42,69 @@ public class QuicChannelConnectTest : AbstractQuicTest
     private const string SniHost = "quic.netty.io";
     private const string DefaultProtocol = "default-protocol";
     private const string SniProtocol = "sni-protocol";
+
+    [Theory(Timeout = TIMEOUT)]
+    [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
+    public async Task TestTimedOut(IExecutor executor)
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        var streamHandler = new AcceptedStreamHandler();
+        var clientHandler = new ChannelActiveVerifyHandler();
+        IChannel server = null;
+        IChannel channel = null;
+        try
+        {
+            // MsQuic owns UDP. Let the established connection become idle after opening a stream.
+            server = await QuicTestUtils.NewServer(
+                QuicTestUtils.NewQuicServerBuilder(executor).MaxIdleTimeout(TimeSpan.FromSeconds(1)),
+                InsecureQuicTokenHandler.INSTANCE, new ChannelInboundHandlerAdapter(), streamHandler);
+            channel = await QuicTestUtils.NewClient(executor);
+
+            IQuicChannel connection = await QuicTestUtils.NewQuicChannelBootstrap(channel)
+                .Handler(clientHandler)
+                .RemoteAddress(server.LocalAddress())
+                .ConnectAsync(cancellationToken);
+            IQuicStreamChannel stream = await connection.CreateStreamAsync(QuicStreamType.BIDIRECTIONAL,
+                new ChannelInboundHandlerAdapter(), cancellationToken);
+            await stream.WriteAndFlushAsync(Unpooled.CopiedBuffer("HELLO!", Encoding.ASCII), cancellationToken);
+
+            IQuicStreamChannel accepted = await streamHandler.Accepted.WaitAsync(cancellationToken);
+            await stream.CloseFuture().WaitAsync(cancellationToken);
+            await accepted.CloseFuture().WaitAsync(cancellationToken);
+            Assert.True(stream.CloseFuture().IsCompletedSuccessfully);
+            Assert.True(((IQuicChannel) accepted.Parent()).IsTimedOut());
+
+            Task close = channel.CloseAsync(cancellationToken);
+            await close;
+            Assert.True(close.IsCompletedSuccessfully);
+            clientHandler.AssertState();
+        }
+        finally
+        {
+            await QuicTestUtils.CloseIfNotNull(channel);
+            await QuicTestUtils.CloseIfNotNull(server);
+            Shutdown(executor);
+        }
+    }
+
+    private sealed class AcceptedStreamHandler : ChannelInboundHandlerAdapter
+    {
+        private readonly TaskCompletionSource<IQuicStreamChannel> accepted =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        internal Task<IQuicStreamChannel> Accepted => accepted.Task;
+
+        public override bool IsSharable()
+        {
+            return true;
+        }
+
+        public override void ChannelActive(IChannelHandlerContext ctx)
+        {
+            accepted.TrySetResult((IQuicStreamChannel) ctx.Channel());
+            ctx.FireChannelActive();
+        }
+    }
 
     [Theory(Timeout = TIMEOUT)]
     [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
