@@ -2594,6 +2594,34 @@ public abstract class SSLEngineTest : IAsyncLifetime
         await serverSslHandshakeFuture.WaitAsync(cancellationToken);
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public async Task TestInvalidSNIIsIgnoredAndNotThrow(SSLEngineTestParam param)
+    {
+        X509Bundle certificate = GetCachedCertificate();
+        IList<string> ciphers = OperatingSystem.IsWindows() || OperatingSystem.IsAndroid() ? null : param.Ciphers();
+        SslContext clientContext = WrapContext(param, SslContextBuilder.ForClient()
+            .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+            .SslProvider(SslClientProvider())
+            .Protocols(param.Protocols())
+            .Ciphers(ciphers)
+            .Build());
+        SslContext serverContext = WrapContext(param,
+            SslContextBuilder.ForServer((AsymmetricAlgorithm) certificate.GetKeyPair(), certificate.GetCertificate())
+                .SslProvider(SslServerProvider())
+                .Protocols(param.Protocols())
+                .Ciphers(ciphers)
+                .Build());
+
+        await SetupHandlers(param.Type(), param.Delegate(), serverContext, clientContext, "/invalid.path", 80);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        IChannel client = await clientSslHandshakeFuture.WaitAsync(cancellationToken);
+        IChannel server = await serverSslHandshakeFuture.WaitAsync(cancellationToken);
+
+        Assert.NotNull(client.Pipeline().Get<SslHandler>().ClientOptions());
+        Assert.NotNull(server.Pipeline().Get<SslHandler>().ServerOptions());
+    }
+
     private async Task<(SslStream Client, SslStream Server)> ConnectWithConfiguredProtocolsAndCiphers(
             SSLEngineTestParam param)
     {
