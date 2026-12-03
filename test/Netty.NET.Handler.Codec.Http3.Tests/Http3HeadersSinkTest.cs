@@ -273,6 +273,36 @@ public class Http3HeadersSinkTest
         Assert.ThrowsAny<Http3HeadersValidationException>(() => sink.Finish());
     }
 
+    [Theory]
+    [InlineData("connection")]
+    [InlineData("keep-alive")]
+    [InlineData("proxy-connection")]
+    [InlineData("transfer-encoding")]
+    [InlineData("upgrade")]
+    public void TestConnectionSpecificHeader(string name)
+    {
+        Http3HeadersSink sink = new Http3HeadersSink(new DefaultHttp3Headers(), 512, true, false);
+        AddMandatoryPseudoHeaders(sink, true);
+        sink.Accept(Cs(name), Cs("value"));
+
+        Assert.Throws<Http3HeadersValidationException>(() => sink.Finish());
+    }
+
+    [Fact]
+    public void TestTeHeader()
+    {
+        Http3HeadersSink sink = new Http3HeadersSink(new DefaultHttp3Headers(), 512, true, false);
+        AddMandatoryPseudoHeaders(sink, true);
+        sink.Accept(Cs("te"), Cs("trailers"));
+        sink.Finish();
+
+        Http3HeadersSink invalidSink = new Http3HeadersSink(new DefaultHttp3Headers(), 512, true, false);
+        AddMandatoryPseudoHeaders(invalidSink, true);
+        invalidSink.Accept(Cs("te"), Cs("gzip"));
+
+        Assert.Throws<Http3HeadersValidationException>(() => invalidSink.Finish());
+    }
+
     private static void AddMandatoryPseudoHeaders(Http3HeadersSink sink, bool req)
     {
         if (req)
