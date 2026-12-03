@@ -745,6 +745,53 @@ public class DefaultHttp2ConnectionDecoderTest
         Assert.Contains(":status", AssertHeadersRejected(StrictDecode(), EmptyHttp2Headers.INSTANCE, true).Message);
     }
 
+    [Fact]
+    public void ServerRejectsResponsePseudoHeaderInRequestContext()
+    {
+        IHttp2Headers headers = new DefaultHttp2Headers().Status(new StringCharSequence("200"));
+        AssertPseudoHeadersRejected(true, headers);
+    }
+
+    [Fact]
+    public void ClientRejectsRequestPseudoHeadersInResponseContext()
+    {
+        AssertPseudoHeadersRejected(false, Request());
+    }
+
+    [Fact]
+    public void ClientRejectsSingleRequestPseudoHeaderInResponseContext()
+    {
+        IHttp2Headers headers = new DefaultHttp2Headers().Status(new StringCharSequence("200"))
+                .Method(new StringCharSequence("GET"));
+        Http2Exception exception = AssertPseudoHeadersRejected(false, headers);
+
+        Assert.True(Http2Exception.IsStreamError(exception));
+    }
+
+    [Fact]
+    public void ClientRejectsProtocolPseudoHeaderInResponseContext()
+    {
+        // RFC 8441 :protocol is request-only.
+        IHttp2Headers headers = new DefaultHttp2Headers().Status(new StringCharSequence("200"))
+                .Set(new StringCharSequence(":protocol"), new StringCharSequence("websocket"));
+        Http2Exception exception = AssertPseudoHeadersRejected(false, headers);
+
+        Assert.True(Http2Exception.IsStreamError(exception));
+    }
+
+    private Http2Exception AssertPseudoHeadersRejected(bool server, IHttp2Headers headers)
+    {
+        Mock.Get(connection).Setup(c => c.IsServer()).Returns(server);
+
+        Http2Exception exception = Assert.ThrowsAny<Http2Exception>(() =>
+                Decode().OnHeadersRead(ctx, STREAM_ID, headers, 0, true));
+        Assert.Equal(PROTOCOL_ERROR, exception.Error());
+        Mock.Get(listener).Verify(l => l.OnHeadersRead(ctx, It.IsAny<int>(), It.IsAny<IHttp2Headers>(),
+                It.IsAny<int>(), It.IsAny<short>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>()),
+                Times.Never());
+        return exception;
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
