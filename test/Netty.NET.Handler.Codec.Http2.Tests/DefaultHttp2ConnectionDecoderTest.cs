@@ -1065,6 +1065,29 @@ public class DefaultHttp2ConnectionDecoderTest
         Mock.Get(listener).Verify(l => l.OnPushPromiseRead(ctx, STREAM_ID, PUSH_STREAM_ID, headers, 0), Times.Once());
     }
 
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("1,2")]
+    [InlineData("99999999999999999999")]
+    public void TestPromiseWithInvalidContentLength(string contentLength)
+    {
+        IHttp2FrameListener dec = Decode();
+        IHttp2Headers headers = new DefaultHttp2Headers(false)
+            .Method(new StringCharSequence("GET"))
+            .Scheme(new StringCharSequence("https"))
+            .Authority(new StringCharSequence("example.org"))
+            .Path(new StringCharSequence("/"));
+        headers.Set(HttpHeaderNames.CONTENT_LENGTH, new StringCharSequence(contentLength));
+
+        Http2Exception ex = Assert.ThrowsAny<Http2Exception>(() =>
+            dec.OnPushPromiseRead(ctx, STREAM_ID, PUSH_STREAM_ID, headers, 0));
+
+        Assert.Equal(PROTOCOL_ERROR, ex.Error());
+        Assert.Equal(PUSH_STREAM_ID, Http2Exception.StreamId(ex));
+        Mock.Get(listener).Verify(l => l.OnPushPromiseRead(ctx, It.IsAny<int>(), It.IsAny<int>(),
+            It.IsAny<IHttp2Headers>(), It.IsAny<int>()), Times.Never());
+    }
+
     [Fact]
     public void PriorityReadAfterGoAwaySentShouldAllowFramesForStreamCreatedByLocalEndpoint()
     {
