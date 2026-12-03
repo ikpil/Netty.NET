@@ -17,6 +17,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
 using Netty.NET.Common.Internal.Logging;
 using Netty.NET.Handler.Codec;
@@ -373,6 +374,36 @@ public class SpdySessionHandlerTest
         Assert.Null(sessionHandler.ReadOutbound<object>());
 
         Assert.True(sessionHandler.FinishAndReleaseAll());
+    }
+
+    [Fact]
+    public void TestDataFrameExceedingSessionWindowIsReleased()
+    {
+        var sessionHandler = new EmbeddedChannel(new SpdySessionHandler(SpdyVersion.SPDY_3_1, true));
+
+        try
+        {
+            sessionHandler.WriteInbound(new DefaultSpdySynStreamFrame(1, 0, 0));
+
+            // A DATA frame larger than the initial 64 KiB session window is a session error.
+            ByteBuf content = Unpooled.Buffer(70_000).WriteZero(70_000);
+            sessionHandler.WriteInbound(new DefaultSpdyDataFrame(1, content));
+
+            Assert.Equal(0, content.RefCnt());
+
+            object frame;
+            bool goAway = false;
+            while ((frame = sessionHandler.ReadOutbound<object>()) != null)
+            {
+                goAway |= frame is ISpdyGoAwayFrame;
+            }
+
+            Assert.True(goAway);
+        }
+        finally
+        {
+            sessionHandler.FinishAndReleaseAll();
+        }
     }
 
     [Fact]
