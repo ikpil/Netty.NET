@@ -433,6 +433,27 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
 
     [Theory]
     [MemberData(nameof(ChannelStrategies))]
+    public async Task TestResolveWithCaseRandomizationAndCookies(DnsNameResolverChannelStrategy strategy)
+    {
+        DnsNameResolver resolver = NewResolver(strategy, ResolvedAddressTypes.Ipv4Only)
+                .CaseRandomizationEnabled(true)
+                .DnsCookiesEnabled(true)
+                .Build();
+
+        try
+        {
+            Assert.True(resolver.IsCaseRandomizationEnabled());
+            Assert.True(resolver.IsDnsCookiesEnabled());
+            await TestResolve0(resolver, EXCLUSIONS_RESOLVE_A, AAAA);
+        }
+        finally
+        {
+            resolver.Dispose();
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(ChannelStrategies))]
     public async Task TestResolveAAAAorA(DnsNameResolverChannelStrategy strategy)
     {
         DnsNameResolver resolver = NewResolver(strategy, ResolvedAddressTypes.Ipv6Preferred).Build();

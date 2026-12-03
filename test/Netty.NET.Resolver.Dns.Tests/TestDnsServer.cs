@@ -382,7 +382,8 @@ internal class TestDnsServer : DnsServer
         public ISet<IResourceRecord> GetRecords(QuestionRecord questionRecord)
         {
             string name = questionRecord.GetDomainName();
-            if (domains.Contains(name))
+            // Look up the name case-insensitively and echo the original casing.
+            if (domains.Contains(name.ToLowerInvariant()))
             {
                 IDictionary<string, object> attr = new Dictionary<string, object>();
 
