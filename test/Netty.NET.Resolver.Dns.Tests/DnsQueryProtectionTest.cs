@@ -16,13 +16,64 @@
 
 using System;
 using System.Net;
+using System.Threading.Tasks;
 using Netty.NET.Buffer;
 using Netty.NET.Handler.Codec.Dns;
+using Netty.NET.Transport.Channels;
+using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Resolver.Dns.Tests;
 
-public class DnsQueryProtectionTest
+public class DnsQueryProtectionTest : IDisposable
 {
+    private const string Name = "www.some-long-name.example.com.";
+    private readonly IPEndPoint _nameServerAddr = new IPEndPoint(IPAddress.Loopback, 53);
+    private readonly IPEndPoint _localAddr = new IPEndPoint(IPAddress.Loopback, 12345);
+    private readonly EmbeddedChannel _channel = new EmbeddedChannel();
+    private readonly DnsQueryContextManager _manager = new DnsQueryContextManager();
+
+    public void Dispose()
+    {
+        _channel.FinishAndReleaseAll();
+    }
+
+    [Fact]
+    public async Task CaseRandomizationSendsRandomizedNameAndAcceptsExactEcho()
+    {
+        var query = Query(new DnsQueryProtection(true, false));
+        Assert.True(string.Equals(Name, query.WireName, StringComparison.OrdinalIgnoreCase));
+
+        await AssertAccepted(query.Context, query.Response, query.Id, query.WireName);
+    }
+
+    [Fact]
+    public async Task CaseIsIgnoredWithoutRandomization()
+    {
+        var query = Query(null);
+        Assert.Equal(Name, query.WireName);
+
+        await AssertAccepted(query.Context, query.Response, query.Id, Name.ToUpperInvariant());
+    }
+
+    [Fact]
+    public void RandomizeCaseKeepsPunycodeLabelsAndNonLetters()
+    {
+        const string punycode = "xn--80ak6aa92e.";
+        const string suffix = "Exam-ple1.com.";
+        const string original = punycode + suffix;
+        bool changed = false;
+
+        for (int i = 0; i < 100; i++)
+        {
+            string name = DnsQueryProtection.RandomizeCase(new DefaultDnsQuestion(original, DnsRecordType.A)).Name();
+            Assert.StartsWith(punycode, name, StringComparison.Ordinal);
+            Assert.True(string.Equals(suffix, name[punycode.Length..], StringComparison.OrdinalIgnoreCase), name);
+            changed |= !string.Equals(original, name, StringComparison.Ordinal);
+        }
+
+        Assert.True(changed);
+    }
+
     [Fact]
     public void CaseRandomizationPreservesQuestionAndPunycode()
     {
@@ -63,5 +114,39 @@ public class DnsQueryProtectionTest
             echo.Release();
             withoutCookie.Release();
         }
+    }
+
+    private (DatagramDnsQueryContext Context, Task<IAddressedEnvelope<IDnsResponse, IPEndPoint>> Response,
+            int Id, string WireName) Query(DnsQueryProtection protection)
+    {
+        TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>> promise =
+                new TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>>();
+        DatagramDnsQueryContext context = new DatagramDnsQueryContext(_channel, _nameServerAddr, _manager,
+                NoopDnsQueryLifecycleObserver.INSTANCE, 4096, true, 5000,
+                new DefaultDnsQuestion(Name, DnsRecordType.A), Array.Empty<IDnsRecord>(), promise, null, false,
+                protection);
+        context.WriteQuery(true);
+        DatagramDnsQuery query = _channel.ReadOutbound<DatagramDnsQuery>();
+        Assert.NotNull(query);
+
+        try
+        {
+            return (context, promise.Task, query.Id(), query.RecordAt<IDnsQuestion>(DnsSection.QUESTION).Name());
+        }
+        finally
+        {
+            query.Release();
+        }
+    }
+
+    private async Task AssertAccepted(DatagramDnsQueryContext context,
+            Task<IAddressedEnvelope<IDnsResponse, IPEndPoint>> result, int id, string questionName)
+    {
+        DatagramDnsResponse response = new DatagramDnsResponse(_nameServerAddr, _localAddr, id);
+        response.AddRecord(DnsSection.QUESTION, new DefaultDnsQuestion(questionName, DnsRecordType.A));
+        context.FinishSuccess(response, false);
+
+        Assert.True(result.IsCompletedSuccessfully);
+        (await result).Release();
     }
 }
