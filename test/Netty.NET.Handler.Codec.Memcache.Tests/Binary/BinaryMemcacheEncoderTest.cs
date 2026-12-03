@@ -348,6 +348,24 @@ public class BinaryMemcacheEncoderTest : IDisposable
         }
     }
 
+    [Fact]
+    public void ShouldReleaseContentOfRejectedFullRequest()
+    {
+        ByteBuf key = Unpooled.CopiedBuffer("k", Encoding.UTF8);
+        ByteBuf content = Unpooled.CopiedBuffer("memcache", Encoding.UTF8);
+        IFullBinaryMemcacheRequest request = new DefaultFullBinaryMemcacheRequest(key, null, content);
+        key.WriteZero(4);
+
+        Assert.Throws<EncoderException>(() =>
+        {
+            channel.WriteOutbound(request);
+        });
+        Assert.Equal(0, key.RefCnt());
+        Assert.Equal(0, content.RefCnt());
+        Assert.Equal(0, request.RefCnt());
+        Assert.Null(channel.ReadOutbound());
+    }
+
     private static void AssertDecodedRequest(ByteBuf written, Action<IFullBinaryMemcacheRequest> assertions)
     {
         var decoder = new EmbeddedChannel(
