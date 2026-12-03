@@ -85,6 +85,44 @@ public class DnsQueryProtectionTest : IDisposable
     }
 
     [Fact]
+    public async Task CookieIsSentAndEchoIsAccepted()
+    {
+        var query = Query(new DnsQueryProtection(false, true));
+        Assert.NotNull(query.Cookie);
+        Assert.Equal(IDnsOptCookieRecord.ClientCookieLength, query.Cookie.Length);
+
+        await AssertAccepted(query.Context, query.Response, query.Id, Name, CookieOption(query.Cookie, 0));
+    }
+
+    [Fact]
+    public void CookieIsDifferentForEveryQuery()
+    {
+        DnsQueryProtection protection = new DnsQueryProtection(false, true);
+        var first = Query(protection);
+        var second = Query(protection);
+
+        Assert.NotNull(first.Cookie);
+        Assert.NotNull(second.Cookie);
+        Assert.False(first.Cookie.AsSpan().SequenceEqual(second.Cookie));
+    }
+
+    [Fact]
+    public async Task CookieWithServerCookieIsAccepted()
+    {
+        var query = Query(new DnsQueryProtection(false, true));
+        Assert.NotNull(query.Cookie);
+
+        await AssertAccepted(query.Context, query.Response, query.Id, Name, CookieOption(query.Cookie, 16));
+    }
+
+    [Fact]
+    public void NoCookieWhenDisabled()
+    {
+        var query = Query(new DnsQueryProtection(true, false));
+        Assert.Null(query.Cookie);
+    }
+
+    [Fact]
     public void CookieSupportIsRememberedPerNameserver()
     {
         var protection = new DnsQueryProtection(false, true);
@@ -94,8 +132,8 @@ public class DnsQueryProtectionTest : IDisposable
 
         IDnsResponse withoutCookie = new DefaultDnsResponse(1);
         IDnsResponse echo = new DefaultDnsResponse(1);
-        echo.AddRecord(DnsSection.ADDITIONAL, new DefaultDnsRawRecord("", DnsRecordType.OPT, 1232, 0,
-                Unpooled.Buffer(12).WriteShort(IDnsOptCookieRecord.OptionCode).WriteShort(cookie.Length).WriteBytes(cookie)));
+        echo.AddRecord(DnsSection.ADDITIONAL,
+                new DefaultDnsRawRecord("", DnsRecordType.OPT, 1232, 0, CookieOption(cookie, 0)));
 
         try
         {
@@ -117,7 +155,7 @@ public class DnsQueryProtectionTest : IDisposable
     }
 
     private (DatagramDnsQueryContext Context, Task<IAddressedEnvelope<IDnsResponse, IPEndPoint>> Response,
-            int Id, string WireName) Query(DnsQueryProtection protection)
+            int Id, string WireName, byte[] Cookie) Query(DnsQueryProtection protection)
     {
         TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>> promise =
                 new TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>>();
@@ -131,7 +169,18 @@ public class DnsQueryProtectionTest : IDisposable
 
         try
         {
-            return (context, promise.Task, query.Id(), query.RecordAt<IDnsQuestion>(DnsSection.QUESTION).Name());
+            byte[] cookie = null;
+
+            for (int i = 0; i < query.Count(DnsSection.ADDITIONAL); i++)
+            {
+                if (query.RecordAt<IDnsRecord>(DnsSection.ADDITIONAL, i) is IDnsOptCookieRecord record)
+                {
+                    cookie = record.ClientCookie();
+                    break;
+                }
+            }
+
+            return (context, promise.Task, query.Id(), query.RecordAt<IDnsQuestion>(DnsSection.QUESTION).Name(), cookie);
         }
         finally
         {
@@ -140,13 +189,31 @@ public class DnsQueryProtectionTest : IDisposable
     }
 
     private async Task AssertAccepted(DatagramDnsQueryContext context,
-            Task<IAddressedEnvelope<IDnsResponse, IPEndPoint>> result, int id, string questionName)
+            Task<IAddressedEnvelope<IDnsResponse, IPEndPoint>> result, int id, string questionName,
+            ByteBuf cookieOption = null)
     {
         DatagramDnsResponse response = new DatagramDnsResponse(_nameServerAddr, _localAddr, id);
         response.AddRecord(DnsSection.QUESTION, new DefaultDnsQuestion(questionName, DnsRecordType.A));
+
+        if (cookieOption != null)
+        {
+            response.AddRecord(DnsSection.ADDITIONAL,
+                    new DefaultDnsRawRecord("", DnsRecordType.OPT, 4096, 0, cookieOption));
+        }
+
         context.FinishSuccess(response, false);
 
         Assert.True(result.IsCompletedSuccessfully);
         (await result).Release();
+    }
+
+    private static ByteBuf CookieOption(byte[] cookie, int serverCookieLength)
+    {
+        ByteBuf buffer = Unpooled.Buffer(4 + cookie.Length + serverCookieLength);
+        buffer.WriteShort(IDnsOptCookieRecord.OptionCode);
+        buffer.WriteShort(cookie.Length + serverCookieLength);
+        buffer.WriteBytes(cookie);
+        buffer.WriteZero(serverCookieLength);
+        return buffer;
     }
 }
