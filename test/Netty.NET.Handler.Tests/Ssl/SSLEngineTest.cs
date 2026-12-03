@@ -2409,6 +2409,37 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
+    public async Task TestIncompatibleCiphers(SSLEngineTestParam param)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows() || OperatingSystem.IsAndroid(),
+                "CipherSuitesPolicy is not supported on this platform.");
+        Assert.SkipUnless(SslProvider.IsTlsv13Supported(SslClientProvider()) &&
+                SslProvider.IsTlsv13Supported(SslServerProvider()), "TLSv1.3 is required.");
+
+        X509Bundle certificate = GetCachedCertificate();
+        string[] protocols = { SslProtocols.TLS_v1_3, SslProtocols.TLS_v1_2, "TLSv1" };
+        SslContext clientContext = WrapContext(param, SslContextBuilder.ForClient()
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .Protocols(protocols)
+                .Ciphers(new[] { "TLS_AES_256_GCM_SHA384" })
+                .SslProvider(SslClientProvider())
+                .Build());
+        SslContext serverContext = WrapContext(param,
+                SslContextBuilder.ForServer((AsymmetricAlgorithm) certificate.GetKeyPair(), certificate.GetCertificate())
+                        .Protocols(protocols)
+                        .Ciphers(new[] { "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256" })
+                        .SslProvider(SslServerProvider())
+                        .Build());
+
+        await SetupHandlers(param.Type(), param.Delegate(), serverContext, clientContext);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+
+        await Assert.ThrowsAnyAsync<AuthenticationException>(
+                () => clientSslHandshakeFuture.WaitAsync(cancellationToken));
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
     public async Task TestGetCiphersuite(SSLEngineTestParam param)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows() || OperatingSystem.IsAndroid(),
@@ -2589,12 +2620,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     {
         return context;
     }
-
-    // CLR: testIncompatibleCiphers: setEnabledCipherSuites on each engine and an SSLEngine handshake(). Its comments:
-    // Select a mandatory cipher from the TLSv1.2 RFC https://www.ietf.org/rfc/rfc5246.txt so handshakes won't fail
-    // due to no shared/supported cipher.
-    // Set the server to only support a single TLSv1.2 cipher
-    // Set the client to only support a single TLSv1.3 cipher
 
     // CLR: testSSLSessionId: SSLSession.getId() of engines before and after an SSLEngine handshake(). Its comments:
     // This test only works for non TLSv1.3 for now
