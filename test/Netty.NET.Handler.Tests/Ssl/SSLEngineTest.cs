@@ -2579,6 +2579,34 @@ public abstract class SSLEngineTest : IAsyncLifetime
         return (client.Pipeline().Get<SslHandler>().Engine(), server.Pipeline().Get<SslHandler>().Engine());
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public async Task TestBufferUnderflowPacketSizeDependency(SSLEngineTestParam param)
+    {
+        X509Bundle bundle = GetCachedCertificate();
+        X509Certificate2 certificate = bundle.GetCertificate();
+        AsymmetricAlgorithm key = (AsymmetricAlgorithm) bundle.GetKeyPair();
+        IList<string> ciphers = OperatingSystem.IsWindows() || OperatingSystem.IsAndroid() ? null : param.Ciphers();
+        SslContext clientContext = WrapContext(param, SslContextBuilder.ForClient()
+                .KeyManager(key, certificate)
+                .SslProvider(SslClientProvider())
+                .Protocols(param.Protocols())
+                .Ciphers(ciphers)
+                .Build());
+        SslContext serverContext = WrapContext(param, SslContextBuilder.ForServer(key, certificate)
+                .SslProvider(SslServerProvider())
+                .Protocols(param.Protocols())
+                .Ciphers(ciphers)
+                .ClientAuth(ClientAuth.REQUIRE)
+                .Build());
+
+        await SetupHandlers(param.Type(), param.Delegate(), serverContext, clientContext, "localhost");
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+
+        await Assert.ThrowsAnyAsync<AuthenticationException>(
+                () => clientSslHandshakeFuture.WaitAsync(cancellationToken));
+    }
+
     [Fact(Timeout = 30000)]
     public async Task TestTLSv13DisabledIfNoValidCipherSuiteConfigured()
     {
@@ -2857,8 +2885,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
      * The JDK SSL engine master key retrieval relies on being able to set field access to true.
      * That is not available in JDK9+
      */
-
-    // TestBufferUnderflowPacketSizeDependency: an SSLEngine handshake() that fails without client trust.
 
     // CLR: testExtraDataInLastSrcBufferForClientUnwrap (helper testExtraDataInLastSrcBufferForClientUnwrap(param,
     // clientEngine, serverEngine)): the client's unwrap() must not consume application data that follows the server's
