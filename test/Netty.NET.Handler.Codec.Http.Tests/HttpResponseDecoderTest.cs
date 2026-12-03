@@ -1584,6 +1584,22 @@ public class HttpResponseDecoderTest
                 version + " 200 OK\r\nHost: whatever\r\n\r\n", Encoding.ASCII));
     }
 
+    [Theory]
+    [InlineData('\u0000')]
+    [InlineData('\u000B')]
+    [InlineData('\f')]
+    [InlineData('\u001B')]
+    [InlineData('\u007F')]
+    public void TestInvalidReasonPhraseControlChars(char control)
+    {
+        ByteBuf responseBuffer = Unpooled.Buffer();
+        responseBuffer.WriteCharSequence("HTTP/1.1 200 OK", Encoding.ASCII);
+        responseBuffer.WriteByte(control);
+        responseBuffer.WriteCharSequence("Injected\r\nHost: whatever\r\n\r\n", Encoding.ASCII);
+
+        TestInvalidHeaders0(responseBuffer);
+    }
+
     [Fact]
     public void TestReasonPhraseWithHtabMustBeAccepted()
     {
