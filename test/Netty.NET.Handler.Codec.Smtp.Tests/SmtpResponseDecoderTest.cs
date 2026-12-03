@@ -130,6 +130,30 @@ public class SmtpResponseDecoderTest
         });
     }
 
+    [Theory]
+    [InlineData("5x0 denied\r\n")]
+    [InlineData("2:0 hm\r\n")]
+    [InlineData("4?1 later\r\n")]
+    public void TestDecodeCodeWithNonDigit(string line)
+    {
+        // Each of these used to be decoded as a valid code (490, 190 and 391).
+        EmbeddedChannel channel = NewChannel();
+
+        try
+        {
+            DecoderException exception = Assert.Throws<DecoderException>(() =>
+            {
+                channel.WriteInbound(NewBuffer(line));
+            });
+            Assert.Null(exception.InnerException);
+            Assert.False(channel.Finish());
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
     [Fact]
     public void TestDecodeLineWithOnlyCodeAndNoSeparator()
     {
