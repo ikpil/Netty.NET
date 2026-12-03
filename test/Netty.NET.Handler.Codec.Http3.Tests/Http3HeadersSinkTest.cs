@@ -274,6 +274,46 @@ public class Http3HeadersSinkTest
     }
 
     [Theory]
+    [InlineData("a\r\nb")]
+    [InlineData("a\rb")]
+    [InlineData("a\nb")]
+    [InlineData("a\u0000b")]
+    public void TestInvalidHeaderValue(string value)
+    {
+        var sink = new Http3HeadersSink(new DefaultHttp3Headers(), 512, true, false);
+        AddMandatoryPseudoHeaders(sink, true);
+        sink.Accept(Cs("x-foo"), Cs(value));
+
+        Assert.Throws<Http3HeadersValidationException>(() => sink.Finish());
+    }
+
+    [Fact]
+    public void TestInvalidPseudoHeaderValue()
+    {
+        var sink = new Http3HeadersSink(new DefaultHttp3Headers(), 512, true, false);
+        sink.Accept(IHttp3Headers.PseudoHeaderName.METHOD.Value(), Cs("GET"));
+        sink.Accept(IHttp3Headers.PseudoHeaderName.PATH.Value(), Cs("/\r\nb"));
+        sink.Accept(IHttp3Headers.PseudoHeaderName.SCHEME.Value(), Cs("https"));
+        sink.Accept(IHttp3Headers.PseudoHeaderName.AUTHORITY.Value(), Cs("value"));
+
+        Assert.Throws<Http3HeadersValidationException>(() => sink.Finish());
+    }
+
+    [Theory]
+    [InlineData("x foo")]
+    [InlineData("x:foo")]
+    [InlineData("x\r\nfoo")]
+    [InlineData("x\u0000foo")]
+    public void TestInvalidHeaderName(string name)
+    {
+        var sink = new Http3HeadersSink(new DefaultHttp3Headers(), 512, true, false);
+        AddMandatoryPseudoHeaders(sink, true);
+        sink.Accept(Cs(name), Cs("value"));
+
+        Assert.Throws<Http3HeadersValidationException>(() => sink.Finish());
+    }
+
+    [Theory]
     [InlineData("connection")]
     [InlineData("keep-alive")]
     [InlineData("proxy-connection")]
