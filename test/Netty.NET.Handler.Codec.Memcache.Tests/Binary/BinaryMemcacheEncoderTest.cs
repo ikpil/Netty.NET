@@ -261,6 +261,20 @@ public class BinaryMemcacheEncoderTest : IDisposable
     }
 
     [Fact]
+    public void ShouldRejectKeyModifiedAfterSetKey()
+    {
+        ByteBuf key = Unpooled.CopiedBuffer("k", Encoding.UTF8);
+        IBinaryMemcacheRequest request = new DefaultBinaryMemcacheRequest();
+        request.SetKey(key);
+        key.WriteZero(DEFAULT_HEADER_SIZE);
+
+        Assert.Throws<EncoderException>(() => channel.WriteOutbound(request));
+        Assert.Equal(0, key.RefCnt());
+        Assert.Equal(0, request.RefCnt());
+        Assert.Null(channel.ReadOutbound());
+    }
+
+    [Fact]
     public void ShouldRejectExtrasModifiedAfterSetExtras()
     {
         ByteBuf extras = Unpooled.Buffer().WriteZero(8);
