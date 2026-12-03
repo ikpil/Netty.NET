@@ -16,6 +16,7 @@
 
 using System;
 using System.Net;
+using System.Text;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
 using Netty.NET.Handler.Codec.Dns;
@@ -43,7 +44,28 @@ public class DnsQueryProtectionTest : IDisposable
         var query = Query(new DnsQueryProtection(true, false));
         Assert.True(string.Equals(Name, query.WireName, StringComparison.OrdinalIgnoreCase));
 
-        await AssertAccepted(query.Context, query.Response, query.Id, query.WireName);
+        await AssertAccepted(query, query.WireName);
+    }
+
+    [Fact]
+    public async Task CaseRandomizationRejectsDifferentCase()
+    {
+        QueryResult query = Query(new DnsQueryProtection(true, false));
+
+        // Same name but with every letter flipped, so it can never match what was sent.
+        AssertRejected(query, SwapCase(query.WireName));
+        Assert.NotEqual(Name, query.WireName);
+        AssertRejected(query, Name);
+
+        await AssertAccepted(query, query.WireName);
+    }
+
+    [Fact]
+    public void CaseRandomizationRejectsDifferentName()
+    {
+        QueryResult query = Query(new DnsQueryProtection(true, false));
+
+        AssertRejected(query, "other.example.com.");
     }
 
     [Fact]
@@ -52,7 +74,7 @@ public class DnsQueryProtectionTest : IDisposable
         var query = Query(null);
         Assert.Equal(Name, query.WireName);
 
-        await AssertAccepted(query.Context, query.Response, query.Id, Name.ToUpperInvariant());
+        await AssertAccepted(query, Name.ToUpperInvariant());
     }
 
     [Fact]
@@ -91,7 +113,7 @@ public class DnsQueryProtectionTest : IDisposable
         Assert.NotNull(query.Cookie);
         Assert.Equal(IDnsOptCookieRecord.ClientCookieLength, query.Cookie.Length);
 
-        await AssertAccepted(query.Context, query.Response, query.Id, Name, CookieOption(query.Cookie, 0));
+        await AssertAccepted(query, Name, CookieOption(query.Cookie, 0));
     }
 
     [Fact]
@@ -112,7 +134,62 @@ public class DnsQueryProtectionTest : IDisposable
         var query = Query(new DnsQueryProtection(false, true));
         Assert.NotNull(query.Cookie);
 
-        await AssertAccepted(query.Context, query.Response, query.Id, Name, CookieOption(query.Cookie, 16));
+        await AssertAccepted(query, Name, CookieOption(query.Cookie, 16));
+    }
+
+    [Fact]
+    public async Task CookieMismatchIsRejected()
+    {
+        QueryResult query = Query(new DnsQueryProtection(false, true));
+        byte[] other = (byte[]) query.Cookie.Clone();
+        other[0] ^= 1;
+
+        AssertRejected(query, Name, CookieOption(other, 8));
+        AssertRejected(query, Name, CookieOption(other, 0));
+
+        // Malformed options.
+        ByteBuf truncated = CookieOption(query.Cookie, 0);
+        truncated.WriterIndex(truncated.WriterIndex() - 1);
+        AssertRejected(query, Name, truncated);
+        // A server cookie that is too short.
+        AssertRejected(query, Name, CookieOption(query.Cookie, 4));
+        // A cookie that is just too short.
+        AssertRejected(query, Name, CookieOption(new byte[4], 0));
+
+        await AssertAccepted(query, Name, CookieOption(query.Cookie, 8));
+    }
+
+    [Fact]
+    public async Task MissingCookieIsAcceptedUntilNameserverSupportedCookies()
+    {
+        DnsQueryProtection protection = new DnsQueryProtection(false, true);
+
+        // The nameserver is not known to support cookies, so a response without is fine.
+        QueryResult first = Query(protection);
+        await AssertAccepted(first, Name);
+
+        QueryResult second = Query(protection);
+        await AssertAccepted(second, Name, CookieOption(second.Cookie, 8));
+
+        // Now it did, so omitting the cookie must be rejected.
+        QueryResult third = Query(protection);
+        AssertRejected(third, Name);
+        // Also when there is an OPT record but without the cookie.
+        AssertRejected(third, Name, Unpooled.EmptyBuffer);
+
+        await AssertAccepted(third, Name, CookieOption(third.Cookie, 8));
+    }
+
+    [Fact]
+    public async Task BothDefencesCanBeCombined()
+    {
+        QueryResult query = Query(new DnsQueryProtection(true, true));
+        Assert.NotNull(query.Cookie);
+
+        AssertRejected(query, SwapCase(query.WireName), CookieOption(query.Cookie, 8));
+        AssertRejected(query, query.WireName, CookieOption(new byte[IDnsOptCookieRecord.ClientCookieLength], 8));
+
+        await AssertAccepted(query, query.WireName, CookieOption(query.Cookie, 8));
     }
 
     [Fact]
@@ -154,8 +231,10 @@ public class DnsQueryProtectionTest : IDisposable
         }
     }
 
-    private (DatagramDnsQueryContext Context, Task<IAddressedEnvelope<IDnsResponse, IPEndPoint>> Response,
-            int Id, string WireName, byte[] Cookie) Query(DnsQueryProtection protection)
+    private sealed record QueryResult(DatagramDnsQueryContext Context,
+            Task<IAddressedEnvelope<IDnsResponse, IPEndPoint>> Response, int Id, string WireName, byte[] Cookie);
+
+    private QueryResult Query(DnsQueryProtection protection)
     {
         TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>> promise =
                 new TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>>();
@@ -180,7 +259,8 @@ public class DnsQueryProtectionTest : IDisposable
                 }
             }
 
-            return (context, promise.Task, query.Id(), query.RecordAt<IDnsQuestion>(DnsSection.QUESTION).Name(), cookie);
+            return new QueryResult(context, promise.Task, query.Id(),
+                    query.RecordAt<IDnsQuestion>(DnsSection.QUESTION).Name(), cookie);
         }
         finally
         {
@@ -188,9 +268,27 @@ public class DnsQueryProtectionTest : IDisposable
         }
     }
 
-    private async Task AssertAccepted(DatagramDnsQueryContext context,
-            Task<IAddressedEnvelope<IDnsResponse, IPEndPoint>> result, int id, string questionName,
-            ByteBuf cookieOption = null)
+    private async Task AssertAccepted(QueryResult query, string questionName, ByteBuf cookieOption = null)
+    {
+        query.Context.FinishSuccess(Response(query.Id, questionName, cookieOption), false);
+
+        Assert.True(query.Response.IsCompletedSuccessfully);
+        (await query.Response).Release();
+    }
+
+    private void AssertRejected(QueryResult query, string questionName, ByteBuf cookieOption = null)
+    {
+        query.Context.FinishSuccess(Response(query.Id, questionName, cookieOption), false);
+
+        if (query.Response.IsCompletedSuccessfully)
+        {
+            query.Response.GetAwaiter().GetResult().Release();
+        }
+
+        Assert.False(query.Response.IsCompleted);
+    }
+
+    private DatagramDnsResponse Response(int id, string questionName, ByteBuf cookieOption)
     {
         DatagramDnsResponse response = new DatagramDnsResponse(_nameServerAddr, _localAddr, id);
         response.AddRecord(DnsSection.QUESTION, new DefaultDnsQuestion(questionName, DnsRecordType.A));
@@ -201,10 +299,7 @@ public class DnsQueryProtectionTest : IDisposable
                     new DefaultDnsRawRecord("", DnsRecordType.OPT, 4096, 0, cookieOption));
         }
 
-        context.FinishSuccess(response, false);
-
-        Assert.True(result.IsCompletedSuccessfully);
-        (await result).Release();
+        return response;
     }
 
     private static ByteBuf CookieOption(byte[] cookie, int serverCookieLength)
@@ -215,5 +310,18 @@ public class DnsQueryProtectionTest : IDisposable
         buffer.WriteBytes(cookie);
         buffer.WriteZero(serverCookieLength);
         return buffer;
+    }
+
+    private static string SwapCase(string name)
+    {
+        StringBuilder swapped = new StringBuilder(name.Length);
+
+        foreach (char character in name)
+        {
+            swapped.Append(char.IsUpper(character) ? char.ToLowerInvariant(character) :
+                    char.ToUpperInvariant(character));
+        }
+
+        return swapped.ToString();
     }
 }
