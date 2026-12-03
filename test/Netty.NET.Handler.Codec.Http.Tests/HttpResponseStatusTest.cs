@@ -103,6 +103,37 @@ public class HttpResponseStatusTest
     }
 
     [Fact]
+    public void ConstructorMustRejectControlCharactersAndDelInReasonPhrase()
+    {
+        for (char character = '\0'; character <= '\u001F'; character++)
+        {
+            if (character == '\t')
+            {
+                // HTAB is allowed by the RFC 9110 reason-phrase grammar.
+                continue;
+            }
+
+            string phrase = "OK" + character + "Injected";
+            var exception = Assert.Throws<ArgumentException>(() => new HttpResponseStatus(200, phrase));
+            Assert.Contains("invalid character", exception.Message);
+        }
+
+        var delException = Assert.Throws<ArgumentException>(() => new HttpResponseStatus(200, "OK\u007FInjected"));
+        Assert.Contains("invalid character", delException.Message);
+    }
+
+    [Fact]
+    public void ParseLineMustRejectControlCharactersAndDelInReasonPhrase()
+    {
+        Assert.Throws<ArgumentException>(() => ParseLine("200 OK\u0000Injected"));
+        Assert.Throws<ArgumentException>(() => ParseLine("200 OK\u000BInjected"));
+        Assert.Throws<ArgumentException>(() => ParseLine("200 OK\fInjected"));
+        Assert.Throws<ArgumentException>(() => ParseLine("200 OK\u007FInjected"));
+        Assert.Throws<ArgumentException>(() => ParseLine(new AsciiString("200 OK\u0000Injected")));
+        Assert.Throws<ArgumentException>(() => ParseLine(new AsciiString("200 OK\u007FInjected")));
+    }
+
+    [Fact]
     public void ConstructorMustAcceptValidReasonPhrases()
     {
         Assert.Equal("OK", new HttpResponseStatus(200, "OK").ReasonPhrase());
