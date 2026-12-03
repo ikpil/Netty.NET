@@ -221,6 +221,135 @@ public class QpackDecoderTest
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InsertCountIncrementDoesNotRepeatInsertsAcknowledgedBySection(bool alwaysAcknowledgeInsertions)
+    {
+        Setup(128, 1, alwaysAcknowledgeInsertions
+                ? new AlwaysAcknowledgeInsertions()
+                : IQpackDecoderStateSyncStrategy.AckEachInsert());
+        Action<ICharSequence, ICharSequence> sink = (n, v) =>
+        {
+        };
+        ByteBuf input = EncodeBlockingFrame(1);
+
+        try
+        {
+            bool resumed = false;
+            // Like Http3FrameCodec, decode the header block again once the stream is unblocked.
+            Assert.False(decoder.Decode(attributes, 0L, input, input.ReadableBytes(), sink, () =>
+            {
+                resumed = decoder.Decode(attributes, 0L, input, input.ReadableBytes(), sink, () =>
+                {
+                });
+            }));
+
+            // Unblocks stream 0, which sends a Section Acknowledgment for a Required Insert Count of 1.
+            decoder.InsertLiteral(decoderStream, Cs(FOO), Cs(BAR));
+            Assert.True(resumed);
+            decoder.InsertLiteral(decoderStream, Cs(FOO + 2), Cs(BAR + 2));
+
+            Assert.Equal(2, KnownReceivedCountOfEncoder(_ => 1));
+        }
+        finally
+        {
+            input.Release();
+            Assert.False(decoderStream.FinishAndReleaseAll());
+        }
+    }
+
+    [Fact]
+    public void SectionAcknowledgmentOfLowerRequiredInsertCountDoesNotLowerAcknowledgedInsertCount()
+    {
+        Setup(128, 2);
+        Action<ICharSequence, ICharSequence> sink = (n, v) =>
+        {
+        };
+        ByteBuf blocked = EncodeBlockingFrame(2);
+        ByteBuf lower = EncodeBlockingFrame(1);
+
+        try
+        {
+            Assert.False(decoder.Decode(attributes, 0L, blocked, blocked.ReadableBytes(), sink, () =>
+            {
+                // The blocked stream is resumed without decoding the header block again.
+            }));
+
+            // The second insertion unblocks stream 0.
+            decoder.InsertLiteral(decoderStream, Cs(FOO), Cs(BAR));
+            decoder.InsertLiteral(decoderStream, Cs(FOO + 2), Cs(BAR + 2));
+
+            // Stream 4 acknowledges a Required Insert Count lower than the insert count already sent.
+            Assert.True(decoder.Decode(attributes, 4L, lower, lower.ReadableBytes(), sink, () =>
+            {
+            }));
+            decoder.InsertLiteral(decoderStream, Cs(FOO + 3), Cs(BAR + 3));
+
+            Assert.Equal(3, KnownReceivedCountOfEncoder(streamId => streamId == 0 ? 2 : 1));
+        }
+        finally
+        {
+            blocked.Release();
+            lower.Release();
+            Assert.False(decoderStream.FinishAndReleaseAll());
+        }
+    }
+
+    // Replay the decoder stream instructions to calculate the encoder's Known Received Count.
+    private int KnownReceivedCountOfEncoder(Func<long, int> requiredInsertCountOfStream)
+    {
+        int knownReceivedCount = 0;
+
+        while (decoderStream.ReadOutbound<ByteBuf>() is ByteBuf instruction)
+        {
+            try
+            {
+                while (instruction.IsReadable())
+                {
+                    byte b = instruction.GetByte(instruction.ReaderIndex());
+
+                    if ((b & 0b1000_0000) == 0b1000_0000)
+                    {
+                        // Section Acknowledgment
+                        long streamId = QpackUtil.DecodePrefixedInteger(instruction, 7);
+                        knownReceivedCount = Math.Max(knownReceivedCount, requiredInsertCountOfStream(streamId));
+                    }
+                    else if ((b & 0b0100_0000) == 0b0100_0000)
+                    {
+                        // Stream Cancellation
+                        QpackUtil.DecodePrefixedInteger(instruction, 6);
+                    }
+                    else
+                    {
+                        // Insert Count Increment, must not be 0.
+                        int increment = checked((int) QpackUtil.DecodePrefixedInteger(instruction, 6));
+                        Assert.True(increment > 0);
+                        knownReceivedCount += increment;
+                    }
+                }
+            }
+            finally
+            {
+                instruction.Release();
+            }
+        }
+
+        return knownReceivedCount;
+    }
+
+    private sealed class AlwaysAcknowledgeInsertions : IQpackDecoderStateSyncStrategy
+    {
+        public void SectionAcknowledged(int requiredInsertCount)
+        {
+        }
+
+        public bool EntryAdded(int insertCount)
+        {
+            return true;
+        }
+    }
+
     [Fact]
     public void BlockedStreamsCountReleasedAfterStreamAbandoned()
     {
@@ -303,6 +432,11 @@ public class QpackDecoderTest
 
     private void Setup(long capacity, int maxBlockedStreams)
     {
+        Setup(capacity, maxBlockedStreams, IQpackDecoderStateSyncStrategy.AckEachInsert());
+    }
+
+    private void Setup(long capacity, int maxBlockedStreams, IQpackDecoderStateSyncStrategy syncStrategy)
+    {
         long maxTableCapacity = QpackUtil.MAX_UNSIGNED_INT;
         inserted = 0;
         this.maxEntries = checked((int) QpackUtil.MaxEntries(maxTableCapacity));
@@ -314,8 +448,7 @@ public class QpackDecoderTest
         attributes = new QpackAttributes(parent, false);
         decoderStream = new EmbeddedQuicStreamChannel();
         attributes.DecoderStream(decoderStream);
-        decoder = new QpackDecoder(maxTableCapacity, maxBlockedStreams, table,
-                IQpackDecoderStateSyncStrategy.AckEachInsert());
+        decoder = new QpackDecoder(maxTableCapacity, maxBlockedStreams, table, syncStrategy);
         decoder.SetDynamicTableCapacity(capacity);
     }
 
