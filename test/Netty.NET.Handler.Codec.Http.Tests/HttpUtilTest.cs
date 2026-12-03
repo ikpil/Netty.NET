@@ -84,11 +84,38 @@ public class HttpUtilTest
     }
 
     [Fact]
+    public void RequestLineTokenValidationMustRejectAllControlCharactersSpaceAndDel()
+    {
+        for (char character = '\0'; character <= ' '; character++)
+        {
+            Assert.False(HttpUtil.IsEncodingSafeStartLineToken(new StringCharSequence("/a" + character + "b")),
+                $"0x{(int)character:x}");
+        }
+
+        Assert.False(HttpUtil.IsEncodingSafeStartLineToken(new StringCharSequence("/a\u007Fb")));
+    }
+
+    [Fact]
     public void RequestLineTokenValidationMustAcceptValidTokens()
     {
         Assert.True(HttpUtil.IsEncodingSafeStartLineToken(new StringCharSequence("/path/to/resource?q=1&r=2")));
         Assert.True(HttpUtil.IsEncodingSafeStartLineToken(new StringCharSequence("http://localhost/é")));
         Assert.True(HttpUtil.IsEncodingSafeStartLineToken(new StringCharSequence("")));
+    }
+
+    [Theory]
+    [InlineData("\t")]
+    [InlineData("\u0000")]
+    [InlineData("\u000B")]
+    [InlineData("\f")]
+    [InlineData("\u001B")]
+    [InlineData("\u007F")]
+    public void DefaultHttpRequestMustRejectControlCharactersInUri(string control)
+    {
+        string uri = "/a" + control + "HTTP/1.0";
+
+        Assert.Throws<ArgumentException>(() => new DefaultHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, uri));
+        Assert.Throws<ArgumentException>(() => new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, uri));
     }
 
     [Fact]
