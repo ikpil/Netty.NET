@@ -2551,6 +2551,49 @@ public abstract class SSLEngineTest : IAsyncLifetime
         Assert.Contains(server.NegotiatedCipherSuite.ToString(), serverSslCtx.CipherSuites());
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestHandshakeCompletesWithNonContiguousProtocolsTLSv1_2CipherOnly(SSLEngineTestParam param)
+    {
+        return TestHandshakeWithTLSv1_2CipherOnly(param, IdentityCipherSuiteFilter.INSTANCE,
+            TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestHandshakeCompletesWithoutFilteringSupportedCipher(SSLEngineTestParam param)
+    {
+        return TestHandshakeWithTLSv1_2CipherOnly(param, SupportedCipherSuiteFilter.INSTANCE,
+            TestContext.Current.CancellationToken);
+    }
+
+    private async Task TestHandshakeWithTLSv1_2CipherOnly(SSLEngineTestParam param, ICipherSuiteFilter filter,
+        CancellationToken cancellationToken)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows() || OperatingSystem.IsAndroid(),
+            "CipherSuitesPolicy is not supported on this platform.");
+
+        // With the JDK provider, Netty's nonContiguousProtocols selects TLS 1.2 only.
+        string[] ciphers = [nameof(TlsCipherSuite.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256)];
+        X509Bundle certificate = GetCachedCertificate();
+        SslContext clientContext = WrapContext(param, SslContextBuilder.ForClient()
+            .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+            .Ciphers(ciphers, filter)
+            .Protocols(SslProtocols.TLS_v1_2)
+            .SslProvider(SslClientProvider())
+            .Build());
+        SslContext serverContext = WrapContext(param,
+            SslContextBuilder.ForServer((AsymmetricAlgorithm) certificate.GetKeyPair(), certificate.GetCertificate())
+                .Ciphers(ciphers, filter)
+                .Protocols(SslProtocols.TLS_v1_2)
+                .SslProvider(SslServerProvider())
+                .Build());
+
+        await SetupHandlers(param.Type(), param.Delegate(), serverContext, clientContext);
+        await clientSslHandshakeFuture.WaitAsync(cancellationToken);
+        await serverSslHandshakeFuture.WaitAsync(cancellationToken);
+    }
+
     private async Task<(SslStream Client, SslStream Server)> ConnectWithConfiguredProtocolsAndCiphers(
             SSLEngineTestParam param)
     {
@@ -2799,12 +2842,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // send over to server
     // try with too small output buffer first (to check BUFFER_OVERFLOW case)
     // now with big enough buffer
-
-    // CLR: nonContiguousProtocols(provider), testHandshakeCompletesWithNonContiguousProtocolsTLSv1_2CipherOnly and
-    // testHandshakeCompletesWithoutFilteringSupportedCipher: an SSLEngine handshake() with TLSv1.2 and TLSv1 enabled. Their
-    // comments:
-    // conscrypt not correctly filters out TLSv1 and TLSv1.1 which is required now by the JDK.
-    // https://github.com/google/conscrypt/issues/1013
 
     // TestSSLEngineUnwrapNoSslRecord: unwrap() of bytes that are no TLS record.
 
