@@ -2498,6 +2498,66 @@ public abstract class SSLEngineTest : IAsyncLifetime
         Assert.Equal(AuthSslProtocols.Tls13, server.Pipeline().Get<SslHandler>().Engine().SslProtocol);
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestSessionLocalWhenNonMutualWithKeyManager(SSLEngineTestParam param)
+    {
+        return TestSessionLocalWhenNonMutual(param, true);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestSessionLocalWhenNonMutualWithoutKeyManager(SSLEngineTestParam param)
+    {
+        return TestSessionLocalWhenNonMutual(param, false);
+    }
+
+    private async Task TestSessionLocalWhenNonMutual(SSLEngineTestParam param, bool useKeyManager)
+    {
+        X509Bundle bundle = GetCachedCertificate();
+        X509Certificate2 certificate = bundle.GetCertificate();
+        AsymmetricAlgorithm key = (AsymmetricAlgorithm) bundle.GetKeyPair();
+        IList<string> ciphers = OperatingSystem.IsWindows() || OperatingSystem.IsAndroid() ? null : param.Ciphers();
+        SslContextBuilder clientBuilder = SslContextBuilder.ForClient()
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .SslProvider(SslClientProvider())
+                .Protocols(param.Protocols())
+                .Ciphers(ciphers);
+
+        SslContextBuilder serverBuilder;
+        if (useKeyManager)
+        {
+            SslStreamCertificateContext keyManager = SslContext.BuildKeyManagerFactory(
+                    new[] { certificate }, null, key, null, null, null);
+            clientBuilder.KeyManager(keyManager);
+            serverBuilder = SslContextBuilder.ForServer(keyManager);
+        }
+        else
+        {
+            clientBuilder.KeyManager(key, certificate);
+            serverBuilder = SslContextBuilder.ForServer(key, certificate);
+        }
+
+        SslContext clientContext = WrapContext(param, clientBuilder.Build());
+        SslContext serverContext = WrapContext(param, serverBuilder
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .SslProvider(SslServerProvider())
+                .Protocols(param.Protocols())
+                .Ciphers(ciphers)
+                .ClientAuth(ClientAuth.NONE)
+                .Build());
+
+        await SetupHandlers(param.Type(), param.Delegate(), serverContext, clientContext);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        IChannel client = await clientSslHandshakeFuture.WaitAsync(cancellationToken);
+        IChannel server = await serverSslHandshakeFuture.WaitAsync(cancellationToken);
+
+        Assert.Null(client.Pipeline().Get<SslHandler>().Engine().LocalCertificate);
+        X509Certificate serverCertificate = server.Pipeline().Get<SslHandler>().Engine().LocalCertificate;
+        Assert.NotNull(serverCertificate);
+        Assert.Equal(certificate.Subject, serverCertificate.Subject);
+    }
+
     [Fact(Timeout = 30000)]
     public async Task TestDefaultProtocolsIncludeTLSv13()
     {
