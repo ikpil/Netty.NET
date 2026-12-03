@@ -333,6 +333,17 @@ public class HttpConversionUtilTest
     }
 
     [Fact]
+    public void CookieWithInvalidPartThrowsIllegalArgumentException()
+    {
+        HttpHeaders inHeaders = new DefaultHttpHeaders();
+        // The second part " two=bar" starts with a space, which the HTTP/2 header validation rejects.
+        inHeaders.Add(COOKIE, "one=foo;  two=bar");
+        IHttp2Headers @out = new DefaultHttp2Headers(true);
+
+        Assert.ThrowsAny<ArgumentException>(() => HttpConversionUtil.ToHttp2Headers(inHeaders, @out));
+    }
+
+    [Fact]
     public void CookieNonAscii()
     {
         HttpHeaders inHeaders = new DefaultHttpHeaders();
