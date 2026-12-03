@@ -181,23 +181,41 @@ public class DefaultHttp2ConnectionEncoderTest
     }
 
     [Fact]
-    public void UnacknowledgedRemoteSettingsAreBounded()
+    public void TooManyOutstandingRemoteSettingsClosesConnection()
     {
         remoteFlow.Setup(flow => flow.ChannelHandlerContext()).Returns(ctx);
         ctxMock.Setup(context => context.CloseAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        writer.Setup(w => w.WriteSettingsAckAsync(ctx, It.IsAny<TaskCompletionSource>()))
+            .Returns<IChannelHandlerContext, TaskCompletionSource>((_, promise) =>
+            {
+                promise.SetResult();
+                return promise.Task;
+            });
 
         for (int i = 0; i < DefaultHttp2ConnectionEncoder.MaxOutstandingRemoteSettings; i++)
         {
             encoder.ConsumeReceivedSettings(new Http2Settings());
         }
 
-        lifecycleManager.Verify(manager => manager.OnError(ctx, false, It.IsAny<Exception>()), Times.Never());
+        lifecycleManager.Verify(manager => manager.OnError(It.IsAny<IChannelHandlerContext>(), It.IsAny<bool>(),
+            It.IsAny<Exception>()), Times.Never());
+        ctxMock.Verify(context => context.CloseAsync(It.IsAny<CancellationToken>()), Times.Never());
+
         encoder.ConsumeReceivedSettings(new Http2Settings());
 
         lifecycleManager.Verify(manager => manager.OnError(ctx, false,
                 It.Is<Exception>(error => error is Http2Exception &&
                         ((Http2Exception) error).Error() == Http2Error.ENHANCE_YOUR_CALM)), Times.Once());
         ctxMock.Verify(context => context.CloseAsync(It.IsAny<CancellationToken>()), Times.Once());
+
+        for (int i = 0; i < DefaultHttp2ConnectionEncoder.MaxOutstandingRemoteSettings; i++)
+        {
+            Assert.True(encoder.WriteSettingsAckAsync(ctx, NewPromise()).IsCompletedSuccessfully);
+        }
+
+        Task excessAck = encoder.WriteSettingsAckAsync(ctx, NewPromise());
+        Assert.False(excessAck.IsCompletedSuccessfully);
+        Assert.NotNull(excessAck.Exception);
     }
 
     [Fact]
