@@ -293,6 +293,53 @@ public class HaProxyMessageEncoderTest
     }
 
     [Fact]
+    public void TestTLVEncodeTooLong()
+    {
+        var ch = new EmbeddedChannel(INSTANCE);
+        try
+        {
+            var tlv = new HAProxyTLV(Type.OTHER, 0xE0, Unpooled.WrappedBuffer(new byte[ushort.MaxValue + 1]));
+            var message = new HAProxyMessage(
+                HAProxyProtocolVersion.V2, HAProxyCommand.PROXY, HAProxyProxiedProtocol.TCP4,
+                "192.168.0.1", "192.168.0.11", 56324, 443, new[] { tlv });
+
+            Assert.Throws<EncoderException>(() => ch.WriteOutbound(message));
+            Assert.Equal(0, message.RefCnt());
+            Assert.False(ch.Finish());
+        }
+        finally
+        {
+            ch.FinishAndReleaseAll();
+        }
+    }
+
+    [Fact]
+    public void TestTLVsEncodeTooLong()
+    {
+        var ch = new EmbeddedChannel(INSTANCE);
+        try
+        {
+            // Each TLV fits in 16 bits but the address and TLV section does not.
+            var tlvs = new List<HAProxyTLV>
+            {
+                new HAProxyTLV(Type.OTHER, 0xE0, Unpooled.WrappedBuffer(new byte[40_000])),
+                new HAProxyTLV(Type.OTHER, 0xE1, Unpooled.WrappedBuffer(new byte[40_000]))
+            };
+            var message = new HAProxyMessage(
+                HAProxyProtocolVersion.V2, HAProxyCommand.PROXY, HAProxyProxiedProtocol.UNIX_STREAM,
+                "/var/run/src.sock", "/var/run/dst.sock", 0, 0, tlvs);
+
+            Assert.Throws<EncoderException>(() => ch.WriteOutbound(message));
+            Assert.Equal(0, message.RefCnt());
+            Assert.False(ch.Finish());
+        }
+        finally
+        {
+            ch.FinishAndReleaseAll();
+        }
+    }
+
+    [Fact]
     public void TestTLVEncodeProxy()
     {
         EmbeddedChannel ch = new EmbeddedChannel(INSTANCE);
