@@ -115,6 +115,34 @@ public class QpackEncoderHandlerTest : IDisposable
         FinishStreams(false);
     }
 
+    [Fact]
+    public void InsertWithLiteralNameCanBeFollowedByAnotherInstructionInSameRead()
+    {
+        Setup(64);
+        SetDynamicTableCapacity(64);
+
+        ByteBuf first = EncodeInsertWithLiteralName("foo", "bar");
+        ByteBuf second = EncodeInsertWithLiteralName("baz", "qux");
+        try
+        {
+            // First instruction complete, second one split right after its name.
+            ByteBuf part1 = encoderStream.Alloc().Buffer().WriteBytes(first).WriteBytes(second, 0, 4);
+            Assert.False(encoderStream.WriteInbound(part1));
+            Assert.Equal(1, dynamicTable.InsertCount());
+
+            ByteBuf part2 = second.ReaderIndex(4).RetainedSlice();
+            Assert.False(encoderStream.WriteInbound(part2));
+            Assert.Equal(2, dynamicTable.InsertCount());
+        }
+        finally
+        {
+            first.Release();
+            second.Release();
+        }
+
+        FinishStreams(true);
+    }
+
     private void SetDynamicTableCapacity(int capacity)
     {
         ByteBuf buf = encoderStream.Alloc().Buffer();
