@@ -81,6 +81,72 @@ public class WebSocketServerProtocolHandlerTest
             {
                 response.Release();
             }
+
+            if (!allowed)
+            {
+                Assert.Null(WebSocketServerProtocolHandler.GetHandshaker(channel));
+                Assert.False(channel.Finish());
+            }
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
+    [Fact]
+    public void TestNotAllowedOriginRejectedNonFull()
+    {
+        IFullHttpRequest fullRequest = (IFullHttpRequest) WebSocketRequestBuilder.Successful();
+        IHttpRequest request;
+
+        try
+        {
+            request = new DefaultHttpRequest(fullRequest.ProtocolVersion(), fullRequest.Method(),
+                    fullRequest.Uri(), fullRequest.Headers().Copy());
+        }
+        finally
+        {
+            fullRequest.Release();
+        }
+
+        // The channel closes after rejecting the request head.
+        AssertOriginRejected(request, "https://other.example.com");
+    }
+
+    [Fact]
+    public void TestNotAllowedOriginAmongMultipleHeadersRejected()
+    {
+        IHttpRequest request = WebSocketRequestBuilder.Successful();
+        request.Headers().Add(HttpHeaderNames.ORIGIN, "http://evil.example.com");
+
+        AssertOriginRejected(request, "http://example.com");
+    }
+
+    private void AssertOriginRejected(IHttpRequest request, string allowedOrigin)
+    {
+        WebSocketServerProtocolConfig config = WebSocketServerProtocolConfig.NewBuilder()
+                .WebsocketPath("/test")
+                .AllowedOrigins(allowedOrigin)
+                .Build();
+        EmbeddedChannel channel = CreateChannel(config, null);
+
+        try
+        {
+            channel.WriteInbound(request);
+            IFullHttpResponse response = channel.ReadOutbound<IFullHttpResponse>();
+
+            try
+            {
+                Assert.Equal(FORBIDDEN, response.Status());
+            }
+            finally
+            {
+                response.Release();
+            }
+
+            Assert.False(channel.IsOpen());
+            Assert.False(channel.Finish());
         }
         finally
         {
