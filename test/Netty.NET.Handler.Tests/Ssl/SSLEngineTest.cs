@@ -2465,6 +2465,29 @@ public abstract class SSLEngineTest : IAsyncLifetime
     [MemberData(nameof(NewTestParams))]
     public async Task TestGetCiphersuite(SSLEngineTestParam param)
     {
+        (SslStream client, SslStream server) = await ConnectWithConfiguredProtocolsAndCiphers(param);
+
+        TlsCipherSuite clientCipher = client.NegotiatedCipherSuite;
+        TlsCipherSuite serverCipher = server.NegotiatedCipherSuite;
+        Assert.Equal(clientCipher, serverCipher);
+        Assert.Equal(param.Combo().cipher, clientCipher.ToString());
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public async Task TestEnabledProtocolsAndCiphers(SSLEngineTestParam param)
+    {
+        (SslStream client, SslStream server) = await ConnectWithConfiguredProtocolsAndCiphers(param);
+
+        Assert.Contains(ProtocolName(client.SslProtocol), param.Protocols());
+        Assert.Contains(ProtocolName(server.SslProtocol), param.Protocols());
+        Assert.Contains(client.NegotiatedCipherSuite.ToString(), clientSslCtx.CipherSuites());
+        Assert.Contains(server.NegotiatedCipherSuite.ToString(), serverSslCtx.CipherSuites());
+    }
+
+    private async Task<(SslStream Client, SslStream Server)> ConnectWithConfiguredProtocolsAndCiphers(
+            SSLEngineTestParam param)
+    {
         Assert.SkipWhen(OperatingSystem.IsWindows() || OperatingSystem.IsAndroid(),
                 "CipherSuitesPolicy is not supported on this platform.");
 
@@ -2487,10 +2510,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
         IChannel client = await clientSslHandshakeFuture.WaitAsync(cancellationToken);
         IChannel server = await serverSslHandshakeFuture.WaitAsync(cancellationToken);
 
-        TlsCipherSuite clientCipher = client.Pipeline().Get<SslHandler>().Engine().NegotiatedCipherSuite;
-        TlsCipherSuite serverCipher = server.Pipeline().Get<SslHandler>().Engine().NegotiatedCipherSuite;
-        Assert.Equal(clientCipher, serverCipher);
-        Assert.Equal(param.Combo().cipher, clientCipher.ToString());
+        return (client.Pipeline().Get<SslHandler>().Engine(), server.Pipeline().Get<SslHandler>().Engine());
     }
 
     [Fact(Timeout = 30000)]
