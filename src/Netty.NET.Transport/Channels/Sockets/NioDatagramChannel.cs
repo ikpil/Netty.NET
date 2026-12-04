@@ -80,6 +80,7 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
     {
         // The Linux dual-mode membership path needs to know.
         _linuxDualMode = OperatingSystem.IsLinux() && socket.AddressFamily == AddressFamily.InterNetworkV6 && socket.DualMode;
+        SetActive(socket.IsBound);
     }
 
     private static Socket ValidateDatagramSocket(Socket socket)

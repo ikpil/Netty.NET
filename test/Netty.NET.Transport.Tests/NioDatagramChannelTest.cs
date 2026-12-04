@@ -31,6 +31,92 @@ namespace Netty.NET.Transport.Tests;
 public class NioDatagramChannelTest
 {
     [Fact]
+    public void TestDefaultMaxMessagePerRead()
+    {
+        var channel = new NioDatagramChannel();
+
+        try
+        {
+            var allocator = Assert.IsAssignableFrom<IMaxMessagesRecvByteBufAllocator>(channel.Config().GetRecvByteBufAllocator());
+            Assert.Equal(16, allocator.MaxMessagesPerRead());
+        }
+        finally
+        {
+            channel.CloseForcibly();
+        }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(SocketProtocolFamily.Inet)]
+    [InlineData(SocketProtocolFamily.Inet6)]
+    public void TestNotActiveNoLocalRemoteAddress(SocketProtocolFamily? family)
+    {
+        if (family == SocketProtocolFamily.Inet6)
+        {
+            Assert.SkipUnless(Socket.OSSupportsIPv6, "IPv6 unavailable.");
+        }
+
+        var channel = family == null ? new NioDatagramChannel() : new NioDatagramChannel(family);
+
+        try
+        {
+            Assert.False(channel.IsActive());
+            Assert.Null(channel.LocalAddress());
+            Assert.Null(channel.RemoteAddress());
+        }
+        finally
+        {
+            channel.CloseForcibly();
+        }
+    }
+
+    [Fact]
+    public void TestActiveHasLocalAddress()
+    {
+        using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        var channel = new NioDatagramChannel(socket);
+
+        try
+        {
+            Assert.True(channel.IsActive());
+            var localAddress = Assert.IsType<IPEndPoint>(channel.LocalAddress());
+            Assert.Equal(socket.LocalEndPoint, localAddress);
+        }
+        finally
+        {
+            channel.CloseForcibly();
+        }
+    }
+
+    [Fact(Timeout = 10000)]
+    public async Task TestLocalAddressBeforeAndAfterBind()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+
+        try
+        {
+            var registeredAddress = new TaskCompletionSource<EndPoint>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var bootstrap = new Bootstrap().Group(group).Channel<NioDatagramChannel>()
+                .LocalAddress(new IPEndPoint(IPAddress.Loopback, 0))
+                .Handler(new LocalAddressOnRegistrationHandler(registeredAddress));
+            IChannel channel = await bootstrap.BindAsync(cancellation);
+
+            Assert.Null(await registeredAddress.Task.WaitAsync(cancellation));
+            var localAddress = Assert.IsType<IPEndPoint>(channel.LocalAddress());
+            Assert.NotEqual(0, localAddress.Port);
+
+            await channel.CloseAsync();
+        }
+        finally
+        {
+            await group.StopAsync();
+        }
+    }
+
+    [Fact]
     public void TestLoopbackModeDisabled()
     {
         using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
@@ -106,6 +192,17 @@ public class NioDatagramChannelTest
             await group.StopAsync().WaitAsync(TimeSpan.FromSeconds(10));
         }
     }
+
+    private sealed class LocalAddressOnRegistrationHandler(TaskCompletionSource<EndPoint> registeredAddress)
+        : ChannelInboundHandlerAdapter
+    {
+        public override void ChannelRegistered(IChannelHandlerContext ctx)
+        {
+            registeredAddress.TrySetResult(ctx.Channel().LocalAddress());
+            base.ChannelRegistered(ctx);
+        }
+    }
+
     private sealed class DiscardHandler : ChannelInboundHandlerAdapter
     {
         public override void ChannelRead(IChannelHandlerContext ctx, object msg)
