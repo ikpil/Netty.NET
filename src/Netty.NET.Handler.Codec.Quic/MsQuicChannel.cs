@@ -881,7 +881,20 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
     // QuicConnectionCloseEvent, an idle timeout marks the channel timed out, and the channel closes.
     internal void ConnectionError(Exception error)
     {
-        if (state == ChannelState.CLOSED || !(error is SystemQuicException quic) || !IsConnectionError(quic))
+        if (state == ChannelState.CLOSED)
+        {
+            return;
+        }
+
+        // The peer can reject a TLS 1.3 client certificate after ConnectAsync has completed.
+        if (error is AuthenticationException)
+        {
+            Pipeline().FireExceptionCaught(error);
+            _ = Close();
+            return;
+        }
+
+        if (error is not SystemQuicException quic || !IsConnectionError(quic))
         {
             return;
         }

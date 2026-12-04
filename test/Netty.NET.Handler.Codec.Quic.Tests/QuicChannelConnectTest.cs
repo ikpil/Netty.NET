@@ -444,6 +444,73 @@ public class QuicChannelConnectTest : AbstractQuicTest
 
     [Theory(Timeout = TIMEOUT)]
     [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
+    public async Task TestConnectMutualAuthFailsIfClientNotSendCertificate(IExecutor executor)
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        var serverActive = new ServerActiveHandler();
+        var clientFailure = new ConnectionFailureHandler();
+        IChannel server = null;
+        IChannel channel = null;
+        try
+        {
+            QuicSslContext serverContext = NewServerSslContextBuilder()
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .ApplicationProtocols(QuicTestUtils.PROTOS)
+                .ClientAuth(ClientAuth.REQUIRE)
+                .Build();
+            server = await QuicTestUtils.NewServer(QuicTestUtils.NewQuicServerBuilder(executor, serverContext),
+                InsecureQuicTokenHandler.INSTANCE, serverActive, new ChannelInboundHandlerAdapter());
+            channel = await QuicTestUtils.NewClient(executor);
+
+            Task<IQuicChannel> connect = QuicTestUtils.NewQuicChannelBootstrap(channel)
+                .Handler(clientFailure)
+                .StreamHandler(new ChannelInboundHandlerAdapter())
+                .RemoteAddress(server.LocalAddress())
+                .ConnectAsync(cancellationToken);
+
+            IQuicChannel connection;
+            try
+            {
+                connection = await connect;
+            }
+            catch (AuthenticationException)
+            {
+                Assert.False(serverActive.Active.IsCompleted);
+                return;
+            }
+
+            // TLS 1.3 can complete the client's connect before the server validates the client certificate.
+            Exception failure = await clientFailure.Cause.WaitAsync(cancellationToken);
+            Assert.IsAssignableFrom<AuthenticationException>(failure);
+            await connection.CloseFuture().WaitAsync(cancellationToken);
+            Assert.False(connection.IsTimedOut());
+
+            // MsQuic does not accept the server channel when authentication fails.
+            Assert.False(serverActive.Active.IsCompleted);
+        }
+        finally
+        {
+            await QuicTestUtils.CloseIfNotNull(channel);
+            await QuicTestUtils.CloseIfNotNull(server);
+            Shutdown(executor);
+        }
+    }
+
+    private sealed class ConnectionFailureHandler : ChannelInboundHandlerAdapter
+    {
+        private readonly TaskCompletionSource<Exception> cause =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        internal Task<Exception> Cause => cause.Task;
+
+        public override void ExceptionCaught(IChannelHandlerContext ctx, Exception exception)
+        {
+            cause.TrySetResult(exception);
+        }
+    }
+
+    [Theory(Timeout = TIMEOUT)]
+    [MemberData(nameof(NewSslTaskExecutors), DisableDiscoveryEnumeration = true)]
     public async Task TestConnectMutualAuthOptionalWithCertSuccess(IExecutor executor)
     {
         await TestConnectMutualAuthSuccess(executor, MutalAuthTestMode.OPTIONAL_CERT,
