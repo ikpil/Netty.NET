@@ -20,6 +20,26 @@ public class NioSocketChannelAddressContractTest
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
+    [Theory]
+    [InlineData("3030:3030:3030:3030:3030:3030:3030:3031", 0L, false)]
+    [InlineData("fe80:3030:3030:3030:3030:3030:3030:3031", 0L, true)]
+    [InlineData("fe80:3030:3030:3030:3030:3030:3030:3031", 17L, true)]
+    public void NormalizePreservesIpv6EndpointScopeAndPort(string address, long scopeId, bool linkLocal)
+    {
+        const int port = 80;
+        IPAddress ip = IPAddress.Parse(address);
+        byte[] addressBytes = ip.GetAddressBytes();
+        ip.ScopeId = scopeId;
+        var endpoint = new IPEndPoint(ip, port);
+
+        var normalized = Assert.IsType<IPEndPoint>(AbstractNioChannel.Normalize(endpoint));
+        Assert.Equal(port, normalized.Port);
+        Assert.Equal(AddressFamily.InterNetworkV6, normalized.AddressFamily);
+        Assert.Equal(linkLocal, normalized.Address.IsIPv6LinkLocal);
+        Assert.Equal(scopeId, normalized.Address.ScopeId);
+        Assert.Equal(addressBytes, normalized.Address.GetAddressBytes());
+    }
+
     [Fact]
     public async Task ConnectedChannelKeepsRemoteAddressAfterClose()
     {
