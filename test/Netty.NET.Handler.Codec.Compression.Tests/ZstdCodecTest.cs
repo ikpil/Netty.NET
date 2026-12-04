@@ -84,6 +84,33 @@ public class ZstdCodecTest
         AssertDecoded(payload, compressed, new ZstdDecoder(0), CompressionUtil.DEFAULT_MAX_FORWARD_BYTES);
     }
 
+    [Fact]
+    public void TestFrameContentSizeDoesNotDriveAllocationWhenUnlimited()
+    {
+        const int maxForwardBytes = ZstdDecoder.DEFAULT_OUTPUT_BUFFER_SIZE;
+        byte[] payload = new byte[2 * maxForwardBytes];
+        using var compressor = new Compressor();
+        compressor.SetParameter(ZSTD_cParameter.ZSTD_c_contentSizeFlag, 1);
+        compressor.SetParameter(ZSTD_cParameter.ZSTD_c_checksumFlag, 1);
+        byte[] frame = compressor.Wrap(payload).ToArray();
+        Assert.Equal((ulong) payload.Length, Decompressor.GetDecompressedSize(frame.AsSpan()));
+        frame[^1] ^= 1;
+
+        var allocator = new RecordingOutputAllocator(maxForwardBytes);
+        var decoder = new ZstdDecoder(0, ZstdDecoder.DEFAULT_MAX_WINDOW_LOG, maxForwardBytes);
+        var channel = new EmbeddedChannel(decoder);
+        channel.Config().SetAllocator(allocator);
+        try
+        {
+            Assert.Throws<DecompressionException>(() => channel.WriteInbound(Unpooled.WrappedBuffer(frame)));
+            Assert.InRange(allocator.MaxRequestedCapacity, 1, maxForwardBytes);
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
@@ -261,5 +288,31 @@ public class ZstdCodecTest
         }
 
         return result.ToArray();
+    }
+
+    private sealed class RecordingOutputAllocator(int limit) : AbstractByteBufAllocator(false)
+    {
+        internal int MaxRequestedCapacity { get; private set; }
+
+        public override bool IsDirectBufferPooled()
+        {
+            return false;
+        }
+
+        protected override ByteBuf NewHeapBuffer(int initialCapacity, int maxCapacity)
+        {
+            MaxRequestedCapacity = Math.Max(MaxRequestedCapacity, initialCapacity);
+            if (initialCapacity > limit)
+            {
+                throw new InvalidOperationException($"Requested {initialCapacity} bytes with a limit of {limit}.");
+            }
+
+            return Unpooled.Buffer(initialCapacity, maxCapacity);
+        }
+
+        protected override ByteBuf NewDirectBuffer(int initialCapacity, int maxCapacity)
+        {
+            return Unpooled.DirectBuffer(initialCapacity, maxCapacity);
+        }
     }
 }
