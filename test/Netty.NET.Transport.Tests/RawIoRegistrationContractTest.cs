@@ -200,6 +200,42 @@ public class RawIoRegistrationContractTest
         }
     }
 
+    [Fact(Timeout = 5000)]
+    public void TestRegisterWillNotTriggerEvent()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        var loop = new ManualIoEventLoop(Thread.CurrentThread, NioIoHandler.NewFactory());
+        using var receiver = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { Blocking = false };
+        using var sender = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        receiver.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        var handle = new RecordingHandle(loop, receiver);
+
+        try
+        {
+            IIoRegistration registration = loop.RegisterAsync(handle).GetAwaiter().GetResult();
+            sender.SendTo(new byte[] { 11 }, receiver.LocalEndPoint);
+            Assert.True(SpinWait.SpinUntil(() =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return receiver.Available > 0;
+            }, TimeSpan.FromSeconds(2)));
+            Assert.Equal(NioIoOps.NONE, registration.Attachment<NioIoOps>());
+
+            Assert.Equal(0, loop.RunNow(-1));
+            Assert.Equal(new[] { "registered" }, handle.Events);
+            Assert.Empty(handle.Payloads);
+
+            Assert.Equal(NioIoOps.READ.Value(), registration.Submit(NioIoOps.READ));
+            Assert.Equal(1, loop.RunNow(-1));
+            Assert.Equal(new[] { 11 }, handle.Payloads);
+            Assert.True(registration.Cancel());
+        }
+        finally
+        {
+            Terminate(loop);
+        }
+    }
+
     private static void Terminate(ManualIoEventLoop loop)
     {
         loop.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
