@@ -87,6 +87,25 @@ public class QuicHeaderParserTest
         Assert.Equal(5, ParseTokenLength(InitialPacket(5, 8)));
     }
 
+    [Theory]
+    [InlineData((1L << 32) + 5)]
+    [InlineData(1L << 31)]
+    [InlineData((1L << 62) - 1)]
+    public void TestTokenLengthThatDoesNotFitIntoIntIsRejected(long length)
+    {
+        ByteBuf token = Unpooled.Buffer(5, 5).WriteZero(5);
+        try
+        {
+            QuicException error = Assert.ThrowsAny<QuicException>(() =>
+                QuicHeaderParser.SliceInitialToken(token, 0, token.ReadableBytes(), length));
+            Assert.Equal(QuicTransportError.PROTOCOL_VIOLATION, error.Error());
+        }
+        finally
+        {
+            token.Release();
+        }
+    }
+
     [Fact]
     public void TestTokenLengthLargerThanPacketIsRejected()
     {

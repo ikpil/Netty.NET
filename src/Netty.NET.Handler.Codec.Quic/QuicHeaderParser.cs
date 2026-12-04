@@ -184,9 +184,7 @@ public sealed class QuicHeaderParser : IDisposable
                 long len = GetVariableLengthInteger(packet, offset, numBytes);
                 offset += numBytes;
 
-                CheckReadable(offset, readable, len);
-
-                return packet.Slice(offset, (int) len);
+                return SliceInitialToken(packet, offset, readable, len);
             case var _ when type == QuicPacketType.RETRY:
                 // Exclude the integrity tag from the token.
                 // See https://www.rfc-editor.org/rfc/rfc9000.html#section-17.2.5
@@ -198,6 +196,13 @@ public sealed class QuicHeaderParser : IDisposable
                 // No token included.
                 return Unpooled.EmptyBuffer;
         }
+    }
+
+    internal static ByteBuf SliceInitialToken(ByteBuf packet, int offset, int readable, long length)
+    {
+        CheckReadable(offset, readable, length);
+
+        return packet.Slice(offset, (int) length);
     }
 
     private static QuicException NewProtocolViolationException(string message)
