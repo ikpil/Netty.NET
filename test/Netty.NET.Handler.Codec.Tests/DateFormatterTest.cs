@@ -63,10 +63,12 @@ public class DateFormatterTest
         Assert.Equal(DATE, ParseHttpDate(new StringCharSequence("Sunday, 06-Nov-94 08:49:37 GMT")));
     }
 
-    [Fact]
-    public void TestParseWithoutGMT()
+    [Theory]
+    [InlineData("Sun Nov 06 08:49:37 1994")]
+    [InlineData("Sun Nov 6 08:49:37 1994")]
+    public void TestParseWithoutGMT(string dateText)
     {
-        Assert.Equal(DATE, ParseHttpDate(new StringCharSequence("Sun Nov 06 08:49:37 1994")));
+        Assert.Equal(DATE, ParseHttpDate(new StringCharSequence(dateText)));
     }
 
     [Fact]
