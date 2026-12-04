@@ -49,6 +49,60 @@ public class RawIoRegistrationContractTest
     }
 
     [Fact(Timeout = 5000)]
+    public void ManualLoopProcessesOnlyReadyRegistrationsInEachSelectionRound()
+    {
+        var loop = new ManualIoEventLoop(Thread.CurrentThread, NioIoHandler.NewFactory());
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        using var first = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { Blocking = false };
+        using var second = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { Blocking = false };
+        using var sender = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        first.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        second.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        var firstHandle = new RecordingHandle(loop, first);
+        var secondHandle = new RecordingHandle(loop, second);
+
+        try
+        {
+            IIoRegistration firstRegistration = loop.RegisterAsync(firstHandle).GetAwaiter().GetResult();
+            IIoRegistration secondRegistration = loop.RegisterAsync(secondHandle).GetAwaiter().GetResult();
+            firstRegistration.Submit(NioIoOps.READ);
+            secondRegistration.Submit(NioIoOps.READ);
+
+            sender.SendTo(new byte[] { 11 }, first.LocalEndPoint);
+            sender.SendTo(new byte[] { 22 }, second.LocalEndPoint);
+            WaitForDatagrams();
+
+            Assert.Equal(2, loop.RunNow(-1));
+            Assert.Equal(new[] { 11 }, firstHandle.Payloads);
+            Assert.Equal(new[] { 22 }, secondHandle.Payloads);
+            Assert.Equal(0, loop.RunNow(-1));
+
+            Assert.True(firstRegistration.Cancel());
+            sender.SendTo(new byte[] { 33 }, first.LocalEndPoint);
+            sender.SendTo(new byte[] { 44 }, second.LocalEndPoint);
+            WaitForDatagrams();
+
+            Assert.Equal(1, loop.RunNow(-1));
+            Assert.Equal(new[] { 11 }, firstHandle.Payloads);
+            Assert.Equal(new[] { 22, 44 }, secondHandle.Payloads);
+            Assert.Equal(0, loop.RunNow(-1));
+        }
+        finally
+        {
+            Terminate(loop);
+        }
+
+        void WaitForDatagrams()
+        {
+            Assert.True(SpinWait.SpinUntil(() =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return first.Available > 0 && second.Available > 0;
+            }, TimeSpan.FromSeconds(2)));
+        }
+    }
+
+    [Fact(Timeout = 5000)]
     public void CancellationUnregistersOnTheOwnerAndAllowsANewRegistration()
     {
         var loop = new ManualIoEventLoop(Thread.CurrentThread, NioIoHandler.NewFactory());
