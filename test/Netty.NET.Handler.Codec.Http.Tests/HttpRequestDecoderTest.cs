@@ -1366,6 +1366,39 @@ public class HttpRequestDecoderTest
     }
 
     [Fact]
+    public void MustRejectChunkSizeWithNonAsciiCharacters()
+    {
+        const string requestText = "POST /one HTTP/1.1\r\n" +
+            "Host: localhost\r\n" +
+            "Transfer-Encoding: chunked\r\n\r\n" +
+            "1\u00FF\r\na\r\n0\r\n\r\n";
+        var channel = new EmbeddedChannel(new HttpRequestDecoder());
+        try
+        {
+            Assert.True(channel.WriteInbound(Unpooled.CopiedBuffer(requestText, Encoding.Latin1)));
+            IHttpRequest request = channel.ReadInbound<IHttpRequest>();
+            Assert.True(request.DecoderResult().IsSuccess());
+
+            IHttpContent content = channel.ReadInbound<IHttpContent>();
+            try
+            {
+                Assert.True(content.DecoderResult().IsFailure());
+                Assert.IsAssignableFrom<FormatException>(content.DecoderResult().Cause());
+            }
+            finally
+            {
+                content.Release();
+            }
+
+            Assert.False(channel.Finish());
+        }
+        finally
+        {
+            channel.FinishAndReleaseAll();
+        }
+    }
+
+    [Fact]
     public void TestChunkSizeOverflow()
     {
         string requestStr = "PUT /some/path HTTP/1.1\r\n" +
