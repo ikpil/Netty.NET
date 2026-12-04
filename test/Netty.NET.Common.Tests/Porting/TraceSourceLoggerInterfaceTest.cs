@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using Netty.NET.Common.Internal.Logging;
 using Netty.NET.Common.Tests.Internal.Logging;
@@ -41,6 +42,52 @@ public class TraceSourceLoggerInterfaceTest : AbstractInternalLoggerTest<TraceSo
         }
 
         Assert.Equal(message, result["message"]);
+    }
+
+    [Fact]
+    public void TestFormatMessage()
+    {
+        var messages = new List<(TraceEventType Level, string Message)>();
+        mockLog.Listeners.Add(new CapturingListener((level, message) => messages.Add((level, message))));
+
+        logger.Debug("{}", "debug");
+        logger.Debug("{} {}", "debug1", "debug2");
+        logger.Debug("{} {} {}", "debug1", "debug2", "debug3");
+
+        logger.Error("{}", "error");
+        logger.Error("{} {}", "error1", "error2");
+        logger.Error("{} {} {}", "error1", "error2", "error3");
+
+        logger.Info("{}", "info");
+        logger.Info("{} {}", "info1", "info2");
+        logger.Info("{} {} {}", "info1", "info2", "info3");
+
+        logger.Trace("{}", "trace");
+        logger.Trace("{} {}", "trace1", "trace2");
+        logger.Trace("{} {} {}", "trace1", "trace2", "trace3");
+
+        logger.Warn("{}", "warn");
+        logger.Warn("{} {}", "warn1", "warn2");
+        logger.Warn("{} {} {}", "warn1", "warn2", "warn3");
+
+        Assert.Equal(new[]
+        {
+            (TraceEventType.Verbose, "debug"),
+            (TraceEventType.Verbose, "debug1 debug2"),
+            (TraceEventType.Verbose, "debug1 debug2 debug3"),
+            (TraceEventType.Error, "error"),
+            (TraceEventType.Error, "error1 error2"),
+            (TraceEventType.Error, "error1 error2 error3"),
+            (TraceEventType.Information, "info"),
+            (TraceEventType.Information, "info1 info2"),
+            (TraceEventType.Information, "info1 info2 info3"),
+            (TraceEventType.Verbose, "trace"),
+            (TraceEventType.Verbose, "trace1 trace2"),
+            (TraceEventType.Verbose, "trace1 trace2 trace3"),
+            (TraceEventType.Warning, "warn"),
+            (TraceEventType.Warning, "warn1 warn2"),
+            (TraceEventType.Warning, "warn1 warn2 warn3")
+        }, messages);
     }
 
     public void Dispose()
