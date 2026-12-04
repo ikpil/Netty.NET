@@ -151,7 +151,7 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
         }
         else
         {
-            return base.TryGetValue(option, out value);
+            return UnixSocketOptions.TryGetOption(_javaSocket, option, out value) || base.TryGetValue(option, out value);
         }
 
         return true;
@@ -226,7 +226,7 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
         }
         else
         {
-            return base.SetValue(option, value);
+            return UnixSocketOptions.TrySetOption(_javaSocket, option, value) || base.SetValue(option, value);
         }
 
         return true;

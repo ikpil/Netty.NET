@@ -22,16 +22,12 @@ internal static class LinuxSocketOptions
 
     internal static int GetInt(Socket socket, int level, int option)
     {
-        Span<byte> value = stackalloc byte[sizeof(int)];
-        int length = socket.GetRawSocketOption(level, option, value);
-        return BitConverter.ToInt32(value[..length]);
+        return UnixSocketOptions.GetInt(socket, level, option);
     }
 
     internal static void SetInt(Socket socket, int level, int option, int value)
     {
-        Span<byte> bytes = stackalloc byte[sizeof(int)];
-        BitConverter.TryWriteBytes(bytes, value);
-        socket.SetRawSocketOption(level, option, bytes);
+        UnixSocketOptions.SetInt(socket, level, option, value);
     }
 
     internal static bool GetFlag(Socket socket, int level, int option)

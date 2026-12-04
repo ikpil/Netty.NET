@@ -1,0 +1,73 @@
+using System;
+using System.Net.Sockets;
+
+namespace Netty.NET.Transport.Channels.Sockets;
+
+internal static class UnixSocketOptions
+{
+    private static bool IsSupported()
+    {
+        return OperatingSystem.IsLinux() || OperatingSystem.IsMacOS() || OperatingSystem.IsFreeBSD();
+    }
+
+    internal static bool TryGetOption(Socket socket, ChannelOption option, out object value)
+    {
+        try
+        {
+            switch (option)
+            {
+                case IntegerUnixChannelOption integer when IsSupported():
+                    value = GetInt(socket, integer.Level(), integer.Optname());
+                    return true;
+                case RawUnixChannelOption raw when IsSupported():
+                    Memory<byte> bytes = new byte[raw.Length()];
+                    socket.GetRawSocketOption(raw.Level(), raw.Optname(), bytes.Span);
+                    value = bytes;
+                    return true;
+            }
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
+        {
+            throw new ChannelException(e);
+        }
+
+        value = null;
+        return false;
+    }
+
+    internal static bool TrySetOption(Socket socket, ChannelOption option, object value)
+    {
+        try
+        {
+            switch (option)
+            {
+                case IntegerUnixChannelOption integer when IsSupported():
+                    SetInt(socket, integer.Level(), integer.Optname(), (int)value);
+                    return true;
+                case RawUnixChannelOption raw when IsSupported():
+                    socket.SetRawSocketOption(raw.Level(), raw.Optname(), ((Memory<byte>)value).Span);
+                    return true;
+            }
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
+        {
+            throw new ChannelException(e);
+        }
+
+        return false;
+    }
+
+    internal static int GetInt(Socket socket, int level, int option)
+    {
+        Span<byte> value = stackalloc byte[sizeof(int)];
+        int length = socket.GetRawSocketOption(level, option, value);
+        return BitConverter.ToInt32(value[..length]);
+    }
+
+    internal static void SetInt(Socket socket, int level, int option, int value)
+    {
+        Span<byte> bytes = stackalloc byte[sizeof(int)];
+        BitConverter.TryWriteBytes(bytes, value);
+        socket.SetRawSocketOption(level, option, bytes);
+    }
+}

@@ -132,7 +132,7 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
             return true;
         }
 
-        return base.TryGetValue(option, out value);
+        return UnixSocketOptions.TryGetOption(JavaSocket, option, out value) || base.TryGetValue(option, out value);
     }
 
     protected override bool SetValue(ChannelOption option, object value)
@@ -187,7 +187,7 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
             return true;
         }
 
-        return base.SetValue(option, value);
+        return UnixSocketOptions.TrySetOption(JavaSocket, option, value) || base.SetValue(option, value);
     }
 
     public bool IsReuseAddress()
