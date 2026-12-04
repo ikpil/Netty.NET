@@ -137,6 +137,7 @@ public class SocketConfigurationContractTest
             Assert.False(config.SetOption(ChannelOption.TCP_NODELAY, true));
             Assert.True(config.SetOption(ChannelOption.SO_BACKLOG, 32));
             Assert.Equal(32, Get(config, ChannelOption.SO_BACKLOG));
+            Assert.Throws<ObjectDisposedException>(() => config.TryGetOption(ChannelOption.SO_RCVBUF, out _));
         }
         else
         {
@@ -144,9 +145,9 @@ public class SocketConfigurationContractTest
             Assert.False(config.SetOption(ChannelOption.SO_BACKLOG, 32));
             Assert.True(config.SetOption(ChannelOption.ALLOW_HALF_CLOSURE, true));
             Assert.True(Get(config, ChannelOption.ALLOW_HALF_CLOSURE));
+            var error = Assert.Throws<ChannelException>(() => config.TryGetOption(ChannelOption.SO_RCVBUF, out _));
+            Assert.IsType<ObjectDisposedException>(error.InnerException);
         }
-
-        Assert.Throws<ObjectDisposedException>(() => config.TryGetOption(ChannelOption.SO_RCVBUF, out _));
     }
 
     [Theory(Timeout = 10000)]
@@ -480,9 +481,7 @@ public class SocketConfigurationContractTest
         }
     }
 
-    // DefaultSocketChannelConfig wraps java.net.SocketException in ChannelException. A TCP-level
-    // option on a UDP socket fails natively; a disposed socket keeps ObjectDisposedException
-    // (UnsupportedOptionsDoNotTouchADisposedSocket).
+    // A TCP-level option on a UDP socket causes a native socket error.
     [Fact]
     public void AccessorsWrapNativeSocketErrorsInChannelException()
     {
@@ -493,6 +492,48 @@ public class SocketConfigurationContractTest
         Assert.IsType<SocketException>(error.InnerException);
         error = Assert.Throws<ChannelException>(() => config.SetOption(ChannelOption.TCP_NODELAY, true));
         Assert.IsType<SocketException>(error.InnerException);
+    }
+
+    [Fact]
+    public void TestOptionGetThrowsChannelException()
+    {
+        using var socket = NewSocket(AddressFamily.InterNetwork);
+        var channel = new NioSocketChannel(socket);
+        var config = (ISocketChannelConfig)channel.Config();
+
+        try
+        {
+            config.GetSoLinger();
+            socket.Dispose();
+
+            var error = Assert.Throws<ChannelException>(() => config.GetSoLinger());
+            Assert.IsType<ObjectDisposedException>(error.InnerException);
+        }
+        finally
+        {
+            channel.CloseForcibly();
+        }
+    }
+
+    [Fact]
+    public void TestOptionSetThrowsChannelException()
+    {
+        using var socket = NewSocket(AddressFamily.InterNetwork);
+        var channel = new NioSocketChannel(socket);
+        var config = (ISocketChannelConfig)channel.Config();
+
+        try
+        {
+            config.SetKeepAlive(true);
+            socket.Dispose();
+
+            var error = Assert.Throws<ChannelException>(() => config.SetKeepAlive(true));
+            Assert.IsType<ObjectDisposedException>(error.InnerException);
+        }
+        finally
+        {
+            channel.CloseForcibly();
+        }
     }
 
     private static Socket NewSocket(AddressFamily family)

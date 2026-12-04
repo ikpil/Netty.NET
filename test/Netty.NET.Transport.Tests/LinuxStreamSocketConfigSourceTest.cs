@@ -94,17 +94,14 @@ public class LinuxStreamSocketConfigSourceTest
         });
     }
 
-    // For this test to pass, we are relying on the sockets file descriptor not being reused after the socket is closed.
-    // This is inherently racy, so we allow getSoLinger to throw ChannelException a few of times, but eventually we do
-    // want to see a ClosedChannelException for the test to pass.
-    // CLR disposes the Socket object and uses a SafeHandle for descriptor operations.
     [Fact]
     public Task TestSetOptionWhenClosed()
     {
         return WithChannel(async channel =>
         {
             await channel.CloseAsync();
-            Assert.Throws<ObjectDisposedException>(() => channel.Config().SetOption(ChannelOption.SO_LINGER, 0));
+            var error = Assert.Throws<ChannelException>(() => channel.Config().SetOption(ChannelOption.SO_LINGER, 0));
+            Assert.IsType<ObjectDisposedException>(error.InnerException);
         });
     }
 
@@ -114,7 +111,8 @@ public class LinuxStreamSocketConfigSourceTest
         return WithChannel(async channel =>
         {
             await channel.CloseAsync();
-            Assert.Throws<ObjectDisposedException>(() => channel.Config().TryGetOption(ChannelOption.SO_LINGER, out _));
+            var error = Assert.Throws<ChannelException>(() => channel.Config().TryGetOption(ChannelOption.SO_LINGER, out _));
+            Assert.IsType<ObjectDisposedException>(error.InnerException);
         });
     }
 

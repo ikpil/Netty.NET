@@ -29,8 +29,8 @@ namespace Netty.NET.Transport.Channels.Sockets;
  */
 // one implementation serves the connected TCP stream and the Unix domain stream. The domain stream keeps the separate
 // receive/send buffer and half-closure option set of Java's private NioDomainSocketChannelConfig; Linux-only TCP
-// stream options stay on the TCP stream. Typed accessors use the CLR Socket owned by the channel and wrap
-// SocketException in ChannelException where the source wraps java.net.SocketException.
+// stream options stay on the TCP stream. Typed accessors wrap native socket errors and disposed sockets
+// in ChannelException, as the Java socket reports both failures as SocketException.
 public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelConfig
 {
     protected readonly Socket JavaSocket;
@@ -242,7 +242,7 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         {
             return JavaSocket.ReceiveBufferSize;
         }
-        catch (SocketException e)
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
         {
             throw new ChannelException(e);
         }
@@ -254,7 +254,7 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         {
             return JavaSocket.SendBufferSize;
         }
-        catch (SocketException e)
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
         {
             throw new ChannelException(e);
         }
@@ -267,7 +267,7 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
             LingerOption linger = JavaSocket.LingerState;
             return linger.Enabled ? linger.LingerTime : -1;
         }
-        catch (SocketException e)
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
         {
             throw new ChannelException(e);
         }
@@ -284,7 +284,7 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
 
             return (int)JavaSocket.GetSocketOption(SocketOptionLevel.IP, SocketOptionName.TypeOfService);
         }
-        catch (SocketException e)
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
         {
             throw new ChannelException(e);
         }
@@ -296,7 +296,7 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         {
             return (int)JavaSocket.GetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive) != 0;
         }
-        catch (SocketException e)
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
         {
             throw new ChannelException(e);
         }
@@ -308,7 +308,7 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         {
             return (int)JavaSocket.GetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress) != 0;
         }
-        catch (SocketException e)
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
         {
             throw new ChannelException(e);
         }
@@ -320,7 +320,7 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         {
             return JavaSocket.NoDelay;
         }
-        catch (SocketException e)
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
         {
             throw new ChannelException(e);
         }
@@ -332,7 +332,7 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         {
             JavaSocket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, keepAlive);
         }
-        catch (SocketException e)
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
         {
             throw new ChannelException(e);
         }
@@ -358,7 +358,7 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         {
             JavaSocket.ReceiveBufferSize = receiveBufferSize;
         }
-        catch (SocketException e)
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
         {
             throw new ChannelException(e);
         }
@@ -372,7 +372,7 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         {
             JavaSocket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, reuseAddress);
         }
-        catch (SocketException e)
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
         {
             throw new ChannelException(e);
         }
@@ -393,7 +393,7 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
                 stream.CalculateMaxBytesPerGatheringWrite();
             }
         }
-        catch (SocketException e)
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
         {
             throw new ChannelException(e);
         }
@@ -408,7 +408,7 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
             // java.net.Socket disables negative linger and clamps enabled linger to an unsigned short.
             JavaSocket.LingerState = new LingerOption(soLinger >= 0, Math.Clamp(soLinger, 0, ushort.MaxValue));
         }
-        catch (SocketException e)
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
         {
             throw new ChannelException(e);
         }
@@ -422,7 +422,7 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         {
             JavaSocket.NoDelay = tcpNoDelay;
         }
-        catch (SocketException e)
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
         {
             throw new ChannelException(e);
         }
@@ -452,7 +452,7 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
                 JavaSocket.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.TypeOfService, trafficClass);
             }
         }
-        catch (SocketException e)
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
         {
             throw new ChannelException(e);
         }
