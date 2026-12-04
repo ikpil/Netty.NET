@@ -328,7 +328,7 @@ public class MqttCodecTest : IDisposable
     {
         MqttSubAckMessage message = CreateSubAckMessage(new int[AckReasonCodeCount]);
 
-        MqttMessage decoded = DecodeAckWithoutPreallocating(message);
+        MqttMessage decoded = DecodeAckWithoutPreallocating(message, MqttVersion.MQTT_3_1_1);
 
         Assert.Equal(AckReasonCodeCount, Assert.IsType<MqttSubAckMessage>(decoded).Payload().ReasonCodes().Count);
     }
@@ -341,21 +341,21 @@ public class MqttCodecTest : IDisposable
         var payload = new MqttUnsubAckPayload(new short[AckReasonCodeCount]);
         var message = new MqttUnsubAckMessage(fixedHeader, variableHeader, payload);
 
-        MqttMessage decoded = DecodeAckWithoutPreallocating(message);
+        MqttMessage decoded = DecodeAckWithoutPreallocating(message, MqttVersion.MQTT_5);
 
         Assert.Equal(AckReasonCodeCount, Assert.IsType<MqttUnsubAckMessage>(decoded).Payload()
             .UnsubscribeReasonCodes().Count);
     }
 
-    private MqttMessage DecodeAckWithoutPreallocating(MqttMessage message)
+    private MqttMessage DecodeAckWithoutPreallocating(MqttMessage message, MqttVersion version)
     {
-        versionAttrMock.Setup(attribute => attribute.Get()).Returns(MqttVersion.MQTT_5);
+        versionAttrMock.Setup(attribute => attribute.Get()).Returns(version);
         var decoder = new MqttDecoder(16 * 1024);
         var decoderChannel = new EmbeddedChannel(decoder);
         ByteBuf packet = null;
         try
         {
-            MqttCodecUtil.SetMqttVersion(decoderChannel.Pipeline().Context(decoder), MqttVersion.MQTT_5);
+            MqttCodecUtil.SetMqttVersion(decoderChannel.Pipeline().Context(decoder), version);
             packet = MqttEncoder.DoEncode(ctx.Object, message);
             ByteBuf prefix = packet.ReadRetainedSlice(packet.ReadableBytes() - AckReasonCodeCount);
 
