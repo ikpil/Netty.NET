@@ -1503,6 +1503,62 @@ public class HAProxyMessageDecoderTest
         Assert.Throws<HAProxyProtocolException>(() => ch.WriteInbound(data));
     }
 
+    [Theory]
+    [InlineData(0x01)]
+    [InlineData(0x02)]
+    [InlineData(0x21)]
+    [InlineData(0x22)]
+    [InlineData(0x30)]
+    [InlineData(0xE0)]
+    public void TestInvalidNonSslTLVLengthCorrectlyHandled(byte type)
+    {
+        ByteBuf data = EncodeV2WithTlvLength(type, 2, [(byte)'h']);
+        try
+        {
+            Assert.Throws<HAProxyProtocolException>(() => ch.WriteInbound(data));
+            Assert.False(ch.IsActive());
+            Assert.False(ch.Finish());
+        }
+        finally
+        {
+            ch.FinishAndReleaseAll();
+        }
+    }
+
+    [Fact]
+    public void TestIncompleteTLVAtEndOfHeader()
+    {
+        ByteBuf data = EncodeV2WithTlvLength(0x01, 1, []);
+        try
+        {
+            Assert.Throws<HAProxyProtocolException>(() => ch.WriteInbound(data));
+            Assert.False(ch.IsActive());
+        }
+        finally
+        {
+            ch.FinishAndReleaseAll();
+        }
+    }
+
+    private static ByteBuf EncodeV2WithTlvLength(byte type, int declaredLength, byte[] value)
+    {
+        var encoder = new EmbeddedChannel(HAProxyMessageEncoder.INSTANCE);
+        try
+        {
+            var tlv = new HAProxyTLV(HAProxyTLV.Type.TypeForByteValue(type), type, WrappedBuffer(value));
+            var message = new HAProxyMessage(HAProxyProtocolVersion.V2, HAProxyCommand.PROXY, TCP4,
+                "127.0.0.1", "127.0.0.1", 1234, 80, new[] { tlv });
+            Assert.True(encoder.WriteOutbound(message));
+
+            ByteBuf header = encoder.ReadOutbound<ByteBuf>();
+            return header.SetShort(header.WriterIndex() - value.Length - sizeof(ushort), declaredLength);
+        }
+        finally
+        {
+            encoder.FinishAndReleaseAll();
+        }
+    }
+
     [Fact]
     public void TestReadTlvsLeaksRetainedBufferWhenSecondSSLTLVIsMalformed()
     {
