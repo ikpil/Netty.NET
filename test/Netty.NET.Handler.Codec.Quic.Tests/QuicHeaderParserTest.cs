@@ -82,14 +82,23 @@ public class QuicHeaderParserTest
     [Fact]
     public void TestTokenLength()
     {
-        Assert.Equal(5, ParseTokenLength(1));
-        Assert.Equal(5, ParseTokenLength(4));
-        Assert.Equal(5, ParseTokenLength(8));
+        Assert.Equal(5, ParseTokenLength(InitialPacket(5, 1)));
+        Assert.Equal(5, ParseTokenLength(InitialPacket(5, 4)));
+        Assert.Equal(5, ParseTokenLength(InitialPacket(5, 8)));
     }
 
-    private static int ParseTokenLength(int encodedLengthBytes)
+    [Fact]
+    public void TestTokenLengthLargerThanPacketIsRejected()
     {
-        const int tokenLength = 5;
+        ByteBuf packet = InitialPacket(6, 1);
+        packet.WriterIndex(packet.WriterIndex() - 1);
+
+        QuicException error = Assert.ThrowsAny<QuicException>(() => ParseTokenLength(packet));
+        Assert.Equal(QuicTransportError.PROTOCOL_VIOLATION, error.Error());
+    }
+
+    private static ByteBuf InitialPacket(int tokenLength, int encodedLengthBytes)
+    {
         ByteBuf packet = Unpooled.Buffer();
 
         try
@@ -107,11 +116,11 @@ public class QuicHeaderParserTest
                     break;
 
                 case 4:
-                    packet.WriteInt(unchecked((int) (0x80000000U | tokenLength)));
+                    packet.WriteInt(unchecked((int) (0x80000000U | (uint) tokenLength)));
                     break;
 
                 case 8:
-                    packet.WriteLong(unchecked((long) (0xc000000000000000UL | tokenLength)));
+                    packet.WriteLong(unchecked((long) (0xc000000000000000UL | (uint) tokenLength)));
                     break;
 
                 default:
@@ -119,6 +128,19 @@ public class QuicHeaderParserTest
             }
 
             packet.WriteZero(tokenLength);
+            return packet;
+        }
+        catch
+        {
+            packet.Release();
+            throw;
+        }
+    }
+
+    private static int ParseTokenLength(ByteBuf packet)
+    {
+        try
+        {
             using QuicHeaderParser parser = new QuicHeaderParser(2);
             TokenLengthProcessor processor = new TokenLengthProcessor();
             parser.Parse(SENDER, SENDER, packet, processor);
