@@ -418,6 +418,31 @@ public class DefaultByteBufAllocatorTest
     }
 
     [Theory]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("   ", null)]
+    [InlineData("abc", null)]
+    [InlineData("5t", null)]
+    [InlineData("0", null)]
+    [InlineData("-1", null)]
+    [InlineData("12345", 12345L)]
+    [InlineData("50331648", 50331648L)]
+    public void RuntimeDirectArenaCountUsesDirectMemoryLimitOrGcBudget(string property, long? limit)
+    {
+        using var scope = new Scope("pooled", null);
+        scope.Set("io.netty.maxDirectMemory", property);
+
+        // Read sizing defaults without constructing the pool or letting the processor count mask the memory budget.
+        const int processors = int.MaxValue / 2;
+        scope.Set("io.netty.availableProcessors", processors.ToString(CultureInfo.InvariantCulture));
+
+        long memoryBudget = limit ?? GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
+        int chunkSize = DefaultSetting<int>(scope, "DefaultPageSize") << DefaultSetting<int>(scope, "DefaultMaxOrder");
+        int expected = (int)Math.Min(processors * 2L, memoryBudget / (6L * chunkSize));
+        Assert.Equal(expected, DefaultSetting<int>(scope, "DefaultNumDirectArena"));
+    }
+
+    [Theory]
     [InlineData(0, 0)] [InlineData(-1, 2)] [InlineData(2, -2)] [InlineData(2, 3)]
     public void RuntimeArenaCountsClampAndZeroCountsUseUnpooledFallback(int heap, int direct)
     {
