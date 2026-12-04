@@ -90,6 +90,28 @@ public class NioDatagramChannelTest
         }
     }
 
+    [Fact]
+    public void TestIsActiveReflectsWrappedSocketState()
+    {
+        using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        var channel = new NioDatagramChannel(socket);
+
+        try
+        {
+            Assert.False(channel.IsActive());
+
+            socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+            Assert.True(channel.IsActive());
+
+            socket.Dispose();
+            Assert.False(channel.IsActive());
+        }
+        finally
+        {
+            channel.CloseForcibly();
+        }
+    }
+
     [Fact(Timeout = 10000)]
     public async Task TestLocalAddressBeforeAndAfterBind()
     {

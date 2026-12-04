@@ -80,7 +80,6 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
     {
         // The Linux dual-mode membership path needs to know.
         _linuxDualMode = OperatingSystem.IsLinux() && socket.AddressFamily == AddressFamily.InterNetworkV6 && socket.DualMode;
-        SetActive(socket.IsBound);
     }
 
     private static Socket ValidateDatagramSocket(Socket socket)
@@ -199,6 +198,11 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         }
     }
 
+    public override bool IsActive()
+    {
+        return IsOpen() && (ActiveOnRegistration && IsRegistered() || JavaChannel().IsBound);
+    }
+
     protected override EndPoint LocalAddress0()
     {
         return Normalize(Volatile.Read(ref _linuxLocalAddress) ?? JavaChannel().LocalEndPoint);
@@ -224,7 +228,6 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         }
 
         JavaChannel().Bind(address);
-        SetActive(true);
         return Task.CompletedTask;
     }
 
@@ -250,7 +253,6 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             }
 
             Volatile.Write(ref _connectedAddress, Normalize(remoteAddress));
-            SetActive(true);
             success = true;
             return true;
         }
@@ -291,7 +293,6 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             }
 
             Volatile.Write(ref _connectedAddress, null);
-            SetActive(JavaChannel().IsBound || ActiveOnRegistration);
         }
 
         return Task.CompletedTask;
@@ -338,14 +339,14 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
     }
 
 #pragma warning disable CS0612, CS0618 // Preserve the original optional active-on-registration setting.
-    private bool ActiveOnRegistration =>
-        Config().TryGetOption(ChannelOption.DATAGRAM_CHANNEL_ACTIVE_ON_REGISTRATION, out bool active) && active;
-#pragma warning restore CS0612, CS0618
-    protected override void DoRegister()
+    private bool ActiveOnRegistration
     {
-        base.DoRegister();
-        SetActive(JavaChannel().IsBound || ActiveOnRegistration);
+        get
+        {
+            return Config().TryGetOption(ChannelOption.DATAGRAM_CHANNEL_ACTIVE_ON_REGISTRATION, out bool active) && active;
+        }
     }
+#pragma warning restore CS0612, CS0618
 
     internal void SetUdpGro(bool enabled)
     {
@@ -374,12 +375,6 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         {
             throw new PlatformNotSupportedException("IP_RECVORIGDSTADDR is unavailable on the managed transport.");
         }
-    }
-
-    protected override void DoDeregister()
-    {
-        base.DoDeregister();
-        SetActive(JavaChannel().IsBound);
     }
 
     protected override void DoClose()

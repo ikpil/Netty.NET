@@ -1168,7 +1168,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
             return;
         }
 
-        if (!_active)
+        if (!IsActive())
         {
             // CLR completion-based sockets cannot receive before connect. Preserve the source readPending
             // permission until activation rather than issuing a native receive on an unconnected socket.
