@@ -23,20 +23,14 @@ public class TraceSourceLoggerInterfaceTest : AbstractInternalLoggerTest<TraceSo
 
     protected override void SetLevelEnable(InternalLogLevel level, bool enable)
     {
-        mockLog.Switch.Level = enable ? SourceLevels.All : SourceLevels.Off;
+        var eventMask = (SourceLevels)GetTraceEventType(level);
+        mockLog.Switch.Level = enable ? eventMask : SourceLevels.All & ~eventMask;
     }
 
     protected override void AssertResult(InternalLogLevel level, string format, Exception t, params object[] args)
     {
         base.AssertResult(level, format, t, args);
-        TraceEventType expected = level switch
-        {
-            InternalLogLevel.TRACE or InternalLogLevel.DEBUG => TraceEventType.Verbose,
-            InternalLogLevel.INFO => TraceEventType.Information,
-            InternalLogLevel.WARN => TraceEventType.Warning,
-            _ => TraceEventType.Error
-        };
-        Assert.Equal(expected, result["level"]);
+        Assert.Equal(GetTraceEventType(level), result["level"]);
         string message = format == null
             ? args.Length == 0 ? "Unexpected exception:" : (string)args[0]
             : MessageFormatter.ArrayFormat(format, args).GetMessage();
@@ -52,6 +46,17 @@ public class TraceSourceLoggerInterfaceTest : AbstractInternalLoggerTest<TraceSo
     public void Dispose()
     {
         mockLog.Close();
+    }
+
+    private static TraceEventType GetTraceEventType(InternalLogLevel level)
+    {
+        return level switch
+        {
+            InternalLogLevel.TRACE or InternalLogLevel.DEBUG => TraceEventType.Verbose,
+            InternalLogLevel.INFO => TraceEventType.Information,
+            InternalLogLevel.WARN => TraceEventType.Warning,
+            _ => TraceEventType.Error
+        };
     }
 
     private sealed class CapturingListener(Action<TraceEventType, string> capture) : TraceListener
