@@ -16,8 +16,14 @@ public class TraceSourceLoggerInterfaceTest : AbstractInternalLoggerTest<TraceSo
         mockLog.Listeners.Clear();
         mockLog.Listeners.Add(new CapturingListener((level, message) =>
         {
-            result["level"] = level;
-            result["message"] = message;
+            var events = GetResult<List<(TraceEventType Level, string Message)>>("events");
+            if (events == null)
+            {
+                events = new();
+                result["events"] = events;
+            }
+
+            events.Add((level, message));
         }));
         logger = new InternalDefaultLogger(loggerName, mockLog);
     }
@@ -31,7 +37,8 @@ public class TraceSourceLoggerInterfaceTest : AbstractInternalLoggerTest<TraceSo
     protected override void AssertResult(InternalLogLevel level, string format, Exception t, params object[] args)
     {
         base.AssertResult(level, format, t, args);
-        Assert.Equal(GetTraceEventType(level), result["level"]);
+        var loggedEvent = Assert.Single(GetResult<List<(TraceEventType Level, string Message)>>("events"));
+        Assert.Equal(GetTraceEventType(level), loggedEvent.Level);
         string message = format == null
             ? args.Length == 0 ? "Unexpected exception:" : (string)args[0]
             : MessageFormatter.ArrayFormat(format, args).GetMessage();
@@ -41,15 +48,12 @@ public class TraceSourceLoggerInterfaceTest : AbstractInternalLoggerTest<TraceSo
             message += Environment.NewLine + t;
         }
 
-        Assert.Equal(message, result["message"]);
+        Assert.Equal(message, loggedEvent.Message);
     }
 
     [Fact]
     public void TestFormatMessage()
     {
-        var messages = new List<(TraceEventType Level, string Message)>();
-        mockLog.Listeners.Add(new CapturingListener((level, message) => messages.Add((level, message))));
-
         logger.Debug("{}", "debug");
         logger.Debug("{} {}", "debug1", "debug2");
         logger.Debug("{} {} {}", "debug1", "debug2", "debug3");
@@ -87,7 +91,7 @@ public class TraceSourceLoggerInterfaceTest : AbstractInternalLoggerTest<TraceSo
             (TraceEventType.Warning, "warn"),
             (TraceEventType.Warning, "warn1 warn2"),
             (TraceEventType.Warning, "warn1 warn2 warn3")
-        }, messages);
+        }, GetResult<List<(TraceEventType Level, string Message)>>("events"));
     }
 
     public void Dispose()
