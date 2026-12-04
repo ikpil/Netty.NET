@@ -46,15 +46,24 @@ public class NioEventLoopSourceTest
     [Fact(Timeout = 5000)]
     public async Task TestScheduleBigDelayNotOverflow()
     {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
         using var cancel = new CancellationTokenSource();
 
         try
         {
-            var future = group.Next().ScheduleAsync(() =>
-            { /* NOOP */
+            IEventLoop loop = group.Next();
+            Task future = loop.ScheduleAsync(() =>
+            {
+                // NOOP
             }, TimeSpan.MaxValue, cancel.Token);
-            Assert.NotSame(future, await Task.WhenAny(future, Task.Delay(1000, TestContext.Current.CancellationToken)));
+            Assert.NotSame(future, await Task.WhenAny(future, Task.Delay(1000, cancellationToken)));
+
+            await loop.ScheduleAsync(() =>
+            {
+            }, TimeSpan.FromMilliseconds(1), cancellationToken).WaitAsync(cancellationToken);
+            Assert.False(future.IsCompleted);
+
             cancel.Cancel();
             Assert.True(future.IsCanceled);
         }
