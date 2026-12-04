@@ -1185,6 +1185,35 @@ public class HAProxyMessageDecoderTest
     }
 
     [Fact]
+    public void TestV2HeaderTooLongFollowedByData()
+    {
+        var encoder = new EmbeddedChannel(HAProxyMessageEncoder.INSTANCE);
+        var decoder = new EmbeddedChannel(new HAProxyMessageDecoder(0));
+        try
+        {
+            // Preserve the 256-byte address and TLV section from the upstream test.
+            const int tlvValueLength = 256 - 12 - 3;
+            var tlv = new HAProxyTLV(HAProxyTLV.Type.OTHER, 0xE0, WrappedBuffer(new byte[tlvValueLength]));
+            var oversized = new HAProxyMessage(HAProxyProtocolVersion.V2, HAProxyCommand.PROXY, TCP4,
+                "10.0.0.1", "10.0.0.2", 1111, 2222, new[] { tlv });
+            var following = new HAProxyMessage(HAProxyProtocolVersion.V2, HAProxyCommand.PROXY, TCP4,
+                "10.0.0.1", "10.0.0.2", 1111, 2222);
+            Assert.True(encoder.WriteOutbound(oversized, following));
+
+            ByteBuf data = WrappedBuffer(encoder.ReadOutbound<ByteBuf>(), encoder.ReadOutbound<ByteBuf>());
+            Assert.Throws<HAProxyProtocolException>(() => decoder.WriteInbound(data));
+            Assert.False(decoder.IsActive());
+            Assert.False(decoder.Finish());
+            Assert.Null(decoder.ReadInbound());
+        }
+        finally
+        {
+            encoder.FinishAndReleaseAll();
+            decoder.FinishAndReleaseAll();
+        }
+    }
+
+    [Fact]
     public void TestV2DecodeWithNonZeroReaderIndex()
     {
         ByteBuf data = Unpooled.Buffer();
