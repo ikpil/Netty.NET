@@ -212,6 +212,63 @@ public class ChannelOutboundBufferTest
         buf.Release();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TestNioBuffersPreserveMixedSegmentsAcrossGatheringLimit(bool pooled)
+    {
+        const int maxCount = 1024;
+        const int segmentCount = maxCount + 1;
+        var native = new NativeMemoryAllocator();
+        using var pooledAllocator = pooled ? new PooledByteBufAllocator(false, maxOrder: 1, nativeAllocator: native) : null;
+        IByteBufAllocator allocator = pooled ? pooledAllocator : new UnpooledByteBufAllocator(false, native);
+        var buffer = new ChannelOutboundBuffer(new TestChannel());
+        var composite = allocator.CompositeBuffer(segmentCount);
+        var expected = new ReadOnlyMemory<byte>[segmentCount];
+
+        try
+        {
+            for (int i = 0; i < segmentCount; i++)
+            {
+                ByteBuf component = i % 2 == 0
+                    ? allocator.DirectBuffer(1, 1).WriteByte(i % 251).AsReadOnly()
+                    : allocator.HeapBuffer(1, 1).WriteByte(i % 251);
+                composite.AddComponent(component, true);
+                expected[i] = component.ReadableMemory;
+            }
+
+            Task write = buffer.AddMessage(composite, segmentCount);
+            buffer.AddFlush();
+
+            ReadOnlyMemory<byte>[] first = buffer.NioBuffers(maxCount, int.MaxValue);
+            Assert.Equal(maxCount, buffer.NioBufferCount());
+            for (int i = 0; i < maxCount; i++)
+            {
+                Assert.True(expected[i].Equals(first[i]));
+            }
+
+            buffer.RemoveBytes(maxCount);
+            Assert.False(write.IsCompleted);
+
+            ReadOnlyMemory<byte>[] last = buffer.NioBuffers(maxCount, int.MaxValue);
+            Assert.Equal(1, buffer.NioBufferCount());
+            Assert.True(expected[maxCount].Equals(last[0]));
+
+            buffer.RemoveBytes(1);
+            Assert.True(write.IsCompletedSuccessfully);
+            Assert.True(buffer.IsEmpty());
+            Assert.Equal(0, composite.RefCnt());
+        }
+        finally
+        {
+            Release(buffer);
+            if (composite.RefCnt() != 0)
+            {
+                composite.Release();
+            }
+        }
+    }
+
     [Fact]
     public void TestWritability()
     {
