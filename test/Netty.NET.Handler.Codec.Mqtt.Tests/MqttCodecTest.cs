@@ -51,6 +51,7 @@ public class MqttCodecTest : IDisposable
     private const int KEEP_ALIVE_SECONDS = 600;
 
     private static readonly IByteBufAllocator ALLOCATOR = new UnpooledByteBufAllocator(false);
+    private const int AckReasonCodeCount = 8 * 1024;
 
     private readonly Mock<IChannelHandlerContext> ctx = new Mock<IChannelHandlerContext>();
 
@@ -319,6 +320,62 @@ public class MqttCodecTest : IDisposable
         {
             payload.Release();
             chunk.Release();
+        }
+    }
+
+    [Fact]
+    public void TestSubAckWithLargeRemainingLengthDoesNotPreallocate()
+    {
+        MqttSubAckMessage message = CreateSubAckMessage(new int[AckReasonCodeCount]);
+
+        MqttMessage decoded = DecodeAckWithoutPreallocating(message);
+
+        Assert.Equal(AckReasonCodeCount, Assert.IsType<MqttSubAckMessage>(decoded).Payload().ReasonCodes().Count);
+    }
+
+    [Fact]
+    public void TestUnsubAckWithLargeRemainingLengthDoesNotPreallocate()
+    {
+        var fixedHeader = new MqttFixedHeader(MqttMessageType.UNSUBACK, false, AT_MOST_ONCE, false, 0);
+        MqttMessageIdVariableHeader variableHeader = MqttMessageIdVariableHeader.From(1);
+        var payload = new MqttUnsubAckPayload(new short[AckReasonCodeCount]);
+        var message = new MqttUnsubAckMessage(fixedHeader, variableHeader, payload);
+
+        MqttMessage decoded = DecodeAckWithoutPreallocating(message);
+
+        Assert.Equal(AckReasonCodeCount, Assert.IsType<MqttUnsubAckMessage>(decoded).Payload()
+            .UnsubscribeReasonCodes().Count);
+    }
+
+    private MqttMessage DecodeAckWithoutPreallocating(MqttMessage message)
+    {
+        versionAttrMock.Setup(attribute => attribute.Get()).Returns(MqttVersion.MQTT_5);
+        var decoder = new MqttDecoder(16 * 1024);
+        var decoderChannel = new EmbeddedChannel(decoder);
+        ByteBuf packet = null;
+        try
+        {
+            MqttCodecUtil.SetMqttVersion(decoderChannel.Pipeline().Context(decoder), MqttVersion.MQTT_5);
+            packet = MqttEncoder.DoEncode(ctx.Object, message);
+            ByteBuf prefix = packet.ReadRetainedSlice(packet.ReadableBytes() - AckReasonCodeCount);
+
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            bool producedMessage = decoderChannel.WriteInbound(prefix);
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+            Assert.False(producedMessage);
+            Assert.Null(decoderChannel.ReadInbound());
+            Assert.True(allocated < AckReasonCodeCount * sizeof(short), $"Allocated {allocated} bytes before the payload.");
+
+            Assert.True(decoderChannel.WriteInbound(packet.ReadRetainedSlice(AckReasonCodeCount)));
+            MqttMessage decoded = decoderChannel.ReadInbound<MqttMessage>();
+            Assert.True(decoded.DecoderResult().IsSuccess());
+            return decoded;
+        }
+        finally
+        {
+            packet?.Release();
+            decoderChannel.FinishAndReleaseAll();
         }
     }
 
