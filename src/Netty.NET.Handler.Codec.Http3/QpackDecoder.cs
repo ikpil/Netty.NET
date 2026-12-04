@@ -422,7 +422,7 @@ internal sealed class QpackDecoder
         sink(field.name, field.value);
     }
 
-    private void DecodeIndexedWithPostBase(ByteBuf @in, Action<ICharSequence, ICharSequence> sink, int @base)
+    internal void DecodeIndexedWithPostBase(ByteBuf @in, Action<ICharSequence, ICharSequence> sink, int @base)
     {
         // https://www.rfc-editor.org/rfc/rfc9204.html#name-indexed-field-line-with-pos
         //   0   1   2   3   4   5   6   7

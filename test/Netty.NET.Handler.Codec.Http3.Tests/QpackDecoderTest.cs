@@ -114,6 +114,31 @@ public class QpackDecoderTest
     }
 
     [Fact]
+    public void TruncatedPostBaseIndexIsRejected()
+    {
+        Setup(128);
+        InsertLiterals(3);
+
+        ByteBuf index = Unpooled.Buffer();
+        try
+        {
+            QpackUtil.EncodePrefixedInteger(index, 0, 4, 16);
+            index.WriterIndex(index.WriterIndex() - 1);
+            bool emitted = false;
+
+            QpackException error = Assert.ThrowsAny<QpackException>(() =>
+                decoder.DecodeIndexedWithPostBase(index, (_, _) => emitted = true, 3));
+
+            Assert.Contains("truncated prefixed integer", error.Message);
+            Assert.False(emitted);
+        }
+        finally
+        {
+            index.Release();
+        }
+    }
+
+    [Fact]
     public void ZeroMaxBlockedStreamsThrowsOnBlockedStream()
     {
         Setup(128);
