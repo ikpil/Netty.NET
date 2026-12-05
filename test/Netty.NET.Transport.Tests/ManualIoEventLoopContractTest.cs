@@ -159,6 +159,74 @@ public class ManualIoEventLoopContractTest
         }
     }
 
+    [Fact]
+    public async Task TestTightShutdownNio()
+    {
+        for (int i = 0; i < 100; i++)
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(5));
+            var group = new ManualMultithreadedIoEventLoopGroup(NioIoHandler.NewFactory());
+            Task termination;
+
+            try
+            {
+                await group.Started.Task.WaitAsync(timeout.Token);
+            }
+            finally
+            {
+                termination = group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
+            }
+
+            await group.Finished.Task.WaitAsync(timeout.Token);
+            await termination.WaitAsync(timeout.Token);
+        }
+    }
+
+    private sealed class ManualMultithreadedIoEventLoopGroup : MultiThreadIoEventLoopGroup
+    {
+        internal TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource Finished { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        internal ManualMultithreadedIoEventLoopGroup(IIoHandlerFactory factory)
+            : base(1, new DefaultThreadFactory(typeof(ManualMultithreadedIoEventLoopGroup), daemon: true), factory)
+        {
+        }
+
+        protected override IIoEventLoop NewChild(Action<Action> executor, IIoHandlerFactory factory, params object[] args)
+        {
+            var loop = new ManualIoEventLoop(this, null, factory);
+            executor(() =>
+            {
+                try
+                {
+                    loop.SetOwningThread(Thread.CurrentThread);
+                    loop.RunNow();
+                    Started.SetResult();
+
+                    while (!loop.IsShuttingDown())
+                    {
+                        loop.Run(0);
+                    }
+
+                    while (!loop.IsTerminated())
+                    {
+                        loop.RunNow();
+                    }
+
+                    Finished.SetResult();
+                }
+                catch (Exception error)
+                {
+                    Started.TrySetException(error);
+                    Finished.SetException(error);
+                }
+            });
+
+            return loop;
+        }
+    }
+
     private sealed class EchoByte(ManualIoEventLoop loop) : SimpleChannelInboundHandler<ByteBuf>
     {
         internal readonly TaskCompletionSource<(IChannel Channel, IEventExecutor Executor, Thread Thread)> Observed =
