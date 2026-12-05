@@ -18,6 +18,7 @@ using System;
 using System.Text;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
+using Netty.NET.Transport.Channels.Embedded;
 
 namespace Netty.NET.Handler.Codec.Socks.Tests;
 
@@ -201,6 +202,33 @@ public class SocksCmdRequestTest
         catch (Exception e)
         {
             Assert.IsType<ArgumentException>(e, exactMatch: false);
+        }
+    }
+
+    [Fact]
+    public void TestEncoder()
+    {
+        var channel = new EmbeddedChannel(new SocksMessageEncoder());
+        ByteBuf buffer = null;
+
+        try
+        {
+            Assert.True(channel.WriteOutbound(new SocksCmdRequest(SocksCmdType.BIND,
+                SocksAddressType.IPv4, "54.54.111.253", 1)));
+            Assert.True(channel.Finish());
+
+            buffer = channel.ReadOutbound<ByteBuf>();
+            Assert.NotNull(buffer);
+            Assert.True(buffer.ReadableBytes() > 0);
+            buffer.Release();
+            buffer = null;
+
+            Assert.Empty(channel.OutboundMessages());
+        }
+        finally
+        {
+            buffer?.Release();
+            channel.FinishAndReleaseAll();
         }
     }
 }
