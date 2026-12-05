@@ -392,4 +392,18 @@ public class AdaptiveAllocatorEventTest
         Assert.Equal(3, listener.Events.Count(e => e.Id == 5));
         Assert.Equal(0, native.ReservedBytes);
     }
+
+    [Fact]
+    public void TestAdaptiveAllocatorEvent()
+    {
+        using var listener = Listen(BufferAllocatorEventSource.Keywords.AllocateChunk);
+        using var allocator = new AdaptiveByteBufAllocator(true, false);
+        allocator.DirectBuffer(128).Release();
+
+        Record allocation = Assert.Single(listener.Events);
+        Assert.Equal("AllocateChunk", allocation.Name);
+        Assert.True(allocation.Flag("pooled"));
+        Assert.False(allocation.Flag("threadLocal"));
+        Assert.True(allocation.Flag("direct"));
+    }
 }
