@@ -218,6 +218,47 @@ public class NioSocketChannelAddressContractTest
         }
     }
 
+    [Fact]
+    public void TestAddressIpv4()
+    {
+        AssertNativeAddressRoundTrip(IPAddress.Loopback);
+    }
+
+    [Fact]
+    public void TestAddressIpv6()
+    {
+        Assert.SkipUnless(Socket.OSSupportsIPv6, "IPv6 is not supported on this host.");
+        AssertNativeAddressRoundTrip(IPAddress.IPv6Loopback);
+    }
+
+    private static void AssertNativeAddressRoundTrip(IPAddress loopback)
+    {
+        var original = new IPEndPoint(loopback, 9999);
+        EndPoint decoded = original.Create(original.Serialize());
+        Assert.Equal(original, AbstractNioChannel.Normalize(decoded));
+
+        using var socket = new Socket(loopback.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
+        socket.Bind(new IPEndPoint(loopback, 0));
+        var channel = new NioSocketChannel(socket);
+
+        try
+        {
+            var bound = Assert.IsType<IPEndPoint>(socket.LocalEndPoint);
+            Assert.Equal(loopback, bound.Address);
+            Assert.NotEqual(0, bound.Port);
+            Assert.Equal(bound, channel.LocalAddress());
+
+            if (OperatingSystem.IsLinux())
+            {
+                Assert.Equal(bound, LinuxSocketOptions.GetLocalEndpoint(socket));
+            }
+        }
+        finally
+        {
+            channel.CloseForcibly();
+        }
+    }
+
     private static IPEndPoint UnusedLoopbackEndPoint()
     {
         using var listener = new TcpListener(new IPEndPoint(IPAddress.Loopback, 0));
