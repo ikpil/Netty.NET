@@ -14,6 +14,7 @@ internal static class LinuxSocketOptions
     internal const int IpBindAddressNoPort = 24;
     internal const int TcpCork = 3;
     internal const int TcpMaxSegment = 2;
+    internal const int TcpInfo = 11;
     internal const int TcpDeferAccept = 9;
     internal const int TcpQuickAck = 12;
     internal const int TcpFastOpen = 23;
@@ -70,6 +71,18 @@ internal static class LinuxSocketOptions
         }
 
         SetInt(socket, level, name, raw);
+    }
+
+    internal static void GetTcpInfo(Socket socket, LinuxTcpInfo info)
+    {
+        Span<byte> value = stackalloc byte[LinuxTcpInfo.NativeLength];
+        int length = socket.GetRawSocketOption((int)SocketOptionLevel.Tcp, TcpInfo, value);
+        if (length != value.Length)
+        {
+            throw new SocketException((int)SocketError.Fault);
+        }
+
+        info.Update(value);
     }
 
     internal static IPEndPoint GetLocalEndpoint(Socket socket)

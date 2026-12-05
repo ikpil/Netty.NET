@@ -194,6 +194,32 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
         }
     }
 
+    /// <summary>Returns a new snapshot of the socket's Linux TCP_INFO fields.</summary>
+    public LinuxTcpInfo TcpInfo()
+    {
+        return TcpInfo(new LinuxTcpInfo());
+    }
+
+    /// <summary>Updates and returns the supplied snapshot of the socket's Linux TCP_INFO fields.</summary>
+    public LinuxTcpInfo TcpInfo(LinuxTcpInfo info)
+    {
+        ArgumentNullException.ThrowIfNull(info);
+        if (!OperatingSystem.IsLinux())
+        {
+            throw new PlatformNotSupportedException("TCP_INFO is available on Linux.");
+        }
+
+        try
+        {
+            LinuxSocketOptions.GetTcpInfo(JavaChannel(), info);
+            return info;
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
+        {
+            throw new ChannelException(e);
+        }
+    }
+
     protected override EndPoint RemoteAddress0()
     {
         return _remoteAddress ?? Normalize(JavaChannel().RemoteEndPoint);
