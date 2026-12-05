@@ -327,6 +327,71 @@ public class NioSocketChannelAddressContractTest
         }
     }
 
+    [Fact]
+    public void TestIp4()
+    {
+        const int port = 45678;
+        byte[] bytes = { 10, 10, 10, 10 };
+        var endpoint = new IPEndPoint(new IPAddress(bytes), port);
+
+        SocketAddress encoded = endpoint.Serialize();
+        Assert.Equal(16, encoded.Size);
+        var decoded = Assert.IsType<IPEndPoint>(endpoint.Create(encoded));
+
+        Assert.Equal(AddressFamily.InterNetwork, decoded.AddressFamily);
+        Assert.Equal(bytes, decoded.Address.GetAddressBytes());
+        Assert.Equal(port, decoded.Port);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TestIp6(bool linkLocal)
+    {
+        const int port = 45678;
+        const uint scope = 12345;
+        const int scopeOffset = 24;
+        var bytes = new byte[16];
+        Array.Fill(bytes, (byte)1);
+
+        if (linkLocal)
+        {
+            bytes[0] = 0xfe;
+            bytes[1] = 0x80;
+        }
+
+        var endpoint = new IPEndPoint(new IPAddress(bytes, scope), port);
+
+        SocketAddress encoded = endpoint.Serialize();
+        Assert.Equal(28, encoded.Size);
+        Assert.Equal(scope, BitConverter.ToUInt32(encoded.Buffer.Span.Slice(scopeOffset)));
+        var decoded = Assert.IsType<IPEndPoint>(endpoint.Create(encoded));
+
+        Assert.Equal(AddressFamily.InterNetworkV6, decoded.AddressFamily);
+        Assert.Equal(bytes, decoded.Address.GetAddressBytes());
+        // IPEndPoint.Create only retains the scope ID for link-local addresses.
+        Assert.Equal(linkLocal ? scope : 0L, decoded.Address.ScopeId);
+        Assert.Equal(port, decoded.Port);
+    }
+
+    [Fact]
+    public void TestWriteIp4ReadIpv6Mapped()
+    {
+        const int port = 45678;
+        byte[] bytes = { 10, 10, 10, 10 };
+        var endpoint = new IPEndPoint(new IPAddress(bytes).MapToIPv6(), port);
+
+        SocketAddress encoded = endpoint.Serialize();
+        Assert.Equal(28, encoded.Size);
+        var mapped = Assert.IsType<IPEndPoint>(endpoint.Create(encoded));
+        Assert.True(mapped.Address.IsIPv4MappedToIPv6);
+
+        var decoded = Assert.IsType<IPEndPoint>(AbstractNioChannel.Normalize(mapped));
+        Assert.Equal(AddressFamily.InterNetwork, decoded.AddressFamily);
+        Assert.Equal(bytes, decoded.Address.GetAddressBytes());
+        Assert.Equal(port, decoded.Port);
+    }
+
     private static IPEndPoint UnusedLoopbackEndPoint()
     {
         using var listener = new TcpListener(new IPEndPoint(IPAddress.Loopback, 0));
