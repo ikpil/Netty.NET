@@ -65,12 +65,6 @@ public class LinuxServerSocketConfigSourceTest
     }
 
     [Fact]
-    public Task GetGetOptions()
-    {
-        return WithListener(config => Assert.NotEmpty(config.GetOptions()));
-    }
-
-    [Fact]
     public Task TestFastOpen()
     {
         return WithListener(config =>

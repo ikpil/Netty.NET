@@ -581,6 +581,38 @@ public class SocketConfigurationContractTest
         }
     }
 
+    [Fact]
+    public async Task TestOptionsDoesNotThrow()
+    {
+        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+        IChannel listener = null;
+
+        try
+        {
+            listener = await new ServerBootstrap()
+                .Group(group)
+                .Channel<NioServerSocketChannel>()
+                .ChildHandler(new ChannelInboundHandlerAdapter())
+                .BindAsync(0, TestContext.Current.CancellationToken);
+
+            Assert.NotEmpty(listener.Config().GetOptions());
+        }
+        finally
+        {
+            try
+            {
+                if (listener != null)
+                {
+                    await listener.CloseAsync();
+                }
+            }
+            finally
+            {
+                await group.ShutdownGracefullyAsync();
+            }
+        }
+    }
+
     private static Socket NewSocket(AddressFamily family)
     {
         return new(family, SocketType.Stream, ProtocolType.Tcp);
