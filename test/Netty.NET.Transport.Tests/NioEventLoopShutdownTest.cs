@@ -14,6 +14,7 @@
  */
 
 using System;
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
@@ -139,6 +140,52 @@ public class NioEventLoopShutdownTest
             resume.Set();
             channel.CloseForcibly();
             await loop.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
+        }
+    }
+
+    [Fact(Timeout = 30_000)]
+    public async Task TestCloseEventLoopGroupWhileConnected()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+        var acceptedChannels = new ConcurrentQueue<IChannel>();
+
+        try
+        {
+            IChannel server = await new ServerBootstrap()
+                .Group(group)
+                .Channel<NioServerSocketChannel>()
+                .ChildHandler(new AcceptedChannelHandler(acceptedChannels))
+                .BindAsync(0, cancellationToken);
+            IChannel client = await new Bootstrap()
+                .Group(group)
+                .Channel<NioSocketChannel>()
+                .Handler(new ChannelInboundHandlerAdapter())
+                .ConnectAsync(server.LocalAddress(), cancellationToken);
+
+            await group.ShutdownGracefullyAsync().WaitAsync(cancellationToken);
+            await client.CloseFuture().WaitAsync(cancellationToken);
+            await server.CloseFuture().WaitAsync(cancellationToken);
+            Assert.True(acceptedChannels.TryDequeue(out IChannel child), "The server did not accept the connection.");
+            await child.CloseFuture().WaitAsync(cancellationToken);
+            Assert.Empty(acceptedChannels);
+        }
+        catch
+        {
+            if (!group.IsShutdown())
+            {
+                await group.ShutdownGracefullyAsync().WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
+            }
+
+            throw;
+        }
+    }
+
+    private sealed class AcceptedChannelHandler(ConcurrentQueue<IChannel> acceptedChannels) : ChannelInboundHandlerAdapter
+    {
+        public override void ChannelActive(IChannelHandlerContext ctx)
+        {
+            acceptedChannels.Enqueue(ctx.Channel());
         }
     }
 
