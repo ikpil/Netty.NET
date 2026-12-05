@@ -248,4 +248,29 @@ public class StompSubframeEncoderTest : IDisposable
         Assert.IsAssignableFrom<ArgumentException>(thrown2.GetBaseException());
         Assert.Contains("illegal character", thrown2.Message);
     }
+
+    [Fact]
+    public void TestEncoder()
+    {
+        IStompHeadersSubframe frame = new DefaultStompHeadersSubframe(StompCommand.CONNECT);
+        IStompHeaders headers = frame.Headers();
+        headers.Set(IStompHeaders.HOST, Of("stomp.github.org"));
+        headers.Set(IStompHeaders.ACCEPT_VERSION, Of("1.1,1.2"));
+        channel.WriteOutbound(frame);
+
+        ByteBuf buffer = channel.ReadOutbound<ByteBuf>();
+        Assert.NotNull(buffer);
+
+        try
+        {
+            Assert.Equal("CONNECT\n" +
+                         "host:stomp.github.org\n" +
+                         "accept-version:1.1,1.2\n" +
+                         "\n", buffer.ToString(Encoding.UTF8));
+        }
+        finally
+        {
+            buffer.Release();
+        }
+    }
 }
