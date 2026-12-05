@@ -5,6 +5,7 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
+using Netty.NET.Common.Collections;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Common.Internal;
 using Netty.NET.Transport.Bootstrapping;
@@ -160,6 +161,77 @@ public class ManualIoEventLoopContractTest
     }
 
     [Fact]
+    public Task FirstRacySubmissionMissWakeupNio()
+    {
+        return RacySubmissionMissWakeup(1, submitToRunner: false);
+    }
+
+    [Fact]
+    public Task SecondRacySubmissionMissWakeupNio()
+    {
+        return RacySubmissionMissWakeup(2, submitToRunner: false);
+    }
+
+    [Fact]
+    public Task FirstRacyOtherSubmissionMissWakeupNio()
+    {
+        return RacySubmissionMissWakeup(1, submitToRunner: true);
+    }
+
+    [Fact]
+    public Task SecondRacyOtherSubmissionMissWakeupNio()
+    {
+        return RacySubmissionMissWakeup(2, submitToRunner: true);
+    }
+
+    private static async Task RacySubmissionMissWakeup(int canBlockAttempt, bool submitToRunner)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        var beforeSubmittingTask = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var taskSubmitted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int attempts = 0;
+        var group = new ManualMultithreadedIoEventLoopGroup(NioIoHandler.NewFactory(), () =>
+        {
+            if (++attempts == canBlockAttempt)
+            {
+                beforeSubmittingTask.SetResult();
+                taskSubmitted.Task.GetAwaiter().GetResult();
+            }
+        });
+
+        try
+        {
+            await group.Started.Task.WaitAsync(timeout.Token);
+            await beforeSubmittingTask.Task.WaitAsync(timeout.Token);
+            Task completed;
+
+            if (submitToRunner)
+            {
+                var otherTask = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                group.ExecuteOtherTask(otherTask.SetResult);
+                completed = otherTask.Task;
+            }
+            else
+            {
+                completed = group.SubmitAsync(() =>
+                {
+                });
+            }
+
+            taskSubmitted.SetResult();
+            await completed.WaitAsync(timeout.Token);
+        }
+        finally
+        {
+            taskSubmitted.TrySetResult();
+            var termination = group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero);
+            await group.Finished.Task.WaitAsync(timeout.Token);
+            await termination.WaitAsync(timeout.Token);
+        }
+    }
+
+    [Fact]
     public async Task TestTightShutdownNio()
     {
         for (int i = 0; i < 100; i++)
@@ -185,17 +257,26 @@ public class ManualIoEventLoopContractTest
 
     private sealed class ManualMultithreadedIoEventLoopGroup : MultiThreadIoEventLoopGroup
     {
+        private ManualIoEventLoopRunner _runner;
+
         internal TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource Finished { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        internal ManualMultithreadedIoEventLoopGroup(IIoHandlerFactory factory)
-            : base(1, new DefaultThreadFactory(typeof(ManualMultithreadedIoEventLoopGroup), daemon: true), factory)
+        internal ManualMultithreadedIoEventLoopGroup(IIoHandlerFactory factory, Action beforeCanBlock = null)
+            : base(1, new DefaultThreadFactory(typeof(ManualMultithreadedIoEventLoopGroup), daemon: true),
+                factory, beforeCanBlock)
         {
+        }
+
+        internal void ExecuteOtherTask(Action task)
+        {
+            _runner.ExecuteOtherTask(task);
         }
 
         protected override IIoEventLoop NewChild(Action<Action> executor, IIoHandlerFactory factory, params object[] args)
         {
-            var loop = new ManualIoEventLoop(this, null, factory);
+            var loop = new ManualIoEventLoopRunner(this, factory, (Action)args[0]);
+            _runner = loop;
             executor(() =>
             {
                 try
@@ -207,11 +288,13 @@ public class ManualIoEventLoopContractTest
                     while (!loop.IsShuttingDown())
                     {
                         loop.Run(0);
+                        loop.RunOtherTask();
                     }
 
-                    while (!loop.IsTerminated())
+                    while (!loop.IsTerminated() || loop.HasOtherTasks())
                     {
                         loop.RunNow();
+                        loop.RunOtherTask();
                     }
 
                     Finished.SetResult();
@@ -224,6 +307,43 @@ public class ManualIoEventLoopContractTest
             });
 
             return loop;
+        }
+    }
+
+    private sealed class ManualIoEventLoopRunner(IIoEventLoopGroup parent, IIoHandlerFactory factory, Action beforeCanBlock)
+        : ManualIoEventLoop(parent, null, factory)
+    {
+        private readonly LinkedBlockingQueue<Action> _otherTasks = new(int.MaxValue);
+
+        internal bool HasOtherTasks()
+        {
+            return !_otherTasks.IsEmpty();
+        }
+
+        protected override bool CanBlock()
+        {
+            beforeCanBlock?.Invoke();
+            return !HasOtherTasks();
+        }
+
+        internal void RunOtherTask()
+        {
+            if (_otherTasks.TryDequeue(out Action task))
+            {
+                SafeExecute(task);
+            }
+        }
+
+        internal void ExecuteOtherTask(Action task)
+        {
+            _otherTasks.TryEnqueue(task);
+
+            if (IsShutdown() && _otherTasks.TryRemove(task))
+            {
+                throw new RejectedExecutionException("Event loop shut down");
+            }
+
+            Wakeup();
         }
     }
 
