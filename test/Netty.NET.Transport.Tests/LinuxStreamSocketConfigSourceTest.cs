@@ -96,28 +96,6 @@ public class LinuxStreamSocketConfigSourceTest
     }
 
     [Fact]
-    public Task TestSetOptionWhenClosed()
-    {
-        return WithChannel(async channel =>
-        {
-            await channel.CloseAsync();
-            var error = Assert.Throws<ChannelException>(() => channel.Config().SetOption(ChannelOption.SO_LINGER, 0));
-            Assert.IsType<ObjectDisposedException>(error.InnerException);
-        });
-    }
-
-    [Fact]
-    public Task TestGetOptionWhenClosed()
-    {
-        return WithChannel(async channel =>
-        {
-            await channel.CloseAsync();
-            var error = Assert.Throws<ChannelException>(() => channel.Config().TryGetOption(ChannelOption.SO_LINGER, out _));
-            Assert.IsType<ObjectDisposedException>(error.InnerException);
-        });
-    }
-
-    [Fact]
     public Task GetGetOptions()
     {
         return WithChannel(channel =>

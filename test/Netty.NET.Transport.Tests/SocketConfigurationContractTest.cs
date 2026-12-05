@@ -13,8 +13,7 @@ using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Transport.Tests;
 
-// Supplemental contracts derived from Default{Server,}SocketChannelConfig and
-// the JDK Socket traffic-class contract; these are not original JUnit methods.
+// Socket configuration tests and supplemental contracts from the JDK socket APIs.
 #pragma warning disable xUnit1051 // Cleanup must not inherit an expired test token.
 public class SocketConfigurationContractTest
 {
@@ -533,6 +532,52 @@ public class SocketConfigurationContractTest
         finally
         {
             channel.CloseForcibly();
+        }
+    }
+
+    [Fact]
+    public Task TestSetOptionWhenClosed()
+    {
+        return WithClosedStreamSocket(config =>
+        {
+            var directError = Assert.Throws<ChannelException>(() => config.SetSoLinger(0));
+            Assert.IsType<ObjectDisposedException>(directError.InnerException);
+
+            var optionError = Assert.Throws<ChannelException>(() => config.SetOption(ChannelOption.SO_LINGER, 0));
+            Assert.IsType<ObjectDisposedException>(optionError.InnerException);
+        });
+    }
+
+    [Fact]
+    public Task TestGetOptionWhenClosed()
+    {
+        return WithClosedStreamSocket(config =>
+        {
+            var directError = Assert.Throws<ChannelException>(() => config.GetSoLinger());
+            Assert.IsType<ObjectDisposedException>(directError.InnerException);
+
+            var optionError = Assert.Throws<ChannelException>(() => config.TryGetOption(ChannelOption.SO_LINGER, out _));
+            Assert.IsType<ObjectDisposedException>(optionError.InnerException);
+        });
+    }
+
+    private static async Task WithClosedStreamSocket(Action<ISocketChannelConfig> verify)
+    {
+        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+
+        try
+        {
+            IChannel channel = await new Bootstrap()
+                .Group(group)
+                .Channel<NioSocketChannel>()
+                .Handler(new ChannelInboundHandlerAdapter())
+                .BindAsync(0, TestContext.Current.CancellationToken);
+            await channel.CloseAsync();
+            verify((ISocketChannelConfig)channel.Config());
+        }
+        finally
+        {
+            await group.StopAsync();
         }
     }
 
