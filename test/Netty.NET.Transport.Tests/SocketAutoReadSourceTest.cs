@@ -15,12 +15,16 @@
  */
 
 using System;
+using System.Net;
+using System.Net.Sockets;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
+using Netty.NET.Transport.Channels.Nio;
+using Netty.NET.Transport.Channels.Sockets;
 using static Netty.NET.Transport.Tests.TestsuitePermutation;
 
 namespace Netty.NET.Transport.Tests;
@@ -28,6 +32,38 @@ namespace Netty.NET.Transport.Tests;
 #pragma warning disable xUnit1051 // The source's bind/connect/write/close calls and latch waits do not observe the test cancellation.
 public class SocketAutoReadSourceTest : AbstractSocketTest
 {
+    [Fact(Timeout = 60_000)]
+    public async Task TestLateAutoRead()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+
+        try
+        {
+            IChannel server = await new ServerBootstrap()
+                .Group(group)
+                .Channel<NioServerSocketChannel>()
+                .ChildHandler(new LateAutoReadEchoHandler())
+                .BindAsync(new IPEndPoint(IPAddress.Loopback, 0), cancellationToken);
+
+            using var peer = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+            await peer.ConnectAsync(server.LocalAddress(), cancellationToken);
+            var data = new byte[1];
+
+            Assert.Equal(1, await peer.SendAsync(new byte[] { 1 }, SocketFlags.None, cancellationToken));
+            Assert.Equal(1, await peer.ReceiveAsync(data, SocketFlags.None, cancellationToken));
+            Assert.Equal(1, data[0]);
+
+            Assert.Equal(1, await peer.SendAsync(new byte[] { 2 }, SocketFlags.None, cancellationToken));
+            Assert.Equal(1, await peer.ReceiveAsync(data, SocketFlags.None, cancellationToken));
+            Assert.Equal(2, data[0]);
+        }
+        finally
+        {
+            await group.ShutdownGracefullyAsync();
+        }
+    }
+
     [Fact]
     public async Task TestAutoReadOffDuringReadOnlyReadsOneTime()
     {
@@ -116,6 +152,20 @@ public class SocketAutoReadSourceTest : AbstractSocketTest
     private static async Task<bool> Await(TaskCompletionSource latch, TimeSpan timeout)
     {
         return await Task.WhenAny(latch.Task, Task.Delay(timeout)) == latch.Task;
+    }
+
+    private sealed class LateAutoReadEchoHandler : ChannelInboundHandlerAdapter
+    {
+        public override void ChannelRead(IChannelHandlerContext ctx, object msg)
+        {
+            ctx.Channel().Config().SetAutoRead(false);
+            _ = ctx.WriteAndFlushAsync(msg);
+        }
+
+        public override void ChannelReadComplete(IChannelHandlerContext ctx)
+        {
+            ctx.Read();
+        }
     }
 
     private class AutoReadInitializer : ChannelInitializer<IChannel>
