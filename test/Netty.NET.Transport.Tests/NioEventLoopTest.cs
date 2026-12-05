@@ -94,6 +94,80 @@ public class NioEventLoopTest : AbstractSingleThreadEventLoopTest
         }
     }
 
+    [Fact(Timeout = 10_000)]
+    public async Task TestSubmitMultipleTasksAndEnsureTheseAreExecuted()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+
+        try
+        {
+            IEventLoop loop = group.Next();
+            await loop.SubmitAsync(EmptyRunnable, cancellationToken);
+            await loop.SubmitAsync(EmptyRunnable, cancellationToken);
+            await loop.SubmitAsync(EmptyRunnable, cancellationToken);
+            await loop.SubmitAsync(EmptyRunnable, cancellationToken);
+        }
+        finally
+        {
+            await group.ShutdownGracefullyAsync().WaitAsync(cancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task ShutdownNotSoGracefully()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+
+        for (int i = 0; i < 100; i++)
+        {
+            var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+
+            try
+            {
+                await group.SubmitAsync(EmptyRunnable, cancellationToken)
+                    .WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+            }
+            finally
+            {
+                await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero)
+                    .WaitAsync(TimeSpan.FromMilliseconds(1500), cancellationToken);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task ShutsDownGracefully()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+        var quietPeriod = TimeSpan.FromMilliseconds(1);
+
+        await group.ShutdownGracefullyAsync(quietPeriod, quietPeriod)
+            .WaitAsync(TimeSpan.FromMilliseconds(1500), cancellationToken);
+    }
+
+    [Fact(Timeout = 10_000)]
+    public async Task TestSchedule()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+
+        try
+        {
+            IEventLoop loop = group.Next();
+            await loop.ScheduleAsync(EmptyRunnable, TimeSpan.FromSeconds(1), cancellationToken);
+        }
+        finally
+        {
+            await group.ShutdownGracefullyAsync().WaitAsync(cancellationToken);
+        }
+    }
+
+    private static void EmptyRunnable()
+    {
+    }
+
     // The source returns true because NioEventLoop overrides registeredChannelsIterator() with a selection-key
     // iterator. The replacement SingleThreadIoEventLoop does not override it, so in the pinned source it throws
     // UnsupportedOperationException from SingleThreadEventLoop, and the CLR port does the same.
