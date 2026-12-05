@@ -73,6 +73,7 @@ public class LinuxStreamSocketConfigSourceTest
     {
         return WithChannel(channel =>
         {
+            Assert.False(Get(channel.Config(), ChannelOption.TCP_CORK));
             Assert.True(channel.Config().SetOption(ChannelOption.TCP_CORK, false));
             Assert.False(Get(channel.Config(), ChannelOption.TCP_CORK));
             Assert.True(channel.Config().SetOption(ChannelOption.TCP_CORK, true));

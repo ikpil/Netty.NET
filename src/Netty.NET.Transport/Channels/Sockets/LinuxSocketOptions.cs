@@ -10,6 +10,7 @@ internal static class LinuxSocketOptions
     // Linux UAPI values from asm-generic/socket.h, linux/in.h and linux/tcp.h.
     internal const int SolSocket = 1;
     internal const int SoReusePort = 15;
+    internal const int SoPeerCred = 17;
     internal const int IpFreeBind = 15;
     internal const int IpBindAddressNoPort = 24;
     internal const int TcpCork = 3;
@@ -71,6 +72,22 @@ internal static class LinuxSocketOptions
         }
 
         SetInt(socket, level, name, raw);
+    }
+
+    internal static PeerCredentials GetPeerCredentials(Socket socket)
+    {
+        // Linux struct ucred contains a PID, UID, and GID in native byte order.
+        Span<byte> value = stackalloc byte[3 * sizeof(int)];
+        int length = socket.GetRawSocketOption(SolSocket, SoPeerCred, value);
+        if (length != value.Length)
+        {
+            throw new SocketException((int)SocketError.Fault);
+        }
+
+        int pid = BitConverter.ToInt32(value);
+        int uid = BitConverter.ToInt32(value[sizeof(int)..]);
+        int gid = BitConverter.ToInt32(value[(2 * sizeof(int))..]);
+        return new PeerCredentials(pid, uid, gid);
     }
 
     internal static void GetTcpInfo(Socket socket, LinuxTcpInfo info)

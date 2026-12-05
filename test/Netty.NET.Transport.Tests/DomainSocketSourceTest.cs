@@ -124,6 +124,58 @@ public class DomainSocketSourceTest
         }
     }
 
+    [Fact(Timeout = 10000)]
+    public async Task TestPeerCreds()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Requires Linux SO_PEERCRED.");
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var listener = NewSocket();
+        using var client = NewSocket();
+        UnixDomainSocketEndPoint address = NewAddress();
+        listener.Bind(address);
+        listener.Listen(1);
+
+        await client.ConnectAsync(address, cancellationToken);
+        Assert.True(client.Connected);
+        using Socket accepted = await listener.AcceptAsync(cancellationToken);
+        PeerCredentials listenerInfo = LinuxSocketOptions.GetPeerCredentials(listener);
+        Assert.NotEqual(-1, listenerInfo.Uid());
+
+        var channel = new NioDomainSocketChannel(accepted);
+        try
+        {
+            PeerCredentials peer = channel.PeerCredentials();
+            Assert.Equal(Environment.ProcessId, peer.Pid());
+            Assert.Equal(listenerInfo.Uid(), peer.Uid());
+            int[] groups = peer.Gids();
+            Assert.Equal(Assert.Single(listenerInfo.Gids()), Assert.Single(groups));
+            int gid = groups[0];
+            groups[0] = -1;
+            Assert.Equal(gid, Assert.Single(peer.Gids()));
+        }
+        finally
+        {
+            channel.CloseForcibly();
+        }
+    }
+
+    [Fact]
+    public void TestPeerCredentialsRequiresLinux()
+    {
+        Assert.SkipUnless(!OperatingSystem.IsLinux(), "This case checks the non-Linux fallback.");
+        RequireDomainSockets();
+        var channel = new NioDomainSocketChannel();
+
+        try
+        {
+            Assert.Throws<PlatformNotSupportedException>(() => channel.PeerCredentials());
+        }
+        finally
+        {
+            channel.CloseForcibly();
+        }
+    }
+
     internal static Socket NewSocket()
     {
         return new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);

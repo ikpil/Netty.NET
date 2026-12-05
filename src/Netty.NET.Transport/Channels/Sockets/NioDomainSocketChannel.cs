@@ -52,6 +52,17 @@ public sealed class NioDomainSocketChannel : AbstractNioByteChannel, IDuplexChan
     {
     }
 
+    /// <summary>Returns the Linux kernel's credentials for the Unix domain socket peer.</summary>
+    public PeerCredentials PeerCredentials()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            throw new PlatformNotSupportedException("SO_PEERCRED is available on Linux.");
+        }
+
+        return LinuxSocketOptions.GetPeerCredentials(JavaChannel());
+    }
+
     protected override EndPoint LocalAddress0()
     {
         try
