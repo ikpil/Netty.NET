@@ -19,6 +19,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
+using System.Threading.Tasks;
 using Netty.NET.Common;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Transport.Channels;
@@ -146,6 +147,53 @@ public class NioIoHandlerSourceTest
         {
             handler.PrepareToDestroy();
             handler.Destroy();
+        }
+    }
+
+    [Fact(Timeout = 10000)]
+    public async Task TestWakeupDoesNotCarryOverToNextSelect()
+    {
+        const long selectTimeoutMillis = 5000;
+        var wakeupTimeout = TimeSpan.FromSeconds(2);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var selector = new NioIoHandler.SocketSelector();
+        Task<int> selection = null;
+
+        try
+        {
+            selector.Wakeup();
+            selection = Task.Run(() => selector.Select(selectTimeoutMillis), cancellationToken);
+            Assert.Equal(0, await selection.WaitAsync(wakeupTimeout, cancellationToken));
+            Assert.Empty(selector.SelectedKeys);
+
+            var selecting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            selection = Task.Run(() =>
+            {
+                selecting.SetResult();
+                return selector.Select(selectTimeoutMillis);
+            }, cancellationToken);
+            await selecting.Task.WaitAsync(cancellationToken);
+            Task quietPeriod = Task.Delay(1000, cancellationToken);
+            Assert.Same(quietPeriod, await Task.WhenAny(selection, quietPeriod));
+
+            selector.Wakeup();
+            Assert.Equal(0, await selection.WaitAsync(wakeupTimeout, cancellationToken));
+            Assert.Empty(selector.SelectedKeys);
+        }
+        finally
+        {
+            try
+            {
+                selector.Wakeup();
+                if (selection != null)
+                {
+                    await selection;
+                }
+            }
+            finally
+            {
+                selector.Close();
+            }
         }
     }
 
