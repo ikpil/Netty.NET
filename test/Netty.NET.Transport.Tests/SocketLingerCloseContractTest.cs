@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Concurrent;
+using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Nio;
 using Netty.NET.Transport.Channels.Sockets;
@@ -272,6 +273,34 @@ public class SocketLingerCloseContractTest
         Assert.True(promise.IsCompletedSuccessfully);
         Assert.Same(Thread.CurrentThread, fixture.Channel.CloseThread);
         Assert.Equal(1, fixture.Channel.CloseCalls);
+    }
+
+    [Fact(Timeout = 10000)]
+    public async Task TestSoLingerNoAssertError()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+        var removed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var events = new List<string>();
+
+        try
+        {
+            IChannel channel = await new Bootstrap().Group(group).Channel<NioSocketChannel>()
+                .Option(ChannelOption.SO_LINGER, 10).Handler(new Observe(group.Next(), events, removed))
+                .BindAsync(0, cancellationToken);
+            Assert.True(channel.Config().TryGetOption(ChannelOption.SO_LINGER, out int linger));
+            Assert.Equal(10, linger);
+            Assert.False(channel.IsActive());
+
+            await channel.CloseAsync(cancellationToken);
+            await removed.Task.WaitAsync(cancellationToken);
+            Assert.True(channel.CloseFuture().IsCompletedSuccessfully);
+            Assert.Equal(new[] { "unregistered", "removed" }, events);
+        }
+        finally
+        {
+            await group.StopAsync();
+        }
     }
 
     private sealed class Fixture : IDisposable
