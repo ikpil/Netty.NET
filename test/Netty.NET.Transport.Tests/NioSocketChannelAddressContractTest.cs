@@ -259,6 +259,74 @@ public class NioSocketChannelAddressContractTest
         }
     }
 
+    [Fact]
+    public Task TestRemoteAddressIpv4()
+    {
+        return TestRemoteAddress(IPAddress.Loopback, IPAddress.Loopback);
+    }
+
+    [Fact]
+    public Task TestRemoteAddressIpv6()
+    {
+        return TestRemoteAddress(IPAddress.IPv6Loopback, IPAddress.IPv6Loopback);
+    }
+
+    [Fact]
+    public Task TestRemoteAddressIpv4AndServerAutoDetect()
+    {
+        return TestRemoteAddress(null, IPAddress.Loopback);
+    }
+
+    [Fact]
+    public Task TestRemoteAddressIpv6ServerAutoDetect()
+    {
+        return TestRemoteAddress(null, IPAddress.IPv6Loopback);
+    }
+
+    private static async Task TestRemoteAddress(IPAddress serverAddress, IPAddress clientAddress)
+    {
+        AddressFamily family = clientAddress.AddressFamily;
+        Assert.SkipUnless(family == AddressFamily.InterNetworkV6 ? Socket.OSSupportsIPv6 : Socket.OSSupportsIPv4,
+            $"The host does not support {family}.");
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var remoteAddress = new TaskCompletionSource<EndPoint>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+        IChannel server = null;
+
+        try
+        {
+            using var socket = new Socket(family, SocketType.Stream, ProtocolType.Tcp);
+            var bootstrap = new ServerBootstrap().Group(group).Channel<NioServerSocketChannel>()
+                .ChildHandler(new RemoteAddressHandler(remoteAddress));
+            server = serverAddress == null
+                ? await bootstrap.BindAsync(0, cancellationToken).WaitAsync(Timeout, cancellationToken)
+                : await bootstrap.BindAsync(new IPEndPoint(serverAddress, 0), cancellationToken)
+                    .WaitAsync(Timeout, cancellationToken);
+            var localAddress = Assert.IsType<IPEndPoint>(server.LocalAddress());
+            IPEndPoint connectAddress = serverAddress == null
+                ? new IPEndPoint(clientAddress, localAddress.Port)
+                : localAddress;
+
+            socket.Bind(new IPEndPoint(clientAddress, 0));
+            await socket.ConnectAsync(connectAddress, cancellationToken).AsTask().WaitAsync(Timeout, cancellationToken);
+            Assert.Equal(socket.LocalEndPoint, await remoteAddress.Task.WaitAsync(Timeout, cancellationToken));
+        }
+        finally
+        {
+            await CloseAll(group, null, server);
+        }
+    }
+
+    private sealed class RemoteAddressHandler(TaskCompletionSource<EndPoint> remoteAddress)
+        : ChannelInboundHandlerAdapter
+    {
+        public override void ChannelActive(IChannelHandlerContext ctx)
+        {
+            remoteAddress.SetResult(ctx.Channel().RemoteAddress());
+            _ = ctx.CloseAsync();
+        }
+    }
+
     private static IPEndPoint UnusedLoopbackEndPoint()
     {
         using var listener = new TcpListener(new IPEndPoint(IPAddress.Loopback, 0));

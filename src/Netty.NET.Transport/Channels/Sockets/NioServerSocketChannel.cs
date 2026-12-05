@@ -165,6 +165,12 @@ public class NioServerSocketChannel : AbstractNioMessageChannel, IServerSocketCh
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        if (JavaChannel().AddressFamily == AddressFamily.InterNetworkV6 &&
+            address is IPEndPoint endpoint && endpoint.Address.Equals(IPAddress.Any))
+        {
+            address = new IPEndPoint(IPAddress.IPv6Any, endpoint.Port);
+        }
+
         JavaChannel().Bind(address);
 
         if (OperatingSystem.IsLinux() && JavaChannel().ProtocolType == ProtocolType.Tcp &&
