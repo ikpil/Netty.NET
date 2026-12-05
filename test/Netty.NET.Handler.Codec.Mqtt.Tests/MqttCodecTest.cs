@@ -1663,6 +1663,43 @@ public class MqttCodecTest : IDisposable
         Assert.True(failedMessage.DecoderResult().IsFailure());
     }
 
+    [Fact]
+    public void TestCodec()
+    {
+        MqttConnectMessage message = CreateConnectMessage(MqttVersion.MQTT_3_1);
+        var embeddedChannel = new EmbeddedChannel(MqttEncoder.INSTANCE, new MqttDecoder());
+        ByteBuf buffer = null;
+
+        try
+        {
+            Assert.True(embeddedChannel.WriteOutbound(message));
+            buffer = embeddedChannel.ReadOutbound<ByteBuf>();
+            Assert.Empty(embeddedChannel.OutboundMessages());
+
+            ByteBuf input = buffer;
+            buffer = null;
+            embeddedChannel.WriteInbound(input);
+            MqttConnectMessage decoded = Assert.IsType<MqttConnectMessage>(embeddedChannel.ReadInbound());
+
+            MqttConnectVariableHeader variableHeader = decoded.VariableHeader();
+            Assert.Equal(MqttQoS.AT_LEAST_ONCE.Value(), variableHeader.WillQos());
+            Assert.Equal(KEEP_ALIVE_SECONDS, variableHeader.KeepAliveTimeSeconds());
+
+            MqttConnectPayload payload = decoded.Payload();
+            Assert.Equal(CLIENT_ID, payload.ClientIdentifier());
+            Assert.Equal(USER_NAME, payload.UserName());
+            Assert.Equal(PASSWORD, Encoding.UTF8.GetString(payload.PasswordInBytes()));
+            Assert.Equal(WILL_TOPIC, payload.WillTopic());
+            Assert.Equal(WILL_MESSAGE, Encoding.UTF8.GetString(payload.WillMessageInBytes()));
+            Assert.False(embeddedChannel.Finish());
+        }
+        finally
+        {
+            buffer?.Release();
+            embeddedChannel.FinishAndReleaseAll();
+        }
+    }
+
     private void TestMessageWithOnlyFixedHeader(MqttMessage message)
     {
         ByteBuf byteBuf = MqttEncoder.DoEncode(ctx.Object, message);
