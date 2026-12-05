@@ -176,6 +176,39 @@ public class DomainSocketSourceTest
         }
     }
 
+    [Fact]
+    public void TestUdsPathname()
+    {
+        RequireDomainSockets();
+        const int pathOffset = 2;
+        const int windowsPathCapacity = 108;
+        byte[] path = "/tmp/test.sock"u8.ToArray();
+        var endpoint = new UnixDomainSocketEndPoint("/tmp/test.sock");
+        var address = endpoint.Serialize();
+        int expectedSize = pathOffset + (OperatingSystem.IsWindows() ? windowsPathCapacity : path.Length + 1);
+
+        Assert.Equal(expectedSize, address.Size);
+        Assert.Equal(AddressFamily.Unix, address.Family);
+        Assert.Equal(path, address.Buffer.Span.Slice(pathOffset, path.Length).ToArray());
+        Assert.Equal(0, address.Buffer.Span[pathOffset + path.Length]);
+    }
+
+    [Fact]
+    public void TestUdsAbstractNamespace()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Abstract Unix domain sockets require Linux.");
+        RequireDomainSockets();
+        const int pathOffset = 2;
+        byte[] name = "\0test-abstract-socket"u8.ToArray();
+        var endpoint = new UnixDomainSocketEndPoint("\0test-abstract-socket");
+        var address = endpoint.Serialize();
+
+        Assert.Equal(pathOffset + name.Length, address.Size);
+        Assert.Equal(AddressFamily.Unix, address.Family);
+        Assert.Equal(name, address.Buffer.Span.Slice(pathOffset, name.Length).ToArray());
+        Assert.Equal(0, address.Buffer.Span[pathOffset]);
+    }
+
     internal static Socket NewSocket()
     {
         return new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
