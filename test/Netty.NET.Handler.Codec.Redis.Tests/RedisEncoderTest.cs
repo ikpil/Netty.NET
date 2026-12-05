@@ -17,6 +17,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 using Netty.NET.Buffer;
 using Netty.NET.Transport.Channels.Embedded;
 using static Netty.NET.Handler.Codec.Redis.Tests.RedisCodecTestUtil;
@@ -194,6 +195,25 @@ public class RedisEncoderTest : IDisposable
         ByteBuf written = ReadAll(channel);
         Assert.Equal(BytesOf("*2\r\n+foo\r\n*2\r\n$3\r\nbar\r\n:-1234\r\n"), BytesOf(written));
         written.Release();
+    }
+
+    [Fact]
+    public void TestEncoder()
+    {
+        Assert.True(channel.WriteOutbound(new InlineCommandRedisMessage("ping")));
+        Assert.True(channel.Finish());
+
+        ByteBuf buffer = channel.ReadOutbound<ByteBuf>();
+        Assert.NotNull(buffer);
+
+        try
+        {
+            Assert.Equal("ping\r\n", buffer.ToString(Encoding.UTF8));
+        }
+        finally
+        {
+            buffer.Release();
+        }
     }
 
     private static ByteBuf ReadAll(EmbeddedChannel channel)
