@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Common;
@@ -10,6 +11,7 @@ using Netty.NET.Common.Concurrent;
 using Netty.NET.Buffer;
 using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
+using Netty.NET.Transport.Channels.Nio;
 using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Transport.Tests;
@@ -164,6 +166,75 @@ public class SocketFileRegionContractTest
         await Assert.ThrowsAnyAsync<ClosedChannelException>(() => write);
         await region.Deallocated.Task.WaitAsync(TestContext.Current.CancellationToken);
         Assert.Equal(0, region.RefCnt());
+    }
+
+    [Fact(Timeout = 15_000)]
+    public async Task TestSendFile()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        byte[] expected = Encoding.ASCII.GetBytes("hello netty io_uring sendFile!");
+        string path = Path.GetTempFileName();
+
+        try
+        {
+            await File.WriteAllBytesAsync(path, expected, cancellationToken);
+            var file = new FileInfo(path);
+            var received = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+
+            try
+            {
+                IChannel server = await new ServerBootstrap()
+                    .Group(group)
+                    .Channel<NioServerSocketChannel>()
+                    .ChildHandler(new SendFileHandler(expected.Length, received))
+                    .BindAsync(NetUtil.LOCALHOST, 0, cancellationToken);
+                IChannel client = await new Bootstrap()
+                    .Group(group)
+                    .Channel<NioSocketChannel>()
+                    .Handler(new ChannelInboundHandlerAdapter())
+                    .ConnectAsync(server.LocalAddress(), cancellationToken);
+
+                await client.WriteAndFlushAsync(new DefaultFileRegion(file, 0, file.Length), cancellationToken);
+                Assert.Equal(expected, await received.Task.WaitAsync(cancellationToken));
+
+                await server.CloseAsync(CancellationToken.None);
+                await client.CloseAsync(CancellationToken.None);
+            }
+            finally
+            {
+                await group.ShutdownGracefullyAsync().WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
+            }
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    private sealed class SendFileHandler(int length, TaskCompletionSource<byte[]> received) : ChannelInboundHandlerAdapter
+    {
+        private CompositeByteBuf _buffer;
+
+        public override void HandlerAdded(IChannelHandlerContext ctx)
+        {
+            _buffer = ctx.Alloc().CompositeBuffer();
+        }
+
+        public override void HandlerRemoved(IChannelHandlerContext ctx)
+        {
+            _buffer.Release();
+        }
+
+        public override void ChannelRead(IChannelHandlerContext ctx, object msg)
+        {
+            _buffer.AddComponent((ByteBuf)msg, increaseWriterIndex: true);
+
+            if (_buffer.ReadableBytes() == length)
+            {
+                received.SetResult(ByteBufUtil.GetBytes(_buffer));
+            }
+        }
     }
 
     private sealed class Region(long count, long initialTransferred, Func<Region, Stream, long, long> transfer) : AbstractReferenceCounted, IFileRegion
