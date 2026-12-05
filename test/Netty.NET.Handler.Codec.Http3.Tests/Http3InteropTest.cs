@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Handler.Codec.Quic;
+using Netty.NET.Handler.Ssl.Util;
 using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Nio;
@@ -26,13 +27,28 @@ public class Http3InteropTest
     private static readonly byte[] CONTENT = Encoding.ASCII.GetBytes("Hello World!\r\n");
 
     [Fact(Timeout = TIMEOUT)]
+    public async Task SmokeTest()
+    {
+        Assert.SkipUnless(IsQuicSupported(), "System.Net.Quic (msquic) is not supported on this platform.");
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        var received = new TaskCompletionSource<RecordedRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await RunWithServer(received, (group, port) => RunClient(group, port, cancellationToken), cancellationToken);
+
+        RecordedRequest request = await received.Task.WaitAsync(cancellationToken);
+        Assert.Equal("GET", request.Method);
+        Assert.Equal("/", request.Path);
+        Assert.Empty(request.Body);
+    }
+
+    [Fact(Timeout = TIMEOUT)]
     public async Task TestHttpClientGet()
     {
         Assert.SkipUnless(IsQuicSupported(), "System.Net.Quic (msquic) is not supported on this platform.");
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         TaskCompletionSource<RecordedRequest> received =
                 new TaskCompletionSource<RecordedRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
-        await RunWithServer(received, async (client, port) =>
+        await RunWithHttpClient(received, async (client, port) =>
         {
             using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, Uri(port, "/hello"));
             request.Version = HttpVersion.Version30;
@@ -56,7 +72,7 @@ public class Http3InteropTest
                 new TaskCompletionSource<RecordedRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
         // More than one QUIC packet and, with HttpClient's buffer size, more than one DATA frame.
         byte[] body = Enumerable.Range(0, 100000).Select(i => (byte) ('a' + i % 26)).ToArray();
-        await RunWithServer(received, async (client, port) =>
+        await RunWithHttpClient(received, async (client, port) =>
         {
             using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, Uri(port, "/echo?x=1"));
             request.Version = HttpVersion.Version30;
@@ -93,10 +109,22 @@ public class Http3InteropTest
         Assert.Equal(CONTENT, await response.Content.ReadAsByteArrayAsync(cancellationToken));
     }
 
-    // Starts the server of Http3ServerExample on a loopback ephemeral port, runs the client part with an HTTP/3
-    // HttpClient and closes both.
+    private static Task RunWithHttpClient(TaskCompletionSource<RecordedRequest> received,
+                                        Func<HttpClient, int, Task> clientPart, CancellationToken cancellationToken)
+    {
+        return RunWithServer(received, async (_, port) =>
+        {
+            using var handler = new SocketsHttpHandler();
+            // The loopback server presents a self-signed test certificate.
+            handler.SslOptions.RemoteCertificateValidationCallback = (_, _, _, _) => true;
+            using var client = new HttpClient(handler);
+            await clientPart(client, port);
+        }, cancellationToken);
+    }
+
     private static async Task RunWithServer(TaskCompletionSource<RecordedRequest> received,
-                                            Func<HttpClient, int, Task> clientPart, CancellationToken cancellationToken)
+                                            Func<IEventLoopGroup, int, Task> clientPart,
+                                            CancellationToken cancellationToken)
     {
         IEventLoopGroup group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
 
@@ -130,20 +158,91 @@ public class Http3InteropTest
             {
                 int port = ((IPEndPoint) server.LocalAddress()).Port;
                 Assert.NotEqual(0, port);
-                using SocketsHttpHandler handler = new SocketsHttpHandler();
-                // The self-signed certificate is accepted, as InsecureTrustManagerFactory does.
-                handler.SslOptions.RemoteCertificateValidationCallback = (_, _, _, _) => true;
-                using HttpClient client = new HttpClient(handler);
-                await clientPart(client, port);
+                await clientPart(group, port);
             }
             finally
             {
-                await server.CloseAsync();
+                await server.CloseAsync(CancellationToken.None);
             }
         }
         finally
         {
-            _ = group.ShutdownGracefullyAsync();
+            await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        }
+    }
+
+    private static async Task RunClient(IEventLoopGroup group, int port, CancellationToken cancellationToken)
+    {
+        QuicSslContext sslContext = QuicSslContextBuilder.ForClient()
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .ApplicationProtocols(Http3.SupportedApplicationProtocols()).Build();
+        IChannelHandler codec = Http3.NewQuicClientCodecBuilder()
+                .SslContext(sslContext)
+                .MaxIdleTimeout(TimeSpan.FromMilliseconds(5000))
+                .InitialMaxData(10000000)
+                .InitialMaxStreamDataBidirectionalLocal(1000000)
+                .Build();
+        IChannel endpoint = await new Bootstrap().Group(group)
+                .Channel<QuicEndpointChannel>()
+                .Handler(codec)
+                .BindAsync(new IPEndPoint(IPAddress.Loopback, 0), cancellationToken);
+
+        try
+        {
+            IQuicChannel connection = await IQuicChannel.NewBootstrap(endpoint)
+                    .Handler(new Http3ClientConnectionHandler())
+                    .RemoteAddress(new IPEndPoint(IPAddress.Loopback, port))
+                    .ConnectAsync(cancellationToken);
+
+            try
+            {
+                var response = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+                IQuicStreamChannel stream = await Http3.NewRequestStreamAsync(connection,
+                        new ResponseStreamHandler(response)).WaitAsync(cancellationToken);
+                IHttp3HeadersFrame frame = new DefaultHttp3HeadersFrame();
+                frame.Headers().Method(new StringCharSequence("GET")).Path(new StringCharSequence("/"))
+                        .Authority(new StringCharSequence(IPAddress.Loopback + ":" +
+                                port.ToString(CultureInfo.InvariantCulture)))
+                        .Scheme(new StringCharSequence("https"));
+
+                await stream.WriteAndFlushAsync(frame, cancellationToken);
+                await stream.ShutdownOutputAsync();
+                await stream.CloseFuture().WaitAsync(TimeSpan.FromSeconds(20), cancellationToken);
+                Assert.Equal("Hello World!\r\n", await response.Task.WaitAsync(cancellationToken));
+            }
+            finally
+            {
+                await connection.CloseAsync(CancellationToken.None);
+            }
+        }
+        finally
+        {
+            await endpoint.CloseAsync(CancellationToken.None);
+        }
+    }
+
+    private sealed class ResponseStreamHandler(TaskCompletionSource<string> response) : Http3RequestStreamInboundHandler
+    {
+        protected override void ChannelRead(IChannelHandlerContext ctx, IHttp3HeadersFrame frame)
+        {
+            ReferenceCountUtil.Release(frame);
+        }
+
+        protected override void ChannelRead(IChannelHandlerContext ctx, IHttp3DataFrame frame)
+        {
+            try
+            {
+                response.TrySetResult(frame.Content().ToString(Encoding.ASCII));
+            }
+            finally
+            {
+                ReferenceCountUtil.Release(frame);
+            }
+        }
+
+        protected override void ChannelInputClosed(IChannelHandlerContext ctx)
+        {
+            _ = ctx.CloseAsync();
         }
     }
 
