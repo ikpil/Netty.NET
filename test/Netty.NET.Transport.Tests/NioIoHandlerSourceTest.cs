@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
@@ -193,6 +194,42 @@ public class NioIoHandlerSourceTest
             finally
             {
                 selector.Close();
+            }
+        }
+    }
+
+    [Fact(Timeout = 5000)]
+    public async Task TestSelectTimeoutAccuracy()
+    {
+        const int timeoutMillis = 200;
+        var selector = new NioIoHandler.SocketSelector();
+        Task selection = Task.Run(() =>
+        {
+            try
+            {
+                var watch = Stopwatch.StartNew();
+                int ready = selector.Select(timeoutMillis);
+                long elapsedMillis = watch.ElapsedMilliseconds;
+
+                Assert.Equal(0, ready);
+                Assert.True(elapsedMillis >= timeoutMillis - 20, $"Select returned after {elapsedMillis} ms.");
+                Assert.True(elapsedMillis < timeoutMillis + 200, $"Select returned after {elapsedMillis} ms.");
+            }
+            finally
+            {
+                selector.Close();
+            }
+        }, CancellationToken.None);
+
+        try
+        {
+            await selection.WaitAsync(TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            if (!selection.IsCompleted)
+            {
+                selector.Wakeup();
             }
         }
     }
