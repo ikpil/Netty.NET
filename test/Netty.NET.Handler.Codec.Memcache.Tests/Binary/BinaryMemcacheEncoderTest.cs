@@ -61,6 +61,7 @@ public class BinaryMemcacheEncoderTest : IDisposable
 
         bool result = channel.WriteOutbound(request);
         Assert.True(result);
+        Assert.True(channel.Finish());
 
         ByteBuf written = channel.ReadOutbound<ByteBuf>();
         Assert.Equal(DEFAULT_HEADER_SIZE, written.ReadableBytes());
