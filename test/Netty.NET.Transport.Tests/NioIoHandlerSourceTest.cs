@@ -234,6 +234,67 @@ public class NioIoHandlerSourceTest
         }
     }
 
+    [Fact(Timeout = 5000)]
+    public async Task TestSelectWithoutTimeout()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var idle = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { Blocking = false };
+        using var receiver = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { Blocking = false };
+        using var sender = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        idle.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        receiver.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+
+        var handler = (NioIoHandler)NioIoHandler.NewFactory().NewHandler(new NoTaskExecutor());
+        var selector = handler.UnwrappedSelector();
+        Task<int> selection = null;
+
+        try
+        {
+            handler.Register(new ReadinessHandle(idle)).Submit(NioIoOps.READ);
+            IIoRegistration expected = handler.Register(new ReadinessHandle(receiver));
+            expected.Submit(NioIoOps.READ);
+
+            var selecting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            selection = Task.Run(() =>
+            {
+                selecting.SetResult();
+                return selector.Select(0);
+            }, cancellationToken);
+
+            await selecting.Task.WaitAsync(cancellationToken);
+            Task quietPeriod = Task.Delay(1000, cancellationToken);
+            Assert.Same(quietPeriod, await Task.WhenAny(selection, quietPeriod));
+            await quietPeriod;
+
+            Assert.Equal(1, sender.SendTo(new byte[] { 1 }, receiver.LocalEndPoint));
+            Assert.Equal(1, await selection.WaitAsync(cancellationToken));
+            Assert.Same(expected, Assert.Single(selector.SelectedKeys));
+        }
+        finally
+        {
+            try
+            {
+                if (selection is { IsCompleted: false })
+                {
+                    selector.Wakeup();
+                    await selection.WaitAsync(TimeSpan.FromSeconds(1), CancellationToken.None);
+                }
+            }
+            finally
+            {
+                handler.Destroy();
+            }
+        }
+    }
+
+    private sealed class ReadinessHandle(Socket socket) : NioSelectableChannelIoHandle<Socket>(socket)
+    {
+        protected override void Handle(Socket channel, NioIoOps key)
+        {
+            throw new InvalidOperationException("Selection must not dispatch I/O events.");
+        }
+    }
+
     private sealed class NoTaskExecutor : IThreadAwareExecutor
     {
         public bool IsExecutorThread(Thread thread)
