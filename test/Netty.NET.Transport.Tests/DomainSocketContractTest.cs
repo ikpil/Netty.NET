@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Sockets;
+using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
@@ -14,6 +16,51 @@ namespace Netty.NET.Transport.Tests;
 #pragma warning disable xUnit1051 // Independent cleanup.
 public class DomainSocketContractTest
 {
+    [Fact(Timeout = 60000)]
+    public async Task TestReadLoop()
+    {
+        DomainSocketSourceTest.RequireDomainSockets();
+        const int dataLength = 4;
+        UnixDomainSocketEndPoint endpoint = DomainSocketSourceTest.NewAddress();
+        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+        var recorder = new ReadLoopHandler(dataLength);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        IChannel client = null;
+        IChannel server = null;
+
+        try
+        {
+            server = await new ServerBootstrap().Group(group).Channel<NioServerDomainSocketChannel>()
+                .ChildOption(ChannelOption.RECVBUF_ALLOCATOR,
+                    new FixedRecvByteBufAllocator(1).MaxMessagesPerRead(dataLength + 1))
+                .ChildHandler(recorder)
+                .BindAsync(endpoint, cancellationToken);
+
+            client = await new Bootstrap().Group(group).Channel<NioDomainSocketChannel>()
+                .Handler(new ChannelInboundHandlerAdapter())
+                .ConnectAsync(endpoint, cancellationToken);
+
+            await client.WriteAndFlushAsync(client.Alloc().Buffer(dataLength).WriteZero(dataLength), cancellationToken);
+            (int[] sizes, int readCompleteCount) = await recorder.Completion.WaitAsync(cancellationToken);
+
+            Assert.Equal(new[] { 1, 1, 1, 1 }, sizes);
+            Assert.Equal(1, readCompleteCount);
+        }
+        finally
+        {
+            try
+            {
+                await Task.WhenAll(
+                    client?.CloseAsync(CancellationToken.None) ?? Task.CompletedTask,
+                    server?.CloseAsync(CancellationToken.None) ?? Task.CompletedTask);
+            }
+            finally
+            {
+                await group.StopAsync();
+            }
+        }
+    }
+
     [Fact(Timeout = 10000)]
     public async Task BootstrapExchangesBytesAfterHalfCloseAndRemovesTheListenerPath()
     {
@@ -104,6 +151,40 @@ public class DomainSocketContractTest
         finally
         {
             await group.StopAsync();
+        }
+    }
+
+    private sealed class ReadLoopHandler(int expectedBytes) : SimpleChannelInboundHandler<ByteBuf>
+    {
+        private readonly List<int> _sizes = new();
+        private readonly TaskCompletionSource<(int[] Sizes, int ReadCompleteCount)> _completion =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _bytesRead;
+        private int _readCompleteCount;
+
+        internal Task<(int[] Sizes, int ReadCompleteCount)> Completion => _completion.Task;
+
+        protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf message)
+        {
+            int size = message.ReadableBytes();
+            _sizes.Add(size);
+            _bytesRead += size;
+        }
+
+        public override void ChannelReadComplete(IChannelHandlerContext ctx)
+        {
+            _readCompleteCount++;
+
+            if (_bytesRead >= expectedBytes)
+            {
+                _completion.TrySetResult((_sizes.ToArray(), _readCompleteCount));
+            }
+        }
+
+        public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
+        {
+            _completion.TrySetException(cause);
+            _ = ctx.CloseAsync();
         }
     }
 
