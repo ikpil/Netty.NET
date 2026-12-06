@@ -24,9 +24,12 @@ using System.Text;
 using System.Threading;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
+using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Ssl;
 using Netty.NET.PkiTesting;
 using Netty.NET.Transport.Channels.Embedded;
+using AuthSslProtocols = System.Security.Authentication.SslProtocols;
+using NettySslProtocols = Netty.NET.Handler.Ssl.SslProtocols;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
@@ -79,6 +82,49 @@ public class SslContextBuilderTest
     public void TestServerContextJdk()
     {
         TestServerContext(SslProvider.JDK);
+    }
+
+    [Fact]
+    public void TestEnabledProtocolsAreNotSharedBetweenEngines()
+    {
+        FileInfo certificate = ResourcesUtil.GetFile(GetType(), "test.crt");
+        FileInfo key = ResourcesUtil.GetFile(GetType(), "test_unencrypted.pem");
+        SslContext context = SslContextBuilder.ForServer(certificate, key)
+            .SslProvider(SslProvider.JDK)
+            .Protocols(NettySslProtocols.TLS_v1_3, NettySslProtocols.TLS_v1_2, NettySslProtocols.TLS_v1_3)
+            .Build();
+
+        try
+        {
+            SslHandler first = context.NewHandler(UnpooledByteBufAllocator.Default);
+            using SslStream firstStream = first.Engine();
+            SslHandler second = context.NewHandler(UnpooledByteBufAllocator.Default);
+            using SslStream secondStream = second.Engine();
+            SslServerAuthenticationOptions firstOptions = ServerOptions(first);
+            SslServerAuthenticationOptions secondOptions = ServerOptions(second);
+            const AuthSslProtocols contextProtocols = AuthSslProtocols.Tls13 | AuthSslProtocols.Tls12;
+
+            Assert.Equal(contextProtocols, firstOptions.EnabledSslProtocols);
+            Assert.Equal(contextProtocols, secondOptions.EnabledSslProtocols);
+
+            AuthSslProtocols protocols = firstOptions.EnabledSslProtocols;
+            protocols &= ~AuthSslProtocols.Tls13;
+            Assert.Equal(AuthSslProtocols.Tls12, protocols);
+            Assert.Equal(contextProtocols, firstOptions.EnabledSslProtocols);
+            Assert.Equal(contextProtocols, secondOptions.EnabledSslProtocols);
+
+            firstOptions.EnabledSslProtocols = AuthSslProtocols.Tls12;
+            Assert.Equal(AuthSslProtocols.Tls12, firstOptions.EnabledSslProtocols);
+            Assert.Equal(contextProtocols, secondOptions.EnabledSslProtocols);
+
+            SslHandler third = context.NewHandler(UnpooledByteBufAllocator.Default);
+            using SslStream thirdStream = third.Engine();
+            Assert.Equal(contextProtocols, ServerOptions(third).EnabledSslProtocols);
+        }
+        finally
+        {
+            ReferenceCountUtil.Release(context);
+        }
     }
 
     [Fact]
