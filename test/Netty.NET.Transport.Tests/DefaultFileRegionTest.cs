@@ -70,6 +70,36 @@ public class DefaultFileRegionTest
         }
     }
 
+    [Fact]
+    public void TestGetFd()
+    {
+        string path = Path.GetTempFileName();
+
+        try
+        {
+            using FileStream channel = File.OpenRead(path);
+            var handle = channel.SafeFileHandle;
+            var region = new DefaultFileRegion(channel, 0, channel.Length);
+
+            try
+            {
+                Assert.True(region.IsOpen());
+                Assert.False(handle.IsInvalid);
+                Assert.False(handle.IsClosed);
+            }
+            finally
+            {
+                region.Release();
+            }
+
+            Assert.True(handle.IsClosed);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private static void TestFileRegion(IFileRegion region)
     {
         var outputStream = new MemoryStream();
