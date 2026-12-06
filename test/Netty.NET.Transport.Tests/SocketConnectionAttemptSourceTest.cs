@@ -23,8 +23,10 @@ using System.Threading.Tasks;
 using Netty.NET.Common;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Common.Internal.Logging;
+using Netty.NET.Handler.Logging;
 using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
+using Netty.NET.Transport.Channels.Nio;
 using Netty.NET.Transport.Channels.Sockets;
 using Xunit.Sdk;
 using static Netty.NET.Transport.Tests.SocketTestPermutation;
@@ -95,6 +97,35 @@ public class SocketConnectionAttemptSourceTest : AbstractClientSocketTest
         SocketException cause = Assert.IsAssignableFrom<SocketException>(future.Exception?.InnerException);
         Assert.Equal(SocketError.ConnectionRefused, cause.SocketErrorCode);
         Assert.Null(errorPromise.Task.Exception);
+    }
+
+    [Fact(Timeout = 30000)]
+    public async Task TestFdReuse()
+    {
+        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+        var endpoint = new IPEndPoint(NetUtil.LOCALHOST, UNASSIGNED_PORT);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        IChannel channel = null;
+
+        try
+        {
+            Bootstrap bootstrap = HandlerCapturingChannel(new Bootstrap().Group(group).Channel<NioSocketChannel>(),
+                new LoggingHandler(), created => channel = created);
+
+            SocketException first = await Assert.ThrowsAnyAsync<SocketException>(
+                () => bootstrap.ConnectAsync(endpoint, cancellationToken));
+            Assert.Equal(SocketError.ConnectionRefused, first.SocketErrorCode);
+            Assert.False(channel.IsOpen());
+
+            SocketException second = await Assert.ThrowsAnyAsync<SocketException>(
+                () => bootstrap.ConnectAsync(endpoint, cancellationToken));
+            Assert.Equal(SocketError.ConnectionRefused, second.SocketErrorCode);
+            Assert.False(channel.IsOpen());
+        }
+        finally
+        {
+            await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        }
     }
 
     [Fact]

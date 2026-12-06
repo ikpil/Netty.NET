@@ -1457,7 +1457,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         if (cause is SocketException socketException &&
             socketException.SocketErrorCode is not (SocketError.IsConnected or SocketError.AlreadyInProgress))
         {
-            return new SocketException(socketException.ErrorCode, socketException.Message + ": " + remoteAddress);
+            return new SocketException((int)socketException.SocketErrorCode, socketException.Message + ": " + remoteAddress);
         }
 
         return cause;
