@@ -77,6 +77,13 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
         await Run(TestContext.Current, TestCustomFileRegion0);
     }
 
+    [Fact(Timeout = 30000)]
+    public async Task TestTwoCustomFileRegionsWithOneFlush()
+    {
+        Assert.SkipUnless(SupportsCustomFileRegion(), "assumption is not true");
+        await Run(TestContext.Current, TestTwoCustomFileRegionsWithOneFlush0);
+    }
+
     [Fact]
     public async Task TestFileRegionNotAutoRead()
     {
@@ -116,6 +123,71 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
     private async Task TestCustomFileRegion0(ServerBootstrap sb, Bootstrap cb)
     {
         await TestFileRegion0(sb, cb, false, true, false);
+    }
+
+    private static async Task TestTwoCustomFileRegionsWithOneFlush0(ServerBootstrap sb, Bootstrap cb)
+    {
+        const int firstLength = 512 * 1024;
+        const int secondLength = 4 * 1024;
+        byte[] payload = new byte[firstLength + secondLength];
+        Random.Shared.NextBytes(payload);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        var receiver = new TestHandler(true, payload);
+        sb.ChildOption(ChannelOption.AUTO_READ, true).ChildHandler(receiver);
+        cb.Option(ChannelOption.AUTO_READ, true).Handler(new DropHandler());
+
+        string firstPath = null;
+        string secondPath = null;
+        IChannel server = null;
+        IChannel client = null;
+
+        try
+        {
+            firstPath = Path.GetTempFileName();
+            secondPath = Path.GetTempFileName();
+            File.WriteAllBytes(firstPath, payload.AsSpan(0, firstLength));
+            File.WriteAllBytes(secondPath, payload.AsSpan(firstLength));
+
+            server = await sb.BindAsync(cancellationToken);
+            client = await cb.ConnectAsync(server.LocalAddress(), cancellationToken);
+            var firstRegion = new FileRegionWrapper(new DefaultFileRegion(new FileInfo(firstPath), 0, firstLength));
+            var secondRegion = new FileRegionWrapper(new DefaultFileRegion(new FileInfo(secondPath), 0, secondLength));
+
+            Task firstWrite = client.WriteAsync(firstRegion, cancellationToken);
+            Task secondWrite = client.WriteAndFlushAsync(secondRegion, cancellationToken);
+            await Task.WhenAll(firstWrite, secondWrite).WaitAsync(cancellationToken);
+
+            while (receiver.counter < payload.Length && Volatile.Read(ref receiver.exception) == null)
+            {
+                await Task.Delay(50, cancellationToken);
+            }
+
+            Assert.Null(Volatile.Read(ref receiver.exception));
+            Assert.Equal(payload.Length, receiver.counter);
+            Assert.True(secondRegion.TransferToCalls() >= 1);
+        }
+        finally
+        {
+            try
+            {
+                await Task.WhenAll(
+                    client?.CloseAsync(CancellationToken.None) ?? Task.CompletedTask,
+                    receiver.channel?.CloseAsync(CancellationToken.None) ?? Task.CompletedTask,
+                    server?.CloseAsync(CancellationToken.None) ?? Task.CompletedTask);
+            }
+            finally
+            {
+                if (firstPath != null)
+                {
+                    File.Delete(firstPath);
+                }
+
+                if (secondPath != null)
+                {
+                    File.Delete(secondPath);
+                }
+            }
+        }
     }
 
     private async Task TestFileRegionVoidPromise0(ServerBootstrap sb, Bootstrap cb)
@@ -386,13 +458,19 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
     private class TestHandler : SimpleChannelInboundHandler<ByteBuf>
     {
         private readonly bool autoRead;
+        private readonly byte[] expected;
         internal volatile IChannel channel;
         internal Exception exception;
         internal volatile int counter;
 
-        internal TestHandler(bool autoRead)
+        internal TestHandler(bool autoRead) : this(autoRead, data)
+        {
+        }
+
+        internal TestHandler(bool autoRead, byte[] expected)
         {
             this.autoRead = autoRead;
+            this.expected = expected;
         }
 
         public override void ChannelActive(IChannelHandlerContext ctx)
@@ -414,7 +492,7 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
 
             for (int i = 0; i < actual.Length; i ++)
             {
-                Assert.Equal(data[i + lastIdx], actual[i]);
+                Assert.Equal(expected[i + lastIdx], actual[i]);
             }
 
             counter += actual.Length;
@@ -544,6 +622,7 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
     private sealed class FileRegionWrapper : IFileRegion
     {
         private readonly IFileRegion region;
+        private int _transferToCalls;
 
         internal FileRegionWrapper(IFileRegion region)
         {
@@ -582,7 +661,13 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
 
         public long TransferTo(Stream target, long position)
         {
+            Interlocked.Increment(ref _transferToCalls);
             return region.TransferTo(target, position);
+        }
+
+        internal int TransferToCalls()
+        {
+            return Volatile.Read(ref _transferToCalls);
         }
 
         public IFileRegion Retain()
