@@ -49,17 +49,7 @@ public class OcspClientTest : AbstractOcspTest
         IChannel server = null;
         try
         {
-            // This test uses a local OCSP responder.
-            server = await new ServerBootstrap()
-                    .Group(group)
-                    .Channel<NioServerSocketChannel>()
-                    .ChildHandler(new ActionChannelInitializer<ISocketChannel>(channel =>
-                    {
-                        channel.Pipeline().AddLast(new HttpServerCodec());
-                        channel.Pipeline().AddLast(new HttpObjectAggregator(64 * 1024));
-                        channel.Pipeline().AddLast(new LocalOcspResponder(issuer));
-                    }))
-                    .BindAsync(IPAddress.Loopback, 0, token);
+            server = await StartOcspResponder(group, issuer, token);
 
             int port = ((IPEndPoint) server.LocalAddress()).Port;
             byte[] aia = AuthorityInformationAccess.OcspUri("http://" + IPAddress.Loopback + ':' + port + '/');
@@ -89,7 +79,136 @@ public class OcspClientTest : AbstractOcspTest
         }
     }
 
-    /** Responds to the client's OCSP request with a signed good status and the request nonce. */
+    [Fact(Timeout = 60000)]
+    public async Task TestSimpleQueryTest()
+    {
+        // Everything stays on the loopback interface so the test does not depend on external hosts.
+        X509Bundle issuer = new CertificateBuilder()
+            .Rsa2048()
+            .Subject("CN=OcspIssuerCA")
+            .SetIsCertificateAuthority(true)
+            .BuildSelfSigned();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        IEventLoopGroup group = new MultiThreadIoEventLoopGroup(2, NioIoHandler.NewFactory());
+        IChannel ocspResponder = null;
+        IChannel tlsServer = null;
+        IChannel tlsConnection = null;
+
+        try
+        {
+            ocspResponder = await StartOcspResponder(group, issuer, token);
+            int ocspPort = ((IPEndPoint)ocspResponder.LocalAddress()).Port;
+
+            // Point the server certificate at the local OCSP responder using the AIA extension.
+            byte[] aia = AuthorityInformationAccess.OcspUri("http://" + IPAddress.Loopback + ':' + ocspPort + '/');
+            X509Bundle serverBundle = new CertificateBuilder()
+                .Rsa2048()
+                .Subject("CN=localhost")
+                .AddSanDnsName("localhost")
+                .AddExtendedKeyUsageServerAuth()
+                .AddExtensionOctetString("1.3.6.1.5.5.7.1.1", false, aia)
+                .BuildIssuedBy(issuer);
+
+            // Trust the issuer locally so the server can send only the leaf on SChannel.
+            SslContext serverContext = SslContextBuilder.ForServer((AsymmetricAlgorithm)serverBundle.GetKeyPair(),
+                serverBundle.GetCertificatePath()).Build();
+            tlsServer = await new ServerBootstrap()
+                .Group(group)
+                .Channel<NioServerSocketChannel>()
+                .ChildHandler(new ActionChannelInitializer<ISocketChannel>(channel =>
+                {
+                    tlsConnection = channel;
+                    channel.Pipeline().AddLast(serverContext.NewHandler(channel.Alloc()));
+                }))
+                .BindAsync(IPAddress.Loopback, 0, token);
+
+            await CheckOcspValidation(group, (IPEndPoint)tlsServer.LocalAddress(), issuer, token);
+        }
+        finally
+        {
+            try
+            {
+                await Task.WhenAll(
+                    tlsConnection?.CloseAsync(CancellationToken.None) ?? Task.CompletedTask,
+                    tlsServer?.CloseAsync(CancellationToken.None) ?? Task.CompletedTask,
+                    ocspResponder?.CloseAsync(CancellationToken.None) ?? Task.CompletedTask);
+            }
+            finally
+            {
+                await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(1));
+            }
+        }
+    }
+
+    private async Task CheckOcspValidation(IEventLoopGroup group, IPEndPoint serverAddress, X509Bundle issuer,
+        CancellationToken token)
+    {
+        IoTransport transport = CreateDefaultTransport();
+        using DnsNameResolver resolver = OcspServerCertificateValidator.InvokeCreateDefaultResolver(transport);
+        TaskCompletionSource<OcspResponse.Status> status = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        SslContext sslContext = SslContextBuilder.ForClient().TrustManager(issuer.GetCertificate()).Build();
+
+        IChannel channel = await new Bootstrap()
+            .Group(group)
+            .Channel<NioSocketChannel>()
+            .Option(ChannelOption.TCP_NODELAY, true)
+            .Handler(new ActionChannelInitializer<ISocketChannel>(socket =>
+            {
+                socket.Pipeline().AddLast(sslContext.NewHandler(socket.Alloc(), "localhost", serverAddress.Port),
+                    new OcspServerCertificateValidator(false, transport, resolver),
+                    new ValidationHandler(status));
+            }))
+            .ConnectAsync(serverAddress, token);
+
+        try
+        {
+            Assert.Equal(OcspResponse.Status.VALID, await status.Task.WaitAsync(TimeSpan.FromMinutes(1), token));
+            await channel.CloseFuture().WaitAsync(token);
+        }
+        finally
+        {
+            await channel.CloseAsync(CancellationToken.None);
+        }
+    }
+
+    private static Task<IChannel> StartOcspResponder(IEventLoopGroup group, X509Bundle issuer, CancellationToken token)
+    {
+        return new ServerBootstrap()
+            .Group(group)
+            .Channel<NioServerSocketChannel>()
+            .ChildHandler(new ActionChannelInitializer<ISocketChannel>(channel =>
+            {
+                channel.Pipeline().AddLast(new HttpServerCodec(), new HttpObjectAggregator(64 * 1024),
+                    new LocalOcspResponder(issuer));
+            }))
+            .BindAsync(IPAddress.Loopback, 0, token);
+    }
+
+    private sealed class ValidationHandler(TaskCompletionSource<OcspResponse.Status> status)
+        : SimpleChannelInboundHandler<object>
+    {
+        protected override void ChannelRead0(IChannelHandlerContext ctx, object msg)
+        {
+        }
+
+        public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
+        {
+            if (evt is OcspValidationEvent validation)
+            {
+                OcspResponse.Status result = validation.Response().GetStatus();
+                _ = ctx.CloseAsync();
+                status.TrySetResult(result);
+            }
+        }
+
+        public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
+        {
+            _ = ctx.CloseAsync();
+            status.TrySetException(cause);
+        }
+    }
+
+    /** Responds to the client's OCSP request with a signed good status and echoes any request nonce. */
     private sealed class LocalOcspResponder(X509Bundle issuer) : SimpleChannelInboundHandler<IFullHttpRequest>
     {
         protected override void ChannelRead0(IChannelHandlerContext ctx, IFullHttpRequest request)
@@ -109,9 +228,12 @@ public class OcspClientTest : AbstractOcspTest
                 builder.AddResponse(CertificateId.Read(requests.ReadSequence()), CertificateStatus.GOOD);
             }
 
-            AsnReader extensions = tbsRequest.ReadSequence(new Asn1Tag(TagClass.ContextSpecific, 2, true));
-            builder.SetResponseExtensions(OcspExtension.ReadAll(extensions).FindAll(
+            if (tbsRequest.HasData)
+            {
+                AsnReader extensions = tbsRequest.ReadSequence(new Asn1Tag(TagClass.ContextSpecific, 2, true));
+                builder.SetResponseExtensions(OcspExtension.ReadAll(extensions).FindAll(
                     extension => extension.ExtnId == OcspObjectIdentifiers.IdPkixOcspNonce));
+            }
 
             ContentSigner signer = new("SHA256withRSA", (AsymmetricAlgorithm) issuer.GetKeyPair());
             BasicOcspResp response = builder.Build(signer, new[] { certificate }, DateTimeOffset.UtcNow);
