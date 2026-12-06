@@ -28,13 +28,14 @@ public class SelfSignedCertificateTest
     [MemberData(nameof(CertificateBuilderTest.AlgorithmsNamed), "ecp256,rsa2048", MemberType = typeof(CertificateBuilderTest))]
     public void FqdnAsteriskDoesNotThrowTest(Algorithm algorithm)
     {
-        WriteWildcardCertificateFiles(algorithm);
+        WriteCertificateFiles(SelfSignedCertificateBuilder(algorithm, "*.netty.io"));
     }
 
     [Fact]
     public void FqdnAsteriskFileNameTest()
     {
-        (string certificateName, string privateKeyName) = WriteWildcardCertificateFiles(Algorithm.ecp256);
+        (string certificateName, string privateKeyName) =
+            WriteCertificateFiles(SelfSignedCertificateBuilder(Algorithm.ecp256, "*.netty.io"));
 
         Assert.DoesNotContain("*", certificateName);
         Assert.DoesNotContain("*", privateKeyName);
@@ -43,7 +44,7 @@ public class SelfSignedCertificateTest
     [Fact]
     public void TestGenerateRsaCertificate()
     {
-        X509Bundle bundle = BuildSelfSignedCertificate(Algorithm.rsa2048, "example.com");
+        X509Bundle bundle = SelfSignedCertificateBuilder(Algorithm.rsa2048, "example.com").BuildSelfSigned();
         using X509Certificate2 generatedCertificate = bundle.GetCertificate();
         using AsymmetricAlgorithm keyPair = (AsymmetricAlgorithm)bundle.GetKeyPair();
         FileInfo certificateFile = bundle.ToTempRootCertPem();
@@ -65,9 +66,21 @@ public class SelfSignedCertificateTest
         }
     }
 
-    private static (string CertificateName, string PrivateKeyName) WriteWildcardCertificateFiles(Algorithm algorithm)
+    [Fact]
+    public void TestGenerate()
     {
-        X509Bundle bundle = BuildSelfSignedCertificate(algorithm, "*.netty.io");
+        CertificateBuilder builder = SelfSignedCertificateBuilder(Algorithm.rsa2048, "netty.io")
+            .NotBefore(DateTimeOffset.UtcNow)
+            .NotAfter(new DateTimeOffset(9999, 12, 31, 23, 59, 59, TimeSpan.Zero));
+        (string certificateName, string privateKeyName) = WriteCertificateFiles(builder);
+
+        Assert.NotEmpty(certificateName);
+        Assert.NotEmpty(privateKeyName);
+    }
+
+    private static (string CertificateName, string PrivateKeyName) WriteCertificateFiles(CertificateBuilder builder)
+    {
+        X509Bundle bundle = builder.BuildSelfSigned();
         using X509Certificate2 certificate = bundle.GetCertificate();
         using AsymmetricAlgorithm keyPair = (AsymmetricAlgorithm)bundle.GetKeyPair();
         FileInfo certificateFile = bundle.ToTempRootCertPem();
@@ -85,13 +98,12 @@ public class SelfSignedCertificateTest
         }
     }
 
-    private static X509Bundle BuildSelfSignedCertificate(Algorithm algorithm, string fqdn)
+    private static CertificateBuilder SelfSignedCertificateBuilder(Algorithm algorithm, string fqdn)
     {
         // BuildSelfSigned returns a root CA bundle in PkiTesting.
         return new CertificateBuilder()
             .WithAlgorithm(algorithm)
             .Subject("CN=" + fqdn)
-            .SetIsCertificateAuthority(true)
-            .BuildSelfSigned();
+            .SetIsCertificateAuthority(true);
     }
 }
