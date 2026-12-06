@@ -14,6 +14,7 @@
  * under the License.
  */
 
+using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -39,14 +40,34 @@ public class SelfSignedCertificateTest
         Assert.DoesNotContain("*", privateKeyName);
     }
 
+    [Fact]
+    public void TestGenerateRsaCertificate()
+    {
+        X509Bundle bundle = BuildSelfSignedCertificate(Algorithm.rsa2048, "example.com");
+        using X509Certificate2 generatedCertificate = bundle.GetCertificate();
+        using AsymmetricAlgorithm keyPair = (AsymmetricAlgorithm)bundle.GetKeyPair();
+        FileInfo certificateFile = bundle.ToTempRootCertPem();
+        FileInfo privateKeyFile = null;
+
+        try
+        {
+            privateKeyFile = bundle.ToTempPrivateKeyPem();
+            Assert.IsAssignableFrom<RSA>(Algorithms.GetPrivate(keyPair));
+
+            using X509Certificate2 certificate = X509Certificate2.CreateFromPem(File.ReadAllText(certificateFile.FullName));
+            Assert.InRange(DateTime.UtcNow, certificate.NotBefore.ToUniversalTime(), certificate.NotAfter.ToUniversalTime());
+            Assert.Equal("CN=example.com", certificate.Subject);
+        }
+        finally
+        {
+            privateKeyFile?.Delete();
+            certificateFile.Delete();
+        }
+    }
+
     private static (string CertificateName, string PrivateKeyName) WriteWildcardCertificateFiles(Algorithm algorithm)
     {
-        // BuildSelfSigned returns a root CA bundle in PkiTesting.
-        X509Bundle bundle = new CertificateBuilder()
-            .WithAlgorithm(algorithm)
-            .Subject("CN=*.netty.io")
-            .SetIsCertificateAuthority(true)
-            .BuildSelfSigned();
+        X509Bundle bundle = BuildSelfSignedCertificate(algorithm, "*.netty.io");
         using X509Certificate2 certificate = bundle.GetCertificate();
         using AsymmetricAlgorithm keyPair = (AsymmetricAlgorithm)bundle.GetKeyPair();
         FileInfo certificateFile = bundle.ToTempRootCertPem();
@@ -62,5 +83,15 @@ public class SelfSignedCertificateTest
             privateKeyFile?.Delete();
             certificateFile.Delete();
         }
+    }
+
+    private static X509Bundle BuildSelfSignedCertificate(Algorithm algorithm, string fqdn)
+    {
+        // BuildSelfSigned returns a root CA bundle in PkiTesting.
+        return new CertificateBuilder()
+            .WithAlgorithm(algorithm)
+            .Subject("CN=" + fqdn)
+            .SetIsCertificateAuthority(true)
+            .BuildSelfSigned();
     }
 }
