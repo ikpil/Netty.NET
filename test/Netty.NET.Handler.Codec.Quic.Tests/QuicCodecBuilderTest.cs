@@ -30,6 +30,15 @@ namespace Netty.NET.Handler.Codec.Quic.Tests;
 // (no function maps a QuicChannel to itself as an engine; the test only compares the reference).
 public class QuicCodecBuilderTest
 {
+    [Fact]
+    public void TestDefaultVersionIsV1()
+    {
+        QuicClientCodecBuilder clientBuilder = new QuicClientCodecBuilder();
+        QuicServerCodecBuilder serverBuilder = new QuicServerCodecBuilder();
+
+        Assert.Equal(0x0000_0001, clientBuilder.version);
+        Assert.Equal(0x0000_0001, serverBuilder.version);
+    }
 
     [Fact]
     public void TestCopyConstructor()
