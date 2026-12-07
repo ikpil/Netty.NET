@@ -23,6 +23,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using Netty.NET.Common;
+using Netty.NET.Common.Concurrent;
 
 namespace Netty.NET.Buffer.Tests;
 
@@ -348,6 +349,59 @@ public class PooledAllocatorDiagnosticsTest
         Assert.Null(failure);
         allocator.Dispose();
         Assert.Equal(0, native.ReservedBytes);
+    }
+
+    [Fact(Timeout = 5000)]
+    public void PooledBufferAllocation()
+    {
+        PooledByteBufAllocator allocator = PooledByteBufAllocator.Default;
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        bool statsDumped = false;
+        Exception allocationFailure = null;
+        Thread worker = new DefaultThreadFactory("pooled-buffer-allocation", true).NewThread(() =>
+        {
+            var buffers = new List<ByteBuf>(13);
+
+            try
+            {
+                Assert.True(SpinWait.SpinUntil(
+                    () => Volatile.Read(ref statsDumped) || cancellationToken.IsCancellationRequested,
+                    TimeSpan.FromSeconds(5)));
+                cancellationToken.ThrowIfCancellationRequested();
+
+                try
+                {
+                    for (int i = 0; i < 13; i++)
+                    {
+                        int size = 8 << i;
+                        buffers.Add(allocator.IoBuffer(size, size));
+                    }
+                }
+                finally
+                {
+                    foreach (ByteBuf buffer in buffers)
+                    {
+                        buffer.Release();
+                    }
+                }
+            }
+            catch (Exception cause)
+            {
+                allocationFailure = cause;
+            }
+        });
+
+        worker.Start();
+        do
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            allocator.DumpStats();
+            Volatile.Write(ref statsDumped, true);
+        }
+        while (worker.IsAlive);
+
+        worker.Join();
+        Assert.Null(allocationFailure);
     }
 
     [Theory]
