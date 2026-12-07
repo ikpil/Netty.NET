@@ -17,6 +17,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using Netty.NET.Common;
 using System.Collections.Concurrent;
 using Netty.NET.Common.Concurrent;
@@ -378,6 +379,21 @@ public class HashedWheelTimerTest
         Thread.Sleep(2000);
         Assert.Equal(0, timer.PendingTimeouts());
         timer.Stop();
+    }
+
+    [Fact(Timeout = 5000)]
+    public async Task TestHashedWheelTimerStartStop()
+    {
+        using var timer = new HashedWheelTimer();
+        GlobalEventExecutor executor = GlobalEventExecutor.INSTANCE;
+        TimeSpan timeout = TimeSpan.FromSeconds(5);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+
+        Task start = executor.SubmitAsync(timer.Start, cancellationToken);
+        await start.WaitAsync(timeout, cancellationToken);
+
+        Task<ISet<ITimeout>> stop = executor.SubmitAsync(timer.Stop, cancellationToken);
+        await stop.WaitAsync(timeout, cancellationToken);
     }
 
     private static ITimerTask CreateNoOpTimerTask()
