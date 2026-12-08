@@ -821,4 +821,24 @@ public class SingleThreadEventExecutorTest
             task.WaitAsync(TimeSpan.FromSeconds(5))));
         Assert.Same(exception, task.Exception.InnerException);
     }
+
+    [Fact(Timeout = 5000)]
+    public async Task TestSingleThreadEventExecutorTakeTask()
+    {
+        var executor = new LoopExecutor(new DefaultThreadFactory("test"));
+        var callback = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+
+        try
+        {
+            Task scheduled = executor.ScheduleAsync(callback.SetResult, TimeSpan.FromMilliseconds(10), cancellationToken);
+            await scheduled.WaitAsync(cancellationToken);
+            await callback.Task.WaitAsync(cancellationToken);
+        }
+        finally
+        {
+            TimeSpan shutdownTimeout = TimeSpan.FromSeconds(5);
+            await executor.ShutdownGracefullyAsync(TimeSpan.Zero, shutdownTimeout).WaitAsync(shutdownTimeout);
+        }
+    }
 }
