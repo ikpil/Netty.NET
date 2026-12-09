@@ -17,6 +17,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Ssl;
 using AuthenticationException = System.Security.Authentication.AuthenticationException;
 using Protocol = Netty.NET.Handler.Ssl.ApplicationProtocolConfig.Protocol;
@@ -290,5 +291,34 @@ public class JdkSslEngineTest : SSLEngineTest
         internal SkipTestException(string message) : base(message)
         {
         }
+    }
+
+    [Theory(Timeout = 30000)]
+    [InlineData(SslProtocols.TLS_v1_2)]
+    [InlineData(SslProtocols.TLS_v1_3)]
+    public async Task TestTrustManagerVerify(string tlsVersion)
+    {
+        if (tlsVersion == SslProtocols.TLS_v1_3)
+        {
+            Assert.SkipUnless(SslProvider.IsTlsv13Supported(SslProvider.JDK), "TLSv1.3 is not supported");
+        }
+
+        SslContext clientContext = SslContextBuilder.ForClient()
+            .SslProvider(SslProvider.JDK)
+            .Protocols(tlsVersion)
+            .EndpointIdentificationAlgorithm(null)
+            .TrustManager(ResourcesUtil.GetFile(GetType(), "mutual_auth_ca.pem"))
+            .Build();
+        SslContext serverContext = SslContextBuilder.ForServer(
+                ResourcesUtil.GetFile(GetType(), "localhost_server.pem"),
+                ResourcesUtil.GetFile(GetType(), "localhost_server.key"))
+            .SslProvider(SslProvider.JDK)
+            .Protocols(tlsVersion)
+            .Build();
+
+        await SetupHandlers(BufferType.Direct, false, serverContext, clientContext);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await clientSslHandshakeFuture.WaitAsync(cancellationToken);
+        await serverSslHandshakeFuture.WaitAsync(cancellationToken);
     }
 }
