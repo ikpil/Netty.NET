@@ -93,8 +93,8 @@ public class SingleThreadEventExecutorTest
         {
         }
 
-        internal LoopExecutor(Action<Action> executor, IQueue<Action> queue)
-            : base(null, executor, false, queue, RejectedExecutionHandlers.Reject())
+        internal LoopExecutor(Action<Action> executor, IQueue<Action> queue, bool wake = false)
+            : base(null, executor, wake, queue, RejectedExecutionHandlers.Reject())
         {
         }
 
@@ -839,6 +839,64 @@ public class SingleThreadEventExecutorTest
         {
             TimeSpan shutdownTimeout = TimeSpan.FromSeconds(5);
             await executor.ShutdownGracefullyAsync(TimeSpan.Zero, shutdownTimeout).WaitAsync(shutdownTimeout);
+        }
+    }
+
+    [Fact(Timeout = 5000)]
+    public async Task TestSingleThreadEventExecutorAddTask()
+    {
+        using var contended = new ManualResetEventSlim();
+        var queue = new TestLinkedBlockingQueue(contended);
+        var threadExecutor = new ThreadPerTaskExecutor(new DefaultThreadFactory("test"));
+        var executor = new LoopExecutor(threadExecutor.Execute, queue, wake: true);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+
+        try
+        {
+            Task submitted;
+            lock (queue.OfferLock)
+            {
+                submitted = executor.SubmitAsync(() =>
+                {
+                    executor.Execute(() =>
+                    {
+                    });
+                }, cancellationToken);
+
+                contended.Wait(cancellationToken);
+                Assert.False(submitted.IsCompleted);
+            }
+
+            await submitted.WaitAsync(cancellationToken);
+        }
+        finally
+        {
+            TimeSpan shutdownTimeout = TimeSpan.FromSeconds(5);
+            await executor.ShutdownGracefullyAsync(TimeSpan.Zero, shutdownTimeout).WaitAsync(shutdownTimeout);
+        }
+    }
+
+    private sealed class TestLinkedBlockingQueue(ManualResetEventSlim contended)
+        : LinkedBlockingQueue<Action>(int.MaxValue), IQueue<Action>
+    {
+        internal object OfferLock { get; } = new();
+
+        bool IQueue<Action>.TryEnqueue(Action task)
+        {
+            if (!Monitor.TryEnter(OfferLock))
+            {
+                contended.Set();
+                Monitor.Enter(OfferLock);
+            }
+
+            try
+            {
+                return base.TryEnqueue(task);
+            }
+            finally
+            {
+                Monitor.Exit(OfferLock);
+            }
         }
     }
 }
