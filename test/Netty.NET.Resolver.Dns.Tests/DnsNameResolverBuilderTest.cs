@@ -17,6 +17,9 @@
 using System;
 using System.Collections.Generic;
 using System.Net;
+using System.Threading;
+using System.Threading.Tasks;
+using Netty.NET.Common.Concurrent;
 using Netty.NET.Handler.Codec.Dns;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Nio;
@@ -293,6 +296,29 @@ Assert.IsAssignableFrom<ThreadLocalNameServerAddressStream>(resolver.QueryDnsSer
 
         resolver = builder.Copy().Build();
         Assert.Same(queryAddressStream, resolver.QueryDnsServerAddressStream());
+    }
+
+    [Fact(Timeout = 5000)]
+    public async Task TestHostsFileParser_Parse()
+    {
+        var executor = new DefaultEventExecutor(new DefaultThreadFactory("test"));
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+
+        try
+        {
+            DnsNameResolverBuilder resolverBuilder = await executor.SubmitAsync(() =>
+            {
+                return new DnsNameResolverBuilder()
+                    .HostsFileEntriesResolver(new DefaultHostsFileEntriesResolver());
+            }, cancellationToken).WaitAsync(cancellationToken);
+
+            Assert.NotNull(resolverBuilder);
+        }
+        finally
+        {
+            TimeSpan shutdownTimeout = TimeSpan.FromSeconds(5);
+            await executor.ShutdownGracefullyAsync(TimeSpan.Zero, shutdownTimeout).WaitAsync(shutdownTimeout);
+        }
     }
 
     private sealed class TestQueryServerAddressStream : IDnsServerAddressStream
