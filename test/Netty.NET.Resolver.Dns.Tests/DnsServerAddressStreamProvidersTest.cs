@@ -14,6 +14,11 @@
  * under the License.
  */
 
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Netty.NET.Common.Concurrent;
+
 namespace Netty.NET.Resolver.Dns.Tests;
 
 public class DnsServerAddressStreamProvidersTest
@@ -24,5 +29,35 @@ public class DnsServerAddressStreamProvidersTest
     {
         Assert.Same(DnsServerAddressStreamProviders.UnixDefault(),
                 DnsServerAddressStreamProviders.PlatformDefault());
+    }
+
+    [Fact(Timeout = 5000)]
+    public async Task TestUnixResolverDnsServerAddressStreamProvider_Parse()
+    {
+        var executor = new DefaultEventExecutor(new DefaultThreadFactory("test"));
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+
+        try
+        {
+            IDnsServerAddressStreamProvider provider = await executor.SubmitAsync(() =>
+            {
+                IDnsServerAddressStreamProvider defaultProvider = DnsServerAddressStreamProviders.UnixDefault();
+
+                // Other tests can initialize the default provider before this executor starts.
+                if (!OperatingSystem.IsWindows())
+                {
+                    UnixResolverDnsServerAddressStreamProvider.ParseSilently();
+                }
+
+                return defaultProvider;
+            }, cancellationToken).WaitAsync(cancellationToken);
+
+            Assert.NotNull(provider);
+        }
+        finally
+        {
+            TimeSpan shutdownTimeout = TimeSpan.FromSeconds(5);
+            await executor.ShutdownGracefullyAsync(TimeSpan.Zero, shutdownTimeout).WaitAsync(shutdownTimeout);
+        }
     }
 }
