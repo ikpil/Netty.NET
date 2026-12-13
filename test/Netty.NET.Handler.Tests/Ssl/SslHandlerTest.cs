@@ -1185,6 +1185,90 @@ public class SslHandlerTest
         }
     }
 
+    // BlockHound instruments the JDK engine. Here we can observe activation and handshake errors during wrap.
+    [Fact(Timeout = 10000)]
+    public async Task TestSslHandlerWrapAllowsBlockingCalls()
+    {
+        SslContext sslClientCtx = SslContextBuilder.ForClient()
+            .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+            .SslProvider(SslProvider.JDK)
+            .EndpointIdentificationAlgorithm(null)
+            .Build();
+        SslHandler sslHandler = sslClientCtx.NewHandler(UnpooledByteBufAllocator.Default);
+        IEventLoopGroup group = new MultiThreadIoEventLoopGroup(NioIoHandler.NewFactory());
+        using CountdownEvent activeLatch = new CountdownEvent(1);
+        AtomicReference<Exception> error = new AtomicReference<Exception>();
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        IChannel sc = null;
+        IChannel cc = null;
+
+        try
+        {
+            sc = await new ServerBootstrap()
+                .Group(group)
+                .Channel<NioServerSocketChannel>()
+                .ChildHandler(new ChannelInboundHandlerAdapter())
+                .BindAsync(new IPEndPoint(IPAddress.Any, 0), cancellationToken);
+
+            cc = await new Bootstrap()
+                .Group(group)
+                .Channel<NioSocketChannel>()
+                .Handler(new ActionChannelInitializer<IChannel>(ch =>
+                {
+                    // ConnectAsync continuations run asynchronously. Write before SslHandler sees channelActive.
+                    ch.Pipeline().AddLast(new WriteBeforeActiveHandler());
+                    ch.Pipeline().AddLast(sslHandler);
+                    ch.Pipeline().AddLast(new WrapHandshakeHandler(activeLatch, error));
+                }))
+                .ConnectAsync(ConnectAddress(sc.LocalAddress()), cancellationToken);
+
+            Assert.True(activeLatch.Wait(TimeSpan.FromSeconds(5), cancellationToken));
+            Assert.Null(error.Get());
+        }
+        finally
+        {
+            if (cc != null)
+            {
+                await cc.CloseAsync(CancellationToken.None);
+            }
+
+            if (sc != null)
+            {
+                await sc.CloseAsync(CancellationToken.None);
+            }
+
+            _ = group.ShutdownGracefullyAsync();
+            ReferenceCountUtil.Release(sslClientCtx);
+        }
+    }
+
+    private sealed class WrapHandshakeHandler : ChannelInboundHandlerAdapter
+    {
+        private readonly CountdownEvent _activeLatch;
+        private readonly AtomicReference<Exception> _error;
+
+        internal WrapHandshakeHandler(CountdownEvent activeLatch, AtomicReference<Exception> error)
+        {
+            _activeLatch = activeLatch;
+            _error = error;
+        }
+
+        public override void ChannelActive(IChannelHandlerContext ctx)
+        {
+            CountDown(_activeLatch);
+        }
+
+        public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
+        {
+            if (evt is SslHandshakeCompletionEvent handshake && handshake.Cause() is Exception cause)
+            {
+                _error.Set(cause);
+            }
+
+            ctx.FireUserEventTriggered(evt);
+        }
+    }
+
 #pragma warning disable xUnit1069 // The helper waits with TestContext.Current.CancellationToken itself.
     [Fact(Timeout = 10000)]
     public async Task TestHandshakeTimeoutFlushStartsHandshake()
