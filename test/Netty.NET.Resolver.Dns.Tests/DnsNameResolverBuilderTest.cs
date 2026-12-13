@@ -301,18 +301,30 @@ Assert.IsAssignableFrom<ThreadLocalNameServerAddressStream>(resolver.QueryDnsSer
     [Fact(Timeout = 5000)]
     public async Task TestHostsFileParser_Parse()
     {
+        await DoTestParseResolverFilesAllowsBlockingCalls(() =>
+        {
+            return new DnsNameResolverBuilder()
+                .HostsFileEntriesResolver(new DefaultHostsFileEntriesResolver());
+        });
+    }
+
+    [Fact(Timeout = 5000)]
+    public async Task TestUnixResolverDnsServerAddressStreamProvider_ParseEtcResolverSearchDomainsAndOptions()
+    {
+        resolver = await DoTestParseResolverFilesAllowsBlockingCalls(builder.Build);
+    }
+
+    private static async Task<T> DoTestParseResolverFilesAllowsBlockingCalls<T>(Func<T> callable)
+        where T : class
+    {
         var executor = new DefaultEventExecutor(new DefaultThreadFactory("test"));
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 
         try
         {
-            DnsNameResolverBuilder resolverBuilder = await executor.SubmitAsync(() =>
-            {
-                return new DnsNameResolverBuilder()
-                    .HostsFileEntriesResolver(new DefaultHostsFileEntriesResolver());
-            }, cancellationToken).WaitAsync(cancellationToken);
-
-            Assert.NotNull(resolverBuilder);
+            T result = await executor.SubmitAsync(callable, cancellationToken).WaitAsync(cancellationToken);
+            Assert.NotNull(result);
+            return result;
         }
         finally
         {
