@@ -350,6 +350,16 @@ public class JdkSslContext : SslContext
         engine.ApplicationProtocols = ApplicationProtocols();
         engine.CertificateChainPolicy = trustManagerFactory?.Clone();
 
+        if (endpointIdentificationAlgorithm == null && !string.IsNullOrEmpty(engine.TargetHost))
+        {
+            // Disable name checks before SslStream attempts IDN conversion of the requested SNI name.
+            engine.CertificateChainPolicy ??= new X509ChainPolicy
+            {
+                RevocationMode = engine.CertificateRevocationCheckMode
+            };
+            engine.CertificateChainPolicy.VerificationFlags |= X509VerificationFlags.IgnoreInvalidName;
+        }
+
         if (trustManager != null || endpointIdentificationAlgorithm == null || trustManagerFactory != null)
         {
             engine.RemoteCertificateValidationCallback = VerifyRemoteCertificate;
@@ -451,6 +461,25 @@ public class JdkSslContext : SslContext
         if (endpointIdentificationAlgorithm == null)
         {
             sslPolicyErrors &= ~SslPolicyErrors.RemoteCertificateNameMismatch;
+
+            // IgnoreInvalidName also suppresses CA name constraints. Preserve the original trust policy.
+            if (isClient && chain != null &&
+                (chain.ChainPolicy.VerificationFlags & X509VerificationFlags.IgnoreInvalidName) != 0 &&
+                (trustManagerFactory?.VerificationFlags & X509VerificationFlags.IgnoreInvalidName).GetValueOrDefault() == 0)
+            {
+                const X509ChainStatusFlags nameConstraints = X509ChainStatusFlags.InvalidNameConstraints |
+                    X509ChainStatusFlags.HasNotSupportedNameConstraint | X509ChainStatusFlags.HasNotDefinedNameConstraint |
+                    X509ChainStatusFlags.HasNotPermittedNameConstraint | X509ChainStatusFlags.HasExcludedNameConstraint;
+
+                foreach (X509ChainStatus status in chain.ChainStatus)
+                {
+                    if ((status.Status & nameConstraints) != 0)
+                    {
+                        sslPolicyErrors |= SslPolicyErrors.RemoteCertificateChainErrors;
+                        break;
+                    }
+                }
+            }
         }
 
         if (trustManager != null)

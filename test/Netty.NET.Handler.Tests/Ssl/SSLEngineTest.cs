@@ -3135,6 +3135,63 @@ public abstract class SSLEngineTest : IAsyncLifetime
     }
 
     [Theory(Timeout = 30000)]
+    [InlineData(SslProtocols.TLS_v1_2, "host_name.example.com", false)]
+    [InlineData(SslProtocols.TLS_v1_3, "host_name.example.com", false)]
+    [InlineData(SslProtocols.TLS_v1_2, "HostName.Example.COM", true)]
+    [InlineData(SslProtocols.TLS_v1_3, "HostName.Example.COM", true)]
+    // Always rejected by the SNIHostName byte constructor (empty label).
+    [InlineData(SslProtocols.TLS_v1_2, "example..com", false)]
+    [InlineData(SslProtocols.TLS_v1_3, "example..com", false)]
+    [InlineData(SslProtocols.TLS_v1_2, null, false)]
+    [InlineData(SslProtocols.TLS_v1_3, null, false)]
+    public async Task TestRequestedServerNames(string protocol, string hostname, bool validHostname)
+    {
+        if (protocol == SslProtocols.TLS_v1_3)
+        {
+            Assert.SkipUnless(SslProvider.IsTlsv13Supported(SslServerProvider()), "TLSv1.3 is not supported");
+        }
+
+        X509Bundle certificate = GetCachedCertificate();
+        SslStreamCertificateContext keyManagerFactory = NewKeyManagerFactory(certificate);
+        SslContext serverContext = SslContextBuilder.ForServer(keyManagerFactory)
+            .SslProvider(SslServerProvider())
+            .Protocols(protocol)
+            .Build();
+        SslContextBuilder clientBuilder = SslContextBuilder.ForClient()
+            .TrustManager(certificate.GetCertificate())
+            .SslProvider(SslClientProvider())
+            .EndpointIdentificationAlgorithm(null)
+            .Protocols(protocol);
+
+        if (hostname != null)
+        {
+            clientBuilder.ServerName(hostname);
+        }
+
+        await SetupHandlers(BufferType.Direct, false, serverContext, clientBuilder.Build());
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await clientSslHandshakeFuture.WaitAsync(cancellationToken);
+        IChannel server = await serverSslHandshakeFuture.WaitAsync(cancellationToken);
+
+        // SslStream exposes the received host_name as a single string.
+        string name = server.Pipeline().Get<SslHandler>().Engine().TargetHostName;
+        if (hostname == null)
+        {
+            Assert.True(string.IsNullOrEmpty(name));
+        }
+        else
+        {
+            Assert.Equal(Encoding.UTF8.GetBytes(hostname), Encoding.UTF8.GetBytes(name));
+
+            if (validHostname)
+            {
+                Assert.Equal(hostname.ToLowerInvariant(), name, ignoreCase: true);
+                Assert.Equal(hostname, name);
+            }
+        }
+    }
+
+    [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
     public async Task TestNoKeyFound(SSLEngineTestParam param)
     {
