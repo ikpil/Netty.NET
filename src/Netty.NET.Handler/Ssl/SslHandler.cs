@@ -3097,9 +3097,8 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         return engineOutboundClosed && (engineDisposed || !mediation.HasOutput());
     }
 
-    // SSLEngine.unwrap(ByteBuffer, ByteBuffer): hands len bytes of in (one whole record, from its reader index) to the
-    // pending read of SslStream and appends the decrypted bytes to out.
-    internal EngineResult EngineUnwrap(ByteBuf @in, int len, ByteBuf @out)
+    // The channel decoder supplies one record. Non-JDK unwrap can also supply partial or multiple records.
+    internal EngineResult EngineUnwrap(ByteBuf @in, int len, ByteBuf @out, bool jdkCompatibilityMode = true)
     {
         if (engineClosed || engineInboundDone)
         {
@@ -3113,14 +3112,9 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
         EngineEnsureReading();
         int produced = EngineHarvestReads(@out);
-        // A record shorter than the 5-byte record header (an SSLv2-style length from getEncryptedPacketLength) is not a
-        // complete packet for the JDK engine ("SSLv3/TLS length field is in bytes 3/4"; bytesInCompletePacket returns -1
-        // when "packet.remaining() < 5" and readRecord answers "new SSLEngineResult(Status.BUFFER_UNDERFLOW, hsStatus,
-        // 0, 0)", https://raw.githubusercontent.com/openjdk/jdk17u/master/src/java.base/share/classes/sun/security/ssl/SSLEngineInputRecord.java,
-        // https://raw.githubusercontent.com/openjdk/jdk17u/master/src/java.base/share/classes/sun/security/ssl/SSLEngineImpl.java),
-        // and SslStream would wait for the rest of a header that decode(...) never hands over, so nothing is consumed
-        // (decodeJdkCompatible then reports NotSslRecordException, as SslHandlerTest.testIncorrectLength expects).
-        if (len > 0 && len < SslUtils.SSL_RECORD_HEADER_LENGTH)
+
+        // Accept short fragments only after reporting handshake completion in non-JDK mode.
+        if ((jdkCompatibilityMode || !handshakeFinishedReported) && len > 0 && len < SslUtils.SSL_RECORD_HEADER_LENGTH)
         {
             return new EngineResult(Status.BUFFER_UNDERFLOW, EngineGetHandshakeStatus(), 0, produced);
         }
