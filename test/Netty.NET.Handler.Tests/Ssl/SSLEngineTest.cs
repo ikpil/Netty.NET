@@ -2426,6 +2426,39 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
+    public void TestWrapBuffersNoWritePendingError(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            SslHandler clientEngine = client.Pipeline().Get<SslHandler>();
+            const int length = 1024 * 10;
+            ByteBuf src = client.Alloc().Buffer(length, length);
+            ByteBuf dst = client.Alloc().Buffer(1, 1);
+
+            try
+            {
+                byte[] data = new byte[src.Capacity()];
+                Random.Shared.NextBytes(data);
+                src.WriteBytes(data);
+
+                // Try to wrap multiple times so we are more likely to hit the issue.
+                for (int i = 0; i < 100; i++)
+                {
+                    src.ReaderIndex(0);
+                    dst.WriterIndex(0);
+                    Assert.Equal(SslHandler.Status.BUFFER_OVERFLOW, clientEngine.EngineWrap(src, dst).GetStatus());
+                }
+            }
+            finally
+            {
+                src.Release();
+                dst.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
     public async Task TestWrapDoesNotZeroOutSrc(SSLEngineTestParam param)
     {
         X509Bundle certificate = GetCachedCertificate();

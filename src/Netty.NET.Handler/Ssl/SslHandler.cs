@@ -2799,7 +2799,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // on the default scheduler with Task.RunSynchronously, "on the TaskScheduler provided"
     // (https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.runsynchronously?view=net-10.0).
 
-    private enum Status
+    internal enum Status
     {
         BUFFER_UNDERFLOW,
         BUFFER_OVERFLOW,
@@ -2807,7 +2807,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         CLOSED,
     }
 
-    private enum HandshakeStatus
+    internal enum HandshakeStatus
     {
         NOT_HANDSHAKING,
         FINISHED,
@@ -2817,7 +2817,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     }
 
     // The result of EngineWrap/EngineUnwrap, as SSLEngineResult.
-    private readonly struct EngineResult
+    internal readonly struct EngineResult
     {
         private readonly Status status;
         private readonly HandshakeStatus handshakeStatus;
@@ -3142,7 +3142,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
     // SSLEngine.wrap(ByteBuffer[], ByteBuffer): the records SslStream wrote (handshake, alerts, close_notify) come first,
     // then the application data of in once the handshake succeeded. The consumed bytes are skipped by the caller.
-    private EngineResult EngineWrap(ByteBuf @in, ByteBuf @out)
+    internal EngineResult EngineWrap(ByteBuf @in, ByteBuf @out)
     {
         if (handshakeOperation == null && !engineClosed)
         {
@@ -3163,6 +3163,12 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         // NotSupportedException, measured), so application data waits as during an SSLEngine handshake.
         if (EngineHandshakeSucceeded() && !EngineWritePending() && @in.IsReadable())
         {
+            // SslStream cannot undo a write. Reserve a packet before submitting plaintext.
+            if (!@out.IsWritable(CalculateRequiredOutBufSpace(@in.ReadableBytes(), 1)))
+            {
+                return new EngineResult(Status.BUFFER_OVERFLOW, EngineGetHandshakeStatus(), 0, produced);
+            }
+
             consumed = @in.ReadableBytes();
             EngineWriteApplicationData(@in, consumed);
             EngineThrowIfFailed();
