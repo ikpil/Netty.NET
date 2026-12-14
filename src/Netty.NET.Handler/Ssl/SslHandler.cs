@@ -3147,6 +3147,11 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // then the application data of in once the handshake succeeded. The consumed bytes are skipped by the caller.
     internal EngineResult EngineWrap(ByteBuf @in, ByteBuf @out)
     {
+        return EngineWrap(new ReadOnlySpan<ByteBuf>(in @in), @out);
+    }
+
+    internal EngineResult EngineWrap(ReadOnlySpan<ByteBuf> srcs, ByteBuf @out)
+    {
         if (handshakeOperation == null && !engineClosed)
         {
             EngineBeginHandshake();
@@ -3170,18 +3175,40 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
         // During a renegotiation of this server SslStream holds its write side (WriteAsync throws
         // NotSupportedException, measured), so application data waits as during an SSLEngine handshake.
-        if (EngineHandshakeSucceeded() && !EngineWritePending() && @in.IsReadable())
+        if (EngineHandshakeSucceeded() && !EngineWritePending())
         {
-            // SslStream cannot undo a write. Reserve a packet before submitting plaintext.
-            if (!@out.IsWritable(CalculateRequiredOutBufSpace(@in.ReadableBytes(), 1)))
+            int srcsLen = 0;
+            foreach (ByteBuf src in srcs)
+            {
+                ArgumentNullException.ThrowIfNull(src);
+                if (srcsLen == MAX_PLAINTEXT_LENGTH)
+                {
+                    // Keep checking the remaining entries for null.
+                    continue;
+                }
+
+                srcsLen += Math.Min(src.ReadableBytes(), MAX_PLAINTEXT_LENGTH - srcsLen);
+            }
+
+            if (srcsLen > 0 && !@out.IsWritable(CalculateRequiredOutBufSpace(srcsLen, 1)))
             {
                 return new EngineResult(Status.BUFFER_OVERFLOW, EngineGetHandshakeStatus(), 0, produced);
             }
 
-            consumed = @in.ReadableBytes();
-            EngineWriteApplicationData(@in, consumed);
-            EngineThrowIfFailed();
-            produced += mediation.DrainOutput(@out);
+            // In JDK compatibility mode a wrap returns after the first successful write.
+            foreach (ByteBuf src in srcs)
+            {
+                if (!src.IsReadable())
+                {
+                    continue;
+                }
+
+                consumed = Math.Min(src.ReadableBytes(), MAX_PLAINTEXT_LENGTH);
+                EngineWriteApplicationData(src, consumed);
+                EngineThrowIfFailed();
+                produced += mediation.DrainOutput(@out);
+                break;
+            }
         }
 
         return new EngineResult(Status.OK, EngineResultHandshakeStatus(), consumed, produced);

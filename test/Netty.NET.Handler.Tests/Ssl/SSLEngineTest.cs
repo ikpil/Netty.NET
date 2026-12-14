@@ -2651,8 +2651,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
         {
             SslHandler clientEngine = client.Pipeline().Get<SslHandler>();
             ByteBuf src = client.Alloc().Buffer(1024, 1024).WriteZero(1024);
-            ByteBuf src2 = src.RetainedDuplicate();
-            ByteBuf srcs = Unpooled.WrappedBuffer(src, src2);
+            ByteBuf src2 = src.Duplicate();
+            ByteBuf[] srcs = { src, src2 };
             int capacity = src.Capacity() + SslHandler.MaxWrapOverhead();
             ByteBuf dst = client.Alloc().Buffer(capacity, capacity);
 
@@ -2660,7 +2660,6 @@ public abstract class SSLEngineTest : IAsyncLifetime
             {
                 SslHandler.EngineResult result = clientEngine.EngineWrap(srcs, dst);
                 Assert.Equal(SslHandler.Status.BUFFER_OVERFLOW, result.GetStatus());
-                Assert.Equal(0, srcs.ReaderIndex());
                 Assert.Equal(0, src.ReaderIndex());
                 Assert.Equal(0, src2.ReaderIndex());
                 Assert.Equal(0, dst.WriterIndex());
@@ -2669,7 +2668,52 @@ public abstract class SSLEngineTest : IAsyncLifetime
             }
             finally
             {
-                srcs.Release();
+                src.Release();
+                dst.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestSrcsLenOverFlowCorrectlyHandled(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            SslHandler clientEngine = client.Pipeline().Get<SslHandler>();
+            ByteBuf src = client.Alloc().Buffer(1024, 1024).WriteZero(1024);
+            const int capacity = SslHandler.PACKET_BUFFER_SIZE - 1;
+            ByteBuf dst = client.Alloc().Buffer(capacity, capacity);
+
+            try
+            {
+                long srcsLen = 0;
+                const long maxLen = (long) int.MaxValue * 2;
+                ByteBuf[] srcs = new ByteBuf[(maxLen + src.Capacity() - 1) / src.Capacity()];
+                int index = 0;
+
+                while (srcsLen < maxLen)
+                {
+                    ByteBuf dup = src.Duplicate();
+                    srcs[index++] = dup;
+                    srcsLen += dup.Capacity();
+                }
+
+                SslHandler.EngineResult result = clientEngine.EngineWrap(srcs, dst);
+                Assert.Equal(SslHandler.Status.BUFFER_OVERFLOW, result.GetStatus());
+
+                foreach (ByteBuf buffer in srcs)
+                {
+                    Assert.Equal(0, buffer.ReaderIndex());
+                }
+
+                Assert.Equal(0, dst.WriterIndex());
+                Assert.Equal(0, result.BytesConsumed());
+                Assert.Equal(0, result.BytesProduced());
+            }
+            finally
+            {
+                src.Release();
                 dst.Release();
             }
         });
