@@ -2645,17 +2645,17 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     }
 
     // SslStream does not expose the negotiated maximum wrap overhead.
-    internal static int MaxWrapOverhead()
+    internal int MaxWrapOverhead()
     {
         return PACKET_BUFFER_SIZE - MAX_PLAINTEXT_LENGTH;
     }
 
-    private static int CalculateOutNetBufSize(int plaintextLength, int numComponents)
+    internal int CalculateOutNetBufSize(int plaintextLength, int numComponents)
     {
         return (int) Math.Min(int.MaxValue, plaintextLength + (long) MaxWrapOverhead() * numComponents);
     }
 
-    private static int CalculateRequiredOutBufSpace(int pendingBytes, int numComponents)
+    private int CalculateRequiredOutBufSpace(int pendingBytes, int numComponents)
     {
         return Math.Min(PACKET_BUFFER_SIZE, CalculateOutNetBufSize(pendingBytes, numComponents));
     }

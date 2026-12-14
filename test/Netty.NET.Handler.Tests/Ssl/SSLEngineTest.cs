@@ -2612,7 +2612,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
             SslHandler clientEngine = client.Pipeline().Get<SslHandler>();
             const int srcLen = 1024;
             ByteBuf src = client.Alloc().Buffer(srcLen, srcLen).WriteZero(srcLen);
-            int capacity = src.Capacity() + SslHandler.MaxWrapOverhead();
+            int capacity = src.Capacity() + clientEngine.MaxWrapOverhead();
             ByteBuf dstTooSmall = client.Alloc().Buffer(capacity - 1, capacity - 1);
             ByteBuf dst = client.Alloc().Buffer(capacity, capacity);
 
@@ -2653,7 +2653,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
             ByteBuf src = client.Alloc().Buffer(1024, 1024).WriteZero(1024);
             ByteBuf src2 = src.Duplicate();
             ByteBuf[] srcs = { src, src2 };
-            int capacity = src.Capacity() + SslHandler.MaxWrapOverhead();
+            int capacity = src.Capacity() + clientEngine.MaxWrapOverhead();
             ByteBuf dst = client.Alloc().Buffer(capacity, capacity);
 
             try
@@ -2717,6 +2717,53 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 dst.Release();
             }
         });
+    }
+
+    [Theory]
+    [MemberData(nameof(NewTestParams))]
+    public void TestCalculateOutNetBufSizeOverflow(SSLEngineTestParam param)
+    {
+        IList<string> ciphers = OperatingSystem.IsWindows() || OperatingSystem.IsAndroid() ? null : param.Ciphers();
+        clientSslCtx = WrapContext(param, SslContextBuilder.ForClient()
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .SslProvider(SslClientProvider())
+                .Protocols(param.Protocols())
+                .Ciphers(ciphers)
+                .Build());
+
+        SslHandler clientEngine = clientSslCtx.NewHandler(UnpooledByteBufAllocator.Default);
+        try
+        {
+            int value = clientEngine.CalculateOutNetBufSize(int.MaxValue, 1);
+            Assert.True(value > 0);
+        }
+        finally
+        {
+            clientEngine.EngineDispose();
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(NewTestParams))]
+    public void TestCalculateOutNetBufSize0(SSLEngineTestParam param)
+    {
+        IList<string> ciphers = OperatingSystem.IsWindows() || OperatingSystem.IsAndroid() ? null : param.Ciphers();
+        clientSslCtx = WrapContext(param, SslContextBuilder.ForClient()
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .SslProvider(SslClientProvider())
+                .Protocols(param.Protocols())
+                .Ciphers(ciphers)
+                .Build());
+
+        SslHandler clientEngine = clientSslCtx.NewHandler(UnpooledByteBufAllocator.Default);
+        try
+        {
+            Assert.True(clientEngine.CalculateOutNetBufSize(0, 1) > 0);
+        }
+        finally
+        {
+            clientEngine.EngineDispose();
+        }
     }
 
     [Theory(Timeout = 30000)]
