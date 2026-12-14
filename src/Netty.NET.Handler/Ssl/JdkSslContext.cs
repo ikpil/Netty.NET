@@ -355,7 +355,18 @@ public class JdkSslContext : SslContext
             engine.RemoteCertificateValidationCallback = VerifyRemoteCertificate;
         }
 
-        engine.ClientCertificateContext = keyManagerFactory;
+        // Windows .NET 10 can send a context's certificate yet report a null LocalCertificate.
+        // Use the collection for a single certificate and preserve contexts carrying intermediates.
+        if (OperatingSystem.IsWindows() && Environment.Version.Major == 10 &&
+            keyManagerFactory != null && keyManagerFactory.IntermediateCertificates.Count == 0)
+        {
+            engine.ClientCertificates = new X509CertificateCollection { keyManagerFactory.TargetCertificate };
+        }
+        else
+        {
+            engine.ClientCertificateContext = keyManagerFactory;
+        }
+
         engine.LocalCertificateSelectionCallback = clientKeyManager;
         return engine;
     }

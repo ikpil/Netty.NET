@@ -2992,17 +2992,147 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // The session might have been reused.
     // The session was reused.
 
-    // CLR: testSessionAfterHandshake, testSessionAfterHandshakeMutualAuth, testSessionAfterHandshakeKeyManagerFactory and
-    // testSessionAfterHandshakeKeyManagerFactoryMutualAuth (helpers testSessionAfterHandshake0, additionalPeerAssertions):
-    // SSLSession values, ids, times, buffer sizes, session context and peer/local certificates of engines after an
-    // SSLEngine handshake(), with a ConstantTrustManagerFactory of an EmptyExtendedX509TrustManager that writes to
-    // getHandshakeSession(). Their comments:
-    // The values should not have been carried over.
-    // Workaround for JDK 14 regression.
-    // See https://bugs.openjdk.java.net/browse/JDK-8242008
-    // Server trust manager factory is only called if server authenticates clients.
-    // As we did not use mutual auth this is expected
-    // noop
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestSessionAfterHandshake(SSLEngineTestParam param)
+    {
+        return TestSessionAfterHandshake0(param, false, false, TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestSessionAfterHandshakeMutualAuth(SSLEngineTestParam param)
+    {
+        return TestSessionAfterHandshake0(param, false, true, TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestSessionAfterHandshakeKeyManagerFactory(SSLEngineTestParam param)
+    {
+        return TestSessionAfterHandshake0(param, true, false, TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestSessionAfterHandshakeKeyManagerFactoryMutualAuth(SSLEngineTestParam param)
+    {
+        return TestSessionAfterHandshake0(param, true, true, TestContext.Current.CancellationToken);
+    }
+
+    // SslStream exposes the negotiated connection and certificates, but no JSSE session values or metadata.
+    private async Task TestSessionAfterHandshake0(SSLEngineTestParam param, bool useKeyManagerFactory,
+        bool mutualAuth, CancellationToken cancellationToken)
+    {
+        X509Bundle ssc = GetCachedCertificate();
+        SslStreamCertificateContext kmf = useKeyManagerFactory ? NewKeyManagerFactory(ssc) : null;
+        SslContextBuilder clientContextBuilder = SslContextBuilder.ForClient();
+
+        if (mutualAuth)
+        {
+            if (kmf != null)
+            {
+                clientContextBuilder.KeyManager(kmf);
+            }
+            else
+            {
+                clientContextBuilder.KeyManager((AsymmetricAlgorithm) ssc.GetKeyPair(), ssc.GetCertificate());
+            }
+        }
+
+        ConcurrentQueue<object> trustChecks = new ConcurrentQueue<object>();
+        RemoteCertificateValidationCallback tmf = (sender, _, _, _) =>
+        {
+            trustChecks.Enqueue(sender);
+            return true;
+        };
+
+        bool useSystemCiphers = OperatingSystem.IsWindows() || OperatingSystem.IsAndroid();
+        IList<string> ciphers = useSystemCiphers ? null : param.Ciphers();
+        SslContext clientContext = WrapContext(param, clientContextBuilder
+            .TrustManager(tmf)
+            .SslProvider(SslClientProvider())
+            .Protocols(param.Protocols())
+            .Ciphers(ciphers)
+            .Build());
+
+        SslContextBuilder serverContextBuilder = kmf != null
+            ? SslContextBuilder.ForServer(kmf)
+            : SslContextBuilder.ForServer(ssc.ToTempCertChainPem(), ssc.ToTempPrivateKeyPem());
+
+        if (mutualAuth)
+        {
+            serverContextBuilder.ClientAuth(ClientAuth.REQUIRE);
+        }
+
+        SslContext serverContext = WrapContext(param, serverContextBuilder
+            .TrustManager(tmf)
+            .SslProvider(SslServerProvider())
+            .Protocols(param.Protocols())
+            .Ciphers(ciphers)
+            .Build());
+
+        await SetupHandlers(param.Type(), param.Delegate(), serverContext, clientContext);
+        IChannel client = await clientSslHandshakeFuture.WaitAsync(cancellationToken);
+        IChannel server = await serverSslHandshakeFuture.WaitAsync(cancellationToken);
+        SslHandler clientHandler = client.Pipeline().Get<SslHandler>();
+        SslHandler serverHandler = server.Pipeline().Get<SslHandler>();
+        SslStream clientSession = clientHandler.Engine();
+        SslStream serverSession = serverHandler.Engine();
+
+        Assert.Equal(param.Combo().protocol, ProtocolName(clientSession.SslProtocol));
+        Assert.Equal(param.Combo().protocol, ProtocolName(serverSession.SslProtocol));
+        Assert.Equal(clientSession.NegotiatedCipherSuite, serverSession.NegotiatedCipherSuite);
+
+        if (useSystemCiphers)
+        {
+            // These platforms do not support CipherSuitesPolicy.
+            Assert.Contains(clientSession.NegotiatedCipherSuite.ToString(), clientContext.CipherSuites());
+            Assert.Contains(serverSession.NegotiatedCipherSuite.ToString(), serverContext.CipherSuites());
+        }
+        else
+        {
+            Assert.Equal(param.Combo().cipher, clientSession.NegotiatedCipherSuite.ToString());
+            Assert.Equal(param.Combo().cipher, serverSession.NegotiatedCipherSuite.ToString());
+        }
+
+        Assert.Contains(clientSession, trustChecks);
+
+        // Server trust manager factory is only called if server authenticates clients.
+        if (mutualAuth)
+        {
+            Assert.Contains(serverSession, trustChecks);
+        }
+        else
+        {
+            Assert.DoesNotContain(serverSession, trustChecks);
+        }
+
+        X509Certificate serverLocal = serverSession.LocalCertificate;
+        Assert.NotNull(serverLocal);
+        Assert.Equal(ssc.GetCertificate().RawData, serverLocal.GetRawCertData());
+        Assert.NotNull(serverLocal.Subject);
+
+        if (mutualAuth)
+        {
+            X509Certificate clientLocal = clientSession.LocalCertificate;
+            Assert.NotNull(clientLocal);
+            Assert.Equal(clientLocal.GetRawCertData(), Assert.Single(serverHandler.PeerCertificates()).RawData);
+            Assert.Equal(clientLocal.GetRawCertData(), serverSession.RemoteCertificate.GetRawCertData());
+            Assert.NotNull(clientLocal.Subject);
+            Assert.Equal(clientLocal.Subject, serverSession.RemoteCertificate.Subject);
+        }
+        else
+        {
+            Assert.Null(clientSession.LocalCertificate);
+            Assert.Null(serverHandler.PeerCertificates());
+            Assert.Null(serverSession.RemoteCertificate);
+        }
+
+        Assert.Equal(serverLocal.GetRawCertData(), Assert.Single(clientHandler.PeerCertificates()).RawData);
+        Assert.Equal(serverLocal.GetRawCertData(), clientSession.RemoteCertificate.GetRawCertData());
+        Assert.Equal(serverLocal.Subject, clientSession.RemoteCertificate.Subject);
+    }
 
     // CLR: mustCallResumeTrustedOnSessionResumption, mustFailHandshakePromiseIfResumeServerTrustedThrows,
     // mustFailHandshakePromiseIfResumeClientTrustedThrows and
