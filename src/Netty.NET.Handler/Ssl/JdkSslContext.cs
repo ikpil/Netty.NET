@@ -345,7 +345,7 @@ public class JdkSslContext : SslContext
             SetCipherSuitesPolicy(engine);
         }
 
-        engine.EnabledSslProtocols = ToSslProtocols(protocols);
+        engine.EnabledSslProtocols = ToSslProtocols();
         ConfigureSSLParameters(engine, peerHost);
         engine.ApplicationProtocols = ApplicationProtocols();
         engine.CertificateChainPolicy = trustManagerFactory?.Clone();
@@ -395,7 +395,7 @@ public class JdkSslContext : SslContext
             SetCipherSuitesPolicy(engine);
         }
 
-        engine.EnabledSslProtocols = ToSslProtocols(protocols);
+        engine.EnabledSslProtocols = ToSslProtocols();
 
         switch (clientAuth)
         {
@@ -576,7 +576,7 @@ public class JdkSslContext : SslContext
     // CLR: SSLEngine.setEnabledProtocols with the JSSE protocol names; an unknown name fails as setEnabledProtocols fails
     // ("Unsupported protocol"). SSLv2Hello is a ClientHello format, not a protocol version, and has no SslProtocols value.
     // The obsolete SslProtocols values are the protocols the configured names ask for.
-    private static AuthSslProtocols ToSslProtocols(string[] protocols)
+    private AuthSslProtocols ToSslProtocols()
     {
         AuthSslProtocols enabled = AuthSslProtocols.None;
 #pragma warning disable SYSLIB0039, CS0618 // the configured legacy protocol names map to the obsolete values.
@@ -609,6 +609,16 @@ public class JdkSslContext : SslContext
             }
         }
 #pragma warning restore SYSLIB0039, CS0618
+
+        // SslStream rejects an explicit TLS 1.3 flag without a compatible suite.
+        // Never turn a TLS 1.3-only request into None, which enables system defaults.
+        if (restrictCipherSuites && enabled != AuthSslProtocols.Tls13 &&
+            (enabled & AuthSslProtocols.Tls13) != 0 &&
+            !Array.Exists(cipherSuites, SslUtils.IsTLSv13Cipher))
+        {
+            enabled &= ~AuthSslProtocols.Tls13;
+        }
+
         return enabled;
     }
 
