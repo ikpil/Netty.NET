@@ -954,24 +954,25 @@ public abstract class SSLEngineTest : IAsyncLifetime
     [MemberData(nameof(NewTestParams))]
     public Task TestUsingX509TrustManagerVerifiesHostname(SSLEngineTestParam param)
     {
-        return VerifyHostnameWithTrustManager(param, false);
+        return VerifyHostnameWithTrustManager(param, false, TestContext.Current.CancellationToken);
     }
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
     public Task TestUsingX509TrustManagerVerifiesSNIHostname(SSLEngineTestParam param)
     {
-        return VerifyHostnameWithTrustManager(param, true);
+        return VerifyHostnameWithTrustManager(param, true, TestContext.Current.CancellationToken);
     }
 
-    private async Task VerifyHostnameWithTrustManager(SSLEngineTestParam param, bool useSni)
+    private async Task VerifyHostnameWithTrustManager(SSLEngineTestParam param, bool useSni,
+        CancellationToken cancellationToken)
     {
         const string fqdn = "something.netty.io";
         X509Bundle cert = new CertificateBuilder()
                 .Subject("CN=" + fqdn)
                 .SetIsCertificateAuthority(true)
-                .Rsa2048()
                 .BuildSelfSigned();
+
         using X509Certificate2 certificate = cert.GetCertificate();
         using AsymmetricAlgorithm key = (AsymmetricAlgorithm) cert.GetKeyPair();
 
@@ -992,12 +993,11 @@ public abstract class SSLEngineTest : IAsyncLifetime
         }
 
         SslContext clientContext = WrapContext(param, clientBuilder.Build());
-        SslContext serverContext = WrapContext(param, SslContextBuilder.ForServer(key, certificate)
+        SslContext serverContext = WrapContext(param, SslContextBuilder.ForServer(key, cert.GetCertificatePath())
                 .SslProvider(SslServerProvider())
                 .Build());
 
         await SetupHandlers(param.Type(), param.Delegate(), serverContext, clientContext, "127.0.0.1", 1234);
-        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 
         if (useSni)
         {
