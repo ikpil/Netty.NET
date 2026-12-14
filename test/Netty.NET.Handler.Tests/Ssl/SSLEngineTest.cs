@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
@@ -2343,6 +2344,12 @@ public abstract class SSLEngineTest : IAsyncLifetime
                         .Ciphers(ciphers)
                         .Build());
 
+        WithEmbeddedTlsPeers(param, clientContext, serverContext, verify);
+    }
+
+    private static void WithEmbeddedTlsPeers(SSLEngineTestParam param, SslContext clientContext, SslContext serverContext,
+            Action<EmbeddedChannel, EmbeddedChannel> verify)
+    {
         EmbeddedChannel client = new EmbeddedChannel();
         EmbeddedChannel server = new EmbeddedChannel();
 
@@ -2824,6 +2831,178 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 dst.Release();
             }
         });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestWrapWithDifferentSizesTLSv1(SSLEngineTestParam param)
+    {
+        TestWrapWithDifferentSizes(param, "TLSv1",
+                "AES128-SHA", "ECDHE-RSA-AES128-SHA", "DES-CBC3-SHA",
+                "AECDH-DES-CBC3-SHA", "CAMELLIA128-SHA", "SEED-SHA",
+                "RC4-MD5", "AES256-SHA", "ADH-DES-CBC3-SHA",
+                "EDH-RSA-DES-CBC3-SHA", "ADH-RC4-MD5", "IDEA-CBC-SHA",
+                "RC4-SHA", "CAMELLIA256-SHA", "AECDH-RC4-SHA",
+                "ECDHE-RSA-DES-CBC3-SHA", "ECDHE-RSA-AES256-SHA", "ECDHE-RSA-RC4-SHA");
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestWrapWithDifferentSizesTLSv1_1(SSLEngineTestParam param)
+    {
+        TestWrapWithDifferentSizes(param, "TLSv1.1",
+                "ECDHE-RSA-AES256-SHA", "AES256-SHA", "CAMELLIA256-SHA",
+                "ECDHE-RSA-AES256-SHA", "SEED-SHA", "CAMELLIA128-SHA",
+                "IDEA-CBC-SHA", "AECDH-RC4-SHA", "ADH-RC4-MD5",
+                "RC4-SHA", "ECDHE-RSA-DES-CBC3-SHA", "EDH-RSA-DES-CBC3-SHA",
+                "AECDH-DES-CBC3-SHA", "ADH-DES-CBC3-SHA", "DES-CBC3-SHA");
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestWrapWithDifferentSizesTLSv1_2(SSLEngineTestParam param)
+    {
+        TestWrapWithDifferentSizes(param, SslProtocols.TLS_v1_2,
+                "AES128-SHA", "ECDHE-RSA-AES128-SHA", "DES-CBC3-SHA",
+                "AES128-GCM-SHA256", "ECDHE-RSA-AES256-SHA384", "AECDH-DES-CBC3-SHA",
+                "AES256-GCM-SHA384", "AES256-SHA256", "ECDHE-RSA-AES128-GCM-SHA256",
+                "ECDHE-RSA-AES128-SHA256", "CAMELLIA128-SHA", "SEED-SHA",
+                "RC4-MD5", "AES256-SHA", "ADH-DES-CBC3-SHA",
+                "EDH-RSA-DES-CBC3-SHA", "ADH-RC4-MD5", "RC4-SHA",
+                "CAMELLIA256-SHA", "AES128-SHA256", "AECDH-RC4-SHA",
+                "ECDHE-RSA-DES-CBC3-SHA", "ECDHE-RSA-AES256-GCM-SHA384", "ECDHE-RSA-AES256-SHA",
+                "ECDHE-RSA-RC4-SHA");
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestWrapWithDifferentSizesSSLv3(SSLEngineTestParam param)
+    {
+        TestWrapWithDifferentSizes(param, "SSLv3",
+                "ADH-AES128-SHA", "ADH-CAMELLIA128-SHA", "AECDH-AES128-SHA",
+                "AECDH-DES-CBC3-SHA", "CAMELLIA128-SHA", "DHE-RSA-AES256-SHA",
+                "SEED-SHA", "RC4-MD5", "ADH-AES256-SHA",
+                "ADH-SEED-SHA", "ADH-DES-CBC3-SHA", "EDH-RSA-DES-CBC3-SHA",
+                "ADH-RC4-MD5", "IDEA-CBC-SHA", "DHE-RSA-AES128-SHA",
+                "RC4-SHA", "CAMELLIA256-SHA", "AECDH-RC4-SHA",
+                "DHE-RSA-SEED-SHA", "AECDH-AES256-SHA", "ECDHE-RSA-DES-CBC3-SHA",
+                "ADH-CAMELLIA256-SHA", "DHE-RSA-CAMELLIA256-SHA", "DHE-RSA-CAMELLIA128-SHA",
+                "ECDHE-RSA-RC4-SHA");
+    }
+
+    private void TestWrapWithDifferentSizes(SSLEngineTestParam param, string protocol, params string[] ciphers)
+    {
+        if (OperatingSystem.IsWindows() || OperatingSystem.IsAndroid())
+        {
+            Assert.Skip("CipherSuitesPolicy is not supported on this platform.");
+            return;
+        }
+
+#pragma warning disable SYSLIB0039, CS0618
+        AuthSslProtocols enabled = protocol switch
+        {
+            "SSLv3" => AuthSslProtocols.Ssl3,
+            "TLSv1" => AuthSslProtocols.Tls,
+            "TLSv1.1" => AuthSslProtocols.Tls11,
+            SslProtocols.TLS_v1_2 => AuthSslProtocols.Tls12,
+            _ => throw new ArgumentException(nameof(protocol))
+        };
+#pragma warning restore SYSLIB0039, CS0618
+
+        try
+        {
+            Assert.SkipUnless(SslUtils.ProbeNegotiatedProtocol(enabled) == enabled, protocol + " not supported");
+        }
+        catch (AuthenticationException e) when (IsUnsupportedProtocol(e))
+        {
+            Assert.Skip(protocol + " not supported: " + e.GetBaseException().Message);
+        }
+
+        bool tested = false;
+        foreach (string cipher in ciphers)
+        {
+            string name = CipherSuiteConverter.ToJava(cipher, "TLS");
+            if (!Enum.TryParse(name, out TlsCipherSuite suite) ||
+                !new CipherSuitesPolicy(new[] { suite }).AllowedCipherSuites.Contains(suite))
+            {
+                continue;
+            }
+
+            // SslStream takes the protocol and cipher policy when creating each pair of handlers.
+            X509Bundle ssc = GetCachedCertificate();
+            SslContext clientContext = WrapContext(param, SslContextBuilder.ForClient()
+                    .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                    .SslProvider(SslClientProvider())
+                    .Protocols(protocol)
+                    .Ciphers(new[] { name })
+                    .Build());
+            SslContext serverContext = WrapContext(param, SslContextBuilder.ForServer(
+                            (AsymmetricAlgorithm) ssc.GetKeyPair(), ssc.GetCertificate())
+                    .SslProvider(SslServerProvider())
+                    .Protocols(protocol)
+                    .Ciphers(new[] { name })
+                    .Build());
+
+            try
+            {
+                WithEmbeddedTlsPeers(param, clientContext, serverContext, (client, server) =>
+                {
+                    SslHandler engine = client.Pipeline().Get<SslHandler>();
+                    Assert.Equal(enabled, engine.Engine().SslProtocol);
+                    Assert.Equal(suite, engine.Engine().NegotiatedCipherSuite);
+
+                    int srcLen = 64;
+                    do
+                    {
+                        TestWrapDstBigEnough(client.Alloc(), engine, srcLen);
+                        srcLen += 64;
+                    } while (srcLen < SslHandler.MAX_PLAINTEXT_LENGTH);
+
+                    TestWrapDstBigEnough(client.Alloc(), engine, SslHandler.MAX_PLAINTEXT_LENGTH);
+                });
+            }
+            catch (Exception e) when (IsUnsupportedProtocol(e))
+            {
+                Assert.Skip(protocol + " not supported with cipher " + cipher);
+            }
+
+            tested = true;
+        }
+
+        Assert.SkipUnless(tested, "No supported cipher for " + protocol);
+    }
+
+    private static bool IsUnsupportedProtocol(Exception e)
+    {
+        string message = e.GetBaseException().Message;
+        return message.Contains("unsupported protocol", StringComparison.OrdinalIgnoreCase) ||
+                message.Contains("no protocols available", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void TestWrapDstBigEnough(IByteBufAllocator alloc, SslHandler engine, int srcLen)
+    {
+        ByteBuf src = alloc.Buffer(srcLen, srcLen).WriteZero(srcLen);
+        int capacity = srcLen + engine.MaxWrapOverhead();
+        ByteBuf dst = alloc.Buffer(capacity, capacity);
+
+        try
+        {
+            SslHandler.EngineResult result = engine.EngineWrap(src, dst);
+            Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+            int consumed = result.BytesConsumed();
+            int produced = result.BytesProduced();
+            src.SkipBytes(consumed);
+            Assert.Equal(srcLen, consumed);
+            Assert.True(produced > consumed);
+
+            Assert.Equal(produced, dst.ReadableBytes());
+            Assert.False(src.IsReadable());
+        }
+        finally
+        {
+            src.Release();
+            dst.Release();
+        }
     }
 
     [Theory(Timeout = 30000)]
