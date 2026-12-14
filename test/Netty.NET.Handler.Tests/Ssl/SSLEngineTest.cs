@@ -2751,11 +2751,15 @@ public abstract class SSLEngineTest : IAsyncLifetime
         return TestSessionLocalWhenNonMutual(param, false);
     }
 
+    private static SslStreamCertificateContext NewKeyManagerFactory(X509Bundle ssc)
+    {
+        return SslContext.BuildKeyManagerFactory(
+            new[] { ssc.GetCertificate() }, null, (AsymmetricAlgorithm) ssc.GetKeyPair(), null, null, null);
+    }
+
     private async Task TestSessionLocalWhenNonMutual(SSLEngineTestParam param, bool useKeyManager)
     {
-        X509Bundle bundle = GetCachedCertificate();
-        X509Certificate2 certificate = bundle.GetCertificate();
-        AsymmetricAlgorithm key = (AsymmetricAlgorithm) bundle.GetKeyPair();
+        X509Bundle ssc = GetCachedCertificate();
         IList<string> ciphers = OperatingSystem.IsWindows() || OperatingSystem.IsAndroid() ? null : param.Ciphers();
         SslContextBuilder clientBuilder = SslContextBuilder.ForClient()
                 .TrustManager(InsecureTrustManagerFactory.INSTANCE)
@@ -2763,21 +2767,32 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 .Protocols(param.Protocols())
                 .Ciphers(ciphers);
 
-        SslContextBuilder serverBuilder;
+        FileInfo certificate = null;
+        FileInfo privateKey = null;
+
         if (useKeyManager)
         {
-            SslStreamCertificateContext keyManager = SslContext.BuildKeyManagerFactory(
-                    new[] { certificate }, null, key, null, null, null);
-            clientBuilder.KeyManager(keyManager);
-            serverBuilder = SslContextBuilder.ForServer(keyManager);
+            clientBuilder.KeyManager(NewKeyManagerFactory(ssc));
         }
         else
         {
-            clientBuilder.KeyManager(key, certificate);
-            serverBuilder = SslContextBuilder.ForServer(key, certificate);
+            certificate = ssc.ToTempCertChainPem();
+            privateKey = ssc.ToTempPrivateKeyPem();
+            clientBuilder.KeyManager(certificate, privateKey);
         }
 
         SslContext clientContext = WrapContext(param, clientBuilder.Build());
+        SslContextBuilder serverBuilder;
+
+        if (useKeyManager)
+        {
+            serverBuilder = SslContextBuilder.ForServer(NewKeyManagerFactory(ssc));
+        }
+        else
+        {
+            serverBuilder = SslContextBuilder.ForServer(certificate, privateKey);
+        }
+
         SslContext serverContext = WrapContext(param, serverBuilder
                 .TrustManager(InsecureTrustManagerFactory.INSTANCE)
                 .SslProvider(SslServerProvider())
@@ -2794,7 +2809,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
         Assert.Null(client.Pipeline().Get<SslHandler>().Engine().LocalCertificate);
         X509Certificate serverCertificate = server.Pipeline().Get<SslHandler>().Engine().LocalCertificate;
         Assert.NotNull(serverCertificate);
-        Assert.Equal(certificate.Subject, serverCertificate.Subject);
+        Assert.Equal(ssc.GetCertificate().Subject, serverCertificate.Subject);
     }
 
     [Theory(Timeout = 30000)]
