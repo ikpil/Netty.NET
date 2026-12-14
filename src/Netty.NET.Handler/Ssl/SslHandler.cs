@@ -2641,20 +2641,23 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
      */
     private ByteBuf AllocateOutNetBuf(IChannelHandlerContext ctx, int pendingBytes, int numComponents)
     {
-        // For JDK we don't have a good source for the max wrap overhead. We need at least one packet buffer
-        // size, but may be able to fit more in based on the total requested.
-        return ctx.Alloc().HeapBuffer(Math.Max(pendingBytes, PACKET_BUFFER_SIZE));
+        return ctx.Alloc().HeapBuffer(CalculateOutNetBufSize(pendingBytes, numComponents));
+    }
+
+    // SslStream does not expose the negotiated maximum wrap overhead.
+    internal static int MaxWrapOverhead()
+    {
+        return PACKET_BUFFER_SIZE - MAX_PLAINTEXT_LENGTH;
+    }
+
+    private static int CalculateOutNetBufSize(int plaintextLength, int numComponents)
+    {
+        return (int) Math.Min(int.MaxValue, plaintextLength + (long) MaxWrapOverhead() * numComponents);
     }
 
     private static int CalculateRequiredOutBufSpace(int pendingBytes, int numComponents)
     {
-        // As for the JDK SSLEngine we always need to operate on buffer space required by the SSLEngine
-        // (normally ~16KB). This is required even if the amount of data to encrypt is very small. Use heap
-        // buffers to reduce the native memory usage.
-        //
-        // Beside this the JDK SSLEngine also (as of today) will do an extra heap to direct buffer copy
-        // if a direct buffer is used as its internals operate on byte[].
-        return PACKET_BUFFER_SIZE;
+        return Math.Min(PACKET_BUFFER_SIZE, CalculateOutNetBufSize(pendingBytes, numComponents));
     }
 
     private bool IsStateSet(int bit)

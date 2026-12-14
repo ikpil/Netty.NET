@@ -2605,6 +2605,78 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
+    public void TestOnlySmallBufferNeededForWrap(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            SslHandler clientEngine = client.Pipeline().Get<SslHandler>();
+            const int srcLen = 1024;
+            ByteBuf src = client.Alloc().Buffer(srcLen, srcLen).WriteZero(srcLen);
+            int capacity = src.Capacity() + SslHandler.MaxWrapOverhead();
+            ByteBuf dstTooSmall = client.Alloc().Buffer(capacity - 1, capacity - 1);
+            ByteBuf dst = client.Alloc().Buffer(capacity, capacity);
+
+            try
+            {
+                SslHandler.EngineResult result = clientEngine.EngineWrap(src, dstTooSmall);
+                Assert.Equal(SslHandler.Status.BUFFER_OVERFLOW, result.GetStatus());
+                Assert.Equal(0, result.BytesConsumed());
+                Assert.Equal(0, result.BytesProduced());
+                Assert.Equal(src.Capacity(), src.ReadableBytes());
+                Assert.Equal(dst.Capacity(), dst.WritableBytes());
+
+                result = clientEngine.EngineWrap(src, dst);
+                src.SkipBytes(result.BytesConsumed());
+                Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                Assert.Equal(srcLen, result.BytesConsumed());
+                Assert.Equal(0, src.ReadableBytes());
+                Assert.True(result.BytesProduced() > srcLen);
+                Assert.Equal(src.Capacity() - result.BytesConsumed(), src.ReadableBytes());
+                Assert.Equal(dst.Capacity() - result.BytesProduced(), dst.WritableBytes());
+            }
+            finally
+            {
+                src.Release();
+                dstTooSmall.Release();
+                dst.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestNeededDstCapacityIsCorrectlyCalculated(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            SslHandler clientEngine = client.Pipeline().Get<SslHandler>();
+            ByteBuf src = client.Alloc().Buffer(1024, 1024).WriteZero(1024);
+            ByteBuf src2 = src.RetainedDuplicate();
+            ByteBuf srcs = Unpooled.WrappedBuffer(src, src2);
+            int capacity = src.Capacity() + SslHandler.MaxWrapOverhead();
+            ByteBuf dst = client.Alloc().Buffer(capacity, capacity);
+
+            try
+            {
+                SslHandler.EngineResult result = clientEngine.EngineWrap(srcs, dst);
+                Assert.Equal(SslHandler.Status.BUFFER_OVERFLOW, result.GetStatus());
+                Assert.Equal(0, srcs.ReaderIndex());
+                Assert.Equal(0, src.ReaderIndex());
+                Assert.Equal(0, src2.ReaderIndex());
+                Assert.Equal(0, dst.WriterIndex());
+                Assert.Equal(0, result.BytesConsumed());
+                Assert.Equal(0, result.BytesProduced());
+            }
+            finally
+            {
+                srcs.Release();
+                dst.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
     public async Task TestWrapDoesNotZeroOutSrc(SSLEngineTestParam param)
     {
         X509Bundle certificate = GetCachedCertificate();
