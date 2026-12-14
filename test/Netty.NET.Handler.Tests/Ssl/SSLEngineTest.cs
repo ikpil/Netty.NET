@@ -3134,6 +3134,36 @@ public abstract class SSLEngineTest : IAsyncLifetime
         Assert.Equal(serverLocal.Subject, clientSession.RemoteCertificate.Subject);
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public async Task TestNoKeyFound(SSLEngineTestParam param)
+    {
+        IList<string> ciphers = OperatingSystem.IsWindows() || OperatingSystem.IsAndroid() ? null : param.Ciphers();
+        SslContext clientContext = WrapContext(param, SslContextBuilder.ForClient()
+            .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+            .SslProvider(SslClientProvider())
+            .Protocols(param.Protocols())
+            .Ciphers(ciphers)
+            .Build());
+
+        TaskCompletionSource selectionAttempted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        SslContext serverContext = WrapContext(param, SslContextBuilder.ForServer((_, _) =>
+            {
+                selectionAttempted.TrySetResult();
+                return null;
+            })
+            .SslProvider(SslServerProvider())
+            .Protocols(param.Protocols())
+            .Ciphers(ciphers)
+            .Build());
+
+        await SetupHandlers(param.Type(), param.Delegate(), serverContext, clientContext);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await selectionAttempted.Task.WaitAsync(cancellationToken);
+        await Assert.ThrowsAnyAsync<AuthenticationException>(
+            () => serverSslHandshakeFuture.WaitAsync(cancellationToken));
+    }
+
     // CLR: mustCallResumeTrustedOnSessionResumption, mustFailHandshakePromiseIfResumeServerTrustedThrows,
     // mustFailHandshakePromiseIfResumeClientTrustedThrows and
     // mustNotCallResumeWhenClientAuthIsOptionalAndNoClientCertIsProvided (helpers buildClientSslContextForMTLS,
