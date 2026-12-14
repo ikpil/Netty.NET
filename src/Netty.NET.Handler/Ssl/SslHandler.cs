@@ -2875,7 +2875,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     private ByteBuf writeRetained;
     private Task shutdownOperation;
     private bool engineInboundDone;
-    private bool engineOutboundDone;
+    private bool engineOutboundClosed;
     private bool engineClosed;
     private bool engineDisposed;
     private bool engineFailureReported;
@@ -3052,14 +3052,14 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     }
 
     // SSLEngine.closeOutbound(): close_notify through SslStream.ShutdownAsync once the handshake succeeded.
-    private void EngineCloseOutbound()
+    internal void EngineCloseOutbound()
     {
-        if (EngineIsOutboundDone())
+        if (engineOutboundClosed)
         {
             return;
         }
 
-        engineOutboundDone = true;
+        engineOutboundClosed = true;
         if (!initialHandshakeDone || engineClosed)
         {
             return;
@@ -3094,7 +3094,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
     internal bool EngineIsOutboundDone()
     {
-        return engineOutboundDone;
+        return engineOutboundClosed && (engineDisposed || !mediation.HasOutput());
     }
 
     // SSLEngine.unwrap(ByteBuffer, ByteBuffer): hands len bytes of in (one whole record, from its reader index) to the
@@ -3160,7 +3160,9 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         EngineEnsureReading();
         EngineThrowIfFailed();
 
-        if (!@out.IsWritable() && mediation.HasOutput())
+        // Reserve room for the two-byte TLS alert and its record overhead before draining close_notify.
+        int required = engineOutboundClosed ? CalculateRequiredOutBufSpace(2, 1) : 1;
+        if (!@out.IsWritable(required) && mediation.HasOutput())
         {
             return new EngineResult(Status.BUFFER_OVERFLOW, HandshakeStatus.NEED_WRAP, 0, 0);
         }

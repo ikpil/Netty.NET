@@ -2768,6 +2768,36 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
+    public void TestCorrectlyCalculateSpaceForAlert(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            SslHandler clientEngine = client.Pipeline().Get<SslHandler>();
+            clientEngine.EngineCloseOutbound();
+
+            ByteBuf empty = Unpooled.EmptyBuffer;
+            ByteBuf dst = client.Alloc().Buffer(SslHandler.PACKET_BUFFER_SIZE, SslHandler.PACKET_BUFFER_SIZE);
+            try
+            {
+                // Limit the destination to one byte, then retry with the full packet buffer.
+                SslHandler.EngineResult result = clientEngine.EngineWrap(empty, dst.Slice(0, 1).Clear());
+                Assert.Equal(SslHandler.Status.BUFFER_OVERFLOW, result.GetStatus());
+
+                result = clientEngine.EngineWrap(empty, dst);
+                Assert.Equal(SslHandler.Status.CLOSED, result.GetStatus());
+
+                int length = SslUtils.GetEncryptedPacketLength(new[] { dst.ReadableMemory }, 0);
+                Assert.Equal(length, dst.ReadableBytes());
+            }
+            finally
+            {
+                dst.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
     public async Task TestWrapDoesNotZeroOutSrc(SSLEngineTestParam param)
     {
         X509Bundle certificate = GetCachedCertificate();
