@@ -2798,6 +2798,36 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
+    public void TestWrapAfterCloseOutbound(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            SslHandler clientEngine = client.Pipeline().Get<SslHandler>();
+            ByteBuf dst = client.Alloc().Buffer(SslHandler.PACKET_BUFFER_SIZE, SslHandler.PACKET_BUFFER_SIZE);
+            ByteBuf src = client.Alloc().Buffer(1024, 1024).WriteZero(1024);
+
+            try
+            {
+                // This will produce a close_notify.
+                clientEngine.EngineCloseOutbound();
+                SslHandler.EngineResult result = clientEngine.EngineWrap(src, dst);
+                Assert.Equal(SslHandler.Status.CLOSED, result.GetStatus());
+                Assert.Equal(0, result.BytesConsumed());
+                Assert.True(result.BytesProduced() > 0);
+
+                Assert.True(clientEngine.EngineIsOutboundDone());
+                Assert.False(clientEngine.EngineIsInboundDone());
+            }
+            finally
+            {
+                src.Release();
+                dst.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
     public async Task TestWrapDoesNotZeroOutSrc(SSLEngineTestParam param)
     {
         X509Bundle certificate = GetCachedCertificate();

@@ -3087,7 +3087,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     }
 
     // SSLEngine.isInboundDone().
-    private bool EngineIsInboundDone()
+    internal bool EngineIsInboundDone()
     {
         return engineInboundDone || engineClosed;
     }
