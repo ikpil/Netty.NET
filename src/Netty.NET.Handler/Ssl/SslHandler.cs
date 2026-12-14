@@ -163,12 +163,12 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
      * <a href="https://tools.ietf.org/html/rfc5246#section-6.2">2^14</a> which is the maximum sized plaintext chunk
      * allowed by the TLS RFC.
      */
-    private const int MAX_PLAINTEXT_LENGTH = 16 * 1024;
+    internal const int MAX_PLAINTEXT_LENGTH = 16 * 1024;
 
     // CLR: SSLSession.getPacketBufferSize(): the largest TLS record, a 5-byte header and a TLSCiphertext fragment whose
     // "length MUST NOT exceed 2^14 + 2048" (https://www.rfc-editor.org/rfc/rfc5246.txt, section 6.2.3). SslStream has no
     // session buffer sizes.
-    private const int PACKET_BUFFER_SIZE = SslUtils.SSL_RECORD_HEADER_LENGTH + MAX_PLAINTEXT_LENGTH + 2048;
+    internal const int PACKET_BUFFER_SIZE = SslUtils.SSL_RECORD_HEADER_LENGTH + MAX_PLAINTEXT_LENGTH + 2048;
 
     // BEGIN Platform-dependent flags
 
@@ -3017,7 +3017,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     }
 
     // SSLEngine.getHandshakeStatus().
-    private HandshakeStatus EngineGetHandshakeStatus()
+    internal HandshakeStatus EngineGetHandshakeStatus()
     {
         if (handshakeOperation == null || engineDisposed)
         {
@@ -3096,7 +3096,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
     // SSLEngine.unwrap(ByteBuffer, ByteBuffer): hands len bytes of in (one whole record, from its reader index) to the
     // pending read of SslStream and appends the decrypted bytes to out.
-    private EngineResult EngineUnwrap(ByteBuf @in, int len, ByteBuf @out)
+    internal EngineResult EngineUnwrap(ByteBuf @in, int len, ByteBuf @out)
     {
         if (engineClosed || engineInboundDone)
         {
@@ -3151,6 +3151,12 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
         EngineEnsureReading();
         EngineThrowIfFailed();
+
+        if (!@out.IsWritable() && mediation.HasOutput())
+        {
+            return new EngineResult(Status.BUFFER_OVERFLOW, HandshakeStatus.NEED_WRAP, 0, 0);
+        }
+
         int produced = mediation.DrainOutput(@out);
         if (engineClosed || EngineIsOutboundDone())
         {
@@ -3423,6 +3429,12 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         Exception failure = EngineCheckFailure();
         if (failure != null)
         {
+            // Report a queued handshake alert through wrap before propagating the failure.
+            if (handshakeOperation?.IsFaulted == true && mediation.HasOutput())
+            {
+                return;
+            }
+
             engineFailureReported = true;
             engineClosed = true;
             ExceptionDispatchInfo.Throw(failure);
@@ -3437,7 +3449,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
     // ReferenceCountUtil.release(engine): SslStream.Dispose() also disposes the mediation stream, which ends the pending
     // read of SslStream.
-    private void EngineDispose()
+    internal void EngineDispose()
     {
         if (engineDisposed)
         {

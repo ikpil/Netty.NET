@@ -17,6 +17,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -2455,6 +2456,151 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 dst.Release();
             }
         });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestAlertNotLostWhenHandshakeFailsAfterTask(SSLEngineTestParam param)
+    {
+        TestAlertNotLostWhenHandshakeFailsAfterTask0(param, false);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestAlertNotLostWhenHandshakeFailsAfterTaskEmptyDst(SSLEngineTestParam param)
+    {
+        TestAlertNotLostWhenHandshakeFailsAfterTask0(param, true);
+    }
+
+    private void TestAlertNotLostWhenHandshakeFailsAfterTask0(SSLEngineTestParam param, bool emptyDstFirst)
+    {
+        Assert.SkipUnless(param.Combo().protocol == SslProtocols.TLS_v1_3, "Requires TLS 1.3.");
+
+        X509Bundle ssc = GetCachedCertificate();
+        IList<string> ciphers = OperatingSystem.IsWindows() || OperatingSystem.IsAndroid() ? null : param.Ciphers();
+        clientSslCtx = WrapContext(param, SslContextBuilder.ForClient()
+                .KeyManager((AsymmetricAlgorithm) ssc.GetKeyPair(), ssc.GetCertificate())
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .SslProvider(SslClientProvider())
+                .Protocols(param.Protocols())
+                .Ciphers(ciphers)
+                .Build());
+
+        // SslStream has no private key callback. Reject the client certificate during server validation.
+        bool verified = false;
+        serverSslCtx = WrapContext(param, SslContextBuilder.ForServer(
+                        (AsymmetricAlgorithm) ssc.GetKeyPair(), ssc.GetCertificate())
+                .TrustManager((_, certificate, _, _) =>
+                {
+                    verified = certificate != null;
+                    return false;
+                })
+                .ClientAuth(ClientAuth.REQUIRE)
+                .SslProvider(SslServerProvider())
+                .Protocols(param.Protocols())
+                .Ciphers(ciphers)
+                .Build());
+
+        var alloc = new TestByteBufAllocator(UnpooledByteBufAllocator.Default, param.Type());
+        SslHandler client = clientSslCtx.NewHandler(alloc);
+        SslHandler server = serverSslCtx.NewHandler(alloc);
+        ByteBuf cToS = alloc.Buffer(SslHandler.PACKET_BUFFER_SIZE);
+        ByteBuf sToC = alloc.Buffer(SslHandler.PACKET_BUFFER_SIZE);
+        ByteBuf clientAppBuffer = alloc.Buffer(SslHandler.MAX_PLAINTEXT_LENGTH);
+        ByteBuf serverAppBuffer = alloc.Buffer(SslHandler.MAX_PLAINTEXT_LENGTH);
+        ByteBuf empty = Unpooled.EmptyBuffer;
+
+        try
+        {
+            bool clientFinished = false;
+            for (int i = 0; i < 16 && !verified; i++)
+            {
+                clientFinished |= WrapAll(client, empty, cToS.Clear());
+                UnwrapAll(server, cToS, serverAppBuffer);
+                if (verified)
+                {
+                    break;
+                }
+
+                WrapAll(server, empty, sToC.Clear());
+                UnwrapAll(client, sToC, clientAppBuffer);
+            }
+
+            Assert.True(clientFinished);
+            Assert.True(verified);
+
+            if (emptyDstFirst)
+            {
+                // An empty destination must signal overflow so the caller knows to provide more space for the alert.
+                SslHandler.EngineResult emptyResult = server.EngineWrap(empty, empty);
+                Assert.Equal(SslHandler.Status.BUFFER_OVERFLOW, emptyResult.GetStatus());
+                Assert.Equal(SslHandler.HandshakeStatus.NEED_WRAP, emptyResult.GetHandshakeStatus());
+                Assert.Equal(0, emptyResult.BytesConsumed());
+                Assert.Equal(0, emptyResult.BytesProduced());
+            }
+
+            Assert.Equal(SslHandler.HandshakeStatus.NEED_WRAP, server.EngineGetHandshakeStatus());
+            SslHandler.EngineResult result = server.EngineWrap(empty, sToC.Clear());
+            Assert.Equal(SslHandler.HandshakeStatus.NEED_WRAP, result.GetHandshakeStatus());
+            Assert.True(result.BytesProduced() > 0);
+            Assert.Equal(result.BytesProduced(), sToC.WriterIndex());
+            Assert.Throws<AuthenticationException>(() => server.EngineWrap(empty, sToC));
+
+            // The client must receive the alert.
+            AuthenticationException cause = Assert.Throws<AuthenticationException>(() => UnwrapAll(client, sToC, clientAppBuffer));
+            if (OperatingSystem.IsWindows())
+            {
+                // Schannel maps the unknown_ca alert to SEC_E_UNTRUSTED_ROOT.
+                const int SecEUntrustedRoot = unchecked((int) 0x80090325);
+                Assert.Equal(SecEUntrustedRoot, Assert.IsType<Win32Exception>(cause.GetBaseException()).NativeErrorCode);
+            }
+            else
+            {
+                Assert.Contains("ALERT", cause.GetBaseException().Message, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        finally
+        {
+            client.EngineDispose();
+            server.EngineDispose();
+            cToS.Release();
+            sToC.Release();
+            clientAppBuffer.Release();
+            serverAppBuffer.Release();
+        }
+    }
+
+    private static bool WrapAll(SslHandler engine, ByteBuf src, ByteBuf dst)
+    {
+        bool finished = false;
+        for (;;)
+        {
+            SslHandler.EngineResult result = engine.EngineWrap(src, dst);
+            if (result.GetHandshakeStatus() == SslHandler.HandshakeStatus.FINISHED)
+            {
+                finished = true;
+            }
+
+            if (result.BytesProduced() == 0)
+            {
+                return finished;
+            }
+        }
+    }
+
+    private static void UnwrapAll(SslHandler engine, ByteBuf input, ByteBuf output)
+    {
+        while (input.IsReadable())
+        {
+            int length = SslUtils.SSL_RECORD_HEADER_LENGTH + input.GetUnsignedShort(input.ReaderIndex() + 3);
+            SslHandler.EngineResult result = engine.EngineUnwrap(input, length, output);
+            if (result.BytesConsumed() == 0)
+            {
+                break;
+            }
+
+            input.SkipBytes(result.BytesConsumed());
+        }
     }
 
     [Theory(Timeout = 30000)]
