@@ -2797,6 +2797,64 @@ public abstract class SSLEngineTest : IAsyncLifetime
         Assert.Equal(certificate.Subject, serverCertificate.Subject);
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestDefaultTLS1NotAcceptedByDefaultServer(SSLEngineTestParam param)
+    {
+        return TestDefaultTLS1NotAcceptedByDefault(param, null, "TLSv1");
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestDefaultTLS11NotAcceptedByDefaultServer(SSLEngineTestParam param)
+    {
+        return TestDefaultTLS1NotAcceptedByDefault(param, null, "TLSv1.1");
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestDefaultTLS1NotAcceptedByDefaultClient(SSLEngineTestParam param)
+    {
+        return TestDefaultTLS1NotAcceptedByDefault(param, "TLSv1", null);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestDefaultTLS11NotAcceptedByDefaultClient(SSLEngineTestParam param)
+    {
+        return TestDefaultTLS1NotAcceptedByDefault(param, "TLSv1.1", null);
+    }
+
+    private async Task TestDefaultTLS1NotAcceptedByDefault(SSLEngineTestParam param,
+        string clientProtocol, string serverProtocol)
+    {
+        SslContextBuilder clientCtxBuilder = SslContextBuilder.ForClient()
+            .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+            .SslProvider(SslClientProvider());
+
+        if (clientProtocol != null)
+        {
+            clientCtxBuilder.Protocols(clientProtocol);
+        }
+
+        SslContext clientContext = WrapContext(param, clientCtxBuilder.Build());
+        X509Bundle ssc = GetCachedCertificate();
+        SslContextBuilder serverCtxBuilder = SslContextBuilder.ForServer(
+                (AsymmetricAlgorithm) ssc.GetKeyPair(), ssc.GetCertificate())
+            .SslProvider(SslServerProvider());
+
+        if (serverProtocol != null)
+        {
+            serverCtxBuilder.Protocols(serverProtocol);
+        }
+
+        SslContext serverContext = WrapContext(param, serverCtxBuilder.Build());
+        await SetupHandlers(param.Type(), param.Delegate(), serverContext, clientContext);
+
+        await Assert.ThrowsAnyAsync<AuthenticationException>(
+            () => clientSslHandshakeFuture.WaitAsync(TestContext.Current.CancellationToken));
+    }
+
     [Fact(Timeout = 30000)]
     public async Task TestDefaultProtocolsIncludeTLSv13()
     {

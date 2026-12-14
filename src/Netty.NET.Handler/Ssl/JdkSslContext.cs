@@ -175,7 +175,6 @@ public class JdkSslContext : SslContext
     private readonly bool isClient;
     private readonly string endpointIdentificationAlgorithm;
     private readonly IList<string> serverNames;
-    private readonly bool defaultProtocols;
     private readonly bool restrictCipherSuites;
 
     // CLR: the package-private constructor (sslContext, isClient, ciphers, cipherFilter, apn, clientAuth, protocols,
@@ -206,8 +205,7 @@ public class JdkSslContext : SslContext
 
         IList<string> defaultCiphers;
         ISet<string> supportedCiphers;
-        defaultProtocols = protocols == null;
-        this.protocols = protocols == null? DEFAULT_PROTOCOLS : protocols;
+        this.protocols = protocols ?? DEFAULT_PROTOCOLS;
 
         if (IsTlsV13Supported(this.protocols))
         {
@@ -337,7 +335,7 @@ public class JdkSslContext : SslContext
 
     // configureAndWrapEngine for a client engine. setEnabledCipherSuites is the CipherSuitesPolicy of the cipher
     // suites when they were configured (NewCipherSuitesPolicy), setEnabledProtocols the EnabledSslProtocols
-    // (ToSslProtocols; SslProtocols.None, the operating system's choice, when no protocols were configured),
+    // (ToSslProtocols) for both explicit and default protocols,
     // setUseClientMode is the options type, configureSSLParameters sets the host name and the endpoint
     // identification, and the ALPN engine wrapper of the negotiator is the ApplicationProtocols list.
     private SslClientAuthenticationOptions ConfigureAndWrapEngine(SslClientAuthenticationOptions engine, string peerHost)
@@ -347,7 +345,7 @@ public class JdkSslContext : SslContext
             SetCipherSuitesPolicy(engine);
         }
 
-        engine.EnabledSslProtocols = defaultProtocols ? AuthSslProtocols.None : ToSslProtocols(protocols);
+        engine.EnabledSslProtocols = ToSslProtocols(protocols);
         ConfigureSSLParameters(engine, peerHost);
         engine.ApplicationProtocols = ApplicationProtocols();
         engine.CertificateChainPolicy = trustManagerFactory?.Clone();
@@ -376,7 +374,7 @@ public class JdkSslContext : SslContext
             SetCipherSuitesPolicy(engine);
         }
 
-        engine.EnabledSslProtocols = defaultProtocols ? AuthSslProtocols.None : ToSslProtocols(protocols);
+        engine.EnabledSslProtocols = ToSslProtocols(protocols);
 
         switch (clientAuth)
         {
