@@ -2912,12 +2912,30 @@ public abstract class SSLEngineTest : IAsyncLifetime
     // CLR: pingPongPacketsUntilSessionAllocation(): wrap/unwrap until the client session has an id. Its comment:
     // Allocate something which is big enough for sure
 
-    // CLR: testEnablingAnAlreadyDisabledSslProtocol(param, protocols1, protocols2) (the helper of the JdkSslEngineTest
-    // test of that name): setEnabledProtocols/getEnabledProtocols, closeInbound/closeOutbound of an engine. Its comments:
-    // Disable all protocols
-    // The only protocol that should be enabled is SSLv2Hello
-    // Enable a protocol that is currently disabled
-    // The protocol that was just enabled should be returned
+    [Theory]
+    [MemberData(nameof(NewTestParams))]
+    public void TestEnablingAnAlreadyDisabledSslProtocol(SSLEngineTestParam param)
+    {
+        FileInfo serverKeyFile = ResourcesUtil.GetFile(GetType(), "test_unencrypted.pem");
+        FileInfo serverCrtFile = ResourcesUtil.GetFile(GetType(), "test.crt");
+        IList<string> ciphers = OperatingSystem.IsWindows() || OperatingSystem.IsAndroid() ? null : param.Ciphers();
+        serverSslCtx = WrapContext(param, SslContextBuilder.ForServer(serverCrtFile, serverKeyFile)
+                .SslProvider(SslServerProvider())
+                .Protocols(param.Protocols())
+                .Ciphers(ciphers)
+                .Build());
+
+        SslHandler handler = serverSslCtx.NewHandler(UnpooledByteBufAllocator.Default);
+        using SslStream engine = handler.Engine();
+
+        // Disable all protocols
+        handler.SetEnabledProtocols(AuthSslProtocols.None);
+        Assert.Equal(AuthSslProtocols.None, handler.ServerOptions().EnabledSslProtocols);
+
+        // Enable a protocol that is currently disabled
+        handler.SetEnabledProtocols(AuthSslProtocols.Tls12);
+        Assert.Equal(AuthSslProtocols.Tls12, handler.ServerOptions().EnabledSslProtocols);
+    }
 
     // CLR: handshake(type, delegate, clientEngine, serverEngine): the SSLEngine handshake loop (wrap/unwrap with handshake
     // status checks, delegated tasks and buffer growth). Its comments:

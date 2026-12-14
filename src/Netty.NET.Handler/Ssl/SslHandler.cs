@@ -367,6 +367,20 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         return engine;
     }
 
+    internal void SetEnabledProtocols(AuthSslProtocols protocols)
+    {
+        if (clientOptions != null)
+        {
+            clientOptions.EnabledSslProtocols = protocols;
+        }
+        else
+        {
+            serverOptions.EnabledSslProtocols = protocols;
+        }
+
+        protocolsConfigured = true;
+    }
+
     internal SslClientAuthenticationOptions ClientOptions()
     {
         return clientOptions;
@@ -2839,6 +2853,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         }
     }
 
+    private bool protocolsConfigured;
     private readonly SslClientAuthenticationOptions clientOptions;
     private readonly SslServerAuthenticationOptions serverOptions;
     private X509Certificate2[] peerCertificates;
@@ -2956,6 +2971,13 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             }
             else
             {
+                // An empty Netty protocol list disables all versions. Raw SslStream options use None for OS defaults.
+                if (protocolsConfigured &&
+                    (clientOptions?.EnabledSslProtocols ?? serverOptions.EnabledSslProtocols) == AuthSslProtocols.None)
+                {
+                    throw new AuthenticationException("No enabled SSL/TLS protocols.");
+                }
+
                 handshakeOperation = RunEngine(this, static h => h.clientOptions != null ?
                         h.engine.AuthenticateAsClientAsync(h.clientOptions) :
                         h.engine.AuthenticateAsServerAsync(h.serverOptions));

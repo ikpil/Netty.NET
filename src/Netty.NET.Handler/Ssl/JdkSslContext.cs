@@ -325,12 +325,13 @@ public class JdkSslContext : SslContext
     protected internal override SslHandler NewHandler(IByteBufAllocator alloc, string peerHost, int peerPort,
                                                       bool startTls)
     {
-        if (IsServer())
-        {
-            return new SslHandler(ConfigureAndWrapEngine(new SslServerAuthenticationOptions()), startTls);
-        }
+        AuthSslProtocols enabledProtocols = ToSslProtocols();
+        SslHandler handler = IsServer()
+            ? new SslHandler(ConfigureAndWrapEngine(new SslServerAuthenticationOptions()), startTls)
+            : new SslHandler(ConfigureAndWrapEngine(new SslClientAuthenticationOptions(), peerHost), startTls);
 
-        return new SslHandler(ConfigureAndWrapEngine(new SslClientAuthenticationOptions(), peerHost), startTls);
+        handler.SetEnabledProtocols(enabledProtocols);
+        return handler;
     }
 
     // configureAndWrapEngine for a client engine. setEnabledCipherSuites is the CipherSuitesPolicy of the cipher
@@ -345,7 +346,6 @@ public class JdkSslContext : SslContext
             SetCipherSuitesPolicy(engine);
         }
 
-        engine.EnabledSslProtocols = ToSslProtocols();
         ConfigureSSLParameters(engine, peerHost);
         engine.ApplicationProtocols = ApplicationProtocols();
         engine.CertificateChainPolicy = trustManagerFactory?.Clone();
@@ -394,8 +394,6 @@ public class JdkSslContext : SslContext
         {
             SetCipherSuitesPolicy(engine);
         }
-
-        engine.EnabledSslProtocols = ToSslProtocols();
 
         switch (clientAuth)
         {
