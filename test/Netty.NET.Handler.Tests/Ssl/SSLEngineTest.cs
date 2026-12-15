@@ -3514,6 +3514,269 @@ public abstract class SSLEngineTest : IAsyncLifetime
         });
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestUnwrapRandomRecordsIntoRandomBuffersJDKCompatibilityModeOn(SSLEngineTestParam param)
+    {
+        UnwrapRandomRecordsIntoRandomBuffers(param, jdkCompatibilityMode: true);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestUnwrapRandomRecordsIntoRandomBuffersJDKCompatibilityModeOff(SSLEngineTestParam param)
+    {
+        UnwrapRandomRecordsIntoRandomBuffers(param, jdkCompatibilityMode: false);
+    }
+
+    private void UnwrapRandomRecordsIntoRandomBuffers(SSLEngineTestParam param, bool jdkCompatibilityMode)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            SslHandler clientEngine = client.Pipeline().Get<SslHandler>();
+            SslHandler serverEngine = server.Pipeline().Get<SslHandler>();
+
+            for (int seed = 0; seed < 10; seed++)
+            {
+                UnwrapRandomRecords(param.Type(), seed, clientEngine, serverEngine, jdkCompatibilityMode);
+            }
+        });
+    }
+
+    private static void UnwrapRandomRecords(BufferType type, int seed, SslHandler client, SslHandler server,
+            bool jdkCompatibilityMode)
+    {
+        var random = new SplittableRandom(seed);
+        int[] recordLengths = new int[1 + random.NextInt(16)];
+        int plaintextLength = 0;
+        for (int i = 0; i < recordLengths.Length; i++)
+        {
+            recordLengths[i] = random.NextInt(4) switch
+            {
+                0 => 1 + random.NextInt(64),
+                1 => 1 + random.NextInt(2048),
+                2 => SslHandler.MAX_PLAINTEXT_LENGTH,
+                _ => 1 + random.NextInt(SslHandler.MAX_PLAINTEXT_LENGTH)
+            };
+            plaintextLength += recordLengths[i];
+        }
+
+        byte[] plaintext = new byte[plaintextLength];
+        random.NextBytes(plaintext);
+        ByteBuf enc = Unpooled.Buffer(recordLengths.Length * SslHandler.PACKET_BUFFER_SIZE);
+        ByteBuf source = Unpooled.WrappedBuffer(plaintext);
+        byte[] wire;
+        try
+        {
+            foreach (int recordLength in recordLengths)
+            {
+                SslHandler.EngineResult result = client.EngineWrap(source.ReadSlice(recordLength), enc);
+                Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                Assert.Equal(recordLength, result.BytesConsumed());
+            }
+
+            wire = ByteBufUtil.GetBytes(enc);
+        }
+        finally
+        {
+            source.Release();
+            enc.Release();
+        }
+
+        byte[] received = new byte[plaintextLength];
+        int written = 0;
+        int consumed = 0;
+        bool stalled = false;
+        for (int call = 0; consumed < wire.Length || written < plaintextLength; call++)
+        {
+            string message = $"seed {seed}, call {call}, consumed {consumed} of {wire.Length}, " +
+                    $"received {written} of {plaintextLength}";
+            Assert.True(call < 10000, message);
+
+            // After a stall, offer all remaining input and the space requested by the engine.
+            int available = wire.Length - consumed;
+            int length = stalled || random.NextBoolean() ? available : random.NextInt(available + 1);
+            int applicationBufferSize = server.GetApplicationBufferSize();
+            ByteBuf[] srcs = NewRandomSrcs(type, random, wire, consumed, length);
+            ByteBuf[] dsts = NewRandomDsts(type, random, stalled ? applicationBufferSize : 0);
+
+            try
+            {
+                int[] srcPositions = Positions(srcs, true);
+                int[] dstPositions = Positions(dsts, false);
+                int capacity = dsts.Sum(dst => dst.WritableBytes());
+                bool mustMakeProgress = length == available && capacity >= applicationBufferSize;
+
+                SslHandler.EngineResult result = server.EngineUnwrap(srcs, dsts, jdkCompatibilityMode);
+                message += $", {result.GetStatus()}, consumed {result.BytesConsumed()}, produced {result.BytesProduced()}";
+                Assert.True(result.GetStatus() is SslHandler.Status.OK or SslHandler.Status.BUFFER_OVERFLOW
+                        or SslHandler.Status.BUFFER_UNDERFLOW, message);
+
+                int srcBytes = 0;
+                for (int i = 0; i < srcs.Length; i++)
+                {
+                    srcBytes += srcs[i].ReaderIndex() - srcPositions[i];
+                }
+
+                Assert.True(result.BytesConsumed() == srcBytes, message);
+                int dstBytes = 0;
+                for (int i = 0; i < dsts.Length; i++)
+                {
+                    int produced = dsts[i].WriterIndex() - dstPositions[i];
+                    dstBytes += produced;
+                    Assert.True(produced <= plaintextLength - written, message);
+                    dsts[i].GetBytes(dstPositions[i], received.AsSpan(written, produced));
+                    written += produced;
+                }
+
+                Assert.True(result.BytesProduced() == dstBytes, message);
+                consumed += result.BytesConsumed();
+                bool progress = result.BytesConsumed() > 0 || result.BytesProduced() > 0;
+                Assert.True(progress || !mustMakeProgress, message);
+                stalled = !progress;
+            }
+            finally
+            {
+                foreach (ByteBuf src in srcs)
+                {
+                    src.Release();
+                }
+
+                foreach (ByteBuf dst in dsts)
+                {
+                    dst.Release();
+                }
+            }
+        }
+
+        Assert.True(plaintext.AsSpan().SequenceEqual(received), $"seed {seed}");
+    }
+
+    private static ByteBuf[] NewRandomSrcs(BufferType type, SplittableRandom random, byte[] data, int offset, int length)
+    {
+        var srcs = new List<ByteBuf>();
+        int remaining = length;
+        do
+        {
+            int part = remaining == 0 || random.NextInt(8) == 0 ? 0 :
+                    random.NextInt(4) == 0 ? remaining : 1 + random.NextInt(remaining);
+            ByteBuf src = NewRandomBuffer(type, random, part);
+            src.WriteBytes(data.AsSpan(offset, part));
+            srcs.Add(src);
+            offset += part;
+            remaining -= part;
+        } while (remaining > 0);
+
+        return srcs.ToArray();
+    }
+
+    private static ByteBuf[] NewRandomDsts(BufferType type, SplittableRandom random, int minCapacity)
+    {
+        ByteBuf[] dsts = new ByteBuf[1 + random.NextInt(3)];
+        int capacity = 0;
+        for (int i = 0; i < dsts.Length; i++)
+        {
+            int dstCapacity = random.NextInt(5) switch
+            {
+                0 => random.NextInt(17),
+                1 => 1 + random.NextInt(2048),
+                2 => SslHandler.MAX_PLAINTEXT_LENGTH - 1 + random.NextInt(3),
+                3 => SslHandler.MAX_RECORD_SIZE,
+                _ => 1 + random.NextInt(4 * SslHandler.MAX_PLAINTEXT_LENGTH)
+            };
+            dsts[i] = NewRandomBuffer(type, random, dstCapacity);
+            capacity += dstCapacity;
+        }
+
+        if (capacity < minCapacity)
+        {
+            dsts[^1].Release();
+            dsts[^1] = NewRandomBuffer(type, random, minCapacity);
+        }
+
+        return dsts;
+    }
+
+    private static ByteBuf NewRandomBuffer(BufferType type, SplittableRandom random, int length)
+    {
+        int position = random.NextInt(16);
+        bool direct = type == BufferType.Direct || type == BufferType.Mixed && random.NextBoolean();
+        int capacity = position + length;
+        ByteBuf buffer = direct ? Unpooled.DirectBuffer(capacity, capacity) : Unpooled.Buffer(capacity, capacity);
+        return buffer.SetIndex(position, position);
+    }
+
+    private static int[] Positions(ByteBuf[] buffers, bool source)
+    {
+        int[] positions = new int[buffers.Length];
+        for (int i = 0; i < buffers.Length; i++)
+        {
+            positions[i] = source ? buffers[i].ReaderIndex() : buffers[i].WriterIndex();
+        }
+
+        return positions;
+    }
+
+    // Match java.util.SplittableRandom so a seed reproduces the same records and buffer boundaries.
+    private sealed class SplittableRandom(int seed)
+    {
+        private ulong state = (ulong) seed;
+
+        private ulong NextSeed()
+        {
+            return unchecked(state += 0x9e3779b97f4a7c15UL);
+        }
+
+        private int NextInt()
+        {
+            unchecked
+            {
+                ulong z = NextSeed();
+                z = (z ^ (z >> 33)) * 0x62a9d9ed799705f5UL;
+                return (int) (((z ^ (z >> 28)) * 0xcb24d0a5c88c35b3UL) >> 32);
+            }
+        }
+
+        internal int NextInt(int bound)
+        {
+            int value = NextInt();
+            int mask = bound - 1;
+            if ((bound & mask) == 0)
+            {
+                return value & mask;
+            }
+
+            int bits = value >>> 1;
+            while (unchecked(bits + mask - bits % bound) < 0)
+            {
+                bits = NextInt() >>> 1;
+            }
+
+            return bits % bound;
+        }
+
+        internal bool NextBoolean()
+        {
+            return NextInt() < 0;
+        }
+
+        internal void NextBytes(byte[] data)
+        {
+            int i = 0;
+            while (i < data.Length)
+            {
+                ulong z = NextSeed();
+                z = unchecked((z ^ (z >> 30)) * 0xbf58476d1ce4e5b9UL);
+                z = unchecked((z ^ (z >> 27)) * 0x94d049bb133111ebUL);
+                z ^= z >> 31;
+                for (int j = 0; j < sizeof(ulong) && i < data.Length; j++)
+                {
+                    data[i++] = unchecked((byte) z);
+                    z >>= 8;
+                }
+            }
+        }
+    }
+
     // SslStream copies from the heap buffer through GetBytes instead of allocating a native BIO buffer.
     private sealed class CountingHeapByteBuf : UnpooledHeapByteBuf
     {

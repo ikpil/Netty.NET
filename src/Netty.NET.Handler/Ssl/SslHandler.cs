@@ -3146,6 +3146,44 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         }
     }
 
+    internal EngineResult EngineUnwrap(ReadOnlySpan<ByteBuf> srcs, ReadOnlySpan<ByteBuf> dsts,
+            bool jdkCompatibilityMode = true)
+    {
+        if (dsts.IsEmpty)
+        {
+            throw new ArgumentOutOfRangeException(nameof(dsts));
+        }
+
+        CompositeByteBuf output = Unpooled.CompositeBuffer(dsts.Length);
+        try
+        {
+            foreach (ByteBuf dst in dsts)
+            {
+                ArgumentNullException.ThrowIfNull(dst);
+                output.AddComponent(dst.RetainedSlice(dst.WriterIndex(), dst.WritableBytes()));
+            }
+
+            EngineResult result = EngineUnwrap(srcs, output, jdkCompatibilityMode);
+            int remaining = output.WriterIndex();
+            foreach (ByteBuf dst in dsts)
+            {
+                int count = Math.Min(remaining, dst.WritableBytes());
+                dst.WriterIndex(dst.WriterIndex() + count);
+                remaining -= count;
+                if (remaining == 0)
+                {
+                    break;
+                }
+            }
+
+            return result;
+        }
+        finally
+        {
+            output.Release();
+        }
+    }
+
     internal EngineResult EngineUnwrap(ReadOnlySpan<ByteBuf> srcs, ByteBuf @out, bool jdkCompatibilityMode = true)
     {
         if (srcs.IsEmpty)
@@ -3163,7 +3201,20 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                 input.AddComponent(src.Retain(), true);
             }
 
-            return EngineUnwrap(input, input.ReadableBytes(), @out, jdkCompatibilityMode);
+            EngineResult result = EngineUnwrap(input, input.ReadableBytes(), @out, jdkCompatibilityMode);
+            int remaining = result.BytesConsumed();
+            foreach (ByteBuf src in srcs)
+            {
+                int count = Math.Min(remaining, src.ReadableBytes());
+                src.SkipBytes(count);
+                remaining -= count;
+                if (remaining == 0)
+                {
+                    break;
+                }
+            }
+
+            return result;
         }
         finally
         {
