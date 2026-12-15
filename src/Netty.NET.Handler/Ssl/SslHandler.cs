@@ -2871,6 +2871,9 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     private volatile int applicationBufferSize = MAX_PLAINTEXT_LENGTH;
     private string negotiatedApplicationProtocol;
     private byte[] readBuffer;
+    private ReadOnlyMemory<byte> pendingPlaintext;
+    private int recordHeaderBytes;
+    private int recordPayloadRemaining;
     private ValueTask<int> readOperation;
     private bool readOutstanding;
     private CancellationTokenSource readCancellation;
@@ -3127,11 +3130,13 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             EngineBeginHandshake();
         }
 
+        bool singleRecord = jdkCompatibilityMode || !handshakeFinishedReported;
         EngineEnsureReading();
-        int produced = EngineHarvestReads(@out);
+        int produced = EngineHarvestReads(@out, singleRecord);
+        EngineThrowIfFailed();
 
         // Check the record before handing it to SslStream, which cannot undo a read on overflow.
-        if ((jdkCompatibilityMode || !handshakeFinishedReported) && len > 0)
+        if (singleRecord && len > 0)
         {
             if (len < SslUtils.SSL_RECORD_HEADER_LENGTH)
             {
@@ -3169,23 +3174,70 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
             len = packetLength;
         }
-
-        if (len > 0)
+        else if (!singleRecord && produced == 0 && !engineInboundDone)
         {
-            RunEngine((this, @in, len), static s =>
+            if (len == 0 && pendingPlaintext.IsEmpty)
             {
-                s.Item1.mediation.Push(s.Item2, s.Item2.ReaderIndex(), s.Item3);
-                return true;
-            });
+                return new EngineResult(Status.BUFFER_UNDERFLOW, EngineGetHandshakeStatus(), 0, 0);
+            }
+
+            if (!@out.IsWritable())
+            {
+                return new EngineResult(Status.BUFFER_OVERFLOW, EngineGetHandshakeStatus(), 0, 0);
+            }
         }
 
-        EngineThrowIfFailed();
-        EngineEnsureReading();
-        produced += EngineHarvestReads(@out);
-        EngineThrowIfFailed();
+        int consumed = 0;
+        while (consumed < len && (singleRecord || @out.IsWritable()) && !engineInboundDone)
+        {
+            int index = @in.ReaderIndex() + consumed;
+            int count = singleRecord ? len : NextRecordChunk(@in, index, len - consumed);
+            RunEngine((this, @in, index, count), static s =>
+            {
+                s.Item1.mediation.Push(s.Item2, s.index, s.count);
+                return true;
+            });
+            consumed += count;
 
-        return new EngineResult(engineInboundDone ? Status.CLOSED : Status.OK, EngineResultHandshakeStatus(), len,
-                produced);
+            EngineThrowIfFailed();
+            EngineEnsureReading();
+            produced += EngineHarvestReads(@out, singleRecord);
+            EngineThrowIfFailed();
+        }
+
+        Status status = engineInboundDone ? Status.CLOSED :
+                pendingPlaintext.IsEmpty ? Status.OK : Status.BUFFER_OVERFLOW;
+        return new EngineResult(status, EngineResultHandshakeStatus(), consumed, produced);
+    }
+
+    // SslStream cannot give back ciphertext once read. Feed at most one record before checking output space.
+    private int NextRecordChunk(ByteBuf input, int index, int length)
+    {
+        // The last two header bytes encode the payload length and may arrive in separate calls.
+        int header = Math.Min(length, SslUtils.SSL_RECORD_HEADER_LENGTH - recordHeaderBytes);
+        for (int i = 0; i < header; i++)
+        {
+            if (recordHeaderBytes >= SslUtils.SSL_RECORD_HEADER_LENGTH - 2)
+            {
+                recordPayloadRemaining = (recordPayloadRemaining << 8) | input.GetByte(index + i);
+            }
+
+            recordHeaderBytes++;
+        }
+
+        if (recordHeaderBytes < SslUtils.SSL_RECORD_HEADER_LENGTH)
+        {
+            return header;
+        }
+
+        int payload = Math.Min(length - header, recordPayloadRemaining);
+        recordPayloadRemaining -= payload;
+        if (recordPayloadRemaining == 0)
+        {
+            recordHeaderBytes = 0;
+        }
+
+        return header + payload;
     }
 
     // SSLEngine.wrap(ByteBuffer[], ByteBuffer): the records SslStream wrote (handshake, alerts, close_notify) come first,
@@ -3357,7 +3409,8 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // Starts the outstanding application-data read once the (re)handshake succeeded.
     private void EngineEnsureReading()
     {
-        if (readOutstanding || engineInboundDone || engineClosed || !EngineHandshakeSucceeded())
+        if (readOutstanding || !pendingPlaintext.IsEmpty || engineInboundDone || engineClosed ||
+                !EngineHandshakeSucceeded())
         {
             return;
         }
@@ -3401,9 +3454,13 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     }
 
     // Appends the bytes of the completed reads to out and starts the next read; a read of 0 is the peer's close_notify.
-    private int EngineHarvestReads(ByteBuf @out)
+    private int EngineHarvestReads(ByteBuf @out, bool singleRecord)
     {
         int produced = 0;
+        if (!pendingPlaintext.IsEmpty)
+        {
+            produced = DrainPlaintext(@out);
+        }
 
         while (readOutstanding && readOperation.IsCompleted)
         {
@@ -3431,12 +3488,33 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                 return produced;
             }
 
-            @out.WriteBytes(readBuffer.AsSpan(0, n));
-            produced += n;
-            EngineStartRead();
+            if (singleRecord)
+            {
+                @out.WriteBytes(readBuffer.AsSpan(0, n));
+                produced += n;
+                EngineStartRead();
+            }
+            else
+            {
+                pendingPlaintext = readBuffer.AsMemory(0, n);
+                produced += DrainPlaintext(@out);
+            }
         }
 
         return produced;
+    }
+
+    private int DrainPlaintext(ByteBuf @out)
+    {
+        int length = Math.Min(@out.WritableBytes(), pendingPlaintext.Length);
+        @out.WriteBytes(pendingPlaintext.Span.Slice(0, length));
+        pendingPlaintext = pendingPlaintext.Slice(length);
+        if (pendingPlaintext.IsEmpty)
+        {
+            EngineStartRead();
+        }
+
+        return length;
     }
 
     // The JDK SSLEngine answers a received close_notify by itself below TLS 1.3 (TransportContext.passiveInboundClose:

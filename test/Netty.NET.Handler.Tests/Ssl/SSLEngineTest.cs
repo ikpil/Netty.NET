@@ -3315,6 +3315,150 @@ public abstract class SSLEngineTest : IAsyncLifetime
         });
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestUnwrapHeapBufferIntoSmallerBufferCopiesEachRecordOnce(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            SslHandler serverEngine = server.Pipeline().Get<SslHandler>();
+            byte[] data = new byte[4 * SslHandler.MAX_PLAINTEXT_LENGTH];
+            Random.Shared.NextBytes(data);
+            var enc = WrapIntoHeapBuffer(client, data, SslHandler.MAX_PLAINTEXT_LENGTH);
+            ByteBuf plain = Unpooled.DirectBuffer(SslHandler.MAX_PLAINTEXT_LENGTH, SslHandler.MAX_PLAINTEXT_LENGTH);
+            ByteBuf received = Unpooled.Buffer(data.Length, data.Length);
+
+            try
+            {
+                // Every unwrap should only copy the record that fits.
+                enc.CopiedBytes = 0;
+                int calls = 0;
+                while (enc.IsReadable())
+                {
+                    SslHandler.EngineResult result = serverEngine.EngineUnwrap(enc, enc.ReadableBytes(), plain,
+                            jdkCompatibilityMode: false);
+                    enc.SkipBytes(result.BytesConsumed());
+                    Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                    Assert.Equal(SslHandler.MAX_PLAINTEXT_LENGTH, result.BytesProduced());
+                    received.WriteBytes(plain);
+                    plain.Clear();
+                    calls++;
+                }
+
+                Assert.Equal(data, ByteBufUtil.GetBytes(received));
+                Assert.True(enc.CopiedBytes <= (long) calls * SslHandler.PACKET_BUFFER_SIZE);
+            }
+            finally
+            {
+                enc.Release();
+                plain.Release();
+                received.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestUnwrapHeapBufferIntoBufferThatBufferedPlaintextFillsCopiesNothing(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            SslHandler serverEngine = server.Pipeline().Get<SslHandler>();
+            byte[] data = new byte[2 * SslHandler.MAX_PLAINTEXT_LENGTH];
+            Random.Shared.NextBytes(data);
+            var enc = WrapIntoHeapBuffer(client, data, SslHandler.MAX_PLAINTEXT_LENGTH);
+            ByteBuf received = Unpooled.Buffer(data.Length, data.Length);
+            const int half = SslHandler.MAX_PLAINTEXT_LENGTH / 2;
+            ByteBuf plain = Unpooled.DirectBuffer(half, half);
+            ByteBuf full = null;
+
+            try
+            {
+                int firstRecordLength = SslUtils.GetEncryptedPacketLength(new[] { enc.ReadableMemory }, 0);
+
+                // Only half of the plaintext of the first record fits, the engine keeps the rest.
+                SslHandler.EngineResult result = serverEngine.EngineUnwrap(enc, enc.ReadableBytes(), plain,
+                        jdkCompatibilityMode: false);
+                enc.SkipBytes(result.BytesConsumed());
+                Assert.Equal(SslHandler.Status.BUFFER_OVERFLOW, result.GetStatus());
+                Assert.Equal(firstRecordLength, result.BytesConsumed());
+                Assert.Equal(half, result.BytesProduced());
+                received.WriteBytes(plain);
+
+                // The rest fills the destination, so nothing of the second record needs to be copied.
+                plain.Clear();
+                enc.CopiedBytes = 0;
+                result = serverEngine.EngineUnwrap(enc, enc.ReadableBytes(), plain, jdkCompatibilityMode: false);
+                Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                Assert.Equal(0, result.BytesConsumed());
+                Assert.Equal(half, result.BytesProduced());
+                Assert.Equal(0, enc.CopiedBytes);
+                received.WriteBytes(plain);
+
+                int secondRecordLength = enc.ReadableBytes();
+                full = Unpooled.DirectBuffer(SslHandler.MAX_PLAINTEXT_LENGTH, SslHandler.MAX_PLAINTEXT_LENGTH);
+                result = serverEngine.EngineUnwrap(enc, secondRecordLength, full, jdkCompatibilityMode: false);
+                Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                Assert.Equal(secondRecordLength, result.BytesConsumed());
+                Assert.Equal(SslHandler.MAX_PLAINTEXT_LENGTH, result.BytesProduced());
+                received.WriteBytes(full);
+                Assert.Equal(data, ByteBufUtil.GetBytes(received));
+            }
+            finally
+            {
+                enc.Release();
+                plain.Release();
+                full?.Release();
+                received.Release();
+            }
+        });
+    }
+
+    // SslStream copies from the heap buffer through GetBytes instead of allocating a native BIO buffer.
+    private sealed class CountingHeapByteBuf : UnpooledHeapByteBuf
+    {
+        internal long CopiedBytes;
+
+        internal CountingHeapByteBuf(int capacity) : base(capacity, capacity)
+        {
+        }
+
+        public override ByteBuf GetBytes(int index, Span<byte> destination)
+        {
+            CopiedBytes += destination.Length;
+            return base.GetBytes(index, destination);
+        }
+    }
+
+    private static CountingHeapByteBuf WrapIntoHeapBuffer(EmbeddedChannel client, byte[] data, int recordLength)
+    {
+        SslHandler engine = client.Pipeline().Get<SslHandler>();
+        int maxOverhead = engine.MaxWrapOverhead();
+        var enc = new CountingHeapByteBuf(data.Length / recordLength * (recordLength + maxOverhead));
+        ByteBuf plain = Unpooled.WrappedBuffer(data);
+
+        try
+        {
+            for (int offset = 0; offset < data.Length; offset += recordLength)
+            {
+                SslHandler.EngineResult result = engine.EngineWrap(plain.Slice(offset, recordLength), enc);
+                Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                Assert.Equal(recordLength, result.BytesConsumed());
+            }
+
+            return enc;
+        }
+        catch
+        {
+            enc.Release();
+            throw;
+        }
+        finally
+        {
+            plain.Release();
+        }
+    }
+
     private static ByteBuf WrapFullRecord(EmbeddedChannel client, byte[] data)
     {
         ByteBuf plain = client.Alloc().Buffer(data.Length, data.Length).WriteBytes(data);
