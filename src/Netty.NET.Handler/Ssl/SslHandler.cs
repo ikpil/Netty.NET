@@ -3139,13 +3139,14 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
     // SSLEngine.wrap(ByteBuffer[], ByteBuffer): the records SslStream wrote (handshake, alerts, close_notify) come first,
     // then the application data of in once the handshake succeeded. The consumed bytes are skipped by the caller.
-    internal EngineResult EngineWrap(ByteBuf @in, ByteBuf @out)
+    internal EngineResult EngineWrap(ByteBuf @in, ByteBuf @out, bool jdkCompatibilityMode = true)
     {
-        return EngineWrap(new ReadOnlySpan<ByteBuf>(in @in), @out);
+        return EngineWrap(new ReadOnlySpan<ByteBuf>(in @in), @out, jdkCompatibilityMode);
     }
 
-    internal EngineResult EngineWrap(ReadOnlySpan<ByteBuf> srcs, ByteBuf @out)
+    internal EngineResult EngineWrap(ReadOnlySpan<ByteBuf> srcs, ByteBuf @out, bool jdkCompatibilityMode = true)
     {
+        bool singleRecord = jdkCompatibilityMode || !handshakeFinishedReported;
         if (handshakeOperation == null && !engineClosed)
         {
             EngineBeginHandshake();
@@ -3173,37 +3174,57 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         // NotSupportedException, measured), so application data waits as during an SSLEngine handshake.
         if (EngineHandshakeSucceeded() && !EngineWritePending())
         {
-            int srcsLen = 0;
+            if (singleRecord)
+            {
+                int srcsLen = 0;
+                foreach (ByteBuf src in srcs)
+                {
+                    ArgumentNullException.ThrowIfNull(src);
+                    if (srcsLen == MAX_PLAINTEXT_LENGTH)
+                    {
+                        // Keep checking the remaining entries for null.
+                        continue;
+                    }
+
+                    srcsLen += Math.Min(src.ReadableBytes(), MAX_PLAINTEXT_LENGTH - srcsLen);
+                }
+
+                if (srcsLen > 0 && !@out.IsWritable(CalculateRequiredOutBufSpace(srcsLen, 1)))
+                {
+                    return new EngineResult(Status.BUFFER_OVERFLOW, EngineGetHandshakeStatus(), 0, produced);
+                }
+            }
+
             foreach (ByteBuf src in srcs)
             {
                 ArgumentNullException.ThrowIfNull(src);
-                if (srcsLen == MAX_PLAINTEXT_LENGTH)
-                {
-                    // Keep checking the remaining entries for null.
-                    continue;
-                }
-
-                srcsLen += Math.Min(src.ReadableBytes(), MAX_PLAINTEXT_LENGTH - srcsLen);
-            }
-
-            if (srcsLen > 0 && !@out.IsWritable(CalculateRequiredOutBufSpace(srcsLen, 1)))
-            {
-                return new EngineResult(Status.BUFFER_OVERFLOW, EngineGetHandshakeStatus(), 0, produced);
-            }
-
-            // In JDK compatibility mode a wrap returns after the first successful write.
-            foreach (ByteBuf src in srcs)
-            {
-                if (!src.IsReadable())
+                int remaining = src.ReadableBytes();
+                if (remaining == 0)
                 {
                     continue;
                 }
 
-                consumed = Math.Min(src.ReadableBytes(), MAX_PLAINTEXT_LENGTH);
-                EngineWriteApplicationData(src, consumed);
+                int length = Math.Min(remaining, MAX_PLAINTEXT_LENGTH);
+                if (!singleRecord)
+                {
+                    // DrainOutput advances the writer index, so WritableBytes already excludes bytes produced.
+                    int availableCapacityForWrap = @out.WritableBytes() - MaxWrapOverhead();
+                    if (availableCapacityForWrap <= 0)
+                    {
+                        return new EngineResult(Status.BUFFER_OVERFLOW, EngineGetHandshakeStatus(), consumed, produced);
+                    }
+
+                    length = Math.Min(length, availableCapacityForWrap);
+                }
+
+                EngineWriteApplicationData(src, length);
                 EngineThrowIfFailed();
+                consumed += length;
                 produced += mediation.DrainOutput(@out);
-                break;
+                if (singleRecord || !@out.IsWritable() || writeOutstanding)
+                {
+                    break;
+                }
             }
         }
 

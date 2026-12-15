@@ -3027,14 +3027,16 @@ public abstract class SSLEngineTest : IAsyncLifetime
             try
             {
                 combinedEncClientToServer.WriterIndex(positionOffset);
-                SslHandler.EngineResult result = clientEngine.EngineWrap(plainClientOut, encClientToServer);
+                SslHandler.EngineResult result = clientEngine.EngineWrap(plainClientOut, encClientToServer,
+                        jdkCompatibilityMode: false);
                 Assert.Equal(plainClientOut.Capacity(), result.BytesConsumed());
                 Assert.True(result.BytesProduced() > 0);
 
                 combinedEncClientToServer.WriteBytes(encClientToServer);
                 encClientToServer.Clear();
 
-                result = clientEngine.EngineWrap(plainClientOut, encClientToServer);
+                result = clientEngine.EngineWrap(plainClientOut, encClientToServer,
+                        jdkCompatibilityMode: false);
                 Assert.Equal(plainClientOut.Capacity(), result.BytesConsumed());
                 Assert.True(result.BytesProduced() > 0);
 
@@ -3063,6 +3065,88 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
+    public void TestInputTooBigAndFillsUpBuffersJDKCompatabilityModeOff(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            SslHandler clientEngine = client.Pipeline().Get<SslHandler>();
+            SslHandler serverEngine = server.Pipeline().Get<SslHandler>();
+            const int appSize = SslHandler.MAX_PLAINTEXT_LENGTH;
+            ByteBuf plainClient = client.Alloc().Buffer(appSize + 100, appSize + 100).WriteZero(appSize + 100);
+            ByteBuf plainClient2 = client.Alloc().Buffer(512, 512).WriteZero(512);
+            ByteBuf plainClientTotal = client.Alloc().Buffer(plainClient.Capacity() + plainClient2.Capacity());
+
+            // The capacity is designed to trigger an overflow condition.
+            ByteBuf encClientToServerTooSmall = client.Alloc().Buffer(appSize + 28, appSize + 28);
+            ByteBuf encClientToServer = client.Alloc().Buffer(appSize, appSize);
+            ByteBuf encClientToServerTotal = client.Alloc().Buffer(appSize << 1, appSize << 1);
+            ByteBuf plainServer = server.Alloc().Buffer(appSize << 1, appSize << 1);
+
+            try
+            {
+                plainClientTotal.WriteBytes(plainClient.Duplicate());
+                plainClientTotal.WriteBytes(plainClient2.Duplicate());
+
+                int plainClientRemaining = plainClient.ReadableBytes();
+                int encClientToServerTooSmallRemaining = encClientToServerTooSmall.WritableBytes();
+                SslHandler.EngineResult result = clientEngine.EngineWrap(plainClient, encClientToServerTooSmall,
+                        jdkCompatibilityMode: false);
+                plainClient.SkipBytes(result.BytesConsumed());
+                Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                Assert.Equal(plainClientRemaining - plainClient.ReadableBytes(), result.BytesConsumed());
+                Assert.Equal(encClientToServerTooSmallRemaining - encClientToServerTooSmall.WritableBytes(),
+                        result.BytesProduced());
+
+                result = clientEngine.EngineWrap(plainClient, encClientToServerTooSmall,
+                        jdkCompatibilityMode: false);
+                Assert.Equal(SslHandler.Status.BUFFER_OVERFLOW, result.GetStatus());
+                Assert.Equal(0, result.BytesConsumed());
+                Assert.Equal(0, result.BytesProduced());
+
+                plainClientRemaining = plainClient.ReadableBytes();
+                int encClientToServerRemaining = encClientToServer.WritableBytes();
+                result = clientEngine.EngineWrap(plainClient, encClientToServer,
+                        jdkCompatibilityMode: false);
+                plainClient.SkipBytes(result.BytesConsumed());
+                Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                Assert.Equal(plainClientRemaining, result.BytesConsumed());
+                Assert.Equal(encClientToServerRemaining - encClientToServer.WritableBytes(), result.BytesProduced());
+                Assert.Equal(0, plainClient.ReadableBytes());
+
+                int plainClient2Remaining = plainClient2.ReadableBytes();
+                encClientToServerRemaining = encClientToServer.WritableBytes();
+                result = clientEngine.EngineWrap(plainClient2, encClientToServer,
+                        jdkCompatibilityMode: false);
+                Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                Assert.Equal(plainClient2Remaining, result.BytesConsumed());
+                Assert.Equal(encClientToServerRemaining - encClientToServer.WritableBytes(), result.BytesProduced());
+
+                encClientToServerTotal.WriteBytes(encClientToServerTooSmall);
+                encClientToServerTotal.WriteBytes(encClientToServer);
+
+                // Unwrap in a single call.
+                int encClientToServerTotalRemaining = encClientToServerTotal.ReadableBytes();
+                result = serverEngine.EngineUnwrap(encClientToServerTotal, encClientToServerTotalRemaining,
+                        plainServer, jdkCompatibilityMode: false);
+                Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                Assert.Equal(encClientToServerTotalRemaining, result.BytesConsumed());
+                Assert.Equal(plainClientTotal, plainServer);
+            }
+            finally
+            {
+                plainClient.Release();
+                plainClient2.Release();
+                plainClientTotal.Release();
+                encClientToServerTooSmall.Release();
+                encClientToServer.Release();
+                encClientToServerTotal.Release();
+                plainServer.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
     public void TestPartialPacketUnwrapJDKCompatabilityModeOff(SSLEngineTestParam param)
     {
         WithEmbeddedTlsPeers(param, (client, server) =>
@@ -3082,12 +3166,14 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 plainClientTotal.WriteBytes(plainClient.Duplicate());
                 plainClientTotal.WriteBytes(plainClient2.Duplicate());
 
-                SslHandler.EngineResult result = clientEngine.EngineWrap(plainClient, encClientToServer);
+                SslHandler.EngineResult result = clientEngine.EngineWrap(plainClient, encClientToServer,
+                        jdkCompatibilityMode: false);
                 Assert.Equal(SslHandler.Status.OK, result.GetStatus());
                 Assert.Equal(plainClient.Capacity(), result.BytesConsumed());
                 int encClientLen = result.BytesProduced();
 
-                result = clientEngine.EngineWrap(plainClient2, encClientToServer);
+                result = clientEngine.EngineWrap(plainClient2, encClientToServer,
+                        jdkCompatibilityMode: false);
                 Assert.Equal(SslHandler.Status.OK, result.GetStatus());
                 Assert.Equal(plainClient2.Capacity(), result.BytesConsumed());
 
