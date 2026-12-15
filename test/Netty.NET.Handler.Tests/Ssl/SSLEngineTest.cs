@@ -2689,7 +2689,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
         {
             SslHandler clientEngine = client.Pipeline().Get<SslHandler>();
             ByteBuf src = client.Alloc().Buffer(1024, 1024).WriteZero(1024);
-            const int capacity = SslHandler.PACKET_BUFFER_SIZE - 1;
+            int capacity = clientEngine.MaxEncryptedPacketLength() - 1;
             ByteBuf dst = client.Alloc().Buffer(capacity, capacity);
 
             try
@@ -3472,6 +3472,44 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 received.Release();
                 plain.Release();
                 empty.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestUnwrapHeapBuffersCopiedInPartsInOrder(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            byte[] data = new byte[4 * SslHandler.MAX_PLAINTEXT_LENGTH];
+            Random.Shared.NextBytes(data);
+            ByteBuf enc = WrapIntoHeapBuffer(client, data, 256);
+            ByteBuf plain = Unpooled.DirectBuffer(data.Length, data.Length);
+
+            try
+            {
+                int encLength = enc.ReadableBytes();
+                ByteBuf first = enc.Duplicate().WriterIndex(encLength - 512);
+                ByteBuf second = enc.Duplicate().ReaderIndex(encLength - 512);
+
+                // The small records exceed the overhead allowed for four full records.
+                SslHandler serverEngine = server.Pipeline().Get<SslHandler>();
+                Assert.True(first.ReadableBytes() >
+                        data.Length + data.Length / SslHandler.MAX_PLAINTEXT_LENGTH * serverEngine.MaxWrapOverhead());
+
+                // The first buffer must still be decrypted before the second one.
+                SslHandler.EngineResult result = serverEngine.EngineUnwrap(new[] { first, second }, plain,
+                        jdkCompatibilityMode: false);
+                Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                Assert.Equal(encLength, result.BytesConsumed());
+                Assert.Equal(data.Length, result.BytesProduced());
+                Assert.Equal(data, ByteBufUtil.GetBytes(plain));
+            }
+            finally
+            {
+                enc.Release();
+                plain.Release();
             }
         });
     }

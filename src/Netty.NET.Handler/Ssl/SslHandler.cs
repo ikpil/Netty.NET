@@ -2647,10 +2647,37 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         return ctx.Alloc().HeapBuffer(CalculateOutNetBufSize(pendingBytes, numComponents));
     }
 
-    // SslStream does not expose the negotiated maximum wrap overhead.
     internal int MaxWrapOverhead()
     {
-        return PACKET_BUFFER_SIZE - MAX_PLAINTEXT_LENGTH;
+        return maxWrapOverhead;
+    }
+
+    internal int MaxEncryptedPacketLength()
+    {
+        return MAX_PLAINTEXT_LENGTH + MaxWrapOverhead();
+    }
+
+    // SslStream exposes the negotiated suite but not SSL_get_max_seal_overhead.
+    private void CalculateMaxWrapOverhead()
+    {
+        if (engine.SslProtocol == AuthSslProtocols.Tls13)
+        {
+            // RFC 8446 section 5.2 includes padding in the record expansion limit.
+            maxWrapOverhead = SslUtils.SSL_RECORD_HEADER_LENGTH + 256;
+        }
+        else if (engine.SslProtocol == AuthSslProtocols.Tls12 && engine.NegotiatedCipherSuite is
+                TlsCipherSuite.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 or TlsCipherSuite.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 or
+                TlsCipherSuite.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 or TlsCipherSuite.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 or
+                TlsCipherSuite.TLS_DHE_RSA_WITH_AES_128_GCM_SHA256 or TlsCipherSuite.TLS_DHE_RSA_WITH_AES_256_GCM_SHA384 or
+                TlsCipherSuite.TLS_RSA_WITH_AES_128_GCM_SHA256 or TlsCipherSuite.TLS_RSA_WITH_AES_256_GCM_SHA384)
+        {
+            // RFC 5288 section 3 uses an explicit nonce and a GCM authentication tag.
+            maxWrapOverhead = SslUtils.SSL_RECORD_HEADER_LENGTH + 8 + 16;
+        }
+        else
+        {
+            maxWrapOverhead = PACKET_BUFFER_SIZE - MAX_PLAINTEXT_LENGTH;
+        }
     }
 
     internal int CalculateOutNetBufSize(int plaintextLength, int numComponents)
@@ -2660,7 +2687,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
     private int CalculateRequiredOutBufSpace(int pendingBytes, int numComponents)
     {
-        return Math.Min(PACKET_BUFFER_SIZE, CalculateOutNetBufSize(pendingBytes, numComponents));
+        return Math.Min(MaxEncryptedPacketLength(), CalculateOutNetBufSize(pendingBytes, numComponents));
     }
 
     private bool IsStateSet(int bit)
@@ -2867,6 +2894,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     private readonly Action onEngineProgress;
     private Task handshakeOperation;
     private bool handshakeFinishedReported;
+    private int maxWrapOverhead = PACKET_BUFFER_SIZE - MAX_PLAINTEXT_LENGTH;
     private bool initialHandshakeDone;
     private volatile int applicationBufferSize = MAX_PLAINTEXT_LENGTH;
     private string negotiatedApplicationProtocol;
@@ -3051,6 +3079,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     {
         if (!handshakeFinishedReported && EngineHandshakeSucceeded() && !mediation.HasOutput() && !engineClosed)
         {
+            CalculateMaxWrapOverhead();
             handshakeFinishedReported = true;
             return HandshakeStatus.FINISHED;
         }
