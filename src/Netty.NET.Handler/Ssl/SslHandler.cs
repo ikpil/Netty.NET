@@ -3117,6 +3117,31 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         }
     }
 
+    internal EngineResult EngineUnwrap(ReadOnlySpan<ByteBuf> srcs, ByteBuf @out, bool jdkCompatibilityMode = true)
+    {
+        if (srcs.IsEmpty)
+        {
+            throw new ArgumentOutOfRangeException(nameof(srcs));
+        }
+
+        // Keep the source ranges as separate components, including empty buffers with plaintext left to drain.
+        CompositeByteBuf input = Unpooled.CompositeBuffer(srcs.Length);
+        try
+        {
+            foreach (ByteBuf src in srcs)
+            {
+                ArgumentNullException.ThrowIfNull(src);
+                input.AddComponent(src.Retain(), true);
+            }
+
+            return EngineUnwrap(input, input.ReadableBytes(), @out, jdkCompatibilityMode);
+        }
+        finally
+        {
+            input.Release();
+        }
+    }
+
     // The channel decoder supplies one record. Non-JDK unwrap can also supply partial or multiple records.
     internal EngineResult EngineUnwrap(ByteBuf @in, int len, ByteBuf @out, bool jdkCompatibilityMode = true)
     {

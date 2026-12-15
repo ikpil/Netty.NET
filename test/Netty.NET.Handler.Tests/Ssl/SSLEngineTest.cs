@@ -3414,6 +3414,68 @@ public abstract class SSLEngineTest : IAsyncLifetime
         });
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestUnwrapEmptySourceDrainsPendingPlaintext(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            SslHandler serverEngine = server.Pipeline().Get<SslHandler>();
+            byte[] data = new byte[SslHandler.MAX_PLAINTEXT_LENGTH];
+            int chunk = (data.Length - 200) / 2;
+            Random.Shared.NextBytes(data);
+            ByteBuf enc = WrapFullRecord(client, data);
+            int recordLength = enc.ReadableBytes();
+            ByteBuf received = Unpooled.Buffer(data.Length, data.Length);
+            ByteBuf plain = server.Alloc().Buffer(chunk, chunk);
+            ByteBuf empty = server.Alloc().Buffer(0, 0);
+
+            try
+            {
+                // The record is consumed at once, but only a part of its plaintext fits.
+                SslHandler.EngineResult result = serverEngine.EngineUnwrap(enc, recordLength, plain,
+                        jdkCompatibilityMode: false);
+                enc.SkipBytes(result.BytesConsumed());
+                Assert.Equal(SslHandler.Status.BUFFER_OVERFLOW, result.GetStatus());
+                Assert.Equal(recordLength, result.BytesConsumed());
+                Assert.Equal(chunk, result.BytesProduced());
+                Assert.False(enc.IsReadable());
+                received.WriteBytes(plain);
+
+                // A single empty source must still hand out the plaintext left inside the engine.
+                plain.Clear();
+                result = serverEngine.EngineUnwrap(enc, enc.ReadableBytes(), plain, jdkCompatibilityMode: false);
+                Assert.Equal(SslHandler.Status.BUFFER_OVERFLOW, result.GetStatus());
+                Assert.Equal(0, result.BytesConsumed());
+                Assert.Equal(chunk, result.BytesProduced());
+                received.WriteBytes(plain);
+
+                // The same must hold when the empty source is one of multiple sources.
+                plain.Clear();
+                result = serverEngine.EngineUnwrap(new[] { empty, enc }, plain, jdkCompatibilityMode: false);
+                Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                Assert.Equal(0, result.BytesConsumed());
+                Assert.Equal(data.Length - 2 * chunk, result.BytesProduced());
+                received.WriteBytes(plain);
+                Assert.Equal(data, ByteBufUtil.GetBytes(received));
+
+                // Nothing is left, neither to feed nor to drain.
+                plain.Clear();
+                result = serverEngine.EngineUnwrap(enc, enc.ReadableBytes(), plain, jdkCompatibilityMode: false);
+                Assert.Equal(SslHandler.Status.BUFFER_UNDERFLOW, result.GetStatus());
+                Assert.Equal(0, result.BytesConsumed());
+                Assert.Equal(0, result.BytesProduced());
+            }
+            finally
+            {
+                enc.Release();
+                received.Release();
+                plain.Release();
+                empty.Release();
+            }
+        });
+    }
+
     // SslStream copies from the heap buffer through GetBytes instead of allocating a native BIO buffer.
     private sealed class CountingHeapByteBuf : UnpooledHeapByteBuf
     {
