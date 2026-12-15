@@ -203,6 +203,32 @@ public class SslContextBuilderTest
     }
 
     [Fact]
+    public void TestChooseClientAliasReturnsNull()
+    {
+        X509Bundle cert = CachedSelfSignedCertificate();
+        X509Certificate2 certificate = cert.GetCertificate();
+        SslContext serverContext = SslContextBuilder.ForServer(Key(cert), certificate)
+                .ClientAuth(ClientAuth.OPTIONAL)
+                .Build();
+
+        // SslStream selects the certificate directly, without a separate alias lookup.
+        bool requested = false;
+        LocalCertificateSelectionCallback chooseClientAlias = (_, _, _, remoteCertificate, _) =>
+        {
+            // Ignore preselection before the server has requested a client certificate.
+            requested |= remoteCertificate != null;
+            return null;
+        };
+
+        SslContextBuilder client = SslContextBuilder.ForClient()
+                .TrustManager(certificate)
+                .KeyManager(chooseClientAlias);
+
+        AssertClientCertificate(client, serverContext, null);
+        Assert.True(requested);
+    }
+
+    [Fact]
     public void SslContextBuilderCopiesKeyCertChain()
     {
         X509Bundle cert = CachedSelfSignedCertificate();
