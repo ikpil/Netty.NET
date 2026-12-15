@@ -3215,6 +3215,86 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
+    public void TestBufferUnderFlowAvoidedIfJDKCompatabilityModeOff(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            SslHandler clientEngine = client.Pipeline().Get<SslHandler>();
+            SslHandler serverEngine = server.Pipeline().Get<SslHandler>();
+            ByteBuf plainClient = client.Alloc().Buffer(1024, 1024).WriteZero(1024);
+            ByteBuf encClientToServer = client.Alloc().Buffer(
+                    SslHandler.PACKET_BUFFER_SIZE, SslHandler.PACKET_BUFFER_SIZE);
+            int applicationBufferSize = serverEngine.GetApplicationBufferSize();
+            ByteBuf plainServer = server.Alloc().Buffer(applicationBufferSize, applicationBufferSize);
+
+            try
+            {
+                SslHandler.EngineResult result = clientEngine.EngineWrap(plainClient, encClientToServer,
+                        jdkCompatibilityMode: false);
+                Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                Assert.Equal(plainClient.Capacity(), result.BytesConsumed());
+
+                int remaining = encClientToServer.ReadableBytes();
+                const int headerLength = SslUtils.SSL_RECORD_HEADER_LENGTH;
+
+                // A partial header is consumed even though it produces no plaintext.
+                encClientToServer.WriterIndex(headerLength - 1);
+                result = serverEngine.EngineUnwrap(encClientToServer, encClientToServer.ReadableBytes(),
+                        plainServer, jdkCompatibilityMode: false);
+                Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                Assert.Equal(headerLength - 1, result.BytesConsumed());
+                Assert.Equal(0, result.BytesProduced());
+                encClientToServer.SkipBytes(result.BytesConsumed());
+                remaining -= result.BytesConsumed();
+
+                encClientToServer.WriterIndex(headerLength);
+                result = serverEngine.EngineUnwrap(encClientToServer, encClientToServer.ReadableBytes(),
+                        plainServer, jdkCompatibilityMode: false);
+                Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                Assert.Equal(1, result.BytesConsumed());
+                Assert.Equal(0, result.BytesProduced());
+                encClientToServer.SkipBytes(result.BytesConsumed());
+                remaining -= result.BytesConsumed();
+
+                encClientToServer.WriterIndex(remaining - 1);
+                result = serverEngine.EngineUnwrap(encClientToServer, encClientToServer.ReadableBytes(),
+                        plainServer, jdkCompatibilityMode: false);
+                Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                Assert.Equal(encClientToServer.WriterIndex() - headerLength, result.BytesConsumed());
+                Assert.Equal(0, result.BytesProduced());
+                encClientToServer.SkipBytes(result.BytesConsumed());
+                remaining -= result.BytesConsumed();
+
+                // ByteBuffer.limit(remaining) also clamps the current position to the new limit.
+                encClientToServer.SetIndex(remaining, remaining);
+                Assert.Equal(0, encClientToServer.ReadableBytes());
+                result = serverEngine.EngineUnwrap(encClientToServer, encClientToServer.ReadableBytes(),
+                        plainServer, jdkCompatibilityMode: false);
+                Assert.Equal(SslHandler.Status.BUFFER_UNDERFLOW, result.GetStatus());
+                Assert.Equal(0, result.BytesConsumed());
+                Assert.Equal(0, result.BytesProduced());
+
+                // Replaying the prefix instead of the tail corrupts the record. SslStream exposes no
+                // queued alert here, so sslReadErrorResult's immediate failure path applies.
+                encClientToServer.ReaderIndex(0);
+                Assert.Equal(remaining, encClientToServer.ReadableBytes());
+                AuthenticationException failure = Assert.Throws<AuthenticationException>(() =>
+                        serverEngine.EngineUnwrap(encClientToServer, encClientToServer.ReadableBytes(),
+                                plainServer, jdkCompatibilityMode: false));
+                Assert.IsType<IOException>(failure.InnerException);
+                Assert.Equal(0, plainServer.WriterIndex());
+            }
+            finally
+            {
+                plainClient.Release();
+                encClientToServer.Release();
+                plainServer.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
     public void TestUnwrapFullRecordIntoBufferSizedForThePlaintext(SSLEngineTestParam param)
     {
         WithEmbeddedTlsPeers(param, (client, server) =>
