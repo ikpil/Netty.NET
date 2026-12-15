@@ -165,6 +165,9 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
      */
     internal const int MAX_PLAINTEXT_LENGTH = 16 * 1024;
 
+    // SSL.SSL_MAX_RECORD_LENGTH in netty-tcnative-boringssl-static 2.0.85.Final.
+    internal const int MAX_RECORD_SIZE = 33344;
+
     // CLR: SSLSession.getPacketBufferSize(): the largest TLS record, a 5-byte header and a TLSCiphertext fragment whose
     // "length MUST NOT exceed 2^14 + 2048" (https://www.rfc-editor.org/rfc/rfc5246.txt, section 6.2.3). SslStream has no
     // session buffer sizes.
@@ -1636,7 +1639,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                         decodeOut.Release();
                     }
 
-                    int applicationBufferSize = MAX_PLAINTEXT_LENGTH;
+                    int applicationBufferSize = GetApplicationBufferSize();
                     // Allocate a new buffer which can hold all the rest data and loop again.
                     // It may happen that applicationBufferSize < produced while there is still more to unwrap, in this
                     // case we will just allocate a new buffer with the capacity of applicationBufferSize and call
@@ -2865,6 +2868,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     private Task handshakeOperation;
     private bool handshakeFinishedReported;
     private bool initialHandshakeDone;
+    private volatile int applicationBufferSize = MAX_PLAINTEXT_LENGTH;
     private string negotiatedApplicationProtocol;
     private byte[] readBuffer;
     private ValueTask<int> readOperation;
@@ -3097,6 +3101,19 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         return engineOutboundClosed && (engineDisposed || !mediation.HasOutput());
     }
 
+    internal int GetApplicationBufferSize()
+    {
+        return applicationBufferSize;
+    }
+
+    private void TryExpandApplicationBufferSize(int packetLengthDataOnly)
+    {
+        if (packetLengthDataOnly > MAX_PLAINTEXT_LENGTH && applicationBufferSize != MAX_RECORD_SIZE)
+        {
+            applicationBufferSize = MAX_RECORD_SIZE;
+        }
+    }
+
     // The channel decoder supplies one record. Non-JDK unwrap can also supply partial or multiple records.
     internal EngineResult EngineUnwrap(ByteBuf @in, int len, ByteBuf @out, bool jdkCompatibilityMode = true)
     {
@@ -3113,10 +3130,44 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         EngineEnsureReading();
         int produced = EngineHarvestReads(@out);
 
-        // Accept short fragments only after reporting handshake completion in non-JDK mode.
-        if ((jdkCompatibilityMode || !handshakeFinishedReported) && len > 0 && len < SslUtils.SSL_RECORD_HEADER_LENGTH)
+        // Check the record before handing it to SslStream, which cannot undo a read on overflow.
+        if ((jdkCompatibilityMode || !handshakeFinishedReported) && len > 0)
         {
-            return new EngineResult(Status.BUFFER_UNDERFLOW, EngineGetHandshakeStatus(), 0, produced);
+            if (len < SslUtils.SSL_RECORD_HEADER_LENGTH)
+            {
+                return new EngineResult(Status.BUFFER_UNDERFLOW, EngineGetHandshakeStatus(), 0, produced);
+            }
+
+            int packetLength = SslUtils.GetEncryptedPacketLength(@in, @in.ReaderIndex(), true);
+            if (packetLength == SslUtils.NOT_ENCRYPTED)
+            {
+                throw new NotSslRecordException("not an SSL/TLS record");
+            }
+
+            int packetLengthDataOnly = packetLength - SslUtils.SSL_RECORD_HEADER_LENGTH;
+            int capacity = @out.WritableBytes();
+            if (packetLengthDataOnly > capacity)
+            {
+                if (packetLengthDataOnly > MAX_RECORD_SIZE)
+                {
+                    throw new AuthenticationException("Illegal packet length: " + packetLengthDataOnly + " > " +
+                            GetApplicationBufferSize());
+                }
+
+                // Only the plaintext must fit, regardless of the cipher overhead.
+                if (Math.Min(packetLengthDataOnly, MAX_PLAINTEXT_LENGTH) > capacity)
+                {
+                    TryExpandApplicationBufferSize(packetLengthDataOnly);
+                    return new EngineResult(Status.BUFFER_OVERFLOW, EngineGetHandshakeStatus(), 0, produced);
+                }
+            }
+
+            if (packetLength == SslUtils.NOT_ENOUGH_DATA || len < packetLength)
+            {
+                return new EngineResult(Status.BUFFER_UNDERFLOW, EngineGetHandshakeStatus(), 0, produced);
+            }
+
+            len = packetLength;
         }
 
         if (len > 0)

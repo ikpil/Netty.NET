@@ -3215,6 +3215,131 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
+    public void TestUnwrapFullRecordIntoBufferSizedForThePlaintext(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            SslHandler serverEngine = server.Pipeline().Get<SslHandler>();
+            byte[] data = new byte[SslHandler.MAX_PLAINTEXT_LENGTH];
+            Random.Shared.NextBytes(data);
+            ByteBuf enc = WrapFullRecord(client, data);
+            int recordLength = enc.ReadableBytes();
+
+            // Only the plaintext needs to fit, even though the cipher overhead makes the record longer.
+            ByteBuf plain = server.Alloc().Buffer(data.Length, data.Length);
+            try
+            {
+                SslHandler.EngineResult result = serverEngine.EngineUnwrap(enc, recordLength, plain);
+                enc.SkipBytes(result.BytesConsumed());
+                Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                Assert.Equal(recordLength, result.BytesConsumed());
+                Assert.Equal(SslHandler.MAX_PLAINTEXT_LENGTH, result.BytesProduced());
+                Assert.Equal(0, enc.ReadableBytes());
+                Assert.Equal(SslHandler.MAX_PLAINTEXT_LENGTH, serverEngine.GetApplicationBufferSize());
+                Assert.Equal(data, ByteBufUtil.GetBytes(plain));
+            }
+            finally
+            {
+                enc.Release();
+                plain.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestUnwrapFullRecordIntoTooSmallBufferReportsOverflow(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            SslHandler serverEngine = server.Pipeline().Get<SslHandler>();
+            byte[] data = new byte[SslHandler.MAX_PLAINTEXT_LENGTH];
+            Random.Shared.NextBytes(data);
+            ByteBuf enc = WrapFullRecord(client, data);
+            int recordLength = enc.ReadableBytes();
+            ByteBuf tooSmall = server.Alloc().Buffer(data.Length - 1, data.Length - 1);
+            ByteBuf plain = null;
+
+            try
+            {
+                SslHandler.EngineResult result = serverEngine.EngineUnwrap(enc, recordLength, tooSmall);
+                enc.SkipBytes(result.BytesConsumed());
+                Assert.Equal(SslHandler.Status.BUFFER_OVERFLOW, result.GetStatus());
+                Assert.Equal(0, result.BytesConsumed());
+                Assert.Equal(0, result.BytesProduced());
+                Assert.Equal(recordLength, enc.ReadableBytes());
+                // The caller is told how much space the record may need.
+                Assert.Equal(SslHandler.MAX_RECORD_SIZE, serverEngine.GetApplicationBufferSize());
+
+                int capacity = serverEngine.GetApplicationBufferSize();
+                plain = server.Alloc().Buffer(capacity, capacity);
+                result = serverEngine.EngineUnwrap(enc, enc.ReadableBytes(), plain);
+                Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+                Assert.Equal(recordLength, result.BytesConsumed());
+                Assert.Equal(SslHandler.MAX_PLAINTEXT_LENGTH, result.BytesProduced());
+                Assert.Equal(data, ByteBufUtil.GetBytes(plain));
+            }
+            finally
+            {
+                enc.Release();
+                tooSmall.Release();
+                plain?.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public void TestUnwrapRecordLongerThanMaxRecordSizeFails(SSLEngineTestParam param)
+    {
+        WithEmbeddedTlsPeers(param, (client, server) =>
+        {
+            SslHandler serverEngine = server.Pipeline().Get<SslHandler>();
+            const int length = SslHandler.MAX_RECORD_SIZE + 1;
+            ByteBuf header = server.Alloc().Buffer(SslUtils.SSL_RECORD_HEADER_LENGTH, SslUtils.SSL_RECORD_HEADER_LENGTH);
+            ByteBuf dst = server.Alloc().Buffer(SslHandler.MAX_PLAINTEXT_LENGTH, SslHandler.MAX_PLAINTEXT_LENGTH);
+
+            try
+            {
+                // Only the header of an application data record that is longer than any valid record.
+                header.WriteByte(SslUtils.SSL_CONTENT_TYPE_APPLICATION_DATA).WriteByte(3).WriteByte(3).WriteShort(length);
+                AuthenticationException exception = Assert.Throws<AuthenticationException>(() =>
+                        serverEngine.EngineUnwrap(header, header.ReadableBytes(), dst));
+                Assert.Contains("Illegal packet length", exception.Message);
+            }
+            finally
+            {
+                header.Release();
+                dst.Release();
+            }
+        });
+    }
+
+    private static ByteBuf WrapFullRecord(EmbeddedChannel client, byte[] data)
+    {
+        ByteBuf plain = client.Alloc().Buffer(data.Length, data.Length).WriteBytes(data);
+        ByteBuf enc = client.Alloc().Buffer(SslHandler.PACKET_BUFFER_SIZE, SslHandler.PACKET_BUFFER_SIZE);
+        try
+        {
+            SslHandler.EngineResult result = client.Pipeline().Get<SslHandler>().EngineWrap(plain, enc);
+            Assert.Equal(SslHandler.Status.OK, result.GetStatus());
+            Assert.Equal(data.Length, result.BytesConsumed());
+            Assert.True(enc.ReadableBytes() - SslUtils.SSL_RECORD_HEADER_LENGTH > SslHandler.MAX_PLAINTEXT_LENGTH);
+            return enc;
+        }
+        catch
+        {
+            enc.Release();
+            throw;
+        }
+        finally
+        {
+            plain.Release();
+        }
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
     public async Task TestWrapDoesNotZeroOutSrc(SSLEngineTestParam param)
     {
         X509Bundle certificate = GetCachedCertificate();
