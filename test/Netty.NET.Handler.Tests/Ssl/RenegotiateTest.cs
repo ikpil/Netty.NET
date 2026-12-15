@@ -15,24 +15,153 @@
  */
 
 using System;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Net;
 using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using System.Threading.Tasks;
+using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Common.Concurrent;
+using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Ssl;
 using Netty.NET.Handler.Ssl.Util;
 using Netty.NET.PkiTesting;
 using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Local;
+using Netty.NET.Transport.Channels.Nio;
+using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
 public abstract class RenegotiateTest
 {
+    [Fact(Timeout = 30000)]
+    public async Task TestClientInitiatedRenegotiationRejected()
+    {
+        CancellationToken cancellation = TestContext.Current.CancellationToken;
+        SelfSignedCertificateBundle cert = CachedSelfSignedCertificate();
+        SslContext context = SslContextBuilder.ForServer(cert.Key(), cert.Cert())
+                .SslProvider(ServerSslProvider())
+                .Protocols(SslProtocols.TLS_v1_2)
+                .Build();
+        IEventLoopGroup group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+        var server = new RejectRenegotiationHandler();
+        IChannel channel = null;
+
+        try
+        {
+            channel = await new ServerBootstrap().Group(group).Channel<NioServerSocketChannel>()
+                    .ChildHandler(new ActionChannelInitializer<IChannel>(ch =>
+                    {
+                        SslHandler handler = context.NewHandler(ch.Alloc());
+                        handler.SetHandshakeTimeoutMillis(0);
+                        ch.Pipeline().AddLast(new RenegotiationObserver(server));
+                        ch.Pipeline().AddLast(handler);
+                        ch.Pipeline().AddLast(server);
+                    }))
+                    .BindAsync(new IPEndPoint(IPAddress.Loopback, 0), cancellation);
+
+            // A local SslStream client fails before sending the second ClientHello.
+            var start = new ProcessStartInfo("java")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            start.ArgumentList.Add(ResourcesUtil.GetFile(GetType(), "RenegotiatingClient.java").FullName);
+            start.ArgumentList.Add(((IPEndPoint) channel.LocalAddress()).Port.ToString());
+            start.ArgumentList.Add(Convert.ToBase64String(cert.Cert().RawData));
+            using var client = new Process { StartInfo = start };
+            try
+            {
+                client.Start();
+            }
+            catch (Win32Exception e) when (e.NativeErrorCode == 2)
+            {
+                Assert.Skip("A JDK with Java source-file support is required for client renegotiation.");
+            }
+
+            try
+            {
+                Task<string> output = client.StandardOutput.ReadToEndAsync(cancellation);
+                Task<string> error = client.StandardError.ReadToEndAsync(cancellation);
+                await client.WaitForExitAsync(cancellation).WaitAsync(TimeSpan.FromSeconds(20), cancellation);
+                Assert.True(client.ExitCode == 0, await error);
+                await server.Closed.Task.WaitAsync(TimeSpan.FromSeconds(20), cancellation);
+                Assert.True(server.ReceivedRenegotiation);
+                Assert.Equal("rejected", (await output).Trim());
+                Assert.Equal(1, server.Handshakes);
+            }
+            finally
+            {
+                if (!client.HasExited)
+                {
+                    client.Kill();
+                }
+            }
+        }
+        finally
+        {
+            if (channel != null)
+            {
+                await channel.CloseAsync();
+            }
+
+            _ = group.ShutdownGracefullyAsync();
+            ReferenceCountUtil.Release(context);
+        }
+    }
+
+    // Verify the second handshake reached the server before SslStream processes it.
+    private sealed class RenegotiationObserver(RejectRenegotiationHandler server) : ChannelInboundHandlerAdapter
+    {
+        public override void ChannelRead(IChannelHandlerContext ctx, object msg)
+        {
+            if (server.Handshakes == 1 && msg is ByteBuf buffer && buffer.IsReadable() &&
+                    buffer.GetByte(buffer.ReaderIndex()) == SslUtils.SSL_CONTENT_TYPE_HANDSHAKE)
+            {
+                server.ReceivedRenegotiation = true;
+            }
+
+            ctx.FireChannelRead(msg);
+        }
+    }
+
+    private sealed class RejectRenegotiationHandler : ChannelInboundHandlerAdapter
+    {
+        internal readonly TaskCompletionSource Closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal int Handshakes;
+        internal bool ReceivedRenegotiation;
+
+        public override void ChannelRead(IChannelHandlerContext ctx, object msg)
+        {
+            ReferenceCountUtil.Release(msg);
+        }
+
+        public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
+        {
+            if (evt is SslHandshakeCompletionEvent handshake && handshake.IsSuccess())
+            {
+                Handshakes++;
+            }
+        }
+
+        public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
+        {
+            _ = ctx.CloseAsync();
+        }
+
+        public override void ChannelInactive(IChannelHandlerContext ctx)
+        {
+            Closed.TrySetResult();
+        }
+    }
 
     [Fact(Timeout = 30000)]
     public async Task TestRenegotiateServer()
