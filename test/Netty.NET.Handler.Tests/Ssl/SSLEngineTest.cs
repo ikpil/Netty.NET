@@ -4760,12 +4760,169 @@ public abstract class SSLEngineTest : IAsyncLifetime
      * That is not available in JDK9+
      */
 
-    // CLR: testExtraDataInLastSrcBufferForClientUnwrap (helper testExtraDataInLastSrcBufferForClientUnwrap(param,
-    // clientEngine, serverEngine)): the client's unwrap() must not consume application data that follows the server's
-    // last handshake record. Its comments:
-    // Ensure we can fit two records as we want to include two records once the handshake completes on the
-    // server side.
-    // We finished the handshake on the server side, lets add another record to the sTOc buffer
-    // so we can test that we will not unwrap extra data before we actually consider the handshake
-    // complete on the client side as well.
+    [Fact(Timeout = 30000)]
+    public void TestExtraDataInLastSrcBufferForClientUnwrap()
+    {
+        TestExtraDataInLastSrcBufferForClientUnwrap0(true, TestContext.Current.CancellationToken);
+    }
+
+    [Fact(Timeout = 30000)]
+    public void TestExtraDataInLastSrcBufferForClientUnwrapNonjdkCompatabilityMode()
+    {
+        TestExtraDataInLastSrcBufferForClientUnwrap0(false, TestContext.Current.CancellationToken);
+    }
+
+    private void TestExtraDataInLastSrcBufferForClientUnwrap0(bool jdkCompatibilityMode, CancellationToken cancellationToken)
+    {
+        var param = new SSLEngineTestParam(BufferType.Direct, ProtocolCipherCombo.Tlsv12(), false);
+        X509Bundle ssc = GetCachedCertificate();
+        IList<string> ciphers = OperatingSystem.IsWindows() || OperatingSystem.IsAndroid() ? null : param.Ciphers();
+        clientSslCtx = WrapContext(param, SslContextBuilder.ForClient()
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .SslProvider(SslClientProvider())
+                .Protocols(param.Protocols())
+                .Ciphers(ciphers)
+                .Build());
+        serverSslCtx = WrapContext(param, SslContextBuilder.ForServer(
+                        (AsymmetricAlgorithm) ssc.GetKeyPair(), ssc.GetCertificate())
+                .SslProvider(SslServerProvider())
+                .Protocols(param.Protocols())
+                .Ciphers(ciphers)
+                .ClientAuth(ClientAuth.NONE)
+                .Build());
+
+        var alloc = new TestByteBufAllocator(UnpooledByteBufAllocator.Default, param.Type());
+        SslHandler clientEngine = clientSslCtx.NewHandler(alloc);
+        SslHandler serverEngine = serverSslCtx.NewHandler(alloc);
+        ByteBuf cToS = alloc.Buffer(SslHandler.PACKET_BUFFER_SIZE);
+        // The last server handshake record and the application record must fit together.
+        ByteBuf sToC = alloc.Buffer(SslHandler.PACKET_BUFFER_SIZE * 2);
+        ByteBuf serverAppReadBuffer = alloc.Buffer(serverEngine.GetApplicationBufferSize());
+        ByteBuf clientAppReadBuffer = alloc.Buffer(clientEngine.GetApplicationBufferSize());
+        ByteBuf empty = Unpooled.EmptyBuffer;
+        ByteBuf data = Unpooled.WrappedBuffer(new byte[8]);
+
+        try
+        {
+            bool clientHandshakeFinished = false;
+            bool serverHandshakeFinished = false;
+            Assert.Equal(SslHandler.HandshakeStatus.NOT_HANDSHAKING, clientEngine.EngineGetHandshakeStatus());
+            Assert.Equal(SslHandler.HandshakeStatus.NOT_HANDSHAKING, serverEngine.EngineGetHandshakeStatus());
+
+            do
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                int cToSPos = cToS.WriterIndex();
+                int sToCPos = sToC.WriterIndex();
+
+                if (!clientHandshakeFinished)
+                {
+                    SslHandler.EngineResult clientResult = clientEngine.EngineWrap(empty, cToS, jdkCompatibilityMode);
+                    Assert.Equal(empty.ReadableBytes(), clientResult.BytesConsumed());
+                    Assert.Equal(cToS.WriterIndex() - cToSPos, clientResult.BytesProduced());
+                    clientHandshakeFinished = AssertHandshakeStatus(clientEngine, clientResult);
+
+                    if (clientResult.GetStatus() == SslHandler.Status.BUFFER_OVERFLOW)
+                    {
+                        IncreaseDstBuffer(SslHandler.PACKET_BUFFER_SIZE, cToS);
+                    }
+                }
+
+                if (!serverHandshakeFinished)
+                {
+                    SslHandler.EngineResult serverResult = serverEngine.EngineWrap(empty, sToC, jdkCompatibilityMode);
+                    Assert.Equal(empty.ReadableBytes(), serverResult.BytesConsumed());
+                    Assert.Equal(sToC.WriterIndex() - sToCPos, serverResult.BytesProduced());
+
+                    if (AssertHandshakeStatus(serverEngine, serverResult))
+                    {
+                        serverHandshakeFinished = true;
+                        // The client must observe FINISHED before it unwraps this extra record.
+                        serverResult = serverEngine.EngineWrap(data, sToC, jdkCompatibilityMode);
+                        Assert.Equal(8, serverResult.BytesConsumed());
+                    }
+
+                    if (serverResult.GetStatus() == SslHandler.Status.BUFFER_OVERFLOW)
+                    {
+                        IncreaseDstBuffer(SslHandler.PACKET_BUFFER_SIZE, sToC);
+                    }
+                }
+
+                cToSPos = cToS.ReaderIndex();
+                sToCPos = sToC.ReaderIndex();
+
+                if (!clientHandshakeFinished && sToC.IsReadable())
+                {
+                    int clientAppReadBufferPos = clientAppReadBuffer.WriterIndex();
+                    SslHandler.EngineResult clientResult = clientEngine.EngineUnwrap(
+                            new[] { sToC }, clientAppReadBuffer, jdkCompatibilityMode);
+                    Assert.Equal(sToC.ReaderIndex() - sToCPos, clientResult.BytesConsumed());
+                    Assert.Equal(clientAppReadBuffer.WriterIndex() - clientAppReadBufferPos, clientResult.BytesProduced());
+                    Assert.Equal(0, clientAppReadBuffer.WriterIndex());
+
+                    if (AssertHandshakeStatus(clientEngine, clientResult))
+                    {
+                        clientHandshakeFinished = true;
+                    }
+                    else
+                    {
+                        Assert.Equal(0, clientAppReadBuffer.WriterIndex() - clientAppReadBufferPos);
+                    }
+
+                    if (clientResult.GetStatus() == SslHandler.Status.BUFFER_OVERFLOW)
+                    {
+                        IncreaseDstBuffer(clientEngine.GetApplicationBufferSize(), clientAppReadBuffer);
+                    }
+                }
+
+                if (!serverHandshakeFinished && cToS.IsReadable())
+                {
+                    int serverAppReadBufferPos = serverAppReadBuffer.WriterIndex();
+                    SslHandler.EngineResult serverResult = serverEngine.EngineUnwrap(
+                            new[] { cToS }, serverAppReadBuffer, jdkCompatibilityMode);
+                    Assert.Equal(cToS.ReaderIndex() - cToSPos, serverResult.BytesConsumed());
+                    Assert.Equal(serverAppReadBuffer.WriterIndex() - serverAppReadBufferPos, serverResult.BytesProduced());
+                    Assert.Equal(0, serverAppReadBuffer.WriterIndex());
+                    serverHandshakeFinished = AssertHandshakeStatus(serverEngine, serverResult);
+
+                    if (serverResult.GetStatus() == SslHandler.Status.BUFFER_OVERFLOW)
+                    {
+                        IncreaseDstBuffer(serverEngine.GetApplicationBufferSize(), serverAppReadBuffer);
+                    }
+                }
+
+                cToS.DiscardReadBytes();
+                sToC.DiscardReadBytes();
+                serverAppReadBuffer.Clear();
+                clientAppReadBuffer.Clear();
+            } while (!clientHandshakeFinished || !serverHandshakeFinished);
+        }
+        finally
+        {
+            clientEngine.EngineDispose();
+            serverEngine.EngineDispose();
+            cToS.Release();
+            sToC.Release();
+            serverAppReadBuffer.Release();
+            clientAppReadBuffer.Release();
+            data.Release();
+        }
+    }
+
+    private static void IncreaseDstBuffer(int maxBufferSize, ByteBuf dstBuffer)
+    {
+        Assert.SkipWhen(maxBufferSize == dstBuffer.WritableBytes(), "Destination already has the requested space.");
+        dstBuffer.Capacity(maxBufferSize + dstBuffer.WriterIndex());
+    }
+
+    private static bool AssertHandshakeStatus(SslHandler engine, SslHandler.EngineResult result)
+    {
+        if (result.GetHandshakeStatus() == SslHandler.HandshakeStatus.FINISHED)
+        {
+            Assert.Equal(SslHandler.HandshakeStatus.NOT_HANDSHAKING, engine.EngineGetHandshakeStatus());
+            return true;
+        }
+
+        return false;
+    }
 }
