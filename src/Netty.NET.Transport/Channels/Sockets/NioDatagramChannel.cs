@@ -498,7 +498,7 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             for (int offset = (int)@in.CurrentProgress(); offset < dataLen;)
             {
                 int count = Math.Min(segmentSize, dataLen - offset);
-                if (SendDatagram(nioData.Slice(offset, count), remoteAddress) <= 0)
+                if (SendDatagram(JavaChannel(), nioData.Slice(offset, count), remoteAddress) <= 0)
                 {
                     return false;
                 }
@@ -511,10 +511,10 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         }
 
         // Sending an empty datagram succeeds with zero bytes written.
-        return SendDatagram(nioData, remoteAddress) >= 0;
+        return SendDatagram(JavaChannel(), nioData, remoteAddress) >= 0;
     }
 
-    private int SendDatagram(ReadOnlySequence<byte> sequence, EndPoint target)
+    internal static int SendDatagram(Socket socket, ReadOnlySequence<byte> sequence, EndPoint target)
     {
         byte[] staging = null;
 
@@ -533,11 +533,11 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             try
             {
                 int sent = target != null
-                    ? JavaChannel().SendTo(memory.Span, SocketFlags.None, target)
-                    : JavaChannel().Send(memory.Span, SocketFlags.None);
+                    ? socket.SendTo(memory.Span, SocketFlags.None, target)
+                    : socket.Send(memory.Span, SocketFlags.None);
                 if (sent != memory.Length)
                 {
-                    throw new IOException("A UDP datagram was only partially accepted.");
+                    throw new IOException("A datagram was only partially accepted.");
                 }
 
                 return sent;

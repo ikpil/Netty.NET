@@ -116,6 +116,16 @@ public class SocketTestPermutation
         return list;
     }
 
+    public List<IBootstrapComboFactory<Bootstrap, Bootstrap>> DomainDatagram()
+    {
+        var factories = new List<IBootstrapFactory<Bootstrap>>
+        {
+            new BootstrapFactory<Bootstrap>(() => new Bootstrap().Group(NIO_GROUP).Channel<NioDomainDatagramChannel>())
+        };
+
+        return Combo(factories, factories);
+    }
+
     public virtual List<IBootstrapComboFactory<Bootstrap, Bootstrap>> Datagram(SocketProtocolFamily family)
     {
         // Make the list of Bootstrap factories.

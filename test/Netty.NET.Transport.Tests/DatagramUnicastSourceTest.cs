@@ -186,14 +186,22 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         SemaphoreSlim semaphore = new SemaphoreSlim(0);
         IChannel server = await sb.Handler(new ActionChannelInitializer<IChannel>(ch =>
         {
-            ch.Pipeline().AddLast(new ReleaseSemaphoreHandler(semaphore));
+            if (ch is IDomainDatagramChannel)
+            {
+                ch.Pipeline().AddLast(new ReleaseSemaphoreHandler<DomainDatagramPacket>(semaphore));
+            }
+            else
+            {
+                ch.Pipeline().AddLast(new ReleaseSemaphoreHandler<DatagramPacket>(semaphore));
+            }
         })).BindAsync(NewSocketAddress());
 
         try
         {
             EndPoint address = server.LocalAddress();
             EndPoint bindaddr = NewSocketAddress();
-            using Socket client = new Socket(bindaddr.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
+            ProtocolType protocol = bindaddr is UnixDomainSocketEndPoint ? ProtocolType.Unspecified : ProtocolType.Udp;
+            using Socket client = new Socket(bindaddr.AddressFamily, SocketType.Dgram, protocol);
             client.Bind(bindaddr);
             EndPoint sendAddress = address is IPEndPoint ?
                     ConvertAnyAddress((IPEndPoint) address) : address;
@@ -465,10 +473,11 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
 
             Assert.NotNull(cc.LocalAddress());
             Assert.NotNull(cc.RemoteAddress());
-            int localPort = ((IPEndPoint) cc.LocalAddress()).Port;
 
             if (SupportDisconnect())
             {
+                int localPort = ((IPEndPoint) cc.LocalAddress()).Port;
+
                 try
                 {
                     // Test what happens when we call disconnect()
@@ -722,9 +731,10 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         }
     }
 
-    private sealed class ReleaseSemaphoreHandler(SemaphoreSlim semaphore) : SimpleChannelInboundHandler<DatagramPacket>
+    private sealed class ReleaseSemaphoreHandler<T>(SemaphoreSlim semaphore) : SimpleChannelInboundHandler<T>
+        where T : class, IByteBufHolder
     {
-        protected override void ChannelRead0(IChannelHandlerContext ctx, DatagramPacket msg)
+        protected override void ChannelRead0(IChannelHandlerContext ctx, T msg)
         {
             semaphore.Release();
         }
