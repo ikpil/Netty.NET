@@ -40,6 +40,34 @@ public class FastThreadLocalTest : IDisposable
         FastThreadLocal.RemoveAll();
     }
 
+    [Fact]
+    public async Task PermittingBlockingCallsInFastThreadLocalThreadSubclass()
+    {
+        var future = new Task<bool>(() =>
+        {
+            Thread.Sleep(0);
+            return FastThreadLocalThread.CurrentFastThreadLocalThread().PermitBlockingCalls();
+        });
+        var thread = new BlockingAllowedThread(() => future.RunSynchronously(TaskScheduler.Default));
+        thread.Thread.Start();
+
+        Assert.True(await future.WaitAsync(TimeSpan.FromSeconds(5)));
+        thread.Thread.Join();
+    }
+
+    private sealed class BlockingAllowedThread : FastThreadLocalThread
+    {
+        public BlockingAllowedThread(Action target)
+            : base(target)
+        {
+        }
+
+        public override bool PermitBlockingCalls()
+        {
+            return true;
+        }
+    }
+
     private sealed class BooleanLocal : FastThreadLocal<object>
     {
         protected override object InitialValue()

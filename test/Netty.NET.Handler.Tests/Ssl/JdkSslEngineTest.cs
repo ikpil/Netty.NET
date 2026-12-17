@@ -15,10 +15,14 @@
  */
 
 using System;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Ssl;
+using Netty.NET.Handler.Ssl.Util;
+using Netty.NET.PkiTesting;
 using AuthenticationException = System.Security.Authentication.AuthenticationException;
 using Protocol = Netty.NET.Handler.Ssl.ApplicationProtocolConfig.Protocol;
 using SelectedListenerFailureBehavior = Netty.NET.Handler.Ssl.ApplicationProtocolConfig.SelectedListenerFailureBehavior;
@@ -291,6 +295,41 @@ public class JdkSslEngineTest : SSLEngineTest
         internal SkipTestException(string message) : base(message)
         {
         }
+    }
+
+    [Theory(Timeout = 30000)]
+    [InlineData(SslProtocols.TLS_v1_2)]
+    [InlineData(SslProtocols.TLS_v1_3)]
+    public async Task TestHandshakeWithExecutor(string tlsVersion)
+    {
+        if (tlsVersion == SslProtocols.TLS_v1_3)
+        {
+            Assert.SkipUnless(SslProvider.IsTlsv13Supported(SslProvider.JDK), "TLSv1.3 is not supported");
+        }
+
+        SslContext clientContext = SslContextBuilder.ForClient()
+            .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+            .EndpointIdentificationAlgorithm(null)
+            .SslProvider(SslProvider.JDK)
+            .Protocols(tlsVersion)
+            .Build();
+
+        X509Bundle cert = new CertificateBuilder()
+            .Subject("cn=localhost")
+            .SetIsCertificateAuthority(true)
+            .BuildSelfSigned();
+        using X509Certificate2 certificate = cert.GetCertificate();
+        using AsymmetricAlgorithm key = (AsymmetricAlgorithm) cert.GetKeyPair();
+        SslContext serverContext = SslContextBuilder.ForServer(key, certificate)
+            .SslProvider(SslProvider.JDK)
+            .Protocols(tlsVersion)
+            .Build();
+
+        // SslStream owns delegated work, so all four Java executors share this handshake path.
+        await SetupHandlers(BufferType.Direct, false, serverContext, clientContext);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await clientSslHandshakeFuture.WaitAsync(cancellationToken);
+        await serverSslHandshakeFuture.WaitAsync(cancellationToken);
     }
 
     [Theory(Timeout = 30000)]

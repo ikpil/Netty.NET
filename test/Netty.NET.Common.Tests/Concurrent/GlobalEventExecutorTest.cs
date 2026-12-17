@@ -55,6 +55,16 @@ public class GlobalEventExecutorTest
         }
     }
 
+    // BlockHound instruments Thread.sleep on the JVM. Check the policy it reads on the executing thread.
+    [Fact]
+    public async Task TestBlockingCallsInNettyThreads()
+    {
+        var future = new Task<bool>(() => FastThreadLocalThread.CurrentFastThreadLocalThread().PermitBlockingCalls());
+        e.Execute(() => future.RunSynchronously(TaskScheduler.Default));
+
+        Assert.False(await future.WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
     [Fact]
     public void TestAutomaticStartStop()
     {
