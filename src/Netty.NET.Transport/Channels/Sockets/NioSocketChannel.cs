@@ -19,6 +19,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Win32.SafeHandles;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
 using Netty.NET.Transport.Channels.Nio;
@@ -41,6 +42,30 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
     // accepted-channel constructor, in bind and when a connect completes (endConnect, endFinishConnect), and close
     // never clears it. Socket.LocalEndPoint throws ObjectDisposedException once the socket is closed.
     private volatile EndPoint _localAddress;
+
+    /// <summary>Splice incoming TCP bytes into a caller-owned file on Linux at the given offset.</summary>
+    [Obsolete("Netty deprecated spliceTo and will remove it in a future release.")]
+    public Task SpliceToAsync(SafeFileHandle fd, int offset, int len)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(len);
+        ArgumentOutOfRangeException.ThrowIfNegative(offset);
+        ArgumentNullException.ThrowIfNull(fd);
+
+        // The managed selector uses level-triggered Socket.Select.
+        if (!OperatingSystem.IsLinux())
+        {
+            throw new PlatformNotSupportedException("splice requires Linux.");
+        }
+
+        if (!IsOpen())
+        {
+            return Task.FromException(new ClosedChannelException());
+        }
+
+        var task = new LinuxSplice.SpliceFdTask(fd, offset, len);
+        AddToSpliceQueue(task);
+        return task.Promise.Task;
+    }
 
     protected override TaskScheduler PrepareToClose()
     {

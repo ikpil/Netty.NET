@@ -16,6 +16,7 @@
 
 using System;
 using System.Buffers;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
@@ -48,6 +49,25 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
     // NioSocketChannelConfig.maxBytesPerGatheringWrite, shared by the TCP and Unix domain configs.
     private int _maxBytesPerGatheringWrite = int.MaxValue;
     private FileRegionStream _fileRegionTarget;
+    private ConcurrentQueue<LinuxSplice.SpliceFdTask> _spliceQueue;
+
+    private protected void AddToSpliceQueue(LinuxSplice.SpliceFdTask task)
+    {
+        LazyInitializer.EnsureInitialized(ref _spliceQueue).Enqueue(task);
+        if (!IsOpen())
+        {
+            ClearSpliceQueue();
+        }
+    }
+
+    private void ClearSpliceQueue()
+    {
+        var queue = Volatile.Read(ref _spliceQueue);
+        while (queue != null && queue.TryDequeue(out var task))
+        {
+            task.Promise.TrySetException(new ClosedChannelException());
+        }
+    }
 
     /**
      * Create a new instance
@@ -210,6 +230,28 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
             {
                 do
                 {
+                    var queue = Volatile.Read(ref _channel._spliceQueue);
+                    if (queue != null && queue.TryPeek(out var task))
+                    {
+                        bool complete = task.SpliceIn(_channel.JavaChannel().SafeHandle, allocHandle, out close);
+                        if (complete)
+                        {
+                            queue.TryDequeue(out _);
+                        }
+
+                        if (close)
+                        {
+                            _channel.ClearSpliceQueue();
+                        }
+
+                        if (!complete || close)
+                        {
+                            break;
+                        }
+
+                        continue;
+                    }
+
                     byteBuf = allocHandle.Allocate(allocator);
                     allocHandle.LastBytesRead(_channel.DoReadBytes(byteBuf));
 
@@ -752,6 +794,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
         finally
         {
             JavaChannel().Dispose();
+            ClearSpliceQueue();
             _fileRegionTarget?.Clear();
         }
     }
