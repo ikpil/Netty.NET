@@ -47,31 +47,45 @@ internal static class Native
     internal const int IOURING_BUFFER_OFFSETOF_BID = 12;
     internal const int IO_URING_BUFFER_RING_TAIL = 14;
 
-    private enum Opcode : byte
-    {
-        Nop = 0,
-        WriteV = 2,
-        PollAdd = 6,
-        PollRemove = 7,
-        SendMsg = 9,
-        RecvMsg = 10,
-        Timeout = 11,
-        Accept = 13,
-        AsyncCancel = 14,
-        Connect = 16,
-        Close = 19,
-        Read = 22,
-        Write = 23,
-        Send = 26,
-        Recv = 27,
-        Shutdown = 34
-    }
+    internal const byte IORING_OP_NOP = 0;
+    internal const byte IORING_OP_WRITEV = 2;
+    internal const byte IORING_OP_POLL_ADD = 6;
+    internal const byte IORING_OP_POLL_REMOVE = 7;
+    internal const byte IORING_OP_SENDMSG = 9;
+    internal const byte IORING_OP_RECVMSG = 10;
+    internal const byte IORING_OP_TIMEOUT = 11;
+    internal const byte IORING_OP_ACCEPT = 13;
+    internal const byte IORING_OP_ASYNC_CANCEL = 14;
+    internal const byte IORING_OP_CONNECT = 16;
+    internal const byte IORING_OP_CLOSE = 19;
+    internal const byte IORING_OP_READ = 22;
+    internal const byte IORING_OP_WRITE = 23;
+    internal const byte IORING_OP_SEND = 26;
+    internal const byte IORING_OP_RECV = 27;
+    internal const byte IORING_OP_SPLICE = 30;
+    internal const byte IORING_OP_SHUTDOWN = 34;
+    internal const byte IORING_OP_SOCKET = 45;
+    internal const byte IORING_OP_SEND_ZC = 47;
+    internal const byte IORING_OP_SENDMSG_ZC = 48;
 
-    private static readonly Opcode[] RequiredIoRingOps =
+    private static readonly int[] REQUIRED_IORING_OPS =
     {
-        Opcode.PollAdd, Opcode.Timeout, Opcode.Accept, Opcode.Read, Opcode.Write,
-        Opcode.PollRemove, Opcode.Connect, Opcode.Close, Opcode.WriteV, Opcode.SendMsg,
-        Opcode.RecvMsg, Opcode.AsyncCancel, Opcode.Recv, Opcode.Nop, Opcode.Shutdown, Opcode.Send
+        IORING_OP_POLL_ADD,
+        IORING_OP_TIMEOUT,
+        IORING_OP_ACCEPT,
+        IORING_OP_READ,
+        IORING_OP_WRITE,
+        IORING_OP_POLL_REMOVE,
+        IORING_OP_CONNECT,
+        IORING_OP_CLOSE,
+        IORING_OP_WRITEV,
+        IORING_OP_SENDMSG,
+        IORING_OP_RECVMSG,
+        IORING_OP_ASYNC_CANCEL,
+        IORING_OP_RECV,
+        IORING_OP_NOP,
+        IORING_OP_SHUTDOWN,
+        IORING_OP_SEND
     };
 
     // Linux io_uring_params, including the array offsets from sq_off and cq_off.
@@ -280,29 +294,74 @@ internal static class Native
         return 0;
     }
 
-    internal static byte[] IoUringProbe(SafeFileHandle fd)
+    internal static IoUringProbe IoUringProbe(SafeFileHandle fd)
     {
-        // io_uring_probe has a 16-byte header followed by 8-byte io_uring_probe_op records.
-        byte[] probe = new byte[16 + 256 * 8];
-        if (IoUringRegister(SYS_IO_URING_REGISTER, fd, IORING_REGISTER_PROBE, probe, 256) < 0)
+        // Linux returns a 16-byte header followed by 8-byte io_uring_probe_op records.
+        byte[] values = new byte[16 + 256 * 8];
+        if (IoUringRegister(SYS_IO_URING_REGISTER, fd, IORING_REGISTER_PROBE, values, 256) < 0)
         {
             throw new IOException("io_uring_register probe failed", new Win32Exception(Marshal.GetLastPInvokeError()));
         }
 
-        return probe;
+        return new IoUringProbe(values);
     }
 
-    internal static void CheckAllIOSupported(byte[] probe)
+    internal static bool IoUringProbe(IoUringProbe probe, int[] ops)
     {
-        int lastOp = probe[0];
-        int opsLen = probe[1];
-        foreach (Opcode opcode in RequiredIoRingOps)
+        IoUringProbeOp[] ioUringProbeOps = probe.Ops;
+        if (ioUringProbeOps == null)
         {
-            int op = (int)opcode;
-            if (op > lastOp || op >= opsLen || (BitConverter.ToUInt16(probe, 16 + op * 8 + 2) & IO_URING_OP_SUPPORTED) == 0)
+            return false;
+        }
+
+        foreach (int op in ops)
+        {
+            if (op > probe.LastOp || (ioUringProbeOps[op].Flags & IO_URING_OP_SUPPORTED) == 0)
             {
-                throw new NotSupportedException("Required io_uring operation is unavailable: " + opcode);
+                return false;
             }
         }
+
+        return true;
+    }
+
+    internal static void CheckAllIOSupported(IoUringProbe probe)
+    {
+        if (!IoUringProbe(probe, REQUIRED_IORING_OPS))
+        {
+            throw new NotSupportedException("Not all operations are supported: [" + string.Join(", ", REQUIRED_IORING_OPS) + "]");
+        }
+    }
+
+    internal static bool IsCqeFSockNonEmptySupported(IoUringProbe probe)
+    {
+        // IORING_OP_SOCKET was added in the same release (5.19).
+        return IoUringProbe(probe, new int[] { IORING_OP_SOCKET });
+    }
+
+    internal static bool IsSpliceSupported(IoUringProbe probe)
+    {
+        return IoUringProbe(probe, new int[] { IORING_OP_SPLICE });
+    }
+
+    internal static bool IsSendZcSupported(IoUringProbe probe)
+    {
+        return IoUringProbe(probe, new int[] { IORING_OP_SEND_ZC });
+    }
+
+    internal static bool IsSendmsgZcSupported(IoUringProbe probe)
+    {
+        return IoUringProbe(probe, new int[] { IORING_OP_SENDMSG_ZC });
+    }
+
+    internal static bool IsAcceptMultishotSupported(IoUringProbe probe)
+    {
+        // IORING_OP_SOCKET was added in the same release (5.19).
+        return IoUringProbe(probe, new int[] { IORING_OP_SOCKET });
+    }
+
+    internal static bool IsPollAddMultiShotSupported(IoUringProbe probe)
+    {
+        return IsCqeFSockNonEmptySupported(probe);
     }
 }

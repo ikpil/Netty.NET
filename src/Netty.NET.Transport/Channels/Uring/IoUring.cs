@@ -24,6 +24,12 @@ namespace Netty.NET.Transport.Channels.Uring;
 internal static class IoUring
 {
     private static readonly Exception UNAVAILABILITY_CAUSE;
+    private static readonly bool IORING_CQE_F_SOCK_NONEMPTY_SUPPORTED;
+    private static readonly bool IORING_SPLICE_SUPPORTED;
+    private static readonly bool IORING_SEND_ZC_SUPPORTED;
+    private static readonly bool IORING_SENDMSG_ZC_SUPPORTED;
+    private static readonly bool IORING_ACCEPT_MULTISHOT_SUPPORTED;
+    private static readonly bool IORING_POLL_ADD_MULTISHOT_SUPPORTED;
     private static readonly bool IORING_REGISTER_BUFFER_RING_SUPPORTED;
 
     static IoUring()
@@ -47,7 +53,14 @@ internal static class IoUring
                 throw new NotSupportedException("IORING_FEAT_SUBMIT_STABLE not supported!");
             }
 
-            Native.CheckAllIOSupported(Native.IoUringProbe(ring.Fd));
+            IoUringProbe ioUringProbe = Native.IoUringProbe(ring.Fd);
+            Native.CheckAllIOSupported(ioUringProbe);
+            IORING_CQE_F_SOCK_NONEMPTY_SUPPORTED = Native.IsCqeFSockNonEmptySupported(ioUringProbe);
+            IORING_SPLICE_SUPPORTED = Native.IsSpliceSupported(ioUringProbe);
+            IORING_SEND_ZC_SUPPORTED = Native.IsSendZcSupported(ioUringProbe);
+            IORING_SENDMSG_ZC_SUPPORTED = Native.IsSendmsgZcSupported(ioUringProbe);
+            IORING_ACCEPT_MULTISHOT_SUPPORTED = Native.IsAcceptMultishotSupported(ioUringProbe);
+            IORING_POLL_ADD_MULTISHOT_SUPPORTED = Native.IsPollAddMultiShotSupported(ioUringProbe);
             IORING_REGISTER_BUFFER_RING_SUPPORTED = Native.IsRegisterBufferRingSupported(ring.Fd, 0);
         }
         catch (Exception cause)
@@ -69,6 +82,36 @@ internal static class IoUring
     internal static bool IsAvailable()
     {
         return UNAVAILABILITY_CAUSE == null;
+    }
+
+    internal static bool IsCqeFSockNonEmptySupported()
+    {
+        return IORING_CQE_F_SOCK_NONEMPTY_SUPPORTED;
+    }
+
+    internal static bool IsSpliceSupported()
+    {
+        return IORING_SPLICE_SUPPORTED;
+    }
+
+    internal static bool IsSendZcSupported()
+    {
+        return IORING_SEND_ZC_SUPPORTED;
+    }
+
+    internal static bool IsSendmsgZcSupported()
+    {
+        return IORING_SENDMSG_ZC_SUPPORTED;
+    }
+
+    internal static bool IsAcceptMultishotSupported()
+    {
+        return IORING_ACCEPT_MULTISHOT_SUPPORTED;
+    }
+
+    internal static bool IsPollAddMultishotSupported()
+    {
+        return IORING_POLL_ADD_MULTISHOT_SUPPORTED;
     }
 
     internal static bool IsRegisterBufferRingSupported()
