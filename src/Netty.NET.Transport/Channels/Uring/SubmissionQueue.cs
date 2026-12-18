@@ -186,6 +186,21 @@ internal sealed class SubmissionQueue
         return EnqueueSqe(Native.IORING_OP_NOP, flags, 0, -1, 0, 0, 0, nopFlags, udata, 0, 0, 0, 0);
     }
 
+    internal long AddTimeout(long timeoutMemoryAddress, long udata)
+    {
+        return EnqueueSqe(Native.IORING_OP_TIMEOUT, 0, 0, -1, 1, timeoutMemoryAddress, 1, 0, udata, 0, 0, 0, 0);
+    }
+
+    internal long AddLinkTimeout(long timeoutMemoryAddress, long extraData)
+    {
+        return EnqueueSqe(Native.IORING_OP_LINK_TIMEOUT, 0, 0, -1, 0, timeoutMemoryAddress, 1, 0, extraData, 0, 0, 0, 0);
+    }
+
+    internal long AddCancel(long sqeToCancel, long udata)
+    {
+        return EnqueueSqe(Native.IORING_OP_ASYNC_CANCEL, 0, 0, -1, 0, sqeToCancel, 0, 0, udata, 0, 0, 0, 0);
+    }
+
     internal long AddEventFdRead(int fd, long bufferAddress, int pos, int limit, long udata)
     {
         return EnqueueSqe(Native.IORING_OP_READ, 0, 0, fd, 0, bufferAddress + pos, limit - pos, 0, udata, 0, 0, 0, 0);

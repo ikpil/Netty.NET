@@ -50,7 +50,18 @@ internal static class Native
     private const int IORING_REGISTER_PBUF_RING = 22;
     private const int IORING_UNREGISTER_PBUF_RING = 23;
     internal const uint IORING_SETUP_CQSIZE = 1 << 3;
-    private const uint IORING_SETUP_NO_SQARRAY = 1 << 16;
+    internal const uint IORING_SETUP_NO_SQARRAY = 1 << 16;
+    internal const uint IORING_SETUP_SINGLE_ISSUER = 1 << 12;
+    internal const uint IORING_SETUP_DEFER_TASKRUN = 1 << 13;
+    private const uint IORING_SETUP_CLAMP = 1 << 4;
+    private const uint IORING_SETUP_TASKRUN_FLAG = 1 << 9;
+    internal const int IORING_SQ_TASKRUN = 1 << 2;
+    internal const int IORING_CQE_F_MORE = 1 << 1;
+    internal const byte IOSQE_IO_DRAIN = 1 << 1;
+    internal const byte IOSQE_LINK = 1 << 2;
+    internal const byte IOSQE_CQE_SKIP_SUCCESS = 1 << 6;
+    internal const int IOU_PBUF_RING_INC = 2;
+    private const int IORING_REGISTER_IOWQ_MAX_WORKERS = 19;
     private const int IO_URING_OP_SUPPORTED = 1;
     private const uint IORING_FEAT_SINGLE_MMAP = 1;
     internal const uint IORING_FEAT_SUBMIT_STABLE = 1 << 2;
@@ -322,6 +333,87 @@ internal static class Native
         var update = new ResourceUpdate { Offset = -1, Data = fd.DangerousGetHandle() };
         return IoUringRegister(SYS_IO_URING_REGISTER, fd, IORING_REGISTER_RING_FDS, ref update, 1) == 1
             ? update.Offset : -1;
+    }
+
+    [DllImport("libc", EntryPoint = "eventfd", SetLastError = true)]
+    private static extern int BlockingEventFd(uint initialValue, int flags);
+
+    [DllImport("libc", EntryPoint = "eventfd_write", SetLastError = true)]
+    private static extern int EventFdWrite0(SafeFileHandle fd, long value);
+
+    internal static SafeFileHandle NewBlockingEventFd()
+    {
+        const int EFD_CLOEXEC = 0x80000;
+        int fd = BlockingEventFd(0, EFD_CLOEXEC);
+        if (fd < 0)
+        {
+            throw new IOException("eventfd() failed", new Win32Exception(Marshal.GetLastPInvokeError()));
+        }
+
+        return new SafeFileHandle(fd, true);
+    }
+
+    internal static void EventFdWrite(SafeFileHandle fd, long value)
+    {
+        const int EINTR = 4;
+        while (EventFdWrite0(fd, value) < 0)
+        {
+            int error = Marshal.GetLastPInvokeError();
+            if (error != EINTR)
+            {
+                throw new IOException("eventfd_write() failed", new Win32Exception(error));
+            }
+        }
+    }
+
+    [DllImport("libc", EntryPoint = "syscall", SetLastError = true)]
+    private static extern nint IoUringRegister(nint syscall, SafeFileHandle fd, nuint opcode,
+        [In, Out] int[] values, nuint count);
+
+    internal static int IoUringRegisterIoWqMaxWorkers(SafeFileHandle fd, int bounded, int unbounded)
+    {
+        int[] values = { bounded, unbounded };
+        int res = (int)IoUringRegister(SYS_IO_URING_REGISTER, fd, IORING_REGISTER_IOWQ_MAX_WORKERS, values, 2);
+        return res < 0 ? -Marshal.GetLastPInvokeError() : res;
+    }
+
+    internal static bool IsRegisterIoWqWorkerSupported(SafeFileHandle fd)
+    {
+        return IoUringRegisterIoWqMaxWorkers(fd, 0, 0) >= 0;
+    }
+
+    internal static uint SetupFlags(bool useSingleIssuer)
+    {
+        uint flags = IORING_SETUP_R_DISABLED | IORING_SETUP_CLAMP;
+        if (IoUring.IsSetupSubmitAllSupported())
+        {
+            flags |= IORING_SETUP_SUBMIT_ALL;
+        }
+
+        if (useSingleIssuer)
+        {
+            if (IoUring.IsSetupSingleIssuerSupported())
+            {
+                flags |= IORING_SETUP_SINGLE_ISSUER;
+            }
+
+            if (IoUring.IsSetupDeferTaskrunSupported())
+            {
+                flags |= IORING_SETUP_DEFER_TASKRUN | IORING_SETUP_TASKRUN_FLAG;
+            }
+        }
+
+        if (IoUring.IsIoringSetupNoSqarraySupported())
+        {
+            flags |= IORING_SETUP_NO_SQARRAY;
+        }
+
+        if (IoUring.IsSetupCqeMixedSupported())
+        {
+            flags |= IORING_SETUP_CQE_MIXED;
+        }
+
+        return flags;
     }
 
     internal static bool IoUringSetupSupportsFlags(uint flags)

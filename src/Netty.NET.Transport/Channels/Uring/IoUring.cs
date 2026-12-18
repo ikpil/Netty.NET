@@ -17,6 +17,7 @@
 using System;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
+using Netty.NET.Common.Internal.Logging;
 
 namespace Netty.NET.Transport.Channels.Uring;
 
@@ -24,6 +25,16 @@ namespace Netty.NET.Transport.Channels.Uring;
 internal static class IoUring
 {
     private static readonly Exception UNAVAILABILITY_CAUSE;
+    internal const int DISABLE_SETUP_CQ_SIZE = -1;
+    internal static readonly int DEFAULT_RING_SIZE;
+    internal static readonly int DEFAULT_CQ_SIZE;
+    internal static readonly int DEFAULT_PENDING_OPS_INITIAL_CAPACITY;
+    private static readonly bool IORING_REGISTER_IOWQ_MAX_WORKERS_SUPPORTED;
+    private static readonly bool IORING_REGISTER_BUFFER_RING_INC_SUPPORTED;
+    private static readonly bool IORING_SETUP_CQE_MIXED_SUPPORTED;
+    private static readonly bool IORING_SETUP_SINGLE_ISSUER_SUPPORTED;
+    private static readonly bool IORING_SETUP_DEFER_TASKRUN_SUPPORTED;
+    private static readonly bool IORING_SETUP_NO_SQARRAY_SUPPORTED;
     private static readonly bool IORING_SETUP_SUBMIT_ALL_SUPPORTED;
     private static readonly bool IORING_SETUP_CQ_SIZE_SUPPORTED;
     private static readonly bool IORING_ENTER_NO_IOWAIT_ENABLED;
@@ -65,6 +76,16 @@ internal static class IoUring
             IORING_ACCEPT_MULTISHOT_SUPPORTED = Native.IsAcceptMultishotSupported(ioUringProbe);
             IORING_POLL_ADD_MULTISHOT_SUPPORTED = Native.IsPollAddMultiShotSupported(ioUringProbe);
             IORING_REGISTER_BUFFER_RING_SUPPORTED = Native.IsRegisterBufferRingSupported(ring.Fd, 0);
+            IORING_REGISTER_BUFFER_RING_INC_SUPPORTED = Native.IsRegisterBufferRingSupported(ring.Fd, Native.IOU_PBUF_RING_INC);
+            IORING_REGISTER_IOWQ_MAX_WORKERS_SUPPORTED = Native.IsRegisterIoWqWorkerSupported(ring.Fd);
+            IORING_SETUP_CQE_MIXED_SUPPORTED = Native.IoUringSetupSupportsFlags(
+                Native.IORING_SETUP_CQE_MIXED);
+            IORING_SETUP_SINGLE_ISSUER_SUPPORTED = Native.IoUringSetupSupportsFlags(
+                Native.IORING_SETUP_SINGLE_ISSUER);
+            IORING_SETUP_DEFER_TASKRUN_SUPPORTED = Native.IoUringSetupSupportsFlags(
+                Native.IORING_SETUP_SINGLE_ISSUER | Native.IORING_SETUP_DEFER_TASKRUN);
+            IORING_SETUP_NO_SQARRAY_SUPPORTED = Native.IoUringSetupSupportsFlags(
+                Native.IORING_SETUP_NO_SQARRAY);
             IORING_SETUP_SUBMIT_ALL_SUPPORTED = Native.IoUringSetupSupportsFlags(Native.IORING_SETUP_SUBMIT_ALL);
             IORING_SETUP_CQ_SIZE_SUPPORTED = Native.IoUringSetupSupportsFlags(Native.IORING_SETUP_CQSIZE);
             IORING_ENTER_NO_IOWAIT_ENABLED = (ring.Features & Native.IORING_FEAT_NO_IOWAIT) != 0 &&
@@ -74,6 +95,58 @@ internal static class IoUring
         {
             UNAVAILABILITY_CAUSE = cause;
         }
+
+        DEFAULT_RING_SIZE = Math.Max(16, SystemPropertyUtil.GetInt("io.netty.iouring.ringSize", 128));
+        int capacity = SystemPropertyUtil.GetInt("io.netty.iouring.pendingOpsInitialCapacity", DEFAULT_RING_SIZE);
+        if (capacity <= 0)
+        {
+            int configured = capacity;
+            capacity = MathUtil.SafeFindNextPositivePowerOfTwo(DEFAULT_RING_SIZE);
+            InternalLoggerFactory.GetInstance(typeof(IoUring)).Warn(
+                "Invalid value {} for -Dio.netty.iouring.pendingOpsInitialCapacity; using {} instead.", configured, capacity);
+        }
+        else if ((capacity & (capacity - 1)) != 0)
+        {
+            int configured = capacity;
+            capacity = MathUtil.SafeFindNextPositivePowerOfTwo(capacity);
+            InternalLoggerFactory.GetInstance(typeof(IoUring)).Warn(
+                "Rounding -Dio.netty.iouring.pendingOpsInitialCapacity from {} up to {}.", configured, capacity);
+        }
+
+        DEFAULT_PENDING_OPS_INITIAL_CAPACITY = capacity;
+        DEFAULT_CQ_SIZE = IORING_SETUP_CQ_SIZE_SUPPORTED
+            ? Math.Max(DEFAULT_RING_SIZE, SystemPropertyUtil.GetInt("io.netty.iouring.cqSize", 4096))
+            : DISABLE_SETUP_CQ_SIZE;
+    }
+
+    internal static bool IsSetupCqeMixedSupported()
+    {
+        return IORING_SETUP_CQE_MIXED_SUPPORTED;
+    }
+
+    internal static bool IsSetupSingleIssuerSupported()
+    {
+        return IORING_SETUP_SINGLE_ISSUER_SUPPORTED;
+    }
+
+    internal static bool IsSetupDeferTaskrunSupported()
+    {
+        return IORING_SETUP_DEFER_TASKRUN_SUPPORTED;
+    }
+
+    internal static bool IsIoringSetupNoSqarraySupported()
+    {
+        return IORING_SETUP_NO_SQARRAY_SUPPORTED;
+    }
+
+    internal static bool IsRegisterIowqMaxWorkersSupported()
+    {
+        return IORING_REGISTER_IOWQ_MAX_WORKERS_SUPPORTED;
+    }
+
+    internal static bool IsRegisterBufferRingIncSupported()
+    {
+        return IORING_REGISTER_BUFFER_RING_INC_SUPPORTED;
     }
 
     internal static nint MemoryAddress(ByteBuf buffer)
