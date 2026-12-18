@@ -42,7 +42,7 @@ public class IoUringBufferRingTest
         Assert.Equal(0, freeRes);
 
         // Let io_uring determine the actual capacity.
-        Assert.Equal(16, ringBuffer.CompletionQueueCapacity);
+        Assert.Equal(16, ringBuffer.IoUringCompletionQueue().RingCapacity);
     }
 
     [Fact]

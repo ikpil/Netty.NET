@@ -24,6 +24,9 @@ namespace Netty.NET.Transport.Channels.Uring;
 internal static class IoUring
 {
     private static readonly Exception UNAVAILABILITY_CAUSE;
+    private static readonly bool IORING_SETUP_SUBMIT_ALL_SUPPORTED;
+    private static readonly bool IORING_SETUP_CQ_SIZE_SUPPORTED;
+    private static readonly bool IORING_ENTER_NO_IOWAIT_ENABLED;
     private static readonly bool IORING_CQE_F_SOCK_NONEMPTY_SUPPORTED;
     private static readonly bool IORING_SPLICE_SUPPORTED;
     private static readonly bool IORING_SEND_ZC_SUPPORTED;
@@ -62,6 +65,10 @@ internal static class IoUring
             IORING_ACCEPT_MULTISHOT_SUPPORTED = Native.IsAcceptMultishotSupported(ioUringProbe);
             IORING_POLL_ADD_MULTISHOT_SUPPORTED = Native.IsPollAddMultiShotSupported(ioUringProbe);
             IORING_REGISTER_BUFFER_RING_SUPPORTED = Native.IsRegisterBufferRingSupported(ring.Fd, 0);
+            IORING_SETUP_SUBMIT_ALL_SUPPORTED = Native.IoUringSetupSupportsFlags(Native.IORING_SETUP_SUBMIT_ALL);
+            IORING_SETUP_CQ_SIZE_SUPPORTED = Native.IoUringSetupSupportsFlags(Native.IORING_SETUP_CQSIZE);
+            IORING_ENTER_NO_IOWAIT_ENABLED = (ring.Features & Native.IORING_FEAT_NO_IOWAIT) != 0 &&
+                SystemPropertyUtil.GetBoolean("io.netty.iouring.enterNoIoWaitEnabled", false);
         }
         catch (Exception cause)
         {
@@ -77,6 +84,21 @@ internal static class IoUring
         }
 
         throw new NotSupportedException("A buffer ring requires stable direct memory.");
+    }
+
+    internal static bool IsSetupSubmitAllSupported()
+    {
+        return IORING_SETUP_SUBMIT_ALL_SUPPORTED;
+    }
+
+    internal static bool IsSetupCqeSizeSupported()
+    {
+        return IORING_SETUP_CQ_SIZE_SUPPORTED;
+    }
+
+    internal static bool IsIoringEnterNoIoWaitEnabled()
+    {
+        return IORING_ENTER_NO_IOWAIT_ENABLED;
     }
 
     internal static bool IsAvailable()

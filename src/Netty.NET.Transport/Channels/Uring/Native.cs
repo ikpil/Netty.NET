@@ -26,6 +26,25 @@ namespace Netty.NET.Transport.Channels.Uring;
 internal static class Native
 {
     private const int SYS_IO_URING_SETUP = 425;
+    private const int SYS_IO_URING_ENTER = 426;
+    private const int IORING_REGISTER_ENABLE_RINGS = 12;
+    private const int IORING_REGISTER_RING_FDS = 20;
+    private const int IORING_UNREGISTER_RING_FDS = 21;
+    internal const uint IORING_SETUP_R_DISABLED = 1 << 6;
+    internal const uint IORING_SETUP_SUBMIT_ALL = 1 << 7;
+    internal const uint IORING_SETUP_CQE32 = 1 << 11;
+    internal const uint IORING_SETUP_CQE_MIXED = 1 << 18;
+    internal const uint IORING_FEAT_NODROP = 1 << 1;
+    internal const uint IORING_FEAT_NO_IOWAIT = 1 << 17;
+    internal const int IORING_SQ_CQ_OVERFLOW = 1 << 1;
+    internal const int IORING_ENTER_GETEVENTS = 1;
+    internal const int IORING_ENTER_REGISTERED_RING = 1 << 4;
+    internal const int IORING_ENTER_NO_IOWAIT = 1 << 7;
+    internal const int IORING_CQE_F_SKIP = 1 << 5;
+    internal const int IORING_CQE_F_32 = 1 << 15;
+    internal const int IORING_NOP_CQE32 = 1 << 5;
+    internal const int CQE_SIZE = 16;
+    internal const int CQE32_SIZE = 32;
     private const int SYS_IO_URING_REGISTER = 427;
     private const int IORING_REGISTER_PROBE = 8;
     private const int IORING_REGISTER_PBUF_RING = 22;
@@ -67,6 +86,122 @@ internal static class Native
     internal const byte IORING_OP_SOCKET = 45;
     internal const byte IORING_OP_SEND_ZC = 47;
     internal const byte IORING_OP_SENDMSG_ZC = 48;
+    internal const byte IORING_OP_READV = 1;
+    internal const byte IORING_OP_FSYNC = 3;
+    internal const byte IORING_OP_READ_FIXED = 4;
+    internal const byte IORING_OP_WRITE_FIXED = 5;
+    internal const byte IORING_OP_SYNC_FILE_RANGE = 8;
+    internal const byte IORING_OP_TIMEOUT_REMOVE = 12;
+    internal const byte IORING_OP_LINK_TIMEOUT = 15;
+    internal const byte IORING_OP_FALLOCATE = 17;
+    internal const byte IORING_OP_OPENAT = 18;
+    internal const byte IORING_OP_FILES_UPDATE = 20;
+    internal const byte IORING_OP_STATX = 21;
+    internal const byte IORING_OP_FADVISE = 24;
+    internal const byte IORING_OP_MADVISE = 25;
+    internal const byte IORING_OP_OPENAT2 = 28;
+    internal const byte IORING_OP_EPOLL_CTL = 29;
+    internal const byte IORING_OP_PROVIDE_BUFFERS = 31;
+    internal const byte IORING_OP_REMOVE_BUFFERS = 32;
+    internal const byte IORING_OP_TEE = 33;
+    internal const byte IORING_OP_RENAMEAT = 35;
+    internal const byte IORING_OP_UNLINKAT = 36;
+    internal const byte IORING_OP_MKDIRAT = 37;
+    internal const byte IORING_OP_SYMLINKAT = 38;
+    internal const byte IORING_OP_LINKAT = 39;
+
+    internal static string OpToStr(byte op)
+    {
+        switch (op)
+        {
+            case IORING_OP_NOP:
+                return "NOP";
+            case IORING_OP_READV:
+                return "READV";
+            case IORING_OP_WRITEV:
+                return "WRITEV";
+            case IORING_OP_FSYNC:
+                return "FSYNC";
+            case IORING_OP_READ_FIXED:
+                return "READ_FIXED";
+            case IORING_OP_WRITE_FIXED:
+                return "WRITE_FIXED";
+            case IORING_OP_POLL_ADD:
+                return "POLL_ADD";
+            case IORING_OP_POLL_REMOVE:
+                return "POLL_REMOVE";
+            case IORING_OP_SYNC_FILE_RANGE:
+                return "SYNC_FILE_RANGE";
+            case IORING_OP_SENDMSG:
+                return "SENDMSG";
+            case IORING_OP_RECVMSG:
+                return "RECVMSG";
+            case IORING_OP_TIMEOUT:
+                return "TIMEOUT";
+            case IORING_OP_TIMEOUT_REMOVE:
+                return "TIMEOUT_REMOVE";
+            case IORING_OP_ACCEPT:
+                return "ACCEPT";
+            case IORING_OP_ASYNC_CANCEL:
+                return "ASYNC_CANCEL";
+            case IORING_OP_LINK_TIMEOUT:
+                return "LINK_TIMEOUT";
+            case IORING_OP_CONNECT:
+                return "CONNECT";
+            case IORING_OP_FALLOCATE:
+                return "FALLOCATE";
+            case IORING_OP_OPENAT:
+                return "OPENAT";
+            case IORING_OP_CLOSE:
+                return "CLOSE";
+            case IORING_OP_FILES_UPDATE:
+                return "FILES_UPDATE";
+            case IORING_OP_STATX:
+                return "STATX";
+            case IORING_OP_READ:
+                return "READ";
+            case IORING_OP_WRITE:
+                return "WRITE";
+            case IORING_OP_FADVISE:
+                return "FADVISE";
+            case IORING_OP_MADVISE:
+                return "MADVISE";
+            case IORING_OP_SEND:
+                return "SEND";
+            case IORING_OP_RECV:
+                return "RECV";
+            case IORING_OP_OPENAT2:
+                return "OPENAT2";
+            case IORING_OP_EPOLL_CTL:
+                return "EPOLL_CTL";
+            case IORING_OP_SPLICE:
+                return "SPLICE";
+            case IORING_OP_PROVIDE_BUFFERS:
+                return "PROVIDE_BUFFERS";
+            case IORING_OP_REMOVE_BUFFERS:
+                return "REMOVE_BUFFERS";
+            case IORING_OP_TEE:
+                return "TEE";
+            case IORING_OP_SHUTDOWN:
+                return "SHUTDOWN";
+            case IORING_OP_RENAMEAT:
+                return "RENAMEAT";
+            case IORING_OP_UNLINKAT:
+                return "UNLINKAT";
+            case IORING_OP_MKDIRAT:
+                return "MKDIRAT";
+            case IORING_OP_SYMLINKAT:
+                return "SYMLINKAT";
+            case IORING_OP_LINKAT:
+                return "LINKAT";
+            case IORING_OP_SEND_ZC:
+                return "SEND_ZC";
+            case IORING_OP_SENDMSG_ZC:
+                return "SENDMSG_ZC";
+            default:
+                return FormattableString.Invariant($"[OP CODE {unchecked((sbyte)op)}]");
+        }
+    }
 
     private static readonly int[] REQUIRED_IORING_OPS =
     {
@@ -96,8 +231,18 @@ internal static class Native
         [FieldOffset(4)] internal uint CqEntries;
         [FieldOffset(8)] internal uint Flags;
         [FieldOffset(20)] internal uint Features;
+        [FieldOffset(40)] internal int SqHead;
+        [FieldOffset(44)] internal int SqTail;
+        [FieldOffset(48)] internal int SqMask;
+        [FieldOffset(52)] internal int SqRingEntries;
+        [FieldOffset(56)] internal int SqFlags;
         [FieldOffset(64)] internal uint SqArray;
+        [FieldOffset(80)] internal int CqHead;
+        [FieldOffset(84)] internal int CqTail;
+        [FieldOffset(88)] internal int CqMask;
+        [FieldOffset(92)] internal int CqRingEntries;
         [FieldOffset(100)] internal uint Cqes;
+        [FieldOffset(104)] internal int CqFlags;
     }
 
     // io_uring_buf_reg ends with three reserved 64-bit words.
@@ -129,6 +274,67 @@ internal static class Native
 
     [DllImport("libc", EntryPoint = "munmap")]
     private static extern int Munmap(IntPtr address, nuint size);
+
+    [StructLayout(LayoutKind.Explicit, Size = 16)]
+    private struct ResourceUpdate
+    {
+        [FieldOffset(0)] internal int Offset;
+        [FieldOffset(8)] internal long Data;
+    }
+
+    [DllImport("libc", EntryPoint = "syscall", SetLastError = true)]
+    private static extern nint IoUringRegister(nint syscall, SafeFileHandle fd, nuint opcode,
+        ref ResourceUpdate update, nuint count);
+
+    [DllImport("libc", EntryPoint = "syscall", SetLastError = true)]
+    private static extern nint IoUringRegister(nint syscall, SafeFileHandle fd, nuint opcode, nint arg, nuint count);
+
+    [DllImport("libc", EntryPoint = "syscall", SetLastError = true)]
+    private static extern nint IoUringEnter(nint syscall, int fd, int submit, int minComplete, int flags,
+        nint signalMask, nuint signalSize);
+
+    internal static int IoUringEnter(int fd, int submit, int minComplete, int flags)
+    {
+        const int EINTR = 4;
+        int error;
+        do
+        {
+            int result = (int)IoUringEnter(SYS_IO_URING_ENTER, fd, submit, minComplete, flags, 0, 8);
+            if (result >= 0)
+            {
+                return result;
+            }
+
+            error = Marshal.GetLastPInvokeError();
+        } while (error == EINTR);
+
+        return -error;
+    }
+
+    internal static int IoUringRegisterEnableRings(SafeFileHandle fd)
+    {
+        int result = (int)IoUringRegister(SYS_IO_URING_REGISTER, fd, IORING_REGISTER_ENABLE_RINGS, 0, 0);
+        return result < 0 ? -Marshal.GetLastPInvokeError() : result;
+    }
+
+    internal static int IoUringRegisterRingFds(SafeFileHandle fd)
+    {
+        var update = new ResourceUpdate { Offset = -1, Data = fd.DangerousGetHandle() };
+        return IoUringRegister(SYS_IO_URING_REGISTER, fd, IORING_REGISTER_RING_FDS, ref update, 1) == 1
+            ? update.Offset : -1;
+    }
+
+    internal static bool IoUringSetupSupportsFlags(uint flags)
+    {
+        var parameters = new Parameters { Flags = flags };
+        if ((flags & IORING_SETUP_CQSIZE) != 0)
+        {
+            parameters.CqEntries = 4;
+        }
+
+        using var fd = new SafeFileHandle(IoUringSetup(SYS_IO_URING_SETUP, 1, ref parameters), true);
+        return !fd.IsInvalid;
+    }
 
     internal static void CheckKernelVersion(Version version)
     {
@@ -166,19 +372,17 @@ internal static class Native
             throw new IOException("io_uring_setup failed", new Win32Exception(Marshal.GetLastPInvokeError()));
         }
 
-        var ring = new RingBuffer(new SafeFileHandle(fd, true), parameters.Features, (int)parameters.CqEntries);
+        var ring = new RingBuffer(new SafeFileHandle(fd, true), parameters.Features);
         try
         {
             uint sqSize = checked(parameters.SqArray + parameters.SqEntries * sizeof(uint));
-            uint cqSize = checked(parameters.Cqes + parameters.CqEntries * 16);
+            int cqeLength = (setupFlags & IORING_SETUP_CQE32) == 0 ? CQE_SIZE : CQE32_SIZE;
+            uint cqSize = checked(parameters.Cqes + parameters.CqEntries * (uint)cqeLength);
             bool singleMap = (parameters.Features & IORING_FEAT_SINGLE_MMAP) != 0;
             IntPtr sq = ring.Map(singleMap ? Math.Max(sqSize, cqSize) : sqSize, IORING_OFF_SQ_RING);
-            if (!singleMap)
-            {
-                ring.Map(cqSize, IORING_OFF_CQ_RING);
-            }
+            IntPtr cq = singleMap ? sq : ring.Map(cqSize, IORING_OFF_CQ_RING);
 
-            ring.Map(checked(parameters.SqEntries * 64), IORING_OFF_SQES);
+            IntPtr sqes = ring.Map(checked(parameters.SqEntries * SubmissionQueue.SQE_SIZE), IORING_OFF_SQES);
             if ((parameters.Flags & IORING_SETUP_NO_SQARRAY) == 0)
             {
                 IntPtr array = sq + (int)parameters.SqArray;
@@ -188,6 +392,13 @@ internal static class Native
                 }
             }
 
+            ring.Submission = new SubmissionQueue(sq + parameters.SqHead, sq + parameters.SqTail,
+                Marshal.ReadInt32(sq, parameters.SqMask), Marshal.ReadInt32(sq, parameters.SqRingEntries),
+                sq + parameters.SqFlags, sqes, ring.Fd);
+            ring.Completion = new CompletionQueue(cq + parameters.CqHead, cq + parameters.CqTail,
+                Marshal.ReadInt32(cq, parameters.CqMask), Marshal.ReadInt32(cq, parameters.CqRingEntries),
+                cq + parameters.CqFlags, cq + (int)parameters.Cqes, (int)parameters.CqEntries, cqeLength,
+                (setupFlags & (IORING_SETUP_CQE32 | IORING_SETUP_CQE_MIXED)) != 0);
             return ring;
         }
         catch
@@ -197,13 +408,42 @@ internal static class Native
         }
     }
 
-    internal sealed class RingBuffer(SafeFileHandle fd, uint features, int completionQueueCapacity) : IDisposable
+    internal sealed class RingBuffer(SafeFileHandle fd, uint features) : IDisposable
     {
         internal readonly SafeFileHandle Fd = fd;
         internal readonly uint Features = features;
-        internal readonly int CompletionQueueCapacity = completionQueueCapacity;
+        internal SubmissionQueue Submission;
+        internal CompletionQueue Completion;
+        private bool _closed;
+        private bool _enabled;
         private readonly (IntPtr Address, nuint Size)[] _regions = new (IntPtr, nuint)[3];
         private int _count;
+
+        internal SubmissionQueue IoUringSubmissionQueue()
+        {
+            return Submission;
+        }
+
+        internal CompletionQueue IoUringCompletionQueue()
+        {
+            return Completion;
+        }
+
+        internal void Enable()
+        {
+            if (!_enabled)
+            {
+                int result = IoUringRegisterEnableRings(Fd);
+                if (result < 0)
+                {
+                    throw new IOException("io_uring_register failed", new Win32Exception(-result));
+                }
+
+                _enabled = true;
+            }
+
+            Submission.TryRegisterRingFd();
+        }
 
         internal IntPtr Map(nuint size, long offset)
         {
@@ -219,10 +459,30 @@ internal static class Native
 
         public void Dispose()
         {
+            Close();
+        }
+
+        internal void Close()
+        {
+            if (_closed)
+            {
+                return;
+            }
+
+            _closed = true;
+            Submission?.Close();
+            Completion?.Close();
+
             while (_count > 0)
             {
                 var region = _regions[--_count];
                 Munmap(region.Address, region.Size);
+            }
+
+            if (Submission != null && Submission.EnterRingFd != (int)Fd.DangerousGetHandle())
+            {
+                var update = new ResourceUpdate { Offset = Submission.EnterRingFd };
+                IoUringRegister(SYS_IO_URING_REGISTER, Fd, IORING_UNREGISTER_RING_FDS, ref update, 1);
             }
 
             Fd.Dispose();
