@@ -35,7 +35,7 @@ namespace Netty.NET.Handler.Codec.Compression;
 // update(int) is Update(int), update(byte[], int, int) is Update(byte[], int, int) and getValue() is GetValue(),
 // returning the Java long; reset() is the base class's public abstract Reset(), "When overridden in a derived class,
 // resets the hash computation to the initial state".
-internal abstract class ByteBufChecksum : NonCryptographicHashAlgorithm
+public abstract class ByteBufChecksum : NonCryptographicHashAlgorithm
 {
     // CLR: the anonymous ByteProcessor is a Func<byte, bool> (the Buffer port's forEachByte processor, see
     // docs/codec-redis-porting.md); it is created in the constructor because a C# field initializer cannot reference
@@ -44,7 +44,7 @@ internal abstract class ByteBufChecksum : NonCryptographicHashAlgorithm
     // so the value of a negative Java byte and the same unsigned byte give the same checksum.
     private readonly Func<byte, bool> updateProcessor;
 
-    protected ByteBufChecksum(int hashLengthInBytes) : base(hashLengthInBytes)
+    private protected ByteBufChecksum(int hashLengthInBytes) : base(hashLengthInBytes)
     {
         updateProcessor = value =>
         {

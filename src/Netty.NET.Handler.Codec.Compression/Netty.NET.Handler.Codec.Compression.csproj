@@ -14,6 +14,7 @@
     <!-- Owner decision 2026-11-23: java.util.zip.Checksum/CRC32/Adler32 are System.IO.Hashing's
          NonCryptographicHashAlgorithm/Crc32/Adler32 (Microsoft, MIT). -->
     <PackageReference Include="System.IO.Hashing" Version="11.0.0" />
+    <PackageReference Include="K4os.Compression.LZ4" Version="1.3.8" />
     <PackageReference Include="LZMA-SDK" Version="22.1.1" />
     <PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
   </ItemGroup>
