@@ -89,9 +89,14 @@ public abstract class AbstractEncoderTest : AbstractCompressionTest, IAsyncLifet
         TestCompression(data);
     }
 
+    public static IEnumerable<object[]> BatchedData()
+    {
+        return LargeData();
+    }
+
     [Theory]
-    [MemberData(nameof(LargeData), DisableDiscoveryEnumeration = true)]
-    public void TestCompressionOfBatchedFlowOfData(ByteBuf data)
+    [MemberData(nameof(BatchedData), DisableDiscoveryEnumeration = true)]
+    public virtual void TestCompressionOfBatchedFlowOfData(ByteBuf data)
     {
         TestCompressionOfBatchedFlow(data);
     }
