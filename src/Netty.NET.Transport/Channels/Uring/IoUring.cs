@@ -23,6 +23,7 @@ namespace Netty.NET.Transport.Channels.Uring;
 internal static class IoUring
 {
     private static readonly Exception UNAVAILABILITY_CAUSE;
+    private static readonly bool IORING_REGISTER_BUFFER_RING_SUPPORTED;
 
     static IoUring()
     {
@@ -46,6 +47,7 @@ internal static class IoUring
             }
 
             Native.CheckAllIOSupported(Native.IoUringProbe(ring.Fd));
+            IORING_REGISTER_BUFFER_RING_SUPPORTED = Native.IsRegisterBufferRingSupported(ring.Fd, 0);
         }
         catch (Exception cause)
         {
@@ -56,6 +58,11 @@ internal static class IoUring
     internal static bool IsAvailable()
     {
         return UNAVAILABILITY_CAUSE == null;
+    }
+
+    internal static bool IsRegisterBufferRingSupported()
+    {
+        return IORING_REGISTER_BUFFER_RING_SUPPORTED;
     }
 
     internal static void EnsureAvailability()
