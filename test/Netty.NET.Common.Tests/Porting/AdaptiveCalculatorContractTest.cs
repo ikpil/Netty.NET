@@ -97,9 +97,23 @@ public class AdaptiveCalculatorContractTest
     [Theory]
     [InlineData(1, 1, 8)]
     [InlineData(8, 15, 23)]
+    public void InitialBelowFirstBucketFailsDuringConstruction(int minimum, int initial, int maximum)
+    {
+        Assert.Throws<IndexOutOfRangeException>(() => new AdaptiveCalculator(minimum, initial, maximum));
+    }
+
+    [Fact]
+    public void MinimumAboveLastBucketFailsOnSecondUnderfilledSample()
+    {
+        var calculator = new AdaptiveCalculator(1073741825, int.MaxValue, int.MaxValue);
+        Assert.Equal(1073741825, calculator.NextSize());
+        calculator.Record(0);
+        Assert.Throws<IndexOutOfRangeException>(() => calculator.Record(0));
+    }
+
+    [Theory]
     [InlineData(81, 81, 81)]
     [InlineData(1000, 1007, 1015)]
-    [InlineData(1073741825, int.MaxValue, int.MaxValue)]
     public void FeedbackStaysWithinBoundsWhenNoBucketFits(int minimum, int initial, int maximum)
     {
         var calculator = new AdaptiveCalculator(minimum, initial, maximum);

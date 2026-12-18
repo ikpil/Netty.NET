@@ -97,9 +97,6 @@ public sealed class AdaptiveCalculator
     private int _nextSize;
     private bool decreaseNow;
 
-    // CLR: as in the source, a minimum, initial or maximum below the first 16-byte bucket leaves index -1 and
-    // fails with IndexOutOfRangeException (ArrayIndexOutOfBoundsException), and bounds that do not straddle a
-    // bucket may yield sizes outside [minimum, maximum].
     public AdaptiveCalculator(int minimum, int initial, int maximum)
     {
         CheckPositive(minimum, "minimum");
@@ -115,7 +112,7 @@ public sealed class AdaptiveCalculator
         int minIndex = GetSizeTableIndex(minimum);
         if (SIZE_TABLE[minIndex] < minimum)
         {
-            this.minIndex = Math.Min(minIndex + 1, SIZE_TABLE.Length - 1);
+            this.minIndex = minIndex + 1;
         }
         else
         {
@@ -125,7 +122,7 @@ public sealed class AdaptiveCalculator
         int maxIndex = GetSizeTableIndex(maximum);
         if (SIZE_TABLE[maxIndex] > maximum)
         {
-            this.maxIndex = Math.Max(maxIndex - 1, 0);
+            this.maxIndex = maxIndex - 1;
         }
         else
         {
@@ -135,7 +132,7 @@ public sealed class AdaptiveCalculator
         int initialIndex = GetSizeTableIndex(initial);
         if (SIZE_TABLE[initialIndex] > initial)
         {
-            this.index = Math.Max(initialIndex - 1, 0);
+            this.index = initialIndex - 1;
         }
         else
         {
@@ -144,7 +141,7 @@ public sealed class AdaptiveCalculator
 
         this.minCapacity = minimum;
         this.maxCapacity = maximum;
-        _nextSize = Math.Clamp(SIZE_TABLE[index], minCapacity, maxCapacity);
+        _nextSize = Math.Max(SIZE_TABLE[index], minCapacity);
     }
 
     public void Record(int size)
@@ -154,7 +151,7 @@ public sealed class AdaptiveCalculator
             if (decreaseNow)
             {
                 index = Math.Max(index - INDEX_DECREMENT, minIndex);
-                _nextSize = Math.Clamp(SIZE_TABLE[index], minCapacity, maxCapacity);
+                _nextSize = Math.Min(Math.Max(SIZE_TABLE[index], minCapacity), maxCapacity);
                 decreaseNow = false;
             }
             else
@@ -165,7 +162,7 @@ public sealed class AdaptiveCalculator
         else if (size >= _nextSize)
         {
             index = Math.Min(index + INDEX_INCREMENT, maxIndex);
-            _nextSize = Math.Clamp(SIZE_TABLE[index], minCapacity, maxCapacity);
+            _nextSize = Math.Max(Math.Min(SIZE_TABLE[index], maxCapacity), minCapacity);
             decreaseNow = false;
         }
     }
