@@ -36,7 +36,7 @@ internal static class LinuxDomainSocket
 
     // Linux msghdr uses size_t for both iovlen and controllen.
     [StructLayout(LayoutKind.Sequential)]
-    private struct Message
+    internal struct Message
     {
         public IntPtr Name;
         public uint NameLength;
