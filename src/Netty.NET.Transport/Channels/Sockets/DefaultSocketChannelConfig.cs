@@ -35,6 +35,7 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
 {
     protected readonly Socket JavaSocket;
     private volatile bool _allowHalfClosure;
+    private volatile DomainSocketReadMode _readMode = DomainSocketReadMode.BYTES;
     private bool _tcpFastOpenConnect;
     private LinuxTcpMd5Keys _tcpMd5Keys;
 
@@ -63,7 +64,8 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         ChannelOption.IP_TOS, ChannelOption.ALLOW_HALF_CLOSURE
     };
     private static readonly ChannelOption[] DomainStreamOptions = {
-        ChannelOption.SO_RCVBUF, ChannelOption.SO_SNDBUF, ChannelOption.ALLOW_HALF_CLOSURE
+        ChannelOption.SO_RCVBUF, ChannelOption.SO_SNDBUF, ChannelOption.ALLOW_HALF_CLOSURE,
+        ChannelOption.DOMAIN_SOCKET_READ_MODE
     };
     private static readonly (ChannelOption Option, int Level, int Name)[] LinuxStreamOptions = {
         (ChannelOption.IP_BIND_ADDRESS_NO_PORT, (int)SocketOptionLevel.IP, LinuxSocketOptions.IpBindAddressNoPort),
@@ -105,8 +107,34 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         return values;
     }
 
+    internal DomainSocketReadMode GetReadMode()
+    {
+        return _readMode;
+    }
+
+    private void SetReadMode(DomainSocketReadMode mode)
+    {
+        if (!Enum.IsDefined(mode))
+        {
+            throw new ArgumentOutOfRangeException(nameof(mode));
+        }
+
+        if (mode == DomainSocketReadMode.FILE_DESCRIPTORS && !OperatingSystem.IsLinux())
+        {
+            throw new PlatformNotSupportedException("File descriptor passing requires Linux.");
+        }
+
+        _readMode = mode;
+    }
+
     protected override bool TryGetValue(ChannelOption option, out object value)
     {
+        if (option == ChannelOption.DOMAIN_SOCKET_READ_MODE && JavaSocket.AddressFamily == AddressFamily.Unix)
+        {
+            value = GetReadMode();
+            return true;
+        }
+
         if (Array.IndexOf(SupportedSocketOptions, option) >= 0)
         {
             if (ReferenceEquals(option, ChannelOption.SO_RCVBUF))
@@ -166,6 +194,12 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
 
     protected override bool SetValue(ChannelOption option, object value)
     {
+        if (option == ChannelOption.DOMAIN_SOCKET_READ_MODE && JavaSocket.AddressFamily == AddressFamily.Unix)
+        {
+            SetReadMode((DomainSocketReadMode)value);
+            return true;
+        }
+
         /**
          * Set the {@code TCP_MD5SIG} option on the socket. See {@code linux/tcp.h} for more details.
          * Keys can only be set on, not read to prevent a potential leak, as they are confidential.

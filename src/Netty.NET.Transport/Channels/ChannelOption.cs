@@ -23,6 +23,7 @@ using System.Threading;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Common.Internal;
+using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Transport.Channels;
 
@@ -185,6 +186,8 @@ public abstract class ChannelOption : AbstractConstant<ChannelOption>
 
     public static readonly ChannelOption<bool> TCP_NODELAY = ValueOf<bool>("TCP_NODELAY");
     public static readonly ChannelOption<int> TCP_DEFER_ACCEPT = ValueOf<int>("TCP_DEFER_ACCEPT");
+    public static readonly ChannelOption<DomainSocketReadMode> DOMAIN_SOCKET_READ_MODE =
+        ValueOf<DomainSocketReadMode>("DOMAIN_SOCKET_READ_MODE");
     public static readonly ChannelOption<bool> TCP_CORK = ValueOf<bool>("TCP_CORK");
     public static readonly ChannelOption<bool> TCP_QUICKACK = ValueOf<bool>("TCP_QUICKACK");
     public static readonly ChannelOption<long> TCP_NOTSENT_LOWAT = ValueOf<long>("TCP_NOTSENT_LOWAT");

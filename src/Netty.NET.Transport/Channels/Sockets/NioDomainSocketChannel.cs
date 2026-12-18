@@ -17,6 +17,8 @@
 using System;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 using Netty.NET.Transport.Channels.Nio;
 
 namespace Netty.NET.Transport.Channels.Sockets;
@@ -28,6 +30,12 @@ namespace Netty.NET.Transport.Channels.Sockets;
 /// <summary>A stream channel for Unix domain sockets provided by the CLR.</summary>
 public sealed class NioDomainSocketChannel : AbstractNioByteChannel, IDuplexChannel
 {
+    /// <summary>The channel owns this handle. Keep it open until the descriptor write completes.</summary>
+    public SafeSocketHandle Fd()
+    {
+        return JavaChannel().SafeHandle;
+    }
+
     /**
      * Create a new instance
      */
@@ -91,6 +99,16 @@ public sealed class NioDomainSocketChannel : AbstractNioByteChannel, IDuplexChan
         return null;
     }
 
+    protected override object FilterOutboundMessage(object msg)
+    {
+        if (OperatingSystem.IsLinux() && msg is SafeSocketHandle or SafeFileHandle)
+        {
+            return msg;
+        }
+
+        return base.FilterOutboundMessage(msg);
+    }
+
     protected override void DoWrite(ChannelOutboundBuffer @in)
     {
         int writeSpinCount = Config().GetWriteSpinCount();
@@ -103,6 +121,19 @@ public sealed class NioDomainSocketChannel : AbstractNioByteChannel, IDuplexChan
                 ClearOpWrite();
                 // Directly return here so incompleteWrite(...) is not called.
                 return;
+            }
+
+            if (@in.Current() is SafeHandle descriptor)
+            {
+                if (!LinuxDomainSocket.SendFd(Fd(), descriptor))
+                {
+                    IncompleteWrite(true);
+                    return;
+                }
+
+                @in.Remove();
+                writeSpinCount--;
+                continue;
             }
 
             // Ensure the pending writes are made of ByteBufs only.
@@ -170,9 +201,76 @@ public sealed class NioDomainSocketChannel : AbstractNioByteChannel, IDuplexChan
 
     private sealed class NioSocketChannelUnsafe : NioByteUnsafe
     {
-        // Only extending it so we create a new instance in newUnsafe() and return it.
+        private readonly NioDomainSocketChannel _channel;
+
         internal NioSocketChannelUnsafe(NioDomainSocketChannel channel) : base(channel)
         {
+            _channel = channel;
+        }
+
+        public override void Read()
+        {
+            var config = (DefaultSocketChannelConfig)_channel.Config();
+            if (config.GetReadMode() == DomainSocketReadMode.BYTES)
+            {
+                base.Read();
+                return;
+            }
+
+            ReadFd(config);
+        }
+
+        private void ReadFd(DefaultSocketChannelConfig config)
+        {
+            if (_channel.IsInputShutdown())
+            {
+                _channel.ClearReadPending();
+                return;
+            }
+
+            IChannelPipeline pipeline = _channel.Pipeline();
+            var handle = _channel.RecvBufAllocHandle();
+            handle.Reset(config);
+
+            try
+            {
+                do
+                {
+                    int result = LinuxDomainSocket.RecvFd(_channel.Fd(), out SafeFileHandle descriptor);
+                    handle.LastBytesRead(result);
+
+                    if (result == 0)
+                    {
+                        break;
+                    }
+
+                    if (result == -1)
+                    {
+                        Close();
+                        return;
+                    }
+
+                    handle.IncMessagesRead(1);
+                    _channel.ReadPending = false;
+                    pipeline.FireChannelRead(descriptor);
+                } while (config.GetReadMode() == DomainSocketReadMode.FILE_DESCRIPTORS && handle.ContinueReading());
+
+                handle.ReadComplete();
+                pipeline.FireChannelReadComplete();
+            }
+            catch (Exception cause)
+            {
+                handle.ReadComplete();
+                pipeline.FireChannelReadComplete();
+                pipeline.FireExceptionCaught(cause);
+            }
+            finally
+            {
+                if (!_channel.ReadPending && !config.IsAutoRead())
+                {
+                    RemoveReadOp();
+                }
+            }
         }
     }
 

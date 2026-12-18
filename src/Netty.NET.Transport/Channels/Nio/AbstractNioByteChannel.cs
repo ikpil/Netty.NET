@@ -189,7 +189,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
             }
         }
 
-        public sealed override void Read()
+        public override void Read()
         {
             IChannelConfig config = _channel.Config();
             if (_channel.ShouldBreakReadReady(config))
