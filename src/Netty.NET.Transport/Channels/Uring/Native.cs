@@ -41,6 +41,11 @@ internal static class Native
     private const int PROT_READ_WRITE = 3;
     private const int MAP_SHARED_POPULATE = 0x8001;
     private const int MAP_PRIVATE_ANONYMOUS = 0x22;
+    internal const int SIZEOF_IOURING_BUF = 16;
+    internal const int IOURING_BUFFER_OFFSETOF_ADDR = 0;
+    internal const int IOURING_BUFFER_OFFSETOF_LEN = 8;
+    internal const int IOURING_BUFFER_OFFSETOF_BID = 12;
+    internal const int IO_URING_BUFFER_RING_TAIL = 14;
 
     private enum Opcode : byte
     {
@@ -226,7 +231,7 @@ internal static class Native
 
     internal static int IoUringBufRingSize(int entries)
     {
-        return checked(entries * 16);
+        return checked(entries * SIZEOF_IOURING_BUF);
     }
 
     internal static nint IoUringRegisterBufRing(SafeFileHandle ringFd, int entries, short bufferGroup, int flags)
@@ -254,7 +259,7 @@ internal static class Native
         }
 
         // The tail overlays the reserved field of the first io_uring_buf.
-        Marshal.WriteInt16(address, 14, 0);
+        Marshal.WriteInt16(address, IO_URING_BUFFER_RING_TAIL, 0);
         return address;
     }
 

@@ -45,6 +45,23 @@ internal readonly struct BufferMemoryLease : IDisposable
         _reservation = reservation;
     }
 
+    // The caller must retain the direct buffer without resizing it while the address is in use.
+    internal static bool TryGetAddress(ReadOnlyMemory<byte> memory, out nint address)
+    {
+        if (MemoryMarshal.TryGetMemoryManager<byte, AdaptivePoolingAllocator.AdaptiveChunkAllocation>(
+                memory, out var adaptive, out int start, out _))
+        {
+            return adaptive.TryGetAddress(start, out address);
+        }
+
+        if (MemoryMarshal.TryGetMemoryManager<byte, ThreadLocalDirectAllocation>(memory, out var local, out start, out _))
+        {
+            return local.TryGetAddress(start, out address);
+        }
+
+        return NativeMemoryOwner.TryGetAddress(memory, out address);
+    }
+
     internal static BufferMemoryLease ForBorrowedMemory(ReadOnlyMemory<byte> memory)
     {
         if (MemoryMarshal.TryGetMemoryManager<byte, AdaptivePoolingAllocator.AdaptiveChunkAllocation>(memory, out var adaptive))

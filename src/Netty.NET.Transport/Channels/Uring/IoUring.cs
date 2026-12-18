@@ -15,6 +15,7 @@
  */
 
 using System;
+using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Transport.Channels.Uring;
@@ -53,6 +54,16 @@ internal static class IoUring
         {
             UNAVAILABILITY_CAUSE = cause;
         }
+    }
+
+    internal static nint MemoryAddress(ByteBuf buffer)
+    {
+        if (BufferMemoryLease.TryGetAddress(buffer.AsMemory(0, buffer.Capacity()), out nint address))
+        {
+            return address;
+        }
+
+        throw new NotSupportedException("A buffer ring requires stable direct memory.");
     }
 
     internal static bool IsAvailable()

@@ -120,7 +120,7 @@ public sealed class NativeMemoryOwner : IMemoryOwner<byte>
     {
         ThrowIfDisposed();
 
-        // Called under Sync. Only aligned slices and address diagnostics need a stable address.
+        // Called under Sync. Pin on demand for aligned slices, address diagnostics and io_uring buffers.
         if (!_stablePin.IsAllocated)
         {
             _stablePin = GCHandle.Alloc(_storage, GCHandleType.Pinned);
