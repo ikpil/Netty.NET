@@ -49,9 +49,9 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
     // NioSocketChannelConfig.maxBytesPerGatheringWrite, shared by the TCP and Unix domain configs.
     private int _maxBytesPerGatheringWrite = int.MaxValue;
     private FileRegionStream _fileRegionTarget;
-    private ConcurrentQueue<LinuxSplice.SpliceFdTask> _spliceQueue;
+    private ConcurrentQueue<LinuxSplice.SpliceInTask> _spliceQueue;
 
-    private protected void AddToSpliceQueue(LinuxSplice.SpliceFdTask task)
+    private protected void AddToSpliceQueue(LinuxSplice.SpliceInTask task)
     {
         LazyInitializer.EnsureInitialized(ref _spliceQueue).Enqueue(task);
         if (!IsOpen())
@@ -369,6 +369,15 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
                 return 1;
             }
         }
+        else if (msg is LinuxSplice.SpliceOutTask splice)
+        {
+            if (splice.SpliceOut(JavaChannel().SafeHandle))
+            {
+                @in.Remove();
+                splice.Complete();
+                return 1;
+            }
+        }
         else if (msg is IFileRegion region)
         {
             // Flush queued region bytes before marking the transfer complete.
@@ -428,7 +437,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
             return msg;
         }
 
-        if (msg is IFileRegion)
+        if (msg is IFileRegion or LinuxSplice.SpliceOutTask)
         {
             return msg;
         }

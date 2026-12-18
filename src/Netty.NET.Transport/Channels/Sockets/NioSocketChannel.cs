@@ -42,6 +42,55 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
     // accepted-channel constructor, in bind and when a connect completes (endConnect, endFinishConnect), and close
     // never clears it. Socket.LocalEndPoint throws ObjectDisposedException once the socket is closed.
     private volatile EndPoint _localAddress;
+    private LinuxSplice.SplicePipe _splicePipe;
+
+    /// <summary>Splice TCP bytes to another channel on this event loop. Use int.MaxValue to splice indefinitely.</summary>
+    [Obsolete("Netty deprecated spliceTo and will remove it in a future release.")]
+    public Task SpliceToAsync(NioSocketChannel ch, int len)
+    {
+        ArgumentNullException.ThrowIfNull(ch);
+        if (ch.EventLoop() != EventLoop())
+        {
+            throw new ArgumentException("EventLoops are not the same.", nameof(ch));
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegative(len);
+        if (!OperatingSystem.IsLinux())
+        {
+            throw new PlatformNotSupportedException("splice requires Linux.");
+        }
+
+        if (!IsOpen())
+        {
+            return Task.FromException(new ClosedChannelException());
+        }
+
+        var task = new LinuxSplice.SpliceInChannelTask(this, ch, len);
+        AddToSpliceQueue(task);
+        return task.Promise.Task;
+    }
+
+    internal LinuxSplice.SplicePipe GetSplicePipe()
+    {
+        if (!IsOpen())
+        {
+            throw new ClosedChannelException();
+        }
+
+        return _splicePipe ??= new LinuxSplice.SplicePipe();
+    }
+
+    protected override void DoClose()
+    {
+        try
+        {
+            base.DoClose();
+        }
+        finally
+        {
+            _splicePipe?.Dispose();
+        }
+    }
 
     /// <summary>Splice incoming TCP bytes into a caller-owned file on Linux at the given offset.</summary>
     [Obsolete("Netty deprecated spliceTo and will remove it in a future release.")]
