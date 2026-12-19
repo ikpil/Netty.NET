@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 using Netty.NET.Buffer;
 
 namespace Netty.NET.Handler.Codec.Marshalling.Tests;
@@ -32,6 +33,11 @@ internal sealed class JBossMarshalling(string protocol, int version)
         return new StringMarshaller(this);
     }
 
+    internal IUnmarshaller CreateUnmarshaller()
+    {
+        return new StringUnmarshaller(this);
+    }
+
     internal (string Value, int Next) Unmarshal(ByteBuf buffer)
     {
         using var output = new MemoryStream();
@@ -42,7 +48,7 @@ internal sealed class JBossMarshalling(string protocol, int version)
         return (value, int.Parse(reader.ReadLine(), CultureInfo.InvariantCulture));
     }
 
-    private void Run(string operation, byte[] input, Stream output)
+    private Process StartProcess(string operation)
     {
         var start = new ProcessStartInfo("java")
         {
@@ -59,7 +65,12 @@ internal sealed class JBossMarshalling(string protocol, int version)
         start.ArgumentList.Add(version.ToString(CultureInfo.InvariantCulture));
         start.ArgumentList.Add(operation);
 
-        using var process = Process.Start(start);
+        return Process.Start(start);
+    }
+
+    private void Run(string operation, byte[] input, Stream output)
+    {
+        using var process = StartProcess(operation);
         var error = process.StandardError.ReadToEndAsync();
         using var result = new MemoryStream();
         var copy = process.StandardOutput.BaseStream.CopyToAsync(result);
@@ -78,6 +89,87 @@ internal sealed class JBossMarshalling(string protocol, int version)
         }
 
         result.WriteTo(output);
+    }
+
+    private sealed class StringUnmarshaller(JBossMarshalling factory) : IUnmarshaller
+    {
+        private IByteInput _input;
+        private Process _process;
+        private Task<string> _error;
+
+        public void Start(IByteInput input)
+        {
+            _input = input;
+            _process = factory.StartProcess("decode");
+            _error = _process.StandardError.ReadToEndAsync();
+            Receive("started");
+        }
+
+        public object ReadObject()
+        {
+            string encoded = Receive("value");
+            return Encoding.UTF8.GetString(Convert.FromBase64String(encoded));
+        }
+
+        public void Finish()
+        {
+            Receive("finished");
+        }
+
+        private string Receive(string expected)
+        {
+            while (true)
+            {
+                string line = _process.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(30))
+                    .GetAwaiter().GetResult();
+                if (line == null)
+                {
+                    throw new InvalidOperationException(_error.GetAwaiter().GetResult());
+                }
+
+                string[] parts = line.Split(' ', 2);
+                if (parts[0] == expected)
+                {
+                    return parts.Length == 2 ? parts[1] : null;
+                }
+
+                string response = parts[0] switch
+                {
+                    "available" => _input.Available().ToString(CultureInfo.InvariantCulture),
+                    "read" => _input.Read().ToString(CultureInfo.InvariantCulture),
+                    "bytes" => ReadBytes(int.Parse(parts[1], CultureInfo.InvariantCulture)),
+                    "skip" => _input.Skip(long.Parse(parts[1], CultureInfo.InvariantCulture)).ToString(CultureInfo.InvariantCulture),
+                    _ => throw new InvalidDataException(line)
+                };
+
+                _process.StandardInput.WriteLine(response);
+            }
+        }
+
+        private string ReadBytes(int length)
+        {
+            var bytes = new byte[length];
+            int count = _input.Read(bytes);
+            return count < 0 ? "-1" : Convert.ToBase64String(bytes, 0, count);
+        }
+
+        public void Close()
+        {
+            if (_process == null)
+            {
+                return;
+            }
+
+            // On replay the JVM is waiting for the rest of a read request.
+            using Process process = _process;
+            _process = null;
+            _input = null;
+            process.StandardInput.Close();
+            if (!process.WaitForExit(5000))
+            {
+                process.Kill(true);
+            }
+        }
     }
 
     private sealed class StringMarshaller(JBossMarshalling factory) : IMarshaller
