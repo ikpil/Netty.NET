@@ -88,10 +88,8 @@ public class NioServerSocketChannel : AbstractNioMessageChannel, IServerSocketCh
      */
     public NioServerSocketChannel(Socket socket) : base(null, socket ?? throw new ArgumentNullException(nameof(socket)), NioIoOps.ACCEPT, METADATA)
     {
-        // Check if we already have a local address bound.
-        // BCL Socket.Bind and Listen are separate operations.
-        SetActive(socket.IsBound && (int)socket.GetSocketOption(SocketOptionLevel.Socket, SocketOptionName.AcceptConnection) != 0);
     }
+
     private static readonly ChannelMetadata METADATA = new ChannelMetadata(false, 16);
     private static readonly IInternalLogger logger = InternalLoggerFactory.GetInstance(typeof(NioServerSocketChannel));
 
@@ -138,12 +136,23 @@ public class NioServerSocketChannel : AbstractNioMessageChannel, IServerSocketCh
 
     public override bool IsActive()
     {
-        // As java.nio.ServerSocketChannel.isBound() will continue to return true even after the channel was closed
-        // we will also need to check if it is open.
-        // CLR: Socket.IsBound likewise stays true after Dispose
-        // (https://learn.microsoft.com/dotnet/api/system.net.sockets.socket.isbound); AbstractChannel's lifecycle
-        // flag tracks bind/close as well.
-        return IsOpen() && JavaChannel().IsBound && base.IsActive();
+        // A bound socket can remain bound after close.
+        return IsOpen() && IsListening(JavaChannel());
+    }
+
+    internal static bool IsListening(Socket socket)
+    {
+        // ServerSocketChannel.bind includes the separate .NET Socket.Listen step.
+        try
+        {
+            return socket.IsBound &&
+                (int)socket.GetSocketOption(SocketOptionLevel.Socket, SocketOptionName.AcceptConnection) != 0;
+        }
+        catch (ObjectDisposedException)
+        {
+            // The socket may have closed after IsOpen().
+            return false;
+        }
     }
 
     protected override EndPoint LocalAddress0()
@@ -188,7 +197,6 @@ public class NioServerSocketChannel : AbstractNioMessageChannel, IServerSocketCh
 
         Config().TryGetOption(ChannelOption.SO_BACKLOG, out int backlog);
         JavaChannel().Listen(backlog);
-        SetActive(true);
         return Task.CompletedTask;
     }
 

@@ -250,14 +250,13 @@ public class NioServerSocketChannelTest : AbstractNioChannelTest<NioServerSocket
         try
         {
             await group.RegisterAsync(channel);
-            await channel.BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
+            await channel.BindAsync(new IPEndPoint(IPAddress.Any, 0));
             Assert.False(channel.ShouldClose(new IOException()));
             Assert.True(channel.ShouldClose(new ArgumentException()));
             await channel.CloseAsync();
         }
         finally
         {
-            await channel.CloseAsync();
             await group.StopAsync();
         }
     }
@@ -271,7 +270,7 @@ public class NioServerSocketChannelTest : AbstractNioChannelTest<NioServerSocket
         try
         {
             await group.RegisterAsync(channel);
-            await channel.BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
+            await channel.BindAsync(new IPEndPoint(IPAddress.Any, 0));
             Assert.True(channel.IsActive());
             Assert.True(channel.IsOpen());
             await channel.CloseAsync();
@@ -280,8 +279,32 @@ public class NioServerSocketChannelTest : AbstractNioChannelTest<NioServerSocket
         }
         finally
         {
-            await channel.CloseAsync();
             await group.StopAsync();
+        }
+    }
+
+    [Fact]
+    public void TestIsActiveReflectsWrappedSocketState()
+    {
+        using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        var channel = new NioServerSocketChannel(socket);
+
+        try
+        {
+            Assert.False(channel.IsActive());
+
+            socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+            Assert.False(channel.IsActive());
+
+            socket.Listen(1);
+            Assert.True(channel.IsActive());
+
+            socket.Dispose();
+            Assert.False(channel.IsActive());
+        }
+        finally
+        {
+            channel.CloseForcibly();
         }
     }
 

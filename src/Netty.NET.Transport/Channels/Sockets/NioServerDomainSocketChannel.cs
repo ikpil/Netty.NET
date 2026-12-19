@@ -58,10 +58,7 @@ public class NioServerDomainSocketChannel : AbstractNioMessageChannel, IServerCh
      */
     public NioServerDomainSocketChannel(Socket socket) : base(null, Validate(socket), NioIoOps.ACCEPT, METADATA)
     {
-        // Check if we already have a local address bound.
-        // BCL Socket.Bind and Listen are separate operations.
-        bound = socket.IsBound;
-        SetActive(socket.IsBound && (int)socket.GetSocketOption(SocketOptionLevel.Socket, SocketOptionName.AcceptConnection) != 0);
+        bound = NioServerSocketChannel.IsListening(socket);
     }
 
     private static readonly ChannelMetadata METADATA = new ChannelMetadata(false, 16);
@@ -112,7 +109,7 @@ public class NioServerDomainSocketChannel : AbstractNioMessageChannel, IServerCh
     {
         // As java.nio.ServerSocketChannel.isBound() will continue to return true even after the channel was closed
         // we will also need to check if it is open.
-        return IsOpen() && bound && base.IsActive();
+        return IsOpen() && bound;
     }
 
     protected override EndPoint LocalAddress0()
@@ -149,7 +146,6 @@ public class NioServerDomainSocketChannel : AbstractNioMessageChannel, IServerCh
         Config().TryGetOption(ChannelOption.SO_BACKLOG, out int backlog);
         JavaChannel().Listen(backlog);
         bound = true;
-        SetActive(true);
         return Task.CompletedTask;
     }
 

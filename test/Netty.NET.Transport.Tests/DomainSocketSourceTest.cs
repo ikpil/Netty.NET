@@ -52,7 +52,7 @@ public class DomainSocketSourceTest
     public async Task TestCloseOnError()
     {
         RequireDomainSockets();
-        using var socket = NewSocket();
+        using var socket = NioServerDomainSocketChannel.NewChannel();
         var server = new ProbeServer(socket);
         var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
 
@@ -98,7 +98,7 @@ public class DomainSocketSourceTest
     public async Task TestCreateChannelFromJdkChannel(bool bindSocket)
     {
         RequireDomainSockets();
-        using var socket = NewSocket();
+        using var socket = NioServerDomainSocketChannel.NewChannel();
 
         if (bindSocket)
         {
