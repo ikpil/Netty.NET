@@ -59,13 +59,14 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
     };
     private static readonly ChannelOption[] DomainListenerOptions = { ChannelOption.SO_RCVBUF, ChannelOption.SO_BACKLOG };
     private static readonly (ChannelOption Option, int Level, int Name)[] LinuxListenerOptions = {
-        (ChannelOption.SO_REUSEPORT, LinuxSocketOptions.SolSocket, LinuxSocketOptions.SoReusePort),
         (ChannelOption.IP_FREEBIND, (int)SocketOptionLevel.IP, LinuxSocketOptions.IpFreeBind),
         (ChannelOption.TCP_DEFER_ACCEPT, (int)SocketOptionLevel.Tcp, LinuxSocketOptions.TcpDeferAccept)
     };
     private ChannelOption[] SupportedSocketOptions => JavaSocket.AddressFamily != AddressFamily.Unix
         ? ListenerOptions : DomainListenerOptions;
     private bool IsLinuxTcp => OperatingSystem.IsLinux() && JavaSocket.ProtocolType == ProtocolType.Tcp;
+    private (int Level, int Name)? ReusePortOption => JavaSocket.ProtocolType == ProtocolType.Tcp
+        ? UnixSocketOptions.ReusePortOption() : null;
     private ReadOnlySpan<(ChannelOption Option, int Level, int Name)> LinuxOptions => IsLinuxTcp ? LinuxListenerOptions : [];
 
     public override IReadOnlyDictionary<ChannelOption, object> GetOptions()
@@ -88,6 +89,11 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
             }
         }
 
+        if (ReusePortOption.HasValue)
+        {
+            values[ChannelOption.SO_REUSEPORT] = IsReusePort();
+        }
+
         if (IsLinuxTcp)
         {
             values[ChannelOption.TCP_FASTOPEN] = Volatile.Read(ref _tcpFastOpen);
@@ -98,6 +104,12 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
 
     protected override bool TryGetValue(ChannelOption option, out object value)
     {
+        if (ReferenceEquals(option, ChannelOption.SO_REUSEPORT) && ReusePortOption.HasValue)
+        {
+            value = IsReusePort();
+            return true;
+        }
+
         if (Array.IndexOf(SupportedSocketOptions, option) >= 0)
         {
             if (ReferenceEquals(option, ChannelOption.SO_RCVBUF))
@@ -137,6 +149,12 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
 
     protected override bool SetValue(ChannelOption option, object value)
     {
+        if (ReferenceEquals(option, ChannelOption.SO_REUSEPORT) && ReusePortOption.HasValue)
+        {
+            SetReusePort((bool)value);
+            return true;
+        }
+
         /**
          * Set the {@code TCP_MD5SIG} option on the socket. See {@code linux/tcp.h} for more details.
          * Keys can only be set on, not read to prevent a potential leak, as they are confidential.
@@ -188,6 +206,35 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
         }
 
         return UnixSocketOptions.TrySetOption(JavaSocket, option, value) || base.SetValue(option, value);
+    }
+
+    public bool IsReusePort()
+    {
+        var option = ReusePortOption ?? throw new PlatformNotSupportedException("SO_REUSEPORT");
+
+        try
+        {
+            return UnixSocketOptions.GetInt(JavaSocket, option.Level, option.Name) != 0;
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
+        {
+            throw new ChannelException(e);
+        }
+    }
+
+    public DefaultServerSocketChannelConfig SetReusePort(bool reusePort)
+    {
+        var option = ReusePortOption ?? throw new PlatformNotSupportedException("SO_REUSEPORT");
+
+        try
+        {
+            UnixSocketOptions.SetInt(JavaSocket, option.Level, option.Name, reusePort ? 1 : 0);
+            return this;
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
+        {
+            throw new ChannelException(e);
+        }
     }
 
     public bool IsReuseAddress()

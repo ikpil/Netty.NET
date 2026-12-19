@@ -582,7 +582,27 @@ public class SocketConfigurationContractTest
     }
 
     [Fact]
-    public async Task TestOptionsDoesNotThrow()
+    public Task TestReusePort()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux() || OperatingSystem.IsMacOS() || OperatingSystem.IsFreeBSD(),
+            "SO_REUSEPORT requires a Linux or BSD TCP listener.");
+
+        return WithListener(config =>
+        {
+            config.SetReusePort(false);
+            Assert.False(config.IsReusePort());
+            config.SetReusePort(true);
+            Assert.True(config.IsReusePort());
+        });
+    }
+
+    [Fact]
+    public Task TestOptionsDoesNotThrow()
+    {
+        return WithListener(config => Assert.NotEmpty(config.GetOptions()));
+    }
+
+    private static async Task WithListener(Action<DefaultServerSocketChannelConfig> verify)
     {
         var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
         IChannel listener = null;
@@ -595,7 +615,7 @@ public class SocketConfigurationContractTest
                 .ChildHandler(new ChannelInboundHandlerAdapter())
                 .BindAsync(0, TestContext.Current.CancellationToken);
 
-            Assert.NotEmpty(listener.Config().GetOptions());
+            verify((DefaultServerSocketChannelConfig)listener.Config());
         }
         finally
         {

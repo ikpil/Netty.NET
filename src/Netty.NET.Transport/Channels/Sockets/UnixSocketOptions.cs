@@ -5,6 +5,25 @@ namespace Netty.NET.Transport.Channels.Sockets;
 
 internal static class UnixSocketOptions
 {
+    // GetRawSocketOption and SetRawSocketOption take the native sys/socket.h values.
+    private const int BsdSolSocket = 0xffff;
+    private const int BsdSoReusePort = 0x0200;
+
+    internal static (int Level, int Name)? ReusePortOption()
+    {
+        if (OperatingSystem.IsLinux())
+        {
+            return (LinuxSocketOptions.SolSocket, LinuxSocketOptions.SoReusePort);
+        }
+
+        if (OperatingSystem.IsMacOS() || OperatingSystem.IsFreeBSD())
+        {
+            return (BsdSolSocket, BsdSoReusePort);
+        }
+
+        return null;
+    }
+
     private static bool IsSupported()
     {
         return OperatingSystem.IsLinux() || OperatingSystem.IsMacOS() || OperatingSystem.IsFreeBSD();
