@@ -8,6 +8,7 @@ using Netty.NET.Buffer;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
+using Netty.NET.Transport.Channels.Nio;
 using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Transport.Tests;
@@ -15,6 +16,52 @@ namespace Netty.NET.Transport.Tests;
 #pragma warning disable xUnit1051 // Independent socket/group cleanup.
 public class SocketShutdownContractTest
 {
+    [Theory(Timeout = 10000)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task IsActiveReflectsWrappedSocketState(bool domain)
+    {
+        if (domain)
+        {
+            DomainSocketSourceTest.RequireDomainSockets();
+        }
+
+        using var listener = domain ? DomainSocketSourceTest.NewSocket()
+            : new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        listener.Bind(domain ? DomainSocketSourceTest.NewAddress() : new IPEndPoint(IPAddress.Loopback, 0));
+        listener.Listen(1);
+
+        using var socket = domain ? DomainSocketSourceTest.NewSocket()
+            : new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        AbstractNioByteChannel channel = domain ? new NioDomainSocketChannel(socket) : new NioSocketChannel(socket);
+
+        try
+        {
+            Assert.False(channel.IsActive());
+
+            try
+            {
+                socket.Connect(listener.LocalEndPoint);
+            }
+            catch (SocketException e) when (e.SocketErrorCode is SocketError.WouldBlock or SocketError.InProgress)
+            {
+                Assert.True(socket.Poll(TimeSpan.FromSeconds(5), SelectMode.SelectWrite));
+                Assert.Equal(0, (int)socket.GetSocketOption(SocketOptionLevel.Socket, SocketOptionName.Error));
+            }
+
+            using var peer = await listener.AcceptAsync(TestContext.Current.CancellationToken);
+            Assert.True(socket.Connected);
+            Assert.True(channel.IsActive());
+
+            socket.Dispose();
+            Assert.False(channel.IsActive());
+        }
+        finally
+        {
+            channel.CloseForcibly();
+        }
+    }
+
     [Fact(Timeout = 10000)]
     public async Task ShutdownAttemptsOutputBeforeInputAndPreservesTheFirstFailure()
     {

@@ -45,7 +45,9 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
 
     private readonly Action _flushTask;
     private bool _inputClosedSeenErrorOnRead;
+    private volatile bool _connectPending;
     private volatile bool _inputShutdown;
+    private volatile bool _outputShutdown;
     // NioSocketChannelConfig.maxBytesPerGatheringWrite, shared by the TCP and Unix domain configs.
     private int _maxBytesPerGatheringWrite = int.MaxValue;
     private FileRegionStream _fileRegionTarget;
@@ -83,8 +85,13 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
             // meantime.
             Flush0();
         };
-        SetActive(ch.Connected);
         CalculateMaxBytesPerGatheringWrite();
+    }
+
+    public override bool IsActive()
+    {
+        // Socket.Connected can complete a pending connect and goes false after a half-close.
+        return IsOpen() && !_connectPending && (_inputShutdown || _outputShutdown || JavaChannel().Connected);
     }
 
     protected override EndPoint LocalAddress0()
@@ -728,6 +735,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
 
         try
         {
+            _connectPending = true;
             bool connected = Connect(JavaChannel(), remoteAddress);
             if (!connected)
             {
@@ -735,7 +743,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
             }
             else
             {
-                SetActive(true);
+                _connectPending = false;
             }
 
             success = true;
@@ -777,7 +785,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
             throw new NotSupportedException("finishConnect is not supported for " + GetType().FullName);
         }
 
-        SetActive(true);
+        _connectPending = false;
     }
 
     protected override void DoClose()
@@ -831,6 +839,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
     protected override void DoShutdownOutput()
     {
         JavaChannel().Shutdown(SocketShutdown.Send);
+        _outputShutdown = true;
     }
 
     protected virtual void DoShutdownInput()

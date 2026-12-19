@@ -140,7 +140,7 @@ public class NioSocketChannelTest : AbstractNioChannelTest<NioSocketChannel, Net
         {
             var sb = new ServerBootstrap().Group(group).Channel<NioServerSocketChannel>();
             sb.ChildHandler(new FlushAfterGatheredHandler());
-            server = await sb.BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
+            server = await sb.BindAsync(new IPEndPoint(IPAddress.Any, 0));
             using var s = new TcpClient();
             await s.ConnectAsync(IPAddress.Loopback, ((IPEndPoint)server.LocalAddress()).Port);
             var buf = new byte[3];
@@ -157,6 +157,7 @@ public class NioSocketChannelTest : AbstractNioChannelTest<NioSocketChannel, Net
             await group.StopAsync().WaitAsync(TimeSpan.FromSeconds(10));
         }
     }
+
     private sealed class FlushAfterGatheredHandler : ChannelInboundHandlerAdapter
     {
         public override void ChannelActive(IChannelHandlerContext ctx)
@@ -192,7 +193,7 @@ public class NioSocketChannelTest : AbstractNioChannelTest<NioSocketChannel, Net
             var sb = new ServerBootstrap().Group(group).Channel<NioServerSocketChannel>()
                 .ChildOption(ChannelOption.SO_SNDBUF, 1024)
                 .ChildHandler(new FlushCloseHandler(futures, closed));
-            server = await sb.BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
+            server = await sb.BindAsync(new IPEndPoint(IPAddress.Any, 0));
             using var s = new TcpClient();
             await s.ConnectAsync(IPAddress.Loopback, ((IPEndPoint)server.LocalAddress()).Port);
             var buf = new byte[8192];
@@ -265,7 +266,7 @@ public class NioSocketChannelTest : AbstractNioChannelTest<NioSocketChannel, Net
                 .ChildOption(ChannelOption.SO_KEEPALIVE, true)
                 .ChildHandler(new ActionChannelInitializer<IChannel>(ch => ch.Pipeline().AddLast(
                     new ReRegisterHandler(group, sameEventLoop, latch, eventLoopCheck))))
-                .BindAsync(new IPEndPoint(IPAddress.Loopback, 0), TestContext.Current.CancellationToken);
+                .BindAsync(new IPEndPoint(IPAddress.Any, 0), TestContext.Current.CancellationToken);
             cc = await new Bootstrap().Group(group).Channel<NioSocketChannel>()
                 .Handler(new ChannelInboundHandlerAdapter()).ConnectAsync(sc.LocalAddress(), cancellationToken: TestContext.Current.CancellationToken);
             await cc.WriteAndFlushAsync(Unpooled.WrappedBuffer(bytes), TestContext.Current.CancellationToken);
@@ -287,6 +288,7 @@ public class NioSocketChannelTest : AbstractNioChannelTest<NioSocketChannel, Net
             await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
         }
     }
+
     private sealed class ReRegisterHandler(MultiThreadIoEventLoopGroup group, bool sameEventLoop, CountdownEvent latch,
         TaskCompletionSource eventLoopCheck) : SimpleChannelInboundHandler<ByteBuf>
     {
@@ -335,7 +337,7 @@ public class NioSocketChannelTest : AbstractNioChannelTest<NioSocketChannel, Net
     public async Task TestShutdownOutputAndClose()
     {
         var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
-        var socket = new TcpListener(IPAddress.Loopback, 0);
+        var socket = new TcpListener(IPAddress.Any, 0);
         socket.Start();
         TcpClient accepted = null;
 
@@ -371,6 +373,7 @@ public class NioSocketChannelTest : AbstractNioChannelTest<NioSocketChannel, Net
             await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
         }
     }
+
     private sealed class FlushCloseHandler(ConcurrentQueue<Task> futures, TaskCompletionSource closed) : ChannelInboundHandlerAdapter
     {
         public override void ChannelActive(IChannelHandlerContext ctx)
@@ -410,6 +413,7 @@ public class NioSocketChannelTest : AbstractNioChannelTest<NioSocketChannel, Net
             }
         }
     }
+
     private sealed class Observer(Action<ChannelWriteProgress> report) : IProgress<ChannelWriteProgress>
     {
         public void Report(ChannelWriteProgress value)

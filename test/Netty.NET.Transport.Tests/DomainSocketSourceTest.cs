@@ -28,13 +28,12 @@ namespace Netty.NET.Transport.Tests;
 public class DomainSocketSourceTest
 {
     [Fact]
-    public async Task AccessParent()
+    public void AccessParent()
     {
         RequireDomainSockets();
         var parent = new NioServerDomainSocketChannel();
         using var socket = NewSocket();
         var child = new NioDomainSocketChannel(parent, socket);
-        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
 
         try
         {
@@ -42,9 +41,8 @@ public class DomainSocketSourceTest
         }
         finally
         {
-            await group.RegisterAsync(parent);
-            await group.RegisterAsync(child);
-            await group.StopAsync();
+            child.CloseForcibly();
+            parent.CloseForcibly();
         }
     }
 
