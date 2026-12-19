@@ -58,6 +58,23 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libmsquic
 
+      - name: Prepare JBoss Marshalling interoperability tests
+        run: |
+          $modules = @{
+            'jboss-marshalling' = '91BDCCF95C67D315A7F7A879C5C301CFA28ACC1B1EA5FFBA99008DF621C96769'
+            'jboss-marshalling-serial' = '7407F06AEF0C8489D4CECED139C9C473018A68069A022569D6F43CDD8BCB8BF7'
+            'jboss-marshalling-river' = '4805332D0EE25CEDB4C6776307FF48183DE0FD2E4BE816FDDE1CB7022ADABFF0'
+          }
+          foreach ($module in $modules.Keys) {
+            $path = "org/jboss/marshalling/$module/2.3.0/$module-2.3.0.jar"
+            $jar = Join-Path $HOME ".m2/repository/$path"
+            New-Item -ItemType Directory -Force (Split-Path $jar) | Out-Null
+            Invoke-WebRequest "https://repo.maven.apache.org/maven2/$path" -OutFile $jar
+            if ((Get-FileHash $jar -Algorithm SHA256).Hash -ne $modules[$module]) {
+              throw "Unexpected SHA-256 for $module"
+            }
+          }
+
       - name: Restore
         run: dotnet restore Netty.NET.sln "-p:TargetFrameworks=$env:TARGET_FRAMEWORK"
 
