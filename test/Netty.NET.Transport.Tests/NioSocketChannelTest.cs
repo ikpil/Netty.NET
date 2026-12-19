@@ -18,6 +18,7 @@ using System;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
@@ -32,8 +33,31 @@ using Netty.NET.Transport.Channels.Sockets;
 namespace Netty.NET.Transport.Tests;
 
 #pragma warning disable xUnit1051, xUnit1069 // Original default-token operations use bounded waits; registration helpers consume the test token.
-public class NioSocketChannelTest
+public class NioSocketChannelTest : AbstractNioChannelTest<NioSocketChannel, NetworkInterface>
 {
+    protected override NioSocketChannel NewNioChannel()
+    {
+        return new ProbeChannel();
+    }
+
+    protected override Socket JdkChannel(NioSocketChannel channel)
+    {
+        return ((ProbeChannel)channel).NativeSocket();
+    }
+
+    protected override (ChannelOption<NetworkInterface> Option, NetworkInterface Value) NewInvalidOption()
+    {
+        return (ChannelOption.IP_MULTICAST_IF, NetworkInterface.GetAllNetworkInterfaces()[0]);
+    }
+
+    private sealed class ProbeChannel : NioSocketChannel
+    {
+        internal Socket NativeSocket()
+        {
+            return JavaChannel();
+        }
+    }
+
     [Theory(Timeout = 30_000)]
     [InlineData(1, 1)]
     [InlineData(2, 1)]

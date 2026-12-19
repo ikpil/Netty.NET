@@ -28,8 +28,31 @@ using Netty.NET.Transport.Channels.Sockets;
 namespace Netty.NET.Transport.Tests;
 
 #pragma warning disable xUnit1051
-public class NioDatagramChannelTest
+public class NioDatagramChannelTest : AbstractNioChannelTest<NioDatagramChannel, bool>
 {
+    protected override NioDatagramChannel NewNioChannel()
+    {
+        return new ProbeChannel();
+    }
+
+    protected override Socket JdkChannel(NioDatagramChannel channel)
+    {
+        return ((ProbeChannel)channel).NativeSocket();
+    }
+
+    protected override (ChannelOption<bool> Option, bool Value) NewInvalidOption()
+    {
+        return (ChannelOption.TCP_NODELAY, true);
+    }
+
+    private sealed class ProbeChannel : NioDatagramChannel
+    {
+        internal Socket NativeSocket()
+        {
+            return JavaChannel();
+        }
+    }
+
     [Fact]
     public void TestDefaultMaxMessagePerRead()
     {
@@ -163,23 +186,6 @@ public class NioDatagramChannelTest
             Assert.False(config.IsLoopbackModeDisabled());
             Assert.True(config.TryGetOption(ChannelOption.IP_MULTICAST_LOOP_DISABLED, out disabled));
             Assert.False(disabled);
-        }
-        finally
-        {
-            channel.CloseForcibly();
-        }
-    }
-
-    [Fact]
-    public void TestInvalidNioChannelOption()
-    {
-        var channel = new NioDatagramChannel(AddressFamily.InterNetwork);
-        IChannelConfig config = channel.Config();
-
-        try
-        {
-            Assert.False(config.SetOption(ChannelOption.TCP_NODELAY, true));
-            Assert.False(config.TryGetOption(ChannelOption.TCP_NODELAY, out _));
         }
         finally
         {

@@ -16,6 +16,7 @@
 using System;
 using System.IO;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Threading;
@@ -222,8 +223,23 @@ public class NioEventLoopSourceTest
     }
 }
 
-public class TcpServerSocketSourceTest
+public class NioServerSocketChannelTest : AbstractNioChannelTest<NioServerSocketChannel, NetworkInterface>
 {
+    protected override NioServerSocketChannel NewNioChannel()
+    {
+        return new ProbeServer();
+    }
+
+    protected override Socket JdkChannel(NioServerSocketChannel channel)
+    {
+        return ((ProbeServer)channel).NativeSocket();
+    }
+
+    protected override (ChannelOption<NetworkInterface> Option, NetworkInterface Value) NewInvalidOption()
+    {
+        return (ChannelOption.IP_MULTICAST_IF, NetworkInterface.GetAllNetworkInterfaces()[0]);
+    }
+
     [Fact]
     public async Task TestCloseOnError()
     {
@@ -268,63 +284,25 @@ public class TcpServerSocketSourceTest
             await group.StopAsync();
         }
     }
-    private sealed class ProbeServer(Socket socket) : NioServerSocketChannel(socket)
+
+    private sealed class ProbeServer : NioServerSocketChannel
     {
+        internal ProbeServer()
+        {
+        }
+
+        internal ProbeServer(Socket socket) : base(socket)
+        {
+        }
+
+        internal Socket NativeSocket()
+        {
+            return JavaChannel();
+        }
+
         internal bool ShouldClose(Exception error)
         {
             return CloseOnReadError(error);
-        }
-    }
-}
-
-public class AbstractSocketChannelOptionsSourceTest
-{
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task TestNioChannelOption(bool server)
-    {
-        var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-        IChannel channel = server ? new NioServerSocketChannel(socket) : new NioSocketChannel(socket);
-        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
-
-        try
-        {
-            bool value1 = (int)socket.GetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress) != 0;
-            Assert.True(channel.Config().TryGetOption(ChannelOption.SO_REUSEADDR, out bool value2));
-            Assert.Equal(value1, value2);
-            channel.Config().SetOption(ChannelOption.SO_REUSEADDR, !value2);
-            bool value3 = (int)socket.GetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress) != 0;
-            Assert.True(channel.Config().TryGetOption(ChannelOption.SO_REUSEADDR, out bool value4));
-            Assert.Equal(value3, value4);
-            Assert.NotEqual(value1, value4);
-        }
-        finally
-        {
-            await group.RegisterAsync(channel);
-            await channel.CloseAsync();
-            await group.StopAsync();
-        }
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task TestGetOptions(bool server)
-    {
-        var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-        IChannel channel = server ? new NioServerSocketChannel(socket) : new NioSocketChannel(socket);
-        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
-
-        try
-        {
-            channel.Config().GetOptions();
-        }
-        finally
-        {
-            await group.RegisterAsync(channel);
-            await channel.CloseAsync();
-            await group.StopAsync();
         }
     }
 }
