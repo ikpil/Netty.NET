@@ -48,7 +48,7 @@ public sealed class Quic
             if (!IsQuicSupported())
             {
                 cause = new PlatformNotSupportedException(
-                        "System.Net.Quic is not supported on this platform (QUIC needs msquic on Windows or Linux)");
+                        "System.Net.Quic requires a supported platform and an available MsQuic library");
             }
         }
         catch (Exception error)
@@ -61,7 +61,7 @@ public sealed class Quic
 
     private static bool IsQuicSupported()
     {
-        return (OperatingSystem.IsWindows() || OperatingSystem.IsLinux()) &&
+        return MsQuicConfig.IsSupportedPlatform &&
                 QuicListener.IsSupported && QuicConnection.IsSupported;
     }
 

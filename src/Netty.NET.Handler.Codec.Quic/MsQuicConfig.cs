@@ -92,7 +92,7 @@ internal sealed class MsQuicConfig
     }
 
     // The platforms of System.Net.Quic's [SupportedOSPlatform] attributes, as a guard of the platform analyzer (CA1416)
-    // for the public types that reach the msquic implementation (Quic.IsAvailable() also requires Windows or Linux).
+    // for the public types that reach the msquic implementation.
     [SupportedOSPlatformGuard("windows")]
     [SupportedOSPlatformGuard("linux")]
     [SupportedOSPlatformGuard("macos")]
