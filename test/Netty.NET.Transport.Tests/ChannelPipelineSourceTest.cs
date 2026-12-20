@@ -16,7 +16,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Embedded;
@@ -25,7 +24,7 @@ namespace Netty.NET.Transport.Tests;
 
 public class ChannelPipelineSourceTest
 {
-    [Fact]
+    [Fact(Timeout = 5000)]
     public void TestHandlerAddedReplacesItselfAndThrows()
     {
         var replacement = new LifecycleCountingHandler();
@@ -39,6 +38,8 @@ public class ChannelPipelineSourceTest
         Assert.Equal(1, boot.Removed);
         Assert.Equal(1, replacement.Added);
         Assert.Equal(0, replacement.Removed);
+
+        TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
         object message = new object();
         Assert.True(channel.WriteInbound(message));
         Assert.Equal(1, replacement.Read);
@@ -48,7 +49,7 @@ public class ChannelPipelineSourceTest
         Assert.Equal(1, replacement.Removed);
     }
 
-    [Fact]
+    [Fact(Timeout = 5000)]
     public void TestHandlerAddedRemovesItselfAndThrows()
     {
         var error = new InvalidOperationException();
@@ -60,6 +61,8 @@ public class ChannelPipelineSourceTest
         Assert.Same(error, Assert.Throws<ChannelPipelineException>(channel.CheckException).InnerException);
         AssertPipelineLinked(channel.Pipeline(), "first", "last");
         Assert.Equal(1, boot.Removed);
+
+        TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
         object message = new object();
         Assert.True(channel.WriteInbound(message));
         Assert.Same(message, channel.ReadInbound());
@@ -67,7 +70,7 @@ public class ChannelPipelineSourceTest
         Assert.Equal(1, boot.Removed);
     }
 
-    [Fact]
+    [Fact(Timeout = 5000)]
     public void TestHandlerReplacedBeforeRegistrationAndHandlerAddedThrows()
     {
         var replacement = new LifecycleCountingHandler();
@@ -82,6 +85,8 @@ public class ChannelPipelineSourceTest
         AssertPipelineLinked(channel.Pipeline(), "replacement");
         Assert.Equal(1, handler.Removed);
         Assert.Equal(1, replacement.Added);
+
+        TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
         object message = new object();
         Assert.True(channel.WriteInbound(message));
         Assert.Equal(1, replacement.Read);
@@ -91,7 +96,7 @@ public class ChannelPipelineSourceTest
         Assert.Equal(1, replacement.Removed);
     }
 
-    [Fact]
+    [Fact(Timeout = 5000)]
     public void TestCloseWhenHandlerRemovedReplacesOtherHandler()
     {
         var handler = new LifecycleCountingHandler();
@@ -107,7 +112,7 @@ public class ChannelPipelineSourceTest
         Assert.Equal(1, replacement.Removed);
     }
 
-    [Fact]
+    [Fact(Timeout = 10000)]
     public void TestRemoveOfHandlerReplacedConcurrently()
     {
         // remove(...) and replace(...) look up the context before they take the pipeline lock, so run them
@@ -115,6 +120,8 @@ public class ChannelPipelineSourceTest
         // already unlinked.
         for (int i = 0; i < 2000; i++)
         {
+            TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
+
             var handler = new LifecycleCountingHandler();
             var replacement = new LifecycleCountingHandler();
             var channel = new EmbeddedChannel();
@@ -139,6 +146,7 @@ public class ChannelPipelineSourceTest
                     removeResult = cause;
                 }
             });
+            remover.IsBackground = true;
             remover.Start();
             AwaitOtherThread(ref ready);
             Exception replaceResult = null;
@@ -213,9 +221,11 @@ public class ChannelPipelineSourceTest
 
         Assert.Equal(expectedNames, names);
     }
+
     private sealed class LifecycleCountingHandler : ChannelInboundHandlerAdapter
     {
         internal int Added, Removed, Read;
+
         public override void HandlerAdded(IChannelHandlerContext ctx)
         {
             Interlocked.Increment(ref Added);
@@ -232,9 +242,11 @@ public class ChannelPipelineSourceTest
             ctx.FireChannelRead(msg);
         }
     }
+
     private sealed class SelfReplacingHandler(IChannelHandler replacement, Exception error) : ChannelInboundHandlerAdapter
     {
         internal int Removed;
+
         public override void HandlerAdded(IChannelHandlerContext ctx)
         {
             ctx.Pipeline().Replace(this, "real", replacement);
@@ -246,9 +258,11 @@ public class ChannelPipelineSourceTest
             Interlocked.Increment(ref Removed);
         }
     }
+
     private sealed class SelfRemovingHandler(Exception error) : ChannelInboundHandlerAdapter
     {
         internal int Removed;
+
         public override void HandlerAdded(IChannelHandlerContext ctx)
         {
             ctx.Pipeline().Remove(this);
@@ -260,9 +274,11 @@ public class ChannelPipelineSourceTest
             Interlocked.Increment(ref Removed);
         }
     }
+
     private sealed class DeferredThrowingHandler(Exception error) : ChannelInboundHandlerAdapter
     {
         internal int Removed;
+
         public override void HandlerAdded(IChannelHandlerContext ctx)
         {
             throw error;
@@ -273,6 +289,7 @@ public class ChannelPipelineSourceTest
             Interlocked.Increment(ref Removed);
         }
     }
+
     private sealed class ReplaceOnRemoval(IChannelHandler replacement) : ChannelInboundHandlerAdapter
     {
         public override void HandlerRemoved(IChannelHandlerContext ctx)
