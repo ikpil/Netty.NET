@@ -342,9 +342,9 @@ public abstract class SslContext
 
         CryptographicException failure = null;
 
-        foreach (Func<AsymmetricAlgorithm> factory in KEY_FACTORIES)
+        foreach (AsymmetricAlgorithm candidate in KeyCandidates())
         {
-            using (AsymmetricAlgorithm candidate = factory())
+            using (candidate)
             {
                 try
                 {
@@ -362,10 +362,28 @@ public abstract class SslContext
         throw failure;
     }
 
-    private static readonly Func<AsymmetricAlgorithm>[] KEY_FACTORIES =
+    private static IEnumerable<AsymmetricAlgorithm> KeyCandidates()
     {
-        () => RSA.Create(), () => DSA.Create(), () => ECDsa.Create(),
-    };
+        yield return RSA.Create();
+
+        // Some .NET platforms lack a DSA provider. Still try EC after RSA rejects the key.
+        DSA dsa = null;
+
+        try
+        {
+            dsa = DSA.Create();
+        }
+        catch (PlatformNotSupportedException)
+        {
+        }
+
+        if (dsa != null)
+        {
+            yield return dsa;
+        }
+
+        yield return ECDsa.Create();
+    }
 
     /**
      * Generates a new {@link KeyStore}.
@@ -512,10 +530,8 @@ public abstract class SslContext
             return null;
         }
 
-        foreach (Func<AsymmetricAlgorithm> factory in KEY_FACTORIES)
+        foreach (AsymmetricAlgorithm candidate in KeyCandidates())
         {
-            AsymmetricAlgorithm candidate = factory();
-
             try
             {
                 if (keyPassword == null)
@@ -552,40 +568,23 @@ public abstract class SslContext
         byte[] encodedKeySpec = GenerateKeySpec(
                 keyPassword == null ? null : keyPassword.ToCharArray(), encodedKey);
 #pragma warning restore CS0612
-        AsymmetricAlgorithm rsa = RSA.Create();
+        CryptographicException failure = null;
 
-        try
+        foreach (AsymmetricAlgorithm candidate in KeyCandidates())
         {
-            rsa.ImportPkcs8PrivateKey(encodedKeySpec, out _);
-            return rsa;
-        }
-        catch (CryptographicException)
-        {
-            rsa.Dispose();
-            AsymmetricAlgorithm dsa = DSA.Create();
-
             try
             {
-                dsa.ImportPkcs8PrivateKey(encodedKeySpec, out _);
-                return dsa;
+                candidate.ImportPkcs8PrivateKey(encodedKeySpec, out _);
+                return candidate;
             }
-            catch (CryptographicException)
+            catch (CryptographicException e)
             {
-                dsa.Dispose();
-                AsymmetricAlgorithm ec = ECDsa.Create();
-
-                try
-                {
-                    ec.ImportPkcs8PrivateKey(encodedKeySpec, out _);
-                    return ec;
-                }
-                catch (CryptographicException e)
-                {
-                    ec.Dispose();
-                    throw new CryptographicException("Neither RSA, DSA nor EC worked", e);
-                }
+                candidate.Dispose();
+                failure = e;
             }
         }
+
+        throw new CryptographicException("Neither RSA, DSA nor EC worked", failure);
     }
 
     /**
