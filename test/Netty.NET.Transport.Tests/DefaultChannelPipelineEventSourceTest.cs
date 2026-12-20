@@ -399,16 +399,16 @@ public class DefaultChannelPipelineEventSourceTest
     [Fact(Timeout = 5000)]
     public async Task TestHandlerAddedFailedButHandlerStillRemoved()
     {
-        await HandlerAddedFailedButRemoved(false, TestContext.Current.CancellationToken);
+        await TestHandlerAddedFailedButHandlerStillRemoved0(false, TestContext.Current.CancellationToken);
     }
 
     [Fact(Timeout = 5000)]
     public async Task TestHandlerAddedFailedButHandlerStillRemovedWithLaterRegister()
     {
-        await HandlerAddedFailedButRemoved(true, TestContext.Current.CancellationToken);
+        await TestHandlerAddedFailedButHandlerStillRemoved0(true, TestContext.Current.CancellationToken);
     }
 
-    private static async Task HandlerAddedFailedButRemoved(bool lateRegister, CancellationToken token)
+    private static async Task TestHandlerAddedFailedButHandlerStillRemoved0(bool lateRegister, CancellationToken token)
     {
         await using var fixture = new Fixture();
         var executors = new DefaultEventExecutorGroup(16);
@@ -423,7 +423,7 @@ public class DefaultChannelPipelineEventSourceTest
                 await fixture.Register();
             }
 
-            fixture.Channel.Pipeline().AddFirst(new ChannelDuplexHandler());
+            fixture.Channel.Pipeline().AddFirst(NewHandler());
             var signals = new List<TaskCompletionSource>(numHandlers);
 
             for (int i = 0; i < numHandlers; i++)
@@ -455,22 +455,22 @@ public class DefaultChannelPipelineEventSourceTest
     [Fact(Timeout = 5000)]
     public async Task HandlerAddedStateUpdatedBeforeHandlerAddedDoneForceEventLoop()
     {
-        await HandlerAddedStateUpdatedBeforeDone(true, TestContext.Current.CancellationToken);
+        await HandlerAddedStateUpdatedBeforeHandlerAddedDone(true, TestContext.Current.CancellationToken);
     }
 
     [Fact(Timeout = 5000)]
     public async Task HandlerAddedStateUpdatedBeforeHandlerAddedDoneOnCallingThread()
     {
-        await HandlerAddedStateUpdatedBeforeDone(false, TestContext.Current.CancellationToken);
+        await HandlerAddedStateUpdatedBeforeHandlerAddedDone(false, TestContext.Current.CancellationToken);
     }
 
-    private static async Task HandlerAddedStateUpdatedBeforeDone(bool executeInEventLoop, CancellationToken token)
+    private static async Task HandlerAddedStateUpdatedBeforeHandlerAddedDone(bool executeInEventLoop, CancellationToken token)
     {
         await using var fixture = new Fixture();
         var userEvent = new object();
         var writeObject = new object();
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var registration = fixture.Register();
+        _ = fixture.Register();
 
         void Run()
         {
@@ -480,7 +480,7 @@ public class DefaultChannelPipelineEventSourceTest
 
         if (executeInEventLoop)
         {
-            await fixture.Channel.EventLoop().SubmitAsync(Run);
+            fixture.Channel.EventLoop().Execute(Run);
         }
         else
         {
@@ -488,7 +488,6 @@ public class DefaultChannelPipelineEventSourceTest
         }
 
         await done.Task.WaitAsync(token);
-        await registration;
     }
 
     // Tests for https://github.com/netty/netty/issues/2349
@@ -850,6 +849,17 @@ public class DefaultChannelPipelineEventSourceTest
             }
         }
     }
+
+    private static IChannelHandler NewHandler()
+    {
+        return new TestHandler();
+    }
+
+    [Sharable]
+    private sealed class TestHandler : ChannelDuplexHandler
+    {
+    }
+
     private sealed class BadChannelHandler(TaskCompletionSource latch) : ChannelHandlerAdapter
     {
         public override void HandlerAdded(IChannelHandlerContext ctx)
@@ -863,6 +873,7 @@ public class DefaultChannelPipelineEventSourceTest
             latch.TrySetResult();
         }
     }
+
     private sealed class WriteOnUserEvent(object userEvent, object writeObject) : ChannelInboundHandlerAdapter
     {
         public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
@@ -875,6 +886,7 @@ public class DefaultChannelPipelineEventSourceTest
             ctx.FireUserEventTriggered(evt);
         }
     }
+
     private sealed class EventFromAdded(object userEvent, object writeObject, TaskCompletionSource done) : ChannelDuplexHandler
     {
         public override void HandlerAdded(IChannelHandlerContext ctx)
