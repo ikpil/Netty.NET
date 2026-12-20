@@ -3448,7 +3448,9 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
         try
         {
-            operation = RunEngine((this, data), static s => s.Item1.engine.WriteAsync(s.Item2));
+            operation = RunEngine((this, data), static s => OperatingSystem.IsMacOS()
+                    ? s.Item1.WritePinnableAsync(s.Item2)
+                    : s.Item1.engine.WriteAsync(s.Item2));
         }
         catch (Exception e)
         {
@@ -3480,6 +3482,13 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         }
 
         operation.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(onEngineProgress);
+    }
+
+    private async ValueTask WritePinnableAsync(ReadOnlyMemory<byte> data)
+    {
+        // macOS SslStream pins plaintext. Lease the backing storage until encryption completes.
+        using var lease = BufferMemoryLease.ForPinnableMemory(data, out ReadOnlyMemory<byte> storage);
+        await engine.WriteAsync(storage).ConfigureAwait(false);
     }
 
     private bool EngineWritePending()
