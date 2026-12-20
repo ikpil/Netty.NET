@@ -3180,6 +3180,17 @@ public abstract class ByteBuf : IReferenceCounted, IByteBufConvertible, IEquatab
      */
     // Keep scalar storage dispatch distinct from public getters/setters. Composite kernels
     // call their components' public operations; optimized views delegate to these kernels.
+    // Adaptive buffers already checked the index against their own allocation.
+    internal virtual byte GetByteUnchecked(int index)
+    {
+        return ReadByteCore(index);
+    }
+
+    internal virtual void SetByteUnchecked(int index, int value)
+    {
+        WriteByteCore(index, value);
+    }
+
     internal virtual byte ReadByteCore(int index)
     {
         return AsReadOnlySpan(index, 1)[0];

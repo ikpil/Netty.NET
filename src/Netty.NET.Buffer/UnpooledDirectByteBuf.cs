@@ -126,6 +126,27 @@ public class UnpooledDirectByteBuf : AbstractReferenceCountedByteBuf
         SetIndex(0, _capacity);
     }
 
+    internal override byte GetByteUnchecked(int index)
+    {
+        if (GetType() != typeof(UnpooledDirectByteBuf))
+        {
+            return ReadByteCore(index);
+        }
+
+        return _memory.Span[index];
+    }
+
+    internal override void SetByteUnchecked(int index, int value)
+    {
+        if (GetType() != typeof(UnpooledDirectByteBuf))
+        {
+            WriteByteCore(index, value);
+            return;
+        }
+
+        _memory.Span[index] = unchecked((byte)value);
+    }
+
     protected override Memory<byte> GetMemoryCore(int index, int length)
     {
         return _memory.Slice(index, length);

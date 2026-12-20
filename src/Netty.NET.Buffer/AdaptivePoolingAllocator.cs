@@ -226,7 +226,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
         {
             CheckIndex(index, 1);
 
-            return _allocation.Root.ReadByteCore(_allocation.Offset + index);
+            return _allocation.Root.GetByteUnchecked(_allocation.Offset + index);
         }
 
         internal override void WriteByteCore(int index, int value)
@@ -234,7 +234,7 @@ internal sealed class AdaptivePoolingAllocator : IDisposable
             EnsureCanWrite();
             CheckIndex(index, 1);
 
-            _allocation.Root.WriteByteCore(_allocation.Offset + index, value);
+            _allocation.Root.SetByteUnchecked(_allocation.Offset + index, value);
         }
 
         internal override ulong ReadWord(int index, int width, bool littleEndian)

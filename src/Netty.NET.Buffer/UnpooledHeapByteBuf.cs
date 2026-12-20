@@ -85,6 +85,27 @@ public class UnpooledHeapByteBuf : AbstractReferenceCountedByteBuf
         return array.Length;
     }
 
+    internal override byte GetByteUnchecked(int index)
+    {
+        if (GetType() != typeof(UnpooledHeapByteBuf))
+        {
+            return ReadByteCore(index);
+        }
+
+        return _array[index];
+    }
+
+    internal override void SetByteUnchecked(int index, int value)
+    {
+        if (GetType() != typeof(UnpooledHeapByteBuf))
+        {
+            WriteByteCore(index, value);
+            return;
+        }
+
+        _array[index] = unchecked((byte)value);
+    }
+
     protected override Memory<byte> GetMemoryCore(int index, int length)
     {
         return _array.AsMemory(index, length);

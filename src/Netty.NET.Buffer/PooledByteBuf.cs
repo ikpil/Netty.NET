@@ -74,6 +74,21 @@ internal abstract class PooledByteBuf : AbstractReferenceCountedByteBuf
         return Math.Min(_allocation?.ReservedLength ?? _length, MaxCapacity()) - WriterIndex();
     }
 
+    internal override byte ReadByteCore(int index)
+    {
+        CheckIndex(index, 1);
+
+        return _allocation.Memory.Span[_allocation.Offset + index];
+    }
+
+    internal override void WriteByteCore(int index, int value)
+    {
+        EnsureCanWrite();
+        CheckIndex(index, 1);
+
+        _allocation.Memory.Span[_allocation.Offset + index] = unchecked((byte)value);
+    }
+
     protected override Memory<byte> GetMemoryCore(int index, int length)
     {
         return _allocation.Memory.Slice(_allocation.Offset + index, length);
