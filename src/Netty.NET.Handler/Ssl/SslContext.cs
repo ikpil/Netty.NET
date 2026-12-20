@@ -707,9 +707,26 @@ public abstract class SslContext
                                                     string keyPassword, SslStreamCertificateContext kmf,
                                                     string keyStore)
     {
+        return BuildKeyManagerFactory(certChainFile, keyAlgorithm, key, keyPassword, kmf, keyStore,
+                X509KeyStorageFlags.DefaultKeySet);
+    }
+
+    protected static SslStreamCertificateContext BuildKeyManagerFactory(X509Certificate2[] certChainFile,
+                                                    string keyAlgorithm, AsymmetricAlgorithm key,
+                                                    string keyPassword, SslStreamCertificateContext kmf,
+                                                    string keyStore, X509KeyStorageFlags flags)
+    {
         char[] keyPasswordChars = KeyStorePassword(keyPassword);
         byte[] ks = BuildKeyStore(certChainFile, key, keyPasswordChars, keyStore);
-        return BuildKeyManagerFactory(ks, keyAlgorithm, keyPasswordChars, kmf);
+
+        try
+        {
+            return BuildKeyManagerFactory(ks, keyAlgorithm, keyPasswordChars, kmf, flags);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(ks);
+        }
     }
 
     // CLR: kmf.init(ks, password) loads the key entry back from the PKCS #12 key store (X509CertificateLoader.
@@ -722,11 +739,12 @@ public abstract class SslContext
     // entry is the UnrecoverableKeyException, a CryptographicException.
     internal static SslStreamCertificateContext BuildKeyManagerFactory(byte[] ks,
                                                     string keyAlgorithm,
-                                                    char[] keyPasswordChars, SslStreamCertificateContext kmf)
+                                                    char[] keyPasswordChars, SslStreamCertificateContext kmf,
+                                                    X509KeyStorageFlags flags = X509KeyStorageFlags.DefaultKeySet)
     {
         // Set up key manager factory to use our key store
         X509Certificate2Collection entries =
-                X509CertificateLoader.LoadPkcs12Collection(ks, new string(keyPasswordChars));
+                X509CertificateLoader.LoadPkcs12Collection(ks, new string(keyPasswordChars), flags);
         X509Certificate2 target = null;
         X509Certificate2Collection additionalCertificates = new X509Certificate2Collection();
 

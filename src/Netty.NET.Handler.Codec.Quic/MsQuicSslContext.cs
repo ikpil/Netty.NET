@@ -255,7 +255,10 @@ internal sealed class MsQuicSslContext : QuicSslContext
     internal static SslStreamCertificateContext BuildKeyManagerFactory0(X509Certificate2[] certChain,
                                                                      AsymmetricAlgorithm key, string keyPassword)
     {
-        return SslContext.BuildKeyManagerFactory(certChain, null, key, keyPassword, null, null);
+        // System.Net.Quic exports this identity as PKCS#12 for MsQuic on macOS.
+        X509KeyStorageFlags flags = OperatingSystem.IsMacOS()
+                ? X509KeyStorageFlags.Exportable : X509KeyStorageFlags.DefaultKeySet;
+        return SslContext.BuildKeyManagerFactory(certChain, null, key, keyPassword, null, null, flags);
     }
 
     // QuicheQuicApplicationProtocolNegotiator: the ALPN protocols of the builder (none for null).
