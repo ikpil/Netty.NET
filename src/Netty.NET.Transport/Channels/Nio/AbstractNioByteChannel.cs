@@ -47,7 +47,7 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
     private bool _inputClosedSeenErrorOnRead;
     private volatile bool _connectPending;
     private volatile bool _inputShutdown;
-    private volatile bool _outputShutdown;
+    private volatile bool _connected;
     // NioSocketChannelConfig.maxBytesPerGatheringWrite, shared by the TCP and Unix domain configs.
     private int _maxBytesPerGatheringWrite = int.MaxValue;
     private FileRegionStream _fileRegionTarget;
@@ -90,8 +90,20 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
 
     public override bool IsActive()
     {
-        // Socket.Connected can complete a pending connect and goes false after a half-close.
-        return IsOpen() && !_connectPending && (_inputShutdown || _outputShutdown || JavaChannel().Connected);
+        // Reading Socket.Connected can complete a pending connect before FinishConnect.
+        if (!IsOpen() || _connectPending)
+        {
+            return false;
+        }
+
+        // Unlike SocketChannel, Socket clears Connected on reset or half-close.
+        // Keep an established connection active until CloseOnRead can close it.
+        if (!_connected && JavaChannel().Connected)
+        {
+            _connected = true;
+        }
+
+        return _connected;
     }
 
     protected override EndPoint LocalAddress0()
@@ -839,7 +851,6 @@ public abstract class AbstractNioByteChannel : AbstractNioChannel
     protected override void DoShutdownOutput()
     {
         JavaChannel().Shutdown(SocketShutdown.Send);
-        _outputShutdown = true;
     }
 
     protected virtual void DoShutdownInput()
