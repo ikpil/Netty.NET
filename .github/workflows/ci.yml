@@ -79,8 +79,8 @@ jobs:
         run: dotnet restore Netty.NET.sln "-p:TargetFrameworks=$env:TARGET_FRAMEWORK"
 
       - name: Build
-        # The HTTP/2 assertion tests require Debug.Assert to be enabled.
-        run: dotnet build Netty.NET.sln --configuration Debug --no-restore "-p:TargetFrameworks=$env:TARGET_FRAMEWORK"
+        # Keep Debug.Assert for HTTP/2 and optimize the exhaustive header and compression tests.
+        run: dotnet build Netty.NET.sln --configuration Debug --no-restore -p:Optimize=true "-p:TargetFrameworks=$env:TARGET_FRAMEWORK"
 
       - name: Test
         run: dotnet test Netty.NET.sln --configuration Debug --framework $env:TARGET_FRAMEWORK --no-build --no-restore "-p:TargetFrameworks=$env:TARGET_FRAMEWORK" -m:1 --logger trx
