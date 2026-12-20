@@ -41,7 +41,7 @@ public class FastThreadLocalTest : IDisposable
     }
 
     [Fact]
-    public async Task PermittingBlockingCallsInFastThreadLocalThreadSubclass()
+    public void PermittingBlockingCallsInFastThreadLocalThreadSubclass()
     {
         var future = new Task<bool>(() =>
         {
@@ -51,7 +51,9 @@ public class FastThreadLocalTest : IDisposable
         var thread = new BlockingAllowedThread(() => future.RunSynchronously(TaskScheduler.Default));
         thread.Thread.Start();
 
-        Assert.True(await future.WaitAsync(TimeSpan.FromSeconds(5)));
+#pragma warning disable xUnit1031 // Keep Join on the caller. An inline continuation can make the worker join itself.
+        Assert.True(future.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken).GetAwaiter().GetResult());
+#pragma warning restore xUnit1031
         thread.Thread.Join();
     }
 

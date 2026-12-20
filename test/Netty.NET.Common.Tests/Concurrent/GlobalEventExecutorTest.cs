@@ -57,12 +57,14 @@ public class GlobalEventExecutorTest
 
     // BlockHound instruments Thread.sleep on the JVM. Check the policy it reads on the executing thread.
     [Fact]
-    public async Task TestBlockingCallsInNettyThreads()
+    public void TestBlockingCallsInNettyThreads()
     {
         var future = new Task<bool>(() => FastThreadLocalThread.CurrentFastThreadLocalThread().PermitBlockingCalls());
         e.Execute(() => future.RunSynchronously(TaskScheduler.Default));
 
-        Assert.False(await future.WaitAsync(TimeSpan.FromSeconds(5)));
+#pragma warning disable xUnit1031 // Keep the test runner off the global executor so it can become inactive.
+        Assert.False(future.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken).GetAwaiter().GetResult());
+#pragma warning restore xUnit1031
     }
 
     [Fact]
