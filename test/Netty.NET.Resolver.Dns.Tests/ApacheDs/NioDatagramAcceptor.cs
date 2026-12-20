@@ -30,6 +30,7 @@ public sealed class NioDatagramAcceptor : IDatagramAcceptor
     private Socket handle;
     private IPEndPoint localAddress;
     private Thread acceptor;
+    private CancellationTokenSource receiveCancellation;
     private bool disposed;
 
     /**
@@ -113,7 +114,10 @@ public sealed class NioDatagramAcceptor : IDatagramAcceptor
             Socket ch = Open(defaultLocalAddress ?? new IPEndPoint(IPAddress.Any, 0));
             handle = ch;
             localAddress = (IPEndPoint)ch.LocalEndPoint;
-            acceptor = new Thread(() => Run(ch))
+            var cancellation = new CancellationTokenSource();
+            receiveCancellation = cancellation;
+            CancellationToken token = cancellation.Token;
+            acceptor = new Thread(() => Run(ch, token))
             {
                 IsBackground = true,
                 Name = "NioDatagramAcceptor-" + localAddress.Port
@@ -126,12 +130,15 @@ public sealed class NioDatagramAcceptor : IDatagramAcceptor
     {
         Socket ch;
         Thread thread;
+        CancellationTokenSource cancellation;
         List<NioSession> managedSessions;
 
         lock (@lock)
         {
             ch = handle;
             thread = acceptor;
+            cancellation = receiveCancellation;
+            receiveCancellation = null;
             handle = null;
             localAddress = null;
             acceptor = null;
@@ -144,7 +151,10 @@ public sealed class NioDatagramAcceptor : IDatagramAcceptor
             return;
         }
 
+        // MINA wakes the selector on unbind. Closing a socket alone may leave a blocking receive asleep.
+        cancellation.Cancel();
         ch.Dispose();
+        cancellation.Dispose();
 
         if (thread != null && thread != Thread.CurrentThread && !thread.Join(TimeSpan.FromSeconds(30)))
         {
@@ -204,11 +214,11 @@ public sealed class NioDatagramAcceptor : IDatagramAcceptor
         return ch;
     }
 
-    private void Run(Socket ch)
+    private void Run(Socket ch, CancellationToken token)
     {
         byte[] datagram = new byte[65536];
 
-        for (;;)
+        while (!token.IsCancellationRequested)
         {
             EndPoint remoteAddress = new IPEndPoint(
                 ch.AddressFamily == AddressFamily.InterNetworkV6 ? IPAddress.IPv6Any : IPAddress.Any, 0);
@@ -216,7 +226,14 @@ public sealed class NioDatagramAcceptor : IDatagramAcceptor
 
             try
             {
-                length = ch.ReceiveFrom(datagram, ref remoteAddress);
+                SocketReceiveFromResult result = ch.ReceiveFromAsync(datagram.AsMemory(), SocketFlags.None,
+                    remoteAddress, token).AsTask().GetAwaiter().GetResult();
+                length = result.ReceivedBytes;
+                remoteAddress = result.RemoteEndPoint;
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                break;
             }
             catch (SocketException e) when (e.SocketErrorCode == SocketError.ConnectionReset)
             {
