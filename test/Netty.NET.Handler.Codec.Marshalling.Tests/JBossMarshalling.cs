@@ -12,6 +12,7 @@ namespace Netty.NET.Handler.Codec.Marshalling.Tests;
 internal sealed class JBossMarshalling(string protocol, int version)
 {
     private static readonly string[] Modules = ["jboss-marshalling", "jboss-marshalling-serial", "jboss-marshalling-river"];
+    private static readonly Lazy<string> ClassPath = new Lazy<string>(CompileHelper);
 
     internal static void CheckSupported()
     {
@@ -48,6 +49,52 @@ internal sealed class JBossMarshalling(string protocol, int version)
         return (value, int.Parse(reader.ReadLine(), CultureInfo.InvariantCulture));
     }
 
+    private static string CompileHelper()
+    {
+        // Compile once per test host. Each operation still gets an independent JVM.
+        string jars = string.Join(Path.PathSeparator, Array.ConvertAll(Modules, Jar));
+        var classes = Directory.CreateTempSubdirectory("netty-jboss-");
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+        {
+            try
+            {
+                classes.Delete(true);
+            }
+            catch (IOException)
+            {
+                // The test host may be shutting down with a JVM still running.
+            }
+        };
+
+        var start = new ProcessStartInfo("java")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardError = true,
+            ArgumentList =
+            {
+                "-m", "jdk.compiler/com.sun.tools.javac.Main", "-proc:none",
+                "-cp", jars, "-d", classes.FullName,
+                Path.Combine(AppContext.BaseDirectory, "JBossMarshalling.java")
+            }
+        };
+
+        using var process = Process.Start(start);
+        var error = process.StandardError.ReadToEndAsync();
+        if (!process.WaitForExit(30000))
+        {
+            process.Kill(true);
+            throw new TimeoutException("Compiling JBossMarshalling.java timed out.");
+        }
+
+        if (process.ExitCode != 0)
+        {
+            throw new InvalidOperationException(error.GetAwaiter().GetResult());
+        }
+
+        return classes.FullName + Path.PathSeparator + jars;
+    }
+
     private Process StartProcess(string operation)
     {
         var start = new ProcessStartInfo("java")
@@ -59,8 +106,8 @@ internal sealed class JBossMarshalling(string protocol, int version)
             RedirectStandardError = true
         };
         start.ArgumentList.Add("-cp");
-        start.ArgumentList.Add(string.Join(Path.PathSeparator, Array.ConvertAll(Modules, Jar)));
-        start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "JBossMarshalling.java"));
+        start.ArgumentList.Add(ClassPath.Value);
+        start.ArgumentList.Add("JBossMarshalling");
         start.ArgumentList.Add(protocol);
         start.ArgumentList.Add(version.ToString(CultureInfo.InvariantCulture));
         start.ArgumentList.Add(operation);
