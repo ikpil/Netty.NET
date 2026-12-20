@@ -22,6 +22,7 @@ using System.Linq;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Common.Concurrent;
+using Netty.NET.Common.Test;
 using Netty.NET.Handler.Codec.Compression;
 using Netty.NET.Handler.Flow;
 using Netty.NET.Transport.Channels;
@@ -161,12 +162,18 @@ public class HttpContentDecompressorTest
             encodings.Add("br");
         }
 
+        if (Zstd.IsAvailable())
+        {
+            encodings.Add("zstd");
+        }
+
         encodings.Add("snappy");
 
         return encodings.Select(e => new object[] { e });
     }
 
-    [Theory]
+    [Theory(Skip = DisabledForSlowLeakDetection.Reason, SkipType = typeof(DisabledForSlowLeakDetection),
+        SkipWhen = nameof(DisabledForSlowLeakDetection.SlowLeakDetection))]
     [MemberData(nameof(Encodings))]
     public void TestZipBomb(string encoding)
     {
