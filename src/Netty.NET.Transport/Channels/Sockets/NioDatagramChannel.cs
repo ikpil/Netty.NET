@@ -287,6 +287,14 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             {
                 DisconnectLinux();
             }
+            else if (OperatingSystem.IsMacOS())
+            {
+                // OpenJDK's DatagramChannelImpl.disconnect0 uses disconnectx with SAE_ASSOCID_ANY and SAE_CONNID_ANY.
+                if (DisconnectX(JavaChannel().SafeHandle, 0, 0) != 0)
+                {
+                    throw new SocketException();
+                }
+            }
             else
             {
                 JavaChannel().Disconnect(true);
@@ -332,6 +340,9 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
 
     [DllImport("libc", EntryPoint = "connect", SetLastError = true)]
     private static extern int ConnectNative(SafeSocketHandle socket, byte[] address, uint length);
+
+    [DllImport("libc", EntryPoint = "disconnectx", SetLastError = true)]
+    private static extern int DisconnectX(SafeSocketHandle socket, uint associationId, uint connectionId);
 
     public bool IsConnected()
     {
@@ -485,6 +496,12 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         if (remoteAddress == null && !IsConnected())
         {
             throw new SocketException((int)SocketError.NotConnected);
+        }
+
+        // DatagramChannel.send uses a connected write for the current peer. Darwin rejects sendto in this case.
+        if (remoteAddress != null && Normalize(remoteAddress).Equals(RemoteAddress()))
+        {
+            remoteAddress = null;
         }
 
         ReadOnlySequence<byte> nioData = data.ReadableSequence;
