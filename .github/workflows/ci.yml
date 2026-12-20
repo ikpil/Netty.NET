@@ -83,7 +83,11 @@ jobs:
         run: dotnet build Netty.NET.sln --configuration Debug --no-restore -p:Optimize=true "-p:TargetFrameworks=$env:TARGET_FRAMEWORK"
 
       - name: Test
-        run: dotnet test Netty.NET.sln --configuration Debug --framework $env:TARGET_FRAMEWORK --no-build --no-restore "-p:TargetFrameworks=$env:TARGET_FRAMEWORK" -m:1 --logger trx
+        # Report active tests before a job timeout can discard the unfinished project's TRX.
+        run: >-
+          dotnet test Netty.NET.sln --configuration Debug --framework $env:TARGET_FRAMEWORK
+          --no-build --no-restore "-p:TargetFrameworks=$env:TARGET_FRAMEWORK" -m:1 --logger trx
+          -- xUnit.DiagnosticMessages=true xUnit.LongRunningTestSeconds=30
 
       - name: Upload test results
         if: ${{ !cancelled() }}
