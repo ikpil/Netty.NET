@@ -512,11 +512,9 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
     {
         try
         {
-            if (OperatingSystem.IsLinux() && _javaSocket.AddressFamily == AddressFamily.InterNetworkV6)
+            if (UnixSocketOptions.IPv6TrafficClassOption(_javaSocket) is int option)
             {
-                Span<byte> value = stackalloc byte[sizeof(int)];
-                int written = _javaSocket.GetRawSocketOption((int)SocketOptionLevel.IPv6, LinuxIPv6TrafficClass, value);
-                return BitConverter.ToInt32(value[..written]);
+                return UnixSocketOptions.GetInt(_javaSocket, (int)SocketOptionLevel.IPv6, option);
             }
 
             return (int)_javaSocket.GetSocketOption(MulticastOptionLevel, SocketOptionName.TypeOfService);
@@ -534,11 +532,9 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
 
         try
         {
-            if (OperatingSystem.IsLinux() && _javaSocket.AddressFamily == AddressFamily.InterNetworkV6)
+            if (UnixSocketOptions.IPv6TrafficClassOption(_javaSocket) is int option)
             {
-                Span<byte> value = stackalloc byte[sizeof(int)];
-                BitConverter.TryWriteBytes(value, trafficClass);
-                _javaSocket.SetRawSocketOption((int)SocketOptionLevel.IPv6, LinuxIPv6TrafficClass, value);
+                UnixSocketOptions.SetInt(_javaSocket, (int)SocketOptionLevel.IPv6, option, trafficClass);
                 SetMappedIPv4Option(SocketOptionName.TypeOfService, trafficClass);
             }
             else
@@ -558,10 +554,6 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
     {
         ((AbstractChannel)Channel).ClearReadPending();
     }
-
-    // Linux's IPv6 traffic class is IPV6_TCLASS, which has no SocketOptionName mapping.
-    // https://github.com/torvalds/linux/blob/master/include/uapi/linux/in6.h
-    private const int LinuxIPv6TrafficClass = 67;
 
     private void SetMappedIPv4Option(SocketOptionName option, int value)
     {

@@ -311,9 +311,9 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
     {
         try
         {
-            if (OperatingSystem.IsLinux() && JavaSocket.AddressFamily == AddressFamily.InterNetworkV6)
+            if (UnixSocketOptions.IPv6TrafficClassOption(JavaSocket) is int option)
             {
-                return LinuxSocketOptions.GetInt(JavaSocket, (int)SocketOptionLevel.IPv6, LinuxIPv6TrafficClass);
+                return UnixSocketOptions.GetInt(JavaSocket, (int)SocketOptionLevel.IPv6, option);
             }
 
             return (int)JavaSocket.GetSocketOption(SocketOptionLevel.IP, SocketOptionName.TypeOfService);
@@ -472,11 +472,11 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
 
         try
         {
-            if (OperatingSystem.IsLinux() && JavaSocket.AddressFamily == AddressFamily.InterNetworkV6)
+            if (UnixSocketOptions.IPv6TrafficClassOption(JavaSocket) is int option)
             {
-                LinuxSocketOptions.SetInt(JavaSocket, (int)SocketOptionLevel.IPv6, LinuxIPv6TrafficClass, trafficClass);
+                UnixSocketOptions.SetInt(JavaSocket, (int)SocketOptionLevel.IPv6, option, trafficClass);
 
-                if (JavaSocket.DualMode)
+                if (OperatingSystem.IsLinux() && JavaSocket.DualMode)
                 {
                     JavaSocket.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.TypeOfService, trafficClass);
                 }
@@ -504,10 +504,6 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         _allowHalfClosure = allowHalfClosure;
         return this;
     }
-
-    // Linux IPV6_TCLASS has no SocketOptionName mapping. An IPv6 TCP socket must
-    // read and set its IPv6 class, even when it can also accept IPv4-mapped peers.
-    private const int LinuxIPv6TrafficClass = 67;
 
     private (int Level, int Name)? FindLinuxOption(ChannelOption option)
     {

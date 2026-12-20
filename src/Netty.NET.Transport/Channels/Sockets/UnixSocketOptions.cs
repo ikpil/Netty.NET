@@ -9,6 +9,22 @@ internal static class UnixSocketOptions
     private const int BsdSolSocket = 0xffff;
     private const int BsdSoReusePort = 0x0200;
 
+    internal static int? IPv6TrafficClassOption(Socket socket)
+    {
+        if (socket.AddressFamily != AddressFamily.InterNetworkV6)
+        {
+            return null;
+        }
+
+        // IPV6_TCLASS in Linux uapi/linux/in6.h and Darwin netinet6/in6.h.
+        if (OperatingSystem.IsLinux())
+        {
+            return 67;
+        }
+
+        return OperatingSystem.IsMacOS() ? 36 : null;
+    }
+
     internal static (int Level, int Name)? ReusePortOption()
     {
         if (OperatingSystem.IsLinux())
