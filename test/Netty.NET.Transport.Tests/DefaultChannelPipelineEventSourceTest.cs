@@ -17,7 +17,6 @@
 using System;
 using System.Collections.Generic;
 using System.Net;
-using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
@@ -28,6 +27,7 @@ using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Embedded;
 using Netty.NET.Transport.Channels.Local;
+using Xunit.Sdk;
 
 namespace Netty.NET.Transport.Tests;
 
@@ -359,34 +359,41 @@ public class DefaultChannelPipelineEventSourceTest
     public async Task TestHandlerRemovedOnlyCalledWhenHandlerAddedCalled()
     {
         var group = new MultiThreadIoEventLoopGroup(1, LocalIoHandler.NewFactory());
-        Exception error = null;
 
         try
         {
+            FailException errorRef = null;
+
             // As this only happens via a race we will verify 500 times. This was good enough to have it failed most of
             // the time.
             for (int i = 0; i < 500; i++)
             {
-                var channel = new LocalChannel();
-                await channel.RegisterAsync(group.Next());
-                using var latch = new ManualResetEventSlim();
-                channel.Pipeline().AddLast(new DelayedRemoval(latch));
+                var pipeline = new LocalChannel().Pipeline();
+                await pipeline.Channel().RegisterAsync(group.Next());
+
+                var latch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                pipeline.AddLast(new DelayedRemoval(latch.Task));
+
                 // Close the pipeline which will call destroy0(). This will remove each handler in the pipeline and
                 // should call handlerRemoved(...) if and only if handlerAdded(...) was called for the handler before.
-                var close = channel.Pipeline().CloseAsync();
-                channel.Pipeline().AddLast(new VerifyAddedBeforeRemoved(cause => error = cause));
-                latch.Set();
-                await channel.CloseFuture();
-                await close;
+                _ = pipeline.CloseAsync();
+
+                pipeline.AddLast(new VerifyAddedBeforeRemoved(cause => Volatile.Write(ref errorRef, cause)));
+
+                latch.SetResult();
+
+                await pipeline.Channel().CloseFuture();
+
                 // Schedule something on the EventLoop to ensure all other scheduled tasks had a chance to complete.
-                await channel.EventLoop().SubmitAsync(() =>
+                await pipeline.Channel().EventLoop().SubmitAsync(() =>
                 {
                     // NOOP
                 });
 
+                FailException error = Volatile.Read(ref errorRef);
                 if (error != null)
                 {
-                    ExceptionDispatchInfo.Capture(error).Throw();
+                    throw error;
                 }
             }
         }
@@ -825,7 +832,8 @@ public class DefaultChannelPipelineEventSourceTest
             triggered.TrySetResult();
         }
     }
-    private sealed class DelayedRemoval(ManualResetEventSlim latch) : ChannelInboundHandlerAdapter
+
+    private sealed class DelayedRemoval(Task latch) : ChannelInboundHandlerAdapter
     {
         public override void HandlerRemoved(IChannelHandlerContext ctx)
         {
@@ -833,9 +841,11 @@ public class DefaultChannelPipelineEventSourceTest
             latch.Wait(TimeSpan.FromMilliseconds(50));
         }
     }
-    private sealed class VerifyAddedBeforeRemoved(Action<Exception> error) : ChannelInboundHandlerAdapter
+
+    private sealed class VerifyAddedBeforeRemoved(Action<FailException> error) : ChannelInboundHandlerAdapter
     {
         private bool _handlerAddedCalled;
+
         public override void HandlerAdded(IChannelHandlerContext ctx)
         {
             _handlerAddedCalled = true;
@@ -845,7 +855,7 @@ public class DefaultChannelPipelineEventSourceTest
         {
             if (!_handlerAddedCalled)
             {
-                error(new InvalidOperationException("handlerRemoved(...) called without handlerAdded(...) before"));
+                error(FailException.ForFailure("handlerRemoved(...) called without handlerAdded(...) before"));
             }
         }
     }
