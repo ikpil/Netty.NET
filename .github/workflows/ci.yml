@@ -89,12 +89,29 @@ jobs:
         # Keep Debug.Assert for HTTP/2 and optimize the exhaustive header and compression tests.
         run: dotnet build Netty.NET.sln --configuration Debug --no-restore -p:Optimize=true "-p:TargetFrameworks=$env:TARGET_FRAMEWORK"
 
+      # Hosted macOS can coalesce a 50 ms sleep into 125 ms, exceeding Netty's 100 ms period.
+      - name: Disable timer coalescing for macOS tests
+        if: runner.os == 'macOS' && runner.environment == 'github-hosted'
+        id: timers
+        shell: bash
+        run: |
+          previous=$(sysctl -n kern.timer.coalescing_enabled)
+          if [[ "$previous" == 1 ]]; then
+            echo "restore=true" >> "$GITHUB_OUTPUT"
+            sudo sysctl -w kern.timer.coalescing_enabled=0
+          fi
+
       - name: Test
         # Report active tests before a job timeout can discard the unfinished project's TRX.
         run: >-
           dotnet test Netty.NET.sln --configuration Debug --framework $env:TARGET_FRAMEWORK
           --no-build --no-restore "-p:TargetFrameworks=$env:TARGET_FRAMEWORK" -m:1 --logger trx
           -- xUnit.DiagnosticMessages=true xUnit.LongRunningTestSeconds=30
+
+      - name: Restore macOS timer coalescing
+        if: always() && steps.timers.outputs.restore == 'true'
+        shell: bash
+        run: sudo sysctl -w kern.timer.coalescing_enabled=1
 
       - name: Upload test results
         if: ${{ !cancelled() }}
