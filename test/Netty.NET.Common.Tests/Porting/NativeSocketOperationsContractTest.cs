@@ -41,7 +41,15 @@ public class NativeSocketOperationsContractTest
         reserved.Bind(new IPEndPoint(IPAddress.Loopback, 0));
         using var client = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await Assert.ThrowsAsync<SocketException>(async () => await client.ConnectAsync(reserved.LocalEndPoint, deadline.Token));
+        var endpoint = reserved.LocalEndPoint;
+
+        if (OperatingSystem.IsMacOS())
+        {
+            // A bound, non-listening TCP socket can silently drop SYNs on Darwin.
+            reserved.Dispose();
+        }
+
+        await Assert.ThrowsAsync<SocketException>(async () => await client.ConnectAsync(endpoint, deadline.Token));
         Assert.False(client.Connected);
     }
 

@@ -29,7 +29,12 @@ public class NativeLibraryUtilContractTest
     {
         string name = library;
 
-        if (absolute)
+        if (absolute && OperatingSystem.IsMacOS())
+        {
+            // dyld can resolve system libraries from its shared cache without a ProcessModule entry.
+            name = Path.Combine("/usr/lib", library);
+        }
+        else if (absolute)
         {
             using var process = Process.GetCurrentProcess();
 
@@ -41,7 +46,10 @@ public class NativeLibraryUtilContractTest
                     break;
                 }
             }
+        }
 
+        if (absolute)
+        {
             Assert.True(Path.IsPathFullyQualified(name));
         }
 
