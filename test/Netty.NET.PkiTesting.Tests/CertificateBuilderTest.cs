@@ -468,9 +468,12 @@ public class CertificateBuilderTest
 
     private static void CheckClientTrusted(X509Chain trustManager, X509Certificate2[] chain)
     {
-        for (int i = 1; i < chain.Length; i++)
+        // OpenSSL takes the first matching intermediate. Prefer the path to a configured root.
+        var roots = trustManager.ChainPolicy.CustomTrustStore;
+        foreach (X509Certificate2 intermediate in chain.Skip(1).OrderByDescending(cert =>
+                     roots.Any(root => root.SubjectName.RawData.AsSpan().SequenceEqual(cert.IssuerName.RawData))))
         {
-            trustManager.ChainPolicy.ExtraStore.Add(chain[i]);
+            trustManager.ChainPolicy.ExtraStore.Add(intermediate);
         }
 
         trustManager.ChainPolicy.ApplicationPolicy.Add(new Oid(OID_PKIX_KP_CLIENT_AUTH));
