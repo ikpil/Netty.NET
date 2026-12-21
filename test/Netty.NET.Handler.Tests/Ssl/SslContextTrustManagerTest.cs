@@ -128,7 +128,7 @@ public class SslContextTrustManagerTest
 
     private static void CheckServerTrusted(X509Chain tm, X509Certificate2[] chain, string authType)
     {
-        if (!tm.Build(chain[0]))
+        if (!tm.Build(chain[0]) && !SslContext.TryAlternateTrustAnchor(tm, chain[0]))
         {
             throw new CryptographicException("Certificate chain is not trusted: " + chain[0].Subject);
         }

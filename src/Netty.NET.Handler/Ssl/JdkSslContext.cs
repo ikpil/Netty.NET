@@ -485,6 +485,13 @@ public class JdkSslContext : SslContext
             return trustManager(sender, certificate, chain, sslPolicyErrors);
         }
 
+        if (sslPolicyErrors == SslPolicyErrors.RemoteCertificateChainErrors && chain != null &&
+            trustManagerFactory?.TrustMode == X509ChainTrustMode.CustomRootTrust &&
+            certificate is X509Certificate2 leaf && TryAlternateTrustAnchor(chain, leaf))
+        {
+            return true;
+        }
+
         if ((sslPolicyErrors & SslPolicyErrors.RemoteCertificateChainErrors) != 0 && OnlyTrustAnchorsExpired(chain))
         {
             sslPolicyErrors &= ~SslPolicyErrors.RemoteCertificateChainErrors;

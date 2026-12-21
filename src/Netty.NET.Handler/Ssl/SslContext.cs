@@ -702,6 +702,48 @@ public abstract class SslContext
         return trustManagerFactory;
     }
 
+    // OpenSSL can select the first of several distinct trust anchors with the same subject.
+    internal static bool TryAlternateTrustAnchor(X509Chain chain, X509Certificate2 leaf)
+    {
+        X509ChainPolicy policy = chain.ChainPolicy;
+        if (policy.TrustMode != X509ChainTrustMode.CustomRootTrust || policy.CustomTrustStore.Count < 2 ||
+            chain.ChainElements.Count < 2 || chain.ChainStatus.Length == 0)
+        {
+            return false;
+        }
+
+        X509Certificate2 selected = chain.ChainElements[^1].Certificate;
+        foreach (X509ChainStatus status in chain.ChainStatus)
+        {
+            if (status.Status != X509ChainStatusFlags.NotSignatureValid)
+            {
+                return false;
+            }
+        }
+
+        foreach (X509Certificate2 anchor in policy.CustomTrustStore)
+        {
+            if (anchor.RawDataMemory.Span.SequenceEqual(selected.RawDataMemory.Span) ||
+                !anchor.SubjectName.RawData.AsSpan().SequenceEqual(selected.SubjectName.RawData))
+            {
+                continue;
+            }
+
+            using var alternative = new X509Chain();
+            alternative.ChainPolicy = policy.Clone();
+            alternative.ChainPolicy.VerificationFlags &= ~X509VerificationFlags.IgnoreInvalidName;
+            alternative.ChainPolicy.CustomTrustStore.Clear();
+            alternative.ChainPolicy.CustomTrustStore.Add(anchor);
+
+            if (alternative.Build(leaf))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     protected internal static SslStreamCertificateContext BuildKeyManagerFactory(X509Certificate2[] certChainFile,
                                                     string keyAlgorithm, AsymmetricAlgorithm key,
                                                     string keyPassword, SslStreamCertificateContext kmf,
