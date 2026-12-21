@@ -316,6 +316,13 @@ public abstract class AbstractNioChannel : AbstractChannel
             if (DoConnect(remoteAddress, localAddress))
             {
                 FulfillConnectPromise(promise, wasActive, cancellationToken);
+
+                // With a cached Linux Fast Open cookie, connect returns before the first write sends the SYN.
+                if (OperatingSystem.IsLinux() && promise.Task.IsCompletedSuccessfully && !OutboundBuffer().IsEmpty() &&
+                    Config().TryGetOption(ChannelOption.TCP_FASTOPEN_CONNECT, out bool fastOpen) && fastOpen)
+                {
+                    Flush0();
+                }
             }
             else
             {

@@ -360,13 +360,19 @@ public class NioSocketChannel : AbstractNioByteChannel, ISocketChannel
         if (OperatingSystem.IsLinux() &&
             Config().TryGetOption(ChannelOption.TCP_FASTOPEN_CONNECT, out bool fastOpen) && fastOpen)
         {
-            try
+            ChannelOutboundBuffer outbound = OutboundBuffer();
+            outbound.AddFlush();
+
+            if (outbound.Current() is ByteBuf initialData && initialData.IsReadable())
             {
-                LinuxSocketOptions.SetFlag(socket, (int)SocketOptionLevel.Tcp, LinuxSocketOptions.TcpFastOpenConnect, true);
-            }
-            catch (SocketException error) when (error.SocketErrorCode is SocketError.ProtocolOption or SocketError.OperationNotSupported)
-            {
-                // The kernel does not support TCP_FASTOPEN_CONNECT; connect normally.
+                try
+                {
+                    LinuxSocketOptions.SetFlag(socket, (int)SocketOptionLevel.Tcp, LinuxSocketOptions.TcpFastOpenConnect, true);
+                }
+                catch (SocketException error) when (error.SocketErrorCode is SocketError.ProtocolOption or SocketError.OperationNotSupported)
+                {
+                    // The kernel does not support TCP_FASTOPEN_CONNECT; connect normally.
+                }
             }
         }
 

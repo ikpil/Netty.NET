@@ -44,6 +44,7 @@ public class TcpFastOpenContractTest
                 var channel = await NewClient(group, socket).Option(ChannelOption.TCP_FASTOPEN_CONNECT, true).RegisterAsync(token);
                 var write = channel.WriteAsync(Unpooled.Buffer(8).WriteLong(42), token);
                 await channel.ConnectAsync(listener.LocalEndPoint, cancellationToken: token);
+                channel.Flush();
                 using var accepted = await listener.AcceptAsync(token);
                 await write.WaitAsync(TimeSpan.FromSeconds(3), token);
                 byte[] data = new byte[8];
@@ -79,7 +80,7 @@ public class TcpFastOpenContractTest
     [Theory(Timeout = 10000)]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task InitialPrefixAndRemainderAreSentExactlyOnce(bool enabled)
+    public async Task InitialDataIsSentExactlyOnce(bool enabled)
     {
         if (!OperatingSystem.IsLinux())
         {
@@ -103,19 +104,16 @@ public class TcpFastOpenContractTest
             var write = channel.WriteAsync(buffer, token);
             await channel.ConnectAsync(listener.LocalEndPoint, cancellationToken: token);
             using var accepted = await listener.AcceptAsync(token);
-            Assert.Equal(enabled, (int)socket.GetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.FastOpen) != 0);
+            Assert.Equal(enabled ? 1 : 0, LinuxSocketOptions.GetInt(socket, (int)SocketOptionLevel.Tcp,
+                LinuxSocketOptions.TcpFastOpenConnect));
             byte[] received = new byte[payload.Length];
             int offset = 0;
 
-            if (enabled)
+            if (!enabled)
             {
-                offset = await accepted.ReceiveAsync(received.AsMemory(), SocketFlags.None, token)
-                    .AsTask().WaitAsync(TimeSpan.FromSeconds(3), token);
-                Assert.InRange(offset, 1, payload.Length - 1);
-                Assert.Equal(1, LinuxSocketOptions.GetInt(socket, (int)SocketOptionLevel.Tcp, LinuxSocketOptions.TcpFastOpenConnect));
+                Assert.False(write.IsCompleted);
             }
 
-            Assert.False(write.IsCompleted);
             channel.Flush();
             await write.WaitAsync(TimeSpan.FromSeconds(3), token);
 
@@ -129,6 +127,8 @@ public class TcpFastOpenContractTest
 
             Assert.Equal(payload, received);
             Assert.Equal(0, buffer.RefCnt());
+            await channel.CloseAsync(token);
+            Assert.Equal(0, await accepted.ReceiveAsync(received.AsMemory(), SocketFlags.None, token));
         }
         finally
         {
