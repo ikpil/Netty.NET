@@ -385,7 +385,7 @@ public class AutoScalingChooserContractTest
     }
 
     [Fact]
-    public void ShortCatchUpCallbacksDoNotInventIdleMonitoringWindows()
+    public void ShortCatchUpCallbacksCountTowardIdlePatience()
     {
         using var h = new Harness(1, 2, patience: 2);
 
@@ -395,27 +395,19 @@ public class AutoScalingChooserContractTest
         }
 
         h.Tick();
-
-        for (int callback = 0; callback < 8; ++callback)
-        {
-            h.Tick(1);
-        }
-
-        Assert.Equal(2, h.chooser.ActiveExecutorCount());
-        Assert.All(h.children, child => Assert.Equal(1, child.metricReads));
         Assert.All(h.chooser.ExecutorUtilizations(), metric => Assert.Equal(1.0, metric.Utilization()));
 
-        // Sustained idle time still reaches the original pre-increment patience boundary.
-        h.Tick(Period - 8);
+        h.Tick(1);
         Assert.Equal(2, h.chooser.ActiveExecutorCount());
-        h.Tick();
+        h.Tick(1);
         Assert.Equal(2, h.chooser.ActiveExecutorCount());
-        h.Tick();
+        h.Tick(1);
         Assert.Equal(1, h.chooser.ActiveExecutorCount());
+        Assert.All(h.children, child => Assert.Equal(4, child.metricReads));
     }
 
     [Fact]
-    public void PartialWindowCallbacksPreserveTheReportedActiveTimeBudget()
+    public void PartialWindowCallbacksUseActualElapsedTime()
     {
         using var h = new Harness(2, 2);
 
@@ -432,14 +424,10 @@ public class AutoScalingChooserContractTest
             h.children[1].activeTime += Period / 4;
             h.Tick(Period / 4);
 
-            if (quarter < 4)
-            {
-                Assert.All(h.children, child => Assert.Equal(1, child.metricReads));
-                Assert.All(h.chooser.ExecutorUtilizations(), metric => Assert.Equal(1.0, metric.Utilization()));
-            }
+            Assert.All(h.children, child => Assert.Equal(quarter + 1, child.metricReads));
+            Assert.All(h.children, child => Assert.Equal(0, child.activeTime));
         }
 
-        Assert.All(h.children, child => Assert.Equal(2, child.metricReads));
         Assert.Equal(0.5, h.chooser.ExecutorUtilizations()[0].Utilization());
         Assert.Equal(1.0, h.chooser.ExecutorUtilizations()[1].Utilization());
         Assert.All(h.children, child => Assert.Equal(0, child.activeTime));
@@ -468,21 +456,16 @@ public class AutoScalingChooserContractTest
     }
 
     [Fact]
-    public void ADelayedWindowAndItsCatchUpCallbacksCountAsOneIdleSample()
+    public void ADelayedSampleAndTheNextPositiveIntervalCountSeparately()
     {
         using var h = new Harness(1, 2, patience: 2);
         h.Tick();
         h.Tick(Period * 4);
-
-        for (int callback = 0; callback < 8; ++callback)
-        {
-            h.Tick(1);
-        }
-
         Assert.Equal(2, h.chooser.ActiveExecutorCount());
         Assert.All(h.children, child => Assert.Equal(2, child.metricReads));
-        h.Tick(Period - 8);
+        h.Tick(1);
         Assert.Equal(1, h.chooser.ActiveExecutorCount());
+        Assert.All(h.children, child => Assert.Equal(3, child.metricReads));
     }
 
     [Theory]
@@ -500,15 +483,15 @@ public class AutoScalingChooserContractTest
 
         h.Tick(0);
         h.Tick(1);
-        Assert.All(h.children, child => Assert.Equal(1, child.metricReads));
+        Assert.All(h.children, child => Assert.Equal(2, child.metricReads));
 
         foreach (ManualExecutor child in h.children)
         {
             child.activeTime = Period / 2;
         }
 
-        h.Tick(Period - 1);
-        Assert.All(h.children, child => Assert.Equal(2, child.metricReads));
+        h.Tick(Period);
+        Assert.All(h.children, child => Assert.Equal(3, child.metricReads));
         Assert.All(h.chooser.ExecutorUtilizations(), metric => Assert.Equal(0.5, metric.Utilization()));
     }
 
@@ -516,15 +499,13 @@ public class AutoScalingChooserContractTest
     [InlineData(0L)]
     [InlineData(long.MaxValue - 6 * Period)]
     [InlineData(-6 * Period - Period / 10)]
-    public void NewlyResumedChildGetsACompleteWindowBeforeCountingIdleCycles(long initialTime)
+    public void NewlyResumedChildCountsTheFirstPositiveInterval(long initialTime)
     {
         using var h = new Harness(1, 2, patience: 2, initialTime: initialTime);
         ManualExecutor resumed = ResumeOneChild(h);
         ManualExecutor busy = h.children.Single(c => c != resumed);
 
-        // Exercise a short post-resume interval followed by two idle windows, as in the retained trace.
-        // The resumed child has not published its first batched I/O report yet.
-        foreach (long delta in new[] { Period * 94 / 100, Period * 96 / 100, Period * 128 / 100 })
+        foreach (long delta in new[] { Period * 94 / 100, Period * 96 / 100 })
         {
             busy.activeTime = Period;
             h.Tick(delta);
@@ -532,11 +513,10 @@ public class AutoScalingChooserContractTest
             Assert.False(resumed.suspended);
         }
 
-        resumed.activeTime = Period * 7 / 10;
         busy.activeTime = Period;
-        h.Tick(Period * 96 / 100);
-        Assert.Equal(2, h.chooser.ActiveExecutorCount());
-        Assert.False(resumed.suspended);
+        h.Tick(Period * 128 / 100);
+        Assert.True(resumed.suspended);
+        Assert.Equal(1, h.chooser.ActiveExecutorCount());
     }
 
     [Fact]
@@ -546,7 +526,7 @@ public class AutoScalingChooserContractTest
         ManualExecutor resumed = ResumeOneChild(h);
         ManualExecutor busy = h.children.Single(c => c != resumed);
 
-        foreach (long delta in new[] { Period * 94 / 100, Period * 96 / 100, Period * 128 / 100 })
+        foreach (long delta in new[] { Period * 94 / 100, Period * 96 / 100 })
         {
             // Brief tasks remain low utilization; their recent timestamp does not imply a busy window.
             resumed.activeTime = Period / 100;
@@ -558,13 +538,13 @@ public class AutoScalingChooserContractTest
 
         resumed.activeTime = Period / 100;
         busy.activeTime = Period;
-        h.Tick(Period * 96 / 100);
+        h.Tick(Period * 128 / 100);
         Assert.True(resumed.suspended);
         Assert.Equal(1, h.chooser.ActiveExecutorCount());
     }
 
     [Fact]
-    public void ResumedPartialWindowPublishesMetricsWithoutCountingBusyPatience()
+    public void ResumedPartialWindowPublishesMetricsAndCountsBusyPatience()
     {
         using var h = new Harness(1, 2, patience: 2);
         ManualExecutor resumed = ResumeOneChild(h);
@@ -575,18 +555,18 @@ public class AutoScalingChooserContractTest
         Assert.Equal(0, resumed.activeTime);
         Assert.Equal((Period * 7 / 10) / (double)(Period * 94 / 100),
             h.chooser.ExecutorUtilizations().Single(m => m.Executor() == resumed).Utilization());
-        Assert.Equal(0, resumed.BusyCycles());
+        Assert.Equal(1, resumed.BusyCycles());
         Assert.Equal(0, resumed.IdleCycles());
     }
 
     [Fact]
-    public void ASecondResumeStartsANewEligibilityWindowAfterSnapshotRebuild()
+    public void ASecondResumeCountsTheFirstIdleIntervalAfterSnapshotRebuild()
     {
         using var h = new Harness(1, 2, patience: 2);
         ManualExecutor resumed = ResumeOneChild(h);
         ManualExecutor busy = h.children.Single(c => c != resumed);
 
-        foreach (long delta in new[] { Period * 94 / 100, Period * 96 / 100, Period * 128 / 100, Period * 96 / 100 })
+        foreach (long delta in new[] { Period * 94 / 100, Period * 96 / 100, Period * 128 / 100 })
         {
             busy.activeTime = Period;
             h.Tick(delta);
@@ -601,7 +581,7 @@ public class AutoScalingChooserContractTest
         busy.activeTime = Period;
         h.Tick(Period * 94 / 100);
         Assert.False(resumed.suspended);
-        Assert.Equal(0, resumed.IdleCycles());
+        Assert.Equal(1, resumed.IdleCycles());
     }
 
     private static ManualExecutor ResumeOneChild(Harness h)

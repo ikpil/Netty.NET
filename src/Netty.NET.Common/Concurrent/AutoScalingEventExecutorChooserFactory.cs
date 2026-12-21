@@ -112,15 +112,12 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
         internal readonly long nextWakeUpIndex;
         internal readonly IEventExecutor[] activeExecutors;
         internal readonly IEventExecutorChooser activeExecutorsChooser;
-        internal readonly IReadOnlyDictionary<IEventExecutor, long> resumedAt;
 
-        internal AutoScalingState(int activeChildrenCount, long nextWakeUpIndex, IEventExecutor[] activeExecutors,
-            IReadOnlyDictionary<IEventExecutor, long> resumedAt)
+        internal AutoScalingState(int activeChildrenCount, long nextWakeUpIndex, IEventExecutor[] activeExecutors)
         {
             this.activeChildrenCount = activeChildrenCount;
             this.nextWakeUpIndex = nextWakeUpIndex;
             this.activeExecutors = activeExecutors;
-            this.resumedAt = resumedAt;
             activeExecutorsChooser = DefaultEventExecutorChooserFactory.INSTANCE.NewChooser(activeExecutors);
         }
     }
@@ -147,8 +144,7 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
             utilizationMetrics = metrics.AsReadOnly();
             allExecutorsChooser = DefaultEventExecutorChooserFactory.INSTANCE.NewChooser(executors);
 
-            AutoScalingState initialState = new AutoScalingState(factory.maxChildren, 0L, executors,
-                new Dictionary<IEventExecutor, long>(ReferenceEqualityComparer.Instance));
+            AutoScalingState initialState = new AutoScalingState(factory.maxChildren, 0L, executors);
             state = initialState;
 
             var monitoringCancellation = new CancellationTokenSource();
@@ -256,20 +252,10 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
                 newActiveList.AddRange(oldState.activeExecutors);
                 newActiveList.AddRange(wokenUp);
 
-                // A resumed worker must have a complete configured window before its utilization can count toward
-                // sustained idle/busy patience.
-                var resumedAt = new Dictionary<IEventExecutor, long>(oldState.resumedAt, ReferenceEqualityComparer.Instance);
-                long resumeTime = executors[0].Ticker().NanoTime();
-
-                foreach (IEventExecutor child in wokenUp)
-                {
-                    resumedAt[child] = resumeTime;
-                }
-
                 AutoScalingState newState = new AutoScalingState(
                         oldState.activeChildrenCount + wokenUp.Count,
                         startIndex + wokenUp.Count,
-                        newActiveList.ToArray(), resumedAt);
+                        newActiveList.ToArray());
 
                 if (ReferenceEquals(Interlocked.CompareExchange(ref state, newState, oldState), oldState))
                 {
@@ -295,20 +281,12 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
             private readonly List<SingleThreadEventExecutor> consistentlyIdleChildren;
             private readonly List<SingleThreadEventExecutor> consistentlyBusyChildren;
             private long lastCheckTimeNanos;
-            private bool hasCheckTime;
-            private long nextCheckTimeNanos;
 
             internal UtilizationMonitor(AutoScalingEventExecutorChooser chooser)
             {
                 this.chooser = chooser;
                 consistentlyIdleChildren = new List<SingleThreadEventExecutor>(chooser.factory.maxChildren);
                 consistentlyBusyChildren = new List<SingleThreadEventExecutor>(chooser.factory.maxChildren);
-
-                if (chooser.executors.Length > 0)
-                {
-                    nextCheckTimeNanos = unchecked(chooser.executors[0].Ticker().NanoTime() +
-                                        chooser.factory.utilizationCheckPeriodNanos);
-                }
             }
 
             public void Run()
@@ -324,7 +302,7 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
                 long now = chooser.executors[0].Ticker().NanoTime();
                 long totalTime;
 
-                if (!hasCheckTime)
+                if (lastCheckTimeNanos == 0)
                 {
                     // On the first run, use the configured period as a baseline to avoid skipping the cycle.
                     totalTime = chooser.factory.utilizationCheckPeriodNanos;
@@ -335,34 +313,13 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
                     totalTime = unchecked(now - lastCheckTimeNanos);
                 }
 
-                // Catch-up callbacks before the next boundary must not reset activity or count as consecutive idle
-                // cycles.
-                if (hasCheckTime && totalTime > 0 && unchecked(now - nextCheckTimeNanos) < 0)
-                {
-                    return;
-                }
-
                 // Always update the timestamp for the next cycle.
-                // The original comment applies to accepted windows and invalid
-                // clock intervals; skipped catch-up callbacks do not start a cycle.
                 lastCheckTimeNanos = now;
-                hasCheckTime = true;
 
                 if (totalTime <= 0)
                 {
                     // Skip this cycle if the clock has issues or the interval is invalid.
-                    nextCheckTimeNanos = unchecked(now + chooser.factory.utilizationCheckPeriodNanos);
                     return;
-                }
-
-                long elapsedDeadline = unchecked(now - nextCheckTimeNanos);
-                if (elapsedDeadline >= 0)
-                {
-                    // A delayed sample consumes the elapsed window once. Advance
-                    // to the first future boundary without iterating missed slots.
-                    // Signed-distance arithmetic also supports clock wraparound.
-                    long period = chooser.factory.utilizationCheckPeriodNanos;
-                    nextCheckTimeNanos = unchecked(now + (period - elapsedDeadline % period));
                 }
 
                 consistentlyIdleChildren.Clear();
@@ -402,17 +359,7 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
 
                         utilization = Math.Min(1.0, (double)activeTime / totalTime);
 
-                        // Metrics still consume/publish actual activity in a partial resume
-                        // window. Only the sustained-load decision waits for a full window;
-                        // no activity is invented and subsequent patience semantics are unchanged.
-                        bool completeResumeWindow = !currentState.resumedAt.TryGetValue(eventExecutor, out long resumeTime) ||
-                            unchecked(now - resumeTime) >= chooser.factory.utilizationCheckPeriodNanos;
-                        if (!completeResumeWindow)
-                        {
-                            eventExecutor.ResetIdleCycles();
-                            eventExecutor.ResetBusyCycles();
-                        }
-                        else if (utilization < chooser.factory.scaleDownThreshold)
+                        if (utilization < chooser.factory.scaleDownThreshold)
                         {
                             // Utilization is low, increment idle counter and reset busy counter.
                             int idleCycles = eventExecutor.GetAndIncrementIdleCycles();
@@ -523,7 +470,7 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
                     // another thread likely changed it. We use the count from our fresh scan.
                     // The nextWakeUpIndex is preserved from the old state as this rebuild is not a scale-up action.
                     AutoScalingState newState = new AutoScalingState(
-                            newActiveExecutors.Length, oldState.nextWakeUpIndex, newActiveExecutors, oldState.resumedAt);
+                            newActiveExecutors.Length, oldState.nextWakeUpIndex, newActiveExecutors);
 
                     if (ReferenceEquals(Interlocked.CompareExchange(ref chooser.state, newState, oldState), oldState))
                     {
