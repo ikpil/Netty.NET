@@ -285,8 +285,36 @@ public class DnsNameResolver : InetNameResolver
     private readonly bool retryWithTcpOnTimeout;
 
     private readonly int maxNumConsolidation;
-    private readonly Dictionary<IDnsQuestion, TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>>>
-            inflightLookups;
+    private readonly Dictionary<IDnsQuestion, InflightQuery> inflightLookups;
+
+    private sealed class InflightQuery : TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>>
+    {
+        private readonly List<Action<Task<IAddressedEnvelope<IDnsResponse, IPEndPoint>>>> listeners = new();
+
+        internal InflightQuery() : base(TaskCreationOptions.RunContinuationsAsynchronously)
+        {
+        }
+
+        internal void AddListener(Action<Task<IAddressedEnvelope<IDnsResponse, IPEndPoint>>> listener)
+        {
+            listeners.Add(listener);
+        }
+
+        internal void NotifyListeners()
+        {
+            foreach (var listener in listeners)
+            {
+                try
+                {
+                    listener(Task);
+                }
+                catch (Exception cause)
+                {
+                    logger.Warn("Failed to notify a consolidated DNS query listener", cause);
+                }
+            }
+        }
+    }
 
     private readonly EventExecutorTaskScheduler listenerScheduler;
 
@@ -413,8 +441,7 @@ public class DnsNameResolver : InetNameResolver
 
         if (maxNumConsolidation > 0)
         {
-            inflightLookups =
-                    new Dictionary<IDnsQuestion, TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>>>();
+            inflightLookups = new Dictionary<IDnsQuestion, InflightQuery>();
         }
         else
         {
@@ -1591,12 +1618,12 @@ public class DnsNameResolver : InetNameResolver
 
         if (inflightLookups != null && (additionals == null || additionals.Length == 0))
         {
-            inflightLookups.TryGetValue(question, out TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>> inflight);
+            inflightLookups.TryGetValue(question, out InflightQuery inflight);
 
             if (inflight != null)
             {
                 // We have a query / response inflight, let's just cascade on it to reduce the network traffic.
-                AddListener(inflight.Task, f =>
+                inflight.AddListener(f =>
                 {
                     if (f.IsCompletedSuccessfully)
                     {
@@ -1628,20 +1655,14 @@ public class DnsNameResolver : InetNameResolver
             {
                 // Create a new promise as we need to ensure we are the first that will add a listener to it to retain
                 // the result before anyone can release it.
-                TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>> newPromise =
-                        NewPromise<IAddressedEnvelope<IDnsResponse, IPEndPoint>>();
-                inflightLookups.TryGetValue(question,
-                        out TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>> old);
+                var newPromise = new InflightQuery();
+                inflightLookups.TryGetValue(question, out InflightQuery old);
                 inflightLookups[question] = newPromise;
                 Debug.Assert(old == null);
 
                 AddListener(newPromise.Task, f =>
                 {
-                    // Remove the promise and add another listener to it that will call release() on the result.
-                    // As the execution of the listeners is guaranteed to be in the same order as how these were added
-                    // we know that all previous added listeners had a chance to handle the result already.
-                    inflightLookups.Remove(question,
-                            out TaskCompletionSource<IAddressedEnvelope<IDnsResponse, IPEndPoint>> p);
+                    inflightLookups.Remove(question, out InflightQuery p);
                     Debug.Assert(p == newPromise);
 
                     if (f.IsCompletedSuccessfully)
@@ -1654,10 +1675,9 @@ public class DnsNameResolver : InetNameResolver
                         TryFailure(promise, Cause(f));
                     }
 
-                    // A continuation added to a completed Task is queued at once, and on the event loop the scheduler
-                    // runs it inline before the continuations that are still being notified, while DefaultPromise
-                    // appends a listener added during notification after them.
-                    Executor().Execute(() => RELEASE_LISTENER(p.Task));
+                    // DefaultPromise appends the release listener to the current notification batch.
+                    p.AddListener(RELEASE_LISTENER);
+                    p.NotifyListeners();
                 });
 
                 DoQueryNow(channel, nameServerAddr, question, queryLifecycleObserver,
