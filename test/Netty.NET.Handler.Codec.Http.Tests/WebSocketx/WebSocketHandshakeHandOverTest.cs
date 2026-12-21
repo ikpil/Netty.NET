@@ -271,7 +271,9 @@ public class WebSocketHandshakeHandOverTest
     [Fact(Timeout = 10000)]
     public Task TestClientHandshakerForceClose()
     {
-        return Task.Run(TestClientHandshakerForceClose0, TestContext.Current.CancellationToken);
+        // The blocking embedded-channel pump must leave the pool free for close continuations.
+        return Task.Factory.StartNew(TestClientHandshakerForceClose0, TestContext.Current.CancellationToken,
+            TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 
     private void TestClientHandshakerForceClose0()
