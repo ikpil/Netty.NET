@@ -193,10 +193,14 @@ public class MpscIntQueueContractTest
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var workers = new Task[producers + 1];
 
+        // A full queue keeps every producer running until the consumer gets a thread.
+        var factory = new TaskFactory(CancellationToken.None, TaskCreationOptions.LongRunning,
+            TaskContinuationOptions.None, TaskScheduler.Default);
+
         for (int producer = 0; producer < producers; producer++)
         {
             int id = producer;
-            workers[producer] = Task.Run(() =>
+            workers[producer] = factory.StartNew(() =>
             {
                 int next = 0;
 
@@ -218,7 +222,7 @@ public class MpscIntQueueContractTest
             });
         }
 
-        workers[producers] = Task.Run(() =>
+        workers[producers] = factory.StartNew(() =>
         {
             int[] next = new int[producers];
 
