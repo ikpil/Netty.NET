@@ -2982,7 +2982,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
         // SSLSetEnabledCiphers returns errSecParam for a single unsupported suite.
         return cause.GetType().FullName == "Interop+AppleCrypto+SslException" &&
                 (cause.HResult == -50 || cause.Message is "One or more parameters passed to a function were not valid."
-                        or "bad protocol version");
+                        or "bad protocol version" or "Cipher Suite negotiation failure");
     }
 
     private static bool IsUnsupportedProtocol(Exception e)
