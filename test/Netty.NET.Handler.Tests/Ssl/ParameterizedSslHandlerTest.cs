@@ -523,6 +523,17 @@ public class ParameterizedSslHandlerTest
             this.promise = promise;
         }
 
+        public override void HandlerRemoved(IChannelHandlerContext ctx)
+        {
+            // Once removed, this handler cannot receive an alert. Let the test unwind and close its event loops.
+            if (!promise.Task.IsCompleted)
+            {
+                promise.TrySetException(new EndOfStreamException("The peer closed without a TLS alert."));
+            }
+
+            base.HandlerRemoved(ctx);
+        }
+
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
         {
             if (cause.InnerException is AuthenticationException)
