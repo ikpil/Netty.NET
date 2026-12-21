@@ -2356,8 +2356,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 // Drain the handshake records before writing application data.
             }
 
-            Assert.True(clientHandler.HandshakeTask().IsCompletedSuccessfully);
-            Assert.True(serverHandler.HandshakeTask().IsCompletedSuccessfully);
+            Assert.True(clientHandler.HandshakeTask().IsCompletedSuccessfully, clientHandler.HandshakeTask().Exception?.ToString());
+            Assert.True(serverHandler.HandshakeTask().IsCompletedSuccessfully, serverHandler.HandshakeTask().Exception?.ToString());
 
             verify(client, server);
         }
@@ -2914,6 +2914,20 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 !new CipherSuitesPolicy(new[] { suite }).AllowedCipherSuites.Contains(suite))
             {
                 continue;
+            }
+
+            // Secure Transport accepts identifiers in a policy that it cannot negotiate.
+            if (OperatingSystem.IsMacOS())
+            {
+                try
+                {
+                    SslUtils.ProbeNegotiatedProtocol(enabled, new CipherSuitesPolicy(new[] { suite }));
+                }
+                catch (AuthenticationException e) when (e.GetBaseException().GetType().FullName == "Interop+AppleCrypto+SslException" &&
+                        e.GetBaseException().Message == "bad protocol version")
+                {
+                    continue;
+                }
             }
 
             // SslStream takes the protocol and cipher policy when creating each pair of handlers.

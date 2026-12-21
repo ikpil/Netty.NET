@@ -1427,9 +1427,8 @@ public class SslHandlerTest
             Assert.False(clientSslHandler.HandshakeTask().IsCompletedSuccessfully);
             await ((Task) serverSslHandler.HandshakeTask()).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            // On Linux .NET 11 the alert fails the handshake itself, as in JSSE.
-            // Other providers can complete it before reporting the alert on the first read.
-            if (OperatingSystem.IsLinux() && Environment.Version.Major >= 11)
+            // Unix .NET 11 reports the peer alert during the handshake, as in JSSE.
+            if ((OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) && Environment.Version.Major >= 11)
             {
                 Assert.False(serverSslHandler.HandshakeTask().IsCompletedSuccessfully);
             }
@@ -1551,6 +1550,13 @@ public class SslHandlerTest
             var native = Assert.IsAssignableFrom<CryptographicException>(provider.InnerException);
             Assert.Contains(reason, native.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Null(native.InnerException);
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            Exception provider = cause.InnerException;
+            Assert.NotNull(provider);
+            Assert.Equal("Interop+AppleCrypto+SslException", provider.GetType().FullName);
+            Assert.Null(provider.InnerException);
         }
         else
         {
