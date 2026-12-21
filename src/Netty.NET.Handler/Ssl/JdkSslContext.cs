@@ -431,7 +431,8 @@ public class JdkSslContext : SslContext
     // server name, else the peer host (null: no SNI and a name check that fails, as JSSE fails it without a peer host).
     private void ConfigureSSLParameters(SslClientAuthenticationOptions engine, string peerHost)
     {
-        engine.TargetHost = peerHost;
+        // JSSE ignores slash-prefixed peer names for SNI. Secure Transport rejects them before validation.
+        engine.TargetHost = peerHost?.StartsWith('/') == true ? string.Empty : peerHost;
 
         if (serverNames != null && serverNames.Count != 0)
         {
