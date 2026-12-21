@@ -184,7 +184,17 @@ public class IoLifecycleContractTest
                 .ChildHandler(new ChannelInboundHandlerAdapter()).BindAsync(new IPEndPoint(IPAddress.Loopback, 0));
             // OP_ACCEPT readiness needs a pending connection; the first accept attempt then fails.
             using var peer = new TcpClient();
-            await peer.ConnectAsync((IPEndPoint)listener.LocalAddress(), TestContext.Current.CancellationToken);
+
+            try
+            {
+                await peer.ConnectAsync((IPEndPoint)listener.LocalAddress(), TestContext.Current.CancellationToken);
+            }
+            catch (SocketException e) when (e.SocketErrorCode == SocketError.ConnectionReset &&
+                                           Volatile.Read(ref server.Attempts) == 1)
+            {
+                // Closing the listener with an unaccepted peer can reset the peer before connect returns.
+            }
+
             await server.CloseFuture().WaitAsync(TestContext.Current.CancellationToken);
             // AbstractUnsafe.close completes closeFuture before fireChannelInactiveAndDeregister runs as a later loop
             // task (invokeLater), so wait for channelInactive before reading the loop-owned list.

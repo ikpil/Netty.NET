@@ -101,6 +101,8 @@ public class LocalTransportThreadModel2SourceTest
         try
         {
             var channel = new LocalChannel();
+            var unregistered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            channel.Pipeline().AddLast(new UnregisteredHandler(unregistered));
             await group.RegisterAsync(channel, token);
 
             if (alreadyBound)
@@ -118,6 +120,7 @@ public class LocalTransportThreadModel2SourceTest
 
             await channel.CloseFuture().WaitAsync(token);
             Assert.False(channel.IsOpen());
+            await unregistered.Task.WaitAsync(token);
             Assert.False(channel.IsRegistered());
             var replacement = new LocalChannel();
             await group.RegisterAsync(replacement, token);
@@ -127,6 +130,15 @@ public class LocalTransportThreadModel2SourceTest
         finally
         {
             await group.StopAsync();
+        }
+    }
+
+    private sealed class UnregisteredHandler(TaskCompletionSource completion) : ChannelInboundHandlerAdapter
+    {
+        public override void ChannelUnregistered(IChannelHandlerContext ctx)
+        {
+            completion.TrySetResult();
+            ctx.FireChannelUnregistered();
         }
     }
 
