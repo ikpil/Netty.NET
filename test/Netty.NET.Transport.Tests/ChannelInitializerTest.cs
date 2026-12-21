@@ -230,7 +230,7 @@ public class ChannelInitializerTest : IAsyncLifetime
         int invokeCount = 0, completeCount = 0;
         Exception error = null;
         var address = new LocalAddress(typeof(ChannelInitializerTest));
-        var executor = new AlternatingExecutor();
+        var executor = new TestEventExecutor();
         using var latch = new CountdownEvent(1);
         IChannel server = null, client = null;
 
@@ -331,14 +331,15 @@ public class ChannelInitializerTest : IAsyncLifetime
             latch.Signal();
         }
     }
-    private sealed class AlternatingExecutor : AbstractEventExecutor, IOrderedEventExecutor
+
+    private sealed class TestEventExecutor : AbstractEventExecutor, IOrderedEventExecutor
     {
         private readonly DefaultEventLoop _worker = new();
-        private int _calls;
+
         public override bool InEventLoop(Thread thread)
         {
-            // Return false every other time which will ensure we hit the execute(...) path
-            return _worker.InEventLoop(thread) && (Interlocked.Increment(ref _calls) & 1) == 0;
+            // In 4.2.21 the parameter shadows the field. The comparison uses the caller's thread.
+            return thread == Thread.CurrentThread;
         }
 
         public override void Execute(Action task)
