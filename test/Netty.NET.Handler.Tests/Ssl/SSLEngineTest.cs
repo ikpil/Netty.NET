@@ -2088,20 +2088,20 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
-    public Task TestProtocolMatch(SSLEngineTestParam param)
+    public void TestProtocolMatch(SSLEngineTestParam param)
     {
-        return TestProtocol(param, false, new[] { SslProtocols.TLS_v1_2 },
+        TestProtocol(param, false, new[] { SslProtocols.TLS_v1_2 },
                 new[] { "TLSv1", "TLSv1.1", SslProtocols.TLS_v1_2 });
     }
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
-    public Task TestProtocolNoMatch(SSLEngineTestParam param)
+    public void TestProtocolNoMatch(SSLEngineTestParam param)
     {
-        return TestProtocol(param, true, new[] { SslProtocols.TLS_v1_2 }, new[] { "TLSv1", "TLSv1.1" });
+        TestProtocol(param, true, new[] { SslProtocols.TLS_v1_2 }, new[] { "TLSv1", "TLSv1.1" });
     }
 
-    private async Task TestProtocol(SSLEngineTestParam param, bool handshakeFails,
+    private void TestProtocol(SSLEngineTestParam param, bool handshakeFails,
             string[] clientProtocols, string[] serverProtocols)
     {
         X509Bundle certificate = GetCachedCertificate();
@@ -2117,19 +2117,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
                         .Protocols(serverProtocols)
                         .Build());
 
-        await SetupHandlers(param.Type(), param.Delegate(), serverContext, clientContext);
-        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-
-        if (handshakeFails)
-        {
-            await Assert.ThrowsAnyAsync<AuthenticationException>(
-                    () => clientSslHandshakeFuture.WaitAsync(cancellationToken));
-        }
-        else
-        {
-            await clientSslHandshakeFuture.WaitAsync(cancellationToken);
-            await serverSslHandshakeFuture.WaitAsync(cancellationToken);
-        }
+        TestProtocolHandshake(param, clientContext, serverContext, handshakeFails);
     }
 
     [Theory(Timeout = 30000)]
@@ -4315,33 +4303,33 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
-    public Task TestDefaultTLS1NotAcceptedByDefaultServer(SSLEngineTestParam param)
+    public void TestDefaultTLS1NotAcceptedByDefaultServer(SSLEngineTestParam param)
     {
-        return TestDefaultTLS1NotAcceptedByDefault(param, null, "TLSv1");
+        TestDefaultTLS1NotAcceptedByDefault(param, null, "TLSv1");
     }
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
-    public Task TestDefaultTLS11NotAcceptedByDefaultServer(SSLEngineTestParam param)
+    public void TestDefaultTLS11NotAcceptedByDefaultServer(SSLEngineTestParam param)
     {
-        return TestDefaultTLS1NotAcceptedByDefault(param, null, "TLSv1.1");
+        TestDefaultTLS1NotAcceptedByDefault(param, null, "TLSv1.1");
     }
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
-    public Task TestDefaultTLS1NotAcceptedByDefaultClient(SSLEngineTestParam param)
+    public void TestDefaultTLS1NotAcceptedByDefaultClient(SSLEngineTestParam param)
     {
-        return TestDefaultTLS1NotAcceptedByDefault(param, "TLSv1", null);
+        TestDefaultTLS1NotAcceptedByDefault(param, "TLSv1", null);
     }
 
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
-    public Task TestDefaultTLS11NotAcceptedByDefaultClient(SSLEngineTestParam param)
+    public void TestDefaultTLS11NotAcceptedByDefaultClient(SSLEngineTestParam param)
     {
-        return TestDefaultTLS1NotAcceptedByDefault(param, "TLSv1.1", null);
+        TestDefaultTLS1NotAcceptedByDefault(param, "TLSv1.1", null);
     }
 
-    private async Task TestDefaultTLS1NotAcceptedByDefault(SSLEngineTestParam param,
+    private void TestDefaultTLS1NotAcceptedByDefault(SSLEngineTestParam param,
         string clientProtocol, string serverProtocol)
     {
         SslContextBuilder clientCtxBuilder = SslContextBuilder.ForClient()
@@ -4365,10 +4353,35 @@ public abstract class SSLEngineTest : IAsyncLifetime
         }
 
         SslContext serverContext = WrapContext(param, serverCtxBuilder.Build());
-        await SetupHandlers(param.Type(), param.Delegate(), serverContext, clientContext);
+        TestProtocolHandshake(param, clientContext, serverContext, true);
+    }
 
-        await Assert.ThrowsAnyAsync<AuthenticationException>(
-            () => clientSslHandshakeFuture.WaitAsync(TestContext.Current.CancellationToken));
+    private static void TestProtocolHandshake(SSLEngineTestParam param, SslContext clientContext,
+        SslContext serverContext, bool handshakeFails)
+    {
+        var alloc = new TestByteBufAllocator(UnpooledByteBufAllocator.Default, param.Type());
+        SslHandler client = clientContext.NewHandler(alloc);
+        SslHandler server = null;
+
+        try
+        {
+            server = serverContext.NewHandler(alloc);
+
+            if (handshakeFails)
+            {
+                Assert.ThrowsAny<AuthenticationException>(() =>
+                    Handshake(alloc, client, server, TestContext.Current.CancellationToken));
+            }
+            else
+            {
+                Handshake(alloc, client, server, TestContext.Current.CancellationToken);
+            }
+        }
+        finally
+        {
+            client.EngineDispose();
+            server?.EngineDispose();
+        }
     }
 
     [Fact(Timeout = 30000)]
@@ -4794,13 +4807,27 @@ public abstract class SSLEngineTest : IAsyncLifetime
         var alloc = new TestByteBufAllocator(UnpooledByteBufAllocator.Default, param.Type());
         SslHandler clientEngine = clientSslCtx.NewHandler(alloc);
         SslHandler serverEngine = serverSslCtx.NewHandler(alloc);
+        try
+        {
+            Handshake(alloc, clientEngine, serverEngine, cancellationToken, jdkCompatibilityMode, true);
+        }
+        finally
+        {
+            clientEngine.EngineDispose();
+            serverEngine.EngineDispose();
+        }
+    }
+
+    private static void Handshake(IByteBufAllocator alloc, SslHandler clientEngine, SslHandler serverEngine,
+        CancellationToken cancellationToken, bool jdkCompatibilityMode = true, bool extraData = false)
+    {
         ByteBuf cToS = alloc.Buffer(SslHandler.PACKET_BUFFER_SIZE);
         // The last server handshake record and the application record must fit together.
-        ByteBuf sToC = alloc.Buffer(SslHandler.PACKET_BUFFER_SIZE * 2);
+        ByteBuf sToC = alloc.Buffer(SslHandler.PACKET_BUFFER_SIZE * (extraData ? 2 : 1));
         ByteBuf serverAppReadBuffer = alloc.Buffer(serverEngine.GetApplicationBufferSize());
         ByteBuf clientAppReadBuffer = alloc.Buffer(clientEngine.GetApplicationBufferSize());
         ByteBuf empty = Unpooled.EmptyBuffer;
-        ByteBuf data = Unpooled.WrappedBuffer(new byte[8]);
+        ByteBuf data = extraData ? Unpooled.WrappedBuffer(new byte[8]) : null;
 
         try
         {
@@ -4837,9 +4864,13 @@ public abstract class SSLEngineTest : IAsyncLifetime
                     if (AssertHandshakeStatus(serverEngine, serverResult))
                     {
                         serverHandshakeFinished = true;
-                        // The client must observe FINISHED before it unwraps this extra record.
-                        serverResult = serverEngine.EngineWrap(data, sToC, jdkCompatibilityMode);
-                        Assert.Equal(8, serverResult.BytesConsumed());
+
+                        if (extraData)
+                        {
+                            // The client must observe FINISHED before it unwraps this extra record.
+                            serverResult = serverEngine.EngineWrap(data, sToC, jdkCompatibilityMode);
+                            Assert.Equal(8, serverResult.BytesConsumed());
+                        }
                     }
 
                     if (serverResult.GetStatus() == SslHandler.Status.BUFFER_OVERFLOW)
@@ -4851,7 +4882,9 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 cToSPos = cToS.ReaderIndex();
                 sToCPos = sToC.ReaderIndex();
 
-                if (!clientHandshakeFinished && sToC.IsReadable())
+                // TLS 1.3 can send session updates after the handshake completes.
+                if (sToC.IsReadable() && (!clientHandshakeFinished ||
+                    (!extraData && clientEngine.Engine().SslProtocol == AuthSslProtocols.Tls13)))
                 {
                     int clientAppReadBufferPos = clientAppReadBuffer.WriterIndex();
                     SslHandler.EngineResult clientResult = clientEngine.EngineUnwrap(
@@ -4874,6 +4907,10 @@ public abstract class SSLEngineTest : IAsyncLifetime
                         IncreaseDstBuffer(clientEngine.GetApplicationBufferSize(), clientAppReadBuffer);
                     }
                 }
+                else if (clientHandshakeFinished && !extraData)
+                {
+                    Assert.Equal(0, sToC.ReadableBytes());
+                }
 
                 if (!serverHandshakeFinished && cToS.IsReadable())
                 {
@@ -4890,22 +4927,25 @@ public abstract class SSLEngineTest : IAsyncLifetime
                         IncreaseDstBuffer(serverEngine.GetApplicationBufferSize(), serverAppReadBuffer);
                     }
                 }
+                else if (serverHandshakeFinished && !extraData)
+                {
+                    Assert.False(cToS.IsReadable());
+                }
 
                 cToS.DiscardReadBytes();
                 sToC.DiscardReadBytes();
                 serverAppReadBuffer.Clear();
                 clientAppReadBuffer.Clear();
-            } while (!clientHandshakeFinished || !serverHandshakeFinished);
+            } while (!clientHandshakeFinished || !serverHandshakeFinished ||
+                    (!extraData && (cToS.IsReadable() || sToC.IsReadable())));
         }
         finally
         {
-            clientEngine.EngineDispose();
-            serverEngine.EngineDispose();
             cToS.Release();
             sToC.Release();
             serverAppReadBuffer.Release();
             clientAppReadBuffer.Release();
-            data.Release();
+            data?.Release();
         }
     }
 
