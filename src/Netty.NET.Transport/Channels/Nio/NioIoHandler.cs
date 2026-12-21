@@ -897,9 +897,10 @@ public sealed class NioIoHandler : IIoHandler
                     _write.Add(entry.Key);
                 }
 
-                if ((ops & NioIoOps.OP_CONNECT) != 0)
+                if ((ops & NioIoOps.OP_CONNECT) != 0 ||
+                    (OperatingSystem.IsLinux() && (ops & NioIoOps.OP_READ) != 0 && entry.Key.SocketType == SocketType.Dgram))
                 {
-                    // Winsock reports a failed non-blocking connect in exceptfds, not in writefds.
+                    // Linux reports pending datagram errors in exceptfds. ReceiveFrom delivers the error.
                     _error.Add(entry.Key);
                 }
             }
@@ -927,7 +928,10 @@ public sealed class NioIoHandler : IIoHandler
 
             foreach (Socket socket in _error)
             {
-                updated += Ready(socket, NioIoOps.OP_CONNECT, round);
+                int ops = socket.SocketType == SocketType.Dgram
+                    ? NioIoOps.OP_READ | NioIoOps.OP_CONNECT
+                    : NioIoOps.OP_CONNECT;
+                updated += Ready(socket, ops, round);
             }
 
             if (woken)
