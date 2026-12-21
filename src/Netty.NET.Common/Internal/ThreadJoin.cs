@@ -7,7 +7,7 @@ namespace Netty.NET.Common.Internal;
 internal static class ThreadJoin
 {
     private const int InterruptibleJoinSliceMilliseconds = 100;
-    private static readonly bool UseInterruptibleJoinSlices = OperatingSystem.IsWindows() && Environment.Version.Major == 11;
+    private static readonly bool UseInterruptibleJoinSlices = Environment.Version.Major == 11;
 
     internal static bool Join(Thread thread, TimeSpan timeout)
     {
@@ -43,7 +43,7 @@ internal static class ThreadJoin
                     return true;
                 }
 
-                // Windows .NET 11 Join can miss an interrupt pending when the wait begins.
+                // .NET 11 Join can miss an interrupt pending when the wait begins.
                 // Sleep(0) delivers it. Limit each Join to cover interrupts between the two calls.
                 Thread.Sleep(0);
                 elapsed = Stopwatch.GetElapsedTime(started).Ticks;
