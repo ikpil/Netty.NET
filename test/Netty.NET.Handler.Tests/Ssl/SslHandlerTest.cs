@@ -1070,10 +1070,19 @@ public class SslHandlerTest
     [Fact(Timeout = 10000)]
     public async Task TestHandshakeFailedByWriteBeforeChannelActive()
     {
-        SslContext sslClientCtx = SslContextBuilder.ForClient()
-                                                         .Protocols("SSLv3")
-                                                         .TrustManager(InsecureTrustManagerFactory.INSTANCE)
-                                                         .SslProvider(SslProvider.JDK).Build();
+        SslContextBuilder builder = SslContextBuilder.ForClient()
+                .Protocols("SSLv3")
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .SslProvider(SslProvider.JDK);
+
+        if (OperatingSystem.IsMacOS())
+        {
+            // JSSE disables SSLv3. Secure Transport still offers it, so leave no enabled suites
+            // to trigger the same local handshake failure on the first write.
+            builder.Ciphers(Array.Empty<string>());
+        }
+
+        SslContext sslClientCtx = builder.Build();
 
         IEventLoopGroup group = new MultiThreadIoEventLoopGroup(NioIoHandler.NewFactory());
         IChannel sc = null;
