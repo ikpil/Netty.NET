@@ -60,7 +60,10 @@ public class ScalableEventLoopGroupContractTest
             loop.ExecuteAfterEventLoopIteration(() => tailThread.SetResult(Thread.CurrentThread));
             var resumedThread = await tailThread.Task.WaitAsync(TimeSpan.FromSeconds(2), cancellation);
             Assert.NotSame(originalThread, resumedThread);
+            Assert.False(loop.IsSuspended());
 
+            // A direct submission bypasses the chooser. Request suspension on the resumed loop itself.
+            Assert.True(loop.TrySuspend());
             WaitForSuspension(group, 2, 2000);
             await WaitUntil(() => !resumedThread.IsAlive, cancellation);
         }
