@@ -761,7 +761,11 @@ public class EmbeddedChannelTest
         Assert.True(future10.IsCompleted);
         Assert.False(future101.IsCompleted);
         Assert.False(future20.IsCompleted);
+        Ticker ticker = channel.EventLoop().Ticker();
+        long frozen = ticker.NanoTime();
         channel.UnfreezeTime();
+        // The CLR deadline is one 100 ns tick past the frozen instant, not one nanosecond.
+        Assert.True(SpinWait.SpinUntil(() => ticker.NanoTime() - frozen >= 100, TimeSpan.FromSeconds(1)));
         channel.RunPendingTasks();
         Assert.True(future101.IsCompleted);
         Assert.False(future20.IsCompleted);
