@@ -30,6 +30,8 @@ using Netty.NET.PkiTesting;
 using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Local;
+using AuthenticationException = System.Security.Authentication.AuthenticationException;
+using AuthSslProtocols = System.Security.Authentication.SslProtocols;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
@@ -81,22 +83,23 @@ public class CipherSuiteCanaryTest : IClassFixture<CipherSuiteCanaryTest.BeforeA
 
     private static void AssumeCipherAvailable(SslProvider provider, string cipher)
     {
-        bool cipherSupported = false;
+        bool cipherSupported = Enum.TryParse(cipher, out TlsCipherSuite suite) && provider == SslProvider.JDK;
 
-        if (provider == SslProvider.JDK)
+        // TlsCipherSuite lists identifiers even when the platform cannot negotiate them.
+        if (cipherSupported && OperatingSystem.IsLinux())
         {
-            foreach (string c in Enum.GetNames<TlsCipherSuite>())
+            var policy = new CipherSuitesPolicy(new[] { suite });
+
+            try
             {
-               if (cipher.Equals(c))
-               {
-                   cipherSupported = true;
-                   break;
-               }
+                SslUtils.ProbeNegotiatedProtocol(AuthSslProtocols.Tls12, policy);
             }
-        }
-        else
-        {
-            cipherSupported = false;
+            catch (AuthenticationException error) when (
+                error.GetBaseException() is CryptographicException native &&
+                native.Message.Contains("no shared cipher", StringComparison.OrdinalIgnoreCase))
+            {
+                cipherSupported = false;
+            }
         }
 
         Assert.SkipUnless(cipherSupported, "Unsupported cipher: " + cipher);

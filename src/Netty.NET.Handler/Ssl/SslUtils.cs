@@ -244,7 +244,8 @@ internal static class SslUtils
     }
 
     // Round-trip the probe certificate through PKCS #12 so the server can use its persisted private key.
-    internal static AuthSslProtocols ProbeNegotiatedProtocol(AuthSslProtocols enabledProtocols)
+    internal static AuthSslProtocols ProbeNegotiatedProtocol(AuthSslProtocols enabledProtocols,
+        CipherSuitesPolicy cipherSuites = null)
     {
         using X509Certificate2 ephemeral = X509Certificate2.CreateFromPem(PROBING_CERT, PROBING_KEY);
         using X509Certificate2 certificate =
@@ -262,6 +263,7 @@ internal static class SslUtils
                 {
                     TargetHost = "example.com",
                     EnabledSslProtocols = enabledProtocols,
+                    CipherSuitesPolicy = cipherSuites,
                     RemoteCertificateValidationCallback = (_, _, _, _) => true,
                 });
             }
@@ -281,9 +283,10 @@ internal static class SslUtils
             {
                 ServerCertificate = certificate,
                 EnabledSslProtocols = enabledProtocols,
+                CipherSuitesPolicy = cipherSuites,
             });
         }
-        catch (AuthenticationException) when (clientToServer.IsCompleted && clientFailure != null)
+        catch (AuthenticationException) when (cipherSuites == null && clientToServer.IsCompleted && clientFailure != null)
         {
             // The client failed first. Its end of stream can surface as a server framing error.
             throw new AuthenticationException("TLS probe client failed", clientFailure);
