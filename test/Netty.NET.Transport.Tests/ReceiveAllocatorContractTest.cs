@@ -121,7 +121,17 @@ public class ReceiveAllocatorContractTest
     [Theory]
     [InlineData(1)]
     [InlineData(15)]
-    public void AdaptiveAllocatorSupportsFixedSizesBelowTheFirstBucket(int size)
+    public void AdaptiveAllocatorFailsBelowTheFirstBucketOnHandleCreation(int size)
+    {
+        var allocator = new AdaptiveRecvByteBufAllocator(size, size, size);
+
+        Assert.Throws<IndexOutOfRangeException>(() => allocator.NewHandle());
+    }
+
+    [Theory]
+    [InlineData(16)]
+    [InlineData(80)]
+    public void AdaptiveAllocatorKeepsFixedBucketSizesAfterRead(int size)
     {
         var handle = new AdaptiveRecvByteBufAllocator(size, size, size).NewHandle();
         Assert.Equal(size, handle.Guess());
