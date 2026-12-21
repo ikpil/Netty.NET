@@ -19,7 +19,6 @@ using System.Buffers.Binary;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
-using System.Threading.Tasks;
 using Netty.NET.Common;
 using Netty.NET.Common.Internal;
 using static Netty.NET.Handler.Codec.Http.HttpHeaderValidationUtil;
@@ -28,7 +27,6 @@ using Assert = XunitAssertMessages.AssertM;
 namespace Netty.NET.Handler.Codec.Http.Tests;
 
 // The custom sequence exercises validation through the generic character-sequence path.
-// We have a couple of fairly slow tests here. Better to run them in parallel.
 public class HttpHeaderValidationUtilTest
 {
     private static readonly AsciiString KEEP_ALIVE = AsciiString.Cached("keep-alive");
@@ -498,39 +496,35 @@ public class HttpHeaderValidationUtilTest
     [Fact]
     public void HeaderValueValidationMustRejectAllValuesRejectedByOldAlgorithm()
     {
-        Parallel.For(0, 256, high =>
+        byte[] array = new byte[4];
+        AsciiString asciiString = new AsciiString(array.AsMemory(), false);
+        ICharSequence charSequence = AsCharSequence(asciiString);
+        int i = int.MinValue;
+        Func<string> failureMessageSupplier = () =>
+                "validation mismatch on string '" + asciiString + "', iteration " +
+                BinaryPrimitives.ReadInt32BigEndian(array);
+
+        do
         {
-            byte[] array = new byte[4];
-            AsciiString asciiString = new AsciiString(array.AsMemory(), false);
-            ICharSequence charSequence = AsCharSequence(asciiString);
-            int i = high << 24;
-            int end = i + (1 << 24);
-            Func<string> failureMessageSupplier = () =>
-                    "validation mismatch on string '" + asciiString + "', iteration " +
-                    BinaryPrimitives.ReadInt32BigEndian(array);
+            BinaryPrimitives.WriteInt32BigEndian(array, i);
 
-            do
+            if (!OldHeaderValueValidationAlgorithm(asciiString))
             {
-                BinaryPrimitives.WriteInt32BigEndian(array, i);
-
-                if (!OldHeaderValueValidationAlgorithm(asciiString))
+                int r = ValidateValidHeaderValue(asciiString);
+                if (r == -1)
                 {
-                    int r = ValidateValidHeaderValue(asciiString);
-                    if (r == -1)
-                    {
-                        Assert.NotEqual(-1, r, failureMessageSupplier());
-                    }
-
-                    r = ValidateValidHeaderValue(charSequence);
-                    if (r == -1)
-                    {
-                        Assert.NotEqual(-1, r, failureMessageSupplier());
-                    }
+                    Assert.NotEqual(-1, r, failureMessageSupplier());
                 }
 
-                i++;
-            } while (i != end);
-        });
+                r = ValidateValidHeaderValue(charSequence);
+                if (r == -1)
+                {
+                    Assert.NotEqual(-1, r, failureMessageSupplier());
+                }
+            }
+
+            i = unchecked(i + 1);
+        } while (i != int.MinValue);
     }
 
     private static bool OldHeaderValueValidationAlgorithm(ICharSequence seq)
@@ -621,39 +615,35 @@ public class HttpHeaderValidationUtilTest
     [Fact]
     public void HeaderNameValidationMustRejectAllNamesRejectedByOldAlgorithm()
     {
-        Parallel.For(0, 256, high =>
+        byte[] array = new byte[4];
+        AsciiString asciiString = new AsciiString(array.AsMemory(), false);
+        ICharSequence charSequence = AsCharSequence(asciiString);
+        int i = int.MinValue;
+        Func<string> failureMessageSupplier = () =>
+                "validation mismatch on string '" + asciiString + "', iteration " +
+                BinaryPrimitives.ReadInt32BigEndian(array);
+
+        do
         {
-            byte[] array = new byte[4];
-            AsciiString asciiString = new AsciiString(array.AsMemory(), false);
-            ICharSequence charSequence = AsCharSequence(asciiString);
-            int i = high << 24;
-            int end = i + (1 << 24);
-            Func<string> failureMessageSupplier = () =>
-                    "validation mismatch on string '" + asciiString + "', iteration " +
-                    BinaryPrimitives.ReadInt32BigEndian(array);
+            BinaryPrimitives.WriteInt32BigEndian(array, i);
 
-            do
+            if (!OldHeaderNameValidationAlgorithmAsciiString(asciiString))
             {
-                BinaryPrimitives.WriteInt32BigEndian(array, i);
-
-                if (!OldHeaderNameValidationAlgorithmAsciiString(asciiString))
+                int r = ValidateToken(asciiString);
+                if (r == -1)
                 {
-                    int r = ValidateToken(asciiString);
-                    if (r == -1)
-                    {
-                        Assert.NotEqual(-1, r, failureMessageSupplier());
-                    }
-
-                    r = ValidateToken(charSequence);
-                    if (r == -1)
-                    {
-                        Assert.NotEqual(-1, r, failureMessageSupplier());
-                    }
+                    Assert.NotEqual(-1, r, failureMessageSupplier());
                 }
 
-                i++;
-            } while (i != end);
-        });
+                r = ValidateToken(charSequence);
+                if (r == -1)
+                {
+                    Assert.NotEqual(-1, r, failureMessageSupplier());
+                }
+            }
+
+            i = unchecked(i + 1);
+        } while (i != int.MinValue);
     }
 
     private static bool OldHeaderNameValidationAlgorithmAsciiString(AsciiString name)
