@@ -710,13 +710,23 @@ public abstract class SSLEngineTest : IAsyncLifetime
                                      FileInfo serverTrustManager,
                                      SslStreamCertificateContext clientKMF, FileInfo clientTrustManager,
                                      ClientAuth clientAuth, bool failureExpected,
-                                     bool serverInitEngine)
+                                     bool serverInitEngine, RemoteCertificateValidationCallback clientValidator = null)
     {
-        serverSslCtx = WrapContext(param, SslContextBuilder.ForServer(serverKMF)
+        var serverBuilder = SslContextBuilder.ForServer(serverKMF)
                 .Protocols(param.Protocols())
                 .Ciphers(param.Ciphers())
-                .SslProvider(SslServerProvider())
-                .TrustManager(serverTrustManager)
+                .SslProvider(SslServerProvider());
+
+        if (clientValidator == null)
+        {
+            serverBuilder.TrustManager(serverTrustManager);
+        }
+        else
+        {
+            serverBuilder.TrustManager(clientValidator);
+        }
+
+        serverSslCtx = WrapContext(param, serverBuilder
                 .ClientAuth(clientAuth)
                 .Ciphers(null, IdentityCipherSuiteFilter.INSTANCE)
                 .SessionCacheSize(0)
@@ -2077,8 +2087,10 @@ public abstract class SSLEngineTest : IAsyncLifetime
         FileInfo commonChain = ResourcesUtil.GetFile(GetType(), "rsapss-ca-cert.cert");
         ClientAuth auth = ClientAuth.REQUIRE;
 
+        // SecTrust cannot build the path for the RSA-PSS client certificate. Validate it with PKIX.
+        var validator = OperatingSystem.IsMacOS() ? PssClientTrustManager.Create(commonChain) : null;
         await MySetupMutualAuth(param, serverKeyManagerFactory, commonChain, clientKeyManagerFactory, commonChain,
-                auth, false, true);
+                auth, false, true, validator);
 
         Assert.True(clientLatch.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
         RethrowIfNotNull(clientException);
