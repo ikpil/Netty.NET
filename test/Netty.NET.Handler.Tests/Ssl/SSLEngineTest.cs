@@ -2921,7 +2921,16 @@ public abstract class SSLEngineTest : IAsyncLifetime
             {
                 try
                 {
-                    SslUtils.ProbeNegotiatedProtocol(enabled, new CipherSuitesPolicy(new[] { suite }));
+                    var policy = new CipherSuitesPolicy(new[] { suite });
+                    if (SslUtils.ProbeNegotiatedProtocol(enabled, policy) != enabled)
+                    {
+                        continue;
+                    }
+                }
+                catch (Exception e) when (e.GetBaseException() is CryptographicException { HResult: -50 })
+                {
+                    // SSLSetEnabledCiphers returns errSecParam if none of the requested suites are supported.
+                    continue;
                 }
                 catch (AuthenticationException e) when (e.GetBaseException().GetType().FullName == "Interop+AppleCrypto+SslException" &&
                         e.GetBaseException().Message == "bad protocol version")

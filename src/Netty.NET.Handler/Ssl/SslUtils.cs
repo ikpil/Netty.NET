@@ -286,6 +286,11 @@ internal static class SslUtils
                 CipherSuitesPolicy = cipherSuites,
             });
         }
+        catch (IOException) when (clientToServer.IsCompleted && clientFailure != null)
+        {
+            // The client closes the probe stream if it cannot initialize the requested policy.
+            throw new AuthenticationException("TLS probe client failed", clientFailure);
+        }
         catch (AuthenticationException) when (cipherSuites == null && clientToServer.IsCompleted && clientFailure != null)
         {
             // The client failed first. Its end of stream can surface as a server framing error.
@@ -305,6 +310,12 @@ internal static class SslUtils
         if (clientFailure != null)
         {
             throw new AuthenticationException("TLS probe client failed", clientFailure);
+        }
+
+        // An anonymous suite cannot exercise a certificate-based handshake.
+        if (cipherSuites != null && client.RemoteCertificate == null)
+        {
+            return AuthSslProtocols.None;
         }
 
         return server.SslProtocol;
