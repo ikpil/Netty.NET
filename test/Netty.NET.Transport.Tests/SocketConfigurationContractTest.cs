@@ -237,12 +237,28 @@ public class SocketConfigurationContractTest
         using var socket = NewSocket(family);
         var config = new NioSocketChannel(socket).Config();
 
+        using var reference = NewSocket(family);
         foreach (int value in new[] { 0, 2, 65535, 65536, int.MaxValue, -1, int.MinValue })
         {
+            int seconds = Math.Clamp(value, 0, ushort.MaxValue);
+
+            try
+            {
+                reference.LingerState = new LingerOption(value >= 0, seconds);
+            }
+            catch (SocketException e) when (OperatingSystem.IsMacOS() && seconds == ushort.MaxValue &&
+                    e.SocketErrorCode == SocketError.InvalidArgument)
+            {
+                // Darwin can reject the JDK maximum. The channel must propagate that same socket error.
+                var failure = Assert.Throws<ChannelException>(() => config.SetOption(ChannelOption.SO_LINGER, value));
+                Assert.Equal(e.SocketErrorCode, Assert.IsType<SocketException>(failure.InnerException).SocketErrorCode);
+                continue;
+            }
+
             Assert.True(config.SetOption(ChannelOption.SO_LINGER, value));
             var actual = socket.LingerState;
             Assert.Equal(value >= 0, actual.Enabled);
-            Assert.Equal(value < 0 ? -1 : Math.Min(value, ushort.MaxValue), Get(config, ChannelOption.SO_LINGER));
+            Assert.Equal(value < 0 ? -1 : seconds, Get(config, ChannelOption.SO_LINGER));
         }
     }
 
