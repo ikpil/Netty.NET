@@ -58,7 +58,7 @@ public class PkiTestingTlsTest
     /**
      * A TLS connection with just classical algorithms.
      */
-    [Theory]
+    [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(ClassicalAlgorithms))]
     public async Task ConnectWithClassicalAlgorithms(SslProvider provider, CertificateBuilder.Algorithm algorithm)
     {
