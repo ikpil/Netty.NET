@@ -327,7 +327,7 @@ public abstract class AbstractSingleThreadEventLoopTest
 
             while (CountActiveExecutors(group) > SCALING_MIN_THREADS && Stopwatch.GetTimestamp() < deadline)
             {
-                await Task.Delay(100, TestContext.Current.CancellationToken);
+                Thread.Sleep(100);
             }
 
             AssertEquals(SCALING_MIN_THREADS, CountActiveExecutors(group),
@@ -358,7 +358,7 @@ public abstract class AbstractSingleThreadEventLoopTest
 
             while (CountActiveExecutors(group) > SCALING_MIN_THREADS && Stopwatch.GetTimestamp() < deadline)
             {
-                await Task.Delay(100, TestContext.Current.CancellationToken);
+                Thread.Sleep(100);
             }
 
             AssertEquals(SCALING_MIN_THREADS, CountActiveExecutors(group),
