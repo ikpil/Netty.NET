@@ -199,16 +199,14 @@ public class NioSocketChannelTest : AbstractNioChannelTest<NioSocketChannel, Net
             var buf = new byte[8192];
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
-            for (; ; )
+            NetworkStream input = s.GetStream();
+            while (await input.ReadAsync(buf, timeout.Token) != 0)
             {
-                if (await s.GetStream().ReadAsync(buf, timeout.Token) == 0)
-                {
-                    break;
-                }
-
                 // Wait a little bit so that the write attempts are split into multiple flush attempts.
-                await Task.Delay(10, timeout.Token);
+                Thread.Sleep(10);
             }
+
+            s.Close();
 
             await closed.Task.WaitAsync(TimeSpan.FromSeconds(10));
             Assert.Equal(3, futures.Count);
