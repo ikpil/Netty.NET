@@ -19,9 +19,16 @@ using System.Collections.Generic;
 using System.Formats.Asn1;
 using System.Linq;
 using System.Net;
+using System.Net.Http;
 using System.Numerics;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Org.BouncyCastle.Pkix;
+using Org.BouncyCastle.Utilities.Collections;
+using Org.BouncyCastle.X509;
+using CrlDistPoint = Org.BouncyCastle.Asn1.X509.CrlDistPoint;
+using GeneralNames = Org.BouncyCastle.Asn1.X509.GeneralNames;
+using GeneralName = Org.BouncyCastle.Asn1.X509.GeneralName;
 using static Netty.NET.PkiTesting.CertificateBuilder;
 
 namespace Netty.NET.PkiTesting.Tests;
@@ -477,10 +484,53 @@ public class CertificateBuilderTest
         }
 
         trustManager.ChainPolicy.ApplicationPolicy.Add(new Oid(OID_PKIX_KP_CLIENT_AUTH));
-        if (!trustManager.Build(chain[0]))
+        if (trustManager.Build(chain[0]))
         {
-            throw new CryptographicException("Certificate path validation failed: " +
-                    string.Join(", ", trustManager.ChainStatus.Select(s => s.Status + " (" + s.StatusInformation.Trim() + ")")));
+            return;
+        }
+
+        // Apple can leave loopback CRLs unresolved. Require an online PKIX verdict in that case.
+        if (OperatingSystem.IsMacOS() && trustManager.ChainStatus.Length == 1 &&
+            trustManager.ChainStatus[0].Status == X509ChainStatusFlags.RevocationStatusUnknown &&
+            chain[0].Extensions["2.5.29.31"] != null)
+        {
+            CheckRevocation(chain[0], roots.Single());
+            return;
+        }
+
+        throw new CryptographicException("Certificate path validation failed: " +
+                string.Join(", ", trustManager.ChainStatus.Select(s => s.Status + " (" + s.StatusInformation.Trim() + ")")));
+    }
+
+    private static void CheckRevocation(X509Certificate2 certificate, X509Certificate2 root)
+    {
+        var parser = new X509CertificateParser();
+        var leaf = parser.ReadCertificate(certificate.RawData);
+        var issuer = parser.ReadCertificate(root.RawData);
+        var point = CrlDistPoint.FromExtensions(leaf.CertificateStructure.TbsCertificate.Extensions)
+                .GetDistributionPoints().Single();
+        var name = GeneralNames.GetInstance(point.DistributionPointName.Name).GetNames().Single();
+        Assert.Equal(GeneralName.UniformResourceIdentifier, name.TagNo);
+        var uri = new Uri(name.Name.ToString());
+        Assert.True(uri.IsLoopback);
+
+        using var client = new HttpClient();
+        var bytes = client.GetByteArrayAsync(uri, TestContext.Current.CancellationToken).GetAwaiter().GetResult();
+        var crl = new X509CrlParser().ReadCrl(bytes);
+        var parameters = new PkixParameters(new HashSet<TrustAnchor> { new TrustAnchor(issuer, null) })
+        {
+            IsRevocationEnabled = true
+        };
+        parameters.AddStoreCrl(CollectionUtilities.CreateStore(new[] { crl }));
+
+        try
+        {
+            new PkixCertPathValidator().Validate(new PkixCertPath(new[] { leaf }), parameters);
+        }
+        catch (PkixCertPathValidatorException e) when (
+                e.Message.StartsWith("Certificate revocation after ", StringComparison.Ordinal) && crl.IsRevoked(leaf))
+        {
+            throw new CryptographicException(nameof(X509ChainStatusFlags.Revoked) + ": " + e.Message, e);
         }
     }
 
