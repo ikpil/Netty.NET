@@ -1427,12 +1427,16 @@ public class SslHandlerTest
             Assert.False(clientSslHandler.HandshakeTask().IsCompletedSuccessfully);
             await ((Task) serverSslHandler.HandshakeTask()).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            // CLR: SslStream validates the server certificate after its TLS handshake completed, so the server's
-            // handshake has succeeded when the client rejects the certificate (measured; the ssl-handler wave measured
-            // the same for SslStream's default validation), where the JSSE client fails the handshake before the
-            // server's completes. The client's fatal alert then fails the server's first read, which is the single
-            // exception below.
-            Assert.True(serverSslHandler.HandshakeTask().IsCompletedSuccessfully);
+            // On Linux .NET 11 the alert fails the handshake itself, as in JSSE.
+            // Other providers can complete it before reporting the alert on the first read.
+            if (OperatingSystem.IsLinux() && Environment.Version.Major >= 11)
+            {
+                Assert.False(serverSslHandler.HandshakeTask().IsCompletedSuccessfully);
+            }
+            else
+            {
+                Assert.True(serverSslHandler.HandshakeTask().IsCompletedSuccessfully);
+            }
 
             object error = errorQueue.Take(TestContext.Current.CancellationToken);
             Assert.IsAssignableFrom<DecoderException>(error);
@@ -1534,6 +1538,26 @@ public class SslHandlerTest
         await TestHandshakeFailureCipherMissmatch(SslProvider.JDK, true);
     }
 
+    private static void AssertCipherMismatch(Exception cause, string reason)
+    {
+        Assert.IsAssignableFrom<AuthenticationException>(cause);
+
+        if (OperatingSystem.IsLinux())
+        {
+            // SslStream wraps the native handshake error. There must be no additional cause.
+            Exception provider = cause.InnerException;
+            Assert.NotNull(provider);
+            Assert.Equal("Interop+OpenSsl+SslException", provider.GetType().FullName);
+            var native = Assert.IsAssignableFrom<CryptographicException>(provider.InnerException);
+            Assert.Contains(reason, native.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Null(native.InnerException);
+        }
+        else
+        {
+            Assert.Null(cause.InnerException);
+        }
+    }
+
     // The cipher suites become a CipherSuitesPolicy, which SslStream does not support on Windows: NewHandler throws
     // PlatformNotSupportedException there, so the test is skipped on Windows and runs where CipherSuitesPolicy exists
     // (Linux, macOS).
@@ -1599,23 +1623,19 @@ public class SslHandlerTest
             await ((Task) clientSslHandler.HandshakeTask()).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
             Exception clientCause = CauseOf(clientSslHandler.HandshakeTask());
-            Assert.IsAssignableFrom<AuthenticationException>(clientCause);
-            Assert.Null(clientCause.InnerException);
+            AssertCipherMismatch(clientCause, "alert handshake failure");
             await ((Task) serverSslHandler.HandshakeTask()).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
             Exception serverCause = CauseOf(serverSslHandler.HandshakeTask());
-            Assert.IsAssignableFrom<AuthenticationException>(serverCause);
-            Assert.Null(serverCause.InnerException);
+            AssertCipherMismatch(serverCause, "no shared cipher");
             await cc.CloseAsync(TestContext.Current.CancellationToken);
             await sc.CloseAsync(TestContext.Current.CancellationToken);
 
             Exception eventClientCause = clientEvent.Get().Cause();
-            Assert.IsAssignableFrom<AuthenticationException>(eventClientCause);
-            Assert.Null(eventClientCause.InnerException);
+            AssertCipherMismatch(eventClientCause, "alert handshake failure");
             Exception serverEventCause = serverEvent.Get().Cause();
 
-            Assert.IsAssignableFrom<AuthenticationException>(serverEventCause);
-            Assert.Null(serverEventCause.InnerException);
+            AssertCipherMismatch(serverEventCause, "no shared cipher");
         }
         finally
         {
