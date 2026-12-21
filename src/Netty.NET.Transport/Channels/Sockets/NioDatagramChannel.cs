@@ -963,11 +963,11 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             return;
         }
 
-        // IP_MREQ_SOURCE is group/source/interface on Windows, group/interface/source on Linux.
+        // IP_MREQ_SOURCE is group/source/interface on Windows and Darwin, group/interface/source on Linux.
         // Keep addresses in network byte order; SocketOptionName supplies the platform option number.
         // https://learn.microsoft.com/windows/win32/api/ws2ipdef/ns-ws2ipdef-ip_mreq_source
         // https://github.com/torvalds/linux/blob/master/include/uapi/linux/in.h
-        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux())
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS())
         {
             throw new PlatformNotSupportedException("Source membership layout has not been reviewed for this platform.");
         }
@@ -976,6 +976,20 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         group.GetAddressBytes().CopyTo(request, 0);
         (OperatingSystem.IsLinux() ? address : source).GetAddressBytes().CopyTo(request, 4);
         (OperatingSystem.IsLinux() ? source : address).GetAddressBytes().CopyTo(request, 8);
+        if (OperatingSystem.IsMacOS())
+        {
+            // Darwin netinet/in.h uses native option numbers for source filters.
+            int name = option switch
+            {
+                SocketOptionName.AddSourceMembership => 70,
+                SocketOptionName.DropSourceMembership => 71,
+                SocketOptionName.BlockSource => 72,
+                _ => throw new ArgumentOutOfRangeException(nameof(option))
+            };
+            JavaChannel().SetRawSocketOption((int)SocketOptionLevel.IP, name, request);
+            return;
+        }
+
         JavaChannel().SetSocketOption(SocketOptionLevel.IP, option, request);
     }
 
