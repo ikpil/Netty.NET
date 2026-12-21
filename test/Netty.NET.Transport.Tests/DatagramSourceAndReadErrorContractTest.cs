@@ -154,6 +154,12 @@ public class DatagramSourceAndReadErrorContractTest
                 await channel.LeaveGroupAsync(multicast.Address, iface, source);
                 await channel.LeaveGroupAsync(multicast.Address, iface, source);
             }
+            else if (OperatingSystem.IsMacOS() && !ipv6)
+            {
+                await Assert.ThrowsAsync<PlatformNotSupportedException>(() => channel.BlockAsync(multicast.Address, iface, source));
+                await Assert.ThrowsAsync<PlatformNotSupportedException>(() => channel.BlockAsync(multicast.Address, source));
+                await channel.LeaveGroupAsync(multicast, iface);
+            }
             else
             {
                 await channel.BlockAsync(multicast.Address, iface, source);
@@ -175,7 +181,11 @@ public class DatagramSourceAndReadErrorContractTest
             }
             else
             {
-                await channel.LeaveGroupAsync(multicast, iface);
+                if (!OperatingSystem.IsMacOS() || ipv6)
+                {
+                    await channel.LeaveGroupAsync(multicast, iface);
+                }
+
                 await channel.JoinGroupAsync(multicast, iface);
             }
 

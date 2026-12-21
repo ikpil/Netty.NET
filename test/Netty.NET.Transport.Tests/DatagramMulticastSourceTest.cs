@@ -151,6 +151,44 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
         await cc.CloseAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
+    [Fact]
+    public async Task TestMulticastWithWildcardLocalAddress()
+    {
+        await Run(TestContext.Current, TestMulticastWithWildcardLocalAddress0);
+    }
+
+    private async Task TestMulticastWithWildcardLocalAddress0(Bootstrap sb, Bootstrap cb)
+    {
+        NetworkInterface iface = MulticastNetworkInterface();
+        Assert.SkipUnless(iface != null, "No NetworkInterface found that supports multicast and " +
+                SocketInternetProtocalFamily());
+
+        cb.Handler(new ChannelInboundHandlerAdapter());
+        cb.Option(ChannelOption.IP_MULTICAST_IF, iface);
+        cb.Option(ChannelOption.SO_REUSEADDR, true);
+
+        // A wildcard bind cannot identify the interface. Use IP_MULTICAST_IF for all three operations.
+        IDatagramChannel cc = (IDatagramChannel)await cb.BindAsync(NewAnySocketAddress());
+        try
+        {
+            IPAddress groupAddress = IPAddress.Parse(GroupAddress());
+            await cc.JoinGroupAsync(groupAddress);
+
+            Task blockFuture = cc.BlockAsync(groupAddress, SourceAddress());
+            await blockFuture.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (!blockFuture.IsCompletedSuccessfully)
+            {
+                Assert.IsAssignableFrom<NotSupportedException>(blockFuture.Exception?.InnerException);
+            }
+
+            await cc.LeaveGroupAsync(groupAddress);
+        }
+        finally
+        {
+            await cc.CloseAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+    }
+
     private static void AssertNetworkInterface(NetworkInterface expected, NetworkInterface actual)
     {
         Assert.Equal(expected.Id, actual.Id);
@@ -312,6 +350,12 @@ public class DatagramMulticastSourceTest : AbstractDatagramTest
             socket.SetSocketOption(SocketOptionLevel.IPv6, SocketOptionName.MulticastInterface,
                     iface.GetIPProperties().GetIPv6Properties().Index);
         }
+    }
+
+    private IPAddress SourceAddress()
+    {
+        return IPAddress.Parse(GroupInternetProtocalFamily() == Channels.Sockets.SocketProtocolFamily.Inet
+                ? "192.0.2.1" : "2001:db8::1");
     }
 
     private string GroupAddress()

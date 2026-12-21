@@ -667,22 +667,26 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
 
     public Task JoinGroupAsync(IPAddress multicastAddress, IPAddress interfaceAddress = null)
     {
-        return ChangeIPv4MembershipAsync(multicastAddress, interfaceAddress, true);
+        return ChangeMembershipByAddressAsync(multicastAddress, interfaceAddress, true);
     }
 
     public Task LeaveGroupAsync(IPAddress multicastAddress, IPAddress interfaceAddress = null)
     {
-        return ChangeIPv4MembershipAsync(multicastAddress, interfaceAddress, false);
+        return ChangeMembershipByAddressAsync(multicastAddress, interfaceAddress, false);
     }
 
-    private Task ChangeIPv4MembershipAsync(IPAddress multicastAddress, IPAddress interfaceAddress, bool join)
+    private Task ChangeMembershipByAddressAsync(IPAddress multicastAddress, IPAddress interfaceAddress, bool join)
     {
         return OnLoopAsync(() =>
         {
             ArgumentNullException.ThrowIfNull(multicastAddress);
-            if (multicastAddress.AddressFamily != AddressFamily.InterNetwork)
+            if (multicastAddress.AddressFamily == AddressFamily.InterNetworkV6)
             {
-                throw new NotSupportedException("Use the IPv6 interface-index or network-interface overload.");
+                NetworkInterface iface = interfaceAddress == null || interfaceAddress.Equals(IPAddress.IPv6Any)
+                    ? DefaultMulticastInterface()
+                    : FindInterface(interfaceAddress) ?? throw new ArgumentException("Unknown local interface.", nameof(interfaceAddress));
+                ChangeMembership(multicastAddress, InterfaceIndex(iface, multicastAddress.AddressFamily), null, join);
+                return;
             }
 
             NetworkInterface networkInterface = interfaceAddress == null || interfaceAddress.Equals(IPAddress.Any)
@@ -902,9 +906,7 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         NetworkInterface networkInterface;
         try
         {
-            networkInterface = ((DefaultDatagramChannelConfig)Config()).GetNetworkInterface0()
-                ?? FindInterface(((IPEndPoint) LocalAddress())?.Address ?? IPAddress.Any)
-                ?? throw new InvalidOperationException("No local multicast interface is selected.");
+            networkInterface = DefaultMulticastInterface();
         }
         catch (Exception e) when (e is SocketException or NetworkInformationException or InvalidOperationException)
         {
@@ -912,6 +914,13 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         }
 
         return BlockAsync(multicastAddress, networkInterface, sourceToBlock);
+    }
+
+    private NetworkInterface DefaultMulticastInterface()
+    {
+        return ((DefaultDatagramChannelConfig)Config()).GetNetworkInterface0()
+            ?? FindInterface(((IPEndPoint)LocalAddress())?.Address ?? IPAddress.Any)
+            ?? throw new InvalidOperationException("No local multicast interface is selected.");
     }
 
     private void ValidateSource(IPAddress group, IPAddress source)
@@ -983,7 +992,9 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             {
                 SocketOptionName.AddSourceMembership => 70,
                 SocketOptionName.DropSourceMembership => 71,
-                SocketOptionName.BlockSource => 72,
+                // OpenJDK reports IPv4 exclude-mode filtering as unavailable on Darwin.
+                SocketOptionName.BlockSource => throw new PlatformNotSupportedException(
+                        "IPv4 multicast source blocking is unavailable on macOS."),
                 _ => throw new ArgumentOutOfRangeException(nameof(option))
             };
             JavaChannel().SetRawSocketOption((int)SocketOptionLevel.IP, name, request);
