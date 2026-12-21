@@ -2927,13 +2927,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
                         continue;
                     }
                 }
-                catch (Exception e) when (e.GetBaseException() is CryptographicException { HResult: -50 })
-                {
-                    // SSLSetEnabledCiphers returns errSecParam if none of the requested suites are supported.
-                    continue;
-                }
-                catch (AuthenticationException e) when (e.GetBaseException().GetType().FullName == "Interop+AppleCrypto+SslException" &&
-                        e.GetBaseException().Message == "bad protocol version")
+                catch (AuthenticationException e) when (IsUnsupportedAppleCipher(e.GetBaseException()))
                 {
                     continue;
                 }
@@ -2981,6 +2975,14 @@ public abstract class SSLEngineTest : IAsyncLifetime
         }
 
         Assert.SkipUnless(tested, "No supported cipher for " + protocol);
+    }
+
+    private static bool IsUnsupportedAppleCipher(Exception cause)
+    {
+        // SSLSetEnabledCiphers returns errSecParam for a single unsupported suite.
+        return cause.GetType().FullName == "Interop+AppleCrypto+SslException" &&
+                (cause.HResult == -50 || cause.Message is "One or more parameters passed to a function were not valid."
+                        or "bad protocol version");
     }
 
     private static bool IsUnsupportedProtocol(Exception e)
