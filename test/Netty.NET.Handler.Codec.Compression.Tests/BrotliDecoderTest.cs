@@ -213,6 +213,38 @@ public class BrotliDecoderTest : IDisposable
         Assert.False(channel.Finish());
     }
 
+    [Fact]
+    public void PartialDecoderOutputRespectsMaxAllocation()
+    {
+        const int limit = 65536;
+        byte[] data = new byte[524288];
+        new Random(42).NextBytes(data.AsSpan(0, 33000));
+        byte[] compressed = Compress(data);
+
+        DestroyChannel();
+        channel = new EmbeddedChannel(BrotliDecoder.NewDecoderWithMaxAllocation(limit));
+        Assert.True(channel.WriteInbound(Unpooled.WrappedBuffer(compressed)));
+
+        using var decoded = new MemoryStream();
+        ByteBuf msg;
+
+        while ((msg = channel.ReadInbound<ByteBuf>()) != null)
+        {
+            try
+            {
+                Assert.InRange(msg.ReadableBytes(), 1, limit);
+                msg.ReadBytes(decoded, msg.ReadableBytes());
+            }
+            finally
+            {
+                msg.Release();
+            }
+        }
+
+        Assert.Equal(data, decoded.ToArray());
+        Assert.False(channel.Finish());
+    }
+
     internal static byte[] CompressZeros(int length, int window)
     {
         byte[] output = new byte[1024];

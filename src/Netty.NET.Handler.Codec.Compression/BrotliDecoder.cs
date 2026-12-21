@@ -207,11 +207,16 @@ public sealed class BrotliDecoder : ByteToMessageDecoder
             inputLength = length;
         }
 
-        lastStatus = decoder.Decompress(inputBuffer.AsSpan(inputOffset, inputLength - inputOffset), outputBuffer,
+        // The CLR decoder can produce a partial result on each input push.
+        int buffered = accumBuffer?.ReadableBytes() ?? 0;
+        int capacity = buffered < maxForwardBytes
+            ? Math.Min(outputBuffer.Length, maxForwardBytes - buffered)
+            : outputBuffer.Length;
+        lastStatus = decoder.Decompress(inputBuffer.AsSpan(inputOffset, inputLength - inputOffset), outputBuffer.AsSpan(0, capacity),
                 out int bytesConsumed, out outputLength);
         inputOffset += bytesConsumed;
 
-        if (lastStatus == OperationStatus.NeedMoreData && outputLength == outputBuffer.Length)
+        if (lastStatus == OperationStatus.NeedMoreData && outputLength == capacity)
         {
             lastStatus = OperationStatus.DestinationTooSmall;
         }
