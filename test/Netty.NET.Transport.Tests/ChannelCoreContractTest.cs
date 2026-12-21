@@ -194,6 +194,54 @@ public class ChannelCoreContractTest
         Assert.Contains("a.removed", calls);
     }
 
+    // CLR transport completion and its event-loop callback can be separated by a peer close.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ClosePreservesOnlyCompletedTransportWrites(bool completed)
+    {
+        var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var loop = new DefaultEventLoop();
+        var channel = new FailureChannel(pending.Task);
+        Task first = null, second = null;
+
+        try
+        {
+            await channel.RegisterAsync(loop);
+            await loop.SubmitAsync(() =>
+            {
+                first = channel.WriteAsync(new object());
+                second = channel.WriteAsync(new object());
+                channel.Flush();
+
+                if (completed)
+                {
+                    pending.SetResult();
+                }
+
+                _ = channel.CloseAsync();
+            });
+
+            if (completed)
+            {
+                await first;
+            }
+            else
+            {
+                await Assert.ThrowsAnyAsync<ClosedChannelException>(() => first);
+            }
+
+            await Assert.ThrowsAnyAsync<ClosedChannelException>(() => second);
+            Assert.Equal(0, channel.OutboundBuffer().TotalPendingWriteBytes());
+        }
+        finally
+        {
+            pending.TrySetResult();
+            await channel.CloseAsync();
+            await loop.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -298,6 +298,8 @@ public sealed class ChannelOutboundBuffer
 
     internal bool IsCurrentCancelled => flushedEntry?.cancelled == true;
 
+    internal Task CurrentWrite { get; set; }
+
     /**
      * Return the current message flush progress.
      * @return {@code 0} if nothing was flushed before for the current message or there is no current message
@@ -430,6 +432,8 @@ public sealed class ChannelOutboundBuffer
 
     private void RemoveEntry(Entry e)
     {
+        CurrentWrite = null;
+
         if (--flushed == 0)
         {
             // processed everything

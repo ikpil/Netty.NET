@@ -811,6 +811,12 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
 
         void FailQueuedMessages()
         {
+            // The transport may have completed the write before its event-loop callback ran.
+            if (outboundBuffer.CurrentWrite?.IsCompletedSuccessfully == true)
+            {
+                outboundBuffer.Remove();
+            }
+
             ClosedChannelException closeCause = _initialCloseCause == null
                 ? NewClosedChannelException(null, "close(ChannelPromise)")
                 : NewClosedChannelException(_initialCloseCause, "flush0()");
@@ -1085,8 +1091,6 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
         {
             while (_open && OutboundBuffer().Current() is { } message)
             {
-                bool pending = false;
-
                 try
                 {
                     // Closing cancels queued ownership; an in-flight native operation must keep its own borrow alive.
@@ -1095,7 +1099,7 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
                     try
                     {
                         Task operation = DoWrite(message);
-                        pending = !operation.IsCompleted;
+                        OutboundBuffer().CurrentWrite = operation;
                         await operation.ConfigureAwait(false);
                     }
                     finally

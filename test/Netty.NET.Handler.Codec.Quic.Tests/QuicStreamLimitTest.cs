@@ -104,7 +104,7 @@ public class QuicStreamLimitTest : AbstractQuicTest
             {
                 Assert.Equal(1, quicChannel.PeerAllowedStreams(QuicStreamType.BIDIRECTIONAL));
                 IQuicStreamChannel stream = await quicChannel.CreateStreamAsync(QuicStreamType.BIDIRECTIONAL,
-                        new CloseOnInputShutdownReadCompleteHandler(), cancellationToken);
+                        new ClientStreamHandler(), cancellationToken);
                 await stream.WriteAndFlushAsync(Unpooled.DirectBuffer().WriteZero(8), cancellationToken);
                 await stream.CloseFuture().WaitAsync(cancellationToken);
                 Assert.True(await streamLimitChanged.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken),
@@ -195,6 +195,20 @@ public class QuicStreamLimitTest : AbstractQuicTest
             await channel.CloseAsync(CancellationToken.None);
 
             Shutdown(executor);
+        }
+    }
+
+    private sealed class ClientStreamHandler : ChannelInboundHandlerAdapter
+    {
+        public override void UserEventTriggered(IChannelHandlerContext ctx, object evt)
+        {
+            if (evt == ChannelInputShutdownReadComplete.INSTANCE)
+            {
+                // The server closed its side, now send our FIN.
+                _ = ctx.CloseAsync();
+            }
+
+            ctx.FireUserEventTriggered(evt);
         }
     }
 
