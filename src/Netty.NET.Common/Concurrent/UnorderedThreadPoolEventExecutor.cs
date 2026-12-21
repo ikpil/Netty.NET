@@ -61,12 +61,6 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
     private const long ZeroWorkerIdleNanos = 10_000_000;
     private readonly IThreadFactory threadFactory;
     private readonly Action<Action, UnorderedThreadPoolEventExecutor> rejectedHandler;
-    private bool gracefulRequested;
-    private long gracefulStartNanos;
-    private long gracefulActivityNanos;
-    private long gracefulQuietNanos;
-    private long gracefulTimeoutNanos;
-    private Timer gracefulTimer;
     private bool shutdownRequested;
     private bool stopping;
     private Exception backendFailure;
@@ -161,10 +155,7 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
 
     public bool IsShuttingDown()
     {
-        using (UninterruptibleMonitor.Enter(gate))
-        {
-            return gracefulRequested || shutdownRequested;
-        }
+        return IsShutdown();
     }
 
     public bool IsSuspended()
@@ -198,7 +189,6 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
     // factory returns a Thread; shutdown cannot finish underneath that factory.
     private void PublishPoolState()
     {
-        AdvanceGracefulShutdown();
         Monitor.PulseAll(gate);
 
         if (shutdownRequested && workers.Count == 0 && startingWorkers == 0 && queue.Count == 0 && shutdownReservations == 0 && !termination.Task.IsCompleted)
@@ -297,8 +287,6 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
         using (UninterruptibleMonitor.Enter(gate))
         {
             shutdownRequested = stopping = true;
-            DisposeGracefulTimer();
-
             if (!stopToken.IsCancellationRequested && !termination.Task.IsCompleted)
             {
                 ++shutdownReservations;
@@ -364,107 +352,17 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
     {
         using (UninterruptibleMonitor.Enter(gate))
         {
-            CloseAdmission();
+            shutdownRequested = true;
+            OnShutdown();
         }
-        // Upstream completes this promise when shutdown is requested, before the pool has terminated.
-        // CLR Termination instead follows the drained queue and released worker reservations.
+        // CLR termination also waits for accepted work and worker reservations to drain.
     }
 
     public Task ShutdownGracefullyAsync(TimeSpan quietPeriod, TimeSpan timeout)
     {
-        // TODO: At the moment this just calls shutdown but we may be able to do something more smart here which
-        //       respects the quietPeriod and timeout.
-        // Upstream TODO preserved above. CLR implements the EventExecutorGroup
-        // contract: admission remains open until quiet or timeout, then work drains.
-        if (quietPeriod < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(quietPeriod));
-        }
-        if (timeout < quietPeriod)
-        {
-            throw new ArgumentOutOfRangeException(nameof(timeout), "Timeout must be at least the quiet period.");
-        }
-
-        using (UninterruptibleMonitor.Enter(gate))
-        {
-            if (!gracefulRequested && !shutdownRequested)
-            {
-                gracefulStartNanos = gracefulActivityNanos = Ticker().NanoTime();
-                gracefulQuietNanos = AbstractScheduledEventExecutor.ToNanos(quietPeriod);
-                gracefulTimeoutNanos = AbstractScheduledEventExecutor.ToNanos(timeout);
-
-                // A lifecycle timer must work even with no worker (or a factory
-                // returning null), without retaining the caller's ExecutionContext.
-                using (ExecutionContext.IsFlowSuppressed() ? default : ExecutionContext.SuppressFlow())
-                {
-                    gracefulTimer = new Timer(static state => ((UnorderedThreadPoolEventExecutor)state).CheckGracefulShutdown(),
-                                        this, Timeout.Infinite, Timeout.Infinite);
-                }
-
-                gracefulRequested = true;
-                PublishPoolState();
-            }
-        }
-
+        // Netty's unordered executor delegates directly to shutdown regardless of the periods.
+        Shutdown();
         return TerminationFuture();
-    }
-
-    private void CheckGracefulShutdown()
-    {
-        using (UninterruptibleMonitor.Enter(gate))
-        {
-            PublishPoolState();
-        }
-    }
-
-    // All lifecycle decisions and admission share gate. Timer lateness cannot
-    // extend admission: each submission checks the monotonic deadline itself.
-    private void AdvanceGracefulShutdown()
-    {
-        if (!gracefulRequested || shutdownRequested)
-        {
-            return;
-        }
-
-        long now = Ticker().NanoTime();
-        long timeoutRemaining = gracefulTimeoutNanos - unchecked(now - gracefulStartNanos);
-        long quietRemaining = gracefulQuietNanos - unchecked(now - gracefulActivityNanos);
-        if (timeoutRemaining <= 0 || gracefulQuietNanos == 0 ||
-            (quietRemaining <= 0 && activeWorkers.Count == 0 && startingWorkers == 0))
-        {
-            CloseAdmission();
-            return;
-        }
-
-        long remaining = activeWorkers.Count != 0 || startingWorkers != 0 ? timeoutRemaining :
-            Math.Min(timeoutRemaining, quietRemaining);
-        // Timer's millisecond range is smaller than TimeSpan's; long periods
-        // are checked in chunks without overflowing or closing prematurely.
-        int milliseconds = (int)Math.Min(int.MaxValue, (remaining - 1) / 1_000_000 + 1);
-        gracefulTimer.Change(milliseconds, Timeout.Infinite);
-    }
-
-    private void RecordGracefulActivity()
-    {
-        if (gracefulRequested && !shutdownRequested)
-        {
-            gracefulActivityNanos = Ticker().NanoTime();
-        }
-    }
-
-    private void CloseAdmission()
-    {
-        shutdownRequested = true;
-        DisposeGracefulTimer();
-        // Retain accepted one-shots and cancel periodic reservations. Timeout
-        // closes admission; it neither interrupts running code nor fakes drain.
-        OnShutdown();
-    }
-
-    private void DisposeGracefulTimer()
-    {
-        gracefulTimer?.Dispose();
-        gracefulTimer = null;
     }
 
     public bool AwaitTermination(TimeSpan timeout)
@@ -531,12 +429,9 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
 
         using (UninterruptibleMonitor.Enter(gate))
         {
-            AdvanceGracefulShutdown();
-
             if (!shutdownRequested)
             {
                 queue.Enqueue(work, (work.deadline, work.sequence));
-                RecordGracefulActivity();
                 EnsureWorker();
                 PublishPoolState();
                 return;
@@ -713,7 +608,6 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
                     using (UninterruptibleMonitor.Enter(gate))
                     {
                         activeWorkers.Remove(Thread.CurrentThread);
-                        RecordGracefulActivity();
                         PublishPoolState();
                     }
                 }
@@ -785,7 +679,6 @@ public sealed class UnorderedThreadPoolEventExecutor : IEventExecutor
     {
         backendFailure ??= failure;
         shutdownRequested = stopping = true;
-        DisposeGracefulTimer();
         Work[] pending = queue.UnorderedItems.Select(item => item.Element).ToArray();
         queue.Clear();
 

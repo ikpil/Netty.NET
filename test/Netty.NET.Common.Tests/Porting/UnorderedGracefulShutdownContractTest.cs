@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -205,16 +204,18 @@ public class UnorderedGracefulShutdownContractTest
     [InlineData(-1, 0)]
     [InlineData(1, 0)]
     [InlineData(0, -1)]
-    public void InvalidPeriodsDoNotStartShutdown(int quietMilliseconds, int timeoutMilliseconds)
+    public void UnorderedShutdownIgnoresPeriods(int quietMilliseconds, int timeoutMilliseconds)
     {
         var executor = new UnorderedThreadPoolEventExecutor(1);
 
         try
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => executor.ShutdownGracefullyAsync(
-                TimeSpan.FromMilliseconds(quietMilliseconds), TimeSpan.FromMilliseconds(timeoutMilliseconds)));
-            Assert.False(executor.IsShuttingDown());
-            Assert.False(executor.TerminationFuture().IsCompleted);
+            Task termination = executor.ShutdownGracefullyAsync(
+                TimeSpan.FromMilliseconds(quietMilliseconds), TimeSpan.FromMilliseconds(timeoutMilliseconds));
+            Assert.True(executor.IsShuttingDown());
+            Assert.True(executor.IsShutdown());
+            Assert.Same(executor.TerminationFuture(), termination);
+            Assert.True(termination.IsCompletedSuccessfully);
         }
         finally
         {
@@ -223,7 +224,7 @@ public class UnorderedGracefulShutdownContractTest
     }
 
     [Fact]
-    public async Task ActiveWorkKeepsAdmissionOpenAndCompletionStartsANewQuietPeriod()
+    public async Task ShutdownDrainsAlreadyAcceptedWorkWithoutWaitingForAQuietPeriod()
     {
         var executor = new UnorderedThreadPoolEventExecutor(1);
         using var entered = new ManualResetEventSlim();
@@ -239,12 +240,6 @@ public class UnorderedGracefulShutdownContractTest
         try
         {
             Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
-            TimeSpan quiet = TimeSpan.FromMilliseconds(250);
-            Task termination = executor.ShutdownGracefullyAsync(quiet, TimeSpan.FromSeconds(10));
-            Assert.True(executor.IsShuttingDown());
-            Assert.False(executor.IsShutdown());
-            await Task.Delay(quiet + TimeSpan.FromMilliseconds(100));
-            Assert.False(executor.IsShutdown());
             int calls = 0;
             executor.Execute(() => Interlocked.Increment(ref calls));
             Task submitted = executor.SubmitAsync(() => Interlocked.Increment(ref calls));
@@ -254,14 +249,15 @@ public class UnorderedGracefulShutdownContractTest
                 lastEntered.Set();
                 lastRelease.Wait();
             }, TimeSpan.Zero);
+            Task termination = executor.ShutdownGracefullyAsync(TimeSpan.MaxValue, TimeSpan.MaxValue);
+            Assert.True(executor.IsShuttingDown());
+            Assert.True(executor.IsShutdown());
             release.Set();
             Assert.True(lastEntered.Wait(TimeSpan.FromSeconds(5)));
-            var elapsed = Stopwatch.StartNew();
             Assert.False(termination.IsCompleted);
             lastRelease.Set();
             await termination.WaitAsync(TimeSpan.FromSeconds(5));
             await Task.WhenAll(running, submitted, scheduled).WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.True(elapsed.Elapsed >= TimeSpan.FromMilliseconds(150));
             Assert.Equal(3, calls);
             Assert.True(executor.IsTerminated());
         }
@@ -275,7 +271,7 @@ public class UnorderedGracefulShutdownContractTest
     }
 
     [Fact]
-    public async Task TimeoutClosesAdmissionWithoutInterruptingOrCompletingActiveWork()
+    public async Task ShutdownClosesAdmissionWithoutInterruptingOrCompletingActiveWork()
     {
         var executor = new UnorderedThreadPoolEventExecutor(1);
         using var entered = new ManualResetEventSlim();
@@ -292,10 +288,8 @@ public class UnorderedGracefulShutdownContractTest
             Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
             Task termination = executor.ShutdownGracefullyAsync(
                 TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(300));
-            Assert.False(executor.IsShutdown());
-            // A second request cannot extend the first request's timeout.
+            Assert.True(executor.IsShutdown());
             Assert.Same(termination, executor.ShutdownGracefullyAsync(TimeSpan.MaxValue, TimeSpan.MaxValue));
-            Assert.True(SpinWait.SpinUntil(executor.IsShutdown, TimeSpan.FromSeconds(5)));
             Assert.False(running.IsCompleted);
             Assert.False(termination.IsCompleted);
             Assert.False(executor.AwaitTermination(TimeSpan.Zero));
@@ -317,7 +311,7 @@ public class UnorderedGracefulShutdownContractTest
     }
 
     [Fact]
-    public async Task WorkerlessPoolClosesAfterQuietPeriodAndRetainsDeadlinesUntilOwnerCancellation()
+    public async Task WorkerlessPoolRetainsDeadlinesUntilOwnerCancellation()
     {
         var executor = new UnorderedThreadPoolEventExecutor(1, new WorkerlessFactory());
         using var cancellation = new CancellationTokenSource();
@@ -326,9 +320,8 @@ public class UnorderedGracefulShutdownContractTest
         try
         {
             Task termination = executor.ShutdownGracefullyAsync(TimeSpan.FromMilliseconds(100), TimeSpan.FromSeconds(5));
-            Assert.False(executor.IsShutdown());
+            Assert.True(executor.IsShutdown());
             Assert.False(scheduled.IsCompleted);
-            Assert.True(SpinWait.SpinUntil(executor.IsShutdown, TimeSpan.FromSeconds(5)));
             Assert.False(termination.IsCompleted);
             Assert.False(scheduled.IsCompleted);
             cancellation.Cancel();
@@ -343,21 +336,17 @@ public class UnorderedGracefulShutdownContractTest
     }
 
     [Fact]
-    public async Task WorkerlessAdmissionRestartsQuietPeriodButDoesNotFakeQueueDrain()
+    public async Task WorkerlessShutdownKeepsAcceptedTasksUntilCancellation()
     {
         var executor = new UnorderedThreadPoolEventExecutor(1, new WorkerlessFactory());
         using var cancellation = new CancellationTokenSource();
 
         try
         {
-            Task termination = executor.ShutdownGracefullyAsync(TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(5));
-            Thread.Sleep(100);
             Task submitted = executor.SubmitAsync(() => 7, cancellation.Token);
             Task scheduled = executor.ScheduleAsync(() => 8, TimeSpan.FromDays(1), cancellation.Token);
-            var elapsed = Stopwatch.StartNew();
-            Assert.False(executor.IsShutdown());
-            Assert.True(SpinWait.SpinUntil(executor.IsShutdown, TimeSpan.FromSeconds(5)));
-            Assert.True(elapsed.Elapsed >= TimeSpan.FromMilliseconds(400));
+            Task termination = executor.ShutdownGracefullyAsync(TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(5));
+            Assert.True(executor.IsShutdown());
             Assert.False(termination.IsCompleted);
             Assert.False(submitted.IsCompleted);
             Assert.False(scheduled.IsCompleted);
@@ -375,7 +364,7 @@ public class UnorderedGracefulShutdownContractTest
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ExplicitShutdownOverridesThePendingQuietPeriod(bool immediate)
+    public async Task ExplicitShutdownAfterGracefulShutdownIsIdempotent(bool immediate)
     {
         var executor = new UnorderedThreadPoolEventExecutor(1);
         Task termination = executor.ShutdownGracefullyAsync(TimeSpan.MaxValue, TimeSpan.MaxValue);
@@ -384,7 +373,7 @@ public class UnorderedGracefulShutdownContractTest
         {
             Assert.Same(termination, executor.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.Zero));
             Assert.True(executor.IsShuttingDown());
-            Assert.False(executor.IsShutdown());
+            Assert.True(executor.IsShutdown());
 
             if (immediate)
             {
@@ -430,7 +419,7 @@ public class UnorderedGracefulShutdownContractTest
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void LifecycleTimerDoesNotRetainAmbientExecutionContext(bool alreadySuppressed)
+    public void ShutdownDoesNotRetainAmbientExecutionContext(bool alreadySuppressed)
     {
         var executor = new UnorderedThreadPoolEventExecutor(1, new WorkerlessFactory());
 
@@ -447,8 +436,8 @@ public class UnorderedGracefulShutdownContractTest
 
             Assert.False(value.IsAlive);
             Assert.True(executor.IsShuttingDown());
-            Assert.False(executor.IsShutdown());
-            Assert.False(executor.TerminationFuture().IsCompleted);
+            Assert.True(executor.IsShutdown());
+            Assert.True(executor.TerminationFuture().IsCompletedSuccessfully);
         }
         finally
         {
