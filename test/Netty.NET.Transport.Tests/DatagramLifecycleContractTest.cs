@@ -17,6 +17,12 @@ namespace Netty.NET.Transport.Tests;
 #pragma warning disable CS0612, CS0618, xUnit1051 // Original registration option and independently owned cleanup.
 public class DatagramLifecycleContractTest
 {
+    private static Socket GetSocket(IChannel channel)
+    {
+        return (Socket)typeof(AbstractNioChannel).GetMethod("JavaChannel",
+                BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(channel, null)!;
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -28,7 +34,7 @@ public class DatagramLifecycleContractTest
         var address = iface.GetIPProperties().UnicastAddresses.First(a => a.Address.AddressFamily == family).Address;
         var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
         var channel = new NioDatagramChannel(family);
-        var socket = (Socket)typeof(AbstractNioChannel).GetMethod("JavaChannel", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(channel, null)!;
+        var socket = GetSocket(channel);
 
         try
         {
@@ -180,7 +186,9 @@ public class DatagramLifecycleContractTest
             var bootstrap = new Bootstrap().Group(group).ChannelFactory(() => new NioDatagramChannel(family))
                 .Handler(new Capture(messages.Writer)).Option(ChannelOption.IP_MULTICAST_TTL, 23);
             channel = implicitBind ? await bootstrap.RegisterAsync() : await bootstrap.BindAsync(new IPEndPoint(wildcard ? any : loopback, 0));
-            int port = (channel.LocalAddress() as IPEndPoint)?.Port ?? 0;
+            var socket = GetSocket(channel);
+            var cached = channel.LocalAddress() as IPEndPoint;
+            int port = cached?.Port ?? 0;
 
             for (int i = 0; i < 5; i++)
             {
@@ -204,10 +212,25 @@ public class DatagramLifecycleContractTest
                 Assert.NotEqual(0, port);
                 Assert.Equal(port, local.Port);
 
-                if (!wildcard || OperatingSystem.IsLinux())
+                if (connected && cached != null)
                 {
-                    Assert.Equal(!connected && wildcard ? any : loopback, local.Address);
+                    // AbstractChannel clears the cached local address on disconnect, not on connect.
+                    Assert.Same(cached, local);
                 }
+
+                if (OperatingSystem.IsLinux())
+                {
+                    IPEndPoint bound = LinuxSocketOptions.GetLocalEndpoint(socket);
+                    Assert.Equal(port, bound.Port);
+                    Assert.Equal(!connected && wildcard ? any : loopback, bound.Address);
+                    Assert.Equal(connected && cached != null ? cached : bound, local);
+                }
+                else if (!wildcard)
+                {
+                    Assert.Equal(loopback, local.Address);
+                }
+
+                cached = local;
 
                 Assert.True(channel.IsActive());
                 Assert.Equal(connected, ((NioDatagramChannel)channel).IsConnected());
@@ -268,7 +291,7 @@ public class DatagramLifecycleContractTest
             n.GetIPProperties().UnicastAddresses.Any(a => a.Address.AddressFamily == family));
         var address = iface.GetIPProperties().UnicastAddresses.First(a => a.Address.AddressFamily == family).Address;
         var channel = new NioDatagramChannel(family);
-        var socket = (Socket)typeof(AbstractNioChannel).GetMethod("JavaChannel", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(channel, null)!;
+        var socket = GetSocket(channel);
 
         try
         {
@@ -348,7 +371,7 @@ public class DatagramLifecycleContractTest
     public void AccessorsWrapNativeSocketErrorsInChannelException()
     {
         var channel = new NioDatagramChannel();
-        var socket = (Socket)typeof(AbstractNioChannel).GetMethod("JavaChannel", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(channel, null)!;
+        var socket = GetSocket(channel);
         using var tcp = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
 
         try
