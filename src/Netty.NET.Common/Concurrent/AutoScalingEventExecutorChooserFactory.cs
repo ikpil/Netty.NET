@@ -370,17 +370,9 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
 
                 AutoScalingState currentState = Volatile.Read(ref chooser.state);
 
-                int observedActive = 0;
-
                 for (int i = 0; i < chooser.executors.Length; i++)
                 {
                     IEventExecutor child = chooser.executors[i];
-                    bool suspended = child.IsSuspended();
-                    if (!suspended)
-                    {
-                        observedActive++;
-                    }
-
                     if (!(child is SingleThreadEventExecutor))
                     {
                         continue;
@@ -390,7 +382,7 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
 
                     double utilization = 0.0;
 
-                    if (!suspended)
+                    if (!eventExecutor.IsSuspended())
                     {
                         long activeTime = eventExecutor.GetAndResetAccumulatedActiveTimeNanos();
 
@@ -452,14 +444,6 @@ public sealed class AutoScalingEventExecutorChooserFactory : IEventExecutorChoos
                     }
 
                     chooser.utilizationMetrics[i].SetUtilization(utilization);
-                }
-
-                // Direct submissions to a cached executor can resume it without using Next().
-                // Keep published scale-ups while their worker is still being started.
-                if (observedActive > currentState.activeChildrenCount)
-                {
-                    RebuildActiveExecutors();
-                    currentState = Volatile.Read(ref chooser.state);
                 }
 
                 int currentActive = currentState.activeChildrenCount;
