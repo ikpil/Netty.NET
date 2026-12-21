@@ -73,6 +73,8 @@ public class BlockingQueueContractTest
     public void InterruptDuringWakeupPreservesTheQueueInterrupt(bool timed)
     {
         var queue = new LinkedBlockingQueue<object>(1);
+        object item = new object();
+        object received = null;
         object gate = typeof(LinkedBlockingQueue<object>).GetField("gate",
             BindingFlags.Instance | BindingFlags.NonPublic).GetValue(queue);
         Exception failure = null;
@@ -82,12 +84,15 @@ public class BlockingQueueContractTest
             {
                 if (timed)
                 {
-                    queue.TryTake(out _, TimeSpan.FromSeconds(5));
+                    Assert.True(queue.TryTake(out received, TimeSpan.FromSeconds(5)));
                 }
                 else
                 {
-                    queue.Take();
+                    received = queue.Take();
                 }
+
+                // If the signal won, the interrupt must still be pending at the next interruptible wait.
+                Thread.Sleep(0);
             }
             catch (Exception error)
             {
@@ -101,15 +106,19 @@ public class BlockingQueueContractTest
 
         lock (gate)
         {
-            Assert.True(queue.TryEnqueue(new object()));
-            Thread.SpinWait(500);
+            Assert.True(queue.TryEnqueue(item));
             waiter.Interrupt();
-            Thread.SpinWait(1000);
         }
 
         Assert.True(waiter.Join(TimeSpan.FromSeconds(5)));
         Assert.IsType<ThreadInterruptedException>(failure);
-        Assert.True(queue.TryTake(out _));
+        if (received == null)
+        {
+            Assert.True(queue.TryTake(out received));
+        }
+
+        Assert.Same(item, received);
+        Assert.True(queue.IsEmpty());
     }
 
     [Fact]
