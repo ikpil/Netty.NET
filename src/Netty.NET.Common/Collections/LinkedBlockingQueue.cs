@@ -16,6 +16,7 @@ public class LinkedBlockingQueue<T> : IQueue<T>, IBlockingQueue<T>
     private readonly int capacity;
     private readonly IEqualityComparer<T> comparer;
     private int count;
+    private ManualResetEvent notEmpty;
 
     public LinkedBlockingQueue(int boundedCapacity)
         : this(boundedCapacity, EqualityComparer<T>.Default)
@@ -73,7 +74,11 @@ public class LinkedBlockingQueue<T> : IQueue<T>, IBlockingQueue<T>
 
             queue.AddLast(item);
             Volatile.Write(ref count, queue.Count);
-            Monitor.PulseAll(gate);
+            if (queue.Count == 1)
+            {
+                notEmpty?.Set();
+            }
+
             return true;
         }
     }
@@ -163,15 +168,19 @@ public class LinkedBlockingQueue<T> : IQueue<T>, IBlockingQueue<T>
         // queue is populated. CLR only exposes it at an interruptible wait.
         Thread.Sleep(0);
 
-        lock (gate)
+        while (true)
         {
-            while (queue.Count == 0)
+            lock (gate)
             {
-                Monitor.Wait(gate);
+                if (Poll(out T item))
+                {
+                    return item;
+                }
+
+                PrepareWait();
             }
 
-            Poll(out T item);
-            return item;
+            notEmpty.WaitOne();
         }
     }
 
@@ -180,23 +189,43 @@ public class LinkedBlockingQueue<T> : IQueue<T>, IBlockingQueue<T>
         Thread.Sleep(0);
         long started = Stopwatch.GetTimestamp();
 
-        lock (gate)
+        while (true)
         {
-            while (queue.Count == 0)
+            int millis;
+
+            lock (gate)
             {
+                if (Poll(out item))
+                {
+                    return true;
+                }
+
                 long elapsed = Stopwatch.GetElapsedTime(started).Ticks;
                 if (timeout.Ticks <= elapsed)
                 {
-                    item = default;
                     return false;
                 }
 
                 long remaining = timeout.Ticks - elapsed;
-                int millis = (int)Math.Min(int.MaxValue, 1 + (remaining - 1) / TimeSpan.TicksPerMillisecond);
-                Monitor.Wait(gate, millis);
+                millis = (int)Math.Min(int.MaxValue, 1 + (remaining - 1) / TimeSpan.TicksPerMillisecond);
+                PrepareWait();
             }
 
-            return Poll(out item);
+            notEmpty.WaitOne(millis);
+        }
+    }
+
+    // Keep interruption outside the queue monitor. On .NET 11 an interrupt after Pulse
+    // can leave Monitor.Wait without ownership of the lock it must release.
+    private void PrepareWait()
+    {
+        if (notEmpty == null)
+        {
+            notEmpty = new ManualResetEvent(false);
+        }
+        else
+        {
+            notEmpty.Reset();
         }
     }
 

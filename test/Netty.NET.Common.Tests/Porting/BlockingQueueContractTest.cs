@@ -67,6 +67,51 @@ public class BlockingQueueContractTest
         Assert.IsType<ThreadInterruptedException>(failure);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InterruptDuringWakeupPreservesTheQueueInterrupt(bool timed)
+    {
+        var queue = new LinkedBlockingQueue<object>(1);
+        object gate = typeof(LinkedBlockingQueue<object>).GetField("gate",
+            BindingFlags.Instance | BindingFlags.NonPublic).GetValue(queue);
+        Exception failure = null;
+        var waiter = new Thread(() =>
+        {
+            try
+            {
+                if (timed)
+                {
+                    queue.TryTake(out _, TimeSpan.FromSeconds(5));
+                }
+                else
+                {
+                    queue.Take();
+                }
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+        }) { IsBackground = true };
+
+        waiter.Start();
+        Assert.True(SpinWait.SpinUntil(() => (waiter.ThreadState & ThreadState.WaitSleepJoin) != 0,
+            TimeSpan.FromSeconds(5)));
+
+        lock (gate)
+        {
+            Assert.True(queue.TryEnqueue(new object()));
+            Thread.SpinWait(500);
+            waiter.Interrupt();
+            Thread.SpinWait(1000);
+        }
+
+        Assert.True(waiter.Join(TimeSpan.FromSeconds(5)));
+        Assert.IsType<ThreadInterruptedException>(failure);
+        Assert.True(queue.TryTake(out _));
+    }
+
     [Fact]
     public void ConcurrentProducersRetainTheirOrderAndEveryItemIsConsumedOnce()
     {
