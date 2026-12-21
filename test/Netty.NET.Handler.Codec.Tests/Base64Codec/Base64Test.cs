@@ -16,7 +16,7 @@
 
 using System;
 using System.IO;
-using System.Security.Cryptography.X509Certificates;
+using System.Security.Cryptography;
 using System.Text;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
@@ -94,15 +94,17 @@ public class Base64Test
                 "8i96YWK0VxcCMQC7pf6Wk3RhUU2Sg6S9e6CiirFLDyzLkaWxuCnXcOwTvuXTHUQSeUCp2Q6ygS5q\n" +
                 "Kyc=";
 
-        ByteBuf src = Unpooled.WrappedBuffer(CertFromString(cert).GetRawCertData());
+        ByteBuf src = Unpooled.WrappedBuffer(CertFromString(cert));
         ByteBuf expectedEncoded = CopiedBuffer(expected, Encoding.ASCII);
         TestEncode(src, expectedEncoded);
     }
 
-    private static X509Certificate2 CertFromString(string @string)
+    private static byte[] CertFromString(string pem)
     {
-        byte[] bin = Encoding.ASCII.GetBytes(@string);
-        return X509CertificateLoader.LoadCertificate(bin);
+        // Preserve the original encoded bytes, including the non-DER time in this fixture.
+        PemFields fields = PemEncoding.Find(pem);
+        Assert.Equal("CERTIFICATE", pem[fields.Label]);
+        return Convert.FromBase64String(pem[fields.Base64Data]);
     }
 
     private static void TestEncode(ByteBuf src, ByteBuf expectedEncoded)
