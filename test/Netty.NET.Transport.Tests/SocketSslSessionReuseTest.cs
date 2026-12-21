@@ -94,7 +94,8 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
         cb.Handler(new ActionChannelInitializer<IChannel>(sch =>
         {
             IPEndPoint serverAddr = (IPEndPoint) sc.LocalAddress();
-            SslHandler engine = clientCtx.NewHandler(sch.Alloc(), serverAddr.Address.ToString(), serverAddr.Port);
+            // NetUtil.LOCALHOST retains "localhost" for InetSocketAddress.getHostString().
+            SslHandler engine = clientCtx.NewHandler(sch.Alloc(), "localhost", serverAddr.Port);
 
             sch.Pipeline().AddLast(clientSessionContext.NewServerHelloRecorder());
             sch.Pipeline().AddLast(engine);
@@ -110,12 +111,16 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
             await WriteAndFlushAndClose(cc, msg);
             await cc.CloseFuture();
             RethrowHandlerExceptions(sh, ch);
+            // SslStream may already have a cached session from an earlier transport permutation.
+            int resumed = clientSessionCtx.ResumedHandshakes;
             ISet<string> sessions = SessionIdSet(clientSessionCtx.GetIds());
+            Assert.Single(sessions);
 
             cc = await cb.ConnectAsync(sc.LocalAddress());
             msg = RandomBufferType(cc.Alloc(), new byte[] { 0xa, 0xb, 0xc, 0xd }, 0, 4);
             await WriteAndFlushAndClose(cc, msg);
             await cc.CloseFuture();
+            Assert.Equal(resumed + 1, clientSessionCtx.ResumedHandshakes);
             AssertEquals(sessions, SessionIdSet(clientSessionCtx.GetIds()), "Expected no new sessions");
             RethrowHandlerExceptions(sh, ch);
         }
@@ -232,6 +237,8 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
     {
         private readonly ConcurrentQueue<byte[]> ids = new ConcurrentQueue<byte[]>();
 
+        internal int ResumedHandshakes { get; private set; }
+
         internal IEnumerator<byte[]> GetIds()
         {
             return ids.GetEnumerator();
@@ -283,20 +290,52 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
                     return;
                 }
 
-                if (cumulation.GetByte(0) == HANDSHAKE && cumulation.GetByte(5) == SERVER_HELLO)
+                Assert.Equal(HANDSHAKE, cumulation.GetByte(0));
+                Assert.Equal(SERVER_HELLO, cumulation.GetByte(5));
+
+                // TLS 1.2 tickets can have an empty initial session ID. A full handshake
+                // sends Certificate after ServerHello, a resumed one goes to ChangeCipherSpec
+                // (possibly via NewSessionTicket) without a new certificate.
+                int next = 9 + cumulation.GetUnsignedMedium(6);
+                int recordEnd = 5 + cumulation.GetUnsignedShort(3);
+                if (cumulation.ReadableBytes() <= next)
                 {
-                    int length = cumulation.GetByte(SESSION_ID_LENGTH_OFFSET);
-                    if (cumulation.ReadableBytes() < SESSION_ID_LENGTH_OFFSET + 1 + length)
+                    return;
+                }
+
+                const byte changeCipherSpec = 20;
+                const byte newSessionTicket = 4;
+                const byte certificate = 11;
+                bool abbreviated = next == recordEnd && cumulation.GetByte(next) == changeCipherSpec;
+
+                if (!abbreviated && next == recordEnd)
+                {
+                    Assert.Equal(HANDSHAKE, cumulation.GetByte(next));
+                    next += 5;
+                    if (cumulation.ReadableBytes() <= next)
                     {
                         return;
                     }
+                }
 
-                    if (length > 0)
-                    {
-                        byte[] id = new byte[length];
-                        cumulation.GetBytes(SESSION_ID_LENGTH_OFFSET + 1, id);
-                        sessionContext.ids.Enqueue(id);
-                    }
+                int length = cumulation.GetByte(SESSION_ID_LENGTH_OFFSET);
+                byte[] id = new byte[length];
+                cumulation.GetBytes(SESSION_ID_LENGTH_OFFSET + 1, id);
+
+                bool resumed = abbreviated || cumulation.GetByte(next) == newSessionTicket;
+                if (resumed)
+                {
+                    sessionContext.ResumedHandshakes++;
+                }
+                else
+                {
+                    Assert.Equal(certificate, cumulation.GetByte(next));
+                }
+
+                // An abbreviated handshake echoing a client ID for a ticket adds no server session.
+                if (!resumed || !sessionContext.ids.TryPeek(out byte[] previous) || previous.Length != 0)
+                {
+                    sessionContext.ids.Enqueue(id);
                 }
 
                 Release();
