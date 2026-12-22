@@ -1397,21 +1397,15 @@ public class SslHandlerTest
     // See https://www.openssl.org/docs/man1.1.1/man3/SSL_CTX_sess_set_get_cb.html
     // First should not re-use the session
 
-    // Return false to send a fatal handshake alert. Throwing from the callback propagates without sending it.
     [Fact(Timeout = 10000)]
     public async Task TestHandshakeFailureOnlyFireExceptionOnce()
     {
-        SslContext sslClientCtx = SslContextBuilder.ForClient()
-                .TrustManager(FailVerification)
-                .SslProvider(SslProvider.JDK).Build();
-
         SelfSignedCertificateBundle cert = CachedSelfSignedCertificate();
         SslContext sslServerCtx = SslContextBuilder.ForServer(cert.Key(), cert.Cert())
                 .SslProvider(SslProvider.JDK).Build();
 
         IEventLoopGroup group = new MultiThreadIoEventLoopGroup(NioIoHandler.NewFactory());
         IChannel sc = null;
-        SslHandler clientSslHandler = sslClientCtx.NewHandler(UnpooledByteBufAllocator.Default);
         SslHandler serverSslHandler = sslServerCtx.NewHandler(UnpooledByteBufAllocator.Default);
 
         try
@@ -1423,21 +1417,21 @@ public class SslHandlerTest
                     .Channel<NioServerSocketChannel>()
                     .ChildHandler(new ErrorQueueServerInitializer(serverSslHandler, errorQueue, terminalEvent))
                     .BindAsync(new IPEndPoint(IPAddress.Any, 0), TestContext.Current.CancellationToken);
-            Task<IChannel> future = new Bootstrap()
-                    .Group(group)
-                    .Channel<NioSocketChannel>()
-                    .Handler(new SilencedClientInitializer(clientSslHandler, typeof(AuthenticationException)))
-                    .ConnectAsync(ConnectAddress(sc.LocalAddress()), TestContext.Current.CancellationToken);
-            IChannel cc = await future;
-            _ = clientSslHandler.HandshakeTask().ContinueWith(f => cc.CloseAsync(), CancellationToken.None,
-                    TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-            await ((Task) clientSslHandler.HandshakeTask()).ConfigureAwait(
-                    ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            Assert.False(clientSslHandler.HandshakeTask().IsCompletedSuccessfully);
+            IPEndPoint address = (IPEndPoint) ConnectAddress(sc.LocalAddress());
+            bool unix = OperatingSystem.IsLinux() || OperatingSystem.IsMacOS();
+            if (unix && Environment.Version.Major == 10)
+            {
+                // Unix SslStream on .NET 10 closes without sending the certificate rejection alert.
+                await RejectingTlsClient.ConnectAsync(address, cert.Cert(), TestContext.Current.CancellationToken);
+            }
+            else
+            {
+                await ConnectRejectingClient(group, address);
+            }
+
             await ((Task) serverSslHandler.HandshakeTask()).ConfigureAwait(
                     ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            // Unix .NET 11 reports the peer alert during the handshake, as in JSSE.
-            if ((OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) && Environment.Version.Major >= 11)
+            if (unix)
             {
                 Assert.False(serverSslHandler.HandshakeTask().IsCompletedSuccessfully);
             }
@@ -1463,6 +1457,26 @@ public class SslHandlerTest
 
             _ = group.ShutdownGracefullyAsync();
         }
+    }
+
+    private static async Task ConnectRejectingClient(IEventLoopGroup group, IPEndPoint address)
+    {
+        SslContext sslClientCtx = SslContextBuilder.ForClient()
+                .TrustManager(FailVerification)
+                .SslProvider(SslProvider.JDK).Build();
+        SslHandler clientSslHandler = sslClientCtx.NewHandler(UnpooledByteBufAllocator.Default);
+
+        Task<IChannel> future = new Bootstrap()
+                .Group(group)
+                .Channel<NioSocketChannel>()
+                .Handler(new SilencedClientInitializer(clientSslHandler, typeof(AuthenticationException)))
+                .ConnectAsync(address, TestContext.Current.CancellationToken);
+        IChannel cc = await future;
+        _ = clientSslHandler.HandshakeTask().ContinueWith(f => cc.CloseAsync(), CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        await ((Task) clientSslHandler.HandshakeTask()).ConfigureAwait(
+                ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        Assert.False(clientSslHandler.HandshakeTask().IsCompletedSuccessfully);
     }
 
     private static bool FailVerification(object sender, X509Certificate certificate, X509Chain chain,
