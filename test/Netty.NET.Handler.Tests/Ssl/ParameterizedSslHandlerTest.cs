@@ -41,6 +41,7 @@ using Netty.NET.Transport.Channels.Local;
 using Netty.NET.Transport.Channels.Nio;
 using Netty.NET.Transport.Channels.Sockets;
 using AlertDescription = Org.BouncyCastle.Tls.AlertDescription;
+using ProtocolVersion = Org.BouncyCastle.Tls.ProtocolVersion;
 using TlsFatalAlertReceived = Org.BouncyCastle.Tls.TlsFatalAlertReceived;
 
 namespace Netty.NET.Handler.Tests.Ssl;
@@ -415,12 +416,15 @@ public class ParameterizedSslHandlerTest
         FileInfo clientCert = ResourcesUtil.GetFile(GetType(), "test.crt");
         SslContext sslClientCtx = null;
         InvalidSignatureTlsClient signingClient = null;
-        if (OperatingSystem.IsLinux() && Environment.Version.Major == 10 && clientProvider == SslProvider.JDK)
+        if ((OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) &&
+            Environment.Version.Major == 10 && clientProvider == SslProvider.JDK)
         {
-            // A managed trust rejection on Linux .NET 10 produces no alert. Fail CertificateVerify during unwrap.
+            // A managed trust rejection on Unix .NET 10 produces no alert. Fail CertificateVerify during unwrap.
             using var certificate = X509CertificateLoader.LoadCertificateFromFile(clientCert.FullName);
-            signingClient = new InvalidSignatureTlsClient(ssc.Cert(),
-                    (int) TlsCipherSuite.TLS_AES_128_GCM_SHA256, certificate);
+            signingClient = OperatingSystem.IsMacOS()
+                    ? new InvalidSignatureTlsClient(ssc.Cert(), (int) TlsCipherSuite.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+                            certificate, ProtocolVersion.TLSv12)
+                    : new InvalidSignatureTlsClient(ssc.Cert(), (int) TlsCipherSuite.TLS_AES_128_GCM_SHA256, certificate);
         }
         else
         {
@@ -454,7 +458,9 @@ public class ParameterizedSslHandlerTest
             {
                 Assert.True(signingClient.Signed);
                 var alert = Assert.IsType<TlsFatalAlertReceived>(cause);
-                Assert.Equal(AlertDescription.decrypt_error, alert.AlertDescription);
+                // Secure Transport reports protocol_version after the TLS 1.2 CertificateVerify failure.
+                short expected = OperatingSystem.IsMacOS() ? AlertDescription.protocol_version : AlertDescription.decrypt_error;
+                Assert.Equal(expected, alert.AlertDescription);
             }
             else
             {

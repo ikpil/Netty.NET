@@ -15,13 +15,16 @@ internal sealed class InvalidSignatureTlsClient : DefaultTlsClient, TlsAuthentic
     private readonly byte[] serverCertificate;
     private readonly byte[] clientCertificate;
     private readonly int cipherSuite;
+    private readonly ProtocolVersion version;
 
     internal InvalidSignatureTlsClient(X509Certificate2 serverCertificate, int cipherSuite,
-                                       X509Certificate2 clientCertificate = null) : base(new BcTlsCrypto())
+                                       X509Certificate2 clientCertificate = null, ProtocolVersion version = null)
+        : base(new BcTlsCrypto())
     {
         this.serverCertificate = serverCertificate.RawData;
         this.clientCertificate = (clientCertificate ?? serverCertificate).RawData;
         this.cipherSuite = cipherSuite;
+        this.version = version ?? ProtocolVersion.TLSv13;
         protocol.Connect(this);
     }
 
@@ -29,7 +32,7 @@ internal sealed class InvalidSignatureTlsClient : DefaultTlsClient, TlsAuthentic
 
     protected override ProtocolVersion[] GetSupportedVersions()
     {
-        return new[] { ProtocolVersion.TLSv13 };
+        return new[] { version };
     }
 
     protected override int[] GetSupportedCipherSuites()
@@ -52,10 +55,20 @@ internal sealed class InvalidSignatureTlsClient : DefaultTlsClient, TlsAuthentic
         return this;
     }
 
-    public Certificate Certificate => new Certificate(Array.Empty<byte>(),
-            new[] { new CertificateEntry(Crypto.CreateCertificate(clientCertificate), null) });
+    public Certificate Certificate
+    {
+        get
+        {
+            TlsCertificate leaf = Crypto.CreateCertificate(clientCertificate);
+            return version == ProtocolVersion.TLSv12
+                    ? new Certificate(new[] { leaf })
+                    : new Certificate(Array.Empty<byte>(), new[] { new CertificateEntry(leaf, null) });
+        }
+    }
 
-    public SignatureAndHashAlgorithm SignatureAndHashAlgorithm => SignatureAndHashAlgorithm.rsa_pss_rsae_sha256;
+    public SignatureAndHashAlgorithm SignatureAndHashAlgorithm => version == ProtocolVersion.TLSv12
+            ? new SignatureAndHashAlgorithm(HashAlgorithm.sha256, SignatureAlgorithm.rsa)
+            : SignatureAndHashAlgorithm.rsa_pss_rsae_sha256;
 
     public TlsStreamSigner GetStreamSigner()
     {
