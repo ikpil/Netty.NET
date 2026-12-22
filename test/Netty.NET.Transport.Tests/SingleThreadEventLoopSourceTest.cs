@@ -27,6 +27,10 @@ using Netty.NET.Transport.Channels.Local;
 namespace Netty.NET.Transport.Tests;
 
 #pragma warning disable CS0612, CS0618, xUnit1031, xUnit1051 // Original legacy shutdown and blocking scheduling semantics.
+[CollectionDefinition(nameof(SingleThreadEventLoopSourceTestCollection), DisableParallelization = true)]
+public sealed class SingleThreadEventLoopSourceTestCollection;
+
+[Collection(nameof(SingleThreadEventLoopSourceTestCollection))]
 public class SingleThreadEventLoopSourceTest : IAsyncLifetime
 {
     private static readonly Action Noop = () =>
