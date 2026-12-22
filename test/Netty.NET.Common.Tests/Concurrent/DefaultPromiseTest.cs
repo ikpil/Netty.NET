@@ -24,8 +24,12 @@ using Xunit;
 
 namespace Netty.NET.Common.Tests.Concurrent;
 
+[CollectionDefinition(nameof(DefaultPromiseTestCollection), DisableParallelization = true)]
+public sealed class DefaultPromiseTestCollection;
+
 // Native translation: the producer owns a TCS, its observer owns callback policy,
 // and consumers receive only the Task. Method names retain upstream scenario identity.
+[Collection(nameof(DefaultPromiseTestCollection))]
 public class DefaultPromiseTest
 {
     private static int StackOverflowTestDepth()

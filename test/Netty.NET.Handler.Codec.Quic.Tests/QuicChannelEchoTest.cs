@@ -27,6 +27,10 @@ using Netty.NET.Transport.Channels;
 
 namespace Netty.NET.Handler.Codec.Quic.Tests;
 
+[CollectionDefinition(nameof(QuicChannelEchoTestCollection), DisableParallelization = true)]
+public sealed class QuicChannelEchoTestCollection;
+
+[Collection(nameof(QuicChannelEchoTestCollection))]
 public class QuicChannelEchoTest : AbstractQuicTest
 {
 
