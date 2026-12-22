@@ -40,6 +40,8 @@ using Netty.NET.Transport.Channels.Embedded;
 using Netty.NET.Transport.Channels.Local;
 using Netty.NET.Transport.Channels.Nio;
 using Netty.NET.Transport.Channels.Sockets;
+using AlertDescription = Org.BouncyCastle.Tls.AlertDescription;
+using TlsFatalAlertReceived = Org.BouncyCastle.Tls.TlsFatalAlertReceived;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
@@ -399,8 +401,6 @@ public class ParameterizedSslHandlerTest
         }
     }
 
-    // Return false from the validation callback to send a fatal alert. Throwing ends authentication without that
-    // alert.
     [Theory(Timeout = 30000)]
     [MemberData(nameof(Data))]
     public async Task TestAlertProducedAndSend(SslProvider clientProvider, SslProvider serverProvider)
@@ -412,11 +412,23 @@ public class ParameterizedSslHandlerTest
                 .TrustManager(FailingClientTrustManager)
                 .ClientAuth(ClientAuth.REQUIRE).Build();
 
-        SslContext sslClientCtx = SslContextBuilder.ForClient()
-                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
-                .KeyManager(ResourcesUtil.GetFile(GetType(),  "test.crt"),
-                        ResourcesUtil.GetFile(GetType(), "test_unencrypted.pem"))
-                .SslProvider(clientProvider).Build();
+        FileInfo clientCert = ResourcesUtil.GetFile(GetType(), "test.crt");
+        SslContext sslClientCtx = null;
+        InvalidSignatureTlsClient signingClient = null;
+        if (OperatingSystem.IsLinux() && Environment.Version.Major == 10 && clientProvider == SslProvider.JDK)
+        {
+            // A managed trust rejection on Linux .NET 10 produces no alert. Fail CertificateVerify during unwrap.
+            using var certificate = X509CertificateLoader.LoadCertificateFromFile(clientCert.FullName);
+            signingClient = new InvalidSignatureTlsClient(ssc.Cert(),
+                    (int) TlsCipherSuite.TLS_AES_128_GCM_SHA256, certificate);
+        }
+        else
+        {
+            sslClientCtx = SslContextBuilder.ForClient()
+                    .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                    .KeyManager(clientCert, ResourcesUtil.GetFile(GetType(), "test_unencrypted.pem"))
+                    .SslProvider(clientProvider).Build();
+        }
 
         IEventLoopGroup group = new MultiThreadIoEventLoopGroup(NioIoHandler.NewFactory());
         IChannel sc = null;
@@ -424,7 +436,7 @@ public class ParameterizedSslHandlerTest
 
         try
         {
-            TaskCompletionSource promise = NewPromise();
+            var promise = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
             sc = await new ServerBootstrap()
                     .Group(group)
                     .Channel<NioServerSocketChannel>()
@@ -434,10 +446,20 @@ public class ParameterizedSslHandlerTest
             cc = await new Bootstrap()
                     .Group(group)
                     .Channel<NioSocketChannel>()
-                    .Handler(new AlertClientInitializer(sslClientCtx, promise))
+                    .Handler(new AlertClientInitializer(sslClientCtx, signingClient, promise))
                     .ConnectAsync(ConnectAddress(sc.LocalAddress()), TestContext.Current.CancellationToken);
 
-            await promise.Task;
+            Exception cause = await promise.Task.WaitAsync(TestContext.Current.CancellationToken);
+            if (signingClient != null)
+            {
+                Assert.True(signingClient.Signed);
+                var alert = Assert.IsType<TlsFatalAlertReceived>(cause);
+                Assert.Equal(AlertDescription.decrypt_error, alert.AlertDescription);
+            }
+            else
+            {
+                Assert.IsAssignableFrom<AuthenticationException>(cause.InnerException);
+            }
         }
         finally
         {
@@ -499,26 +521,61 @@ public class ParameterizedSslHandlerTest
     private sealed class AlertClientInitializer : ChannelInitializer<IChannel>
     {
         private readonly SslContext sslClientCtx;
-        private readonly TaskCompletionSource promise;
+        private readonly InvalidSignatureTlsClient signingClient;
+        private readonly TaskCompletionSource<Exception> promise;
 
-        internal AlertClientInitializer(SslContext sslClientCtx, TaskCompletionSource promise)
+        internal AlertClientInitializer(SslContext sslClientCtx, InvalidSignatureTlsClient signingClient,
+                                        TaskCompletionSource<Exception> promise)
         {
             this.sslClientCtx = sslClientCtx;
+            this.signingClient = signingClient;
             this.promise = promise;
         }
 
         protected override void InitChannel(IChannel ch)
         {
-            ch.Pipeline().AddLast(sslClientCtx.NewHandler(ch.Alloc()));
+            if (signingClient != null)
+            {
+                ch.Pipeline().AddLast(new SigningClientHandler(signingClient));
+            }
+            else
+            {
+                ch.Pipeline().AddLast(sslClientCtx.NewHandler(ch.Alloc()));
+            }
+
             ch.Pipeline().AddLast(new AlertReceivedHandler(promise));
+        }
+    }
+
+    private sealed class SigningClientHandler(InvalidSignatureTlsClient client) : SimpleChannelInboundHandler<ByteBuf>
+    {
+        public override void ChannelActive(IChannelHandlerContext ctx)
+        {
+            FlushHandshake(ctx);
+            ctx.FireChannelActive();
+        }
+
+        protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)
+        {
+            client.UnwrapAll(msg);
+            FlushHandshake(ctx);
+        }
+
+        private void FlushHandshake(IChannelHandlerContext ctx)
+        {
+            byte[] output = client.ReadOutput();
+            if (output.Length > 0)
+            {
+                _ = ctx.WriteAndFlushAsync(Unpooled.WrappedBuffer(output));
+            }
         }
     }
 
     private sealed class AlertReceivedHandler : ChannelInboundHandlerAdapter
     {
-        private readonly TaskCompletionSource promise;
+        private readonly TaskCompletionSource<Exception> promise;
 
-        internal AlertReceivedHandler(TaskCompletionSource promise)
+        internal AlertReceivedHandler(TaskCompletionSource<Exception> promise)
         {
             this.promise = promise;
         }
@@ -536,11 +593,7 @@ public class ParameterizedSslHandlerTest
 
         public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
         {
-            if (cause.InnerException is AuthenticationException)
-            {
-                // We received the alert and so produce an SSLException.
-                promise.TrySetResult();
-            }
+            promise.TrySetResult(cause);
         }
     }
 

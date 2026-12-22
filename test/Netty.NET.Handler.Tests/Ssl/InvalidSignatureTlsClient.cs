@@ -12,12 +12,15 @@ namespace Netty.NET.Handler.Tests.Ssl;
 internal sealed class InvalidSignatureTlsClient : DefaultTlsClient, TlsAuthentication, TlsCredentialedSigner
 {
     private readonly TlsClientProtocol protocol = new();
-    private readonly byte[] certificate;
+    private readonly byte[] serverCertificate;
+    private readonly byte[] clientCertificate;
     private readonly int cipherSuite;
 
-    internal InvalidSignatureTlsClient(X509Certificate2 certificate, int cipherSuite) : base(new BcTlsCrypto())
+    internal InvalidSignatureTlsClient(X509Certificate2 serverCertificate, int cipherSuite,
+                                       X509Certificate2 clientCertificate = null) : base(new BcTlsCrypto())
     {
-        this.certificate = certificate.RawData;
+        this.serverCertificate = serverCertificate.RawData;
+        this.clientCertificate = (clientCertificate ?? serverCertificate).RawData;
         this.cipherSuite = cipherSuite;
         protocol.Connect(this);
     }
@@ -41,7 +44,7 @@ internal sealed class InvalidSignatureTlsClient : DefaultTlsClient, TlsAuthentic
 
     public void NotifyServerCertificate(TlsServerCertificate serverCertificate)
     {
-        Assert.Equal(certificate, serverCertificate.Certificate.GetCertificateAt(0).GetEncoded());
+        Assert.Equal(this.serverCertificate, serverCertificate.Certificate.GetCertificateAt(0).GetEncoded());
     }
 
     public TlsCredentials GetClientCredentials(CertificateRequest request)
@@ -50,7 +53,7 @@ internal sealed class InvalidSignatureTlsClient : DefaultTlsClient, TlsAuthentic
     }
 
     public Certificate Certificate => new Certificate(Array.Empty<byte>(),
-            new[] { new CertificateEntry(Crypto.CreateCertificate(certificate), null) });
+            new[] { new CertificateEntry(Crypto.CreateCertificate(clientCertificate), null) });
 
     public SignatureAndHashAlgorithm SignatureAndHashAlgorithm => SignatureAndHashAlgorithm.rsa_pss_rsae_sha256;
 
@@ -67,11 +70,16 @@ internal sealed class InvalidSignatureTlsClient : DefaultTlsClient, TlsAuthentic
         return signature;
     }
 
-    internal bool WrapAll(ByteBuf dst)
+    internal byte[] ReadOutput()
     {
         byte[] output = new byte[protocol.GetAvailableOutputBytes()];
-        int length = protocol.ReadOutput(output, 0, output.Length);
-        dst.WriteBytes(output.AsSpan(0, length));
+        Assert.Equal(output.Length, protocol.ReadOutput(output, 0, output.Length));
+        return output;
+    }
+
+    internal bool WrapAll(ByteBuf dst)
+    {
+        dst.WriteBytes(ReadOutput().AsSpan());
         return protocol.IsConnected;
     }
 
