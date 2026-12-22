@@ -874,6 +874,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
     {
         private readonly SSLEngineTest test;
         private readonly bool failureExpected;
+        private bool handshakeComplete;
 
         internal MutualAuthKeyManagerClientHandler(SSLEngineTest test, bool failureExpected)
         {
@@ -885,6 +886,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
         {
             if (evt == SslHandshakeCompletionEvent.SUCCESS)
             {
+                handshakeComplete = true;
+
                 // With TLS1.3 a mutal auth error will not be propagated as a handshake error most of the
                 // time as the handshake needs NO extra roundtrip.
                 if (!failureExpected)
@@ -895,6 +898,14 @@ public abstract class SSLEngineTest : IAsyncLifetime
             else if (evt is SslHandshakeCompletionEvent)
             {
                 test.clientException = ((SslHandshakeCompletionEvent) evt).Cause();
+                CountDown(test.clientLatch);
+            }
+            else if (failureExpected && handshakeComplete && test.clientException == null &&
+                     test.serverException is AuthenticationException &&
+                     evt is SslCloseCompletionEvent close && close.Cause() is ClosedChannelException cause)
+            {
+                // SslStream can finish this handshake before the peer rejects the certificate.
+                test.clientException = cause;
                 CountDown(test.clientLatch);
             }
 
@@ -1107,6 +1118,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
     {
         private readonly SSLEngineTest test;
         private readonly bool failureExpected;
+        private bool handshakeComplete;
 
         internal HostnameValidationServerHandler(SSLEngineTest test, bool failureExpected)
         {
@@ -1118,6 +1130,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
         {
             if (evt == SslHandshakeCompletionEvent.SUCCESS)
             {
+                handshakeComplete = true;
+
                 if (failureExpected)
                 {
                     // SslStream validates the remote certificate after the handshake exchange, so the server can
@@ -1131,6 +1145,14 @@ public abstract class SSLEngineTest : IAsyncLifetime
             else if (evt is SslHandshakeCompletionEvent)
             {
                 test.serverException = ((SslHandshakeCompletionEvent) evt).Cause();
+                CountDown(test.serverLatch);
+            }
+            else if (failureExpected && handshakeComplete && test.serverException == null &&
+                     test.clientException is AuthenticationException &&
+                     evt is SslCloseCompletionEvent close && close.Cause() is ClosedChannelException cause)
+            {
+                // SslStream can finish this handshake before the peer rejects the certificate.
+                test.serverException = cause;
                 CountDown(test.serverLatch);
             }
 
