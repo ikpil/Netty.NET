@@ -64,15 +64,32 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
         };
     }
 
-    [Theory(Timeout = 30000)]
+    public static bool IsMacOS
+    {
+        get
+        {
+            return OperatingSystem.IsMacOS();
+        }
+    }
+
+    [Theory(Timeout = 30000, SkipWhen = nameof(IsMacOS),
+        Skip = "SslStream on macOS has no TLS 1.2 server session cache or ticket issuance.")]
     [MemberData(nameof(JdkOnly), DisableDiscoveryEnumeration = true)]
     public async Task TestSslSessionReuse(SslContextBuilder serverCtx, SslContextBuilder clientCtx)
     {
-        await Run(TestContext.Current, (serverBootstrap, bootstrap) => TestSslSessionReuse0(sb, cb, serverCtx, clientCtx));
+        await Run(TestContext.Current, (sb, cb) => TestSslSessionReuse0(sb, cb, serverCtx, clientCtx, expectReuse: true));
+    }
+
+    [Theory(Timeout = 30000, SkipUnless = nameof(IsMacOS), Skip = "SecureTransport is specific to macOS.")]
+    [MemberData(nameof(JdkOnly), DisableDiscoveryEnumeration = true)]
+    public async Task TestMacOSPerformsTwoFullHandshakes(SslContextBuilder serverCtx, SslContextBuilder clientCtx)
+    {
+        await Run(TestContext.Current, (sb, cb) => TestSslSessionReuse0(sb, cb, serverCtx, clientCtx, expectReuse: false));
     }
 
     private static async Task TestSslSessionReuse0(ServerBootstrap sb, Bootstrap cb,
-                                                   SslContextBuilder serverCtxBldr, SslContextBuilder clientCtxBldr)
+                                                   SslContextBuilder serverCtxBldr, SslContextBuilder clientCtxBldr,
+                                                   bool expectReuse)
     {
         ReadAndDiscardHandler sh = new ReadAndDiscardHandler(true, true);
         ReadAndDiscardHandler ch = new ReadAndDiscardHandler(false, true);
@@ -120,8 +137,17 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
             msg = RandomBufferType(cc.Alloc(), new byte[] { 0xa, 0xb, 0xc, 0xd }, 0, 4);
             await WriteAndFlushAndClose(cc, msg);
             await cc.CloseFuture();
-            Assert.Equal(resumed + 1, clientSessionCtx.ResumedHandshakes);
-            AssertEquals(sessions, SessionIdSet(clientSessionCtx.GetIds()), "Expected no new sessions");
+            if (expectReuse)
+            {
+                Assert.Equal(resumed + 1, clientSessionCtx.ResumedHandshakes);
+                AssertEquals(sessions, SessionIdSet(clientSessionCtx.GetIds()), "Expected no new sessions");
+            }
+            else
+            {
+                Assert.Equal(0, clientSessionCtx.ResumedHandshakes);
+                Assert.Equal(2, clientSessionCtx.FullHandshakes);
+            }
+
             RethrowHandlerExceptions(sh, ch);
         }
         finally
@@ -237,6 +263,8 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
     {
         private readonly ConcurrentQueue<byte[]> ids = new ConcurrentQueue<byte[]>();
 
+        internal int FullHandshakes { get; private set; }
+
         internal int ResumedHandshakes { get; private set; }
 
         internal IEnumerator<byte[]> GetIds()
@@ -330,6 +358,7 @@ public class SocketSslSessionReuseTest : AbstractSocketTest
                 else
                 {
                     Assert.Equal(certificate, cumulation.GetByte(next));
+                    sessionContext.FullHandshakes++;
                 }
 
                 // An abbreviated handshake echoing a client ID for a ticket adds no server session.
