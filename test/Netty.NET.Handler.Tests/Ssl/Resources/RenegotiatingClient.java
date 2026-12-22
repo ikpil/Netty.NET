@@ -25,6 +25,7 @@ class RenegotiatingClient {
             client.setEnabledProtocols(new String[] { "TLSv1.2" });
             client.setSoTimeout(15000);
             client.startHandshake();
+            System.out.println("ready");
             client.addHandshakeCompletedListener(event -> System.out.println("unexpected second handshake"));
 
             // The second startHandshake sends ClientHello. Read to process the server's response.

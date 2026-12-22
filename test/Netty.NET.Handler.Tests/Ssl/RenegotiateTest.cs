@@ -89,13 +89,29 @@ public abstract class RenegotiateTest
 
             try
             {
-                Task<string> output = client.StandardOutput.ReadToEndAsync(cancellation);
                 Task<string> error = client.StandardError.ReadToEndAsync(cancellation);
-                await client.WaitForExitAsync(cancellation).WaitAsync(TimeSpan.FromSeconds(20), cancellation);
-                Assert.True(client.ExitCode == 0, await error);
+
+                async Task<string> ReadClientEventAsync()
+                {
+                    string line = await client.StandardOutput.ReadLineAsync(cancellation);
+                    if (line == null)
+                    {
+                        Assert.Fail("JDK client exited before reporting its TLS event. " + await error);
+                    }
+
+                    return line;
+                }
+
+                Assert.Equal("ready", await ReadClientEventAsync());
+
+                // Netty waits for renegotiation after the initial handshake, not for JVM startup or exit.
+                string result = await ReadClientEventAsync().WaitAsync(TimeSpan.FromSeconds(20), cancellation);
+                Assert.Equal("rejected", result);
                 await server.Closed.Task.WaitAsync(TimeSpan.FromSeconds(20), cancellation);
+                await client.WaitForExitAsync(cancellation);
+                Assert.True(client.ExitCode == 0, await error);
+                Assert.Empty(await client.StandardOutput.ReadToEndAsync(cancellation));
                 Assert.True(server.ReceivedRenegotiation);
-                Assert.Equal("rejected", (await output).Trim());
                 Assert.Equal(1, server.Handshakes);
             }
             finally
