@@ -182,7 +182,8 @@ public abstract class RenegotiateTest
     [Fact(Timeout = 30000)]
     public async Task TestRenegotiateServer()
     {
-        AtomicReference<Exception> error = new AtomicReference<Exception>();
+        var initialError = new AtomicReference<Exception>();
+        var error = new AtomicReference<Exception>();
         CountdownEvent latch = new CountdownEvent(2);
         SelfSignedCertificateBundle cert = CachedSelfSignedCertificate();
         IEventLoopGroup group = new MultiThreadIoEventLoopGroup(LocalIoHandler.NewFactory());
@@ -196,7 +197,7 @@ public abstract class RenegotiateTest
         {
             ServerBootstrap sb = new ServerBootstrap();
             sb.Group(group).Channel<LocalServerChannel>()
-                    .ChildHandler(new ServerInitializer(context, error, latch));
+                    .ChildHandler(new ServerInitializer(context, initialError, error, latch));
             IChannel channel = await sb.BindAsync(new LocalAddress(GetType()), TestContext.Current.CancellationToken);
 
             SslContext clientContext = SslContextBuilder.ForClient()
@@ -207,13 +208,19 @@ public abstract class RenegotiateTest
 
             Bootstrap bootstrap = new Bootstrap();
             bootstrap.Group(group).Channel<LocalChannel>()
-                    .Handler(new ClientInitializer(clientContext, error, latch));
+                    .Handler(new ClientInitializer(clientContext, initialError, latch));
 
             IChannel clientChannel = await bootstrap.ConnectAsync(channel.LocalAddress(),
                     TestContext.Current.CancellationToken);
             latch.Wait(TestContext.Current.CancellationToken);
             await clientChannel.CloseAsync(TestContext.Current.CancellationToken);
             await channel.CloseAsync(TestContext.Current.CancellationToken);
+
+            if (initialError.Get() is Exception cause)
+            {
+                ExceptionDispatchInfo.Throw(cause);
+            }
+
             VerifyResult(error);
         }
         finally
@@ -226,12 +233,15 @@ public abstract class RenegotiateTest
     private sealed class ServerInitializer : ChannelInitializer<IChannel>
     {
         private readonly SslContext context;
+        private readonly AtomicReference<Exception> initialError;
         private readonly AtomicReference<Exception> error;
         private readonly CountdownEvent latch;
 
-        internal ServerInitializer(SslContext context, AtomicReference<Exception> error, CountdownEvent latch)
+        internal ServerInitializer(SslContext context, AtomicReference<Exception> initialError,
+                AtomicReference<Exception> error, CountdownEvent latch)
         {
             this.context = context;
+            this.initialError = initialError;
             this.error = error;
             this.latch = latch;
         }
@@ -241,18 +251,21 @@ public abstract class RenegotiateTest
             SslHandler handler = context.NewHandler(ch.Alloc());
             handler.SetHandshakeTimeoutMillis(0);
             ch.Pipeline().AddLast(handler);
-            ch.Pipeline().AddLast(new RenegotiatingHandler(error, latch));
+            ch.Pipeline().AddLast(new RenegotiatingHandler(initialError, error, latch));
         }
     }
 
     private sealed class RenegotiatingHandler : ChannelInboundHandlerAdapter
     {
+        private readonly AtomicReference<Exception> initialError;
         private readonly AtomicReference<Exception> error;
         private readonly CountdownEvent latch;
         private bool renegotiate;
 
-        internal RenegotiatingHandler(AtomicReference<Exception> error, CountdownEvent latch)
+        internal RenegotiatingHandler(AtomicReference<Exception> initialError, AtomicReference<Exception> error,
+                CountdownEvent latch)
         {
+            this.initialError = initialError;
             this.error = error;
             this.latch = latch;
         }
@@ -287,7 +300,7 @@ public abstract class RenegotiateTest
                 }
                 else
                 {
-                    error.CompareAndSet(null, @event.Cause());
+                    initialError.CompareAndSet(null, @event.Cause());
                     CountDown(latch);
 
                     _ = ctx.CloseAsync();

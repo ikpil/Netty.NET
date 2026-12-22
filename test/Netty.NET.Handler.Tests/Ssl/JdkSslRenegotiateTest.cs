@@ -14,6 +14,8 @@
  * under the License.
  */
 
+using System;
+using Netty.NET.Common.Concurrent;
 using Netty.NET.Handler.Ssl;
 
 namespace Netty.NET.Handler.Tests.Ssl;
@@ -24,5 +26,17 @@ public class JdkSslRenegotiateTest : RenegotiateTest
     protected override SslProvider ServerSslProvider()
     {
         return SslProvider.JDK;
+    }
+
+    protected override void VerifyResult(AtomicReference<Exception> error)
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            // SecureTransport cannot request a client certificate after the initial handshake.
+            Assert.IsType<PlatformNotSupportedException>(error.Get());
+            return;
+        }
+
+        base.VerifyResult(error);
     }
 }
