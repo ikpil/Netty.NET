@@ -17,6 +17,35 @@ namespace Netty.NET.Transport.Tests;
 #pragma warning disable CS0612, CS0618, xUnit1051 // Original registration option and independently owned cleanup.
 public class DatagramLifecycleContractTest
 {
+    [Fact]
+    public async Task FirstSendBindsBeforeDatagramIsWritten()
+    {
+        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+        var channel = new NioDatagramChannel(AddressFamily.InterNetwork);
+
+        try
+        {
+            channel.Config().SetOption(ChannelOption.DATAGRAM_CHANNEL_ACTIVE_ON_REGISTRATION, true);
+            await channel.RegisterAsync(group.Next());
+            Assert.Null(channel.LocalAddress());
+
+            // DatagramChannel.beginWrite binds even if the subsequent send fails.
+            var target = new IPEndPoint(IPAddress.Loopback, 12345);
+            var packet = new DatagramPacket(Unpooled.WrappedBuffer(new byte[65536]), target);
+            var error = await Assert.ThrowsAsync<SocketException>(() => channel.WriteAndFlushAsync(packet));
+            Assert.Equal(SocketError.MessageSize, error.SocketErrorCode);
+
+            var local = Assert.IsType<IPEndPoint>(channel.LocalAddress());
+            Assert.Equal(IPAddress.Any, local.Address);
+            Assert.NotEqual(0, local.Port);
+        }
+        finally
+        {
+            await channel.CloseAsync();
+            await group.StopAsync();
+        }
+    }
+
     private static Socket GetSocket(IChannel channel)
     {
         return (Socket)typeof(AbstractNioChannel).GetMethod("JavaChannel",

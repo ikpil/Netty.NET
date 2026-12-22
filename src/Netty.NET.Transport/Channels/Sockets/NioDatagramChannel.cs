@@ -504,6 +504,12 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             remoteAddress = null;
         }
 
+        // DatagramChannel.beginWrite binds an unbound socket before the first send.
+        if (remoteAddress != null && !JavaChannel().IsBound)
+        {
+            JavaChannel().Bind(new IPEndPoint(AnyAddress, 0));
+        }
+
         ReadOnlySequence<byte> nioData = data.ReadableSequence;
 
         if (msg is SegmentedDatagramPacket segmented && dataLen > segmented.SegmentSize())
