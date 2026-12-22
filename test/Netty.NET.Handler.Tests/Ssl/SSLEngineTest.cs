@@ -17,7 +17,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -44,6 +43,7 @@ using Netty.NET.Transport.Channels.Sockets;
 using AuthenticationException = System.Security.Authentication.AuthenticationException;
 using AuthSslProtocols = System.Security.Authentication.SslProtocols;
 using IOStream = System.IO.Stream;
+using TlsFatalAlertReceived = Org.BouncyCastle.Tls.TlsFatalAlertReceived;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
@@ -2507,23 +2507,11 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         X509Bundle ssc = GetCachedCertificate();
         IList<string> ciphers = OperatingSystem.IsWindows() || OperatingSystem.IsAndroid() ? null : param.Ciphers();
-        clientSslCtx = WrapContext(param, SslContextBuilder.ForClient()
-                .KeyManager((AsymmetricAlgorithm) ssc.GetKeyPair(), ssc.GetCertificate())
-                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
-                .SslProvider(SslClientProvider())
-                .Protocols(param.Protocols())
-                .Ciphers(ciphers)
-                .Build());
-
-        // SslStream has no private key callback. Reject the client certificate during server validation.
-        bool verified = false;
+        var client = new InvalidSignatureTlsClient(ssc.GetCertificate(),
+                (int) Enum.Parse<TlsCipherSuite>(param.Combo().cipher));
         serverSslCtx = WrapContext(param, SslContextBuilder.ForServer(
                         (AsymmetricAlgorithm) ssc.GetKeyPair(), ssc.GetCertificate())
-                .TrustManager((_, certificate, _, _) =>
-                {
-                    verified = certificate != null;
-                    return false;
-                })
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
                 .ClientAuth(ClientAuth.REQUIRE)
                 .SslProvider(SslServerProvider())
                 .Protocols(param.Protocols())
@@ -2531,32 +2519,30 @@ public abstract class SSLEngineTest : IAsyncLifetime
                 .Build());
 
         var alloc = new TestByteBufAllocator(UnpooledByteBufAllocator.Default, param.Type());
-        SslHandler client = clientSslCtx.NewHandler(alloc);
         SslHandler server = serverSslCtx.NewHandler(alloc);
         ByteBuf cToS = alloc.Buffer(SslHandler.PACKET_BUFFER_SIZE);
         ByteBuf sToC = alloc.Buffer(SslHandler.PACKET_BUFFER_SIZE);
-        ByteBuf clientAppBuffer = alloc.Buffer(SslHandler.MAX_PLAINTEXT_LENGTH);
         ByteBuf serverAppBuffer = alloc.Buffer(SslHandler.MAX_PLAINTEXT_LENGTH);
         ByteBuf empty = Unpooled.EmptyBuffer;
 
         try
         {
             bool clientFinished = false;
-            for (int i = 0; i < 16 && !verified; i++)
+            for (int i = 0; i < 16 && !clientFinished; i++)
             {
-                clientFinished |= WrapAll(client, empty, cToS.Clear());
+                clientFinished |= client.WrapAll(cToS.Clear());
                 UnwrapAll(server, cToS, serverAppBuffer);
-                if (verified)
+                if (clientFinished)
                 {
                     break;
                 }
 
                 WrapAll(server, empty, sToC.Clear());
-                UnwrapAll(client, sToC, clientAppBuffer);
+                client.UnwrapAll(sToC);
             }
 
             Assert.True(clientFinished);
-            Assert.True(verified);
+            Assert.True(client.Signed);
 
             if (emptyDstFirst)
             {
@@ -2576,25 +2562,13 @@ public abstract class SSLEngineTest : IAsyncLifetime
             Assert.Throws<AuthenticationException>(() => server.EngineWrap(empty, sToC));
 
             // The client must receive the alert.
-            AuthenticationException cause = Assert.Throws<AuthenticationException>(() => UnwrapAll(client, sToC, clientAppBuffer));
-            if (OperatingSystem.IsWindows())
-            {
-                // Schannel maps the unknown_ca alert to SEC_E_UNTRUSTED_ROOT.
-                const int SecEUntrustedRoot = unchecked((int) 0x80090325);
-                Assert.Equal(SecEUntrustedRoot, Assert.IsType<Win32Exception>(cause.GetBaseException()).NativeErrorCode);
-            }
-            else
-            {
-                Assert.Contains("ALERT", cause.GetBaseException().Message, StringComparison.OrdinalIgnoreCase);
-            }
+            Assert.Throws<TlsFatalAlertReceived>(() => client.UnwrapAll(sToC));
         }
         finally
         {
-            client.EngineDispose();
             server.EngineDispose();
             cToS.Release();
             sToC.Release();
-            clientAppBuffer.Release();
             serverAppBuffer.Release();
         }
     }
