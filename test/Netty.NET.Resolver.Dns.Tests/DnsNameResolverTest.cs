@@ -5813,7 +5813,9 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
 
             try
             {
+                // Match the occupied socket, which can be dual-stack even when the DNS server is IPv4.
                 DnsNameResolver resolver = NewResolver(strategy)
+                        .DatagramChannelType(typeof(NioDatagramChannel))
                         .LocalAddress(datagramSocket.LocalEndPoint).Build();
 
                 try
