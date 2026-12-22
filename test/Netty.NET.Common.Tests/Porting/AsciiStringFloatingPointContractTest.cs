@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace Netty.NET.Common.Tests.Porting;
@@ -300,11 +301,17 @@ public class AsciiStringFloatingPointContractTest
         var hexValue = new AsciiString("0x1.8p1");
         double sum = 0;
 
-        for (int i = 0; i < 1000; i++)
-        {
-            sum += ParseAll(decimalValue) + ParseAll(hexValue);
-        }
+        MeasureParses(decimalValue, hexValue, ref sum);
+        long allocated = MeasureParses(decimalValue, hexValue, ref sum);
 
+        Assert.Equal(0L, allocated);
+        Assert.Equal((-1232.5 + 3.0) * 4 * 2000, sum);
+    }
+
+    // Warm up the same call sites and allocation counters used by the measured pass.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static long MeasureParses(AsciiString decimalValue, AsciiString hexValue, ref double sum)
+    {
         long before = GC.GetAllocatedBytesForCurrentThread();
 
         for (int i = 0; i < 1000; i++)
@@ -312,8 +319,7 @@ public class AsciiStringFloatingPointContractTest
             sum += ParseAll(decimalValue) + ParseAll(hexValue);
         }
 
-        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
-        Assert.Equal((-1232.5 + 3.0) * 4 * 2000, sum);
+        return GC.GetAllocatedBytesForCurrentThread() - before;
     }
 
     private static double ParseAll(AsciiString value)
