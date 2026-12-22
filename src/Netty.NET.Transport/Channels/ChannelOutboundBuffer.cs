@@ -399,7 +399,30 @@ public sealed class ChannelOutboundBuffer
         return Remove0(cause, true);
     }
 
-    private bool Remove0(Exception cause, bool notifyWritability)
+    internal void DetachCurrentWrite(Exception closeCause)
+    {
+        if (CurrentWrite != null)
+        {
+            Remove0(closeCause, false, CurrentWrite);
+        }
+    }
+
+    private static async Task CompleteSubmittedWrite(Task operation, WritePromise promise, Exception closeCause)
+    {
+        try
+        {
+            await operation.ConfigureAwait(false);
+        }
+        catch
+        {
+            SafeFail(promise, closeCause);
+            return;
+        }
+
+        SafeSuccess(promise);
+    }
+
+    private bool Remove0(Exception cause, bool notifyWritability, Task submittedWrite = null)
     {
         Entry e = flushedEntry;
         if (e == null)
@@ -420,7 +443,15 @@ public sealed class ChannelOutboundBuffer
             // only release message, fail and decrement if it was not canceled before.
             ReferenceCountUtil.SafeRelease(msg);
 
-            SafeFail(promise, cause);
+            if (submittedWrite == null)
+            {
+                SafeFail(promise, cause);
+            }
+            else
+            {
+                _ = CompleteSubmittedWrite(submittedWrite, promise, cause);
+            }
+
             DecrementPendingOutboundBytes(size, false, notifyWritability);
         }
 

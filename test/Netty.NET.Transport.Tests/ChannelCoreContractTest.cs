@@ -194,6 +194,45 @@ public class ChannelCoreContractTest
         Assert.Contains("a.removed", calls);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PeerFinKeepsOnlyTheSubmittedWriteUntilTransportCompletion(bool success)
+    {
+        var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var loop = new DefaultEventLoop();
+        var channel = new FailureChannel(pending.Task) { PeerFin = true };
+
+        try
+        {
+            await channel.RegisterAsync(loop);
+            Task submitted = channel.WriteAsync(new object());
+            Task queued = channel.WriteAndFlushAsync(new object());
+            await channel.CloseAsync();
+
+            await Assert.ThrowsAnyAsync<ClosedChannelException>(() => queued);
+            Assert.False(submitted.IsCompleted);
+            Assert.Equal(0, channel.OutboundBuffer().TotalPendingWriteBytes());
+
+            if (success)
+            {
+                pending.SetResult();
+                await submitted;
+            }
+            else
+            {
+                pending.SetException(new IOException());
+                await Assert.ThrowsAnyAsync<ClosedChannelException>(() => submitted);
+            }
+        }
+        finally
+        {
+            pending.TrySetResult();
+            await channel.CloseAsync();
+            await loop.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        }
+    }
+
     // CLR transport completion and its event-loop callback can be separated by a peer close.
     [Theory]
     [InlineData(false)]
@@ -337,6 +376,11 @@ public class ChannelCoreContractTest
     private sealed class FailureChannel : AbstractChannel
     {
         private readonly Task _write;
+
+        internal bool PeerFin { get; init; }
+
+        protected override bool PreserveInFlightWriteOnClose => PeerFin;
+
         internal FailureChannel(Task write, bool active = true) : base(null, new ChannelMetadata(false))
         {
             _write = write;
