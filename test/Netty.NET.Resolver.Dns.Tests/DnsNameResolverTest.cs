@@ -346,7 +346,14 @@ public class DnsNameResolverTest : IClassFixture<DnsNameResolverTest.BeforeAndAf
 
         if (dnsServerAddressStreamProvider == null)
         {
-            builder.NameServerProvider(new SingletonDnsServerAddressStreamProvider(dnsServer.LocalAddress()));
+            IPEndPoint address = dnsServer.LocalAddress();
+            if (OperatingSystem.IsMacOS() && address.AddressFamily == AddressFamily.InterNetwork)
+            {
+                // Darwin can assign a dual-stack UDP socket a port already in use by an IPv4 socket.
+                builder.DatagramChannelFactory(() => new NioDatagramChannel(AddressFamily.InterNetwork));
+            }
+
+            builder.NameServerProvider(new SingletonDnsServerAddressStreamProvider(address));
         }
         else
         {
