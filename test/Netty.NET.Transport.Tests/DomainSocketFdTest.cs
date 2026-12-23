@@ -18,6 +18,7 @@ using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Runtime.ExceptionServices;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
@@ -37,7 +38,7 @@ public abstract class AbstractDomainSocketFdTest : AbstractSocketTest
 
     protected override List<TestsuitePermutation.IBootstrapComboFactory<ServerBootstrap, Bootstrap>> NewFactories()
     {
-        Assert.SkipUnless(OperatingSystem.IsLinux(), "The SCM_RIGHTS transport uses Linux msghdr.");
+        Assert.SkipUnless(OperatingSystem.IsLinux() || OperatingSystem.IsMacOS(), "Requires SCM_RIGHTS support.");
         return DomainSocketTestPermutation.INSTANCE.DomainSocket();
     }
 }
@@ -80,9 +81,29 @@ public class DomainSocketFdTest : AbstractDomainSocketFdTest
 
         using var fd = Assert.IsType<SafeFileHandle>(received);
         Assert.False(fd.IsClosed);
+        Assert.False(fd.IsInvalid);
+        AssertDescriptorFlags(fd);
         fd.Close();
         Assert.True(fd.IsClosed);
         Assert.False(queue.Reader.TryRead(out _));
+    }
+
+    [DllImport("libc", EntryPoint = "fcntl")]
+    private static extern int GetFlags(SafeFileHandle fd, int command);
+
+    private static void AssertDescriptorFlags(SafeFileHandle fd)
+    {
+        const int getFd = 1;
+        const int getFl = 3;
+        const int closeOnExec = 1;
+        int nonBlocking = OperatingSystem.IsMacOS() ? 4 : 0x800;
+        int descriptorFlags = GetFlags(fd, getFd);
+        int statusFlags = GetFlags(fd, getFl);
+
+        Assert.NotEqual(-1, descriptorFlags);
+        Assert.NotEqual(-1, statusFlags);
+        Assert.NotEqual(0, descriptorFlags & closeOnExec);
+        Assert.NotEqual(0, statusFlags & nonBlocking);
     }
 
     private sealed class ServerHandler(ChannelWriter<object> queue) : ChannelInboundHandlerAdapter

@@ -23,20 +23,25 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Netty.NET.Transport.Channels.Sockets;
 
-internal static class LinuxDomainSocket
+internal static class UnixDomainSocket
 {
     private const int ScmRights = 1;
-    private const int MsgCtrunc = 8;
-    private const int MsgNoSignal = 0x4000;
-    private const int MsgCmsgCloexec = 0x40000000;
+    internal static bool SupportsFileDescriptors => OperatingSystem.IsLinux() || OperatingSystem.IsMacOS();
+
     private const int Eintr = 4;
-    private const int Eagain = 11;
+    private const int FSetfd = 2;
     private const int FSetfl = 4;
-    private const int ONonblock = 0x800;
+    private const int FdCloexec = 1;
+    private const int MsgCmsgCloexec = 0x40000000;
+    private static readonly int SolSocket = OperatingSystem.IsMacOS() ? UnixSocketOptions.BsdSolSocket : LinuxSocketOptions.SolSocket;
+    private static readonly int MsgCtrunc = OperatingSystem.IsMacOS() ? 0x20 : 8;
+    private static readonly int MsgNoSignal = OperatingSystem.IsMacOS() ? 0x80000 : 0x4000;
+    private static readonly int Eagain = OperatingSystem.IsMacOS() ? 35 : 11;
+    private static readonly int ONonblock = OperatingSystem.IsMacOS() ? 4 : 0x800;
 
     // Linux msghdr uses size_t for both iovlen and controllen.
     [StructLayout(LayoutKind.Sequential)]
-    internal struct Message
+    internal struct LinuxMessage
     {
         public IntPtr Name;
         public uint NameLength;
@@ -48,30 +53,93 @@ internal static class LinuxDomainSocket
     }
 
     [DllImport("libc", EntryPoint = "sendmsg", SetLastError = true)]
-    private static extern nint SendMessage(SafeSocketHandle socket, ref Message message, int flags);
+    private static extern nint SendMessage(SafeSocketHandle socket, ref LinuxMessage message, int flags);
 
     [DllImport("libc", EntryPoint = "recvmsg", SetLastError = true)]
-    private static extern nint ReceiveMessage(SafeSocketHandle socket, ref Message message, int flags);
+    private static extern nint ReceiveMessage(SafeSocketHandle socket, ref LinuxMessage message, int flags);
 
     [DllImport("libc", EntryPoint = "fcntl", SetLastError = true)]
     private static extern int FileControl(SafeFileHandle descriptor, int command, int flags);
 
-    private static readonly int HeaderSize = IntPtr.Size + 2 * sizeof(int);
-    private static readonly int ControlSize = HeaderSize + IntPtr.Size;
+    // Darwin uses int and socklen_t for the two lengths, even on 64-bit systems.
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DarwinMessage
+    {
+        public IntPtr Name;
+        public uint NameLength;
+        public IntPtr Iov;
+        public int IovLength;
+        public IntPtr Control;
+        public uint ControlLength;
+        public int Flags;
+    }
+
+    [DllImport("libc", EntryPoint = "sendmsg", SetLastError = true)]
+    private static extern nint SendMessage(SafeSocketHandle socket, ref DarwinMessage message, int flags);
+
+    [DllImport("libc", EntryPoint = "recvmsg", SetLastError = true)]
+    private static extern nint ReceiveMessage(SafeSocketHandle socket, ref DarwinMessage message, int flags);
+
+    // Apple ARM64 passes the variadic argument to fcntl on the stack after the eight register slots.
+    [DllImport("libc", EntryPoint = "fcntl", SetLastError = true)]
+    private static extern int FileControlArm64(SafeFileHandle descriptor, int command,
+        nint x2, nint x3, nint x4, nint x5, nint x6, nint x7, int flags);
+
+    private static int SetFlags(SafeFileHandle descriptor, int command, int flags)
+    {
+        if (OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture == Architecture.Arm64)
+        {
+            return FileControlArm64(descriptor, command, 0, 0, 0, 0, 0, 0, flags);
+        }
+
+        return FileControl(descriptor, command, flags);
+    }
+
+    // Darwin aligns cmsghdr and its payload to four bytes. Linux uses sizeof(size_t).
+    private static readonly int LengthSize = OperatingSystem.IsMacOS() ? sizeof(int) : IntPtr.Size;
+    private static readonly int HeaderSize = LengthSize + 2 * sizeof(int);
+    private static readonly int ControlSize = HeaderSize + LengthSize;
 
     // A single pinned buffer holds the iovec, CMSG_SPACE(sizeof(int)) and one zero byte.
-    private static Message PrepareMessage(IntPtr buffer)
+    private static LinuxMessage PrepareMessage(IntPtr buffer)
     {
         IntPtr control = buffer + 2 * IntPtr.Size;
         Marshal.WriteIntPtr(buffer, control + ControlSize);
         Marshal.WriteIntPtr(buffer, IntPtr.Size, 1);
-        return new Message
+        return new LinuxMessage
         {
             Iov = buffer,
             IovLength = 1,
             Control = control,
             ControlLength = (nuint)ControlSize
         };
+    }
+
+    private static nint TransferMessage(SafeSocketHandle socket, ref LinuxMessage message, bool send)
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            return send ? SendMessage(socket, ref message, MsgNoSignal) :
+                ReceiveMessage(socket, ref message, MsgCmsgCloexec);
+        }
+
+        var native = new DarwinMessage
+        {
+            Iov = message.Iov,
+            IovLength = 1,
+            Control = message.Control,
+            ControlLength = (uint)ControlSize
+        };
+
+        if (send)
+        {
+            return SendMessage(socket, ref native, MsgNoSignal);
+        }
+
+        nint received = ReceiveMessage(socket, ref native, 0);
+        message.ControlLength = native.ControlLength;
+        message.Flags = native.Flags;
+        return received;
     }
 
     internal static bool SendFd(SafeSocketHandle socket, SafeHandle descriptor)
@@ -82,13 +150,21 @@ internal static class LinuxDomainSocket
         try
         {
             descriptor.DangerousAddRef(ref acquired);
-            Message message = PrepareMessage(buffer.AddrOfPinnedObject());
-            Marshal.WriteIntPtr(message.Control, HeaderSize + sizeof(int));
-            Marshal.WriteInt32(message.Control, IntPtr.Size, LinuxSocketOptions.SolSocket);
-            Marshal.WriteInt32(message.Control, IntPtr.Size + sizeof(int), ScmRights);
+            LinuxMessage message = PrepareMessage(buffer.AddrOfPinnedObject());
+            if (LengthSize == sizeof(int))
+            {
+                Marshal.WriteInt32(message.Control, HeaderSize + sizeof(int));
+            }
+            else
+            {
+                Marshal.WriteIntPtr(message.Control, HeaderSize + sizeof(int));
+            }
+
+            Marshal.WriteInt32(message.Control, LengthSize, SolSocket);
+            Marshal.WriteInt32(message.Control, LengthSize + sizeof(int), ScmRights);
             Marshal.WriteInt32(message.Control, HeaderSize, descriptor.DangerousGetHandle().ToInt32());
 
-            while (SendMessage(socket, ref message, MsgNoSignal) < 0)
+            while (TransferMessage(socket, ref message, true) < 0)
             {
                 int error = Marshal.GetLastPInvokeError();
                 if (error == Eagain)
@@ -124,8 +200,8 @@ internal static class LinuxDomainSocket
         {
             for (;;)
             {
-                Message message = PrepareMessage(buffer.AddrOfPinnedObject());
-                nint received = ReceiveMessage(socket, ref message, MsgCmsgCloexec);
+                LinuxMessage message = PrepareMessage(buffer.AddrOfPinnedObject());
+                nint received = TransferMessage(socket, ref message, false);
                 if (received == 0)
                 {
                     return -1;
@@ -150,8 +226,8 @@ internal static class LinuxDomainSocket
                 // Only one cmsghdr fits, but its alignment padding can hold a second descriptor.
                 bool truncated = (message.Flags & MsgCtrunc) != 0;
                 if (message.ControlLength < (nuint)HeaderSize ||
-                    Marshal.ReadInt32(message.Control, IntPtr.Size) != LinuxSocketOptions.SolSocket ||
-                    Marshal.ReadInt32(message.Control, IntPtr.Size + sizeof(int)) != ScmRights)
+                    Marshal.ReadInt32(message.Control, LengthSize) != SolSocket ||
+                    Marshal.ReadInt32(message.Control, LengthSize + sizeof(int)) != ScmRights)
                 {
                     if (truncated)
                     {
@@ -161,7 +237,8 @@ internal static class LinuxDomainSocket
                     continue;
                 }
 
-                long length = Marshal.ReadIntPtr(message.Control).ToInt64();
+                long length = LengthSize == sizeof(int) ? Marshal.ReadInt32(message.Control) :
+                    Marshal.ReadIntPtr(message.Control).ToInt64();
                 if (length > (long)message.ControlLength || length > ControlSize)
                 {
                     throw new IOException("Invalid ancillary data length.");
@@ -181,7 +258,9 @@ internal static class LinuxDomainSocket
 
                 int fd = Marshal.ReadInt32(message.Control, HeaderSize);
                 var handle = new SafeFileHandle(fd, true);
-                if (FileControl(handle, FSetfl, ONonblock) < 0)
+                // Darwin has no MSG_CMSG_CLOEXEC.
+                if ((OperatingSystem.IsMacOS() && SetFlags(handle, FSetfd, FdCloexec) < 0) ||
+                    SetFlags(handle, FSetfl, ONonblock) < 0)
                 {
                     int error = Marshal.GetLastPInvokeError();
                     handle.Dispose();

@@ -123,9 +123,9 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
             throw new ArgumentOutOfRangeException(nameof(mode));
         }
 
-        if (mode == DomainSocketReadMode.FILE_DESCRIPTORS && !OperatingSystem.IsLinux())
+        if (mode == DomainSocketReadMode.FILE_DESCRIPTORS && !UnixDomainSocket.SupportsFileDescriptors)
         {
-            throw new PlatformNotSupportedException("File descriptor passing requires Linux.");
+            throw new PlatformNotSupportedException("File descriptor passing requires Linux or macOS.");
         }
 
         _readMode = mode;

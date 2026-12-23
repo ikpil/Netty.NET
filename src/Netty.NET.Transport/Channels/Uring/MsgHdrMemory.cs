@@ -25,7 +25,7 @@ namespace Netty.NET.Transport.Channels.Uring;
 
 internal sealed class MsgHdrMemory
 {
-    private static readonly int SIZEOF_MSGHDR = Marshal.SizeOf<LinuxDomainSocket.Message>();
+    private static readonly int SIZEOF_MSGHDR = Marshal.SizeOf<UnixDomainSocket.LinuxMessage>();
     private const int SIZEOF_SOCKADDR_STORAGE = 128;
     private static readonly int SIZEOF_IOVEC = 2 * IntPtr.Size;
     private static readonly int CMSG_DATA_OFFSET = IntPtr.Size + 2 * sizeof(int);
@@ -70,12 +70,12 @@ internal sealed class MsgHdrMemory
 
     internal int IovLength()
     {
-        return (int)MemoryMarshal.AsRef<LinuxDomainSocket.Message>(_msgHdrMemory.Span).IovLength;
+        return (int)MemoryMarshal.AsRef<UnixDomainSocket.LinuxMessage>(_msgHdrMemory.Span).IovLength;
     }
 
     internal void Set(nint iovArray, int length)
     {
-        ref var message = ref MemoryMarshal.AsRef<LinuxDomainSocket.Message>(_msgHdrMemory.Span);
+        ref var message = ref MemoryMarshal.AsRef<UnixDomainSocket.LinuxMessage>(_msgHdrMemory.Span);
         message.NameLength = 0;
         message.Name = 0;
         message.Iov = iovArray;
@@ -113,7 +113,7 @@ internal sealed class MsgHdrMemory
 
     private void SetMessage(int addressLength, nint iovAddress, int iovLength, short segmentSize)
     {
-        ref var message = ref MemoryMarshal.AsRef<LinuxDomainSocket.Message>(_msgHdrMemory.Span);
+        ref var message = ref MemoryMarshal.AsRef<UnixDomainSocket.LinuxMessage>(_msgHdrMemory.Span);
         message.NameLength = (uint)addressLength;
         message.Name = _msgHdrMemoryAddress + SIZEOF_MSGHDR;
         message.Iov = iovAddress;

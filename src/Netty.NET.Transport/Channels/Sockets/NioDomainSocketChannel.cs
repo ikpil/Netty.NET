@@ -101,7 +101,7 @@ public sealed class NioDomainSocketChannel : AbstractNioByteChannel, IDuplexChan
 
     protected override object FilterOutboundMessage(object msg)
     {
-        if (OperatingSystem.IsLinux() && msg is SafeSocketHandle or SafeFileHandle)
+        if (UnixDomainSocket.SupportsFileDescriptors && msg is SafeSocketHandle or SafeFileHandle)
         {
             return msg;
         }
@@ -125,7 +125,7 @@ public sealed class NioDomainSocketChannel : AbstractNioByteChannel, IDuplexChan
 
             if (@in.Current() is SafeHandle descriptor)
             {
-                if (!LinuxDomainSocket.SendFd(Fd(), descriptor))
+                if (!UnixDomainSocket.SendFd(Fd(), descriptor))
                 {
                     IncompleteWrite(true);
                     return;
@@ -236,7 +236,7 @@ public sealed class NioDomainSocketChannel : AbstractNioByteChannel, IDuplexChan
             {
                 do
                 {
-                    int result = LinuxDomainSocket.RecvFd(_channel.Fd(), out SafeFileHandle descriptor);
+                    int result = UnixDomainSocket.RecvFd(_channel.Fd(), out SafeFileHandle descriptor);
                     handle.LastBytesRead(result);
 
                     if (result == 0)
