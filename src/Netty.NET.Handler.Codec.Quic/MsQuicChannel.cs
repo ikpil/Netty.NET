@@ -80,6 +80,7 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
     private bool readPending;
     private bool handshakeCompletionNotified;
     private QuicConnectionCloseEvent connectionCloseEvent;
+    private bool receivedGracefulClose;
     private TaskCompletionSource connectPromise;
     private CancellationTokenSource connectTimeoutFuture;
     private QuicConnectionAddress connectLocalAddress;
@@ -195,6 +196,11 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
             default:
                 return 0;
         }
+    }
+
+    internal bool ReceivedGracefulClose()
+    {
+        return receivedGracefulClose;
     }
 
     public bool IsTimedOut()
@@ -915,6 +921,8 @@ internal sealed class MsQuicChannel : AbstractChannel, IQuicChannel
             return;
         }
 
+        // Check the full application error code before narrowing it for Netty's close event.
+        receivedGracefulClose = quic.ApplicationErrorCode == 0;
         connectionCloseEvent = quic.ApplicationErrorCode is long applicationError
                 ? new QuicConnectionCloseEvent(true, (int) applicationError, EmptyArrays.EMPTY_BYTES)
                 : new QuicConnectionCloseEvent(false, (int) (quic.TransportErrorCode ?? 0), EmptyArrays.EMPTY_BYTES);

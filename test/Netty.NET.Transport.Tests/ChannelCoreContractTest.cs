@@ -195,20 +195,30 @@ public class ChannelCoreContractTest
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task PeerFinKeepsOnlyTheSubmittedWriteUntilTransportCompletion(bool success)
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task PeerCloseKeepsOnlyTheSubmittedWriteUntilTransportCompletion(bool connectionClose, bool success)
     {
         var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var loop = new DefaultEventLoop();
-        var channel = new FailureChannel(pending.Task) { PeerFin = true };
+        var channel = new FailureChannel(pending.Task) { PeerFin = !connectionClose };
 
         try
         {
             await channel.RegisterAsync(loop);
             Task submitted = channel.WriteAsync(new object());
             Task queued = channel.WriteAndFlushAsync(new object());
-            await channel.CloseAsync();
+
+            if (connectionClose)
+            {
+                await loop.SubmitAsync(() => channel.CloseOnConnectionClose());
+            }
+            else
+            {
+                await channel.CloseAsync();
+            }
 
             await Assert.ThrowsAnyAsync<ClosedChannelException>(() => queued);
             Assert.False(submitted.IsCompleted);
@@ -376,10 +386,17 @@ public class ChannelCoreContractTest
     private sealed class FailureChannel : AbstractChannel
     {
         private readonly Task _write;
+        private bool _peerClosed;
 
         internal bool PeerFin { get; init; }
 
-        protected override bool PreserveInFlightWriteOnClose => PeerFin;
+        protected override bool PreserveInFlightWriteOnClose => PeerFin || _peerClosed;
+
+        internal void CloseOnConnectionClose()
+        {
+            _peerClosed = true;
+            CloseOnWriteError(new ClosedChannelException());
+        }
 
         internal FailureChannel(Task write, bool active = true) : base(null, new ChannelMetadata(false))
         {

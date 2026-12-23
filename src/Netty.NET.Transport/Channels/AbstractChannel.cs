@@ -820,9 +820,10 @@ public abstract class AbstractChannel : DefaultAttributeMap, IChannel
             ClosedChannelException closeCause = _initialCloseCause == null
                 ? NewClosedChannelException(null, "close(ChannelPromise)")
                 : NewClosedChannelException(_initialCloseCause, "flush0()");
-            if (PreserveInFlightWriteOnClose && _initialCloseCause == null && _outputShutdownCause == null)
+            if (PreserveInFlightWriteOnClose && (_initialCloseCause is null or ClosedChannelException) &&
+                    _outputShutdownCause == null)
             {
-                outboundBuffer.DetachCurrentWrite(closeCause);
+                outboundBuffer.DetachCurrentWrite(_initialCloseCause ?? closeCause);
             }
 
             outboundBuffer.FailFlushed(_outputShutdownCause ?? _initialCloseCause ?? closeCause, false);

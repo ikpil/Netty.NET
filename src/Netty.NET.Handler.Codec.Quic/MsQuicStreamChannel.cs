@@ -262,8 +262,8 @@ internal sealed class MsQuicStreamChannel : AbstractChannel, IQuicStreamChannel
         return Task.FromException(new NotSupportedException());
     }
 
-    // A peer FIN can reach the event loop before MsQuic reports the result of an already submitted write.
-    protected override bool PreserveInFlightWriteOnClose => finReceived;
+    // The peer may close the connection after reading a write but before MsQuic reports its result.
+    protected override bool PreserveInFlightWriteOnClose => parent.IsOpen() ? finReceived : parent.ReceivedGracefulClose();
 
     protected override void DoClose()
     {
