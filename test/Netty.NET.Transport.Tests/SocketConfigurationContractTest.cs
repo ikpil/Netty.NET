@@ -552,6 +552,114 @@ public class SocketConfigurationContractTest
     }
 
     [Fact]
+    public Task TestRandomSndLowAt()
+    {
+        return WithBsdStreamSocket(config =>
+        {
+            const int bsdSndLowAtMax = 1 << 15;
+            int expected = Math.Min(bsdSndLowAtMax, Random.Shared.Next());
+            int actual;
+
+            try
+            {
+                config.SetSndLowAt(expected);
+                actual = config.GetSndLowAt();
+            }
+            catch (ChannelException e) when (e.InnerException is SocketException)
+            {
+                Assert.Skip(e.Message);
+                return;
+            }
+
+            Assert.Equal(expected, actual);
+        });
+    }
+
+    [Fact]
+    public Task TestInvalidHighSndLowAt()
+    {
+        return WithBsdStreamSocket(config =>
+        {
+            Assert.Throws<ChannelException>(() => config.SetSndLowAt(int.MinValue));
+        });
+    }
+
+    [Fact]
+    public Task TestTcpNoPush()
+    {
+        return WithBsdStreamSocket(config =>
+        {
+            config.SetTcpNoPush(false);
+            Assert.False(config.IsTcpNoPush());
+            config.SetTcpNoPush(true);
+            Assert.True(config.IsTcpNoPush());
+        });
+    }
+
+    [Fact]
+    public void BsdOptionsAreOnlyExposedOnBsdTcpSockets()
+    {
+        using var socket = NewSocket(AddressFamily.InterNetwork);
+        var channel = new NioSocketChannel(socket);
+
+        try
+        {
+            var config = Assert.IsType<DefaultSocketChannelConfig>(channel.Config());
+            bool supported = OperatingSystem.IsMacOS() || OperatingSystem.IsFreeBSD();
+            var options = config.GetOptions();
+            Assert.Equal(supported, options.ContainsKey(ChannelOption.SO_SNDLOWAT));
+            Assert.Equal(supported, options.ContainsKey(ChannelOption.TCP_NOPUSH));
+            Assert.Equal(supported, config.TryGetOption(ChannelOption.SO_SNDLOWAT, out int lowAt));
+            Assert.Equal(supported, config.TryGetOption(ChannelOption.TCP_NOPUSH, out bool noPush));
+            Assert.Equal(supported, config.SetOption(ChannelOption.SO_SNDLOWAT, 1));
+            Assert.Equal(supported, config.SetOption(ChannelOption.TCP_NOPUSH, true));
+
+            if (supported)
+            {
+                Assert.Equal(lowAt, options[ChannelOption.SO_SNDLOWAT]);
+                Assert.Equal(noPush, options[ChannelOption.TCP_NOPUSH]);
+                Assert.Equal(1, config.GetSndLowAt());
+                Assert.True(config.IsTcpNoPush());
+            }
+            else
+            {
+                Assert.Throws<PlatformNotSupportedException>(() => config.SetSndLowAt(1));
+                Assert.Throws<PlatformNotSupportedException>(() => config.SetTcpNoPush(true));
+            }
+        }
+        finally
+        {
+            channel.CloseForcibly();
+        }
+    }
+
+    private static async Task WithBsdStreamSocket(Action<DefaultSocketChannelConfig> verify)
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS() || OperatingSystem.IsFreeBSD(), "Requires a BSD TCP socket.");
+        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+        IChannel channel = null;
+
+        try
+        {
+            channel = await new Bootstrap()
+                .Group(group)
+                .Channel<NioSocketChannel>()
+                .Handler(new ChannelInboundHandlerAdapter())
+                .BindAsync(0, TestContext.Current.CancellationToken);
+            verify((DefaultSocketChannelConfig)channel.Config());
+        }
+        finally
+        {
+            if (channel != null)
+            {
+                await channel.CloseAsync();
+            }
+
+            await group.StopAsync();
+        }
+    }
+
+    [Fact]
     public Task TestSetOptionWhenClosed()
     {
         return WithClosedStreamSocket(config =>

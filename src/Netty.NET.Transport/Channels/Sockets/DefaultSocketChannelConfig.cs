@@ -63,6 +63,9 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         ChannelOption.SO_KEEPALIVE, ChannelOption.SO_REUSEADDR, ChannelOption.SO_LINGER,
         ChannelOption.IP_TOS, ChannelOption.ALLOW_HALF_CLOSURE
     };
+    private static readonly ChannelOption[] BsdStreamOptions =
+        [.. StreamOptions, ChannelOption.SO_SNDLOWAT, ChannelOption.TCP_NOPUSH];
+
     private static readonly ChannelOption[] DomainStreamOptions = {
         ChannelOption.SO_RCVBUF, ChannelOption.SO_SNDBUF, ChannelOption.ALLOW_HALF_CLOSURE,
         ChannelOption.DOMAIN_SOCKET_READ_MODE
@@ -73,8 +76,9 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         (ChannelOption.TCP_QUICKACK, (int)SocketOptionLevel.Tcp, LinuxSocketOptions.TcpQuickAck),
         (ChannelOption.TCP_NOTSENT_LOWAT, (int)SocketOptionLevel.Tcp, LinuxSocketOptions.TcpNotSentLowAt)
     };
-    private ChannelOption[] SupportedSocketOptions => JavaSocket.AddressFamily != AddressFamily.Unix
-        ? StreamOptions : DomainStreamOptions;
+    private bool IsBsdTcp => IsTcpStream && (OperatingSystem.IsMacOS() || OperatingSystem.IsFreeBSD());
+    private ChannelOption[] SupportedSocketOptions => JavaSocket.AddressFamily == AddressFamily.Unix
+        ? DomainStreamOptions : IsBsdTcp ? BsdStreamOptions : StreamOptions;
     private bool IsLinuxTcp => OperatingSystem.IsLinux() && JavaSocket.ProtocolType == ProtocolType.Tcp;
     private bool IsTcpStream => JavaSocket.ProtocolType == ProtocolType.Tcp;
     private ReadOnlySpan<(ChannelOption Option, int Level, int Name)> LinuxOptions => IsLinuxTcp ? LinuxStreamOptions : [];
@@ -169,6 +173,14 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
             {
                 value = IsAllowHalfClosure();
             }
+            else if (ReferenceEquals(option, ChannelOption.SO_SNDLOWAT))
+            {
+                value = GetSndLowAt();
+            }
+            else if (ReferenceEquals(option, ChannelOption.TCP_NOPUSH))
+            {
+                value = IsTcpNoPush();
+            }
             else
             {
                 return base.TryGetValue(option, out value);
@@ -247,6 +259,14 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
             {
                 SetAllowHalfClosure((bool)value);
             }
+            else if (ReferenceEquals(option, ChannelOption.SO_SNDLOWAT))
+            {
+                SetSndLowAt((int)value);
+            }
+            else if (ReferenceEquals(option, ChannelOption.TCP_NOPUSH))
+            {
+                SetTcpNoPush((bool)value);
+            }
             else
             {
                 return base.SetValue(option, value);
@@ -268,6 +288,60 @@ public class DefaultSocketChannelConfig : DefaultChannelConfig, ISocketChannelCo
         }
 
         return UnixSocketOptions.TrySetOption(JavaSocket, option, value) || base.SetValue(option, value);
+    }
+
+    public int GetSndLowAt()
+    {
+        return GetBsdOption(UnixSocketOptions.BsdSolSocket, UnixSocketOptions.BsdSoSndLowAt);
+    }
+
+    public void SetSndLowAt(int sndLowAt)
+    {
+        SetBsdOption(UnixSocketOptions.BsdSolSocket, UnixSocketOptions.BsdSoSndLowAt, sndLowAt);
+    }
+
+    public bool IsTcpNoPush()
+    {
+        return GetBsdOption((int)SocketOptionLevel.Tcp, UnixSocketOptions.BsdTcpNoPush) != 0;
+    }
+
+    public void SetTcpNoPush(bool tcpNoPush)
+    {
+        SetBsdOption((int)SocketOptionLevel.Tcp, UnixSocketOptions.BsdTcpNoPush, tcpNoPush ? 1 : 0);
+    }
+
+    private int GetBsdOption(int level, int name)
+    {
+        if (!IsBsdTcp)
+        {
+            throw new PlatformNotSupportedException("Requires a BSD TCP socket.");
+        }
+
+        try
+        {
+            return UnixSocketOptions.GetInt(JavaSocket, level, name);
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
+        {
+            throw new ChannelException(e);
+        }
+    }
+
+    private void SetBsdOption(int level, int name, int value)
+    {
+        if (!IsBsdTcp)
+        {
+            throw new PlatformNotSupportedException("Requires a BSD TCP socket.");
+        }
+
+        try
+        {
+            UnixSocketOptions.SetInt(JavaSocket, level, name, value);
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
+        {
+            throw new ChannelException(e);
+        }
     }
 
     public int GetReceiveBufferSize()

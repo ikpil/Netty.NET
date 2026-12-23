@@ -6,7 +6,9 @@ namespace Netty.NET.Transport.Channels.Sockets;
 internal static class UnixSocketOptions
 {
     // GetRawSocketOption and SetRawSocketOption take the native sys/socket.h values.
-    private const int BsdSolSocket = 0xffff;
+    internal const int BsdSolSocket = 0xffff;
+    internal const int BsdSoSndLowAt = 0x1003;
+    internal const int BsdTcpNoPush = 0x04;
     private const int BsdSoReusePort = 0x0200;
 
     internal static int? IPv6TrafficClassOption(Socket socket)
