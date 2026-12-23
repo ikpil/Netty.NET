@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Common.Tests.Porting;
@@ -99,24 +100,28 @@ public class HexDecodingContractTest
     {
         const string input = "00aFff";
 
-        for (int i = 0; i < 1000; i++)
-        {
-            StringUtil.DecodeHexByte(input, 2);
-        }
+        MeasureHexDecoding(input, out _);
+        long allocated = MeasureHexDecoding(input, out int sum);
 
+        Assert.Equal(1750000, sum);
+        Assert.Equal(0, allocated);
+        Assert.Equal(new byte[] { 0, 175, 255 }, StringUtil.DecodeHexDump(input));
+        Assert.Equal("invalid hex byte 'g1' at index 2 of '00g1'",
+            Assert.Throws<ArgumentException>(() => StringUtil.DecodeHexDump("00g1")).Message);
+    }
+
+    // Use the same compiled loop for both passes without switching JIT tiers mid-measurement.
+    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+    private static long MeasureHexDecoding(string input, out int sum)
+    {
+        sum = 0;
         long before = GC.GetAllocatedBytesForCurrentThread();
-        int sum = 0;
 
         for (int i = 0; i < 10000; i++)
         {
             sum += StringUtil.DecodeHexByte(input, 2);
         }
 
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.Equal(1750000, sum);
-        Assert.Equal(0, allocated);
-        Assert.Equal(new byte[] { 0, 175, 255 }, StringUtil.DecodeHexDump(input));
-        Assert.Equal("invalid hex byte 'g1' at index 2 of '00g1'",
-            Assert.Throws<ArgumentException>(() => StringUtil.DecodeHexDump("00g1")).Message);
+        return GC.GetAllocatedBytesForCurrentThread() - before;
     }
 }
