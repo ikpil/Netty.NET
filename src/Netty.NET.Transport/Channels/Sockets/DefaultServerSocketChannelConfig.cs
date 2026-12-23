@@ -64,6 +64,8 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
     };
     private ChannelOption[] SupportedSocketOptions => JavaSocket.AddressFamily != AddressFamily.Unix
         ? ListenerOptions : DomainListenerOptions;
+    private bool IsBsdTcp => (OperatingSystem.IsMacOS() || OperatingSystem.IsFreeBSD()) &&
+        JavaSocket.ProtocolType == ProtocolType.Tcp;
     private bool IsLinuxTcp => OperatingSystem.IsLinux() && JavaSocket.ProtocolType == ProtocolType.Tcp;
     private (int Level, int Name)? ReusePortOption => JavaSocket.ProtocolType == ProtocolType.Tcp
         ? UnixSocketOptions.ReusePortOption() : null;
@@ -94,6 +96,11 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
             values[ChannelOption.SO_REUSEPORT] = IsReusePort();
         }
 
+        if (IsBsdTcp)
+        {
+            values[ChannelOption.SO_ACCEPTFILTER] = GetAcceptFilter();
+        }
+
         if (IsLinuxTcp)
         {
             values[ChannelOption.TCP_FASTOPEN] = Volatile.Read(ref _tcpFastOpen);
@@ -104,6 +111,12 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
 
     protected override bool TryGetValue(ChannelOption option, out object value)
     {
+        if (ReferenceEquals(option, ChannelOption.SO_ACCEPTFILTER) && IsBsdTcp)
+        {
+            value = GetAcceptFilter();
+            return true;
+        }
+
         if (ReferenceEquals(option, ChannelOption.SO_REUSEPORT) && ReusePortOption.HasValue)
         {
             value = IsReusePort();
@@ -149,6 +162,12 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
 
     protected override bool SetValue(ChannelOption option, object value)
     {
+        if (ReferenceEquals(option, ChannelOption.SO_ACCEPTFILTER) && IsBsdTcp)
+        {
+            SetAcceptFilter((AcceptFilter)value);
+            return true;
+        }
+
         if (ReferenceEquals(option, ChannelOption.SO_REUSEPORT) && ReusePortOption.HasValue)
         {
             SetReusePort((bool)value);
@@ -206,6 +225,43 @@ public class DefaultServerSocketChannelConfig : DefaultChannelConfig, IServerSoc
         }
 
         return UnixSocketOptions.TrySetOption(JavaSocket, option, value) || base.SetValue(option, value);
+    }
+
+    public DefaultServerSocketChannelConfig SetAcceptFilter(AcceptFilter acceptFilter)
+    {
+        ArgumentNullException.ThrowIfNull(acceptFilter);
+
+        if (!IsBsdTcp || !OperatingSystem.IsFreeBSD())
+        {
+            throw new ChannelException(new SocketException((int)SocketError.InvalidArgument));
+        }
+
+        try
+        {
+            UnixSocketOptions.SetAcceptFilter(JavaSocket, acceptFilter);
+            return this;
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
+        {
+            throw new ChannelException(e);
+        }
+    }
+
+    public AcceptFilter GetAcceptFilter()
+    {
+        if (!IsBsdTcp || !OperatingSystem.IsFreeBSD())
+        {
+            return AcceptFilter.PLATFORM_UNSUPPORTED;
+        }
+
+        try
+        {
+            return UnixSocketOptions.GetAcceptFilter(JavaSocket);
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
+        {
+            throw new ChannelException(e);
+        }
     }
 
     public bool IsReusePort()

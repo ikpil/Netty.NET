@@ -721,6 +721,61 @@ public class SocketConfigurationContractTest
     }
 
     [Fact]
+    public Task TestAcceptFilter()
+    {
+        return WithListener(config =>
+        {
+            AcceptFilter currentFilter = config.GetAcceptFilter();
+            Assert.SkipWhen(ReferenceEquals(currentFilter, AcceptFilter.PLATFORM_UNSUPPORTED),
+                "This platform does not support SO_ACCEPTFILTER.");
+
+            var af = new AcceptFilter("test", "foo");
+            config.SetAcceptFilter(af);
+            Assert.Equal(af, config.GetAcceptFilter());
+        });
+    }
+
+    [Fact]
+    public Task TestUnsupportedAcceptFilter()
+    {
+        Assert.SkipWhen(OperatingSystem.IsFreeBSD(), "FreeBSD supports SO_ACCEPTFILTER.");
+
+        return WithListener(config =>
+        {
+            Assert.Same(AcceptFilter.PLATFORM_UNSUPPORTED, config.GetAcceptFilter());
+            Assert.Throws<ChannelException>(() => config.SetAcceptFilter(new AcceptFilter("test", "foo")));
+
+            if (OperatingSystem.IsMacOS())
+            {
+                Assert.Same(AcceptFilter.PLATFORM_UNSUPPORTED, config.GetOptions()[ChannelOption.SO_ACCEPTFILTER]);
+                Assert.True(config.TryGetOption(ChannelOption.SO_ACCEPTFILTER, out var filter));
+                Assert.Same(AcceptFilter.PLATFORM_UNSUPPORTED, filter);
+            }
+        });
+    }
+
+    [Fact]
+    public void TestAcceptFilterNativeLayout()
+    {
+        var data = new byte[256];
+        var filter = new AcceptFilter("test", "foo");
+        UnixSocketOptions.EncodeAcceptFilter(filter, data);
+        Assert.True(data.AsSpan(0, 5).SequenceEqual("test\0"u8));
+        Assert.True(data.AsSpan(16, 4).SequenceEqual("foo\0"u8));
+        Assert.Equal(filter, UnixSocketOptions.DecodeAcceptFilter(data));
+
+        var full = new AcceptFilter(new string('a', 16), new string('b', 240));
+        UnixSocketOptions.EncodeAcceptFilter(full, data);
+        Assert.Equal(new AcceptFilter(new string('a', 15), new string('b', 239)),
+            UnixSocketOptions.DecodeAcceptFilter(data));
+
+        Assert.Throws<ChannelException>(() =>
+            UnixSocketOptions.EncodeAcceptFilter(new AcceptFilter(new string('a', 17), ""), data));
+        Assert.Throws<ChannelException>(() =>
+            UnixSocketOptions.EncodeAcceptFilter(new AcceptFilter("", new string('b', 241)), data));
+    }
+
+    [Fact]
     public Task TestOptionsDoesNotThrow()
     {
         return WithListener(config => Assert.NotEmpty(config.GetOptions()));

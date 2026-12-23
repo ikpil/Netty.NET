@@ -1,5 +1,6 @@
 using System;
 using System.Net.Sockets;
+using System.Text;
 
 namespace Netty.NET.Transport.Channels.Sockets;
 
@@ -10,6 +11,61 @@ internal static class UnixSocketOptions
     internal const int BsdSoSndLowAt = 0x1003;
     internal const int BsdTcpNoPush = 0x04;
     private const int BsdSoReusePort = 0x0200;
+
+    // FreeBSD sys/socket.h defines accept_filter_arg as af_name[16] followed by af_arg[240].
+    private const int SoAcceptFilter = 0x1000;
+    private const int FilterNameSize = 16;
+    internal const int AcceptFilterSize = 256;
+
+    internal static AcceptFilter GetAcceptFilter(Socket socket)
+    {
+        Span<byte> data = stackalloc byte[AcceptFilterSize];
+        int length = socket.GetRawSocketOption(BsdSolSocket, SoAcceptFilter, data);
+
+        return DecodeAcceptFilter(data[..length]);
+    }
+
+    internal static void SetAcceptFilter(Socket socket, AcceptFilter filter)
+    {
+        Span<byte> data = stackalloc byte[AcceptFilterSize];
+        EncodeAcceptFilter(filter, data);
+        socket.SetRawSocketOption(BsdSolSocket, SoAcceptFilter, data);
+    }
+
+    internal static AcceptFilter DecodeAcceptFilter(ReadOnlySpan<byte> data)
+    {
+        if (data.Length != AcceptFilterSize)
+        {
+            throw new ChannelException("Invalid accept_filter_arg length.");
+        }
+
+        return new AcceptFilter(ReadField(data[..FilterNameSize]), ReadField(data[FilterNameSize..]));
+    }
+
+    private static string ReadField(ReadOnlySpan<byte> field)
+    {
+        int end = field.IndexOf((byte)0);
+        return Encoding.UTF8.GetString(end < 0 ? field : field[..end]);
+    }
+
+    internal static void EncodeAcceptFilter(AcceptFilter filter, Span<byte> data)
+    {
+        WriteField(filter.FilterName(), data[..FilterNameSize]);
+        WriteField(filter.FilterArgs(), data[FilterNameSize..AcceptFilterSize]);
+    }
+
+    private static void WriteField(string value, Span<byte> field)
+    {
+        if (Encoding.UTF8.GetByteCount(value) > field.Length)
+        {
+            throw new ChannelException("setsockopt() failed: accept filter field overflow");
+        }
+
+        field.Clear();
+        Encoding.UTF8.GetBytes(value, field);
+        // Netty uses strlcat, reserving the last byte even for an exact fit.
+        field[^1] = 0;
+    }
 
     internal static int? IPv6TrafficClassOption(Socket socket)
     {

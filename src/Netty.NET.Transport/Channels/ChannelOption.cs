@@ -150,6 +150,7 @@ public abstract class ChannelOption : AbstractConstant<ChannelOption>
     public static readonly ChannelOption<bool> SO_REUSEADDR = ValueOf<bool>("SO_REUSEADDR");
     /// <summary>Allows Linux sockets to share a bound endpoint. Set on each socket before binding.</summary>
     public static readonly ChannelOption<bool> SO_REUSEPORT = ValueOf<bool>("SO_REUSEPORT");
+    public static readonly ChannelOption<AcceptFilter> SO_ACCEPTFILTER = ValueOf<AcceptFilter>("SO_ACCEPTFILTER");
     public static readonly ChannelOption<int> SO_LINGER = ValueOf<int>("SO_LINGER");
     public static readonly ChannelOption<int> SO_BACKLOG = ValueOf<int>("SO_BACKLOG");
     public static readonly ChannelOption<int> SO_TIMEOUT = ValueOf<int>("SO_TIMEOUT");
