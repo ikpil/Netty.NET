@@ -102,9 +102,8 @@ public abstract class RenegotiateTest
                     return line;
                 }
 
-                Assert.Equal("ready", await ReadClientEventAsync());
-
-                // Netty waits for renegotiation after the initial handshake, not for JVM startup or exit.
+                // Netty starts the 20-second wait when connect completes, including the initial handshake.
+                Assert.Equal("connected", await ReadClientEventAsync());
                 string result = await ReadClientEventAsync().WaitAsync(TimeSpan.FromSeconds(20), cancellation);
                 Assert.Equal("rejected", result);
                 await server.Closed.Task.WaitAsync(TimeSpan.FromSeconds(20), cancellation);
@@ -179,8 +178,23 @@ public abstract class RenegotiateTest
         }
     }
 
-    [Fact(Timeout = 30000)]
-    public async Task TestRenegotiateServer()
+    public static bool IsMacOS
+    {
+        get
+        {
+            return OperatingSystem.IsMacOS();
+        }
+    }
+
+    [Fact(Timeout = 30000, SkipWhen = nameof(IsMacOS),
+        Skip = "SslStream on macOS cannot initiate server renegotiation.")]
+    public Task TestRenegotiateServer()
+    {
+        return RunServerRenegotiation(VerifyResult, TestContext.Current.CancellationToken);
+    }
+
+    protected async Task RunServerRenegotiation(Action<AtomicReference<Exception>> verifyResult,
+            CancellationToken cancellationToken)
     {
         var initialError = new AtomicReference<Exception>();
         var error = new AtomicReference<Exception>();
@@ -198,7 +212,7 @@ public abstract class RenegotiateTest
             ServerBootstrap sb = new ServerBootstrap();
             sb.Group(group).Channel<LocalServerChannel>()
                     .ChildHandler(new ServerInitializer(context, initialError, error, latch));
-            IChannel channel = await sb.BindAsync(new LocalAddress(GetType()), TestContext.Current.CancellationToken);
+            IChannel channel = await sb.BindAsync(new LocalAddress(GetType()), cancellationToken);
 
             SslContext clientContext = SslContextBuilder.ForClient()
                     .TrustManager(InsecureTrustManagerFactory.INSTANCE)
@@ -211,17 +225,17 @@ public abstract class RenegotiateTest
                     .Handler(new ClientInitializer(clientContext, initialError, latch));
 
             IChannel clientChannel = await bootstrap.ConnectAsync(channel.LocalAddress(),
-                    TestContext.Current.CancellationToken);
-            latch.Wait(TestContext.Current.CancellationToken);
-            await clientChannel.CloseAsync(TestContext.Current.CancellationToken);
-            await channel.CloseAsync(TestContext.Current.CancellationToken);
+                    cancellationToken);
+            latch.Wait(cancellationToken);
+            await clientChannel.CloseAsync(cancellationToken);
+            await channel.CloseAsync(cancellationToken);
 
             if (initialError.Get() is Exception cause)
             {
                 ExceptionDispatchInfo.Throw(cause);
             }
 
-            VerifyResult(error);
+            verifyResult(error);
         }
         finally
         {

@@ -22,10 +22,9 @@ class RenegotiatingClient {
 
         try (SSLSocket client = (SSLSocket) context.getSocketFactory()
                 .createSocket("127.0.0.1", Integer.parseInt(args[0]))) {
+            System.out.println("connected");
             client.setEnabledProtocols(new String[] { "TLSv1.2" });
-            client.setSoTimeout(15000);
             client.startHandshake();
-            System.out.println("ready");
             client.addHandshakeCompletedListener(event -> System.out.println("unexpected second handshake"));
 
             // The second startHandshake sends ClientHello. Read to process the server's response.

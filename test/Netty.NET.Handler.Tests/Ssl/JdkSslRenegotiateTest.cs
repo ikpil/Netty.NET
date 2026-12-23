@@ -15,7 +15,7 @@
  */
 
 using System;
-using Netty.NET.Common.Concurrent;
+using System.Threading.Tasks;
 using Netty.NET.Handler.Ssl;
 
 namespace Netty.NET.Handler.Tests.Ssl;
@@ -28,15 +28,10 @@ public class JdkSslRenegotiateTest : RenegotiateTest
         return SslProvider.JDK;
     }
 
-    protected override void VerifyResult(AtomicReference<Exception> error)
+    [Fact(Timeout = 30000, SkipUnless = nameof(IsMacOS), Skip = "SecureTransport is specific to macOS.")]
+    public Task TestMacOSRejectsServerRenegotiationAfterInitialHandshake()
     {
-        if (OperatingSystem.IsMacOS())
-        {
-            // SecureTransport cannot request a client certificate after the initial handshake.
-            Assert.IsType<PlatformNotSupportedException>(error.Get());
-            return;
-        }
-
-        base.VerifyResult(error);
+        return RunServerRenegotiation(error => Assert.IsType<PlatformNotSupportedException>(error.Get()),
+                TestContext.Current.CancellationToken);
     }
 }
