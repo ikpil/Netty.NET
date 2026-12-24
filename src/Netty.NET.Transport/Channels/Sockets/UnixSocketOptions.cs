@@ -1,5 +1,6 @@
 using System;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace Netty.NET.Transport.Channels.Sockets;
@@ -11,6 +12,57 @@ internal static class UnixSocketOptions
     internal const int BsdSoSndLowAt = 0x1003;
     internal const int BsdTcpNoPush = 0x04;
     private const int BsdSoReusePort = 0x0200;
+
+    // Darwin sys/un.h. At SOL_SOCKET, option 1 would read SO_DEBUG instead.
+    private const int SolLocal = 0;
+    private const int LocalPeerCred = 1;
+    private const int LocalPeerPid = 2;
+
+    internal static PeerCredentials GetPeerCredentials(Socket socket)
+    {
+        // Darwin xucred has a version, uid, short group count, padding and 16 gids.
+        const int groupsOffset = 12;
+        const int maxGroups = 16;
+        Span<byte> credentials = stackalloc byte[groupsOffset + maxGroups * sizeof(int)];
+        int length;
+
+        try
+        {
+            length = socket.GetRawSocketOption(SolLocal, LocalPeerCred, credentials);
+        }
+        catch (SocketException e) when (e.SocketErrorCode == SocketError.NotConnected)
+        {
+            // A listener or unconnected stream has no peer identity.
+            return new PeerCredentials(0, -1);
+        }
+
+        if (length != credentials.Length || BitConverter.ToInt32(credentials) != 0)
+        {
+            throw new SocketException((int)SocketError.Fault);
+        }
+
+        int uid = BitConverter.ToInt32(credentials[4..]);
+        int count = BitConverter.ToInt16(credentials[8..]);
+        if (count > maxGroups)
+        {
+            throw new SocketException((int)SocketError.Fault);
+        }
+
+        // Darwin may populate cr_gid (the first group) without setting cr_ngroups.
+        int[] gids = MemoryMarshal.Cast<byte, int>(credentials[groupsOffset..])[..Math.Max(1, count)].ToArray();
+        int pid;
+
+        try
+        {
+            pid = GetInt(socket, SolLocal, LocalPeerPid);
+        }
+        catch (SocketException)
+        {
+            pid = 0;
+        }
+
+        return new PeerCredentials(pid, uid, gids);
+    }
 
     // FreeBSD sys/socket.h defines accept_filter_arg as af_name[16] followed by af_arg[240].
     private const int SoAcceptFilter = 0x1000;

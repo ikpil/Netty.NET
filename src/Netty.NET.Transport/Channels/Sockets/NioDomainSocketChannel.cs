@@ -60,15 +60,21 @@ public sealed class NioDomainSocketChannel : AbstractNioByteChannel, IDuplexChan
     {
     }
 
-    /// <summary>Returns the Linux kernel's credentials for the Unix domain socket peer.</summary>
+    /// <summary>Returns kernel credentials for the Unix domain socket peer.
+    /// On macOS a socket without a peer reports PID 0, UID -1 and no groups.</summary>
     public PeerCredentials PeerCredentials()
     {
-        if (!OperatingSystem.IsLinux())
+        if (OperatingSystem.IsLinux())
         {
-            throw new PlatformNotSupportedException("SO_PEERCRED is available on Linux.");
+            return LinuxSocketOptions.GetPeerCredentials(JavaChannel());
         }
 
-        return LinuxSocketOptions.GetPeerCredentials(JavaChannel());
+        if (OperatingSystem.IsMacOS())
+        {
+            return UnixSocketOptions.GetPeerCredentials(JavaChannel());
+        }
+
+        throw new PlatformNotSupportedException("Peer credentials require Linux or macOS.");
     }
 
     protected override EndPoint LocalAddress0()

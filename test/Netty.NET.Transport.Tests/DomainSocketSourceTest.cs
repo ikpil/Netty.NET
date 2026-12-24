@@ -158,9 +158,9 @@ public class DomainSocketSourceTest
     }
 
     [Fact]
-    public void TestPeerCredentialsRequiresLinux()
+    public void TestPeerCredentialsUnsupportedPlatform()
     {
-        Assert.SkipUnless(!OperatingSystem.IsLinux(), "This case checks the non-Linux fallback.");
+        Assert.SkipWhen(OperatingSystem.IsLinux() || OperatingSystem.IsMacOS(), "Peer credentials supported.");
         RequireDomainSockets();
         var channel = new NioDomainSocketChannel();
 
@@ -205,6 +205,40 @@ public class DomainSocketSourceTest
         Assert.Equal(AddressFamily.Unix, address.Family);
         Assert.Equal(name, address.Buffer.Span.Slice(pathOffset, name.Length).ToArray());
         Assert.Equal(0, address.Buffer.Span[pathOffset]);
+    }
+
+    [Fact(Timeout = 10000)]
+    public async Task TestPeerPID()
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "Requires Darwin LOCAL_PEERPID.");
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var listener = NewSocket();
+        using var client = NewSocket();
+        UnixDomainSocketEndPoint address = NewAddress();
+        listener.Bind(address);
+        listener.Listen(1);
+
+        // PID of client socket is expected to be 0 before connection.
+        Assert.Equal(0, UnixSocketOptions.GetPeerCredentials(client).Pid());
+        await client.ConnectAsync(address, cancellationToken);
+        Assert.True(client.Connected);
+
+        using Socket accepted = await listener.AcceptAsync(cancellationToken);
+        Assert.False(accepted.SafeHandle.IsInvalid);
+        var channel = new NioDomainSocketChannel(accepted);
+
+        try
+        {
+            PeerCredentials pc = channel.PeerCredentials();
+            Assert.NotEqual(0, pc.Pid());
+            Assert.NotEqual(0, UnixSocketOptions.GetPeerCredentials(client).Pid());
+            // Server socket FDs should not have pid field set.
+            Assert.Equal(0, UnixSocketOptions.GetPeerCredentials(listener).Pid());
+        }
+        finally
+        {
+            channel.CloseForcibly();
+        }
     }
 
     internal static Socket NewSocket()
