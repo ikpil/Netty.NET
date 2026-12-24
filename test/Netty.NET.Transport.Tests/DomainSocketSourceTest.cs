@@ -17,6 +17,7 @@
 using System;
 using System.IO;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Nio;
@@ -240,6 +241,57 @@ public class DomainSocketSourceTest
             channel.CloseForcibly();
         }
     }
+
+    // Supplemental Darwin check for KQueueSocketTest.testPeerCreds.
+    [Fact(Timeout = 10000)]
+    public async Task TestPeerCredsOnMacOS()
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "Requires Darwin LOCAL_PEERCRED.");
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var listener = NewSocket();
+        using var client = NewSocket();
+        UnixDomainSocketEndPoint address = NewAddress();
+        listener.Bind(address);
+        listener.Listen(1);
+
+        await client.ConnectAsync(address, cancellationToken);
+        Assert.True(client.Connected);
+        using Socket accepted = await listener.AcceptAsync(cancellationToken);
+
+        // The pinned JNI call reads SO_DEBUG, which ends before xucred.cr_uid.
+        const int solLocal = 0;
+        const int localPeerCred = 1;
+        var credentials = new byte[76];
+        int length = listener.GetRawSocketOption(UnixSocketOptions.BsdSolSocket, localPeerCred, credentials);
+        Assert.Equal(sizeof(int), length);
+
+        var error = Assert.Throws<SocketException>(() =>
+            listener.GetRawSocketOption(solLocal, localPeerCred, credentials));
+        Assert.Equal(SocketError.NotConnected, error.SocketErrorCode);
+
+        PeerCredentials listenerInfo = UnixSocketOptions.GetPeerCredentials(listener);
+        Assert.Equal(-1, listenerInfo.Uid());
+        Assert.Empty(listenerInfo.Gids());
+
+        var channel = new NioDomainSocketChannel(accepted);
+        try
+        {
+            PeerCredentials peer = channel.PeerCredentials();
+            Assert.NotEqual(-1, peer.Uid());
+            Assert.Equal(GetEffectiveUserId(), peer.Uid());
+            Assert.Equal(GetEffectiveGroupId(), peer.Gids()[0]);
+        }
+        finally
+        {
+            channel.CloseForcibly();
+        }
+    }
+
+    [DllImport("libc", EntryPoint = "geteuid")]
+    private static extern int GetEffectiveUserId();
+
+    [DllImport("libc", EntryPoint = "getegid")]
+    private static extern int GetEffectiveGroupId();
 
     internal static Socket NewSocket()
     {
