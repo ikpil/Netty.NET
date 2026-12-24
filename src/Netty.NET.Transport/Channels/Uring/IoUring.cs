@@ -43,6 +43,7 @@ internal static class IoUring
     private static readonly bool IORING_SEND_ZC_SUPPORTED;
     private static readonly bool IORING_SENDMSG_ZC_SUPPORTED;
     private static readonly bool IORING_ACCEPT_MULTISHOT_SUPPORTED;
+    private static readonly bool IORING_ACCEPT_MULTISHOT_ENABLED;
     private static readonly bool IORING_POLL_ADD_MULTISHOT_SUPPORTED;
     private static readonly bool IORING_REGISTER_BUFFER_RING_SUPPORTED;
 
@@ -96,6 +97,8 @@ internal static class IoUring
             UNAVAILABILITY_CAUSE = cause;
         }
 
+        IORING_ACCEPT_MULTISHOT_ENABLED = IORING_ACCEPT_MULTISHOT_SUPPORTED &&
+            SystemPropertyUtil.GetBoolean("io.netty.iouring.acceptMultiShotEnabled", true);
         DEFAULT_RING_SIZE = Math.Max(16, SystemPropertyUtil.GetInt("io.netty.iouring.ringSize", 128));
         int capacity = SystemPropertyUtil.GetInt("io.netty.iouring.pendingOpsInitialCapacity", DEFAULT_RING_SIZE);
         if (capacity <= 0)
@@ -202,6 +205,11 @@ internal static class IoUring
     internal static bool IsAcceptMultishotSupported()
     {
         return IORING_ACCEPT_MULTISHOT_SUPPORTED;
+    }
+
+    public static bool IsAcceptMultishotEnabled()
+    {
+        return IORING_ACCEPT_MULTISHOT_ENABLED;
     }
 
     internal static bool IsPollAddMultishotSupported()

@@ -174,20 +174,26 @@ public class NioServerSocketChannel : AbstractNioMessageChannel, IServerSocketCh
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (JavaChannel().AddressFamily == AddressFamily.InterNetworkV6 &&
+        Bind(JavaChannel(), address, Config());
+        return Task.CompletedTask;
+    }
+
+    internal static void Bind(Socket socket, EndPoint address, IChannelConfig config)
+    {
+        if (socket.AddressFamily == AddressFamily.InterNetworkV6 &&
             address is IPEndPoint endpoint && endpoint.Address.Equals(IPAddress.Any))
         {
             address = new IPEndPoint(IPAddress.IPv6Any, endpoint.Port);
         }
 
-        JavaChannel().Bind(address);
+        socket.Bind(address);
 
-        if (OperatingSystem.IsLinux() && JavaChannel().ProtocolType == ProtocolType.Tcp &&
-            Config().TryGetOption(ChannelOption.TCP_FASTOPEN, out int fastOpen) && fastOpen > 0)
+        if (OperatingSystem.IsLinux() && socket.ProtocolType == ProtocolType.Tcp &&
+            config.TryGetOption(ChannelOption.TCP_FASTOPEN, out int fastOpen) && fastOpen > 0)
         {
             try
             {
-                LinuxSocketOptions.SetInt(JavaChannel(), (int)SocketOptionLevel.Tcp, LinuxSocketOptions.TcpFastOpen, fastOpen);
+                LinuxSocketOptions.SetInt(socket, (int)SocketOptionLevel.Tcp, LinuxSocketOptions.TcpFastOpen, fastOpen);
             }
             catch (SocketException error) when (error.SocketErrorCode is SocketError.ProtocolOption or SocketError.OperationNotSupported)
             {
@@ -195,9 +201,8 @@ public class NioServerSocketChannel : AbstractNioMessageChannel, IServerSocketCh
             }
         }
 
-        Config().TryGetOption(ChannelOption.SO_BACKLOG, out int backlog);
-        JavaChannel().Listen(backlog);
-        return Task.CompletedTask;
+        config.TryGetOption(ChannelOption.SO_BACKLOG, out int backlog);
+        socket.Listen(backlog);
     }
 
     protected override void DoClose()

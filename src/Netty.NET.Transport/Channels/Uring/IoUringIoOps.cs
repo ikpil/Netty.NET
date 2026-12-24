@@ -52,6 +52,18 @@ public sealed class IoUringIoOps : IIoOps
         _union6 = union6;
     }
 
+    internal static IoUringIoOps NewAccept(int fd, byte flags, int acceptFlags, short ioPrio,
+        long acceptedAddressMemoryAddress, long acceptedAddressLengthMemoryAddress, short data)
+    {
+        return new IoUringIoOps(Native.IORING_OP_ACCEPT, flags, ioPrio, fd, acceptedAddressLengthMemoryAddress,
+            acceptedAddressMemoryAddress, 0, acceptFlags, data, 0, 0, 0, 0);
+    }
+
+    internal static IoUringIoOps NewAsyncCancel(byte flags, long userData, short data)
+    {
+        return new IoUringIoOps(Native.IORING_OP_ASYNC_CANCEL, flags, 0, -1, 0, userData, 0, 0, data, 0, 0, 0, 0);
+    }
+
     internal byte Opcode()
     {
         return _opcode;

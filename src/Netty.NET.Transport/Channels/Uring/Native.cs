@@ -56,6 +56,7 @@ internal static class Native
     private const uint IORING_SETUP_CLAMP = 1 << 4;
     private const uint IORING_SETUP_TASKRUN_FLAG = 1 << 9;
     internal const int IORING_SQ_TASKRUN = 1 << 2;
+    internal const short IORING_ACCEPT_MULTISHOT = 1;
     internal const int IORING_CQE_F_MORE = 1 << 1;
     internal const byte IOSQE_IO_DRAIN = 1 << 1;
     internal const byte IOSQE_LINK = 1 << 2;
