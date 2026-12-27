@@ -81,7 +81,6 @@ internal sealed class ZeroCopyBatch : ChannelOutboundBuffer.IMessageProcessor
             }
         }
 
-        _buffers.Clear();
         return true;
     }
 
@@ -115,12 +114,6 @@ internal sealed class ZeroCopyBatch : ChannelOutboundBuffer.IMessageProcessor
                 else if (_threshold >= 0 && _smallBytes <= MERGED_MAX_SIZE)
                 {
                     _hasLarge = true;
-                }
-
-                if (!tracked)
-                {
-                    _buffers.Add(buffer);
-                    tracked = true;
                 }
 
                 continue;

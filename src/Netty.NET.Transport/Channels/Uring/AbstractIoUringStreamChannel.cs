@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
+using Netty.NET.Common;
 using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Transport.Channels.Uring;
@@ -33,6 +34,8 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
     private bool _retainedWriteBuffer;
     private ByteBuf _writeBuffer;
     private ZeroCopyBatch _batch;
+    private int _writevCount;
+    private IReadOnlyList<IReferenceCounted> _retainedWritev;
     private long _nextZeroCopyUserData;
     private Dictionary<long, (ByteBuf Buffer, ZeroCopyBatch Batch)> _pendingZeroCopyWrites;
     private volatile bool _inputShutdown;
@@ -213,6 +216,56 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         return true;
     }
 
+    internal sealed class IovBufferCollector : ChannelOutboundBuffer.IMessageProcessor
+    {
+        private List<IReferenceCounted> _buffers;
+        private int _remaining;
+
+        internal IReadOnlyList<IReferenceCounted> Collect(ChannelOutboundBuffer buffer, int count)
+        {
+            if (count == 0)
+            {
+                return Array.Empty<IReferenceCounted>();
+            }
+
+            var first = (ByteBuf)buffer.Current();
+            if (buffer.Size() == 1 || (count == 1 && first.IsReadable()))
+            {
+                return new IReferenceCounted[] { first.Retain() };
+            }
+
+            _buffers = new List<IReferenceCounted>(Math.Min(count, buffer.Size()));
+            _remaining = count;
+            buffer.ForEachFlushedMessage(this);
+            return _buffers;
+        }
+
+        public bool ProcessMessage(object msg)
+        {
+            var buffer = (ByteBuf)msg;
+            if (buffer.IsReadable())
+            {
+                _buffers.Add(buffer.Retain());
+                _remaining = RemainingIovs(buffer, _remaining);
+            }
+
+            return _remaining != 0;
+        }
+
+        private static int RemainingIovs(ByteBuf buffer, int remaining)
+        {
+            foreach (var memory in buffer.ReadableSequence)
+            {
+                if (!memory.IsEmpty && --remaining == 0)
+                {
+                    break;
+                }
+            }
+
+            return remaining;
+        }
+    }
+
     internal override bool HasDoWriteLoop => true;
 
     protected override void DoWrite(ChannelOutboundBuffer outbound)
@@ -236,8 +289,22 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
             {
                 int threshold = IoUring.IsSendmsgZcSupported() ? config.GetWriteZeroCopyThreshold() :
                         IoUringSocketChannelConfig.DISABLE_WRITE_ZERO_COPY;
-                _batch = new ZeroCopyBatch(Registration.Attachment<IoUringIoHandler>().IovArray());
-                ops = _batch.ScheduleWriteMultiple(Fd(), outbound, threshold, Alloc(), ++_nextZeroCopyUserData);
+                IovArray iov = Registration.Attachment<IoUringIoHandler>().IovArray();
+                if (threshold == IoUringSocketChannelConfig.DISABLE_WRITE_ZERO_COPY)
+                {
+                    outbound.ForEachFlushedMessage(iov);
+                    ops = IoUringIoOps.NewWritev(Fd(), 0, 0, iov.MemoryAddress(0), iov.Count(), NextOpsId());
+                }
+                else
+                {
+                    _batch = new ZeroCopyBatch(iov);
+                    ops = _batch.ScheduleWriteMultiple(Fd(), outbound, threshold, Alloc(), ++_nextZeroCopyUserData);
+                }
+
+                if (ops.Opcode() == Native.IORING_OP_WRITEV)
+                {
+                    _writevCount = iov.Count();
+                }
             }
             else
             {
@@ -290,6 +357,11 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
             _retainedWriteBuffer = true;
         }
 
+        if (_writevCount != 0 && _retainedWritev == null)
+        {
+            _retainedWritev = new IovBufferCollector().Collect(OutboundBuffer(), _writevCount);
+        }
+
         _batch?.Retain();
     }
 
@@ -302,6 +374,17 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         }
 
         _writeBuffer = null;
+        _writevCount = 0;
+        if (_retainedWritev != null)
+        {
+            foreach (var buffer in _retainedWritev)
+            {
+                buffer.Release();
+            }
+
+            _retainedWritev = null;
+        }
+
         _batch?.Release();
         _batch = null;
     }

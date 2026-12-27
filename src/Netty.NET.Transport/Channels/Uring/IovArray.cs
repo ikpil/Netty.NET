@@ -17,16 +17,30 @@
 using System;
 using System.Runtime.InteropServices;
 using Netty.NET.Buffer;
+using Netty.NET.Common;
 
 namespace Netty.NET.Transport.Channels.Uring;
 
-internal sealed class IovArray
+internal sealed class IovArray : ChannelOutboundBuffer.IMessageProcessor
 {
     internal const int IOV_MAX = 1024;
     internal static readonly int IOV_SIZE = 2 * IntPtr.Size;
     private readonly nint _address;
     private readonly int _capacity;
+    private readonly NativeMemoryOwner _owner;
+    private int _maxCount = IOV_MAX;
+    private long _maxBytes = nint.MaxValue;
+    private long _size;
     private int _count;
+
+    internal IovArray(int capacity) : this(NativeMemoryAllocator.Shared.Allocate(checked(capacity * IOV_SIZE), clear: true))
+    {
+    }
+
+    private IovArray(NativeMemoryOwner owner) : this(owner.Memory)
+    {
+        _owner = owner;
+    }
 
     internal IovArray(Memory<byte> memory)
     {
@@ -36,6 +50,28 @@ internal sealed class IovArray
         }
 
         _capacity = Math.Min(IOV_MAX, memory.Length / IOV_SIZE);
+    }
+
+    internal void MaxCount(int maxCount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxCount);
+        _maxCount = Math.Min(IOV_MAX, maxCount);
+    }
+
+    internal void MaxBytes(long maxBytes)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
+        _maxBytes = Math.Min(nint.MaxValue, maxBytes);
+    }
+
+    internal void Release()
+    {
+        _owner?.Dispose();
+    }
+
+    public bool ProcessMessage(object msg)
+    {
+        return msg is ByteBuf buf && Add(buf, buf.ReaderIndex(), buf.ReadableBytes());
     }
 
     internal int Count()
@@ -52,7 +88,10 @@ internal sealed class IovArray
     {
         ArgumentOutOfRangeException.ThrowIfNegative(count);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(count, _count);
-        _count = count;
+        while (_count > count)
+        {
+            _size -= Marshal.ReadIntPtr(MemoryAddress(--_count), IntPtr.Size);
+        }
     }
 
     internal bool Add(ByteBuf buffer, int index, int length)
@@ -70,7 +109,8 @@ internal sealed class IovArray
 
     internal bool Add(ReadOnlyMemory<byte> memory)
     {
-        if (_count == _capacity)
+        // Allow the first entry to exceed the byte limit so the write can make progress.
+        if (_count >= _capacity || _count >= _maxCount || (_count > 0 && _maxBytes - memory.Length < _size))
         {
             return false;
         }
@@ -85,6 +125,7 @@ internal sealed class IovArray
             throw new InvalidOperationException("io_uring requires stable direct memory.");
         }
 
+        _size += memory.Length;
         nint entry = MemoryAddress(_count++);
         Marshal.WriteIntPtr(entry, address);
         Marshal.WriteIntPtr(entry, IntPtr.Size, memory.Length);
