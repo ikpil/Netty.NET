@@ -26,7 +26,7 @@ namespace Netty.NET.Transport.Channels.Uring;
 internal sealed class MsgHdrMemory
 {
     private static readonly int SIZEOF_MSGHDR = Marshal.SizeOf<UnixDomainSocket.LinuxMessage>();
-    private const int SIZEOF_SOCKADDR_STORAGE = 128;
+    internal const int SIZEOF_SOCKADDR_STORAGE = 128;
     private static readonly int SIZEOF_IOVEC = 2 * IntPtr.Size;
     private static readonly int CMSG_DATA_OFFSET = IntPtr.Size + 2 * sizeof(int);
     private static readonly int CMSG_SPACE = CMSG_DATA_OFFSET + IntPtr.Size;
@@ -93,10 +93,15 @@ internal sealed class MsgHdrMemory
 
     private int SetSocketAddress(Socket socket, IPEndPoint address)
     {
+        return SetSocketAddress(socket, address, _socketAddrMemory.Span);
+    }
+
+    internal static int SetSocketAddress(Socket socket, IPEndPoint address, Span<byte> destination)
+    {
         bool ipv6 = socket.AddressFamily == AddressFamily.InterNetworkV6;
         if (address == null)
         {
-            _socketAddrMemory.Span.Clear();
+            destination.Clear();
             return SocketAddress.GetMaximumAddressSize(socket.AddressFamily);
         }
 
@@ -107,7 +112,7 @@ internal sealed class MsgHdrMemory
         }
 
         SocketAddress serialized = address.Serialize();
-        serialized.Buffer.Span[..serialized.Size].CopyTo(_socketAddrMemory.Span);
+        serialized.Buffer.Span[..serialized.Size].CopyTo(destination);
         return serialized.Size;
     }
 

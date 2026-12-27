@@ -24,15 +24,8 @@ namespace Netty.NET.Transport.Channels.Uring;
 
 internal sealed class IoUringServerSocketChannel : AbstractIoUringServerChannel, IServerSocketChannel
 {
-    public IoUringServerSocketChannel() : base(NewSocket())
+    public IoUringServerSocketChannel() : base(NewStreamSocket())
     {
-    }
-
-    private static Socket NewSocket()
-    {
-        IoUring.EnsureAvailability();
-        return NioSocketChannel.NewIpChannel(Socket.OSSupportsIPv6 ? AddressFamily.InterNetworkV6 :
-            AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
     }
 
     protected override IChannelConfig NewConfig()

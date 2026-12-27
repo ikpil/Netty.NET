@@ -57,7 +57,10 @@ internal static class Native
     private const uint IORING_SETUP_TASKRUN_FLAG = 1 << 9;
     internal const int IORING_SQ_TASKRUN = 1 << 2;
     internal const int ERRNO_EAGAIN_NEGATIVE = -11;
+    internal const int ERROR_EALREADY_NEGATIVE = -114;
+    internal const int ERRNO_EINPROGRESS_NEGATIVE = -115;
     internal const int ERRNO_ECANCELED_NEGATIVE = -125;
+    internal const int MSG_FASTOPEN = 0x20000000;
     internal const int MSG_DONTWAIT = 0x40;
     internal const int POLLIN = 1;
     internal const int POLLOUT = 4;

@@ -182,6 +182,36 @@ internal static class IoUring
         return IORING_ENTER_NO_IOWAIT_ENABLED;
     }
 
+    private static readonly int TcpFastOpen = ReadTcpFastOpen();
+
+    private static int ReadTcpFastOpen()
+    {
+        if (OperatingSystem.IsLinux())
+        {
+            try
+            {
+                return int.TryParse(System.IO.File.ReadAllText("/proc/sys/net/ipv4/tcp_fastopen"), out int value)
+                        ? value : 0;
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+            {
+                // procfs may be unavailable in a container.
+            }
+        }
+
+        return 0;
+    }
+
+    internal static bool IsTcpFastOpenClientSideAvailable()
+    {
+        return IsAvailable() && (TcpFastOpen & 1) != 0;
+    }
+
+    internal static bool IsTcpFastOpenServerSideAvailable()
+    {
+        return IsAvailable() && (TcpFastOpen & 2) != 0;
+    }
+
     internal static bool IsAvailable()
     {
         return UNAVAILABILITY_CAUSE == null;

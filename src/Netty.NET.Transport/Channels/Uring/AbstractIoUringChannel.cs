@@ -21,6 +21,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Netty.NET.Transport.Channels.Nio;
+using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Transport.Channels.Uring;
 
@@ -48,6 +49,13 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
     {
         Socket = socket;
         SetActive(active);
+    }
+
+    protected static Socket NewStreamSocket()
+    {
+        IoUring.EnsureAvailability();
+        return NioSocketChannel.NewIpChannel(Socket.OSSupportsIPv6 ? AddressFamily.InterNetworkV6 :
+            AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
     }
 
     protected int Fd()
@@ -349,6 +357,11 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
         registration?.Cancel();
     }
 
+    protected virtual void ConnectComplete(int result)
+    {
+        throw new NotSupportedException();
+    }
+
     protected virtual void PollOut(int result)
     {
         throw new NotSupportedException();
@@ -390,6 +403,10 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
                     {
                         channel.PollRdHup(evt.Res());
                     }
+                }
+                else if (evt.Opcode() is Native.IORING_OP_CONNECT or Native.IORING_OP_SENDMSG)
+                {
+                    channel.ConnectComplete(evt.Res());
                 }
                 else if (evt.Opcode() == Native.IORING_OP_SEND)
                 {

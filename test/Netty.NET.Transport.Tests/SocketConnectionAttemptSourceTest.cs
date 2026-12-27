@@ -35,7 +35,39 @@ namespace Netty.NET.Transport.Tests;
 
 #pragma warning disable xUnit1069 // The xUnit Timeout bounds the Runner body, which has no other cancellable wait.
 #pragma warning disable xUnit1051 // The source waits for and closes its channels independently of the test cancellation.
-public class SocketConnectionAttemptSourceTest : AbstractClientSocketTest
+public class SocketConnectionAttemptSourceTest : AbstractSocketConnectionAttemptTest
+{
+    [Fact(Timeout = 30000)]
+    public async Task TestFdReuse()
+    {
+        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
+        var endpoint = new IPEndPoint(NetUtil.LOCALHOST, UNASSIGNED_PORT);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        IChannel channel = null;
+
+        try
+        {
+            Bootstrap bootstrap = HandlerCapturingChannel(new Bootstrap().Group(group).Channel<NioSocketChannel>(),
+                new LoggingHandler(), created => channel = created);
+
+            SocketException first = await Assert.ThrowsAnyAsync<SocketException>(
+                () => bootstrap.ConnectAsync(endpoint, cancellationToken));
+            Assert.Equal(SocketError.ConnectionRefused, first.SocketErrorCode);
+            Assert.False(channel.IsOpen());
+
+            SocketException second = await Assert.ThrowsAnyAsync<SocketException>(
+                () => bootstrap.ConnectAsync(endpoint, cancellationToken));
+            Assert.Equal(SocketError.ConnectionRefused, second.SocketErrorCode);
+            Assert.False(channel.IsOpen());
+        }
+        finally
+        {
+            await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        }
+    }
+}
+
+public abstract class AbstractSocketConnectionAttemptTest : AbstractClientSocketTest
 {
     [Fact(Timeout = 30000)]
     public async Task TestConnectTimeout()
@@ -97,35 +129,6 @@ public class SocketConnectionAttemptSourceTest : AbstractClientSocketTest
         SocketException cause = Assert.IsAssignableFrom<SocketException>(future.Exception?.InnerException);
         Assert.Equal(SocketError.ConnectionRefused, cause.SocketErrorCode);
         Assert.Null(errorPromise.Task.Exception);
-    }
-
-    [Fact(Timeout = 30000)]
-    public async Task TestFdReuse()
-    {
-        var group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.NewFactory());
-        var endpoint = new IPEndPoint(NetUtil.LOCALHOST, UNASSIGNED_PORT);
-        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-        IChannel channel = null;
-
-        try
-        {
-            Bootstrap bootstrap = HandlerCapturingChannel(new Bootstrap().Group(group).Channel<NioSocketChannel>(),
-                new LoggingHandler(), created => channel = created);
-
-            SocketException first = await Assert.ThrowsAnyAsync<SocketException>(
-                () => bootstrap.ConnectAsync(endpoint, cancellationToken));
-            Assert.Equal(SocketError.ConnectionRefused, first.SocketErrorCode);
-            Assert.False(channel.IsOpen());
-
-            SocketException second = await Assert.ThrowsAnyAsync<SocketException>(
-                () => bootstrap.ConnectAsync(endpoint, cancellationToken));
-            Assert.Equal(SocketError.ConnectionRefused, second.SocketErrorCode);
-            Assert.False(channel.IsOpen());
-        }
-        finally
-        {
-            await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
-        }
     }
 
     [Fact]
@@ -231,7 +234,7 @@ public class SocketConnectionAttemptSourceTest : AbstractClientSocketTest
     // Bootstrap.connect(...) returns a ChannelFuture whose channel() exists even when the connect fails or is
     // cancelled, while ConnectAsync's Task<IChannel> only yields the channel on success, and the harness has already
     // set the channel factory (Bootstrap.ChannelFactory refuses a second one, as in the source).
-    private static Bootstrap HandlerCapturingChannel(Bootstrap cb, IChannelHandler handler, Action<IChannel> created)
+    protected static Bootstrap HandlerCapturingChannel(Bootstrap cb, IChannelHandler handler, Action<IChannel> created)
     {
         return cb.Handler(new ActionChannelInitializer<IChannel>(ch =>
         {

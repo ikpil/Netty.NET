@@ -62,6 +62,17 @@ public sealed class IoUringIoOps : IIoOps
         return new IoUringIoOps(Native.IORING_OP_RECV, flags, ioPrio, fd, 0, address, length, recvFlags, data, 0, 0, 0, 0);
     }
 
+    internal static IoUringIoOps NewConnect(int fd, byte flags, long address, short data)
+    {
+        return new IoUringIoOps(Native.IORING_OP_CONNECT, flags, 0, fd, MsgHdrMemory.SIZEOF_SOCKADDR_STORAGE,
+                address, 0, 0, data, 0, 0, 0, 0);
+    }
+
+    internal static IoUringIoOps NewSendmsg(int fd, byte flags, int msgFlags, long address, short data)
+    {
+        return new IoUringIoOps(Native.IORING_OP_SENDMSG, flags, 0, fd, 0, address, 1, msgFlags, data, 0, 0, 0, 0);
+    }
+
     internal static IoUringIoOps NewSend(int fd, byte flags, int sendFlags, long address, int length, short data)
     {
         return new IoUringIoOps(Native.IORING_OP_SEND, flags, 0, fd, 0, address, length, sendFlags, data, 0, 0, 0, 0);
