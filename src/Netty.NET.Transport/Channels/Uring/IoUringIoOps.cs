@@ -52,6 +52,21 @@ public sealed class IoUringIoOps : IIoOps
         _union6 = union6;
     }
 
+    internal static IoUringIoOps NewPollAdd(int fd, byte flags, int mask, int len, short data)
+    {
+        return new IoUringIoOps(Native.IORING_OP_POLL_ADD, flags, 0, fd, 0, 0, len, mask, data, 0, 0, 0, 0);
+    }
+
+    internal static IoUringIoOps NewRecv(int fd, byte flags, short ioPrio, int recvFlags, long address, int length, short data)
+    {
+        return new IoUringIoOps(Native.IORING_OP_RECV, flags, ioPrio, fd, 0, address, length, recvFlags, data, 0, 0, 0, 0);
+    }
+
+    internal static IoUringIoOps NewSend(int fd, byte flags, int sendFlags, long address, int length, short data)
+    {
+        return new IoUringIoOps(Native.IORING_OP_SEND, flags, 0, fd, 0, address, length, sendFlags, data, 0, 0, 0, 0);
+    }
+
     internal static IoUringIoOps NewAccept(int fd, byte flags, int acceptFlags, short ioPrio,
         long acceptedAddressMemoryAddress, long acceptedAddressLengthMemoryAddress, short data)
     {

@@ -56,6 +56,17 @@ internal static class Native
     private const uint IORING_SETUP_CLAMP = 1 << 4;
     private const uint IORING_SETUP_TASKRUN_FLAG = 1 << 9;
     internal const int IORING_SQ_TASKRUN = 1 << 2;
+    internal const int ERRNO_EAGAIN_NEGATIVE = -11;
+    internal const int ERRNO_ECANCELED_NEGATIVE = -125;
+    internal const int MSG_DONTWAIT = 0x40;
+    internal const int POLLIN = 1;
+    internal const int POLLOUT = 4;
+    internal const int POLLRDHUP = 0x2000;
+    internal const int IORING_POLL_ADD_MULTI = 1;
+    internal const int IORING_CQE_F_SOCK_NONEMPTY = 1 << 2;
+    internal const uint IORING_FEAT_RECVSEND_BUNDLE = 1 << 14;
+    internal const short IORING_ACCEPT_DONTWAIT = 1 << 1;
+    internal const short IORING_ACCEPT_POLL_FIRST = 1 << 2;
     internal const short IORING_ACCEPT_MULTISHOT = 1;
     internal const int IORING_CQE_F_MORE = 1 << 1;
     internal const byte IOSQE_IO_DRAIN = 1 << 1;
