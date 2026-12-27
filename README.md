@@ -20,3 +20,14 @@ dotnet test Netty.NET.sln -c Debug -f net10.0 --no-build -m:1
 ```
 
 For source-level debugging, rebuild with `--no-incremental` and omit `-p:Optimize=true`.
+
+### Optional Linux UDT tests
+
+Netty 4.2.21 marks UDT as deprecated. The internal Linux IPv4 port uses UDT 4 through a C++ adapter because .NET sockets cannot represent UDT handles. On Ubuntu, install `libudt-dev` and `g++`. Build the adapter after the managed build and before running the tests.
+
+```sh
+g++ -std=c++17 -O2 -fPIC -shared src/Netty.NET.Transport/Channels/Udt/netty_udt.cpp -ludt \
+  -o test/Netty.NET.Transport.Tests/bin/Debug/net10.0/libnetty_udt.so
+```
+
+Use the matching output directory for .NET 11. The UDT tests check channel metadata and provider factories. They skip when the native provider is unavailable.

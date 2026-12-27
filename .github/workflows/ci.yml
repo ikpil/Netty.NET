@@ -46,7 +46,7 @@ jobs:
           SDK_VERSION: ${{ steps.dotnet.outputs.dotnet-version }}
         run: dotnet new globaljson --sdk-version $env:SDK_VERSION --roll-forward disable
 
-      - name: Install Linux QUIC dependency
+      - name: Install Linux QUIC and UDT dependencies
         if: runner.os == 'Linux'
         shell: bash
         run: |
@@ -56,7 +56,7 @@ jobs:
             --output "$RUNNER_TEMP/packages-microsoft-prod.deb"
           sudo dpkg -i "$RUNNER_TEMP/packages-microsoft-prod.deb"
           sudo apt-get update
-          sudo apt-get install -y libmsquic
+          sudo apt-get install -y libmsquic libudt-dev g++
 
       - name: Install macOS QUIC and RSA-PSS test dependencies
         if: runner.os == 'macOS'
@@ -88,6 +88,13 @@ jobs:
       - name: Build
         # Keep Debug.Assert for HTTP/2 and optimize the exhaustive header and compression tests.
         run: dotnet build Netty.NET.sln --configuration Debug --no-restore -p:Optimize=true "-p:TargetFrameworks=$env:TARGET_FRAMEWORK"
+
+      - name: Build Linux UDT provider
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          g++ -std=c++17 -O2 -fPIC -shared src/Netty.NET.Transport/Channels/Udt/netty_udt.cpp -ludt \
+            -o "test/Netty.NET.Transport.Tests/bin/Debug/$TARGET_FRAMEWORK/libnetty_udt.so"
 
       # Hosted macOS can coalesce a 50 ms sleep into 125 ms, exceeding Netty's 100 ms period.
       - name: Disable timer coalescing for macOS tests
