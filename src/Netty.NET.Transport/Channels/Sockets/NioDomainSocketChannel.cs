@@ -243,7 +243,8 @@ public sealed class NioDomainSocketChannel : AbstractNioByteChannel, IDuplexChan
                 do
                 {
                     int result = UnixDomainSocket.RecvFd(_channel.Fd(), out SafeFileHandle descriptor);
-                    handle.LastBytesRead(result);
+                    // KQueue counts one descriptor. Epoll records the descriptor number.
+                    handle.LastBytesRead(OperatingSystem.IsMacOS() && result > 0 ? 1 : result);
 
                     if (result == 0)
                     {

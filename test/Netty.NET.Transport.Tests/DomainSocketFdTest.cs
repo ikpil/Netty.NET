@@ -56,6 +56,8 @@ public class DomainSocketFdTest : AbstractDomainSocketFdTest
     {
         var queue = Channel.CreateBounded<object>(1);
         sb.ChildHandler(new ServerHandler(queue.Writer));
+        var allocator = new DescriptorAllocator();
+        cb.Option(ChannelOption.RECVBUF_ALLOCATOR, allocator);
         cb.Handler(new ClientHandler(queue.Writer));
         cb.Option(ChannelOption.DOMAIN_SOCKET_READ_MODE, DomainSocketReadMode.FILE_DESCRIPTORS);
 
@@ -82,10 +84,35 @@ public class DomainSocketFdTest : AbstractDomainSocketFdTest
         using var fd = Assert.IsType<SafeFileHandle>(received);
         Assert.False(fd.IsClosed);
         Assert.False(fd.IsInvalid);
+        Assert.Equal(OperatingSystem.IsMacOS() ? 1 : Math.Max(1, (int)fd.DangerousGetHandle()), allocator.LastPositiveRead);
         AssertDescriptorFlags(fd);
         fd.Close();
         Assert.True(fd.IsClosed);
         Assert.False(queue.Reader.TryRead(out _));
+    }
+
+    private sealed class DescriptorAllocator : AdaptiveRecvByteBufAllocator
+    {
+        internal int LastPositiveRead;
+
+        public override IRecvByteBufAllocator.IHandle NewHandle()
+        {
+            return new DescriptorHandle(base.NewHandle(), this);
+        }
+
+        private sealed class DescriptorHandle(IRecvByteBufAllocator.IHandle handle, DescriptorAllocator owner)
+            : IRecvByteBufAllocator.DelegatingHandle(handle)
+        {
+            public override void LastBytesRead(int bytes)
+            {
+                if (bytes > 0)
+                {
+                    owner.LastPositiveRead = bytes;
+                }
+
+                base.LastBytesRead(bytes);
+            }
+        }
     }
 
     [DllImport("libc", EntryPoint = "fcntl")]
