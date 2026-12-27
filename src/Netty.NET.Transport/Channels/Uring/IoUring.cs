@@ -47,6 +47,9 @@ internal static class IoUring
     private static readonly bool IORING_ACCEPT_NO_WAIT_SUPPORTED;
     private static readonly bool IORING_POLL_ADD_MULTISHOT_ENABLED;
     private static readonly bool IORING_ACCEPT_MULTISHOT_SUPPORTED;
+    private static readonly bool IORING_RECV_MULTISHOT_ENABLED;
+    private static readonly bool IORING_RECVSEND_BUNDLE_SUPPORTED;
+    private static readonly bool IORING_RECVSEND_BUNDLE_ENABLED;
     private static readonly bool IORING_ACCEPT_MULTISHOT_ENABLED;
     private static readonly bool IORING_POLL_ADD_MULTISHOT_SUPPORTED;
     private static readonly bool IORING_REGISTER_BUFFER_RING_SUPPORTED;
@@ -78,7 +81,8 @@ internal static class IoUring
             IORING_SPLICE_SUPPORTED = Native.IsSpliceSupported(ioUringProbe);
             IORING_SEND_ZC_SUPPORTED = Native.IsSendZcSupported(ioUringProbe);
             IORING_SENDMSG_ZC_SUPPORTED = Native.IsSendmsgZcSupported(ioUringProbe);
-            IORING_ACCEPT_NO_WAIT_SUPPORTED = (ring.Features & Native.IORING_FEAT_RECVSEND_BUNDLE) != 0;
+            IORING_RECVSEND_BUNDLE_SUPPORTED = (ring.Features & Native.IORING_FEAT_RECVSEND_BUNDLE) != 0;
+            IORING_ACCEPT_NO_WAIT_SUPPORTED = IORING_RECVSEND_BUNDLE_SUPPORTED;
             IORING_ACCEPT_MULTISHOT_SUPPORTED = Native.IsAcceptMultishotSupported(ioUringProbe);
             IORING_POLL_ADD_MULTISHOT_SUPPORTED = Native.IsPollAddMultiShotSupported(ioUringProbe);
             IORING_REGISTER_BUFFER_RING_SUPPORTED = Native.IsRegisterBufferRingSupported(ring.Fd, 0);
@@ -104,6 +108,11 @@ internal static class IoUring
 
         IORING_POLL_ADD_MULTISHOT_ENABLED = IORING_POLL_ADD_MULTISHOT_SUPPORTED &&
             SystemPropertyUtil.GetBoolean("io.netty.iouring.pollAddMultishotEnabled", true);
+        IORING_RECV_MULTISHOT_ENABLED = IsRecvMultishotSupported() &&
+            SystemPropertyUtil.GetBoolean("io.netty.iouring.recvMultiShotEnabled", true);
+        // Netty disables bundles by default due to a kernel bug.
+        IORING_RECVSEND_BUNDLE_ENABLED = IsRecvsendBundleSupported() &&
+            SystemPropertyUtil.GetBoolean("io.netty.iouring.recvsendBundleEnabled", false);
         IORING_ACCEPT_MULTISHOT_ENABLED = IORING_ACCEPT_MULTISHOT_SUPPORTED &&
             SystemPropertyUtil.GetBoolean("io.netty.iouring.acceptMultiShotEnabled", true);
         DEFAULT_RING_SIZE = Math.Max(16, SystemPropertyUtil.GetInt("io.netty.iouring.ringSize", 128));
@@ -252,6 +261,27 @@ internal static class IoUring
     public static bool IsPollAddMultishotEnabled()
     {
         return IORING_POLL_ADD_MULTISHOT_ENABLED;
+    }
+
+    internal static bool IsRecvMultishotSupported()
+    {
+        // IORING_RECV_MULTISHOT was introduced with IORING_SETUP_SINGLE_ISSUER.
+        return IORING_SETUP_SINGLE_ISSUER_SUPPORTED;
+    }
+
+    internal static bool IsRecvsendBundleSupported()
+    {
+        return IORING_RECVSEND_BUNDLE_SUPPORTED;
+    }
+
+    public static bool IsRecvMultishotEnabled()
+    {
+        return IORING_RECV_MULTISHOT_ENABLED;
+    }
+
+    public static bool IsRecvsendBundleEnabled()
+    {
+        return IORING_RECVSEND_BUNDLE_ENABLED;
     }
 
     public static bool IsAcceptMultishotEnabled()

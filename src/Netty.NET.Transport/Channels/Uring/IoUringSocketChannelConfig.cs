@@ -26,18 +26,26 @@ internal sealed class IoUringSocketChannelConfig(IChannel channel, Socket socket
     : DefaultSocketChannelConfig(channel, socket)
 {
     internal const int DISABLE_WRITE_ZERO_COPY = -1;
+    private volatile short _bufferGroupId = -1;
     private volatile int _writeZeroCopyThreshold = DISABLE_WRITE_ZERO_COPY;
 
     public override IReadOnlyDictionary<ChannelOption, object> GetOptions()
     {
         return new Dictionary<ChannelOption, object>(base.GetOptions())
         {
+            [IO_URING_BUFFER_GROUP_ID] = GetBufferGroupId(),
             [IO_URING_WRITE_ZERO_COPY_THRESHOLD] = GetWriteZeroCopyThreshold()
         };
     }
 
     protected override bool TryGetValue(ChannelOption option, out object value)
     {
+        if (option == IO_URING_BUFFER_GROUP_ID)
+        {
+            value = GetBufferGroupId();
+            return true;
+        }
+
         if (option == IO_URING_WRITE_ZERO_COPY_THRESHOLD)
         {
             value = GetWriteZeroCopyThreshold();
@@ -49,6 +57,12 @@ internal sealed class IoUringSocketChannelConfig(IChannel channel, Socket socket
 
     protected override bool SetValue(ChannelOption option, object value)
     {
+        if (option == IO_URING_BUFFER_GROUP_ID)
+        {
+            SetBufferGroupId((short)value);
+            return true;
+        }
+
         if (option == IO_URING_WRITE_ZERO_COPY_THRESHOLD)
         {
             SetWriteZeroCopyThreshold((int)value);
@@ -56,6 +70,18 @@ internal sealed class IoUringSocketChannelConfig(IChannel channel, Socket socket
         }
 
         return base.SetValue(option, value);
+    }
+
+    internal short GetBufferGroupId()
+    {
+        return _bufferGroupId;
+    }
+
+    internal IoUringSocketChannelConfig SetBufferGroupId(short bufferGroupId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(bufferGroupId);
+        _bufferGroupId = bufferGroupId;
+        return this;
     }
 
     internal int GetWriteZeroCopyThreshold()

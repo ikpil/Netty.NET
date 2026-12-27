@@ -72,6 +72,14 @@ internal static class Native
     internal const short IORING_ACCEPT_DONTWAIT = 1 << 1;
     internal const short IORING_ACCEPT_POLL_FIRST = 1 << 2;
     internal const short IORING_ACCEPT_MULTISHOT = 1;
+    internal const int ERRNO_NOBUFS_NEGATIVE = -105;
+    internal const byte IOSQE_BUFFER_SELECT = 1 << 5;
+    internal const int IORING_CQE_F_BUFFER = 1;
+    internal const int IORING_CQE_F_BUF_MORE = 1 << 4;
+    internal const int IORING_CQE_BUFFER_SHIFT = 16;
+    internal const short IORING_RECVSEND_POLL_FIRST = 1;
+    internal const short IORING_RECV_MULTISHOT = 1 << 1;
+    internal const short IORING_RECVSEND_BUNDLE = 1 << 4;
     internal const int IORING_CQE_F_NOTIF = 1 << 3;
     internal const int IORING_CQE_F_MORE = 1 << 1;
     internal const byte IOSQE_IO_DRAIN = 1 << 1;

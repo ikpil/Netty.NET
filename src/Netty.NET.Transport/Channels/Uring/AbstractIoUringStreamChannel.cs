@@ -27,6 +27,9 @@ namespace Netty.NET.Transport.Channels.Uring;
 internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, IDuplexChannel
 {
     private readonly PreferredDirectByteBufAllocator _directAllocator = new();
+    private IoUringBufferRing _bufferRing;
+    private bool _recvMultishot;
+    private bool _firstRead;
     private ByteBuf _readBuffer;
     private long _writeId;
     private byte _writeOpCode;
@@ -48,15 +51,20 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
     protected override void DoRegister()
     {
         base.DoRegister();
+        short groupId = ((IoUringSocketChannelConfig)Config()).GetBufferGroupId();
+        _bufferRing = groupId < 0 ? null : Registration.Attachment<IoUringIoHandler>().FindBufferRing(groupId);
+
         if (IsActive())
         {
             SchedulePollRdHup();
         }
     }
 
+    protected override bool IsReadMultishot => _recvMultishot;
+
     protected override bool IsPollInFirst()
     {
-        return true;
+        return _bufferRing == null || !_bufferRing.IsUsable();
     }
 
     protected override bool SocketIsEmpty(int flags)
@@ -70,6 +78,13 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
 
     protected override long ScheduleRead0(bool first, bool socketIsEmpty)
     {
+        _firstRead = first;
+        _recvMultishot = false;
+        if (_bufferRing != null && _bufferRing.IsUsable())
+        {
+            return ScheduleReadProviderBuffer(_bufferRing, first, socketIsEmpty);
+        }
+
         var alloc = RecvBufAllocHandle();
         _directAllocator.UpdateAllocator(Alloc());
         ByteBuf buffer = alloc.Allocate(_directAllocator);
@@ -77,7 +92,8 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         {
             int length = buffer.WritableBytes();
             alloc.AttemptedBytesRead(length);
-            var ops = IoUringIoOps.NewRecv(Fd(), 0, 0, first ? 0 : Native.MSG_DONTWAIT,
+            var ops = IoUringIoOps.NewRecv(Fd(), 0, CalculateRecvIoPrio(first, socketIsEmpty),
+                first ? 0 : Native.MSG_DONTWAIT,
                 IoUring.MemoryAddress(buffer) + buffer.WriterIndex(), length, NextOpsId());
             long id = Registration.Submit(ops);
             if (id == 0)
@@ -96,20 +112,56 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         }
     }
 
+    private static short CalculateRecvIoPrio(bool first, bool socketIsEmpty)
+    {
+        return first && socketIsEmpty && IoUring.IsCqeFSockNonEmptySupported()
+                ? Native.IORING_RECVSEND_POLL_FIRST : (short)0;
+    }
+
+    private long ScheduleReadProviderBuffer(IoUringBufferRing bufferRing, bool first, bool socketIsEmpty)
+    {
+        _recvMultishot = IoUring.IsRecvMultishotEnabled();
+        short ioPrio = _recvMultishot ? Native.IORING_RECV_MULTISHOT : CalculateRecvIoPrio(first, socketIsEmpty);
+        int recvFlags = _recvMultishot || first ? 0 : Native.MSG_DONTWAIT;
+        if (IoUring.IsRecvsendBundleEnabled())
+        {
+            ioPrio |= Native.IORING_RECVSEND_BUNDLE;
+        }
+
+        return Registration.Submit(IoUringIoOps.NewRecv(Fd(), Native.IOSQE_BUFFER_SELECT, ioPrio, recvFlags,
+                0, 0, NextOpsId(), bufferRing.BufferGroupId()));
+    }
+
     protected override void ReadComplete0(int result, int flags, bool rearm)
     {
         ByteBuf buffer = _readBuffer;
         _readBuffer = null;
         if (Closing || Registration == null || _inputShutdown || result == Native.ERRNO_ECANCELED_NEGATIVE)
         {
-            buffer.Release();
+            buffer?.Release();
+            if (result > 0 && (flags & Native.IORING_CQE_F_BUFFER) != 0)
+            {
+                ReadProviderBuffers(result, flags, true);
+            }
+
+            return;
+        }
+
+        if (result == Native.ERRNO_NOBUFS_NEGATIVE && _bufferRing != null && buffer == null)
+        {
+            if (!_bufferRing.Expand())
+            {
+                Pipeline().FireUserEventTriggered(_bufferRing.GetExhaustedEvent());
+            }
+
+            ScheduleRead(_firstRead);
             return;
         }
 
         var alloc = RecvBufAllocHandle();
         if (result <= 0)
         {
-            buffer.Release();
+            buffer?.Release();
             alloc.LastBytesRead(result == 0 ? -1 : 0);
             if (result == 0)
             {
@@ -126,17 +178,66 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
             return;
         }
 
-        alloc.LastBytesRead(result);
-        alloc.IncMessagesRead(1);
-        buffer.WriterIndex(buffer.WriterIndex() + result);
-        Pipeline().FireChannelRead(buffer);
+        if ((flags & Native.IORING_CQE_F_BUFFER) != 0)
+        {
+            ReadProviderBuffers(result, flags, false);
+        }
+        else
+        {
+            alloc.LastBytesRead(result);
+            alloc.IncMessagesRead(1);
+            buffer.WriterIndex(buffer.WriterIndex() + result);
+            Pipeline().FireChannelRead(buffer);
+        }
+
         if (ContinueReading() && !SocketIsEmpty(flags))
         {
-            ScheduleRead(false);
+            if (rearm)
+            {
+                ScheduleRead(false);
+            }
         }
         else
         {
             FinishRead();
+        }
+    }
+
+    private void ReadProviderBuffers(int read, int flags, bool discard)
+    {
+        short bid = (short)(flags >> Native.IORING_CQE_BUFFER_SHIFT);
+        bool more = (flags & Native.IORING_CQE_F_BUF_MORE) != 0;
+        var alloc = RecvBufAllocHandle();
+        while (read > 0)
+        {
+            int attempted = _bufferRing.AttemptedBytesRead(bid);
+            // UseBuffer may grow the ring. This bundle still wraps at the previous size.
+            int allocated = _bufferRing.AllocatedBuffers();
+            ByteBuf buffer = _bufferRing.UseBuffer(bid, read, more);
+            int length = buffer.ReadableBytes();
+            read -= length;
+            if (discard)
+            {
+                buffer.Release();
+            }
+            else
+            {
+                alloc.AttemptedBytesRead(attempted);
+                alloc.LastBytesRead(length);
+                alloc.IncMessagesRead(1);
+                Pipeline().FireChannelRead(buffer);
+            }
+
+            if (read > 0)
+            {
+                bid = _bufferRing.NextBid(bid, allocated);
+                if (!discard && !ContinueReading())
+                {
+                    alloc.ReadComplete();
+                    Pipeline().FireChannelReadComplete();
+                    alloc.Reset(Config());
+                }
+            }
         }
     }
 

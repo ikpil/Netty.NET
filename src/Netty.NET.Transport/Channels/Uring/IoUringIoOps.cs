@@ -57,9 +57,10 @@ public sealed class IoUringIoOps : IIoOps
         return new IoUringIoOps(Native.IORING_OP_POLL_ADD, flags, 0, fd, 0, 0, len, mask, data, 0, 0, 0, 0);
     }
 
-    internal static IoUringIoOps NewRecv(int fd, byte flags, short ioPrio, int recvFlags, long address, int length, short data)
+    internal static IoUringIoOps NewRecv(int fd, byte flags, short ioPrio, int recvFlags, long address, int length,
+            short data, short bid = 0)
     {
-        return new IoUringIoOps(Native.IORING_OP_RECV, flags, ioPrio, fd, 0, address, length, recvFlags, data, 0, 0, 0, 0);
+        return new IoUringIoOps(Native.IORING_OP_RECV, flags, ioPrio, fd, 0, address, length, recvFlags, data, bid, 0, 0, 0);
     }
 
     internal static IoUringIoOps NewConnect(int fd, byte flags, long address, short data)
