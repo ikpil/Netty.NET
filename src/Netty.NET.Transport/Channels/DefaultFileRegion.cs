@@ -75,6 +75,11 @@ public class DefaultFileRegion : AbstractReferenceCounted, IFileRegion
         _count = count;
     }
 
+    internal FileStream FileChannel()
+    {
+        return _file;
+    }
+
     /**
      * Returns {@code true} if the {@link FileRegion} has a open file-descriptor
      */
@@ -113,12 +118,17 @@ public class DefaultFileRegion : AbstractReferenceCounted, IFileRegion
 
     public virtual long TransferTo(Stream target, long position)
     {
+        return TransferTo(target, position, long.MaxValue);
+    }
+
+    internal long TransferTo(Stream target, long position, long maxBytes)
+    {
         if (position < 0 || position > _count)
         {
             throw new ArgumentOutOfRangeException(nameof(position));
         }
 
-        long count = _count - position;
+        long count = Math.Min(maxBytes, _count - position);
         if (count == 0)
         {
             return 0;

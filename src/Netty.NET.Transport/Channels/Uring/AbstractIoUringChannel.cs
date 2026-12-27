@@ -409,7 +409,7 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
                     channel.ConnectComplete(evt.Res());
                 }
                 else if (evt.Opcode() is Native.IORING_OP_SEND or Native.IORING_OP_WRITEV or
-                         Native.IORING_OP_SEND_ZC or Native.IORING_OP_SENDMSG_ZC)
+                         Native.IORING_OP_SEND_ZC or Native.IORING_OP_SENDMSG_ZC or Native.IORING_OP_SPLICE)
                 {
                     channel.WriteComplete(evt);
                 }

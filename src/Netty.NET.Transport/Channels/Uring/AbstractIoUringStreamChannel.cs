@@ -16,16 +16,22 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
+using Netty.NET.Common.Internal;
 using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Transport.Channels.Uring;
 
 internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, IDuplexChannel
 {
+    private static readonly int FILE_REGION_MAX_CHUNK_SIZE = Math.Clamp(
+            SystemPropertyUtil.GetInt("io.netty.iouring.fileRegionChunkSize", 64 * 1024), 1, 16 * 1024 * 1024);
+
+    private ByteBuf _fileRegionChunkBuf;
     private readonly PreferredDirectByteBufAllocator _directAllocator = new();
     private IoUringBufferRing _bufferRing;
     private bool _recvMultishot;
@@ -35,12 +41,12 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
     private byte _writeOpCode;
     private bool _inWriteComplete;
     private bool _retainedWriteBuffer;
-    private ByteBuf _writeBuffer;
+    private IReferenceCounted _writeBuffer;
     private ZeroCopyBatch _batch;
     private int _writevCount;
     private IReadOnlyList<IReferenceCounted> _retainedWritev;
     private long _nextZeroCopyUserData;
-    private Dictionary<long, (ByteBuf Buffer, ZeroCopyBatch Batch)> _pendingZeroCopyWrites;
+    private Dictionary<long, (IReferenceCounted Buffer, ZeroCopyBatch Batch)> _pendingZeroCopyWrites;
     private volatile bool _inputShutdown;
     private volatile bool _outputShutdown;
 
@@ -271,9 +277,20 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
 
     protected override object FilterOutboundMessage(object msg)
     {
+        if (msg is DefaultFileRegion region && IoUring.IsSpliceSupported() &&
+            (region.FileChannel() == null || region.FileChannel().GetType() == typeof(FileStream)))
+        {
+            return new IoUringFileRegion(region);
+        }
+
+        if (msg is IFileRegion)
+        {
+            return msg;
+        }
+
         if (msg is not ByteBuf buffer)
         {
-            throw new NotSupportedException("Expected a ByteBuf.");
+            throw new NotSupportedException("Expected a ByteBuf or IFileRegion.");
         }
 
         int length = buffer.ReadableBytes();
@@ -377,16 +394,26 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         }
 
         outbound.RemoveBytes(0);
-        if (outbound.Current() is not ByteBuf buffer)
-        {
-            return;
-        }
-
         var config = (IoUringSocketChannelConfig)Config();
         try
         {
             IoUringIoOps ops;
-            if (outbound.Size() > 1 || !buffer.ReadableSequence.IsSingleSegment)
+            object current = outbound.Current();
+            if (current is IoUringFileRegion region)
+            {
+                region.Open();
+                _writeBuffer = region;
+                ops = region.Splice(Fd());
+            }
+            else if (current is IFileRegion fileRegion)
+            {
+                ops = ScheduleWriteFileRegion(fileRegion);
+            }
+            else if (current is not ByteBuf buffer)
+            {
+                return;
+            }
+            else if (outbound.Size() > 1 || !buffer.ReadableSequence.IsSingleSegment)
             {
                 int threshold = IoUring.IsSendmsgZcSupported() ? config.GetWriteZeroCopyThreshold() :
                         IoUringSocketChannelConfig.DISABLE_WRITE_ZERO_COPY;
@@ -418,9 +445,55 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         {
             if (_writeId == 0)
             {
+                ReleaseFileRegionChunkBuf();
                 ReleaseWriteBuffers();
             }
         }
+    }
+
+    private IoUringIoOps ScheduleWriteFileRegion(IFileRegion region)
+    {
+        if (_fileRegionChunkBuf == null)
+        {
+            long remaining = region.Count() - region.Transferred();
+            if (remaining <= 0)
+            {
+                return IoUringIoOps.NewSend(Fd(), 0, 0, 0, 0, NextOpsId());
+            }
+
+            _fileRegionChunkBuf = Alloc().DirectBuffer((int)Math.Min(remaining, FILE_REGION_MAX_CHUNK_SIZE));
+            using var target = new ByteBufOutputStream(_fileRegionChunkBuf);
+            while (_fileRegionChunkBuf.WritableBytes() > 0 && region.Transferred() < region.Count())
+            {
+                // Stream.Write consumes its entire input, unlike WritableByteChannel.write.
+                long written = region.GetType() == typeof(DefaultFileRegion)
+                        ? ((DefaultFileRegion)region).TransferTo(target, region.Transferred(), _fileRegionChunkBuf.WritableBytes())
+                        : region.TransferTo(target, region.Transferred());
+                if (written <= 0)
+                {
+                    break;
+                }
+            }
+
+            if (!_fileRegionChunkBuf.IsReadable())
+            {
+                throw new ChannelException($"FileRegion.TransferTo(...) produced 0 bytes (count={region.Count()}, transferred={region.Transferred()})");
+            }
+        }
+
+        if (!BufferMemoryLease.TryGetAddress(_fileRegionChunkBuf.ReadableMemory, out nint address))
+        {
+            throw new InvalidOperationException("io_uring send requires stable direct memory.");
+        }
+
+        return IoUringIoOps.NewSend(Fd(), 0, 0, address,
+                Math.Min(_fileRegionChunkBuf.ReadableBytes(), FILE_REGION_MAX_CHUNK_SIZE), NextOpsId());
+    }
+
+    private void ReleaseFileRegionChunkBuf()
+    {
+        _fileRegionChunkBuf?.Release();
+        _fileRegionChunkBuf = null;
     }
 
     private IoUringIoOps ScheduleWriteSingle(ByteBuf buffer, IoUringSocketChannelConfig config)
@@ -495,7 +568,13 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         _writeId = 0;
         if (Closing || Registration == null || OutboundBuffer().IsClosed)
         {
+            ReleaseFileRegionChunkBuf();
             return;
+        }
+
+        if (result < 0)
+        {
+            ReleaseFileRegionChunkBuf();
         }
 
         if (result >= 0)
@@ -539,17 +618,35 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         _writeId = 0;
         if (OutboundBuffer().IsClosed)
         {
+            ReleaseFileRegionChunkBuf();
             return;
         }
 
         int result = evt.Res();
+        if (result < 0 && result != Native.ERRNO_EAGAIN_NEGATIVE)
+        {
+            ReleaseFileRegionChunkBuf();
+        }
+
         if (result >= 0)
         {
             // A write listener can flush while RemoveBytes is still updating the queue.
             _inWriteComplete = true;
             try
             {
-                OutboundBuffer().RemoveBytes(result);
+                if (evt.Opcode() == Native.IORING_OP_SPLICE)
+                {
+                    HandleWriteCompleteFileRegion((IoUringFileRegion)OutboundBuffer().Current(), result,
+                            (short)evt.UserData());
+                }
+                else if (OutboundBuffer().Current() is IFileRegion region)
+                {
+                    HandleWriteCompleteGenericFileRegion(region, result);
+                }
+                else
+                {
+                    OutboundBuffer().RemoveBytes(result);
+                }
             }
             finally
             {
@@ -573,6 +670,50 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         else
         {
             Flush0();
+        }
+    }
+
+    private void HandleWriteCompleteGenericFileRegion(IFileRegion region, int result)
+    {
+        _fileRegionChunkBuf?.SkipBytes(result);
+        OutboundBuffer().Progress(result);
+        if (_fileRegionChunkBuf != null && _fileRegionChunkBuf.IsReadable())
+        {
+            SubmitWrite(IoUringIoOps.NewPollAdd(Fd(), 0, Native.POLLOUT, 0, 0));
+            return;
+        }
+
+        ReleaseFileRegionChunkBuf();
+        if (region.Transferred() >= region.Count())
+        {
+            OutboundBuffer().Remove();
+        }
+    }
+
+    private void HandleWriteCompleteFileRegion(IoUringFileRegion region, int result, short data)
+    {
+        try
+        {
+            if (result == 0 && region.Count() > 0)
+            {
+                DefaultFileRegion.Validate(region.FileRegion, region.Transferred());
+                SubmitWrite(IoUringIoOps.NewPollAdd(Fd(), 0, Native.POLLOUT, 0, 0));
+                return;
+            }
+
+            int progress = region.HandleResult(result, data);
+            if (progress == -1)
+            {
+                OutboundBuffer().Remove();
+            }
+            else if (progress > 0)
+            {
+                OutboundBuffer().Progress(progress);
+            }
+        }
+        catch (Exception cause)
+        {
+            HandleWriteError(cause);
         }
     }
 

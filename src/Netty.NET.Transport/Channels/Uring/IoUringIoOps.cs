@@ -84,6 +84,13 @@ public sealed class IoUringIoOps : IIoOps
         return new IoUringIoOps(Native.IORING_OP_SENDMSG_ZC, flags, 0, fd, 0, address, 1, msgFlags, data, 0, 0, 0, 0);
     }
 
+    internal static IoUringIoOps NewSplice(int fdIn, long offIn, int fdOut, long offOut, int length,
+            int spliceFlags, short data)
+    {
+        return new IoUringIoOps(Native.IORING_OP_SPLICE, 0, 0, fdOut, offOut, offIn, length, spliceFlags,
+                data, 0, 0, fdIn, 0);
+    }
+
     internal static IoUringIoOps NewWritev(int fd, byte flags, int writevFlags, long address, int length, short data)
     {
         return new IoUringIoOps(Native.IORING_OP_WRITEV, flags, 0, fd, 0, address, length, writevFlags, data, 0, 0, 0, 0);

@@ -27,7 +27,7 @@ namespace Netty.NET.Transport.Channels.Sockets;
 internal static class LinuxSplice
 {
     private const int O_CLOEXEC = 0x80000;
-    private const int SPLICE_F_MOVE = 1;
+    internal const int SPLICE_F_MOVE = 1;
     private const int SPLICE_F_NONBLOCK = 2;
     private const int EINTR = 4;
     private const int EAGAIN = 11;
