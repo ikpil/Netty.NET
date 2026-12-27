@@ -26,6 +26,8 @@ internal static class IoUring
 {
     private static readonly Exception UNAVAILABILITY_CAUSE;
     internal const int DISABLE_SETUP_CQ_SIZE = -1;
+    internal static readonly int NUM_ELEMENTS_IOVEC = SystemPropertyUtil.GetInt(
+            "io.netty.iouring.numElementsIoVec", 10 * IovArray.IOV_MAX);
     internal static readonly int DEFAULT_RING_SIZE;
     internal static readonly int DEFAULT_CQ_SIZE;
     internal static readonly int DEFAULT_PENDING_OPS_INITIAL_CAPACITY;

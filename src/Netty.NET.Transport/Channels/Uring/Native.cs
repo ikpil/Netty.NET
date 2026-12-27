@@ -60,6 +60,7 @@ internal static class Native
     internal const int ERROR_EALREADY_NEGATIVE = -114;
     internal const int ERRNO_EINPROGRESS_NEGATIVE = -115;
     internal const int ERRNO_ECANCELED_NEGATIVE = -125;
+    internal const int MAX_SKB_FRAGS = 17;
     internal const int MSG_FASTOPEN = 0x20000000;
     internal const int MSG_DONTWAIT = 0x40;
     internal const int POLLIN = 1;
@@ -71,6 +72,7 @@ internal static class Native
     internal const short IORING_ACCEPT_DONTWAIT = 1 << 1;
     internal const short IORING_ACCEPT_POLL_FIRST = 1 << 2;
     internal const short IORING_ACCEPT_MULTISHOT = 1;
+    internal const int IORING_CQE_F_NOTIF = 1 << 3;
     internal const int IORING_CQE_F_MORE = 1 << 1;
     internal const byte IOSQE_IO_DRAIN = 1 << 1;
     internal const byte IOSQE_LINK = 1 << 2;

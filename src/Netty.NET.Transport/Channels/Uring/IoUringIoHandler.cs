@@ -40,6 +40,7 @@ public sealed class IoUringIoHandler : IIoHandler
     private readonly Dictionary<int, DefaultIoUringIoRegistration> _registrations = new();
     private readonly IThreadAwareExecutor _executor;
     private readonly PendingOpMap _pendingOps;
+    private readonly IoUringSharedIovArray _iovArray;
     private readonly SafeFileHandle _eventFd;
     private readonly nint _eventFdReadBufAddress;
     private readonly nint _timeoutMemoryAddress;
@@ -48,6 +49,7 @@ public sealed class IoUringIoHandler : IIoHandler
     private int _wakeupWriters;
     private long _eventFdReadSubmitted;
     private bool _eventFdClosing;
+    private bool _submittedZeroCopy;
     private volatile bool _shuttingDown;
     private bool _closeCompleted;
     private int _nextRegistrationId = 1;
@@ -89,6 +91,7 @@ public sealed class IoUringIoHandler : IIoHandler
             }
 
             _pendingOps = new PendingOpMap(IoUring.DEFAULT_PENDING_OPS_INITIAL_CAPACITY);
+            _iovArray = new IoUringSharedIovArray(IoUring.NUM_ELEMENTS_IOVEC);
             _eventFd = Native.NewBlockingEventFd();
             _eventFdReadBufAddress = Marshal.AllocHGlobal(sizeof(long));
             _timeoutMemoryAddress = Marshal.AllocHGlobal(2 * sizeof(long));
@@ -101,6 +104,7 @@ public sealed class IoUringIoHandler : IIoHandler
             }
 
             _ringBuffer.Close();
+            _iovArray?.Release();
             _eventFd?.Dispose();
             Marshal.FreeHGlobal(_eventFdReadBufAddress);
             throw;
@@ -207,9 +211,22 @@ public sealed class IoUringIoHandler : IIoHandler
         return NeedSubmit(sq.Flags()) ? SubmitAndClearNow0(sq) : 0;
     }
 
-    private static int SubmitAndClearNow0(SubmissionQueue sq)
+    internal IovArray IovArray()
     {
-        return sq.SubmitAndGetNow();
+        if (_iovArray.IsFull())
+        {
+            SubmitAndClearNow(_ringBuffer.IoUringSubmissionQueue());
+            _iovArray.Clear();
+        }
+
+        return _iovArray.Next();
+    }
+
+    private int SubmitAndClearNow0(SubmissionQueue sq)
+    {
+        int submitted = sq.SubmitAndGetNow();
+        _iovArray.Clear();
+        return submitted;
     }
 
     private static IoUringBufferRing NewBufferRing(SafeFileHandle ringFd, IoUringBufferRingConfig config)
@@ -380,7 +397,9 @@ public sealed class IoUringIoHandler : IIoHandler
             }
         }
 
-        return sq.SubmitAndGet();
+        int submitted = sq.SubmitAndGet();
+        _iovArray.Clear();
+        return submitted;
     }
 
     public void PrepareToDestroy()
@@ -395,11 +414,19 @@ public sealed class IoUringIoHandler : IIoHandler
         }
 
         Native.EventFdWrite(_eventFd, 1);
-        sq.AddNop(Native.IOSQE_IO_DRAIN, RINGFD_TOKEN);
+
+        // On Linux 6.6 a second CQE for a zero-copy send can leave IO_DRAIN
+        // waiting even after all operations completed. Count terminal CQEs instead.
+        sq.AddNop(_submittedZeroCopy ? (byte)0 : Native.IOSQE_IO_DRAIN, RINGFD_TOKEN);
         sq.SubmitAndGet();
 
-        while (cq.HasCompletions())
+        while (cq.HasCompletions() || (_submittedZeroCopy && copy.Exists(r => r.HasOutstandingCompletions())))
         {
+            if (!cq.HasCompletions())
+            {
+                sq.SubmitAndGet();
+            }
+
             ProcessCompletionsAndHandleOverflow(sq, cq, _completionCallback);
             if (sq.Count() > 0)
             {
@@ -418,7 +445,7 @@ public sealed class IoUringIoHandler : IIoHandler
             sq.Submit();
         }
 
-        sq.AddNop(Native.IOSQE_IO_DRAIN | Native.IOSQE_LINK, RINGFD_TOKEN);
+        sq.AddNop(_submittedZeroCopy ? Native.IOSQE_LINK : (byte)(Native.IOSQE_IO_DRAIN | Native.IOSQE_LINK), RINGFD_TOKEN);
         SubmitAndWaitWithTimeout(sq, true, 200_000_000L);
         cq.Process(_completionCallback);
 
@@ -484,6 +511,7 @@ public sealed class IoUringIoHandler : IIoHandler
         _eventFd.Dispose();
         Marshal.FreeHGlobal(_eventFdReadBufAddress);
         Marshal.FreeHGlobal(_timeoutMemoryAddress);
+        _iovArray.Release();
     }
 
     public IIoRegistration Register(IIoHandle handle)
@@ -534,6 +562,11 @@ public sealed class IoUringIoHandler : IIoHandler
         private bool _removeLater;
         private int _outstandingCompletions;
         private int _id;
+
+        internal bool HasOutstandingCompletions()
+        {
+            return _outstandingCompletions != 0;
+        }
 
         internal void SetId(int id)
         {
@@ -587,7 +620,7 @@ public sealed class IoUringIoHandler : IIoHandler
             owner._ringBuffer.IoUringSubmissionQueue().EnqueueSqe(ioOps.Opcode(), ioOps.Flags(), ioOps.IoPrio(),
                 ioOps.Fd(), ioOps.Union1(), ioOps.Union2(), ioOps.Len(), ioOps.Union3(), seq,
                 ioOps.Union4(), ioOps.Personality(), ioOps.Union5(), ioOps.Union6());
-            _outstandingCompletions++;
+            TrackSubmission(ioOps.Opcode());
         }
 
         private void SubmitSlowPath0(IoUringIoOps ioOps, long token, long userData)
@@ -596,6 +629,16 @@ public sealed class IoUringIoHandler : IIoHandler
             owner._ringBuffer.IoUringSubmissionQueue().EnqueueSqe(ioOps.Opcode(), ioOps.Flags(), ioOps.IoPrio(),
                 ioOps.Fd(), ioOps.Union1(), ioOps.Union2(), ioOps.Len(), ioOps.Union3(), token,
                 ioOps.Union4(), ioOps.Personality(), ioOps.Union5(), ioOps.Union6());
+            TrackSubmission(ioOps.Opcode());
+        }
+
+        private void TrackSubmission(byte opcode)
+        {
+            if (opcode is Native.IORING_OP_SEND_ZC or Native.IORING_OP_SENDMSG_ZC)
+            {
+                owner._submittedZeroCopy = true;
+            }
+
             _outstandingCompletions++;
         }
 
@@ -665,11 +708,17 @@ public sealed class IoUringIoHandler : IIoHandler
         internal void Handle(int res, int flags, byte op, long userData, UnmanagedMemoryStream extraCqeData)
         {
             _event.Update(res, flags, op, userData, extraCqeData);
-            handle.Handle(this, _event);
-            if ((flags & Native.IORING_CQE_F_MORE) == 0 && --_outstandingCompletions == 0 && _removeLater)
+            try
             {
-                _removeLater = false;
-                Remove();
+                handle.Handle(this, _event);
+            }
+            finally
+            {
+                if ((flags & Native.IORING_CQE_F_MORE) == 0 && --_outstandingCompletions == 0 && _removeLater)
+                {
+                    _removeLater = false;
+                    Remove();
+                }
             }
         }
     }

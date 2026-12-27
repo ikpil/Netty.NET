@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
@@ -26,10 +27,14 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
 {
     private readonly PreferredDirectByteBufAllocator _directAllocator = new();
     private ByteBuf _readBuffer;
-    private ByteBuf _writeBuffer;
-    private TaskCompletionSource _writePromise;
     private long _writeId;
-    private bool _pollOutScheduled;
+    private byte _writeOpCode;
+    private bool _inWriteComplete;
+    private bool _retainedWriteBuffer;
+    private ByteBuf _writeBuffer;
+    private ZeroCopyBatch _batch;
+    private long _nextZeroCopyUserData;
+    private Dictionary<long, (ByteBuf Buffer, ZeroCopyBatch Batch)> _pendingZeroCopyWrites;
     private volatile bool _inputShutdown;
     private volatile bool _outputShutdown;
 
@@ -174,6 +179,11 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
             return buffer;
         }
 
+        if (buffer is CompositeByteBuf && HasDirectComponents(buffer))
+        {
+            return buffer;
+        }
+
         ByteBuf direct = Alloc().DirectBuffer(length);
         try
         {
@@ -189,110 +199,204 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         return direct;
     }
 
-    protected override Task DoWrite(object msg)
+    private static bool HasDirectComponents(ByteBuf buffer)
     {
-        if (Closing || Registration == null)
+        int count = 0;
+        foreach (var memory in buffer.ReadableSequence)
         {
-            return Task.FromException(new ClosedChannelException());
+            if (++count > IovArray.IOV_MAX || !BufferMemoryLease.TryGetAddress(memory, out _))
+            {
+                return false;
+            }
         }
 
-        var buffer = (ByteBuf)msg;
-        if (!buffer.IsReadable())
-        {
-            return Task.CompletedTask;
-        }
-
-        // AbstractChannel keeps the buffer retained until this task completes.
-        _writeBuffer = buffer;
-        _writePromise = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Task task = _writePromise.Task;
-        ScheduleWrite();
-        return task;
+        return true;
     }
 
-    private void ScheduleWrite(bool pollOut = false)
+    internal override bool HasDoWriteLoop => true;
+
+    protected override void DoWrite(ChannelOutboundBuffer outbound)
     {
+        if (_writeId != 0 || _inWriteComplete || Closing || Registration == null)
+        {
+            return;
+        }
+
+        outbound.RemoveBytes(0);
+        if (outbound.Current() is not ByteBuf buffer)
+        {
+            return;
+        }
+
+        var config = (IoUringSocketChannelConfig)Config();
         try
         {
-            if (pollOut)
+            IoUringIoOps ops;
+            if (outbound.Size() > 1 || !buffer.ReadableSequence.IsSingleSegment)
             {
-                _writeId = Registration.Submit(IoUringIoOps.NewPollAdd(Fd(), 0, Native.POLLOUT, 0, 0));
-                if (_writeId == 0)
-                {
-                    throw new ClosedChannelException();
-                }
-
-                _pollOutScheduled = true;
-                return;
+                int threshold = IoUring.IsSendmsgZcSupported() ? config.GetWriteZeroCopyThreshold() :
+                        IoUringSocketChannelConfig.DISABLE_WRITE_ZERO_COPY;
+                _batch = new ZeroCopyBatch(Registration.Attachment<IoUringIoHandler>().IovArray());
+                ops = _batch.ScheduleWriteMultiple(Fd(), outbound, threshold, Alloc(), ++_nextZeroCopyUserData);
+            }
+            else
+            {
+                ops = ScheduleWriteSingle(buffer, config);
             }
 
-            if (!BufferMemoryLease.TryGetAddress(_writeBuffer.ReadableMemory, out nint address))
-            {
-                throw new InvalidOperationException("io_uring send requires stable direct memory.");
-            }
-
-            var ops = IoUringIoOps.NewSend(Fd(), 0, 0, address, _writeBuffer.ReadableBytes(), NextOpsId());
-            _writeId = Registration.Submit(ops);
+            SubmitWrite(ops);
+        }
+        finally
+        {
             if (_writeId == 0)
             {
-                throw new ClosedChannelException();
+                ReleaseWriteBuffers();
             }
         }
-        catch (Exception cause)
+    }
+
+    private IoUringIoOps ScheduleWriteSingle(ByteBuf buffer, IoUringSocketChannelConfig config)
+    {
+        if (!BufferMemoryLease.TryGetAddress(buffer.ReadableMemory, out nint address))
         {
-            _writePromise.TrySetException(cause);
-            _writeBuffer = null;
-            _writePromise = null;
+            throw new InvalidOperationException("io_uring send requires stable direct memory.");
         }
+
+        _writeBuffer = buffer;
+        int length = buffer.ReadableBytes();
+        if (IoUring.IsSendZcSupported() && config.ShouldWriteZeroCopy(length))
+        {
+            return IoUringIoOps.NewSendZc(Fd(), address, length, 0, ++_nextZeroCopyUserData, 0);
+        }
+
+        return IoUringIoOps.NewSend(Fd(), 0, 0, address, length, NextOpsId());
+    }
+
+    private void SubmitWrite(IoUringIoOps ops)
+    {
+        _writeOpCode = ops.Opcode();
+        _writeId = Registration.Submit(ops);
+        if (_writeId == 0)
+        {
+            throw new ClosedChannelException();
+        }
+    }
+
+    private void RetainWriteBuffers()
+    {
+        if (_writeBuffer != null && !_retainedWriteBuffer)
+        {
+            _writeBuffer.Retain();
+            _retainedWriteBuffer = true;
+        }
+
+        _batch?.Retain();
+    }
+
+    private void ReleaseWriteBuffers()
+    {
+        if (_retainedWriteBuffer)
+        {
+            _writeBuffer.Release();
+            _retainedWriteBuffer = false;
+        }
+
+        _writeBuffer = null;
+        _batch?.Release();
+        _batch = null;
     }
 
     protected override void PollOut(int result)
     {
         _writeId = 0;
-        _pollOutScheduled = false;
-        if (result >= 0 && !Closing && Registration != null)
+        if (Closing || Registration == null || OutboundBuffer().IsClosed)
         {
-            ScheduleWrite();
             return;
         }
 
-        WriteComplete(result < 0 ? result : Native.ERRNO_ECANCELED_NEGATIVE);
+        if (result >= 0)
+        {
+            Flush0();
+        }
+        else if (result != Native.ERRNO_ECANCELED_NEGATIVE)
+        {
+            HandleWriteError(IoError("poll", result));
+        }
     }
 
-    protected override void WriteComplete(int result)
+    protected override void WriteComplete(IoUringIoEvent evt)
     {
-        _writeId = 0;
-        if (result > 0)
+        if ((evt.Flags() & Native.IORING_CQE_F_NOTIF) != 0)
         {
-            _writeBuffer.SkipBytes(result);
-        }
-
-        if (_writeBuffer.IsReadable() && (result >= 0 || result == Native.ERRNO_EAGAIN_NEGATIVE) &&
-            !Closing && Registration != null)
-        {
-            ScheduleWrite(result <= 0);
+            var pending = _pendingZeroCopyWrites[evt.UserData()];
+            _pendingZeroCopyWrites.Remove(evt.UserData());
+            pending.Buffer?.Release();
+            pending.Batch?.Release();
             return;
         }
 
-        if (!_writeBuffer.IsReadable())
+        // The kernel may keep the payload beyond write completion. Transfer ownership
+        // before RemoveBytes can notify a listener, even if output was shut down.
+        if ((evt.Flags() & Native.IORING_CQE_F_MORE) != 0)
         {
-            _writePromise.TrySetResult();
+            RetainWriteBuffers();
+            _batch?.FreeDescriptors();
+            _pendingZeroCopyWrites ??= new();
+            _pendingZeroCopyWrites.Add(evt.UserData(), (_writeBuffer, _batch));
+            _retainedWriteBuffer = false;
+            _writeBuffer = null;
+            _batch = null;
         }
         else
         {
-            _writePromise.TrySetException(result < 0 ? IoError("send", result) : new ClosedChannelException());
+            ReleaseWriteBuffers();
         }
 
-        _writeBuffer = null;
-        _writePromise = null;
+        _writeId = 0;
+        if (OutboundBuffer().IsClosed)
+        {
+            return;
+        }
+
+        int result = evt.Res();
+        if (result >= 0)
+        {
+            // A write listener can flush while RemoveBytes is still updating the queue.
+            _inWriteComplete = true;
+            try
+            {
+                OutboundBuffer().RemoveBytes(result);
+            }
+            finally
+            {
+                _inWriteComplete = false;
+            }
+        }
+
+        if (Closing || Registration == null || result == Native.ERRNO_ECANCELED_NEGATIVE)
+        {
+            return;
+        }
+
+        if (result == Native.ERRNO_EAGAIN_NEGATIVE)
+        {
+            SubmitWrite(IoUringIoOps.NewPollAdd(Fd(), 0, Native.POLLOUT, 0, 0));
+        }
+        else if (result < 0)
+        {
+            HandleWriteError(IoError(Native.OpToStr(evt.Opcode()), result));
+        }
+        else
+        {
+            Flush0();
+        }
     }
 
     protected override void CancelOutstandingWrites()
     {
         if (_writeId != 0)
         {
-            byte op = _pollOutScheduled ? Native.IORING_OP_POLL_ADD : Native.IORING_OP_SEND;
-            Registration.Submit(IoUringIoOps.NewAsyncCancel(0, _writeId, op));
+            Registration.Submit(IoUringIoOps.NewAsyncCancel(0, _writeId, _writeOpCode));
         }
     }
 
@@ -321,8 +425,16 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         });
     }
 
+    protected override void DoClose()
+    {
+        RetainWriteBuffers();
+        base.DoClose();
+    }
+
     protected override void DoShutdownOutput()
     {
+        // The outbound queue is about to release messages still referenced by the kernel.
+        RetainWriteBuffers();
         Socket.Shutdown(SocketShutdown.Send);
         _outputShutdown = true;
     }

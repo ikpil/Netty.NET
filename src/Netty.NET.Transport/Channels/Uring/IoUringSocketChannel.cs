@@ -48,7 +48,7 @@ internal sealed class IoUringSocketChannel : AbstractIoUringStreamChannel, ISock
 
     protected override IChannelConfig NewConfig()
     {
-        return new DefaultSocketChannelConfig(this, Socket);
+        return new IoUringSocketChannelConfig(this, Socket);
     }
 
     protected override Task DoBindAsync(EndPoint address, CancellationToken cancellationToken)
@@ -153,13 +153,7 @@ internal sealed class IoUringSocketChannel : AbstractIoUringStreamChannel, ISock
             {
                 _headers = new MsgHdrMemoryArray(1);
                 MsgHdrMemory header = _headers.NextHdr();
-                if (!BufferMemoryLease.TryGetAddress(_fastOpenData.ReadableMemory, out nint address) &&
-                    _fastOpenData.IsReadable())
-                {
-                    throw new NotSupportedException();
-                }
-
-                header.Set(Socket, _requestedRemoteAddress, address, _fastOpenData.ReadableBytes(), 0);
+                FillTFOInitData(header, _requestedRemoteAddress, _fastOpenData);
                 SubmitConnect(IoUringIoOps.NewSendmsg(Fd(), 0, Native.MSG_FASTOPEN, header.Address(), NextOpsId()));
             }
             else
@@ -177,6 +171,21 @@ internal sealed class IoUringSocketChannel : AbstractIoUringStreamChannel, ISock
                 FreeConnectMemory();
             }
         }
+    }
+
+    private void FillTFOInitData(MsgHdrMemory header, IPEndPoint remote, ByteBuf initialData)
+    {
+        if (initialData.TryGetReadOnlyMemory(initialData.ReaderIndex(), initialData.ReadableBytes(), out var memory) &&
+            BufferMemoryLease.TryGetAddress(memory, out nint address))
+        {
+            header.Set(Socket, remote, address, initialData.ReadableBytes(), 0);
+            return;
+        }
+
+        // Send any components that do not fit after connect.
+        IovArray iov = Registration.Attachment<IoUringIoHandler>().IovArray();
+        iov.Add(initialData, initialData.ReaderIndex(), initialData.ReadableBytes());
+        header.SetWithIovArrayAddress(Socket, remote, iov.MemoryAddress(0), iov.Count(), 0);
     }
 
     private void SubmitConnect(IoUringIoOps ops)

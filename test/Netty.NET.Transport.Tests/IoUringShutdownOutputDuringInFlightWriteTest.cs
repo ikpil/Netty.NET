@@ -28,6 +28,12 @@ namespace Netty.NET.Transport.Tests;
 
 public class IoUringShutdownOutputDuringInFlightWriteTest
 {
+    private enum WriteMode
+    {
+        PLAIN,
+        ZERO_COPY
+    }
+
     // With AUTO_READ disabled on the peer, keep a large write outstanding during shutdown.
     private const int WRITE_SIZE = 1024 * 1024;
 
@@ -35,10 +41,18 @@ public class IoUringShutdownOutputDuringInFlightWriteTest
     public async Task TestCloseCompletesAfterShutdownOutputDuringInFlightWrite()
     {
         Assert.SkipUnless(IoUring.IsAvailable(), IoUring.UnavailabilityCause()?.ToString() ?? "io_uring unavailable.");
-        await RunTest(TestContext.Current.CancellationToken);
+        await RunTest(WriteMode.PLAIN, TestContext.Current.CancellationToken);
     }
 
-    private static async Task RunTest(CancellationToken cancellationToken)
+    [Fact(Timeout = 60000)]
+    public async Task TestCloseCompletesAfterShutdownOutputDuringInFlightZeroCopyWrite()
+    {
+        Assert.SkipUnless(IoUring.IsAvailable(), IoUring.UnavailabilityCause()?.ToString() ?? "io_uring unavailable.");
+        Assert.SkipUnless(IoUring.IsSendZcSupported(), "SEND_ZC unavailable.");
+        await RunTest(WriteMode.ZERO_COPY, TestContext.Current.CancellationToken);
+    }
+
+    private static async Task RunTest(WriteMode writeMode, CancellationToken cancellationToken)
     {
         var serverGroup = new MultiThreadIoEventLoopGroup(1, IoUringIoHandler.NewFactory());
         var clientGroup = new MultiThreadIoEventLoopGroup(1, IoUringIoHandler.NewFactory());
@@ -58,8 +72,13 @@ public class IoUringShutdownOutputDuringInFlightWriteTest
 
             var cb = new Bootstrap();
             cb.Group(clientGroup)
-                    .Channel<IoUringSocketChannel>()
-                    .Handler(handler);
+                    .Channel<IoUringSocketChannel>();
+            if (writeMode == WriteMode.ZERO_COPY)
+            {
+                cb.Option(IoUringChannelOption.IO_URING_WRITE_ZERO_COPY_THRESHOLD, 1024);
+            }
+
+            cb.Handler(handler);
             clientChannel = await cb.ConnectAsync(serverChannel.LocalAddress(), cancellationToken);
 
             await handler.OutputShutdown.Task.WaitAsync(timeout, cancellationToken);

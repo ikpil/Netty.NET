@@ -101,7 +101,7 @@ internal sealed class IoUringSocketTestPermutation : SocketTestPermutation
         }
     }
 
-    public override List<IBootstrapFactory<Bootstrap>> ClientSocket()
+    internal List<IBootstrapFactory<Bootstrap>> ClientSocketIoUringOnly()
     {
         var clients = new List<IBootstrapFactory<Bootstrap>>();
         foreach (var group in Groups())
@@ -109,6 +109,12 @@ internal sealed class IoUringSocketTestPermutation : SocketTestPermutation
             clients.Add(new BootstrapFactory<Bootstrap>(() => new Bootstrap().Group(group).Channel<IoUringSocketChannel>()));
         }
 
+        return clients;
+    }
+
+    public override List<IBootstrapFactory<Bootstrap>> ClientSocket()
+    {
+        var clients = ClientSocketIoUringOnly();
         clients.Add(new BootstrapFactory<Bootstrap>(() => new Bootstrap().Group(NIO_GROUP).Channel<NioSocketChannel>()));
         return clients;
     }

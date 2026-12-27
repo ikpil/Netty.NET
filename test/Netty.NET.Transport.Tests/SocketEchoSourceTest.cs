@@ -29,40 +29,50 @@ namespace Netty.NET.Transport.Tests;
 
 #pragma warning disable xUnit1069 // The xUnit Timeout bounds the Runner body, whose polling loops have no timeout in the source.
 #pragma warning disable xUnit1051 // The source's bind/connect/write/close calls and polling sleeps do not observe the test cancellation.
-public class SocketEchoSourceTest : AbstractSocketTest, IClassFixture<SocketEchoSourceTest.GroupFixture>
+public class SocketEchoSourceTest(AbstractSocketEchoTest.GroupFixture fixture) : AbstractSocketEchoTest(fixture)
 {
+    [Theory(Timeout = 30000)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DomainEchoWithAdditionalExecutor(bool autoRead)
+    {
+        DomainSocketSourceTest.RequireDomainSockets();
+        domain = true;
+        await Run(TestContext.Current, (sb, cb) => TestSimpleEcho0(sb, cb, true, autoRead));
+    }
 
-    private static readonly Random random = new Random();
+    private bool domain;
+
+    protected override List<IBootstrapComboFactory<ServerBootstrap, Bootstrap>> NewFactories()
+    {
+        return domain ? DomainSocketTestPermutation.INSTANCE.DomainSocket() : base.NewFactories();
+    }
+
+    protected override EndPoint NewSocketAddress()
+    {
+        return domain ? DomainSocketTestPermutation.NewDomainSocketAddress() : base.NewSocketAddress();
+    }
+}
+
+public abstract class AbstractSocketEchoTest(AbstractSocketEchoTest.GroupFixture fixture) : AbstractSocketTest,
+        IClassFixture<AbstractSocketEchoTest.GroupFixture>
+{
+    private static readonly Random random = Random.Shared;
     internal static readonly byte[] data = new byte[1048576];
 
-    private static IEventExecutorGroup group;
-
-    static SocketEchoSourceTest()
+    static AbstractSocketEchoTest()
     {
         new Random(random.Next()).NextBytes(data);
     }
 
     public sealed class GroupFixture : IDisposable
     {
-        public GroupFixture()
-        {
-            CreateGroup();
-        }
+        internal readonly IEventExecutorGroup Group = new DefaultEventExecutorGroup(2);
 
         public void Dispose()
         {
-            DestroyGroup();
+            Group.ShutdownGracefullyAsync().GetAwaiter().GetResult();
         }
-    }
-
-    internal static void CreateGroup()
-    {
-        group = new DefaultEventExecutorGroup(2);
-    }
-
-    internal static void DestroyGroup()
-    {
-        group.ShutdownGracefullyAsync().GetAwaiter().GetResult();
     }
 
     [Fact(Timeout = 30000)]
@@ -109,29 +119,7 @@ public class SocketEchoSourceTest : AbstractSocketTest, IClassFixture<SocketEcho
         await TestSimpleEcho0(sb, cb, true, false);
     }
 
-    [Theory(Timeout = 30000)]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task DomainEchoWithAdditionalExecutor(bool autoRead)
-    {
-        DomainSocketSourceTest.RequireDomainSockets();
-        domain = true;
-        await Run(TestContext.Current, (sb, cb) => TestSimpleEcho0(sb, cb, true, autoRead));
-    }
-
-    private bool domain;
-
-    protected override List<IBootstrapComboFactory<ServerBootstrap, Bootstrap>> NewFactories()
-    {
-        return domain ? DomainSocketTestPermutation.INSTANCE.DomainSocket() : base.NewFactories();
-    }
-
-    protected override EndPoint NewSocketAddress()
-    {
-        return domain ? DomainSocketTestPermutation.NewDomainSocketAddress() : base.NewSocketAddress();
-    }
-
-    private static async Task TestSimpleEcho0(
+    protected async Task TestSimpleEcho0(
             ServerBootstrap sb, Bootstrap cb, bool additionalExecutor, bool autoRead)
     {
 
@@ -142,11 +130,11 @@ public class SocketEchoSourceTest : AbstractSocketTest, IClassFixture<SocketEcho
         {
             sb.ChildHandler(new ActionChannelInitializer<IChannel>(c =>
             {
-                c.Pipeline().AddLast(group, null, sh);
+                c.Pipeline().AddLast(fixture.Group, null, sh);
             }));
             cb.Handler(new ActionChannelInitializer<IChannel>(c =>
             {
-                c.Pipeline().AddLast(group, null, ch);
+                c.Pipeline().AddLast(fixture.Group, null, ch);
             }));
         }
         else
