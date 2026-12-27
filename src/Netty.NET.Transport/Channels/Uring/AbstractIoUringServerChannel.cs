@@ -73,7 +73,7 @@ internal abstract class AbstractIoUringServerChannel : AbstractIoUringChannel, I
         return Registration.Submit(IoUringIoOps.NewAccept(Fd(), 0, 0, ioPrio, 0, 0, NextOpsId()));
     }
 
-    protected override void ReadComplete0(int result, int flags, bool rearm)
+    protected override void ReadComplete0(int result, int flags, short data, bool rearm)
     {
         if (result == Native.ERRNO_ECANCELED_NEGATIVE)
         {

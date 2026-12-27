@@ -97,7 +97,7 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
 
     protected abstract long ScheduleRead0(bool first, bool socketIsEmpty);
 
-    protected abstract void ReadComplete0(int result, int flags, bool rearm);
+    protected abstract void ReadComplete0(int result, int flags, short data, bool rearm);
 
     protected abstract byte ReadOp { get; }
     protected virtual bool InputClosed => false;
@@ -221,11 +221,20 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
         Pipeline().FireChannelReadComplete();
     }
 
-    private void ReadComplete(int result, int flags, bool more)
+    protected virtual bool HasMoreReads()
     {
+        return false;
+    }
+
+    private void ReadComplete(IoUringIoEvent evt, bool more)
+    {
+        int result = evt.Res();
+        int flags = evt.Flags();
+        // A hard-linked receive batch has one terminal CQE per request, without F_MORE.
+        bool last = !more && !HasMoreReads();
         bool pending = _readPending;
         bool multishot = IsReadMultishot;
-        if (!more)
+        if (last)
         {
             _readId = 0;
             _cancelRead = false;
@@ -237,7 +246,7 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
         {
             _socketHasMoreData = IoUring.IsCqeFSockNonEmptySupported() &&
                 (flags & Native.IORING_CQE_F_SOCK_NONEMPTY) != 0;
-            ReadComplete0(result, flags, !more);
+            ReadComplete0(result, flags, (short)evt.UserData(), last);
         }
         finally
         {
@@ -272,7 +281,7 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
         CancelOutstandingReads();
     }
 
-    private void CancelOutstandingReads()
+    protected virtual void CancelOutstandingReads()
     {
         if (_readId != 0 && !_cancelRead && Registration != null)
         {
@@ -387,7 +396,7 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
             {
                 if (evt.Opcode() == channel.ReadOp)
                 {
-                    channel.ReadComplete(evt.Res(), evt.Flags(), more);
+                    channel.ReadComplete(evt, more);
                 }
                 else if (evt.Opcode() == Native.IORING_OP_POLL_ADD)
                 {
@@ -404,11 +413,12 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
                         channel.PollRdHup(evt.Res());
                     }
                 }
-                else if (evt.Opcode() is Native.IORING_OP_CONNECT or Native.IORING_OP_SENDMSG)
+                else if (evt.Opcode() == Native.IORING_OP_CONNECT ||
+                         evt.Opcode() == Native.IORING_OP_SENDMSG && channel is IoUringSocketChannel)
                 {
                     channel.ConnectComplete(evt.Res());
                 }
-                else if (evt.Opcode() is Native.IORING_OP_SEND or Native.IORING_OP_WRITEV or
+                else if (evt.Opcode() is Native.IORING_OP_SEND or Native.IORING_OP_SENDMSG or Native.IORING_OP_WRITEV or
                          Native.IORING_OP_SEND_ZC or Native.IORING_OP_SENDMSG_ZC or Native.IORING_OP_SPLICE)
                 {
                     channel.WriteComplete(evt);

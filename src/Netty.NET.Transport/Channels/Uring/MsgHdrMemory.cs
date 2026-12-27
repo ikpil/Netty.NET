@@ -68,6 +68,22 @@ internal sealed class MsgHdrMemory
         SetMessage(addressLength, _msgHdrMemoryAddress + SIZEOF_MSGHDR + SIZEOF_SOCKADDR_STORAGE, 1, segmentSize);
     }
 
+    internal bool HasPort()
+    {
+        return _socketAddrMemory.Span[2] != 0 || _socketAddrMemory.Span[3] != 0;
+    }
+
+    internal DatagramPacket Get(IPEndPoint local, ByteBuf buffer, int length)
+    {
+        ref var message = ref MemoryMarshal.AsRef<UnixDomainSocket.LinuxMessage>(_msgHdrMemory.Span);
+        var address = new SocketAddress(local.AddressFamily, (int)message.NameLength);
+        _socketAddrMemory.Span[..address.Size].CopyTo(address.Buffer.Span);
+        var sender = (IPEndPoint)local.Create(address);
+        nint start = MemoryMarshal.Read<nint>(_iovMemory.Span);
+        int offset = checked((int)(start - IoUring.MemoryAddress(buffer)));
+        return new DatagramPacket(buffer.RetainedSlice(offset, length), local, sender);
+    }
+
     internal int IovLength()
     {
         return (int)MemoryMarshal.AsRef<UnixDomainSocket.LinuxMessage>(_msgHdrMemory.Span).IovLength;

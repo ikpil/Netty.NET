@@ -18,6 +18,9 @@ namespace Netty.NET.Transport.Channels.Uring;
 
 internal static class IoUringChannelOption
 {
+    internal static readonly ChannelOption<int> MAX_DATAGRAM_PAYLOAD_SIZE =
+            ChannelOption.ValueOf<int>(typeof(IoUringChannelOption), nameof(MAX_DATAGRAM_PAYLOAD_SIZE));
+
     internal static readonly ChannelOption<short> IO_URING_BUFFER_GROUP_ID =
             ChannelOption.ValueOf<short>(typeof(IoUringChannelOption), nameof(IO_URING_BUFFER_GROUP_ID));
 

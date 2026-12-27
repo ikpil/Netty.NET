@@ -138,7 +138,7 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
                 0, 0, NextOpsId(), bufferRing.BufferGroupId()));
     }
 
-    protected override void ReadComplete0(int result, int flags, bool rearm)
+    protected override void ReadComplete0(int result, int flags, short data, bool rearm)
     {
         ByteBuf buffer = _readBuffer;
         _readBuffer = null;

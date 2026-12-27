@@ -46,10 +46,20 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
      * Creates a new instance.
      */
     public DefaultDatagramChannelConfig(NioDatagramChannel channel, Socket javaSocket)
+        : this(channel, javaSocket, channel.LinuxDualMode)
+    {
+    }
+
+    internal DefaultDatagramChannelConfig(IChannel channel, Socket javaSocket, bool linuxDualMode)
         : base(channel, new FixedRecvByteBufAllocator(2048))
     {
         _javaSocket = javaSocket ?? throw new ArgumentNullException(nameof(javaSocket));
-        _linuxDualMode = channel.LinuxDualMode && Socket.OSSupportsIPv4;
+        _linuxDualMode = linuxDualMode && Socket.OSSupportsIPv4;
+    }
+
+    internal bool GetActiveOnOpen()
+    {
+        return _activeOnOpen;
     }
 
     protected Socket JavaSocket()
@@ -119,11 +129,11 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
         {
             value = _activeOnOpen;
         }
-        else if (ReferenceEquals(option, ChannelOption.UDP_GRO))
+        else if (Channel is NioDatagramChannel && ReferenceEquals(option, ChannelOption.UDP_GRO))
         {
             value = false;
         }
-        else if (ReferenceEquals(option, ChannelOption.UDP_MAX_DATAGRAM_PAYLOAD_SIZE))
+        else if (Channel is NioDatagramChannel && ReferenceEquals(option, ChannelOption.UDP_MAX_DATAGRAM_PAYLOAD_SIZE))
         {
             value = 0;
         }
@@ -132,7 +142,7 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
 * Returns {@code true} if <a href="https://man7.org/linux/man-pages/man7/ip.7.html">IP_RECVORIGDSTADDR</a> is
 * enabled, {@code false} otherwise.
 */
-        else if (ReferenceEquals(option, ChannelOption.IP_RECVORIGDSTADDR))
+        else if (Channel is NioDatagramChannel && ReferenceEquals(option, ChannelOption.IP_RECVORIGDSTADDR))
         {
             value = false;
         }
@@ -199,15 +209,15 @@ public class DefaultDatagramChannelConfig : DefaultChannelConfig, IDatagramChann
         {
             SetActiveOnOpen((bool)value);
         }
-        else if (ReferenceEquals(option, ChannelOption.UDP_GRO))
+        else if (Channel is NioDatagramChannel && ReferenceEquals(option, ChannelOption.UDP_GRO))
         {
             ((NioDatagramChannel)Channel).SetUdpGro((bool)value);
         }
-        else if (ReferenceEquals(option, ChannelOption.UDP_MAX_DATAGRAM_PAYLOAD_SIZE))
+        else if (Channel is NioDatagramChannel && ReferenceEquals(option, ChannelOption.UDP_MAX_DATAGRAM_PAYLOAD_SIZE))
         {
             ((NioDatagramChannel)Channel).SetUdpSlotSize((int)value);
         }
-        else if (ReferenceEquals(option, ChannelOption.IP_RECVORIGDSTADDR))
+        else if (Channel is NioDatagramChannel && ReferenceEquals(option, ChannelOption.IP_RECVORIGDSTADDR))
         {
             ((NioDatagramChannel)Channel).SetReceiveOriginalDestination((bool)value);
         }

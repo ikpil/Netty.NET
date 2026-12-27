@@ -56,6 +56,7 @@ internal static class Native
     private const uint IORING_SETUP_CLAMP = 1 << 4;
     private const uint IORING_SETUP_TASKRUN_FLAG = 1 << 9;
     internal const int IORING_SQ_TASKRUN = 1 << 2;
+    internal const int ERRNO_EBADF_NEGATIVE = -9;
     internal const int ERRNO_EAGAIN_NEGATIVE = -11;
     internal const int ERROR_EALREADY_NEGATIVE = -114;
     internal const int ERRNO_EINPROGRESS_NEGATIVE = -115;
@@ -84,6 +85,7 @@ internal static class Native
     internal const int IORING_CQE_F_MORE = 1 << 1;
     internal const byte IOSQE_IO_DRAIN = 1 << 1;
     internal const byte IOSQE_LINK = 1 << 2;
+    internal const byte IOSQE_HARDLINK = 1 << 3;
     internal const byte IOSQE_CQE_SKIP_SUCCESS = 1 << 6;
     internal const int IOU_PBUF_RING_INC = 2;
     private const int IORING_REGISTER_IOWQ_MAX_WORKERS = 19;

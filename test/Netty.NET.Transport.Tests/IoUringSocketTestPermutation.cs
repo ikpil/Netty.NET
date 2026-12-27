@@ -61,6 +61,19 @@ internal sealed class IoUringSocketTestPermutation : SocketTestPermutation
                 IoUringIoHandler.NewFactory(BuildConfig(incremental)));
     }
 
+    public override List<IBootstrapComboFactory<Bootstrap, Bootstrap>> Datagram(SocketProtocolFamily family)
+    {
+        var factories = new List<IBootstrapFactory<Bootstrap>>
+        {
+            new BootstrapFactory<Bootstrap>(() => new Bootstrap().Group(IO_URING_GROUP)
+                    .ChannelFactory(() => new IoUringDatagramChannel(family))),
+            new BootstrapFactory<Bootstrap>(() => new Bootstrap().Group(NIO_GROUP)
+                    .ChannelFactory(() => new NioDatagramChannel(family)))
+        };
+
+        return Combo(factories, factories);
+    }
+
     public override List<IBootstrapComboFactory<ServerBootstrap, Bootstrap>> Socket()
     {
         var list = Combo(ServerSocket(), ClientSocket());
