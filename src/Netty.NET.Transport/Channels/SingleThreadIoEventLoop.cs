@@ -261,19 +261,13 @@ public class SingleThreadIoEventLoop : SingleThreadEventLoop, IIoEventLoop
 
             // We should continue with our loop until we either confirmed a shutdown or we can suspend it.
         } while (!ConfirmShutdown() && !CanSuspend());
-    }
 
-    // An immediate shutdown (StopAsync, Java's deprecated shutdown()) can arrive after the loop body checked
-    // isShuttingDown(), so confirmShutdown() would finish without ioHandler.prepareToDestroy() and leave registered
-    // handles open.
-    protected override bool ConfirmShutdown()
-    {
-        if (IsShuttingDown() && InEventLoop())
+        // A shutdown with no quiet period can start while the last tasks run.
+        // Close registrations made after the last preparation in the loop.
+        if (IsShuttingDown())
         {
             _ioHandler.PrepareToDestroy();
         }
-
-        return base.ConfirmShutdown();
     }
 
     protected IIoHandler IoHandler()
