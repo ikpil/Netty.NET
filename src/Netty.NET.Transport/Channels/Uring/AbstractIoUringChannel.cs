@@ -51,6 +51,12 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
         SetActive(active);
     }
 
+    protected static Socket NewDomainSocket()
+    {
+        IoUring.EnsureAvailability();
+        return new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+    }
+
     protected static Socket NewStreamSocket()
     {
         IoUring.EnsureAvailability();
@@ -93,6 +99,11 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
 
     protected abstract bool IsPollInFirst();
 
+    protected virtual bool AllowMultiShotPollIn()
+    {
+        return IoUring.IsPollAddMultishotEnabled();
+    }
+
     protected abstract bool SocketIsEmpty(int flags);
 
     protected abstract long ScheduleRead0(bool first, bool socketIsEmpty);
@@ -131,7 +142,7 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
         }
         else if (_pollInId == 0)
         {
-            int len = IoUring.IsPollAddMultishotEnabled() ? Native.IORING_POLL_ADD_MULTI : 0;
+            int len = AllowMultiShotPollIn() ? Native.IORING_POLL_ADD_MULTI : 0;
             _pollInData = NextOpsId();
             if (_pollInData == _pollRdHupData)
             {

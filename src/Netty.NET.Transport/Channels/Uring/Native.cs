@@ -17,9 +17,11 @@
 using System;
 using System.ComponentModel;
 using System.IO;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 using Netty.NET.Common.Internal;
+using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Transport.Channels.Uring;
 
@@ -724,6 +726,25 @@ internal static class Native
         if (!IoUringProbe(probe, REQUIRED_IORING_OPS))
         {
             throw new NotSupportedException("Not all operations are supported: [" + string.Join(", ", REQUIRED_IORING_OPS) + "]");
+        }
+    }
+
+    internal static bool IsUnixDomainSocketInqSupported()
+    {
+        const int SO_INQ = 84;
+        try
+        {
+            using var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+            UnixSocketOptions.SetInt(socket, LinuxSocketOptions.SolSocket, SO_INQ, 1);
+            return true;
+        }
+        catch (SocketException)
+        {
+            return false;
+        }
+        catch (PlatformNotSupportedException)
+        {
+            return false;
         }
     }
 

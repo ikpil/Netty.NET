@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Net.Sockets;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
@@ -32,6 +33,11 @@ internal sealed class IoUringSocketTestPermutation : SocketTestPermutation
     private static readonly IEventLoopGroup IO_URING_INCREMENTAL_GROUP = NewGroup(true);
 
     internal const short BGID = 0;
+
+    public static UnixDomainSocketEndPoint NewDomainSocketAddress()
+    {
+        return DomainSocketSourceTest.NewAddress();
+    }
 
     private static IoUringIoHandlerConfig BuildConfig(bool incremental)
     {

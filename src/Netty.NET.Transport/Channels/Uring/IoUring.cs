@@ -40,6 +40,7 @@ internal static class IoUring
     private static readonly bool IORING_SETUP_SUBMIT_ALL_SUPPORTED;
     private static readonly bool IORING_SETUP_CQ_SIZE_SUPPORTED;
     private static readonly bool IORING_ENTER_NO_IOWAIT_ENABLED;
+    private static readonly bool UNIX_DOMAIN_SOCKET_INQ_SUPPORTED;
     private static readonly bool IORING_CQE_F_SOCK_NONEMPTY_SUPPORTED;
     private static readonly bool IORING_SPLICE_SUPPORTED;
     private static readonly bool IORING_SEND_ZC_SUPPORTED;
@@ -77,6 +78,7 @@ internal static class IoUring
 
             IoUringProbe ioUringProbe = Native.IoUringProbe(ring.Fd);
             Native.CheckAllIOSupported(ioUringProbe);
+            UNIX_DOMAIN_SOCKET_INQ_SUPPORTED = Native.IsUnixDomainSocketInqSupported();
             IORING_CQE_F_SOCK_NONEMPTY_SUPPORTED = Native.IsCqeFSockNonEmptySupported(ioUringProbe);
             IORING_SPLICE_SUPPORTED = Native.IsSpliceSupported(ioUringProbe);
             IORING_SEND_ZC_SUPPORTED = Native.IsSendZcSupported(ioUringProbe);
@@ -226,6 +228,11 @@ internal static class IoUring
     internal static bool IsAvailable()
     {
         return UNAVAILABILITY_CAUSE == null;
+    }
+
+    internal static bool IsUnixDomainSocketInqSupported()
+    {
+        return UNIX_DOMAIN_SOCKET_INQ_SUPPORTED;
     }
 
     internal static bool IsCqeFSockNonEmptySupported()

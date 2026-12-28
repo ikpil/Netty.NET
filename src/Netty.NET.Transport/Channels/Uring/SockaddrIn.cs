@@ -65,22 +65,39 @@ internal static class SockaddrIn
         return Native.SIZEOF_SOCKADDR_IN6;
     }
 
+    internal static int SetUds(Span<byte> memory, UnixDomainSocketEndPoint address)
+    {
+        // ToString replaces the leading NUL of an abstract address with '@'.
+        SocketAddress serialized = address.Serialize();
+        ReadOnlySpan<byte> path = serialized.Buffer.Span[Native.SOCKADDR_UN_OFFSETOF_SUN_PATH..serialized.Size];
+        if (!path.IsEmpty && path[0] != 0 && path[^1] == 0)
+        {
+            path = path[..^1];
+        }
+
+        return SetUds(memory, path);
+    }
+
     internal static int SetUds(Span<byte> memory, string path)
     {
-        bool isAbstract = path.Length > 0 && path[0] == '\0';
-        int pathLength = Encoding.UTF8.GetByteCount(path);
-        int requiredLength = isAbstract ? pathLength : pathLength + 1;
+        return SetUds(memory, Encoding.UTF8.GetBytes(path));
+    }
+
+    private static int SetUds(Span<byte> memory, ReadOnlySpan<byte> path)
+    {
+        bool isAbstract = !path.IsEmpty && path[0] == 0;
+        int requiredLength = isAbstract ? path.Length : path.Length + 1;
         if (requiredLength > Native.MAX_SUN_PATH_LEN)
         {
-            throw new ArgumentException("path too long: " + path, nameof(path));
+            throw new ArgumentException("path too long: " + Encoding.UTF8.GetString(path), nameof(path));
         }
 
         MemoryMarshal.Write(memory[Native.SOCKADDR_UN_OFFSETOF_SUN_FAMILY..], Native.AF_UNIX);
         Span<byte> sunPath = memory.Slice(Native.SOCKADDR_UN_OFFSETOF_SUN_PATH, requiredLength);
-        Encoding.UTF8.GetBytes(path, sunPath);
+        path.CopyTo(sunPath);
         if (!isAbstract)
         {
-            sunPath[pathLength] = 0;
+            sunPath[path.Length] = 0;
         }
 
         return Native.SOCKADDR_UN_OFFSETOF_SUN_PATH + requiredLength;
