@@ -31,13 +31,15 @@ internal sealed class IoUringSocketTestPermutation : SocketTestPermutation
     private static readonly IEventLoopGroup IO_URING_GROUP = NewGroup(false);
     private static readonly IEventLoopGroup IO_URING_INCREMENTAL_GROUP = NewGroup(true);
 
+    internal const short BGID = 0;
+
     private static IoUringIoHandlerConfig BuildConfig(bool incremental)
     {
         var config = new IoUringIoHandlerConfig();
         if (IoUring.IsRegisterBufferRingSupported())
         {
             config.SetBufferRingConfig(IoUringBufferRingConfig.NewBuilder()
-                    .BufferGroupId(0)
+                    .BufferGroupId(BGID)
                     .BufferRingSize(16)
                     .BatchSize(8)
                     .Incremental(incremental)

@@ -462,13 +462,11 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
             }
 
             _fileRegionChunkBuf = Alloc().DirectBuffer((int)Math.Min(remaining, FILE_REGION_MAX_CHUNK_SIZE));
-            using var target = new ByteBufOutputStream(_fileRegionChunkBuf);
+            using var target = new ByteBufOutputStream(_fileRegionChunkBuf) { LimitTransferToWritableBytes = true };
+
             while (_fileRegionChunkBuf.WritableBytes() > 0 && region.Transferred() < region.Count())
             {
-                // Stream.Write consumes its entire input, unlike WritableByteChannel.write.
-                long written = region.GetType() == typeof(DefaultFileRegion)
-                        ? ((DefaultFileRegion)region).TransferTo(target, region.Transferred(), _fileRegionChunkBuf.WritableBytes())
-                        : region.TransferTo(target, region.Transferred());
+                long written = region.TransferTo(target, region.Transferred());
                 if (written <= 0)
                 {
                     break;

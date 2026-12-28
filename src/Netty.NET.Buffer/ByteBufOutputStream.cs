@@ -45,6 +45,8 @@ public sealed class ByteBufOutputStream : Stream
     private readonly bool _releaseOnDispose;
     private bool _closed;
 
+    internal bool LimitTransferToWritableBytes { get; init; }
+
     /**
      * Creates a new stream which writes data to the specified {@code buffer}.
      */

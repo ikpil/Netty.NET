@@ -25,6 +25,11 @@ namespace Netty.NET.Transport.Channels.Uring;
 
 internal static class Native
 {
+    internal static int GetFd(DefaultFileRegion region)
+    {
+        return (int)region.FileChannel().SafeFileHandle.DangerousGetHandle();
+    }
+
     private const int SYS_IO_URING_SETUP = 425;
     private const int SYS_IO_URING_ENTER = 426;
     private const int IORING_REGISTER_ENABLE_RINGS = 12;

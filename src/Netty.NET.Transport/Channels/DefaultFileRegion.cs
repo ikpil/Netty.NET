@@ -19,6 +19,7 @@ using System.Buffers;
 using System.Globalization;
 using System.IO;
 using System.Net.Sockets;
+using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Common.Internal.Logging;
 
@@ -118,17 +119,18 @@ public class DefaultFileRegion : AbstractReferenceCounted, IFileRegion
 
     public virtual long TransferTo(Stream target, long position)
     {
-        return TransferTo(target, position, long.MaxValue);
-    }
-
-    internal long TransferTo(Stream target, long position, long maxBytes)
-    {
         if (position < 0 || position > _count)
         {
             throw new ArgumentOutOfRangeException(nameof(position));
         }
 
-        long count = Math.Min(maxBytes, _count - position);
+        long count = _count - position;
+        // Stream.Write cannot report a partial write like WritableByteChannel.write.
+        if (target is ByteBufOutputStream { LimitTransferToWritableBytes: true } output)
+        {
+            count = Math.Min(count, output.Buffer().WritableBytes());
+        }
+
         if (count == 0)
         {
             return 0;

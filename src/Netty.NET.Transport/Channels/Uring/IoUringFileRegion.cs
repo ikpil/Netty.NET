@@ -49,7 +49,7 @@ internal sealed class IoUringFileRegion : IFileRegion
 
     private IoUringIoOps SpliceToPipe()
     {
-        int fd = (int)FileRegion.FileChannel().SafeFileHandle.DangerousGetHandle();
+        int fd = Native.GetFd(FileRegion);
         int length = (int)Math.Min(Count() - Transferred(), int.MaxValue);
         return IoUringIoOps.NewSplice(fd, checked(Position() + Transferred()),
                 (int)_pipe.PipeOut.DangerousGetHandle(), -1, length, LinuxSplice.SPLICE_F_MOVE, SPLICE_TO_PIPE);

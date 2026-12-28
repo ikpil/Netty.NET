@@ -419,7 +419,7 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
         };
     }
 
-    private sealed class DropHandler : SimpleChannelInboundHandler<ByteBuf>
+    protected sealed class DropHandler : SimpleChannelInboundHandler<ByteBuf>
     {
         protected override void ChannelRead0(IChannelHandlerContext ctx, ByteBuf msg)
         {
@@ -619,7 +619,7 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
         }
     }
 
-    private sealed class FileRegionWrapper : IFileRegion
+    protected sealed class FileRegionWrapper : IFileRegion
     {
         private readonly IFileRegion region;
         private int _transferToCalls;
