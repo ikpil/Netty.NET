@@ -108,6 +108,18 @@ jobs:
             sudo sysctl -w kern.timer.coalescing_enabled=0
           fi
 
+      - name: Test io_uring receive bundles
+        if: runner.os == 'Linux'
+        timeout-minutes: 3
+        # Netty defaults this option to false. Enable it only in this test host.
+        run: >-
+          dotnet test test/Netty.NET.Transport.Tests/Netty.NET.Transport.Tests.csproj
+          --configuration Debug --framework $env:TARGET_FRAMEWORK --no-build --no-restore
+          "-p:TargetFrameworks=$env:TARGET_FRAMEWORK"
+          --environment io.netty.iouring.recvsendBundleEnabled=true
+          --filter FullyQualifiedName~IoUringBufferRingTest.TestProviderBufferReadWithRecvsendBundle
+          --logger "trx;LogFileName=recvsend-bundle.trx"
+
       - name: Test
         # Report active tests before a job timeout can discard the unfinished project's TRX.
         run: >-

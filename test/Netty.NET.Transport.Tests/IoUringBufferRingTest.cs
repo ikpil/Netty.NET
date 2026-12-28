@@ -142,6 +142,7 @@ public class IoUringBufferRingTest
         var config = new IoUringIoHandlerConfig().SetBufferRingConfig(ring);
         var group = new MultiThreadIoEventLoopGroup(1, IoUringIoHandler.NewFactory(config));
         var buffers = Channel.CreateUnbounded<ByteBuf>();
+        Task shutdown = null;
         try
         {
             IChannel server = await new ServerBootstrap().Channel<IoUringServerSocketChannel>().Group(group)
@@ -170,6 +171,7 @@ public class IoUringBufferRingTest
                 Assert.Equal<ByteBuf>(writeBuffer, received);
                 await server.CloseAsync(token);
                 await client.CloseAsync(token);
+                shutdown = group.ShutdownGracefullyAsync();
                 Assert.False(buffers.Reader.TryPeek(out _));
             }
             finally
@@ -180,7 +182,7 @@ public class IoUringBufferRingTest
         }
         finally
         {
-            await group.ShutdownGracefullyAsync();
+            await (shutdown ?? group.ShutdownGracefullyAsync());
         }
     }
 
