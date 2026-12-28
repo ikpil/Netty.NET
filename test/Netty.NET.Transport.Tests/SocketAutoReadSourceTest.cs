@@ -30,7 +30,7 @@ using static Netty.NET.Transport.Tests.TestsuitePermutation;
 namespace Netty.NET.Transport.Tests;
 
 #pragma warning disable xUnit1051 // The source's bind/connect/write/close calls and latch waits do not observe the test cancellation.
-public class SocketAutoReadSourceTest : AbstractSocketTest
+public class SocketAutoReadSourceTest : AbstractSocketAutoReadTest
 {
     [Fact(Timeout = 60_000)]
     public async Task TestLateAutoRead()
@@ -64,6 +64,23 @@ public class SocketAutoReadSourceTest : AbstractSocketTest
         }
     }
 
+    private sealed class LateAutoReadEchoHandler : ChannelInboundHandlerAdapter
+    {
+        public override void ChannelRead(IChannelHandlerContext ctx, object msg)
+        {
+            ctx.Channel().Config().SetAutoRead(false);
+            _ = ctx.WriteAndFlushAsync(msg);
+        }
+
+        public override void ChannelReadComplete(IChannelHandlerContext ctx)
+        {
+            ctx.Read();
+        }
+    }
+}
+
+public abstract class AbstractSocketAutoReadTest : AbstractSocketTest
+{
     [Fact]
     public async Task TestAutoReadOffDuringReadOnlyReadsOneTime()
     {
@@ -152,20 +169,6 @@ public class SocketAutoReadSourceTest : AbstractSocketTest
     private static async Task<bool> Await(TaskCompletionSource latch, TimeSpan timeout)
     {
         return await Task.WhenAny(latch.Task, Task.Delay(timeout)) == latch.Task;
-    }
-
-    private sealed class LateAutoReadEchoHandler : ChannelInboundHandlerAdapter
-    {
-        public override void ChannelRead(IChannelHandlerContext ctx, object msg)
-        {
-            ctx.Channel().Config().SetAutoRead(false);
-            _ = ctx.WriteAndFlushAsync(msg);
-        }
-
-        public override void ChannelReadComplete(IChannelHandlerContext ctx)
-        {
-            ctx.Read();
-        }
     }
 
     private class AutoReadInitializer : ChannelInitializer<IChannel>
