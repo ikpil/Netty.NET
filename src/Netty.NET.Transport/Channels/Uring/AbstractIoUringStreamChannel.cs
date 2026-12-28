@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,6 +27,7 @@ using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Common.Internal;
+using Netty.NET.Common.Internal.Logging;
 using Netty.NET.Transport.Channels.Nio;
 using Netty.NET.Transport.Channels.Sockets;
 
@@ -33,6 +35,7 @@ namespace Netty.NET.Transport.Channels.Uring;
 
 internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, IDuplexChannel
 {
+    private static readonly IInternalLogger Logger = InternalLoggerFactory.GetInstance(typeof(AbstractIoUringStreamChannel));
     private static readonly int FILE_REGION_MAX_CHUNK_SIZE = Math.Clamp(
             SystemPropertyUtil.GetInt("io.netty.iouring.fileRegionChunkSize", 64 * 1024), 1, 16 * 1024 * 1024);
 
@@ -526,10 +529,9 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
             return;
         }
 
-        _inputShutdown = true;
         try
         {
-            Socket.Shutdown(SocketShutdown.Receive);
+            ShutdownInput0();
         }
         catch (SocketException error) when (error.SocketErrorCode == SocketError.NotConnected)
         {
@@ -1017,12 +1019,12 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
 
     public bool IsInputShutdown()
     {
-        return _inputShutdown || !IsActive();
+        return _inputShutdown || !IsOpen();
     }
 
     public bool IsOutputShutdown()
     {
-        return _outputShutdown || !IsActive();
+        return _outputShutdown || !IsOpen();
     }
 
     public bool IsShutdown()
@@ -1034,10 +1036,21 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
     {
         return OnLoopAsync(() =>
         {
-            Socket.Shutdown(SocketShutdown.Receive);
-            _inputShutdown = true;
+            ShutdownInput0();
             DoClearReadPending();
         });
+    }
+
+    private void ShutdownInput0()
+    {
+        EnsureOpen();
+        if (_inputShutdown)
+        {
+            return;
+        }
+
+        _inputShutdown = true;
+        Socket.Shutdown(SocketShutdown.Receive);
     }
 
     protected override void DoClose()
@@ -1052,8 +1065,8 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         RemoveFastOpenData();
         // The outbound queue is about to release messages still referenced by the kernel.
         RetainWriteBuffers();
-        Socket.Shutdown(SocketShutdown.Send);
         _outputShutdown = true;
+        Socket.Shutdown(SocketShutdown.Send);
     }
 
     public Task ShutdownOutputAsync()
@@ -1063,13 +1076,28 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
 
     public async Task ShutdownAsync()
     {
+        Exception outputFailure = null;
         try
         {
             await ShutdownOutputAsync().ConfigureAwait(false);
         }
-        finally
+        catch (Exception cause)
+        {
+            outputFailure = cause;
+        }
+
+        try
         {
             await ShutdownInputAsync().ConfigureAwait(false);
+        }
+        catch (Exception cause) when (outputFailure != null)
+        {
+            Logger.Info("Exception suppressed because a previous exception occurred.", cause);
+        }
+
+        if (outputFailure != null)
+        {
+            ExceptionDispatchInfo.Throw(outputFailure);
         }
     }
 }
