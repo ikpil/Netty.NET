@@ -90,7 +90,7 @@ internal sealed class IoUringDatagramChannel : AbstractIoUringChannel, IDatagram
     {
         cancellationToken.ThrowIfCancellationRequested();
         byte[] unspecified = new byte[16];
-        if (NioDatagramChannel.ConnectNative(Socket.SafeHandle, unspecified, (uint)unspecified.Length) != 0)
+        if (LinuxSocketOptions.ConnectNative(Socket.SafeHandle, unspecified, (uint)unspecified.Length) != 0)
         {
             throw new SocketException();
         }

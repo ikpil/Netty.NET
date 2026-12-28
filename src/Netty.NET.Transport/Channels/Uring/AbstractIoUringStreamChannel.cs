@@ -115,7 +115,7 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
 
         if (local != null)
         {
-            Socket.Bind(local);
+            await DoBindAsync(local, cancellationToken);
         }
 
         _requestedRemoteAddress = remote is IPEndPoint address ? new IPEndPoint(address.Address, address.Port) : remote;

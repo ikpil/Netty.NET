@@ -314,7 +314,7 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
         // Linux may release an ephemeral port. Restore the original binding just as the JDK channel does.
         // https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/sun/nio/ch/DatagramChannelImpl.java
         byte[] unspecified = new byte[16]; // struct sockaddr with sa_family = AF_UNSPEC (0)
-        if (ConnectNative(JavaChannel().SafeHandle, unspecified, (uint)unspecified.Length) != 0)
+        if (LinuxSocketOptions.ConnectNative(JavaChannel().SafeHandle, unspecified, (uint)unspecified.Length) != 0)
         {
             throw new SocketException();
         }
@@ -337,9 +337,6 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             throw;
         }
     }
-
-    [DllImport("libc", EntryPoint = "connect", SetLastError = true)]
-    internal static extern int ConnectNative(SafeSocketHandle socket, byte[] address, uint length);
 
     [DllImport("libc", EntryPoint = "disconnectx", SetLastError = true)]
     private static extern int DisconnectX(SafeSocketHandle socket, uint associationId, uint connectionId);

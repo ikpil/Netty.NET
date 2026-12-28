@@ -136,6 +136,9 @@ internal static class LinuxSocketOptions
         return (IPEndPoint)template.Create(address);
     }
 
+    [DllImport("libc", EntryPoint = "connect", SetLastError = true)]
+    internal static extern int ConnectNative(SafeSocketHandle socket, byte[] address, uint length);
+
     [DllImport("libc", EntryPoint = "getsockname", SetLastError = true)]
     private static extern int GetSocketName(SafeSocketHandle socket, [Out] byte[] address, ref uint length);
 }

@@ -57,7 +57,7 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
         return new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
     }
 
-    protected static Socket NewStreamSocket()
+    internal static Socket NewStreamSocket()
     {
         IoUring.EnsureAvailability();
         return NioSocketChannel.NewIpChannel(Socket.OSSupportsIPv6 ? AddressFamily.InterNetworkV6 :

@@ -24,6 +24,8 @@ namespace Netty.NET.Transport.Channels.Uring;
 
 internal sealed class IoUringServerDomainSocketChannel : AbstractIoUringServerChannel, IServerChannel
 {
+    private UnixDomainSocketEndPoint _local;
+
     public IoUringServerDomainSocketChannel() : base(NewDomainSocket())
     {
     }
@@ -31,6 +33,20 @@ internal sealed class IoUringServerDomainSocketChannel : AbstractIoUringServerCh
     protected override IChannelConfig NewConfig()
     {
         return new DefaultServerSocketChannelConfig(this, Socket);
+    }
+
+    protected override EndPoint LocalAddress0()
+    {
+        return _local;
+    }
+
+    protected override void DoClose()
+    {
+        base.DoClose();
+        if (_local != null)
+        {
+            LinuxDomainSocket.DeleteDomainSocketFile(LinuxDomainSocket.Path(_local));
+        }
     }
 
     protected override EndPoint RemoteAddress0()
@@ -41,7 +57,9 @@ internal sealed class IoUringServerDomainSocketChannel : AbstractIoUringServerCh
     protected override Task DoBindAsync(EndPoint address, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        Socket.Bind(address);
+        var endpoint = (UnixDomainSocketEndPoint)address;
+        LinuxDomainSocket.Bind(Socket, endpoint);
+        _local = endpoint;
         Config().TryGetOption(ChannelOption.SO_BACKLOG, out int backlog);
         Socket.Listen(backlog);
         SetActive(true);

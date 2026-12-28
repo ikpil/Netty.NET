@@ -17,6 +17,8 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
 using Netty.NET.Transport.Channels.Sockets;
 
@@ -28,6 +30,7 @@ internal sealed class IoUringDomainSocketChannel : AbstractIoUringStreamChannel
     private MsgHdrMemoryArray _readMsgHdrMemory;
     private SafeFileHandle _pendingSendFd;
     private bool _receivingFd;
+    private UnixDomainSocketEndPoint _local;
 
     public IoUringDomainSocketChannel() : base(null, NewDomainSocket(), false)
     {
@@ -37,9 +40,18 @@ internal sealed class IoUringDomainSocketChannel : AbstractIoUringStreamChannel
     {
     }
 
+    protected override Task DoBindAsync(EndPoint address, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var endpoint = (UnixDomainSocketEndPoint)address;
+        LinuxDomainSocket.Bind(Socket, endpoint);
+        _local = endpoint;
+        return Task.CompletedTask;
+    }
+
     protected override EndPoint LocalAddress0()
     {
-        EndPoint local = base.LocalAddress0();
+        EndPoint local = _local ?? base.LocalAddress0();
         // A native connect bypasses the managed endpoint cache for an unbound client.
         if (local == null && IsActive() && RemoteAddress0() is UnixDomainSocketEndPoint remote)
         {
