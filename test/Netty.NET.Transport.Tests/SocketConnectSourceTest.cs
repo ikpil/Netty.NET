@@ -22,8 +22,10 @@ using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
+using Netty.NET.Common.Concurrent;
 using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
+using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Transport.Tests;
 
@@ -244,6 +246,82 @@ public class SocketConnectSourceTest : AbstractSocketTest
         finally
         {
             await client.CloseAsync();
+        }
+    }
+
+    [Fact(Timeout = 3000)]
+    public async Task TestShutdownOutputFromFastOpenConnectListener()
+    {
+        await Run(TestContext.Current, async (sb, cb) =>
+        {
+            EnableTcpFastOpen(sb, cb);
+            sb.ChildOption(ChannelOption.AUTO_READ, true);
+            Channel<string> received = Channel.CreateUnbounded<string>();
+            sb.ChildHandler(new ActionChannelInitializer<IChannel>(channel =>
+                channel.Pipeline().AddLast(new CollectOnInactiveHandler(received.Writer))));
+
+            IChannel sc = await sb.BindAsync();
+            try
+            {
+                // The first connection obtains the cookie, the second sends initial data with the connect.
+                await ShutdownOutputFromConnectListener(cb, sc, received.Reader);
+                await ShutdownOutputFromConnectListener(cb, sc, received.Reader);
+            }
+            finally
+            {
+                await sc.CloseAsync();
+            }
+        });
+    }
+
+    private static async Task ShutdownOutputFromConnectListener(Bootstrap cb, IChannel sc, ChannelReader<string> received)
+    {
+        IChannel channel = await cb.Handler(new ChannelInboundHandlerAdapter()).RegisterAsync();
+        try
+        {
+            Task initialFuture = channel.WriteAsync(ByteBufUtil.WriteAscii(channel.Alloc(), "[fastopen]"));
+            Task connect = null;
+            // Attach the listener on the event loop before it can process the connect completion.
+            await channel.EventLoop().SubmitAsync(() =>
+            {
+                connect = channel.ConnectAsync(sc.LocalAddress());
+                _ = connect.ContinueWith(_ => ((IDuplexChannel)channel).ShutdownOutputAsync(),
+                    CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default).Unwrap();
+            }, TestContext.Current.CancellationToken);
+
+            await connect;
+            string data = await received.ReadAsync(TestContext.Current.CancellationToken).AsTask()
+                .WaitAsync(TimeSpan.FromSeconds(2));
+            await initialFuture.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (initialFuture.IsCompletedSuccessfully)
+            {
+                Assert.Equal("[fastopen]", data);
+            }
+            else
+            {
+                Assert.Equal("", data);
+            }
+        }
+        finally
+        {
+            await channel.CloseAsync();
+        }
+    }
+
+    private sealed class CollectOnInactiveHandler(ChannelWriter<string> received) : ChannelInboundHandlerAdapter
+    {
+        private readonly StringBuilder _data = new StringBuilder();
+
+        public override void ChannelRead(IChannelHandlerContext ctx, object msg)
+        {
+            ByteBuf buf = (ByteBuf)msg;
+            _data.Append(buf.ToString(Encoding.ASCII));
+            buf.Release();
+        }
+
+        public override void ChannelInactive(IChannelHandlerContext ctx)
+        {
+            received.TryWrite(_data.ToString());
         }
     }
 
