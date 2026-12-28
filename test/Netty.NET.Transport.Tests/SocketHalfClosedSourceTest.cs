@@ -517,7 +517,7 @@ public class SocketHalfClosedSourceTest : AbstractSocketTest
     }
 
     [Fact(Timeout = 20000)]
-    public async Task TestAutoCloseFalseDoesShutdownOutput()
+    public virtual async Task TestAutoCloseFalseDoesShutdownOutput()
     {
         // This test only works on Linux / BSD / MacOS as we assume some semantics that are not true for Windows.
         Assert.SkipWhen(PlatformDependent.IsWindows(), "assumeFalse(PlatformDependent.isWindows())");

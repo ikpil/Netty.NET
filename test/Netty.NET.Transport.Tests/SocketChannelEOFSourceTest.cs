@@ -41,7 +41,6 @@ public class SocketChannelEOFSourceTest : AbstractClientSocketTest
     private const long PAUSE_AFTER_BYTES = 128L * 1024;
     private const long PAUSE_MILLIS = 750;
     private static readonly byte[] CHUNK = CreateChunk();
-    private static readonly byte[] EXPECTED_DIGEST = Digest(PAYLOAD_BYTES);
 
     [Fact(Timeout = 30000)]
     public async Task ReadAllPendingOnEOF()
@@ -81,6 +80,47 @@ public class SocketChannelEOFSourceTest : AbstractClientSocketTest
         });
     }
 
+    [Fact(Timeout = 30000)]
+    public virtual async Task ReadAllPendingOnEOFBeforeConnectComplete()
+    {
+        await Run(TestContext.Current, async bootstrap =>
+        {
+            const long payloadBytes = 2 * CHUNK_BYTES;
+            PayloadServer server = new PayloadServer(payloadBytes);
+            IChannel ch = null;
+
+            try
+            {
+                EndPoint address = server.BindAndAccept();
+                ReadHandler handler = new ReadHandler(payloadBytes, 0, 0);
+                bootstrap.Option(ChannelOption.AUTO_READ, false)
+                    .Handler(new ActionChannelInitializer<ISocketChannel>(channel => channel.Pipeline().AddLast(handler)));
+                ch = await bootstrap.RegisterAsync();
+
+                // Hold the event loop until the peer has sent the payload and its FIN.
+                Task connectFuture = null;
+                await ch.EventLoop().SubmitAsync(() =>
+                {
+                    connectFuture = ch.ConnectAsync(address);
+                    server.Result().Wait(TimeSpan.FromSeconds(10));
+                    Thread.Sleep(100);
+                }, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(10));
+
+                await connectFuture;
+                await handler.Result().WaitAsync(TimeSpan.FromSeconds(10));
+                await server.Result().WaitAsync(TimeSpan.FromSeconds(10));
+            }
+            finally
+            {
+                server.Close();
+                if (ch != null)
+                {
+                    await ch.CloseAsync();
+                }
+            }
+        });
+    }
+
     private static byte[] CreateChunk()
     {
         byte[] bytes = new byte[CHUNK_BYTES];
@@ -109,6 +149,7 @@ public class SocketChannelEOFSourceTest : AbstractClientSocketTest
     {
 
         private readonly long expectedBytes;
+        private readonly byte[] expectedDigest;
         private readonly long pauseAfterBytes;
         private readonly long pauseMillis;
         private readonly IncrementalHash digest;
@@ -124,6 +165,7 @@ public class SocketChannelEOFSourceTest : AbstractClientSocketTest
         internal ReadHandler(long expectedBytes, long pauseAfterBytes, long pauseMillis)
         {
             this.expectedBytes = expectedBytes;
+            expectedDigest = Digest(expectedBytes);
             this.pauseAfterBytes = pauseAfterBytes;
             this.pauseMillis = pauseMillis;
             this.digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -182,8 +224,8 @@ public class SocketChannelEOFSourceTest : AbstractClientSocketTest
                     Fail(failure);
                 }
 
-                Assert.Equal(PAYLOAD_BYTES, receivedBytes);
-                Assert.Equal(EXPECTED_DIGEST, digest.GetHashAndReset());
+                Assert.Equal(expectedBytes, receivedBytes);
+                Assert.Equal(expectedDigest, digest.GetHashAndReset());
             }
             catch (Exception cause)
             {
@@ -289,7 +331,7 @@ public class SocketChannelEOFSourceTest : AbstractClientSocketTest
                         Fail(failure);
                     }
 
-                    Assert.Equal(PAYLOAD_BYTES, sent);
+                    Assert.Equal(sendBytes, sent);
                 }
                 catch (Exception error)
                 {

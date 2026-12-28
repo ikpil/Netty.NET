@@ -28,15 +28,9 @@ namespace Netty.NET.Transport.Tests;
 #pragma warning disable xUnit1051 // The source closes the accepted channel without waiting, independently of cancellation.
 public class SocketRstSourceTest : AbstractSocketTest
 {
-    // CLR: the source's IOException parameter is SocketException. java.net.SocketException ("Connection reset") is an
-    // IOException, while System.Net.Sockets.SocketException derives from Win32Exception, not IOException
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socketexception), so the CLR reset is a
-    // SocketException whose SocketErrorCode is ConnectionReset, "The connection was reset by the remote peer"
-    // (https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.socketerror). That code is asserted because the
-    // source's message check below only runs for the US/UK locales and CLR socket messages follow the OS language.
-    // Locale.getDefault() is CultureInfo.CurrentCulture, and Locale.US/Locale.UK are the en-US/en-GB cultures.
-    protected virtual void AssertRstOnCloseException(SocketException cause, IChannel clientChannel)
+    protected virtual void AssertRstOnCloseException(Exception error, IChannel clientChannel)
     {
+        SocketException cause = Assert.IsAssignableFrom<SocketException>(error);
         Assert.Equal(SocketError.ConnectionReset, cause.SocketErrorCode);
 
         if (CultureInfo.CurrentCulture.Name == "en-US" || CultureInfo.CurrentCulture.Name == "en-GB")
@@ -84,9 +78,7 @@ public class SocketRstSourceTest : AbstractSocketTest
 
         // Verify the client received a RST.
         Exception cause = Volatile.Read(ref throwableRef.Value);
-        SocketException socketCause = Assert.IsAssignableFrom<SocketException>(cause);
-
-        AssertRstOnCloseException(socketCause, cc);
+        AssertRstOnCloseException(cause, cc);
     }
 
     [Fact(Timeout = 30000)]

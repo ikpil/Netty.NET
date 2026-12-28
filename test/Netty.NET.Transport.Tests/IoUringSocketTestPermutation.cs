@@ -161,6 +161,22 @@ internal sealed class IoUringSocketTestPermutation : SocketTestPermutation
         return clients;
     }
 
+    public override List<IBootstrapFactory<Bootstrap>> ClientSocketWithFastOpen()
+    {
+        var factories = ClientSocket();
+        if (IoUring.IsTcpFastOpenClientSideAvailable())
+        {
+            foreach (var group in Groups())
+            {
+                factories.Insert(factories.Count - 1, new BootstrapFactory<Bootstrap>(() =>
+                    new Bootstrap().Group(group).Channel<IoUringSocketChannel>()
+                        .Option(ChannelOption.TCP_FASTOPEN_CONNECT, true)));
+            }
+        }
+
+        return factories;
+    }
+
     public override List<IBootstrapFactory<Bootstrap>> ClientSocket()
     {
         var clients = ClientSocketIoUringOnly();
