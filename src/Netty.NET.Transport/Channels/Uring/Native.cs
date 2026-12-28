@@ -27,6 +27,11 @@ internal static class Native
 {
     internal const int SIZEOF_SOCKADDR_IN = 16;
     internal const int SIZEOF_SOCKADDR_IN6 = 28;
+    internal const int SOCKADDR_UN_OFFSETOF_SUN_FAMILY = 0;
+    internal const int SOCKADDR_UN_OFFSETOF_SUN_PATH = 2;
+    internal const int MAX_SUN_PATH_LEN = 108;
+    internal const int SIZEOF_SOCKADDR_UN = SOCKADDR_UN_OFFSETOF_SUN_PATH + MAX_SUN_PATH_LEN;
+    internal const ushort AF_UNIX = 1;
     internal const ushort AF_INET = 2;
     internal const ushort AF_INET6 = 10;
 

@@ -19,6 +19,7 @@ using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace Netty.NET.Transport.Channels.Uring;
 
@@ -62,6 +63,27 @@ internal static class SockaddrIn
         }
 
         return Native.SIZEOF_SOCKADDR_IN6;
+    }
+
+    internal static int SetUds(Span<byte> memory, string path)
+    {
+        bool isAbstract = path.Length > 0 && path[0] == '\0';
+        int pathLength = Encoding.UTF8.GetByteCount(path);
+        int requiredLength = isAbstract ? pathLength : pathLength + 1;
+        if (requiredLength > Native.MAX_SUN_PATH_LEN)
+        {
+            throw new ArgumentException("path too long: " + path, nameof(path));
+        }
+
+        MemoryMarshal.Write(memory[Native.SOCKADDR_UN_OFFSETOF_SUN_FAMILY..], Native.AF_UNIX);
+        Span<byte> sunPath = memory.Slice(Native.SOCKADDR_UN_OFFSETOF_SUN_PATH, requiredLength);
+        Encoding.UTF8.GetBytes(path, sunPath);
+        if (!isAbstract)
+        {
+            sunPath[pathLength] = 0;
+        }
+
+        return Native.SOCKADDR_UN_OFFSETOF_SUN_PATH + requiredLength;
     }
 
     internal static IPEndPoint GetIPv4(ReadOnlySpan<byte> memory)

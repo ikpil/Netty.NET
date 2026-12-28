@@ -17,6 +17,8 @@
 using System;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using System.Text;
 using Netty.NET.Transport.Channels.Uring;
 
 namespace Netty.NET.Transport.Tests;
@@ -71,5 +73,46 @@ public class SockaddrInTest
         Assert.Equal(AddressFamily.InterNetwork, sockAddr.AddressFamily);
         Assert.Equal(address.GetAddressBytes(), sockAddr.Address.GetAddressBytes());
         Assert.Equal(port, sockAddr.Port);
+    }
+
+    [Fact]
+    public void TestUdsPathname()
+    {
+        LoadJNI();
+        Span<byte> buffer = stackalloc byte[Native.SIZEOF_SOCKADDR_UN];
+        const string socketPath = "/tmp/test.sock";
+        byte[] pathBytes = Encoding.UTF8.GetBytes(socketPath);
+
+        int expectedLength = Native.SOCKADDR_UN_OFFSETOF_SUN_PATH + pathBytes.Length + 1;
+        int actualLength = SockaddrIn.SetUds(buffer, socketPath);
+        Assert.Equal(expectedLength, actualLength);
+
+        ushort family = MemoryMarshal.Read<ushort>(buffer[Native.SOCKADDR_UN_OFFSETOF_SUN_FAMILY..]);
+        Assert.Equal(Native.AF_UNIX, family);
+
+        Span<byte> sunPath = buffer[Native.SOCKADDR_UN_OFFSETOF_SUN_PATH..];
+        Assert.Equal(pathBytes, sunPath[..pathBytes.Length].ToArray());
+        Assert.Equal(0, sunPath[pathBytes.Length]);
+    }
+
+    [Fact]
+    public void TestUdsAbstractNamespace()
+    {
+        LoadJNI();
+        Span<byte> buffer = stackalloc byte[Native.SIZEOF_SOCKADDR_UN];
+        const string abstractName = "\0test-abstract-socket";
+        byte[] nameBytes = Encoding.UTF8.GetBytes(abstractName);
+
+        int expectedLength = Native.SOCKADDR_UN_OFFSETOF_SUN_PATH + nameBytes.Length;
+        int actualLength = SockaddrIn.SetUds(buffer, abstractName);
+        Assert.Equal(expectedLength, actualLength);
+
+        ushort family = MemoryMarshal.Read<ushort>(buffer[Native.SOCKADDR_UN_OFFSETOF_SUN_FAMILY..]);
+        Assert.Equal(Native.AF_UNIX, family);
+
+        byte[] writtenName = buffer.Slice(Native.SOCKADDR_UN_OFFSETOF_SUN_PATH, nameBytes.Length).ToArray();
+        Assert.Equal(nameBytes, writtenName);
+        Assert.Equal(0, writtenName[0]);
+        Assert.Equal(Native.SOCKADDR_UN_OFFSETOF_SUN_PATH + nameBytes.Length, actualLength);
     }
 }
