@@ -44,8 +44,8 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
     private bool _delayedClose;
     private bool _readLoopStarted;
 
-    protected AbstractIoUringChannel(IChannel parent, Socket socket, bool active)
-        : base(parent, new ChannelMetadata(false, 16))
+    protected AbstractIoUringChannel(IChannel parent, Socket socket, bool active, bool hasDisconnect = false)
+        : base(parent, new ChannelMetadata(hasDisconnect, 16))
     {
         Socket = socket;
         SetActive(active);

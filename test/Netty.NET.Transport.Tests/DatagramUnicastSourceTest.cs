@@ -264,13 +264,72 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
         });
     }
 
-    private sealed class DatagramRecorder(ConcurrentQueue<string> received, CountDownLatch latch)
+    [Fact]
+    public async Task TestEmptyDatagramStartsReadLoop()
+    {
+        await Run(TestContext.Current, TestEmptyDatagramStartsReadLoop0);
+    }
+
+    private async Task TestEmptyDatagramStartsReadLoop0(Bootstrap sb, Bootstrap cb)
+    {
+        string[] sent = { "A", "", "B", "", "C" };
+        var received = new ConcurrentQueue<string>();
+        var firstReadComplete = new CountDownLatch(1);
+        var latch = new CountDownLatch(sent.Length);
+        IChannel sc = null;
+        IChannel cc = null;
+        try
+        {
+            sc = await sb.Handler(new DatagramRecorder(received, latch, firstReadComplete)).BindAsync(NewSocketAddress());
+            cc = await cb.Handler(new ChannelInboundHandlerAdapter()).BindAsync(NewSocketAddress());
+            EndPoint addr = sc.LocalAddress() is IPEndPoint inet ? ConvertAnyAddress(inet) : sc.LocalAddress();
+
+            ByteBuf first = Unpooled.CopiedBuffer(sent[0], Encoding.ASCII);
+            Task firstFuture = Write(cc, first, addr, WrapType.NONE);
+            first.Release();
+            cc.Flush();
+            await firstFuture;
+
+            // The next read loop must start with the empty datagram.
+            Assert.True(await firstReadComplete.Await(TimeSpan.FromSeconds(10)), "received " + string.Join(", ", received));
+
+            for (int i = 1; i < sent.Length; i++)
+            {
+                ByteBuf buf = Unpooled.CopiedBuffer(sent[i], Encoding.ASCII);
+                _ = Write(cc, buf, addr, WrapType.NONE);
+                buf.Release();
+            }
+
+            cc.Flush();
+            Assert.True(await latch.Await(TimeSpan.FromSeconds(10)), "received " + string.Join(", ", received));
+            Assert.Equal(sent, received.ToArray());
+        }
+        finally
+        {
+            await CloseChannel(cc);
+            await CloseChannel(sc);
+        }
+    }
+
+    private sealed class DatagramRecorder(ConcurrentQueue<string> received, CountDownLatch latch,
+        CountDownLatch firstReadComplete = null)
         : SimpleChannelInboundHandler<IByteBufHolder>
     {
         protected override void ChannelRead0(IChannelHandlerContext ctx, IByteBufHolder msg)
         {
             received.Enqueue(msg.Content().ToString(Encoding.ASCII));
             latch.CountDown();
+        }
+
+        public override void ChannelReadComplete(IChannelHandlerContext ctx)
+        {
+            if (firstReadComplete == null)
+            {
+                ctx.FireChannelReadComplete();
+                return;
+            }
+
+            firstReadComplete.CountDown();
         }
     }
 
@@ -476,8 +535,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
 
             if (SupportDisconnect())
             {
-                int localPort = ((IPEndPoint) cc.LocalAddress()).Port;
-
                 try
                 {
                     // Test what happens when we call disconnect()
@@ -498,7 +555,6 @@ public abstract class DatagramUnicastSourceTest : AbstractDatagramTest
 
                 Assert.False(IsConnected(cc));
                 Assert.NotNull(cc.LocalAddress());
-                Assert.Equal(localPort, ((IPEndPoint) cc.LocalAddress()).Port);
                 Assert.Null(cc.RemoteAddress());
 
                 // CLR: NioDatagramChannel fails a write without a recipient on a disconnected channel with

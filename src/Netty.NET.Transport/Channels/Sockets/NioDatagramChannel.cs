@@ -339,7 +339,7 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
     }
 
     [DllImport("libc", EntryPoint = "connect", SetLastError = true)]
-    private static extern int ConnectNative(SafeSocketHandle socket, byte[] address, uint length);
+    internal static extern int ConnectNative(SafeSocketHandle socket, byte[] address, uint length);
 
     [DllImport("libc", EntryPoint = "disconnectx", SetLastError = true)]
     private static extern int DisconnectX(SafeSocketHandle socket, uint associationId, uint connectionId);
@@ -862,7 +862,7 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
 
             var address = group.AddressFamily == AddressFamily.InterNetwork
                 ? (join ? InterfaceAddress(networkInterface, group.AddressFamily) : _memberships[key].Address) : null;
-            SetSourceOption(join ? SocketOptionName.AddSourceMembership : SocketOptionName.DropSourceMembership, group, index, address, source);
+            SetSourceOption(JavaChannel(), join ? SocketOptionName.AddSourceMembership : SocketOptionName.DropSourceMembership, group, index, address, source);
 
             if (join)
             {
@@ -897,7 +897,7 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
 
             if (_memberships.TryGetValue((multicastAddress, index, null), out var membership) && !membership.Blocked.Contains(sourceToBlock))
             {
-                SetSourceOption(SocketOptionName.BlockSource, multicastAddress, index, membership.Address, sourceToBlock);
+                SetSourceOption(JavaChannel(), SocketOptionName.BlockSource, multicastAddress, index, membership.Address, sourceToBlock);
                 membership.Blocked.Add(sourceToBlock);
             }
         });
@@ -970,11 +970,11 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             ? new IPAddress(address.GetAddressBytes()) : address;
     }
 
-    private void SetSourceOption(SocketOptionName option, IPAddress group, int index, IPAddress address, IPAddress source)
+    internal static void SetSourceOption(Socket socket, SocketOptionName option, IPAddress group, int index, IPAddress address, IPAddress source)
     {
         if (group.AddressFamily == AddressFamily.InterNetworkV6)
         {
-            SetIPv6SourceOption(option, group, index, source);
+            SetIPv6SourceOption(socket, option, group, index, source);
             return;
         }
 
@@ -1003,14 +1003,14 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
                         "IPv4 multicast source blocking is unavailable on macOS."),
                 _ => throw new ArgumentOutOfRangeException(nameof(option))
             };
-            JavaChannel().SetRawSocketOption((int)SocketOptionLevel.IP, name, request);
+            socket.SetRawSocketOption((int)SocketOptionLevel.IP, name, request);
             return;
         }
 
-        JavaChannel().SetSocketOption(SocketOptionLevel.IP, option, request);
+        socket.SetSocketOption(SocketOptionLevel.IP, option, request);
     }
 
-    private void SetIPv6SourceOption(SocketOptionName option, IPAddress group, int index, IPAddress source)
+    private static void SetIPv6SourceOption(Socket socket, SocketOptionName option, IPAddress group, int index, IPAddress source)
     {
         bool windows = OperatingSystem.IsWindows();
         if (!windows && !OperatingSystem.IsLinux())
@@ -1037,7 +1037,7 @@ public class NioDatagramChannel : AbstractNioMessageChannel, IDatagramChannel
             SocketOptionName.BlockSource => 43,
             _ => throw new ArgumentOutOfRangeException(nameof(option))
         };
-        JavaChannel().SetRawSocketOption((int)SocketOptionLevel.IPv6, name, request);
+        socket.SetRawSocketOption((int)SocketOptionLevel.IPv6, name, request);
 
         void WriteAddress(IPAddress address, Span<byte> destination)
         {

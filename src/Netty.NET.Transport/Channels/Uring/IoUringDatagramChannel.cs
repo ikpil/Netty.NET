@@ -16,16 +16,18 @@
 
 using System;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
+using Netty.NET.Transport.Channels.Nio;
 using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Transport.Channels.Uring;
 
-internal sealed class IoUringDatagramChannel : AbstractIoUringChannel, ChannelOutboundBuffer.IMessageProcessor
+internal sealed class IoUringDatagramChannel : AbstractIoUringChannel, IDatagramChannel, ChannelOutboundBuffer.IMessageProcessor
 {
     private readonly PreferredDirectByteBufAllocator _directAllocator = new();
     private readonly MsgHdrMemoryArray _recvmsgHdrs = new(256);
@@ -36,9 +38,10 @@ internal sealed class IoUringDatagramChannel : AbstractIoUringChannel, ChannelOu
     private int _outstandingReads;
     private int _outstandingWrites;
     private bool _inWriteComplete;
+    private volatile bool _connected;
     private long _pollOutId;
 
-    internal IoUringDatagramChannel(SocketProtocolFamily family) : base(null, NewSocket(family), false)
+    internal IoUringDatagramChannel(SocketProtocolFamily family) : base(null, NewSocket(family), false, hasDisconnect: true)
     {
     }
 
@@ -61,12 +64,134 @@ internal sealed class IoUringDatagramChannel : AbstractIoUringChannel, ChannelOu
 
     public bool IsConnected()
     {
-        return Socket.Connected;
+        return _connected;
+    }
+
+    private Exception TranslateForConnected(string operation, int result)
+    {
+        const int ECONNREFUSED = 111;
+        return _connected && result == -ECONNREFUSED
+            ? new SocketException((int)SocketError.ConnectionRefused)
+            : IoError(operation, result);
+    }
+
+    protected override EndPoint LocalAddress0()
+    {
+        // AF_UNSPEC disconnect bypasses the endpoint cached by System.Net.Sockets.
+        return Socket.IsBound ? AbstractNioChannel.Normalize(LinuxSocketOptions.GetLocalEndpoint(Socket)) : null;
+    }
+
+    protected override EndPoint RemoteAddress0()
+    {
+        return _connected ? base.RemoteAddress0() : null;
+    }
+
+    protected override Task DoDisconnectAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        byte[] unspecified = new byte[16];
+        if (NioDatagramChannel.ConnectNative(Socket.SafeHandle, unspecified, (uint)unspecified.Length) != 0)
+        {
+            throw new SocketException();
+        }
+
+        _connected = false;
+        SetActive(false);
+        return Task.CompletedTask;
+    }
+
+    private NetworkInterface DefaultMulticastInterface()
+    {
+        return ((IoUringDatagramChannelConfig)Config()).GetNetworkInterface0()
+            ?? NioDatagramChannel.FindInterface(((IPEndPoint)LocalAddress()).Address);
+    }
+
+    public Task JoinGroupAsync(IPAddress multicastAddress)
+    {
+        return JoinGroupAsync(multicastAddress, DefaultMulticastInterface(), null);
+    }
+
+    public Task JoinGroupAsync(IPEndPoint multicastAddress, NetworkInterface networkInterface)
+    {
+        return JoinGroupAsync(multicastAddress.Address, networkInterface, null);
+    }
+
+    public Task JoinGroupAsync(IPAddress multicastAddress, NetworkInterface networkInterface, IPAddress source)
+    {
+        return ChangeMembershipAsync(multicastAddress, networkInterface, source, true);
+    }
+
+    public Task LeaveGroupAsync(IPAddress multicastAddress)
+    {
+        return LeaveGroupAsync(multicastAddress, DefaultMulticastInterface(), null);
+    }
+
+    public Task LeaveGroupAsync(IPEndPoint multicastAddress, NetworkInterface networkInterface)
+    {
+        return LeaveGroupAsync(multicastAddress.Address, networkInterface, null);
+    }
+
+    public Task LeaveGroupAsync(IPAddress multicastAddress, NetworkInterface networkInterface, IPAddress source)
+    {
+        return ChangeMembershipAsync(multicastAddress, networkInterface, source, false);
+    }
+
+    private Task ChangeMembershipAsync(IPAddress group, NetworkInterface networkInterface, IPAddress source, bool join)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        ArgumentNullException.ThrowIfNull(networkInterface);
+
+        try
+        {
+            int index = NioDatagramChannel.InterfaceIndex(networkInterface, group.AddressFamily);
+            IPAddress address = group.AddressFamily == AddressFamily.InterNetwork
+                ? NioDatagramChannel.InterfaceAddress(networkInterface, group.AddressFamily) : null;
+            SocketOptionName option = join ? SocketOptionName.AddMembership : SocketOptionName.DropMembership;
+            if (source != null)
+            {
+                NioDatagramChannel.SetSourceOption(Socket,
+                    join ? SocketOptionName.AddSourceMembership : SocketOptionName.DropSourceMembership,
+                    group, index, address, source);
+            }
+            else if (group.AddressFamily == AddressFamily.InterNetworkV6)
+            {
+                Socket.SetSocketOption(SocketOptionLevel.IPv6, option, new IPv6MulticastOption(group, index));
+            }
+            else
+            {
+                Socket.SetSocketOption(SocketOptionLevel.IP, option, new MulticastOption(group, address));
+            }
+
+            return Task.CompletedTask;
+        }
+        catch (SocketException error)
+        {
+            return Task.FromException(error);
+        }
+    }
+
+    public Task BlockAsync(IPAddress multicastAddress, NetworkInterface networkInterface, IPAddress sourceToBlock)
+    {
+        ArgumentNullException.ThrowIfNull(multicastAddress);
+        ArgumentNullException.ThrowIfNull(sourceToBlock);
+        ArgumentNullException.ThrowIfNull(networkInterface);
+        return Task.FromException(new NotSupportedException("Multicast not supported"));
+    }
+
+    public Task BlockAsync(IPAddress multicastAddress, IPAddress sourceToBlock)
+    {
+        return BlockAsync(multicastAddress, DefaultMulticastInterface(), sourceToBlock);
     }
 
     protected override Task DoBindAsync(EndPoint address, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (Socket.AddressFamily == AddressFamily.InterNetworkV6 &&
+            address is IPEndPoint ip && ip.Address.Equals(IPAddress.Any))
+        {
+            address = new IPEndPoint(IPAddress.IPv6Any, ip.Port);
+        }
+
         Socket.Bind(address);
         SetActive(true);
         return Task.CompletedTask;
@@ -81,6 +206,7 @@ internal sealed class IoUringDatagramChannel : AbstractIoUringChannel, ChannelOu
         }
 
         Socket.Connect(remote);
+        _connected = true;
         SetActive(true);
         return Task.CompletedTask;
     }
@@ -195,7 +321,7 @@ internal sealed class IoUringDatagramChannel : AbstractIoUringChannel, ChannelOu
             }
             else if (result != Native.ERRNO_ECANCELED_NEGATIVE)
             {
-                throw IoError("recvmsg", result);
+                throw TranslateForConnected("recvmsg", result);
             }
         }
         catch (Exception cause)
@@ -226,9 +352,14 @@ internal sealed class IoUringDatagramChannel : AbstractIoUringChannel, ChannelOu
 
     protected override object FilterOutboundMessage(object msg)
     {
-        var envelope = msg as IAddressedEnvelope<ByteBuf, IPEndPoint>;
+        var envelope = msg as IAddressedEnvelope<ByteBuf, EndPoint>;
+        if (envelope?.Recipient() is DnsEndPoint)
+        {
+            throw new SocketException((int)SocketError.HostNotFound);
+        }
+
         ByteBuf buffer = envelope?.Content() ?? msg as ByteBuf;
-        if (buffer == null)
+        if (buffer == null || envelope?.Recipient() is not (null or IPEndPoint))
         {
             throw new NotSupportedException("Expected a DatagramPacket, ByteBuf or addressed ByteBuf.");
         }
@@ -248,7 +379,7 @@ internal sealed class IoUringDatagramChannel : AbstractIoUringChannel, ChannelOu
             {
                 DatagramPacket packet => packet.Replace(direct),
                 null => direct,
-                _ => new DefaultAddressedEnvelope<ByteBuf, IPEndPoint>(direct, envelope.Recipient())
+                _ => new DefaultAddressedEnvelope<ByteBuf, EndPoint>(direct, envelope.Recipient())
             };
 
             ReferenceCountUtil.Release(msg);
@@ -273,12 +404,12 @@ internal sealed class IoUringDatagramChannel : AbstractIoUringChannel, ChannelOu
 
     bool ChannelOutboundBuffer.IMessageProcessor.ProcessMessage(object msg)
     {
-        var packet = msg as IAddressedEnvelope<ByteBuf, IPEndPoint>;
+        var packet = msg as IAddressedEnvelope<ByteBuf, EndPoint>;
         var buffer = packet?.Content() ?? (ByteBuf)msg;
-        IPEndPoint remote = packet?.Recipient() ?? (IPEndPoint)RemoteAddress();
+        IPEndPoint remote = (IPEndPoint)(packet?.Recipient() ?? RemoteAddress());
         if (remote == null)
         {
-            throw new InvalidOperationException("A datagram requires a recipient or a connected socket.");
+            throw new SocketException((int)SocketError.NotConnected);
         }
 
         int length = buffer.ReadableBytes();
@@ -382,7 +513,7 @@ internal sealed class IoUringDatagramChannel : AbstractIoUringChannel, ChannelOu
             return false;
         }
 
-        return OutboundBuffer().Remove(IoError("sendmsg", result));
+        return OutboundBuffer().Remove(TranslateForConnected("sendmsg", result));
     }
 
     protected override void PollOut(int result)
@@ -460,6 +591,7 @@ internal sealed class IoUringDatagramChannel : AbstractIoUringChannel, ChannelOu
     protected override void DoClose()
     {
         base.DoClose();
+        _connected = false;
         _recvmsgHdrs.Release();
         _sendmsgHdrs.Release();
     }
