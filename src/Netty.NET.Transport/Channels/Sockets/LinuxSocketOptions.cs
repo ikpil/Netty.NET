@@ -102,6 +102,20 @@ internal static class LinuxSocketOptions
         info.Update(value);
     }
 
+    internal static EndPoint LocalDomainSocketAddress(Socket socket, UnixDomainSocketEndPoint template)
+    {
+        byte[] bytes = new byte[SocketAddress.GetMaximumAddressSize(AddressFamily.Unix)];
+        uint length = (uint)bytes.Length;
+        if (GetSocketName(socket.SafeHandle, bytes, ref length) != 0)
+        {
+            throw new SocketException();
+        }
+
+        var address = new SocketAddress(AddressFamily.Unix, checked((int)length));
+        bytes.AsSpan(0, address.Size).CopyTo(address.Buffer.Span);
+        return template.Create(address);
+    }
+
     internal static IPEndPoint GetLocalEndpoint(Socket socket)
     {
         var template = new IPEndPoint(socket.AddressFamily == AddressFamily.InterNetworkV6 ? IPAddress.IPv6Any : IPAddress.Any, 0);

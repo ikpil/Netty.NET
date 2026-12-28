@@ -14,6 +14,7 @@
  * under the License.
  */
 
+using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
@@ -34,6 +35,18 @@ internal sealed class IoUringDomainSocketChannel : AbstractIoUringStreamChannel
 
     internal IoUringDomainSocketChannel(IChannel parent, Socket socket) : base(parent, socket, true)
     {
+    }
+
+    protected override EndPoint LocalAddress0()
+    {
+        EndPoint local = base.LocalAddress0();
+        // A native connect bypasses the managed endpoint cache for an unbound client.
+        if (local == null && IsActive() && RemoteAddress0() is UnixDomainSocketEndPoint remote)
+        {
+            return LinuxSocketOptions.LocalDomainSocketAddress(Socket, remote);
+        }
+
+        return local;
     }
 
     internal SafeSocketHandle Descriptor()
