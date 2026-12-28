@@ -34,9 +34,37 @@ internal sealed class IoUringSocketTestPermutation : SocketTestPermutation
 
     internal const short BGID = 0;
 
+    public List<IBootstrapComboFactory<ServerBootstrap, Bootstrap>> DomainSocket()
+    {
+        return Combo(ServerDomainSocket(), ClientDomainSocket());
+    }
+
+    public List<IBootstrapFactory<ServerBootstrap>> ServerDomainSocket()
+    {
+        return new List<IBootstrapFactory<ServerBootstrap>>
+        {
+            new BootstrapFactory<ServerBootstrap>(() => new ServerBootstrap().Group(IO_URING_GROUP)
+                    .Channel<IoUringServerDomainSocketChannel>()),
+        };
+    }
+
+    public List<IBootstrapFactory<Bootstrap>> ClientDomainSocket()
+    {
+        return new List<IBootstrapFactory<Bootstrap>>
+        {
+            new BootstrapFactory<Bootstrap>(() => new Bootstrap().Group(IO_URING_GROUP)
+                    .Channel<IoUringDomainSocketChannel>()),
+        };
+    }
+
     public static UnixDomainSocketEndPoint NewDomainSocketAddress()
     {
         return DomainSocketSourceTest.NewAddress();
+    }
+
+    public static UnixDomainSocketEndPoint NewAbstractSocketAddress()
+    {
+        return new UnixDomainSocketEndPoint("\0netty_test_abstract_" + Guid.NewGuid().ToString("N"));
     }
 
     private static IoUringIoHandlerConfig BuildConfig(bool incremental)

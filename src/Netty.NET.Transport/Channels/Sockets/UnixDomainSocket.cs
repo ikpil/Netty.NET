@@ -191,6 +191,31 @@ internal static class UnixDomainSocket
         }
     }
 
+    internal static SafeFileHandle ReadScmRights(nint control, nuint controlLength, bool truncated)
+    {
+        long length = LengthSize == sizeof(int) ? Marshal.ReadInt32(control) :
+            Marshal.ReadIntPtr(control).ToInt64();
+        if (length > (long)controlLength || length > ControlSize)
+        {
+            throw new IOException("Invalid ancillary data length.");
+        }
+
+        int count = CmsgHdr.NumFds(length, HeaderSize + sizeof(int), sizeof(int));
+        if (truncated || count != 1)
+        {
+            int toClose = CmsgHdr.NumFdsToClose(count, truncated);
+            for (int i = 0; i < toClose; i++)
+            {
+                new SafeFileHandle(Marshal.ReadInt32(control, HeaderSize + i * sizeof(int)), true).Dispose();
+            }
+
+            throw new IOException("Expected exactly one file descriptor.");
+        }
+
+        int fd = Marshal.ReadInt32(control, HeaderSize);
+        return new SafeFileHandle(fd, true);
+    }
+
     internal static int RecvFd(SafeSocketHandle socket, out SafeFileHandle descriptor)
     {
         descriptor = null;
@@ -237,27 +262,8 @@ internal static class UnixDomainSocket
                     continue;
                 }
 
-                long length = LengthSize == sizeof(int) ? Marshal.ReadInt32(message.Control) :
-                    Marshal.ReadIntPtr(message.Control).ToInt64();
-                if (length > (long)message.ControlLength || length > ControlSize)
-                {
-                    throw new IOException("Invalid ancillary data length.");
-                }
-
-                int count = CmsgHdr.NumFds(length, HeaderSize + sizeof(int), sizeof(int));
-                if (truncated || count != 1)
-                {
-                    int toClose = CmsgHdr.NumFdsToClose(count, truncated);
-                    for (int i = 0; i < toClose; i++)
-                    {
-                        new SafeFileHandle(Marshal.ReadInt32(message.Control, HeaderSize + i * sizeof(int)), true).Dispose();
-                    }
-
-                    throw new IOException("Expected exactly one file descriptor.");
-                }
-
-                int fd = Marshal.ReadInt32(message.Control, HeaderSize);
-                var handle = new SafeFileHandle(fd, true);
+                var handle = ReadScmRights(message.Control, message.ControlLength, truncated);
+                int fd = handle.DangerousGetHandle().ToInt32();
                 // Darwin has no MSG_CMSG_CLOEXEC.
                 if ((OperatingSystem.IsMacOS() && SetFlags(handle, FSetfd, FdCloexec) < 0) ||
                     SetFlags(handle, FSetfl, ONonblock) < 0)

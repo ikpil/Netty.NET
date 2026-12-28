@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -37,11 +38,17 @@ public class DomainSocketFdReadModeTest : AbstractDomainSocketFdTest
         await Run(TestContext.Current, (sb, cb) => TestSendRecvFd0(sb, cb, token));
     }
 
-    private static async Task TestSendRecvFd0(ServerBootstrap sb, Bootstrap cb, CancellationToken token)
+    protected virtual (AbstractChannel Channel, SafeSocketHandle Descriptor) NewDescriptorChannel()
+    {
+        var channel = new NioDomainSocketChannel();
+        return (channel, channel.Fd());
+    }
+
+    private async Task TestSendRecvFd0(ServerBootstrap sb, Bootstrap cb, CancellationToken token)
     {
         var recvFdFuture = new TaskCompletionSource<SafeFileHandle>(TaskCreationOptions.RunContinuationsAsynchronously);
         var recvByteBufFuture = new TaskCompletionSource<ByteBuf>(TaskCreationOptions.RunContinuationsAsynchronously);
-        sb.ChildHandler(new ServerHandler(recvFdFuture, recvByteBufFuture));
+        sb.ChildHandler(new ServerHandler(this, recvFdFuture, recvByteBufFuture));
         cb.Handler(new ClientHandler(recvFdFuture, recvByteBufFuture));
         cb.Option(ChannelOption.DOMAIN_SOCKET_READ_MODE, DomainSocketReadMode.FILE_DESCRIPTORS);
 
@@ -69,7 +76,7 @@ public class DomainSocketFdReadModeTest : AbstractDomainSocketFdTest
         }
     }
 
-    private sealed class ServerHandler(TaskCompletionSource<SafeFileHandle> recvFdFuture,
+    private sealed class ServerHandler(DomainSocketFdReadModeTest test, TaskCompletionSource<SafeFileHandle> recvFdFuture,
         TaskCompletionSource<ByteBuf> recvByteBufFuture) : ChannelInboundHandlerAdapter
     {
         public override void ChannelActive(IChannelHandlerContext ctx)
@@ -79,11 +86,11 @@ public class DomainSocketFdReadModeTest : AbstractDomainSocketFdTest
 
         private async Task SendFd(IChannelHandlerContext ctx)
         {
-            var ch = new NioDomainSocketChannel();
+            var (ch, descriptor) = test.NewDescriptorChannel();
 
             try
             {
-                await ctx.WriteAndFlushAsync(ch.Fd(), CancellationToken.None);
+                await ctx.WriteAndFlushAsync(descriptor, CancellationToken.None);
             }
             catch (Exception cause)
             {

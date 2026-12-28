@@ -518,7 +518,7 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         }
     }
 
-    private void ShutdownInputOnEof()
+    protected void ShutdownInputOnEof()
     {
         if (!((ISocketChannelConfig)Config()).IsAllowHalfClosure())
         {
@@ -680,11 +680,7 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
             {
                 ops = ScheduleWriteFileRegion(fileRegion);
             }
-            else if (current is not ByteBuf buffer)
-            {
-                return;
-            }
-            else if (outbound.Size() > 1 || !buffer.ReadableSequence.IsSingleSegment)
+            else if (current is ByteBuf buffer && (outbound.Size() > 1 || !buffer.ReadableSequence.IsSingleSegment))
             {
                 int threshold = IoUring.IsSendmsgZcSupported() ? config.GetWriteZeroCopyThreshold() :
                         IoUringSocketChannelConfig.DISABLE_WRITE_ZERO_COPY;
@@ -707,7 +703,12 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
             }
             else
             {
-                ops = ScheduleWriteSingle(buffer, config);
+                if (current != null)
+                {
+                    ScheduleWriteSingle(current);
+                }
+
+                return;
             }
 
             SubmitWrite(ops);
@@ -765,8 +766,10 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         _fileRegionChunkBuf = null;
     }
 
-    private IoUringIoOps ScheduleWriteSingle(ByteBuf buffer, IoUringSocketChannelConfig config)
+    protected virtual void ScheduleWriteSingle(object message)
     {
+        var buffer = (ByteBuf)message;
+        var config = (IoUringSocketChannelConfig)Config();
         if (!BufferMemoryLease.TryGetAddress(buffer.ReadableMemory, out nint address))
         {
             throw new InvalidOperationException("io_uring send requires stable direct memory.");
@@ -776,13 +779,15 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         int length = buffer.ReadableBytes();
         if (IoUring.IsSendZcSupported() && config.ShouldWriteZeroCopy(length))
         {
-            return IoUringIoOps.NewSendZc(Fd(), address, length, 0, ++_nextZeroCopyUserData, 0);
+            SubmitWrite(IoUringIoOps.NewSendZc(Fd(), address, length, 0, ++_nextZeroCopyUserData, 0));
         }
-
-        return IoUringIoOps.NewSend(Fd(), 0, 0, address, length, NextOpsId());
+        else
+        {
+            SubmitWrite(IoUringIoOps.NewSend(Fd(), 0, 0, address, length, NextOpsId()));
+        }
     }
 
-    private void SubmitWrite(IoUringIoOps ops)
+    protected void SubmitWrite(IoUringIoOps ops)
     {
         _writeOpCode = ops.Opcode();
         _writeId = Registration.Submit(ops);
@@ -913,6 +918,10 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
                 {
                     HandleWriteCompleteFileRegion((IoUringFileRegion)OutboundBuffer().Current(), result,
                             (short)evt.UserData());
+                }
+                else if (evt.Opcode() == Native.IORING_OP_SENDMSG)
+                {
+                    OutboundBuffer().Remove();
                 }
                 else if (OutboundBuffer().Current() is IFileRegion region)
                 {

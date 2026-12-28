@@ -37,6 +37,21 @@ internal static class Native
     internal const ushort AF_INET = 2;
     internal const ushort AF_INET6 = 10;
 
+    [DllImport("libc", EntryPoint = "fcntl", SetLastError = true)]
+    private static extern int FileControl(SafeHandle descriptor, int command, int value);
+
+    internal static SafeFileHandle DuplicateFd(SafeHandle descriptor)
+    {
+        const int F_DUPFD_CLOEXEC = 1030;
+        int fd = FileControl(descriptor, F_DUPFD_CLOEXEC, 0);
+        if (fd < 0)
+        {
+            throw new IOException("fcntl(F_DUPFD_CLOEXEC)", new Win32Exception(Marshal.GetLastPInvokeError()));
+        }
+
+        return new SafeFileHandle(fd, true);
+    }
+
     internal static int GetFd(DefaultFileRegion region)
     {
         return (int)region.FileChannel().SafeFileHandle.DangerousGetHandle();

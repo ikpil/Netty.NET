@@ -397,6 +397,10 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
         return new IOException("io_uring " + operation, new Win32Exception(-result));
     }
 
+    protected virtual void Unregistered()
+    {
+    }
+
     private sealed class UringHandle(AbstractIoUringChannel channel) : IIoUringIoHandle
     {
         public void Handle(IIoRegistration registration, IIoEvent ioEvent)
@@ -451,6 +455,7 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
 
         public void Unregistered()
         {
+            channel.Unregistered();
             var promise = channel._deregisterPromise;
             channel._deregisterPromise = null;
             promise?.TrySetResult();

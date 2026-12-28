@@ -15,17 +15,163 @@
  */
 
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+using Netty.NET.Transport.Channels.Sockets;
 
 namespace Netty.NET.Transport.Channels.Uring;
 
 internal sealed class IoUringDomainSocketChannel : AbstractIoUringStreamChannel
 {
+    private MsgHdrMemoryArray _writeMsgHdrMemory;
+    private MsgHdrMemoryArray _readMsgHdrMemory;
+    private SafeFileHandle _pendingSendFd;
+    private bool _receivingFd;
+
     public IoUringDomainSocketChannel() : base(null, NewDomainSocket(), false)
     {
     }
 
     internal IoUringDomainSocketChannel(IChannel parent, Socket socket) : base(parent, socket, true)
     {
+    }
+
+    internal SafeSocketHandle Descriptor()
+    {
+        return Socket.SafeHandle;
+    }
+
+    protected override object FilterOutboundMessage(object msg)
+    {
+        return msg is SafeSocketHandle or SafeFileHandle ? msg : base.FilterOutboundMessage(msg);
+    }
+
+    protected override void ScheduleWriteSingle(object message)
+    {
+        if (message is not SafeHandle descriptor)
+        {
+            base.ScheduleWriteSingle(message);
+            return;
+        }
+
+        _writeMsgHdrMemory ??= new MsgHdrMemoryArray(1);
+        // The caller may close the original handle before the kernel completes SENDMSG.
+        _pendingSendFd = Native.DuplicateFd(descriptor);
+        try
+        {
+            MsgHdrMemory header = _writeMsgHdrMemory.Hdr(0);
+            header.SetScmRightsFd(_pendingSendFd.DangerousGetHandle().ToInt32());
+            SubmitWrite(IoUringIoOps.NewSendmsg(Fd(), 0, 0, header.Address(), header.Idx()));
+        }
+        catch
+        {
+            ClosePendingSendFd();
+            _writeMsgHdrMemory.Release();
+            _writeMsgHdrMemory = null;
+            throw;
+        }
+    }
+
+    private void ClosePendingSendFd()
+    {
+        _pendingSendFd?.Dispose();
+        _pendingSendFd = null;
+    }
+
+    protected override void WriteComplete(IoUringIoEvent evt)
+    {
+        if (evt.Opcode() == Native.IORING_OP_SENDMSG)
+        {
+            ClosePendingSendFd();
+        }
+
+        base.WriteComplete(evt);
+    }
+
+    private bool ReadFileDescriptors()
+    {
+        return ((IoUringSocketChannelConfig)Config()).GetReadMode() == DomainSocketReadMode.FILE_DESCRIPTORS;
+    }
+
+    protected override bool IsPollInFirst()
+    {
+        return !ReadFileDescriptors() && base.IsPollInFirst();
+    }
+
+    protected override byte ReadOp => _receivingFd ? Native.IORING_OP_RECVMSG : base.ReadOp;
+
+    protected override long ScheduleRead0(bool first, bool socketIsEmpty)
+    {
+        _receivingFd = ReadFileDescriptors();
+        return _receivingFd ? ScheduleRecvReadFd() : base.ScheduleRead0(first, socketIsEmpty);
+    }
+
+    private long ScheduleRecvReadFd()
+    {
+        _readMsgHdrMemory ??= new MsgHdrMemoryArray(1);
+        MsgHdrMemory header = _readMsgHdrMemory.Hdr(0);
+        header.PrepRecvReadFd();
+        long id = Registration.Submit(IoUringIoOps.NewRecvmsg(Fd(), 0, 0, header.Address(), header.Idx()));
+        if (id == 0)
+        {
+            _readMsgHdrMemory.Release();
+            _readMsgHdrMemory = null;
+        }
+
+        return id;
+    }
+
+    protected override void ReadComplete0(int result, int flags, short data, bool rearm)
+    {
+        if (!_receivingFd)
+        {
+            base.ReadComplete0(result, flags, data, rearm);
+            return;
+        }
+
+        if (result == Native.ERRNO_ECANCELED_NEGATIVE)
+        {
+            return;
+        }
+
+        try
+        {
+            if (result == 0)
+            {
+                ShutdownInputOnEof();
+                return;
+            }
+
+            if (result < 0)
+            {
+                throw IoError("io_uring recvmsg", result);
+            }
+
+            SafeFileHandle descriptor = _readMsgHdrMemory.Hdr(0).GetScmRightsFd();
+            if (Closing || Registration == null)
+            {
+                descriptor.Dispose();
+                return;
+            }
+
+            var alloc = RecvBufAllocHandle();
+            alloc.LastBytesRead(descriptor.DangerousGetHandle().ToInt32());
+            alloc.IncMessagesRead(1);
+            Pipeline().FireChannelRead(descriptor);
+        }
+        finally
+        {
+            FinishRead();
+        }
+    }
+
+    protected override void Unregistered()
+    {
+        base.Unregistered();
+        _readMsgHdrMemory?.Release();
+        _readMsgHdrMemory = null;
+        _writeMsgHdrMemory?.Release();
+        _writeMsgHdrMemory = null;
     }
 
     protected override bool AllowMultiShotPollIn()
