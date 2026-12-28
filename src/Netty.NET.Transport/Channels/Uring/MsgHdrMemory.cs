@@ -73,12 +73,11 @@ internal sealed class MsgHdrMemory
         return _socketAddrMemory.Span[2] != 0 || _socketAddrMemory.Span[3] != 0;
     }
 
-    internal DatagramPacket Get(IPEndPoint local, ByteBuf buffer, int length)
+    internal DatagramPacket Get(Socket socket, IPEndPoint local, ByteBuf buffer, int length)
     {
-        ref var message = ref MemoryMarshal.AsRef<UnixDomainSocket.LinuxMessage>(_msgHdrMemory.Span);
-        var address = new SocketAddress(local.AddressFamily, (int)message.NameLength);
-        _socketAddrMemory.Span[..address.Size].CopyTo(address.Buffer.Span);
-        var sender = (IPEndPoint)local.Create(address);
+        IPEndPoint sender = socket.AddressFamily == AddressFamily.InterNetworkV6
+                ? SockaddrIn.GetIPv6(_socketAddrMemory.Span)
+                : SockaddrIn.GetIPv4(_socketAddrMemory.Span);
         nint start = MemoryMarshal.Read<nint>(_iovMemory.Span);
         int offset = checked((int)(start - IoUring.MemoryAddress(buffer)));
         return new DatagramPacket(buffer.RetainedSlice(offset, length), local, sender);
@@ -121,15 +120,7 @@ internal sealed class MsgHdrMemory
             return SocketAddress.GetMaximumAddressSize(socket.AddressFamily);
         }
 
-        if (socket.AddressFamily != address.AddressFamily)
-        {
-            IPAddress mapped = ipv6 ? address.Address.MapToIPv6() : address.Address.MapToIPv4();
-            address = new IPEndPoint(mapped, address.Port);
-        }
-
-        SocketAddress serialized = address.Serialize();
-        serialized.Buffer.Span[..serialized.Size].CopyTo(destination);
-        return serialized.Size;
+        return SockaddrIn.Set(ipv6, destination, address);
     }
 
     private void SetMessage(int addressLength, nint iovAddress, int iovLength, short segmentSize)

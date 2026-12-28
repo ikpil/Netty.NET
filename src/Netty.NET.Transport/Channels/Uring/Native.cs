@@ -25,6 +25,11 @@ namespace Netty.NET.Transport.Channels.Uring;
 
 internal static class Native
 {
+    internal const int SIZEOF_SOCKADDR_IN = 16;
+    internal const int SIZEOF_SOCKADDR_IN6 = 28;
+    internal const ushort AF_INET = 2;
+    internal const ushort AF_INET6 = 10;
+
     internal static int GetFd(DefaultFileRegion region)
     {
         return (int)region.FileChannel().SafeFileHandle.DangerousGetHandle();

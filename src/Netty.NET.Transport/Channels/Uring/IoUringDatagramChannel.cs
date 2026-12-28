@@ -186,7 +186,7 @@ internal sealed class IoUringDatagramChannel : AbstractIoUringChannel, ChannelOu
                 if (hdr.HasPort())
                 {
                     alloc.IncMessagesRead(1);
-                    Pipeline().FireChannelRead(hdr.Get((IPEndPoint)LocalAddress(), _readBuffer, result));
+                    Pipeline().FireChannelRead(hdr.Get(Socket, (IPEndPoint)LocalAddress(), _readBuffer, result));
                 }
             }
             else if (result == Native.ERRNO_EAGAIN_NEGATIVE)
