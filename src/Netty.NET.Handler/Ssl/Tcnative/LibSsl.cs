@@ -55,8 +55,31 @@ internal static class LibSsl
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate IntPtr GetData(IntPtr handle, int index);
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr NewSsl(IntPtr ctx);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int SetSslData(SSL.Connection ssl, int index, IntPtr data);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate void SetState(SSL.Connection ssl);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int SslOperation(SSL.Connection ssl);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int GetError(SSL.Connection ssl, int result);
+
     internal static class Functions
     {
+        internal static readonly NewSsl SSL_new = Bind<NewSsl>(nameof(SSL_new));
+        internal static readonly Release SSL_free = Bind<Release>(nameof(SSL_free));
+        internal static readonly SetSslData SSL_set_ex_data = Bind<SetSslData>(nameof(SSL_set_ex_data));
+        internal static readonly SetState SSL_set_accept_state = Bind<SetState>(nameof(SSL_set_accept_state));
+        internal static readonly SetState SSL_set_connect_state = Bind<SetState>(nameof(SSL_set_connect_state));
+        internal static readonly SslOperation SSL_in_init = Bind<SslOperation>(nameof(SSL_in_init));
+        internal static readonly SslOperation SSL_do_handshake = Bind<SslOperation>(nameof(SSL_do_handshake));
+        internal static readonly GetError SSL_get_error = Bind<GetError>(nameof(SSL_get_error));
         internal static readonly Method TLS_client_method = Bind<Method>(nameof(TLS_client_method));
         internal static readonly Method TLS_server_method = Bind<Method>(nameof(TLS_server_method));
         internal static readonly Method TLS_method = Bind<Method>(nameof(TLS_method));

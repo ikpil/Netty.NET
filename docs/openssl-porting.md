@@ -65,6 +65,12 @@ Only the checkpoints below record reviewed work.
    SSL_CTX and the managed state in place of JNI pointers and an APR pool.
    Constants and control codes follow OpenSSL 3 include/openssl/ssl.h.in.
    These checks do not establish provider availability or a working handshake.
-6. SSL connection lifetime, BIO integration and callbacks.
-7. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
-8. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
+6. Reviewed SSL.newSSL, freeSSL, isInInit, doHandshake, getError and
+   getHandshakeCount against ssl.c. Connection retains the context until
+   SSL_free, including its managed state. OpenSslConnectionContractTest
+   exercises both roles, the verification snapshot and handshake-start callback.
+   It uses memory BIOs only in the test to reach the retry branch checked by
+   KeyLogCallbackTest. A complete handshake and the upstream test remain open.
+7. Port the custom ByteBuffer BIO and its non-application data queue.
+8. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
+9. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

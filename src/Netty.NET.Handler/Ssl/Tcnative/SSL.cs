@@ -34,6 +34,7 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
+using static Netty.NET.Handler.Ssl.Tcnative.LibSsl.Functions;
 
 namespace Netty.NET.Handler.Ssl.Tcnative;
 
@@ -67,8 +68,141 @@ internal static class SSL
     internal const int SSL_MODE_RELEASE_BUFFERS = 16;
     internal const int SSL_SESS_CACHE_OFF = 0;
 
+    internal const int SSL_ERROR_WANT_READ = 2;
+    internal const int SSL_ERROR_WANT_WRITE = 3;
+
     private const int ERR_LEN = 256;
     private const int OPENSSL_VERSION = 0;
+
+    internal sealed class SslState
+    {
+        internal readonly SSLContext.ContextState Context;
+        internal readonly int VerifyDepth;
+        internal readonly int VerifyMode;
+        internal int HandshakeCount;
+
+        internal SslState(SSLContext.ContextState context)
+        {
+            Context = context;
+            VerifyDepth = context.VerifyDepth;
+            VerifyMode = context.VerifyMode;
+        }
+    }
+
+    internal sealed class Connection : SafeHandle
+    {
+        private readonly SSLContext context;
+        private GCHandle stateHandle;
+
+        internal Connection(SSLContext ctx, bool server) : base(IntPtr.Zero, true)
+        {
+            context = ctx;
+            bool retained = false;
+            try
+            {
+                // Keep the managed context state alive as long as SSL_new holds the native context.
+                ctx.DangerousAddRef(ref retained);
+                SetHandle(SSL_new(ctx.DangerousGetHandle()));
+                if (IsInvalid)
+                {
+                    throw new InvalidOperationException("cannot create new ssl");
+                }
+
+                stateHandle = GCHandle.Alloc(new SslState(ctx.State));
+                if (SSL_set_ex_data(this, SSLContext.AppData.SslIndex, GCHandle.ToIntPtr(stateHandle)) != 1)
+                {
+                    throw new InvalidOperationException(GetLastError());
+                }
+
+                if (server)
+                {
+                    SSL_set_accept_state(this);
+                }
+                else
+                {
+                    SSL_set_connect_state(this);
+                }
+            }
+            catch
+            {
+                if (retained && IsInvalid)
+                {
+                    ctx.DangerousRelease();
+                }
+
+                Dispose();
+                throw;
+            }
+        }
+
+        public override bool IsInvalid => handle == IntPtr.Zero;
+
+        protected override bool ReleaseHandle()
+        {
+            if (stateHandle.IsAllocated)
+            {
+                stateHandle.Free();
+            }
+
+            SSL_free(handle);
+            context.DangerousRelease();
+            return true;
+        }
+
+        internal int HandshakeCount()
+        {
+            bool retained = false;
+            try
+            {
+                DangerousAddRef(ref retained);
+                IntPtr data = SSL_get_ex_data(handle, SSLContext.AppData.SslIndex);
+                return data == IntPtr.Zero ? 0 : ((SslState)GCHandle.FromIntPtr(data).Target).HandshakeCount;
+            }
+            finally
+            {
+                if (retained)
+                {
+                    DangerousRelease();
+                }
+            }
+        }
+    }
+
+    internal static Connection NewSSL(SSLContext ctx, bool server)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        return new Connection(ctx, server);
+    }
+
+    internal static void FreeSSL(Connection ssl)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        ssl.Dispose();
+    }
+
+    internal static int GetError(Connection ssl, int ret)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        return SSL_get_error(ssl, ret);
+    }
+
+    internal static int IsInInit(Connection ssl)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        return SSL_in_init(ssl);
+    }
+
+    internal static int DoHandshake(Connection ssl)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        return SSL_do_handshake(ssl);
+    }
+
+    internal static int GetHandshakeCount(Connection ssl)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        return ssl.HandshakeCount();
+    }
 
     internal static int Version()
     {

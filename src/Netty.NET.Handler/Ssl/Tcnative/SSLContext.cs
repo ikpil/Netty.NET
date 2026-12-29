@@ -75,11 +75,6 @@ internal sealed class SSLContext : SafeHandle
         }
     }
 
-    internal sealed class SslState
-    {
-        internal int HandshakeCount;
-    }
-
     // tcn_init_app_state_idx reserves two indices per class and uses the second.
     internal static class AppData
     {
@@ -104,6 +99,8 @@ internal sealed class SSLContext : SafeHandle
     }
 
     private GCHandle stateHandle;
+
+    internal ContextState State => (ContextState)stateHandle.Target;
 
     private SSLContext() : base(IntPtr.Zero, true)
     {
@@ -227,7 +224,7 @@ internal sealed class SSLContext : SafeHandle
         SSL_CTX_free(handle);
         if (stateHandle.IsAllocated)
         {
-            ((ContextState)stateHandle.Target).Mutex.Dispose();
+            State.Mutex.Dispose();
             stateHandle.Free();
         }
 
