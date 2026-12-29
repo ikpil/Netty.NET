@@ -394,7 +394,8 @@ internal abstract class AbstractIoUringChannel : AbstractChannel
 
     protected static IOException IoError(string operation, int result)
     {
-        return new IOException("io_uring " + operation, new Win32Exception(-result));
+        var cause = new Win32Exception(-result);
+        return new IOException($"{operation}(..) failed with error({result}): {cause.Message}", cause);
     }
 
     protected virtual void Unregistered()
