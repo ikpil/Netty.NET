@@ -389,6 +389,79 @@ internal static class SSL
         }
     }
 
+    internal sealed class X509Chain : SafeHandle
+    {
+        internal X509Chain() : base(IntPtr.Zero, true)
+        {
+            SetHandle(LibCrypto.Functions.OPENSSL_sk_new_null());
+            if (IsInvalid)
+            {
+                throw new OutOfMemoryException("Unable to allocate memory for certificate chain");
+            }
+        }
+
+        public override bool IsInvalid => handle == IntPtr.Zero;
+
+        protected override bool ReleaseHandle()
+        {
+            LibCrypto.Functions.OPENSSL_sk_pop_free(handle, LibCrypto.Functions.X509FreeAddress);
+            return true;
+        }
+    }
+
+    internal static X509Chain ParseX509Chain(IntPtr x509ChainBio)
+    {
+        if (x509ChainBio == IntPtr.Zero)
+        {
+            throw new ArgumentNullException(nameof(x509ChainBio));
+        }
+
+        X509Chain chain = null;
+        IntPtr cert = IntPtr.Zero;
+        try
+        {
+            chain = new X509Chain();
+            while ((cert = LibCrypto.Functions.PEM_read_bio_X509(x509ChainBio,
+                IntPtr.Zero, IntPtr.Zero, IntPtr.Zero)) != IntPtr.Zero)
+            {
+                if (LibCrypto.Functions.OPENSSL_sk_push(chain, cert) <= 0)
+                {
+                    throw new InvalidOperationException("No Certificate specified or invalid format");
+                }
+
+                cert = IntPtr.Zero;
+            }
+
+            // PEM_R_NO_START_LINE is the normal end of a PEM sequence.
+            const uint ERR_LIB_PEM = 9;
+            const uint PEM_R_NO_START_LINE = 108;
+            nuint error = LibCrypto.Functions.ERR_peek_error().Value;
+            if (error != 0)
+            {
+                if ((error >> 23) != ERR_LIB_PEM || (error & 0x7fffff) != PEM_R_NO_START_LINE)
+                {
+                    throw new InvalidOperationException("Invalid format (" + GetLastError() + ")");
+                }
+
+                ClearError();
+            }
+
+            return chain;
+        }
+        catch
+        {
+            ClearError();
+            FreeX509Chain(chain);
+            LibCrypto.Functions.X509_free(cert);
+            throw;
+        }
+    }
+
+    internal static void FreeX509Chain(X509Chain x509Chain)
+    {
+        x509Chain?.Dispose();
+    }
+
     internal static string GetLastError()
     {
         return GetErrorString((long)LibCrypto.Functions.ERR_get_error().Value);

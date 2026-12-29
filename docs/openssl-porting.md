@@ -89,7 +89,9 @@ Only the checkpoints below record reviewed work.
    ReferenceCountedOpenSslEngine. The handshake fixture also exchanges
    application data in both directions and checks offsets and pending bytes
    after a partial read. Span bounds protect the synchronous native call.
-10. Port certificate chain parsing, private key loading and setKeyMaterial.
-    Replace the temporary test setup once those paths are verified.
+10. Reviewed SSL.parseX509Chain and freeX509Chain against ssl.c. The native
+    X509 stack owns each successfully pushed certificate. Check order, normal
+    PEM exhaustion, malformed input after a valid certificate and error cleanup.
+    Private key loading and installation remain open.
 11. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
 12. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

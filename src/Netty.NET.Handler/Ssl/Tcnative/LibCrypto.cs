@@ -38,8 +38,35 @@ internal static class LibCrypto
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate int Digest(byte[] data, nuint length, [Out] byte[] result, IntPtr size, IntPtr type, IntPtr engine);
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr ReadPem(IntPtr bio, IntPtr value, IntPtr callback, IntPtr argument);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int StackPush(SSL.X509Chain chain, IntPtr cert);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int StackSize(SSL.X509Chain chain);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr StackValue(SSL.X509Chain chain, int index);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate void StackPopFree(IntPtr chain, IntPtr free);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate void Release(IntPtr pointer);
+
     internal static class Functions
     {
+        internal static readonly GetNumber ERR_peek_error = Bind<GetNumber>(nameof(ERR_peek_error));
+        internal static readonly ReadPem PEM_read_bio_X509 = Bind<ReadPem>(nameof(PEM_read_bio_X509));
+        internal static readonly GetMethod OPENSSL_sk_new_null = Bind<GetMethod>(nameof(OPENSSL_sk_new_null));
+        internal static readonly StackPush OPENSSL_sk_push = Bind<StackPush>(nameof(OPENSSL_sk_push));
+        internal static readonly StackSize OPENSSL_sk_num = Bind<StackSize>(nameof(OPENSSL_sk_num));
+        internal static readonly StackValue OPENSSL_sk_value = Bind<StackValue>(nameof(OPENSSL_sk_value));
+        internal static readonly StackPopFree OPENSSL_sk_pop_free = Bind<StackPopFree>(nameof(OPENSSL_sk_pop_free));
+        internal static readonly IntPtr X509FreeAddress = NativeLibrary.GetExport(Handle, "X509_free");
+        internal static readonly Release X509_free = Bind<Release>(nameof(X509_free));
         internal static readonly Digest EVP_Digest = Bind<Digest>(nameof(EVP_Digest));
         internal static readonly GetMethod EVP_sha1 = Bind<GetMethod>(nameof(EVP_sha1));
         internal static readonly NewIndex CRYPTO_get_ex_new_index = Bind<NewIndex>(nameof(CRYPTO_get_ex_new_index));
