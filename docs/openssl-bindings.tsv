@@ -141,7 +141,7 @@ netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	131	SSL	versionString	0	native	openssl-dynamic/src/main/c/ssl.c:495	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:227
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	143	SSL	initialize	1	native	openssl-dynamic/src/main/c/ssl.c:753	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	151	SSL	newMemBIO	0	native	openssl-dynamic/src/main/c/ssl.c:894	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:349
-netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	158	SSL	getLastError	0	native	openssl-dynamic/src/main/c/ssl.c:906	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:522
+netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	158	SSL	getLastError	0	native	openssl-dynamic/src/main/c/ssl.c:906	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:599
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	189	SSL	newSSL	2	native	openssl-dynamic/src/main/c/ssl.c:949	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:174
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	197	SSL	getError	2	native	openssl-dynamic/src/main/c/ssl.c:981	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:186
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	207	SSL	bioWrite	3	native	openssl-dynamic/src/main/c/ssl.c:992	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:360
@@ -160,7 +160,7 @@ netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	325	SSL	freeSSL	1	native	openssl-dynamic/src/main/c/ssl.c:1126	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:180
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	331	SSL	freeBIO	1	native	openssl-dynamic/src/main/c/ssl.c:1175	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:386
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	338	SSL	shutdownSSL	1	native	openssl-dynamic/src/main/c/ssl.c:1185	-
-netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	344	SSL	getLastErrorNumber	0	native	openssl-dynamic/src/main/c/ssl.c:914	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:527
+netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	344	SSL	getLastErrorNumber	0	native	openssl-dynamic/src/main/c/ssl.c:914	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:604
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	351	SSL	getCipherForSSL	1	native	openssl-dynamic/src/main/c/ssl.c:1195	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	358	SSL	getVersion	1	native	openssl-dynamic/src/main/c/ssl.c:1206	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:204
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	365	SSL	getVersionInt	1	native	openssl-dynamic/src/main/c/ssl.c:1217	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:210
@@ -170,7 +170,7 @@ netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	397	SSL	getAlpnSelected	1	native	openssl-dynamic/src/main/c/ssl.c:1263	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	404	SSL	getPeerCertChain	1	native	openssl-dynamic/src/main/c/ssl.c:1288	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	411	SSL	getPeerCertificate	1	native	openssl-dynamic/src/main/c/ssl.c:1388	-
-netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	419	SSL	getErrorString	1	native	openssl-dynamic/src/main/c/ssl.c:1441	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:532
+netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	419	SSL	getErrorString	1	native	openssl-dynamic/src/main/c/ssl.c:1441	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:609
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	426	SSL	getTime	1	native	openssl-dynamic/src/main/c/ssl.c:1465	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	433	SSL	getTimeout	1	native	openssl-dynamic/src/main/c/ssl.c:1483	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	441	SSL	setTimeout	2	native	openssl-dynamic/src/main/c/ssl.c:1501	-
@@ -187,7 +187,7 @@ netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	617	SSL	setCurves0	2	native	openssl-dynamic/src/main/c/ssl.c:1709	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	625	SSL	getSessionId	1	native	openssl-dynamic/src/main/c/ssl.c:1919	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	633	SSL	getHandshakeCount	1	native	openssl-dynamic/src/main/c/ssl.c:1947	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:216
-netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	638	SSL	clearError	0	native	openssl-dynamic/src/main/c/ssl.c:1961	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:542
+netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	638	SSL	clearError	0	native	openssl-dynamic/src/main/c/ssl.c:1961	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:619
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	655	SSL	setTlsExtHostName0	2	native	openssl-dynamic/src/main/c/ssl.c:1966	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	665	SSL	setHostNameValidation	3	native	openssl-dynamic/src/main/c/ssl.c:1982	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	673	SSL	authenticationMethods	1	native	openssl-dynamic/src/main/c/ssl.c:2033	-
@@ -199,7 +199,7 @@ netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	783	SSL	parseX509Chain	1	native	openssl-dynamic/src/main/c/ssl.c:2212	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:469
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	790	SSL	freeX509Chain	1	native	openssl-dynamic/src/main/c/ssl.c:2300	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:517
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	801	SSL	enableOcsp	1	native	openssl-dynamic/src/main/c/ssl.c:2494	-
-netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	822	SSL	setKeyMaterial	3	native	openssl-dynamic/src/main/c/ssl.c:2311	-
+netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	822	SSL	setKeyMaterial	3	native	openssl-dynamic/src/main/c/ssl.c:2311	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs:522
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	832	SSL	setKeyMaterialClientSide	5	native	openssl-dynamic/src/main/c/ssl.c:2417	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	846	SSL	setOcspResponse	2	native	openssl-dynamic/src/main/c/ssl.c:2519	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	859	SSL	getOcspResponse	1	native	openssl-dynamic/src/main/c/ssl.c:2580	-

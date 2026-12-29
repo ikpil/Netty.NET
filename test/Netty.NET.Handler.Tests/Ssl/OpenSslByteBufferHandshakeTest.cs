@@ -31,7 +31,6 @@
  */
 
 using System;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using Netty.NET.Handler.Ssl.Tcnative;
@@ -187,17 +186,8 @@ public class OpenSslByteBufferHandshakeTest
         return buffer.Slice(0, length);
     }
 
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate IntPtr ReadPem(IntPtr bio, IntPtr value, IntPtr callback, IntPtr argument);
-
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate int UsePem(SSL.Connection ssl, IntPtr value);
-
-    // Test fixture until SSL.parseX509Chain, parsePrivateKey and setKeyMaterial are ported.
     private static void SetKeyMaterial(SSL.Connection ssl)
     {
-        var freeCertificate = LibCrypto.Bind<LibSsl.Release>("X509_free");
-        var freeKey = LibCrypto.Bind<LibSsl.Release>("EVP_PKEY_free");
         var bundle = new CertificateBuilder()
             .Rsa2048()
             .Subject("cn=localhost")
@@ -207,24 +197,21 @@ public class OpenSslByteBufferHandshakeTest
         using var privateKey = (AsymmetricAlgorithm)bundle.GetKeyPair();
         IntPtr certBio = IntPtr.Zero;
         IntPtr keyBio = IntPtr.Zero;
-        IntPtr cert = IntPtr.Zero;
-        IntPtr key = IntPtr.Zero;
+        SSL.X509Chain chain = null;
+        SSL.PrivateKey key = null;
 
         try
         {
             certBio = ToBio(bundle.GetCertificatePEM());
             keyBio = ToBio(bundle.GetPrivateKeyPEM());
-            cert = LibCrypto.Bind<ReadPem>("PEM_read_bio_X509")(certBio, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-            Assert.NotEqual(IntPtr.Zero, cert);
-            key = LibCrypto.Bind<ReadPem>("PEM_read_bio_PrivateKey")(keyBio, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-            Assert.NotEqual(IntPtr.Zero, key);
-            Assert.Equal(1, LibSsl.Bind<UsePem>("SSL_use_certificate")(ssl, cert));
-            Assert.Equal(1, LibSsl.Bind<UsePem>("SSL_use_PrivateKey")(ssl, key));
+            chain = SSL.ParseX509Chain(certBio);
+            key = SSL.ParsePrivateKey(keyBio, null);
+            SSL.SetKeyMaterial(ssl, chain, key);
         }
         finally
         {
-            freeCertificate(cert);
-            freeKey(key);
+            SSL.FreeX509Chain(chain);
+            SSL.FreePrivateKey(key);
             SSL.FreeBIO(certBio);
             SSL.FreeBIO(keyBio);
         }

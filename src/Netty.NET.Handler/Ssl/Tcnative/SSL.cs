@@ -519,6 +519,83 @@ internal static class SSL
         x509Chain?.Dispose();
     }
 
+    internal static void SetKeyMaterial(Connection ssl, X509Chain chain, PrivateKey key)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        ArgumentNullException.ThrowIfNull(chain);
+
+        const int SSL_CTRL_CHAIN = 88;
+        const int SSL_CTRL_CHAIN_CERT = 89;
+        bool retained = false;
+        try
+        {
+            // Each borrowed stack entry must stay alive until OpenSSL takes its own reference.
+            chain.DangerousAddRef(ref retained);
+            int numCerts = LibCrypto.Functions.OPENSSL_sk_num(chain);
+            InvalidOperationException pending = null;
+            if (numCerts <= 0 || SSL_use_certificate(ssl, LibCrypto.Functions.OPENSSL_sk_value(chain, 0)) <= 0)
+            {
+                // tcn_Throw records a pending JNI exception and the native function continues.
+                pending = KeyMaterialError("Error setting certificate");
+            }
+
+            if (key != null)
+            {
+                if (SSL_use_PrivateKey(ssl, key) <= 0)
+                {
+                    throw KeyMaterialError("Error setting private key");
+                }
+
+                if (SSL_check_private_key(ssl) <= 0)
+                {
+                    throw KeyMaterialError("Private key does not match the certificate public key");
+                }
+            }
+
+            // TLS 1.3 can request the same material again after a HelloRetryRequest.
+            if (SSL_ctrl(ssl, SSL_CTRL_CHAIN, default, IntPtr.Zero).Value != 1)
+            {
+                int error = GetLastErrorNumber();
+                if (error == 0)
+                {
+                    throw new InvalidOperationException("Could not clear certificate chain (unknown)");
+                }
+
+                string message = GetErrorString(unchecked((uint)error));
+                ClearError();
+                throw new InvalidOperationException("Could not clear certificate chain (" + message + ")");
+            }
+
+            for (int i = 1; i < numCerts; i++)
+            {
+                IntPtr cert = LibCrypto.Functions.OPENSSL_sk_value(chain, i);
+                if (SSL_ctrl(ssl, SSL_CTRL_CHAIN_CERT, new CLong(1), cert).Value != 1)
+                {
+                    throw KeyMaterialError("Could not add certificate to chain");
+                }
+            }
+
+            if (pending != null)
+            {
+                throw pending;
+            }
+        }
+        finally
+        {
+            if (retained)
+            {
+                chain.DangerousRelease();
+            }
+        }
+    }
+
+    private static InvalidOperationException KeyMaterialError(string message)
+    {
+        string error = GetLastError();
+        ClearError();
+        return new InvalidOperationException(message + " (" + error + ")");
+    }
+
     internal static string GetLastError()
     {
         return GetErrorString((long)LibCrypto.Functions.ERR_get_error().Value);

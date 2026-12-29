@@ -115,6 +115,79 @@ public class OpenSslKeyMaterialContractTest
         }
     }
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate CLong GetChain(SSL.Connection ssl, int command, CLong value, out IntPtr chain);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int StackSize(IntPtr chain);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate IntPtr StackValue(IntPtr chain, int index);
+
+    [Fact]
+    public void RepeatedSetKeyMaterialReplacesTheChainAndRetainsCertificates()
+    {
+        Assert.SkipUnless(LibSsl.IsLoaded(), "OpenSSL 3 libssl is unavailable.");
+
+        using SSLContext ctx = SSLContext.Make(SSL.SSL_PROTOCOL_ALL, SSL.SSL_MODE_SERVER);
+        using SSL.Connection ssl = SSL.NewSSL(ctx, true);
+        using RSA rsa = RSA.Create(2048);
+        string first = CertificatePem(rsa, "first");
+        string second = CertificatePem(rsa, "second");
+        string third = CertificatePem(rsa, "third");
+        using SSL.X509Chain chain = ParseChain(first + second + third);
+        using SSL.PrivateKey key = ParseKey(rsa.ExportPkcs8PrivateKeyPem(), null);
+
+        SSL.SetKeyMaterial(ssl, chain, key);
+        SSL.SetKeyMaterial(ssl, chain, key);
+        SSL.FreeX509Chain(chain);
+        SSL.FreePrivateKey(key);
+
+        const int SSL_CTRL_GET_CHAIN_CERTS = 115;
+        var getChain = LibSsl.Bind<GetChain>("SSL_ctrl");
+        var size = LibCrypto.Bind<StackSize>("OPENSSL_sk_num");
+        var value = LibCrypto.Bind<StackValue>("OPENSSL_sk_value");
+        var compare = LibCrypto.Bind<CompareCertificates>("X509_cmp");
+        Assert.Equal(1, getChain(ssl, SSL_CTRL_GET_CHAIN_CERTS, default, out IntPtr installed).Value);
+        Assert.Equal(2, size(installed));
+        using SSL.X509Chain expected = ParseChain(second + third);
+        for (int i = 0; i < 2; i++)
+        {
+            Assert.Equal(0, compare(value(installed, i), LibCrypto.Functions.OPENSSL_sk_value(expected, i)));
+        }
+
+        Assert.Equal(1, LibSsl.Functions.SSL_check_private_key(ssl));
+        using SSL.X509Chain leaf = ParseChain(first);
+        SSL.SetKeyMaterial(ssl, leaf, null);
+        Assert.Equal(1, getChain(ssl, SSL_CTRL_GET_CHAIN_CERTS, default, out installed).Value);
+        Assert.Equal(IntPtr.Zero, installed);
+    }
+
+    [Fact]
+    public void SetKeyMaterialRejectsMissingCertificatesAndMismatchedKeys()
+    {
+        Assert.SkipUnless(LibSsl.IsLoaded(), "OpenSSL 3 libssl is unavailable.");
+
+        using SSLContext ctx = SSLContext.Make(SSL.SSL_PROTOCOL_ALL, SSL.SSL_MODE_SERVER);
+        using SSL.Connection ssl = SSL.NewSSL(ctx, true);
+        Assert.Throws<ArgumentNullException>(() => SSL.SetKeyMaterial(null, null, null));
+        Assert.Throws<ArgumentNullException>(() => SSL.SetKeyMaterial(ssl, null, null));
+        using SSL.X509Chain empty = ParseChain("no PEM header");
+        var missing = Assert.Throws<InvalidOperationException>(() => SSL.SetKeyMaterial(ssl, empty, null));
+        Assert.StartsWith("Error setting certificate (", missing.Message);
+        Assert.Equal(0, SSL.GetLastErrorNumber());
+
+        using RSA first = RSA.Create(2048);
+        using RSA second = RSA.Create(2048);
+        using SSL.X509Chain chain = ParseChain(CertificatePem(first, "first"));
+        using SSL.PrivateKey wrong = ParseKey(second.ExportPkcs8PrivateKeyPem(), null);
+        var mismatch = Assert.Throws<InvalidOperationException>(() => SSL.SetKeyMaterial(ssl, chain, wrong));
+        Assert.StartsWith("Error setting private key (", mismatch.Message);
+        Assert.Equal(0, SSL.GetLastErrorNumber());
+        Assert.False(chain.IsClosed);
+        Assert.False(wrong.IsClosed);
+    }
+
     private static string CertificatePem(RSA key, string name)
     {
         var request = new CertificateRequest("CN=" + name, key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);

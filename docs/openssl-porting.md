@@ -32,6 +32,15 @@ A dash means no mechanical match. Renames, overloads, properties, fields,
 inherited tests, JNI registration and behavior need manual review.
 Only the checkpoints below record reviewed work.
 
+## Native test dependencies
+
+Use matching OpenSSL 3 libraries and their runtime dependencies. The Git for
+Windows x64 build tested here loads zlib1.dll during SSL_CTX_new. Copying only
+libcrypto-3-x64.dll and libssl-3-x64.dll left a DSO error on the calling thread,
+which parseX509Chain reported on the first handshake. Include the matching
+zlib1.dll beside the test executable for this build. Run the handshake fixture
+in a fresh process to check initialization independently of test order.
+
 ## Checkpoints
 
 1. Reviewed OpenSslSessionId, OpenSslSessionTicketKey and tcnative SessionTicketKey.
@@ -82,9 +91,10 @@ Only the checkpoints below record reviewed work.
 8. OpenSslByteBufferHandshakeTest uses KeyLogCallbackTest's ten-step loop,
    input consumption, append, flush and version assertions for TLS 1.2 and
    1.3. Reviewed SSLContext.setOptions, SSL.getVersion and getVersionInt.
-   Test-only setup loads a temporary self-signed RSA CA into OpenSSL directly.
-   This checks BIO handshakes only. The tcnative certificate parsing and
-   key-material APIs, verifier and key logging tests remain open.
+   The temporary RSA CA now passes through the ported parseX509Chain,
+   parsePrivateKey and setKeyMaterial sequence. The caller releases both
+   handles and BIOs before starting the handshake. Certificate verification
+   callbacks and key logging tests remain open.
 9. Reviewed SSL.writeToSSL, readFromSSL and sslPending against ssl.c and
    ReferenceCountedOpenSslEngine. The handshake fixture also exchanges
    application data in both directions and checks offsets and pending bytes
@@ -96,5 +106,11 @@ Only the checkpoints below record reviewed work.
     tcn_load_pem_key_bio in sslutils.c. Reuse the Java modified UTF-8 encoder
     without the DataOutput length prefix. Test encrypted and unencrypted keys,
     incorrect passwords, BIO reset and native error queue cleanup.
-11. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
-12. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
+11. Reviewed SSL.setKeyMaterial against ssl.c and the call in
+    ReferenceCountedOpenSslEngine. OpenSSL retains the leaf, optional key and
+    additional certificates. Clear the previous chain before adding entries
+    after the leaf. Tests cover repeated installation, removal, mismatched keys
+    and native ownership after caller release. The separate client-side API
+    setKeyMaterialClientSide remains open.
+12. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
+13. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

@@ -79,8 +79,21 @@ internal static class LibSsl
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate int Transfer(SSL.Connection ssl, ref byte buffer, int length);
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int UseCertificate(SSL.Connection ssl, IntPtr cert);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int UsePrivateKey(SSL.Connection ssl, SSL.PrivateKey key);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate CLong SslControl(SSL.Connection ssl, int command, CLong value, IntPtr pointer);
+
     internal static class Functions
     {
+        internal static readonly UseCertificate SSL_use_certificate = Bind<UseCertificate>(nameof(SSL_use_certificate));
+        internal static readonly UsePrivateKey SSL_use_PrivateKey = Bind<UsePrivateKey>(nameof(SSL_use_PrivateKey));
+        internal static readonly SslOperation SSL_check_private_key = Bind<SslOperation>(nameof(SSL_check_private_key));
+        internal static readonly SslControl SSL_ctrl = Bind<SslControl>(nameof(SSL_ctrl));
         internal static readonly Transfer SSL_write = Bind<Transfer>(nameof(SSL_write));
         internal static readonly Transfer SSL_read = Bind<Transfer>(nameof(SSL_read));
         internal static readonly SslOperation SSL_pending = Bind<SslOperation>(nameof(SSL_pending));
