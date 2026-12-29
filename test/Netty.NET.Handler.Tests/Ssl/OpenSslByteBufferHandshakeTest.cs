@@ -85,6 +85,66 @@ public class OpenSslByteBufferHandshakeTest
         Assert.Equal(version, SSL.GetVersionInt(server));
         Assert.Equal(0, SSL.BioLengthNonApplication(clientBio));
         Assert.Equal(0, SSL.BioLengthNonApplication(serverBio));
+
+        Transfer(client, clientBio, server, serverBio, clientToServer, "client data"u8);
+        Transfer(server, serverBio, client, clientBio, serverToClient, "server data"u8);
+    }
+
+    private static void Transfer(SSL.Connection sender, ByteBufferBio senderBio,
+        SSL.Connection receiver, ByteBufferBio receiverBio, Memory<byte> remaining, ReadOnlySpan<byte> message)
+    {
+        byte[] output = new byte[BUFFER_SIZE];
+        SSL.BioSetByteBuffer(senderBio, output.AsMemory(1), output.Length - 1, true);
+        int written;
+        try
+        {
+            Assert.Equal(message.Length, SSL.WriteToSSL(sender, message, message.Length));
+            written = output.Length - 1 - SSL.BioLengthByteBuffer(senderBio);
+            Assert.True(written > 0);
+            Assert.Equal(0, SSL.BioLengthNonApplication(senderBio));
+        }
+        finally
+        {
+            SSL.BioClearByteBuffer(senderBio);
+        }
+
+        // TLS 1.3 may have queued session tickets after the handshake.
+        Memory<byte> input = Append(remaining, output.AsMemory(1, written));
+        SSL.BioSetByteBuffer(receiverBio, input, input.Length, false);
+        try
+        {
+            byte[] plaintext = new byte[message.Length + 2];
+            Assert.Equal(1, SSL.ReadFromSSL(receiver, plaintext.AsSpan(1), 1));
+            Assert.Equal(message.Length - 1, SSL.SslPending(receiver));
+            Assert.Equal(message.Length - 1, SSL.ReadFromSSL(receiver, plaintext.AsSpan(2), message.Length - 1));
+            Assert.Equal(0, SSL.SslPending(receiver));
+            Assert.Equal(0, SSL.BioLengthByteBuffer(receiverBio));
+            Assert.Equal(message, plaintext.AsSpan(1, message.Length));
+            Assert.Equal(0, plaintext[0]);
+            Assert.Equal(0, plaintext[^1]);
+        }
+        finally
+        {
+            SSL.BioClearByteBuffer(receiverBio);
+        }
+    }
+
+    [Fact]
+    public void ApplicationDataChecksBufferBoundsBeforeNativeCalls()
+    {
+        Assert.Equal(0, SSL.SslPending(null));
+        Assert.Throws<ArgumentNullException>(() => SSL.WriteToSSL(null, default, -1));
+        Assert.Throws<ArgumentNullException>(() => SSL.ReadFromSSL(null, default, -1));
+        Assert.SkipUnless(LibSsl.IsLoaded(), "OpenSSL 3 libssl is unavailable.");
+
+        using SSLContext ctx = SSLContext.Make(SSL.SSL_PROTOCOL_ALL, SSL.SSL_MODE_CLIENT);
+        using SSL.Connection ssl = SSL.NewSSL(ctx, false);
+        Assert.Throws<ArgumentNullException>(() => SSL.WriteToSSL(ssl, default, -1));
+        Assert.Throws<ArgumentNullException>(() => SSL.ReadFromSSL(ssl, default, -1));
+        Assert.Throws<ArgumentException>(() => SSL.WriteToSSL(ssl, new byte[1], -1));
+        Assert.Throws<ArgumentException>(() => SSL.ReadFromSSL(ssl, new byte[1], -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => SSL.WriteToSSL(ssl, new byte[1], 2));
+        Assert.Throws<ArgumentOutOfRangeException>(() => SSL.ReadFromSSL(ssl, new byte[1], 2));
     }
 
     private static bool DoHandshake(SSL.Connection ssl, ByteBufferBio bio, ref Memory<byte> input)

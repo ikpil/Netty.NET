@@ -85,5 +85,11 @@ Only the checkpoints below record reviewed work.
    Test-only setup loads a temporary self-signed RSA CA into OpenSSL directly.
    This checks BIO handshakes only. The tcnative certificate parsing and
    key-material APIs, verifier and key logging tests remain open.
-9. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
-10. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
+9. Reviewed SSL.writeToSSL, readFromSSL and sslPending against ssl.c and
+   ReferenceCountedOpenSslEngine. The handshake fixture also exchanges
+   application data in both directions and checks offsets and pending bytes
+   after a partial read. Span bounds protect the synchronous native call.
+10. Port certificate chain parsing, private key loading and setKeyMaterial.
+    Replace the temporary test setup once those paths are verified.
+11. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
+12. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

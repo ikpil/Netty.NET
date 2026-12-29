@@ -295,6 +295,55 @@ internal static class SSL
         return bioAddress.LengthNonApplication();
     }
 
+    internal static int SslPending(Connection ssl)
+    {
+        return ssl == null ? 0 : SSL_pending(ssl);
+    }
+
+    internal static int WriteToSSL(Connection ssl, ReadOnlySpan<byte> wbuf, int wlen)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        ref byte first = ref MemoryMarshal.GetReference(wbuf);
+        if (Unsafe.IsNullRef(ref first))
+        {
+            throw new ArgumentNullException(nameof(wbuf));
+        }
+
+        if (wlen < 0)
+        {
+            throw new ArgumentException("wlen must be >= 0");
+        }
+
+        if (wlen > wbuf.Length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(wlen));
+        }
+
+        return SSL_write(ssl, ref first, wlen);
+    }
+
+    internal static int ReadFromSSL(Connection ssl, Span<byte> rbuf, int rlen)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        ref byte first = ref MemoryMarshal.GetReference(rbuf);
+        if (Unsafe.IsNullRef(ref first))
+        {
+            throw new ArgumentNullException(nameof(rbuf));
+        }
+
+        if (rlen < 0)
+        {
+            throw new ArgumentException("rlen must be >= 0");
+        }
+
+        if (rlen > rbuf.Length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(rlen));
+        }
+
+        return SSL_read(ssl, ref first, rlen);
+    }
+
     internal static IntPtr NewMemBIO()
     {
         IntPtr bio = LibCrypto.Functions.BIO_new(LibCrypto.Functions.BIO_s_mem());
