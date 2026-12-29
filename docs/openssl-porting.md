@@ -93,8 +93,9 @@ in a fresh process to check initialization independently of test order.
    1.3. Reviewed SSLContext.setOptions, SSL.getVersion and getVersionInt.
    The temporary RSA CA now passes through the ported parseX509Chain,
    parsePrivateKey and setKeyMaterial sequence. The caller releases both
-   handles and BIOs before starting the handshake. Certificate verification
-   callbacks and key logging tests remain open.
+   handles and BIOs before starting the handshake. The client now registers
+   the test-only verifier from KeyLogCallbackTest.newClientContext. The key
+   logging tests remain open.
 9. Reviewed SSL.writeToSSL, readFromSSL and sslPending against ssl.c and
    ReferenceCountedOpenSslEngine. The handshake fixture also exchanges
    application data in both directions and checks offsets and pending bytes
@@ -120,5 +121,13 @@ in a fresh process to check initialization independently of test order.
     Ported CertificateVerifier and CertificateVerifierTest from tcnative.
     All 66 constants follow native_constants.c and OpenSSL 3 x509_vfy.h.
     The .NET reflection test enumerates public static fields directly.
-12. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
-13. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
+12. Reviewed SSLContext.setCertVerifyCallback and SSL_cert_verify for the
+    dynamic OpenSSL 3 branch. Bound the DER chain to the connection depth,
+    preserve the native authentication method and record the X509 result on
+    every return. A managed exception is rethrown after native control returns.
+    OpenSslVerifyContractTest checks mutual TLS 1.2 and 1.3, certificate order,
+    rejection, depth truncation, replacement, removal and exception propagation.
+    The tests exercise the native callback boundary. Netty's engine map and
+    trust manager adapters still need integration.
+13. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
+14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

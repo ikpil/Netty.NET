@@ -100,8 +100,25 @@ internal static class LibSsl
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate void ConnectionDepth(SSL.Connection ssl, int depth);
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate void SetVerifier(SSLContext ctx, IntPtr callback, IntPtr argument);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int GetStoreIndex();
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr CurrentCipher(IntPtr ssl);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int GetNid(IntPtr cipher);
+
     internal static class Functions
     {
+        internal static readonly SetVerifier SSL_CTX_set_cert_verify_callback = Bind<SetVerifier>(nameof(SSL_CTX_set_cert_verify_callback));
+        internal static readonly GetStoreIndex SSL_get_ex_data_X509_STORE_CTX_idx = Bind<GetStoreIndex>(nameof(SSL_get_ex_data_X509_STORE_CTX_idx));
+        internal static readonly CurrentCipher SSL_get_current_cipher = Bind<CurrentCipher>(nameof(SSL_get_current_cipher));
+        internal static readonly GetNid SSL_CIPHER_get_kx_nid = Bind<GetNid>(nameof(SSL_CIPHER_get_kx_nid));
+        internal static readonly GetNid SSL_CIPHER_get_auth_nid = Bind<GetNid>(nameof(SSL_CIPHER_get_auth_nid));
         internal static readonly UseCertificate SSL_use_certificate = Bind<UseCertificate>(nameof(SSL_use_certificate));
         internal static readonly UsePrivateKey SSL_use_PrivateKey = Bind<UsePrivateKey>(nameof(SSL_use_PrivateKey));
         internal static readonly SslOperation SSL_check_private_key = Bind<SslOperation>(nameof(SSL_check_private_key));

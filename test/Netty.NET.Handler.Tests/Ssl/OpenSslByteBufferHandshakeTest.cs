@@ -43,6 +43,15 @@ public class OpenSslByteBufferHandshakeTest
 {
     private const int BUFFER_SIZE = 64 * 1024;
 
+    // Match the self-signed test peer in KeyLogCallbackTest.newClientContext.
+    private sealed class TestCertificateVerifier : CertificateVerifier
+    {
+        public override int Verify(IntPtr ssl, byte[][] x509, string authAlgorithm)
+        {
+            return X509_V_OK;
+        }
+    }
+
     [Theory]
     [InlineData("TLSv1.2", 0x0303)]
     [InlineData("TLSv1.3", 0x0304)]
@@ -52,6 +61,9 @@ public class OpenSslByteBufferHandshakeTest
 
         using SSLContext serverCtx = SSLContext.Make(SSL.SSL_PROTOCOL_ALL, SSL.SSL_MODE_SERVER);
         using SSLContext clientCtx = SSLContext.Make(SSL.SSL_PROTOCOL_ALL, SSL.SSL_MODE_CLIENT);
+        SSLContext.SetVerify(clientCtx, SSL.SSL_CVERIFY_NONE, 10);
+        SSLContext.SetCertVerifyCallback(clientCtx, new TestCertificateVerifier());
+
         if (expected == "TLSv1.2")
         {
             SSLContext.SetOptions(serverCtx, SSL.SSL_OP_NO_TLSV1_3);
@@ -146,7 +158,7 @@ public class OpenSslByteBufferHandshakeTest
         Assert.Throws<ArgumentOutOfRangeException>(() => SSL.ReadFromSSL(ssl, new byte[1], 2));
     }
 
-    private static bool DoHandshake(SSL.Connection ssl, ByteBufferBio bio, ref Memory<byte> input)
+    internal static bool DoHandshake(SSL.Connection ssl, ByteBufferBio bio, ref Memory<byte> input)
     {
         int length = input.Length;
         SSL.BioSetByteBuffer(bio, input, length, false);
@@ -168,7 +180,7 @@ public class OpenSslByteBufferHandshakeTest
         return false;
     }
 
-    private static Memory<byte> Flush(ByteBufferBio bio)
+    internal static Memory<byte> Flush(ByteBufferBio bio)
     {
         byte[] output = new byte[BUFFER_SIZE];
         SSL.BioSetByteBuffer(bio, output, output.Length, true);
@@ -177,7 +189,7 @@ public class OpenSslByteBufferHandshakeTest
         return output.AsMemory(0, written);
     }
 
-    private static Memory<byte> Append(Memory<byte> remaining, Memory<byte> data)
+    internal static Memory<byte> Append(Memory<byte> remaining, Memory<byte> data)
     {
         int length = remaining.Length + data.Length;
         Memory<byte> buffer = new byte[Math.Max(1, length)];
@@ -186,13 +198,18 @@ public class OpenSslByteBufferHandshakeTest
         return buffer.Slice(0, length);
     }
 
-    private static void SetKeyMaterial(SSL.Connection ssl)
+    internal static byte[] SetKeyMaterial(SSL.Connection ssl)
     {
         var bundle = new CertificateBuilder()
             .Rsa2048()
             .Subject("cn=localhost")
             .SetIsCertificateAuthority(true)
             .BuildSelfSigned();
+        return SetKeyMaterial(ssl, bundle, string.Empty);
+    }
+
+    internal static byte[] SetKeyMaterial(SSL.Connection ssl, X509Bundle bundle, string extraCertificates)
+    {
         using var certificate = bundle.GetCertificate();
         using var privateKey = (AsymmetricAlgorithm)bundle.GetKeyPair();
         IntPtr certBio = IntPtr.Zero;
@@ -202,11 +219,12 @@ public class OpenSslByteBufferHandshakeTest
 
         try
         {
-            certBio = ToBio(bundle.GetCertificatePEM());
+            certBio = ToBio(bundle.GetCertificatePEM() + extraCertificates);
             keyBio = ToBio(bundle.GetPrivateKeyPEM());
             chain = SSL.ParseX509Chain(certBio);
             key = SSL.ParsePrivateKey(keyBio, null);
             SSL.SetKeyMaterial(ssl, chain, key);
+            return certificate.RawData;
         }
         finally
         {

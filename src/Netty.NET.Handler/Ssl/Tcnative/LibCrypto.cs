@@ -65,8 +65,36 @@ internal static class LibCrypto
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate int UpRef(IntPtr value);
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr GetExData(IntPtr store, int index);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr GetUntrusted(IntPtr store);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate void SetStoreError(IntPtr store, int error);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int BorrowedStackSize(IntPtr stack);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr BorrowedStackValue(IntPtr stack, int index);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int EncodeCertificate(IntPtr certificate, ref IntPtr output);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate void CryptoFree(IntPtr pointer, IntPtr file, int line);
+
     internal static class Functions
     {
+        internal static readonly BorrowedStackSize UntrustedCount = Bind<BorrowedStackSize>("OPENSSL_sk_num");
+        internal static readonly BorrowedStackValue UntrustedValue = Bind<BorrowedStackValue>("OPENSSL_sk_value");
+        internal static readonly GetExData X509_STORE_CTX_get_ex_data = Bind<GetExData>(nameof(X509_STORE_CTX_get_ex_data));
+        internal static readonly GetUntrusted X509_STORE_CTX_get0_untrusted = Bind<GetUntrusted>(nameof(X509_STORE_CTX_get0_untrusted));
+        internal static readonly SetStoreError X509_STORE_CTX_set_error = Bind<SetStoreError>(nameof(X509_STORE_CTX_set_error));
+        internal static readonly EncodeCertificate i2d_X509 = Bind<EncodeCertificate>(nameof(i2d_X509));
+        internal static readonly CryptoFree CRYPTO_free = Bind<CryptoFree>(nameof(CRYPTO_free));
         internal static readonly UpRef X509_up_ref = Bind<UpRef>(nameof(X509_up_ref));
         internal static readonly UpRef EVP_PKEY_up_ref = Bind<UpRef>(nameof(EVP_PKEY_up_ref));
         internal static readonly ReadPrivateKey PEM_read_bio_PrivateKey = Bind<ReadPrivateKey>(nameof(PEM_read_bio_PrivateKey));

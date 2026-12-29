@@ -32,6 +32,7 @@
 
 using System;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -87,6 +88,19 @@ internal static class SSL
         internal int VerifyDepth;
         internal int VerifyMode;
         internal int HandshakeCount;
+        internal Exception VerificationFailure;
+
+        internal int CheckVerification(int result)
+        {
+            if (VerificationFailure != null)
+            {
+                Exception failure = VerificationFailure;
+                VerificationFailure = null;
+                ExceptionDispatchInfo.Throw(failure);
+            }
+
+            return result;
+        }
 
         internal SslState(SSLContext.ContextState context)
         {
@@ -101,7 +115,7 @@ internal static class SSL
         private readonly SSLContext context;
         private GCHandle stateHandle;
 
-        internal SslState State => (SslState)stateHandle.Target;
+        internal SslState State { get; }
 
         internal Connection(SSLContext ctx, bool server) : base(IntPtr.Zero, true)
         {
@@ -117,7 +131,8 @@ internal static class SSL
                     throw new InvalidOperationException("cannot create new ssl");
                 }
 
-                stateHandle = GCHandle.Alloc(new SslState(ctx.State));
+                State = new SslState(ctx.State);
+                stateHandle = GCHandle.Alloc(State);
                 if (SSL_set_ex_data(this, SSLContext.AppData.SslIndex, GCHandle.ToIntPtr(stateHandle)) != 1)
                 {
                     throw new InvalidOperationException(GetLastError());
@@ -204,7 +219,7 @@ internal static class SSL
     internal static int DoHandshake(Connection ssl)
     {
         ArgumentNullException.ThrowIfNull(ssl);
-        return SSL_do_handshake(ssl);
+        return ssl.State.CheckVerification(SSL_do_handshake(ssl));
     }
 
     internal static string GetVersion(Connection ssl)
@@ -377,7 +392,7 @@ internal static class SSL
             throw new ArgumentOutOfRangeException(nameof(wlen));
         }
 
-        return SSL_write(ssl, ref first, wlen);
+        return ssl.State.CheckVerification(SSL_write(ssl, ref first, wlen));
     }
 
     internal static int ReadFromSSL(Connection ssl, Span<byte> rbuf, int rlen)
@@ -399,7 +414,7 @@ internal static class SSL
             throw new ArgumentOutOfRangeException(nameof(rlen));
         }
 
-        return SSL_read(ssl, ref first, rlen);
+        return ssl.State.CheckVerification(SSL_read(ssl, ref first, rlen));
     }
 
     internal static IntPtr NewMemBIO()

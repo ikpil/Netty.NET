@@ -34,6 +34,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using static Netty.NET.Handler.Ssl.Tcnative.CertificateVerifier;
 using static Netty.NET.Handler.Ssl.Tcnative.LibSsl.Functions;
 using static Netty.NET.Handler.Ssl.Tcnative.SSL;
 
@@ -56,6 +57,10 @@ internal sealed class SSLContext : SafeHandle
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate void InfoCallback(IntPtr ssl, int where, int result);
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int VerifyCallback(IntPtr store, IntPtr argument);
+
+    private static readonly VerifyCallback VerifyCertificate = SslCertVerify;
     private static readonly PasswordCallback Password = SslPasswordCallback;
     internal static readonly IntPtr PasswordCallbackAddress = Marshal.GetFunctionPointerForDelegate(Password);
     private static readonly InfoCallback Info = SslInfoCallback;
@@ -66,6 +71,7 @@ internal sealed class SSLContext : SafeHandle
         internal readonly int Mode;
         internal readonly byte[] ContextId = new byte[20];
         internal readonly ReaderWriterLockSlim Mutex = new ReaderWriterLockSlim();
+        internal CertificateVerifier Verifier;
         internal int VerifyDepth = 100;
         internal int VerifyMode = SSL_CVERIFY_NONE;
 
@@ -225,6 +231,7 @@ internal sealed class SSLContext : SafeHandle
         SSL_CTX_free(handle);
         if (stateHandle.IsAllocated)
         {
+            State.Verifier = null;
             State.Mutex.Dispose();
             stateHandle.Free();
         }
@@ -264,6 +271,155 @@ internal sealed class SSLContext : SafeHandle
                 ctx.DangerousRelease();
             }
         }
+    }
+
+    internal static void SetCertVerifyCallback(SSLContext ctx, CertificateVerifier verifier)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        bool retained = false;
+        try
+        {
+            ctx.DangerousAddRef(ref retained);
+            IntPtr callback = verifier == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate(VerifyCertificate);
+            Volatile.Write(ref ctx.State.Verifier, verifier);
+            SSL_CTX_set_cert_verify_callback(ctx, callback, IntPtr.Zero);
+        }
+        finally
+        {
+            if (retained)
+            {
+                ctx.DangerousRelease();
+            }
+        }
+    }
+
+    private static int SslCertVerify(IntPtr store, IntPtr argument)
+    {
+        int result = X509_V_ERR_UNSPECIFIED;
+        SslState state = null;
+        try
+        {
+            IntPtr ssl = LibCrypto.Functions.X509_STORE_CTX_get_ex_data(store, SSL_get_ex_data_X509_STORE_CTX_idx());
+            if (ssl == IntPtr.Zero)
+            {
+                return 0;
+            }
+
+            IntPtr data = SSL_get_ex_data(ssl, AppData.SslIndex);
+            if (data == IntPtr.Zero)
+            {
+                return 0;
+            }
+
+            state = (SslState)GCHandle.FromIntPtr(data).Target;
+            CertificateVerifier verifier = Volatile.Read(ref state.Context.Verifier);
+            if (verifier == null)
+            {
+                return 0;
+            }
+
+            IntPtr chain = LibCrypto.Functions.X509_STORE_CTX_get0_untrusted(store);
+            if (chain == IntPtr.Zero)
+            {
+                return 0;
+            }
+
+            int count = LibCrypto.Functions.UntrustedCount(chain);
+            byte[][] certs = GetCerts(chain, Math.Min(state.VerifyDepth, count));
+            if (certs == null)
+            {
+                return 0;
+            }
+
+            result = verifier.Verify(ssl, certs, AuthenticationMethod(ssl));
+            if ((result == X509_V_ERR_UNSPECIFIED || result == X509_V_ERR_CERT_UNTRUSTED) && certs.Length < count)
+            {
+                result = X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY;
+            }
+
+            return result == X509_V_OK ? 1 : 0;
+        }
+        catch (Exception cause)
+        {
+            // Propagate the pending exception after returning across the native callback boundary.
+            result = X509_V_ERR_UNSPECIFIED;
+            if (state != null)
+            {
+                state.VerificationFailure = cause;
+            }
+
+            return 0;
+        }
+        finally
+        {
+            LibCrypto.Functions.X509_STORE_CTX_set_error(store, result);
+        }
+    }
+
+    private static byte[][] GetCerts(IntPtr chain, int length)
+    {
+        byte[][] certs = new byte[length][];
+        for (int i = 0; i < length; i++)
+        {
+            IntPtr cert = LibCrypto.Functions.UntrustedValue(chain, i);
+            IntPtr buffer = IntPtr.Zero;
+            try
+            {
+                int size = LibCrypto.Functions.i2d_X509(cert, ref buffer);
+                if (size <= 0)
+                {
+                    return null;
+                }
+
+                certs[i] = new byte[size];
+                Marshal.Copy(buffer, certs[i], 0, size);
+            }
+            finally
+            {
+                LibCrypto.Functions.CRYPTO_free(buffer, IntPtr.Zero, 0);
+            }
+        }
+
+        return certs;
+    }
+
+    private static string AuthenticationMethod(IntPtr ssl)
+    {
+        IntPtr cipher = SSL_get_current_cipher(ssl);
+        if (cipher == IntPtr.Zero)
+        {
+            return "UNKNOWN";
+        }
+
+        const int NID_kx_rsa = 1037;
+        const int NID_kx_ecdhe = 1038;
+        const int NID_kx_dhe = 1039;
+        const int NID_kx_any = 1063;
+        const int NID_auth_rsa = 1046;
+        const int NID_auth_ecdsa = 1047;
+        const int NID_auth_dss = 1049;
+        const int NID_auth_null = 1053;
+
+        return SSL_CIPHER_get_kx_nid(cipher) switch
+        {
+            NID_kx_rsa => "RSA",
+            NID_kx_dhe => SSL_CIPHER_get_auth_nid(cipher) switch
+            {
+                NID_auth_dss => "DHE_DSS",
+                NID_auth_rsa => "DHE_RSA",
+                NID_auth_null => "DH_anon",
+                _ => "UNKNOWN"
+            },
+            NID_kx_ecdhe => SSL_CIPHER_get_auth_nid(cipher) switch
+            {
+                NID_auth_ecdsa => "ECDHE_ECDSA",
+                NID_auth_rsa => "ECDHE_RSA",
+                NID_auth_null => "ECDH_anon",
+                _ => "UNKNOWN"
+            },
+            NID_kx_any => "ECDHE_RSA",
+            _ => "UNKNOWN"
+        };
     }
 
     internal static void SetOptions(SSLContext ctx, int opt)
