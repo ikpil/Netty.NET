@@ -34,7 +34,11 @@ Only the checkpoints below record reviewed work.
 
 ## Checkpoints
 
-1. Session ID and ticket key ownership.
+1. Reviewed OpenSslSessionId, OpenSslSessionTicketKey and tcnative SessionTicketKey.
+   OpenSslSessionContractTest is a .NET differential test. The Java probe used the
+   pinned classes with EmptyArrays.EMPTY_BYTES supplied as an empty byte array.
+   It checked signed byte hashes, string output, copies, sizes and length errors.
+   End-to-end ticket resumption still depends on the native context.
 2. Native version calls and library loading.
 3. SSLContext, SSL, BIO lifetime and callbacks. Compare errors and release order with tcnative.
 4. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
