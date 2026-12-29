@@ -392,7 +392,7 @@ netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/Certific
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/CertificateCallbackTask.java	2	0	0	0	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/CertificateCompressionAlgo.java	3	0	0	0	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/CertificateRequestedCallback.java	1	0	0	0	-
-netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/CertificateVerifier.java	2	0	0	0	-
+netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/CertificateVerifier.java	2	0	0	2	src/Netty.NET.Handler/Ssl/Tcnative/CertificateVerifier.cs
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/CertificateVerifierTask.java	2	0	0	0	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/KeyLogCallback.java	1	0	0	0	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/Library.java	12	0	4	0	-
@@ -439,7 +439,7 @@ netty-tcnative	openssl-dynamic/src/main/native-package/m4/custom.m4	0	0	0	0	-
 netty-tcnative	openssl-dynamic/src/main/native-package/m4/find_apr.m4	0	0	0	0	-
 netty-tcnative	openssl-dynamic/src/main/native-package/m4/tcnative.m4	0	0	0	0	-
 netty-tcnative	openssl-dynamic/src/test/java/io/netty/internal/tcnative/AbstractNativeTest.java	1	0	0	0	-
-netty-tcnative	openssl-dynamic/src/test/java/io/netty/internal/tcnative/CertificateVerifierTest.java	2	2	0	0	-
+netty-tcnative	openssl-dynamic/src/test/java/io/netty/internal/tcnative/CertificateVerifierTest.java	2	2	0	2	test/Netty.NET.Handler.Tests/Ssl/Tcnative/CertificateVerifierTest.cs
 netty-tcnative	openssl-dynamic/src/test/java/io/netty/internal/tcnative/KeyLogCallbackTest.java	22	7	0	0	-
 netty-tcnative	openssl-static/pom.xml	0	0	0	0	-
 netty-tcnative	patches/apr_crypt.patch	0	0	0	0	-

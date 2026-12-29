@@ -117,5 +117,8 @@ in a fresh process to check initialization independently of test order.
     Reviewed SSLContext.setVerify and SSL.setVerify against tcn_set_verify_config.
     The connection copies the initial mode and depth. Ignored mode and negative
     depth preserve their previous values independently.
+    Ported CertificateVerifier and CertificateVerifierTest from tcnative.
+    All 66 constants follow native_constants.c and OpenSSL 3 x509_vfy.h.
+    The .NET reflection test enumerates public static fields directly.
 12. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
 13. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
