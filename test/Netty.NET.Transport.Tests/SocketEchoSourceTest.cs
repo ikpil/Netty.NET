@@ -38,7 +38,7 @@ public class SocketEchoSourceTest(AbstractSocketEchoTest.GroupFixture fixture) :
     {
         DomainSocketSourceTest.RequireDomainSockets();
         domain = true;
-        await Run(TestContext.Current, (sb, cb) => TestSimpleEcho0(sb, cb, true, autoRead));
+        await Run(TestContext.Current, (sb, cb) => TestSimpleEcho0(sb, cb, true, false, autoRead));
     }
 
     private bool domain;
@@ -83,7 +83,7 @@ public abstract class AbstractSocketEchoTest(AbstractSocketEchoTest.GroupFixture
 
     private async Task TestSimpleEcho0(ServerBootstrap sb, Bootstrap cb)
     {
-        await TestSimpleEcho0(sb, cb, false, true);
+        await TestSimpleEcho0(sb, cb, false, false, true);
     }
 
     [Fact(Timeout = 30000)]
@@ -94,7 +94,7 @@ public abstract class AbstractSocketEchoTest(AbstractSocketEchoTest.GroupFixture
 
     private async Task TestSimpleEchoNotAutoRead0(ServerBootstrap sb, Bootstrap cb)
     {
-        await TestSimpleEcho0(sb, cb, false, false);
+        await TestSimpleEcho0(sb, cb, false, false, false);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public abstract class AbstractSocketEchoTest(AbstractSocketEchoTest.GroupFixture
 
     private async Task TestSimpleEchoWithAdditionalExecutor0(ServerBootstrap sb, Bootstrap cb)
     {
-        await TestSimpleEcho0(sb, cb, true, true);
+        await TestSimpleEcho0(sb, cb, true, false, true);
     }
 
     [Fact]
@@ -116,13 +116,45 @@ public abstract class AbstractSocketEchoTest(AbstractSocketEchoTest.GroupFixture
 
     private async Task TestSimpleEchoWithAdditionalExecutorNotAutoRead0(ServerBootstrap sb, Bootstrap cb)
     {
-        await TestSimpleEcho0(sb, cb, true, false);
+        await TestSimpleEcho0(sb, cb, true, false, false);
+    }
+
+    [Fact]
+    public async Task TestSimpleEchoWithVoidPromise()
+    {
+        await Run(TestContext.Current, TestSimpleEchoWithVoidPromise0);
+    }
+
+    private async Task TestSimpleEchoWithVoidPromise0(ServerBootstrap sb, Bootstrap cb)
+    {
+        await TestSimpleEcho0(sb, cb, false, true, true);
+    }
+
+    [Fact]
+    public async Task TestSimpleEchoWithVoidPromiseNotAutoRead()
+    {
+        await Run(TestContext.Current, TestSimpleEchoWithVoidPromiseNotAutoRead0);
+    }
+
+    private async Task TestSimpleEchoWithVoidPromiseNotAutoRead0(ServerBootstrap sb, Bootstrap cb)
+    {
+        await TestSimpleEcho0(sb, cb, false, true, false);
+    }
+
+    [Fact(Timeout = 30000)]
+    public async Task TestSimpleEchoWithAdditionalExecutorAndVoidPromise()
+    {
+        await Run(TestContext.Current, TestSimpleEchoWithAdditionalExecutorAndVoidPromise0);
+    }
+
+    private async Task TestSimpleEchoWithAdditionalExecutorAndVoidPromise0(ServerBootstrap sb, Bootstrap cb)
+    {
+        await TestSimpleEcho0(sb, cb, true, true, true);
     }
 
     protected async Task TestSimpleEcho0(
-            ServerBootstrap sb, Bootstrap cb, bool additionalExecutor, bool autoRead)
+            ServerBootstrap sb, Bootstrap cb, bool additionalExecutor, bool voidPromise, bool autoRead)
     {
-
         EchoHandler sh = new EchoHandler(autoRead);
         EchoHandler ch = new EchoHandler(autoRead);
 
@@ -156,7 +188,16 @@ public abstract class AbstractSocketEchoTest(AbstractSocketEchoTest.GroupFixture
         {
             int length = Math.Min(rng.Next(1024 * 64), data.Length - i);
             ByteBuf buf = RandomBufferType(cc.Alloc(), data, i, length);
-            _ = cc.WriteAndFlushAsync(buf);
+
+            if (voidPromise)
+            {
+                Assert.Same(cc.VoidPromise(), cc.WriteAndFlush(buf, cc.VoidPromise()));
+            }
+            else
+            {
+                Assert.NotSame(cc.VoidPromise(), cc.WriteAndFlushAsync(buf));
+            }
+
             i += length;
         }
 

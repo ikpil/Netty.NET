@@ -48,8 +48,6 @@ public class DefaultChannelPipeline : IChannelPipeline
     internal readonly HeadContext Head;
     internal readonly TailContext Tail;
 
-    // CLR: the channel is the AbstractChannel that folds Channel.Unsafe (2026-11-16 owner decision); there is no
-    // succeededFuture or voidPromise, because every operation returns its own Task.
     private readonly AbstractChannel _channel;
     private readonly bool _touch = ResourceLeakDetector.IsEnabled();
 

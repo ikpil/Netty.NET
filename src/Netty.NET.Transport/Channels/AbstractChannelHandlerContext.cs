@@ -919,7 +919,6 @@ internal abstract class AbstractChannelHandlerContext : IChannelHandlerContext, 
         return true;
     }
 
-    // Every CLR operation returns an observable Task, so there is no VoidChannelPromise whose failure is only logged.
     private static Task NotifyOutboundHandlerException(Exception cause)
     {
         return Task.FromException(cause);

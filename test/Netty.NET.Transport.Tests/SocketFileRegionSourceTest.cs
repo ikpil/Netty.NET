@@ -351,17 +351,24 @@ public class SocketFileRegionSourceTest : AbstractSocketTest
         //     https://github.com/netty/netty/issues/2964
         if (voidPromise)
         {
-            _ = cc.WriteAsync(
-                    RandomBufferType(cc.Alloc(), data, 0, bufferSize));
-            _ = cc.WriteAsync(emptyRegion);
-            _ = cc.WriteAndFlushAsync(region);
+            Assert.Same(cc.VoidPromise(), cc.Write(
+                    RandomBufferType(cc.Alloc(), data, 0, bufferSize), cc.VoidPromise()));
+            Assert.Same(cc.VoidPromise(), cc.Write(emptyRegion, cc.VoidPromise()));
+            Assert.Same(cc.VoidPromise(), cc.WriteAndFlush(region, cc.VoidPromise()));
         }
         else
         {
-            Assert.NotNull(cc.WriteAsync(
-                    RandomBufferType(cc.Alloc(), data, 0, bufferSize)));
-            Assert.NotNull(cc.WriteAsync(emptyRegion));
-            Assert.NotNull(cc.WriteAndFlushAsync(region));
+            Task bufferWrite = cc.WriteAsync(RandomBufferType(cc.Alloc(), data, 0, bufferSize));
+            Assert.NotNull(bufferWrite);
+            Assert.NotSame(cc.VoidPromise(), bufferWrite);
+
+            Task emptyWrite = cc.WriteAsync(emptyRegion);
+            Assert.NotNull(emptyWrite);
+            Assert.NotSame(cc.VoidPromise(), emptyWrite);
+
+            Task regionWrite = cc.WriteAndFlushAsync(region);
+            Assert.NotNull(regionWrite);
+            Assert.NotSame(cc.VoidPromise(), regionWrite);
         }
 
         while (sh.counter < data.Length)

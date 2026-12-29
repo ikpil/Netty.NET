@@ -354,6 +354,41 @@ public class DefaultChannelPipelineEventSourceTest
         }
     }
 
+    [Fact(Timeout = 3000)]
+    public async Task TestVoidPromiseNotify()
+    {
+        IChannelPipeline pipeline = new LocalChannel().Pipeline();
+        var group = new MultiThreadIoEventLoopGroup(1, LocalIoHandler.NewFactory());
+        var promise = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var exception = new ArgumentException();
+        try
+        {
+            await pipeline.Channel().RegisterAsync(group.Next());
+            pipeline.AddLast(new VoidPromiseNotifyHandler(exception, promise));
+            pipeline.Write("test", pipeline.VoidPromise());
+            Assert.Same(exception, await promise.Task.WaitAsync(TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            await pipeline.Channel().CloseAsync();
+            _ = group.ShutdownGracefullyAsync();
+        }
+    }
+
+    private sealed class VoidPromiseNotifyHandler(Exception exception, TaskCompletionSource<Exception> promise)
+        : ChannelDuplexHandler
+    {
+        public override Task WriteAsync(IChannelHandlerContext ctx, object msg, CancellationToken token)
+        {
+            throw exception;
+        }
+
+        public override void ExceptionCaught(IChannelHandlerContext ctx, Exception cause)
+        {
+            promise.SetResult(cause);
+        }
+    }
+
     // Test for https://github.com/netty/netty/issues/8676.
     [Fact]
     public async Task TestHandlerRemovedOnlyCalledWhenHandlerAddedCalled()
