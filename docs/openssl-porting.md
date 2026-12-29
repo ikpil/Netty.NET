@@ -50,6 +50,14 @@ Only the checkpoints below record reviewed work.
    OpenSSL branch. OpenSslNativeContractTest reproduces the byte count check
    in KeyLogCallbackTest.toBio and reads back the bytes via BIO_read. A span
    bounds check protects the managed buffer passed to the native call.
-4. SSLContext, SSL, BIO lifetime and callbacks. Compare errors and release order with tcnative.
-5. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
-6. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
+4. Reviewed the three ReferenceCountedOpenSslContext.toBIO overloads, newBIO
+   and freeBio against b963595988d729e83cedddb180a5e24085b9e494 and the pinned
+   tag. A scoped span carries the reader offset into the synchronous write.
+   Free the BIO on managed marshalling exceptions as well as short writes.
+   OpenSslPemBioContractTest checks ownership, heap copy cleanup, direct slices
+   and allocation failure. The context remains internal and incomplete.
+   PemEncodedTest.testPemEncodedOpenSsl and testPemEncodedOpenSslRef still
+   require a working provider and a server context.
+5. SSLContext, SSL, BIO lifetime and callbacks. Compare errors and release order with tcnative.
+6. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
+7. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

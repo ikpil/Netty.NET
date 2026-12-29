@@ -68,6 +68,9 @@ def members(parser, data):
             args = node.child_by_field_name("parameters")
             arity = sum(c.type not in ("comment", "line_comment", "block_comment")
                         for c in args.named_children)
+            # C# params arrays expose type and name directly on parameter_list.
+            if parser is CS and args.child_by_field_name("name") is not None:
+                arity = sum(c.type == "parameter" for c in args.named_children) + 1
             head = node.text[:args.start_byte - node.start_byte]
             kind = "method"
             if node.type == "constructor_declaration":
