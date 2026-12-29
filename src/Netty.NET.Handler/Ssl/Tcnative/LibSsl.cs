@@ -88,6 +88,18 @@ internal static class LibSsl
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate CLong SslControl(SSL.Connection ssl, int command, CLong value, IntPtr pointer);
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate void ContextVerify(SSLContext ctx, int mode, IntPtr callback);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate void ContextDepth(SSLContext ctx, int depth);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate void ConnectionVerify(SSL.Connection ssl, int mode, IntPtr callback);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate void ConnectionDepth(SSL.Connection ssl, int depth);
+
     internal static class Functions
     {
         internal static readonly UseCertificate SSL_use_certificate = Bind<UseCertificate>(nameof(SSL_use_certificate));
@@ -99,6 +111,10 @@ internal static class LibSsl
         internal static readonly SslOperation SSL_pending = Bind<SslOperation>(nameof(SSL_pending));
         internal static readonly GetVersion SSL_get_version = Bind<GetVersion>(nameof(SSL_get_version));
         internal static readonly SslOperation SSL_version = Bind<SslOperation>(nameof(SSL_version));
+        internal static readonly ContextVerify SSL_CTX_set_verify = Bind<ContextVerify>(nameof(SSL_CTX_set_verify));
+        internal static readonly ContextDepth SSL_CTX_set_verify_depth = Bind<ContextDepth>(nameof(SSL_CTX_set_verify_depth));
+        internal static readonly ConnectionVerify SSL_set_verify = Bind<ConnectionVerify>(nameof(SSL_set_verify));
+        internal static readonly ConnectionDepth SSL_set_verify_depth = Bind<ConnectionDepth>(nameof(SSL_set_verify_depth));
         internal static readonly SetBio SSL_set_bio = Bind<SetBio>(nameof(SSL_set_bio));
         internal static readonly NewSsl SSL_new = Bind<NewSsl>(nameof(SSL_new));
         internal static readonly Release SSL_free = Bind<Release>(nameof(SSL_free));

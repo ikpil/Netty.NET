@@ -114,5 +114,8 @@ in a fresh process to check initialization independently of test order.
     returns owned leaf and key references separately and appends only the
     remaining certificates. OpenSslKeyMaterialManager in 4.2.21 calls the
     regular setKeyMaterial path for both sides.
+    Reviewed SSLContext.setVerify and SSL.setVerify against tcn_set_verify_config.
+    The connection copies the initial mode and depth. Ignored mode and negative
+    depth preserve their previous values independently.
 12. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
 13. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

@@ -245,6 +245,27 @@ internal sealed class SSLContext : SafeHandle
         return SSL_CTX_ctrl(ctx, command, new CLong(value), IntPtr.Zero).Value;
     }
 
+    internal static void SetVerify(SSLContext ctx, int level, int depth)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        bool retained = false;
+        try
+        {
+            ctx.DangerousAddRef(ref retained);
+            ContextState state = ctx.State;
+            int mode = SetVerifyConfig(ref state.VerifyMode, ref state.VerifyDepth, level, depth);
+            SSL_CTX_set_verify(ctx, mode, IntPtr.Zero);
+            SSL_CTX_set_verify_depth(ctx, state.VerifyDepth);
+        }
+        finally
+        {
+            if (retained)
+            {
+                ctx.DangerousRelease();
+            }
+        }
+    }
+
     internal static void SetOptions(SSLContext ctx, int opt)
     {
         ArgumentNullException.ThrowIfNull(ctx);

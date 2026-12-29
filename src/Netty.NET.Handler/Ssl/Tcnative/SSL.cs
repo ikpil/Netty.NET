@@ -53,7 +53,10 @@ internal static class SSL
         | SSL_PROTOCOL_TLSV1_2 | SSL_PROTOCOL_TLSV1_3;
     internal const int SSL_PROTOCOL_ALL = SSL_PROTOCOL_SSLV2 | SSL_PROTOCOL_TLS;
 
+    internal const int SSL_CVERIFY_IGNORED = -1;
     internal const int SSL_CVERIFY_NONE = 0;
+    internal const int SSL_CVERIFY_OPTIONAL = 1;
+    internal const int SSL_CVERIFY_REQUIRED = 2;
     internal const int SSL_MODE_CLIENT = 0;
     internal const int SSL_MODE_SERVER = 1;
     internal const int SSL_MODE_COMBINED = 2;
@@ -81,8 +84,8 @@ internal static class SSL
     internal sealed class SslState
     {
         internal readonly SSLContext.ContextState Context;
-        internal readonly int VerifyDepth;
-        internal readonly int VerifyMode;
+        internal int VerifyDepth;
+        internal int VerifyMode;
         internal int HandshakeCount;
 
         internal SslState(SSLContext.ContextState context)
@@ -97,6 +100,8 @@ internal static class SSL
     {
         private readonly SSLContext context;
         private GCHandle stateHandle;
+
+        internal SslState State => (SslState)stateHandle.Target;
 
         internal Connection(SSLContext ctx, bool server) : base(IntPtr.Zero, true)
         {
@@ -212,6 +217,56 @@ internal static class SSL
     {
         ArgumentNullException.ThrowIfNull(ssl);
         return SSL_version(ssl);
+    }
+
+    internal static int SetVerifyConfig(ref int verifyMode, ref int verifyDepth, int level, int depth)
+    {
+        const int SSL_VERIFY_NONE = 0;
+        const int SSL_VERIFY_PEER = 1;
+        const int SSL_VERIFY_FAIL_IF_NO_PEER_CERT = 2;
+
+        if (depth >= 0)
+        {
+            verifyDepth = depth;
+        }
+
+        if (level != SSL_CVERIFY_IGNORED)
+        {
+            verifyMode = level switch
+            {
+                SSL_CVERIFY_NONE => SSL_CVERIFY_NONE,
+                SSL_CVERIFY_OPTIONAL => SSL_CVERIFY_OPTIONAL,
+                _ => SSL_CVERIFY_REQUIRED
+            };
+        }
+
+        return verifyMode switch
+        {
+            SSL_CVERIFY_NONE => SSL_VERIFY_NONE,
+            SSL_CVERIFY_OPTIONAL => SSL_VERIFY_PEER,
+            _ => SSL_VERIFY_PEER | SSL_VERIFY_FAIL_IF_NO_PEER_CERT
+        };
+    }
+
+    internal static void SetVerify(Connection ssl, int level, int depth)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        bool retained = false;
+        try
+        {
+            ssl.DangerousAddRef(ref retained);
+            SslState state = ssl.State;
+            int mode = SetVerifyConfig(ref state.VerifyMode, ref state.VerifyDepth, level, depth);
+            SSL_set_verify(ssl, mode, IntPtr.Zero);
+            SSL_set_verify_depth(ssl, state.VerifyDepth);
+        }
+        finally
+        {
+            if (retained)
+            {
+                ssl.DangerousRelease();
+            }
+        }
     }
 
     internal static int GetHandshakeCount(Connection ssl)
