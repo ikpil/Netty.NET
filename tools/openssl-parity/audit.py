@@ -98,7 +98,7 @@ def main():
     jni = {}
     for path, data in native.items():
         if path.endswith(".c"):
-            for match in re.finditer(rb"TCN_IMPLEMENT_CALL\(\s*\w+\s*,\s*(\w+)\s*,\s*(\w+)\s*\)", data):
+            for match in re.finditer(rb"TCN_IMPLEMENT_CALL\(\s*\w+\s*(?:/\*.*?\*/\s*)?,\s*(\w+)\s*,\s*(\w+)\s*\)", data):
                 jni[tuple(x.decode() for x in match.groups())] = path + ":" + str(data.count(b"\n", 0, match.start()) + 1)
     cs = {}
     paths = git(".", "ls-files", "--cached", "--others", "--exclude-standard", "--", "*.cs").decode()
@@ -110,7 +110,7 @@ def main():
     for repo, files in (("netty", netty), ("netty-tcnative", native)):
         for path, data in files.items():
             methods = list(members(JAVA, data)) if path.endswith(".java") else []
-            candidates = cs.get((repo == "netty-tcnative", Path(path).stem.lower()), [])
+            candidates = cs.get((repo == "netty-tcnative", Path(path).stem.lower()), []) if path.endswith(".java") else []
             matches = {}
             for candidate in candidates:
                 for owner, name, count, _, line in members(CS, Path(candidate).read_bytes()):
@@ -123,6 +123,11 @@ def main():
                 details.append((repo, path, line, owner, name, count, kind, bridge, ",".join(match) or "-"))
             summary.append((repo, path, len(methods), sum(m[3] == "test" for m in methods),
                             sum(m[3] == "native" for m in methods), hits, ",".join(candidates) or "-"))
+    bindings = [row for row in details[1:] if row[0] == "netty-tcnative" and row[6] == "native"]
+    missing = [row for row in bindings if row[7] == "-"]
+    if missing:
+        raise ValueError(missing)
+    save("docs/openssl-bindings.tsv", [details[0], *bindings])
     save("docs/openssl-parity.tsv", summary)
     save(OUT / "openssl-members.tsv", details)
     print(len(netty), len(native), len(details) - 1, [sum(r[i] for r in summary[1:]) for i in range(3, 6)])

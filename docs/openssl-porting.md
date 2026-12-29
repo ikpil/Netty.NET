@@ -1,6 +1,6 @@
 # OpenSSL port
 
-[File inventory](openssl-parity.tsv) · [Netty](https://github.com/netty/netty/tree/6416031822ea659beb0a684b16f15680b9282c78) · [netty-tcnative](https://github.com/netty/netty-tcnative/tree/d792098c968da2bdd85cb645a25c2c02e4ff8384)
+[File inventory](openssl-parity.tsv) · [Native binding map](openssl-bindings.tsv) · [Netty](https://github.com/netty/netty/tree/6416031822ea659beb0a684b16f15680b9282c78) · [netty-tcnative](https://github.com/netty/netty-tcnative/tree/d792098c968da2bdd85cb645a25c2c02e4ff8384)
 
 Netty 4.2.21.Final and its BOM select netty-tcnative 2.0.85.Final.
 The boringssl-snapshot profile overrides that version. The binding version and the
@@ -39,7 +39,13 @@ Only the checkpoints below record reviewed work.
    pinned classes with EmptyArrays.EMPTY_BYTES supplied as an empty byte array.
    It checked signed byte hashes, string output, copies, sizes and length errors.
    End-to-end ticket resumption still depends on the native context.
-2. Native version calls and library loading.
+2. Reviewed SSL.version, versionString, clearError, getLastErrorNumber,
+   getLastError and getErrorString against openssl-dynamic/src/main/c/ssl.c.
+   LibCrypto resolves OpenSSL 3 exports directly in place of the JNI bridge.
+   OpenSslNativeContractTest checks version consistency and empty queue behavior
+   on Windows x64 and Linux x64. It requires a discoverable libcrypto 3.
+   A loaded crypto library alone does not establish TLS provider availability.
+   Non-empty queue behavior still needs a real failing native operation.
 3. SSLContext, SSL, BIO lifetime and callbacks. Compare errors and release order with tcnative.
 4. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
 5. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
