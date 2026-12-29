@@ -71,6 +71,10 @@ Only the checkpoints below record reviewed work.
    exercises both roles, the verification snapshot and handshake-start callback.
    It uses memory BIOs only in the test to reach the retry branch checked by
    KeyLogCallbackTest. A complete handshake and the upstream test remain open.
-7. Port the custom ByteBuffer BIO and its non-application data queue.
+7. Reviewed bioSetByteBuffer, bioClearByteBuffer, bioFlushByteBuffer and both
+   length queries against ssl.c. ByteBufferBio uses Memory<byte> slices to
+   retain the active range without storing a movable managed address. Its
+   contract tests cover wrap-around, retry, partial writes and drain order.
+   Callback registration and native ownership are the next step.
 8. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
 9. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

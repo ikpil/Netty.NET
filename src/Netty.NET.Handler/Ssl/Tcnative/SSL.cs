@@ -214,6 +214,35 @@ internal static class SSL
         return Marshal.PtrToStringUTF8(LibCrypto.Functions.OpenSSL_version(OPENSSL_VERSION));
     }
 
+    internal static void BioSetByteBuffer(ByteBufferBio bioAddress, Memory<byte> bufferAddress,
+        int maxUsableBytes, bool isSSLWriteSink)
+    {
+        ArgumentNullException.ThrowIfNull(bioAddress);
+        bioAddress.SetByteBuffer(bufferAddress, maxUsableBytes, isSSLWriteSink);
+    }
+
+    internal static void BioClearByteBuffer(ByteBufferBio bioAddress)
+    {
+        bioAddress?.ClearByteBuffer();
+    }
+
+    internal static int BioFlushByteBuffer(ByteBufferBio bioAddress)
+    {
+        return bioAddress?.FlushByteBuffer() ?? 0;
+    }
+
+    internal static int BioLengthByteBuffer(ByteBufferBio bioAddress)
+    {
+        ArgumentNullException.ThrowIfNull(bioAddress);
+        return bioAddress.LengthByteBuffer();
+    }
+
+    internal static int BioLengthNonApplication(ByteBufferBio bioAddress)
+    {
+        ArgumentNullException.ThrowIfNull(bioAddress);
+        return bioAddress.LengthNonApplication();
+    }
+
     internal static IntPtr NewMemBIO()
     {
         IntPtr bio = LibCrypto.Functions.BIO_new(LibCrypto.Functions.BIO_s_mem());
