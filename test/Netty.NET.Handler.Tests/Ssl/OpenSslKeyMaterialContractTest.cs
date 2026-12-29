@@ -54,6 +54,67 @@ public class OpenSslKeyMaterialContractTest
         Assert.Equal(0, SSL.GetLastErrorNumber());
     }
 
+    [Fact]
+    public void ParsePrivateKeyResetsBioAndReleasesKey()
+    {
+        Assert.SkipUnless(LibCrypto.IsLoaded(), "OpenSSL 3 libcrypto is unavailable.");
+
+        SSL.FreePrivateKey(null);
+        Assert.Throws<ArgumentNullException>(() => SSL.ParsePrivateKey(IntPtr.Zero, null));
+        using RSA rsa = RSA.Create(2048);
+        using SSL.PrivateKey key = ParseKey(rsa.ExportPkcs8PrivateKeyPem(), null);
+        Assert.False(key.IsInvalid);
+        SSL.FreePrivateKey(key);
+        Assert.True(key.IsClosed);
+    }
+
+    [Fact]
+    public void EncryptedKeyUsesJniPasswordBytesAndClearsErrors()
+    {
+        Assert.SkipUnless(LibCrypto.IsLoaded(), "OpenSSL 3 libcrypto is unavailable.");
+
+        // Java modified UTF-8 encodes NUL and each half of a surrogate pair separately.
+        const string password = "a\0\u00e9\ud83d\ude00";
+        byte[] encoded = [0x61, 0xc0, 0x80, 0xc3, 0xa9, 0xed, 0xa0, 0xbd, 0xed, 0xb8, 0x80];
+        using RSA rsa = RSA.Create(2048);
+        var parameters = new PbeParameters(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, 10000);
+        string pem = rsa.ExportEncryptedPkcs8PrivateKeyPem(encoded, parameters);
+
+        foreach (string invalid in new string[] { null, "wrong" })
+        {
+            var error = Assert.Throws<InvalidOperationException>(() => ParseKey(pem, invalid));
+            Assert.StartsWith("Unable to load certificate key (", error.Message);
+            Assert.Equal(0, SSL.GetLastErrorNumber());
+        }
+
+        using SSL.PrivateKey key = ParseKey(pem, password);
+        Assert.False(key.IsInvalid);
+    }
+
+    private static SSL.PrivateKey ParseKey(string pem, string password)
+    {
+        const int BIO_CTRL_PENDING = 10;
+        IntPtr bio = SSL.NewMemBIO();
+        byte[] bytes = Encoding.ASCII.GetBytes(pem + "\ntrailing data");
+        try
+        {
+            Assert.Equal(bytes.Length, SSL.BioWrite(bio, bytes, bytes.Length));
+            try
+            {
+                return SSL.ParsePrivateKey(bio, password);
+            }
+            finally
+            {
+                Assert.Equal(0, LibCrypto.Functions.BIO_ctrl(bio, BIO_CTRL_PENDING, default, IntPtr.Zero).Value);
+            }
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(bytes);
+            SSL.FreeBIO(bio);
+        }
+    }
+
     private static string CertificatePem(RSA key, string name)
     {
         var request = new CertificateRequest("CN=" + name, key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);

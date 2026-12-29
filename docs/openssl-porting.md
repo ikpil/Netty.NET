@@ -92,6 +92,9 @@ Only the checkpoints below record reviewed work.
 10. Reviewed SSL.parseX509Chain and freeX509Chain against ssl.c. The native
     X509 stack owns each successfully pushed certificate. Check order, normal
     PEM exhaustion, malformed input after a valid certificate and error cleanup.
-    Private key loading and installation remain open.
+    Reviewed parsePrivateKey and freePrivateKey against ssl.c and
+    tcn_load_pem_key_bio in sslutils.c. Reuse the Java modified UTF-8 encoder
+    without the DataOutput length prefix. Test encrypted and unencrypted keys,
+    incorrect passwords, BIO reset and native error queue cleanup.
 11. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
 12. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

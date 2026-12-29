@@ -56,8 +56,17 @@ internal static class LibCrypto
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate void Release(IntPtr pointer);
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr ReadPrivateKey(IntPtr bio, IntPtr value, IntPtr callback, [In] byte[] password);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate CLong BioControl(IntPtr bio, int command, CLong number, IntPtr pointer);
+
     internal static class Functions
     {
+        internal static readonly ReadPrivateKey PEM_read_bio_PrivateKey = Bind<ReadPrivateKey>(nameof(PEM_read_bio_PrivateKey));
+        internal static readonly Release EVP_PKEY_free = Bind<Release>(nameof(EVP_PKEY_free));
+        internal static readonly BioControl BIO_ctrl = Bind<BioControl>(nameof(BIO_ctrl));
         internal static readonly GetNumber ERR_peek_error = Bind<GetNumber>(nameof(ERR_peek_error));
         internal static readonly ReadPem PEM_read_bio_X509 = Bind<ReadPem>(nameof(PEM_read_bio_X509));
         internal static readonly GetMethod OPENSSL_sk_new_null = Bind<GetMethod>(nameof(OPENSSL_sk_new_null));

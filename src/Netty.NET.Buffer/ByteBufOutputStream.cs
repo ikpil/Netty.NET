@@ -249,8 +249,12 @@ public sealed class ByteBufOutputStream : Stream
         byte[] bytes = new byte[length + 2];
         bytes[0] = unchecked((byte)(length >>> 8));
         bytes[1] = unchecked((byte)length);
-        int offset = 2;
+        WriteModifiedUtf8(value, bytes, 2);
+        Write(bytes);
+    }
 
+    internal static void WriteModifiedUtf8(string value, byte[] bytes, int offset)
+    {
         foreach (char character in value)
         {
             if (character is > '\0' and < '\u0080')
@@ -269,8 +273,6 @@ public sealed class ByteBufOutputStream : Stream
                 bytes[offset++] = (byte)(0x80 | character & 0x3F);
             }
         }
-
-        Write(bytes);
     }
 
     public override ValueTask WriteAsync(ReadOnlyMemory<byte> source, CancellationToken cancellationToken = default)

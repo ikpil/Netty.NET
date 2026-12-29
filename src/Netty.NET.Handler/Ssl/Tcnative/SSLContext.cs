@@ -57,6 +57,7 @@ internal sealed class SSLContext : SafeHandle
     private delegate void InfoCallback(IntPtr ssl, int where, int result);
 
     private static readonly PasswordCallback Password = SslPasswordCallback;
+    internal static readonly IntPtr PasswordCallbackAddress = Marshal.GetFunctionPointerForDelegate(Password);
     private static readonly InfoCallback Info = SslInfoCallback;
 
     internal sealed class ContextState
@@ -201,7 +202,7 @@ internal sealed class SSLContext : SafeHandle
                 Control(ctx, SSL_CTRL_SET_DH_AUTO, 1);
             }
 
-            SSL_CTX_set_default_passwd_cb(ctx, Marshal.GetFunctionPointerForDelegate(Password));
+            SSL_CTX_set_default_passwd_cb(ctx, PasswordCallbackAddress);
             SSL_CTX_set_default_passwd_cb_userdata(ctx, IntPtr.Zero);
             SSL_CTX_set_info_callback(ctx, Marshal.GetFunctionPointerForDelegate(Info));
 

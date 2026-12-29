@@ -33,7 +33,9 @@
 using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
+using Netty.NET.Buffer;
 using static Netty.NET.Handler.Ssl.Tcnative.LibSsl.Functions;
 
 namespace Netty.NET.Handler.Ssl.Tcnative;
@@ -387,6 +389,61 @@ internal static class SSL
         {
             LibCrypto.Functions.BIO_free(bio);
         }
+    }
+
+    internal sealed class PrivateKey : SafeHandle
+    {
+        internal PrivateKey(IntPtr bio, byte[] password) : base(IntPtr.Zero, true)
+        {
+            const int BIO_CTRL_RESET = 1;
+            SetHandle(LibCrypto.Functions.PEM_read_bio_PrivateKey(bio, IntPtr.Zero,
+                SSLContext.PasswordCallbackAddress, password));
+            LibCrypto.Functions.BIO_ctrl(bio, BIO_CTRL_RESET, default, IntPtr.Zero);
+            if (IsInvalid)
+            {
+                string error = GetLastError();
+                ClearError();
+                throw new InvalidOperationException("Unable to load certificate key (" + error + ")");
+            }
+        }
+
+        public override bool IsInvalid => handle == IntPtr.Zero;
+
+        protected override bool ReleaseHandle()
+        {
+            LibCrypto.Functions.EVP_PKEY_free(handle);
+            return true;
+        }
+    }
+
+    internal static PrivateKey ParsePrivateKey(IntPtr privateKeyBio, string password)
+    {
+        if (privateKeyBio == IntPtr.Zero)
+        {
+            throw new ArgumentNullException(nameof(privateKeyBio));
+        }
+
+        if (password == null)
+        {
+            return new PrivateKey(privateKeyBio, null);
+        }
+
+        // JNI GetStringUTFChars supplies NUL-terminated modified UTF-8 without a length prefix.
+        byte[] bytes = new byte[checked(password.Length * 3 + 1)];
+        try
+        {
+            ByteBufOutputStream.WriteModifiedUtf8(password, bytes, 0);
+            return new PrivateKey(privateKeyBio, bytes);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(bytes);
+        }
+    }
+
+    internal static void FreePrivateKey(PrivateKey privateKey)
+    {
+        privateKey?.Dispose();
     }
 
     internal sealed class X509Chain : SafeHandle
