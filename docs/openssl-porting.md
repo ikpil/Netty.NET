@@ -1,0 +1,41 @@
+# OpenSSL port
+
+[File inventory](openssl-parity.tsv) · [Netty](https://github.com/netty/netty/tree/6416031822ea659beb0a684b16f15680b9282c78) · [netty-tcnative](https://github.com/netty/netty-tcnative/tree/d792098c968da2bdd85cb645a25c2c02e4ff8384)
+
+Netty 4.2.21.Final and its BOM select netty-tcnative 2.0.85.Final.
+The boringssl-snapshot profile overrides that version. The binding version and the
+runtime OpenSSL version are independent.
+
+## Reproduce
+
+Keep sibling clones named netty and netty-tcnative with the tags below.
+Run from the Netty.NET root.
+
+```sh
+git -C ../netty rev-parse netty-4.2.21.Final^{commit}
+git -C ../netty-tcnative rev-parse netty-tcnative-parent-2.0.85.Final^{commit}
+python -m pip install --target artifacts/netty-parity-audit/parser-deps tree-sitter==0.27.0 tree-sitter-java==0.23.5 tree-sitter-c-sharp==0.23.5
+python tools/openssl-parity/audit.py
+```
+
+The script checks both commits and both Maven properties. It inventories every
+tracked tcnative file, all Netty Java files under ssl, SocketSsl sources and all
+Java and Maven files mentioning OpenSSL, BoringSSL, tcnative or ResumableX509.
+QUIC, examples, build files and other providers provide context.
+
+The local artifacts/netty-parity-audit/openssl-members.tsv lists declarations,
+source lines and direct TCN_IMPLEMENT_CALL locations. Counts include nested
+types and constructors. Tests count annotated declarations once, before
+inheritance and parameter expansion. Native counts include separate QUIC JNI.
+C# candidates use the SSL file stem, declaring type, method name and arity.
+A dash means no mechanical match. Renames, overloads, properties, fields,
+inherited tests, JNI registration and behavior need manual review.
+Only the checkpoints below record reviewed work.
+
+## Checkpoints
+
+1. Session ID and ticket key ownership.
+2. Native version calls and library loading.
+3. SSLContext, SSL, BIO lifetime and callbacks. Compare errors and release order with tcnative.
+4. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
+5. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
