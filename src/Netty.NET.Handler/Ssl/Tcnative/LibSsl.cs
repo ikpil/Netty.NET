@@ -1,0 +1,78 @@
+using System;
+using System.Runtime.InteropServices;
+
+namespace Netty.NET.Handler.Ssl.Tcnative;
+
+internal static class LibSsl
+{
+    private static readonly IntPtr Handle = LibCrypto.IsLoaded() ? LibCrypto.LoadLibrary("libssl") : IntPtr.Zero;
+
+    internal static bool IsLoaded()
+    {
+        return Handle != IntPtr.Zero;
+    }
+
+    internal static T Bind<T>(string symbol) where T : Delegate
+    {
+        if (!IsLoaded())
+        {
+            throw new DllNotFoundException("OpenSSL 3 libssl is unavailable.");
+        }
+
+        return Marshal.GetDelegateForFunctionPointer<T>(NativeLibrary.GetExport(Handle, symbol));
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr Method();
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr NewContext(IntPtr method);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate void Release(IntPtr handle);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate ulong Options(SSLContext ctx, ulong options);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate ulong GetOptions(SSLContext ctx);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate CLong Control(SSLContext ctx, int command, CLong value, IntPtr pointer);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate CLong Timeout(SSLContext ctx, CLong timeout);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate CLong GetTimeout(SSLContext ctx);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate void Callback(SSLContext ctx, IntPtr callback);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int SetData(SSLContext ctx, int index, IntPtr data);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr GetData(IntPtr handle, int index);
+
+    internal static class Functions
+    {
+        internal static readonly Method TLS_client_method = Bind<Method>(nameof(TLS_client_method));
+        internal static readonly Method TLS_server_method = Bind<Method>(nameof(TLS_server_method));
+        internal static readonly Method TLS_method = Bind<Method>(nameof(TLS_method));
+        internal static readonly NewContext SSL_CTX_new = Bind<NewContext>(nameof(SSL_CTX_new));
+        internal static readonly Release SSL_CTX_free = Bind<Release>(nameof(SSL_CTX_free));
+        internal static readonly Options SSL_CTX_set_options = Bind<Options>(nameof(SSL_CTX_set_options));
+        internal static readonly Options SSL_CTX_clear_options = Bind<Options>(nameof(SSL_CTX_clear_options));
+        internal static readonly GetOptions SSL_CTX_get_options = Bind<GetOptions>(nameof(SSL_CTX_get_options));
+        internal static readonly Control SSL_CTX_ctrl = Bind<Control>(nameof(SSL_CTX_ctrl));
+        internal static readonly Timeout SSL_CTX_set_timeout = Bind<Timeout>(nameof(SSL_CTX_set_timeout));
+        internal static readonly GetTimeout SSL_CTX_get_timeout = Bind<GetTimeout>(nameof(SSL_CTX_get_timeout));
+        internal static readonly Callback SSL_CTX_set_default_passwd_cb = Bind<Callback>(nameof(SSL_CTX_set_default_passwd_cb));
+        internal static readonly Callback SSL_CTX_set_default_passwd_cb_userdata = Bind<Callback>(nameof(SSL_CTX_set_default_passwd_cb_userdata));
+        internal static readonly Callback SSL_CTX_set_info_callback = Bind<Callback>(nameof(SSL_CTX_set_info_callback));
+        internal static readonly SetData SSL_CTX_set_ex_data = Bind<SetData>(nameof(SSL_CTX_set_ex_data));
+        internal static readonly GetData SSL_get_ex_data = Bind<GetData>(nameof(SSL_get_ex_data));
+        internal static readonly GetData SSL_CTX_get_ex_data = Bind<GetData>(nameof(SSL_CTX_get_ex_data));
+    }
+}

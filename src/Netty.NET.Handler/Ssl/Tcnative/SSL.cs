@@ -39,6 +39,34 @@ namespace Netty.NET.Handler.Ssl.Tcnative;
 
 internal static class SSL
 {
+    internal const int SSL_PROTOCOL_NONE = 0;
+    internal const int SSL_PROTOCOL_SSLV2 = 1 << 0;
+    internal const int SSL_PROTOCOL_SSLV3 = 1 << 1;
+    internal const int SSL_PROTOCOL_TLSV1 = 1 << 2;
+    internal const int SSL_PROTOCOL_TLSV1_1 = 1 << 3;
+    internal const int SSL_PROTOCOL_TLSV1_2 = 1 << 4;
+    internal const int SSL_PROTOCOL_TLSV1_3 = 1 << 5;
+    internal const int SSL_PROTOCOL_TLS = SSL_PROTOCOL_SSLV3 | SSL_PROTOCOL_TLSV1 | SSL_PROTOCOL_TLSV1_1
+        | SSL_PROTOCOL_TLSV1_2 | SSL_PROTOCOL_TLSV1_3;
+    internal const int SSL_PROTOCOL_ALL = SSL_PROTOCOL_SSLV2 | SSL_PROTOCOL_TLS;
+
+    internal const int SSL_CVERIFY_NONE = 0;
+    internal const int SSL_MODE_CLIENT = 0;
+    internal const int SSL_MODE_SERVER = 1;
+    internal const int SSL_MODE_COMBINED = 2;
+
+    internal const int SSL_OP_LEGACY_SERVER_CONNECT = 1 << 2;
+    internal const int SSL_OP_NO_SESSION_RESUMPTION_ON_RENEGOTIATION = 1 << 16;
+    internal const int SSL_OP_NO_COMPRESSION = 1 << 17;
+    internal const int SSL_OP_ALLOW_UNSAFE_LEGACY_RENEGOTIATION = 1 << 18;
+    internal const int SSL_OP_NO_SSLV3 = 1 << 25;
+    internal const int SSL_OP_NO_TLSV1 = 1 << 26;
+    internal const int SSL_OP_NO_TLSV1_2 = 1 << 27;
+    internal const int SSL_OP_NO_TLSV1_1 = 1 << 28;
+    internal const int SSL_MODE_AUTO_RETRY = 4;
+    internal const int SSL_MODE_RELEASE_BUFFERS = 16;
+    internal const int SSL_SESS_CACHE_OFF = 0;
+
     private const int ERR_LEN = 256;
     private const int OPENSSL_VERSION = 0;
 

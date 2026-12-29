@@ -58,6 +58,13 @@ Only the checkpoints below record reviewed work.
    and allocation failure. The context remains internal and incomplete.
    PemEncodedTest.testPemEncodedOpenSsl and testPemEncodedOpenSslRef still
    require a working provider and a server context.
-5. SSLContext, SSL, BIO lifetime and callbacks. Compare errors and release order with tcnative.
-6. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
-7. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
+5. Reviewed SSLContext.make, free, getSslCtx, getOptions, getMode and the
+   three session cache getters against sslcontext.c (OpenSSL 3 branch).
+   OpenSslContextContractTest checks the actual native methods, protocol masks,
+   option flags, cache defaults and attached context state. SafeHandle owns
+   SSL_CTX and the managed state in place of JNI pointers and an APR pool.
+   Constants and control codes follow OpenSSL 3 include/openssl/ssl.h.in.
+   These checks do not establish provider availability or a working handshake.
+6. SSL connection lifetime, BIO integration and callbacks.
+7. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
+8. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

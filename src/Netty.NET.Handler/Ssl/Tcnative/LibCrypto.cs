@@ -21,7 +21,7 @@ internal static class LibCrypto
     internal delegate void ClearError();
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    internal delegate IntPtr BioMethod();
+    internal delegate IntPtr GetMethod();
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate IntPtr BioNew(IntPtr method);
@@ -32,9 +32,18 @@ internal static class LibCrypto
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate int BioFree(IntPtr bio);
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int NewIndex(int type, CLong arg, IntPtr data, IntPtr create, IntPtr duplicate, IntPtr free);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int Digest(byte[] data, nuint length, [Out] byte[] result, IntPtr size, IntPtr type, IntPtr engine);
+
     internal static class Functions
     {
-        internal static readonly BioMethod BIO_s_mem = Bind<BioMethod>(nameof(BIO_s_mem));
+        internal static readonly Digest EVP_Digest = Bind<Digest>(nameof(EVP_Digest));
+        internal static readonly GetMethod EVP_sha1 = Bind<GetMethod>(nameof(EVP_sha1));
+        internal static readonly NewIndex CRYPTO_get_ex_new_index = Bind<NewIndex>(nameof(CRYPTO_get_ex_new_index));
+        internal static readonly GetMethod BIO_s_mem = Bind<GetMethod>(nameof(BIO_s_mem));
         internal static readonly BioNew BIO_new = Bind<BioNew>(nameof(BIO_new));
         internal static readonly BioWrite BIO_write = Bind<BioWrite>(nameof(BIO_write));
         internal static readonly BioFree BIO_free = Bind<BioFree>(nameof(BIO_free));
@@ -52,23 +61,28 @@ internal static class LibCrypto
 
     private static IntPtr Load()
     {
+        return LoadLibrary("libcrypto");
+    }
+
+    internal static IntPtr LoadLibrary(string library)
+    {
         string name;
         if (OperatingSystem.IsWindows())
         {
             name = RuntimeInformation.ProcessArchitecture switch
             {
-                Architecture.X64 => "libcrypto-3-x64.dll",
-                Architecture.Arm64 => "libcrypto-3-arm64.dll",
-                _ => "libcrypto-3.dll"
+                Architecture.X64 => library + "-3-x64.dll",
+                Architecture.Arm64 => library + "-3-arm64.dll",
+                _ => library + "-3.dll"
             };
         }
         else if (OperatingSystem.IsMacOS())
         {
-            name = "libcrypto.3.dylib";
+            name = library + ".3.dylib";
         }
         else
         {
-            name = "libcrypto.so.3";
+            name = library + ".so.3";
         }
 
         const DllImportSearchPath search = DllImportSearchPath.AssemblyDirectory | DllImportSearchPath.SafeDirectories;
