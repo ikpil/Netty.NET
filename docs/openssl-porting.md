@@ -46,6 +46,10 @@ Only the checkpoints below record reviewed work.
    on Windows x64 and Linux x64. It requires a discoverable libcrypto 3.
    A loaded crypto library alone does not establish TLS provider availability.
    Non-empty queue behavior still needs a real failing native operation.
-3. SSLContext, SSL, BIO lifetime and callbacks. Compare errors and release order with tcnative.
-4. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
-5. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
+3. Reviewed SSL.newMemBIO, bioWrite and freeBIO in ssl.c against the dynamic
+   OpenSSL branch. OpenSslNativeContractTest reproduces the byte count check
+   in KeyLogCallbackTest.toBio and reads back the bytes via BIO_read. A span
+   bounds check protects the managed buffer passed to the native call.
+4. SSLContext, SSL, BIO lifetime and callbacks. Compare errors and release order with tcnative.
+5. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
+6. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

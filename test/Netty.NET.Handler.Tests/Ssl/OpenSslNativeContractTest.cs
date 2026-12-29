@@ -1,9 +1,66 @@
+using System;
+using System.Runtime.InteropServices;
 using Netty.NET.Handler.Ssl.Tcnative;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
 public class OpenSslNativeContractTest
 {
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int BioRead(IntPtr bio, [Out] byte[] output, int length);
+
+    internal static void AssertBioContent(IntPtr bio, byte[] expected)
+    {
+        var read = LibCrypto.Bind<BioRead>("BIO_read");
+        byte[] actual = new byte[expected.Length + 1];
+        Assert.Equal(expected.Length, read(bio, actual, actual.Length));
+        Assert.Equal(expected, actual.AsSpan(0, expected.Length).ToArray());
+    }
+
+    [Fact]
+    public void MemoryBioWritesRequestedBytes()
+    {
+        Assert.SkipUnless(LibCrypto.IsLoaded(), "OpenSSL 3 libcrypto is unavailable.");
+
+        IntPtr bio = SSL.NewMemBIO();
+        try
+        {
+            byte[] bytes = [1, 2, 3, 4];
+            Assert.Equal(bytes.Length, SSL.BioWrite(bio, bytes, bytes.Length));
+            AssertBioContent(bio, bytes);
+            Assert.Equal(2, SSL.BioWrite(bio, bytes, 2));
+            AssertBioContent(bio, [1, 2]);
+        }
+        finally
+        {
+            SSL.FreeBIO(bio);
+        }
+    }
+
+    [Fact]
+    public void MemoryBioChecksArgumentsInNativeOrder()
+    {
+        Assert.SkipUnless(LibCrypto.IsLoaded(), "OpenSSL 3 libcrypto is unavailable.");
+
+        SSL.FreeBIO(IntPtr.Zero);
+        Assert.Equal("bioAddress", Assert.Throws<ArgumentNullException>(
+            () => SSL.BioWrite(IntPtr.Zero, default, -1)).ParamName);
+
+        IntPtr bio = SSL.NewMemBIO();
+        try
+        {
+            Assert.Equal("wbufAddress", Assert.Throws<ArgumentNullException>(
+                () => SSL.BioWrite(bio, default, -1)).ParamName);
+            Assert.Throws<ArgumentException>(() => SSL.BioWrite(bio, new byte[1], -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => SSL.BioWrite(bio, new byte[1], 2));
+            Assert.Equal(0, SSL.BioWrite(bio, new byte[1], 0));
+        }
+        finally
+        {
+            SSL.FreeBIO(bio);
+        }
+    }
+
     [Fact]
     public void VersionMatchesLibraryString()
     {

@@ -20,8 +20,24 @@ internal static class LibCrypto
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate void ClearError();
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr BioMethod();
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr BioNew(IntPtr method);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int BioWrite(IntPtr bio, ref byte buffer, int length);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int BioFree(IntPtr bio);
+
     internal static class Functions
     {
+        internal static readonly BioMethod BIO_s_mem = Bind<BioMethod>(nameof(BIO_s_mem));
+        internal static readonly BioNew BIO_new = Bind<BioNew>(nameof(BIO_new));
+        internal static readonly BioWrite BIO_write = Bind<BioWrite>(nameof(BIO_write));
+        internal static readonly BioFree BIO_free = Bind<BioFree>(nameof(BIO_free));
         internal static readonly GetNumber OpenSSL_version_num = Bind<GetNumber>(nameof(OpenSSL_version_num));
         internal static readonly GetVersion OpenSSL_version = Bind<GetVersion>(nameof(OpenSSL_version));
         internal static readonly GetNumber ERR_get_error = Bind<GetNumber>(nameof(ERR_get_error));
@@ -60,7 +76,7 @@ internal static class LibCrypto
         return handle;
     }
 
-    private static T Bind<T>(string symbol) where T : Delegate
+    internal static T Bind<T>(string symbol) where T : Delegate
     {
         if (Handle == IntPtr.Zero)
         {

@@ -31,6 +31,7 @@
  */
 
 using System;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -49,6 +50,51 @@ internal static class SSL
     internal static string VersionString()
     {
         return Marshal.PtrToStringUTF8(LibCrypto.Functions.OpenSSL_version(OPENSSL_VERSION));
+    }
+
+    internal static IntPtr NewMemBIO()
+    {
+        IntPtr bio = LibCrypto.Functions.BIO_new(LibCrypto.Functions.BIO_s_mem());
+        if (bio == IntPtr.Zero)
+        {
+            throw new InvalidOperationException("Create BIO failed");
+        }
+
+        return bio;
+    }
+
+    internal static int BioWrite(IntPtr bioAddress, ReadOnlySpan<byte> wbufAddress, int wlen)
+    {
+        if (bioAddress == IntPtr.Zero)
+        {
+            throw new ArgumentNullException(nameof(bioAddress));
+        }
+
+        ref byte first = ref MemoryMarshal.GetReference(wbufAddress);
+        if (Unsafe.IsNullRef(ref first))
+        {
+            throw new ArgumentNullException(nameof(wbufAddress));
+        }
+
+        if (wlen < 0)
+        {
+            throw new ArgumentException("wlen must be >= 0");
+        }
+
+        if (wlen > wbufAddress.Length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(wlen));
+        }
+
+        return LibCrypto.Functions.BIO_write(bioAddress, ref first, wlen);
+    }
+
+    internal static void FreeBIO(IntPtr bio)
+    {
+        if (bio != IntPtr.Zero)
+        {
+            LibCrypto.Functions.BIO_free(bio);
+        }
     }
 
     internal static string GetLastError()
