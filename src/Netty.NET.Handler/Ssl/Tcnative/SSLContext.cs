@@ -244,6 +244,12 @@ internal sealed class SSLContext : SafeHandle
         return SSL_CTX_ctrl(ctx, command, new CLong(value), IntPtr.Zero).Value;
     }
 
+    internal static void SetOptions(SSLContext ctx, int opt)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        SSL_CTX_set_options(ctx, unchecked((uint)opt));
+    }
+
     internal static int GetOptions(SSLContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);

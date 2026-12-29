@@ -73,8 +73,13 @@ internal static class LibSsl
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate void SetBio(SSL.Connection ssl, IntPtr input, IntPtr output);
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr GetVersion(SSL.Connection ssl);
+
     internal static class Functions
     {
+        internal static readonly GetVersion SSL_get_version = Bind<GetVersion>(nameof(SSL_get_version));
+        internal static readonly SslOperation SSL_version = Bind<SslOperation>(nameof(SSL_version));
         internal static readonly SetBio SSL_set_bio = Bind<SetBio>(nameof(SSL_set_bio));
         internal static readonly NewSsl SSL_new = Bind<NewSsl>(nameof(SSL_new));
         internal static readonly Release SSL_free = Bind<Release>(nameof(SSL_free));

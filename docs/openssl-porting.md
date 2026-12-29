@@ -79,5 +79,11 @@ Only the checkpoints below record reviewed work.
    BIO_METHOD roots all seven callbacks. SSL_set_bio transfers both sides to
    the same SSL connection. OpenSslNativeBioTest checks retry flags, control
    commands, strings, replacement and release through native OpenSSL calls.
-8. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
-9. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
+8. OpenSslByteBufferHandshakeTest uses KeyLogCallbackTest's ten-step loop,
+   input consumption, append, flush and version assertions for TLS 1.2 and
+   1.3. Reviewed SSLContext.setOptions, SSL.getVersion and getVersionInt.
+   Test-only setup loads a temporary self-signed RSA CA into OpenSSL directly.
+   This checks BIO handshakes only. The tcnative certificate parsing and
+   key-material APIs, verifier and key logging tests remain open.
+9. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
+10. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

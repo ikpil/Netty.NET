@@ -64,6 +64,7 @@ internal static class SSL
     internal const int SSL_OP_NO_TLSV1 = 1 << 26;
     internal const int SSL_OP_NO_TLSV1_2 = 1 << 27;
     internal const int SSL_OP_NO_TLSV1_1 = 1 << 28;
+    internal const int SSL_OP_NO_TLSV1_3 = 1 << 29;
     internal const int SSL_MODE_AUTO_RETRY = 4;
     internal const int SSL_MODE_RELEASE_BUFFERS = 16;
     internal const int SSL_SESS_CACHE_OFF = 0;
@@ -196,6 +197,18 @@ internal static class SSL
     {
         ArgumentNullException.ThrowIfNull(ssl);
         return SSL_do_handshake(ssl);
+    }
+
+    internal static string GetVersion(Connection ssl)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        return Marshal.PtrToStringUTF8(SSL_get_version(ssl));
+    }
+
+    internal static int GetVersionInt(Connection ssl)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        return SSL_version(ssl);
     }
 
     internal static int GetHandshakeCount(Connection ssl)
