@@ -62,8 +62,13 @@ internal static class LibCrypto
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate CLong BioControl(IntPtr bio, int command, CLong number, IntPtr pointer);
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int UpRef(IntPtr value);
+
     internal static class Functions
     {
+        internal static readonly UpRef X509_up_ref = Bind<UpRef>(nameof(X509_up_ref));
+        internal static readonly UpRef EVP_PKEY_up_ref = Bind<UpRef>(nameof(EVP_PKEY_up_ref));
         internal static readonly ReadPrivateKey PEM_read_bio_PrivateKey = Bind<ReadPrivateKey>(nameof(PEM_read_bio_PrivateKey));
         internal static readonly Release EVP_PKEY_free = Bind<Release>(nameof(EVP_PKEY_free));
         internal static readonly BioControl BIO_ctrl = Bind<BioControl>(nameof(BIO_ctrl));

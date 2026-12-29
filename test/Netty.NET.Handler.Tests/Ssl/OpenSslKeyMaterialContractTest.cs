@@ -188,6 +188,72 @@ public class OpenSslKeyMaterialContractTest
         Assert.False(wrong.IsClosed);
     }
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int CheckPrivateKey(IntPtr certificate, IntPtr key);
+
+#pragma warning disable CS0618 // Exercise the deprecated tcnative client certificate callback contract.
+    [Fact]
+    public void ClientSideReturnsOwnedLeafAndKeyAndAppendsOnlyIntermediates()
+    {
+        Assert.SkipUnless(LibSsl.IsLoaded(), "OpenSSL 3 libssl is unavailable.");
+
+        using SSLContext ctx = SSLContext.Make(SSL.SSL_PROTOCOL_ALL, SSL.SSL_MODE_CLIENT);
+        using SSL.Connection ssl = SSL.NewSSL(ctx, false);
+        using RSA rsa = RSA.Create(2048);
+        string leaf = CertificatePem(rsa, "leaf");
+        string issuer = CertificatePem(rsa, "issuer");
+        using SSL.X509Chain chain = ParseChain(leaf + issuer);
+        using SSL.PrivateKey key = ParseKey(rsa.ExportPkcs8PrivateKeyPem(), null);
+        using SSL.X509Chain expected = ParseChain(leaf + issuer);
+        IntPtr certOut = IntPtr.Zero;
+        IntPtr keyOut = IntPtr.Zero;
+        try
+        {
+            SSL.SetKeyMaterialClientSide(ssl, ref certOut, ref keyOut, chain, key);
+            Assert.NotEqual(IntPtr.Zero, certOut);
+            Assert.NotEqual(IntPtr.Zero, keyOut);
+            SSL.FreeX509Chain(chain);
+            SSL.FreePrivateKey(key);
+
+            var compare = LibCrypto.Bind<CompareCertificates>("X509_cmp");
+            var getChain = LibSsl.Bind<GetChain>("SSL_ctrl");
+            Assert.Equal(1, getChain(ssl, 115, default, out IntPtr installed).Value);
+            Assert.Equal(1, LibCrypto.Bind<StackSize>("OPENSSL_sk_num")(installed));
+            IntPtr extra = LibCrypto.Bind<StackValue>("OPENSSL_sk_value")(installed, 0);
+            Assert.Equal(0, compare(certOut, LibCrypto.Functions.OPENSSL_sk_value(expected, 0)));
+            Assert.Equal(0, compare(extra, LibCrypto.Functions.OPENSSL_sk_value(expected, 1)));
+            Assert.Equal(1, LibCrypto.Bind<CheckPrivateKey>("X509_check_private_key")(certOut, keyOut));
+        }
+        finally
+        {
+            LibCrypto.Functions.X509_free(certOut);
+            LibCrypto.Functions.EVP_PKEY_free(keyOut);
+        }
+    }
+
+    [Fact]
+    public void MissingClientMaterialLeavesOutputPointersUntouched()
+    {
+        Assert.SkipUnless(LibSsl.IsLoaded(), "OpenSSL 3 libssl is unavailable.");
+
+        using SSLContext ctx = SSLContext.Make(SSL.SSL_PROTOCOL_ALL, SSL.SSL_MODE_CLIENT);
+        using SSL.Connection ssl = SSL.NewSSL(ctx, false);
+        using RSA rsa = RSA.Create(2048);
+        using SSL.PrivateKey key = ParseKey(rsa.ExportPkcs8PrivateKeyPem(), null);
+        using SSL.X509Chain empty = ParseChain("no certificates");
+        IntPtr certOut = new IntPtr(1);
+        IntPtr keyOut = new IntPtr(2);
+
+        Assert.Throws<ArgumentNullException>(() =>
+            SSL.SetKeyMaterialClientSide(null, ref certOut, ref keyOut, null, null));
+        SSL.SetKeyMaterialClientSide(ssl, ref certOut, ref keyOut, null, key);
+        SSL.SetKeyMaterialClientSide(ssl, ref certOut, ref keyOut, empty, null);
+        SSL.SetKeyMaterialClientSide(ssl, ref certOut, ref keyOut, empty, key);
+        Assert.Equal(new IntPtr(1), certOut);
+        Assert.Equal(new IntPtr(2), keyOut);
+    }
+#pragma warning restore CS0618
+
     private static string CertificatePem(RSA key, string name)
     {
         var request = new CertificateRequest("CN=" + name, key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);

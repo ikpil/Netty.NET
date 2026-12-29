@@ -74,6 +74,7 @@ internal static class SSL
     internal const int SSL_ERROR_WANT_READ = 2;
     internal const int SSL_ERROR_WANT_WRITE = 3;
 
+    private const int SSL_CTRL_CHAIN_CERT = 89;
     private const int ERR_LEN = 256;
     private const int OPENSSL_VERSION = 0;
 
@@ -525,7 +526,6 @@ internal static class SSL
         ArgumentNullException.ThrowIfNull(chain);
 
         const int SSL_CTRL_CHAIN = 88;
-        const int SSL_CTRL_CHAIN_CERT = 89;
         bool retained = false;
         try
         {
@@ -583,6 +583,68 @@ internal static class SSL
         finally
         {
             if (retained)
+            {
+                chain.DangerousRelease();
+            }
+        }
+    }
+
+    [Obsolete("Use SetKeyMaterial instead.")]
+    internal static void SetKeyMaterialClientSide(Connection ssl, ref IntPtr certOut, ref IntPtr keyOut,
+        X509Chain chain, PrivateKey key)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        if (chain == null || key == null)
+        {
+            return;
+        }
+
+        bool chainRetained = false;
+        bool keyRetained = false;
+        try
+        {
+            chain.DangerousAddRef(ref chainRetained);
+            int numCerts = LibCrypto.Functions.OPENSSL_sk_num(chain);
+            if (numCerts <= 0)
+            {
+                return;
+            }
+
+            key.DangerousAddRef(ref keyRetained);
+            // The callback returns the leaf separately. Only add the remaining certificates.
+            for (int i = 1; i < numCerts; i++)
+            {
+                IntPtr cert = LibCrypto.Functions.OPENSSL_sk_value(chain, i);
+                if (SSL_ctrl(ssl, SSL_CTRL_CHAIN_CERT, new CLong(1), cert).Value <= 0)
+                {
+                    throw KeyMaterialError("Could not add certificate to chain");
+                }
+            }
+
+            IntPtr leaf = LibCrypto.Functions.OPENSSL_sk_value(chain, 0);
+            if (LibCrypto.Functions.X509_up_ref(leaf) < 1)
+            {
+                throw KeyMaterialError("Could not add certificate");
+            }
+
+            IntPtr privateKey = key.DangerousGetHandle();
+            if (LibCrypto.Functions.EVP_PKEY_up_ref(privateKey) < 1)
+            {
+                LibCrypto.Functions.X509_free(leaf);
+                throw KeyMaterialError("Could not add private key");
+            }
+
+            certOut = leaf;
+            keyOut = privateKey;
+        }
+        finally
+        {
+            if (keyRetained)
+            {
+                key.DangerousRelease();
+            }
+
+            if (chainRetained)
             {
                 chain.DangerousRelease();
             }

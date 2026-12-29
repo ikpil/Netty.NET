@@ -110,7 +110,9 @@ in a fresh process to check initialization independently of test order.
     ReferenceCountedOpenSslEngine. OpenSSL retains the leaf, optional key and
     additional certificates. Clear the previous chain before adding entries
     after the leaf. Tests cover repeated installation, removal, mismatched keys
-    and native ownership after caller release. The separate client-side API
-    setKeyMaterialClientSide remains open.
+    and native ownership after caller release. The deprecated setKeyMaterialClientSide
+    returns owned leaf and key references separately and appends only the
+    remaining certificates. OpenSslKeyMaterialManager in 4.2.21 calls the
+    regular setKeyMaterial path for both sides.
 12. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
 13. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
