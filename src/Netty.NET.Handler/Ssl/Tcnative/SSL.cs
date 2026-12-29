@@ -214,6 +214,45 @@ internal static class SSL
         return Marshal.PtrToStringUTF8(LibCrypto.Functions.OpenSSL_version(OPENSSL_VERSION));
     }
 
+    internal static ByteBufferBio BioNewByteBuffer(Connection ssl, int nonApplicationBufferSize)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        if (nonApplicationBufferSize <= 0)
+        {
+            throw new ArgumentException("nonApplicationBufferSize must be > 0");
+        }
+
+        IntPtr bio = ByteBufferBioMethods.NewBio();
+        if (bio == IntPtr.Zero)
+        {
+            throw new InvalidOperationException("BIO_new failed");
+        }
+
+        try
+        {
+            ByteBufferBio data = ByteBufferBioMethods.GetData(bio);
+            if (data == null)
+            {
+                throw new InvalidOperationException("BIO_get_data failed");
+            }
+
+            data.Allocate(nonApplicationBufferSize);
+            SSL_set_bio(ssl, bio, bio);
+            return data;
+        }
+        catch
+        {
+            FreeBIO(bio);
+            throw;
+        }
+    }
+
+    internal static void BioSetFd(Connection ssl, int fd)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        // The dynamic OpenSSL implementation is a no-op.
+    }
+
     internal static void BioSetByteBuffer(ByteBufferBio bioAddress, Memory<byte> bufferAddress,
         int maxUsableBytes, bool isSSLWriteSink)
     {

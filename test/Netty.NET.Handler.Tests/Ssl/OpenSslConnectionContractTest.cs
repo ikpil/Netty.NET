@@ -6,9 +6,6 @@ namespace Netty.NET.Handler.Tests.Ssl;
 
 public class OpenSslConnectionContractTest
 {
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate void SetBio(SSL.Connection ssl, IntPtr input, IntPtr output);
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -53,12 +50,15 @@ public class OpenSslConnectionContractTest
         int mode = server ? SSL.SSL_MODE_SERVER : SSL.SSL_MODE_CLIENT;
         using SSLContext ctx = SSLContext.Make(SSL.SSL_PROTOCOL_ALL, mode);
         using SSL.Connection ssl = SSL.NewSSL(ctx, server);
-        AttachMemoryBios(ssl);
+        ByteBufferBio bio = SSL.BioNewByteBuffer(ssl, 64 * 1024);
 
         for (int i = 0; i < 2; i++)
         {
             SSL.ClearError();
+            SSL.BioSetByteBuffer(bio, new byte[1], 0, false);
             int result = SSL.DoHandshake(ssl);
+            Assert.Equal(0, SSL.BioLengthByteBuffer(bio));
+            SSL.BioClearByteBuffer(bio);
             int error = SSL.GetError(ssl, result);
             Assert.True(error == SSL.SSL_ERROR_WANT_READ || error == SSL.SSL_ERROR_WANT_WRITE,
                 $"Handshake returned {result}, error {error}");
@@ -90,24 +90,5 @@ public class OpenSslConnectionContractTest
         Assert.Throws<ArgumentNullException>(() => SSL.GetError(null, 0));
         Assert.Throws<ArgumentNullException>(() => SSL.IsInInit(null));
         Assert.Throws<ArgumentNullException>(() => SSL.DoHandshake(null));
-    }
-
-    // Isolate handshake callbacks until tcnative's ByteBuffer BIO is available.
-    private static void AttachMemoryBios(SSL.Connection ssl)
-    {
-        var setBio = LibSsl.Bind<SetBio>("SSL_set_bio");
-        IntPtr input = SSL.NewMemBIO();
-        IntPtr output = IntPtr.Zero;
-        try
-        {
-            output = SSL.NewMemBIO();
-            setBio(ssl, input, output);
-        }
-        catch
-        {
-            SSL.FreeBIO(input);
-            SSL.FreeBIO(output);
-            throw;
-        }
     }
 }
