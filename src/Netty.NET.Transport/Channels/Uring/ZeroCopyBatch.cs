@@ -28,7 +28,7 @@ internal sealed class ZeroCopyBatch : ChannelOutboundBuffer.IMessageProcessor
 
     private readonly List<ByteBuf> _buffers = new();
     private bool _retained;
-    private readonly IovArray _iov;
+    private IovArray _iov;
     private MsgHdrMemoryArray _headers;
     private ByteBuf _merged;
     private int _runStart;
@@ -37,38 +37,40 @@ internal sealed class ZeroCopyBatch : ChannelOutboundBuffer.IMessageProcessor
     private bool _hasLarge;
     private bool _scanning;
 
-    internal ZeroCopyBatch(IovArray iov)
-    {
-        _iov = iov;
-    }
-
-    internal bool Collect(ChannelOutboundBuffer outbound, int threshold, IByteBufAllocator allocator,
-        out long headerAddress)
+    internal ChannelOutboundBuffer.IMessageProcessor Scan(int threshold, IovArray iov)
     {
         _threshold = threshold;
+        _iov = iov;
+        _smallBytes = 0;
+        _hasLarge = false;
         _scanning = true;
-        outbound.ForEachFlushedMessage(this);
-        _scanning = false;
-
-        if (_hasLarge && AllocateMerged(allocator))
-        {
-            _iov.Truncate(0);
-            outbound.ForEachFlushedMessage(this);
-            AddMergedSmallBuffers();
-
-            _headers = new MsgHdrMemoryArray(1);
-            MsgHdrMemory header = _headers.NextHdr();
-            header.Set(_iov.MemoryAddress(0), _iov.Count());
-            headerAddress = header.Address();
-            return true;
-        }
-
-        // The scan already populated the iovecs for an ordinary writev.
-        headerAddress = 0;
-        return false;
+        return this;
     }
 
-    private bool AllocateMerged(IByteBufAllocator allocator)
+    internal bool ScannedLarge()
+    {
+        bool large = _hasLarge;
+        _hasLarge = false;
+        _scanning = false;
+        return large;
+    }
+
+    internal void Collect(ChannelOutboundBuffer outbound, IovArray iov, int offset)
+    {
+        iov.Truncate(offset);
+        outbound.ForEachFlushedMessage(this);
+        AddMergedSmallBuffers();
+    }
+
+    internal long WriteMsgHdr(IovArray iov, int offset)
+    {
+        _headers = new MsgHdrMemoryArray(1);
+        MsgHdrMemory header = _headers.NextHdr();
+        header.Set(iov.MemoryAddress(offset), iov.Count() - offset);
+        return header.Address();
+    }
+
+    internal bool AllocateMerged(IByteBufAllocator allocator)
     {
         if (_smallBytes != 0)
         {
@@ -76,6 +78,7 @@ internal sealed class ZeroCopyBatch : ChannelOutboundBuffer.IMessageProcessor
             try
             {
                 _merged = allocator.DirectBuffer(capacity, capacity);
+                _runStart = 0;
             }
             catch (Exception)
             {
@@ -88,6 +91,26 @@ internal sealed class ZeroCopyBatch : ChannelOutboundBuffer.IMessageProcessor
 
     public bool ProcessMessage(object msg)
     {
+        if (_scanning)
+        {
+            int count = _iov.Count();
+            bool added = _iov.ProcessMessage(msg);
+            for (int i = count; i < _iov.Count(); i++)
+            {
+                long length = _iov.Length(i);
+                if (length < _threshold)
+                {
+                    _smallBytes += length;
+                }
+                else if (_smallBytes <= MERGED_MAX_SIZE)
+                {
+                    _hasLarge = true;
+                }
+            }
+
+            return added;
+        }
+
         if (msg is not ByteBuf buffer)
         {
             return false;
@@ -98,25 +121,6 @@ internal sealed class ZeroCopyBatch : ChannelOutboundBuffer.IMessageProcessor
             int length = memory.Length;
             if (length == 0)
             {
-                continue;
-            }
-
-            if (_scanning)
-            {
-                if (!_iov.Add(memory))
-                {
-                    return false;
-                }
-
-                if (length < _threshold)
-                {
-                    _smallBytes += length;
-                }
-                else if (_threshold >= 0 && _smallBytes <= MERGED_MAX_SIZE)
-                {
-                    _hasLarge = true;
-                }
-
                 continue;
             }
 
@@ -210,18 +214,25 @@ internal sealed class ZeroCopyBatch : ChannelOutboundBuffer.IMessageProcessor
 
         _buffers.Clear();
         _retained = false;
+        _iov = null;
     }
 
     internal void Release()
     {
         FreeDescriptors();
         _merged?.Release();
+        _merged = null;
         if (_retained)
         {
             foreach (ByteBuf buffer in _buffers)
             {
                 buffer.Release();
             }
+
+            _retained = false;
         }
+
+        _buffers.Clear();
+        _iov = null;
     }
 }

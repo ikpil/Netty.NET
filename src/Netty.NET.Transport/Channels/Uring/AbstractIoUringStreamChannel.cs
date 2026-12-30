@@ -683,31 +683,8 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
             }
             else if (current is ByteBuf buffer && (outbound.Size() > 1 || !buffer.ReadableSequence.IsSingleSegment))
             {
-                int threshold = IoUring.IsSendmsgZcSupported() ? config.GetWriteZeroCopyThreshold() :
-                        IoUringSocketChannelConfig.DISABLE_WRITE_ZERO_COPY;
-                IovArray iov = Registration.Attachment<IoUringIoHandler>().IovArray();
-                if (threshold == IoUringSocketChannelConfig.DISABLE_WRITE_ZERO_COPY)
-                {
-                    outbound.ForEachFlushedMessage(iov);
-                    ops = IoUringIoOps.NewWritev(Fd(), 0, 0, iov.MemoryAddress(0), iov.Count(), NextOpsId());
-                }
-                else
-                {
-                    _batch = new ZeroCopyBatch(iov);
-                    if (_batch.Collect(outbound, threshold, Alloc(), out long address))
-                    {
-                        ops = IoUringIoOps.NewSendmsgZc(Fd(), 0, 0, address, NextZeroCopyUserData());
-                    }
-                    else
-                    {
-                        ops = IoUringIoOps.NewWritev(Fd(), 0, 0, iov.MemoryAddress(0), iov.Count(), NextOpsId());
-                    }
-                }
-
-                if (ops.Opcode() == Native.IORING_OP_WRITEV)
-                {
-                    _writevCount = iov.Count();
-                }
+                ScheduleWriteMultiple(outbound, buffer, config);
+                return;
             }
             else
             {
@@ -772,6 +749,52 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
     {
         _fileRegionChunkBuf?.Release();
         _fileRegionChunkBuf = null;
+    }
+
+    private void ScheduleWriteMultiple(ChannelOutboundBuffer outbound, ByteBuf first, IoUringSocketChannelConfig config)
+    {
+        int threshold = IoUring.IsSendmsgZcSupported() ? config.GetWriteZeroCopyThreshold() :
+            IoUringSocketChannelConfig.DISABLE_WRITE_ZERO_COPY;
+        IovArray iov = Registration.Attachment<IoUringIoHandler>().IovArray();
+        int offset = iov.Count();
+        if (threshold == IoUringSocketChannelConfig.DISABLE_WRITE_ZERO_COPY)
+        {
+            outbound.ForEachFlushedMessage(iov);
+        }
+        else
+        {
+            _batch ??= new ZeroCopyBatch();
+            try
+            {
+                outbound.ForEachFlushedMessage(_batch.Scan(threshold, iov));
+            }
+            catch (Exception)
+            {
+                ScheduleWriteSingle(first);
+                return;
+            }
+
+            if (_batch.ScannedLarge() && _batch.AllocateMerged(Alloc()))
+            {
+                try
+                {
+                    _batch.Collect(outbound, iov, offset);
+                }
+                catch (Exception)
+                {
+                    _batch.Release();
+                    ScheduleWriteSingle(first);
+                    return;
+                }
+
+                long address = _batch.WriteMsgHdr(iov, offset);
+                SubmitWrite(IoUringIoOps.NewSendmsgZc(Fd(), 0, 0, address, NextZeroCopyUserData()));
+                return;
+            }
+        }
+
+        _writevCount = iov.Count() - offset;
+        SubmitWrite(IoUringIoOps.NewWritev(Fd(), 0, 0, iov.MemoryAddress(offset), _writevCount, NextOpsId()));
     }
 
     protected virtual void ScheduleWriteSingle(object message)
@@ -841,7 +864,10 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
             _retainedWritev = new IovBufferCollector().Collect(OutboundBuffer(), _writevCount);
         }
 
-        _batch?.Retain();
+        if (_writeOpCode == Native.IORING_OP_SENDMSG_ZC)
+        {
+            _batch?.Retain();
+        }
     }
 
     private void ReleaseWriteBuffers()
@@ -865,7 +891,6 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         }
 
         _batch?.Release();
-        _batch = null;
     }
 
     protected override void PollOut(int result)
@@ -898,14 +923,13 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         }
     }
 
-    private void TakeSendZcBuffers(long data)
+    private void TakeSendZcBuffers(byte op, long data)
     {
         var write = _pendingZeroCopyWrites.Register(data);
-        if (_writeOpCode == Native.IORING_OP_SENDMSG_ZC)
+        if (op == Native.IORING_OP_SENDMSG_ZC)
         {
             _batch.FreeDescriptors();
             _batch.TransferTo(write);
-            _batch = null;
         }
         else
         {
@@ -926,18 +950,17 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
             }
 
             _writeId = 0;
+            _writeOpCode = 0;
             if ((evt.Flags() & Native.IORING_CQE_F_MORE) != 0)
             {
                 // Establish notification ownership before RemoveBytes can notify a write listener.
-                TakeSendZcBuffers(evt.UserData());
+                TakeSendZcBuffers(evt.Opcode(), evt.UserData());
             }
             else
             {
                 _pendingZeroCopyWrites.Recycle(evt.UserData());
                 ReleaseWriteBuffers();
             }
-
-            _writeOpCode = 0;
         }
         else
         {
@@ -998,7 +1021,13 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         }
         else if (result < 0)
         {
-            HandleWriteError(IoError(Native.OpToStr(evt.Opcode()), result));
+            string operation = evt.Opcode() switch
+            {
+                Native.IORING_OP_SEND_ZC => "io_uring sendzc",
+                Native.IORING_OP_SENDMSG_ZC => "io_uring sendmsg_zc",
+                _ => Native.OpToStr(evt.Opcode())
+            };
+            HandleWriteError(IoError(operation, result));
         }
         else
         {

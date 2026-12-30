@@ -79,6 +79,11 @@ internal sealed class IovArray : ChannelOutboundBuffer.IMessageProcessor
         return _count;
     }
 
+    internal long Length(int index)
+    {
+        return Marshal.ReadIntPtr(MemoryAddress(index), IntPtr.Size);
+    }
+
     internal nint MemoryAddress(int offset)
     {
         return _address + offset * IOV_SIZE;
