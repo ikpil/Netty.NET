@@ -93,6 +93,7 @@ internal static class LibCrypto
         internal static readonly GetExData X509_STORE_CTX_get_ex_data = Bind<GetExData>(nameof(X509_STORE_CTX_get_ex_data));
         internal static readonly GetUntrusted X509_STORE_CTX_get0_untrusted = Bind<GetUntrusted>(nameof(X509_STORE_CTX_get0_untrusted));
         internal static readonly SetStoreError X509_STORE_CTX_set_error = Bind<SetStoreError>(nameof(X509_STORE_CTX_set_error));
+        internal static readonly EncodeCertificate i2d_X509_NAME = Bind<EncodeCertificate>(nameof(i2d_X509_NAME));
         internal static readonly EncodeCertificate i2d_X509 = Bind<EncodeCertificate>(nameof(i2d_X509));
         internal static readonly CryptoFree CRYPTO_free = Bind<CryptoFree>(nameof(CRYPTO_free));
         internal static readonly UpRef X509_up_ref = Bind<UpRef>(nameof(X509_up_ref));

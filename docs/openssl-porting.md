@@ -129,5 +129,10 @@ in a fresh process to check initialization independently of test order.
     rejection, depth truncation, replacement, removal and exception propagation.
     The tests exercise the native callback boundary. Netty's engine map and
     trust manager adapters still need integration.
+    Reviewed setCertificateCallback, setUseTasks and getTask against sslcontext.c
+    and ssl.c. ICertificateCallback receives the live connection in place of
+    a JNI pointer. The native state holds a weak owner reference to avoid
+    keeping the SafeHandle alive through its own GCHandle. Tests cover inline
+    and delegated success, failure, callback replacement and one-shot tasks.
 13. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

@@ -77,6 +77,7 @@ internal static class SSL
 
     internal const int SSL_ERROR_WANT_READ = 2;
     internal const int SSL_ERROR_WANT_WRITE = 3;
+    internal const int SSL_ERROR_WANT_X509_LOOKUP = 4;
 
     private const int SSL_CTRL_CHAIN_CERT = 89;
     private const int ERR_LEN = 256;
@@ -87,23 +88,28 @@ internal static class SSL
         internal readonly SSLContext.ContextState Context;
         internal int VerifyDepth;
         internal int VerifyMode;
+        internal readonly WeakReference<Connection> Owner;
+        internal SSLTask Task;
+        internal bool TaskConsumed;
         internal int HandshakeCount;
-        internal Exception VerificationFailure;
+        internal Exception CallbackFailure;
 
-        internal int CheckVerification(int result)
+        internal int CheckCallback(int result)
         {
-            if (VerificationFailure != null)
+            if (CallbackFailure != null)
             {
-                Exception failure = VerificationFailure;
-                VerificationFailure = null;
+                Exception failure = CallbackFailure;
+                CallbackFailure = null;
                 ExceptionDispatchInfo.Throw(failure);
             }
 
             return result;
         }
 
-        internal SslState(SSLContext.ContextState context)
+        internal SslState(SSLContext.ContextState context, Connection owner)
         {
+            // The native GCHandle must not keep its owning SafeHandle alive.
+            Owner = new WeakReference<Connection>(owner);
             Context = context;
             VerifyDepth = context.VerifyDepth;
             VerifyMode = context.VerifyMode;
@@ -131,7 +137,7 @@ internal static class SSL
                     throw new InvalidOperationException("cannot create new ssl");
                 }
 
-                State = new SslState(ctx.State);
+                State = new SslState(ctx.State, this);
                 stateHandle = GCHandle.Alloc(State);
                 if (SSL_set_ex_data(this, SSLContext.AppData.SslIndex, GCHandle.ToIntPtr(stateHandle)) != 1)
                 {
@@ -165,6 +171,7 @@ internal static class SSL
         {
             if (stateHandle.IsAllocated)
             {
+                State.Task = null;
                 stateHandle.Free();
             }
 
@@ -216,10 +223,23 @@ internal static class SSL
         return SSL_in_init(ssl);
     }
 
+    internal static SSLTask GetTask(Connection ssl)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        SslState state = ssl.State;
+        if (state.Task == null || state.TaskConsumed)
+        {
+            return null;
+        }
+
+        state.TaskConsumed = true;
+        return state.Task;
+    }
+
     internal static int DoHandshake(Connection ssl)
     {
         ArgumentNullException.ThrowIfNull(ssl);
-        return ssl.State.CheckVerification(SSL_do_handshake(ssl));
+        return ssl.State.CheckCallback(SSL_do_handshake(ssl));
     }
 
     internal static string GetVersion(Connection ssl)
@@ -392,7 +412,7 @@ internal static class SSL
             throw new ArgumentOutOfRangeException(nameof(wlen));
         }
 
-        return ssl.State.CheckVerification(SSL_write(ssl, ref first, wlen));
+        return ssl.State.CheckCallback(SSL_write(ssl, ref first, wlen));
     }
 
     internal static int ReadFromSSL(Connection ssl, Span<byte> rbuf, int rlen)
@@ -414,7 +434,7 @@ internal static class SSL
             throw new ArgumentOutOfRangeException(nameof(rlen));
         }
 
-        return ssl.State.CheckVerification(SSL_read(ssl, ref first, rlen));
+        return ssl.State.CheckCallback(SSL_read(ssl, ref first, rlen));
     }
 
     internal static IntPtr NewMemBIO()

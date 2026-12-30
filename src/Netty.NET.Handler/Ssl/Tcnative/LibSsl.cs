@@ -112,8 +112,17 @@ internal static class LibSsl
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate int GetNid(IntPtr cipher);
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate CLong CertificateTypes(IntPtr ssl, int command, CLong value, out IntPtr types);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr ClientCaList(IntPtr ssl);
+
     internal static class Functions
     {
+        internal static readonly CertificateTypes GetCertificateTypes = Bind<CertificateTypes>("SSL_ctrl");
+        internal static readonly ClientCaList SSL_get_client_CA_list = Bind<ClientCaList>(nameof(SSL_get_client_CA_list));
+        internal static readonly SetVerifier SSL_CTX_set_cert_cb = Bind<SetVerifier>(nameof(SSL_CTX_set_cert_cb));
         internal static readonly SetVerifier SSL_CTX_set_cert_verify_callback = Bind<SetVerifier>(nameof(SSL_CTX_set_cert_verify_callback));
         internal static readonly GetStoreIndex SSL_get_ex_data_X509_STORE_CTX_idx = Bind<GetStoreIndex>(nameof(SSL_get_ex_data_X509_STORE_CTX_idx));
         internal static readonly CurrentCipher SSL_get_current_cipher = Bind<CurrentCipher>(nameof(SSL_get_current_cipher));
