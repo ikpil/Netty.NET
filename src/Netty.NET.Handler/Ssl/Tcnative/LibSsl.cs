@@ -12,6 +12,12 @@ internal static class LibSsl
         return Handle != IntPtr.Zero;
     }
 
+    private static T BindOptional<T>(string symbol) where T : Delegate
+    {
+        return NativeLibrary.TryGetExport(Handle, symbol, out var address)
+            ? Marshal.GetDelegateForFunctionPointer<T>(address) : null;
+    }
+
     internal static T Bind<T>(string symbol) where T : Delegate
     {
         if (!IsLoaded())
@@ -207,6 +213,8 @@ internal static class LibSsl
         internal static readonly SslOperation SSL_shutdown = Bind<SslOperation>(nameof(SSL_shutdown));
         internal static readonly BorrowedPointer SSL_get0_peer_certificate = Bind<BorrowedPointer>(nameof(SSL_get0_peer_certificate));
         internal static readonly BorrowedPointer SSL_get_peer_cert_chain = Bind<BorrowedPointer>(nameof(SSL_get_peer_cert_chain));
+        // SSL_get0_group_name was added in OpenSSL 3.2.
+        internal static readonly BorrowedPointer SSL_get0_group_name = BindOptional<BorrowedPointer>(nameof(SSL_get0_group_name));
         internal static readonly BorrowedPointer SSL_get_session = Bind<BorrowedPointer>(nameof(SSL_get_session));
         internal static readonly SessionTime SSL_SESSION_get_time = Bind<SessionTime>(nameof(SSL_SESSION_get_time));
         internal static readonly SslOperation SSL_get_shutdown = Bind<SslOperation>(nameof(SSL_get_shutdown));

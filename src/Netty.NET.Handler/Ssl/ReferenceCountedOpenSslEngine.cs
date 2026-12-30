@@ -40,6 +40,7 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
     private readonly ReferenceCountedOpenSslContext _parentContext;
     private readonly bool _clientMode;
     private readonly SSL.Connection _ssl;
+    private readonly ExtendedOpenSslSession _session;
     private readonly ByteBufferBio _networkBio;
     private volatile string[] _enabledProtocols;
     private bool _hasTlsv13Cipher;
@@ -74,6 +75,8 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
                 context.CtxLock.ExitReadLock();
             }
 
+            _session = new ExtendedOpenSslSession(this, _ssl);
+            _ssl.ExtendedSession = _session;
             _networkBio = SSL.BioNewByteBuffer(_ssl, context.GetBioNonApplicationBufferSize());
             SetClientAuth(context is ReferenceCountedOpenSslServerContext server ? server.ClientAuthMode : ClientAuth.NONE);
             _hasTlsv13Cipher = context.HasTlsv13Cipher;
@@ -168,9 +171,9 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
         }
     }
 
-    internal OpenSslInternalSession GetSession()
+    internal ExtendedOpenSslSession GetSession()
     {
-        return _ssl.Session;
+        return _session;
     }
 
     internal bool IsSessionReused()
@@ -259,7 +262,7 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
         }
     }
 
-    internal OpenSslInternalSession GetHandshakeSession()
+    internal ExtendedOpenSslSession GetHandshakeSession()
     {
         lock (this)
         {
@@ -374,8 +377,9 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
                 "client did not present a certificate, but is required to under ClientAuth.REQUIRE");
         }
 
-        GetSession().HandshakeFinished(SSL.GetSessionId(_ssl), SSL.GetCipherForSSL(_ssl), SSL.GetVersion(_ssl),
+        _ssl.Session.HandshakeFinished(SSL.GetSessionId(_ssl), SSL.GetCipherForSSL(_ssl), SSL.GetVersion(_ssl),
             peer, SSL.GetPeerCertChain(_ssl), SSL.GetTime(_ssl) * 1000L, _clientMode);
+        _session.SetNamedGroup(SSL.GetGroupName(_ssl));
         _handshakeState = HandshakeState.FINISHED;
         CalculateMaxWrapOverhead();
         return FINISHED;
@@ -726,6 +730,7 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
 
                 if (Math.Min(payload, MaxPlaintextLength) > capacity)
                 {
+                    _session.TryExpandApplicationBufferSize(payload);
                     return NewResult(BUFFER_OVERFLOW, hs, 0, 0);
                 }
 

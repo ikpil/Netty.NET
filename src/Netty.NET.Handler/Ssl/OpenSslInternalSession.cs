@@ -15,6 +15,7 @@
  */
 
 using System.Collections.Concurrent;
+using Netty.NET.Handler.Ssl.Tcnative;
 
 namespace Netty.NET.Handler.Ssl;
 
@@ -26,7 +27,43 @@ internal sealed class OpenSslInternalSession
     internal bool Valid { get; private set; } = true;
     internal OpenSslSessionId Id { get; private set; } = OpenSslSessionId.NULL_ID;
     internal long CreationTime { get; private set; }
-    internal long LastAccessedTime { get; private set; }
+    internal long LastAccessedTime { get; private set; } = -1;
+
+    internal OpenSslSessionContext GetSessionContext()
+    {
+        return _context;
+    }
+
+    internal OpenSslSessionId SessionId(SSL.Connection ssl)
+    {
+        lock (this)
+        {
+            if (ReferenceEquals(Id, OpenSslSessionId.NULL_ID) && !ssl.IsClosed)
+            {
+                byte[] id = SSL.GetSessionId(ssl);
+                if (id != null)
+                {
+                    Id = new OpenSslSessionId(id);
+                }
+            }
+
+            return Id;
+        }
+    }
+
+    internal void SetLastAccessedTime(long time)
+    {
+        LastAccessedTime = time;
+    }
+
+    internal bool IsValid()
+    {
+        lock (this)
+        {
+            return Valid || _context?.IsInCache(Id) == true;
+        }
+    }
+
     internal ConcurrentDictionary<string, object> KeyValueStorage { get; private set; } = new();
 
     internal OpenSslInternalSession(OpenSslSessionContext context, string peerHost, int peerPort)

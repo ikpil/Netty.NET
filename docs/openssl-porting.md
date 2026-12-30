@@ -239,4 +239,9 @@ in a fresh process to check initialization independently of test order.
     in EngineResult. Only split headers need a five-byte scratch buffer.
     Tests cover both compatibility modes, a fragmented header, scatter output,
     and 100 consecutive wrap attempts with a one-byte output buffer.
+    ExtendedOpenSslSession exposes the same session during and after the
+    handshake, with cloned IDs, shared binding values, listener events,
+    creation/access times, buffer sizing and negotiated group. Group lookup
+    uses the optional OpenSSL 3.2 SSL_get0_group_name export. Packet size
+    uses the standard OpenSSL 3 header bound including compression overhead.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

@@ -137,6 +137,7 @@ internal static class SSL
         internal SslState State { get; }
 
         internal OpenSslInternalSession Session { get; }
+        internal ExtendedOpenSslSession ExtendedSession { get; set; }
         private bool _sessionSet;
 
         internal void PrepareHandshake()
@@ -404,6 +405,18 @@ internal static class SSL
         byte[][] certs = chain == IntPtr.Zero ? null : SSLContext.GetCerts(chain, LibCrypto.Functions.UntrustedCount(chain));
         GC.KeepAlive(ssl);
         return certs;
+    }
+
+    internal static string GetGroupName(Connection ssl)
+    {
+        if (SSL_get0_group_name == null)
+        {
+            return null;
+        }
+
+        string name = Marshal.PtrToStringUTF8(SSL_get0_group_name(ssl));
+        GC.KeepAlive(ssl);
+        return name;
     }
 
     internal static byte[] GetSessionId(Connection ssl)

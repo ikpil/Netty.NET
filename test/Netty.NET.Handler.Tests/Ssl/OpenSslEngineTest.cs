@@ -25,6 +25,74 @@ namespace Netty.NET.Handler.Tests.Ssl;
 
 public abstract class OpenSslEngineTest
 {
+    private sealed class SSLSessionBindingEventValue : ISslSessionBindingListener
+    {
+        internal SslSessionBindingEvent BoundEvent;
+        internal SslSessionBindingEvent UnboundEvent;
+
+        public void ValueBound(SslSessionBindingEvent evt)
+        {
+            Assert.Null(BoundEvent);
+            BoundEvent = evt;
+        }
+
+        public void ValueUnbound(SslSessionBindingEvent evt)
+        {
+            Assert.Null(UnboundEvent);
+            UnboundEvent = evt;
+        }
+    }
+
+    [Fact]
+    public void TestSessionBindingEvent()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL 3 unavailable.");
+        using var contexts = new OpenSslSessionCacheTest.Contexts();
+        var client = contexts.Client.NewEngine(UnpooledByteBufAllocator.Default);
+        var server = contexts.Server.NewEngine(UnpooledByteBufAllocator.Default);
+        try
+        {
+            Handshake(client, server);
+            var session = client.GetSession();
+            Assert.Empty(session.GetValueNames());
+            const string name = "name";
+            const string name2 = "name2";
+            var value1 = new SSLSessionBindingEventValue();
+            session.PutValue(name, value1);
+            AssertSSLSessionBindingEventValue(name, session, value1.BoundEvent);
+            Assert.Null(value1.UnboundEvent);
+            Assert.Single(session.GetValueNames());
+            Assert.Same(value1, session.GetValue(name));
+
+            session.PutValue(name2, "value");
+            var value2 = new SSLSessionBindingEventValue();
+            session.PutValue(name, value2);
+            Assert.Equal(2, session.GetValueNames().Length);
+            AssertSSLSessionBindingEventValue(name, session, value1.UnboundEvent);
+            AssertSSLSessionBindingEventValue(name, session, value2.BoundEvent);
+            Assert.Null(value2.UnboundEvent);
+            Assert.Equal(2, session.GetValueNames().Length);
+
+            session.RemoveValue(name);
+            AssertSSLSessionBindingEventValue(name, session, value2.UnboundEvent);
+            Assert.Single(session.GetValueNames());
+            session.RemoveValue(name2);
+        }
+        finally
+        {
+            client.Release();
+            server.Release();
+        }
+    }
+
+    private static void AssertSSLSessionBindingEventValue(string name, ExtendedOpenSslSession session,
+        SslSessionBindingEvent evt)
+    {
+        Assert.Equal(name, evt.Name);
+        Assert.Same(session, evt.Session);
+        Assert.Same(session, evt.Source);
+    }
+
     [Fact]
     public void TestEnabledProtocolsAreNotSharedBetweenEngines()
     {
