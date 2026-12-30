@@ -760,6 +760,21 @@ internal sealed class SSLContext : SafeHandle
         return Control(ctx, SSL_CTRL_GET_SESS_CACHE_SIZE, 0);
     }
 
+    internal static long SetSessionCacheMode(SSLContext ctx, int mode)
+    {
+        return Control(ctx, SSL_CTRL_SET_SESS_CACHE_MODE, mode);
+    }
+
+    internal static long SetSessionCacheTimeout(SSLContext ctx, int seconds)
+    {
+        return SSL_CTX_set_timeout(ctx, new CLong(seconds)).Value;
+    }
+
+    internal static void ClearOptions(SSLContext ctx, int options)
+    {
+        SSL_CTX_clear_options(ctx, unchecked((uint)options));
+    }
+
     internal static long GetSessionCacheMode(SSLContext ctx)
     {
         return Control(ctx, SSL_CTRL_GET_SESS_CACHE_MODE, 0);

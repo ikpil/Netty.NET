@@ -79,6 +79,10 @@ internal static class SSL
     internal const int SSL_MODE_AUTO_RETRY = 4;
     internal const int SSL_MODE_RELEASE_BUFFERS = 16;
     internal const int SSL_SESS_CACHE_OFF = 0;
+    internal const int SSL_SESS_CACHE_CLIENT = 1;
+    internal const int SSL_SESS_CACHE_SERVER = 2;
+    internal const int SSL_SESS_CACHE_NO_INTERNAL_LOOKUP = 0x100;
+    internal const int SSL_SESS_CACHE_NO_INTERNAL_STORE = 0x200;
 
     internal const int SSL_ERROR_WANT_READ = 2;
     internal const int SSL_ERROR_WANT_WRITE = 3;

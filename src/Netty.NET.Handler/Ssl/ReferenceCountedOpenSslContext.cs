@@ -141,7 +141,51 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         }
     }
 
-    protected SSLContext Ctx => _ctx;
+    internal SSLContext Ctx => _ctx;
+
+    protected const int VerifyDepth = 10;
+
+    internal virtual OpenSslSessionContext SessionContext()
+    {
+        return null;
+    }
+
+    protected static IX509TrustManager ChooseTrustManager(X509Certificate2[] trustCertCollection,
+        IX509TrustManager trustManager, string targetHost)
+    {
+        if (trustCertCollection != null)
+        {
+            return new OpenSslX509TrustManager(BuildTrustManagerFactory(trustCertCollection, null, null),
+                null, targetHost);
+        }
+
+        return trustManager ?? new OpenSslX509TrustManager(new X509ChainPolicy(), null, targetHost);
+    }
+
+    public override IApplicationProtocolNegotiator ApplicationProtocolNegotiator()
+    {
+        return DisabledNegotiator.Instance;
+    }
+
+    private sealed class DisabledNegotiator : IApplicationProtocolNegotiator
+    {
+        internal static readonly DisabledNegotiator Instance = new();
+
+        public IList<string> Protocols()
+        {
+            return Array.Empty<string>();
+        }
+    }
+
+    protected internal override SslHandler NewHandler(IByteBufAllocator alloc, bool startTls)
+    {
+        return NewHandler(alloc, null, -1, startTls);
+    }
+
+    protected internal override SslHandler NewHandler(IByteBufAllocator alloc, string host, int port, bool startTls)
+    {
+        throw new NotSupportedException("OpenSSL engine integration with SslHandler is not available.");
+    }
 
     internal bool HasTlsv13Cipher { get; }
 
@@ -191,6 +235,7 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
             {
                 SSLContext.Free(_ctx);
                 _ctx = null;
+                SessionContext()?.Destroy();
             }
         }
         finally

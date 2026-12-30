@@ -19,21 +19,6 @@ public class OpenSslContextLifecycleTest
         }
 
         internal SSLContext Handle => Ctx;
-
-        public override IApplicationProtocolNegotiator ApplicationProtocolNegotiator()
-        {
-            throw new NotSupportedException();
-        }
-
-        protected internal override SslHandler NewHandler(IByteBufAllocator alloc, bool startTls)
-        {
-            throw new NotSupportedException();
-        }
-
-        protected internal override SslHandler NewHandler(IByteBufAllocator alloc, string host, int port, bool startTls)
-        {
-            throw new NotSupportedException();
-        }
     }
 
     [Theory]

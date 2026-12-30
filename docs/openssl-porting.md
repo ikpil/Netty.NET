@@ -193,4 +193,10 @@ in a fresh process to check initialization independently of test order.
     default context options and the cipher filter. Concrete client and server
     contexts, session cache, OCSP, ALPN, additional options and the handler
     engine are still pending.
+    ReferenceCountedOpenSslClientContext now sets up optional client key material,
+    SSL_VERIFY_PEER, trust callbacks and session settings. OpenSslClientContextTest
+    drives a native BIO handshake and checks ownership and paired inputs. The
+    single-chain .NET adapter covers RSA and EC. Managed cache storage, resumption
+    callbacks, external signing, ALPN and public handler integration remain open.
+    Cache flags disable OpenSSL's internal lookup and store as in Netty.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
