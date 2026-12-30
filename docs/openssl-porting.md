@@ -134,5 +134,10 @@ in a fresh process to check initialization independently of test order.
     a JNI pointer. The native state holds a weak owner reference to avoid
     keeping the SafeHandle alive through its own GCHandle. Tests cover inline
     and delegated success, failure, callback replacement and one-shot tasks.
+    OpenSslKeyMaterialProvider retains a single cache entry by key and
+    certificate identity. IX509KeyManager adapts the Java alias, key and chain
+    contract to X509Certificate2, AsymmetricAlgorithm and OpenSslPrivateKey.
+    OpenSslKeyMaterialProviderTest uses the original PKCS12 and PEM fixtures
+    and checks the caller and cache references independently.
 13. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
