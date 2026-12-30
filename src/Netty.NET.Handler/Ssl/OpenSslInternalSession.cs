@@ -14,7 +14,9 @@
  * under the License.
  */
 
+using System;
 using System.Collections.Concurrent;
+using System.Security.Cryptography.X509Certificates;
 using Netty.NET.Handler.Ssl.Tcnative;
 
 namespace Netty.NET.Handler.Ssl;
@@ -76,6 +78,12 @@ internal sealed class OpenSslInternalSession
     internal string CipherSuite { get; private set; }
     internal string Protocol { get; private set; }
     internal byte[][] PeerCertificates { get; private set; }
+    internal volatile byte[][] LocalCertificates;
+
+    internal void SetLocalCertificate(X509Certificate2[] chain)
+    {
+        LocalCertificates = chain == null ? null : Array.ConvertAll(chain, cert => cert.RawData);
+    }
 
     internal void HandshakeFinished(byte[] id, string cipher, string protocol, byte[] peerCertificate,
         byte[][] peerCertificateChain, long creationTime, bool clientMode)
@@ -92,7 +100,7 @@ internal sealed class OpenSslInternalSession
             Protocol = protocol;
             // SSL_get_peer_cert_chain excludes the leaf on the server side.
             PeerCertificates = clientMode ? peerCertificateChain ?? []
-                : peerCertificate == null ? [] : [peerCertificate, .. peerCertificateChain ?? []];
+                : peerCertificate is not { Length: > 0 } ? [] : [peerCertificate, .. peerCertificateChain ?? []];
         }
     }
 

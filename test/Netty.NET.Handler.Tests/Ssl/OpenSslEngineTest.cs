@@ -15,7 +15,10 @@
  */
 
 using System;
+using System.Net.Security;
 using System.Security.Cryptography;
+using Netty.NET.Handler.Ssl.Tcnative;
+using Netty.NET.PkiTesting;
 using static Netty.NET.Handler.Ssl.SslHandler;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
@@ -40,6 +43,126 @@ public abstract class OpenSslEngineTest
         {
             Assert.Null(UnboundEvent);
             UnboundEvent = evt;
+        }
+    }
+
+    [Theory]
+    [InlineData("TLSv1.2", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", false, false)]
+    [InlineData("TLSv1.2", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", false, true)]
+    [InlineData("TLSv1.2", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", true, false)]
+    [InlineData("TLSv1.2", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", true, true)]
+    [InlineData("TLSv1.3", "TLS_AES_128_GCM_SHA256", false, false)]
+    [InlineData("TLSv1.3", "TLS_AES_128_GCM_SHA256", false, true)]
+    [InlineData("TLSv1.3", "TLS_AES_128_GCM_SHA256", true, false)]
+    [InlineData("TLSv1.3", "TLS_AES_128_GCM_SHA256", true, true)]
+    public void TestSessionAfterHandshake(string protocol, string cipher, bool useKeyManagerFactory, bool mutualAuth)
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL 3 unavailable.");
+        var bundle = new CertificateBuilder().Rsa2048().Subject("cn=localhost")
+            .SetIsCertificateAuthority(true).BuildSelfSigned();
+        using var cert = bundle.GetCertificate();
+        using var key = (AsymmetricAlgorithm)bundle.GetKeyPair();
+        var manager = useKeyManagerFactory ? new SingleKeyManager([cert], key) : null;
+        var policy = SslContext.BuildTrustManagerFactory([cert], null, null);
+        var trust = new OpenSslX509TrustManager(policy, (sender, _, _, errors) =>
+        {
+            var ssl = Assert.IsType<SSL.Connection>(sender);
+            var session = ssl.ExtendedSession.Engine.GetHandshakeSession();
+            Assert.Same(ssl.ExtendedSession, session);
+            Assert.Empty(session.GetValueNames());
+            session.PutValue("handshake", true);
+            return errors == SslPolicyErrors.None;
+        }, null);
+        var clientCtx = new ReferenceCountedOpenSslClientContext(trustManager: trust,
+            keyCertChain: mutualAuth && manager == null ? [cert] : null,
+            key: mutualAuth && manager == null ? key : null, keyManager: mutualAuth ? manager : null,
+            protocols: [protocol], ciphers: [cipher])
+        {
+            EndpointIdentificationAlgorithm = null
+        };
+        var serverCtx = new ReferenceCountedOpenSslServerContext(trustManager: trust,
+            keyCertChain: manager == null ? [cert] : null, key: manager == null ? key : null,
+            keyManager: manager, protocols: [protocol], ciphers: [cipher],
+            clientAuth: mutualAuth ? ClientAuth.REQUIRE : ClientAuth.NONE);
+        var client = clientCtx.NewEngine(UnpooledByteBufAllocator.Default);
+        var server = serverCtx.NewEngine(UnpooledByteBufAllocator.Default);
+        try
+        {
+            var clientSession = client.GetSession();
+            var serverSession = server.GetSession();
+            clientSession.PutValue("key", true);
+            serverSession.PutValue("key", true);
+            Assert.Equal(true, clientSession.GetValue("key"));
+            Assert.Equal(true, serverSession.GetValue("key"));
+            Handshake(client, server);
+
+            foreach (var session in new[] { clientSession, serverSession })
+            {
+                Assert.Null(session.GetValue("key"));
+                session.RemoveValue("key");
+                Assert.Null(session.GetPeerHost());
+                Assert.Equal(-1, session.GetPeerPort());
+                Assert.True(session.GetCreationTime() > 0);
+                Assert.True(session.GetLastAccessedTime() > 0);
+                Assert.Equal(session.GetCreationTime(), session.GetLastAccessedTime());
+                Assert.Equal(protocol, session.GetProtocol());
+                Assert.Equal(cipher, session.GetCipherSuite());
+                Assert.NotNull(session.GetId());
+                Assert.True(session.GetApplicationBufferSize() > 0);
+                Assert.True(session.GetPacketBufferSize() > 0);
+                Assert.NotNull(session.GetSessionContext());
+                if (ReferenceEquals(session, clientSession) || mutualAuth)
+                {
+                    Assert.Single(session.GetValueNames());
+                    Assert.Equal(true, session.GetValue("handshake"));
+                    session.RemoveValue("handshake");
+                }
+
+                Assert.Empty(session.GetValueNames());
+                var value = new object();
+                session.PutValue("test", value);
+                Assert.Equal("test", Assert.Single(session.GetValueNames()));
+                Assert.Same(value, session.GetValue("test"));
+                session.RemoveValue("test");
+                Assert.Empty(session.GetValueNames());
+            }
+
+            using var local = Assert.Single(serverSession.GetLocalCertificates());
+            Assert.Equal(cert.RawData, local.RawData);
+            Assert.False(local.HasPrivateKey);
+            Assert.NotNull(serverSession.GetLocalPrincipal());
+            Assert.Equal(mutualAuth, serverSession.HasPeerCertificates());
+            if (mutualAuth)
+            {
+                using var clientLocal = Assert.Single(clientSession.GetLocalCertificates());
+                using var serverPeer = Assert.Single(serverSession.GetPeerCertificates());
+                using var serverChain = Assert.Single(serverSession.GetPeerCertificateChain());
+                Assert.Equal(clientLocal.RawData, serverPeer.RawData);
+                Assert.Equal(clientLocal.RawData, serverChain.GetRawCertData());
+                Assert.NotNull(clientSession.GetLocalPrincipal());
+                Assert.Equal(clientSession.GetLocalPrincipal().RawData, serverSession.GetPeerPrincipal().RawData);
+            }
+            else
+            {
+                Assert.Null(clientSession.GetLocalCertificates());
+                Assert.Null(clientSession.GetLocalPrincipal());
+                Assert.Throws<SslPeerUnverifiedException>(() => serverSession.GetPeerCertificates());
+                Assert.Throws<SslPeerUnverifiedException>(() => serverSession.GetPeerCertificateChain());
+                Assert.Throws<SslPeerUnverifiedException>(() => serverSession.GetPeerPrincipal());
+            }
+
+            using var clientPeer = Assert.Single(clientSession.GetPeerCertificates());
+            using var clientChain = Assert.Single(clientSession.GetPeerCertificateChain());
+            Assert.Equal(local.RawData, clientPeer.RawData);
+            Assert.Equal(local.RawData, clientChain.GetRawCertData());
+            Assert.Equal(serverSession.GetLocalPrincipal().RawData, clientSession.GetPeerPrincipal().RawData);
+        }
+        finally
+        {
+            client.Release();
+            server.Release();
+            clientCtx.Release();
+            serverCtx.Release();
         }
     }
 

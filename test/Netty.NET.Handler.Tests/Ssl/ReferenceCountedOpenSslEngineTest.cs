@@ -103,7 +103,8 @@ public class ReferenceCountedOpenSslEngineTest : OpenSslEngineTest
             Assert.Equal(protocol, client.GetSession().GetProtocol());
             Assert.Equal(protocol, server.GetSession().GetProtocol());
             Assert.Equal(cipher, client.GetSession().GetCipherSuite());
-            Assert.Equal(cert.RawData, Assert.Single(client.GetSession().PeerCertificates));
+            using var peerCertificate = Assert.Single(client.GetSession().GetPeerCertificates());
+            Assert.Equal(cert.RawData, peerCertificate.RawData);
             Assert.Throws<AuthenticationException>(() => client.BeginHandshake());
 
             byte[] encrypted = new byte[32768];
@@ -140,6 +141,56 @@ public class ReferenceCountedOpenSslEngineTest : OpenSslEngineTest
     }
 
     [Fact]
+    public void PeerChainsKeepLeafFirstAfterEngineRelease()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL 3 unavailable.");
+        var root = new CertificateBuilder().Rsa2048().Subject("cn=root")
+            .SetIsCertificateAuthority(true).BuildSelfSigned();
+        var leaf = new CertificateBuilder().Rsa2048().Subject("cn=localhost").BuildIssuedBy(root);
+        using var ca = root.GetCertificate();
+        using var rootKey = (AsymmetricAlgorithm)root.GetKeyPair();
+        using var cert = leaf.GetCertificate();
+        using var key = (AsymmetricAlgorithm)leaf.GetKeyPair();
+        var clientCtx = new ReferenceCountedOpenSslClientContext([ca], keyCertChain: [cert, ca], key: key);
+        var serverCtx = new ReferenceCountedOpenSslServerContext([ca], keyCertChain: [cert, ca], key: key,
+            clientAuth: ClientAuth.REQUIRE);
+        var client = clientCtx.NewEngine(UnpooledByteBufAllocator.Default, "localhost", 443);
+        var server = serverCtx.NewEngine(UnpooledByteBufAllocator.Default);
+        var sessions = new[] { client.GetSession(), server.GetSession() };
+        try
+        {
+            Handshake(client, server);
+        }
+        finally
+        {
+            client.Release();
+            server.Release();
+            clientCtx.Release();
+            serverCtx.Release();
+        }
+
+        foreach (var session in sessions)
+        {
+            var chain = session.GetPeerCertificates();
+            try
+            {
+                Assert.Equal(2, chain.Length);
+                Assert.Equal(cert.RawData, chain[0].RawData);
+                Assert.Equal(ca.RawData, chain[1].RawData);
+                Assert.Equal(cert.SubjectName.RawData, session.GetPeerPrincipal().RawData);
+                Assert.Equal(cert.SubjectName.RawData, session.GetLocalPrincipal().RawData);
+            }
+            finally
+            {
+                foreach (var item in chain)
+                {
+                    item.Dispose();
+                }
+            }
+        }
+    }
+
+    [Fact]
     public void SendVerificationAlertBeforeThrowing()
     {
         Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL 3 unavailable.");
@@ -158,7 +209,8 @@ public class ReferenceCountedOpenSslEngineTest : OpenSslEngineTest
             try
             {
                 Handshake(matching, peer);
-                Assert.Equal(cert.RawData, Assert.Single(matching.GetSession().PeerCertificates));
+                using var peerCertificate = Assert.Single(matching.GetSession().GetPeerCertificates());
+                Assert.Equal(cert.RawData, peerCertificate.RawData);
             }
             finally
             {

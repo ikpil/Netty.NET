@@ -15,11 +15,13 @@
  */
 
 using System;
+using System.Security.Cryptography.X509Certificates;
+using Netty.NET.Handler.Ssl.Util;
 using Netty.NET.Handler.Ssl.Tcnative;
 
 namespace Netty.NET.Handler.Ssl;
 
-internal sealed class ExtendedOpenSslSession
+internal sealed class ExtendedOpenSslSession : IOpenSslSession
 {
     private readonly ReferenceCountedOpenSslEngine _engine;
     private readonly SSL.Connection _ssl;
@@ -47,7 +49,7 @@ internal sealed class ExtendedOpenSslSession
         return SessionId().CloneBytes();
     }
 
-    internal OpenSslSessionContext GetSessionContext()
+    public OpenSslSessionContext GetSessionContext()
     {
         return _wrapped.GetSessionContext();
     }
@@ -195,12 +197,95 @@ internal sealed class ExtendedOpenSslSession
         _namedGroup = name == null ? null : GroupsConverter.ToOpenSsl(name);
     }
 
-    internal string GetNamedGroup()
+    public string GetNamedGroup()
     {
         return _namedGroup;
     }
 
-    internal byte[][] PeerCertificates => _wrapped.PeerCertificates;
+    internal ReferenceCountedOpenSslEngine Engine => _engine;
+
+    public bool HasPeerCertificates()
+    {
+        lock (_engine)
+        {
+            return _wrapped.PeerCertificates is { Length: > 0 };
+        }
+    }
+
+    private byte[][] VerifiedPeerCertificates()
+    {
+        lock (_engine)
+        {
+            if (_wrapped.PeerCertificates is not { Length: > 0 } certificates)
+            {
+                throw new SslPeerUnverifiedException("peer not verified");
+            }
+
+            return certificates;
+        }
+    }
+
+    // .NET certificates are disposable. Give each caller independent public-only handles.
+    internal X509Certificate2[] GetPeerCertificates()
+    {
+        return DecodeCertificates<X509Certificate2>(VerifiedPeerCertificates(), bytes => new LazyX509Certificate(bytes));
+    }
+
+    internal X509Certificate[] GetPeerCertificateChain()
+    {
+        return DecodeCertificates<X509Certificate>(VerifiedPeerCertificates(), bytes => new LazyJavaxX509Certificate(bytes));
+    }
+
+    internal void SetLocalCertificate(X509Certificate2[] localCertificate)
+    {
+        _wrapped.SetLocalCertificate(localCertificate);
+    }
+
+    internal X509Certificate2[] GetLocalCertificates()
+    {
+        byte[][] chain = _wrapped.LocalCertificates;
+        return chain == null ? null : DecodeCertificates(chain, bytes => X509CertificateLoader.LoadCertificate(bytes));
+    }
+
+    private static T[] DecodeCertificates<T>(byte[][] chain, Func<byte[], T> decode) where T : X509Certificate
+    {
+        var certificates = new T[chain.Length];
+        try
+        {
+            for (int i = 0; i < certificates.Length; i++)
+            {
+                certificates[i] = decode(chain[i]);
+            }
+
+            return certificates;
+        }
+        catch
+        {
+            foreach (var certificate in certificates)
+            {
+                certificate?.Dispose();
+            }
+
+            throw;
+        }
+    }
+
+    internal X500DistinguishedName GetPeerPrincipal()
+    {
+        using var leaf = new LazyX509Certificate(VerifiedPeerCertificates()[0]);
+        return leaf.SubjectName;
+    }
+
+    internal X500DistinguishedName GetLocalPrincipal()
+    {
+        if (_wrapped.LocalCertificates is not { Length: > 0 } chain)
+        {
+            return null;
+        }
+
+        using var leaf = X509CertificateLoader.LoadCertificate(chain[0]);
+        return leaf.SubjectName;
+    }
 
     public override bool Equals(object obj)
     {

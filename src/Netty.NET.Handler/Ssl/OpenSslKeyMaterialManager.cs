@@ -167,8 +167,15 @@ internal sealed class OpenSslKeyMaterialManager
                 return;
             }
 
-            SSL.SetKeyMaterial(engine, material.CertificateChainAddress(), material.PrivateKeyAddress());
-            engine.LocalCertificates = material.CertificateChain();
+            if (engine.ExtendedSession != null)
+            {
+                engine.ExtendedSession.Engine.SetKeyMaterial(material);
+            }
+            else
+            {
+                SSL.SetKeyMaterial(engine, material.CertificateChainAddress(), material.PrivateKeyAddress());
+                engine.LocalCertificates = material.CertificateChain();
+            }
         }
         catch (Exception cause) when (cause is not AuthenticationException)
         {

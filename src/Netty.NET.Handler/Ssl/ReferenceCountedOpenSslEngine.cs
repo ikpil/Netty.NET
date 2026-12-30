@@ -176,6 +176,21 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
         return _session;
     }
 
+    internal void SetKeyMaterial(IOpenSslKeyMaterial keyMaterial)
+    {
+        lock (this)
+        {
+            if (_destroyed)
+            {
+                return;
+            }
+
+            SSL.SetKeyMaterial(_ssl, keyMaterial.CertificateChainAddress(), keyMaterial.PrivateKeyAddress());
+        }
+
+        _session.SetLocalCertificate(keyMaterial.CertificateChain());
+    }
+
     internal bool IsSessionReused()
     {
         lock (this)

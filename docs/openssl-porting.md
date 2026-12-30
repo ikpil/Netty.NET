@@ -244,4 +244,9 @@ in a fresh process to check initialization independently of test order.
     creation/access times, buffer sizing and negotiated group. Group lookup
     uses the optional OpenSSL 3.2 SSL_get0_group_name export. Packet size
     uses the standard OpenSSL 3 header bound including compression overhead.
+    Session certificate APIs preserve the client/server leaf ordering and
+    report absent peers via SslPeerUnverifiedException. Keep public DER and
+    return caller-owned X509Certificate handles so disposal cannot corrupt
+    other callers. TestSessionAfterHandshake covers both key selection paths,
+    optional client identity and mutual TLS on TLS 1.2 and 1.3.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
