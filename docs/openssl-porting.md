@@ -28,6 +28,8 @@ source lines and direct TCN_IMPLEMENT_CALL locations. Counts include nested
 types and constructors. Tests count annotated declarations once, before
 inheritance and parameter expansion. Native counts include separate QUIC JNI.
 C# candidates use the SSL file stem, declaring type, method name and arity.
+The three mapped interfaces ICertificateCallback, ICertificateRequestedCallback
+and IOpenSslKeyMaterial omit the C# prefix during comparison.
 A dash means no mechanical match. Renames, overloads, properties, fields,
 inherited tests, JNI registration and behavior need manual review.
 Only the checkpoints below record reviewed work.
@@ -147,5 +149,9 @@ in a fresh process to check initialization independently of test order.
     OpenSslKeyMaterialManagerTest preserves testChooseClientAliasReturnsNull.
     Native integration cases check the issuer DER, peer certificates, ordered
     EC then RSA selection and handshake failures with and without tasks.
+    The deprecated setCertRequestedCallback remains separate from KeyManager
+    registration. Its client callback supplies leaf and key output pointers
+    through setKeyMaterialClientSide. Both TLS versions verify the requested
+    issuer and the certificate actually delivered to the peer.
 13. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

@@ -130,9 +130,11 @@ public class OpenSslKeyMaterialManagerTest
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void SelectCertificatesDuringMutualHandshake(bool tls12)
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public void SelectCertificatesDuringMutualHandshake(bool tls12, bool legacyClient)
     {
         Assert.SkipUnless(LibSsl.IsLoaded(), "OpenSSL 3 libssl is unavailable.");
 
@@ -165,7 +167,18 @@ public class OpenSslKeyMaterialManagerTest
             }
 
             ReferenceCountedOpenSslContext.SetCertificateCallback(serverCtx, serverProvider, false);
-            ReferenceCountedOpenSslContext.SetCertificateCallback(clientCtx, clientProvider, false);
+            var request = new ClientRequest(clientProvider);
+            if (legacyClient)
+            {
+#pragma warning disable CS0618
+                SSLContext.SetCertRequestedCallback(clientCtx, request);
+#pragma warning restore CS0618
+            }
+            else
+            {
+                ReferenceCountedOpenSslContext.SetCertificateCallback(clientCtx, clientProvider, false);
+            }
+
             RequestIssuer(serverCtx, clientCert);
             SSLContext.SetVerify(serverCtx, SSL.SSL_CVERIFY_REQUIRED, 10);
             SSLContext.SetVerify(clientCtx, SSL.SSL_CVERIFY_OPTIONAL, 10);
@@ -200,23 +213,78 @@ public class OpenSslKeyMaterialManagerTest
             Assert.True(clientVerifier.Verified);
             Assert.True(serverVerifier.Verified);
             Assert.Equal(tls12 ? 0x0303 : 0x0304, SSL.GetVersionInt(server));
-            Assert.Same(client, clientManager.Engine);
             Assert.Same(server, serverManager.Engine);
-            Assert.Same(clientCert, Assert.Single(client.LocalCertificates));
             Assert.Same(serverCert, Assert.Single(server.LocalCertificates));
-            Assert.Equal(clientCert.SubjectName.RawData, Assert.Single(clientManager.Issuers).RawData);
-            Assert.Contains("RSA", clientManager.ClientTypes);
             Assert.Equal("RSA", serverManager.ServerTypes[^1]);
             if (!tls12)
             {
                 Assert.Equal(new[] { "EC", "RSA" }, serverManager.ServerTypes);
-                Assert.Equal(new[] { "RSA", "DH_RSA", "EC", "EC_RSA", "EC_EC" }, clientManager.ClientTypes);
+            }
+
+            if (legacyClient)
+            {
+                Assert.Same(client, request.Engine);
+                Assert.Equal(clientCert.SubjectName.RawData, Assert.Single(request.Issuers));
+                Assert.Null(clientManager.Engine);
+                if (tls12)
+                {
+                    Assert.Contains(ICertificateRequestedCallback.TLS_CT_RSA_SIGN, request.Types);
+                }
+                else
+                {
+                    Assert.Null(request.Types);
+                }
+            }
+            else
+            {
+                Assert.Same(client, clientManager.Engine);
+                Assert.Same(clientCert, Assert.Single(client.LocalCertificates));
+                Assert.Equal(clientCert.SubjectName.RawData, Assert.Single(clientManager.Issuers).RawData);
+                Assert.Contains("RSA", clientManager.ClientTypes);
+                if (!tls12)
+                {
+                    Assert.Equal(new[] { "RSA", "DH_RSA", "EC", "EC_RSA", "EC_EC" }, clientManager.ClientTypes);
+                }
             }
         }
         finally
         {
             serverProvider.Destroy();
             clientProvider.Destroy();
+        }
+    }
+
+    private sealed class ClientRequest : ICertificateRequestedCallback
+    {
+        private readonly OpenSslKeyMaterialProvider _provider;
+
+        internal SSL.Connection Engine { get; private set; }
+        internal byte[] Types { get; private set; }
+        internal byte[][] Issuers { get; private set; }
+
+        internal ClientRequest(OpenSslKeyMaterialProvider provider)
+        {
+            _provider = provider;
+        }
+
+        public void Requested(SSL.Connection ssl, ref IntPtr certOut, ref IntPtr keyOut, byte[] keyTypeBytes,
+            byte[][] asn1DerEncodedPrincipals)
+        {
+            Engine = ssl;
+            Types = keyTypeBytes;
+            Issuers = asn1DerEncodedPrincipals;
+            var material = _provider.ChooseKeyMaterial(UnpooledByteBufAllocator.Default, "client");
+            try
+            {
+#pragma warning disable CS0618
+                SSL.SetKeyMaterialClientSide(ssl, ref certOut, ref keyOut,
+                    material.CertificateChainAddress(), material.PrivateKeyAddress());
+#pragma warning restore CS0618
+            }
+            finally
+            {
+                material.Release();
+            }
         }
     }
 

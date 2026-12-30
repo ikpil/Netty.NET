@@ -63,6 +63,10 @@ internal sealed class SSLContext : SafeHandle
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate int CertificateCallback(IntPtr ssl, IntPtr argument);
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int CertificateRequestedCallback(IntPtr ssl, ref IntPtr certOut, ref IntPtr keyOut);
+
+    private static readonly CertificateRequestedCallback RequestCertificate = CertRequested;
     private static readonly CertificateCallback SelectCertificate = CertificateCb;
     private static readonly VerifyCallback VerifyCertificate = SslCertVerify;
     private static readonly PasswordCallback Password = SslPasswordCallback;
@@ -76,6 +80,7 @@ internal sealed class SSLContext : SafeHandle
         internal readonly byte[] ContextId = new byte[20];
         internal readonly ReaderWriterLockSlim Mutex = new ReaderWriterLockSlim();
         internal ICertificateCallback CertificateCallback;
+        internal ICertificateRequestedCallback CertRequestedCallback;
         internal bool UseTasks;
         internal CertificateVerifier Verifier;
         internal int VerifyDepth = 100;
@@ -238,6 +243,7 @@ internal sealed class SSLContext : SafeHandle
         if (stateHandle.IsAllocated)
         {
             State.CertificateCallback = null;
+            State.CertRequestedCallback = null;
             State.Verifier = null;
             State.Mutex.Dispose();
             stateHandle.Free();
@@ -374,6 +380,60 @@ internal sealed class SSLContext : SafeHandle
             }
 
             return 0;
+        }
+    }
+
+    [Obsolete("Use SetCertificateCallback instead.")]
+    internal static void SetCertRequestedCallback(SSLContext ctx, ICertificateRequestedCallback callback)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        bool retained = false;
+        try
+        {
+            ctx.DangerousAddRef(ref retained);
+            IntPtr pointer = callback == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate(RequestCertificate);
+            Volatile.Write(ref ctx.State.CertRequestedCallback, callback);
+            SSL_CTX_set_client_cert_cb(ctx, pointer);
+        }
+        finally
+        {
+            if (retained)
+            {
+                ctx.DangerousRelease();
+            }
+        }
+    }
+
+    private static int CertRequested(IntPtr ssl, ref IntPtr certOut, ref IntPtr keyOut)
+    {
+        SslState state = null;
+        try
+        {
+            IntPtr data = SSL_get_ex_data(ssl, AppData.SslIndex);
+            if (data == IntPtr.Zero)
+            {
+                return -1;
+            }
+
+            state = (SslState)GCHandle.FromIntPtr(data).Target;
+            ICertificateRequestedCallback callback = Volatile.Read(ref state.Context.CertRequestedCallback);
+            if (callback == null || !state.Owner.TryGetTarget(out Connection connection))
+            {
+                return -1;
+            }
+
+            callback.Requested(connection, ref certOut, ref keyOut, KeyTypes(ssl),
+                PrincipalBytes(SSL_get_client_CA_list(ssl)));
+            return certOut == IntPtr.Zero ? 0 : 1;
+        }
+        catch (Exception cause)
+        {
+            if (state != null)
+            {
+                state.CallbackFailure = cause;
+            }
+
+            return -1;
         }
     }
 

@@ -83,8 +83,14 @@ def members(parser, data):
         stack.extend((c, owner) for c in reversed(node.named_children))
 
 
+def source_type(owner):
+    if owner in {"ICertificateCallback", "ICertificateRequestedCallback", "IOpenSslKeyMaterial"}:
+        return owner[1:].lower()
+    return owner.lower()
+
+
 def key(owner, name, arity):
-    return owner.lower(), name.lower(), arity
+    return source_type(owner), name.lower(), arity
 
 
 def save(path, rows):
@@ -107,7 +113,7 @@ def main():
     paths = git(".", "ls-files", "--cached", "--others", "--exclude-standard", "--", "*.cs").decode()
     for path in sorted(paths.splitlines()):
         if "/Ssl/" in path or "OpenSsl" in path:
-            cs.setdefault(("/Tcnative/" in path, Path(path).stem.lower()), []).append(path)
+            cs.setdefault(("/Tcnative/" in path, source_type(Path(path).stem)), []).append(path)
     summary = [("repository", "source", "declared", "tests", "native", "name_arity_hits", "candidate")]
     details = [("repository", "source", "line", "owner", "member", "arity", "kind", "JNI", "candidate")]
     for repo, files in (("netty", netty), ("netty-tcnative", native)):

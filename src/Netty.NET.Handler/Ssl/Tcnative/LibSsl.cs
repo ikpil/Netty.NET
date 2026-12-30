@@ -131,6 +131,7 @@ internal static class LibSsl
         internal static readonly SignatureAlgorithms SSL_get_sigalgs = Bind<SignatureAlgorithms>(nameof(SSL_get_sigalgs));
         internal static readonly CertificateTypes GetCertificateTypes = Bind<CertificateTypes>("SSL_ctrl");
         internal static readonly ClientCaList SSL_get_client_CA_list = Bind<ClientCaList>(nameof(SSL_get_client_CA_list));
+        internal static readonly Callback SSL_CTX_set_client_cert_cb = Bind<Callback>(nameof(SSL_CTX_set_client_cert_cb));
         internal static readonly SetVerifier SSL_CTX_set_cert_cb = Bind<SetVerifier>(nameof(SSL_CTX_set_cert_cb));
         internal static readonly SetVerifier SSL_CTX_set_cert_verify_callback = Bind<SetVerifier>(nameof(SSL_CTX_set_cert_verify_callback));
         internal static readonly GetStoreIndex SSL_get_ex_data_X509_STORE_CTX_idx = Bind<GetStoreIndex>(nameof(SSL_get_ex_data_X509_STORE_CTX_idx));
