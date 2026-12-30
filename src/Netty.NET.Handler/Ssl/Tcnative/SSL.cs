@@ -60,6 +60,9 @@ internal static class SSL
     internal const int SSL_CVERIFY_NONE = 0;
     internal const int SSL_CVERIFY_OPTIONAL = 1;
     internal const int SSL_CVERIFY_REQUIRED = 2;
+    internal const int SSL_SELECTOR_FAILURE_NO_ADVERTISE = 0;
+    internal const int SSL_SELECTOR_FAILURE_CHOOSE_MY_LAST_PROTOCOL = 1;
+
     internal const int SSL_MODE_CLIENT = 0;
     internal const int SSL_MODE_SERVER = 1;
     internal const int SSL_MODE_COMBINED = 2;
@@ -274,6 +277,19 @@ internal static class SSL
     {
         ArgumentNullException.ThrowIfNull(ssl);
         ssl.Dispose();
+    }
+
+    internal static string GetAlpnSelected(Connection ssl)
+    {
+        if (SSL_get0_alpn_selected == null)
+        {
+            return null;
+        }
+
+        SSL_get0_alpn_selected(ssl, out IntPtr data, out uint length);
+        string protocol = length == 0 ? null : Marshal.PtrToStringUTF8(data, checked((int)length));
+        GC.KeepAlive(ssl);
+        return protocol;
     }
 
     internal static void EnableOcsp(Connection ssl)

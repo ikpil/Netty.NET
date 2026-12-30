@@ -256,4 +256,9 @@ in a fresh process to check initialization independently of test order.
     response returns a singleton list. The native callback passes the bytes
     through without validating their contents. BIO tests cover TLS 1.2 and
     1.3 with and without a staple, role checks, copies and shutdown.
+    ALPN uses tcnative's ASCII wire format and server preference order.
+    In 2.0.85.Final sslcontext.c takes selectorFailureBehavior but never
+    assigns alpn_selector_failure_behavior on the zeroed context. Preserve
+    NO_ADVERTISE on disjoint offers for both selector settings. Recheck
+    this when upgrading tcnative. BIO tests verify both peers' selections.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

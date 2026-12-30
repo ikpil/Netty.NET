@@ -31,6 +31,8 @@
  */
 
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -76,6 +78,9 @@ internal sealed class SSLContext : SafeHandle
     internal sealed class ContextState
     {
         internal readonly int Protocol;
+        internal byte[] AlpnProtoData;
+        // tcnative 2.0.85 leaves this zero-initialized even when setAlpnProtos0 receives a fallback.
+        internal readonly int AlpnSelectorFailureBehavior = SSL_SELECTOR_FAILURE_NO_ADVERTISE;
         internal readonly int Mode;
         internal readonly OpenSslEngineMap Engines = new();
         internal readonly byte[] ContextId = new byte[20];
@@ -330,6 +335,132 @@ internal sealed class SSLContext : SafeHandle
                 ctx.DangerousRelease();
             }
         }
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int AlpnSelectCallback(IntPtr ssl, out IntPtr output, out byte outputLength,
+        IntPtr input, uint inputLength, IntPtr argument);
+
+    private static readonly AlpnSelectCallback SelectAlpn = AlpnSelectProto;
+
+    private static byte[] ProtocolsToWireFormat(IList<string> protocols)
+    {
+        const int MAX_ALPN_NPN_PROTO_SIZE = 65535;
+        using var output = new MemoryStream();
+        foreach (string protocol in protocols)
+        {
+            byte[] bytes = Encoding.ASCII.GetBytes(protocol);
+            if (bytes.Length <= MAX_ALPN_NPN_PROTO_SIZE)
+            {
+                output.WriteByte(unchecked((byte)bytes.Length));
+                output.Write(bytes);
+            }
+        }
+
+        return output.ToArray();
+    }
+
+    internal static void SetAlpnProtos(SSLContext ctx, IList<string> protocols, int selectorFailureBehavior)
+    {
+        SetAlpnProtos0(ctx, ProtocolsToWireFormat(protocols), selectorFailureBehavior);
+    }
+
+    private static void SetAlpnProtos0(SSLContext ctx, byte[] protocols, int selectorFailureBehavior)
+    {
+        if (SSL_CTX_set_alpn_protos == null || SSL_CTX_set_alpn_select_cb == null)
+        {
+            return;
+        }
+
+        ArgumentNullException.ThrowIfNull(ctx);
+        if (ctx.State.Mode == SSL_MODE_CLIENT)
+        {
+            SSL_CTX_set_alpn_protos(ctx, protocols, (uint)protocols.Length);
+        }
+        else
+        {
+            // The fallback pointer must remain valid after the callback returns.
+            var supported = GC.AllocateArray<byte>(protocols.Length, pinned: true);
+            protocols.CopyTo(supported, 0);
+            ctx.State.AlpnProtoData = supported;
+            SSL_CTX_set_alpn_select_cb(ctx, Marshal.GetFunctionPointerForDelegate(SelectAlpn),
+                GCHandle.ToIntPtr(ctx.stateHandle));
+        }
+    }
+
+    private static int AlpnSelectProto(IntPtr ssl, out IntPtr output, out byte outputLength,
+        IntPtr input, uint inputLength, IntPtr argument)
+    {
+        const int SSL_TLSEXT_ERR_ALERT_FATAL = 2;
+        try
+        {
+            var state = (ContextState)GCHandle.FromIntPtr(argument).Target;
+            return SelectNextProto(out output, out outputLength, input, checked((int)inputLength),
+                state.AlpnProtoData, state.AlpnSelectorFailureBehavior);
+        }
+        catch (Exception)
+        {
+            output = IntPtr.Zero;
+            outputLength = 0;
+            return SSL_TLSEXT_ERR_ALERT_FATAL;
+        }
+    }
+
+    private static int SelectNextProto(out IntPtr output, out byte outputLength, IntPtr input, int inputLength,
+        byte[] supported, int failureBehavior)
+    {
+        const int SSL_TLSEXT_ERR_OK = 0;
+        const int SSL_TLSEXT_ERR_NOACK = 3;
+        int lastSupported = -1;
+        output = IntPtr.Zero;
+        outputLength = 0;
+        for (int i = 0; i < supported.Length;)
+        {
+            byte targetLength = supported[i++];
+            if (targetLength > supported.Length - i)
+            {
+                return SSL_TLSEXT_ERR_NOACK;
+            }
+
+            lastSupported = i;
+            for (int offset = 0; offset < inputLength;)
+            {
+                byte length = Marshal.ReadByte(input, offset++);
+                if (length > inputLength - offset)
+                {
+                    break;
+                }
+
+                if (length == targetLength)
+                {
+                    int index = 0;
+                    while (index < length && supported[i + index] == Marshal.ReadByte(input, offset + index))
+                    {
+                        index++;
+                    }
+
+                    if (index == length)
+                    {
+                        output = input + offset;
+                        outputLength = length;
+                        return SSL_TLSEXT_ERR_OK;
+                    }
+                }
+
+                offset += length;
+            }
+
+            i += targetLength;
+        }
+
+        if (failureBehavior == SSL_SELECTOR_FAILURE_CHOOSE_MY_LAST_PROTOCOL && lastSupported >= 0)
+        {
+            output = Marshal.UnsafeAddrOfPinnedArrayElement(supported, lastSupported);
+            outputLength = supported[lastSupported - 1];
+            return SSL_TLSEXT_ERR_OK;
+        }
+
+        return SSL_TLSEXT_ERR_NOACK;
     }
 
     private const int SSL_CTRL_SET_TLSEXT_STATUS_REQ_CB = 63;

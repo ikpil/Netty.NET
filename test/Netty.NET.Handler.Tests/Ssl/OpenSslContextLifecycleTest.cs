@@ -80,7 +80,9 @@ public class OpenSslContextLifecycleTest
     [Theory]
     [InlineData("TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", 0x0303)]
     [InlineData("TLS_AES_128_GCM_SHA256", 0x0304)]
-    public void NegotiatesConfiguredCipher(string cipher, int version)
+    [InlineData("TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", 0x0303, SSL.SSL_SELECTOR_FAILURE_NO_ADVERTISE)]
+    [InlineData("TLS_AES_128_GCM_SHA256", 0x0304, SSL.SSL_SELECTOR_FAILURE_CHOOSE_MY_LAST_PROTOCOL)]
+    public void NegotiatesConfiguredCipher(string cipher, int version, int? disjointSelector = null)
     {
         Assert.SkipUnless(OpenSsl.IsAvailable() && OpenSsl.IsCipherSuiteAvailable(cipher), "Cipher unavailable.");
         var clientCtx = new Context(SSL.SSL_MODE_CLIENT, [cipher, cipher]);
@@ -90,6 +92,9 @@ public class OpenSslContextLifecycleTest
             var serverCtx = new Context(SSL.SSL_MODE_SERVER);
             try
             {
+                SSLContext.SetAlpnProtos(clientCtx.Handle, ["http/1.1", "h2"], SSL.SSL_SELECTOR_FAILURE_NO_ADVERTISE);
+                SSLContext.SetAlpnProtos(serverCtx.Handle, disjointSelector.HasValue ? ["other"] : ["h2", "http/1.1"],
+                    disjointSelector ?? SSL.SSL_SELECTOR_FAILURE_NO_ADVERTISE);
                 using var client = clientCtx.NewConnection();
                 using var server = serverCtx.NewConnection();
                 SetKeyMaterial(server);
@@ -109,6 +114,9 @@ public class OpenSslContextLifecycleTest
 
                 Assert.True(clientDone);
                 Assert.True(serverDone);
+                string expectedProtocol = disjointSelector.HasValue ? null : "h2";
+                Assert.Equal(expectedProtocol, SSL.GetAlpnSelected(client));
+                Assert.Equal(expectedProtocol, SSL.GetAlpnSelected(server));
                 Assert.Equal(version, SSL.GetVersionInt(client));
                 Assert.Equal(version, SSL.GetVersionInt(server));
                 string expected = CipherSuiteConverter.ToOpenSsl(cipher, false);

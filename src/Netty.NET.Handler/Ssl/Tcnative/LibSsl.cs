@@ -89,6 +89,15 @@ internal static class LibSsl
     internal delegate CLong Control(SSLContext ctx, int command, CLong value, IntPtr pointer);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int SetAlpnProtocols(SSLContext ctx, byte[] protocols, uint length);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate void SetAlpnSelectCallback(SSLContext ctx, IntPtr callback, IntPtr arg);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate void GetAlpnSelection(SSL.Connection ssl, out IntPtr data, out uint length);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate int SetSessionIdContext(SSLContext ctx, byte[] value, uint length);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -251,6 +260,12 @@ internal static class LibSsl
         internal static readonly CallbackControl SSL_CTX_callback_ctrl = Bind<CallbackControl>(nameof(SSL_CTX_callback_ctrl));
         internal static readonly GetResponse GetOcspResponse = Bind<GetResponse>("SSL_ctrl");
         internal static readonly Control SSL_CTX_ctrl = Bind<Control>(nameof(SSL_CTX_ctrl));
+        internal static readonly SetAlpnProtocols SSL_CTX_set_alpn_protos =
+            BindOptional<SetAlpnProtocols>(nameof(SSL_CTX_set_alpn_protos));
+        internal static readonly SetAlpnSelectCallback SSL_CTX_set_alpn_select_cb =
+            BindOptional<SetAlpnSelectCallback>(nameof(SSL_CTX_set_alpn_select_cb));
+        internal static readonly GetAlpnSelection SSL_get0_alpn_selected =
+            BindOptional<GetAlpnSelection>(nameof(SSL_get0_alpn_selected));
         internal static readonly SetSessionIdContext SSL_CTX_set_session_id_context =
             Bind<SetSessionIdContext>(nameof(SSL_CTX_set_session_id_context));
         internal static readonly Timeout SSL_CTX_set_timeout = Bind<Timeout>(nameof(SSL_CTX_set_timeout));
