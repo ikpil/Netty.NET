@@ -144,7 +144,14 @@ public class OpenSslErrorTest
         Assert.Equal(X509_V_ERR_UNSPECIFIED, second.Verify(ssl, chain, "RSA"));
         Assert.Same(failure, engine.PendingException);
         Assert.Same(unexpected, Assert.Single(ThrowableUtil.GetSuppressed(failure)));
-        Assert.Throws<ArgumentException>(() => new OpenSslCertificateException(-1));
+        if (OpenSsl.IsAvailable())
+        {
+            Assert.Throws<ArgumentException>(() => new OpenSslCertificateException(-1));
+        }
+        else
+        {
+            Assert.Equal(-1, new OpenSslCertificateException(-1).ErrorCode());
+        }
         engine.Dispose();
         Assert.Equal(X509_V_ERR_UNSPECIFIED, verifier.Verify(ssl, [], "RSA"));
     }

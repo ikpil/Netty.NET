@@ -102,7 +102,7 @@ netty	handler/src/main/java/io/netty/handler/ssl/JdkSslEngine.java	37	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/JdkSslServerContext.java	12	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/NonOwnedOpenSslCredential.java	8	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/NotSslRecordException.java	4	0	0	4	src/Netty.NET.Handler/Ssl/NotSslRecordException.cs
-netty	handler/src/main/java/io/netty/handler/ssl/OpenSsl.java	34	0	0	0	-
+netty	handler/src/main/java/io/netty/handler/ssl/OpenSsl.java	34	0	0	10	src/Netty.NET.Handler/Ssl/OpenSsl.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslApplicationProtocolNegotiator.java	3	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslAsyncPrivateKeyMethod.java	2	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCachingKeyMaterialProvider.java	9	0	0	0	-
@@ -233,7 +233,7 @@ netty	handler/src/test/java/io/netty/handler/ssl/OpenSslKeyMaterialProviderTest.
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslPrivateKeyMethodTest.java	37	3	0	0	-
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslRenegotiateTest.java	12	1	0	0	-
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslServerContextTest.java	2	0	0	0	-
-netty	handler/src/test/java/io/netty/handler/ssl/OpenSslTest.java	4	4	0	0	-
+netty	handler/src/test/java/io/netty/handler/ssl/OpenSslTest.java	4	4	0	4	test/Netty.NET.Handler.Tests/Ssl/OpenSslTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslTestUtils.java	2	0	0	0	-
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslX509KeyManagerFactoryProviderTest.java	2	0	0	0	-
 netty	handler/src/test/java/io/netty/handler/ssl/OptionalSslHandlerTest.java	9	4	0	5	test/Netty.NET.Handler.Tests/Ssl/OptionalSslHandlerTest.cs
@@ -398,8 +398,8 @@ netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/KeyLogCa
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/Library.java	12	0	4	0	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/NativeStaticallyReferencedJniMethods.java	133	0	132	0	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/ResultCallback.java	2	0	0	0	-
-netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	87	0	80	37	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs
-netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSLContext.java	68	0	58	16	src/Netty.NET.Handler/Ssl/Tcnative/SSLContext.cs
+netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	87	0	80	38	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs
+netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSLContext.java	68	0	58	19	src/Netty.NET.Handler/Ssl/Tcnative/SSLContext.cs
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSLCredential.java	14	0	13	0	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSLPrivateKeyMethod.java	2	0	0	0	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSLPrivateKeyMethodDecryptTask.java	2	0	0	0	-

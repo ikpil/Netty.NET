@@ -266,7 +266,17 @@ internal static class SSL
         return Marshal.PtrToStringUTF8(SSL_get_version(ssl));
     }
 
+    internal static string[] GetCiphers(Connection ssl)
+    {
+        return ReadCiphers(ssl, false);
+    }
+
     internal static string[] AuthenticationMethods(Connection ssl)
+    {
+        return ReadCiphers(ssl, true);
+    }
+
+    private static string[] ReadCiphers(Connection ssl, bool authenticationMethods)
     {
         ArgumentNullException.ThrowIfNull(ssl);
         bool retained = false;
@@ -275,13 +285,21 @@ internal static class SSL
             ssl.DangerousAddRef(ref retained);
             IntPtr ciphers = SSL_get_ciphers(ssl);
             int count = LibCrypto.Functions.UntrustedCount(ciphers);
-            string[] methods = new string[count];
-            for (int i = 0; i < count; i++)
+            if (count <= 0)
             {
-                methods[i] = SSLContext.CipherAuthenticationMethod(LibCrypto.Functions.UntrustedValue(ciphers, i));
+                return authenticationMethods ? Array.Empty<string>() : null;
             }
 
-            return methods;
+            string[] values = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                IntPtr cipher = LibCrypto.Functions.UntrustedValue(ciphers, i);
+                values[i] = authenticationMethods
+                    ? SSLContext.CipherAuthenticationMethod(cipher)
+                    : Marshal.PtrToStringUTF8(SSL_CIPHER_get_name(cipher));
+            }
+
+            return values;
         }
         finally
         {

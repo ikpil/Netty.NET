@@ -41,7 +41,7 @@ public sealed class OpenSslCertificateException : CryptographicException
     public OpenSslCertificateException(string message, Exception cause, int errorCode)
         : base(message, cause)
     {
-        if (LibSsl.IsLoaded() && !CertificateVerifier.IsValid(errorCode))
+        if (OpenSsl.IsAvailable() && !CertificateVerifier.IsValid(errorCode))
         {
             throw new ArgumentException($"errorCode '{errorCode}' invalid", nameof(errorCode));
         }

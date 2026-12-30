@@ -690,6 +690,49 @@ internal sealed class SSLContext : SafeHandle
         };
     }
 
+    internal static bool SetCurvesList(SSLContext ctx, params string[] curves)
+    {
+        ArgumentNullException.ThrowIfNull(curves);
+        if (curves.Length == 0)
+        {
+            throw new ArgumentException("At least one group is required.", nameof(curves));
+        }
+
+        return SetCurvesList0(ctx, string.Join(":", curves));
+    }
+
+    private static bool SetCurvesList0(SSLContext ctx, string curves)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        const int SSL_CTRL_SET_GROUPS_LIST = 92;
+        IntPtr names = Marshal.StringToCoTaskMemUTF8(curves);
+        try
+        {
+            return SSL_CTX_ctrl(ctx, SSL_CTRL_SET_GROUPS_LIST, default, names).Value == 1;
+        }
+        finally
+        {
+            Marshal.FreeCoTaskMem(names);
+        }
+    }
+
+    internal static bool SetCipherSuite(SSLContext ctx, string ciphers, bool tlsv13)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        if (string.IsNullOrEmpty(ciphers))
+        {
+            return false;
+        }
+
+        int result = tlsv13 ? SSL_CTX_set_ciphersuites(ctx, ciphers) : SSL_CTX_set_cipher_list(ctx, ciphers);
+        if (result == 0)
+        {
+            throw new InvalidOperationException("Unable to configure permitted SSL ciphers (" + GetLastError() + ")");
+        }
+
+        return true;
+    }
+
     internal static void SetOptions(SSLContext ctx, int opt)
     {
         ArgumentNullException.ThrowIfNull(ctx);

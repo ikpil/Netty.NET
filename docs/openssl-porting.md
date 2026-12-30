@@ -175,4 +175,11 @@ in a fresh process to check initialization independently of test order.
     Consuming that cause after flushing the alert belongs to the future engine.
     Mutual TLS 1.2 and 1.3 tests exercise managed trust and key selection.
 13. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
+    OpenSsl.isAvailable reports native binding initialization independently of
+    the public SslProvider engine. The OpenSSL 3 dynamic binding calls
+    OPENSSL_init_ssl directly. Custom ENGINE selection remains unsupported.
+    noOpenSsl and the first initialization cause are cached per process.
+    A temporary server context probes supported groups and cipher lists.
+    OpenSslTest covers the four upstream checks for the OpenSSL branch,
+    plus version and cause behavior. BoringSSL and AWS-LC are out of scope.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

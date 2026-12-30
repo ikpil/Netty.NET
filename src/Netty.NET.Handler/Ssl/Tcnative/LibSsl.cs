@@ -26,6 +26,15 @@ internal static class LibSsl
     internal delegate IntPtr Method();
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int Initialize(ulong options, IntPtr settings);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int SetCiphers(SSLContext ctx, [MarshalAs(UnmanagedType.LPUTF8Str)] string ciphers);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr CipherName(IntPtr cipher);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate IntPtr NewContext(IntPtr method);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -130,6 +139,10 @@ internal static class LibSsl
 
     internal static class Functions
     {
+        internal static readonly Initialize OPENSSL_init_ssl = Bind<Initialize>(nameof(OPENSSL_init_ssl));
+        internal static readonly SetCiphers SSL_CTX_set_cipher_list = Bind<SetCiphers>(nameof(SSL_CTX_set_cipher_list));
+        internal static readonly SetCiphers SSL_CTX_set_ciphersuites = Bind<SetCiphers>(nameof(SSL_CTX_set_ciphersuites));
+        internal static readonly CipherName SSL_CIPHER_get_name = Bind<CipherName>(nameof(SSL_CIPHER_get_name));
         internal static readonly CipherStack SSL_get_ciphers = Bind<CipherStack>(nameof(SSL_get_ciphers));
         internal static readonly SignatureAlgorithms SSL_get_sigalgs = Bind<SignatureAlgorithms>(nameof(SSL_get_sigalgs));
         internal static readonly CertificateTypes GetCertificateTypes = Bind<CertificateTypes>("SSL_ctrl");
