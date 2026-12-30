@@ -35,6 +35,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Netty.NET.Buffer;
 using static Netty.NET.Handler.Ssl.Tcnative.LibSsl.Functions;
@@ -122,6 +123,8 @@ internal static class SSL
         private GCHandle stateHandle;
 
         internal SslState State { get; }
+
+        internal X509Certificate2[] LocalCertificates { get; set; }
 
         internal Connection(SSLContext ctx, bool server) : base(IntPtr.Zero, true)
         {
@@ -246,6 +249,58 @@ internal static class SSL
     {
         ArgumentNullException.ThrowIfNull(ssl);
         return Marshal.PtrToStringUTF8(SSL_get_version(ssl));
+    }
+
+    internal static string[] AuthenticationMethods(Connection ssl)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        bool retained = false;
+        try
+        {
+            ssl.DangerousAddRef(ref retained);
+            IntPtr ciphers = SSL_get_ciphers(ssl);
+            int count = LibCrypto.Functions.UntrustedCount(ciphers);
+            string[] methods = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                methods[i] = SSLContext.CipherAuthenticationMethod(LibCrypto.Functions.UntrustedValue(ciphers, i));
+            }
+
+            return methods;
+        }
+        finally
+        {
+            if (retained)
+            {
+                ssl.DangerousRelease();
+            }
+        }
+    }
+
+    internal static string[] GetSigAlgs(Connection ssl)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        int count = SSL_get_sigalgs(ssl, 0, out _, IntPtr.Zero, out _, IntPtr.Zero, IntPtr.Zero);
+        if (count <= 0)
+        {
+            return null;
+        }
+
+        string[] algorithms = new string[count];
+        for (int i = 0; i < count; i++)
+        {
+            SSL_get_sigalgs(ssl, i, out int sign, IntPtr.Zero, out int signHash, IntPtr.Zero, IntPtr.Zero);
+            // Ed25519, Ed448 and RSA-PSS have no combined signature and hash NID.
+            IntPtr name = LibCrypto.Functions.OBJ_nid2ln(signHash == 0 ? sign : signHash);
+            if (name == IntPtr.Zero)
+            {
+                return null;
+            }
+
+            algorithms[i] = Marshal.PtrToStringUTF8(name);
+        }
+
+        return algorithms;
     }
 
     internal static int GetVersionInt(Connection ssl)

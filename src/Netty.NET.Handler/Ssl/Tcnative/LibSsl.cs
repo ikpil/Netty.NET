@@ -118,8 +118,17 @@ internal static class LibSsl
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate IntPtr ClientCaList(IntPtr ssl);
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr CipherStack(SSL.Connection ssl);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int SignatureAlgorithms(SSL.Connection ssl, int index, out int sign,
+        IntPtr hash, out int signHash, IntPtr rawSign, IntPtr rawHash);
+
     internal static class Functions
     {
+        internal static readonly CipherStack SSL_get_ciphers = Bind<CipherStack>(nameof(SSL_get_ciphers));
+        internal static readonly SignatureAlgorithms SSL_get_sigalgs = Bind<SignatureAlgorithms>(nameof(SSL_get_sigalgs));
         internal static readonly CertificateTypes GetCertificateTypes = Bind<CertificateTypes>("SSL_ctrl");
         internal static readonly ClientCaList SSL_get_client_CA_list = Bind<ClientCaList>(nameof(SSL_get_client_CA_list));
         internal static readonly SetVerifier SSL_CTX_set_cert_cb = Bind<SetVerifier>(nameof(SSL_CTX_set_cert_cb));

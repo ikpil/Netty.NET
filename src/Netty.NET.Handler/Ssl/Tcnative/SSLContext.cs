@@ -283,8 +283,19 @@ internal sealed class SSLContext : SafeHandle
     internal static void SetUseTasks(SSLContext ctx, bool useTasks)
     {
         ArgumentNullException.ThrowIfNull(ctx);
-        ObjectDisposedException.ThrowIf(ctx.IsClosed, ctx);
-        Volatile.Write(ref ctx.State.UseTasks, useTasks);
+        bool retained = false;
+        try
+        {
+            ctx.DangerousAddRef(ref retained);
+            Volatile.Write(ref ctx.State.UseTasks, useTasks);
+        }
+        finally
+        {
+            if (retained)
+            {
+                ctx.DangerousRelease();
+            }
+        }
     }
 
     internal static void SetCertificateCallback(SSLContext ctx, ICertificateCallback callback)
@@ -536,6 +547,11 @@ internal sealed class SSLContext : SafeHandle
             return "UNKNOWN";
         }
 
+        return CipherAuthenticationMethod(cipher);
+    }
+
+    internal static string CipherAuthenticationMethod(IntPtr cipher)
+    {
         const int NID_kx_rsa = 1037;
         const int NID_kx_ecdhe = 1038;
         const int NID_kx_dhe = 1039;

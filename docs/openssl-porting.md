@@ -139,5 +139,13 @@ in a fresh process to check initialization independently of test order.
     contract to X509Certificate2, AsymmetricAlgorithm and OpenSslPrivateKey.
     OpenSslKeyMaterialProviderTest uses the original PKCS12 and PEM fixtures
     and checks the caller and cache references independently.
+    OpenSslKeyMaterialManager and the two context callbacks use SSL.Connection
+    until the engine is available. The caller owns the provider and destroys
+    its cache after the contexts. TLS 1.3 tries peer signature algorithms in
+    order before falling back to authenticationMethods. Filtering duplicate
+    key types also removes duplicate converted signature names in that pass.
+    OpenSslKeyMaterialManagerTest preserves testChooseClientAliasReturnsNull.
+    Native integration cases check the issuer DER, peer certificates, ordered
+    EC then RSA selection and handshake failures with and without tasks.
 13. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

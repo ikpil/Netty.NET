@@ -86,6 +86,9 @@ internal static class LibCrypto
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate void CryptoFree(IntPtr pointer, IntPtr file, int line);
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr NidName(int nid);
+
     internal static class Functions
     {
         internal static readonly BorrowedStackSize UntrustedCount = Bind<BorrowedStackSize>("OPENSSL_sk_num");
@@ -96,6 +99,7 @@ internal static class LibCrypto
         internal static readonly EncodeCertificate i2d_X509_NAME = Bind<EncodeCertificate>(nameof(i2d_X509_NAME));
         internal static readonly EncodeCertificate i2d_X509 = Bind<EncodeCertificate>(nameof(i2d_X509));
         internal static readonly CryptoFree CRYPTO_free = Bind<CryptoFree>(nameof(CRYPTO_free));
+        internal static readonly NidName OBJ_nid2ln = Bind<NidName>(nameof(OBJ_nid2ln));
         internal static readonly UpRef X509_up_ref = Bind<UpRef>(nameof(X509_up_ref));
         internal static readonly UpRef EVP_PKEY_up_ref = Bind<UpRef>(nameof(EVP_PKEY_up_ref));
         internal static readonly ReadPrivateKey PEM_read_bio_PrivateKey = Bind<ReadPrivateKey>(nameof(PEM_read_bio_PrivateKey));

@@ -23,6 +23,14 @@ namespace Netty.NET.Handler.Ssl;
 
 internal abstract class ReferenceCountedOpenSslContext : SslContext
 {
+    internal static void SetCertificateCallback(SSLContext ctx, OpenSslKeyMaterialProvider provider, bool hasTmpDhKeys)
+    {
+        var manager = new OpenSslKeyMaterialManager(provider, hasTmpDhKeys);
+        SSLContext.SetCertificateCallback(ctx, ctx.State.Mode == SSL.SSL_MODE_SERVER
+            ? new OpenSslServerCertificateCallback(manager)
+            : new OpenSslClientCertificateCallback(manager));
+    }
+
     internal static void FreeBio(IntPtr bio)
     {
         if (bio != IntPtr.Zero)
