@@ -80,6 +80,7 @@ internal sealed class SSLContext : SafeHandle
         internal readonly OpenSslEngineMap Engines = new();
         internal readonly byte[] ContextId = new byte[20];
         internal readonly ReaderWriterLockSlim Mutex = new ReaderWriterLockSlim();
+        internal ISSLSessionCache SessionCache;
         internal ICertificateCallback CertificateCallback;
         internal ICertificateRequestedCallback CertRequestedCallback;
         internal bool UseTasks;
@@ -758,6 +759,76 @@ internal sealed class SSLContext : SafeHandle
     internal static long GetSessionCacheSize(SSLContext ctx)
     {
         return Control(ctx, SSL_CTRL_GET_SESS_CACHE_SIZE, 0);
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int NewSessionCallback(IntPtr ssl, IntPtr session);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate IntPtr GetSessionCallback(IntPtr ssl, IntPtr id, int length, out int copy);
+
+    private static readonly NewSessionCallback NewSession = NewSessionCb;
+    private static readonly GetSessionCallback GetSession = GetSessionCb;
+
+    internal static void SetSSLSessionCache(SSLContext ctx, ISSLSessionCache cache)
+    {
+        ctx.State.SessionCache = cache;
+        SSL_CTX_sess_set_new_cb(ctx, cache == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate(NewSession));
+        SSL_CTX_sess_set_get_cb(ctx, cache == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate(GetSession));
+    }
+
+    private static int NewSessionCb(IntPtr ssl, IntPtr session)
+    {
+        SslState state = null;
+        try
+        {
+            IntPtr data = SSL_get_ex_data(ssl, AppData.SslIndex);
+            if (data == IntPtr.Zero)
+            {
+                return 0;
+            }
+
+            state = (SslState)GCHandle.FromIntPtr(data).Target;
+            return state.Context.SessionCache?.SessionCreated(ssl, session) == true ? 1 : 0;
+        }
+        catch (Exception cause)
+        {
+            if (state != null)
+            {
+                state.CallbackFailure = cause;
+            }
+
+            return 0;
+        }
+    }
+
+    private static IntPtr GetSessionCb(IntPtr ssl, IntPtr id, int length, out int copy)
+    {
+        // The cache takes the extra reference under its lock.
+        copy = 0;
+        SslState state = null;
+        try
+        {
+            IntPtr data = SSL_get_ex_data(ssl, AppData.SslIndex);
+            if (data == IntPtr.Zero)
+            {
+                return IntPtr.Zero;
+            }
+
+            state = (SslState)GCHandle.FromIntPtr(data).Target;
+            byte[] bytes = new byte[length];
+            Marshal.Copy(id, bytes, 0, length);
+            return state.Context.SessionCache?.GetSession(ssl, bytes) ?? IntPtr.Zero;
+        }
+        catch (Exception cause)
+        {
+            if (state != null)
+            {
+                state.CallbackFailure = cause;
+            }
+
+            return IntPtr.Zero;
+        }
     }
 
     internal static bool SetSessionIdContext(SSLContext ctx, byte[] sidCtx)

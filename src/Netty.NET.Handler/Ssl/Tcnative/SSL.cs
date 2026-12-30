@@ -130,6 +130,8 @@ internal static class SSL
 
         internal SslState State { get; }
 
+        internal OpenSslInternalSession Session { get; } = new();
+
         internal X509Certificate2[] LocalCertificates { get; set; }
 
         internal Exception PendingException { get; private set; }

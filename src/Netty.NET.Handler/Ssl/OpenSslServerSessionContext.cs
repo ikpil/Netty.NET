@@ -23,7 +23,7 @@ internal sealed class OpenSslServerSessionContext : OpenSslSessionContext
     private readonly ReferenceCountedOpenSslContext _context;
 
     internal OpenSslServerSessionContext(ReferenceCountedOpenSslContext context, OpenSslKeyMaterialProvider provider)
-        : base(context, provider, SSL.SSL_SESS_CACHE_SERVER)
+        : base(context, provider, SSL.SSL_SESS_CACHE_SERVER, new OpenSslSessionCache(context.Ctx.State.Engines))
     {
         _context = context;
     }

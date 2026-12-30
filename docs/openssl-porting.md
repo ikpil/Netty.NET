@@ -195,8 +195,7 @@ in a fresh process to check initialization independently of test order.
     ReferenceCountedOpenSslClientContext now sets up optional client key material,
     SSL_VERIFY_PEER, trust callbacks and session settings. OpenSslClientContextTest
     drives a native BIO handshake and checks ownership and paired inputs. The
-    single-chain .NET adapter covers RSA and EC. Managed cache storage, resumption
-    callbacks, external signing, ALPN and public handler integration remain open.
+    single-chain .NET adapter covers RSA and EC. External signing, ALPN and public handler integration remain open.
     Cache flags disable OpenSSL's internal lookup and store as in Netty.
     ReferenceCountedOpenSslServerContext installs key and trust callbacks and
     scopes the session ID before enabling cache mode. NewEngine0 applies client
@@ -206,4 +205,9 @@ in a fresh process to check initialization independently of test order.
     ConditionalWeakTable associates 32 random bytes with each manager instance.
     All 14 SslContextSessionIdContextTest cases are ported. Additional
     OpenSslCredential entries and SNI matchers remain pending.
+    OpenSslSessionCache stores native references in insertion order. New and
+    get callbacks transfer ownership as in tcnative with copy=0 after up_ref.
+    OpenSSL 3 follows the non-BoringSSL branch of shouldBeSingleUse.
+    OpenSslSessionCacheTest uses TLS 1.2 BIOs for eviction, timeout boundaries,
+    invalidation and native lifetime. The client host index is pending.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

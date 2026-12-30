@@ -41,6 +41,12 @@ internal static class LibSsl
     internal delegate void Release(IntPtr handle);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int SessionUpRef(IntPtr session);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr SessionId(IntPtr session, out uint length);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate ulong Options(SSLContext ctx, ulong options);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -176,6 +182,11 @@ internal static class LibSsl
         internal static readonly ConnectionDepth SSL_set_verify_depth = Bind<ConnectionDepth>(nameof(SSL_set_verify_depth));
         internal static readonly SetBio SSL_set_bio = Bind<SetBio>(nameof(SSL_set_bio));
         internal static readonly NewSsl SSL_new = Bind<NewSsl>(nameof(SSL_new));
+        internal static readonly Callback SSL_CTX_sess_set_new_cb = Bind<Callback>(nameof(SSL_CTX_sess_set_new_cb));
+        internal static readonly Callback SSL_CTX_sess_set_get_cb = Bind<Callback>(nameof(SSL_CTX_sess_set_get_cb));
+        internal static readonly SessionId SSL_SESSION_get_id = Bind<SessionId>(nameof(SSL_SESSION_get_id));
+        internal static readonly SessionUpRef SSL_SESSION_up_ref = Bind<SessionUpRef>(nameof(SSL_SESSION_up_ref));
+        internal static readonly Release SSL_SESSION_free = Bind<Release>(nameof(SSL_SESSION_free));
         internal static readonly Release SSL_free = Bind<Release>(nameof(SSL_free));
         internal static readonly SetSslData SSL_set_ex_data = Bind<SetSslData>(nameof(SSL_set_ex_data));
         internal static readonly SetState SSL_set_accept_state = Bind<SetState>(nameof(SSL_set_accept_state));

@@ -21,7 +21,7 @@ namespace Netty.NET.Handler.Ssl;
 internal sealed class OpenSslClientSessionContext : OpenSslSessionContext
 {
     internal OpenSslClientSessionContext(ReferenceCountedOpenSslContext context, OpenSslKeyMaterialProvider provider)
-        : base(context, provider, SSL.SSL_SESS_CACHE_CLIENT)
+        : base(context, provider, SSL.SSL_SESS_CACHE_CLIENT, new OpenSslSessionCache(context.Ctx.State.Engines))
     {
     }
 }

@@ -15,7 +15,7 @@
  */
 
 using System;
-using Netty.NET.Common.Internal;
+using System.Collections.Generic;
 using Netty.NET.Handler.Ssl.Tcnative;
 
 namespace Netty.NET.Handler.Ssl;
@@ -25,16 +25,18 @@ internal abstract class OpenSslSessionContext
     private readonly SSLContext _ctx;
     private readonly OpenSslKeyMaterialProvider _provider;
     private readonly int _mask;
-    private int _sessionCacheSize;
-    private int _sessionTimeout = 300;
+    private readonly OpenSslSessionCache _sessionCache;
+    private readonly ReferenceCountedOpenSslContext _context;
 
-    protected OpenSslSessionContext(ReferenceCountedOpenSslContext context, OpenSslKeyMaterialProvider provider, int mask)
+    protected OpenSslSessionContext(ReferenceCountedOpenSslContext context, OpenSslKeyMaterialProvider provider, int mask,
+        OpenSslSessionCache cache)
     {
         _ctx = context.Ctx;
         _provider = provider;
         _mask = mask;
-        int size = SystemPropertyUtil.GetInt("javax.net.ssl.sessionCacheSize", 20480);
-        _sessionCacheSize = size >= 0 ? size : 20480;
+        _context = context;
+        _sessionCache = cache;
+        SSLContext.SetSSLSessionCache(_ctx, cache);
     }
 
     internal void SetSessionCacheEnabled(bool enabled)
@@ -42,7 +44,19 @@ internal abstract class OpenSslSessionContext
         int mode = enabled
             ? _mask | SSL.SSL_SESS_CACHE_NO_INTERNAL_LOOKUP | SSL.SSL_SESS_CACHE_NO_INTERNAL_STORE
             : SSL.SSL_SESS_CACHE_OFF;
-        SSLContext.SetSessionCacheMode(_ctx, mode);
+        _context.CtxLock.EnterWriteLock();
+        try
+        {
+            SSLContext.SetSessionCacheMode(_ctx, mode);
+            if (!enabled)
+            {
+                _sessionCache.Clear();
+            }
+        }
+        finally
+        {
+            _context.CtxLock.ExitWriteLock();
+        }
     }
 
     internal bool IsSessionCacheEnabled()
@@ -53,24 +67,32 @@ internal abstract class OpenSslSessionContext
     internal void SetSessionCacheSize(int size)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(size);
-        _sessionCacheSize = size;
+        _sessionCache.SetSessionCacheSize(size);
     }
 
     internal int GetSessionCacheSize()
     {
-        return _sessionCacheSize;
+        return _sessionCache.GetSessionCacheSize();
     }
 
     internal void SetSessionTimeout(int seconds)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(seconds);
-        SSLContext.SetSessionCacheTimeout(_ctx, seconds);
-        _sessionTimeout = seconds;
+        _context.CtxLock.EnterWriteLock();
+        try
+        {
+            SSLContext.SetSessionCacheTimeout(_ctx, seconds);
+            _sessionCache.SetSessionTimeout(seconds);
+        }
+        finally
+        {
+            _context.CtxLock.ExitWriteLock();
+        }
     }
 
     internal int GetSessionTimeout()
     {
-        return _sessionTimeout;
+        return _sessionCache.GetSessionTimeout();
     }
 
     internal void SetTicketKeys()
@@ -78,8 +100,29 @@ internal abstract class OpenSslSessionContext
         SSLContext.ClearOptions(_ctx, SSL.SSL_OP_NO_TICKET);
     }
 
+    internal List<OpenSslSessionId> GetIds()
+    {
+        return _sessionCache.GetIds();
+    }
+
+    internal OpenSslSessionCache.NativeSslSession GetSession(byte[] id)
+    {
+        return _sessionCache.GetSession(new OpenSslSessionId(id));
+    }
+
+    internal void RemoveFromCache(OpenSslSessionId id)
+    {
+        _sessionCache.RemoveSessionWithId(id);
+    }
+
+    internal bool IsInCache(OpenSslSessionId id)
+    {
+        return _sessionCache.ContainsSessionWithId(id);
+    }
+
     internal void Destroy()
     {
         _provider?.Destroy();
+        _sessionCache.Clear();
     }
 }
