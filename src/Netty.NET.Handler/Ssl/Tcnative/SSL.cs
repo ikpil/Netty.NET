@@ -84,6 +84,11 @@ internal static class SSL
     internal const int SSL_SESS_CACHE_NO_INTERNAL_LOOKUP = 0x100;
     internal const int SSL_SESS_CACHE_NO_INTERNAL_STORE = 0x200;
 
+    internal const int SSL_SENT_SHUTDOWN = 1;
+    internal const int SSL_RECEIVED_SHUTDOWN = 2;
+    internal const int SSL_ERROR_SSL = 1;
+    internal const int SSL_ERROR_SYSCALL = 5;
+    internal const int SSL_ERROR_ZERO_RETURN = 6;
     internal const int SSL_ERROR_WANT_READ = 2;
     internal const int SSL_ERROR_WANT_WRITE = 3;
     internal const int SSL_ERROR_WANT_X509_LOOKUP = 4;
@@ -335,6 +340,63 @@ internal static class SSL
     internal static bool IsSessionReused(Connection ssl)
     {
         return SSL_session_reused(ssl) == 1;
+    }
+
+    internal static int GetShutdown(Connection ssl)
+    {
+        return SSL_get_shutdown(ssl);
+    }
+
+    internal static byte[] GetPeerCertificate(Connection ssl)
+    {
+        IntPtr cert = SSL_get0_peer_certificate(ssl);
+        if (cert == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        IntPtr buffer = IntPtr.Zero;
+        try
+        {
+            int length = LibCrypto.Functions.i2d_X509(cert, ref buffer);
+            if (length <= 0)
+            {
+                return null;
+            }
+
+            byte[] bytes = new byte[length];
+            Marshal.Copy(buffer, bytes, 0, length);
+            return bytes;
+        }
+        finally
+        {
+            LibCrypto.Functions.CRYPTO_free(buffer, IntPtr.Zero, 0);
+            GC.KeepAlive(ssl);
+        }
+    }
+
+    internal static byte[][] GetPeerCertChain(Connection ssl)
+    {
+        IntPtr chain = SSL_get_peer_cert_chain(ssl);
+        byte[][] certs = chain == IntPtr.Zero ? null : SSLContext.GetCerts(chain, LibCrypto.Functions.UntrustedCount(chain));
+        GC.KeepAlive(ssl);
+        return certs;
+    }
+
+    internal static byte[] GetSessionId(Connection ssl)
+    {
+        IntPtr session = SSL_get_session(ssl);
+        byte[] id = session == IntPtr.Zero ? null : SSLSession.GetSessionId(session);
+        GC.KeepAlive(ssl);
+        return id;
+    }
+
+    internal static long GetTime(Connection ssl)
+    {
+        IntPtr session = SSL_get_session(ssl);
+        long time = session == IntPtr.Zero ? 0 : SSL_SESSION_get_time(session).Value;
+        GC.KeepAlive(ssl);
+        return time;
     }
 
     internal static int ShutdownSSL(Connection ssl)

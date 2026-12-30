@@ -223,4 +223,11 @@ in a fresh process to check initialization independently of test order.
     ticket option and wrap sizing. The two declared upstream engine tests
     run against internal contexts with TLS 1.2 and 1.3 suites. Inherited
     engine tests and public provider selection remain pending.
+    The engine drives explicit and implicit handshakes, delegated certificate
+    selection, single-buffer wrap/unwrap, alert draining and close_notify.
+    Native BIO tests exercise TLS 1.2 and 1.3 with tasks on and off. The
+    verification alert test uses OpenSSL 3 hostname rejection. The upstream
+    asynchronous private-key test is specific to BoringSSL and AWS-LC.
+    Scatter/gather operations, extended session metadata, OCSP, ALPN and
+    SslHandler integration remain open.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

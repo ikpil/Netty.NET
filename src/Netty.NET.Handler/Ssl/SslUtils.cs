@@ -631,7 +631,7 @@ internal static class SslUtils
         return GetEncryptedPacketLength(tmp.AsSpan(0, tmpPosition));
     }
 
-    private static int GetEncryptedPacketLength(ReadOnlySpan<byte> buffer)
+    internal static int GetEncryptedPacketLength(ReadOnlySpan<byte> buffer)
     {
         int remaining = buffer.Length;
         if (remaining < SSL_RECORD_HEADER_LENGTH)

@@ -15,6 +15,10 @@
  */
 
 using System;
+using System.Security.Authentication;
+using System.Security.Cryptography;
+using Netty.NET.PkiTesting;
+using static Netty.NET.Handler.Ssl.SslHandler;
 using Netty.NET.Buffer;
 using Netty.NET.Handler.Ssl;
 
@@ -53,6 +57,170 @@ public class ReferenceCountedOpenSslEngineTest
         Assert.Equal(1, context.RefCnt());
         engine.Release();
         Assert.Equal(0, context.RefCnt());
+    }
+
+    [Theory]
+    [InlineData("TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", "TLSv1.2", false)]
+    [InlineData("TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", "TLSv1.2", true)]
+    [InlineData("TLS_AES_128_GCM_SHA256", "TLSv1.3", false)]
+    [InlineData("TLS_AES_128_GCM_SHA256", "TLSv1.3", true)]
+    public void HandshakeAndTransfer(string cipher, string protocol, bool useTasks)
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL 3 unavailable.");
+        var bundle = new CertificateBuilder().Rsa2048().Subject("cn=localhost")
+            .SetIsCertificateAuthority(true).BuildSelfSigned();
+        using var cert = bundle.GetCertificate();
+        using var key = (AsymmetricAlgorithm)bundle.GetKeyPair();
+        var serverCtx = new ReferenceCountedOpenSslServerContext(keyCertChain: [cert], key: key,
+            ciphers: [cipher], useTasks: useTasks);
+        var clientCtx = new ReferenceCountedOpenSslClientContext([cert], targetHost: "localhost",
+            ciphers: [cipher], useTasks: useTasks);
+        var client = clientCtx.NewEngine(UnpooledByteBufAllocator.Default, "localhost", 443);
+        var server = serverCtx.NewEngine(UnpooledByteBufAllocator.Default);
+        try
+        {
+            client.BeginHandshake();
+            server.BeginHandshake();
+            int tasks = 0;
+            for (int i = 0; i < 20; i++)
+            {
+                tasks += Pump(client, server);
+                tasks += Pump(server, client);
+                if (client.GetHandshakeStatus() == HandshakeStatus.NOT_HANDSHAKING &&
+                    server.GetHandshakeStatus() == HandshakeStatus.NOT_HANDSHAKING)
+                {
+                    break;
+                }
+            }
+
+            Assert.Equal(HandshakeStatus.NOT_HANDSHAKING, client.GetHandshakeStatus());
+            Assert.Equal(HandshakeStatus.NOT_HANDSHAKING, server.GetHandshakeStatus());
+            Assert.Equal(useTasks, tasks > 0);
+            Assert.Equal(protocol, client.GetSession().Protocol);
+            Assert.Equal(protocol, server.GetSession().Protocol);
+            Assert.Equal(cipher, client.GetSession().CipherSuite);
+            Assert.Equal(cert.RawData, Assert.Single(client.GetSession().PeerCertificates));
+            Assert.Throws<AuthenticationException>(() => client.BeginHandshake());
+
+            byte[] encrypted = new byte[32768];
+            byte[] plain = new byte[32768];
+            byte[] message = [10, 11, 12, 13];
+            Assert.Equal(Status.BUFFER_OVERFLOW, client.Wrap(message, new byte[2]).GetStatus());
+            var wrapped = client.Wrap(message, encrypted);
+            Assert.Equal(message.Length, wrapped.BytesConsumed());
+            var packet = encrypted.AsMemory(0, wrapped.BytesProduced());
+            Assert.Equal(Status.BUFFER_UNDERFLOW, server.Unwrap(packet[..4], plain).GetStatus());
+            Assert.Equal(Status.BUFFER_OVERFLOW, server.Unwrap(packet, new byte[1]).GetStatus());
+            var unwrapped = server.Unwrap(packet, plain);
+            Assert.Equal(packet.Length, unwrapped.BytesConsumed());
+            Assert.Equal(message, plain[..unwrapped.BytesProduced()]);
+            client.CloseOutbound();
+            var close = client.Wrap([], encrypted);
+            Assert.Equal(Status.CLOSED, close.GetStatus());
+            Assert.True(close.BytesProduced() > 0);
+            Assert.Equal(Status.CLOSED, server.Unwrap(encrypted.AsMemory(0, close.BytesProduced()), plain).GetStatus());
+            Assert.True(server.IsInboundDone());
+            var response = server.Wrap([], encrypted);
+            Assert.True(response.BytesProduced() > 0);
+            client.Unwrap(encrypted.AsMemory(0, response.BytesProduced()), plain);
+            Assert.True(client.IsInboundDone());
+            Assert.True(server.IsOutboundDone());
+        }
+        finally
+        {
+            client.Release();
+            server.Release();
+            clientCtx.Release();
+            serverCtx.Release();
+        }
+    }
+
+    [Fact]
+    public void SendVerificationAlertBeforeThrowing()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL 3 unavailable.");
+        var bundle = new CertificateBuilder().Rsa2048().Subject("cn=localhost")
+            .SetIsCertificateAuthority(true).BuildSelfSigned();
+        using var cert = bundle.GetCertificate();
+        using var key = (AsymmetricAlgorithm)bundle.GetKeyPair();
+        var serverCtx = new ReferenceCountedOpenSslServerContext(keyCertChain: [cert], key: key, useTasks: false);
+        var clientCtx = new ReferenceCountedOpenSslClientContext([cert], targetHost: "wrong.example", useTasks: false);
+        var client = clientCtx.NewEngine(UnpooledByteBufAllocator.Default, "wrong.example", 443);
+        var server = serverCtx.NewEngine(UnpooledByteBufAllocator.Default);
+        try
+        {
+            client.BeginHandshake();
+            server.BeginHandshake();
+            Pump(client, server);
+            byte[] buffer = new byte[65536];
+            byte[] plain = new byte[65536];
+            var output = server.Wrap([], buffer);
+            var input = buffer.AsMemory(0, output.BytesProduced());
+            while (!input.IsEmpty && client.GetHandshakeStatus() != HandshakeStatus.NEED_WRAP)
+            {
+                var read = client.Unwrap(input, plain);
+                Assert.True(read.BytesConsumed() > 0);
+                input = input[read.BytesConsumed()..];
+            }
+
+            Assert.Equal(HandshakeStatus.NEED_WRAP, client.GetHandshakeStatus());
+            var empty = client.Wrap([], Memory<byte>.Empty);
+            Assert.Equal(Status.BUFFER_OVERFLOW, empty.GetStatus());
+            Assert.Equal(HandshakeStatus.NEED_WRAP, empty.GetHandshakeStatus());
+            Assert.Equal(0, empty.BytesConsumed());
+            Assert.Equal(0, empty.BytesProduced());
+            var alert = client.Wrap([], buffer);
+            Assert.Equal(HandshakeStatus.NEED_WRAP, alert.GetHandshakeStatus());
+            Assert.True(alert.BytesProduced() > 0);
+            Assert.Throws<AuthenticationException>(() => client.Wrap([], buffer));
+            Assert.Throws<AuthenticationException>(() => server.Unwrap(buffer.AsMemory(0, alert.BytesProduced()), plain));
+        }
+        finally
+        {
+            client.Release();
+            server.Release();
+            clientCtx.Release();
+            serverCtx.Release();
+        }
+    }
+
+    private static int Pump(ReferenceCountedOpenSslEngine sender, ReferenceCountedOpenSslEngine receiver)
+    {
+        int tasks = RunTasks(sender);
+        byte[] output = new byte[65536];
+        byte[] plaintext = new byte[65536];
+        // SSLEngineTest.handshake wraps an empty source on every unfinished engine.
+        if (sender.GetHandshakeStatus() != HandshakeStatus.NOT_HANDSHAKING)
+        {
+            var result = sender.Wrap([], output);
+            Assert.Equal(0, result.BytesConsumed());
+            var data = output.AsMemory(0, result.BytesProduced());
+            while (!data.IsEmpty)
+            {
+                tasks += RunTasks(receiver);
+                var read = receiver.Unwrap(data, plaintext);
+                Assert.True(read.BytesConsumed() > 0, read.GetHandshakeStatus().ToString());
+                Assert.Equal(0, read.BytesProduced());
+                data = data[read.BytesConsumed()..];
+            }
+        }
+
+        return tasks;
+    }
+
+    private static int RunTasks(ReferenceCountedOpenSslEngine engine)
+    {
+        int count = 0;
+        while (engine.GetHandshakeStatus() == HandshakeStatus.NEED_TASK)
+        {
+            var task = engine.GetDelegatedTask();
+            Assert.NotNull(task);
+            Assert.Null(engine.GetDelegatedTask());
+            task();
+            count++;
+        }
+
+        return count;
     }
 
     [Fact]

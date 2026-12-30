@@ -620,7 +620,7 @@ internal sealed class SSLContext : SafeHandle
         }
     }
 
-    private static byte[][] GetCerts(IntPtr chain, int length)
+    internal static byte[][] GetCerts(IntPtr chain, int length)
     {
         byte[][] certs = new byte[length][];
         for (int i = 0; i < length; i++)

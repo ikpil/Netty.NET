@@ -44,6 +44,12 @@ internal static class LibSsl
     internal delegate int SetSession(SSL.Connection ssl, IntPtr session);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate CLong SessionTime(IntPtr session);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr BorrowedPointer(SSL.Connection ssl);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate int SessionUpRef(IntPtr session);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -193,6 +199,11 @@ internal static class LibSsl
         internal static readonly SetSession SSL_set_session = Bind<SetSession>(nameof(SSL_set_session));
         internal static readonly SslOperation SSL_session_reused = Bind<SslOperation>(nameof(SSL_session_reused));
         internal static readonly SslOperation SSL_shutdown = Bind<SslOperation>(nameof(SSL_shutdown));
+        internal static readonly BorrowedPointer SSL_get0_peer_certificate = Bind<BorrowedPointer>(nameof(SSL_get0_peer_certificate));
+        internal static readonly BorrowedPointer SSL_get_peer_cert_chain = Bind<BorrowedPointer>(nameof(SSL_get_peer_cert_chain));
+        internal static readonly BorrowedPointer SSL_get_session = Bind<BorrowedPointer>(nameof(SSL_get_session));
+        internal static readonly SessionTime SSL_SESSION_get_time = Bind<SessionTime>(nameof(SSL_SESSION_get_time));
+        internal static readonly SslOperation SSL_get_shutdown = Bind<SslOperation>(nameof(SSL_get_shutdown));
         internal static readonly Release SSL_free = Bind<Release>(nameof(SSL_free));
         internal static readonly SetSslData SSL_set_ex_data = Bind<SetSslData>(nameof(SSL_set_ex_data));
         internal static readonly SetState SSL_set_accept_state = Bind<SetState>(nameof(SSL_set_accept_state));

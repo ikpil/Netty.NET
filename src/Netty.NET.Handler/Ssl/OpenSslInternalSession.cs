@@ -36,6 +36,29 @@ internal sealed class OpenSslInternalSession
         PeerPort = peerPort;
     }
 
+    internal string CipherSuite { get; private set; }
+    internal string Protocol { get; private set; }
+    internal byte[][] PeerCertificates { get; private set; }
+
+    internal void HandshakeFinished(byte[] id, string cipher, string protocol, byte[] peerCertificate,
+        byte[][] peerCertificateChain, long creationTime, bool clientMode)
+    {
+        lock (this)
+        {
+            if (ReferenceEquals(Id, OpenSslSessionId.NULL_ID))
+            {
+                Id = id == null ? OpenSslSessionId.NULL_ID : new OpenSslSessionId(id);
+                CreationTime = LastAccessedTime = creationTime;
+            }
+
+            CipherSuite = CipherSuiteConverter.ToJava(cipher, "TLS");
+            Protocol = protocol;
+            // SSL_get_peer_cert_chain excludes the leaf on the server side.
+            PeerCertificates = clientMode ? peerCertificateChain ?? []
+                : peerCertificate == null ? [] : [peerCertificate, .. peerCertificateChain ?? []];
+        }
+    }
+
     internal void PrepareHandshake()
     {
         KeyValueStorage.Clear();
