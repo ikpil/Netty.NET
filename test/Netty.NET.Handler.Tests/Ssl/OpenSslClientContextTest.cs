@@ -26,7 +26,7 @@ public class OpenSslClientContextTest
         var context = new ReferenceCountedOpenSslClientContext([cert], targetHost: "localhost",
             sessionCacheSize: long.MaxValue, sessionTimeout: 123, useTasks: false);
         var handle = context.Ctx;
-        using var client = context.NewEngine0();
+        using var client = context.NewConnection();
         Assert.False(context.Release());
         Assert.Equal(SSL.SSL_CVERIFY_OPTIONAL, client.State.VerifyMode);
         Assert.Equal(10, client.State.VerifyDepth);

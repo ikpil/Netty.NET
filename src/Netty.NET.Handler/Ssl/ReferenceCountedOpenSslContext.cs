@@ -214,7 +214,32 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         }
     }
 
-    internal virtual SSL.Connection NewEngine0(string peerHost = null, int peerPort = -1)
+    private volatile int _bioNonApplicationBufferSize = Math.Max(1,
+        SystemPropertyUtil.GetInt("io.netty.handler.ssl.openssl.bioNonApplicationBufferSize", 2048));
+
+    internal void SetBioNonApplicationBufferSize(int size)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(size);
+        _bioNonApplicationBufferSize = size;
+    }
+
+    internal int GetBioNonApplicationBufferSize()
+    {
+        return _bioNonApplicationBufferSize;
+    }
+
+    internal ReferenceCountedOpenSslEngine NewEngine(IByteBufAllocator alloc, string peerHost = null, int peerPort = -1)
+    {
+        return NewEngine0(alloc, peerHost, peerPort, true);
+    }
+
+    internal ReferenceCountedOpenSslEngine NewEngine0(IByteBufAllocator alloc, string peerHost, int peerPort,
+        bool jdkCompatibilityMode)
+    {
+        return new ReferenceCountedOpenSslEngine(this, alloc, peerHost, peerPort, jdkCompatibilityMode, true);
+    }
+
+    internal virtual SSL.Connection NewConnection(string peerHost = null, int peerPort = -1)
     {
         Retain();
         try

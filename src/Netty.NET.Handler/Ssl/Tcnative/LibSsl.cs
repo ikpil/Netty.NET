@@ -205,6 +205,7 @@ internal static class LibSsl
         internal static readonly Method TLS_method = Bind<Method>(nameof(TLS_method));
         internal static readonly NewContext SSL_CTX_new = Bind<NewContext>(nameof(SSL_CTX_new));
         internal static readonly Release SSL_CTX_free = Bind<Release>(nameof(SSL_CTX_free));
+        internal static readonly ConnectionOptions SSL_clear_options = Bind<ConnectionOptions>(nameof(SSL_clear_options));
         internal static readonly ConnectionOptions SSL_set_options = Bind<ConnectionOptions>(nameof(SSL_set_options));
         internal static readonly Options SSL_CTX_set_options = Bind<Options>(nameof(SSL_CTX_set_options));
         internal static readonly Options SSL_CTX_clear_options = Bind<Options>(nameof(SSL_CTX_clear_options));

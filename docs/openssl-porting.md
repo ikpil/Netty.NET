@@ -217,4 +217,10 @@ in a fresh process to check initialization independently of test order.
     native reuse flags, shared values and fallback after server eviction.
     This does not cover the bootstrap/socket path, a resuming trust manager,
     TLS 1.3 post-handshake tickets or the full engine session API.
+    ReferenceCountedOpenSslEngine owns the parent reference independently
+    from SSL.Connection. NewConnection remains the low-level BIO test path.
+    Engine creation sets up the BIO, client auth, peer-host SNI, TLS 1.3
+    ticket option and wrap sizing. The two declared upstream engine tests
+    run against internal contexts with TLS 1.2 and 1.3 suites. Inherited
+    engine tests and public provider selection remain pending.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

@@ -62,9 +62,11 @@ internal sealed class ReferenceCountedOpenSslServerContext : ReferenceCountedOpe
         }
     }
 
-    internal override SSL.Connection NewEngine0(string peerHost = null, int peerPort = -1)
+    internal ClientAuth ClientAuthMode => _clientAuth;
+
+    internal override SSL.Connection NewConnection(string peerHost = null, int peerPort = -1)
     {
-        var ssl = base.NewEngine0(peerHost, peerPort);
+        var ssl = base.NewConnection(peerHost, peerPort);
         try
         {
             // ReferenceCountedOpenSslEngine applies client auth per connection.

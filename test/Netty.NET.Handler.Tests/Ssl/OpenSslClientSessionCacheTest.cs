@@ -62,8 +62,8 @@ public class OpenSslClientSessionCacheTest
 
     private static void Connect(Contexts pair, string host, int port, bool reused)
     {
-        using var client = pair.Client.NewEngine0(host, port);
-        using var server = pair.Server.NewEngine0();
+        using var client = pair.Client.NewConnection(host, port);
+        using var server = pair.Server.NewConnection();
         var bios = OpenSslClientContextTest.Handshake(client, server);
         Assert.Equal(reused, SSL.IsSessionReused(client));
         Assert.Equal(reused, SSL.IsSessionReused(server));

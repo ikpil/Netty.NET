@@ -31,8 +31,8 @@ public class OpenSslSessionCacheTest
 
         internal OpenSslSessionId Connect()
         {
-            using var client = Client.NewEngine0();
-            using var server = Server.NewEngine0();
+            using var client = Client.NewConnection();
+            using var server = Server.NewConnection();
             OpenSslClientContextTest.Handshake(client, server);
             Assert.NotEmpty(server.Session.Id.CloneBytes());
             return server.Session.Id;
@@ -82,7 +82,7 @@ public class OpenSslSessionCacheTest
         var cache = pair.Server.SessionContext();
         var id = pair.Connect();
         var callbacks = pair.Server.Ctx.State.SessionCache;
-        using var engine = pair.Server.NewEngine0();
+        using var engine = pair.Server.NewConnection();
         IntPtr session = callbacks.GetSession(engine.DangerousGetHandle(), id.CloneBytes());
         Assert.NotEqual(IntPtr.Zero, session);
         try

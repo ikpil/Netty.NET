@@ -126,6 +126,7 @@ internal static class SSL
     {
         private readonly SSLContext context;
         private readonly ReferenceCountedOpenSslContext parentContext;
+        private readonly bool _releaseParent;
         private GCHandle stateHandle;
 
         internal SslState State { get; }
@@ -163,7 +164,7 @@ internal static class SSL
         }
 
         internal Connection(SSLContext ctx, bool server, ReferenceCountedOpenSslContext parent = null,
-            string peerHost = null, int peerPort = -1)
+            string peerHost = null, int peerPort = -1, bool releaseParent = true)
             : base(IntPtr.Zero, true)
         {
             context = ctx;
@@ -202,6 +203,7 @@ internal static class SSL
 
                 State.Context.Engines.Add(handle, this);
                 parentContext = parent;
+                _releaseParent = releaseParent;
             }
             catch
             {
@@ -228,7 +230,10 @@ internal static class SSL
 
             SSL_free(handle);
             context.DangerousRelease();
-            parentContext?.Release();
+            if (_releaseParent)
+            {
+                parentContext?.Release();
+            }
             return true;
         }
 
@@ -261,6 +266,34 @@ internal static class SSL
     {
         ArgumentNullException.ThrowIfNull(ssl);
         ssl.Dispose();
+    }
+
+    internal static void SetTlsExtHostName(Connection ssl, string host)
+    {
+        const int SSL_CTRL_SET_TLSEXT_HOSTNAME = 55;
+        IntPtr name = Marshal.StringToCoTaskMemUTF8(host);
+        try
+        {
+            if (SSL_ctrl(ssl, SSL_CTRL_SET_TLSEXT_HOSTNAME, default, name).Value != 1)
+            {
+                throw new InvalidOperationException(GetLastError());
+            }
+        }
+        finally
+        {
+            Marshal.FreeCoTaskMem(name);
+        }
+    }
+
+    internal static int GetMaxWrapOverhead(Connection ssl)
+    {
+        const int maxSealOverheadLength = 16 + 48 + 1 + 15 + 1 + 2 + 2 + 5;
+        return GetVersionInt(ssl) >= 0x0304 ? maxSealOverheadLength + 1 : maxSealOverheadLength;
+    }
+
+    internal static void ClearOptions(Connection ssl, int options)
+    {
+        SSL_clear_options(ssl, unchecked((uint)options));
     }
 
     internal static void SetOptions(Connection ssl, int options)

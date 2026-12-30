@@ -29,7 +29,7 @@ public class OpenSslServerContextTest
             clientAuth: ClientAuth.REQUIRE, useTasks: false);
         try
         {
-            using var server = context.NewEngine0();
+            using var server = context.NewConnection();
             using var clientCtx = SSLContext.Make(SSL.SSL_PROTOCOL_ALL, SSL.SSL_MODE_CLIENT);
             using var client = SSL.NewSSL(clientCtx, false);
             var clientBio = SSL.BioNewByteBuffer(client, 65536);
@@ -88,8 +88,8 @@ public class OpenSslServerContextTest
                 key: mode == ClientAuth.REQUIRE ? clientKey : null, targetHost: "server", useTasks: false);
             try
             {
-                using var server = serverCtx.NewEngine0();
-                using var client = clientCtx.NewEngine0();
+                using var server = serverCtx.NewConnection();
+                using var client = clientCtx.NewConnection();
                 Assert.Equal(verify, server.State.VerifyMode);
                 Assert.Equal(10, server.State.VerifyDepth);
                 OpenSslClientContextTest.Handshake(client, server);

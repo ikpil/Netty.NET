@@ -77,7 +77,7 @@ public class OpenSslEngineMapTest
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference LeakEngine(OpenSslContextLifecycleTest.Context ctx)
     {
-        var engine = ctx.NewEngine0();
+        var engine = ctx.NewConnection();
         Assert.Equal(2, ctx.RefCnt());
         Assert.Same(engine, ctx.Handle.State.Engines.Get(engine.DangerousGetHandle()));
         return new WeakReference(engine);

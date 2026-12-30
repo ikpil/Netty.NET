@@ -39,14 +39,14 @@ public class OpenSslContextLifecycleTest
         Assert.Same(ctx, ctx.Touch().Touch("context").Retain(2));
         Assert.Equal(3, ctx.RefCnt());
         Assert.False(ctx.Release(2));
-        using var engine = ctx.NewEngine0();
+        using var engine = ctx.NewConnection();
         Assert.Equal(2, ctx.RefCnt());
         Assert.False(ctx.Release());
         Assert.False(handle.IsClosed);
         engine.Dispose();
         Assert.True(handle.IsClosed);
         Assert.Equal(0, ctx.RefCnt());
-        Assert.Throws<IllegalReferenceCountException>(() => ctx.NewEngine0());
+        Assert.Throws<IllegalReferenceCountException>(() => ctx.NewConnection());
         Assert.Throws<IllegalReferenceCountException>(() => ctx.SslCtxPointer());
         Assert.Throws<IllegalReferenceCountException>(() => ctx.Release());
     }
@@ -59,7 +59,7 @@ public class OpenSslContextLifecycleTest
         try
         {
             ctx.Handle.Dispose();
-            Assert.Throws<ObjectDisposedException>(() => ctx.NewEngine0());
+            Assert.Throws<ObjectDisposedException>(() => ctx.NewConnection());
             Assert.Equal(1, ctx.RefCnt());
         }
         finally
@@ -90,8 +90,8 @@ public class OpenSslContextLifecycleTest
             var serverCtx = new Context(SSL.SSL_MODE_SERVER);
             try
             {
-                using var client = clientCtx.NewEngine0();
-                using var server = serverCtx.NewEngine0();
+                using var client = clientCtx.NewConnection();
+                using var server = serverCtx.NewConnection();
                 SetKeyMaterial(server);
                 var clientBio = SSL.BioNewByteBuffer(client, 65536);
                 var serverBio = SSL.BioNewByteBuffer(server, 65536);
