@@ -15,16 +15,257 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Threading;
 using Netty.NET.Buffer;
+using Netty.NET.Common;
 using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Ssl.Tcnative;
 
 namespace Netty.NET.Handler.Ssl;
 
-internal abstract class ReferenceCountedOpenSslContext : SslContext
+internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceCounted
 {
+    private static readonly bool UseTasks = SystemPropertyUtil.GetBoolean("io.netty.handler.ssl.openssl.useTasks", true);
+    private static readonly ResourceLeakDetector<ReferenceCountedOpenSslContext> LeakDetector =
+        ResourceLeakDetectorFactory.Instance().NewResourceLeakDetector<ReferenceCountedOpenSslContext>(
+            typeof(ReferenceCountedOpenSslContext));
+
+    private readonly ReaderWriterLockSlim _ctxLock = new();
+    private readonly ContextReference _refCnt;
+    private readonly IResourceLeakTracker<ReferenceCountedOpenSslContext> _leak;
+    private readonly int _mode;
+    private readonly IList<string> _ciphers;
+    private SSLContext _ctx;
+
+    protected ReferenceCountedOpenSslContext(int mode, IEnumerable<string> ciphers, ICipherSuiteFilter cipherFilter,
+        bool startTls, bool leakDetection, bool? useTasks = null) : base(startTls)
+    {
+        OpenSsl.EnsureAvailability();
+        if (mode != SSL.SSL_MODE_SERVER && mode != SSL.SSL_MODE_CLIENT)
+        {
+            throw new ArgumentException("mode must be either SSL_MODE_SERVER or SSL_MODE_CLIENT", nameof(mode));
+        }
+
+        _mode = mode;
+        _refCnt = new ContextReference(this);
+        ArgumentNullException.ThrowIfNull(cipherFilter);
+        string[] suites = cipherFilter.FilterCipherSuites(ciphers, OpenSsl.DefaultCiphers, OpenSsl.AvailableJavaCipherSuites());
+        var unique = new HashSet<string>();
+        var ordered = new List<string>();
+        foreach (string suite in suites)
+        {
+            if (unique.Add(suite))
+            {
+                ordered.Add(suite);
+            }
+        }
+
+        _ciphers = ordered.AsReadOnly();
+        _leak = leakDetection ? LeakDetector.Track(this) : null;
+        bool success = false;
+        try
+        {
+            bool tlsv13Supported = OpenSsl.IsTlsv13Supported();
+            int protocols = SSL.SSL_PROTOCOL_SSLV3 | SSL.SSL_PROTOCOL_TLSV1
+                | SSL.SSL_PROTOCOL_TLSV1_1 | SSL.SSL_PROTOCOL_TLSV1_2;
+            if (tlsv13Supported)
+            {
+                protocols |= SSL.SSL_PROTOCOL_TLSV1_3;
+            }
+
+            try
+            {
+                _ctx = SSLContext.Make(protocols, mode);
+            }
+            catch (Exception cause)
+            {
+                throw new AuthenticationException("failed to create an SSL_CTX", cause);
+            }
+
+            var legacy = new StringBuilder();
+            var tls13 = new StringBuilder();
+            try
+            {
+                if (_ciphers.Count > 0)
+                {
+                    CipherSuiteConverter.ConvertToCipherStrings(_ciphers, legacy, tls13, false);
+                }
+
+                SSLContext.SetCipherSuite(_ctx, legacy.ToString(), false);
+                if (tlsv13Supported)
+                {
+                    SSLContext.SetCipherSuite(_ctx, tls13.ToString(), true);
+                    HasTlsv13Cipher = tls13.Length > 0;
+                }
+            }
+            catch (Exception cause)
+            {
+                throw new AuthenticationException("failed to set cipher suite: " + string.Join(", ", _ciphers), cause);
+            }
+
+            int options = SSLContext.GetOptions(_ctx) | SSL.SSL_OP_NO_SSLV3 | SSL.SSL_OP_NO_TLSV1
+                | SSL.SSL_OP_NO_TLSV1_1 | SSL.SSL_OP_CIPHER_SERVER_PREFERENCE | SSL.SSL_OP_NO_COMPRESSION
+                | SSL.SSL_OP_NO_TICKET;
+            if (legacy.Length == 0)
+            {
+                options |= SSL.SSL_OP_NO_TLSV1_2;
+            }
+
+            if (!tlsv13Supported)
+            {
+                options |= SSL.SSL_OP_NO_TLSV1_3;
+            }
+
+            SSLContext.SetOptions(_ctx, options);
+            SSLContext.SetMode(_ctx, SSLContext.GetMode(_ctx) | SSL.SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER);
+            SSLContext.SetUseTasks(_ctx, useTasks ?? UseTasks);
+            string[] groups = OpenSsl.NamedGroups;
+            if (groups.Length > 0 && !SSLContext.SetCurvesList(_ctx, groups))
+            {
+                throw new AuthenticationException("failed to set curves / groups suite: "
+                    + string.Join(", ", groups) + ". " + SSL.GetLastError());
+            }
+
+            success = true;
+        }
+        finally
+        {
+            if (!success)
+            {
+                Release();
+            }
+        }
+    }
+
+    protected SSLContext Ctx => _ctx;
+
+    internal bool HasTlsv13Cipher { get; }
+
+    public sealed override bool IsClient()
+    {
+        return _mode == SSL.SSL_MODE_CLIENT;
+    }
+
+    public sealed override IList<string> CipherSuites()
+    {
+        return _ciphers;
+    }
+
+    internal IntPtr SslCtxPointer()
+    {
+        _ctxLock.EnterReadLock();
+        try
+        {
+            return SSLContext.GetSslCtx(_ctx ?? throw new IllegalReferenceCountException());
+        }
+        finally
+        {
+            _ctxLock.ExitReadLock();
+        }
+    }
+
+    internal SSL.Connection NewEngine0()
+    {
+        Retain();
+        try
+        {
+            return new SSL.Connection(_ctx, IsServer(), this);
+        }
+        catch
+        {
+            Release();
+            throw;
+        }
+    }
+
+    private void Destroy()
+    {
+        _ctxLock.EnterWriteLock();
+        try
+        {
+            if (_ctx != null)
+            {
+                SSLContext.Free(_ctx);
+                _ctx = null;
+            }
+        }
+        finally
+        {
+            _ctxLock.ExitWriteLock();
+        }
+    }
+
+    public int RefCnt()
+    {
+        return _refCnt.RefCnt();
+    }
+
+    public IReferenceCounted Retain()
+    {
+        _refCnt.Retain();
+        return this;
+    }
+
+    public IReferenceCounted Retain(int increment)
+    {
+        _refCnt.Retain(increment);
+        return this;
+    }
+
+    public IReferenceCounted Touch()
+    {
+        _refCnt.Touch();
+        return this;
+    }
+
+    public IReferenceCounted Touch(object hint)
+    {
+        _refCnt.Touch(hint);
+        return this;
+    }
+
+    public bool Release()
+    {
+        return _refCnt.Release();
+    }
+
+    public bool Release(int decrement)
+    {
+        return _refCnt.Release(decrement);
+    }
+
+    private sealed class ContextReference : AbstractReferenceCounted
+    {
+        private readonly ReferenceCountedOpenSslContext _owner;
+
+        internal ContextReference(ReferenceCountedOpenSslContext owner)
+        {
+            _owner = owner;
+        }
+
+        public override IReferenceCounted Touch(object hint)
+        {
+            _owner._leak?.Record(hint);
+            return _owner;
+        }
+
+        protected override void Deallocate()
+        {
+            try
+            {
+                _owner.Destroy();
+            }
+            finally
+            {
+                _owner._leak?.Close(_owner);
+            }
+        }
+    }
+
     internal static void SetVerifyCallback(SSLContext ctx, IX509TrustManager manager)
     {
         ArgumentNullException.ThrowIfNull(ctx);

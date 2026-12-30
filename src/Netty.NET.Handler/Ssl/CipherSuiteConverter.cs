@@ -18,6 +18,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Text;
 using System.Text.RegularExpressions;
 using Netty.NET.Common.Internal;
 using Netty.NET.Common.Internal.Logging;
@@ -29,9 +30,6 @@ namespace Netty.NET.Handler.Ssl;
  *
  * @see <a href="https://en.wikipedia.org/wiki/Cipher_suite">Wikipedia page about cipher suite</a>
  */
-// Map.get of an absent or null key returns null through Get(). convertToCipherStrings is not ported: it validates
-// every cipher with OpenSsl.isCipherSuiteAvailable, and OpenSsl (netty-tcnative) is library-not-ported (ssl design
-// decision 4, docs/handler-ssl-design.md).
 [UnstableApi]
 public static class CipherSuiteConverter
 {
@@ -585,5 +583,43 @@ public static class CipherSuiteConverter
         //   * MD5
         //
         return hmacAlgo;
+    }
+
+    internal static void ConvertToCipherStrings(IEnumerable<string> cipherSuites, StringBuilder cipherBuilder,
+        StringBuilder cipherTLSv13Builder, bool boringSSL)
+    {
+        foreach (string cipher in cipherSuites)
+        {
+            if (cipher == null)
+            {
+                break;
+            }
+
+            string converted = ToOpenSsl(cipher, boringSSL) ?? cipher;
+            if (!OpenSsl.IsCipherSuiteAvailable(converted))
+            {
+                throw new ArgumentException($"unsupported cipher suite: {cipher}({converted})");
+            }
+
+            var builder = SslUtils.IsTLSv13Cipher(converted) || SslUtils.IsTLSv13Cipher(cipher)
+                ? cipherTLSv13Builder
+                : cipherBuilder;
+            builder.Append(converted).Append(':');
+        }
+
+        if (cipherBuilder.Length == 0 && cipherTLSv13Builder.Length == 0)
+        {
+            throw new ArgumentException("empty cipher suites");
+        }
+
+        if (cipherBuilder.Length > 0)
+        {
+            cipherBuilder.Length--;
+        }
+
+        if (cipherTLSv13Builder.Length > 0)
+        {
+            cipherTLSv13Builder.Length--;
+        }
     }
 }

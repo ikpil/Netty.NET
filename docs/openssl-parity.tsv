@@ -76,7 +76,7 @@ netty	handler/src/main/java/io/netty/handler/ssl/AsyncRunnable.java	1	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/BouncyCastleAlpnSslEngine.java	7	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/BouncyCastleAlpnSslUtils.java	14	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/BouncyCastlePemReader.java	7	0	0	0	-
-netty	handler/src/main/java/io/netty/handler/ssl/CipherSuiteConverter.java	20	0	0	19	src/Netty.NET.Handler/Ssl/CipherSuiteConverter.cs
+netty	handler/src/main/java/io/netty/handler/ssl/CipherSuiteConverter.java	20	0	0	20	src/Netty.NET.Handler/Ssl/CipherSuiteConverter.cs
 netty	handler/src/main/java/io/netty/handler/ssl/CipherSuiteFilter.java	1	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/Ciphers.java	1	0	0	1	src/Netty.NET.Handler/Ssl/Ciphers.cs
 netty	handler/src/main/java/io/netty/handler/ssl/ClientAuth.java	0	0	0	0	src/Netty.NET.Handler/Ssl/ClientAuth.cs
@@ -146,7 +146,7 @@ netty	handler/src/main/java/io/netty/handler/ssl/PemValue.java	12	0	0	12	src/Net
 netty	handler/src/main/java/io/netty/handler/ssl/PemX509Certificate.java	48	0	0	22	src/Netty.NET.Handler/Ssl/PemX509Certificate.cs
 netty	handler/src/main/java/io/netty/handler/ssl/PseudoRandomFunction.java	3	0	0	3	src/Netty.NET.Handler/Ssl/PseudoRandomFunction.cs
 netty	handler/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslClientContext.java	14	0	0	0	-
-netty	handler/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslContext.java	74	0	0	5	src/Netty.NET.Handler/Ssl/ReferenceCountedOpenSslContext.cs
+netty	handler/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslContext.java	74	0	0	17	src/Netty.NET.Handler/Ssl/ReferenceCountedOpenSslContext.cs
 netty	handler/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslEngine.java	165	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslServerContext.java	13	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/ResumableX509ExtendedTrustManager.java	2	0	0	0	-
@@ -398,8 +398,8 @@ netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/KeyLogCa
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/Library.java	12	0	4	0	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/NativeStaticallyReferencedJniMethods.java	133	0	132	0	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/ResultCallback.java	2	0	0	0	-
-netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	87	0	80	38	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs
-netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSLContext.java	68	0	58	19	src/Netty.NET.Handler/Ssl/Tcnative/SSLContext.cs
+netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	87	0	80	40	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs
+netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSLContext.java	68	0	58	20	src/Netty.NET.Handler/Ssl/Tcnative/SSLContext.cs
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSLCredential.java	14	0	13	0	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSLPrivateKeyMethod.java	2	0	0	0	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSLPrivateKeyMethodDecryptTask.java	2	0	0	0	-

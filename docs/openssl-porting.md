@@ -154,8 +154,8 @@ in a fresh process to check initialization independently of test order.
     OpenSslEngineMap registers each SSL.Connection after initialization and
     removes it before SSL_free. The context retains only weak references.
     OpenSslEngineMapTest ports leakedEngineIsReclaimedWhileContextAlive.
-    SafeHandle hides the reference count, so the tests check deferred context
-    release with a live connection and immediate release after finalization.
+    The raw SafeHandle tests check deferred release. The reference-counted
+    fixture also asserts the original parent count transition from 2 to 1.
     SSLContext.setCACertificateBio follows sslutils.c SSL_CTX_setup_certs for
     OpenSSL. Each certificate is freed after its subject has been copied.
     The mutual handshake tests verify the issuer received over the wire.
@@ -182,4 +182,15 @@ in a fresh process to check initialization independently of test order.
     A temporary server context probes supported groups and cipher lists.
     OpenSslTest covers the four upstream checks for the OpenSSL branch,
     plus version and cause behavior. BoringSSL and AWS-LC are out of scope.
+    ReferenceCountedOpenSslContext now owns the native context, filters
+    duplicate suites in input order, applies the OpenSSL defaults and frees
+    the context on initialization failure or final release. NewEngine0
+    retains the parent before SSL_new. SSL.Connection releases that reference
+    after SSL_free until the full ReferenceCountedOpenSslEngine is available.
+    OpenSslContextLifecycleTest uses a test subclass of the abstract context
+    to verify both negotiated cipher names and versions, parent ownership,
+    failure cleanup and rejection of use after release. The constructor covers
+    default context options and the cipher filter. Concrete client and server
+    contexts, session cache, OCSP, ALPN, additional options and the handler
+    engine are still pending.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

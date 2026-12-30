@@ -17,6 +17,7 @@
 using System;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using Netty.NET.Handler.Ssl;
 using Netty.NET.Handler.Ssl.Tcnative;
 
 namespace Netty.NET.Handler.Tests.Ssl;
@@ -47,27 +48,38 @@ public class OpenSslEngineMapTest
     [Fact(Timeout = 30000)]
     public async Task LeakedEngineIsReclaimedWhileContextAlive()
     {
-        Assert.SkipUnless(LibSsl.IsLoaded(), "OpenSSL 3 libssl is unavailable.");
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL 3 unavailable.");
 
-        using var ctx = SSLContext.Make(SSL.SSL_PROTOCOL_ALL, SSL.SSL_MODE_CLIENT);
-        var leaked = LeakEngine(ctx);
-        while (leaked.IsAlive)
+        var ctx = new OpenSslContextLifecycleTest.Context(SSL.SSL_MODE_CLIENT);
+        var handle = ctx.Handle;
+        try
         {
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            await Task.Delay(50, TestContext.Current.CancellationToken);
+            var leaked = LeakEngine(ctx);
+            while (ctx.RefCnt() != 1)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                await Task.Delay(50, TestContext.Current.CancellationToken);
+            }
+
+            Assert.Equal(1, ctx.RefCnt());
+            Assert.False(leaked.IsAlive);
+            Assert.False(handle.IsClosed);
+        }
+        finally
+        {
+            ctx.Release();
         }
 
-        Assert.False(ctx.IsClosed);
-        ctx.Dispose();
-        Assert.True(ctx.IsClosed);
+        Assert.True(handle.IsClosed);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static WeakReference LeakEngine(SSLContext ctx)
+    private static WeakReference LeakEngine(OpenSslContextLifecycleTest.Context ctx)
     {
-        var engine = SSL.NewSSL(ctx, false);
-        Assert.Same(engine, ctx.State.Engines.Get(engine.DangerousGetHandle()));
-        return new WeakReference(engine, true);
+        var engine = ctx.NewEngine0();
+        Assert.Equal(2, ctx.RefCnt());
+        Assert.Same(engine, ctx.Handle.State.Engines.Get(engine.DangerousGetHandle()));
+        return new WeakReference(engine);
     }
 }

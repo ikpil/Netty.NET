@@ -22,8 +22,7 @@ namespace Netty.NET.Handler.Ssl;
 /**
  * An enumeration of SSL/TLS protocol providers.
  */
-// SslStream is the only TLS engine: JDK stands for it, and OPENSSL/OPENSSL_REFCNT, whose OpenSsl (netty-tcnative) is
-// library-not-ported, report as unavailable.
+// Native binding availability is separate from SslHandler provider support.
 public sealed class SslProvider
 {
     /**
@@ -60,8 +59,7 @@ public sealed class SslProvider
     // takes the ALPN protocol list as SslClientAuthenticationOptions/SslServerAuthenticationOptions.ApplicationProtocols
     // ("Gets or sets a list of ALPN protocols",
     // https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslclientauthenticationoptions?view=net-10.0) and
-    // negotiated h2 in the measurements of docs/handler-ssl-design.md, so JDK answers true. OpenSsl.isAlpnSupported() is
-    // false: OpenSsl is library-not-ported.
+    // negotiated h2 in the measurements of docs/handler-ssl-design.md, so JDK answers true.
     public static bool IsAlpnSupported(SslProvider provider)
     {
         if (provider == JDK)

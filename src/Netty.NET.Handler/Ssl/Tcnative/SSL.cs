@@ -68,6 +68,9 @@ internal static class SSL
     internal const int SSL_OP_NO_SESSION_RESUMPTION_ON_RENEGOTIATION = 1 << 16;
     internal const int SSL_OP_NO_COMPRESSION = 1 << 17;
     internal const int SSL_OP_ALLOW_UNSAFE_LEGACY_RENEGOTIATION = 1 << 18;
+    internal const int SSL_OP_NO_TICKET = 1 << 14;
+    internal const int SSL_OP_CIPHER_SERVER_PREFERENCE = 1 << 22;
+    internal const int SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER = 2;
     internal const int SSL_OP_NO_SSLV3 = 1 << 25;
     internal const int SSL_OP_NO_TLSV1 = 1 << 26;
     internal const int SSL_OP_NO_TLSV1_2 = 1 << 27;
@@ -118,6 +121,7 @@ internal static class SSL
     internal sealed class Connection : SafeHandle
     {
         private readonly SSLContext context;
+        private readonly ReferenceCountedOpenSslContext parentContext;
         private GCHandle stateHandle;
 
         internal SslState State { get; }
@@ -138,7 +142,8 @@ internal static class SSL
             }
         }
 
-        internal Connection(SSLContext ctx, bool server) : base(IntPtr.Zero, true)
+        internal Connection(SSLContext ctx, bool server, ReferenceCountedOpenSslContext parent = null)
+            : base(IntPtr.Zero, true)
         {
             context = ctx;
             bool retained = false;
@@ -168,7 +173,13 @@ internal static class SSL
                     SSL_set_connect_state(this);
                 }
 
+                if (parent != null && !parent.HasTlsv13Cipher)
+                {
+                    SetOptions(this, SSL_OP_NO_TLSV1_3);
+                }
+
                 State.Context.Engines.Add(handle, this);
+                parentContext = parent;
             }
             catch
             {
@@ -195,6 +206,7 @@ internal static class SSL
 
             SSL_free(handle);
             context.DangerousRelease();
+            parentContext?.Release();
             return true;
         }
 
@@ -229,6 +241,12 @@ internal static class SSL
         ssl.Dispose();
     }
 
+    internal static void SetOptions(Connection ssl, int options)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        SSL_set_options(ssl, unchecked((uint)options));
+    }
+
     internal static int GetError(Connection ssl, int ret)
     {
         ArgumentNullException.ThrowIfNull(ssl);
@@ -258,6 +276,25 @@ internal static class SSL
     {
         ArgumentNullException.ThrowIfNull(ssl);
         return ssl.State.CheckCallback(SSL_do_handshake(ssl));
+    }
+
+    internal static string GetCipherForSSL(Connection ssl)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        bool retained = false;
+        try
+        {
+            ssl.DangerousAddRef(ref retained);
+            IntPtr cipher = SSL_get_current_cipher(ssl.DangerousGetHandle());
+            return Marshal.PtrToStringUTF8(SSL_CIPHER_get_name(cipher));
+        }
+        finally
+        {
+            if (retained)
+            {
+                ssl.DangerousRelease();
+            }
+        }
     }
 
     internal static string GetVersion(Connection ssl)

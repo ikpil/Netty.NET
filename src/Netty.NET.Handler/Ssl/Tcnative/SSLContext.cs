@@ -745,6 +745,11 @@ internal sealed class SSLContext : SafeHandle
         return unchecked((int)SSL_CTX_get_options(ctx));
     }
 
+    internal static int SetMode(SSLContext ctx, int mode)
+    {
+        return (int)Control(ctx, SSL_CTRL_MODE, mode);
+    }
+
     internal static int GetMode(SSLContext ctx)
     {
         return (int)Control(ctx, SSL_CTRL_MODE, 0);

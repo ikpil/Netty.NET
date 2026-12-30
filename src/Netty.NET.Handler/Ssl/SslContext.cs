@@ -132,7 +132,7 @@ public abstract class SslContext
     // is library-not-ported, and the trust and key material take their BCL types (see the class comment), with the
     // TrustManager/KeyManager callbacks next to the factories. The JDK case builds what the @Deprecated
     // JdkSslServerContext constructor built (JdkSslContext.NewJdkSslServerContext). OPENSSL/OPENSSL_REFCNT, whose
-    // OpenSslServerContext/ReferenceCountedOpenSslServerContext need netty-tcnative, throw NotSupportedException.
+    // engines still need SslHandler integration, throw NotSupportedException.
     internal static SslContext NewServerContextInternal(
             SslProvider provider,
             X509Certificate2[] trustCertCollection, X509ChainPolicy trustManagerFactory,
@@ -165,7 +165,7 @@ public abstract class SslContext
 
         if (provider == SslProvider.OPENSSL || provider == SslProvider.OPENSSL_REFCNT)
         {
-            throw new NotSupportedException("OpenSSL is not available (netty-tcnative is not ported): " + provider);
+            throw new NotSupportedException("OpenSSL SslHandler integration is unavailable: " + provider);
         }
 
         throw new UnreachableException("Unexpected provider: " + provider);
@@ -224,7 +224,7 @@ public abstract class SslContext
 
         if (provider == SslProvider.OPENSSL || provider == SslProvider.OPENSSL_REFCNT)
         {
-            throw new NotSupportedException("OpenSSL is not available (netty-tcnative is not ported): " + provider);
+            throw new NotSupportedException("OpenSSL SslHandler integration is unavailable: " + provider);
         }
 
         throw new UnreachableException("Unexpected provider: " + provider);
