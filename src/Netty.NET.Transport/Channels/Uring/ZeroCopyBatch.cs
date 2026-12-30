@@ -42,8 +42,8 @@ internal sealed class ZeroCopyBatch : ChannelOutboundBuffer.IMessageProcessor
         _iov = iov;
     }
 
-    internal IoUringIoOps ScheduleWriteMultiple(int fd, ChannelOutboundBuffer outbound, int threshold,
-            IByteBufAllocator allocator, long data)
+    internal bool Collect(ChannelOutboundBuffer outbound, int threshold, IByteBufAllocator allocator,
+        out long headerAddress)
     {
         _threshold = threshold;
         _scanning = true;
@@ -59,11 +59,13 @@ internal sealed class ZeroCopyBatch : ChannelOutboundBuffer.IMessageProcessor
             _headers = new MsgHdrMemoryArray(1);
             MsgHdrMemory header = _headers.NextHdr();
             header.Set(_iov.MemoryAddress(0), _iov.Count());
-            return IoUringIoOps.NewSendmsgZc(fd, 0, 0, header.Address(), data);
+            headerAddress = header.Address();
+            return true;
         }
 
         // The scan already populated the iovecs for an ordinary writev.
-        return IoUringIoOps.NewWritev(fd, 0, 0, _iov.MemoryAddress(0), _iov.Count(), unchecked((short)data));
+        headerAddress = 0;
+        return false;
     }
 
     private bool AllocateMerged(IByteBufAllocator allocator)
@@ -180,6 +182,24 @@ internal sealed class ZeroCopyBatch : ChannelOutboundBuffer.IMessageProcessor
 
             _retained = true;
         }
+    }
+
+    internal void TransferTo(PendingZeroCopyWrites.PendingWrite write)
+    {
+        foreach (ByteBuf buffer in _buffers)
+        {
+            // Shutdown may already have retained the buffer before the primary completion.
+            write.Add(_retained ? buffer : buffer.Retain());
+        }
+
+        if (_merged != null)
+        {
+            write.Add(_merged);
+            _merged = null;
+        }
+
+        _buffers.Clear();
+        _retained = false;
     }
 
     internal void Release()

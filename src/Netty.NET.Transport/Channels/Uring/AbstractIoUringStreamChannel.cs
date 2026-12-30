@@ -62,8 +62,7 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
     private ZeroCopyBatch _batch;
     private int _writevCount;
     private IReadOnlyList<IReferenceCounted> _retainedWritev;
-    private long _nextZeroCopyUserData;
-    private Dictionary<long, (IReferenceCounted Buffer, ZeroCopyBatch Batch)> _pendingZeroCopyWrites;
+    private PendingZeroCopyWrites _pendingZeroCopyWrites;
     private volatile bool _inputShutdown;
     private volatile bool _outputShutdown;
 
@@ -695,7 +694,14 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
                 else
                 {
                     _batch = new ZeroCopyBatch(iov);
-                    ops = _batch.ScheduleWriteMultiple(Fd(), outbound, threshold, Alloc(), ++_nextZeroCopyUserData);
+                    if (_batch.Collect(outbound, threshold, Alloc(), out long address))
+                    {
+                        ops = IoUringIoOps.NewSendmsgZc(Fd(), 0, 0, address, NextZeroCopyUserData());
+                    }
+                    else
+                    {
+                        ops = IoUringIoOps.NewWritev(Fd(), 0, 0, iov.MemoryAddress(0), iov.Count(), NextOpsId());
+                    }
                 }
 
                 if (ops.Opcode() == Native.IORING_OP_WRITEV)
@@ -781,7 +787,7 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         int length = buffer.ReadableBytes();
         if (IoUring.IsSendZcSupported() && config.ShouldWriteZeroCopy(length))
         {
-            SubmitWrite(IoUringIoOps.NewSendZc(Fd(), address, length, 0, ++_nextZeroCopyUserData, 0));
+            SubmitWrite(IoUringIoOps.NewSendZc(Fd(), address, length, 0, NextZeroCopyUserData(), 0));
         }
         else
         {
@@ -789,9 +795,32 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         }
     }
 
+    private long NextZeroCopyUserData()
+    {
+        _pendingZeroCopyWrites ??= new PendingZeroCopyWrites();
+        return _pendingZeroCopyWrites.NextUserData();
+    }
+
     protected void SubmitWrite(IoUringIoOps ops)
     {
         _writeOpCode = ops.Opcode();
+        if (_writeOpCode is Native.IORING_OP_SEND_ZC or Native.IORING_OP_SENDMSG_ZC)
+        {
+            try
+            {
+                _writeId = Registration.Submit(ops);
+            }
+            finally
+            {
+                if (_writeId == 0)
+                {
+                    _pendingZeroCopyWrites.Recycle(ops.UserData());
+                }
+            }
+
+            return;
+        }
+
         _writeId = Registration.Submit(ops);
         if (_writeId == 0)
         {
@@ -869,35 +898,53 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         }
     }
 
-    protected override void WriteComplete(IoUringIoEvent evt)
+    private void TakeSendZcBuffers(long data)
     {
-        if ((evt.Flags() & Native.IORING_CQE_F_NOTIF) != 0)
+        var write = _pendingZeroCopyWrites.Register(data);
+        if (_writeOpCode == Native.IORING_OP_SENDMSG_ZC)
         {
-            var pending = _pendingZeroCopyWrites[evt.UserData()];
-            _pendingZeroCopyWrites.Remove(evt.UserData());
-            pending.Buffer?.Release();
-            pending.Batch?.Release();
-            return;
-        }
-
-        // The kernel may keep the payload beyond write completion. Transfer ownership
-        // before RemoveBytes can notify a listener, even if output was shut down.
-        if ((evt.Flags() & Native.IORING_CQE_F_MORE) != 0)
-        {
-            RetainWriteBuffers();
-            _batch?.FreeDescriptors();
-            _pendingZeroCopyWrites ??= new();
-            _pendingZeroCopyWrites.Add(evt.UserData(), (_writeBuffer, _batch));
-            _retainedWriteBuffer = false;
-            _writeBuffer = null;
+            _batch.FreeDescriptors();
+            _batch.TransferTo(write);
             _batch = null;
         }
         else
         {
+            write.Add(_retainedWriteBuffer ? _writeBuffer : _writeBuffer.Retain());
+            _retainedWriteBuffer = false;
+            _writeBuffer = null;
+        }
+    }
+
+    protected override void WriteComplete(IoUringIoEvent evt)
+    {
+        if (evt.Opcode() is Native.IORING_OP_SEND_ZC or Native.IORING_OP_SENDMSG_ZC)
+        {
+            if ((evt.Flags() & Native.IORING_CQE_F_NOTIF) != 0)
+            {
+                _pendingZeroCopyWrites.Release(evt.UserData());
+                return;
+            }
+
+            _writeId = 0;
+            if ((evt.Flags() & Native.IORING_CQE_F_MORE) != 0)
+            {
+                // Establish notification ownership before RemoveBytes can notify a write listener.
+                TakeSendZcBuffers(evt.UserData());
+            }
+            else
+            {
+                _pendingZeroCopyWrites.Recycle(evt.UserData());
+                ReleaseWriteBuffers();
+            }
+
+            _writeOpCode = 0;
+        }
+        else
+        {
             ReleaseWriteBuffers();
+            _writeId = 0;
         }
 
-        _writeId = 0;
         if (OutboundBuffer().IsClosed)
         {
             ReleaseFileRegionChunkBuf();

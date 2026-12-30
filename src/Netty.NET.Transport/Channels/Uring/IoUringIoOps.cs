@@ -84,9 +84,10 @@ public sealed class IoUringIoOps : IIoOps
         return new IoUringIoOps(Native.IORING_OP_SENDMSG, flags, 0, fd, 0, address, 1, msgFlags, data, 0, 0, 0, 0);
     }
 
-    internal static IoUringIoOps NewSendZc(int fd, long address, int length, int flags, long data, short zcFlags)
+    internal static IoUringIoOps NewSendZc(int fd, long address, int length, int flags, long data, int zcFlags)
     {
-        return new IoUringIoOps(Native.IORING_OP_SEND_ZC, 0, zcFlags, fd, 0, address, length, flags, data, 0, 0, 0, 0);
+        return new IoUringIoOps(Native.IORING_OP_SEND_ZC, 0, unchecked((sbyte)zcFlags), fd,
+            0, address, length, flags, data, 0, 0, 0, 0);
     }
 
     internal static IoUringIoOps NewSendmsgZc(int fd, byte flags, int msgFlags, long address, long data)
