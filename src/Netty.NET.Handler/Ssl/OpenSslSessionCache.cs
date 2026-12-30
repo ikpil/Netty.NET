@@ -162,6 +162,11 @@ internal class OpenSslSessionCache : ISSLSessionCache
         return session.Session;
     }
 
+    internal virtual bool SetSession(SSL.Connection ssl, OpenSslInternalSession session, string host, int port)
+    {
+        return false;
+    }
+
     internal void RemoveSessionWithId(OpenSslSessionId id)
     {
         lock (this)
@@ -247,6 +252,8 @@ internal class OpenSslSessionCache : ISSLSessionCache
         private volatile bool _valid = true;
         private long _lastAccessedTime;
 
+        internal readonly string PeerHost;
+        internal readonly int PeerPort;
         internal readonly IntPtr Session;
         internal readonly OpenSslSessionId Id;
         internal readonly ConcurrentDictionary<string, object> KeyValueStorage;
@@ -254,6 +261,8 @@ internal class OpenSslSessionCache : ISSLSessionCache
 
         internal NativeSslSession(IntPtr session, OpenSslInternalSession source, long timeout)
         {
+            PeerHost = source.PeerHost;
+            PeerPort = source.PeerPort;
             Session = session;
             Id = new OpenSslSessionId(SSLSession.GetSessionId(session));
             _timeout = timeout;

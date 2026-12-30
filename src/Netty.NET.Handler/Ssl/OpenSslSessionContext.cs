@@ -61,7 +61,15 @@ internal abstract class OpenSslSessionContext
 
     internal bool IsSessionCacheEnabled()
     {
-        return (SSLContext.GetSessionCacheMode(_ctx) & _mask) != 0;
+        _context.CtxLock.EnterReadLock();
+        try
+        {
+            return (SSLContext.GetSessionCacheMode(_ctx) & _mask) != 0;
+        }
+        finally
+        {
+            _context.CtxLock.ExitReadLock();
+        }
     }
 
     internal void SetSessionCacheSize(int size)
@@ -118,6 +126,11 @@ internal abstract class OpenSslSessionContext
     internal bool IsInCache(OpenSslSessionId id)
     {
         return _sessionCache.ContainsSessionWithId(id);
+    }
+
+    internal bool SetSessionFromCache(SSL.Connection ssl, OpenSslInternalSession session, string host, int port)
+    {
+        return _sessionCache.SetSession(ssl, session, host, port);
     }
 
     internal void Destroy()

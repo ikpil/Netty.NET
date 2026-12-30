@@ -20,10 +20,35 @@ namespace Netty.NET.Handler.Ssl;
 
 internal sealed class OpenSslInternalSession
 {
+    private readonly OpenSslSessionContext _context;
+    internal string PeerHost { get; }
+    internal int PeerPort { get; }
+    internal bool Valid { get; private set; } = true;
     internal OpenSslSessionId Id { get; private set; } = OpenSslSessionId.NULL_ID;
     internal long CreationTime { get; private set; }
     internal long LastAccessedTime { get; private set; }
     internal ConcurrentDictionary<string, object> KeyValueStorage { get; private set; } = new();
+
+    internal OpenSslInternalSession(OpenSslSessionContext context, string peerHost, int peerPort)
+    {
+        _context = context;
+        PeerHost = peerHost;
+        PeerPort = peerPort;
+    }
+
+    internal void PrepareHandshake()
+    {
+        KeyValueStorage.Clear();
+    }
+
+    internal void Invalidate()
+    {
+        lock (this)
+        {
+            Valid = false;
+            _context?.RemoveFromCache(Id);
+        }
+    }
 
     internal void SetSessionDetails(long creationTime, long lastAccessedTime, OpenSslSessionId id,
         ConcurrentDictionary<string, object> keyValueStorage)

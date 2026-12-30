@@ -209,5 +209,12 @@ in a fresh process to check initialization independently of test order.
     get callbacks transfer ownership as in tcnative with copy=0 after up_ref.
     OpenSSL 3 follows the non-BoringSSL branch of shouldBeSingleUse.
     OpenSslSessionCacheTest uses TLS 1.2 BIOs for eviction, timeout boundaries,
-    invalidation and native lifetime. The client host index is pending.
+    invalidation and native lifetime.
+    OpenSslClientSessionCache indexes multiple sessions by case-insensitive
+    host and port. SSL.Connection runs the engine cache lookup once before
+    SSL_do_handshake. OpenSslClientSessionCacheTest adapts the session ID
+    check from SocketSslSessionReuseTest to TLS 1.2 BIOs and checks both
+    native reuse flags, shared values and fallback after server eviction.
+    This does not cover the bootstrap/socket path, a resuming trust manager,
+    TLS 1.3 post-handshake tickets or the full engine session API.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

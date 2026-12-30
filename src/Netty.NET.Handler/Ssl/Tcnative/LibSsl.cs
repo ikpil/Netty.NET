@@ -41,6 +41,9 @@ internal static class LibSsl
     internal delegate void Release(IntPtr handle);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int SetSession(SSL.Connection ssl, IntPtr session);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate int SessionUpRef(IntPtr session);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -187,6 +190,9 @@ internal static class LibSsl
         internal static readonly SessionId SSL_SESSION_get_id = Bind<SessionId>(nameof(SSL_SESSION_get_id));
         internal static readonly SessionUpRef SSL_SESSION_up_ref = Bind<SessionUpRef>(nameof(SSL_SESSION_up_ref));
         internal static readonly Release SSL_SESSION_free = Bind<Release>(nameof(SSL_SESSION_free));
+        internal static readonly SetSession SSL_set_session = Bind<SetSession>(nameof(SSL_set_session));
+        internal static readonly SslOperation SSL_session_reused = Bind<SslOperation>(nameof(SSL_session_reused));
+        internal static readonly SslOperation SSL_shutdown = Bind<SslOperation>(nameof(SSL_shutdown));
         internal static readonly Release SSL_free = Bind<Release>(nameof(SSL_free));
         internal static readonly SetSslData SSL_set_ex_data = Bind<SetSslData>(nameof(SSL_set_ex_data));
         internal static readonly SetState SSL_set_accept_state = Bind<SetState>(nameof(SSL_set_accept_state));

@@ -214,12 +214,12 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         }
     }
 
-    internal virtual SSL.Connection NewEngine0()
+    internal virtual SSL.Connection NewEngine0(string peerHost = null, int peerPort = -1)
     {
         Retain();
         try
         {
-            return new SSL.Connection(_ctx, IsServer(), this);
+            return new SSL.Connection(_ctx, IsServer(), this, peerHost, peerPort);
         }
         catch
         {

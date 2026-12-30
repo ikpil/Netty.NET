@@ -39,7 +39,8 @@ public class OpenSslClientContextTest
         Assert.True(handle.IsClosed);
     }
 
-    internal static void Handshake(SSL.Connection client, SSL.Connection server)
+    internal static (ByteBufferBio Client, ByteBufferBio Server) Handshake(
+        SSL.Connection client, SSL.Connection server)
     {
         var clientBio = SSL.BioNewByteBuffer(client, 65536);
         var serverBio = SSL.BioNewByteBuffer(server, 65536);
@@ -57,5 +58,6 @@ public class OpenSslClientContextTest
 
         Assert.True(clientDone);
         Assert.True(serverDone);
+        return (clientBio, serverBio);
     }
 }

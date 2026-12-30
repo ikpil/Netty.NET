@@ -101,7 +101,7 @@ public class OpenSslByteBufferHandshakeTest
         Transfer(server, serverBio, client, clientBio, serverToClient, "server data"u8);
     }
 
-    private static void Transfer(SSL.Connection sender, ByteBufferBio senderBio,
+    internal static void Transfer(SSL.Connection sender, ByteBufferBio senderBio,
         SSL.Connection receiver, ByteBufferBio receiverBio, Memory<byte> remaining, ReadOnlySpan<byte> message)
     {
         byte[] output = new byte[BUFFER_SIZE];

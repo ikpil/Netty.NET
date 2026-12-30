@@ -130,7 +130,21 @@ internal static class SSL
 
         internal SslState State { get; }
 
-        internal OpenSslInternalSession Session { get; } = new();
+        internal OpenSslInternalSession Session { get; }
+        private bool _sessionSet;
+
+        internal void PrepareHandshake()
+        {
+            if (!_sessionSet && parentContext?.SessionContext() is { } context)
+            {
+                if (!context.SetSessionFromCache(this, Session, Session.PeerHost, Session.PeerPort))
+                {
+                    Session.PrepareHandshake();
+                }
+
+                _sessionSet = true;
+            }
+        }
 
         internal X509Certificate2[] LocalCertificates { get; set; }
 
@@ -148,10 +162,12 @@ internal static class SSL
             }
         }
 
-        internal Connection(SSLContext ctx, bool server, ReferenceCountedOpenSslContext parent = null)
+        internal Connection(SSLContext ctx, bool server, ReferenceCountedOpenSslContext parent = null,
+            string peerHost = null, int peerPort = -1)
             : base(IntPtr.Zero, true)
         {
             context = ctx;
+            Session = new OpenSslInternalSession(parent?.SessionContext(), peerHost, peerPort);
             bool retained = false;
             try
             {
@@ -278,9 +294,25 @@ internal static class SSL
         return state.Task;
     }
 
+    internal static bool SetSession(Connection ssl, IntPtr session)
+    {
+        return SSL_set_session(ssl, session) == 1;
+    }
+
+    internal static bool IsSessionReused(Connection ssl)
+    {
+        return SSL_session_reused(ssl) == 1;
+    }
+
+    internal static int ShutdownSSL(Connection ssl)
+    {
+        return ssl.State.CheckCallback(SSL_shutdown(ssl));
+    }
+
     internal static int DoHandshake(Connection ssl)
     {
         ArgumentNullException.ThrowIfNull(ssl);
+        ssl.PrepareHandshake();
         return ssl.State.CheckCallback(SSL_do_handshake(ssl));
     }
 
