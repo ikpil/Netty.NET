@@ -36,8 +36,9 @@ internal sealed class ReferenceCountedOpenSslClientContext : ReferenceCountedOpe
         string keyPassword = null, IX509KeyManager keyManager = null, IEnumerable<string> ciphers = null,
         ICipherSuiteFilter cipherFilter = null, long sessionCacheSize = 0, long sessionTimeout = 0,
         string targetHost = null, bool? useTasks = null, string[] protocols = null,
-        bool enableOcsp = false)
-        : base(SSL.SSL_MODE_CLIENT, ciphers, cipherFilter ?? IdentityCipherSuiteFilter.INSTANCE, false, true, useTasks, protocols, enableOcsp)
+        bool enableOcsp = false, ApplicationProtocolConfig apn = null)
+        : base(SSL.SSL_MODE_CLIENT, ciphers, cipherFilter ?? IdentityCipherSuiteFilter.INSTANCE, false, true,
+            useTasks, protocols, enableOcsp, apn)
     {
         bool success = false;
         try

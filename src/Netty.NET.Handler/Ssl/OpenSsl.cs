@@ -276,6 +276,11 @@ public static class OpenSsl
         return Cause;
     }
 
+    public static bool IsAlpnSupported()
+    {
+        return Version() >= 0x10002000;
+    }
+
     public static int Version()
     {
         return IsAvailable() ? SSL.Version() : -1;

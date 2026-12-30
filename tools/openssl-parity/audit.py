@@ -84,7 +84,8 @@ def members(parser, data):
 
 
 def source_type(owner):
-    if owner in {"ICertificateCallback", "ICertificateRequestedCallback", "IOpenSslKeyMaterial", "IOpenSslSession", "ISSLSessionCache"}:
+    if owner in {"IApplicationProtocolAccessor", "IApplicationProtocolNegotiator", "IOpenSslApplicationProtocolNegotiator",
+                 "ICertificateCallback", "ICertificateRequestedCallback", "IOpenSslKeyMaterial", "IOpenSslSession", "ISSLSessionCache"}:
         return owner[1:].lower()
     return owner.lower()
 

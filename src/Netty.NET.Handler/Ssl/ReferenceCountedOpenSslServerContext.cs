@@ -38,8 +38,9 @@ internal sealed class ReferenceCountedOpenSslServerContext : ReferenceCountedOpe
         ICipherSuiteFilter cipherFilter = null, long sessionCacheSize = 0, long sessionTimeout = 0,
         ClientAuth clientAuth = ClientAuth.NONE, bool startTls = false,
         SessionIdContextBuilder sessionIdContext = null, bool? useTasks = null, string[] protocols = null,
-        bool enableOcsp = false)
-        : base(SSL.SSL_MODE_SERVER, ciphers, cipherFilter ?? IdentityCipherSuiteFilter.INSTANCE, startTls, true, useTasks, protocols, enableOcsp)
+        bool enableOcsp = false, ApplicationProtocolConfig apn = null)
+        : base(SSL.SSL_MODE_SERVER, ciphers, cipherFilter ?? IdentityCipherSuiteFilter.INSTANCE, startTls, true,
+            useTasks, protocols, enableOcsp, apn)
     {
         bool success = false;
         try

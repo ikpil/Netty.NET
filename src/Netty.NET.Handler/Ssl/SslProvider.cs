@@ -68,7 +68,7 @@ public sealed class SslProvider
         }
         if (provider == OPENSSL || provider == OPENSSL_REFCNT)
         {
-            return false;
+            return OpenSsl.IsAlpnSupported();
         }
 
         throw new UnreachableException("Unexpected SslProvider: " + provider);

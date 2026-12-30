@@ -29,7 +29,7 @@ using Netty.NET.Handler.Ssl.Tcnative;
 
 namespace Netty.NET.Handler.Ssl;
 
-internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
+internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplicationProtocolAccessor
 {
     private const int MaxPlaintextLength = 16384;
     private static readonly ResourceLeakDetector<ReferenceCountedOpenSslEngine> LeakDetector =
@@ -37,6 +37,8 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
             typeof(ReferenceCountedOpenSslEngine));
 
     private readonly IResourceLeakTracker<ReferenceCountedOpenSslEngine> _leak;
+    private readonly IOpenSslApplicationProtocolNegotiator _apn;
+    private volatile string _applicationProtocol;
     private readonly ReferenceCountedOpenSslContext _parentContext;
     private readonly bool _clientMode;
     private readonly SSL.Connection _ssl;
@@ -63,6 +65,7 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
         JdkCompatibilityMode = jdkCompatibilityMode;
         _clientMode = context.IsClient();
         _parentContext = context;
+        _apn = (IOpenSslApplicationProtocolNegotiator)context.ApplicationProtocolNegotiator();
         context.Retain();
         try
         {
@@ -323,6 +326,54 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
         }
     }
 
+    internal string GetApplicationProtocol()
+    {
+        return _applicationProtocol;
+    }
+
+    internal string GetHandshakeApplicationProtocol()
+    {
+        return _applicationProtocol;
+    }
+
+    public string GetNegotiatedApplicationProtocol()
+    {
+        return _applicationProtocol;
+    }
+
+    private void SelectApplicationProtocol()
+    {
+        if (_apn.Protocol() == ApplicationProtocolConfig.Protocol.NONE)
+        {
+            return;
+        }
+
+        // The remote peer may not support the extension.
+        string applicationProtocol = SSL.GetAlpnSelected(_ssl);
+        if (applicationProtocol != null)
+        {
+            _applicationProtocol = SelectApplicationProtocol(_apn.Protocols(),
+                _apn.SelectedListenerFailureBehavior(), applicationProtocol);
+        }
+    }
+
+    private static string SelectApplicationProtocol(IList<string> protocols,
+        ApplicationProtocolConfig.SelectedListenerFailureBehavior behavior, string applicationProtocol)
+    {
+        if (behavior == ApplicationProtocolConfig.SelectedListenerFailureBehavior.ACCEPT
+            || protocols.Contains(applicationProtocol))
+        {
+            return applicationProtocol;
+        }
+
+        if (behavior == ApplicationProtocolConfig.SelectedListenerFailureBehavior.CHOOSE_MY_LAST_PROTOCOL)
+        {
+            return protocols[^1];
+        }
+
+        throw new AuthenticationException("unknown protocol " + applicationProtocol);
+    }
+
     internal ExtendedOpenSslSession GetHandshakeSession()
     {
         lock (this)
@@ -441,6 +492,7 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
         _ssl.Session.HandshakeFinished(SSL.GetSessionId(_ssl), SSL.GetCipherForSSL(_ssl), SSL.GetVersion(_ssl),
             peer, SSL.GetPeerCertChain(_ssl), SSL.GetTime(_ssl) * 1000L, _clientMode);
         _session.SetNamedGroup(SSL.GetGroupName(_ssl));
+        SelectApplicationProtocol();
         _handshakeState = HandshakeState.FINISHED;
         CalculateMaxWrapOverhead();
         return FINISHED;

@@ -30,6 +30,122 @@ namespace Netty.NET.Handler.Tests.Ssl;
 
 public abstract class OpenSslEngineTest
 {
+    private const string PREFERRED_APPLICATION_LEVEL_PROTOCOL = "my-protocol-http2";
+    private const string FALLBACK_APPLICATION_LEVEL_PROTOCOL = "my-protocol-http1_1";
+
+    private static ApplicationProtocolConfig AcceptingNegotiator(params string[] protocols)
+    {
+        return new ApplicationProtocolConfig(ApplicationProtocolConfig.Protocol.ALPN,
+            ApplicationProtocolConfig.SelectorFailureBehavior.NO_ADVERTISE,
+            ApplicationProtocolConfig.SelectedListenerFailureBehavior.ACCEPT, protocols);
+    }
+
+    [Theory]
+    [InlineData("TLSv1.2")]
+    [InlineData("TLSv1.3")]
+    public void TestAlpn(string protocol)
+    {
+        var apn = AcceptingNegotiator(PREFERRED_APPLICATION_LEVEL_PROTOCOL);
+        RunTest(protocol, apn, apn, PREFERRED_APPLICATION_LEVEL_PROTOCOL);
+    }
+
+    [Theory]
+    [InlineData("TLSv1.2")]
+    [InlineData("TLSv1.3")]
+    public void TestAlpnCompatibleProtocolsDifferentClientOrder(string protocol)
+    {
+        var clientApn = AcceptingNegotiator(FALLBACK_APPLICATION_LEVEL_PROTOCOL, PREFERRED_APPLICATION_LEVEL_PROTOCOL);
+        var serverApn = AcceptingNegotiator(PREFERRED_APPLICATION_LEVEL_PROTOCOL, FALLBACK_APPLICATION_LEVEL_PROTOCOL);
+        RunTest(protocol, serverApn, clientApn, PREFERRED_APPLICATION_LEVEL_PROTOCOL);
+    }
+
+    [Theory]
+    [InlineData("TLSv1.2", true, false)]
+    [InlineData("TLSv1.2", false, true)]
+    [InlineData("TLSv1.2", true, true)]
+    [InlineData("TLSv1.3", true, false)]
+    [InlineData("TLSv1.3", false, true)]
+    [InlineData("TLSv1.3", true, true)]
+    public void TestAlpnNoSelection(string protocol, bool serverOffers, bool clientOffers)
+    {
+        var serverApn = serverOffers ? AcceptingNegotiator(PREFERRED_APPLICATION_LEVEL_PROTOCOL) : null;
+        var clientApn = clientOffers
+            ? AcceptingNegotiator(FALLBACK_APPLICATION_LEVEL_PROTOCOL)
+            : ApplicationProtocolConfig.DISABLED;
+        RunTest(protocol, serverApn, clientApn, null);
+    }
+
+    [Fact]
+    public void TestAlpnFailureBehaviors()
+    {
+        var selector = new ApplicationProtocolConfig(ApplicationProtocolConfig.Protocol.ALPN,
+            ApplicationProtocolConfig.SelectorFailureBehavior.FATAL_ALERT,
+            ApplicationProtocolConfig.SelectedListenerFailureBehavior.ACCEPT, "h2");
+        var listener = new ApplicationProtocolConfig(ApplicationProtocolConfig.Protocol.ALPN,
+            ApplicationProtocolConfig.SelectorFailureBehavior.NO_ADVERTISE,
+            ApplicationProtocolConfig.SelectedListenerFailureBehavior.FATAL_ALERT, "h2");
+        Assert.Throws<NotSupportedException>(() => ReferenceCountedOpenSslContext.ToNegotiator(selector));
+        Assert.Throws<NotSupportedException>(() => ReferenceCountedOpenSslContext.ToNegotiator(listener));
+    }
+
+    private static void RunTest(string protocol, ApplicationProtocolConfig serverApn,
+        ApplicationProtocolConfig clientApn, string expectedApplicationProtocol)
+    {
+        Assert.SkipUnless(OpenSsl.IsAlpnSupported(), "ALPN unavailable.");
+        Assert.True(SslProvider.IsAlpnSupported(SslProvider.OPENSSL_REFCNT));
+        var bundle = new CertificateBuilder().Rsa2048().Subject("cn=localhost")
+            .SetIsCertificateAuthority(true).BuildSelfSigned();
+        using var cert = bundle.GetCertificate();
+        using var key = (AsymmetricAlgorithm)bundle.GetKeyPair();
+        var serverCtx = new ReferenceCountedOpenSslServerContext(keyCertChain: [cert], key: key,
+            protocols: [protocol], apn: serverApn);
+        var clientCtx = new ReferenceCountedOpenSslClientContext([cert], targetHost: "localhost",
+            protocols: [protocol], apn: clientApn);
+        var client = clientCtx.NewEngine(UnpooledByteBufAllocator.Default, "localhost", 443);
+        var server = serverCtx.NewEngine(UnpooledByteBufAllocator.Default);
+        try
+        {
+            VerifyApplicationLevelProtocol(client, null);
+            VerifyApplicationLevelProtocol(server, null);
+            Handshake(client, server);
+            Assert.Equal(protocol, client.GetSession().GetProtocol());
+            WriteAndVerifyReceived("I am a client", client, server);
+            WriteAndVerifyReceived("I am a server", server, client);
+            VerifyApplicationLevelProtocol(client, expectedApplicationProtocol);
+            VerifyApplicationLevelProtocol(server, expectedApplicationProtocol);
+        }
+        finally
+        {
+            client.Release();
+            server.Release();
+            clientCtx.Release();
+            serverCtx.Release();
+        }
+    }
+
+    private static void WriteAndVerifyReceived(string text, ReferenceCountedOpenSslEngine sender,
+        ReferenceCountedOpenSslEngine receiver)
+    {
+        byte[] message = Encoding.ASCII.GetBytes(text);
+        byte[] encrypted = new byte[sender.GetSession().GetPacketBufferSize()];
+        byte[] plain = new byte[receiver.GetSession().GetApplicationBufferSize()];
+        var wrapped = sender.Wrap(message, encrypted);
+        Assert.Equal(Status.OK, wrapped.GetStatus());
+        Assert.Equal(message.Length, wrapped.BytesConsumed());
+        var packet = encrypted.AsMemory(0, wrapped.BytesProduced());
+        var read = receiver.Unwrap(packet, plain);
+        Assert.Equal(Status.OK, read.GetStatus());
+        Assert.Equal(packet.Length, read.BytesConsumed());
+        Assert.Equal(message, plain[..read.BytesProduced()]);
+    }
+
+    private static void VerifyApplicationLevelProtocol(ReferenceCountedOpenSslEngine engine, string expected)
+    {
+        Assert.Equal(expected, engine.GetNegotiatedApplicationProtocol());
+        Assert.Equal(expected, engine.GetApplicationProtocol());
+        Assert.Equal(expected, engine.GetHandshakeApplicationProtocol());
+    }
+
     private sealed class SSLSessionBindingEventValue : ISslSessionBindingListener
     {
         internal SslSessionBindingEvent BoundEvent;

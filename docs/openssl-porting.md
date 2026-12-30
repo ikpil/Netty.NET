@@ -196,7 +196,7 @@ in a fresh process to check initialization independently of test order.
     ReferenceCountedOpenSslClientContext now sets up optional client key material,
     SSL_VERIFY_PEER, trust callbacks and session settings. OpenSslClientContextTest
     drives a native BIO handshake and checks ownership and paired inputs. The
-    single-chain .NET adapter covers RSA and EC. External signing, ALPN and public handler integration remain open.
+    single-chain .NET adapter covers RSA and EC. External signing and public handler integration remain open.
     Cache flags disable OpenSSL's internal lookup and store as in Netty.
     ReferenceCountedOpenSslServerContext installs key and trust callbacks and
     scopes the session ID before enabling cache mode. NewEngine0 applies client
@@ -229,7 +229,7 @@ in a fresh process to check initialization independently of test order.
     Native BIO tests exercise TLS 1.2 and 1.3 with tasks on and off. The
     verification alert test uses OpenSSL 3 hostname rejection. The upstream
     asynchronous private-key test is specific to BoringSSL and AWS-LC.
-    ALPN and SslHandler integration remain open.
+    SslHandler integration remains open.
     Contexts share a default enabled protocol array until an engine sets its
     own. Protocol and cipher setters configure the individual native SSL.
     The inherited OpenSslEngineTest checks isolation across three engines
@@ -261,4 +261,11 @@ in a fresh process to check initialization independently of test order.
     assigns alpn_selector_failure_behavior on the zeroed context. Preserve
     NO_ADVERTISE on disjoint offers for both selector settings. Recheck
     this when upgrading tcnative. BIO tests verify both peers' selections.
+    ReferenceCountedOpenSslContext accepts ALPN or disabled negotiation.
+    The engine reads the result after session.handshakeFinished and keeps
+    null when no extension or no match is present. TestAlpn and
+    TestAlpnCompatibleProtocolsDifferentClientOrder exchange both upstream
+    messages over BIOs and check the selected protocol on both engines.
+    SslProvider.IsAlpnSupported reports native capability. Public context
+    construction, channel-level SslHandler assertions and NPN remain open.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

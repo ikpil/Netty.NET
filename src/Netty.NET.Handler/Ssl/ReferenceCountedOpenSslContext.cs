@@ -34,16 +34,20 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         ResourceLeakDetectorFactory.Instance().NewResourceLeakDetector<ReferenceCountedOpenSslContext>(
             typeof(ReferenceCountedOpenSslContext));
 
+    private static readonly IOpenSslApplicationProtocolNegotiator NONE_PROTOCOL_NEGOTIATOR =
+        new OpenSslDefaultApplicationProtocolNegotiator(ApplicationProtocolConfig.DISABLED);
+
     private readonly ReaderWriterLockSlim _ctxLock = new();
     private readonly ContextReference _refCnt;
     private readonly IResourceLeakTracker<ReferenceCountedOpenSslContext> _leak;
+    private readonly IOpenSslApplicationProtocolNegotiator _apn;
     private readonly int _mode;
     private readonly IList<string> _ciphers;
     private SSLContext _ctx;
 
     protected ReferenceCountedOpenSslContext(int mode, IEnumerable<string> ciphers, ICipherSuiteFilter cipherFilter,
         bool startTls, bool leakDetection, bool? useTasks = null, string[] enabledProtocols = null,
-        bool enableOcsp = false) : base(startTls)
+        bool enableOcsp = false, ApplicationProtocolConfig apn = null) : base(startTls)
     {
         OpenSsl.EnsureAvailability();
         if (mode != SSL.SSL_MODE_SERVER && mode != SSL.SSL_MODE_CLIENT)
@@ -51,6 +55,7 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
             throw new ArgumentException("mode must be either SSL_MODE_SERVER or SSL_MODE_CLIENT", nameof(mode));
         }
 
+        _apn = ToNegotiator(apn);
         _mode = mode;
         EnableOcsp = enableOcsp;
         Protocols = enabledProtocols == null ? OpenSsl.DefaultProtocols(IsClient()) : (string[])enabledProtocols.Clone();
@@ -126,6 +131,13 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
 
             SSLContext.SetOptions(_ctx, options);
             SSLContext.SetMode(_ctx, SSLContext.GetMode(_ctx) | SSL.SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER);
+            IList<string> nextProtoList = _apn.Protocols();
+            if (nextProtoList.Count > 0)
+            {
+                int selectorBehavior = OpenSslSelectorFailureBehavior(_apn.SelectorFailureBehavior());
+                SSLContext.SetAlpnProtos(_ctx, nextProtoList, selectorBehavior);
+            }
+
             if (EnableOcsp)
             {
                 SSLContext.EnableOcsp(_ctx, IsClient());
@@ -175,16 +187,46 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
 
     public override IApplicationProtocolNegotiator ApplicationProtocolNegotiator()
     {
-        return DisabledNegotiator.Instance;
+        return _apn;
     }
 
-    private sealed class DisabledNegotiator : IApplicationProtocolNegotiator
+    internal static IOpenSslApplicationProtocolNegotiator ToNegotiator(ApplicationProtocolConfig config)
     {
-        internal static readonly DisabledNegotiator Instance = new();
-
-        public IList<string> Protocols()
+        if (config == null || config.NegotiationProtocol() == ApplicationProtocolConfig.Protocol.NONE)
         {
-            return Array.Empty<string>();
+            return NONE_PROTOCOL_NEGOTIATOR;
+        }
+
+        if (config.NegotiationProtocol() != ApplicationProtocolConfig.Protocol.ALPN)
+        {
+            throw new NotSupportedException("NPN is not implemented by this OpenSSL binding.");
+        }
+
+        if (config.ListenerFailure() is not (ApplicationProtocolConfig.SelectedListenerFailureBehavior.ACCEPT
+            or ApplicationProtocolConfig.SelectedListenerFailureBehavior.CHOOSE_MY_LAST_PROTOCOL))
+        {
+            throw new NotSupportedException("OpenSSL provider does not support " + config.ListenerFailure() + " behavior");
+        }
+
+        if (config.SelectorFailure() is not (ApplicationProtocolConfig.SelectorFailureBehavior.NO_ADVERTISE
+            or ApplicationProtocolConfig.SelectorFailureBehavior.CHOOSE_MY_LAST_PROTOCOL))
+        {
+            throw new NotSupportedException("OpenSSL provider does not support " + config.SelectorFailure() + " behavior");
+        }
+
+        return new OpenSslDefaultApplicationProtocolNegotiator(config);
+    }
+
+    private static int OpenSslSelectorFailureBehavior(ApplicationProtocolConfig.SelectorFailureBehavior behavior)
+    {
+        switch (behavior)
+        {
+            case ApplicationProtocolConfig.SelectorFailureBehavior.NO_ADVERTISE:
+                return SSL.SSL_SELECTOR_FAILURE_NO_ADVERTISE;
+            case ApplicationProtocolConfig.SelectorFailureBehavior.CHOOSE_MY_LAST_PROTOCOL:
+                return SSL.SSL_SELECTOR_FAILURE_CHOOSE_MY_LAST_PROTOCOL;
+            default:
+                throw new InvalidOperationException("Unexpected behavior: " + behavior);
         }
     }
 
