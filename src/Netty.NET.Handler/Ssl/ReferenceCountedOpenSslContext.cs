@@ -42,7 +42,7 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
     private SSLContext _ctx;
 
     protected ReferenceCountedOpenSslContext(int mode, IEnumerable<string> ciphers, ICipherSuiteFilter cipherFilter,
-        bool startTls, bool leakDetection, bool? useTasks = null) : base(startTls)
+        bool startTls, bool leakDetection, bool? useTasks = null, string[] enabledProtocols = null) : base(startTls)
     {
         OpenSsl.EnsureAvailability();
         if (mode != SSL.SSL_MODE_SERVER && mode != SSL.SSL_MODE_CLIENT)
@@ -51,6 +51,8 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         }
 
         _mode = mode;
+        Protocols = enabledProtocols == null ? OpenSsl.DefaultProtocols(IsClient()) : (string[])enabledProtocols.Clone();
+        EnabledProtocols = ReferenceCountedOpenSslEngine.ToEnabledProtocols(Protocols);
         _refCnt = new ContextReference(this);
         ArgumentNullException.ThrowIfNull(cipherFilter);
         string[] suites = cipherFilter.FilterCipherSuites(ciphers, OpenSsl.DefaultCiphers, OpenSsl.AvailableJavaCipherSuites());
@@ -189,6 +191,8 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         throw new NotSupportedException("OpenSSL engine integration with SslHandler is not available.");
     }
 
+    internal string[] Protocols { get; }
+    internal string[] EnabledProtocols { get; }
     internal bool HasTlsv13Cipher { get; }
 
     public sealed override bool IsClient()

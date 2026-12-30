@@ -296,6 +296,27 @@ internal static class SSL
         return GetVersionInt(ssl) >= 0x0304 ? maxSealOverheadLength + 1 : maxSealOverheadLength;
     }
 
+    internal static int GetOptions(Connection ssl)
+    {
+        return unchecked((int)SSL_get_options(ssl));
+    }
+
+    internal static bool SetCipherSuites(Connection ssl, string ciphers, bool tlsv13)
+    {
+        if (string.IsNullOrEmpty(ciphers))
+        {
+            return false;
+        }
+
+        int result = tlsv13 ? SSL_set_ciphersuites(ssl, ciphers) : SSL_set_cipher_list(ssl, ciphers);
+        if (result == 0)
+        {
+            throw new InvalidOperationException("Unable to configure permitted SSL ciphers (" + GetLastError() + ")");
+        }
+
+        return true;
+    }
+
     internal static void ClearOptions(Connection ssl, int options)
     {
         SSL_clear_options(ssl, unchecked((uint)options));

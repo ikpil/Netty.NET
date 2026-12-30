@@ -24,7 +24,7 @@ using Netty.NET.Handler.Ssl;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-public class ReferenceCountedOpenSslEngineTest
+public class ReferenceCountedOpenSslEngineTest : OpenSslEngineTest
 {
     [Theory]
     [InlineData("TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256")]
@@ -79,6 +79,10 @@ public class ReferenceCountedOpenSslEngineTest
         var server = serverCtx.NewEngine(UnpooledByteBufAllocator.Default);
         try
         {
+            client.SetEnabledCipherSuites([cipher]);
+            Assert.Contains(cipher, client.GetEnabledCipherSuites());
+            Assert.Contains(cipher, client.GetSupportedCipherSuites());
+            Assert.Contains(protocol, client.GetSupportedProtocols());
             client.BeginHandshake();
             server.BeginHandshake();
             int tasks = 0;

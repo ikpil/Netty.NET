@@ -230,4 +230,8 @@ in a fresh process to check initialization independently of test order.
     asynchronous private-key test is specific to BoringSSL and AWS-LC.
     Scatter/gather operations, extended session metadata, OCSP, ALPN and
     SslHandler integration remain open.
+    Contexts share a default enabled protocol array until an engine sets its
+    own. Protocol and cipher setters configure the individual native SSL.
+    The inherited OpenSslEngineTest checks isolation across three engines
+    and re-enabling TLS 1.2 after clearing the protocol list.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

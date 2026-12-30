@@ -62,6 +62,12 @@ internal static class LibSsl
     internal delegate ulong ConnectionOptions(SSL.Connection ssl, ulong options);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate ulong GetConnectionOptions(SSL.Connection ssl);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int SetConnectionCiphers(SSL.Connection ssl, [MarshalAs(UnmanagedType.LPUTF8Str)] string ciphers);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate ulong GetOptions(SSLContext ctx);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -216,6 +222,9 @@ internal static class LibSsl
         internal static readonly Method TLS_method = Bind<Method>(nameof(TLS_method));
         internal static readonly NewContext SSL_CTX_new = Bind<NewContext>(nameof(SSL_CTX_new));
         internal static readonly Release SSL_CTX_free = Bind<Release>(nameof(SSL_CTX_free));
+        internal static readonly GetConnectionOptions SSL_get_options = Bind<GetConnectionOptions>(nameof(SSL_get_options));
+        internal static readonly SetConnectionCiphers SSL_set_cipher_list = Bind<SetConnectionCiphers>(nameof(SSL_set_cipher_list));
+        internal static readonly SetConnectionCiphers SSL_set_ciphersuites = Bind<SetConnectionCiphers>(nameof(SSL_set_ciphersuites));
         internal static readonly ConnectionOptions SSL_clear_options = Bind<ConnectionOptions>(nameof(SSL_clear_options));
         internal static readonly ConnectionOptions SSL_set_options = Bind<ConnectionOptions>(nameof(SSL_set_options));
         internal static readonly Options SSL_CTX_set_options = Bind<Options>(nameof(SSL_CTX_set_options));

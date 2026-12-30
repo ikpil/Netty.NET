@@ -15,7 +15,9 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 using System.Security.Authentication;
 using static Netty.NET.Handler.Ssl.SslHandler;
 using static Netty.NET.Handler.Ssl.SslHandler.HandshakeStatus;
@@ -39,6 +41,8 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
     private readonly bool _clientMode;
     private readonly SSL.Connection _ssl;
     private readonly ByteBufferBio _networkBio;
+    private volatile string[] _enabledProtocols;
+    private bool _hasTlsv13Cipher;
     private volatile ClientAuth _clientAuth;
     private bool _destroyed;
     private bool _isInboundDone;
@@ -72,12 +76,15 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
 
             _networkBio = SSL.BioNewByteBuffer(_ssl, context.GetBioNonApplicationBufferSize());
             SetClientAuth(context is ReferenceCountedOpenSslServerContext server ? server.ClientAuthMode : ClientAuth.NONE);
+            _hasTlsv13Cipher = context.HasTlsv13Cipher;
+            _enabledProtocols = context.EnabledProtocols;
+            SetEnabledProtocols0(context.Protocols, !_hasTlsv13Cipher);
             if (_clientMode && SslUtils.IsValidHostNameForSNI(peerHost) && IsValidHostNameForSNI(peerHost))
             {
                 SSL.SetTlsExtHostName(_ssl, peerHost);
             }
 
-            if (context.HasTlsv13Cipher && SystemPropertyUtil.GetBoolean(_clientMode
+            if ((SSL.GetOptions(_ssl) & SSL.SSL_OP_NO_TLSV1_3) == 0 && SystemPropertyUtil.GetBoolean(_clientMode
                     ? "jdk.tls.client.enableSessionTicketExtension" : "jdk.tls.server.enableSessionTicketExtension", true))
             {
                 SSL.ClearOptions(_ssl, SSL.SSL_OP_NO_TICKET);
@@ -769,6 +776,173 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
             Shutdown();
             throw new AuthenticationException("remote-initiated renegotiation not allowed");
         }
+    }
+
+    internal string[] GetSupportedCipherSuites()
+    {
+        var suites = new HashSet<string>(OpenSsl.AvailableOpenSslCipherSuites());
+        suites.UnionWith(OpenSsl.AvailableJavaCipherSuites());
+        return [.. suites];
+    }
+
+    internal string[] GetEnabledCipherSuites()
+    {
+        lock (this)
+        {
+            if (_destroyed)
+            {
+                return [];
+            }
+
+            bool tls13 = (SSL.GetOptions(_ssl) & SSL.SSL_OP_NO_TLSV1_3) == 0 && OpenSsl.IsTlsv13Supported();
+            var enabled = new HashSet<string>();
+            foreach (string name in SSL.GetCiphers(_ssl) ?? [])
+            {
+                string cipher = ToJavaCipherSuite(name, SSL.GetVersion(_ssl)) ?? name;
+                if (tls13 || !SslUtils.IsTLSv13Cipher(cipher))
+                {
+                    enabled.Add(cipher);
+                }
+            }
+
+            return [.. enabled];
+        }
+    }
+
+    internal static string ToJavaCipherSuite(string cipher, string version)
+    {
+        if (cipher == null)
+        {
+            return null;
+        }
+
+        string prefix = version is ['T', ..] ? "TLS" : version is ['S', ..] ? "SSL" : "UNKNOWN";
+        return CipherSuiteConverter.ToJava(cipher, prefix);
+    }
+
+    internal void SetEnabledCipherSuites(string[] cipherSuites)
+    {
+        ArgumentNullException.ThrowIfNull(cipherSuites);
+        var legacy = new StringBuilder();
+        var tls13 = new StringBuilder();
+        CipherSuiteConverter.ConvertToCipherStrings(cipherSuites, legacy, tls13, false);
+        if (!OpenSsl.IsTlsv13Supported() && tls13.Length > 0)
+        {
+            throw new ArgumentException("TLSv1.3 is not supported", nameof(cipherSuites));
+        }
+
+        lock (this)
+        {
+            _hasTlsv13Cipher = tls13.Length > 0;
+            if (_destroyed)
+            {
+                throw new InvalidOperationException("failed to enable cipher suites: " + legacy);
+            }
+
+            SSL.SetCipherSuites(_ssl, legacy.ToString(), false);
+            if (OpenSsl.IsTlsv13Supported())
+            {
+                SSL.SetCipherSuites(_ssl, tls13.ToString(), true);
+            }
+
+            // Filter native protocols without changing the caller's configured list.
+            var protocols = new HashSet<string>(_enabledProtocols);
+            if (legacy.Length == 0)
+            {
+                protocols.RemoveWhere(protocol => protocol != SslProtocols.TLS_v1_3);
+            }
+
+            if (tls13.Length == 0)
+            {
+                protocols.Remove(SslProtocols.TLS_v1_3);
+            }
+
+            SetEnabledProtocols0([.. protocols], !_hasTlsv13Cipher);
+        }
+    }
+
+    internal string[] GetSupportedProtocols()
+    {
+        return OpenSsl.UnpackSupportedProtocols();
+    }
+
+    internal string[] GetEnabledProtocols()
+    {
+        return (string[])_enabledProtocols.Clone();
+    }
+
+    internal void SetEnabledProtocols(string[] protocols)
+    {
+        ArgumentNullException.ThrowIfNull(protocols);
+        lock (this)
+        {
+            _enabledProtocols = ToEnabledProtocols(protocols);
+            SetEnabledProtocols0(protocols, !_hasTlsv13Cipher);
+        }
+    }
+
+    internal static string[] ToEnabledProtocols(string[] protocols)
+    {
+        // OpenSSL does not allow explicitly disabling SSLv2Hello.
+        var enabled = new HashSet<string> { "SSLv2Hello" };
+        enabled.UnionWith(protocols);
+        return [.. enabled];
+    }
+
+    private static readonly int[] NoProtocols =
+    [
+        0, SSL.SSL_OP_NO_SSLV3, SSL.SSL_OP_NO_TLSV1, SSL.SSL_OP_NO_TLSV1_1,
+        SSL.SSL_OP_NO_TLSV1_2, SSL.SSL_OP_NO_TLSV1_3
+    ];
+
+    private void SetEnabledProtocols0(string[] protocols, bool explicitDisableTLSv13)
+    {
+        int min = NoProtocols.Length;
+        int max = 0;
+        foreach (string protocol in protocols)
+        {
+            if (!OpenSsl.IsProtocolSupported(protocol))
+            {
+                throw new ArgumentException("Protocol " + protocol + " is not supported.");
+            }
+
+            int index = protocol switch
+            {
+                "SSLv3" => 1,
+                "TLSv1" => 2,
+                "TLSv1.1" => 3,
+                SslProtocols.TLS_v1_2 => 4,
+                SslProtocols.TLS_v1_3 when !explicitDisableTLSv13 => 5,
+                _ => -1
+            };
+            if (index < 0)
+            {
+                continue;
+            }
+
+            min = Math.Min(min, index);
+            max = Math.Max(max, index);
+        }
+
+        if (_destroyed)
+        {
+            throw new InvalidOperationException("failed to enable protocols: " + string.Join(", ", protocols));
+        }
+
+        // TLS advertises a contiguous range between the lowest and highest enabled versions.
+        int all = 0;
+        int excluded = 0;
+        for (int i = 0; i < NoProtocols.Length; i++)
+        {
+            all |= NoProtocols[i];
+            if (i < min || i > max)
+            {
+                excluded |= NoProtocols[i];
+            }
+        }
+
+        SSL.ClearOptions(_ssl, all);
+        SSL.SetOptions(_ssl, excluded);
     }
 
     internal void SetEnableSessionCreation(bool enabled)

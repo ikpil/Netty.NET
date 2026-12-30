@@ -51,7 +51,7 @@ internal sealed class OpenSslInternalSession
                 CreationTime = LastAccessedTime = creationTime;
             }
 
-            CipherSuite = CipherSuiteConverter.ToJava(cipher, "TLS");
+            CipherSuite = ReferenceCountedOpenSslEngine.ToJavaCipherSuite(cipher, protocol);
             Protocol = protocol;
             // SSL_get_peer_cert_chain excludes the leaf on the server side.
             PeerCertificates = clientMode ? peerCertificateChain ?? []

@@ -29,6 +29,9 @@ public static class OpenSsl
     internal static readonly string[] NamedGroups;
     private static readonly Exception Cause;
     private static readonly bool Tlsv13Supported;
+    private static readonly HashSet<string> SupportedProtocols = new();
+    private static readonly string[] ClientDefaultProtocols;
+    private static readonly string[] ServerDefaultProtocols;
     private static readonly ISet<string> OpenSslCiphers;
     private static readonly ISet<string> JavaCiphers;
     internal static readonly IList<string> DefaultCiphers;
@@ -43,6 +46,32 @@ public static class OpenSsl
         if (Cause == null)
         {
             Tlsv13Supported = ProbeCiphers(native, out NamedGroups);
+            SupportedProtocols.Add("SSLv2Hello");
+            if (DoesSupportProtocol(SSL.SSL_PROTOCOL_SSLV3, SSL.SSL_OP_NO_SSLV3))
+            {
+                SupportedProtocols.Add("SSLv3");
+            }
+
+            if (DoesSupportProtocol(SSL.SSL_PROTOCOL_TLSV1, SSL.SSL_OP_NO_TLSV1))
+            {
+                SupportedProtocols.Add("TLSv1");
+            }
+
+            if (DoesSupportProtocol(SSL.SSL_PROTOCOL_TLSV1_1, SSL.SSL_OP_NO_TLSV1_1))
+            {
+                SupportedProtocols.Add("TLSv1.1");
+            }
+
+            if (DoesSupportProtocol(SSL.SSL_PROTOCOL_TLSV1_2, SSL.SSL_OP_NO_TLSV1_2))
+            {
+                SupportedProtocols.Add(SslProtocols.TLS_v1_2);
+            }
+
+            if (Tlsv13Supported && DoesSupportProtocol(SSL.SSL_PROTOCOL_TLSV1_3, SSL.SSL_OP_NO_TLSV1_3))
+            {
+                SupportedProtocols.Add(SslProtocols.TLS_v1_3);
+            }
+
             foreach (string cipher in native)
             {
                 if (SslUtils.IsTLSv13Cipher(cipher))
@@ -69,9 +98,53 @@ public static class OpenSsl
             SslUtils.UseFallbackCiphersIfDefaultIsEmpty(defaults, java);
         }
 
+        ClientDefaultProtocols = DefaultProtocols("jdk.tls.client.protocols");
+        ServerDefaultProtocols = DefaultProtocols("jdk.tls.server.protocols");
         OpenSslCiphers = new ReadOnlySet<string>(native);
         JavaCiphers = new ReadOnlySet<string>(java);
         DefaultCiphers = defaults.AsReadOnly();
+    }
+
+    private static bool DoesSupportProtocol(int protocol, int opt)
+    {
+        if (opt == 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var ctx = SSLContext.Make(protocol, SSL.SSL_MODE_COMBINED);
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    internal static bool IsProtocolSupported(string protocol)
+    {
+        return SupportedProtocols.Contains(protocol);
+    }
+
+    internal static string[] UnpackSupportedProtocols()
+    {
+        return [.. SupportedProtocols];
+    }
+
+    private static string[] DefaultProtocols(string property)
+    {
+        var names = SystemPropertyUtil.Get(property)?.Split(',', StringSplitOptions.TrimEntries)
+            ?? [SslProtocols.TLS_v1_2, SslProtocols.TLS_v1_3];
+        var protocols = new HashSet<string>(names);
+        protocols.IntersectWith(SupportedProtocols);
+        return [.. protocols];
+    }
+
+    internal static string[] DefaultProtocols(bool client)
+    {
+        return (string[])(client ? ClientDefaultProtocols : ServerDefaultProtocols).Clone();
     }
 
     private static Exception InitializeTcNative()
