@@ -89,7 +89,6 @@ internal static class SSL
         internal readonly SSLContext.ContextState Context;
         internal int VerifyDepth;
         internal int VerifyMode;
-        internal readonly WeakReference<Connection> Owner;
         internal SSLTask Task;
         internal bool TaskConsumed;
         internal int HandshakeCount;
@@ -107,10 +106,8 @@ internal static class SSL
             return result;
         }
 
-        internal SslState(SSLContext.ContextState context, Connection owner)
+        internal SslState(SSLContext.ContextState context)
         {
-            // The native GCHandle must not keep its owning SafeHandle alive.
-            Owner = new WeakReference<Connection>(owner);
             Context = context;
             VerifyDepth = context.VerifyDepth;
             VerifyMode = context.VerifyMode;
@@ -140,7 +137,7 @@ internal static class SSL
                     throw new InvalidOperationException("cannot create new ssl");
                 }
 
-                State = new SslState(ctx.State, this);
+                State = new SslState(ctx.State);
                 stateHandle = GCHandle.Alloc(State);
                 if (SSL_set_ex_data(this, SSLContext.AppData.SslIndex, GCHandle.ToIntPtr(stateHandle)) != 1)
                 {
@@ -155,6 +152,8 @@ internal static class SSL
                 {
                     SSL_set_connect_state(this);
                 }
+
+                State.Context.Engines.Add(handle, this);
             }
             catch
             {
@@ -174,6 +173,7 @@ internal static class SSL
         {
             if (stateHandle.IsAllocated)
             {
+                State.Context.Engines.Remove(handle);
                 State.Task = null;
                 stateHandle.Free();
             }

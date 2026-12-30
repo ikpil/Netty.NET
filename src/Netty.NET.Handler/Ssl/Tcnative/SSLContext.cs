@@ -77,6 +77,7 @@ internal sealed class SSLContext : SafeHandle
     {
         internal readonly int Protocol;
         internal readonly int Mode;
+        internal readonly OpenSslEngineMap Engines = new();
         internal readonly byte[] ContextId = new byte[20];
         internal readonly ReaderWriterLockSlim Mutex = new ReaderWriterLockSlim();
         internal ICertificateCallback CertificateCallback;
@@ -349,7 +350,8 @@ internal sealed class SSLContext : SafeHandle
             }
 
             ICertificateCallback callback = Volatile.Read(ref state.Context.CertificateCallback);
-            if (callback == null || !state.Owner.TryGetTarget(out Connection connection))
+            Connection connection = state.Context.Engines.Get(ssl);
+            if (callback == null || connection == null)
             {
                 return 0;
             }
@@ -417,7 +419,8 @@ internal sealed class SSLContext : SafeHandle
 
             state = (SslState)GCHandle.FromIntPtr(data).Target;
             ICertificateRequestedCallback callback = Volatile.Read(ref state.Context.CertRequestedCallback);
-            if (callback == null || !state.Owner.TryGetTarget(out Connection connection))
+            Connection connection = state.Context.Engines.Get(ssl);
+            if (callback == null || connection == null)
             {
                 return -1;
             }

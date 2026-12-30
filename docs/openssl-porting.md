@@ -153,5 +153,10 @@ in a fresh process to check initialization independently of test order.
     registration. Its client callback supplies leaf and key output pointers
     through setKeyMaterialClientSide. Both TLS versions verify the requested
     issuer and the certificate actually delivered to the peer.
+    OpenSslEngineMap registers each SSL.Connection after initialization and
+    removes it before SSL_free. The context retains only weak references.
+    OpenSslEngineMapTest ports leakedEngineIsReclaimedWhileContextAlive.
+    SafeHandle hides the reference count, so the tests check deferred context
+    release with a live connection and immediate release after finalization.
 13. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
