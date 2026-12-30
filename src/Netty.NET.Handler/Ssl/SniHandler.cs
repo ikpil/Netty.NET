@@ -217,7 +217,7 @@ public class SniHandler : AbstractSniHandler<SslContext>
             // See https://github.com/netty/netty/issues/5678
             if (sslHandler != null)
             {
-                sslHandler.Engine().Dispose();
+                sslHandler.EngineDispose();
             }
         }
     }

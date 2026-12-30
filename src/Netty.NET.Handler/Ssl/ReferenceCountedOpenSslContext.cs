@@ -237,7 +237,7 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
 
     protected internal override SslHandler NewHandler(IByteBufAllocator alloc, string host, int port, bool startTls)
     {
-        throw new NotSupportedException("OpenSSL engine integration with SslHandler is not available.");
+        return new SslHandler(NewEngine0(alloc, host, port, false), startTls);
     }
 
     internal string[] Protocols { get; }

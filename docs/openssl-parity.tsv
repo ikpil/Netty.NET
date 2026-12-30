@@ -162,7 +162,7 @@ netty	handler/src/main/java/io/netty/handler/ssl/SslCompletionEvent.java	5	0	0	5
 netty	handler/src/main/java/io/netty/handler/ssl/SslContext.java	73	0	0	32	src/Netty.NET.Handler/Ssl/SslContext.cs
 netty	handler/src/main/java/io/netty/handler/ssl/SslContextBuilder.java	51	0	0	46	src/Netty.NET.Handler/Ssl/SslContextBuilder.cs
 netty	handler/src/main/java/io/netty/handler/ssl/SslContextOption.java	7	0	0	6	src/Netty.NET.Handler/Ssl/SslContextOption.cs
-netty	handler/src/main/java/io/netty/handler/ssl/SslHandler.java	145	0	0	77	src/Netty.NET.Handler/Ssl/SslHandler.cs
+netty	handler/src/main/java/io/netty/handler/ssl/SslHandler.java	145	0	0	76	src/Netty.NET.Handler/Ssl/SslHandler.cs
 netty	handler/src/main/java/io/netty/handler/ssl/SslHandlerCoalescingBufferQueue.java	6	0	0	6	src/Netty.NET.Handler/Ssl/SslHandlerCoalescingBufferQueue.cs
 netty	handler/src/main/java/io/netty/handler/ssl/SslHandshakeCompletionEvent.java	2	0	0	2	src/Netty.NET.Handler/Ssl/SslHandshakeCompletionEvent.cs
 netty	handler/src/main/java/io/netty/handler/ssl/SslHandshakeTimeoutException.java	1	0	0	1	src/Netty.NET.Handler/Ssl/SslHandshakeTimeoutException.cs

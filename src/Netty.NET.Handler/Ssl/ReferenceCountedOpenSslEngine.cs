@@ -383,6 +383,14 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, 
         }
     }
 
+    internal bool IsHandshakeFinished()
+    {
+        lock (this)
+        {
+            return _handshakeState == HandshakeState.FINISHED;
+        }
+    }
+
     internal HandshakeStatus GetHandshakeStatus()
     {
         lock (this)

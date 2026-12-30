@@ -192,7 +192,7 @@ in a fresh process to check initialization independently of test order.
     to verify both negotiated cipher names and versions, parent ownership,
     failure cleanup and rejection of use after release. The constructor covers
     default context options and the cipher filter. Additional options
-    and handler integration are still pending.
+    are still pending.
     ReferenceCountedOpenSslClientContext now sets up optional client key material,
     SSL_VERIFY_PEER, trust callbacks and session settings. OpenSslClientContextTest
     drives a native BIO handshake and checks ownership and paired inputs. The
@@ -229,7 +229,6 @@ in a fresh process to check initialization independently of test order.
     Native BIO tests exercise TLS 1.2 and 1.3 with tasks on and off. The
     verification alert test uses OpenSSL 3 hostname rejection. The upstream
     asynchronous private-key test is specific to BoringSSL and AWS-LC.
-    SslHandler integration remains open.
     Contexts share a default enabled protocol array until an engine sets its
     own. Protocol and cipher setters configure the individual native SSL.
     The inherited OpenSslEngineTest checks isolation across three engines
@@ -267,5 +266,10 @@ in a fresh process to check initialization independently of test order.
     TestAlpnCompatibleProtocolsDifferentClientOrder exchange both upstream
     messages over BIOs and check the selected protocol on both engines.
     SslProvider.IsAlpnSupported reports native capability. Public context
-    construction, channel-level SslHandler assertions and NPN remain open.
+    construction and NPN remain open.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
+    ReferenceCountedOpenSslContext creates a non-JDK-compatible engine for
+    SslHandler. Decode all readable input, execute immediate delegated tasks
+    and release the engine on removal or failed SNI/optional replacement.
+    EmbeddedChannel tests negotiate ALPN and exchange messages both ways
+    over TLS 1.2 and 1.3 with tasks on and off. Verify both parent counts.

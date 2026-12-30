@@ -69,7 +69,7 @@ public class OptionalSslHandler : ByteToMessageDecoder
             // transferred to the SslHandler.
             if (sslHandler != null)
             {
-                sslHandler.Engine().Dispose();
+                sslHandler.EngineDispose();
             }
         }
     }

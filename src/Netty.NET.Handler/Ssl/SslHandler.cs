@@ -195,6 +195,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
     private volatile IChannelHandlerContext ctx;
     private readonly SslStream engine;
+    private readonly ReferenceCountedOpenSslEngine openSslEngine;
 
     private readonly bool startTls;
 
@@ -250,14 +251,24 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     {
     }
 
+    internal SslHandler(ReferenceCountedOpenSslEngine engine, bool startTls)
+        : this(startTls)
+    {
+        openSslEngine = engine;
+    }
+
     private SslHandler(SslClientAuthenticationOptions clientOptions, SslServerAuthenticationOptions serverOptions,
-                       bool startTls)
+                       bool startTls) : this(startTls)
     {
         this.clientOptions = clientOptions;
         this.serverOptions = serverOptions;
         mediation = new MediationStream(this);
         engine = new SslStream(mediation, false);
         CapturePeerCertificates();
+    }
+
+    private SslHandler(bool startTls)
+    {
         this.startTls = startTls;
         SetCumulator(cumulator);
         sslTaskRunnerForUnwrap = new SslTasksRunner(this, true);
@@ -400,6 +411,18 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // it is the RemoteCertificate alone.
     internal X509Certificate2[] PeerCertificates()
     {
+        if (openSslEngine != null)
+        {
+            try
+            {
+                return openSslEngine.GetSession().GetPeerCertificates();
+            }
+            catch (SslPeerUnverifiedException)
+            {
+                return null;
+            }
+        }
+
         X509Certificate2[] certificates = Volatile.Read(ref peerCertificates);
         if (certificates != null)
         {
@@ -489,7 +512,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // An empty protocol (no ALPN) is null, as in Java.
     public string ApplicationProtocol()
     {
-        return negotiatedApplicationProtocol;
+        return openSslEngine != null ? openSslEngine.GetNegotiatedApplicationProtocol() : negotiatedApplicationProtocol;
     }
 
     /**
@@ -792,7 +815,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                             @out = AllocateOutNetBuf(ctx, readableBytes, numPackets);
                         }
 
-                        result = WrapMultiple(alloc, engine, buf, @out);
+                        result = WrapMultiple(alloc, buf, @out);
                     }
                     else
                     {
@@ -801,7 +824,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                             @out = AllocateOutNetBuf(ctx, buf.ReadableBytes(), 1);
                         }
 
-                        result = Wrap(alloc, engine, buf, @out);
+                        result = Wrap(alloc, buf, @out);
                     }
                 }
                 catch (Exception e)
@@ -1095,7 +1118,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                     @out = AllocateOutNetBuf(ctx, 2048, 1);
                 }
 
-                EngineResult result = Wrap(alloc, engine, Unpooled.EmptyBuffer, @out);
+                EngineResult result = Wrap(alloc, Unpooled.EmptyBuffer, @out);
                 if (result.BytesProduced() > 0)
                 {
                     AddListener(ctx.WriteAsync(@out), future =>
@@ -1197,7 +1220,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         return false;
     }
 
-    private EngineResult WrapMultiple(IByteBufAllocator alloc, SslStream engine, ByteBuf @in, ByteBuf @out)
+    private EngineResult WrapMultiple(IByteBufAllocator alloc, ByteBuf @in, ByteBuf @out)
     {
         EngineResult result = default;
         bool wrapped = false;
@@ -1224,7 +1247,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             }
 
             ByteBuf wrapBuf = @in.ReadSlice(nextSliceSize);
-            result = Wrap(alloc, engine, wrapBuf, @out);
+            result = Wrap(alloc, wrapBuf, @out);
             wrapped = true;
 
             if (result.GetStatus() == Status.CLOSED)
@@ -1251,7 +1274,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         return result;
     }
 
-    private EngineResult Wrap(IByteBufAllocator alloc, SslStream engine, ByteBuf @in, ByteBuf @out)
+    private EngineResult Wrap(IByteBufAllocator alloc, ByteBuf @in, ByteBuf @out)
     {
         for (;;)
         {
@@ -1518,7 +1541,26 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
             return;
         }
 
-        DecodeJdkCompatible(ctx, @in);
+        if (openSslEngine == null || openSslEngine.JdkCompatibilityMode)
+        {
+            DecodeJdkCompatible(ctx, @in);
+        }
+        else
+        {
+            DecodeNonJdkCompatible(ctx, @in);
+        }
+    }
+
+    private void DecodeNonJdkCompatible(IChannelHandlerContext ctx, ByteBuf @in)
+    {
+        try
+        {
+            Unwrap(ctx, @in, @in.ReadableBytes());
+        }
+        catch (Exception cause)
+        {
+            HandleUnwrapThrowable(ctx, cause);
+        }
     }
 
     public override void ChannelReadComplete(IChannelHandlerContext ctx)
@@ -1788,6 +1830,28 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // here and the SslTasksRunner resumes on the event loop once SslStream makes progress.
     private bool RunDelegatedTasks(bool inUnwrap)
     {
+        if (openSslEngine != null)
+        {
+            for (;;)
+            {
+                Action task = openSslEngine.GetDelegatedTask();
+                if (task == null)
+                {
+                    return true;
+                }
+
+                SetState(STATE_PROCESS_TASK);
+                try
+                {
+                    task();
+                }
+                finally
+                {
+                    ClearState(STATE_PROCESS_TASK);
+                }
+            }
+        }
+
         ExecuteDelegatedTask(inUnwrap);
         return false;
     }
@@ -2113,8 +2177,8 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                 logger.Debug(
                         "{} HANDSHAKEN: protocol:{} cipher suite:{}",
                         ctx.Channel(),
-                        engine.SslProtocol,
-                        engine.NegotiatedCipherSuite);
+                        openSslEngine == null ? engine.SslProtocol.ToString() : openSslEngine.GetSession().GetProtocol(),
+                        openSslEngine == null ? engine.NegotiatedCipherSuite.ToString() : openSslEngine.GetSession().GetCipherSuite());
             }
 
             ctx.FireUserEventTriggered(SslHandshakeCompletionEvent.SUCCESS);
@@ -2649,7 +2713,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
     internal int MaxWrapOverhead()
     {
-        return maxWrapOverhead;
+        return openSslEngine?.MaxWrapOverhead() ?? maxWrapOverhead;
     }
 
     internal int MaxEncryptedPacketLength()
@@ -2682,6 +2746,11 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
     internal int CalculateOutNetBufSize(int plaintextLength, int numComponents)
     {
+        if (openSslEngine != null)
+        {
+            return openSslEngine.CalculateOutNetBufSize(plaintextLength, numComponents);
+        }
+
         return (int) Math.Min(int.MaxValue, plaintextLength + (long) MaxWrapOverhead() * numComponents);
     }
 
@@ -2960,12 +3029,18 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // SSLEngine.getUseClientMode().
     private bool EngineGetUseClientMode()
     {
-        return clientOptions != null;
+        return openSslEngine?.GetUseClientMode() ?? (clientOptions != null);
     }
 
     // SSLEngine.beginHandshake(): the first handshake, or a renegotiation of the server.
     private void EngineBeginHandshake()
     {
+        if (openSslEngine != null)
+        {
+            openSslEngine.BeginHandshake();
+            return;
+        }
+
         if (engineClosed)
         {
             return;
@@ -3051,12 +3126,17 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
     private bool EngineHandshakeSucceeded()
     {
-        return handshakeOperation != null && handshakeOperation.IsCompletedSuccessfully;
+        return openSslEngine?.IsHandshakeFinished() ?? (handshakeOperation != null && handshakeOperation.IsCompletedSuccessfully);
     }
 
     // SSLEngine.getHandshakeStatus().
     internal HandshakeStatus EngineGetHandshakeStatus()
     {
+        if (openSslEngine != null)
+        {
+            return openSslEngine.GetHandshakeStatus();
+        }
+
         if (handshakeOperation == null || engineDisposed)
         {
             return HandshakeStatus.NOT_HANDSHAKING;
@@ -3090,6 +3170,12 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // SSLEngine.closeOutbound(): close_notify through SslStream.ShutdownAsync once the handshake succeeded.
     internal void EngineCloseOutbound()
     {
+        if (openSslEngine != null)
+        {
+            openSslEngine.CloseOutbound();
+            return;
+        }
+
         if (engineOutboundClosed)
         {
             return;
@@ -3119,23 +3205,29 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // SSLEngine.closeInbound().
     private void EngineCloseInbound()
     {
+        if (openSslEngine != null)
+        {
+            openSslEngine.CloseInbound();
+            return;
+        }
+
         engineInboundDone = true;
     }
 
     // SSLEngine.isInboundDone().
     internal bool EngineIsInboundDone()
     {
-        return engineInboundDone || engineClosed;
+        return openSslEngine?.IsInboundDone() ?? (engineInboundDone || engineClosed);
     }
 
     internal bool EngineIsOutboundDone()
     {
-        return engineOutboundClosed && (engineDisposed || !mediation.HasOutput());
+        return openSslEngine?.IsOutboundDone() ?? (engineOutboundClosed && (engineDisposed || !mediation.HasOutput()));
     }
 
     internal int GetApplicationBufferSize()
     {
-        return applicationBufferSize;
+        return openSslEngine?.GetSession().GetApplicationBufferSize() ?? applicationBufferSize;
     }
 
     private void TryExpandApplicationBufferSize(int packetLengthDataOnly)
@@ -3225,6 +3317,19 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // The channel decoder supplies one record. Non-JDK unwrap can also supply partial or multiple records.
     internal EngineResult EngineUnwrap(ByteBuf @in, int len, ByteBuf @out, bool jdkCompatibilityMode = true)
     {
+        if (openSslEngine != null)
+        {
+            if (@in.IsReadOnly() || !@in.TryGetMemory(@in.ReaderIndex(), len, out var input))
+            {
+                input = ByteBufUtil.GetBytes(@in, @in.ReaderIndex(), len);
+            }
+
+            var output = @out.AsMemory(@out.WriterIndex(), @out.WritableBytes());
+            var result = openSslEngine.Unwrap(input, output.Span);
+            @out.WriterIndex(@out.WriterIndex() + result.BytesProduced());
+            return result;
+        }
+
         if (engineClosed || engineInboundDone)
         {
             return new EngineResult(Status.CLOSED, EngineGetHandshakeStatus(), 0, 0);
@@ -3349,6 +3454,19 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // then the application data of in once the handshake succeeded. The consumed bytes are skipped by the caller.
     internal EngineResult EngineWrap(ByteBuf @in, ByteBuf @out, bool jdkCompatibilityMode = true)
     {
+        if (openSslEngine != null)
+        {
+            if (!@in.TryGetReadOnlyMemory(@in.ReaderIndex(), @in.ReadableBytes(), out var input))
+            {
+                input = ByteBufUtil.GetBytes(@in);
+            }
+
+            var output = @out.AsMemory(@out.WriterIndex(), @out.WritableBytes());
+            var result = openSslEngine.Wrap(input.Span, output);
+            @out.WriterIndex(@out.WriterIndex() + result.BytesProduced());
+            return result;
+        }
+
         return EngineWrap(new ReadOnlySpan<ByteBuf>(in @in), @out, jdkCompatibilityMode);
     }
 
@@ -3523,6 +3641,11 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     // Starts the outstanding application-data read once the (re)handshake succeeded.
     private void EngineEnsureReading()
     {
+        if (openSslEngine != null)
+        {
+            return;
+        }
+
         if (readOutstanding || !pendingPlaintext.IsEmpty || engineInboundDone || engineClosed ||
                 !EngineHandshakeSucceeded())
         {
@@ -3748,6 +3871,11 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
         engineDisposed = true;
         engineClosed = true;
+        if (openSslEngine != null)
+        {
+            openSslEngine.Release();
+            return;
+        }
 
         try
         {

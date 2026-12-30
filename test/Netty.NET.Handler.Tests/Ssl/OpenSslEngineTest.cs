@@ -21,6 +21,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Netty.NET.Handler.Ssl.Tcnative;
 using Netty.NET.PkiTesting;
+using Netty.NET.Transport.Channels.Embedded;
 using static Netty.NET.Handler.Ssl.SslHandler;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
@@ -120,6 +121,94 @@ public abstract class OpenSslEngineTest
             server.Release();
             clientCtx.Release();
             serverCtx.Release();
+        }
+    }
+
+    [Theory]
+    [InlineData("TLSv1.2", false)]
+    [InlineData("TLSv1.2", true)]
+    [InlineData("TLSv1.3", false)]
+    [InlineData("TLSv1.3", true)]
+    public void TestAlpnWithHandlers(string protocol, bool useTasks)
+    {
+        Assert.SkipUnless(OpenSsl.IsAlpnSupported(), "ALPN unavailable.");
+        var bundle = new CertificateBuilder().Rsa2048().Subject("cn=localhost")
+            .SetIsCertificateAuthority(true).BuildSelfSigned();
+        using var cert = bundle.GetCertificate();
+        using var key = (AsymmetricAlgorithm)bundle.GetKeyPair();
+        var serverCtx = new ReferenceCountedOpenSslServerContext(keyCertChain: [cert], key: key,
+            protocols: [protocol], useTasks: useTasks, apn: AcceptingNegotiator("h2", "http/1.1"));
+        var clientCtx = new ReferenceCountedOpenSslClientContext([cert], protocols: [protocol],
+            useTasks: useTasks, apn: AcceptingNegotiator("http/1.1", "h2"));
+        try
+        {
+            RunHandlerTest(clientCtx, serverCtx);
+            Assert.Equal(1, clientCtx.RefCnt());
+            Assert.Equal(1, serverCtx.RefCnt());
+        }
+        finally
+        {
+            clientCtx.Release();
+            serverCtx.Release();
+        }
+    }
+
+    private static void RunHandlerTest(SslContext clientCtx, SslContext serverCtx)
+    {
+        var clientHandler = clientCtx.NewHandler(UnpooledByteBufAllocator.Default, "localhost", 443);
+        var serverHandler = serverCtx.NewHandler(UnpooledByteBufAllocator.Default);
+        var client = new EmbeddedChannel(clientHandler);
+        var server = new EmbeddedChannel(serverHandler);
+        try
+        {
+            for (int i = 0; i < 20; i++)
+            {
+                Transfer(client, server);
+                Transfer(server, client);
+                if (clientHandler.HandshakeTask().IsCompleted && serverHandler.HandshakeTask().IsCompleted)
+                {
+                    break;
+                }
+            }
+
+            Assert.True(clientHandler.HandshakeTask().IsCompletedSuccessfully, clientHandler.HandshakeTask().Exception?.ToString());
+            Assert.True(serverHandler.HandshakeTask().IsCompletedSuccessfully, serverHandler.HandshakeTask().Exception?.ToString());
+            WriteAndVerifyReceived("I am a client", client, server);
+            WriteAndVerifyReceived("I am a server", server, client);
+            Assert.Equal("h2", clientHandler.ApplicationProtocol());
+            Assert.Equal("h2", serverHandler.ApplicationProtocol());
+        }
+        finally
+        {
+            client.FinishAndReleaseAll();
+            server.FinishAndReleaseAll();
+        }
+    }
+
+    private static void Transfer(EmbeddedChannel sender, EmbeddedChannel receiver)
+    {
+        sender.RunPendingTasks();
+        while (sender.ReadOutbound<ByteBuf>() is { } encrypted)
+        {
+            receiver.WriteInbound(encrypted);
+        }
+        receiver.RunPendingTasks();
+    }
+
+    private static void WriteAndVerifyReceived(string text, EmbeddedChannel sender, EmbeddedChannel receiver)
+    {
+        byte[] message = Encoding.ASCII.GetBytes(text);
+        Assert.True(sender.WriteOutbound(Unpooled.WrappedBuffer(message)));
+        Transfer(sender, receiver);
+        var received = receiver.ReadInbound<ByteBuf>();
+        Assert.NotNull(received);
+        try
+        {
+            Assert.Equal(message, ByteBufUtil.GetBytes(received));
+        }
+        finally
+        {
+            received.Release();
         }
     }
 
