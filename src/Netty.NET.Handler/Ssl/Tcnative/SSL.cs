@@ -612,6 +612,25 @@ internal static class SSL
         }
     }
 
+    internal static bool CheckPemEnd()
+    {
+        const uint ERR_LIB_PEM = 9;
+        const uint PEM_R_NO_START_LINE = 108;
+        nuint error = LibCrypto.Functions.ERR_peek_error().Value;
+        if (error == 0)
+        {
+            return true;
+        }
+
+        if ((error >> 23) != ERR_LIB_PEM || (error & 0x7fffff) != PEM_R_NO_START_LINE)
+        {
+            return false;
+        }
+
+        ClearError();
+        return true;
+    }
+
     internal static X509Chain ParseX509Chain(IntPtr x509ChainBio)
     {
         if (x509ChainBio == IntPtr.Zero)
@@ -635,18 +654,9 @@ internal static class SSL
                 cert = IntPtr.Zero;
             }
 
-            // PEM_R_NO_START_LINE is the normal end of a PEM sequence.
-            const uint ERR_LIB_PEM = 9;
-            const uint PEM_R_NO_START_LINE = 108;
-            nuint error = LibCrypto.Functions.ERR_peek_error().Value;
-            if (error != 0)
+            if (!CheckPemEnd())
             {
-                if ((error >> 23) != ERR_LIB_PEM || (error & 0x7fffff) != PEM_R_NO_START_LINE)
-                {
-                    throw new InvalidOperationException("Invalid format (" + GetLastError() + ")");
-                }
-
-                ClearError();
+                throw new InvalidOperationException("Invalid format (" + GetLastError() + ")");
             }
 
             return chain;

@@ -158,5 +158,8 @@ in a fresh process to check initialization independently of test order.
     OpenSslEngineMapTest ports leakedEngineIsReclaimedWhileContextAlive.
     SafeHandle hides the reference count, so the tests check deferred context
     release with a live connection and immediate release after finalization.
+    SSLContext.setCACertificateBio follows sslutils.c SSL_CTX_setup_certs for
+    OpenSSL. Each certificate is freed after its subject has been copied.
+    The mutual handshake tests verify the issuer received over the wire.
 13. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

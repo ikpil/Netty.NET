@@ -287,6 +287,50 @@ internal sealed class SSLContext : SafeHandle
         }
     }
 
+    internal static bool SetCACertificateBio(SSLContext ctx, IntPtr certs)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        bool retained = false;
+        try
+        {
+            ctx.DangerousAddRef(ref retained);
+            if (certs == IntPtr.Zero || ctx.State.Mode == SSL_MODE_CLIENT)
+            {
+                return false;
+            }
+
+            int count = 0;
+            IntPtr cert;
+            while ((cert = LibCrypto.Functions.PEM_read_bio_X509(certs,
+                IntPtr.Zero, IntPtr.Zero, IntPtr.Zero)) != IntPtr.Zero)
+            {
+                try
+                {
+                    if (SSL_CTX_add_client_CA(ctx, cert) != 1)
+                    {
+                        return false;
+                    }
+
+                    count++;
+                }
+                finally
+                {
+                    // SSL_CTX_add_client_CA copies only the subject name.
+                    LibCrypto.Functions.X509_free(cert);
+                }
+            }
+
+            return CheckPemEnd() && count > 0;
+        }
+        finally
+        {
+            if (retained)
+            {
+                ctx.DangerousRelease();
+            }
+        }
+    }
+
     internal static void SetUseTasks(SSLContext ctx, bool useTasks)
     {
         ArgumentNullException.ThrowIfNull(ctx);

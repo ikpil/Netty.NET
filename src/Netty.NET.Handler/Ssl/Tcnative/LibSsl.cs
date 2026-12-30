@@ -47,6 +47,9 @@ internal static class LibSsl
     internal delegate CLong GetTimeout(SSLContext ctx);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int AddClientCa(SSLContext ctx, IntPtr certificate);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate void Callback(SSLContext ctx, IntPtr callback);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -131,6 +134,7 @@ internal static class LibSsl
         internal static readonly SignatureAlgorithms SSL_get_sigalgs = Bind<SignatureAlgorithms>(nameof(SSL_get_sigalgs));
         internal static readonly CertificateTypes GetCertificateTypes = Bind<CertificateTypes>("SSL_ctrl");
         internal static readonly ClientCaList SSL_get_client_CA_list = Bind<ClientCaList>(nameof(SSL_get_client_CA_list));
+        internal static readonly AddClientCa SSL_CTX_add_client_CA = Bind<AddClientCa>(nameof(SSL_CTX_add_client_CA));
         internal static readonly Callback SSL_CTX_set_client_cert_cb = Bind<Callback>(nameof(SSL_CTX_set_client_cert_cb));
         internal static readonly SetVerifier SSL_CTX_set_cert_cb = Bind<SetVerifier>(nameof(SSL_CTX_set_cert_cb));
         internal static readonly SetVerifier SSL_CTX_set_cert_verify_callback = Bind<SetVerifier>(nameof(SSL_CTX_set_cert_verify_callback));

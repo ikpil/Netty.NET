@@ -95,18 +95,15 @@ public class OpenSslKeyMaterialManagerTest
         }
     }
 
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate int AddClientCa(SSLContext ctx, IntPtr certificate);
-
-    private static void RequestIssuer(SSLContext server, X509Certificate2 issuer)
+    private static void RequestIssuer(SSLContext server, SSLContext client, X509Certificate2 issuer)
     {
         IntPtr bio = ReferenceCountedOpenSslContext.ToBIO(UnpooledByteBufAllocator.Default, new object[] { issuer });
         try
         {
-            using var chain = SSL.ParseX509Chain(bio);
-            var add = LibSsl.Bind<AddClientCa>("SSL_CTX_add_client_CA");
-            Assert.Equal(1, add(server, LibCrypto.Functions.OPENSSL_sk_value(chain, 0)));
-            GC.KeepAlive(chain);
+            Assert.False(SSLContext.SetCACertificateBio(server, IntPtr.Zero));
+            Assert.False(SSLContext.SetCACertificateBio(client, bio));
+            Assert.True(SSLContext.SetCACertificateBio(server, bio));
+            Assert.False(SSLContext.SetCACertificateBio(server, bio));
         }
         finally
         {
@@ -179,7 +176,7 @@ public class OpenSslKeyMaterialManagerTest
                 ReferenceCountedOpenSslContext.SetCertificateCallback(clientCtx, clientProvider, false);
             }
 
-            RequestIssuer(serverCtx, clientCert);
+            RequestIssuer(serverCtx, clientCtx, clientCert);
             SSLContext.SetVerify(serverCtx, SSL.SSL_CVERIFY_REQUIRED, 10);
             SSLContext.SetVerify(clientCtx, SSL.SSL_CVERIFY_OPTIONAL, 10);
             var clientVerifier = new PeerVerifier(serverCert);
