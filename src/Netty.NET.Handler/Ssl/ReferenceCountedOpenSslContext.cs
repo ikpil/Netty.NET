@@ -15,6 +15,8 @@
  */
 
 using System;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Ssl.Tcnative;
@@ -23,6 +25,64 @@ namespace Netty.NET.Handler.Ssl;
 
 internal abstract class ReferenceCountedOpenSslContext : SslContext
 {
+    internal static void SetVerifyCallback(SSLContext ctx, IX509TrustManager manager)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        ArgumentNullException.ThrowIfNull(manager);
+        bool retained = false;
+        try
+        {
+            ctx.DangerousAddRef(ref retained);
+            SetVerifyCallback(ctx, ctx.State.Engines, manager);
+        }
+        finally
+        {
+            if (retained)
+            {
+                ctx.DangerousRelease();
+            }
+        }
+    }
+
+    private static void SetVerifyCallback(SSLContext ctx, OpenSslEngineMap engines, IX509TrustManager manager)
+    {
+        bool server = ctx.State.Mode == SSL.SSL_MODE_SERVER;
+        SSLContext.SetCertVerifyCallback(ctx, manager is IX509ExtendedTrustManager extended
+            ? new ExtendedTrustManagerVerifyCallback(engines, extended, server)
+            : new TrustManagerVerifyCallback(engines, manager, server));
+
+        if (!server)
+        {
+            return;
+        }
+
+        X509Certificate2[] issuers = manager.GetAcceptedIssuers();
+        if (issuers == null || issuers.Length == 0)
+        {
+            return;
+        }
+
+        IntPtr bio = ToBIO(UnpooledByteBufAllocator.Default, issuers);
+        try
+        {
+            if (!SSLContext.SetCACertificateBio(ctx, bio))
+            {
+                string message = "unable to setup accepted issuers for trustmanager " + manager;
+                int error = SSL.GetLastErrorNumber();
+                if (error != 0)
+                {
+                    message += ". " + SSL.GetErrorString(unchecked((uint)error));
+                }
+
+                throw new AuthenticationException(message);
+            }
+        }
+        finally
+        {
+            FreeBio(bio);
+        }
+    }
+
     internal static void SetCertificateCallback(SSLContext ctx, OpenSslKeyMaterialProvider provider, bool hasTmpDhKeys)
     {
         var manager = new OpenSslKeyMaterialManager(provider, hasTmpDhKeys);

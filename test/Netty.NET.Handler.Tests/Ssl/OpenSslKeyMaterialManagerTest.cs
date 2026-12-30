@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Net.Security;
 using System.Runtime.InteropServices;
 using System.Security.Authentication;
 using System.Security.Cryptography;
@@ -176,13 +177,21 @@ public class OpenSslKeyMaterialManagerTest
                 ReferenceCountedOpenSslContext.SetCertificateCallback(clientCtx, clientProvider, false);
             }
 
-            RequestIssuer(serverCtx, clientCtx, clientCert);
             SSLContext.SetVerify(serverCtx, SSL.SSL_CVERIFY_REQUIRED, 10);
             SSLContext.SetVerify(clientCtx, SSL.SSL_CVERIFY_OPTIONAL, 10);
             var clientVerifier = new PeerVerifier(serverCert);
             var serverVerifier = new PeerVerifier(clientCert);
-            SSLContext.SetCertVerifyCallback(clientCtx, clientVerifier);
-            SSLContext.SetCertVerifyCallback(serverCtx, serverVerifier);
+            if (legacyClient)
+            {
+                RequestIssuer(serverCtx, clientCtx, clientCert);
+                SSLContext.SetCertVerifyCallback(clientCtx, clientVerifier);
+                SSLContext.SetCertVerifyCallback(serverCtx, serverVerifier);
+            }
+            else
+            {
+                ReferenceCountedOpenSslContext.SetVerifyCallback(clientCtx, clientVerifier.TrustManager("server"));
+                ReferenceCountedOpenSslContext.SetVerifyCallback(serverCtx, serverVerifier.TrustManager(null));
+            }
 
             using SSL.Connection client = SSL.NewSSL(clientCtx, false);
             using SSL.Connection server = SSL.NewSSL(serverCtx, true);
@@ -234,6 +243,8 @@ public class OpenSslKeyMaterialManagerTest
             }
             else
             {
+                Assert.Same(client, clientVerifier.Engine);
+                Assert.Same(server, serverVerifier.Engine);
                 Assert.Same(client, clientManager.Engine);
                 Assert.Same(clientCert, Assert.Single(client.LocalCertificates));
                 Assert.Equal(clientCert.SubjectName.RawData, Assert.Single(clientManager.Issuers).RawData);
@@ -290,6 +301,18 @@ public class OpenSslKeyMaterialManagerTest
         private readonly X509Certificate2 _peer;
 
         internal bool Verified { get; private set; }
+        internal SSL.Connection Engine { get; private set; }
+
+        internal OpenSslX509TrustManager TrustManager(string targetHost)
+        {
+            var policy = SslContext.BuildTrustManagerFactory([_peer], null, null);
+            return new OpenSslX509TrustManager(policy, (sender, certificate, chain, errors) =>
+            {
+                Engine = (SSL.Connection)sender;
+                Verified = errors == SslPolicyErrors.None && _peer.RawData.AsSpan().SequenceEqual(certificate.GetRawCertData());
+                return Verified;
+            }, targetHost);
+        }
 
         internal PeerVerifier(X509Certificate2 peer)
         {

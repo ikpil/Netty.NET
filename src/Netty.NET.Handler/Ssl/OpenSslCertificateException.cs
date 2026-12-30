@@ -16,6 +16,7 @@
 
 using System;
 using System.Security.Cryptography;
+using Netty.NET.Handler.Ssl.Tcnative;
 
 namespace Netty.NET.Handler.Ssl;
 
@@ -40,7 +41,11 @@ public sealed class OpenSslCertificateException : CryptographicException
     public OpenSslCertificateException(string message, Exception cause, int errorCode)
         : base(message, cause)
     {
-        // Netty skips CertificateVerifier.isValid when netty-tcnative is unavailable.
+        if (LibSsl.IsLoaded() && !CertificateVerifier.IsValid(errorCode))
+        {
+            throw new ArgumentException($"errorCode '{errorCode}' invalid", nameof(errorCode));
+        }
+
         this.errorCode = errorCode;
     }
 

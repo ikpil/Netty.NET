@@ -38,6 +38,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Netty.NET.Buffer;
+using Netty.NET.Common.Internal;
 using static Netty.NET.Handler.Ssl.Tcnative.LibSsl.Functions;
 
 namespace Netty.NET.Handler.Ssl.Tcnative;
@@ -122,6 +123,20 @@ internal static class SSL
         internal SslState State { get; }
 
         internal X509Certificate2[] LocalCertificates { get; set; }
+
+        internal Exception PendingException { get; private set; }
+
+        internal void InitHandshakeException(Exception cause)
+        {
+            if (PendingException == null)
+            {
+                PendingException = cause;
+            }
+            else
+            {
+                ThrowableUtil.AddSuppressed(PendingException, cause);
+            }
+        }
 
         internal Connection(SSLContext ctx, bool server) : base(IntPtr.Zero, true)
         {

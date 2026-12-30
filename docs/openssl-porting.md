@@ -129,12 +129,10 @@ in a fresh process to check initialization independently of test order.
     every return. A managed exception is rethrown after native control returns.
     OpenSslVerifyContractTest checks mutual TLS 1.2 and 1.3, certificate order,
     rejection, depth truncation, replacement, removal and exception propagation.
-    The tests exercise the native callback boundary. Netty's engine map and
-    trust manager adapters still need integration.
     Reviewed setCertificateCallback, setUseTasks and getTask against sslcontext.c
     and ssl.c. ICertificateCallback receives the live connection in place of
-    a JNI pointer. The native state holds a weak owner reference to avoid
-    keeping the SafeHandle alive through its own GCHandle. Tests cover inline
+    a JNI pointer. The context map holds weak references to avoid keeping
+    a SafeHandle alive through its own GCHandle. Tests cover inline
     and delegated success, failure, callback replacement and one-shot tasks.
     OpenSslKeyMaterialProvider retains a single cache entry by key and
     certificate identity. IX509KeyManager adapts the Java alias, key and chain
@@ -161,5 +159,20 @@ in a fresh process to check initialization independently of test order.
     SSLContext.setCACertificateBio follows sslutils.c SSL_CTX_setup_certs for
     OpenSSL. Each certificate is freed after its subject has been copied.
     The mutual handshake tests verify the issuer received over the wire.
+    AbstractCertificateVerifier resolves the engine before decoding the chain.
+    The server checks client trust and publishes the accepted issuers. The
+    client checks server trust. Extended callbacks receive SSL.Connection.
+    OpenSslX509TrustManager adapts X509ChainPolicy and the validation delegate.
+    It advertises explicit custom roots only. System trust uses the platform
+    chain builder without enumerating the system store for CertificateRequest.
+    A target host currently belongs to a single adapter. The future engine
+    must supply per-connection endpoint settings for shared client contexts.
+    SunJSSE private field access in OpenSslX509TrustManagerWrapper is JVM-only.
+    OpenSslErrorTest ports the native TLS 1.2 cases of SslErrorTest.testCorrectAlert
+    in both directions. CertPathValidatorException carries the three reasons
+    missing from the CLR exception hierarchy. A trust failure records the
+    pending cause and returns an X509 error so the peer can receive the alert.
+    Consuming that cause after flushing the alert belongs to the future engine.
+    Mutual TLS 1.2 and 1.3 tests exercise managed trust and key selection.
 13. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
