@@ -93,7 +93,6 @@ internal sealed class ZeroCopyBatch : ChannelOutboundBuffer.IMessageProcessor
             return false;
         }
 
-        bool tracked = false;
         foreach (var memory in buffer.ReadableSequence)
         {
             int length = memory.Length;
@@ -138,15 +137,22 @@ internal sealed class ZeroCopyBatch : ChannelOutboundBuffer.IMessageProcessor
                 continue;
             }
 
-            if (!AddMergedSmallBuffers() || !_iov.Add(memory))
+            if (!AddMergedSmallBuffers())
             {
                 return false;
             }
 
-            if (!tracked)
+            int count = _iov.Count();
+            bool added = _iov.Add(memory);
+            // Consecutive entries for the same ByteBuf share one reference count.
+            if (_iov.Count() != count && (_buffers.Count == 0 || !ReferenceEquals(_buffers[^1], buffer)))
             {
                 _buffers.Add(buffer);
-                tracked = true;
+            }
+
+            if (!added)
+            {
+                return false;
             }
         }
 
@@ -160,9 +166,13 @@ internal sealed class ZeroCopyBatch : ChannelOutboundBuffer.IMessageProcessor
             return true;
         }
 
-        int start = _runStart;
+        if (!_iov.Add(_merged.ReadableMemory.Slice(_runStart, _merged.WriterIndex() - _runStart)))
+        {
+            return false;
+        }
+
         _runStart = _merged.WriterIndex();
-        return _iov.Add(_merged.ReadableMemory.Slice(start, _runStart - start));
+        return true;
     }
 
     internal void FreeDescriptors()
