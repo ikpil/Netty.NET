@@ -211,6 +211,20 @@ public sealed class SslContextBuilder
     private readonly Dictionary<SslContextOption, object> options = new Dictionary<SslContextOption, object>();
     private readonly List<string> serverNames;
 
+    private readonly SessionIdContextBuilder _sessionIdContextBuilder =
+        NewSessionIdContextBuilder(global::Netty.NET.Handler.Ssl.ClientAuth.NONE);
+
+    internal static SessionIdContextBuilder NewSessionIdContextBuilder(ClientAuth auth)
+    {
+        return new SessionIdContextBuilder().SetSeed("netty-server-session-id-context-v1"u8.ToArray())
+            .SetClientAuth(auth);
+    }
+
+    internal SessionIdContextBuilder SessionIdContextBuilder()
+    {
+        return _sessionIdContextBuilder;
+    }
+
     private SslContextBuilder(bool forServer)
     {
         this.forServer = forServer;
@@ -299,6 +313,7 @@ public sealed class SslContextBuilder
     public SslContextBuilder TrustManager(params X509Certificate2[] trustCertCollection)
     {
         this.trustCertCollection = trustCertCollection != null ? (X509Certificate2[]) trustCertCollection.Clone() : null;
+        _sessionIdContextBuilder.SetTrustedCertificates(this.trustCertCollection);
         trustManagerFactory = null;
         trustManager = null;
         return this;
@@ -319,6 +334,7 @@ public sealed class SslContextBuilder
     {
         trustCertCollection = null;
         this.trustManagerFactory = trustManagerFactory;
+        _sessionIdContextBuilder.SetTrustManagerFactory(trustManagerFactory);
         trustManager = null;
         return this;
     }
@@ -337,6 +353,7 @@ public sealed class SslContextBuilder
     {
         trustManagerFactory = null;
         this.trustManager = trustManager;
+        _sessionIdContextBuilder.SetTrustManager(trustManager);
         trustCertCollection = null;
         return this;
     }
@@ -501,6 +518,7 @@ public sealed class SslContextBuilder
         }
 
         this.key = key;
+        _sessionIdContextBuilder.SetKeyCertificateChain(this.keyCertChain);
         this.keyPassword = keyPassword;
         keyManagerFactory = null;
         serverKeyManager = null;
@@ -547,6 +565,7 @@ public sealed class SslContextBuilder
         serverKeyManager = null;
         clientKeyManager = null;
         this.keyManagerFactory = keyManagerFactory;
+        _sessionIdContextBuilder.SetKeyManagerFactory(keyManagerFactory);
         return this;
     }
 
@@ -570,6 +589,7 @@ public sealed class SslContextBuilder
 
         keyManagerFactory = null;
         serverKeyManager = keyManager;
+        _sessionIdContextBuilder.SetKeyManager(keyManager);
         clientKeyManager = null;
         keyCertChain = null;
         key = null;
@@ -589,6 +609,7 @@ public sealed class SslContextBuilder
         keyManagerFactory = null;
         serverKeyManager = null;
         clientKeyManager = keyManager;
+        _sessionIdContextBuilder.SetKeyManager(keyManager);
         keyCertChain = null;
         key = null;
         keyPassword = null;
@@ -654,6 +675,7 @@ public sealed class SslContextBuilder
     public SslContextBuilder ClientAuth(ClientAuth clientAuth)
     {
         this.clientAuth = clientAuth;
+        _sessionIdContextBuilder.SetClientAuth(clientAuth);
         return this;
     }
 

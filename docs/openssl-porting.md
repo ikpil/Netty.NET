@@ -190,13 +190,20 @@ in a fresh process to check initialization independently of test order.
     OpenSslContextLifecycleTest uses a test subclass of the abstract context
     to verify both negotiated cipher names and versions, parent ownership,
     failure cleanup and rejection of use after release. The constructor covers
-    default context options and the cipher filter. Concrete client and server
-    contexts, session cache, OCSP, ALPN, additional options and the handler
-    engine are still pending.
+    default context options and the cipher filter. OCSP, additional options
+    and the handler engine are still pending.
     ReferenceCountedOpenSslClientContext now sets up optional client key material,
     SSL_VERIFY_PEER, trust callbacks and session settings. OpenSslClientContextTest
     drives a native BIO handshake and checks ownership and paired inputs. The
     single-chain .NET adapter covers RSA and EC. Managed cache storage, resumption
     callbacks, external signing, ALPN and public handler integration remain open.
     Cache flags disable OpenSSL's internal lookup and store as in Netty.
+    ReferenceCountedOpenSslServerContext installs key and trust callbacks and
+    scopes the session ID before enabling cache mode. NewEngine0 applies client
+    auth per SSL connection pending the full engine. OpenSslServerContextTest
+    checks NONE, OPTIONAL, REQUIRE and rejection of a missing client certificate.
+    SessionIdContextBuilder uses the Netty server seed and big-endian fields.
+    ConditionalWeakTable associates 32 random bytes with each manager instance.
+    All 14 SslContextSessionIdContextTest cases are ported. Additional
+    OpenSslCredential entries and SNI matchers remain pending.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

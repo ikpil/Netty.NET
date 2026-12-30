@@ -760,6 +760,13 @@ internal sealed class SSLContext : SafeHandle
         return Control(ctx, SSL_CTRL_GET_SESS_CACHE_SIZE, 0);
     }
 
+    internal static bool SetSessionIdContext(SSLContext ctx, byte[] sidCtx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        ArgumentNullException.ThrowIfNull(sidCtx);
+        return SSL_CTX_set_session_id_context(ctx, sidCtx, (uint)sidCtx.Length) == 1;
+    }
+
     internal static long SetSessionCacheMode(SSLContext ctx, int mode)
     {
         return Control(ctx, SSL_CTRL_SET_SESS_CACHE_MODE, mode);

@@ -141,6 +141,8 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         }
     }
 
+    internal ReaderWriterLockSlim CtxLock => _ctxLock;
+
     internal SSLContext Ctx => _ctx;
 
     protected const int VerifyDepth = 10;
@@ -212,7 +214,7 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         }
     }
 
-    internal SSL.Connection NewEngine0()
+    internal virtual SSL.Connection NewEngine0()
     {
         Retain();
         try

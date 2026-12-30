@@ -53,6 +53,9 @@ internal static class LibSsl
     internal delegate CLong Control(SSLContext ctx, int command, CLong value, IntPtr pointer);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int SetSessionIdContext(SSLContext ctx, byte[] value, uint length);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate CLong Timeout(SSLContext ctx, CLong timeout);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -190,6 +193,8 @@ internal static class LibSsl
         internal static readonly Options SSL_CTX_clear_options = Bind<Options>(nameof(SSL_CTX_clear_options));
         internal static readonly GetOptions SSL_CTX_get_options = Bind<GetOptions>(nameof(SSL_CTX_get_options));
         internal static readonly Control SSL_CTX_ctrl = Bind<Control>(nameof(SSL_CTX_ctrl));
+        internal static readonly SetSessionIdContext SSL_CTX_set_session_id_context =
+            Bind<SetSessionIdContext>(nameof(SSL_CTX_set_session_id_context));
         internal static readonly Timeout SSL_CTX_set_timeout = Bind<Timeout>(nameof(SSL_CTX_set_timeout));
         internal static readonly GetTimeout SSL_CTX_get_timeout = Bind<GetTimeout>(nameof(SSL_CTX_get_timeout));
         internal static readonly Callback SSL_CTX_set_default_passwd_cb = Bind<Callback>(nameof(SSL_CTX_set_default_passwd_cb));
