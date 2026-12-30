@@ -631,7 +631,30 @@ internal static class SslUtils
         return GetEncryptedPacketLength(tmp.AsSpan(0, tmpPosition));
     }
 
-    internal static int GetEncryptedPacketLength(ReadOnlySpan<byte> buffer)
+    internal static int GetEncryptedPacketLength(ReadOnlySpan<Memory<byte>> buffers)
+    {
+        if (!buffers.IsEmpty && buffers[0].Length >= SSL_RECORD_HEADER_LENGTH)
+        {
+            return GetEncryptedPacketLength(buffers[0].Span);
+        }
+
+        Span<byte> header = stackalloc byte[SSL_RECORD_HEADER_LENGTH];
+        int position = 0;
+        foreach (var part in buffers)
+        {
+            int count = Math.Min(header.Length - position, part.Length);
+            part.Span[..count].CopyTo(header[position..]);
+            position += count;
+            if (position == header.Length)
+            {
+                break;
+            }
+        }
+
+        return GetEncryptedPacketLength(header[..position]);
+    }
+
+    private static int GetEncryptedPacketLength(ReadOnlySpan<byte> buffer)
     {
         int remaining = buffer.Length;
         if (remaining < SSL_RECORD_HEADER_LENGTH)

@@ -15,6 +15,8 @@
  */
 
 using System;
+using System.Security.Cryptography;
+using static Netty.NET.Handler.Ssl.SslHandler;
 using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Ssl;
@@ -102,5 +104,92 @@ public abstract class OpenSslEngineTest
                 cert.Dispose();
             }
         }
+    }
+
+    private protected static int Handshake(ReferenceCountedOpenSslEngine client, ReferenceCountedOpenSslEngine server)
+    {
+        Assert.Equal(HandshakeStatus.NOT_HANDSHAKING, client.GetHandshakeStatus());
+        Assert.Equal(HandshakeStatus.NOT_HANDSHAKING, server.GetHandshakeStatus());
+        client.BeginHandshake();
+        server.BeginHandshake();
+        int tasks = 0;
+        for (int i = 0; i < 20; i++)
+        {
+            tasks += Pump(client, server);
+            tasks += Pump(server, client);
+            if (client.GetHandshakeStatus() == HandshakeStatus.NOT_HANDSHAKING &&
+                server.GetHandshakeStatus() == HandshakeStatus.NOT_HANDSHAKING)
+            {
+                break;
+            }
+        }
+        Assert.Equal(HandshakeStatus.NOT_HANDSHAKING, client.GetHandshakeStatus());
+        Assert.Equal(HandshakeStatus.NOT_HANDSHAKING, server.GetHandshakeStatus());
+        return tasks;
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TestWrapBuffersNoWritePendingError(bool compatibility)
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL 3 unavailable.");
+        using var contexts = new OpenSslSessionCacheTest.Contexts();
+        var client = contexts.Client.NewEngine0(UnpooledByteBufAllocator.Default, "localhost", 443, compatibility);
+        var server = contexts.Server.NewEngine0(UnpooledByteBufAllocator.Default, null, -1, compatibility);
+        try
+        {
+            Handshake(client, server);
+            byte[] src = RandomNumberGenerator.GetBytes(1024 * 10);
+            byte[] dst = new byte[1];
+            for (int i = 0; i < 100; i++)
+            {
+                Assert.Equal(Status.BUFFER_OVERFLOW, client.Wrap(src, dst).GetStatus());
+            }
+        }
+        finally
+        {
+            client.Release();
+            server.Release();
+        }
+    }
+
+    private protected static int Pump(ReferenceCountedOpenSslEngine sender, ReferenceCountedOpenSslEngine receiver)
+    {
+        int tasks = RunTasks(sender);
+        byte[] output = new byte[65536];
+        byte[] plaintext = new byte[65536];
+        // SSLEngineTest.handshake wraps an empty source on every unfinished engine.
+        if (sender.GetHandshakeStatus() != HandshakeStatus.NOT_HANDSHAKING)
+        {
+            var result = sender.Wrap([], output);
+            Assert.Equal(0, result.BytesConsumed());
+            var data = output.AsMemory(0, result.BytesProduced());
+            while (!data.IsEmpty)
+            {
+                tasks += RunTasks(receiver);
+                var read = receiver.Unwrap(data, plaintext);
+                Assert.True(read.BytesConsumed() > 0, read.GetHandshakeStatus().ToString());
+                Assert.Equal(0, read.BytesProduced());
+                data = data[read.BytesConsumed()..];
+            }
+        }
+
+        return tasks;
+    }
+
+    private static int RunTasks(ReferenceCountedOpenSslEngine engine)
+    {
+        int count = 0;
+        while (engine.GetHandshakeStatus() == HandshakeStatus.NEED_TASK)
+        {
+            var task = engine.GetDelegatedTask();
+            Assert.NotNull(task);
+            Assert.Null(engine.GetDelegatedTask());
+            task();
+            count++;
+        }
+
+        return count;
     }
 }

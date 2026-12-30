@@ -147,7 +147,7 @@ netty	handler/src/main/java/io/netty/handler/ssl/PemX509Certificate.java	48	0	0	
 netty	handler/src/main/java/io/netty/handler/ssl/PseudoRandomFunction.java	3	0	0	3	src/Netty.NET.Handler/Ssl/PseudoRandomFunction.cs
 netty	handler/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslClientContext.java	14	0	0	1	src/Netty.NET.Handler/Ssl/ReferenceCountedOpenSslClientContext.cs
 netty	handler/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslContext.java	74	0	0	25	src/Netty.NET.Handler/Ssl/ReferenceCountedOpenSslContext.cs
-netty	handler/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslEngine.java	165	0	0	57	src/Netty.NET.Handler/Ssl/ReferenceCountedOpenSslEngine.cs
+netty	handler/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslEngine.java	165	0	0	59	src/Netty.NET.Handler/Ssl/ReferenceCountedOpenSslEngine.cs
 netty	handler/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslServerContext.java	13	0	0	1	src/Netty.NET.Handler/Ssl/ReferenceCountedOpenSslServerContext.cs
 netty	handler/src/main/java/io/netty/handler/ssl/ResumableX509ExtendedTrustManager.java	2	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/ResumptionController.java	15	0	0	0	-
@@ -224,7 +224,7 @@ netty	handler/src/test/java/io/netty/handler/ssl/OpenSslCertificateExceptionTest
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslClientContextTest.java	2	0	0	0	test/Netty.NET.Handler.Tests/Ssl/OpenSslClientContextTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslConscryptSslEngineInteropTest.java	22	12	0	0	-
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslCredentialBuilderTest.java	2	1	0	0	-
-netty	handler/src/test/java/io/netty/handler/ssl/OpenSslEngineTest.java	129	61	0	1	test/Netty.NET.Handler.Tests/Ssl/OpenSslEngineTest.cs
+netty	handler/src/test/java/io/netty/handler/ssl/OpenSslEngineTest.java	129	61	0	2	test/Netty.NET.Handler.Tests/Ssl/OpenSslEngineTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslEngineTestParam.java	5	0	0	0	-
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslErrorStackAssertSSLEngine.java	49	0	0	0	-
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslJdkSslEngineInteroptTest.java	25	16	0	0	-

@@ -140,8 +140,8 @@ in a fresh process to check initialization independently of test order.
     OpenSslKeyMaterialProviderTest uses the original PKCS12 and PEM fixtures
     and checks the caller and cache references independently.
     OpenSslKeyMaterialManager and the two context callbacks use SSL.Connection
-    until the engine is available. The caller owns the provider and destroys
-    its cache after the contexts. TLS 1.3 tries peer signature algorithms in
+    as the native callback handle. The session context owns the provider
+    and destroys its cache on release. TLS 1.3 tries peer signature algorithms in
     order before falling back to authenticationMethods. Filtering duplicate
     key types also removes duplicate converted signature names in that pass.
     OpenSslKeyMaterialManagerTest preserves testChooseClientAliasReturnsNull.
@@ -172,7 +172,7 @@ in a fresh process to check initialization independently of test order.
     in both directions. CertPathValidatorException carries the three reasons
     missing from the CLR exception hierarchy. A trust failure records the
     pending cause and returns an X509 error so the peer can receive the alert.
-    Consuming that cause after flushing the alert belongs to the future engine.
+    The engine propagates the cause after flushing the alert.
     Mutual TLS 1.2 and 1.3 tests exercise managed trust and key selection.
 13. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
     OpenSsl.isAvailable reports native binding initialization independently of
@@ -185,8 +185,7 @@ in a fresh process to check initialization independently of test order.
     ReferenceCountedOpenSslContext now owns the native context, filters
     duplicate suites in input order, applies the OpenSSL defaults and frees
     the context on initialization failure or final release. NewEngine0
-    retains the parent before SSL_new. SSL.Connection releases that reference
-    after SSL_free until the full ReferenceCountedOpenSslEngine is available.
+    retains the parent before SSL_new and releases it on engine deallocation.
     OpenSslContextLifecycleTest uses a test subclass of the abstract context
     to verify both negotiated cipher names and versions, parent ownership,
     failure cleanup and rejection of use after release. The constructor covers
@@ -199,7 +198,7 @@ in a fresh process to check initialization independently of test order.
     Cache flags disable OpenSSL's internal lookup and store as in Netty.
     ReferenceCountedOpenSslServerContext installs key and trust callbacks and
     scopes the session ID before enabling cache mode. NewEngine0 applies client
-    auth per SSL connection pending the full engine. OpenSslServerContextTest
+    auth per SSL connection. OpenSslServerContextTest
     checks NONE, OPTIONAL, REQUIRE and rejection of a missing client certificate.
     SessionIdContextBuilder uses the Netty server seed and big-endian fields.
     ConditionalWeakTable associates 32 random bytes with each manager instance.
@@ -228,10 +227,14 @@ in a fresh process to check initialization independently of test order.
     Native BIO tests exercise TLS 1.2 and 1.3 with tasks on and off. The
     verification alert test uses OpenSSL 3 hostname rejection. The upstream
     asynchronous private-key test is specific to BoringSSL and AWS-LC.
-    Scatter/gather operations, extended session metadata, OCSP, ALPN and
+    Extended session metadata, OCSP, ALPN and
     SslHandler integration remain open.
     Contexts share a default enabled protocol array until an engine sets its
     own. Protocol and cipher setters configure the individual native SSL.
     The inherited OpenSslEngineTest checks isolation across three engines
     and re-enabling TLS 1.2 after clearing the protocol list.
+    Multi-buffer wrap and unwrap use sliced Memory ranges and report counts
+    in EngineResult. Only split headers need a five-byte scratch buffer.
+    Tests cover both compatibility modes, a fragmented header, scatter output,
+    and 100 consecutive wrap attempts with a one-byte output buffer.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

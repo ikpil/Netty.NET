@@ -479,6 +479,18 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
 
     internal EngineResult Wrap(ReadOnlySpan<byte> src, Memory<byte> dst)
     {
+        return Wrap(src, default, dst);
+    }
+
+    internal EngineResult Wrap(ReadOnlyMemory<byte>[] srcs, int offset, int length, Memory<byte> dst)
+    {
+        ArgumentNullException.ThrowIfNull(srcs);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(offset, srcs.Length);
+        return Wrap(default, srcs.AsSpan(offset, length), dst);
+    }
+
+    private EngineResult Wrap(ReadOnlySpan<byte> src, ReadOnlySpan<ReadOnlyMemory<byte>> remaining, Memory<byte> dst)
+    {
         lock (this)
         {
             if (IsOutboundDone())
@@ -550,6 +562,11 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
                 }
 
                 int length = Math.Min(src.Length, MaxPlaintextLength);
+                foreach (var part in remaining)
+                {
+                    length += Math.Min(part.Length, MaxPlaintextLength - length);
+                }
+
                 if ((JdkCompatibilityMode || handshaking) && dst.Length - _maxWrapOverhead < length)
                 {
                     return NewResult(BUFFER_OVERFLOW, GetHandshakeStatus(), 0, 0);
@@ -567,8 +584,15 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
                 }
 
                 int consumed = 0;
-                while (consumed < src.Length)
+                while (!src.IsEmpty || !remaining.IsEmpty)
                 {
+                    if (src.IsEmpty)
+                    {
+                        src = remaining[0].Span;
+                        remaining = remaining[1..];
+                        continue;
+                    }
+
                     int available = SSL.BioLengthByteBuffer(_networkBio) - _maxWrapOverhead;
                     if (available <= 0)
                     {
@@ -576,8 +600,8 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
                             dst.Length - SSL.BioLengthByteBuffer(_networkBio));
                     }
 
-                    int count = Math.Min(Math.Min(src.Length - consumed, MaxPlaintextLength), available);
-                    int written = SSL.WriteToSSL(_ssl, src.Slice(consumed), count);
+                    int count = Math.Min(Math.Min(src.Length, MaxPlaintextLength), available);
+                    int written = SSL.WriteToSSL(_ssl, src, count);
                     if (written <= 0)
                     {
                         int error = SSL.GetError(_ssl, written);
@@ -592,7 +616,8 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
                     }
 
                     consumed += written;
-                    if (JdkCompatibilityMode || handshaking)
+                    src = src[written..];
+                    if (JdkCompatibilityMode || handshaking || SSL.BioLengthByteBuffer(_networkBio) == 0)
                     {
                         break;
                     }
@@ -610,6 +635,33 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
 
     internal EngineResult Unwrap(Memory<byte> src, Span<byte> dst)
     {
+        return Unwrap(new ReadOnlySpan<Memory<byte>>(in src), dst, default);
+    }
+
+    internal EngineResult Unwrap(Memory<byte>[] srcs, int srcsOffset, int srcsLength,
+        Memory<byte>[] dsts, int dstsOffset, int dstsLength)
+    {
+        ArgumentNullException.ThrowIfNull(srcs);
+        ArgumentNullException.ThrowIfNull(dsts);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(srcsOffset, srcs.Length);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(dstsOffset, dsts.Length);
+        return Unwrap(srcs.AsSpan(srcsOffset, srcsLength), default, dsts.AsSpan(dstsOffset, dstsLength));
+    }
+
+    private EngineResult Unwrap(ReadOnlySpan<Memory<byte>> srcs, Span<byte> dst, ReadOnlySpan<Memory<byte>> dsts)
+    {
+        long capacity = dst.Length;
+        foreach (var part in dsts)
+        {
+            capacity += part.Length;
+        }
+
+        long total = 0;
+        foreach (var part in srcs)
+        {
+            total += part.Length;
+        }
+
         lock (this)
         {
             if (_isInboundDone)
@@ -633,7 +685,7 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
                 }
             }
 
-            int length = src.Length;
+            int length = (int)Math.Min(total, int.MaxValue);
             if (JdkCompatibilityMode || handshaking)
             {
                 if (length < SslUtils.SSL_RECORD_HEADER_LENGTH)
@@ -641,24 +693,24 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
                     return NewResult(BUFFER_UNDERFLOW, hs, 0, 0);
                 }
 
-                length = SslUtils.GetEncryptedPacketLength(src.Span);
+                length = SslUtils.GetEncryptedPacketLength(srcs);
                 if (length == SslUtils.NOT_ENCRYPTED)
                 {
                     throw new NotSslRecordException("not an SSL/TLS record");
                 }
 
                 int payload = length - SslUtils.SSL_RECORD_HEADER_LENGTH;
-                if (payload > dst.Length && payload > MAX_RECORD_SIZE)
+                if (payload > capacity && payload > MAX_RECORD_SIZE)
                 {
                     throw new AuthenticationException("Illegal packet length: " + payload);
                 }
 
-                if (Math.Min(payload, MaxPlaintextLength) > dst.Length)
+                if (Math.Min(payload, MaxPlaintextLength) > capacity)
                 {
                     return NewResult(BUFFER_OVERFLOW, hs, 0, 0);
                 }
 
-                if (length < 0 || src.Length < length)
+                if (length < 0 || total < length)
                 {
                     return NewResult(BUFFER_UNDERFLOW, hs, 0, 0);
                 }
@@ -667,54 +719,78 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
             {
                 return NewResult(BUFFER_UNDERFLOW, hs, 0, 0);
             }
-            else if (dst.IsEmpty)
+            else if (capacity == 0)
             {
                 return NewResult(BUFFER_OVERFLOW, hs, 0, 0);
             }
 
-            SSL.BioSetByteBuffer(_networkBio, src.IsEmpty ? Array.Empty<byte>() : src, length, false);
             int consumed = 0;
             int produced = 0;
             try
             {
-                while (produced < dst.Length)
+                foreach (var src in srcs)
                 {
-                    int read = SSL.ReadFromSSL(_ssl, dst.Slice(produced), dst.Length - produced);
-                    consumed = length - SSL.BioLengthByteBuffer(_networkBio);
-                    if (read > 0)
+                    int pending = Math.Min(src.Length, length - consumed);
+                    if (pending == 0 && SslPending() == 0)
                     {
-                        produced += read;
-                        if (produced == dst.Length && SslPending() > 0)
+                        continue;
+                    }
+
+                    SSL.BioSetByteBuffer(_networkBio, src.IsEmpty ? Array.Empty<byte>() : src, pending, false);
+                    while (produced < capacity)
+                    {
+                        if (dst.IsEmpty)
                         {
-                            return NewResult(BUFFER_OVERFLOW, hs, consumed, produced);
+                            dst = dsts[0].Span;
+                            dsts = dsts[1..];
+                            continue;
                         }
 
-                        if (consumed == length && SslPending() == 0)
+                        int read = SSL.ReadFromSSL(_ssl, dst, dst.Length);
+                        int left = SSL.BioLengthByteBuffer(_networkBio);
+                        consumed += pending - left;
+                        pending = left;
+                        if (read > 0)
+                        {
+                            produced += read;
+                            dst = dst[read..];
+                            if (produced == capacity && SslPending() > 0)
+                            {
+                                return NewResult(BUFFER_OVERFLOW, hs, consumed, produced);
+                            }
+
+                            if (pending == 0 && SslPending() == 0)
+                            {
+                                break;
+                            }
+
+                            continue;
+                        }
+
+                        int error = SSL.GetError(_ssl, read);
+                        if (error is SSL.SSL_ERROR_WANT_READ or SSL.SSL_ERROR_WANT_WRITE)
                         {
                             break;
                         }
 
-                        continue;
+                        if (error == SSL.SSL_ERROR_ZERO_RETURN)
+                        {
+                            CloseAll();
+                            return NewResult(CLOSED, GetHandshakeStatus(), consumed, produced);
+                        }
+
+                        if (error == SSL.SSL_ERROR_WANT_X509_LOOKUP)
+                        {
+                            return NewResult(OK, NEED_TASK, consumed, produced);
+                        }
+
+                        return NewResult(OK, FailWithAlert("SSL_read"), consumed, produced);
                     }
 
-                    int error = SSL.GetError(_ssl, read);
-                    if (error is SSL.SSL_ERROR_WANT_READ or SSL.SSL_ERROR_WANT_WRITE)
+                    if (consumed == length || produced == capacity || pending != 0)
                     {
                         break;
                     }
-
-                    if (error == SSL.SSL_ERROR_ZERO_RETURN)
-                    {
-                        CloseAll();
-                        return NewResult(CLOSED, GetHandshakeStatus(), consumed, produced);
-                    }
-
-                    if (error == SSL.SSL_ERROR_WANT_X509_LOOKUP)
-                    {
-                        return NewResult(OK, NEED_TASK, consumed, produced);
-                    }
-
-                    return NewResult(OK, FailWithAlert("SSL_read"), consumed, produced);
                 }
             }
             finally

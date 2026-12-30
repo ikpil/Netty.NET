@@ -83,22 +83,7 @@ public class ReferenceCountedOpenSslEngineTest : OpenSslEngineTest
             Assert.Contains(cipher, client.GetEnabledCipherSuites());
             Assert.Contains(cipher, client.GetSupportedCipherSuites());
             Assert.Contains(protocol, client.GetSupportedProtocols());
-            client.BeginHandshake();
-            server.BeginHandshake();
-            int tasks = 0;
-            for (int i = 0; i < 20; i++)
-            {
-                tasks += Pump(client, server);
-                tasks += Pump(server, client);
-                if (client.GetHandshakeStatus() == HandshakeStatus.NOT_HANDSHAKING &&
-                    server.GetHandshakeStatus() == HandshakeStatus.NOT_HANDSHAKING)
-                {
-                    break;
-                }
-            }
-
-            Assert.Equal(HandshakeStatus.NOT_HANDSHAKING, client.GetHandshakeStatus());
-            Assert.Equal(HandshakeStatus.NOT_HANDSHAKING, server.GetHandshakeStatus());
+            int tasks = Handshake(client, server);
             Assert.Equal(useTasks, tasks > 0);
             Assert.Equal(protocol, client.GetSession().Protocol);
             Assert.Equal(protocol, server.GetSession().Protocol);
@@ -188,43 +173,39 @@ public class ReferenceCountedOpenSslEngineTest : OpenSslEngineTest
         }
     }
 
-    private static int Pump(ReferenceCountedOpenSslEngine sender, ReferenceCountedOpenSslEngine receiver)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SplitHeaderAndScatterPlaintext(bool compatibility)
     {
-        int tasks = RunTasks(sender);
-        byte[] output = new byte[65536];
-        byte[] plaintext = new byte[65536];
-        // SSLEngineTest.handshake wraps an empty source on every unfinished engine.
-        if (sender.GetHandshakeStatus() != HandshakeStatus.NOT_HANDSHAKING)
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL 3 unavailable.");
+        using var contexts = new OpenSslSessionCacheTest.Contexts();
+        var client = contexts.Client.NewEngine0(UnpooledByteBufAllocator.Default, "localhost", 443, compatibility);
+        var server = contexts.Server.NewEngine0(UnpooledByteBufAllocator.Default, null, -1, compatibility);
+        try
         {
-            var result = sender.Wrap([], output);
-            Assert.Equal(0, result.BytesConsumed());
-            var data = output.AsMemory(0, result.BytesProduced());
-            while (!data.IsEmpty)
-            {
-                tasks += RunTasks(receiver);
-                var read = receiver.Unwrap(data, plaintext);
-                Assert.True(read.BytesConsumed() > 0, read.GetHandshakeStatus().ToString());
-                Assert.Equal(0, read.BytesProduced());
-                data = data[read.BytesConsumed()..];
-            }
+            Handshake(client, server);
+            byte[] message = [1, 2, 3, 4, 5, 6, 7];
+            ReadOnlyMemory<byte>[] sources = [default, message.AsMemory(0, 3), default, message.AsMemory(3)];
+            byte[] encrypted = new byte[32768];
+            var wrapped = client.Wrap(sources, 1, 3, encrypted);
+            int expected = compatibility ? 3 : message.Length;
+            Assert.Equal(expected, wrapped.BytesConsumed());
+            var packet = encrypted.AsMemory(0, wrapped.BytesProduced());
+            Memory<byte>[] input = [default, packet[..2], default, packet[2..6], packet[6..]];
+            byte[] plain = new byte[32768];
+            Memory<byte>[] output = [default, plain.AsMemory(0, 1), default, plain.AsMemory(1)];
+            var result = server.Unwrap(input, 1, 4, output, 1, 3);
+            Assert.Equal(Status.OK, result.GetStatus());
+            Assert.Equal(packet.Length, result.BytesConsumed());
+            Assert.Equal(expected, result.BytesProduced());
+            Assert.Equal(message[..expected], plain[..expected]);
         }
-
-        return tasks;
-    }
-
-    private static int RunTasks(ReferenceCountedOpenSslEngine engine)
-    {
-        int count = 0;
-        while (engine.GetHandshakeStatus() == HandshakeStatus.NEED_TASK)
+        finally
         {
-            var task = engine.GetDelegatedTask();
-            Assert.NotNull(task);
-            Assert.Null(engine.GetDelegatedTask());
-            task();
-            count++;
+            client.Release();
+            server.Release();
         }
-
-        return count;
     }
 
     [Fact]
