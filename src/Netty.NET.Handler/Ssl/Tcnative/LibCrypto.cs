@@ -84,6 +84,9 @@ internal static class LibCrypto
     internal delegate int EncodeCertificate(IntPtr certificate, ref IntPtr output);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr CryptoMalloc(nuint size, IntPtr file, int line);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate void CryptoFree(IntPtr pointer, IntPtr file, int line);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -98,6 +101,7 @@ internal static class LibCrypto
         internal static readonly SetStoreError X509_STORE_CTX_set_error = Bind<SetStoreError>(nameof(X509_STORE_CTX_set_error));
         internal static readonly EncodeCertificate i2d_X509_NAME = Bind<EncodeCertificate>(nameof(i2d_X509_NAME));
         internal static readonly EncodeCertificate i2d_X509 = Bind<EncodeCertificate>(nameof(i2d_X509));
+        internal static readonly CryptoMalloc CRYPTO_malloc = Bind<CryptoMalloc>(nameof(CRYPTO_malloc));
         internal static readonly CryptoFree CRYPTO_free = Bind<CryptoFree>(nameof(CRYPTO_free));
         internal static readonly NidName OBJ_nid2ln = Bind<NidName>(nameof(OBJ_nid2ln));
         internal static readonly UpRef X509_up_ref = Bind<UpRef>(nameof(X509_up_ref));

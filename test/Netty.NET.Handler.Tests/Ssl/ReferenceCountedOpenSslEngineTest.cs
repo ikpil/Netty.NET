@@ -86,6 +86,8 @@ public class ReferenceCountedOpenSslEngineTest : OpenSslEngineTest
             var session = client.GetSession();
             Assert.Equal(SslUtils.INVALID_CIPHER, session.GetCipherSuite());
             session.PutValue("key", true);
+            Assert.Throws<InvalidOperationException>(() => client.GetOcspResponse());
+            Assert.Empty(client.GetSession().GetStatusResponses());
             int tasks = Handshake(client, server);
             Assert.Same(session, client.GetSession());
             Assert.Null(session.GetValue("key"));
@@ -187,6 +189,65 @@ public class ReferenceCountedOpenSslEngineTest : OpenSslEngineTest
                     item.Dispose();
                 }
             }
+        }
+    }
+
+    [Theory]
+    [InlineData("TLSv1.2", true)]
+    [InlineData("TLSv1.2", false)]
+    [InlineData("TLSv1.3", true)]
+    [InlineData("TLSv1.3", false)]
+    public void GetStatusResponses(string protocol, bool staple)
+    {
+        Assert.SkipUnless(OpenSsl.IsProtocolSupported(protocol), "Protocol unavailable.");
+        var bundle = new CertificateBuilder().Rsa2048().Subject("cn=localhost")
+            .SetIsCertificateAuthority(true).BuildSelfSigned();
+        using var cert = bundle.GetCertificate();
+        using var key = (AsymmetricAlgorithm)bundle.GetKeyPair();
+        var serverCtx = new ReferenceCountedOpenSslServerContext(keyCertChain: [cert], key: key,
+            protocols: [protocol], enableOcsp: true);
+        var clientCtx = new ReferenceCountedOpenSslClientContext([cert], targetHost: "localhost",
+            protocols: [protocol], enableOcsp: true);
+        var client = clientCtx.NewEngine(UnpooledByteBufAllocator.Default, "localhost", 443);
+        var server = serverCtx.NewEngine(UnpooledByteBufAllocator.Default);
+        try
+        {
+            // DER OCSPResponse with responseStatus tryLater.
+            byte[] response = [0x30, 0x03, 0x0a, 0x01, 0x03];
+            Assert.Throws<InvalidOperationException>(() => server.GetOcspResponse());
+            Assert.Throws<InvalidOperationException>(() => client.SetOcspResponse(response));
+            if (staple)
+            {
+                server.SetOcspResponse(response);
+            }
+
+            Handshake(client, server);
+            Assert.Equal(protocol, client.GetSession().GetProtocol());
+            Assert.Empty(server.GetSession().GetStatusResponses());
+            if (staple)
+            {
+                Assert.Equal(response, client.GetOcspResponse());
+                var first = Assert.Single(client.GetSession().GetStatusResponses());
+                Assert.Equal(response, first);
+                first[0] = 0;
+                Assert.Equal(response, Assert.Single(client.GetSession().GetStatusResponses()));
+            }
+            else
+            {
+                Assert.Null(client.GetOcspResponse());
+                Assert.Empty(client.GetSession().GetStatusResponses());
+            }
+
+            client.Shutdown();
+            Assert.Empty(client.GetOcspResponse());
+            Assert.Empty(client.GetSession().GetStatusResponses());
+        }
+        finally
+        {
+            client.Release();
+            server.Release();
+            clientCtx.Release();
+            serverCtx.Release();
         }
     }
 

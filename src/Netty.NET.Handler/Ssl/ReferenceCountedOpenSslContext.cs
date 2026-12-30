@@ -42,7 +42,8 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
     private SSLContext _ctx;
 
     protected ReferenceCountedOpenSslContext(int mode, IEnumerable<string> ciphers, ICipherSuiteFilter cipherFilter,
-        bool startTls, bool leakDetection, bool? useTasks = null, string[] enabledProtocols = null) : base(startTls)
+        bool startTls, bool leakDetection, bool? useTasks = null, string[] enabledProtocols = null,
+        bool enableOcsp = false) : base(startTls)
     {
         OpenSsl.EnsureAvailability();
         if (mode != SSL.SSL_MODE_SERVER && mode != SSL.SSL_MODE_CLIENT)
@@ -51,6 +52,7 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         }
 
         _mode = mode;
+        EnableOcsp = enableOcsp;
         Protocols = enabledProtocols == null ? OpenSsl.DefaultProtocols(IsClient()) : (string[])enabledProtocols.Clone();
         EnabledProtocols = ReferenceCountedOpenSslEngine.ToEnabledProtocols(Protocols);
         _refCnt = new ContextReference(this);
@@ -124,6 +126,11 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
 
             SSLContext.SetOptions(_ctx, options);
             SSLContext.SetMode(_ctx, SSLContext.GetMode(_ctx) | SSL.SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER);
+            if (EnableOcsp)
+            {
+                SSLContext.EnableOcsp(_ctx, IsClient());
+            }
+
             SSLContext.SetUseTasks(_ctx, useTasks ?? UseTasks);
             string[] groups = OpenSsl.NamedGroups;
             if (groups.Length > 0 && !SSLContext.SetCurvesList(_ctx, groups))
@@ -193,6 +200,7 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
 
     internal string[] Protocols { get; }
     internal string[] EnabledProtocols { get; }
+    internal bool EnableOcsp { get; }
     internal bool HasTlsv13Cipher { get; }
 
     public sealed override bool IsClient()
@@ -264,6 +272,11 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         {
             if (_ctx != null)
             {
+                if (EnableOcsp)
+                {
+                    SSLContext.DisableOcsp(_ctx);
+                }
+
                 SSLContext.Free(_ctx);
                 _ctx = null;
                 SessionContext()?.Destroy();

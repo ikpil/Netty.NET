@@ -71,6 +71,23 @@ internal sealed class ExtendedOpenSslSession : IOpenSslSession
         }
     }
 
+    internal IReadOnlyList<byte[]> GetStatusResponses()
+    {
+        lock (_engine)
+        {
+            if (_engine.GetUseClientMode() && !_ssl.IsClosed && _engine.EnableOcsp)
+            {
+                byte[] response = SSL.GetOcspResponse(_ssl);
+                if (response != null)
+                {
+                    return Array.AsReadOnly(new[] { response });
+                }
+            }
+
+            return Array.Empty<byte[]>();
+        }
+    }
+
     internal string[] GetLocalSupportedSignatureAlgorithms()
     {
         return (string[])LocalSupportedSignatureAlgorithms.Clone();

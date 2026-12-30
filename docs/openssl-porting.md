@@ -191,8 +191,8 @@ in a fresh process to check initialization independently of test order.
     OpenSslContextLifecycleTest uses a test subclass of the abstract context
     to verify both negotiated cipher names and versions, parent ownership,
     failure cleanup and rejection of use after release. The constructor covers
-    default context options and the cipher filter. OCSP, additional options
-    and the handler engine are still pending.
+    default context options and the cipher filter. Additional options
+    and handler integration are still pending.
     ReferenceCountedOpenSslClientContext now sets up optional client key material,
     SSL_VERIFY_PEER, trust callbacks and session settings. OpenSslClientContextTest
     drives a native BIO handshake and checks ownership and paired inputs. The
@@ -223,14 +223,13 @@ in a fresh process to check initialization independently of test order.
     Engine creation sets up the BIO, client auth, peer-host SNI, TLS 1.3
     ticket option and wrap sizing. The two declared upstream engine tests
     run against internal contexts with TLS 1.2 and 1.3 suites. Inherited
-    engine tests and public provider selection remain pending.
+    engine tests are partially covered. Public provider selection remains pending.
     The engine drives explicit and implicit handshakes, delegated certificate
     selection, single-buffer wrap/unwrap, alert draining and close_notify.
     Native BIO tests exercise TLS 1.2 and 1.3 with tasks on and off. The
     verification alert test uses OpenSSL 3 hostname rejection. The upstream
     asynchronous private-key test is specific to BoringSSL and AWS-LC.
-    Extended session metadata, OCSP, ALPN and
-    SslHandler integration remain open.
+    ALPN and SslHandler integration remain open.
     Contexts share a default enabled protocol array until an engine sets its
     own. Protocol and cipher setters configure the individual native SSL.
     The inherited OpenSslEngineTest checks isolation across three engines
@@ -253,4 +252,8 @@ in a fresh process to check initialization independently of test order.
     names. Signature algorithms are converted, deduplicated in order and
     returned as clones. The inherited tests cover all eight upstream SNI
     inputs and query both signature lists during mutual key selection.
+    OCSP stapling is opt-in. Only a live client session with a stapled
+    response returns a singleton list. The native callback passes the bytes
+    through without validating their contents. BIO tests cover TLS 1.2 and
+    1.3 with and without a staple, role checks, copies and shutdown.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

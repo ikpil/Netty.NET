@@ -276,6 +276,62 @@ internal static class SSL
         ssl.Dispose();
     }
 
+    internal static void EnableOcsp(Connection ssl)
+    {
+        const int SSL_CTRL_SET_TLSEXT_STATUS_REQ_TYPE = 65;
+        if (SSL_ctrl(ssl, SSL_CTRL_SET_TLSEXT_STATUS_REQ_TYPE, new CLong(1), IntPtr.Zero).Value != 1)
+        {
+            throw new InvalidOperationException("SSL_set_tlsext_status_type() failed");
+        }
+    }
+
+    internal static void SetOcspResponse(Connection ssl, byte[] response)
+    {
+        const int SSL_CTRL_SET_TLSEXT_STATUS_REQ_OCSP_RESP = 71;
+        ArgumentNullException.ThrowIfNull(response);
+        if (response.Length == 0)
+        {
+            return;
+        }
+
+        // OpenSSL owns the copy after a successful SSL_set_tlsext_status_ocsp_resp.
+        IntPtr value = LibCrypto.Functions.CRYPTO_malloc((nuint)response.Length, IntPtr.Zero, 0);
+        if (value == IntPtr.Zero)
+        {
+            throw new OutOfMemoryException();
+        }
+
+        try
+        {
+            Marshal.Copy(response, 0, value, response.Length);
+            if (SSL_ctrl(ssl, SSL_CTRL_SET_TLSEXT_STATUS_REQ_OCSP_RESP, new CLong(response.Length), value).Value != 1)
+            {
+                throw new InvalidOperationException("SSL_set_tlsext_status_ocsp_resp() failed");
+            }
+        }
+        catch
+        {
+            LibCrypto.Functions.CRYPTO_free(value, IntPtr.Zero, 0);
+            throw;
+        }
+    }
+
+    internal static byte[] GetOcspResponse(Connection ssl)
+    {
+        const int SSL_CTRL_GET_TLSEXT_STATUS_REQ_OCSP_RESP = 70;
+        int length = checked((int)LibSsl.Functions.GetOcspResponse(ssl,
+            SSL_CTRL_GET_TLSEXT_STATUS_REQ_OCSP_RESP, default, out IntPtr response).Value);
+        if (response == IntPtr.Zero || length < 0)
+        {
+            return null;
+        }
+
+        byte[] bytes = new byte[length];
+        Marshal.Copy(response, bytes, 0, length);
+        GC.KeepAlive(ssl);
+        return bytes;
+    }
+
     internal static string GetSniHostname(Connection ssl)
     {
         string name = Marshal.PtrToStringUTF8(SSL_get_servername(ssl, 0));

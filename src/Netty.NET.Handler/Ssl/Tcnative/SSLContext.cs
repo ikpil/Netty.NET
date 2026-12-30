@@ -332,6 +332,35 @@ internal sealed class SSLContext : SafeHandle
         }
     }
 
+    private const int SSL_CTRL_SET_TLSEXT_STATUS_REQ_CB = 63;
+    private const int SSL_CTRL_SET_TLSEXT_STATUS_REQ_CB_ARG = 64;
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int OcspCallback(IntPtr ssl, IntPtr argument);
+
+    // As in tcnative, pass the response to the application. OpenSSL expects 1 for clients and 0 for servers.
+    private static readonly OcspCallback OcspStatus = static (_, argument) => argument.ToInt32();
+
+    internal static void EnableOcsp(SSLContext ctx, bool client)
+    {
+        if (SSL_CTX_ctrl(ctx, SSL_CTRL_SET_TLSEXT_STATUS_REQ_CB_ARG, default, new IntPtr(client ? 1 : 0)).Value <= 0)
+        {
+            throw new InvalidOperationException("SSL_CTX_set_tlsext_status_arg() failed");
+        }
+
+        if (SSL_CTX_callback_ctrl(ctx, SSL_CTRL_SET_TLSEXT_STATUS_REQ_CB,
+                Marshal.GetFunctionPointerForDelegate(OcspStatus)).Value <= 0)
+        {
+            throw new InvalidOperationException("SSL_CTX_set_tlsext_status_cb() failed");
+        }
+    }
+
+    internal static void DisableOcsp(SSLContext ctx)
+    {
+        SSL_CTX_callback_ctrl(ctx, SSL_CTRL_SET_TLSEXT_STATUS_REQ_CB, IntPtr.Zero);
+        SSL_CTX_ctrl(ctx, SSL_CTRL_SET_TLSEXT_STATUS_REQ_CB_ARG, default, IntPtr.Zero);
+    }
+
     internal static void SetUseTasks(SSLContext ctx, bool useTasks)
     {
         ArgumentNullException.ThrowIfNull(ctx);

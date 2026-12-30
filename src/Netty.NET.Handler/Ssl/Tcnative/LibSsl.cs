@@ -80,6 +80,12 @@ internal static class LibSsl
     internal delegate ulong GetOptions(SSLContext ctx);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate CLong CallbackControl(SSLContext ctx, int command, IntPtr callback);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate CLong GetResponse(SSL.Connection ssl, int command, CLong value, out IntPtr response);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate CLong Control(SSLContext ctx, int command, CLong value, IntPtr pointer);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -242,6 +248,8 @@ internal static class LibSsl
         internal static readonly Options SSL_CTX_set_options = Bind<Options>(nameof(SSL_CTX_set_options));
         internal static readonly Options SSL_CTX_clear_options = Bind<Options>(nameof(SSL_CTX_clear_options));
         internal static readonly GetOptions SSL_CTX_get_options = Bind<GetOptions>(nameof(SSL_CTX_get_options));
+        internal static readonly CallbackControl SSL_CTX_callback_ctrl = Bind<CallbackControl>(nameof(SSL_CTX_callback_ctrl));
+        internal static readonly GetResponse GetOcspResponse = Bind<GetResponse>("SSL_ctrl");
         internal static readonly Control SSL_CTX_ctrl = Bind<Control>(nameof(SSL_CTX_ctrl));
         internal static readonly SetSessionIdContext SSL_CTX_set_session_id_context =
             Bind<SetSessionIdContext>(nameof(SSL_CTX_set_session_id_context));

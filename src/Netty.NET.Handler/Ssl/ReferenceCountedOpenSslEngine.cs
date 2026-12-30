@@ -53,6 +53,7 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
 
     internal IByteBufAllocator Alloc { get; }
     internal bool JdkCompatibilityMode { get; }
+    internal bool EnableOcsp => _parentContext.EnableOcsp;
 
     internal ReferenceCountedOpenSslEngine(ReferenceCountedOpenSslContext context, IByteBufAllocator alloc,
         string peerHost, int peerPort, bool jdkCompatibilityMode, bool leakDetection)
@@ -86,6 +87,11 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
             {
                 SSL.SetTlsExtHostName(_ssl, peerHost);
                 _session.SetRequestedServerName(peerHost);
+            }
+
+            if (context.EnableOcsp)
+            {
+                SSL.EnableOcsp(_ssl);
             }
 
             if ((SSL.GetOptions(_ssl) & SSL.SSL_OP_NO_TLSV1_3) == 0 && SystemPropertyUtil.GetBoolean(_clientMode
@@ -190,6 +196,45 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
         }
 
         _session.SetLocalCertificate(keyMaterial.CertificateChain());
+    }
+
+    internal void SetOcspResponse(byte[] response)
+    {
+        if (!_parentContext.EnableOcsp)
+        {
+            throw new InvalidOperationException("OCSP stapling is not enabled");
+        }
+
+        if (_clientMode)
+        {
+            throw new InvalidOperationException("Not a server SSLEngine");
+        }
+
+        lock (this)
+        {
+            if (!_destroyed)
+            {
+                SSL.SetOcspResponse(_ssl, response);
+            }
+        }
+    }
+
+    internal byte[] GetOcspResponse()
+    {
+        if (!_parentContext.EnableOcsp)
+        {
+            throw new InvalidOperationException("OCSP stapling is not enabled");
+        }
+
+        if (!_clientMode)
+        {
+            throw new InvalidOperationException("Not a client SSLEngine");
+        }
+
+        lock (this)
+        {
+            return _destroyed ? Array.Empty<byte>() : SSL.GetOcspResponse(_ssl);
+        }
     }
 
     internal bool IsSessionReused()
