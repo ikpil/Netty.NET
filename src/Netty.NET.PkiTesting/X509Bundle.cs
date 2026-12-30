@@ -430,11 +430,12 @@ public sealed class X509Bundle
      * security provider.
      */
     // Reload the key through PKCS #12. Windows SslStream cannot authenticate with the ephemeral key from
-    // CopyWithPrivateKey.
+    // CopyWithPrivateKey. OpenSSL needs the generated test key in PKCS #8 form.
     public SslStreamCertificateContext ToKeyManagerFactory()
     {
         X509Certificate2Collection keyStore =
-            X509CertificateLoader.LoadPkcs12Collection(ToKeyStore(EmptyArrays.EMPTY_CHARS), string.Empty);
+            X509CertificateLoader.LoadPkcs12Collection(ToKeyStore(EmptyArrays.EMPTY_CHARS), string.Empty,
+                X509KeyStorageFlags.Exportable);
         X509Certificate2 target = null;
 
         foreach (X509Certificate2 cert in keyStore)
