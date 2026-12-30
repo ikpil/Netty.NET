@@ -72,9 +72,16 @@ internal sealed class OpenSslX509TrustManager : IX509ExtendedTrustManager
 
         X509Certificate2 leaf = peerCerts[0];
         var errors = chain.Build(leaf) ? SslPolicyErrors.None : SslPolicyErrors.RemoteCertificateChainErrors;
-        if (serverCertificate && _targetHost != null && !leaf.MatchesHostname(_targetHost))
+        if (serverCertificate)
         {
-            errors |= SslPolicyErrors.RemoteCertificateNameMismatch;
+            // A shared context can create engines for different peers.
+            string algorithm = engine?.EndpointIdentificationAlgorithm;
+            bool verifyHost = algorithm == null ? _targetHost != null : algorithm.Length != 0;
+            string host = engine?.Session.PeerHost ?? _targetHost;
+            if (verifyHost && (string.IsNullOrEmpty(host) || !leaf.MatchesHostname(host)))
+            {
+                errors |= SslPolicyErrors.RemoteCertificateNameMismatch;
+            }
         }
 
         if (_callback != null)

@@ -59,6 +59,8 @@ internal sealed class ReferenceCountedOpenSslClientContext : ReferenceCountedOpe
         }
     }
 
+    internal string EndpointIdentificationAlgorithm { get; init; } = defaultEndpointVerificationAlgorithm;
+
     internal override OpenSslClientSessionContext SessionContext()
     {
         return _sessionContext;

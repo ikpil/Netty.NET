@@ -133,11 +133,24 @@ public class ReferenceCountedOpenSslEngineTest : OpenSslEngineTest
         using var cert = bundle.GetCertificate();
         using var key = (AsymmetricAlgorithm)bundle.GetKeyPair();
         var serverCtx = new ReferenceCountedOpenSslServerContext(keyCertChain: [cert], key: key, useTasks: false);
-        var clientCtx = new ReferenceCountedOpenSslClientContext([cert], targetHost: "wrong.example", useTasks: false);
+        var clientCtx = new ReferenceCountedOpenSslClientContext([cert], targetHost: "localhost", useTasks: false);
         var client = clientCtx.NewEngine(UnpooledByteBufAllocator.Default, "wrong.example", 443);
         var server = serverCtx.NewEngine(UnpooledByteBufAllocator.Default);
         try
         {
+            var matching = clientCtx.NewEngine(UnpooledByteBufAllocator.Default, "localhost", 443);
+            var peer = serverCtx.NewEngine(UnpooledByteBufAllocator.Default);
+            try
+            {
+                Handshake(matching, peer);
+                Assert.Equal(cert.RawData, Assert.Single(matching.GetSession().PeerCertificates));
+            }
+            finally
+            {
+                matching.Release();
+                peer.Release();
+            }
+
             client.BeginHandshake();
             server.BeginHandshake();
             Pump(client, server);
@@ -161,7 +174,8 @@ public class ReferenceCountedOpenSslEngineTest : OpenSslEngineTest
             var alert = client.Wrap([], buffer);
             Assert.Equal(HandshakeStatus.NEED_WRAP, alert.GetHandshakeStatus());
             Assert.True(alert.BytesProduced() > 0);
-            Assert.Throws<AuthenticationException>(() => client.Wrap([], buffer));
+            var failure = Assert.Throws<AuthenticationException>(() => client.Wrap([], buffer));
+            Assert.Contains("RemoteCertificateNameMismatch", failure.InnerException.Message);
             Assert.Throws<AuthenticationException>(() => server.Unwrap(buffer.AsMemory(0, alert.BytesProduced()), plain));
         }
         finally

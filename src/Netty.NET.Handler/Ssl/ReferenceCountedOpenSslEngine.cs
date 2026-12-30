@@ -91,6 +91,11 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
             }
 
             CalculateMaxWrapOverhead();
+            if (context is ReferenceCountedOpenSslClientContext client)
+            {
+                ConfigureEndpointVerification(client.EndpointIdentificationAlgorithm);
+            }
+
             _leak = leakDetection ? LeakDetector.Track(this) : null;
         }
         catch
@@ -98,6 +103,20 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
             _ssl?.Dispose();
             context.Release();
             throw;
+        }
+    }
+
+    private void ConfigureEndpointVerification(string endpointIdentificationAlgorithm)
+    {
+        _ssl.EndpointIdentificationAlgorithm = endpointIdentificationAlgorithm ?? string.Empty;
+        if (_clientMode && !string.IsNullOrEmpty(endpointIdentificationAlgorithm))
+        {
+            if (_ssl.State.Context.Verifier is not ExtendedTrustManagerVerifyCallback)
+            {
+                throw new NotSupportedException("Endpoint identification requires an extended trust manager.");
+            }
+
+            SSL.SetVerify(_ssl, SSL.SSL_CVERIFY_REQUIRED, -1);
         }
     }
 

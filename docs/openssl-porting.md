@@ -165,8 +165,10 @@ in a fresh process to check initialization independently of test order.
     OpenSslX509TrustManager adapts X509ChainPolicy and the validation delegate.
     It advertises explicit custom roots only. System trust uses the platform
     chain builder without enumerating the system store for CertificateRequest.
-    A target host currently belongs to a single adapter. The future engine
-    must supply per-connection endpoint settings for shared client contexts.
+    Engines apply the endpoint identification setting per connection and
+    validate the peer host on the individual session. The raw BIO fixture
+    can supply a fallback host. Tests use a shared context for a valid
+    hostname and a mismatch and check that the alert precedes failure.
     SunJSSE private field access in OpenSslX509TrustManagerWrapper is JVM-only.
     OpenSslErrorTest ports the native TLS 1.2 cases of SslErrorTest.testCorrectAlert
     in both directions. CertPathValidatorException carries the three reasons
