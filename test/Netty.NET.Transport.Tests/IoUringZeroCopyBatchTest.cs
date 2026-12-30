@@ -32,9 +32,26 @@ public class IoUringZeroCopyBatchTest
                 Assert.Equal(offset + 2, iov.Count());
                 Assert.Equal(1, iov.Length(offset));
                 Assert.Equal(8, iov.Length(offset + 1));
-                batch.Retain();
-                Assert.Equal(2, large.RefCnt());
-                batch.Release();
+                var retained = batch.Retain();
+                try
+                {
+                    Assert.Equal(2, retained.Count);
+                    Assert.Same(large, retained[0]);
+                    Assert.Equal(2, large.RefCnt());
+                    Assert.Empty(batch.Retain());
+                    batch.Release();
+                    Assert.Equal(2, large.RefCnt());
+                    Assert.Equal(1, retained[1].RefCnt());
+                }
+                finally
+                {
+                    foreach (var buffer in retained)
+                    {
+                        buffer.Release();
+                    }
+                }
+
+                Assert.Equal(0, retained[1].RefCnt());
                 Assert.Equal(1, large.RefCnt());
             }
         }
@@ -72,13 +89,13 @@ public class IoUringZeroCopyBatchTest
 
             if (shutdown)
             {
-                batch.Retain();
+                var retained = batch.Retain();
                 await channel.CloseAsync(TestContext.Current.CancellationToken);
+                write.Add(Assert.Single(retained));
             }
-
-            batch.TransferTo(write);
-            if (!shutdown)
+            else
             {
+                batch.TransferTo(write);
                 await channel.CloseAsync(TestContext.Current.CancellationToken);
             }
 

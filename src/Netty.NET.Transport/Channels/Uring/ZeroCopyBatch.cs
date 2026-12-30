@@ -17,6 +17,7 @@
 using System;
 using System.Collections.Generic;
 using Netty.NET.Buffer;
+using Netty.NET.Common;
 using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Transport.Channels.Uring;
@@ -27,7 +28,6 @@ internal sealed class ZeroCopyBatch : ChannelOutboundBuffer.IMessageProcessor
             SystemPropertyUtil.GetInt("io.netty.iouring.zeroCopyMergedMaxSize", 64 * 1024), 1, 4 * 1024 * 1024);
 
     private readonly List<ByteBuf> _buffers = new();
-    private bool _retained;
     private IovArray _iov;
     private MsgHdrMemoryArray _headers;
     private ByteBuf _merged;
@@ -185,36 +185,41 @@ internal sealed class ZeroCopyBatch : ChannelOutboundBuffer.IMessageProcessor
         _headers = null;
     }
 
-    internal void Retain()
-    {
-        if (!_retained)
-        {
-            foreach (ByteBuf buffer in _buffers)
-            {
-                buffer.Retain();
-            }
-
-            _retained = true;
-        }
-    }
-
     internal void TransferTo(PendingZeroCopyWrites.PendingWrite write)
     {
         foreach (ByteBuf buffer in _buffers)
         {
-            // Shutdown may already have retained the buffer before the primary completion.
-            write.Add(_retained ? buffer : buffer.Retain());
+            write.Add(buffer.Retain());
         }
 
         if (_merged != null)
         {
             write.Add(_merged);
-            _merged = null;
         }
 
         _buffers.Clear();
-        _retained = false;
+        _merged = null;
         _iov = null;
+    }
+
+    // Shutdown discards outbound messages before the primary completion.
+    internal IReadOnlyList<IReferenceCounted> Retain()
+    {
+        var buffers = new List<IReferenceCounted>(_buffers.Count + 1);
+        foreach (ByteBuf buffer in _buffers)
+        {
+            buffers.Add(buffer.Retain());
+        }
+
+        if (_merged != null)
+        {
+            buffers.Add(_merged);
+        }
+
+        _buffers.Clear();
+        _merged = null;
+        _iov = null;
+        return buffers;
     }
 
     internal void Release()
@@ -222,16 +227,6 @@ internal sealed class ZeroCopyBatch : ChannelOutboundBuffer.IMessageProcessor
         FreeDescriptors();
         _merged?.Release();
         _merged = null;
-        if (_retained)
-        {
-            foreach (ByteBuf buffer in _buffers)
-            {
-                buffer.Release();
-            }
-
-            _retained = false;
-        }
-
         _buffers.Clear();
         _iov = null;
     }

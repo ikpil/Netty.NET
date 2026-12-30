@@ -57,11 +57,10 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
     private long _writeId;
     private byte _writeOpCode;
     private bool _inWriteComplete;
-    private bool _retainedWriteBuffer;
     private IReferenceCounted _writeBuffer;
     private ZeroCopyBatch _batch;
     private int _writevCount;
-    private IReadOnlyList<IReferenceCounted> _retainedWritev;
+    private IReadOnlyList<IReferenceCounted> _retainedWriteBuffers;
     private PendingZeroCopyWrites _pendingZeroCopyWrites;
     private volatile bool _inputShutdown;
     private volatile bool _outputShutdown;
@@ -851,45 +850,45 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
         }
     }
 
-    private void RetainWriteBuffers()
+    private void PrepareToDiscardOutboundMessages()
     {
-        if (_writeBuffer != null && !_retainedWriteBuffer)
+        if (_retainedWriteBuffers != null || _writeId == 0 || _writeOpCode == Native.IORING_OP_POLL_ADD)
         {
-            _writeBuffer.Retain();
-            _retainedWriteBuffer = true;
+            return;
         }
 
-        if (_writevCount != 0 && _retainedWritev == null)
-        {
-            _retainedWritev = new IovBufferCollector().Collect(OutboundBuffer(), _writevCount);
-        }
+        _retainedWriteBuffers = RetainWriteBuffers();
+    }
 
+    private IReadOnlyList<IReferenceCounted> RetainWriteBuffers()
+    {
         if (_writeOpCode == Native.IORING_OP_SENDMSG_ZC)
         {
-            _batch?.Retain();
+            return _batch.Retain();
         }
+
+        if (_writeOpCode == Native.IORING_OP_WRITEV)
+        {
+            return new IovBufferCollector().Collect(OutboundBuffer(), _writevCount);
+        }
+
+        return _writeBuffer == null ? Array.Empty<IReferenceCounted>() : [_writeBuffer.Retain()];
     }
 
     private void ReleaseWriteBuffers()
     {
-        if (_retainedWriteBuffer)
+        if (_retainedWriteBuffers != null)
         {
-            _writeBuffer.Release();
-            _retainedWriteBuffer = false;
+            foreach (var buffer in _retainedWriteBuffers)
+            {
+                ReferenceCountUtil.SafeRelease(buffer);
+            }
+
+            _retainedWriteBuffers = null;
         }
 
         _writeBuffer = null;
         _writevCount = 0;
-        if (_retainedWritev != null)
-        {
-            foreach (var buffer in _retainedWritev)
-            {
-                buffer.Release();
-            }
-
-            _retainedWritev = null;
-        }
-
         _batch?.Release();
     }
 
@@ -926,17 +925,27 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
     private void TakeSendZcBuffers(byte op, long data)
     {
         var write = _pendingZeroCopyWrites.Register(data);
-        if (op == Native.IORING_OP_SENDMSG_ZC)
+        if (_retainedWriteBuffers != null)
         {
-            _batch.FreeDescriptors();
+            // The outbound queue may already be empty. Adopt its saved references without retaining again.
+            foreach (var buffer in _retainedWriteBuffers)
+            {
+                write.Add(buffer);
+            }
+
+            _retainedWriteBuffers = null;
+        }
+        else if (op == Native.IORING_OP_SENDMSG_ZC)
+        {
             _batch.TransferTo(write);
         }
         else
         {
-            write.Add(_retainedWriteBuffer ? _writeBuffer : _writeBuffer.Retain());
-            _retainedWriteBuffer = false;
-            _writeBuffer = null;
+            write.Add(_writeBuffer.Retain());
         }
+
+        _writeBuffer = null;
+        _batch?.FreeDescriptors();
     }
 
     protected override void WriteComplete(IoUringIoEvent evt)
@@ -1132,7 +1141,7 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
     protected override void DoClose()
     {
         RemoveFastOpenData();
-        RetainWriteBuffers();
+        PrepareToDiscardOutboundMessages();
         base.DoClose();
     }
 
@@ -1140,7 +1149,7 @@ internal abstract class AbstractIoUringStreamChannel : AbstractIoUringChannel, I
     {
         RemoveFastOpenData();
         // The outbound queue is about to release messages still referenced by the kernel.
-        RetainWriteBuffers();
+        PrepareToDiscardOutboundMessages();
         _outputShutdown = true;
         Socket.Shutdown(SocketShutdown.Send);
     }
