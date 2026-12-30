@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.Security.Cryptography.X509Certificates;
 using Netty.NET.Handler.Ssl.Util;
 using Netty.NET.Handler.Ssl.Tcnative;
@@ -23,6 +24,14 @@ namespace Netty.NET.Handler.Ssl;
 
 internal sealed class ExtendedOpenSslSession : IOpenSslSession
 {
+    private static readonly string[] LocalSupportedSignatureAlgorithms =
+    [
+        "SHA512withRSA", "SHA512withECDSA", "SHA384withRSA", "SHA384withECDSA", "SHA256withRSA",
+        "SHA256withECDSA", "SHA224withRSA", "SHA224withECDSA", "SHA1withRSA", "SHA1withECDSA", "RSASSA-PSS"
+    ];
+
+    private string[] _peerSupportedSignatureAlgorithms;
+    private IReadOnlyList<SniServerName> _requestedServerNames;
     private readonly ReferenceCountedOpenSslEngine _engine;
     private readonly SSL.Connection _ssl;
     private readonly OpenSslInternalSession _wrapped;
@@ -34,6 +43,63 @@ internal sealed class ExtendedOpenSslSession : IOpenSslSession
         _engine = engine;
         _ssl = ssl;
         _wrapped = ssl.Session;
+    }
+
+    internal void SetRequestedServerName(string hostname)
+    {
+        _requestedServerNames = Array.AsReadOnly(new[] { new SniServerName(hostname) });
+    }
+
+    internal IReadOnlyList<SniServerName> GetRequestedServerNames()
+    {
+        lock (_engine)
+        {
+            if (_requestedServerNames == null)
+            {
+                string name = _engine.GetUseClientMode() || _ssl.IsClosed ? null : SSL.GetSniHostname(_ssl);
+                if (string.IsNullOrEmpty(name))
+                {
+                    _requestedServerNames = Array.Empty<SniServerName>();
+                }
+                else
+                {
+                    SetRequestedServerName(name);
+                }
+            }
+
+            return _requestedServerNames;
+        }
+    }
+
+    internal string[] GetLocalSupportedSignatureAlgorithms()
+    {
+        return (string[])LocalSupportedSignatureAlgorithms.Clone();
+    }
+
+    internal string[] GetPeerSupportedSignatureAlgorithms()
+    {
+        lock (_engine)
+        {
+            if (_peerSupportedSignatureAlgorithms == null)
+            {
+                var algorithms = new List<string>();
+                if (!_ssl.IsClosed)
+                {
+                    foreach (string name in SSL.GetSigAlgs(_ssl) ?? [])
+                    {
+                        string converted = SignatureAlgorithmConverter.ToJavaName(name);
+                        if (converted != null && !algorithms.Contains(converted))
+                        {
+                            algorithms.Add(converted);
+                        }
+                    }
+                }
+
+                _peerSupportedSignatureAlgorithms = algorithms.ToArray();
+            }
+
+            return (string[])_peerSupportedSignatureAlgorithms.Clone();
+        }
     }
 
     internal OpenSslSessionId SessionId()

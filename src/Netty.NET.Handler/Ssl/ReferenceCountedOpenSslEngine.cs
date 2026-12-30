@@ -85,6 +85,7 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
             if (_clientMode && SslUtils.IsValidHostNameForSNI(peerHost) && IsValidHostNameForSNI(peerHost))
             {
                 SSL.SetTlsExtHostName(_ssl, peerHost);
+                _session.SetRequestedServerName(peerHost);
             }
 
             if ((SSL.GetOptions(_ssl) & SSL.SSL_OP_NO_TLSV1_3) == 0 && SystemPropertyUtil.GetBoolean(_clientMode
@@ -123,7 +124,7 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted
         }
     }
 
-    private static bool IsValidHostNameForSNI(string hostname)
+    internal static bool IsValidHostNameForSNI(string hostname)
     {
         try
         {

@@ -53,6 +53,9 @@ internal static class LibSsl
     internal delegate CLong SessionTime(IntPtr session);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr ServerName(SSL.Connection ssl, int type);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate IntPtr BorrowedPointer(SSL.Connection ssl);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -215,6 +218,7 @@ internal static class LibSsl
         internal static readonly BorrowedPointer SSL_get_peer_cert_chain = Bind<BorrowedPointer>(nameof(SSL_get_peer_cert_chain));
         // SSL_get0_group_name was added in OpenSSL 3.2.
         internal static readonly BorrowedPointer SSL_get0_group_name = BindOptional<BorrowedPointer>(nameof(SSL_get0_group_name));
+        internal static readonly ServerName SSL_get_servername = Bind<ServerName>(nameof(SSL_get_servername));
         internal static readonly BorrowedPointer SSL_get_session = Bind<BorrowedPointer>(nameof(SSL_get_session));
         internal static readonly SessionTime SSL_SESSION_get_time = Bind<SessionTime>(nameof(SSL_SESSION_get_time));
         internal static readonly SslOperation SSL_get_shutdown = Bind<SslOperation>(nameof(SSL_get_shutdown));

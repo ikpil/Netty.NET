@@ -17,6 +17,8 @@
 using System;
 using System.Net.Security;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using Netty.NET.Handler.Ssl.Tcnative;
 using Netty.NET.PkiTesting;
 using static Netty.NET.Handler.Ssl.SslHandler;
@@ -163,6 +165,151 @@ public abstract class OpenSslEngineTest
             server.Release();
             clientCtx.Release();
             serverCtx.Release();
+        }
+    }
+
+    [Theory]
+    [InlineData("TLSv1.2", "host_name.example.com", false)]
+    [InlineData("TLSv1.3", "host_name.example.com", false)]
+    [InlineData("TLSv1.2", "HostName.Example.COM", true)]
+    [InlineData("TLSv1.3", "HostName.Example.COM", true)]
+    [InlineData("TLSv1.2", "example..com", false)]
+    [InlineData("TLSv1.3", "example..com", false)]
+    [InlineData("TLSv1.2", null, false)]
+    [InlineData("TLSv1.3", null, false)]
+    public void TestRequestedServerNames(string protocol, string hostname, bool validHostname)
+    {
+        Assert.SkipUnless(OpenSsl.IsProtocolSupported(protocol), "Protocol unavailable.");
+        var bundle = new CertificateBuilder().Rsa2048().Subject("cn=localhost")
+            .SetIsCertificateAuthority(true).BuildSelfSigned();
+        using var cert = bundle.GetCertificate();
+        using var key = (AsymmetricAlgorithm)bundle.GetKeyPair();
+        var serverCtx = new ReferenceCountedOpenSslServerContext(keyManager: new SingleKeyManager([cert], key),
+            protocols: [protocol]);
+        var clientCtx = new ReferenceCountedOpenSslClientContext([cert], protocols: [protocol])
+        {
+            EndpointIdentificationAlgorithm = null
+        };
+        var client = clientCtx.NewEngine(UnpooledByteBufAllocator.Default);
+        var server = serverCtx.NewEngine(UnpooledByteBufAllocator.Default);
+        try
+        {
+            if (hostname != null)
+            {
+                // Reproduce the wire name without client-side SNIHostName validation.
+                SSL.SetTlsExtHostName(clientCtx.Ctx.State.Engines.Get(client.SslPointer()), hostname);
+            }
+
+            Handshake(client, server);
+            var names = server.GetSession().GetRequestedServerNames();
+            if (hostname == null)
+            {
+                Assert.Empty(names);
+            }
+            else
+            {
+                var name = Assert.Single(names);
+                Assert.Equal(0, name.Type);
+                Assert.Equal(Encoding.UTF8.GetBytes(hostname), name.GetEncoded());
+                if (validHostname)
+                {
+                    Assert.Equal(new SniServerName(hostname.ToLowerInvariant()), name);
+                    Assert.Equal(hostname, name.AsciiName);
+                }
+            }
+        }
+        finally
+        {
+            client.Release();
+            server.Release();
+            clientCtx.Release();
+            serverCtx.Release();
+        }
+    }
+
+    [Theory]
+    [InlineData("TLSv1.2")]
+    [InlineData("TLSv1.3")]
+    public void TestSupportedSignatureAlgorithms(string protocol)
+    {
+        Assert.SkipUnless(OpenSsl.IsProtocolSupported(protocol), "Protocol unavailable.");
+        var bundle = new CertificateBuilder().Rsa2048().Subject("cn=localhost")
+            .SetIsCertificateAuthority(true).BuildSelfSigned();
+        using var cert = bundle.GetCertificate();
+        using var key = (AsymmetricAlgorithm)bundle.GetKeyPair();
+        var manager = new TestKeyManager(new SingleKeyManager([cert], key));
+        var clientCtx = new ReferenceCountedOpenSslClientContext([cert], keyManager: manager, protocols: [protocol]);
+        var serverCtx = new ReferenceCountedOpenSslServerContext([cert], keyManager: manager, protocols: [protocol],
+            clientAuth: ClientAuth.REQUIRE);
+        var client = clientCtx.NewEngine(UnpooledByteBufAllocator.Default, "localhost", 443);
+        var server = serverCtx.NewEngine(UnpooledByteBufAllocator.Default);
+        try
+        {
+            Handshake(client, server);
+            Assert.True(manager.ClientChecked);
+            Assert.True(manager.ServerChecked);
+        }
+        finally
+        {
+            client.Release();
+            server.Release();
+            clientCtx.Release();
+            serverCtx.Release();
+        }
+    }
+
+    private sealed class TestKeyManager : IX509ExtendedKeyManager
+    {
+        private readonly IX509KeyManager _manager;
+        internal bool ClientChecked;
+        internal bool ServerChecked;
+
+        internal TestKeyManager(IX509KeyManager manager)
+        {
+            _manager = manager;
+        }
+
+        public string ChooseEngineClientAlias(string[] keyTypes, X500DistinguishedName[] issuers, SSL.Connection engine)
+        {
+            CheckAlgorithms(engine);
+            ClientChecked = true;
+            return _manager.ChooseClientAlias(keyTypes, issuers);
+        }
+
+        public string ChooseEngineServerAlias(string keyType, X500DistinguishedName[] issuers, SSL.Connection engine)
+        {
+            CheckAlgorithms(engine);
+            ServerChecked = true;
+            return _manager.ChooseServerAlias(keyType, issuers);
+        }
+
+        private static void CheckAlgorithms(SSL.Connection engine)
+        {
+            var session = engine.ExtendedSession.Engine.GetHandshakeSession();
+            Assert.NotEmpty(session.GetPeerSupportedSignatureAlgorithms());
+            Assert.NotEmpty(session.GetLocalSupportedSignatureAlgorithms());
+            Assert.NotSame(session.GetPeerSupportedSignatureAlgorithms(), session.GetPeerSupportedSignatureAlgorithms());
+            Assert.NotSame(session.GetLocalSupportedSignatureAlgorithms(), session.GetLocalSupportedSignatureAlgorithms());
+        }
+
+        public string ChooseClientAlias(string[] keyTypes, X500DistinguishedName[] issuers)
+        {
+            return null;
+        }
+
+        public string ChooseServerAlias(string keyType, X500DistinguishedName[] issuers)
+        {
+            return null;
+        }
+
+        public X509Certificate2[] GetCertificateChain(string alias)
+        {
+            return _manager.GetCertificateChain(alias);
+        }
+
+        public object GetPrivateKey(string alias)
+        {
+            return _manager.GetPrivateKey(alias);
         }
     }
 

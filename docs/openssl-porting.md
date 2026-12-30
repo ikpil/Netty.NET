@@ -249,4 +249,8 @@ in a fresh process to check initialization independently of test order.
     return caller-owned X509Certificate handles so disposal cannot corrupt
     other callers. TestSessionAfterHandshake covers both key selection paths,
     optional client identity and mutual TLS on TLS 1.2 and 1.3.
+    Extended sessions retain the encoded host_name even for invalid DNS
+    names. Signature algorithms are converted, deduplicated in order and
+    returned as clones. The inherited tests cover all eight upstream SNI
+    inputs and query both signature lists during mutual key selection.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.

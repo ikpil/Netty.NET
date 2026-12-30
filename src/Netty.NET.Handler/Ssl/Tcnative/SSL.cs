@@ -276,6 +276,13 @@ internal static class SSL
         ssl.Dispose();
     }
 
+    internal static string GetSniHostname(Connection ssl)
+    {
+        string name = Marshal.PtrToStringUTF8(SSL_get_servername(ssl, 0));
+        GC.KeepAlive(ssl);
+        return name;
+    }
+
     internal static void SetTlsExtHostName(Connection ssl, string host)
     {
         const int SSL_CTRL_SET_TLSEXT_HOSTNAME = 55;
