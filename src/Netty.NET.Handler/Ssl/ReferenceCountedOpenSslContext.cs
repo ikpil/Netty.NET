@@ -464,16 +464,29 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         }
     }
 
-    internal static OpenSslKeyMaterialProvider ProviderFor(OpenSslCachingX509KeyManagerFactory factory,
+    internal static OpenSslKeyMaterialProvider ProviderFor(IOpenSslKeyManagerFactory factory,
         IX509KeyManager keyManager, string password)
     {
-        if (factory != null)
+        if (factory is OpenSslX509KeyManagerFactory populated)
         {
-            return factory.NewProvider(password, keyManager);
+            return populated.NewProvider();
+        }
+
+        if (factory is OpenSslCachingX509KeyManagerFactory caching)
+        {
+            return caching.NewProvider(password, keyManager);
         }
 
         // Without an explicit caching factory the material may change at runtime.
         return new OpenSslKeyMaterialProvider(keyManager, password);
+    }
+
+    internal static OpenSslX509KeyManagerFactory CertChainToKeyManagerFactory(X509Certificate2[] chain,
+        object key, string password)
+    {
+        var factory = new OpenSslX509KeyManagerFactory();
+        factory.Init(new SingleKeyManager(chain, key), password, SingleKeyManager.Alias);
+        return factory;
     }
 
     internal static void SetCertificateCallback(SSLContext ctx, OpenSslKeyMaterialProvider provider, bool hasTmpDhKeys)

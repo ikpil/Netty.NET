@@ -136,7 +136,7 @@ netty	handler/src/main/java/io/netty/handler/ssl/OpenSslSessionContext.java	19	0
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslSessionId.java	5	0	0	4	src/Netty.NET.Handler/Ssl/OpenSslSessionId.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslSessionStats.java	17	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslSessionTicketKey.java	4	0	0	4	src/Netty.NET.Handler/Ssl/OpenSslSessionTicketKey.cs
-netty	handler/src/main/java/io/netty/handler/ssl/OpenSslX509KeyManagerFactory.java	40	0	0	0	-
+netty	handler/src/main/java/io/netty/handler/ssl/OpenSslX509KeyManagerFactory.java	40	0	0	4	src/Netty.NET.Handler/Ssl/OpenSslX509KeyManagerFactory.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslX509TrustManagerWrapper.java	12	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/OptionalSslHandler.java	8	0	0	8	src/Netty.NET.Handler/Ssl/OptionalSslHandler.cs
 netty	handler/src/main/java/io/netty/handler/ssl/PemEncoded.java	9	0	0	0	-
@@ -235,7 +235,7 @@ netty	handler/src/test/java/io/netty/handler/ssl/OpenSslRenegotiateTest.java	12	
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslServerContextTest.java	2	0	0	0	test/Netty.NET.Handler.Tests/Ssl/OpenSslServerContextTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslTest.java	4	4	0	4	test/Netty.NET.Handler.Tests/Ssl/OpenSslTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslTestUtils.java	2	0	0	0	-
-netty	handler/src/test/java/io/netty/handler/ssl/OpenSslX509KeyManagerFactoryProviderTest.java	2	0	0	0	-
+netty	handler/src/test/java/io/netty/handler/ssl/OpenSslX509KeyManagerFactoryProviderTest.java	2	0	0	1	test/Netty.NET.Handler.Tests/Ssl/OpenSslX509KeyManagerFactoryProviderTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/OptionalSslHandlerTest.java	9	4	0	5	test/Netty.NET.Handler.Tests/Ssl/OptionalSslHandlerTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/ParameterizedSslHandlerTest.java	45	8	0	17	test/Netty.NET.Handler.Tests/Ssl/ParameterizedSslHandlerTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/PemEncodedTest.java	9	3	0	1	test/Netty.NET.Handler.Tests/Ssl/PemEncodedTest.cs

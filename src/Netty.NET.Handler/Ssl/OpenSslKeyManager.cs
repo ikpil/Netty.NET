@@ -6,6 +6,11 @@ using Netty.NET.Handler.Ssl.Tcnative;
 
 namespace Netty.NET.Handler.Ssl;
 
+internal interface IOpenSslKeyManagerFactory
+{
+    SslStreamCertificateContext Factory { get; }
+}
+
 // BCL selection callbacks return a certificate instead of a KeyManager alias.
 // Keep the selected key local to this handshake, even when a context is shared.
 internal sealed class OpenSslKeyManager : ICertificateCallback
@@ -14,12 +19,12 @@ internal sealed class OpenSslKeyManager : ICertificateCallback
     private readonly ServerCertificateSelectionCallback _server;
     private readonly LocalCertificateSelectionCallback _client;
 
-    internal OpenSslCachingX509KeyManagerFactory CachingFactory { get; }
+    internal IOpenSslKeyManagerFactory OpenSslFactory { get; }
 
     private OpenSslKeyManager(SslStreamCertificateContext factory, ServerCertificateSelectionCallback server,
-        LocalCertificateSelectionCallback client, OpenSslCachingX509KeyManagerFactory cachingFactory)
+        LocalCertificateSelectionCallback client, IOpenSslKeyManagerFactory openSslFactory)
     {
-        CachingFactory = cachingFactory;
+        OpenSslFactory = openSslFactory;
         _factory = factory;
         _server = server;
         _client = client;
@@ -27,11 +32,11 @@ internal sealed class OpenSslKeyManager : ICertificateCallback
 
     internal static OpenSslKeyManager Create(SslStreamCertificateContext factory,
         ServerCertificateSelectionCallback server, LocalCertificateSelectionCallback client,
-        OpenSslCachingX509KeyManagerFactory cachingFactory)
+        IOpenSslKeyManagerFactory openSslFactory)
     {
         return factory == null && server == null && client == null
             ? null
-            : new OpenSslKeyManager(factory, server, client, cachingFactory);
+            : new OpenSslKeyManager(factory, server, client, openSslFactory);
     }
 
     public void Handle(SSL.Connection ssl, byte[] keyTypeBytes, byte[][] principals)
@@ -59,7 +64,7 @@ internal sealed class OpenSslKeyManager : ICertificateCallback
                 ?? throw new CryptographicException("An RSA or ECDSA private key is required.");
             X509Certificate2[] chain = _factory == null ? [certificate] : [certificate, .. _factory.IntermediateCertificates];
             var provider = ReferenceCountedOpenSslContext.ProviderFor(
-                CachingFactory, new SingleKeyManager(chain, key), null);
+                OpenSslFactory, new SingleKeyManager(chain, key), null);
             try
             {
                 var manager = new OpenSslKeyMaterialManager(provider, false);

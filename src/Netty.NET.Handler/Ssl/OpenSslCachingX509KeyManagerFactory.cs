@@ -27,10 +27,12 @@ namespace Netty.NET.Handler.Ssl;
 /// A cached alias must always identify the same chain and key. Selection callbacks
 /// may return different identities on each handshake and are never cached.
 /// </summary>
-public sealed class OpenSslCachingX509KeyManagerFactory
+public sealed class OpenSslCachingX509KeyManagerFactory : IOpenSslKeyManagerFactory
 {
     private const int DefaultMaxCachedEntries = 1024;
     private readonly int _maxCachedEntries;
+
+    SslStreamCertificateContext IOpenSslKeyManagerFactory.Factory => Factory;
 
     internal SslStreamCertificateContext Factory { get; }
     internal ServerCertificateSelectionCallback Server { get; }

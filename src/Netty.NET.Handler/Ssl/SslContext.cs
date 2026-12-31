@@ -166,7 +166,7 @@ public abstract class SslContext
             long sessionCacheSize, long sessionTimeout, ClientAuth clientAuth, string[] protocols, bool startTls,
             bool enableOcsp, RandomNumberGenerator secureRandom, string keyStoreType,
             KeyValuePair<SslContextOption, object>[] ctxOptions, SessionIdContextBuilder sessionIdContext = null,
-            OpenSslCachingX509KeyManagerFactory cachingFactory = null)
+            IOpenSslKeyManagerFactory openSslFactory = null)
     {
 
         if (provider == null)
@@ -191,7 +191,7 @@ public abstract class SslContext
         {
             OpenSsl.EnsureAvailability();
             var trust = NewOpenSslTrustManager(trustManagerFactory, trustManager);
-            var keys = OpenSslKeyManager.Create(keyManagerFactory, keyManager, null, cachingFactory);
+            var keys = OpenSslKeyManager.Create(keyManagerFactory, keyManager, null, openSslFactory);
             bool? useTasks = OpenSslUseTasks(ctxOptions);
             if (provider == SslProvider.OPENSSL)
             {
@@ -239,7 +239,7 @@ public abstract class SslContext
             RandomNumberGenerator secureRandom, string keyStoreType, string endpointIdentificationAlgorithm,
             IList<string> serverNames,
             KeyValuePair<SslContextOption, object>[] options,
-            OpenSslCachingX509KeyManagerFactory cachingFactory = null)
+            IOpenSslKeyManagerFactory openSslFactory = null)
     {
         if (provider == null)
         {
@@ -264,7 +264,7 @@ public abstract class SslContext
         {
             OpenSsl.EnsureAvailability();
             var trust = NewOpenSslTrustManager(trustManagerFactory, trustManager);
-            var keys = OpenSslKeyManager.Create(keyManagerFactory, null, keyManager, cachingFactory);
+            var keys = OpenSslKeyManager.Create(keyManagerFactory, null, keyManager, openSslFactory);
             bool? useTasks = OpenSslUseTasks(options);
             if (provider == SslProvider.OPENSSL)
             {

@@ -324,3 +324,17 @@ in a fresh process to check initialization independently of test order.
     TestCachingKeyManagerFactory is a .NET integration test. It checks
     both peers across repeated mutual TLS handshakes, callback selection,
     builder replacement and release of both caches.
+18. OpenSslX509KeyManagerFactory and OpenSslPopulatedKeyMaterialProvider
+    prepare each distinct non-null alias at provider creation. Store any
+    per-alias failure for selection and release both the map references
+    and the base provider cache on destruction. ProviderFor checks this
+    factory before the lazy cache. CertChainToKeyManagerFactory uses the
+    single alias of a supplied chain and key. Custom managers and dynamic
+    callbacks retain their existing selection behavior.
+    The public Init accepts a fixed SslStreamCertificateContext in place
+    of an initialized Java KeyStore. The internal manager path snapshots
+    the alias list and borrows the key. OpenSslX509KeyManagerFactoryProviderTest
+    inherits six cases including the PKCS#12 fixture and reference counts.
+    The .NET builder test exercises initialization, both OpenSSL providers,
+    mutual TLS and cleanup. Java provider selection, general multi-alias
+    KeyStore import, newEngineBased and newKeyless are outside this step.

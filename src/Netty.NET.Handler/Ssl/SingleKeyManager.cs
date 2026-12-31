@@ -22,7 +22,7 @@ namespace Netty.NET.Handler.Ssl;
 // .NET has no KeyManagerFactory for a single certificate chain and private key.
 internal sealed class SingleKeyManager : IX509KeyManager
 {
-    private const string Alias = "key";
+    internal const string Alias = "key";
     private readonly X509Certificate2[] _chain;
     private readonly object _key;
     private readonly string _type;

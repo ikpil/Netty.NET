@@ -128,19 +128,19 @@ internal class ReferenceCountedOpenSslServerContext : ReferenceCountedOpenSslCon
                     }
                 }
 
-                if (certificateCallback is OpenSslKeyManager { CachingFactory.Factory: not null } keys)
-                {
-                    provider = ProviderFor(keys.CachingFactory, null, keyPassword);
-                    SetCertificateCallback(Ctx, provider, false);
-                }
-                else if (certificateCallback != null)
+                var factory = (certificateCallback as OpenSslKeyManager)?.OpenSslFactory;
+                if (certificateCallback != null && factory?.Factory == null)
                 {
                     SSLContext.SetCertificateCallback(Ctx, certificateCallback);
                 }
                 else
                 {
-                    keyManager ??= new SingleKeyManager(keyCertChain, key);
-                    provider = ProviderFor(null, keyManager, keyPassword);
+                    if (factory == null && keyManager == null)
+                    {
+                        factory = CertChainToKeyManagerFactory(keyCertChain, key, keyPassword);
+                    }
+
+                    provider = ProviderFor(factory, keyManager, keyPassword);
                     SetCertificateCallback(Ctx, provider, false);
                 }
             }
