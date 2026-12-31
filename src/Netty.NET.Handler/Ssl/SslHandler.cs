@@ -4009,6 +4009,8 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
         private readonly SslHandler handler;
         private readonly object gate = new object();
+        private bool readingClientHello;
+        private ByteBuf clientHello;
         private byte[] input = Array.Empty<byte>();
         private int inputOffset;
         private int inputCount;
@@ -4023,6 +4025,8 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         internal MediationStream(SslHandler handler)
         {
             this.handler = handler;
+            readingClientHello = handler.serverOptions != null &&
+                (Environment.Version.Major == 10 || OperatingSystem.IsWindows());
         }
 
         internal bool IsReadPending()
@@ -4042,6 +4046,75 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         }
 
         internal void Push(ByteBuf buffer, int index, int length)
+        {
+            if (!readingClientHello)
+            {
+                PushRecord(buffer, index, length);
+                return;
+            }
+
+            // .NET 10 can parse a continuation as a new ClientHello. SChannel also
+            // rejects split headers. Join only initial plaintext fragments that fit one record.
+            const int header = SslUtils.SSL_RECORD_HEADER_LENGTH;
+            const int handshakeHeader = 4;
+            int payload = length - header;
+            if (payload <= 0 || buffer.GetByte(index) != SslUtils.SSL_CONTENT_TYPE_HANDSHAKE ||
+                buffer.GetByte(index + 1) != 3 || buffer.GetUnsignedShort(index + 3) != payload ||
+                payload > MAX_PLAINTEXT_LENGTH ||
+                (clientHello != null && (clientHello.GetUnsignedShort(1) != buffer.GetUnsignedShort(index + 1) ||
+                    clientHello.ReadableBytes() - header + payload > MAX_PLAINTEXT_LENGTH)))
+            {
+                FinishClientHello();
+                PushRecord(buffer, index, length);
+                return;
+            }
+
+            if (clientHello == null)
+            {
+                if (buffer.GetByte(index + header) != 1 ||
+                    (payload >= handshakeHeader && buffer.GetUnsignedMedium(index + header + 1) + handshakeHeader <= payload))
+                {
+                    readingClientHello = false;
+                    PushRecord(buffer, index, length);
+                    return;
+                }
+
+                clientHello = Unpooled.Buffer(length, header + MAX_PLAINTEXT_LENGTH);
+                clientHello.WriteBytes(buffer, index, header);
+            }
+
+            clientHello.WriteBytes(buffer, index + header, payload);
+            int collected = clientHello.ReadableBytes() - header;
+            if (collected >= handshakeHeader)
+            {
+                int expected = handshakeHeader + clientHello.GetUnsignedMedium(header + 1);
+                if (collected >= expected || expected > MAX_PLAINTEXT_LENGTH)
+                {
+                    FinishClientHello();
+                }
+            }
+        }
+
+        private void FinishClientHello()
+        {
+            readingClientHello = false;
+            ByteBuf record = clientHello;
+            clientHello = null;
+            if (record != null)
+            {
+                try
+                {
+                    record.SetShort(3, record.ReadableBytes() - SslUtils.SSL_RECORD_HEADER_LENGTH);
+                    PushRecord(record, 0, record.ReadableBytes());
+                }
+                finally
+                {
+                    record.Release();
+                }
+            }
+        }
+
+        private void PushRecord(ByteBuf buffer, int index, int length)
         {
             bool complete = false;
             int n = 0;
@@ -4256,6 +4329,8 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                 if (!disposed)
                 {
                     disposed = true;
+                    clientHello?.Release();
+                    clientHello = null;
 
                     if (readPending)
                     {

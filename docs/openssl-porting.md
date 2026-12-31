@@ -291,6 +291,10 @@ in a fresh process to check initialization independently of test order.
     client auth and invalid cipher cases. Other OpenSSL options, NPN,
     external signing and remaining inherited socket cases stay open.
     OCSP fixtures send the issuer as in getCertificatePathWithRoot except
-    on Windows SChannel. Both native SNI rows pass with four-byte fragments.
-    The JDK row on Linux .NET 10.0.14 still fails inside SslStream's
-    TlsFrameHelper.TryParseHelloFrame, also reproduced on 678ffbfa.
+    on Windows SChannel.
+    SniHandlerTest keeps the upstream fragment sizes and assertions for
+    all three providers. In the server SslStream adapter, .NET 10 can
+    misread a continuation as a new ClientHello, and SChannel rejects
+    split headers. Join initial plaintext handshake fragments of the same
+    record version up to the 16 KiB TLS plaintext limit. This does not
+    change SNI lookup, native OpenSSL input or encrypted records.

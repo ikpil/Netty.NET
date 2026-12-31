@@ -946,16 +946,8 @@ public class SniHandlerTest
         TestWithFragmentSize(provider, maxFragmentSize, maxFragmentSize);
     }
 
-    // SChannel can reject a ClientHello whose first TLS record contains only a few bytes. Start with a larger
-    // fragment to exercise the handler's reassembly.
     private void TestWithFragmentSize(SslProvider provider, int firstFragmentSize, int maxFragmentSize)
     {
-        if (provider == SslProvider.JDK && OperatingSystem.IsWindows() && firstFragmentSize <= 5)
-        {
-            Assert.Skip("SslStream (SChannel) rejects a ClientHello whose first TLS record carries " + firstFragmentSize +
-                    " byte(s) of it: \"The message received was unexpected or badly formatted\" (measured on Windows)");
-        }
-
         string sni = "netty.io";
         X509Bundle cert = CachedSelfSignedCertificate();
         SslContext context = SslContextBuilder.ForServer((AsymmetricAlgorithm) cert.GetKeyPair(), cert.GetCertificate())
