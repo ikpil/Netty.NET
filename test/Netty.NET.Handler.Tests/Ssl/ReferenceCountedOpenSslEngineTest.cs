@@ -21,6 +21,7 @@ using Netty.NET.PkiTesting;
 using static Netty.NET.Handler.Ssl.SslHandler;
 using Netty.NET.Buffer;
 using Netty.NET.Handler.Ssl;
+using Netty.NET.Handler.Ssl.Tcnative;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
@@ -104,6 +105,10 @@ public class ReferenceCountedOpenSslEngineTest : OpenSslEngineTest
             Assert.Equal(useTasks, tasks > 0);
             Assert.Equal(protocol, client.GetSession().GetProtocol());
             Assert.Equal(protocol, server.GetSession().GetProtocol());
+            var connection = serverCtx.Ctx.State.Engines.Get(server.SslPointer());
+            IntPtr nativeSession = LibSsl.Functions.SSL_get_session(connection);
+            Assert.NotEqual(IntPtr.Zero, nativeSession);
+            Assert.Equal(OpenSsl.IsBoringSSL() && protocol == "TLSv1.3", SSLSession.ShouldBeSingleUse(nativeSession));
             Assert.Equal(cipher, client.GetSession().GetCipherSuite());
             using var peerCertificate = Assert.Single(client.GetSession().GetPeerCertificates());
             Assert.Equal(cert.RawData, peerCertificate.RawData);

@@ -411,3 +411,8 @@ Explicitly select SslProvider.OPENSSL to require the native provider.
     until a write (ssl/tls13_server.cc), so consume every record before
     checking the payload, close notification or verification alert.
     AWS-LC and other operating systems for BoringSSL remain unverified.
+25. SSLSession.ShouldBeSingleUse follows sslsession.c. On BoringSSL,
+    ask SSL_SESSION_should_be_single_use for the negotiated session.
+    OpenSSL 3 retains the native fallback of false. Check live TLS 1.2 and
+    1.3 sessions with both inline and delegated handshakes. The existing
+    client invalidation and server cache removal paths consume the result.

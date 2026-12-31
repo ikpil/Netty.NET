@@ -68,7 +68,7 @@ internal static class LibSsl
     internal delegate IntPtr BorrowedPointer(SSL.Connection ssl);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    internal delegate int SessionUpRef(IntPtr session);
+    internal delegate int SessionOperation(IntPtr session);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate IntPtr SessionId(IntPtr session, out uint length);
@@ -239,7 +239,9 @@ internal static class LibSsl
         internal static readonly Callback SSL_CTX_sess_set_new_cb = Bind<Callback>(nameof(SSL_CTX_sess_set_new_cb));
         internal static readonly Callback SSL_CTX_sess_set_get_cb = Bind<Callback>(nameof(SSL_CTX_sess_set_get_cb));
         internal static readonly SessionId SSL_SESSION_get_id = Bind<SessionId>(nameof(SSL_SESSION_get_id));
-        internal static readonly SessionUpRef SSL_SESSION_up_ref = Bind<SessionUpRef>(nameof(SSL_SESSION_up_ref));
+        internal static readonly SessionOperation SSL_SESSION_should_be_single_use = LibCrypto.BoringSsl
+            ? Bind<SessionOperation>(nameof(SSL_SESSION_should_be_single_use)) : null;
+        internal static readonly SessionOperation SSL_SESSION_up_ref = Bind<SessionOperation>(nameof(SSL_SESSION_up_ref));
         internal static readonly Release SSL_SESSION_free = Bind<Release>(nameof(SSL_SESSION_free));
         internal static readonly SetSession SSL_set_session = Bind<SetSession>(nameof(SSL_set_session));
         internal static readonly SslOperation SSL_session_reused = Bind<SslOperation>(nameof(SSL_session_reused));

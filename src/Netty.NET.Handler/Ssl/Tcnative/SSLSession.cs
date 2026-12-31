@@ -42,7 +42,6 @@ internal static class SSLSession
 
     internal static bool ShouldBeSingleUse(IntPtr session)
     {
-        // tcnative exposes single-use sessions only on BoringSSL and AWS-LC.
-        return false;
+        return LibCrypto.BoringSsl && session != IntPtr.Zero && SSL_SESSION_should_be_single_use(session) != 0;
     }
 }
