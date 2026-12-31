@@ -165,7 +165,8 @@ public abstract class SslContext
             IEnumerable<string> ciphers, ICipherSuiteFilter cipherFilter, ApplicationProtocolConfig apn,
             long sessionCacheSize, long sessionTimeout, ClientAuth clientAuth, string[] protocols, bool startTls,
             bool enableOcsp, RandomNumberGenerator secureRandom, string keyStoreType,
-            KeyValuePair<SslContextOption, object>[] ctxOptions, SessionIdContextBuilder sessionIdContext = null)
+            KeyValuePair<SslContextOption, object>[] ctxOptions, SessionIdContextBuilder sessionIdContext = null,
+            OpenSslCachingX509KeyManagerFactory cachingFactory = null)
     {
 
         if (provider == null)
@@ -190,7 +191,7 @@ public abstract class SslContext
         {
             OpenSsl.EnsureAvailability();
             var trust = NewOpenSslTrustManager(trustManagerFactory, trustManager);
-            var keys = OpenSslKeyManager.Create(keyManagerFactory, keyManager, null);
+            var keys = OpenSslKeyManager.Create(keyManagerFactory, keyManager, null, cachingFactory);
             bool? useTasks = OpenSslUseTasks(ctxOptions);
             if (provider == SslProvider.OPENSSL)
             {
@@ -237,7 +238,8 @@ public abstract class SslContext
             string[] protocols, long sessionCacheSize, long sessionTimeout, bool startTls, bool enableOcsp,
             RandomNumberGenerator secureRandom, string keyStoreType, string endpointIdentificationAlgorithm,
             IList<string> serverNames,
-            KeyValuePair<SslContextOption, object>[] options)
+            KeyValuePair<SslContextOption, object>[] options,
+            OpenSslCachingX509KeyManagerFactory cachingFactory = null)
     {
         if (provider == null)
         {
@@ -262,7 +264,7 @@ public abstract class SslContext
         {
             OpenSsl.EnsureAvailability();
             var trust = NewOpenSslTrustManager(trustManagerFactory, trustManager);
-            var keys = OpenSslKeyManager.Create(keyManagerFactory, null, keyManager);
+            var keys = OpenSslKeyManager.Create(keyManagerFactory, null, keyManager, cachingFactory);
             bool? useTasks = OpenSslUseTasks(options);
             if (provider == SslProvider.OPENSSL)
             {

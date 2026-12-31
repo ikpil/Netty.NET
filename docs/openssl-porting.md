@@ -303,10 +303,9 @@ in a fresh process to check initialization independently of test order.
     serialize retain and release because ConcurrentDictionary value factories
     may execute more than once. TestMaterialCached and
     TestStaleEntriesEvictedWhenCacheFull run alongside both inherited tests.
-    The two Java factory tests for SunX509 and PKIX remain separate from
-    provider coverage. .NET has no JSSE factory algorithms. The opt-in
-    factory and its context integration remain open. Ordinary key managers
-    continue to use OpenSslKeyMaterialProvider as in providerFor.
+    See steps 16 and 17 for the factory tests and context integration.
+    Ordinary key managers continue to use OpenSslKeyMaterialProvider
+    as in providerFor.
 16. OpenSslCachingX509KeyManagerFactory uses the existing .NET equivalents
     of an initialized factory and a dynamic key manager. A fixed
     SslStreamCertificateContext has a stable identity. Selection callbacks
@@ -315,3 +314,13 @@ in a fresh process to check initialization independently of test order.
     preserve the provider type checks using those two inputs. They do not
     run Java security providers. The caching provider releases its own
     private-key handle without disposing the supplied certificate.
+17. SslContextBuilder.ForServer and KeyManager accept the caching factory.
+    The OpenSSL and reference-counted OpenSSL contexts use ProviderFor
+    to select key material. Each fixed identity cache belongs to one
+    session context and is destroyed with it. Dynamic callbacks select
+    the identity per handshake. The SslStream path uses the underlying
+    identity or callback directly. Passing the wrapper separately through
+    SslContext changes the mechanical name/arity match count.
+    TestCachingKeyManagerFactory is a .NET integration test. It checks
+    both peers across repeated mutual TLS handshakes, callback selection,
+    builder replacement and release of both caches.

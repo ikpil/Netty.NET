@@ -23,7 +23,7 @@ namespace Netty.NET.Handler.Ssl;
 internal abstract class OpenSslSessionContext
 {
     private readonly SSLContext _ctx;
-    private readonly OpenSslKeyMaterialProvider _provider;
+    internal OpenSslKeyMaterialProvider KeyMaterialProvider { get; }
     private readonly int _mask;
     private readonly OpenSslSessionCache _sessionCache;
     private readonly ReferenceCountedOpenSslContext _context;
@@ -32,7 +32,7 @@ internal abstract class OpenSslSessionContext
         OpenSslSessionCache cache)
     {
         _ctx = context.Ctx;
-        _provider = provider;
+        KeyMaterialProvider = provider;
         _mask = mask;
         _context = context;
         _sessionCache = cache;
@@ -135,7 +135,7 @@ internal abstract class OpenSslSessionContext
 
     internal void Destroy()
     {
-        _provider?.Destroy();
+        KeyMaterialProvider?.Destroy();
         _sessionCache.Clear();
     }
 }

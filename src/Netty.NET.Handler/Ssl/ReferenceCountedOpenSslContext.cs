@@ -464,6 +464,18 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         }
     }
 
+    internal static OpenSslKeyMaterialProvider ProviderFor(OpenSslCachingX509KeyManagerFactory factory,
+        IX509KeyManager keyManager, string password)
+    {
+        if (factory != null)
+        {
+            return factory.NewProvider(password, keyManager);
+        }
+
+        // Without an explicit caching factory the material may change at runtime.
+        return new OpenSslKeyMaterialProvider(keyManager, password);
+    }
+
     internal static void SetCertificateCallback(SSLContext ctx, OpenSslKeyMaterialProvider provider, bool hasTmpDhKeys)
     {
         var manager = new OpenSslKeyMaterialManager(provider, hasTmpDhKeys);

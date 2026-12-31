@@ -159,7 +159,7 @@ netty	handler/src/main/java/io/netty/handler/ssl/SslClientHelloHandler.java	17	0
 netty	handler/src/main/java/io/netty/handler/ssl/SslCloseCompletionEvent.java	2	0	0	2	src/Netty.NET.Handler/Ssl/SslCloseCompletionEvent.cs
 netty	handler/src/main/java/io/netty/handler/ssl/SslClosedEngineException.java	1	0	0	1	src/Netty.NET.Handler/Ssl/SslClosedEngineException.cs
 netty	handler/src/main/java/io/netty/handler/ssl/SslCompletionEvent.java	5	0	0	5	src/Netty.NET.Handler/Ssl/SslCompletionEvent.cs
-netty	handler/src/main/java/io/netty/handler/ssl/SslContext.java	73	0	0	33	src/Netty.NET.Handler/Ssl/SslContext.cs
+netty	handler/src/main/java/io/netty/handler/ssl/SslContext.java	73	0	0	32	src/Netty.NET.Handler/Ssl/SslContext.cs
 netty	handler/src/main/java/io/netty/handler/ssl/SslContextBuilder.java	51	0	0	46	src/Netty.NET.Handler/Ssl/SslContextBuilder.cs
 netty	handler/src/main/java/io/netty/handler/ssl/SslContextOption.java	7	0	0	6	src/Netty.NET.Handler/Ssl/SslContextOption.cs
 netty	handler/src/main/java/io/netty/handler/ssl/SslHandler.java	145	0	0	76	src/Netty.NET.Handler/Ssl/SslHandler.cs

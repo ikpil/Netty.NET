@@ -217,6 +217,78 @@ public class SslContextBuilderTest
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TestCachingKeyManagerFactory(bool referenceCounted)
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        SslProvider provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        X509Bundle cert = CachedSelfSignedCertificate();
+        X509Certificate2 certificate = cert.GetCertificate();
+        var identity = cert.ToKeyManagerFactory();
+        var factory = new OpenSslCachingX509KeyManagerFactory(identity, 1);
+        var server = (ReferenceCountedOpenSslContext)SslContextBuilder.ForServer(factory)
+                .SslProvider(provider)
+                .TrustManager(certificate)
+                .ClientAuth(ClientAuth.REQUIRE)
+                .Build();
+        ReferenceCountedOpenSslContext client = null;
+        OpenSslCachingKeyMaterialProvider serverCache;
+        OpenSslCachingKeyMaterialProvider clientCache;
+        try
+        {
+            var builder = SslContextBuilder.ForClient().SslProvider(provider).TrustManager(certificate)
+                    .KeyManager(factory);
+            client = (ReferenceCountedOpenSslContext)builder.Build();
+            serverCache = Assert.IsType<OpenSslCachingKeyMaterialProvider>(server.SessionContext().KeyMaterialProvider);
+            clientCache = Assert.IsType<OpenSslCachingKeyMaterialProvider>(client.SessionContext().KeyMaterialProvider);
+            Assert.NotSame(serverCache, clientCache);
+            Assert.Equal(0, serverCache.CacheSize());
+            Assert.Equal(0, clientCache.CacheSize());
+
+            for (int i = 0; i < 2; i++)
+            {
+                SslHandler clientHandler = client.NewHandler(UnpooledByteBufAllocator.Default, "localhost", 443);
+                SslHandler serverHandler = NewServerHandler(server);
+                CompleteHandshake(clientHandler, serverHandler, () =>
+                {
+                    Assert.Equal(certificate.RawData, PeerCertificate(clientHandler));
+                    Assert.Equal(certificate.RawData, PeerCertificate(serverHandler));
+                });
+                Assert.Equal(1, serverCache.CacheSize());
+                Assert.Equal(1, clientCache.CacheSize());
+            }
+
+            int selections = 0;
+            var dynamicFactory = new OpenSslCachingX509KeyManagerFactory((_, _, _, _, _) =>
+            {
+                selections++;
+                return identity.TargetCertificate;
+            });
+            AssertClientCertificate(builder.KeyManager(dynamicFactory), server, certificate);
+            Assert.True(selections > 0);
+
+            var uncached = (ReferenceCountedOpenSslContext)builder.KeyManager(factory).KeyManager(identity).Build();
+            try
+            {
+                Assert.Null(uncached.SessionContext().KeyMaterialProvider);
+            }
+            finally
+            {
+                uncached.Release();
+            }
+        }
+        finally
+        {
+            ReferenceCountUtil.Release(client);
+            ReferenceCountUtil.Release(server);
+        }
+
+        Assert.Equal(0, serverCache.CacheSize());
+        Assert.Equal(0, clientCache.CacheSize());
+    }
+
     [Fact]
     public void SslContextBuilderResetToNullClearsKeyMaterial()
     {

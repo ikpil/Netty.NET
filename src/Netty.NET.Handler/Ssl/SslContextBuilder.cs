@@ -175,6 +175,11 @@ public sealed class SslContextBuilder
         return new SslContextBuilder(true).KeyManager(keyManagerFactory);
     }
 
+    public static SslContextBuilder ForServer(OpenSslCachingX509KeyManagerFactory keyManagerFactory)
+    {
+        return new SslContextBuilder(true).KeyManager(keyManagerFactory);
+    }
+
     /**
      * Creates a builder for new server-side {@link SslContext} with {@link KeyManager}.
      *
@@ -194,6 +199,7 @@ public sealed class SslContextBuilder
     private AsymmetricAlgorithm key;
     private string keyPassword;
     private SslStreamCertificateContext keyManagerFactory;
+    private OpenSslCachingX509KeyManagerFactory cachingFactory;
     private ServerCertificateSelectionCallback serverKeyManager;
     private LocalCertificateSelectionCallback clientKeyManager;
     private IEnumerable<string> ciphers;
@@ -520,6 +526,7 @@ public sealed class SslContextBuilder
         this.key = key;
         _sessionIdContextBuilder.SetKeyCertificateChain(this.keyCertChain);
         this.keyPassword = keyPassword;
+        cachingFactory = null;
         keyManagerFactory = null;
         serverKeyManager = null;
         clientKeyManager = null;
@@ -564,8 +571,28 @@ public sealed class SslContextBuilder
         keyPassword = null;
         serverKeyManager = null;
         clientKeyManager = null;
+        cachingFactory = null;
         this.keyManagerFactory = keyManagerFactory;
         _sessionIdContextBuilder.SetKeyManagerFactory(keyManagerFactory);
+        return this;
+    }
+
+    public SslContextBuilder KeyManager(OpenSslCachingX509KeyManagerFactory keyManagerFactory)
+    {
+        if (keyManagerFactory?.Server != null)
+        {
+            KeyManager(keyManagerFactory.Server);
+        }
+        else if (keyManagerFactory?.Client != null)
+        {
+            KeyManager(keyManagerFactory.Client);
+        }
+        else
+        {
+            KeyManager(keyManagerFactory?.Factory);
+        }
+
+        cachingFactory = keyManagerFactory;
         return this;
     }
 
@@ -587,6 +614,7 @@ public sealed class SslContextBuilder
             throw new ArgumentException("keyManager of a client is a LocalCertificateSelectionCallback");
         }
 
+        cachingFactory = null;
         keyManagerFactory = null;
         serverKeyManager = keyManager;
         _sessionIdContextBuilder.SetKeyManager(keyManager);
@@ -606,6 +634,7 @@ public sealed class SslContextBuilder
             throw new ArgumentException("keyManager required for servers is a ServerCertificateSelectionCallback");
         }
 
+        cachingFactory = null;
         keyManagerFactory = null;
         serverKeyManager = null;
         clientKeyManager = keyManager;
@@ -788,7 +817,7 @@ public sealed class SslContextBuilder
             return SslContext.NewServerContextInternal(provider, trustCertCollection,
                 trustManagerFactory, trustManager, keyCertChain, key, keyPassword, keyManagerFactory, serverKeyManager,
                 ciphers, cipherFilter, apn, sessionCacheSize, sessionTimeout, clientAuth, protocols, startTls,
-                enableOcsp, secureRandom, keyStoreType, options.ToArray(), _sessionIdContextBuilder);
+                enableOcsp, secureRandom, keyStoreType, options.ToArray(), _sessionIdContextBuilder, cachingFactory);
         }
         else
         {
@@ -796,7 +825,7 @@ public sealed class SslContextBuilder
                 trustManagerFactory, trustManager, keyCertChain, key, keyPassword, keyManagerFactory, clientKeyManager,
                 ciphers, cipherFilter, apn, protocols, sessionCacheSize,
                 sessionTimeout, startTls, enableOcsp, secureRandom, keyStoreType, endpointIdentificationAlgorithm,
-                    serverNames, options.ToArray());
+                serverNames, options.ToArray(), cachingFactory);
         }
     }
 
