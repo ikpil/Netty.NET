@@ -84,6 +84,11 @@ internal sealed class SingleKeyManager : IX509KeyManager
 
     public object GetPrivateKey(string alias)
     {
-        return alias == Alias ? _key : null;
+        if (alias != Alias)
+        {
+            return null;
+        }
+
+        return _key is Lazy<object> lazy ? lazy.Value : _key;
     }
 }

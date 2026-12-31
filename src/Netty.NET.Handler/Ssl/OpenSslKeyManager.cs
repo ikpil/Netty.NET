@@ -34,7 +34,7 @@ internal sealed class OpenSslKeyManager : ICertificateCallback
         ServerCertificateSelectionCallback server, LocalCertificateSelectionCallback client,
         IOpenSslKeyManagerFactory openSslFactory)
     {
-        return factory == null && server == null && client == null
+        return factory == null && server == null && client == null && openSslFactory == null
             ? null
             : new OpenSslKeyManager(factory, server, client, openSslFactory);
     }

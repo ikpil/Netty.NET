@@ -584,8 +584,19 @@ public sealed class SslContextBuilder
 
     public SslContextBuilder KeyManager(OpenSslX509KeyManagerFactory keyManagerFactory)
     {
-        KeyManager(keyManagerFactory?.Factory);
+        if (keyManagerFactory == null)
+        {
+            return KeyManager((SslStreamCertificateContext)null);
+        }
+
+        this.keyManagerFactory = keyManagerFactory.Factory;
+        keyCertChain = null;
+        key = null;
+        keyPassword = null;
+        serverKeyManager = null;
+        clientKeyManager = null;
         openSslFactory = keyManagerFactory;
+        _sessionIdContextBuilder.SetKeyManagerFactory(keyManagerFactory);
         return this;
     }
 

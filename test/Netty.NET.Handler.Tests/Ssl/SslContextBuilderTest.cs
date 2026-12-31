@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Security;
 using System.Security.Authentication;
@@ -328,6 +329,53 @@ public class SslContextBuilderTest
         }
 
         Assert.Equal(0, material.RefCnt());
+    }
+
+    [Fact]
+    public void TestOpenSslKeyStoreAliases()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        var first = new CertificateBuilder().Rsa2048().Subject("cn=first")
+                .SetIsCertificateAuthority(true).BuildSelfSigned().ToKeyManagerFactory();
+        var second = new CertificateBuilder().Rsa2048().Subject("cn=second")
+                .SetIsCertificateAuthority(true).BuildSelfSigned().ToKeyManagerFactory();
+        var entries = new Dictionary<string, SslStreamCertificateContext>();
+        var factory = new OpenSslX509KeyManagerFactory();
+        Assert.Throws<ArgumentException>(() => factory.Init(entries));
+        entries.Add("first", first);
+        entries.Add("second", second);
+        factory.Init(entries);
+        entries.Clear();
+
+        var server = (ReferenceCountedOpenSslContext)SslContextBuilder.ForServer(factory)
+                .SslProvider(SslProvider.OPENSSL_REFCNT).Build();
+        try
+        {
+            var keys = server.SessionContext().KeyMaterialProvider;
+            var manager = keys.KeyManager();
+            Assert.Equal("first", manager.ChooseServerAlias("RSA", [first.TargetCertificate.IssuerName]));
+            Assert.Equal("second", manager.ChooseClientAlias(["EC", "RSA"], [second.TargetCertificate.IssuerName]));
+            Assert.Null(manager.ChooseServerAlias("EC", null));
+            Assert.Null(keys.ChooseKeyMaterial(UnpooledByteBufAllocator.Default, "missing"));
+            foreach (var alias in new[] { "first", "second" })
+            {
+                var material = keys.ChooseKeyMaterial(UnpooledByteBufAllocator.Default, alias);
+                try
+                {
+                    var expected = alias == "first" ? first : second;
+                    Assert.Equal(expected.TargetCertificate.RawData, material.CertificateChain()[0].RawData);
+                    Assert.False(material.PrivateKeyAddress().IsInvalid);
+                }
+                finally
+                {
+                    material.Release();
+                }
+            }
+        }
+        finally
+        {
+            server.Release();
+        }
     }
 
     [Fact]

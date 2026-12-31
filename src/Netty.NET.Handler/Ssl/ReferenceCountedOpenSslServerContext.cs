@@ -129,7 +129,7 @@ internal class ReferenceCountedOpenSslServerContext : ReferenceCountedOpenSslCon
                 }
 
                 var factory = (certificateCallback as OpenSslKeyManager)?.OpenSslFactory;
-                if (certificateCallback != null && factory?.Factory == null)
+                if (certificateCallback != null && factory is not OpenSslX509KeyManagerFactory && factory?.Factory == null)
                 {
                     SSLContext.SetCertificateCallback(Ctx, certificateCallback);
                 }

@@ -338,3 +338,9 @@ in a fresh process to check initialization independently of test order.
     The .NET builder test exercises initialization, both OpenSSL providers,
     mutual TLS and cleanup. Java provider selection, general multi-alias
     KeyStore import, newEngineBased and newKeyless are outside this step.
+19. Multi-alias Init snapshots a dictionary of aliases and initialized
+    certificate contexts. The .NET store selects by key type and issuer.
+    Each provider opens and owns its key handles. Callers retain ownership
+    of the supplied certificates. This path requires a native provider.
+    The integration test clears the source dictionary and checks both
+    identities, issuer selection, unknown aliases and native keys.

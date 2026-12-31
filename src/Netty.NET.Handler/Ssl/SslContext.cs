@@ -176,6 +176,11 @@ public abstract class SslContext
 
         if (provider == SslProvider.JDK)
         {
+            if (openSslFactory is OpenSslX509KeyManagerFactory { Factory: null })
+            {
+                throw new NotSupportedException("This key store requires an OpenSSL provider.");
+            }
+
             if (enableOcsp)
             {
                 throw new ArgumentException("OCSP is not supported with this SslProvider: " + provider);
@@ -248,6 +253,11 @@ public abstract class SslContext
 
         if (provider == SslProvider.JDK)
         {
+            if (openSslFactory is OpenSslX509KeyManagerFactory { Factory: null })
+            {
+                throw new NotSupportedException("This key store requires an OpenSSL provider.");
+            }
+
             if (enableOcsp)
             {
                 throw new ArgumentException("OCSP is not supported with this SslProvider: " + provider);

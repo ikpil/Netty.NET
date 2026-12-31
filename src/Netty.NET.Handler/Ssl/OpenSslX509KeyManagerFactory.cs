@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Security;
 using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
@@ -38,6 +39,26 @@ public sealed class OpenSslX509KeyManagerFactory : IOpenSslKeyManagerFactory
     {
         ArgumentNullException.ThrowIfNull(factory);
         Initialize(new ProviderFactory(factory, null, null, [SingleKeyManager.Alias]));
+    }
+
+    /// <summary>
+    /// Snapshot the aliases of an initialized key store. The caller owns the certificate contexts.
+    /// </summary>
+    public void Init(IReadOnlyDictionary<string, SslStreamCertificateContext> keyStore)
+    {
+        ArgumentNullException.ThrowIfNull(keyStore);
+        var entries = new Dictionary<string, SslStreamCertificateContext>(keyStore, StringComparer.Ordinal);
+        if (entries.Count == 0)
+        {
+            throw new ArgumentException("No aliases found", nameof(keyStore));
+        }
+
+        foreach (var certificate in entries.Values)
+        {
+            ArgumentNullException.ThrowIfNull(certificate);
+        }
+
+        Initialize(new ProviderFactory(null, null, null, entries.Keys.ToArray(), () => new KeyStoreManager(entries)));
     }
 
     internal void Init(IX509KeyManager manager, string password, params string[] aliases)
@@ -75,12 +96,26 @@ public sealed class OpenSslX509KeyManagerFactory : IOpenSslKeyManagerFactory
     SslStreamCertificateContext IOpenSslKeyManagerFactory.Factory => Factory;
 
     private sealed class ProviderFactory(SslStreamCertificateContext factory, IX509KeyManager keyManager,
-        string password, string[] aliases)
+        string password, string[] aliases, Func<KeyStoreManager> newManager = null)
     {
         internal SslStreamCertificateContext Factory { get; } = factory;
 
         internal OpenSslKeyMaterialProvider NewProvider()
         {
+            if (newManager != null)
+            {
+                var store = newManager();
+                try
+                {
+                    return new OpenSslPopulatedKeyMaterialProvider(store, password, aliases, store);
+                }
+                catch
+                {
+                    store.Dispose();
+                    throw;
+                }
+            }
+
             if (Factory == null)
             {
                 return new OpenSslPopulatedKeyMaterialProvider(keyManager, password, aliases);
@@ -103,13 +138,84 @@ public sealed class OpenSslX509KeyManagerFactory : IOpenSslKeyManagerFactory
         }
     }
 
+    private sealed class KeyStoreManager : IX509KeyManager, IDisposable
+    {
+        private readonly Dictionary<string, SingleKeyManager> _entries = new(StringComparer.Ordinal);
+        private readonly List<AsymmetricAlgorithm> _keys = new();
+
+        internal KeyStoreManager(Dictionary<string, SslStreamCertificateContext> entries)
+        {
+            foreach (var (alias, context) in entries)
+            {
+                X509Certificate2 certificate = context.TargetCertificate;
+                _entries.Add(alias, new SingleKeyManager([certificate, .. context.IntermediateCertificates],
+                    new Lazy<object>(() => OpenKey(certificate))));
+            }
+        }
+
+        private AsymmetricAlgorithm OpenKey(X509Certificate2 certificate)
+        {
+            var key = (AsymmetricAlgorithm)certificate.GetRSAPrivateKey() ?? certificate.GetECDsaPrivateKey()
+                ?? throw new CryptographicException("An RSA or ECDSA private key is required.");
+            _keys.Add(key);
+            return key;
+        }
+
+        public string ChooseClientAlias(string[] keyTypes, X500DistinguishedName[] issuers)
+        {
+            foreach (string type in keyTypes)
+            {
+                string alias = ChooseServerAlias(type, issuers);
+                if (alias != null)
+                {
+                    return alias;
+                }
+            }
+
+            return null;
+        }
+
+        public string ChooseServerAlias(string keyType, X500DistinguishedName[] issuers)
+        {
+            foreach (var (alias, manager) in _entries)
+            {
+                if (manager.ChooseServerAlias(keyType, issuers) != null)
+                {
+                    return alias;
+                }
+            }
+
+            return null;
+        }
+
+        public X509Certificate2[] GetCertificateChain(string alias)
+        {
+            return _entries.GetValueOrDefault(alias)?.GetCertificateChain(SingleKeyManager.Alias);
+        }
+
+        public object GetPrivateKey(string alias)
+        {
+            return _entries.GetValueOrDefault(alias)?.GetPrivateKey(SingleKeyManager.Alias);
+        }
+
+        public void Dispose()
+        {
+            foreach (var key in _keys)
+            {
+                key.Dispose();
+            }
+
+            _keys.Clear();
+        }
+    }
+
     private sealed class OpenSslPopulatedKeyMaterialProvider : OpenSslKeyMaterialProvider
     {
         private readonly Dictionary<string, object> _materialMap = new();
-        private readonly AsymmetricAlgorithm _ownedKey;
+        private readonly IDisposable _ownedKey;
 
         internal OpenSslPopulatedKeyMaterialProvider(IX509KeyManager manager, string password,
-            IEnumerable<string> aliases, AsymmetricAlgorithm ownedKey = null)
+            IEnumerable<string> aliases, IDisposable ownedKey = null)
             : base(manager, password)
         {
             bool initComplete = false;
