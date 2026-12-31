@@ -324,7 +324,7 @@ internal sealed class ExtendedOpenSslSession : IOpenSslSession
         _wrapped.SetLocalCertificate(localCertificate);
     }
 
-    internal X509Certificate2[] GetLocalCertificates()
+    public X509Certificate2[] GetLocalCertificates()
     {
         byte[][] chain = _wrapped.LocalCertificates;
         return chain == null ? null : DecodeCertificates(chain, bytes => X509CertificateLoader.LoadCertificate(bytes));

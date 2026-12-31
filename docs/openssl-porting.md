@@ -28,8 +28,8 @@ source lines and direct TCN_IMPLEMENT_CALL locations. Counts include nested
 types and constructors. Tests count annotated declarations once, before
 inheritance and parameter expansion. Native counts include separate QUIC JNI.
 C# candidates use the SSL file stem, declaring type, method name and arity.
-The three mapped interfaces ICertificateCallback, ICertificateRequestedCallback
-and IOpenSslKeyMaterial omit the C# prefix during comparison.
+The mapped interfaces in source_type, including IOpenSslPrivateKeyMethod,
+omit the C# prefix during comparison.
 A dash means no mechanical match. Renames, overloads, properties, fields,
 inherited tests, JNI registration and behavior need manual review.
 Only the checkpoints below record reviewed work.
@@ -360,3 +360,9 @@ in a fresh process to check initialization independently of test order.
     External signing is separate. Upstream OpenSslPrivateKeyMethodTest
     requires BoringSSL or AWS-LC. The OpenSSL 3 tests cover keyless
     material creation, not a successful external signing handshake.
+22. IOpenSslPrivateKeyMethod exposes sign and decrypt with the 13 TLS
+    scheme identifiers from tcnative ssl_private.h. The mapped connection
+    supplies the engine and session certificate copies. The adapter stores
+    a rejected null result or callback exception on that connection.
+    Direct adapter tests cover RSA signature verification with both
+    upstream padding choices. This is not a keyless socket handshake.

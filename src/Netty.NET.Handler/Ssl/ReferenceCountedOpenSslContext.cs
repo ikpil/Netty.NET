@@ -17,6 +17,7 @@
 using System;
 using System.Collections.Generic;
 using System.Security.Authentication;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading;
@@ -461,6 +462,53 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         finally
         {
             FreeBio(bio);
+        }
+    }
+
+    internal sealed class PrivateKeyMethod(OpenSslEngineMap engines, IOpenSslPrivateKeyMethod keyMethod)
+    {
+        private SSL.Connection RetrieveEngine(IntPtr ssl)
+        {
+            var connection = engines.Get(ssl);
+            if (connection?.ExtendedSession?.Engine == null)
+            {
+                throw new AuthenticationException("Could not find a ReferenceCountedOpenSslEngine for sslPointer " + ssl);
+            }
+
+            return connection;
+        }
+
+        private static byte[] VerifyResult(byte[] result)
+        {
+            return result ?? throw new CryptographicException("Private key method returned null.");
+        }
+
+        internal byte[] Sign(IntPtr ssl, int signatureAlgorithm, byte[] input)
+        {
+            var connection = RetrieveEngine(ssl);
+            try
+            {
+                return VerifyResult(keyMethod.Sign(connection.ExtendedSession.Engine, signatureAlgorithm, input));
+            }
+            catch (Exception cause)
+            {
+                connection.InitHandshakeException(cause);
+                throw;
+            }
+        }
+
+        internal byte[] Decrypt(IntPtr ssl, byte[] input)
+        {
+            var connection = RetrieveEngine(ssl);
+            try
+            {
+                return VerifyResult(keyMethod.Decrypt(connection.ExtendedSession.Engine, input));
+            }
+            catch (Exception cause)
+            {
+                connection.InitHandshakeException(cause);
+                throw;
+            }
         }
     }
 

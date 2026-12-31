@@ -14,13 +14,18 @@
  * under the License.
  */
 
+using System.Security.Cryptography.X509Certificates;
+
 namespace Netty.NET.Handler.Ssl;
 
-internal interface IOpenSslSession
+public interface IOpenSslSession
 {
     bool HasPeerCertificates();
 
     string GetNamedGroup();
 
-    OpenSslSessionContext GetSessionContext();
+    /// <summary>The caller owns the returned certificate copies.</summary>
+    X509Certificate2[] GetLocalCertificates();
+
+    internal OpenSslSessionContext GetSessionContext();
 }
