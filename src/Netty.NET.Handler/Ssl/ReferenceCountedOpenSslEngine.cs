@@ -1040,6 +1040,11 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
                 }
             }
 
+            if (tls13)
+            {
+                enabled.UnionWith(OpenSsl.ExtraSupportedTls13Ciphers);
+            }
+
             return [.. enabled];
         }
     }

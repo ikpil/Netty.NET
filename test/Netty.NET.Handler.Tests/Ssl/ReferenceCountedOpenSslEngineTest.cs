@@ -129,7 +129,15 @@ public class ReferenceCountedOpenSslEngineTest : OpenSslEngineTest
             Assert.True(server.IsInboundDone());
             var response = server.Wrap([], encrypted);
             Assert.True(response.BytesProduced() > 0);
-            client.Unwrap(encrypted.AsMemory(0, response.BytesProduced()), plain);
+            var remaining = encrypted.AsMemory(0, response.BytesProduced());
+            while (!remaining.IsEmpty)
+            {
+                var read = client.Unwrap(remaining, plain);
+                Assert.InRange(read.BytesConsumed(), 1, remaining.Length);
+                Assert.Equal(0, read.BytesProduced());
+                remaining = remaining[read.BytesConsumed()..];
+            }
+
             Assert.True(client.IsInboundDone());
             Assert.True(server.IsOutboundDone());
         }
@@ -304,7 +312,17 @@ public class ReferenceCountedOpenSslEngineTest : OpenSslEngineTest
             Assert.True(alert.BytesProduced() > 0);
             var failure = Assert.Throws<AuthenticationException>(() => client.Wrap([], buffer));
             Assert.Contains("RemoteCertificateNameMismatch", failure.InnerException.Message);
-            Assert.Throws<AuthenticationException>(() => server.Unwrap(buffer.AsMemory(0, alert.BytesProduced()), plain));
+            Assert.Throws<AuthenticationException>(() =>
+            {
+                var remaining = buffer.AsMemory(0, alert.BytesProduced());
+                while (!remaining.IsEmpty)
+                {
+                    var read = server.Unwrap(remaining, plain);
+                    Assert.InRange(read.BytesConsumed(), 1, remaining.Length);
+                    Assert.Equal(0, read.BytesProduced());
+                    remaining = remaining[read.BytesConsumed()..];
+                }
+            });
         }
         finally
         {

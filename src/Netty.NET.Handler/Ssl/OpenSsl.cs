@@ -25,6 +25,8 @@ namespace Netty.NET.Handler.Ssl;
 /// <summary>Availability and capabilities of the native OpenSSL binding.</summary>
 public static class OpenSsl
 {
+    internal static readonly string[] ExtraSupportedTls13Ciphers = LibCrypto.BoringSsl
+        ? ["TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"] : [];
     private static readonly string[] DefaultNamedGroups = ["x25519", "secp256r1", "secp384r1", "secp521r1"];
     internal static readonly string[] NamedGroups;
     private static readonly Exception Cause;
@@ -160,7 +162,9 @@ public static class OpenSsl
         {
             if (!LibCrypto.IsLoaded() || !LibSsl.IsLoaded())
             {
-                return new DllNotFoundException("OpenSSL 3 libcrypto and libssl are required.");
+                return new DllNotFoundException(LibCrypto.BoringSsl
+                    ? "BoringSSL requires libnetty_boringssl.so (ABI 1)."
+                    : "OpenSSL 3 libcrypto and libssl are required.");
             }
 
             if (LibSsl.Functions.OPENSSL_init_ssl(0, IntPtr.Zero) != 1)
@@ -209,7 +213,8 @@ public static class OpenSsl
         try
         {
             using var ctx = SSLContext.Make(SSL.SSL_PROTOCOL_ALL, SSL.SSL_MODE_SERVER);
-            groups = SupportedGroups(ctx, DefaultNamedGroups);
+            groups = SupportedGroups(ctx, LibCrypto.BoringSsl
+                ? ["X25519MLKEM768", .. DefaultNamedGroups] : DefaultNamedGroups);
             string configured = SystemPropertyUtil.Get("jdk.tls.namedGroups");
             if (configured != null)
             {
@@ -242,6 +247,13 @@ public static class OpenSsl
                 }
             }
 
+            if (LibCrypto.BoringSsl && tlsv13)
+            {
+                // BoringSSL omits TLS 1.3 from SSL_get_ciphers.
+                native.UnionWith(ExtraSupportedTls13Ciphers);
+                native.UnionWith(["AEAD-AES128-GCM-SHA256", "AEAD-AES256-GCM-SHA384", "AEAD-CHACHA20-POLY1305-SHA256"]);
+            }
+
             SSLContext.SetCipherSuite(ctx, "ALL", false);
             using var ssl = SSL.NewSSL(ctx, true);
             foreach (string cipher in SSL.GetCiphers(ssl) ?? Array.Empty<string>())
@@ -258,6 +270,11 @@ public static class OpenSsl
         }
 
         return tlsv13;
+    }
+
+    public static bool IsBoringSSL()
+    {
+        return IsAvailable() && LibCrypto.BoringSsl;
     }
 
     public static bool IsAvailable()

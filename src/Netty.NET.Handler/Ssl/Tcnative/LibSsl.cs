@@ -32,6 +32,12 @@ internal static class LibSsl
     internal delegate IntPtr Method();
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate nuint PeerAlgorithms(SSL.Connection ssl, out IntPtr algorithms);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr AlgorithmName(ushort scheme, int includeCurve);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate void SetPrivateKeyMethod(SSLContext ctx, IntPtr method);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -193,14 +199,18 @@ internal static class LibSsl
 
     internal static class Functions
     {
+        internal static readonly PeerAlgorithms SSL_get0_peer_verify_algorithms =
+            BindOptional<PeerAlgorithms>(nameof(SSL_get0_peer_verify_algorithms));
+        internal static readonly AlgorithmName SSL_get_signature_algorithm_name =
+            BindOptional<AlgorithmName>(nameof(SSL_get_signature_algorithm_name));
         internal static readonly SetPrivateKeyMethod SSL_CTX_set_private_key_method =
             BindOptional<SetPrivateKeyMethod>(nameof(SSL_CTX_set_private_key_method));
         internal static readonly Initialize OPENSSL_init_ssl = Bind<Initialize>(nameof(OPENSSL_init_ssl));
         internal static readonly SetCiphers SSL_CTX_set_cipher_list = Bind<SetCiphers>(nameof(SSL_CTX_set_cipher_list));
-        internal static readonly SetCiphers SSL_CTX_set_ciphersuites = Bind<SetCiphers>(nameof(SSL_CTX_set_ciphersuites));
+        internal static readonly SetCiphers SSL_CTX_set_ciphersuites = BindOptional<SetCiphers>(nameof(SSL_CTX_set_ciphersuites));
         internal static readonly CipherName SSL_CIPHER_get_name = Bind<CipherName>(nameof(SSL_CIPHER_get_name));
         internal static readonly CipherStack SSL_get_ciphers = Bind<CipherStack>(nameof(SSL_get_ciphers));
-        internal static readonly SignatureAlgorithms SSL_get_sigalgs = Bind<SignatureAlgorithms>(nameof(SSL_get_sigalgs));
+        internal static readonly SignatureAlgorithms SSL_get_sigalgs = BindOptional<SignatureAlgorithms>(nameof(SSL_get_sigalgs));
         internal static readonly CertificateTypes GetCertificateTypes = Bind<CertificateTypes>("SSL_ctrl");
         internal static readonly ClientCaList SSL_get_client_CA_list = Bind<ClientCaList>(nameof(SSL_get_client_CA_list));
         internal static readonly AddClientCa SSL_CTX_add_client_CA = Bind<AddClientCa>(nameof(SSL_CTX_add_client_CA));
@@ -234,7 +244,7 @@ internal static class LibSsl
         internal static readonly SetSession SSL_set_session = Bind<SetSession>(nameof(SSL_set_session));
         internal static readonly SslOperation SSL_session_reused = Bind<SslOperation>(nameof(SSL_session_reused));
         internal static readonly SslOperation SSL_shutdown = Bind<SslOperation>(nameof(SSL_shutdown));
-        internal static readonly BorrowedPointer SSL_get0_peer_certificate = Bind<BorrowedPointer>(nameof(SSL_get0_peer_certificate));
+        internal static readonly BorrowedPointer SSL_get0_peer_certificate = Bind<BorrowedPointer>(LibCrypto.BoringSsl ? "SSL_get_peer_certificate" : nameof(SSL_get0_peer_certificate));
         internal static readonly BorrowedPointer SSL_get_peer_cert_chain = Bind<BorrowedPointer>(nameof(SSL_get_peer_cert_chain));
         // SSL_get0_group_name was added in OpenSSL 3.2.
         internal static readonly BorrowedPointer SSL_get0_group_name = BindOptional<BorrowedPointer>(nameof(SSL_get0_group_name));
@@ -252,11 +262,11 @@ internal static class LibSsl
         internal static readonly Method TLS_client_method = Bind<Method>(nameof(TLS_client_method));
         internal static readonly Method TLS_server_method = Bind<Method>(nameof(TLS_server_method));
         internal static readonly Method TLS_method = Bind<Method>(nameof(TLS_method));
-        internal static readonly NewContext SSL_CTX_new = Bind<NewContext>(nameof(SSL_CTX_new));
+        internal static readonly NewContext SSL_CTX_new = Bind<NewContext>(LibCrypto.BoringSsl ? "netty_SSL_CTX_new" : nameof(SSL_CTX_new));
         internal static readonly Release SSL_CTX_free = Bind<Release>(nameof(SSL_CTX_free));
         internal static readonly GetConnectionOptions SSL_get_options = Bind<GetConnectionOptions>(nameof(SSL_get_options));
         internal static readonly SetConnectionCiphers SSL_set_cipher_list = Bind<SetConnectionCiphers>(nameof(SSL_set_cipher_list));
-        internal static readonly SetConnectionCiphers SSL_set_ciphersuites = Bind<SetConnectionCiphers>(nameof(SSL_set_ciphersuites));
+        internal static readonly SetConnectionCiphers SSL_set_ciphersuites = BindOptional<SetConnectionCiphers>(nameof(SSL_set_ciphersuites));
         internal static readonly ConnectionOptions SSL_clear_options = Bind<ConnectionOptions>(nameof(SSL_clear_options));
         internal static readonly ConnectionOptions SSL_set_options = Bind<ConnectionOptions>(nameof(SSL_set_options));
         internal static readonly Options SSL_CTX_set_options = Bind<Options>(nameof(SSL_CTX_set_options));

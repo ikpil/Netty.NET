@@ -44,10 +44,12 @@ public class SslHandlerHandshakeFlushTest
                 .SetIsCertificateAuthority(true)
                 .BuildSelfSigned();
         SslContext serverCtx = SslContextBuilder.ForServer((AsymmetricAlgorithm) cert.GetKeyPair(), cert.GetCertificate())
+                .SslProvider(SslProvider.JDK)
                 .Protocols(SslProtocols.TLS_v1_3)
                 .Build();
         SslContext clientCtx = SslContextBuilder.ForClient()
                 .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .SslProvider(SslProvider.JDK)
                 .Protocols(SslProtocols.TLS_v1_3)
                 .Build();
         EmbeddedChannel server = new EmbeddedChannel();

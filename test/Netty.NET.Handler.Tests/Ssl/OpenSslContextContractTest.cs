@@ -4,9 +4,12 @@ using Netty.NET.Handler.Ssl.Tcnative;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-// Native state checks for the OpenSSL 3 branch of tcnative sslcontext.c.
+// Native state checks for the backend selected by sslcontext.c.
 public class OpenSslContextContractTest
 {
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate ushort GetProtocol(SSLContext ctx);
+
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate IntPtr GetMethod(SSLContext ctx);
 
@@ -23,13 +26,21 @@ public class OpenSslContextContractTest
         {
             IntPtr native = SSLContext.GetSslCtx(ctx);
             Assert.NotEqual(IntPtr.Zero, native);
-            var getMethod = LibSsl.Bind<GetMethod>("SSL_CTX_get_ssl_method");
-            Assert.Equal(LibSsl.Bind<LibSsl.Method>(method)(), getMethod(ctx));
+            if (LibCrypto.BoringSsl)
+            {
+                Assert.Equal(0x0301, LibSsl.Bind<GetProtocol>("SSL_CTX_get_min_proto_version")(ctx));
+                Assert.Equal(0x0304, LibSsl.Bind<GetProtocol>("SSL_CTX_get_max_proto_version")(ctx));
+            }
+            else
+            {
+                var getMethod = LibSsl.Bind<GetMethod>("SSL_CTX_get_ssl_method");
+                Assert.Equal(LibSsl.Bind<LibSsl.Method>(method)(), getMethod(ctx));
+            }
 
             int options = SSLContext.GetOptions(ctx);
-            Assert.Equal(0x30000, options & 0x30000);
+            Assert.Equal(LibCrypto.BoringSsl ? 0 : 0x30000, options & 0x30000);
             Assert.Equal(0, options & 0x40004);
-            Assert.Equal(0x14, SSLContext.GetMode(ctx) & 0x14);
+            Assert.Equal(LibCrypto.BoringSsl ? 0 : 0x14, SSLContext.GetMode(ctx) & 0x14);
             Assert.Equal(256, SSLContext.GetSessionCacheSize(ctx));
             Assert.Equal(0, SSLContext.GetSessionCacheMode(ctx));
             Assert.Equal(14400, SSLContext.GetSessionCacheTimeout(ctx));
@@ -64,6 +75,11 @@ public class OpenSslContextContractTest
 
         using SSLContext baseline = SSLContext.Make(SSL.SSL_PROTOCOL_ALL, SSL.SSL_MODE_COMBINED);
         using SSLContext ctx = SSLContext.Make(protocol, SSL.SSL_MODE_COMBINED);
+
+        if (LibCrypto.BoringSsl)
+        {
+            disabled &= ~0x02000000; // SSL_OP_NO_SSLv3 is zero.
+        }
 
         Assert.Equal(SSLContext.GetOptions(baseline) | disabled, SSLContext.GetOptions(ctx));
     }

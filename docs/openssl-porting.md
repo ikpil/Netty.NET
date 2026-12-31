@@ -43,6 +43,28 @@ which parseX509Chain reported on the first handshake. Include the matching
 zlib1.dll beside the test executable for this build. Run the handshake fixture
 in a fresh process to check initialization independently of test order.
 
+### Optional Linux BoringSSL backend
+
+Build from the repository root with Bash, curl, CMake, Ninja, Go, Perl and
+G++ on Linux. The script verifies the archive digest before building the
+non-FIPS revision selected by netty-tcnative. Set BORINGSSL_ARCHIVE to
+use a local copy of the same GitHub tarball. See the upstream
+[license](https://github.com/google/boringssl/blob/0226f30467f540a3f62ef48d453f93927da199b6/LICENSE)
+before redistributing binaries.
+
+```sh
+bash native/boringssl/build.sh artifacts/boringssl
+dotnet build test/Netty.NET.Handler.Tests
+env LD_LIBRARY_PATH="$PWD/artifacts/boringssl" io.netty.handler.ssl.openssl.backend=boringssl \
+  dotnet test/Netty.NET.Handler.Tests/bin/Debug/net11.0/Netty.NET.Handler.Tests.dll \
+  -namespace Netty.NET.Handler.Tests.Ssl -reporter verbose
+```
+
+Select the backend before the first native call. The default is OpenSSL 3.
+The BoringSSL loader requires libnetty_boringssl.so ABI 1 beside the assembly
+or on the library search path. If missing, OpenSsl reports unavailability.
+Explicitly select SslProvider.OPENSSL to require the native provider.
+
 ## Checkpoints
 
 1. Reviewed OpenSslSessionId, OpenSslSessionTicketKey and tcnative SessionTicketKey.
@@ -183,7 +205,7 @@ in a fresh process to check initialization independently of test order.
     noOpenSsl and the first initialization cause are cached per process.
     A temporary server context probes supported groups and cipher lists.
     OpenSslTest covers the four upstream checks for the OpenSSL branch,
-    plus version and cause behavior. BoringSSL and AWS-LC are out of scope.
+    plus version and cause behavior. See step 24 for BoringSSL.
     ReferenceCountedOpenSslContext now owns the native context, filters
     duplicate suites in input order, applies the OpenSSL defaults and frees
     the context on initialization failure or final release. NewEngine0
@@ -372,10 +394,20 @@ in a fresh process to check initialization independently of test order.
     and [AWS-LC](https://github.com/aws/aws-lc/blob/main/include/openssl/ssl.h)
     headers. A delegated request uses SSLTask and returns retry until
     completion. Check the output capacity before copying either result.
-    The OpenSSL 3 loader has no BoringSSL or AWS-LC backend. Stock libssl
+    Stock OpenSSL 3 libssl
     lacks SSL_CTX_set_private_key_method, so option support is false and
     configuration throws. Direct callback-table tests exercise the managed
     delegates on real SSL pointers, including failure and delegation.
-    Native registration and the three synchronous local-channel handshake
-    cases remain unverified until a compatible backend is available.
+    Step 24 exercises registration and synchronous handshakes on BoringSSL.
     The asynchronous API and executor permutations remain open.
+24. Linux BoringSSL uses the non-FIPS boringssl-static revision
+    0226f30467f540a3f62ef48d453f93927da199b6. One locally bound module
+    keeps native objects separate from the system OpenSSL used by SslStream.
+    The C++ adapter supplies the control macros used by the .NET binding.
+    Retain X509 support for the existing .NET verification callbacks.
+    Follow OpenSsl.java for the preferred group and fixed TLS 1.3 suites,
+    and ssl.c for peer signature schemes. Exercise all three synchronous
+    private key method handshakes. BoringSSL defers TCP session tickets
+    until a write (ssl/tls13_server.cc), so consume every record before
+    checking the payload, close notification or verification alert.
+    AWS-LC and other operating systems for BoringSSL remain unverified.

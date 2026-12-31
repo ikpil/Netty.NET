@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using Netty.NET.Handler.Ssl;
 using Netty.NET.Handler.Ssl.Tcnative;
 
 namespace Netty.NET.Handler.Tests.Ssl;
@@ -15,6 +16,17 @@ public class OpenSslNativeContractTest
         byte[] actual = new byte[expected.Length + 1];
         Assert.Equal(expected.Length, read(bio, actual, actual.Length));
         Assert.Equal(expected, actual.AsSpan(0, expected.Length).ToArray());
+    }
+
+    [Fact]
+    public void SelectedBoringSslSupportsPrivateKeyMethod()
+    {
+        if (LibCrypto.BoringSsl)
+        {
+            Assert.Null(OpenSsl.UnavailabilityCause());
+            Assert.True(OpenSsl.IsBoringSSL());
+            Assert.True(SslProvider.IsOptionSupported(SslProvider.OPENSSL, OpenSslContextOption.PRIVATE_KEY_METHOD));
+        }
     }
 
     [Fact]
@@ -68,6 +80,13 @@ public class OpenSslNativeContractTest
 
         int version = SSL.Version();
         string text = SSL.VersionString();
+        if (LibCrypto.BoringSsl)
+        {
+            Assert.Equal(0x1010107f, version);
+            Assert.Equal("BoringSSL", text);
+            return;
+        }
+
         Assert.Equal(3, version >> 28);
         Assert.StartsWith($"OpenSSL 3.{(version >> 20) & 0xff}.{(version >> 4) & 0xff}", text);
     }

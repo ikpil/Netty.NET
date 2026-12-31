@@ -295,10 +295,18 @@ public abstract class OpenSslEngineTest
         Assert.Equal(Status.OK, wrapped.GetStatus());
         Assert.Equal(message.Length, wrapped.BytesConsumed());
         var packet = encrypted.AsMemory(0, wrapped.BytesProduced());
-        var read = receiver.Unwrap(packet, plain);
-        Assert.Equal(Status.OK, read.GetStatus());
-        Assert.Equal(packet.Length, read.BytesConsumed());
-        Assert.Equal(message, plain[..read.BytesProduced()]);
+        // BoringSSL can send TLS 1.3 session tickets with the first application write.
+        int produced = 0;
+        while (!packet.IsEmpty)
+        {
+            var read = receiver.Unwrap(packet, plain.AsSpan(produced));
+            Assert.Equal(Status.OK, read.GetStatus());
+            Assert.InRange(read.BytesConsumed(), 1, packet.Length);
+            packet = packet[read.BytesConsumed()..];
+            produced += read.BytesProduced();
+        }
+
+        Assert.Equal(message, plain[..produced]);
     }
 
     private static void VerifyApplicationLevelProtocol(ReferenceCountedOpenSslEngine engine, string expected)

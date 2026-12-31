@@ -46,7 +46,8 @@ public class OpenSslServerContextTest
             {
                 int result = SSL.DoHandshake(server);
                 Assert.Equal(1, SSL.GetError(server, result));
-                Assert.Contains("peer did not return a certificate", SSL.GetLastError());
+                Assert.Contains(OpenSsl.IsBoringSSL() ? "PEER_DID_NOT_RETURN_A_CERTIFICATE"
+                    : "peer did not return a certificate", SSL.GetLastError());
             }
             finally
             {

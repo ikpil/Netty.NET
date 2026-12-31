@@ -192,7 +192,7 @@ internal sealed class SSLContext : SafeHandle
             // SSL_OP_NO_SSLv2, SINGLE_DH_USE and SINGLE_ECDH_USE are zero in OpenSSL 3.
             if ((protocol & SSL_PROTOCOL_SSLV3) == 0)
             {
-                SSL_CTX_set_options(ctx, SSL_OP_NO_SSLV3);
+                SSL_CTX_set_options(ctx, (ulong)(SSL_OP_NO_SSLV3));
             }
 
             if ((protocol & SSL_PROTOCOL_TLSV1) == 0)
@@ -210,9 +210,9 @@ internal sealed class SSLContext : SafeHandle
                 SSL_CTX_set_options(ctx, SSL_OP_NO_TLSV1_2);
             }
 
-            SSL_CTX_set_options(ctx, SSL_OP_NO_COMPRESSION);
-            SSL_CTX_set_options(ctx, SSL_OP_NO_SESSION_RESUMPTION_ON_RENEGOTIATION);
-            SSL_CTX_clear_options(ctx, SSL_OP_ALLOW_UNSAFE_LEGACY_RENEGOTIATION | SSL_OP_LEGACY_SERVER_CONNECT);
+            SSL_CTX_set_options(ctx, (ulong)(SSL_OP_NO_COMPRESSION));
+            SSL_CTX_set_options(ctx, (ulong)(SSL_OP_NO_SESSION_RESUMPTION_ON_RENEGOTIATION));
+            SSL_CTX_clear_options(ctx, (ulong)(SSL_OP_ALLOW_UNSAFE_LEGACY_RENEGOTIATION | SSL_OP_LEGACY_SERVER_CONNECT));
             Control(ctx, SSL_CTRL_MODE, SSL_MODE_RELEASE_BUFFERS | SSL_MODE_AUTO_RETRY);
             Control(ctx, SSL_CTRL_SET_SESS_CACHE_SIZE, SSL_DEFAULT_CACHE_SIZE);
             Control(ctx, SSL_CTRL_SET_SESS_CACHE_MODE, SSL_SESS_CACHE_OFF);
@@ -857,6 +857,18 @@ internal sealed class SSLContext : SafeHandle
 
     internal static string CipherAuthenticationMethod(IntPtr cipher)
     {
+        if (LibCrypto.BoringSsl)
+        {
+            return SSL_CIPHER_get_kx_nid(cipher) switch
+            {
+                951 => "RSA",
+                952 when SSL_CIPHER_get_auth_nid(cipher) == 954 => "ECDHE_RSA",
+                952 when SSL_CIPHER_get_auth_nid(cipher) == 955 => "ECDHE_ECDSA",
+                957 => "ECDHE_RSA",
+                _ => "UNKNOWN"
+            };
+        }
+
         const int NID_kx_rsa = 1037;
         const int NID_kx_ecdhe = 1038;
         const int NID_kx_dhe = 1039;
@@ -920,6 +932,12 @@ internal sealed class SSLContext : SafeHandle
         if (string.IsNullOrEmpty(ciphers))
         {
             return false;
+        }
+
+        // BoringSSL always enables its fixed set of TLS 1.3 cipher suites.
+        if (tlsv13 && LibCrypto.BoringSsl)
+        {
+            return true;
         }
 
         int result = tlsv13 ? SSL_CTX_set_ciphersuites(ctx, ciphers) : SSL_CTX_set_cipher_list(ctx, ciphers);

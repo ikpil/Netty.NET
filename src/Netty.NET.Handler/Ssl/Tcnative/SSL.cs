@@ -31,6 +31,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
@@ -67,20 +68,20 @@ internal static class SSL
     internal const int SSL_MODE_SERVER = 1;
     internal const int SSL_MODE_COMBINED = 2;
 
-    internal const int SSL_OP_LEGACY_SERVER_CONNECT = 1 << 2;
-    internal const int SSL_OP_NO_SESSION_RESUMPTION_ON_RENEGOTIATION = 1 << 16;
-    internal const int SSL_OP_NO_COMPRESSION = 1 << 17;
-    internal const int SSL_OP_ALLOW_UNSAFE_LEGACY_RENEGOTIATION = 1 << 18;
+    internal static readonly int SSL_OP_LEGACY_SERVER_CONNECT = LibCrypto.BoringSsl ? 0 : 1 << 2;
+    internal static readonly int SSL_OP_NO_SESSION_RESUMPTION_ON_RENEGOTIATION = LibCrypto.BoringSsl ? 0 : 1 << 16;
+    internal static readonly int SSL_OP_NO_COMPRESSION = LibCrypto.BoringSsl ? 0 : 1 << 17;
+    internal static readonly int SSL_OP_ALLOW_UNSAFE_LEGACY_RENEGOTIATION = LibCrypto.BoringSsl ? 0 : 1 << 18;
     internal const int SSL_OP_NO_TICKET = 1 << 14;
     internal const int SSL_OP_CIPHER_SERVER_PREFERENCE = 1 << 22;
     internal const int SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER = 2;
-    internal const int SSL_OP_NO_SSLV3 = 1 << 25;
+    internal static readonly int SSL_OP_NO_SSLV3 = LibCrypto.BoringSsl ? 0 : 1 << 25;
     internal const int SSL_OP_NO_TLSV1 = 1 << 26;
     internal const int SSL_OP_NO_TLSV1_2 = 1 << 27;
     internal const int SSL_OP_NO_TLSV1_1 = 1 << 28;
     internal const int SSL_OP_NO_TLSV1_3 = 1 << 29;
-    internal const int SSL_MODE_AUTO_RETRY = 4;
-    internal const int SSL_MODE_RELEASE_BUFFERS = 16;
+    internal static readonly int SSL_MODE_AUTO_RETRY = LibCrypto.BoringSsl ? 0 : 4;
+    internal static readonly int SSL_MODE_RELEASE_BUFFERS = LibCrypto.BoringSsl ? 0 : 16;
     internal const int SSL_SESS_CACHE_OFF = 0;
     internal const int SSL_SESS_CACHE_CLIENT = 1;
     internal const int SSL_SESS_CACHE_SERVER = 2;
@@ -391,6 +392,11 @@ internal static class SSL
             return false;
         }
 
+        if (tlsv13 && LibCrypto.BoringSsl)
+        {
+            return true;
+        }
+
         int result = tlsv13 ? SSL_set_ciphersuites(ssl, ciphers) : SSL_set_cipher_list(ssl, ciphers);
         if (result == 0)
         {
@@ -475,6 +481,11 @@ internal static class SSL
         finally
         {
             LibCrypto.Functions.CRYPTO_free(buffer, IntPtr.Zero, 0);
+            if (LibCrypto.BoringSsl)
+            {
+                LibCrypto.Functions.X509_free(cert);
+            }
+
             GC.KeepAlive(ssl);
         }
     }
@@ -599,6 +610,24 @@ internal static class SSL
     internal static string[] GetSigAlgs(Connection ssl)
     {
         ArgumentNullException.ThrowIfNull(ssl);
+        if (LibCrypto.BoringSsl)
+        {
+            int length = checked((int)SSL_get0_peer_verify_algorithms(ssl, out var schemes));
+            var names = new List<string>(length);
+            for (int i = 0; i < length; i++)
+            {
+                ushort scheme = unchecked((ushort)Marshal.ReadInt16(schemes, i * sizeof(ushort)));
+                var name = SSL_get_signature_algorithm_name(scheme, 0);
+                if (name != IntPtr.Zero)
+                {
+                    names.Add(Marshal.PtrToStringUTF8(name));
+                }
+            }
+
+            GC.KeepAlive(ssl);
+            return names.Count == 0 ? null : names.ToArray();
+        }
+
         int count = SSL_get_sigalgs(ssl, 0, out _, IntPtr.Zero, out _, IntPtr.Zero, IntPtr.Zero);
         if (count <= 0)
         {
@@ -952,7 +981,10 @@ internal static class SSL
             return true;
         }
 
-        if ((error >> 23) != ERR_LIB_PEM || (error & 0x7fffff) != PEM_R_NO_START_LINE)
+        // ERR_GET_LIB, ERR_GET_REASON and PEM_R_NO_START_LINE differ between the two ABIs.
+        if (LibCrypto.BoringSsl
+                ? (error >> 24) != ERR_LIB_PEM || (error & 0xfff) != 110
+                : (error >> 23) != ERR_LIB_PEM || (error & 0x7fffff) != PEM_R_NO_START_LINE)
         {
             return false;
         }

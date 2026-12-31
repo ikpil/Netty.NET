@@ -65,8 +65,14 @@ public class OpenSslTest
     [Fact]
     public void BoringSslHasX25519MLKEM768EnabledAndPreferredByDefault()
     {
-        // This binding targets OpenSSL 3, which takes the upstream non-BoringSSL branch.
-        Assert.NotEqual("X25519MLKEM768", OpenSsl.NamedGroups[0]);
+        if (OpenSsl.IsBoringSSL())
+        {
+            Assert.Equal("X25519MLKEM768", OpenSsl.NamedGroups[0]);
+        }
+        else
+        {
+            Assert.NotEqual("X25519MLKEM768", OpenSsl.NamedGroups[0]);
+        }
     }
 
     [Fact]

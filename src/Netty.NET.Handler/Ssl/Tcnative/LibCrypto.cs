@@ -1,11 +1,14 @@
 using System;
 using System.Runtime.InteropServices;
+using Netty.NET.Common.Internal;
 
 namespace Netty.NET.Handler.Ssl.Tcnative;
 
 internal static class LibCrypto
 {
     // Keep the library loaded for the lifetime of its function pointers.
+    internal static readonly bool BoringSsl = string.Equals(
+        SystemPropertyUtil.Get("io.netty.handler.ssl.openssl.backend"), "boringssl", StringComparison.OrdinalIgnoreCase);
     private static readonly IntPtr Handle = Load();
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -139,11 +142,36 @@ internal static class LibCrypto
 
     private static IntPtr Load()
     {
+        if (BoringSsl)
+        {
+            if (OperatingSystem.IsLinux() && NativeLibrary.TryLoad("libnetty_boringssl.so", typeof(LibCrypto).Assembly,
+                    DllImportSearchPath.AssemblyDirectory | DllImportSearchPath.SafeDirectories, out var module))
+            {
+                if (NativeLibrary.TryGetExport(module, "netty_boringssl_abi", out var symbol) &&
+                    Marshal.GetDelegateForFunctionPointer<AbiVersion>(symbol)() == 1)
+                {
+                    return module;
+                }
+
+                NativeLibrary.Free(module);
+            }
+
+            return IntPtr.Zero;
+        }
+
         return LoadLibrary("libcrypto");
     }
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int AbiVersion();
+
     internal static IntPtr LoadLibrary(string library)
     {
+        if (BoringSsl)
+        {
+            return Handle;
+        }
+
         string name;
         if (OperatingSystem.IsWindows())
         {
