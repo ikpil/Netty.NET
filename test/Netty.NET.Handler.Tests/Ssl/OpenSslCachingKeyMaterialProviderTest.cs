@@ -14,6 +14,7 @@
  * under the License.
  */
 
+using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Netty.NET.Buffer;
@@ -60,6 +61,41 @@ public class OpenSslCachingKeyMaterialProviderTest : OpenSslKeyMaterialProviderT
 
         Assert.Equal(0, material.RefCnt());
         Assert.Equal(0, material2.RefCnt());
+    }
+
+    [Fact]
+    public void TestCacheForSunX509()
+    {
+        using var certificate = LoadCertificate();
+        var factory = new OpenSslCachingX509KeyManagerFactory(
+            SslStreamCertificateContext.Create(certificate, null, offline: true));
+        OpenSslKeyMaterialProvider provider = factory.NewProvider(Password);
+        try
+        {
+            Assert.IsType<OpenSslCachingKeyMaterialProvider>(provider);
+        }
+        finally
+        {
+            provider.Destroy();
+        }
+    }
+
+    [Fact]
+    public void TestNotCacheForX509()
+    {
+        using var certificate = LoadCertificate();
+        var factory = new OpenSslCachingX509KeyManagerFactory((_, _) => certificate);
+        using AsymmetricAlgorithm key = (AsymmetricAlgorithm)certificate.GetRSAPrivateKey() ?? certificate.GetECDsaPrivateKey();
+        var selected = new SingleKeyManager(ExistingAlias, key, [certificate]);
+        OpenSslKeyMaterialProvider provider = factory.NewProvider(Password, selected);
+        try
+        {
+            Assert.IsNotType<OpenSslCachingKeyMaterialProvider>(provider);
+        }
+        finally
+        {
+            provider.Destroy();
+        }
     }
 
     [Fact]

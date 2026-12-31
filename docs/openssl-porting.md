@@ -307,3 +307,11 @@ in a fresh process to check initialization independently of test order.
     provider coverage. .NET has no JSSE factory algorithms. The opt-in
     factory and its context integration remain open. Ordinary key managers
     continue to use OpenSslKeyMaterialProvider as in providerFor.
+16. OpenSslCachingX509KeyManagerFactory uses the existing .NET equivalents
+    of an initialized factory and a dynamic key manager. A fixed
+    SslStreamCertificateContext has a stable identity. Selection callbacks
+    can return a different certificate for the same local alias and use
+    the uncached provider. TestCacheForSunX509 and TestNotCacheForX509
+    preserve the provider type checks using those two inputs. They do not
+    run Java security providers. The caching provider releases its own
+    private-key handle without disposing the supplied certificate.

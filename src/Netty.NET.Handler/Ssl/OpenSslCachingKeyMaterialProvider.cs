@@ -14,6 +14,7 @@
  * under the License.
  */
 
+using System;
 using System.Collections.Concurrent;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
@@ -26,13 +27,16 @@ namespace Netty.NET.Handler.Ssl;
 internal sealed class OpenSslCachingKeyMaterialProvider : OpenSslKeyMaterialProvider
 {
     private readonly int maxCachedEntries;
+    private readonly IDisposable ownedKey;
     private readonly ConcurrentDictionary<string, IOpenSslKeyMaterial> cache = new();
     private volatile bool destroyed;
 
-    internal OpenSslCachingKeyMaterialProvider(IX509KeyManager keyManager, string password, int maxEntries)
+    internal OpenSslCachingKeyMaterialProvider(IX509KeyManager keyManager, string password, int maxEntries,
+        IDisposable ownedKey = null)
         : base(keyManager, password)
     {
         maxCachedEntries = maxEntries;
+        this.ownedKey = ownedKey;
     }
 
     private IOpenSslKeyMaterial GetAndRetain(string alias)
@@ -143,7 +147,15 @@ internal sealed class OpenSslCachingKeyMaterialProvider : OpenSslKeyMaterialProv
         }
         finally
         {
-            base.Destroy();
+            try
+            {
+                base.Destroy();
+            }
+            finally
+            {
+                // Only the key handle opened by the .NET factory belongs to this provider.
+                ownedKey?.Dispose();
+            }
         }
     }
 
