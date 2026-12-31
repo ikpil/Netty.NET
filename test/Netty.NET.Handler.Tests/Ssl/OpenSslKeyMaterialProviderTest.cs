@@ -26,22 +26,32 @@ namespace Netty.NET.Handler.Tests.Ssl;
 
 public class OpenSslKeyMaterialProviderTest
 {
-    private const string Password = "example";
-    private const string ExistingAlias = "1";
+    protected const string Password = "example";
+    protected const string ExistingAlias = "1";
     private const string NonExistingAlias = "nonexisting";
+
+    protected X509Certificate2 LoadCertificate()
+    {
+        return X509CertificateLoader.LoadPkcs12FromFile(
+            ResourcesUtil.GetFile(GetType(), "mutual_auth_server.p12").FullName, Password,
+            X509KeyStorageFlags.Exportable | X509KeyStorageFlags.EphemeralKeySet);
+    }
+
+    private protected virtual OpenSslKeyMaterialProvider NewMaterialProvider(IX509KeyManager manager, string password)
+    {
+        return new OpenSslKeyMaterialProvider(manager, password);
+    }
 
     [Fact]
     public void TestChooseKeyMaterial()
     {
         Assert.SkipUnless(LibSsl.IsLoaded(), "OpenSSL 3 libssl is unavailable.");
 
-        using var certificate = X509CertificateLoader.LoadPkcs12FromFile(
-            ResourcesUtil.GetFile(GetType(), "mutual_auth_server.p12").FullName, Password,
-            X509KeyStorageFlags.Exportable | X509KeyStorageFlags.EphemeralKeySet);
+        using var certificate = LoadCertificate();
         using AsymmetricAlgorithm key = (AsymmetricAlgorithm)certificate.GetRSAPrivateKey() ?? certificate.GetECDsaPrivateKey();
         OpenSslKeyMaterialProvider.ValidateKeyMaterialSupported([certificate], key, Password, false);
         var manager = new SingleKeyManager(ExistingAlias, key, [certificate]);
-        var provider = new OpenSslKeyMaterialProvider(manager, Password);
+        var provider = NewMaterialProvider(manager, Password);
         var allocator = UnpooledByteBufAllocator.Default;
         Assert.Null(provider.ChooseKeyMaterial(allocator, NonExistingAlias));
 
@@ -102,7 +112,7 @@ public class OpenSslKeyMaterialProviderTest
         }
     }
 
-    private sealed class SingleKeyManager : IX509KeyManager
+    private protected sealed class SingleKeyManager : IX509KeyManager
     {
         private readonly string alias;
         private readonly object key;

@@ -298,3 +298,12 @@ in a fresh process to check initialization independently of test order.
     split headers. Join initial plaintext handshake fragments of the same
     record version up to the 16 KiB TLS plaintext limit. This does not
     change SNI lookup, native OpenSSL input or encrypted records.
+15. OpenSslCachingKeyMaterialProvider follows the alias cache and stale-entry
+    eviction in Netty 4.2.21.Final. Reads retain without locking. Mutations
+    serialize retain and release because ConcurrentDictionary value factories
+    may execute more than once. TestMaterialCached and
+    TestStaleEntriesEvictedWhenCacheFull run alongside both inherited tests.
+    The two Java factory tests for SunX509 and PKIX remain separate from
+    provider coverage. .NET has no JSSE factory algorithms. The opt-in
+    factory and its context integration remain open. Ordinary key managers
+    continue to use OpenSslKeyMaterialProvider as in providerFor.
