@@ -131,20 +131,26 @@ public abstract class SslContext
             : new OpenSslX509TrustManager(policy ?? new X509ChainPolicy(), callback, null);
     }
 
-    private static bool? OpenSslUseTasks(KeyValuePair<SslContextOption, object>[] options)
+    private static (bool?, IOpenSslPrivateKeyMethod) OpenSslOptions(KeyValuePair<SslContextOption, object>[] options)
     {
+        bool? useTasks = null;
+        IOpenSslPrivateKeyMethod method = null;
         if (options != null)
         {
             foreach (var option in options)
             {
                 if (option.Key == OpenSslContextOption.USE_TASKS)
                 {
-                    return (bool)option.Value;
+                    useTasks = (bool)option.Value;
+                }
+                else if (option.Key == OpenSslContextOption.PRIVATE_KEY_METHOD)
+                {
+                    method = (IOpenSslPrivateKeyMethod)option.Value;
                 }
             }
         }
 
-        return null;
+        return (useTasks, method);
     }
 
     private static SslProvider DefaultProvider()
@@ -197,17 +203,18 @@ public abstract class SslContext
             OpenSsl.EnsureAvailability();
             var trust = NewOpenSslTrustManager(trustManagerFactory, trustManager);
             var keys = OpenSslKeyManager.Create(keyManagerFactory, keyManager, null, openSslFactory);
-            bool? useTasks = OpenSslUseTasks(ctxOptions);
+            var (useTasks, privateKeyMethod) = OpenSslOptions(ctxOptions);
             if (provider == SslProvider.OPENSSL)
             {
                 return new OpenSslServerContext(trustCertCollection, trust, keyCertChain, key, keyPassword, keys,
                     ciphers, cipherFilter, sessionCacheSize, sessionTimeout, clientAuth, startTls,
-                    sessionIdContext, useTasks, protocols, enableOcsp, apn);
+                    sessionIdContext, useTasks, protocols, enableOcsp, apn, privateKeyMethod);
             }
 
             return new ReferenceCountedOpenSslServerContext(trustCertCollection, trust, keyCertChain, key,
                 keyPassword, null, ciphers, cipherFilter, sessionCacheSize, sessionTimeout, clientAuth,
-                startTls, sessionIdContext, useTasks, protocols, enableOcsp, apn, certificateCallback: keys);
+                startTls, sessionIdContext, useTasks, protocols, enableOcsp, apn, certificateCallback: keys,
+                privateKeyMethod: privateKeyMethod);
         }
 
         throw new UnreachableException("Unexpected provider: " + provider);
@@ -275,12 +282,12 @@ public abstract class SslContext
             OpenSsl.EnsureAvailability();
             var trust = NewOpenSslTrustManager(trustManagerFactory, trustManager);
             var keys = OpenSslKeyManager.Create(keyManagerFactory, null, keyManager, openSslFactory);
-            bool? useTasks = OpenSslUseTasks(options);
+            var (useTasks, privateKeyMethod) = OpenSslOptions(options);
             if (provider == SslProvider.OPENSSL)
             {
                 return new OpenSslClientContext(trustCert, trust, keyCertChain, key, keyPassword, keys,
                     ciphers, cipherFilter, sessionCacheSize, sessionTimeout, null, useTasks, protocols,
-                    enableOcsp, apn, startTls)
+                    enableOcsp, apn, startTls, privateKeyMethod)
                 {
                     EndpointIdentificationAlgorithm = endpointIdentificationAlgorithm,
                     ServerNames = serverNames == null ? null : new List<string>(serverNames)
@@ -289,7 +296,7 @@ public abstract class SslContext
 
             return new ReferenceCountedOpenSslClientContext(trustCert, trust, keyCertChain, key, keyPassword,
                 null, ciphers, cipherFilter, sessionCacheSize, sessionTimeout, null, useTasks, protocols,
-                enableOcsp, apn, startTls: startTls, certificateCallback: keys)
+                enableOcsp, apn, startTls: startTls, certificateCallback: keys, privateKeyMethod: privateKeyMethod)
             {
                 EndpointIdentificationAlgorithm = endpointIdentificationAlgorithm,
                 ServerNames = serverNames == null ? null : new List<string>(serverNames)

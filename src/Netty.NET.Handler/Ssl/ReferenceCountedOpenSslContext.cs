@@ -48,7 +48,8 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
 
     protected ReferenceCountedOpenSslContext(int mode, IEnumerable<string> ciphers, ICipherSuiteFilter cipherFilter,
         bool startTls, bool leakDetection, bool? useTasks = null, string[] enabledProtocols = null,
-        bool enableOcsp = false, ApplicationProtocolConfig apn = null) : base(startTls)
+        bool enableOcsp = false, ApplicationProtocolConfig apn = null,
+        IOpenSslPrivateKeyMethod privateKeyMethod = null) : base(startTls)
     {
         OpenSsl.EnsureAvailability();
         if (mode != SSL.SSL_MODE_SERVER && mode != SSL.SSL_MODE_CLIENT)
@@ -145,6 +146,11 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
             }
 
             SSLContext.SetUseTasks(_ctx, useTasks ?? UseTasks);
+            if (privateKeyMethod != null)
+            {
+                SSLContext.SetPrivateKeyMethod(_ctx, new PrivateKeyMethod(_ctx.State.Engines, privateKeyMethod));
+            }
+
             string[] groups = OpenSsl.NamedGroups;
             if (groups.Length > 0 && !SSLContext.SetCurvesList(_ctx, groups))
             {

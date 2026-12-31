@@ -28,10 +28,11 @@ internal sealed class OpenSslClientContext : ReferenceCountedOpenSslClientContex
         string keyPassword, ICertificateCallback certificateCallback, IEnumerable<string> ciphers,
         ICipherSuiteFilter cipherFilter, long sessionCacheSize, long sessionTimeout,
         string targetHost, bool? useTasks, string[] protocols,
-        bool enableOcsp, ApplicationProtocolConfig apn, bool startTls)
+        bool enableOcsp, ApplicationProtocolConfig apn, bool startTls,
+        IOpenSslPrivateKeyMethod privateKeyMethod)
         : base(trustCertCollection, trustManager, keyCertChain, key, keyPassword, null,
             ciphers, cipherFilter, sessionCacheSize, sessionTimeout, targetHost, useTasks, protocols,
-            enableOcsp, apn, false, startTls, certificateCallback)
+            enableOcsp, apn, false, startTls, certificateCallback, privateKeyMethod)
     {
     }
 

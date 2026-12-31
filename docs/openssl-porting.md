@@ -366,3 +366,16 @@ in a fresh process to check initialization independently of test order.
     a rejected null result or callback exception on that connection.
     Direct adapter tests cover RSA signature verification with both
     upstream padding choices. This is not a keyless socket handshake.
+23. PRIVATE_KEY_METHOD follows SSLContext.setPrivateKeyMethod0 in tcnative
+    2.0.85.Final. The callback table uses the sign, decrypt and complete
+    ABI from the [BoringSSL](https://github.com/google/boringssl/blob/main/include/openssl/ssl.h)
+    and [AWS-LC](https://github.com/aws/aws-lc/blob/main/include/openssl/ssl.h)
+    headers. A delegated request uses SSLTask and returns retry until
+    completion. Check the output capacity before copying either result.
+    The OpenSSL 3 loader has no BoringSSL or AWS-LC backend. Stock libssl
+    lacks SSL_CTX_set_private_key_method, so option support is false and
+    configuration throws. Direct callback-table tests exercise the managed
+    delegates on real SSL pointers, including failure and delegation.
+    Native registration and the three synchronous local-channel handshake
+    cases remain unverified until a compatible backend is available.
+    The asynchronous API and executor permutations remain open.

@@ -18,6 +18,10 @@ namespace Netty.NET.Handler.Ssl;
 
 public static class OpenSslContextOption
 {
+    /// <summary>Offload signing and RSA decryption to a private key method on BoringSSL or AWS-LC.</summary>
+    public static readonly SslContextOption<IOpenSslPrivateKeyMethod> PRIVATE_KEY_METHOD =
+        SslContextOption.ValueOf<IOpenSslPrivateKeyMethod>("PRIVATE_KEY_METHOD");
+
     /// <summary>Run certificate callbacks as delegated handshake tasks.</summary>
     public static readonly SslContextOption<bool> USE_TASKS = SslContextOption.ValueOf<bool>("USE_TASKS");
 }

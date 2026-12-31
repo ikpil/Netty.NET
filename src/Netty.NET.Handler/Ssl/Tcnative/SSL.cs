@@ -95,6 +95,7 @@ internal static class SSL
     internal const int SSL_ERROR_WANT_READ = 2;
     internal const int SSL_ERROR_WANT_WRITE = 3;
     internal const int SSL_ERROR_WANT_X509_LOOKUP = 4;
+    internal const int SSL_ERROR_WANT_PRIVATE_KEY_OPERATION = 13;
 
     private const int SSL_CTRL_CHAIN_CERT = 89;
     private const int ERR_LEN = 256;

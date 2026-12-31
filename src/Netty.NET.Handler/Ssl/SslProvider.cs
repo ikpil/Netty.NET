@@ -16,6 +16,7 @@
 
 using System.Diagnostics;
 using Netty.NET.Common.Internal;
+using Netty.NET.Handler.Ssl.Tcnative;
 
 namespace Netty.NET.Handler.Ssl;
 
@@ -105,7 +106,9 @@ public sealed class SslProvider
         }
         if (sslProvider == OPENSSL || sslProvider == OPENSSL_REFCNT)
         {
-            return option == OpenSslContextOption.USE_TASKS;
+            return option == OpenSslContextOption.USE_TASKS ||
+                   (option == OpenSslContextOption.PRIVATE_KEY_METHOD && OpenSsl.IsAvailable() &&
+                    SSLContext.SupportsPrivateKeyMethod());
         }
 
         throw new UnreachableException("Unexpected SslProvider: " + sslProvider);

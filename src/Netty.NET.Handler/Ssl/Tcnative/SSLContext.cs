@@ -88,6 +88,7 @@ internal sealed class SSLContext : SafeHandle
         internal ISSLSessionCache SessionCache;
         internal ICertificateCallback CertificateCallback;
         internal ICertificateRequestedCallback CertRequestedCallback;
+        internal ReferenceCountedOpenSslContext.PrivateKeyMethod PrivateKeyMethod;
         internal bool UseTasks;
         internal CertificateVerifier Verifier;
         internal int VerifyDepth = 100;
@@ -249,6 +250,7 @@ internal sealed class SSLContext : SafeHandle
         SSL_CTX_free(handle);
         if (stateHandle.IsAllocated)
         {
+            State.PrivateKeyMethod = null;
             State.CertificateCallback = null;
             State.CertRequestedCallback = null;
             State.Verifier = null;
@@ -490,6 +492,41 @@ internal sealed class SSLContext : SafeHandle
     {
         SSL_CTX_callback_ctrl(ctx, SSL_CTRL_SET_TLSEXT_STATUS_REQ_CB, IntPtr.Zero);
         SSL_CTX_ctrl(ctx, SSL_CTRL_SET_TLSEXT_STATUS_REQ_CB_ARG, default, IntPtr.Zero);
+    }
+
+    internal static bool SupportsPrivateKeyMethod()
+    {
+        return SSL_CTX_set_private_key_method != null;
+    }
+
+    internal static void SetPrivateKeyMethod(SSLContext ctx, ReferenceCountedOpenSslContext.PrivateKeyMethod method)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        ArgumentNullException.ThrowIfNull(method);
+        SetPrivateKeyMethod0(ctx, method);
+    }
+
+    private static void SetPrivateKeyMethod0(SSLContext ctx, ReferenceCountedOpenSslContext.PrivateKeyMethod method)
+    {
+        if (!SupportsPrivateKeyMethod())
+        {
+            throw new NotSupportedException("Private key methods require BoringSSL or AWS-LC.");
+        }
+
+        bool retained = false;
+        try
+        {
+            ctx.DangerousAddRef(ref retained);
+            Volatile.Write(ref ctx.State.PrivateKeyMethod, method);
+            SSL_CTX_set_private_key_method(ctx, method == null ? IntPtr.Zero : SSLPrivateKeyMethod.Address);
+        }
+        finally
+        {
+            if (retained)
+            {
+                ctx.DangerousRelease();
+            }
+        }
     }
 
     internal static void SetUseTasks(SSLContext ctx, bool useTasks)

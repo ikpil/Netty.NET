@@ -32,6 +32,9 @@ internal static class LibSsl
     internal delegate IntPtr Method();
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate void SetPrivateKeyMethod(SSLContext ctx, IntPtr method);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate int Initialize(ulong options, IntPtr settings);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -190,6 +193,8 @@ internal static class LibSsl
 
     internal static class Functions
     {
+        internal static readonly SetPrivateKeyMethod SSL_CTX_set_private_key_method =
+            BindOptional<SetPrivateKeyMethod>(nameof(SSL_CTX_set_private_key_method));
         internal static readonly Initialize OPENSSL_init_ssl = Bind<Initialize>(nameof(OPENSSL_init_ssl));
         internal static readonly SetCiphers SSL_CTX_set_cipher_list = Bind<SetCiphers>(nameof(SSL_CTX_set_cipher_list));
         internal static readonly SetCiphers SSL_CTX_set_ciphersuites = Bind<SetCiphers>(nameof(SSL_CTX_set_ciphersuites));
