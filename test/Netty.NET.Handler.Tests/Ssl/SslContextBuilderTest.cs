@@ -332,6 +332,17 @@ public class SslContextBuilderTest
     }
 
     [Fact]
+    public void TestEngineBasedFactoryRequiresConfiguredEngine()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        Assert.SkipUnless(OpenSsl.Engine == null, "A custom OpenSSL engine is configured.");
+        var cert = CachedSelfSignedCertificate();
+        var error = Assert.Throws<CryptographicException>(() =>
+            OpenSslX509KeyManagerFactory.NewEngineBased([cert.GetCertificate()], null));
+        Assert.IsType<NotSupportedException>(error.InnerException);
+    }
+
+    [Fact]
     public void TestOpenSslKeyStoreAliases()
     {
         Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");

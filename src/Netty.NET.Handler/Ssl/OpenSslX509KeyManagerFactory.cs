@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net.Security;
 using System.Runtime.ExceptionServices;
@@ -24,6 +25,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
+using Netty.NET.Handler.Ssl.Tcnative;
 
 namespace Netty.NET.Handler.Ssl;
 
@@ -31,9 +33,53 @@ namespace Netty.NET.Handler.Ssl;
 /// Prepares key material for every alias when an OpenSSL context creates its provider.
 /// Initialize once and keep the certificate available while creating contexts.
 /// </summary>
-public sealed class OpenSslX509KeyManagerFactory : IOpenSslKeyManagerFactory
+public sealed class OpenSslX509KeyManagerFactory : IOpenSslKeyManagerFactory, IDisposable
 {
     private ProviderFactory _providerFactory;
+    private OpenSslPrivateKey _nativeKey;
+
+    public static OpenSslX509KeyManagerFactory NewEngineBased(FileInfo certificateChain, string password)
+    {
+        return NewEngineBased(SslContext.ToX509Certificates(certificateChain), password);
+    }
+
+    public static OpenSslX509KeyManagerFactory NewEngineBased(X509Certificate2[] certificateChain, string password)
+    {
+        ArgumentNullException.ThrowIfNull(certificateChain);
+        OpenSsl.EnsureAvailability();
+        OpenSslPrivateKey key;
+        try
+        {
+            key = new OpenSslPrivateKey(SSL.LoadPrivateKeyFromEngine(SingleKeyManager.Alias, password));
+        }
+        catch (Exception cause)
+        {
+            throw new CryptographicException("Unable to load key from engine", cause);
+        }
+
+        return NewNativeFactory(certificateChain, key, password);
+    }
+
+    private static OpenSslX509KeyManagerFactory NewNativeFactory(X509Certificate2[] chain,
+        OpenSslPrivateKey key, string password)
+    {
+        var factory = new OpenSslX509KeyManagerFactory { _nativeKey = key };
+        try
+        {
+            factory.Init(new SingleKeyManager(chain, key), password, SingleKeyManager.Alias);
+            return factory;
+        }
+        catch
+        {
+            factory.Dispose();
+            throw;
+        }
+    }
+
+    public void Dispose()
+    {
+        Interlocked.Exchange(ref _nativeKey, null)?.Release();
+    }
 
     public void Init(SslStreamCertificateContext factory)
     {

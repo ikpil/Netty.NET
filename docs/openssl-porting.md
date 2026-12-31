@@ -179,7 +179,7 @@ in a fresh process to check initialization independently of test order.
 13. OpenSsl availability, contexts, session cache and engine.
     OpenSsl.isAvailable reports native binding initialization independently of
     the public SslProvider engine. The OpenSSL 3 dynamic binding calls
-    OPENSSL_init_ssl directly. Custom ENGINE selection remains unsupported.
+    OPENSSL_init_ssl directly. See step 20 for optional ENGINE selection.
     noOpenSsl and the first initialization cause are cached per process.
     A temporary server context probes supported groups and cipher lists.
     OpenSslTest covers the four upstream checks for the OpenSSL branch,
@@ -344,3 +344,12 @@ in a fresh process to check initialization independently of test order.
     of the supplied certificates. This path requires a native provider.
     The integration test clears the source dictionary and checks both
     identities, issuer selection, unknown aliases and native keys.
+20. NewEngineBased accepts a file or certificate array. Load the private
+    key for SslContext's "key" alias through ENGINE_load_private_key.
+    io.netty.handler.ssl.openssl.engine selects auto registration, an
+    engine id or a dynamic module path. Named engines keep an initialized
+    reference and use a non-interactive OpenSSL UI backed by the existing
+    PEM password callback. Builds without ENGINE exports retain ordinary
+    OpenSSL functionality. Dispose the factory to release its native key
+    reference. Linux tests used a process-local OpenSSL 3 test engine,
+    not a hardware token.

@@ -147,6 +147,8 @@ public static class OpenSsl
         return (string[])(client ? ClientDefaultProtocols : ServerDefaultProtocols).Clone();
     }
 
+    internal static OpenSslEngineHandle Engine { get; private set; }
+
     private static Exception InitializeTcNative()
     {
         if (SystemPropertyUtil.GetBoolean("io.netty.handler.ssl.noOpenSsl", false))
@@ -161,15 +163,15 @@ public static class OpenSsl
                 return new DllNotFoundException("OpenSSL 3 libcrypto and libssl are required.");
             }
 
-            string engine = SystemPropertyUtil.Get("io.netty.handler.ssl.openssl.engine");
-            if (engine != null)
-            {
-                return new NotSupportedException("Custom OpenSSL engines are not supported by this binding.");
-            }
-
             if (LibSsl.Functions.OPENSSL_init_ssl(0, IntPtr.Zero) != 1)
             {
                 return new InvalidOperationException(SSL.GetLastError());
+            }
+
+            string engine = SystemPropertyUtil.Get("io.netty.handler.ssl.openssl.engine");
+            if (engine != null)
+            {
+                Engine = OpenSslEngineHandle.Initialize(engine);
             }
 
             _ = SSL.Version();

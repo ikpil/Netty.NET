@@ -857,6 +857,11 @@ internal static class SSL
 
     internal sealed class PrivateKey : SafeHandle
     {
+        internal PrivateKey(IntPtr key) : base(IntPtr.Zero, true)
+        {
+            SetHandle(key);
+        }
+
         internal PrivateKey(IntPtr bio, byte[] password) : base(IntPtr.Zero, true)
         {
             const int BIO_CTRL_RESET = 1;
@@ -878,6 +883,12 @@ internal static class SSL
             LibCrypto.Functions.EVP_PKEY_free(handle);
             return true;
         }
+    }
+
+    internal static PrivateKey LoadPrivateKeyFromEngine(string keyId, string password)
+    {
+        var engine = OpenSsl.Engine ?? throw new NotSupportedException("No OpenSSL engine is configured.");
+        return engine.LoadPrivateKey(keyId, password);
     }
 
     internal static PrivateKey ParsePrivateKey(IntPtr privateKeyBio, string password)
