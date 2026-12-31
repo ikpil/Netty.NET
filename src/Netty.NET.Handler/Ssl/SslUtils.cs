@@ -22,6 +22,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Security;
+using System.Runtime.ExceptionServices;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading;
@@ -253,7 +254,10 @@ internal static class SslUtils
         BlockingCollection<byte[]> clientToServer = new BlockingCollection<byte[]>();
         BlockingCollection<byte[]> serverToClient = new BlockingCollection<byte[]>();
         using SslStream client = new SslStream(new ProbeStream(serverToClient, clientToServer), false);
-        using SslStream server = new SslStream(new ProbeStream(clientToServer, serverToClient), false);
+        ProbeStream serverStream = new ProbeStream(clientToServer, serverToClient);
+        using SslStream server = new SslStream(serverStream, false);
+        bool clientFinished;
+        ExceptionDispatchInfo serverFailure = null;
         Exception clientFailure = null;
         Thread clientThread = new Thread(() =>
         {
@@ -291,20 +295,29 @@ internal static class SslUtils
             // The client closes the probe stream if it cannot initialize the requested policy.
             throw new AuthenticationException("TLS probe client failed", clientFailure);
         }
-        catch (AuthenticationException) when (cipherSuites == null && clientToServer.IsCompleted && clientFailure != null)
+        catch (AuthenticationException e) when (cipherSuites == null &&
+                (serverStream.FirstContentType == SSL_CONTENT_TYPE_ALERT ||
+                 (clientToServer.IsCompleted && clientFailure != null)))
         {
-            // The client failed first. Its end of stream can surface as a server framing error.
-            throw new AuthenticationException("TLS probe client failed", clientFailure);
+            // An alert can arrive instead of ClientHello before the client has recorded its failure.
+            serverFailure = ExceptionDispatchInfo.Capture(e);
         }
         finally
         {
             // A failed server must not leave the client waiting either.
             serverToClient.CompleteAdding();
+            clientFinished = clientThread.Join(PROBE_TIMEOUT_MILLIS);
+        }
 
-            if (!clientThread.Join(PROBE_TIMEOUT_MILLIS))
-            {
-                clientFailure ??= new TimeoutException("TLS probe client did not finish");
-            }
+        if (!clientFinished || clientFailure == null)
+        {
+            serverFailure?.Throw();
+        }
+
+        if (!clientFinished)
+        {
+            throw new AuthenticationException("TLS probe client failed",
+                    new TimeoutException("TLS probe client did not finish"));
         }
 
         if (clientFailure != null)
@@ -334,6 +347,8 @@ internal static class SslUtils
             this.outbound = outbound;
         }
 
+        internal byte? FirstContentType { get; private set; }
+
         public override bool CanRead => true;
         public override bool CanSeek => false;
         public override bool CanWrite => true;
@@ -362,6 +377,10 @@ internal static class SslUtils
                 }
 
                 pendingOffset = 0;
+                if (pending.Length != 0)
+                {
+                    FirstContentType ??= pending[0];
+                }
             }
 
             int n = Math.Min(buffer.Length, pending.Length - pendingOffset);
