@@ -267,9 +267,11 @@ public class OcspServerCertificateValidatorTest : AbstractOcspTest
 
             ocspResponseBytes.Set(OcspResponse_(issuer, serverBundle.GetCertificate(), spec));
 
-            // The client already trusts the issuer. Sending only the leaf keeps SChannel from persisting the test CA.
-            serverSslContext = SslContextBuilder.ForServer((AsymmetricAlgorithm) serverBundle.GetKeyPair(),
-                    serverBundle.GetCertificatePath()).Build();
+            // Only SChannel may persist the test CA. OpenSSL needs the issuer on the wire.
+            var chain = OperatingSystem.IsWindows() && SslContext.DefaultServerProvider() == SslProvider.JDK
+                ? serverBundle.GetCertificatePath()
+                : serverBundle.GetCertificatePathWithRoot();
+            serverSslContext = SslContextBuilder.ForServer((AsymmetricAlgorithm)serverBundle.GetKeyPair(), chain).Build();
             SslContext serverSslCtx = serverSslContext;
             tlsServer = await new ServerBootstrap()
                     .Group(group)

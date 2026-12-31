@@ -21,6 +21,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using System.Threading.Tasks;
+using Netty.NET.Common;
 using Netty.NET.Buffer;
 using Netty.NET.Handler.Codec.Http;
 using Netty.NET.PkiTesting;
@@ -93,6 +94,7 @@ public class OcspClientTest : AbstractOcspTest
         IChannel ocspResponder = null;
         IChannel tlsServer = null;
         IChannel tlsConnection = null;
+        SslContext serverContext = null;
 
         try
         {
@@ -109,9 +111,12 @@ public class OcspClientTest : AbstractOcspTest
                 .AddExtensionOctetString("1.3.6.1.5.5.7.1.1", false, aia)
                 .BuildIssuedBy(issuer);
 
-            // Trust the issuer locally so the server can send only the leaf on SChannel.
-            SslContext serverContext = SslContextBuilder.ForServer((AsymmetricAlgorithm)serverBundle.GetKeyPair(),
-                serverBundle.GetCertificatePath()).Build();
+            // Only SChannel may persist the test CA. OpenSSL needs the issuer on the wire.
+            var chain = OperatingSystem.IsWindows() && SslContext.DefaultServerProvider() == SslProvider.JDK
+                ? serverBundle.GetCertificatePath()
+                : serverBundle.GetCertificatePathWithRoot();
+            serverContext = SslContextBuilder.ForServer((AsymmetricAlgorithm)serverBundle.GetKeyPair(), chain)
+                .Build();
             tlsServer = await new ServerBootstrap()
                 .Group(group)
                 .Channel<NioServerSocketChannel>()
@@ -135,6 +140,7 @@ public class OcspClientTest : AbstractOcspTest
             }
             finally
             {
+                ReferenceCountUtil.Release(serverContext);
                 await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(1));
             }
         }
@@ -148,26 +154,31 @@ public class OcspClientTest : AbstractOcspTest
         TaskCompletionSource<OcspResponse.Status> status = new(TaskCreationOptions.RunContinuationsAsynchronously);
         SslContext sslContext = SslContextBuilder.ForClient().TrustManager(issuer.GetCertificate()).Build();
 
-        IChannel channel = await new Bootstrap()
-            .Group(group)
-            .Channel<NioSocketChannel>()
-            .Option(ChannelOption.TCP_NODELAY, true)
-            .Handler(new ActionChannelInitializer<ISocketChannel>(socket =>
-            {
-                socket.Pipeline().AddLast(sslContext.NewHandler(socket.Alloc(), "localhost", serverAddress.Port),
-                    new OcspServerCertificateValidator(false, transport, resolver),
-                    new ValidationHandler(status));
-            }))
-            .ConnectAsync(serverAddress, token);
-
+        IChannel channel = null;
         try
         {
+            channel = await new Bootstrap()
+                .Group(group)
+                .Channel<NioSocketChannel>()
+                .Option(ChannelOption.TCP_NODELAY, true)
+                .Handler(new ActionChannelInitializer<ISocketChannel>(socket =>
+                {
+                    socket.Pipeline().AddLast(sslContext.NewHandler(socket.Alloc(), "localhost", serverAddress.Port),
+                        new OcspServerCertificateValidator(false, transport, resolver),
+                        new ValidationHandler(status));
+                }))
+                .ConnectAsync(serverAddress, token);
+
             Assert.Equal(OcspResponse.Status.VALID, await status.Task.WaitAsync(TimeSpan.FromMinutes(1), token));
             await channel.CloseFuture().WaitAsync(token);
         }
         finally
         {
-            await channel.CloseAsync(CancellationToken.None);
+            ReferenceCountUtil.Release(sslContext);
+            if (channel != null)
+            {
+                await channel.CloseAsync(CancellationToken.None);
+            }
         }
     }
 
