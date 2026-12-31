@@ -176,7 +176,7 @@ in a fresh process to check initialization independently of test order.
     pending cause and returns an X509 error so the peer can receive the alert.
     The engine propagates the cause after flushing the alert.
     Mutual TLS 1.2 and 1.3 tests exercise managed trust and key selection.
-13. OpenSsl availability, contexts, session cache and engine. Keep the current provider unchanged until usable.
+13. OpenSsl availability, contexts, session cache and engine.
     OpenSsl.isAvailable reports native binding initialization independently of
     the public SslProvider engine. The OpenSSL 3 dynamic binding calls
     OPENSSL_init_ssl directly. Custom ENGINE selection remains unsupported.
@@ -196,7 +196,7 @@ in a fresh process to check initialization independently of test order.
     ReferenceCountedOpenSslClientContext now sets up optional client key material,
     SSL_VERIFY_PEER, trust callbacks and session settings. OpenSslClientContextTest
     drives a native BIO handshake and checks ownership and paired inputs. The
-    single-chain .NET adapter covers RSA and EC. External signing and public handler integration remain open.
+    single-chain .NET adapter covers RSA and EC. External signing remains open.
     Cache flags disable OpenSSL's internal lookup and store as in Netty.
     ReferenceCountedOpenSslServerContext installs key and trust callbacks and
     scopes the session ID before enabling cache mode. NewEngine0 applies client
@@ -223,7 +223,7 @@ in a fresh process to check initialization independently of test order.
     Engine creation sets up the BIO, client auth, peer-host SNI, TLS 1.3
     ticket option and wrap sizing. The two declared upstream engine tests
     run against internal contexts with TLS 1.2 and 1.3 suites. Inherited
-    engine tests are partially covered. Public provider selection remains pending.
+    engine tests are partially covered.
     The engine drives explicit and implicit handshakes, delegated certificate
     selection, single-buffer wrap/unwrap, alert draining and close_notify.
     Native BIO tests exercise TLS 1.2 and 1.3 with tasks on and off. The
@@ -265,11 +265,32 @@ in a fresh process to check initialization independently of test order.
     null when no extension or no match is present. TestAlpn and
     TestAlpnCompatibleProtocolsDifferentClientOrder exchange both upstream
     messages over BIOs and check the selected protocol on both engines.
-    SslProvider.IsAlpnSupported reports native capability. Public context
-    construction and NPN remain open.
+    SslProvider.IsAlpnSupported reports native capability. NPN remains open.
 14. SslHandler integration and inherited socket tests. Check renegotiation, delegated tasks and session values separately.
     ReferenceCountedOpenSslContext creates a non-JDK-compatible engine for
     SslHandler. Decode all readable input, execute immediate delegated tasks
     and release the engine on removal or failed SNI/optional replacement.
     EmbeddedChannel tests negotiate ALPN and exchange messages both ways
     over TLS 1.2 and 1.3 with tasks on and off. Verify both parent counts.
+    SslContextBuilder now selects OPENSSL when OpenSsl.isAvailable() and
+    falls back to JDK (SslStream) otherwise. Explicit OPENSSL_REFCNT
+    requires the caller to release the context. OPENSSL supplies finalizers
+    for both context and engine. The C# finalizing client and server reuse
+    their reference-counted implementations. Java uses a shared OpenSslContext
+    base and separate client and server factories.
+    The binding supports USE_TASKS, ALPN, OCSP stapling, client auth,
+    session settings, SNI and endpoint verification. Use the peer name
+    first and configured SNI if the caller supplies no peer host. The BCL
+    certificate selectors return certificates instead of aliases, so scope
+    each selected private key handle to its native callback. OpenSSL needs
+    exportable RSA or ECDSA keys. Only the PKI test bundle loader requests
+    exportable keys. The SslStream provider remains explicitly selectable.
+    SniHandlerTest includes both native providers, a socket ALPN exchange,
+    and local channel replacement with parent reference counts 1, 2, 0.
+    SslContextBuilderTest covers the file, combined PEM, manager, key store,
+    client auth and invalid cipher cases. Other OpenSSL options, NPN,
+    external signing and remaining inherited socket cases stay open.
+    OCSP fixtures send the issuer as in getCertificatePathWithRoot except
+    on Windows SChannel. Both native SNI rows pass with four-byte fragments.
+    The JDK row on Linux .NET 10.0.14 still fails inside SslStream's
+    TlsFrameHelper.TryParseHelloFrame, also reproduced on 678ffbfa.

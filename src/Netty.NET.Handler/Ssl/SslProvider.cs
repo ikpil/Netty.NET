@@ -86,7 +86,7 @@ public sealed class SslProvider
         }
         if (sslProvider == OPENSSL || sslProvider == OPENSSL_REFCNT)
         {
-            return false;
+            return OpenSsl.IsTlsv13Supported();
         }
 
         throw new UnreachableException("Unexpected SslProvider: " + sslProvider);
@@ -105,7 +105,7 @@ public sealed class SslProvider
         }
         if (sslProvider == OPENSSL || sslProvider == OPENSSL_REFCNT)
         {
-            return false;
+            return option == OpenSslContextOption.USE_TASKS;
         }
 
         throw new UnreachableException("Unexpected SslProvider: " + sslProvider);
@@ -123,7 +123,7 @@ public sealed class SslProvider
         }
         if (sslProvider == OPENSSL || sslProvider == OPENSSL_REFCNT)
         {
-            return false;
+            return OpenSsl.IsTlsv13Supported();
         }
 
         throw new UnreachableException("Unexpected SslProvider: " + sslProvider);

@@ -34,6 +34,7 @@ using Netty.NET.PkiTesting;
 using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
 using Netty.NET.Transport.Channels.Embedded;
+using Netty.NET.Transport.Channels.Local;
 using Netty.NET.Transport.Channels.Nio;
 using Netty.NET.Transport.Channels.Sockets;
 using Assert = XunitAssertMessages.AssertM;
@@ -115,6 +116,12 @@ public class SniHandlerTest
     public static IEnumerable<object[]> Data()
     {
         List<object[]> @params = new List<object[]>(3);
+        if (OpenSsl.IsAvailable())
+        {
+            @params.Add(new object[] { SslProvider.OPENSSL });
+            @params.Add(new object[] { SslProvider.OPENSSL_REFCNT });
+        }
+
         @params.Add(new object[] { SslProvider.JDK });
         return @params;
     }
@@ -696,43 +703,113 @@ public class SniHandlerTest
         }
     }
 
-    // CLR: the OPENSSL/OPENSSL_REFCNT branch is not ported: it checks the reference count of a
-    // ReferenceCountedOpenSslContext and of its SSLEngine (newEngine) inside a custom replaceHandler, and OpenSSL is
-    // library-not-ported (owner decision 2026-11-24); it is unreachable, as data() has no OpenSSL row, and skips. Its
-    // CustomSslHandler (an SslHandler(SSLEngine) that releases the reference-counted SslContext in handlerRemoved0) only
-    // serves it and is not ported either; JdkSslContext is not reference counted. As in Java, the JDK case returns at
-    // once. The original comments of the branch and of CustomSslHandler:
-    // The SniHandler's replaceHandler() method allows us to implement custom behavior.
-    // As an example, we want to release() the SslContext upon channelInactive() or rather
-    // when the SslHandler closes it's SslEngine. If you take a close look at SslHandler
-    // you'll see that it's doing it in the #handlerRemoved0() method.
-    // Notice how the server's SslContext refCnt is 2 as it is incremented when the SSLEngine is created
-    // and only decremented once it is destroyed.
-    // The client disconnects
-    // We should have successfully release() the SslContext
-    /**
-     * This is a {@link SslHandler} that will call {@code release()} on the {@link SslContext} when
-     * the client disconnects.
-     *
-     * @see SniHandlerTest#testReplaceHandler(SslProvider)
-     */
-#pragma warning disable xUnit1069 // The JDK case returns at once; there is no call for the token to end.
     [Theory(Timeout = 30000)]
     [MemberData(nameof(Data))]
-    public Task TestReplaceHandler(SslProvider provider)
+    public async Task TestReplaceHandler(SslProvider provider)
     {
-        if (provider == SslProvider.OPENSSL || provider == SslProvider.OPENSSL_REFCNT)
+        if (provider == SslProvider.JDK)
         {
-            Assert.Skip("OpenSSL (netty-tcnative) is library-not-ported: " + provider);
-        }
-        else if (provider == SslProvider.JDK)
-        {
-            return Task.CompletedTask;
+            return;
         }
 
-        throw new UnreachableException("Unexpected ssl provider: " + provider);
+        const string sniHost = "sni.netty.io";
+        var address = new LocalAddress(typeof(SniHandlerTest));
+        var group = new MultiThreadIoEventLoopGroup(1, LocalIoHandler.NewFactory());
+        IChannel sc = null;
+        IChannel cc = null;
+        ReferenceCountedOpenSslContext client = null;
+        ReferenceCountedOpenSslContext server = null;
+        var token = TestContext.Current.CancellationToken;
+        try
+        {
+            var bundle = new CertificateBuilder().Rsa2048().Subject("cn=localhost")
+                .SetIsCertificateAuthority(true).BuildSelfSigned();
+            using var cert = bundle.GetCertificate();
+            using var key = (AsymmetricAlgorithm)bundle.GetKeyPair();
+            server = (ReferenceCountedOpenSslContext)SslContextBuilder.ForServer(key, cert).SslProvider(provider).Build();
+            var releasePromise = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var handler = new ReplacingSniHandler(new DomainNameMappingBuilder<SslContext>(server).Build(), releasePromise);
+            var sb = new ServerBootstrap();
+            sb.Group(group).Channel<LocalServerChannel>();
+            sb.ChildHandler(new ActionChannelInitializer<IChannel>(ch => ch.Pipeline().AddFirst(handler)));
+            sc = await sb.BindAsync(address, token);
+
+            client = (ReferenceCountedOpenSslContext)SslContextBuilder.ForClient().SslProvider(provider)
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE).Build();
+            var cb = new Bootstrap();
+            cb.Group(group).Channel<LocalChannel>();
+            cb.Handler(new SslHandler(client.NewEngine(UnpooledByteBufAllocator.Default, sniHost, -1), false));
+            cc = await cb.ConnectAsync(address, token);
+            await cc.WriteAndFlushAsync(Unpooled.WrappedBuffer("Hello, World!"u8.ToArray()), token);
+
+            // Creating the engine retains its parent until the handler is removed.
+            Assert.Equal(2, server.RefCnt());
+            await cc.CloseAsync(token);
+            await releasePromise.Task.WaitAsync(TimeSpan.FromSeconds(10), token);
+            Assert.Equal(0, server.RefCnt());
+        }
+        finally
+        {
+            if (cc != null)
+            {
+                await cc.CloseAsync(token);
+            }
+
+            if (sc != null)
+            {
+                await sc.CloseAsync(token);
+            }
+
+            await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
+            ReferenceCountUtil.Release(client);
+            if (server?.RefCnt() > 0)
+            {
+                server.Release();
+            }
+        }
     }
-#pragma warning restore xUnit1069
+
+    private sealed class ReplacingSniHandler(DomainNameMapping<SslContext> mapping, TaskCompletionSource releasePromise)
+        : SniHandler(mapping)
+    {
+        protected override void ReplaceHandler(IChannelHandlerContext ctx, string hostname, SslContext sslContext)
+        {
+            var context = (ReferenceCountedOpenSslContext)sslContext;
+            ReferenceCountedOpenSslEngine engine = null;
+            try
+            {
+                Assert.Equal(1, context.RefCnt());
+                engine = context.NewEngine(ctx.Alloc());
+                Assert.Equal(2, context.RefCnt());
+                var handler = new CustomSslHandler(context, engine, releasePromise);
+                ctx.Pipeline().Replace(this, typeof(CustomSslHandler).FullName, handler);
+            }
+            catch
+            {
+                ReferenceCountUtil.SafeRelease(engine);
+                ReferenceCountUtil.SafeRelease(context);
+                releasePromise.TrySetCanceled();
+                throw;
+            }
+        }
+    }
+
+    private sealed class CustomSslHandler(SslContext context, ReferenceCountedOpenSslEngine engine,
+        TaskCompletionSource releasePromise) : SslHandler(engine, false)
+    {
+        protected override void HandlerRemoved0(IChannelHandlerContext ctx)
+        {
+            try
+            {
+                base.HandlerRemoved0(ctx);
+                ReferenceCountUtil.Release(context);
+            }
+            finally
+            {
+                releasePromise.TrySetResult();
+            }
+        }
+    }
 
     // ReferenceCountUtil.release of a JdkSslContext, which is not reference counted, returns false, as in Java.
     private static void ReleaseAll(params SslContext[] contexts)
@@ -873,7 +950,7 @@ public class SniHandlerTest
     // fragment to exercise the handler's reassembly.
     private void TestWithFragmentSize(SslProvider provider, int firstFragmentSize, int maxFragmentSize)
     {
-        if (OperatingSystem.IsWindows() && firstFragmentSize <= 5)
+        if (provider == SslProvider.JDK && OperatingSystem.IsWindows() && firstFragmentSize <= 5)
         {
             Assert.Skip("SslStream (SChannel) rejects a ClientHello whose first TLS record carries " + firstFragmentSize +
                     " byte(s) of it: \"The message received was unexpected or badly formatted\" (measured on Windows)");

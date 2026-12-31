@@ -24,6 +24,7 @@ using Netty.NET.PkiTesting;
 using Netty.NET.Transport.Channels.Embedded;
 using static Netty.NET.Handler.Ssl.SslHandler;
 using Netty.NET.Buffer;
+using Netty.NET.Common;
 using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Ssl;
 
@@ -153,6 +154,73 @@ public abstract class OpenSslEngineTest
         }
     }
 
+    [Theory]
+    [InlineData("TLSv1.2", true, false)]
+    [InlineData("TLSv1.3", true, true)]
+    [InlineData("TLSv1.2", false, true)]
+    [InlineData("TLSv1.3", false, false)]
+    public void TestPublicOpenSslProvider(string protocol, bool referenceCounted, bool useTasks)
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        Assert.True(SslProvider.IsOptionSupported(provider, OpenSslContextOption.USE_TASKS));
+        Assert.Equal(OpenSsl.IsTlsv13Supported(), SslProvider.IsTlsv13Supported(provider));
+        var bundle = new CertificateBuilder().Rsa2048().Subject("cn=localhost")
+            .SetIsCertificateAuthority(true).BuildSelfSigned();
+        using var cert = bundle.GetCertificate();
+        using var key = (RSA)bundle.GetKeyPair();
+        using var identity = cert.CopyWithPrivateKey(key);
+        var factory = SslStreamCertificateContext.Create(identity, null, offline: true);
+        var serverBuilder = useTasks ? SslContextBuilder.ForServer(factory) : SslContextBuilder.ForServer(key, cert);
+        bool selected = false;
+        if (!referenceCounted && !useTasks)
+        {
+            serverBuilder = SslContextBuilder.ForServer((_, _) =>
+            {
+                selected = true;
+                return identity;
+            });
+        }
+
+        var server = serverBuilder.SslProvider(provider).Protocols(protocol)
+            .Option(OpenSslContextOption.USE_TASKS, useTasks)
+            .ApplicationProtocolConfig(AcceptingNegotiator("h2", "http/1.1")).Build();
+        try
+        {
+            var client = SslContextBuilder.ForClient().SslProvider(provider).TrustManager(cert)
+                .Protocols(protocol).Option(OpenSslContextOption.USE_TASKS, useTasks)
+                .ApplicationProtocolConfig(AcceptingNegotiator("http/1.1", "h2")).Build();
+            try
+            {
+                Assert.Equal(referenceCounted ? typeof(ReferenceCountedOpenSslClientContext) : typeof(OpenSslClientContext),
+                    client.GetType());
+                Assert.Equal(referenceCounted ? typeof(ReferenceCountedOpenSslServerContext) : typeof(OpenSslServerContext),
+                    server.GetType());
+                var engine = ((ReferenceCountedOpenSslContext)client).NewEngine(UnpooledByteBufAllocator.Default);
+                try
+                {
+                    Assert.Equal(referenceCounted ? typeof(ReferenceCountedOpenSslEngine) : typeof(OpenSslEngine),
+                        engine.GetType());
+                }
+                finally
+                {
+                    Assert.True(engine.Release());
+                }
+
+                RunHandlerTest(client, server);
+                Assert.Equal(!referenceCounted && !useTasks, selected);
+            }
+            finally
+            {
+                Assert.True(ReferenceCountUtil.Release(client));
+            }
+        }
+        finally
+        {
+            Assert.True(ReferenceCountUtil.Release(server));
+        }
+    }
+
     private static void RunHandlerTest(SslContext clientCtx, SslContext serverCtx)
     {
         var clientHandler = clientCtx.NewHandler(UnpooledByteBufAllocator.Default, "localhost", 443);
@@ -190,6 +258,11 @@ public abstract class OpenSslEngineTest
         sender.RunPendingTasks();
         while (sender.ReadOutbound<ByteBuf>() is { } encrypted)
         {
+            if (encrypted.ReadableBytes() > 4)
+            {
+                receiver.WriteInbound(encrypted.ReadRetainedSlice(4));
+            }
+
             receiver.WriteInbound(encrypted);
         }
         receiver.RunPendingTasks();

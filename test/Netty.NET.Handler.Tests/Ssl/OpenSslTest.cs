@@ -24,6 +24,14 @@ namespace Netty.NET.Handler.Tests.Ssl;
 public class OpenSslTest
 {
     [Fact]
+    public void DefaultProvider()
+    {
+        var expected = OpenSsl.IsAvailable() ? SslProvider.OPENSSL : SslProvider.JDK;
+        Assert.Same(expected, SslContext.DefaultClientProvider());
+        Assert.Same(expected, SslContext.DefaultServerProvider());
+    }
+
+    [Fact]
     public void AvailabilityAndVersion()
     {
         if (SystemPropertyUtil.GetBoolean("io.netty.handler.ssl.noOpenSsl", false))

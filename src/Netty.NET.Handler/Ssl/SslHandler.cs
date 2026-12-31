@@ -23,6 +23,7 @@ using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Runtime.ExceptionServices;
+using System.Runtime.InteropServices;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -179,7 +180,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
      * {@code true} if and only if {@link SSLEngine} expects a direct buffer and so if a heap buffer
      * is given will make an extra memory copy.
      */
-    private static readonly bool wantsDirectBuffer = false;
+    private bool WantsDirectBuffer => openSslEngine != null;
 
     // END Platform-dependent flags
 
@@ -191,7 +192,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
      * {@link OpenSslEngine#unwrap(ByteBuffer[], ByteBuffer[])} which works with multiple {@link ByteBuffer}s
      * and which does not need to do extra memory copies.
      */
-    private static readonly ICumulator cumulator = MERGE_CUMULATOR;
+    private ICumulator Cumulator => openSslEngine == null ? MERGE_CUMULATOR : COMPOSITE_CUMULATOR;
 
     private volatile IChannelHandlerContext ctx;
     private readonly SslStream engine;
@@ -252,9 +253,8 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     }
 
     internal SslHandler(ReferenceCountedOpenSslEngine engine, bool startTls)
-        : this(startTls)
+        : this(startTls, engine)
     {
-        openSslEngine = engine;
     }
 
     private SslHandler(SslClientAuthenticationOptions clientOptions, SslServerAuthenticationOptions serverOptions,
@@ -267,10 +267,11 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         CapturePeerCertificates();
     }
 
-    private SslHandler(bool startTls)
+    private SslHandler(bool startTls, ReferenceCountedOpenSslEngine nativeEngine = null)
     {
+        openSslEngine = nativeEngine;
         this.startTls = startTls;
-        SetCumulator(cumulator);
+        SetCumulator(Cumulator);
         sslTaskRunnerForUnwrap = new SslTasksRunner(this, true);
         sslTaskRunner = new SslTasksRunner(this, false);
         onEngineProgress = OnEngineProgress;
@@ -374,6 +375,11 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     {
         Volatile.Write(ref this.closeNotifyReadTimeoutMillis, ObjectUtil.CheckPositiveOrZero(closeNotifyReadTimeoutMillis,
                 "closeNotifyReadTimeoutMillis"));
+    }
+
+    internal ReferenceCountedOpenSslEngine OpenSslEngine()
+    {
+        return openSslEngine;
     }
 
     internal SslStream Engine()
@@ -1686,8 +1692,9 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                     // It may happen that applicationBufferSize < produced while there is still more to unwrap, in this
                     // case we will just allocate a new buffer with the capacity of applicationBufferSize and call
                     // unwrap again.
-                    decodeOut = Allocate(ctx, applicationBufferSize < produced ?
-                            applicationBufferSize : applicationBufferSize - produced);
+                    int pending = openSslEngine?.SslPending() ?? 0;
+                    int guess = applicationBufferSize < produced ? applicationBufferSize : applicationBufferSize - produced;
+                    decodeOut = Allocate(ctx, pending > 0 ? pending : guess);
                     continue;
                 }
 
@@ -2219,7 +2226,19 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
             if (closeInbound)
             {
-                EngineCloseInbound();
+                try
+                {
+                    EngineCloseInbound();
+                }
+                catch (AuthenticationException e)
+                {
+                    // Preserve the original handshake failure. See https://github.com/netty/netty/issues/1340
+                    if (logger.IsDebugEnabled() && !e.Message.Contains("possible truncation attack") &&
+                        !e.Message.Contains("closing inbound before receiving peer's close_notify"))
+                    {
+                        logger.Debug("{} SSLEngine.closeInbound() raised an exception.", ctx.Channel(), e);
+                    }
+                }
             }
 
             if (handshakePromise.TrySetException(cause) || alwaysFlushAndClose)
@@ -2354,7 +2373,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         this.ctx = ctx;
         listenerScheduler = new EventExecutorTaskScheduler(() => ctx.Executor());
         IChannel channel = ctx.Channel();
-        pendingUnencryptedWrites = new PendingWritesQueue(this, channel, 16, wantsDirectBuffer);
+        pendingUnencryptedWrites = new PendingWritesQueue(this, channel, 16, WantsDirectBuffer);
 
         // CLR: Channel.Unsafe is folded into AbstractChannel, whose OutboundBuffer is unsafe().outboundBuffer()
         // (as IdleStateHandler reads it). setOpensslEngineSocketFd(...) only serves the library-not-ported OpenSSL
@@ -2692,7 +2711,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     {
         IByteBufAllocator alloc = ctx.Alloc();
 
-        if (wantsDirectBuffer)
+        if (WantsDirectBuffer)
         {
             return alloc.DirectBuffer(capacity);
         }
@@ -2708,7 +2727,8 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
      */
     private ByteBuf AllocateOutNetBuf(IChannelHandlerContext ctx, int pendingBytes, int numComponents)
     {
-        return ctx.Alloc().HeapBuffer(CalculateOutNetBufSize(pendingBytes, numComponents));
+        int size = CalculateOutNetBufSize(pendingBytes, numComponents);
+        return WantsDirectBuffer ? ctx.Alloc().DirectBuffer(size) : ctx.Alloc().HeapBuffer(size);
     }
 
     internal int MaxWrapOverhead()
@@ -2756,6 +2776,11 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
 
     private int CalculateRequiredOutBufSpace(int pendingBytes, int numComponents)
     {
+        if (openSslEngine != null)
+        {
+            return openSslEngine.CalculateMaxLengthForWrap(pendingBytes, numComponents);
+        }
+
         return Math.Min(MaxEncryptedPacketLength(), CalculateOutNetBufSize(pendingBytes, numComponents));
     }
 
@@ -3319,13 +3344,24 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     {
         if (openSslEngine != null)
         {
-            if (@in.IsReadOnly() || !@in.TryGetMemory(@in.ReaderIndex(), len, out var input))
+            var output = @out.AsMemory(@out.WriterIndex(), @out.WritableBytes());
+            EngineResult result;
+            // The input BIO only reads these segments, including read-only ByteBuf views.
+            if (@in.TryGetReadOnlyMemory(@in.ReaderIndex(), len, out var input))
             {
-                input = ByteBufUtil.GetBytes(@in, @in.ReaderIndex(), len);
+                result = openSslEngine.Unwrap(MemoryMarshal.AsMemory(input), output.Span);
+            }
+            else
+            {
+                var segments = new List<Memory<byte>>();
+                foreach (var segment in @in.AsReadOnlySequence(@in.ReaderIndex(), len))
+                {
+                    segments.Add(MemoryMarshal.AsMemory(segment));
+                }
+
+                result = openSslEngine.Unwrap(segments.ToArray(), 0, segments.Count, [output], 0, 1);
             }
 
-            var output = @out.AsMemory(@out.WriterIndex(), @out.WritableBytes());
-            var result = openSslEngine.Unwrap(input, output.Span);
             @out.WriterIndex(@out.WriterIndex() + result.BytesProduced());
             return result;
         }
@@ -3456,13 +3492,23 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     {
         if (openSslEngine != null)
         {
-            if (!@in.TryGetReadOnlyMemory(@in.ReaderIndex(), @in.ReadableBytes(), out var input))
+            var output = @out.AsMemory(@out.WriterIndex(), @out.WritableBytes());
+            EngineResult result;
+            if (@in.TryGetReadOnlyMemory(@in.ReaderIndex(), @in.ReadableBytes(), out var input))
             {
-                input = ByteBufUtil.GetBytes(@in);
+                result = openSslEngine.Wrap(input.Span, output);
+            }
+            else
+            {
+                var segments = new List<ReadOnlyMemory<byte>>();
+                foreach (var segment in @in.ReadableSequence)
+                {
+                    segments.Add(segment);
+                }
+
+                result = openSslEngine.Wrap(segments.ToArray(), 0, segments.Count, output);
             }
 
-            var output = @out.AsMemory(@out.WriterIndex(), @out.WritableBytes());
-            var result = openSslEngine.Wrap(input.Span, output);
             @out.WriterIndex(@out.WriterIndex() + result.BytesProduced());
             return result;
         }

@@ -287,7 +287,7 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         return NewEngine0(alloc, peerHost, peerPort, true);
     }
 
-    internal ReferenceCountedOpenSslEngine NewEngine0(IByteBufAllocator alloc, string peerHost, int peerPort,
+    internal virtual ReferenceCountedOpenSslEngine NewEngine0(IByteBufAllocator alloc, string peerHost, int peerPort,
         bool jdkCompatibilityMode)
     {
         return new ReferenceCountedOpenSslEngine(this, alloc, peerHost, peerPort, jdkCompatibilityMode, true);
@@ -327,6 +327,15 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         finally
         {
             _ctxLock.ExitWriteLock();
+        }
+    }
+
+    protected void ReleaseIfNeeded()
+    {
+        // Finalization also runs when the constructor failed before allocating the reference.
+        if (_refCnt != null && RefCnt() > 0)
+        {
+            ReferenceCountUtil.SafeRelease(this);
         }
     }
 

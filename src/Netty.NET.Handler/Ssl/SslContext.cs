@@ -123,16 +123,39 @@ public abstract class SslContext
         return DefaultProvider();
     }
 
+    private static IX509TrustManager NewOpenSslTrustManager(X509ChainPolicy policy,
+        RemoteCertificateValidationCallback callback)
+    {
+        return policy == null && callback == null
+            ? null
+            : new OpenSslX509TrustManager(policy ?? new X509ChainPolicy(), callback, null);
+    }
+
+    private static bool? OpenSslUseTasks(KeyValuePair<SslContextOption, object>[] options)
+    {
+        if (options != null)
+        {
+            foreach (var option in options)
+            {
+                if (option.Key == OpenSslContextOption.USE_TASKS)
+                {
+                    return (bool)option.Value;
+                }
+            }
+        }
+
+        return null;
+    }
+
     private static SslProvider DefaultProvider()
     {
-        return SslProvider.JDK;
+        return OpenSsl.IsAvailable() ? SslProvider.OPENSSL : SslProvider.JDK;
     }
 
     // CLR: the JCA java.security.Provider (sslContextProvider) is not taken (no counterpart), the OpenSslCredential list
     // is library-not-ported, and the trust and key material take their BCL types (see the class comment), with the
     // TrustManager/KeyManager callbacks next to the factories. The JDK case builds what the @Deprecated
-    // JdkSslServerContext constructor built (JdkSslContext.NewJdkSslServerContext). OPENSSL/OPENSSL_REFCNT, whose
-    // engines still need SslHandler integration, throw NotSupportedException.
+    // JdkSslServerContext constructor built (JdkSslContext.NewJdkSslServerContext).
     internal static SslContext NewServerContextInternal(
             SslProvider provider,
             X509Certificate2[] trustCertCollection, X509ChainPolicy trustManagerFactory,
@@ -142,7 +165,7 @@ public abstract class SslContext
             IEnumerable<string> ciphers, ICipherSuiteFilter cipherFilter, ApplicationProtocolConfig apn,
             long sessionCacheSize, long sessionTimeout, ClientAuth clientAuth, string[] protocols, bool startTls,
             bool enableOcsp, RandomNumberGenerator secureRandom, string keyStoreType,
-            KeyValuePair<SslContextOption, object>[] ctxOptions)
+            KeyValuePair<SslContextOption, object>[] ctxOptions, SessionIdContextBuilder sessionIdContext = null)
     {
 
         if (provider == null)
@@ -165,7 +188,20 @@ public abstract class SslContext
 
         if (provider == SslProvider.OPENSSL || provider == SslProvider.OPENSSL_REFCNT)
         {
-            throw new NotSupportedException("OpenSSL SslHandler integration is unavailable: " + provider);
+            OpenSsl.EnsureAvailability();
+            var trust = NewOpenSslTrustManager(trustManagerFactory, trustManager);
+            var keys = OpenSslKeyManager.Create(keyManagerFactory, keyManager, null);
+            bool? useTasks = OpenSslUseTasks(ctxOptions);
+            if (provider == SslProvider.OPENSSL)
+            {
+                return new OpenSslServerContext(trustCertCollection, trust, keyCertChain, key, keyPassword, keys,
+                    ciphers, cipherFilter, sessionCacheSize, sessionTimeout, clientAuth, startTls,
+                    sessionIdContext, useTasks, protocols, enableOcsp, apn);
+            }
+
+            return new ReferenceCountedOpenSslServerContext(trustCertCollection, trust, keyCertChain, key,
+                keyPassword, null, ciphers, cipherFilter, sessionCacheSize, sessionTimeout, clientAuth,
+                startTls, sessionIdContext, useTasks, protocols, enableOcsp, apn, certificateCallback: keys);
         }
 
         throw new UnreachableException("Unexpected provider: " + provider);
@@ -224,7 +260,28 @@ public abstract class SslContext
 
         if (provider == SslProvider.OPENSSL || provider == SslProvider.OPENSSL_REFCNT)
         {
-            throw new NotSupportedException("OpenSSL SslHandler integration is unavailable: " + provider);
+            OpenSsl.EnsureAvailability();
+            var trust = NewOpenSslTrustManager(trustManagerFactory, trustManager);
+            var keys = OpenSslKeyManager.Create(keyManagerFactory, null, keyManager);
+            bool? useTasks = OpenSslUseTasks(options);
+            if (provider == SslProvider.OPENSSL)
+            {
+                return new OpenSslClientContext(trustCert, trust, keyCertChain, key, keyPassword, keys,
+                    ciphers, cipherFilter, sessionCacheSize, sessionTimeout, null, useTasks, protocols,
+                    enableOcsp, apn, startTls)
+                {
+                    EndpointIdentificationAlgorithm = endpointIdentificationAlgorithm,
+                    ServerNames = serverNames == null ? null : new List<string>(serverNames)
+                };
+            }
+
+            return new ReferenceCountedOpenSslClientContext(trustCert, trust, keyCertChain, key, keyPassword,
+                null, ciphers, cipherFilter, sessionCacheSize, sessionTimeout, null, useTasks, protocols,
+                enableOcsp, apn, startTls: startTls, certificateCallback: keys)
+            {
+                EndpointIdentificationAlgorithm = endpointIdentificationAlgorithm,
+                ServerNames = serverNames == null ? null : new List<string>(serverNames)
+            };
         }
 
         throw new UnreachableException("Unexpected provider: " + provider);
@@ -291,10 +348,7 @@ public abstract class SslContext
      * Create a new SslHandler.
      * @see #newHandler(ByteBufAllocator)
      */
-    // CLR: abstract: the source body is new SslHandler(newEngine(alloc), startTls, ImmediateExecutor.INSTANCE,
-    // resumptionController), and newEngine, the abstract engine factory, is not ported (see the class comment), so the
-    // subclass that knows how to configure the engine (JdkSslContext) builds the handler here. protected internal, as
-    // Java's protected admits the package (DelegatingSslContext calls it on another context).
+    // Each provider constructs its engine and passes it to SslHandler.
     protected internal abstract SslHandler NewHandler(IByteBufAllocator alloc, bool startTls);
 
     /**

@@ -29,7 +29,7 @@ using Netty.NET.Handler.Ssl.Tcnative;
 
 namespace Netty.NET.Handler.Ssl;
 
-internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplicationProtocolAccessor
+internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplicationProtocolAccessor
 {
     private const int MaxPlaintextLength = 16384;
     private static readonly ResourceLeakDetector<ReferenceCountedOpenSslEngine> LeakDetector =
@@ -90,6 +90,14 @@ internal sealed class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, 
             {
                 SSL.SetTlsExtHostName(_ssl, peerHost);
                 _session.SetRequestedServerName(peerHost);
+            }
+            else if (_clientMode && context is ReferenceCountedOpenSslClientContext { ServerNames: { } names })
+            {
+                foreach (string name in names)
+                {
+                    SSL.SetTlsExtHostName(_ssl, name);
+                    _session.SetRequestedServerName(name);
+                }
             }
 
             if (context.EnableOcsp)

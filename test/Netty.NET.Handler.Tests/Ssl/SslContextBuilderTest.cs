@@ -33,18 +33,6 @@ using NettySslProtocols = Netty.NET.Handler.Ssl.SslProtocols;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-//
-// Not ported (recorded as CLR-inapplicable in docs/handler-porting-manifest.json): the tests that need OpenSSL
-// (netty-tcnative), which is library-not-ported (owner decision 2026-11-24) so that SslProvider.OPENSSL cannot be built
-// (src/Netty.NET.Handler/Ssl/SslContext.cs): testClientContextFromFileOpenssl, testClientContextOpenssl,
-// testCombinedPemFileClientContextOpenssl, testKeyStoreTypeOpenssl, testServerContextFromFileOpenssl,
-// testServerContextOpenssl, testContextFromManagersOpenssl, testInvalidCipherOpenSSL, testUnsupportedPrivateKeyFailsFastForServer
-// and testUnsupportedPrivateKeyFailsFastForClient (with their helper testUnsupportedPrivateKeyFailsFast, which assume a
-// BoringSSL or AWS-LC OpenSsl), and openSslCredentialApiIsNotAvailableWithJdkProvider, whose OpenSslCredential and
-// SslContextBuilder.addCredential are library-not-ported. The original comments of testInvalidCipherOpenSSL:
-// This may fail or not depending on the OpenSSL version used
-// See https://github.com/openssl/openssl/issues/7196
-// ok
 public class SslContextBuilderTest
 {
 
@@ -55,9 +43,23 @@ public class SslContextBuilderTest
     }
 
     [Fact]
+    public void TestClientContextFromFileOpenssl()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        TestClientContextFromFile(SslProvider.OPENSSL);
+    }
+
+    [Fact]
     public void TestClientContextJdk()
     {
         TestClientContext(SslProvider.JDK);
+    }
+
+    [Fact]
+    public void TestClientContextOpenssl()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        TestClientContext(SslProvider.OPENSSL);
     }
 
     [Fact]
@@ -67,9 +69,23 @@ public class SslContextBuilderTest
     }
 
     [Fact]
+    public void TestCombinedPemFileClientContextOpenssl()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        TestServerContextWithCombinedCertAndKeyInPem(SslProvider.OPENSSL);
+    }
+
+    [Fact]
     public void TestKeyStoreTypeJdk()
     {
         TestKeyStoreType(SslProvider.JDK);
+    }
+
+    [Fact]
+    public void TestKeyStoreTypeOpenssl()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        TestKeyStoreType(SslProvider.OPENSSL);
     }
 
     [Fact]
@@ -79,9 +95,23 @@ public class SslContextBuilderTest
     }
 
     [Fact]
+    public void TestServerContextFromFileOpenssl()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        TestServerContextFromFile(SslProvider.OPENSSL);
+    }
+
+    [Fact]
     public void TestServerContextJdk()
     {
         TestServerContext(SslProvider.JDK);
+    }
+
+    [Fact]
+    public void TestServerContextOpenssl()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        TestServerContext(SslProvider.OPENSSL);
     }
 
     [Fact]
@@ -134,6 +164,13 @@ public class SslContextBuilderTest
     }
 
     [Fact]
+    public void TestContextFromManagersOpenssl()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        TestContextFromManagers(SslProvider.OPENSSL);
+    }
+
+    [Fact]
     public void SslContextBuilderAcceptsNullMaterial()
     {
         Assert.Null(Record.Exception(() => SslContextBuilder.ForClient()
@@ -159,18 +196,25 @@ public class SslContextBuilderTest
         X509Certificate2 certificate = cert.GetCertificate();
         SslContext serverContext = SslContextBuilder.ForServer(Key(cert), certificate).Build();
 
-        SslContextBuilder callback = SslContextBuilder.ForClient().TrustManager((_, peer, _, _) =>
-                peer != null && peer.GetRawCertData().AsSpan().SequenceEqual(certificate.RawData));
-        SslContextBuilder certificates = SslContextBuilder.ForClient().TrustManager(certificate);
+        try
+        {
+            SslContextBuilder callback = SslContextBuilder.ForClient().TrustManager((_, peer, _, _) =>
+                    peer != null && peer.GetRawCertData().AsSpan().SequenceEqual(certificate.RawData));
+            SslContextBuilder certificates = SslContextBuilder.ForClient().TrustManager(certificate);
 
-        CompleteHandshake(NewClientHandler(callback), NewServerHandler(serverContext));
-        CompleteHandshake(NewClientHandler(certificates), NewServerHandler(serverContext));
+            CompleteHandshake(NewClientHandler(callback), NewServerHandler(serverContext));
+            CompleteHandshake(NewClientHandler(certificates), NewServerHandler(serverContext));
 
-        AssertServerCertificateRejected(SslContextBuilder.ForClient(), serverContext);
-        AssertServerCertificateRejected(callback.TrustManager((RemoteCertificateValidationCallback) null), serverContext);
-        AssertServerCertificateRejected(certificates.TrustManager((X509ChainPolicy) null), serverContext);
-        AssertServerCertificateRejected(SslContextBuilder.ForClient().TrustManager(certificate)
-                .TrustManager((X509Certificate2[]) null), serverContext);
+            AssertServerCertificateRejected(SslContextBuilder.ForClient(), serverContext);
+            AssertServerCertificateRejected(callback.TrustManager((RemoteCertificateValidationCallback) null), serverContext);
+            AssertServerCertificateRejected(certificates.TrustManager((X509ChainPolicy) null), serverContext);
+            AssertServerCertificateRejected(SslContextBuilder.ForClient().TrustManager(certificate)
+                    .TrustManager((X509Certificate2[]) null), serverContext);
+        }
+        finally
+        {
+            ReferenceCountUtil.Release(serverContext);
+        }
     }
 
     [Fact]
@@ -184,22 +228,29 @@ public class SslContextBuilderTest
                 .ClientAuth(ClientAuth.OPTIONAL)
                 .Build();
 
-        LocalCertificateSelectionCallback selectCertificate = (_, _, _, _, _) => clientIdentity.TargetCertificate;
-        SslContextBuilder callback = SslContextBuilder.ForClient()
-                .TrustManager(certificate)
-                .KeyManager(selectCertificate);
-        SslContextBuilder key = SslContextBuilder.ForClient()
-                .TrustManager(certificate)
-                .KeyManager(Key(cert), certificate);
+        try
+        {
+            LocalCertificateSelectionCallback selectCertificate = (_, _, _, _, _) => clientIdentity.TargetCertificate;
+            SslContextBuilder callback = SslContextBuilder.ForClient()
+                    .TrustManager(certificate)
+                    .KeyManager(selectCertificate);
+            SslContextBuilder key = SslContextBuilder.ForClient()
+                    .TrustManager(certificate)
+                    .KeyManager(Key(cert), certificate);
 
-        AssertClientCertificate(callback, serverContext, certificate);
-        AssertClientCertificate(key, serverContext, certificate);
+            AssertClientCertificate(callback, serverContext, certificate);
+            AssertClientCertificate(key, serverContext, certificate);
 
-        AssertClientCertificate(SslContextBuilder.ForClient().TrustManager(certificate), serverContext, null);
-        AssertClientCertificate(callback.KeyManager((LocalCertificateSelectionCallback) null), serverContext, null);
-        AssertClientCertificate(key.KeyManager((SslStreamCertificateContext) null), serverContext, null);
-        AssertClientCertificate(SslContextBuilder.ForClient().TrustManager(certificate).KeyManager(Key(cert), certificate)
-                .KeyManager((AsymmetricAlgorithm) null, (X509Certificate2[]) null), serverContext, null);
+            AssertClientCertificate(SslContextBuilder.ForClient().TrustManager(certificate), serverContext, null);
+            AssertClientCertificate(callback.KeyManager((LocalCertificateSelectionCallback) null), serverContext, null);
+            AssertClientCertificate(key.KeyManager((SslStreamCertificateContext) null), serverContext, null);
+            AssertClientCertificate(SslContextBuilder.ForClient().TrustManager(certificate).KeyManager(Key(cert), certificate)
+                    .KeyManager((AsymmetricAlgorithm) null, (X509Certificate2[]) null), serverContext, null);
+        }
+        finally
+        {
+            ReferenceCountUtil.Release(serverContext);
+        }
     }
 
     [Fact]
@@ -211,21 +262,28 @@ public class SslContextBuilderTest
                 .ClientAuth(ClientAuth.OPTIONAL)
                 .Build();
 
-        // SslStream selects the certificate directly, without a separate alias lookup.
-        bool requested = false;
-        LocalCertificateSelectionCallback chooseClientAlias = (_, _, _, remoteCertificate, _) =>
+        try
         {
-            // Ignore preselection before the server has requested a client certificate.
-            requested |= remoteCertificate != null;
-            return null;
-        };
+            // SslStream selects the certificate directly, without a separate alias lookup.
+            bool requested = false;
+            LocalCertificateSelectionCallback chooseClientAlias = (_, _, _, remoteCertificate, _) =>
+            {
+                // Ignore preselection before the server has requested a client certificate.
+                requested |= remoteCertificate != null;
+                return null;
+            };
 
-        SslContextBuilder client = SslContextBuilder.ForClient()
-                .TrustManager(certificate)
-                .KeyManager(chooseClientAlias);
+            SslContextBuilder client = SslContextBuilder.ForClient()
+                    .TrustManager(certificate)
+                    .KeyManager(chooseClientAlias);
 
-        AssertClientCertificate(client, serverContext, null);
-        Assert.True(requested);
+            AssertClientCertificate(client, serverContext, null);
+            Assert.True(requested);
+        }
+        finally
+        {
+            ReferenceCountUtil.Release(serverContext);
+        }
     }
 
     [Fact]
@@ -246,10 +304,18 @@ public class SslContextBuilderTest
         chain[0] = replacementCertificate;
 
         SslHandler clientHandler = NewClientHandler(SslContextBuilder.ForClient().TrustManager(original));
-        CompleteHandshake(clientHandler, NewServerHandler(builder.Build()), () =>
+        SslContext serverContext = builder.Build();
+        try
         {
-            Assert.Equal(original.RawData, clientHandler.Engine().RemoteCertificate?.GetRawCertData());
-        });
+            CompleteHandshake(clientHandler, NewServerHandler(serverContext), () =>
+            {
+                Assert.Equal(original.RawData, PeerCertificate(clientHandler));
+            });
+        }
+        finally
+        {
+            ReferenceCountUtil.Release(serverContext);
+        }
     }
 
     private static void AssertServerCertificateRejected(SslContextBuilder builder, SslContext serverContext)
@@ -268,20 +334,62 @@ public class SslContextBuilderTest
         SslHandler serverHandler = NewServerHandler(serverContext);
         CompleteHandshake(NewClientHandler(builder), serverHandler, () =>
         {
-            Assert.Equal(expectedCertificate?.RawData, serverHandler.Engine().RemoteCertificate?.GetRawCertData());
+            Assert.Equal(expectedCertificate?.RawData, PeerCertificate(serverHandler));
         });
+    }
+
+    private static byte[] PeerCertificate(SslHandler handler)
+    {
+        if (handler.Engine() is { } stream)
+        {
+            return stream.RemoteCertificate?.GetRawCertData();
+        }
+
+        var certificates = handler.PeerCertificates();
+        if (certificates == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return certificates[0].RawData;
+        }
+        finally
+        {
+            foreach (var certificate in certificates)
+            {
+                certificate.Dispose();
+            }
+        }
     }
 
     private static SslHandler NewClientHandler(SslContextBuilder builder)
     {
-        return builder.Build().NewHandler(UnpooledByteBufAllocator.Default, "localhost", 443);
+        var context = builder.Build();
+        try
+        {
+            return context.NewHandler(UnpooledByteBufAllocator.Default, "localhost", 443);
+        }
+        finally
+        {
+            ReferenceCountUtil.Release(context);
+        }
     }
 
     private static SslHandler NewServerHandler(SslContext context)
     {
         SslHandler handler = context.NewHandler(UnpooledByteBufAllocator.Default);
         // This test must authenticate certificates on each handshake.
-        handler.ServerOptions().AllowTlsResume = false;
+        if (context is ReferenceCountedOpenSslContext native)
+        {
+            native.SessionContext().SetSessionCacheEnabled(false);
+        }
+        else
+        {
+            handler.ServerOptions().AllowTlsResume = false;
+        }
+
         return handler;
     }
 
@@ -346,15 +454,26 @@ public class SslContextBuilderTest
         SslHandler engine = context.NewHandler(UnpooledByteBufAllocator.Default);
         Assert.True(GetWantClientAuth(engine));
         Assert.False(GetNeedClientAuth(engine));
-        engine.Engine().Dispose();
+        engine.EngineDispose();
         ReferenceCountUtil.Release(context);
     }
 
-    // CLR: OpenSsl.ensureAvailability() has no counterpart (OpenSsl is library-not-ported, owner decision 2026-11-24); it
-    // only guards the OpenSSL environment of the CI and the asserted behaviour is the JDK provider's. setEnabledCipherSuites
-    // fails an unknown name with IllegalArgumentException; JdkSslContext reports "Unsupported CipherSuite:
-    // SOME_INVALID_CIPHER" as ArgumentException when newHandler configures the cipher suites, before it would refuse to
-    // create a CipherSuitesPolicy on Windows (src/Netty.NET.Handler/Ssl/JdkSslContext.cs ToTlsCipherSuites).
+    [Fact]
+    public void TestInvalidCipherOpenSSL()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        // OpenSSL 1.1.1 may accept this. See https://github.com/openssl/openssl/issues/7196
+        try
+        {
+            TestInvalidCipher(SslProvider.OPENSSL);
+            Assert.Contains("1.1.1", OpenSsl.VersionString());
+        }
+        catch (AuthenticationException)
+        {
+            // Expected for OpenSSL 3.
+        }
+    }
+
     [Fact]
     public void TestInvalidCipherJdk()
     {
@@ -384,7 +503,7 @@ public class SslContextBuilderTest
                 .KeyStoreType("PKCS12");
         SslContext context = builder.Build();
         SslHandler engine = context.NewHandler(UnpooledByteBufAllocator.Default);
-        engine.Engine().Dispose();
+        engine.EngineDispose();
         ReferenceCountUtil.Release(context);
     }
 
@@ -399,7 +518,7 @@ public class SslContextBuilderTest
                 .TrustManager(cert.ToTempCertChainPem());
         SslContext context = builder.Build();
         SslHandler engine = context.NewHandler(UnpooledByteBufAllocator.Default);
-        engine.Engine().Dispose();
+        engine.EngineDispose();
         ReferenceCountUtil.Release(context);
     }
 
@@ -416,7 +535,7 @@ public class SslContextBuilderTest
         SslHandler engine = context.NewHandler(UnpooledByteBufAllocator.Default);
         Assert.False(GetWantClientAuth(engine));
         Assert.False(GetNeedClientAuth(engine));
-        engine.Engine().Dispose();
+        engine.EngineDispose();
         ReferenceCountUtil.Release(context);
     }
 
@@ -432,7 +551,7 @@ public class SslContextBuilderTest
         SslHandler engine = context.NewHandler(UnpooledByteBufAllocator.Default);
         Assert.False(GetWantClientAuth(engine));
         Assert.False(GetNeedClientAuth(engine));
-        engine.Engine().Dispose();
+        engine.EngineDispose();
         ReferenceCountUtil.Release(context);
     }
 
@@ -447,7 +566,7 @@ public class SslContextBuilderTest
         SslHandler engine = context.NewHandler(UnpooledByteBufAllocator.Default);
         Assert.True(GetWantClientAuth(engine));
         Assert.False(GetNeedClientAuth(engine));
-        engine.Engine().Dispose();
+        engine.EngineDispose();
         ReferenceCountUtil.Release(context);
     }
 
@@ -462,7 +581,7 @@ public class SslContextBuilderTest
         SslHandler engine = context.NewHandler(UnpooledByteBufAllocator.Default);
         Assert.False(GetWantClientAuth(engine));
         Assert.True(GetNeedClientAuth(engine));
-        engine.Engine().Dispose();
+        engine.EngineDispose();
         ReferenceCountUtil.Release(context);
     }
 
@@ -480,7 +599,7 @@ public class SslContextBuilderTest
         Assert.False(GetWantClientAuth(engine));
         Assert.True(GetNeedClientAuth(engine));
         Assert.Equal(0, secureRandom.GetCount());
-        engine.Engine().Dispose();
+        engine.EngineDispose();
         ReferenceCountUtil.Release(context);
     }
 
@@ -499,7 +618,7 @@ public class SslContextBuilderTest
         Assert.False(GetWantClientAuth(engine));
         Assert.False(GetNeedClientAuth(engine));
         Assert.Equal(0, secureRandom.GetCount());
-        engine.Engine().Dispose();
+        engine.EngineDispose();
         ReferenceCountUtil.Release(context);
     }
 
@@ -525,7 +644,7 @@ public class SslContextBuilderTest
         SslHandler client_engine = client_context.NewHandler(UnpooledByteBufAllocator.Default);
         Assert.False(GetWantClientAuth(client_engine));
         Assert.False(GetNeedClientAuth(client_engine));
-        client_engine.Engine().Dispose();
+        client_engine.EngineDispose();
         SslContextBuilder server_builder = SslContextBuilder.ForServer(
                                                              (ServerCertificateSelectionCallback)
                                                              customKeyManager.ChooseServerCertificate)
@@ -536,7 +655,7 @@ public class SslContextBuilderTest
         SslHandler server_engine = server_context.NewHandler(UnpooledByteBufAllocator.Default);
         Assert.False(GetWantClientAuth(server_engine));
         Assert.True(GetNeedClientAuth(server_engine));
-        server_engine.Engine().Dispose();
+        server_engine.EngineDispose();
         ReferenceCountUtil.Release(client_context);
         ReferenceCountUtil.Release(server_context);
     }
@@ -647,12 +766,22 @@ public class SslContextBuilderTest
     // missing certificate is allowed.
     private static bool GetWantClientAuth(SslHandler engine)
     {
+        if (engine.OpenSslEngine() is { } native)
+        {
+            return native.GetWantClientAuth();
+        }
+
         SslServerAuthenticationOptions options = ServerOptions(engine);
         return options != null && options.ClientCertificateRequired && AcceptsMissingClientCertificate(options);
     }
 
     private static bool GetNeedClientAuth(SslHandler engine)
     {
+        if (engine.OpenSslEngine() is { } native)
+        {
+            return native.GetNeedClientAuth();
+        }
+
         SslServerAuthenticationOptions options = ServerOptions(engine);
         return options != null && options.ClientCertificateRequired && !AcceptsMissingClientCertificate(options);
     }

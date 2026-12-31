@@ -23,7 +23,7 @@ using Netty.NET.Handler.Ssl.Tcnative;
 
 namespace Netty.NET.Handler.Ssl;
 
-internal sealed class ReferenceCountedOpenSslClientContext : ReferenceCountedOpenSslContext
+internal class ReferenceCountedOpenSslClientContext : ReferenceCountedOpenSslContext
 {
     private static readonly bool EnableSessionCache =
         SystemPropertyUtil.GetBoolean("io.netty.handler.ssl.openssl.sessionCacheClient", true);
@@ -36,15 +36,17 @@ internal sealed class ReferenceCountedOpenSslClientContext : ReferenceCountedOpe
         string keyPassword = null, IX509KeyManager keyManager = null, IEnumerable<string> ciphers = null,
         ICipherSuiteFilter cipherFilter = null, long sessionCacheSize = 0, long sessionTimeout = 0,
         string targetHost = null, bool? useTasks = null, string[] protocols = null,
-        bool enableOcsp = false, ApplicationProtocolConfig apn = null)
-        : base(SSL.SSL_MODE_CLIENT, ciphers, cipherFilter ?? IdentityCipherSuiteFilter.INSTANCE, false, true,
+        bool enableOcsp = false, ApplicationProtocolConfig apn = null, bool leakDetection = true,
+        bool startTls = false,
+        ICertificateCallback certificateCallback = null)
+        : base(SSL.SSL_MODE_CLIENT, ciphers, cipherFilter ?? IdentityCipherSuiteFilter.INSTANCE, startTls, leakDetection,
             useTasks, protocols, enableOcsp, apn)
     {
         bool success = false;
         try
         {
             _sessionContext = NewSessionContext(trustCertCollection, trustManager, keyCertChain, key,
-                keyPassword, keyManager, sessionCacheSize, sessionTimeout, targetHost);
+                keyPassword, keyManager, sessionCacheSize, sessionTimeout, targetHost, certificateCallback);
             if (EnableSessionTicket)
             {
                 _sessionContext.SetTicketKeys();
@@ -61,6 +63,8 @@ internal sealed class ReferenceCountedOpenSslClientContext : ReferenceCountedOpe
         }
     }
 
+    internal IList<string> ServerNames { get; init; }
+
     internal string EndpointIdentificationAlgorithm { get; init; } = defaultEndpointVerificationAlgorithm;
 
     internal override OpenSslClientSessionContext SessionContext()
@@ -70,7 +74,8 @@ internal sealed class ReferenceCountedOpenSslClientContext : ReferenceCountedOpe
 
     private OpenSslClientSessionContext NewSessionContext(X509Certificate2[] trustCertCollection,
         IX509TrustManager trustManager, X509Certificate2[] keyCertChain, object key, string keyPassword,
-        IX509KeyManager keyManager, long sessionCacheSize, long sessionTimeout, string targetHost)
+        IX509KeyManager keyManager, long sessionCacheSize, long sessionTimeout, string targetHost,
+        ICertificateCallback certificateCallback)
     {
         if ((key == null) != (keyCertChain == null))
         {
@@ -87,7 +92,11 @@ internal sealed class ReferenceCountedOpenSslClientContext : ReferenceCountedOpe
                     keyManager = new SingleKeyManager(keyCertChain, key);
                 }
 
-                if (keyManager != null)
+                if (certificateCallback != null)
+                {
+                    SSLContext.SetCertificateCallback(Ctx, certificateCallback);
+                }
+                else if (keyManager != null)
                 {
                     provider = new OpenSslKeyMaterialProvider(keyManager, keyPassword);
                     SetCertificateCallback(Ctx, provider, false);

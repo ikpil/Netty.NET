@@ -788,7 +788,7 @@ public sealed class SslContextBuilder
             return SslContext.NewServerContextInternal(provider, trustCertCollection,
                 trustManagerFactory, trustManager, keyCertChain, key, keyPassword, keyManagerFactory, serverKeyManager,
                 ciphers, cipherFilter, apn, sessionCacheSize, sessionTimeout, clientAuth, protocols, startTls,
-                enableOcsp, secureRandom, keyStoreType, options.ToArray());
+                enableOcsp, secureRandom, keyStoreType, options.ToArray(), _sessionIdContextBuilder);
         }
         else
         {
