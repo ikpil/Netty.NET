@@ -26,6 +26,7 @@ using System.Threading;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Handler.Ssl.Tcnative;
+using IOStream = System.IO.Stream;
 
 namespace Netty.NET.Handler.Ssl;
 
@@ -58,6 +59,27 @@ public sealed class OpenSslX509KeyManagerFactory : IOpenSslKeyManagerFactory, ID
         }
 
         return NewNativeFactory(certificateChain, key, password);
+    }
+
+    public static OpenSslX509KeyManagerFactory NewKeyless(FileInfo certificateChain)
+    {
+        return NewKeyless(SslContext.ToX509Certificates(certificateChain));
+    }
+
+    public static OpenSslX509KeyManagerFactory NewKeyless(IOStream certificateChain)
+    {
+        return NewKeyless(SslContext.ToX509Certificates(certificateChain));
+    }
+
+    /// <summary>
+    /// Provide the certificate chain without a local private key. A handshake
+    /// requires an external signing method supported by the TLS backend.
+    /// </summary>
+    public static OpenSslX509KeyManagerFactory NewKeyless(params X509Certificate2[] certificateChain)
+    {
+        ArgumentNullException.ThrowIfNull(certificateChain);
+        OpenSsl.EnsureAvailability();
+        return NewNativeFactory(certificateChain, new OpenSslPrivateKey(null), null);
     }
 
     private static OpenSslX509KeyManagerFactory NewNativeFactory(X509Certificate2[] chain,

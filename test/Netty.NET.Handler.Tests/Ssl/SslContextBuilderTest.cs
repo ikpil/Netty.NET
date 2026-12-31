@@ -332,6 +332,45 @@ public class SslContextBuilderTest
     }
 
     [Fact]
+    public void TestKeylessFactory()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        var file = ResourcesUtil.GetFile(GetType(), "localhost_server.pem");
+        using var stream = file.OpenRead();
+        X509Certificate2[] chain = SslContext.ToX509Certificates(file);
+        using var certificate = chain[0];
+        using var fromFile = OpenSslX509KeyManagerFactory.NewKeyless(file);
+        using var fromStream = OpenSslX509KeyManagerFactory.NewKeyless(stream);
+        using var fromChain = OpenSslX509KeyManagerFactory.NewKeyless(chain);
+        chain[0] = null;
+        Assert.True(stream.CanRead);
+
+        foreach (var factory in new[] { fromFile, fromStream, fromChain })
+        {
+            var server = (ReferenceCountedOpenSslContext)SslContextBuilder.ForServer(factory)
+                    .SslProvider(SslProvider.OPENSSL_REFCNT).Build();
+            IOpenSslKeyMaterial material;
+            try
+            {
+                var provider = server.SessionContext().KeyMaterialProvider;
+                Assert.Null(provider.ChooseKeyMaterial(UnpooledByteBufAllocator.Default, "missing"));
+                material = provider.ChooseKeyMaterial(UnpooledByteBufAllocator.Default, SingleKeyManager.Alias);
+                Assert.NotNull(material);
+                Assert.Equal(certificate.RawData, material.CertificateChain()[0].RawData);
+                Assert.False(material.CertificateChainAddress().IsInvalid);
+                Assert.Null(material.PrivateKeyAddress());
+                Assert.False(material.Release());
+            }
+            finally
+            {
+                server.Release();
+            }
+
+            Assert.Equal(0, material.RefCnt());
+        }
+    }
+
+    [Fact]
     public void TestEngineBasedFactoryRequiresConfiguredEngine()
     {
         Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");

@@ -136,7 +136,7 @@ netty	handler/src/main/java/io/netty/handler/ssl/OpenSslSessionContext.java	19	0
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslSessionId.java	5	0	0	4	src/Netty.NET.Handler/Ssl/OpenSslSessionId.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslSessionStats.java	17	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslSessionTicketKey.java	4	0	0	4	src/Netty.NET.Handler/Ssl/OpenSslSessionTicketKey.cs
-netty	handler/src/main/java/io/netty/handler/ssl/OpenSslX509KeyManagerFactory.java	40	0	0	6	src/Netty.NET.Handler/Ssl/OpenSslX509KeyManagerFactory.cs
+netty	handler/src/main/java/io/netty/handler/ssl/OpenSslX509KeyManagerFactory.java	40	0	0	9	src/Netty.NET.Handler/Ssl/OpenSslX509KeyManagerFactory.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslX509TrustManagerWrapper.java	12	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/OptionalSslHandler.java	8	0	0	8	src/Netty.NET.Handler/Ssl/OptionalSslHandler.cs
 netty	handler/src/main/java/io/netty/handler/ssl/PemEncoded.java	9	0	0	0	-

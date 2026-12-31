@@ -336,8 +336,8 @@ in a fresh process to check initialization independently of test order.
     the alias list and borrows the key. OpenSslX509KeyManagerFactoryProviderTest
     inherits six cases including the PKCS#12 fixture and reference counts.
     The .NET builder test exercises initialization, both OpenSSL providers,
-    mutual TLS and cleanup. Java provider selection, general multi-alias
-    KeyStore import, newEngineBased and newKeyless are outside this step.
+    mutual TLS and cleanup. See steps 19 through 21 for multi-alias
+    stores, NewEngineBased and NewKeyless.
 19. Multi-alias Init snapshots a dictionary of aliases and initialized
     certificate contexts. The .NET store selects by key type and issuer.
     Each provider opens and owns its key handles. Callers retain ownership
@@ -353,3 +353,10 @@ in a fresh process to check initialization independently of test order.
     OpenSSL functionality. Dispose the factory to release its native key
     reference. Linux tests used a process-local OpenSSL 3 test engine,
     not a hardware token.
+21. NewKeyless supports FileInfo, Stream and certificate arrays. Keep the
+    "key" alias and an OpenSslPrivateKey with a null native handle, the
+    equivalent of address zero. TestKeylessFactory checks all three inputs,
+    array copying, stream ownership, missing aliases and material release.
+    External signing is separate. Upstream OpenSslPrivateKeyMethodTest
+    requires BoringSSL or AWS-LC. The OpenSSL 3 tests cover keyless
+    material creation, not a successful external signing handshake.
