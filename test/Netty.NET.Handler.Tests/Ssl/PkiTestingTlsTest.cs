@@ -66,6 +66,17 @@ public class PkiTestingTlsTest
         return providers;
     }
 
+    public static IEnumerable<object[]> InteroperabilityParams()
+    {
+        foreach (bool enableOnClient in new[] { true, false })
+        {
+            foreach (string[] protocols in new string[][] { ["TLSv1.2"], ["TLSv1.3"], ["TLSv1.3", "TLSv1.2"] })
+            {
+                yield return [enableOnClient, protocols];
+            }
+        }
+    }
+
     /**
      * A TLS connection with just classical algorithms.
      */
@@ -189,6 +200,43 @@ public class PkiTestingTlsTest
      * This allows us to gradually introduce quantum safety into complex systems, without forcing all clients and
      * servers to upgrade at the same time.
      */
+    [Theory]
+    [MemberData(nameof(InteroperabilityParams))]
+    public async Task X25519MLKEM768Interoperability(bool enabledOnClient, string[] protocols)
+    {
+        Assert.SkipUnless(IsBoringSSLAvailable(), "Requires BoringSSL with TLSv1.3.");
+        X509Bundle cert = new CertificateBuilder()
+                .WithAlgorithm(CertificateBuilder.Algorithm.ecp256)
+                .SetIsCertificateAuthority(true)
+                .Subject("CN=localhost")
+                .BuildSelfSigned();
+
+        string[] classicalGroups = ["x25519", "secp256r1", "secp384r1", "secp521r1"];
+        string[] interoperableGroups = ["X25519MLKEM768", .. classicalGroups];
+
+        var serverBuilder = SslContextBuilder.ForServer(cert.ToKeyManagerFactory())
+                .SslProvider(SslProvider.OPENSSL)
+                .Protocols(protocols);
+        var clientBuilder = SslContextBuilder.ForClient()
+                .TrustManager(cert.ToTrustManagerFactory())
+                .SslProvider(SslProvider.OPENSSL)
+                .ServerName("localhost")
+                .Protocols(protocols);
+
+        if (enabledOnClient)
+        {
+            clientBuilder.Option(OpenSslContextOption.GROUPS, interoperableGroups);
+            serverBuilder.Option(OpenSslContextOption.GROUPS, classicalGroups);
+        }
+        else
+        {
+            clientBuilder.Option(OpenSslContextOption.GROUPS, classicalGroups);
+            serverBuilder.Option(OpenSslContextOption.GROUPS, interoperableGroups);
+        }
+
+        var session = await TestTlsConnection(serverBuilder.Build(), clientBuilder.Build(), null);
+        Assert.Contains(session.GetNamedGroup(), Array.ConvertAll(classicalGroups, GroupsConverter.ToOpenSsl));
+    }
 
     private async Task<IOpenSslSession> TestTlsConnection(SslContext serverContext, SslContext clientContext,
         string[] groups = null)

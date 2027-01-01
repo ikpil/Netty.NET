@@ -240,7 +240,7 @@ netty	handler/src/test/java/io/netty/handler/ssl/OptionalSslHandlerTest.java	9	4
 netty	handler/src/test/java/io/netty/handler/ssl/ParameterizedSslHandlerTest.java	45	8	0	17	test/Netty.NET.Handler.Tests/Ssl/ParameterizedSslHandlerTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/PemEncodedTest.java	9	3	0	1	test/Netty.NET.Handler.Tests/Ssl/PemEncodedTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/PemReaderTest.java	2	2	0	2	test/Netty.NET.Handler.Tests/Ssl/PemReaderTest.cs
-netty	handler/src/test/java/io/netty/handler/ssl/PkiTestingTlsTest.java	28	7	0	6	test/Netty.NET.Handler.Tests/Ssl/PkiTestingTlsTest.cs
+netty	handler/src/test/java/io/netty/handler/ssl/PkiTestingTlsTest.java	28	7	0	8	test/Netty.NET.Handler.Tests/Ssl/PkiTestingTlsTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/PseudoRandomFunctionTest.java	1	1	0	1	test/Netty.NET.Handler.Tests/Ssl/PseudoRandomFunctionTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/ReferenceCountedOpenSslContextTest.java	1	1	0	0	-
 netty	handler/src/test/java/io/netty/handler/ssl/ReferenceCountedOpenSslEngineTest.java	7	2	0	2	test/Netty.NET.Handler.Tests/Ssl/ReferenceCountedOpenSslEngineTest.cs

@@ -501,3 +501,9 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     on real TLS 1.3 connections. Preserve the upstream session membership
     assertion wherever the backend exposes the negotiated group (OpenSSL
     before 3.2 lacks SSL_get0_group_name). Also check the exact single group.
+34. PkiTestingTlsTest.X25519MLKEM768Interoperability follows the two
+    provider directions and three protocol lists from interoperabilityParams.
+    Only one peer adds X25519MLKEM768 to its group list. In addition to the
+    upstream handshake and session assertion, require the negotiated group
+    to belong to the shared classical list. GroupsConverterTest and OpenSslTest
+    already cover the pinned aliases and default preference.
