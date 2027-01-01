@@ -32,9 +32,14 @@ public class OpenSslKeyMaterialProviderTest
 
     protected X509Certificate2 LoadCertificate()
     {
+        var flags = X509KeyStorageFlags.Exportable;
+        if (!OperatingSystem.IsMacOS())
+        {
+            flags |= X509KeyStorageFlags.EphemeralKeySet;
+        }
+
         return X509CertificateLoader.LoadPkcs12FromFile(
-            ResourcesUtil.GetFile(GetType(), "mutual_auth_server.p12").FullName, Password,
-            X509KeyStorageFlags.Exportable | X509KeyStorageFlags.EphemeralKeySet);
+            ResourcesUtil.GetFile(GetType(), "mutual_auth_server.p12").FullName, Password, flags);
     }
 
     private protected virtual OpenSslKeyMaterialProvider NewMaterialProvider(IX509KeyManager manager, string password)

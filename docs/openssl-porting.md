@@ -461,3 +461,9 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     to retain entry points looked up by NativeLibrary.GetExport.
     The BoringSSL workflow follows the two macOS runners in the pinned
     Netty ci-pr.yml and runs the SSL namespace on .NET 10 and 11.
+28. macOS validation exposed two CLR differences. Netty checks JSSE TLS 1.3
+    because it delegates to the JDK key and trust managers (netty/netty#11604).
+    Our BoringSSL managers use certificate and signature APIs independently
+    of SslStream. Probe the native context even if SslStream lacks TLS 1.3.
+    Preserve the original BoringSSL cipher aliases. Load mutual_auth_server.p12
+    with the macOS temporary keychain and dispose the certificate after use.

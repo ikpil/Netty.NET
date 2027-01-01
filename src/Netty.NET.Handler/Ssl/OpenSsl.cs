@@ -225,12 +225,14 @@ public static class OpenSsl
                 }
             }
 
-            if (SslUtils.IsTLSv13SupportedByJDK())
+            // Netty checks the JDK because its key and trust managers depend on JSSE.
+            // Our BoringSSL callbacks use X509Chain and AsymmetricAlgorithm independently of SslStream.
+            if (LibCrypto.BoringSsl || SslUtils.IsTLSv13SupportedByJDK())
             {
                 var names = new List<string>();
                 foreach (string cipher in SslUtils.TLSV13_CIPHERS)
                 {
-                    string converted = CipherSuiteConverter.ToOpenSsl(cipher, false);
+                    string converted = CipherSuiteConverter.ToOpenSsl(cipher, LibCrypto.BoringSsl);
                     if (converted != null)
                     {
                         names.Add(converted);
@@ -247,7 +249,7 @@ public static class OpenSsl
                 }
             }
 
-            if (LibCrypto.BoringSsl && tlsv13)
+            if (LibCrypto.BoringSsl)
             {
                 // BoringSSL omits TLS 1.3 from SSL_get_ciphers.
                 native.UnionWith(ExtraSupportedTls13Ciphers);
@@ -327,6 +329,6 @@ public static class OpenSsl
 
     public static bool IsCipherSuiteAvailable(string cipherSuite)
     {
-        return OpenSslCiphers.Contains(CipherSuiteConverter.ToOpenSsl(cipherSuite, false) ?? cipherSuite);
+        return OpenSslCiphers.Contains(CipherSuiteConverter.ToOpenSsl(cipherSuite, LibCrypto.BoringSsl) ?? cipherSuite);
     }
 }
