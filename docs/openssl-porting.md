@@ -590,3 +590,10 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     session ID context. SSL_CTX_add1_credential owns a native reference.
     Release managed references after freeing the context and session cache.
     Port the JDK rejection test and check CLR lifetime and session identity.
+47. SslContextBuilder.AddCredentials validates the entire input before
+    appending in order. Snapshot IEnumerable during validation because a
+    CLR enumerable may be single-pass. TestHandshakeWithMultipleCredentials
+    checks TLS 1.2 and 1.3 session validity using the CLR engine handshake
+    helper. The Java ByteBuffer and executor parameter matrix is not covered.
+    TestServerSelectsAddedCredentialWithOpenSslProvider forces ECDSA with
+    an RSA base certificate and checks the peer key algorithm by OID.

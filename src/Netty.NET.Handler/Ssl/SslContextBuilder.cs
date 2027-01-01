@@ -244,6 +244,37 @@ public sealed class SslContextBuilder
         return this;
     }
 
+    /// <summary>
+    /// Adds BoringSSL credentials in order. Keep them alive until Build returns.
+    /// </summary>
+    public SslContextBuilder AddCredentials(params IOpenSslCredential[] credentials)
+    {
+        ObjectUtil.DeepCheckNotNull(nameof(credentials), credentials);
+        this.credentials ??= new List<IOpenSslCredential>(credentials.Length);
+        this.credentials.AddRange(credentials);
+        return this;
+    }
+
+    /// <summary>
+    /// Adds BoringSSL credentials in order. Keep them alive until Build returns.
+    /// </summary>
+    public SslContextBuilder AddCredentials(IEnumerable<IOpenSslCredential> credentials)
+    {
+        ArgumentNullException.ThrowIfNull(credentials);
+
+        // Validate before appending. An IEnumerable may only support a single pass.
+        var validated = new List<IOpenSslCredential>();
+        foreach (IOpenSslCredential credential in credentials)
+        {
+            ArgumentNullException.ThrowIfNull(credential);
+            validated.Add(credential);
+        }
+
+        this.credentials ??= new List<IOpenSslCredential>();
+        this.credentials.AddRange(validated);
+        return this;
+    }
+
     internal SessionIdContextBuilder SessionIdContextBuilder()
     {
         return _sessionIdContextBuilder;

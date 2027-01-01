@@ -878,6 +878,112 @@ public abstract class OpenSslEngineTest
             .BuildSelfSigned();
     }
 
+    [Theory]
+    [InlineData("TLSv1.2", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256")]
+    [InlineData("TLSv1.3", "TLS_AES_128_GCM_SHA256")]
+    public void TestHandshakeWithMultipleCredentials(string protocol, string cipher)
+    {
+        Assert.SkipUnless(IOpenSslCredential.IsAvailable(), "Requires BoringSSL credentials.");
+        var rsa = new CertificateBuilder().Subject("cn=rsa.localhost").Rsa2048()
+            .SetIsCertificateAuthority(true).BuildSelfSigned();
+        var ecdsa = new CertificateBuilder().Subject("cn=ecdsa.localhost").Ecp256()
+            .SetIsCertificateAuthority(true).BuildSelfSigned();
+        using var rsaKey = (AsymmetricAlgorithm)rsa.GetKeyPair();
+        using var rsaCert = rsa.GetCertificate();
+        using var ecdsaKey = (AsymmetricAlgorithm)ecdsa.GetKeyPair();
+        using var ecdsaCert = ecdsa.GetCertificate();
+        var rsaCredential = OpenSslCredentialBuilder.ForX509(rsaKey, rsaCert).Build();
+        IOpenSslCredential ecdsaCredential = null;
+        ReferenceCountedOpenSslContext serverContext = null;
+        ReferenceCountedOpenSslContext clientContext = null;
+        ReferenceCountedOpenSslEngine client = null;
+        ReferenceCountedOpenSslEngine server = null;
+        try
+        {
+            ecdsaCredential = OpenSslCredentialBuilder.ForX509(ecdsaKey, ecdsaCert).Build();
+            serverContext = (ReferenceCountedOpenSslContext)SslContextBuilder.ForServer(rsaKey, rsaCert)
+                .SslProvider(SslProvider.OPENSSL_REFCNT)
+                .AddCredentials(rsaCredential, ecdsaCredential)
+                .Protocols(protocol)
+                .Ciphers([cipher])
+                .Build();
+            clientContext = (ReferenceCountedOpenSslContext)SslContextBuilder.ForClient()
+                .SslProvider(SslProvider.OPENSSL_REFCNT)
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .Protocols(protocol)
+                .Ciphers([cipher])
+                .Build();
+
+            client = clientContext.NewEngine(UnpooledByteBufAllocator.Default);
+            server = serverContext.NewEngine(UnpooledByteBufAllocator.Default);
+            Handshake(client, server);
+            Assert.True(server.GetSession().IsValid());
+        }
+        finally
+        {
+            clientContext?.Release();
+            serverContext?.Release();
+            client?.Release();
+            server?.Release();
+            ReferenceCountUtil.SafeRelease(rsaCredential);
+            ReferenceCountUtil.SafeRelease(ecdsaCredential);
+        }
+    }
+
+    [Fact]
+    public void TestServerSelectsAddedCredentialWithOpenSslProvider()
+    {
+        Assert.SkipUnless(IOpenSslCredential.IsAvailable(), "Requires BoringSSL credentials.");
+
+        // The legacy certificate is RSA. An ECDSA-only client forces OPENSSL to use the added credential.
+        var rsa = new CertificateBuilder().Subject("cn=rsa.localhost").Rsa2048()
+            .SetIsCertificateAuthority(true).BuildSelfSigned();
+        var ecdsa = new CertificateBuilder().Subject("cn=ecdsa.localhost").Ecp256()
+            .SetIsCertificateAuthority(true).BuildSelfSigned();
+        using var rsaKey = (AsymmetricAlgorithm)rsa.GetKeyPair();
+        using var rsaCert = rsa.GetCertificate();
+        using var ecdsaKey = (AsymmetricAlgorithm)ecdsa.GetKeyPair();
+        using var ecdsaCert = ecdsa.GetCertificate();
+        var rsaCredential = OpenSslCredentialBuilder.ForX509(rsaKey, rsaCert).Build();
+        IOpenSslCredential ecdsaCredential = null;
+        ReferenceCountedOpenSslContext serverContext = null;
+        ReferenceCountedOpenSslContext clientContext = null;
+        ReferenceCountedOpenSslEngine client = null;
+        ReferenceCountedOpenSslEngine server = null;
+        try
+        {
+            ecdsaCredential = OpenSslCredentialBuilder.ForX509(ecdsaKey, ecdsaCert).Build();
+            serverContext = (ReferenceCountedOpenSslContext)SslContextBuilder.ForServer(rsaKey, rsaCert)
+                .SslProvider(SslProvider.OPENSSL)
+                .AddCredentials(rsaCredential, ecdsaCredential)
+                .Protocols("TLSv1.2")
+                .Ciphers(["TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"])
+                .Build();
+            clientContext = (ReferenceCountedOpenSslContext)SslContextBuilder.ForClient()
+                .SslProvider(SslProvider.OPENSSL)
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+                .Protocols("TLSv1.2")
+                .Ciphers(["TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"])
+                .Build();
+
+            client = clientContext.NewEngine(UnpooledByteBufAllocator.Default);
+            server = serverContext.NewEngine(UnpooledByteBufAllocator.Default);
+            Handshake(client, server);
+
+            using var served = client.GetSession().GetPeerCertificates()[0];
+            Assert.Equal("1.2.840.10045.2.1", served.GetKeyAlgorithm()); // id-ecPublicKey
+        }
+        finally
+        {
+            client?.Release();
+            server?.Release();
+            clientContext?.Release();
+            serverContext?.Release();
+            ReferenceCountUtil.SafeRelease(rsaCredential);
+            ReferenceCountUtil.SafeRelease(ecdsaCredential);
+        }
+    }
+
     [Fact]
     public void AddCredentialRetainsAndShutdownReleases()
     {

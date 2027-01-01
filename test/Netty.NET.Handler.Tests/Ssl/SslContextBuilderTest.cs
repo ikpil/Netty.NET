@@ -63,6 +63,41 @@ public class SslContextBuilderTest
 
 
     [Fact]
+    public void AddCredentialsValidatesBeforeAppending()
+    {
+        Assert.SkipUnless(IOpenSslCredential.IsAvailable(), "Requires BoringSSL credentials.");
+        var bundle = new CertificateBuilder().Subject("cn=netty").SetIsCertificateAuthority(true).BuildSelfSigned();
+        using var key = (AsymmetricAlgorithm)bundle.GetKeyPair();
+        using var cert = bundle.GetCertificate();
+        var credential = OpenSslCredentialBuilder.ForX509(key, cert).Build();
+        try
+        {
+            var builder = SslContextBuilder.ForClient().SslProvider(SslProvider.OPENSSL_REFCNT);
+            Assert.Throws<ArgumentNullException>(() => builder.AddCredential(null));
+            Assert.Throws<ArgumentNullException>(() => builder.AddCredentials(credential, null));
+            Assert.Throws<ArgumentNullException>(() => builder.AddCredentials(new List<IOpenSslCredential>
+            {
+                credential, null
+            }));
+
+            Assert.Same(builder, builder.AddCredentials(new List<IOpenSslCredential> { credential }));
+            var context = (ReferenceCountedOpenSslContext)builder.Build();
+            try
+            {
+                Assert.Equal(2, credential.RefCnt());
+            }
+            finally
+            {
+                context.Release();
+            }
+        }
+        finally
+        {
+            credential.Release();
+        }
+    }
+
+    [Fact]
     public void TestClientContextFromFileJdk()
     {
         TestClientContextFromFile(SslProvider.JDK);
