@@ -10,6 +10,7 @@ internal static class LibCrypto
     internal static readonly bool BoringSsl = string.Equals(
         SystemPropertyUtil.Get("io.netty.handler.ssl.openssl.backend"), "boringssl", StringComparison.OrdinalIgnoreCase);
     internal static readonly string BoringSslLibrary = OperatingSystem.IsWindows() ? "netty_boringssl.dll"
+        : OperatingSystem.IsMacOS() ? "libnetty_boringssl.dylib"
         : OperatingSystem.IsLinux() ? "libnetty_boringssl.so" : null;
     private static readonly IntPtr Handle = Load();
 

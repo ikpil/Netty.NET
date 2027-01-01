@@ -82,6 +82,22 @@ ${env:io.netty.handler.ssl.openssl.backend} = "boringssl"
 dotnet "$dir/Netty.NET.Handler.Tests.dll" -namespace Netty.NET.Handler.Tests.Ssl -reporter verbose
 ```
 
+### macOS BoringSSL
+
+Build separately on Intel and Apple Silicon with Xcode command line tools
+and CMake 3.24 or newer. As in netty-tcnative, the deployment target is 11.
+Install the dylib beside the assembly before starting the process.
+
+```sh
+cmake -S native/boringssl -B artifacts/native -DCMAKE_BUILD_TYPE=Release
+cmake --build artifacts/native --target netty_boringssl --parallel 4
+dotnet build test/Netty.NET.Handler.Tests
+dir=test/Netty.NET.Handler.Tests/bin/Debug/net11.0
+cmake --install artifacts/native --component bridge --prefix "$dir"
+env io.netty.handler.ssl.openssl.backend=boringssl \
+  dotnet "$dir/Netty.NET.Handler.Tests.dll" -namespace Netty.NET.Handler.Tests.Ssl -reporter verbose
+```
+
 ## Checkpoints
 
 1. Reviewed OpenSslSessionId, OpenSslSessionTicketKey and tcnative SessionTicketKey.
@@ -440,3 +456,8 @@ dotnet "$dir/Netty.NET.Handler.Tests.dll" -namespace Netty.NET.Handler.Tests.Ssl
     OpenSslPrivateKeyMethodTest keeps the original JDK client and OpenSSL
     server. Schannel cannot set CipherSuitesPolicy, so constrain the server
     to the original TLS 1.2 suite and check the negotiated client suite.
+27. macOS uses the osx-x86_64 and osx-aarch_64 classifiers from
+    boringssl-static/pom.xml. Force-load both archives into the dylib
+    to retain entry points looked up by NativeLibrary.GetExport.
+    The BoringSSL workflow follows the two macOS runners in the pinned
+    Netty ci-pr.yml and runs the SSL namespace on .NET 10 and 11.

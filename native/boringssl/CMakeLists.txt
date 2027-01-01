@@ -1,4 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
+if(CMAKE_HOST_APPLE)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
+endif()
 project(netty_boringssl LANGUAGES C CXX)
 
 include(FetchContent)
@@ -26,6 +29,10 @@ target_link_libraries(netty_boringssl PRIVATE ssl)
 if(MSVC)
     target_link_options(netty_boringssl PRIVATE
         "/WHOLEARCHIVE:$<TARGET_FILE:ssl>" "/WHOLEARCHIVE:$<TARGET_FILE:crypto>")
+elseif(APPLE)
+    # .NET resolves exports dynamically, including functions the adapter never calls.
+    target_link_options(netty_boringssl PRIVATE
+        "LINKER:-force_load,$<TARGET_FILE:ssl>" "LINKER:-force_load,$<TARGET_FILE:crypto>")
 endif()
 install(TARGETS netty_boringssl
     RUNTIME DESTINATION . COMPONENT bridge
