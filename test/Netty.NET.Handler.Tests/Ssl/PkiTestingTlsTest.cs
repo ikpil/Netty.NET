@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Netty.NET.Common;
 using Netty.NET.Handler.Ssl;
+using Netty.NET.Handler.Ssl.Tcnative;
 using Netty.NET.PkiTesting;
 using Netty.NET.Transport.Bootstrapping;
 using Netty.NET.Transport.Channels;
@@ -121,7 +122,6 @@ public class PkiTestingTlsTest
         await TestTlsConnection(serverContext, clientContext);
     }
 
-    // The remaining BoringSSL tests require signature reporting and configurable named groups.
     // peerSupportedSignatureAlgorithmsContainEd25519:
     /**
      * The OPENSSL provider should report Ed25519 in the peer's supported signature algorithms when the client
@@ -130,8 +130,12 @@ public class PkiTestingTlsTest
      * This is currently limited to BoringSSL, because stock OpenSSL has no combined signature-and-hash NID for them.
      */
     // The JDK client offers ed25519 in its signature_algorithms extension by default.
-    //
-    // connectWithX25519MLKEM768:
+
+    private static bool IsBoringSSLAvailable()
+    {
+        return OpenSsl.IsBoringSSL() && OpenSsl.IsTlsv13Supported();
+    }
+
     /**
      * A TLS connection using the X25519MLKEM768 hybrid classical-and-quantum-safe key exchange.
      * This protects the ephemeral TLS session key from harvest-now-decrypt-later attacks.
@@ -139,8 +143,44 @@ public class PkiTestingTlsTest
      * The ephemeral session key is used for the symmetric encryption algorithm.
      * To make that quantum safe, we just need to double the bit-width, from AES-128 to AES-256.
      */
-    //
-    // x25519MLKEM768Interoperability:
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConnectWithX25519MLKEM768(bool configureViaParameter)
+    {
+        Assert.SkipUnless(IsBoringSSLAvailable(), "Requires BoringSSL with TLSv1.3.");
+        X509Bundle cert = new CertificateBuilder()
+                .WithAlgorithm(CertificateBuilder.Algorithm.ecp256)
+                .SetIsCertificateAuthority(true)
+                .Subject("CN=localhost")
+                .BuildSelfSigned();
+
+        string[] groups = ["X25519MLKEM768"];
+        var serverBuilder = SslContextBuilder.ForServer(cert.ToKeyManagerFactory())
+                .SslProvider(SslProvider.OPENSSL)
+                .Protocols("TLSv1.3");
+        if (!configureViaParameter)
+        {
+            serverBuilder.Option(OpenSslContextOption.GROUPS, (string[])groups.Clone());
+        }
+
+        SslContext serverContext = serverBuilder.Build();
+        var clientBuilder = SslContextBuilder.ForClient()
+                .TrustManager(cert.ToTrustManagerFactory())
+                .SslProvider(SslProvider.OPENSSL)
+                .ServerName("localhost")
+                .Protocols("TLSv1.3");
+        if (!configureViaParameter)
+        {
+            clientBuilder.Option(OpenSslContextOption.GROUPS, (string[])groups.Clone());
+        }
+
+        SslContext clientContext = clientBuilder.Build();
+        var session = await TestTlsConnection(serverContext, clientContext,
+            configureViaParameter ? (string[])groups.Clone() : null);
+        Assert.Equal("X25519MLKEM768", session.GetNamedGroup());
+    }
+
     /**
      * It is possible to enable the X25519MLKEM768 hybrid classical-and-quantum-safe key exchange in an interoperable
      * manner.
@@ -150,7 +190,8 @@ public class PkiTestingTlsTest
      * servers to upgrade at the same time.
      */
 
-    private async Task TestTlsConnection(SslContext serverContext, SslContext clientContext)
+    private async Task<IOpenSslSession> TestTlsConnection(SslContext serverContext, SslContext clientContext,
+        string[] groups = null)
     {
         MultiThreadIoEventLoopGroup group = new MultiThreadIoEventLoopGroup(1, LocalIoHandler.NewFactory());
         LocalAddress serverAddress = new LocalAddress(GetType());
@@ -162,21 +203,27 @@ public class PkiTestingTlsTest
         {
             serverChannel = await new ServerBootstrap()
                     .Channel<LocalServerChannel>()
-                    .ChildHandler(new ServerInitializer(serverContext))
+                    .ChildHandler(new ServerInitializer(serverContext, groups))
                     .Group(group)
                     .BindAsync(serverAddress, TestContext.Current.CancellationToken);
 
-            TaskCompletionSource<SslHandshakeCompletionEvent> promise =
-                    new TaskCompletionSource<SslHandshakeCompletionEvent>(
+            TaskCompletionSource<IOpenSslSession> promise =
+                    new TaskCompletionSource<IOpenSslSession>(
                             TaskCreationOptions.RunContinuationsAsynchronously);
 
             clientChannel = await new Bootstrap()
                     .Channel<LocalChannel>()
                     .Group(group)
-                    .Handler(new ClientInitializer(clientContext, promise))
+                    .Handler(new ClientInitializer(clientContext, promise, groups))
                     .ConnectAsync(serverAddress, TestContext.Current.CancellationToken);
 
-            await promise.Task;
+            var session = await promise.Task;
+            if (session != null && LibSsl.Functions.SSL_get0_group_name != null)
+            {
+                Assert.Contains(session.GetNamedGroup(), OpenSsl.NamedGroups);
+            }
+
+            return session;
         }
         finally
         {
@@ -210,15 +257,22 @@ public class PkiTestingTlsTest
     private sealed class ServerInitializer : ChannelInitializer<IChannel>
     {
         private readonly SslContext serverContext;
+        private readonly string[] groups;
 
-        internal ServerInitializer(SslContext serverContext)
+        internal ServerInitializer(SslContext serverContext, string[] groups)
         {
             this.serverContext = serverContext;
+            this.groups = groups;
         }
 
         protected override void InitChannel(IChannel ch)
         {
             SslHandler handler = serverContext.NewHandler(ch.Alloc());
+            if (groups != null)
+            {
+                handler.OpenSslEngine().SetNamedGroups(groups);
+            }
+
             ch.Pipeline().AddLast(handler);
         }
     }
@@ -226,29 +280,39 @@ public class PkiTestingTlsTest
     private sealed class ClientInitializer : ChannelInitializer<IChannel>
     {
         private readonly SslContext clientContext;
-        private readonly TaskCompletionSource<SslHandshakeCompletionEvent> promise;
+        private readonly TaskCompletionSource<IOpenSslSession> promise;
+        private readonly string[] groups;
 
-        internal ClientInitializer(SslContext clientContext, TaskCompletionSource<SslHandshakeCompletionEvent> promise)
+        internal ClientInitializer(SslContext clientContext, TaskCompletionSource<IOpenSslSession> promise,
+            string[] groups)
         {
             this.clientContext = clientContext;
+            this.groups = groups;
             this.promise = promise;
         }
 
         protected override void InitChannel(IChannel ch)
         {
             SslHandler handler = clientContext.NewHandler(ch.Alloc(), "localhost", 0);
+            if (groups != null)
+            {
+                handler.OpenSslEngine().SetNamedGroups(groups);
+            }
+
             ch.Pipeline()
                     .AddLast(handler)
-                    .AddLast(new HandshakeResultHandler(promise));
+                    .AddLast(new HandshakeResultHandler(handler, promise));
         }
     }
 
     private sealed class HandshakeResultHandler : ChannelInboundHandlerAdapter
     {
-        private readonly TaskCompletionSource<SslHandshakeCompletionEvent> promise;
+        private readonly TaskCompletionSource<IOpenSslSession> promise;
+        private readonly SslHandler handler;
 
-        internal HandshakeResultHandler(TaskCompletionSource<SslHandshakeCompletionEvent> promise)
+        internal HandshakeResultHandler(SslHandler handler, TaskCompletionSource<IOpenSslSession> promise)
         {
+            this.handler = handler;
             this.promise = promise;
         }
 
@@ -259,7 +323,7 @@ public class PkiTestingTlsTest
                 SslHandshakeCompletionEvent shce = (SslHandshakeCompletionEvent) evt;
                 if (shce.IsSuccess())
                 {
-                    promise.SetResult(shce);
+                    promise.SetResult(handler.OpenSslEngine()?.GetSession());
                 }
                 else
                 {

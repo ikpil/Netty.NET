@@ -45,6 +45,7 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
     private readonly ExtendedOpenSslSession _session;
     private readonly ByteBufferBio _networkBio;
     private volatile string[] _enabledProtocols;
+    private string[] _groups;
     private bool _hasTlsv13Cipher;
     private volatile ClientAuth _clientAuth;
     private bool _destroyed;
@@ -64,6 +65,7 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
         Alloc = alloc ?? throw new ArgumentNullException(nameof(alloc));
         JdkCompatibilityMode = jdkCompatibilityMode;
         _clientMode = context.IsClient();
+        _groups = (string[])context.Groups.Clone();
         _parentContext = context;
         _apn = (IOpenSslApplicationProtocolNegotiator)context.ApplicationProtocolNegotiator();
         context.Retain();
@@ -1119,6 +1121,46 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
     internal string[] GetSupportedProtocols()
     {
         return OpenSsl.UnpackSupportedProtocols();
+    }
+
+    internal string[] GetNamedGroups()
+    {
+        lock (this)
+        {
+            return (string[])_groups.Clone();
+        }
+    }
+
+    internal void SetNamedGroups(string[] groups)
+    {
+        ArgumentNullException.ThrowIfNull(groups);
+        lock (this)
+        {
+            if (_destroyed)
+            {
+                return;
+            }
+
+            var converted = new List<string>(groups.Length);
+            foreach (string group in groups)
+            {
+                ArgumentException.ThrowIfNullOrEmpty(group);
+                string name = GroupsConverter.ToOpenSsl(group);
+                if (converted.Contains(name))
+                {
+                    throw new ArgumentException("named groups contains a duplicate", nameof(groups));
+                }
+
+                converted.Add(name);
+            }
+
+            if (!SSL.SetCurvesList(_ssl, converted.ToArray()))
+            {
+                throw new NotSupportedException("Unsupported named groups: " + SSL.GetLastError());
+            }
+
+            _groups = (string[])groups.Clone();
+        }
     }
 
     internal string[] GetEnabledProtocols()

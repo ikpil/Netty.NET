@@ -493,3 +493,11 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     first occurrences in preference order and skip the native call for
     an empty list. As in the pinned OpenSsl.isOptionSupported, GROUPS
     is accepted by the builder but absent from the option query.
+33. ReferenceCountedOpenSslEngine clones context groups. The CLR has no
+    JSSE SSLParameters named-group API, so GetNamedGroups and SetNamedGroups
+    implement that portion directly. Reject empty names and duplicate aliases
+    before SSL.setCurvesList. Use SSL_set1_groups_list on BoringSSL and
+    SSL_ctrl on OpenSSL 3. ConnectWithX25519MLKEM768 checks both paths
+    on real TLS 1.3 connections. Preserve the upstream session membership
+    assertion wherever the backend exposes the negotiated group (OpenSSL
+    before 3.2 lacks SSL_get0_group_name). Also check the exact single group.

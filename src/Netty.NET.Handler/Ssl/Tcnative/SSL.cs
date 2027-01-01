@@ -498,6 +498,38 @@ internal static class SSL
         return certs;
     }
 
+    internal static bool SetCurvesList(Connection ssl, params string[] curves)
+    {
+        ArgumentNullException.ThrowIfNull(curves);
+        if (curves.Length == 0)
+        {
+            throw new ArgumentException("At least one group is required.", nameof(curves));
+        }
+
+        return SetCurvesList0(ssl, string.Join(":", curves));
+    }
+
+    private static bool SetCurvesList0(Connection ssl, string curves)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        if (SSL_set1_groups_list != null)
+        {
+            return SSL_set1_groups_list(ssl, curves) == 1;
+        }
+
+        // OpenSSL 3 exposes SSL_set1_groups_list as an SSL_ctrl macro.
+        const int SSL_CTRL_SET_GROUPS_LIST = 92;
+        IntPtr names = Marshal.StringToCoTaskMemUTF8(curves);
+        try
+        {
+            return SSL_ctrl(ssl, SSL_CTRL_SET_GROUPS_LIST, default, names).Value == 1;
+        }
+        finally
+        {
+            Marshal.FreeCoTaskMem(names);
+        }
+    }
+
     internal static string GetGroupName(Connection ssl)
     {
         if (SSL_get0_group_name == null)

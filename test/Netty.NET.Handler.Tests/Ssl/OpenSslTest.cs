@@ -16,6 +16,7 @@
 
 using System;
 using System.Security.Authentication;
+using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Ssl;
 using Netty.NET.Handler.Ssl.Tcnative;
@@ -77,6 +78,48 @@ public class OpenSslTest
         {
             groups[0] = "secp384r1";
             Assert.Equal(new[] { "P-256", "X25519" }, context.Groups);
+        }
+        finally
+        {
+            context.Release();
+        }
+    }
+
+    [Fact]
+    public void EngineGroupsOverrideOnlyTheCurrentConnection()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        var context = (ReferenceCountedOpenSslContext)SslContextBuilder.ForClient()
+                .SslProvider(SslProvider.OPENSSL_REFCNT).Option(OpenSslContextOption.GROUPS, ["x25519"]).Build();
+        try
+        {
+            var engine = context.NewEngine(UnpooledByteBufAllocator.Default);
+            try
+            {
+                Assert.Equal(new[] { "X25519" }, engine.GetNamedGroups());
+                string[] groups = ["secp256r1"];
+                engine.SetNamedGroups(groups);
+                groups[0] = "secp384r1";
+                engine.GetNamedGroups()[0] = "secp521r1";
+                Assert.Throws<ArgumentException>(() => engine.SetNamedGroups(["secp256r1", "P-256"]));
+                Assert.Throws<ArgumentException>(() => engine.SetNamedGroups([""]));
+                Assert.Throws<NotSupportedException>(() => engine.SetNamedGroups(["unknown-group"]));
+                Assert.Equal(new[] { "secp256r1" }, engine.GetNamedGroups());
+                Assert.Equal(new[] { "X25519" }, context.Groups);
+                var other = context.NewEngine(UnpooledByteBufAllocator.Default);
+                try
+                {
+                    Assert.Equal(new[] { "X25519" }, other.GetNamedGroups());
+                }
+                finally
+                {
+                    other.Release();
+                }
+            }
+            finally
+            {
+                engine.Release();
+            }
         }
         finally
         {

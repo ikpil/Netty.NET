@@ -240,7 +240,7 @@ netty	handler/src/test/java/io/netty/handler/ssl/OptionalSslHandlerTest.java	9	4
 netty	handler/src/test/java/io/netty/handler/ssl/ParameterizedSslHandlerTest.java	45	8	0	17	test/Netty.NET.Handler.Tests/Ssl/ParameterizedSslHandlerTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/PemEncodedTest.java	9	3	0	1	test/Netty.NET.Handler.Tests/Ssl/PemEncodedTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/PemReaderTest.java	2	2	0	2	test/Netty.NET.Handler.Tests/Ssl/PemReaderTest.cs
-netty	handler/src/test/java/io/netty/handler/ssl/PkiTestingTlsTest.java	28	7	0	3	test/Netty.NET.Handler.Tests/Ssl/PkiTestingTlsTest.cs
+netty	handler/src/test/java/io/netty/handler/ssl/PkiTestingTlsTest.java	28	7	0	6	test/Netty.NET.Handler.Tests/Ssl/PkiTestingTlsTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/PseudoRandomFunctionTest.java	1	1	0	1	test/Netty.NET.Handler.Tests/Ssl/PseudoRandomFunctionTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/ReferenceCountedOpenSslContextTest.java	1	1	0	0	-
 netty	handler/src/test/java/io/netty/handler/ssl/ReferenceCountedOpenSslEngineTest.java	7	2	0	2	test/Netty.NET.Handler.Tests/Ssl/ReferenceCountedOpenSslEngineTest.cs
@@ -398,7 +398,7 @@ netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/KeyLogCa
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/Library.java	12	0	4	0	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/NativeStaticallyReferencedJniMethods.java	133	0	132	0	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/ResultCallback.java	2	0	0	0	-
-netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	87	0	80	60	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs
+netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSL.java	87	0	80	62	src/Netty.NET.Handler/Ssl/Tcnative/SSL.cs
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSLContext.java	68	0	58	33	src/Netty.NET.Handler/Ssl/Tcnative/SSLContext.cs
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSLCredential.java	14	0	13	0	-
 netty-tcnative	openssl-classes/src/main/java/io/netty/internal/tcnative/SSLPrivateKeyMethod.java	2	0	0	0	src/Netty.NET.Handler/Ssl/Tcnative/SSLPrivateKeyMethod.cs
