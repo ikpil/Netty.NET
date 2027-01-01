@@ -597,3 +597,8 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     helper. The Java ByteBuffer and executor parameter matrix is not covered.
     TestServerSelectsAddedCredentialWithOpenSslProvider forces ECDSA with
     an RSA base certificate and checks the peer key algorithm by OID.
+48. TestHandshakeWithMultipleCredentials now exercises Direct, Heap and
+    Mixed for TLS 1.2 and 1.3. Allocate packet and application buffers from
+    the session sizes, choose each Mixed allocation independently and drain
+    TLS 1.3 updates. Memory has no ByteBuffer position, so the reported
+    counts advance bounded ByteBuf indices. The ECDSA-only test uses Direct.

@@ -15,6 +15,8 @@
  */
 
 using System;
+using System.Collections.Generic;
+using BufferType = Netty.NET.Handler.Tests.Ssl.SSLEngineTest.BufferType;
 using System.Net.Security;
 using System.Security.Authentication;
 using System.Security.Cryptography;
@@ -879,9 +881,8 @@ public abstract class OpenSslEngineTest
     }
 
     [Theory]
-    [InlineData("TLSv1.2", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256")]
-    [InlineData("TLSv1.3", "TLS_AES_128_GCM_SHA256")]
-    public void TestHandshakeWithMultipleCredentials(string protocol, string cipher)
+    [MemberData(nameof(NewTestParams))]
+    public void TestHandshakeWithMultipleCredentials(BufferType type, string protocol, string cipher)
     {
         Assert.SkipUnless(IOpenSslCredential.IsAvailable(), "Requires BoringSSL credentials.");
         var rsa = new CertificateBuilder().Subject("cn=rsa.localhost").Rsa2048()
@@ -916,7 +917,7 @@ public abstract class OpenSslEngineTest
 
             client = clientContext.NewEngine(UnpooledByteBufAllocator.Default);
             server = serverContext.NewEngine(UnpooledByteBufAllocator.Default);
-            Handshake(client, server);
+            Handshake(type, client, server);
             Assert.True(server.GetSession().IsValid());
         }
         finally
@@ -968,7 +969,7 @@ public abstract class OpenSslEngineTest
 
             client = clientContext.NewEngine(UnpooledByteBufAllocator.Default);
             server = serverContext.NewEngine(UnpooledByteBufAllocator.Default);
-            Handshake(client, server);
+            Handshake(BufferType.Direct, client, server);
 
             using var served = client.GetSession().GetPeerCertificates()[0];
             Assert.Equal("1.2.840.10045.2.1", served.GetKeyAlgorithm()); // id-ecPublicKey
@@ -1019,6 +1020,156 @@ public abstract class OpenSslEngineTest
         {
             ReferenceCountUtil.SafeRelease(credential);
             serverContext?.Release();
+        }
+    }
+
+    public static TheoryData<BufferType, string, string> NewTestParams()
+    {
+        var data = new TheoryData<BufferType, string, string>();
+        foreach (BufferType type in Enum.GetValues<BufferType>())
+        {
+            data.Add(type, "TLSv1.2", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256");
+            if (OpenSsl.IsTlsv13Supported())
+            {
+                data.Add(type, "TLSv1.3", "TLS_AES_128_GCM_SHA256");
+            }
+        }
+
+        return data;
+    }
+
+    private static ByteBuf AllocateBuffer(BufferType type, int length)
+    {
+        return type switch
+        {
+            BufferType.Direct => Unpooled.DirectBuffer(length),
+            BufferType.Heap => Unpooled.Buffer(length),
+            BufferType.Mixed => Random.Shared.Next(2) == 0 ? Unpooled.DirectBuffer(length) : Unpooled.Buffer(length),
+            _ => throw new ArgumentOutOfRangeException(nameof(type))
+        };
+    }
+
+    private static ByteBuf IncreaseDstBuffer(int maxBufferSize, BufferType type, ByteBuf buffer)
+    {
+        Assert.SkipWhen(maxBufferSize == buffer.WritableBytes(), "Destination already has the requested capacity.");
+        var larger = AllocateBuffer(type, maxBufferSize + buffer.ReadableBytes());
+        larger.WriteBytes(buffer);
+        buffer.Release();
+        return larger;
+    }
+
+    private static bool AssertHandshakeStatus(ReferenceCountedOpenSslEngine engine, EngineResult result)
+    {
+        if (result.GetHandshakeStatus() == HandshakeStatus.FINISHED)
+        {
+            Assert.Equal(HandshakeStatus.NOT_HANDSHAKING, engine.GetHandshakeStatus());
+            return true;
+        }
+
+        return false;
+    }
+
+    private static void Handshake(BufferType type, ReferenceCountedOpenSslEngine client,
+        ReferenceCountedOpenSslEngine server)
+    {
+        var clientToServer = AllocateBuffer(type, client.GetSession().GetPacketBufferSize());
+        var serverToClient = AllocateBuffer(type, server.GetSession().GetPacketBufferSize());
+        var serverApp = AllocateBuffer(type, server.GetSession().GetApplicationBufferSize());
+        var clientApp = AllocateBuffer(type, client.GetSession().GetApplicationBufferSize());
+        var empty = AllocateBuffer(type, 0);
+        try
+        {
+            Assert.Equal(HandshakeStatus.NOT_HANDSHAKING, client.GetHandshakeStatus());
+            Assert.Equal(HandshakeStatus.NOT_HANDSHAKING, server.GetHandshakeStatus());
+            client.BeginHandshake();
+            server.BeginHandshake();
+            bool clientFinished = false;
+            bool serverFinished = false;
+            do
+            {
+                TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
+                if (!clientFinished)
+                {
+                    clientFinished = Wrap(client, ref clientToServer);
+                }
+
+                if (!serverFinished)
+                {
+                    serverFinished = Wrap(server, ref serverToClient);
+                }
+
+                // TLS 1.3 can deliver session updates after the main handshake.
+                if (!clientFinished || client.GetSession().GetProtocol() == "TLSv1.3")
+                {
+                    if (serverToClient.IsReadable())
+                    {
+                        clientFinished |= Unwrap(client, serverToClient, ref clientApp);
+                    }
+                }
+                else
+                {
+                    Assert.Equal(0, serverToClient.ReadableBytes());
+                }
+
+                if (!serverFinished)
+                {
+                    if (clientToServer.IsReadable())
+                    {
+                        serverFinished = Unwrap(server, clientToServer, ref serverApp);
+                    }
+                }
+                else
+                {
+                    Assert.False(clientToServer.IsReadable());
+                }
+
+                clientToServer.DiscardReadBytes();
+                serverToClient.DiscardReadBytes();
+                serverApp.Clear();
+                clientApp.Clear();
+            }
+            while (!clientFinished || !serverFinished || clientToServer.IsReadable() || serverToClient.IsReadable());
+        }
+        finally
+        {
+            empty.Release();
+            clientToServer.Release();
+            serverToClient.Release();
+            serverApp.Release();
+            clientApp.Release();
+        }
+
+        bool Wrap(ReferenceCountedOpenSslEngine engine, ref ByteBuf output)
+        {
+            int position = output.WriterIndex();
+            var result = engine.Wrap(empty.ReadableMemory.Span, output.AsMemory(position, output.WritableBytes()));
+            RunTasks(engine);
+            Assert.Equal(empty.ReadableBytes(), result.BytesConsumed());
+            // Memory has no position. Advancing the index checks the reported count against capacity.
+            output.WriterIndex(position + result.BytesProduced());
+            bool finished = AssertHandshakeStatus(engine, result);
+            if (result.GetStatus() == Status.BUFFER_OVERFLOW)
+            {
+                output = IncreaseDstBuffer(engine.GetSession().GetPacketBufferSize(), type, output);
+            }
+
+            return finished;
+        }
+
+        bool Unwrap(ReferenceCountedOpenSslEngine engine, ByteBuf input, ref ByteBuf output)
+        {
+            var result = engine.Unwrap(input.AsMemory(input.ReaderIndex(), input.ReadableBytes()),
+                output.AsMemory(output.WriterIndex(), output.WritableBytes()).Span);
+            RunTasks(engine);
+            input.SkipBytes(result.BytesConsumed());
+            Assert.Equal(0, result.BytesProduced());
+            bool finished = AssertHandshakeStatus(engine, result);
+            if (result.GetStatus() == Status.BUFFER_OVERFLOW)
+            {
+                output = IncreaseDstBuffer(engine.GetSession().GetApplicationBufferSize(), type, output);
+            }
+
+            return finished;
         }
     }
 
