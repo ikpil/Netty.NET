@@ -27,6 +27,10 @@ namespace Netty.NET.Handler.Tests.Ssl;
 
 public class ReferenceCountedOpenSslEngineTest : OpenSslEngineTest
 {
+    public ReferenceCountedOpenSslEngineTest(CredentialCerts certs) : base(certs)
+    {
+    }
+
     [Theory]
     [InlineData("TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256")]
     [InlineData("TLS_AES_128_GCM_SHA256")]

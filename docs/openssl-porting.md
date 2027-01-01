@@ -602,3 +602,12 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     the session sizes, choose each Mixed allocation independently and drain
     TLS 1.3 updates. Memory has no ByteBuffer position, so the reported
     counts advance bounded ByteBuf indices. The ECDSA-only test uses Direct.
+49. Complete the credential handshake matrix from checkpoint 47. Expand
+    Direct, Heap and Mixed across TLS 1.2 and 1.3, inline and delegated
+    execution, useTasks and useTickets (48 BoringSSL rows). As in Java,
+    WrapContext applies the last two flags only to finalizer-backed OPENSSL
+    contexts. The OPENSSL_REFCNT test therefore has 12 distinct input paths.
+    DelayingExecutor schedules work with 0-99 ms jitter on the CLR thread
+    pool and waits up to five seconds at teardown. Yield while NEED_TASK is
+    pending so the handshake loop can re-enter without busy-spinning.
+    An xUnit class fixture shares the RSA and ECDSA bundles as in BeforeAll.

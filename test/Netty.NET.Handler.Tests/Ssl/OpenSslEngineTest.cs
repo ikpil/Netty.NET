@@ -16,6 +16,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using SSLEngineTestParam = Netty.NET.Handler.Tests.Ssl.SSLEngineTest.SSLEngineTestParam;
 using BufferType = Netty.NET.Handler.Tests.Ssl.SSLEngineTest.BufferType;
 using System.Net.Security;
 using System.Security.Authentication;
@@ -34,8 +37,48 @@ using Netty.NET.Handler.Ssl;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-public abstract class OpenSslEngineTest
+public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.CredentialCerts>
 {
+    public sealed class CredentialCerts : IDisposable
+    {
+        internal readonly AsymmetricAlgorithm RsaKey;
+        internal readonly X509Certificate2 RsaCert;
+        internal readonly AsymmetricAlgorithm EcdsaKey;
+        internal readonly X509Certificate2 EcdsaCert;
+
+        public CredentialCerts()
+        {
+            if (!IOpenSslCredential.IsAvailable())
+            {
+                return;
+            }
+
+            var rsa = new CertificateBuilder().Subject("cn=rsa.localhost").Rsa2048()
+                .SetIsCertificateAuthority(true).BuildSelfSigned();
+            var ecdsa = new CertificateBuilder().Subject("cn=ecdsa.localhost").Ecp256()
+                .SetIsCertificateAuthority(true).BuildSelfSigned();
+            RsaKey = (AsymmetricAlgorithm)rsa.GetKeyPair();
+            RsaCert = rsa.GetCertificate();
+            EcdsaKey = (AsymmetricAlgorithm)ecdsa.GetKeyPair();
+            EcdsaCert = ecdsa.GetCertificate();
+        }
+
+        public void Dispose()
+        {
+            RsaKey?.Dispose();
+            RsaCert?.Dispose();
+            EcdsaKey?.Dispose();
+            EcdsaCert?.Dispose();
+        }
+    }
+
+    private readonly CredentialCerts _certs;
+
+    protected OpenSslEngineTest(CredentialCerts certs)
+    {
+        _certs = certs;
+    }
+
     private const string PREFERRED_APPLICATION_LEVEL_PROTOCOL = "my-protocol-http2";
     private const string FALLBACK_APPLICATION_LEVEL_PROTOCOL = "my-protocol-http1_1";
 
@@ -880,19 +923,15 @@ public abstract class OpenSslEngineTest
             .BuildSelfSigned();
     }
 
-    [Theory]
+    [Theory(Timeout = 30000)]
     [MemberData(nameof(NewTestParams))]
-    public void TestHandshakeWithMultipleCredentials(BufferType type, string protocol, string cipher)
+    public async Task TestHandshakeWithMultipleCredentials(SSLEngineTestParam param)
     {
         Assert.SkipUnless(IOpenSslCredential.IsAvailable(), "Requires BoringSSL credentials.");
-        var rsa = new CertificateBuilder().Subject("cn=rsa.localhost").Rsa2048()
-            .SetIsCertificateAuthority(true).BuildSelfSigned();
-        var ecdsa = new CertificateBuilder().Subject("cn=ecdsa.localhost").Ecp256()
-            .SetIsCertificateAuthority(true).BuildSelfSigned();
-        using var rsaKey = (AsymmetricAlgorithm)rsa.GetKeyPair();
-        using var rsaCert = rsa.GetCertificate();
-        using var ecdsaKey = (AsymmetricAlgorithm)ecdsa.GetKeyPair();
-        using var ecdsaCert = ecdsa.GetCertificate();
+        var rsaKey = _certs.RsaKey;
+        var rsaCert = _certs.RsaCert;
+        var ecdsaKey = _certs.EcdsaKey;
+        var ecdsaCert = _certs.EcdsaCert;
         var rsaCredential = OpenSslCredentialBuilder.ForX509(rsaKey, rsaCert).Build();
         IOpenSslCredential ecdsaCredential = null;
         ReferenceCountedOpenSslContext serverContext = null;
@@ -902,22 +941,22 @@ public abstract class OpenSslEngineTest
         try
         {
             ecdsaCredential = OpenSslCredentialBuilder.ForX509(ecdsaKey, ecdsaCert).Build();
-            serverContext = (ReferenceCountedOpenSslContext)SslContextBuilder.ForServer(rsaKey, rsaCert)
+            serverContext = OpenSslEngineTestParam.WrapContext(param, SslContextBuilder.ForServer(rsaKey, rsaCert)
                 .SslProvider(SslProvider.OPENSSL_REFCNT)
                 .AddCredentials(rsaCredential, ecdsaCredential)
-                .Protocols(protocol)
-                .Ciphers([cipher])
-                .Build();
-            clientContext = (ReferenceCountedOpenSslContext)SslContextBuilder.ForClient()
+                .Protocols(param.Protocols())
+                .Ciphers(param.Ciphers())
+                .Build());
+            clientContext = OpenSslEngineTestParam.WrapContext(param, SslContextBuilder.ForClient()
                 .SslProvider(SslProvider.OPENSSL_REFCNT)
                 .TrustManager(InsecureTrustManagerFactory.INSTANCE)
-                .Protocols(protocol)
-                .Ciphers([cipher])
-                .Build();
+                .Protocols(param.Protocols())
+                .Ciphers(param.Ciphers())
+                .Build());
 
             client = clientContext.NewEngine(UnpooledByteBufAllocator.Default);
             server = serverContext.NewEngine(UnpooledByteBufAllocator.Default);
-            Handshake(type, client, server);
+            await Handshake(param.Type(), param.Delegate(), client, server, TestContext.Current.CancellationToken);
             Assert.True(server.GetSession().IsValid());
         }
         finally
@@ -932,19 +971,15 @@ public abstract class OpenSslEngineTest
     }
 
     [Fact]
-    public void TestServerSelectsAddedCredentialWithOpenSslProvider()
+    public async Task TestServerSelectsAddedCredentialWithOpenSslProvider()
     {
         Assert.SkipUnless(IOpenSslCredential.IsAvailable(), "Requires BoringSSL credentials.");
 
         // The legacy certificate is RSA. An ECDSA-only client forces OPENSSL to use the added credential.
-        var rsa = new CertificateBuilder().Subject("cn=rsa.localhost").Rsa2048()
-            .SetIsCertificateAuthority(true).BuildSelfSigned();
-        var ecdsa = new CertificateBuilder().Subject("cn=ecdsa.localhost").Ecp256()
-            .SetIsCertificateAuthority(true).BuildSelfSigned();
-        using var rsaKey = (AsymmetricAlgorithm)rsa.GetKeyPair();
-        using var rsaCert = rsa.GetCertificate();
-        using var ecdsaKey = (AsymmetricAlgorithm)ecdsa.GetKeyPair();
-        using var ecdsaCert = ecdsa.GetCertificate();
+        var rsaKey = _certs.RsaKey;
+        var rsaCert = _certs.RsaCert;
+        var ecdsaKey = _certs.EcdsaKey;
+        var ecdsaCert = _certs.EcdsaCert;
         var rsaCredential = OpenSslCredentialBuilder.ForX509(rsaKey, rsaCert).Build();
         IOpenSslCredential ecdsaCredential = null;
         ReferenceCountedOpenSslContext serverContext = null;
@@ -969,7 +1004,7 @@ public abstract class OpenSslEngineTest
 
             client = clientContext.NewEngine(UnpooledByteBufAllocator.Default);
             server = serverContext.NewEngine(UnpooledByteBufAllocator.Default);
-            Handshake(BufferType.Direct, client, server);
+            await Handshake(BufferType.Direct, false, client, server, TestContext.Current.CancellationToken);
 
             using var served = client.GetSession().GetPeerCertificates()[0];
             Assert.Equal("1.2.840.10045.2.1", served.GetKeyAlgorithm()); // id-ecPublicKey
@@ -989,10 +1024,8 @@ public abstract class OpenSslEngineTest
     public void AddCredentialRetainsAndShutdownReleases()
     {
         Assert.SkipUnless(IOpenSslCredential.IsAvailable(), "Requires BoringSSL credentials.");
-        var bundle = new CertificateBuilder().Subject("cn=rsa.localhost").Rsa2048()
-            .SetIsCertificateAuthority(true).BuildSelfSigned();
-        using var key = (AsymmetricAlgorithm)bundle.GetKeyPair();
-        using var cert = bundle.GetCertificate();
+        var key = _certs.RsaKey;
+        var cert = _certs.RsaCert;
         var credential = OpenSslCredentialBuilder.ForX509(key, cert).Build();
         ReferenceCountedOpenSslContext serverContext = null;
 
@@ -1023,19 +1056,44 @@ public abstract class OpenSslEngineTest
         }
     }
 
-    public static TheoryData<BufferType, string, string> NewTestParams()
+    public static TheoryData<SSLEngineTestParam> NewTestParams()
     {
-        var data = new TheoryData<BufferType, string, string>();
+        var combinations = new List<OpenSslEngineTestParam>();
         foreach (BufferType type in Enum.GetValues<BufferType>())
         {
-            data.Add(type, "TLSv1.2", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256");
+            Expand(SSLEngineTest.ProtocolCipherCombo.Tlsv12());
             if (OpenSsl.IsTlsv13Supported())
             {
-                data.Add(type, "TLSv1.3", "TLS_AES_128_GCM_SHA256");
+                Expand(SSLEngineTest.ProtocolCipherCombo.Tlsv13());
+            }
+
+            void Expand(SSLEngineTest.ProtocolCipherCombo combo)
+            {
+                OpenSslEngineTestParam.ExpandCombinations(new SSLEngineTestParam(type, combo, false), combinations);
+                OpenSslEngineTestParam.ExpandCombinations(new SSLEngineTestParam(type, combo, true), combinations);
             }
         }
 
-        return data;
+        return new TheoryData<SSLEngineTestParam>(combinations);
+    }
+
+    private static void RunDelegatedTasks(DelayingExecutor executor, EngineResult result,
+        ReferenceCountedOpenSslEngine engine)
+    {
+        if (result.GetHandshakeStatus() == HandshakeStatus.NEED_TASK)
+        {
+            while (engine.GetDelegatedTask() is { } task)
+            {
+                if (executor == null)
+                {
+                    task();
+                }
+                else
+                {
+                    executor.Execute(task);
+                }
+            }
+        }
     }
 
     private static ByteBuf AllocateBuffer(BufferType type, int length)
@@ -1069,9 +1127,10 @@ public abstract class OpenSslEngineTest
         return false;
     }
 
-    private static void Handshake(BufferType type, ReferenceCountedOpenSslEngine client,
-        ReferenceCountedOpenSslEngine server)
+    private static async Task Handshake(BufferType type, bool @delegate, ReferenceCountedOpenSslEngine client,
+        ReferenceCountedOpenSslEngine server, CancellationToken cancellationToken)
     {
+        var executor = @delegate ? new DelayingExecutor() : null;
         var clientToServer = AllocateBuffer(type, client.GetSession().GetPacketBufferSize());
         var serverToClient = AllocateBuffer(type, server.GetSession().GetPacketBufferSize());
         var serverApp = AllocateBuffer(type, server.GetSession().GetApplicationBufferSize());
@@ -1087,7 +1146,7 @@ public abstract class OpenSslEngineTest
             bool serverFinished = false;
             do
             {
-                TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
+                cancellationToken.ThrowIfCancellationRequested();
                 if (!clientFinished)
                 {
                     clientFinished = Wrap(client, ref clientToServer);
@@ -1127,6 +1186,12 @@ public abstract class OpenSslEngineTest
                 serverToClient.DiscardReadBytes();
                 serverApp.Clear();
                 clientApp.Clear();
+
+                if (executor != null && (client.GetHandshakeStatus() == HandshakeStatus.NEED_TASK ||
+                                         server.GetHandshakeStatus() == HandshakeStatus.NEED_TASK))
+                {
+                    await Task.Delay(1, cancellationToken);
+                }
             }
             while (!clientFinished || !serverFinished || clientToServer.IsReadable() || serverToClient.IsReadable());
         }
@@ -1137,13 +1202,17 @@ public abstract class OpenSslEngineTest
             serverToClient.Release();
             serverApp.Release();
             clientApp.Release();
+            if (executor != null)
+            {
+                await executor.ShutdownAndAwaitTermination(TimeSpan.FromSeconds(5));
+            }
         }
 
         bool Wrap(ReferenceCountedOpenSslEngine engine, ref ByteBuf output)
         {
             int position = output.WriterIndex();
             var result = engine.Wrap(empty.ReadableMemory.Span, output.AsMemory(position, output.WritableBytes()));
-            RunTasks(engine);
+            RunDelegatedTasks(executor, result, engine);
             Assert.Equal(empty.ReadableBytes(), result.BytesConsumed());
             // Memory has no position. Advancing the index checks the reported count against capacity.
             output.WriterIndex(position + result.BytesProduced());
@@ -1160,7 +1229,7 @@ public abstract class OpenSslEngineTest
         {
             var result = engine.Unwrap(input.AsMemory(input.ReaderIndex(), input.ReadableBytes()),
                 output.AsMemory(output.WriterIndex(), output.WritableBytes()).Span);
-            RunTasks(engine);
+            RunDelegatedTasks(executor, result, engine);
             input.SkipBytes(result.BytesConsumed());
             Assert.Equal(0, result.BytesProduced());
             bool finished = AssertHandshakeStatus(engine, result);
