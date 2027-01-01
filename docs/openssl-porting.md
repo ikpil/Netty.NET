@@ -579,3 +579,8 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     tracks the managed reference count. The upstream all-options test uses
     AsnWriter for DER. CLR checks cover final release and stock OpenSSL.
     Only the public X.509 builder path is covered here.
+45. ReferenceCountedOpenSslEngine.AddCredential follows Netty PR 16979.
+    Validate the engine state and pointer before retaining, balance a failed
+    native add and release all retained credentials before SSL_free.
+    AddCredentialRetainsAndShutdownReleases checks the original 1, 2, 1
+    reference counts on a BoringSSL server engine.

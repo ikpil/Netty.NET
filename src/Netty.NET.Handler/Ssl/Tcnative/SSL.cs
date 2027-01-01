@@ -1073,6 +1073,21 @@ internal static class SSL
         x509Chain?.Dispose();
     }
 
+    internal static void AddCredential(Connection ssl, SSLCredential credential)
+    {
+        if (SSL_add1_credential == null)
+        {
+            throw new NotSupportedException("SSL_CREDENTIAL API not available.");
+        }
+
+        ArgumentNullException.ThrowIfNull(ssl);
+        ArgumentNullException.ThrowIfNull(credential);
+        if (SSL_add1_credential(ssl, credential) == 0)
+        {
+            throw new InvalidOperationException("Failed to add credential to SSL");
+        }
+    }
+
     internal static void SetKeyMaterial(Connection ssl, X509Chain chain, PrivateKey key)
     {
         ArgumentNullException.ThrowIfNull(ssl);

@@ -47,6 +47,9 @@ internal static class LibSsl
     internal delegate IntPtr NewCryptoBuffer(byte[] data, nuint length, IntPtr pool);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int AddCredential(SSL.Connection ssl, SSLCredential credential);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate void SetMaxCertList(SSLContext ctx, nuint size);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -299,6 +302,8 @@ internal static class LibSsl
         internal static readonly NewContext SSL_CTX_new = Bind<NewContext>(LibCrypto.BoringSsl ? "netty_SSL_CTX_new" : nameof(SSL_CTX_new));
         internal static readonly Release SSL_CTX_free = Bind<Release>(nameof(SSL_CTX_free));
         internal static readonly GetConnectionOptions SSL_get_options = Bind<GetConnectionOptions>(nameof(SSL_get_options));
+        internal static readonly AddCredential SSL_add1_credential =
+            BindOptional<AddCredential>(nameof(SSL_add1_credential));
         internal static readonly SetConnectionList SSL_set1_groups_list =
             BindOptional<SetConnectionList>(nameof(SSL_set1_groups_list));
         internal static readonly SetConnectionList SSL_set_cipher_list = Bind<SetConnectionList>(nameof(SSL_set_cipher_list));

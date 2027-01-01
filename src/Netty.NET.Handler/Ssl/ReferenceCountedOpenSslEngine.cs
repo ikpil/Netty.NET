@@ -49,6 +49,7 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
     private bool _hasTlsv13Cipher;
     private volatile ClientAuth _clientAuth;
     private bool _destroyed;
+    private List<IOpenSslCredential> _engineCredentials;
     private bool _isInboundDone;
     private bool _outboundClosed;
     private int _maxWrapOverhead;
@@ -183,6 +184,16 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
             if (!_destroyed)
             {
                 _destroyed = true;
+                if (_engineCredentials != null)
+                {
+                    foreach (var credential in _engineCredentials)
+                    {
+                        credential.Release();
+                    }
+
+                    _engineCredentials = null;
+                }
+
                 SSL.FreeSSL(_ssl);
                 _isInboundDone = _outboundClosed = true;
             }
@@ -199,6 +210,57 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
     internal ExtendedOpenSslSession GetSession()
     {
         return _session;
+    }
+
+    internal void AddCredential(IOpenSslCredential credential)
+    {
+        lock (this)
+        {
+            try
+            {
+                if (_destroyed)
+                {
+                    throw new InvalidOperationException("Engine is destroyed");
+                }
+
+                if (_handshakeState != HandshakeState.NOT_STARTED)
+                {
+                    throw new InvalidOperationException("Handshake has already started");
+                }
+
+                if (credential is not IOpenSslCredentialPointer)
+                {
+                    throw new ArgumentException("Unsupported credential type: " + credential);
+                }
+            }
+            catch (Exception cause)
+            {
+                try
+                {
+                    credential.Release();
+                }
+                catch (Exception suppressed)
+                {
+                    ThrowableUtil.AddSuppressed(cause, suppressed);
+                }
+
+                throw;
+            }
+
+            // A failed retain must not be followed by a release that masks the original error.
+            credential.Retain();
+            try
+            {
+                SSL.AddCredential(_ssl, ((IOpenSslCredentialPointer)credential).CredentialAddress());
+                _engineCredentials ??= new List<IOpenSslCredential>();
+                _engineCredentials.Add(credential);
+            }
+            catch (Exception cause)
+            {
+                credential.Release();
+                throw new AuthenticationException("Failed to add credential to SSL engine", cause);
+            }
+        }
     }
 
     internal void SetKeyMaterial(IOpenSslKeyMaterial keyMaterial)

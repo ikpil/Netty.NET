@@ -878,6 +878,44 @@ public abstract class OpenSslEngineTest
             .BuildSelfSigned();
     }
 
+    [Fact]
+    public void AddCredentialRetainsAndShutdownReleases()
+    {
+        Assert.SkipUnless(IOpenSslCredential.IsAvailable(), "Requires BoringSSL credentials.");
+        var bundle = new CertificateBuilder().Subject("cn=rsa.localhost").Rsa2048()
+            .SetIsCertificateAuthority(true).BuildSelfSigned();
+        using var key = (AsymmetricAlgorithm)bundle.GetKeyPair();
+        using var cert = bundle.GetCertificate();
+        var credential = OpenSslCredentialBuilder.ForX509(key, cert).Build();
+        ReferenceCountedOpenSslContext serverContext = null;
+
+        try
+        {
+            serverContext = (ReferenceCountedOpenSslContext)SslContextBuilder.ForServer(key, cert)
+                .SslProvider(SslProvider.OPENSSL_REFCNT)
+                .Build();
+
+            var engine = serverContext.NewEngine(UnpooledByteBufAllocator.Default);
+            try
+            {
+                Assert.Equal(1, credential.RefCnt());
+                engine.AddCredential(credential);
+                Assert.Equal(2, credential.RefCnt());
+                engine.Shutdown();
+                Assert.Equal(1, credential.RefCnt());
+            }
+            finally
+            {
+                engine.Release();
+            }
+        }
+        finally
+        {
+            ReferenceCountUtil.SafeRelease(credential);
+            serverContext?.Release();
+        }
+    }
+
     internal static int Handshake(ReferenceCountedOpenSslEngine client, ReferenceCountedOpenSslEngine server)
     {
         Assert.Equal(HandshakeStatus.NOT_HANDSHAKING, client.GetHandshakeStatus());
