@@ -52,10 +52,20 @@ jobs:
         env:
           io.netty.handler.ssl.openssl.backend: boringssl
         run: |
+          $failed = $false
           foreach ($framework in 'net10.0', 'net11.0') {
             $dir = "test/Netty.NET.Handler.Tests/bin/Debug/$framework"
             cmake --install artifacts/native --config Release --component bridge --prefix $dir
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            dotnet "$dir/Netty.NET.Handler.Tests.dll" -namespace Netty.NET.Handler.Tests.Ssl -reporter verbose
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $report = "$env:RUNNER_TEMP/ssl-$framework.xml"
+            dotnet "$dir/Netty.NET.Handler.Tests.dll" -namespace Netty.NET.Handler.Tests.Ssl -reporter verbose -xml $report
+            if ($LASTEXITCODE) {
+              $failed = $true
+              if (Test-Path $report) {
+                Select-Xml -Path $report -XPath "//test[@result='Fail']" | ForEach-Object {
+                  Write-Host $_.Node.name $_.Node.failure.message.InnerText
+                }
+              }
+            }
           }
+          if ($failed) { exit 1 }

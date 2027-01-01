@@ -31,18 +31,11 @@ public class PkiTestingTlsTest
 
     public static IEnumerable<object[]> ClassicalAlgorithms()
     {
-        List<SslProvider> providers = new List<SslProvider>();
-
-        if (SslProvider.IsTlsv13Supported(SslProvider.JDK))
-        {
-            providers.Add(SslProvider.JDK);
-        }
-
         List<object[]> args = new List<object[]>();
 
-        foreach (SslProvider provider in providers)
+        foreach (SslProvider provider in Tlsv13Providers())
         {
-            List<CertificateBuilder.Algorithm> algs =  new List<CertificateBuilder.Algorithm>();
+            List<CertificateBuilder.Algorithm> algs = new List<CertificateBuilder.Algorithm>();
             algs.Add(CertificateBuilder.Algorithm.rsa2048);
             algs.Add(CertificateBuilder.Algorithm.ecp256);
 
@@ -53,6 +46,23 @@ public class PkiTestingTlsTest
         }
 
         return args;
+    }
+
+    internal static List<SslProvider> Tlsv13Providers()
+    {
+        List<SslProvider> providers = new List<SslProvider>();
+
+        if (SslProvider.IsTlsv13Supported(SslProvider.JDK))
+        {
+            providers.Add(SslProvider.JDK);
+        }
+
+        if (OpenSsl.IsAvailable() && OpenSsl.SupportsKeyManagerFactory() && OpenSsl.IsTlsv13Supported())
+        {
+            providers.Add(SslProvider.OPENSSL);
+        }
+
+        return providers;
     }
 
     /**
@@ -111,12 +121,7 @@ public class PkiTestingTlsTest
         await TestTlsConnection(serverContext, clientContext);
     }
 
-    // CLR: peerSupportedSignatureAlgorithmsContainEd25519, connectWithX25519MLKEM768 and x25519MLKEM768Interoperability
-    // are CLR-inapplicable: @EnabledIf("isBoringSSLAvailable") runs them only with the BoringSSL flavour of netty-tcnative
-    // (SslProvider.OPENSSL servers, OpenSslContextOption.GROUPS, OpenSslParametersUtil.setNamesGroups), which is
-    // library-not-ported, and the first also reads the JSSE ExtendedSSLSession of an X509ExtendedKeyManager, which
-    // SslStream does not expose. isBoringSSLAvailable() is not ported with them. Their original comments:
-    //
+    // The remaining BoringSSL tests require signature reporting and configurable named groups.
     // peerSupportedSignatureAlgorithmsContainEd25519:
     /**
      * The OPENSSL provider should report Ed25519 in the peer's supported signature algorithms when the client

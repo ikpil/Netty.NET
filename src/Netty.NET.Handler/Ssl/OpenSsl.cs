@@ -17,6 +17,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Text;
+using Netty.NET.Buffer;
 using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Ssl.Tcnative;
 
@@ -31,6 +33,7 @@ public static class OpenSsl
     internal static readonly string[] NamedGroups;
     private static readonly Exception Cause;
     private static readonly bool Tlsv13Supported;
+    private static readonly bool KeyManagerFactorySupported;
     private static readonly HashSet<string> SupportedProtocols = new();
     private static readonly string[] ClientDefaultProtocols;
     private static readonly string[] ServerDefaultProtocols;
@@ -47,7 +50,7 @@ public static class OpenSsl
         var defaults = new List<string>();
         if (Cause == null)
         {
-            Tlsv13Supported = ProbeCiphers(native, out NamedGroups);
+            Tlsv13Supported = ProbeCiphers(native, out NamedGroups, out KeyManagerFactorySupported);
             SupportedProtocols.Add("SSLv2Hello");
             if (DoesSupportProtocol(SSL.SSL_PROTOCOL_SSLV3, SSL.SSL_OP_NO_SSLV3))
             {
@@ -206,8 +209,9 @@ public static class OpenSsl
         return supported.ToArray();
     }
 
-    private static bool ProbeCiphers(ISet<string> native, out string[] groups)
+    private static bool ProbeCiphers(ISet<string> native, out string[] groups, out bool keyManagerFactory)
     {
+        keyManagerFactory = false;
         groups = DefaultNamedGroups;
         bool tlsv13 = false;
         try
@@ -265,6 +269,8 @@ public static class OpenSsl
                     native.Add(cipher);
                 }
             }
+
+            keyManagerFactory = ProbeKeyManagerFactory(ctx, ssl);
         }
         catch (InvalidOperationException)
         {
@@ -272,6 +278,40 @@ public static class OpenSsl
         }
 
         return tlsv13;
+    }
+
+    private static bool ProbeKeyManagerFactory(SSLContext ctx, SSL.Connection ssl)
+    {
+        IntPtr certBio = IntPtr.Zero;
+        IntPtr keyBio = IntPtr.Zero;
+        try
+        {
+            SSLContext.SetCertificateCallback(ctx, null);
+            var allocator = UnpooledByteBufAllocator.Default;
+            certBio = ReferenceCountedOpenSslContext.ToBIO(allocator,
+                PemX509Certificate.ValueOf(Encoding.ASCII.GetBytes(SslUtils.PROBING_CERT)));
+            keyBio = ReferenceCountedOpenSslContext.ToBIO(allocator,
+                PemPrivateKey.ValueOf(Encoding.ASCII.GetBytes(SslUtils.PROBING_KEY)));
+            using var chain = SSL.ParseX509Chain(certBio);
+            using var key = SSL.ParsePrivateKey(keyBio, null);
+            SSL.SetKeyMaterial(ssl, chain, key);
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            SSL.ClearError();
+            return false;
+        }
+        finally
+        {
+            SSL.FreeBIO(certBio);
+            SSL.FreeBIO(keyBio);
+        }
+    }
+
+    public static bool SupportsKeyManagerFactory()
+    {
+        return KeyManagerFactorySupported;
     }
 
     public static bool IsBoringSSL()

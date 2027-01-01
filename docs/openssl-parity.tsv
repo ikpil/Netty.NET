@@ -102,7 +102,7 @@ netty	handler/src/main/java/io/netty/handler/ssl/JdkSslEngine.java	37	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/JdkSslServerContext.java	12	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/NonOwnedOpenSslCredential.java	8	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/NotSslRecordException.java	4	0	0	4	src/Netty.NET.Handler/Ssl/NotSslRecordException.cs
-netty	handler/src/main/java/io/netty/handler/ssl/OpenSsl.java	34	0	0	17	src/Netty.NET.Handler/Ssl/OpenSsl.cs
+netty	handler/src/main/java/io/netty/handler/ssl/OpenSsl.java	34	0	0	18	src/Netty.NET.Handler/Ssl/OpenSsl.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslApplicationProtocolNegotiator.java	3	0	0	3	src/Netty.NET.Handler/Ssl/IOpenSslApplicationProtocolNegotiator.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslAsyncPrivateKeyMethod.java	2	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCachingKeyMaterialProvider.java	9	0	0	8	src/Netty.NET.Handler/Ssl/OpenSslCachingKeyMaterialProvider.cs
@@ -240,7 +240,7 @@ netty	handler/src/test/java/io/netty/handler/ssl/OptionalSslHandlerTest.java	9	4
 netty	handler/src/test/java/io/netty/handler/ssl/ParameterizedSslHandlerTest.java	45	8	0	17	test/Netty.NET.Handler.Tests/Ssl/ParameterizedSslHandlerTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/PemEncodedTest.java	9	3	0	1	test/Netty.NET.Handler.Tests/Ssl/PemEncodedTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/PemReaderTest.java	2	2	0	2	test/Netty.NET.Handler.Tests/Ssl/PemReaderTest.cs
-netty	handler/src/test/java/io/netty/handler/ssl/PkiTestingTlsTest.java	28	7	0	2	test/Netty.NET.Handler.Tests/Ssl/PkiTestingTlsTest.cs
+netty	handler/src/test/java/io/netty/handler/ssl/PkiTestingTlsTest.java	28	7	0	3	test/Netty.NET.Handler.Tests/Ssl/PkiTestingTlsTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/PseudoRandomFunctionTest.java	1	1	0	1	test/Netty.NET.Handler.Tests/Ssl/PseudoRandomFunctionTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/ReferenceCountedOpenSslContextTest.java	1	1	0	0	-
 netty	handler/src/test/java/io/netty/handler/ssl/ReferenceCountedOpenSslEngineTest.java	7	2	0	2	test/Netty.NET.Handler.Tests/Ssl/ReferenceCountedOpenSslEngineTest.cs

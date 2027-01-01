@@ -467,3 +467,7 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     of SslStream. Probe the native context even if SslStream lacks TLS 1.3.
     Preserve the original BoringSSL cipher aliases. Load mutual_auth_server.p12
     with the macOS temporary keychain and dispose the certificate after use.
+29. Restore PkiTestingTlsTest.tlsv13Providers. OpenSsl.supportsKeyManagerFactory
+    probes callback registration and installs the original probing certificate
+    and private key on the temporary SSL connection. Run RSA 2048 and EC P-256
+    against each supported provider, including OPENSSL when JDK lacks TLS 1.3.

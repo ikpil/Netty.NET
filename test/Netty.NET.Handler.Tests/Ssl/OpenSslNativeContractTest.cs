@@ -25,6 +25,7 @@ public class OpenSslNativeContractTest
         {
             Assert.Null(OpenSsl.UnavailabilityCause());
             Assert.True(OpenSsl.IsBoringSSL());
+            Assert.True(OpenSsl.SupportsKeyManagerFactory());
             Assert.True(SslProvider.IsOptionSupported(SslProvider.OPENSSL, OpenSslContextOption.PRIVATE_KEY_METHOD));
         }
     }
