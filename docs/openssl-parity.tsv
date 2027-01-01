@@ -102,7 +102,7 @@ netty	handler/src/main/java/io/netty/handler/ssl/JdkSslEngine.java	37	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/JdkSslServerContext.java	12	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/NonOwnedOpenSslCredential.java	8	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/NotSslRecordException.java	4	0	0	4	src/Netty.NET.Handler/Ssl/NotSslRecordException.cs
-netty	handler/src/main/java/io/netty/handler/ssl/OpenSsl.java	34	0	0	18	src/Netty.NET.Handler/Ssl/OpenSsl.cs
+netty	handler/src/main/java/io/netty/handler/ssl/OpenSsl.java	34	0	0	19	src/Netty.NET.Handler/Ssl/OpenSsl.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslApplicationProtocolNegotiator.java	3	0	0	3	src/Netty.NET.Handler/Ssl/IOpenSslApplicationProtocolNegotiator.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslAsyncPrivateKeyMethod.java	2	0	0	2	src/Netty.NET.Handler/Ssl/IOpenSslAsyncPrivateKeyMethod.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCachingKeyMaterialProvider.java	9	0	0	8	src/Netty.NET.Handler/Ssl/OpenSslCachingKeyMaterialProvider.cs

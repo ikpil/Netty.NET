@@ -522,3 +522,8 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     resumption test, reuse both contexts for three handshakes with netty.io
     on port 80. The shared handshake loop preserves unread records between
     iterations as SSLEngineTest.handshake does with ByteBuffer.compact.
+37. SslProvider.IsOptionSupported delegates both native providers to
+    OpenSsl.IsOptionSupported as in Netty PR 13145. Check availability
+    before advertising USE_TASKS. Keep the native export check for the
+    optional private key callbacks on the dynamically loaded CLR backend.
+    OpenSslTest.IsOptionSupported is a CLR regression test for the query.

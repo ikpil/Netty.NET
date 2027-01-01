@@ -357,6 +357,27 @@ public static class OpenSsl
         return Tlsv13Supported;
     }
 
+    internal static bool IsOptionSupported(SslContextOption option)
+    {
+        if (IsAvailable())
+        {
+            if (option == OpenSslContextOption.USE_TASKS)
+            {
+                return true;
+            }
+
+            if (IsBoringSSL())
+            {
+                return option == OpenSslContextOption.MAX_CERTIFICATE_LIST_BYTES ||
+                       ((option == OpenSslContextOption.PRIVATE_KEY_METHOD ||
+                         option == OpenSslContextOption.ASYNC_PRIVATE_KEY_METHOD) &&
+                        SSLContext.SupportsPrivateKeyMethod());
+            }
+        }
+
+        return false;
+    }
+
     public static ISet<string> AvailableOpenSslCipherSuites()
     {
         return OpenSslCiphers;

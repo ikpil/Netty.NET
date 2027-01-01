@@ -34,6 +34,19 @@ public class OpenSslTest
     }
 
     [Fact]
+    public void IsOptionSupported()
+    {
+        Assert.False(SslProvider.IsOptionSupported(SslProvider.JDK, OpenSslContextOption.USE_TASKS));
+        foreach (var provider in new[] { SslProvider.OPENSSL, SslProvider.OPENSSL_REFCNT })
+        {
+            Assert.Equal(OpenSsl.IsAvailable(), SslProvider.IsOptionSupported(provider, OpenSslContextOption.USE_TASKS));
+            Assert.Equal(OpenSsl.IsBoringSSL(),
+                SslProvider.IsOptionSupported(provider, OpenSslContextOption.MAX_CERTIFICATE_LIST_BYTES));
+            Assert.False(SslProvider.IsOptionSupported(provider, OpenSslContextOption.GROUPS));
+        }
+    }
+
+    [Fact]
     public void AvailabilityAndVersion()
     {
         if (SystemPropertyUtil.GetBoolean("io.netty.handler.ssl.noOpenSsl", false))
