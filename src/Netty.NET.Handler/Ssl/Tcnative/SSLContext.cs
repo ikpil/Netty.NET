@@ -89,6 +89,8 @@ internal sealed class SSLContext : SafeHandle
         internal ICertificateCallback CertificateCallback;
         internal ICertificateRequestedCallback CertRequestedCallback;
         internal IAsyncSSLPrivateKeyMethod PrivateKeyMethod;
+        // Keep native callback targets alive until SSL_CTX_free.
+        internal List<Delegate> CompressionCallbacks;
         internal bool UseTasks;
         internal CertificateVerifier Verifier;
         internal int VerifyDepth = 100;
@@ -492,6 +494,103 @@ internal sealed class SSLContext : SafeHandle
     {
         SSL_CTX_callback_ctrl(ctx, SSL_CTRL_SET_TLSEXT_STATUS_REQ_CB, IntPtr.Zero);
         SSL_CTX_ctrl(ctx, SSL_CTRL_SET_TLSEXT_STATUS_REQ_CB_ARG, default, IntPtr.Zero);
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int CompressCertificate(IntPtr ssl, IntPtr output, IntPtr input, nuint length);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int DecompressCertificate(IntPtr ssl, out IntPtr output, nuint expected, IntPtr input, nuint length);
+
+    internal static int AddCertificateCompressionAlgorithm(SSLContext ctx, int direction, ICertificateCompressionAlgo algorithm)
+    {
+        return AddCertificateCompressionAlgorithm0(ctx, direction, algorithm.AlgorithmId(), algorithm);
+    }
+
+    private static int AddCertificateCompressionAlgorithm0(SSLContext ctx, int direction, int algorithmId,
+        ICertificateCompressionAlgo algorithm)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        ArgumentNullException.ThrowIfNull(algorithm);
+        if ((direction & SSL_CERT_COMPRESSION_DIRECTION_BOTH) == 0)
+        {
+            throw new ArgumentException("Invalid direction specified", nameof(direction));
+        }
+
+        if (!LibCrypto.BoringSsl || SSL_CTX_add_cert_compression_alg == null ||
+            CBB_add_bytes == null || CRYPTO_BUFFER_new == null)
+        {
+            throw new NotSupportedException("TLS Cert Compression only supported by BoringSSL");
+        }
+
+        if (algorithmId is not (ICertificateCompressionAlgo.TLS_EXT_CERT_COMPRESSION_ZLIB or
+            ICertificateCompressionAlgo.TLS_EXT_CERT_COMPRESSION_BROTLI or
+            ICertificateCompressionAlgo.TLS_EXT_CERT_COMPRESSION_ZSTD))
+        {
+            throw new ArgumentException("Unrecognized certificate compression algorithm", nameof(algorithmId));
+        }
+
+        int Compress(IntPtr ssl, IntPtr output, IntPtr input, nuint length)
+        {
+            try
+            {
+                byte[] bytes = new byte[checked((int)length)];
+                Marshal.Copy(input, bytes, 0, bytes.Length);
+                byte[] result = algorithm.Compress(ssl, bytes);
+                return result == null ? 0 : CBB_add_bytes(output, result, (nuint)result.Length);
+            }
+            catch (Exception)
+            {
+                // cert_compress.c clears callback exceptions and reports failure to BoringSSL.
+                return 0;
+            }
+        }
+
+        int Decompress(IntPtr ssl, out IntPtr output, nuint expected, IntPtr input, nuint length)
+        {
+            output = IntPtr.Zero;
+            try
+            {
+                byte[] bytes = new byte[checked((int)length)];
+                Marshal.Copy(input, bytes, 0, bytes.Length);
+                byte[] result = algorithm.Decompress(ssl, checked((int)expected), bytes);
+                if (result == null || (nuint)result.Length != expected)
+                {
+                    return 0;
+                }
+
+                // CRYPTO_BUFFER_new copies the result. BoringSSL owns the returned buffer.
+                output = CRYPTO_BUFFER_new(result, expected, IntPtr.Zero);
+                return output == IntPtr.Zero ? 0 : 1;
+            }
+            catch (Exception)
+            {
+                return 0;
+            }
+        }
+
+        CompressCertificate compress = (direction & SSL_CERT_COMPRESSION_DIRECTION_COMPRESS) != 0 ? Compress : null;
+        DecompressCertificate decompress = (direction & SSL_CERT_COMPRESSION_DIRECTION_DECOMPRESS) != 0 ? Decompress : null;
+        int result = SSL_CTX_add_cert_compression_alg(ctx, (ushort)algorithmId,
+            compress == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate(compress),
+            decompress == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate(decompress));
+        if (result == 0)
+        {
+            throw new InvalidOperationException("Failed trying to add certificate compression algorithm");
+        }
+
+        var callbacks = ctx.State.CompressionCallbacks ??= new List<Delegate>();
+        if (compress != null)
+        {
+            callbacks.Add(compress);
+        }
+
+        if (decompress != null)
+        {
+            callbacks.Add(decompress);
+        }
+
+        return result;
     }
 
     internal static void SetMaxCertList(SSLContext ctx, int size)

@@ -38,6 +38,15 @@ internal static class LibSsl
     internal delegate IntPtr AlgorithmName(ushort scheme, int includeCurve);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int AddCertCompressionAlg(SSLContext ctx, ushort id, IntPtr compress, IntPtr decompress);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int AddBytes(IntPtr output, byte[] data, nuint length);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr NewCryptoBuffer(byte[] data, nuint length, IntPtr pool);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate void SetMaxCertList(SSLContext ctx, nuint size);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -209,6 +218,11 @@ internal static class LibSsl
             BindOptional<PeerAlgorithms>(nameof(SSL_get0_peer_verify_algorithms));
         internal static readonly AlgorithmName SSL_get_signature_algorithm_name =
             BindOptional<AlgorithmName>(nameof(SSL_get_signature_algorithm_name));
+        internal static readonly AddCertCompressionAlg SSL_CTX_add_cert_compression_alg =
+            BindOptional<AddCertCompressionAlg>(nameof(SSL_CTX_add_cert_compression_alg));
+        internal static readonly AddBytes CBB_add_bytes = BindOptional<AddBytes>(nameof(CBB_add_bytes));
+        internal static readonly NewCryptoBuffer CRYPTO_BUFFER_new =
+            BindOptional<NewCryptoBuffer>(nameof(CRYPTO_BUFFER_new));
         internal static readonly SetMaxCertList SSL_CTX_set_max_cert_list =
             BindOptional<SetMaxCertList>(nameof(SSL_CTX_set_max_cert_list));
         internal static readonly SetPrivateKeyMethod SSL_CTX_set_private_key_method =

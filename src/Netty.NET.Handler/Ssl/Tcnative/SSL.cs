@@ -64,6 +64,10 @@ internal static class SSL
     internal const int SSL_SELECTOR_FAILURE_NO_ADVERTISE = 0;
     internal const int SSL_SELECTOR_FAILURE_CHOOSE_MY_LAST_PROTOCOL = 1;
 
+    internal const int SSL_CERT_COMPRESSION_DIRECTION_COMPRESS = 1;
+    internal const int SSL_CERT_COMPRESSION_DIRECTION_DECOMPRESS = 2;
+    internal const int SSL_CERT_COMPRESSION_DIRECTION_BOTH = 3;
+
     internal const int SSL_MODE_CLIENT = 0;
     internal const int SSL_MODE_SERVER = 1;
     internal const int SSL_MODE_COMBINED = 2;

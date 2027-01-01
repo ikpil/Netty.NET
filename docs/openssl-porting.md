@@ -549,3 +549,10 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     Two CLR builder tests cover the snapshot, order and null algorithm.
     They do not replace the 18 OpenSslCertificateCompressionTest cases.
     The option, native callbacks and handshake tests remain pending.
+41. SSLContext.AddCertificateCompressionAlgorithm follows netty-tcnative
+    2.0.85.Final sslcontext.c and cert_compress.c. Keep callback delegates
+    alive in ContextState for the lifetime of SSL_CTX. Register only the
+    requested directions and accept the upstream IDs 1, 2 and 3. Copy the
+    callback input, reject null results or mismatched decompression lengths
+    and return zero on exceptions. CBB_add_bytes and CRYPTO_BUFFER_new copy
+    the output directly into BoringSSL-owned storage.
