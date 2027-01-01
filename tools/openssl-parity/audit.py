@@ -87,6 +87,7 @@ def source_type(owner):
     if owner in {"IApplicationProtocolAccessor", "IApplicationProtocolNegotiator", "IOpenSslApplicationProtocolNegotiator",
                  "ICertificateCallback", "ICertificateCompressionAlgo", "ICertificateRequestedCallback", "IOpenSslKeyMaterial",
                  "IAsyncSSLPrivateKeyMethod", "IOpenSslAsyncPrivateKeyMethod", "IOpenSslCertificateCompressionAlgorithm",
+                 "IOpenSslCredential", "IOpenSslCredentialPointer",
                  "IOpenSslPrivateKeyMethod", "IOpenSslSession", "ISSLSessionCache"}:
         return owner[1:].lower()
     return owner.lower()

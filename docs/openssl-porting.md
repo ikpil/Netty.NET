@@ -570,3 +570,12 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     Seventeen cases require BoringSSL. The remaining case checks rejection
     on stock OpenSSL. The priority tests use the original padded test
     algorithms for the zlib, Brotli and Zstandard IDs. Only zlib is built in.
+44. OpenSslCredentialBuilder.ForX509 follows Netty PR 15919. Clone the
+    chain and trust anchor ID, parse the key and certificates through BIOs
+    and release temporary handles after set1 copies or retains the inputs.
+    The CLR stores X509 pointers in SSL.X509Chain. Encode those as DER and
+    build temporary CRYPTO_BUFFERs for SSL_CREDENTIAL_set1_cert_chain.
+    SafeHandle owns the native reference and DefaultOpenSslCredential
+    tracks the managed reference count. The upstream all-options test uses
+    AsnWriter for DER. CLR checks cover final release and stock OpenSSL.
+    Only the public X.509 builder path is covered here.
