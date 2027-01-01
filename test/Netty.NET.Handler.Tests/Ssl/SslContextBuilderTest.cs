@@ -36,6 +36,31 @@ namespace Netty.NET.Handler.Tests.Ssl;
 
 public class SslContextBuilderTest
 {
+    [Fact]
+    public void OpenSslCredentialApiIsNotAvailableWithJdkProvider()
+    {
+        Assert.SkipUnless(IOpenSslCredential.IsAvailable(), "Requires BoringSSL credentials.");
+        var bundle = new CertificateBuilder().Subject("cn=netty").SetIsCertificateAuthority(true).BuildSelfSigned();
+        using var key = (AsymmetricAlgorithm)bundle.GetKeyPair();
+        using var cert = bundle.GetCertificate();
+        var credential = OpenSslCredentialBuilder.ForX509(key, cert).Build();
+        try
+        {
+            var clientBuilder = SslContextBuilder.ForClient();
+            var serverBuilder = SslContextBuilder.ForServer(bundle.ToKeyManagerFactory());
+            clientBuilder.SslProvider(SslProvider.JDK);
+            serverBuilder.SslProvider(SslProvider.JDK);
+            clientBuilder.AddCredential(credential);
+            serverBuilder.AddCredential(credential);
+            Assert.Throws<ArgumentException>(() => clientBuilder.Build());
+            Assert.Throws<ArgumentException>(() => serverBuilder.Build());
+        }
+        finally
+        {
+            credential.Release();
+        }
+    }
+
 
     [Fact]
     public void TestClientContextFromFileJdk()

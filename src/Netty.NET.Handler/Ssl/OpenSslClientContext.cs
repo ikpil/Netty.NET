@@ -31,11 +31,12 @@ internal sealed class OpenSslClientContext : ReferenceCountedOpenSslClientContex
         bool enableOcsp, ApplicationProtocolConfig apn, bool startTls,
         IOpenSslPrivateKeyMethod privateKeyMethod, IOpenSslAsyncPrivateKeyMethod asyncPrivateKeyMethod, string[] groups,
         int? maxCertificateList, bool tlsFalseStart,
-        OpenSslCertificateCompressionConfig certCompressionConfig)
+        OpenSslCertificateCompressionConfig certCompressionConfig,
+        List<IOpenSslCredential> credentials = null)
         : base(trustCertCollection, trustManager, keyCertChain, key, keyPassword, null,
             ciphers, cipherFilter, sessionCacheSize, sessionTimeout, targetHost, useTasks, protocols,
             enableOcsp, apn, false, startTls, certificateCallback, privateKeyMethod,
-            asyncPrivateKeyMethod, groups, maxCertificateList, tlsFalseStart, certCompressionConfig)
+            asyncPrivateKeyMethod, groups, maxCertificateList, tlsFalseStart, certCompressionConfig, credentials)
     {
     }
 

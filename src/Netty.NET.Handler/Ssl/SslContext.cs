@@ -200,7 +200,7 @@ public abstract class SslContext
             long sessionCacheSize, long sessionTimeout, ClientAuth clientAuth, string[] protocols, bool startTls,
             bool enableOcsp, RandomNumberGenerator secureRandom, string keyStoreType,
             KeyValuePair<SslContextOption, object>[] ctxOptions, SessionIdContextBuilder sessionIdContext = null,
-            IOpenSslKeyManagerFactory openSslFactory = null)
+            IOpenSslKeyManagerFactory openSslFactory = null, List<IOpenSslCredential> credentials = null)
     {
 
         if (provider == null)
@@ -218,6 +218,12 @@ public abstract class SslContext
             if (enableOcsp)
             {
                 throw new ArgumentException("OCSP is not supported with this SslProvider: " + provider);
+            }
+
+            if (credentials is { Count: > 0 })
+            {
+                throw new ArgumentException("OpenSslCredential is not supported with SslProvider.JDK. " +
+                    "Use SslProvider.OPENSSL or SslProvider.OPENSSL_REFCNT instead.");
             }
 
             return JdkSslContext.NewJdkSslServerContext(
@@ -238,7 +244,7 @@ public abstract class SslContext
                 return new OpenSslServerContext(trustCertCollection, trust, keyCertChain, key, keyPassword, keys,
                     ciphers, cipherFilter, sessionCacheSize, sessionTimeout, clientAuth, startTls,
                     sessionIdContext, useTasks, protocols, enableOcsp, apn, privateKeyMethod, asyncPrivateKeyMethod,
-                    groups, maxCertificateList, tlsFalseStart, certCompressionConfig);
+                    groups, maxCertificateList, tlsFalseStart, certCompressionConfig, credentials);
             }
 
             return new ReferenceCountedOpenSslServerContext(trustCertCollection, trust, keyCertChain, key,
@@ -246,7 +252,7 @@ public abstract class SslContext
                 startTls, sessionIdContext, useTasks, protocols, enableOcsp, apn, certificateCallback: keys,
                 privateKeyMethod: privateKeyMethod, asyncPrivateKeyMethod: asyncPrivateKeyMethod, groups: groups,
                 maxCertificateList: maxCertificateList, tlsFalseStart: tlsFalseStart,
-                certCompressionConfig: certCompressionConfig);
+                certCompressionConfig: certCompressionConfig, credentials: credentials);
         }
 
         throw new UnreachableException("Unexpected provider: " + provider);
@@ -283,7 +289,7 @@ public abstract class SslContext
             RandomNumberGenerator secureRandom, string keyStoreType, string endpointIdentificationAlgorithm,
             IList<string> serverNames,
             KeyValuePair<SslContextOption, object>[] options,
-            IOpenSslKeyManagerFactory openSslFactory = null)
+            IOpenSslKeyManagerFactory openSslFactory = null, List<IOpenSslCredential> credentials = null)
     {
         if (provider == null)
         {
@@ -300,6 +306,12 @@ public abstract class SslContext
             if (enableOcsp)
             {
                 throw new ArgumentException("OCSP is not supported with this SslProvider: " + provider);
+            }
+
+            if (credentials is { Count: > 0 })
+            {
+                throw new ArgumentException("OpenSslCredential is not supported with SslProvider.JDK. " +
+                    "Use SslProvider.OPENSSL or SslProvider.OPENSSL_REFCNT instead.");
             }
 
             return JdkSslContext.NewJdkSslClientContext(
@@ -321,7 +333,7 @@ public abstract class SslContext
                 return new OpenSslClientContext(trustCert, trust, keyCertChain, key, keyPassword, keys,
                     ciphers, cipherFilter, sessionCacheSize, sessionTimeout, null, useTasks, protocols,
                     enableOcsp, apn, startTls, privateKeyMethod, asyncPrivateKeyMethod, groups,
-                    maxCertificateList, tlsFalseStart, certCompressionConfig)
+                    maxCertificateList, tlsFalseStart, certCompressionConfig, credentials)
                 {
                     EndpointIdentificationAlgorithm = endpointIdentificationAlgorithm,
                     ServerNames = serverNames == null ? null : new List<string>(serverNames)
@@ -333,7 +345,7 @@ public abstract class SslContext
                 enableOcsp, apn, startTls: startTls, certificateCallback: keys,
                 privateKeyMethod: privateKeyMethod, asyncPrivateKeyMethod: asyncPrivateKeyMethod, groups: groups,
                 maxCertificateList: maxCertificateList, tlsFalseStart: tlsFalseStart,
-                certCompressionConfig: certCompressionConfig)
+                certCompressionConfig: certCompressionConfig, credentials: credentials)
             {
                 EndpointIdentificationAlgorithm = endpointIdentificationAlgorithm,
                 ServerNames = serverNames == null ? null : new List<string>(serverNames)

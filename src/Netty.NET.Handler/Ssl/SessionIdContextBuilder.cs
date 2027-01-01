@@ -28,6 +28,7 @@ internal sealed class SessionIdContextBuilder
     private static readonly ConditionalWeakTable<object, byte[]> IdentityHashes = new();
     private byte[] _sessionIdContextOverride;
     private byte[] _seed;
+    private IOpenSslCredential[] _credentials;
     private ClientAuth? _clientAuth;
     private object _keyManagerInstance;
     private X509Certificate2[] _keyCertChainDecoded;
@@ -54,6 +55,12 @@ internal sealed class SessionIdContextBuilder
     internal SessionIdContextBuilder SetClientAuth(ClientAuth? clientAuth)
     {
         _clientAuth = clientAuth;
+        return this;
+    }
+
+    internal SessionIdContextBuilder SetCredentials(IOpenSslCredential[] credentials)
+    {
+        _credentials = credentials;
         return this;
     }
 
@@ -105,7 +112,16 @@ internal sealed class SessionIdContextBuilder
         using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         Update(digest, _seed);
         Update(digest, (int?)_clientAuth ?? -1);
-        Update(digest, 0); // No additional OpenSslCredential entries.
+
+        // Credentials domain. Empty arrays and null are equivalent.
+        Update(digest, _credentials?.Length ?? 0);
+        if (_credentials != null)
+        {
+            foreach (IOpenSslCredential credential in _credentials)
+            {
+                UpdateWithIdentityHash(digest, credential);
+            }
+        }
 
         // Local identity domain. The certificate chain already identifies the private key.
         Update(digest, -2);

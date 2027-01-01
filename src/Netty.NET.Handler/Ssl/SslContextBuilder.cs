@@ -205,6 +205,7 @@ public sealed class SslContextBuilder
     private string keyPassword;
     private SslStreamCertificateContext keyManagerFactory;
     private IOpenSslKeyManagerFactory openSslFactory;
+    private List<IOpenSslCredential> credentials;
     private ServerCertificateSelectionCallback serverKeyManager;
     private LocalCertificateSelectionCallback clientKeyManager;
     private IEnumerable<string> ciphers;
@@ -229,6 +230,18 @@ public sealed class SslContextBuilder
     {
         return new SessionIdContextBuilder().SetSeed("netty-server-session-id-context-v1"u8.ToArray())
             .SetClientAuth(auth);
+    }
+
+    /// <summary>
+    /// Adds a BoringSSL credential for OPENSSL or OPENSSL_REFCNT. Keep it alive until Build returns.
+    /// The context retains its own reference during construction.
+    /// </summary>
+    public SslContextBuilder AddCredential(IOpenSslCredential credential)
+    {
+        ArgumentNullException.ThrowIfNull(credential);
+        credentials ??= new List<IOpenSslCredential>();
+        credentials.Add(credential);
+        return this;
     }
 
     internal SessionIdContextBuilder SessionIdContextBuilder()
@@ -835,12 +848,17 @@ public sealed class SslContextBuilder
      */
     public SslContext Build()
     {
+        if (credentials != null)
+        {
+            _sessionIdContextBuilder.SetCredentials(credentials.ToArray());
+        }
+
         if (forServer)
         {
             return SslContext.NewServerContextInternal(provider, trustCertCollection,
                 trustManagerFactory, trustManager, keyCertChain, key, keyPassword, keyManagerFactory, serverKeyManager,
                 ciphers, cipherFilter, apn, sessionCacheSize, sessionTimeout, clientAuth, protocols, startTls,
-                enableOcsp, secureRandom, keyStoreType, options.ToArray(), _sessionIdContextBuilder, openSslFactory);
+                enableOcsp, secureRandom, keyStoreType, options.ToArray(), _sessionIdContextBuilder, openSslFactory, credentials);
         }
         else
         {
@@ -848,7 +866,7 @@ public sealed class SslContextBuilder
                 trustManagerFactory, trustManager, keyCertChain, key, keyPassword, keyManagerFactory, clientKeyManager,
                 ciphers, cipherFilter, apn, protocols, sessionCacheSize,
                 sessionTimeout, startTls, enableOcsp, secureRandom, keyStoreType, endpointIdentificationAlgorithm,
-                serverNames, options.ToArray(), openSslFactory);
+                serverNames, options.ToArray(), openSslFactory, credentials);
         }
     }
 

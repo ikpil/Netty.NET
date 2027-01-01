@@ -584,3 +584,9 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     native add and release all retained credentials before SSL_free.
     AddCredentialRetainsAndShutdownReleases checks the original 1, 2, 1
     reference counts on a BoringSSL server engine.
+46. SslContextBuilder.AddCredential keeps a borrowed reference until Build.
+    Forward credentials to both OpenSSL providers on client and server,
+    reject JDK at Build and bind ordered credential identities to the server
+    session ID context. SSL_CTX_add1_credential owns a native reference.
+    Release managed references after freeing the context and session cache.
+    Port the JDK rejection test and check CLR lifetime and session identity.

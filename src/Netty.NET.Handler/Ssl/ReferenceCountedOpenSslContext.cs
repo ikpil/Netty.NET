@@ -37,6 +37,8 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
             .AddAlgorithm(ZlibCertificateCompressionAlgorithm.INSTANCE, OpenSslCertificateCompressionConfig.AlgorithmMode.Both)
             .Build();
 
+    private readonly List<IOpenSslCredential> _credentials = new();
+
     private static readonly bool UseTasks = SystemPropertyUtil.GetBoolean("io.netty.handler.ssl.openssl.useTasks", true);
     private static readonly ResourceLeakDetector<ReferenceCountedOpenSslContext> LeakDetector =
         ResourceLeakDetectorFactory.Instance().NewResourceLeakDetector<ReferenceCountedOpenSslContext>(
@@ -59,7 +61,8 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         IOpenSslPrivateKeyMethod privateKeyMethod = null,
         IOpenSslAsyncPrivateKeyMethod asyncPrivateKeyMethod = null, string[] groups = null,
         int? maxCertificateList = null, bool tlsFalseStart = false,
-        OpenSslCertificateCompressionConfig certCompressionConfig = null) : base(startTls)
+        OpenSslCertificateCompressionConfig certCompressionConfig = null,
+        List<IOpenSslCredential> credentials = null) : base(startTls)
     {
         if (privateKeyMethod != null && asyncPrivateKeyMethod != null)
         {
@@ -230,6 +233,15 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
             }
 
             Groups = groups;
+
+            if (credentials != null)
+            {
+                foreach (IOpenSslCredential credential in credentials)
+                {
+                    AddCredential(credential);
+                }
+            }
+
             success = true;
         }
         finally
@@ -238,6 +250,38 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
             {
                 Release();
             }
+        }
+    }
+
+    private void AddCredential(IOpenSslCredential credential)
+    {
+        if (credential is not IOpenSslCredentialPointer pointer)
+        {
+            var cause = new ArgumentException("Unsupported credential type: " + credential);
+            try
+            {
+                credential.Release();
+            }
+            catch (Exception suppressed)
+            {
+                ThrowableUtil.AddSuppressed(cause, suppressed);
+            }
+
+            throw cause;
+        }
+
+        // A failed retain must not be followed by a release that masks the original error.
+        credential.Retain();
+        try
+        {
+            _credentials.Add(credential);
+            SSLContext.AddCredential(_ctx, pointer.CredentialAddress());
+        }
+        catch (Exception cause)
+        {
+            _credentials.Remove(credential);
+            credential.Release();
+            throw new AuthenticationException("Failed to add credential to SSL context", cause);
         }
     }
 
@@ -435,6 +479,12 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
                 SSLContext.Free(_ctx);
                 _ctx = null;
                 SessionContext()?.Destroy();
+                foreach (IOpenSslCredential credential in _credentials)
+                {
+                    credential.Release();
+                }
+
+                _credentials.Clear();
             }
         }
         finally

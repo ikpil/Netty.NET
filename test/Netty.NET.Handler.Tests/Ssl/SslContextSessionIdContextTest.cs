@@ -71,6 +71,52 @@ public class SslContextSessionIdContextTest : IClassFixture<SslContextSessionIdC
     }
 
     [Fact]
+    public void CredentialIdentityAndContextLifetime()
+    {
+        Assert.SkipUnless(IOpenSslCredential.IsAvailable(), "Requires BoringSSL credentials.");
+        var credential = OpenSslCredentialBuilder.ForX509(_key, _chainB).Build();
+        var other = OpenSslCredentialBuilder.ForX509(_key, _chainB).Build();
+        try
+        {
+            var builder = SslContextBuilder.ForServer(_key, _chainB).SslProvider(SslProvider.OPENSSL_REFCNT);
+            byte[] initial = builder.SessionIdContextBuilder().Build();
+            builder.AddCredential(credential);
+            Assert.Equal(1, credential.RefCnt());
+            var server = (ReferenceCountedOpenSslContext)builder.Build();
+            try
+            {
+                Assert.Equal(2, credential.RefCnt());
+                byte[] id = builder.SessionIdContextBuilder().Build();
+                Assert.NotEqual(initial, id);
+                Assert.Equal(id, builder.SessionIdContextBuilder().SetCredentials([credential]).Build());
+                Assert.NotEqual(id, builder.SessionIdContextBuilder().SetCredentials([other]).Build());
+
+                var client = (ReferenceCountedOpenSslContext)SslContextBuilder.ForClient()
+                    .SslProvider(SslProvider.OPENSSL).AddCredential(credential).Build();
+                try
+                {
+                    Assert.Equal(3, credential.RefCnt());
+                }
+                finally
+                {
+                    client.Release();
+                }
+            }
+            finally
+            {
+                server.Release();
+            }
+
+            Assert.Equal(1, credential.RefCnt());
+        }
+        finally
+        {
+            credential.Release();
+            other.Release();
+        }
+    }
+
+    [Fact]
     public void IdenticalConfigurationsDeriveTheSameId()
     {
         byte[] id = Derive(ClientAuth.REQUIRE, _chainA, _chainB);

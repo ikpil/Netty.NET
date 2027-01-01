@@ -593,6 +593,21 @@ internal sealed class SSLContext : SafeHandle
         return result;
     }
 
+    internal static void AddCredential(SSLContext ctx, SSLCredential credential)
+    {
+        if (SSL_CTX_add1_credential == null)
+        {
+            throw new NotSupportedException("SSL_CREDENTIAL API not available.");
+        }
+
+        ArgumentNullException.ThrowIfNull(ctx);
+        ArgumentNullException.ThrowIfNull(credential);
+        if (SSL_CTX_add1_credential(ctx, credential) == 0)
+        {
+            throw new InvalidOperationException("Failed to add credential to SSL_CTX");
+        }
+    }
+
     internal static void SetMaxCertList(SSLContext ctx, int size)
     {
         ArgumentNullException.ThrowIfNull(ctx);
