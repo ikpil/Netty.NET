@@ -615,3 +615,10 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     call the OpenSSL engine directly. The existing SSLEngineTest cases use
     JdkSslEngineTest and SslHandler. NewProviderTestParams runs both Java
     provider variants without duplicating unrelated tests in the CLR suite.
+51. TestOnlySmallBufferNeededForWrap and TestNeededDstCapacityIsCorrectlyCalculated
+    now use native engines after a handshake. Check a one-byte shortage,
+    exact capacity and two source views sharing a single allocation.
+    CLR Memory has no mutable position. EngineResult reports consumption and
+    production, and the successful wrap advances the ByteBuf indices.
+    All four tests in 50-51 add a referenceCounted argument for the Java
+    provider subclasses, so the exact name/arity inventory misses them.

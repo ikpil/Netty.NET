@@ -1120,6 +1120,108 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         }
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public async Task TestOnlySmallBufferNeededForWrap(SSLEngineTestParam param, bool referenceCounted)
+    {
+        await WithClientEngine(param, referenceCounted, TestContext.Current.CancellationToken, client =>
+        {
+            // Mark the entire source buffer readable as with a newly allocated ByteBuffer.
+            const int srcLen = 1024;
+            var src = AllocateBuffer(param.Type(), srcLen).WriteZero(srcLen);
+            int capacity = src.Capacity() + client.MaxWrapOverhead();
+            var dstTooSmall = AllocateBuffer(param.Type(), capacity - 1);
+            var dst = AllocateBuffer(param.Type(), capacity);
+            try
+            {
+                // One byte below the required capacity must leave the input untouched.
+                var result = client.Wrap(src.ReadableMemory.Span, dstTooSmall.AsMemory(0, dstTooSmall.Capacity()));
+                Assert.Equal(Status.BUFFER_OVERFLOW, result.GetStatus());
+                Assert.Equal(0, result.BytesConsumed());
+                Assert.Equal(0, result.BytesProduced());
+                Assert.Equal(src.Capacity(), src.ReadableBytes());
+                Assert.Equal(dst.Capacity(), dst.WritableBytes());
+
+                // The plaintext length plus the maximum record overhead is sufficient.
+                result = client.Wrap(src.ReadableMemory.Span, dst.AsMemory(0, dst.Capacity()));
+                src.SkipBytes(result.BytesConsumed());
+                dst.WriterIndex(result.BytesProduced());
+                Assert.Equal(Status.OK, result.GetStatus());
+                Assert.Equal(srcLen, result.BytesConsumed());
+                Assert.Equal(0, src.ReadableBytes());
+                Assert.True(result.BytesProduced() > srcLen);
+                Assert.Equal(src.Capacity() - result.BytesConsumed(), src.ReadableBytes());
+                Assert.Equal(dst.Capacity() - result.BytesProduced(), dst.WritableBytes());
+            }
+            finally
+            {
+                src.Release();
+                dstTooSmall.Release();
+                dst.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public async Task TestNeededDstCapacityIsCorrectlyCalculated(SSLEngineTestParam param, bool referenceCounted)
+    {
+        await WithClientEngine(param, referenceCounted, TestContext.Current.CancellationToken, client =>
+        {
+            var src = AllocateBuffer(param.Type(), 1024).WriteZero(1024);
+            var src2 = src.Duplicate();
+            var dst = AllocateBuffer(param.Type(), src.Capacity() + client.MaxWrapOverhead());
+            try
+            {
+                ReadOnlyMemory<byte>[] srcs = [src.ReadableMemory, src2.ReadableMemory];
+                var result = client.Wrap(srcs, 0, srcs.Length, dst.AsMemory(0, dst.Capacity()));
+                Assert.Equal(Status.BUFFER_OVERFLOW, result.GetStatus());
+                Assert.Equal(0, src.ReaderIndex());
+                Assert.Equal(0, src2.ReaderIndex());
+                Assert.Equal(0, dst.WriterIndex());
+                Assert.Equal(0, result.BytesConsumed());
+                Assert.Equal(0, result.BytesProduced());
+            }
+            finally
+            {
+                src.Release();
+                dst.Release();
+            }
+        });
+    }
+
+    private static async Task WithClientEngine(SSLEngineTestParam param, bool referenceCounted,
+        CancellationToken cancellationToken, Action<ReferenceCountedOpenSslEngine> test)
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        var clientContext = NewClientContext(param, provider);
+        ReferenceCountedOpenSslContext serverContext = null;
+        ReferenceCountedOpenSslEngine client = null;
+        ReferenceCountedOpenSslEngine server = null;
+        try
+        {
+            var certificate = SSLEngineTest.GetCachedCertificate();
+            serverContext = OpenSslEngineTestParam.WrapContext(param,
+                SslContextBuilder.ForServer((AsymmetricAlgorithm)certificate.GetKeyPair(), certificate.GetCertificate())
+                    .SslProvider(provider)
+                    .Protocols(param.Protocols())
+                    .Ciphers(param.Ciphers())
+                    .Build());
+            client = clientContext.NewEngine(UnpooledByteBufAllocator.Default);
+            server = serverContext.NewEngine(UnpooledByteBufAllocator.Default);
+            await Handshake(param.Type(), param.Delegate(), client, server, cancellationToken);
+            test(client);
+        }
+        finally
+        {
+            client?.Release();
+            server?.Release();
+            clientContext.Release();
+            serverContext?.Release();
+        }
+    }
+
     public static TheoryData<SSLEngineTestParam> NewTestParams()
     {
         var combinations = new List<OpenSslEngineTestParam>();
