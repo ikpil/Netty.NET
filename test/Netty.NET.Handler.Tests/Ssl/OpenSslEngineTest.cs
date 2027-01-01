@@ -1056,6 +1056,70 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         }
     }
 
+    public static TheoryData<SSLEngineTestParam, bool> NewProviderTestParams()
+    {
+        var data = new TheoryData<SSLEngineTestParam, bool>();
+        foreach (var row in NewTestParams())
+        {
+            // The Java base test and its reference-counted subclass select different providers.
+            data.Add(row.Data, false);
+            data.Add(row.Data, true);
+        }
+
+        return data;
+    }
+
+    private static ReferenceCountedOpenSslContext NewClientContext(SSLEngineTestParam param, SslProvider provider)
+    {
+        return OpenSslEngineTestParam.WrapContext(param, SslContextBuilder.ForClient()
+            .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+            .SslProvider(provider)
+            .Protocols(param.Protocols())
+            .Ciphers(param.Ciphers())
+            .Build());
+    }
+
+    [Theory]
+    [MemberData(nameof(NewProviderTestParams))]
+    public void TestCalculateOutNetBufSizeOverflow(SSLEngineTestParam param, bool referenceCounted)
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        var clientContext = NewClientContext(param, provider);
+        ReferenceCountedOpenSslEngine client = null;
+        try
+        {
+            client = clientContext.NewEngine(UnpooledByteBufAllocator.Default);
+            int value = client.CalculateOutNetBufSize(int.MaxValue, 1);
+            Assert.True(value > 0);
+        }
+        finally
+        {
+            client?.Release();
+            clientContext.Release();
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(NewProviderTestParams))]
+    public void TestCalculateOutNetBufSize0(SSLEngineTestParam param, bool referenceCounted)
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        var clientContext = NewClientContext(param, provider);
+        ReferenceCountedOpenSslEngine client = null;
+        try
+        {
+            client = clientContext.NewEngine(UnpooledByteBufAllocator.Default);
+            Assert.True(client.CalculateOutNetBufSize(0, 1) > 0);
+        }
+        finally
+        {
+            client?.Release();
+            clientContext.Release();
+        }
+    }
+
     public static TheoryData<SSLEngineTestParam> NewTestParams()
     {
         var combinations = new List<OpenSslEngineTestParam>();

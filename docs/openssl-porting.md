@@ -611,3 +611,7 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     pool and waits up to five seconds at teardown. Yield while NEED_TASK is
     pending so the handshake loop can re-enter without busy-spinning.
     An xUnit class fixture shares the RSA and ECDSA bundles as in BeforeAll.
+50. TestCalculateOutNetBufSizeOverflow and TestCalculateOutNetBufSize0 now
+    call the OpenSSL engine directly. The existing SSLEngineTest cases use
+    JdkSslEngineTest and SslHandler. NewProviderTestParams runs both Java
+    provider variants without duplicating unrelated tests in the CLR suite.
