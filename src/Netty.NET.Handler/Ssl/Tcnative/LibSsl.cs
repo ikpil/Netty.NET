@@ -38,6 +38,9 @@ internal static class LibSsl
     internal delegate IntPtr AlgorithmName(ushort scheme, int includeCurve);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate void SetMaxCertList(SSLContext ctx, nuint size);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate void SetPrivateKeyMethod(SSLContext ctx, IntPtr method);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -206,6 +209,8 @@ internal static class LibSsl
             BindOptional<PeerAlgorithms>(nameof(SSL_get0_peer_verify_algorithms));
         internal static readonly AlgorithmName SSL_get_signature_algorithm_name =
             BindOptional<AlgorithmName>(nameof(SSL_get_signature_algorithm_name));
+        internal static readonly SetMaxCertList SSL_CTX_set_max_cert_list =
+            BindOptional<SetMaxCertList>(nameof(SSL_CTX_set_max_cert_list));
         internal static readonly SetPrivateKeyMethod SSL_CTX_set_private_key_method =
             BindOptional<SetPrivateKeyMethod>(nameof(SSL_CTX_set_private_key_method));
         internal static readonly Initialize OPENSSL_init_ssl = Bind<Initialize>(nameof(OPENSSL_init_ssl));

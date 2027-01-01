@@ -52,7 +52,8 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         bool startTls, bool leakDetection, bool? useTasks = null, string[] enabledProtocols = null,
         bool enableOcsp = false, ApplicationProtocolConfig apn = null,
         IOpenSslPrivateKeyMethod privateKeyMethod = null,
-        IOpenSslAsyncPrivateKeyMethod asyncPrivateKeyMethod = null, string[] groups = null) : base(startTls)
+        IOpenSslAsyncPrivateKeyMethod asyncPrivateKeyMethod = null, string[] groups = null,
+        int? maxCertificateList = null) : base(startTls)
     {
         if (privateKeyMethod != null && asyncPrivateKeyMethod != null)
         {
@@ -164,6 +165,11 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
                 SSLContext.SetPrivateKeyMethod(_ctx, new AsyncPrivateKeyMethod(_ctx.State.Engines, asyncPrivateKeyMethod));
             }
 
+            if (maxCertificateList.HasValue)
+            {
+                SSLContext.SetMaxCertList(_ctx, MaxCertificateListBytes(maxCertificateList.Value));
+            }
+
             if (groups == null)
             {
                 groups = OpenSsl.NamedGroups;
@@ -205,6 +211,14 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
                 Release();
             }
         }
+    }
+
+    internal static int MaxCertificateListBytes(int maxCertificateListBytes)
+    {
+        const int MIN_MAX_CERTIFICATE_LIST_BYTES = 16 * 1024;
+        return maxCertificateListBytes > 0
+            ? Math.Max(maxCertificateListBytes, MIN_MAX_CERTIFICATE_LIST_BYTES)
+            : maxCertificateListBytes;
     }
 
     internal string[] Groups { get; }

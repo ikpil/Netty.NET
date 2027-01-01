@@ -26,6 +26,10 @@ public static class OpenSslContextOption
     public static readonly SslContextOption<IOpenSslAsyncPrivateKeyMethod> ASYNC_PRIVATE_KEY_METHOD =
         SslContextOption.ValueOf<IOpenSslAsyncPrivateKeyMethod>("ASYNC_PRIVATE_KEY_METHOD");
 
+    /// <summary>Limit the peer certificate chain in bytes. Positive values below 16 KiB become 16 KiB.</summary>
+    public static readonly SslContextOption<int> MAX_CERTIFICATE_LIST_BYTES =
+        SslContextOption.ValueOf<int>("MAX_CERTIFICATE_LIST_BYTES");
+
     /// <summary>Set the groups in preference order, overriding jdk.tls.namedGroups.</summary>
     public static readonly SslContextOption<string[]> GROUPS = SslContextOption.ValueOf<string[]>("GROUPS");
 

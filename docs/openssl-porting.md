@@ -507,3 +507,10 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     upstream handshake and session assertion, require the negotiated group
     to belong to the shared classical list. GroupsConverterTest and OpenSslTest
     already cover the pinned aliases and default preference.
+35. OpenSslContextOption.MAX_CERTIFICATE_LIST_BYTES follows Netty PRs 13355
+    and 17674. Apply the 16 KiB floor to positive limits on both context
+    types and preserve zero and negative values. The option query advertises
+    support on BoringSSL. Explicit settings reach SSLContext.SetMaxCertList
+    on both backends. BoringSSL exports SSL_CTX_set_max_cert_list with a
+    size_t argument. OpenSSL 3 implements it through SSL_CTX_ctrl command 51.
+    ReferenceCountedOpenSslContextTest checks all five upstream boundaries.

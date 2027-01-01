@@ -494,6 +494,19 @@ internal sealed class SSLContext : SafeHandle
         SSL_CTX_ctrl(ctx, SSL_CTRL_SET_TLSEXT_STATUS_REQ_CB_ARG, default, IntPtr.Zero);
     }
 
+    internal static void SetMaxCertList(SSLContext ctx, int size)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        if (LibCrypto.BoringSsl)
+        {
+            SSL_CTX_set_max_cert_list(ctx, unchecked((nuint)size));
+            return;
+        }
+
+        const int SSL_CTRL_SET_MAX_CERT_LIST = 51;
+        Control(ctx, SSL_CTRL_SET_MAX_CERT_LIST, size);
+    }
+
     internal static bool SupportsPrivateKeyMethod()
     {
         return SSL_CTX_set_private_key_method != null;

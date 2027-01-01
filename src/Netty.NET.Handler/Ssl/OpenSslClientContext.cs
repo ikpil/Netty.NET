@@ -29,11 +29,12 @@ internal sealed class OpenSslClientContext : ReferenceCountedOpenSslClientContex
         ICipherSuiteFilter cipherFilter, long sessionCacheSize, long sessionTimeout,
         string targetHost, bool? useTasks, string[] protocols,
         bool enableOcsp, ApplicationProtocolConfig apn, bool startTls,
-        IOpenSslPrivateKeyMethod privateKeyMethod, IOpenSslAsyncPrivateKeyMethod asyncPrivateKeyMethod, string[] groups)
+        IOpenSslPrivateKeyMethod privateKeyMethod, IOpenSslAsyncPrivateKeyMethod asyncPrivateKeyMethod, string[] groups,
+        int? maxCertificateList)
         : base(trustCertCollection, trustManager, keyCertChain, key, keyPassword, null,
             ciphers, cipherFilter, sessionCacheSize, sessionTimeout, targetHost, useTasks, protocols,
             enableOcsp, apn, false, startTls, certificateCallback, privateKeyMethod,
-            asyncPrivateKeyMethod, groups)
+            asyncPrivateKeyMethod, groups, maxCertificateList)
     {
     }
 

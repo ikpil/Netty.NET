@@ -30,11 +30,12 @@ internal sealed class OpenSslServerContext : ReferenceCountedOpenSslServerContex
         ClientAuth clientAuth, bool startTls,
         SessionIdContextBuilder sessionIdContext, bool? useTasks, string[] protocols,
         bool enableOcsp, ApplicationProtocolConfig apn,
-        IOpenSslPrivateKeyMethod privateKeyMethod, IOpenSslAsyncPrivateKeyMethod asyncPrivateKeyMethod, string[] groups)
+        IOpenSslPrivateKeyMethod privateKeyMethod, IOpenSslAsyncPrivateKeyMethod asyncPrivateKeyMethod, string[] groups,
+        int? maxCertificateList)
         : base(trustCertCollection, trustManager, keyCertChain, key, keyPassword, null,
             ciphers, cipherFilter, sessionCacheSize, sessionTimeout, clientAuth, startTls,
             sessionIdContext, useTasks, protocols, enableOcsp, apn, false, certificateCallback, privateKeyMethod,
-            asyncPrivateKeyMethod, groups)
+            asyncPrivateKeyMethod, groups, maxCertificateList)
     {
     }
 
