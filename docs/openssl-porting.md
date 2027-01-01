@@ -514,3 +514,11 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     on both backends. BoringSSL exports SSL_CTX_set_max_cert_list with a
     size_t argument. OpenSSL 3 implements it through SSL_CTX_ctrl command 51.
     ReferenceCountedOpenSslContextTest checks all five upstream boundaries.
+36. OpenSslEngineTest runs the five certificate list scenarios from Netty
+    PRs 14811 and 17674 on TLS 1.2 and 1.3 for OPENSSL and OPENSSL_REFCNT.
+    Use the X509Bundle key and chain directly in place of temporary PEM files.
+    The CLR engine reports handshake failures as AuthenticationException.
+    Require EXCESSIVE_MESSAGE_SIZE on both rejection paths. As in the Java
+    resumption test, reuse both contexts for three handshakes with netty.io
+    on port 80. The shared handshake loop preserves unread records between
+    iterations as SSLEngineTest.handshake does with ByteBuffer.compact.

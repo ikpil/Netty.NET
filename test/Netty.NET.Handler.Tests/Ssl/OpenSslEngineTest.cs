@@ -16,10 +16,12 @@
 
 using System;
 using System.Net.Security;
+using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Netty.NET.Handler.Ssl.Tcnative;
+using Netty.NET.Handler.Ssl.Util;
 using Netty.NET.PkiTesting;
 using Netty.NET.Transport.Channels.Embedded;
 using static Netty.NET.Handler.Ssl.SslHandler;
@@ -730,6 +732,152 @@ public abstract class OpenSslEngineTest
         }
     }
 
+    [Theory]
+    [InlineData("TLSv1.2", false)]
+    [InlineData("TLSv1.2", true)]
+    [InlineData("TLSv1.3", false)]
+    [InlineData("TLSv1.3", true)]
+    public void TestMaxCertificateListSmallLimitAccept(string protocol, bool referenceCounted)
+    {
+        CheckMaxCertificateList(protocol, referenceCounted, 1024, 10, false);
+    }
+
+    [Theory]
+    [InlineData("TLSv1.2", false)]
+    [InlineData("TLSv1.2", true)]
+    [InlineData("TLSv1.3", false)]
+    [InlineData("TLSv1.3", true)]
+    public void TestMaxCertificateListSmallLimitReject(string protocol, bool referenceCounted)
+    {
+        CheckMaxCertificateList(protocol, referenceCounted, 16 * 1024, 10, true);
+    }
+
+    [Theory]
+    [InlineData("TLSv1.2", false)]
+    [InlineData("TLSv1.2", true)]
+    [InlineData("TLSv1.3", false)]
+    [InlineData("TLSv1.3", true)]
+    public void TestMaxCertificateListAcceptingLargeLimitAccept(string protocol, bool referenceCounted)
+    {
+        CheckMaxCertificateList(protocol, referenceCounted, 100 * 1024, 116 * 1024, false);
+    }
+
+    [Theory]
+    [InlineData("TLSv1.2", false)]
+    [InlineData("TLSv1.2", true)]
+    [InlineData("TLSv1.3", false)]
+    [InlineData("TLSv1.3", true)]
+    public void TestMaxCertificateListAcceptingLargeLimitReject(string protocol, bool referenceCounted)
+    {
+        CheckMaxCertificateList(protocol, referenceCounted, 100 * 1024, 100 * 1024, true);
+    }
+
+    [Theory]
+    [InlineData("TLSv1.2", false)]
+    [InlineData("TLSv1.2", true)]
+    [InlineData("TLSv1.3", false)]
+    [InlineData("TLSv1.3", true)]
+    public void TestMaxCertificateListAcceptingLargeLimitAcceptWithSessionResumption(string protocol, bool referenceCounted)
+    {
+        CheckMaxCertificateList(protocol, referenceCounted, 100 * 1024, 116 * 1024, false, true);
+    }
+
+    private static void CheckMaxCertificateList(string protocol, bool referenceCounted,
+        int extensionSize, int maxCertList, bool reject, bool resume = false)
+    {
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        Assert.SkipUnless(SslProvider.IsOptionSupported(provider, OpenSslContextOption.MAX_CERTIFICATE_LIST_BYTES),
+            "Certificate list limits require BoringSSL.");
+
+        X509Bundle certificate = CreateLargeCertificate(extensionSize);
+        using var key = (AsymmetricAlgorithm)certificate.GetKeyPair();
+        var chain = certificate.GetCertificatePath();
+        ReferenceCountedOpenSslContext clientCtx = null;
+        ReferenceCountedOpenSslContext serverCtx = null;
+
+        try
+        {
+            clientCtx = ClientContextWithCertSizeLimit(provider, protocol, key, chain, maxCertList);
+            serverCtx = ServerContextWithCertSizeLimit(provider, protocol, key, chain, maxCertList);
+
+            for (int i = 0; i < (resume ? 3 : 1); i++)
+            {
+                var client = resume
+                    ? clientCtx.NewEngine(UnpooledByteBufAllocator.Default, "netty.io", 80)
+                    : clientCtx.NewEngine(UnpooledByteBufAllocator.Default);
+                ReferenceCountedOpenSslEngine server = null;
+
+                try
+                {
+                    server = serverCtx.NewEngine(UnpooledByteBufAllocator.Default);
+                    if (reject)
+                    {
+                        var error = Assert.Throws<AuthenticationException>(() => Handshake(client, server));
+                        Assert.Contains("EXCESSIVE_MESSAGE_SIZE", error.Message);
+                    }
+                    else
+                    {
+                        Handshake(client, server);
+                    }
+                }
+                finally
+                {
+                    client.Release();
+                    server?.Release();
+                }
+            }
+        }
+        finally
+        {
+            clientCtx?.Release();
+            serverCtx?.Release();
+            foreach (var cert in chain)
+            {
+                cert.Dispose();
+            }
+        }
+    }
+
+    private static ReferenceCountedOpenSslContext ClientContextWithCertSizeLimit(
+        SslProvider provider, string protocol, AsymmetricAlgorithm key, X509Certificate2[] chain, int maxCertList)
+    {
+        return (ReferenceCountedOpenSslContext)SslContextBuilder.ForClient()
+            .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+            .KeyManager(key, chain)
+            .SslProvider(provider)
+            .Protocols(protocol)
+            .EndpointIdentificationAlgorithm(null)
+            .Option(OpenSslContextOption.MAX_CERTIFICATE_LIST_BYTES, maxCertList)
+            .Build();
+    }
+
+    private static ReferenceCountedOpenSslContext ServerContextWithCertSizeLimit(
+        SslProvider provider, string protocol, AsymmetricAlgorithm key, X509Certificate2[] chain, int maxCertList)
+    {
+        return (ReferenceCountedOpenSslContext)SslContextBuilder.ForServer(key, chain)
+            .TrustManager(InsecureTrustManagerFactory.INSTANCE)
+            .SslProvider(provider)
+            .Protocols(protocol)
+            .Option(OpenSslContextOption.MAX_CERTIFICATE_LIST_BYTES, maxCertList)
+            .ClientAuth(ClientAuth.REQUIRE)
+            .Build();
+    }
+
+    private static X509Bundle CreateLargeCertificate(int extensionSize)
+    {
+        byte[] extension = new byte[extensionSize];
+        Random.Shared.NextBytes(extension);
+        return new CertificateBuilder()
+            .Subject("cn=netty.io")
+            .Rsa2048()
+            .SetIsCertificateAuthority(true)
+            .SetKeyUsage(true, CertificateBuilder.KeyUsage.digitalSignature)
+            .AddExtendedKeyUsageClientAuth()
+            .AddExtendedKeyUsageServerAuth()
+            .AddExtensionOctetString("1.2.840.113635.100.6.2.1", false, extension)
+            .BuildSelfSigned();
+    }
+
     private protected static int Handshake(ReferenceCountedOpenSslEngine client, ReferenceCountedOpenSslEngine server)
     {
         Assert.Equal(HandshakeStatus.NOT_HANDSHAKING, client.GetHandshakeStatus());
@@ -737,19 +885,65 @@ public abstract class OpenSslEngineTest
         client.BeginHandshake();
         server.BeginHandshake();
         int tasks = 0;
-        for (int i = 0; i < 20; i++)
+        byte[] clientToServer = new byte[65536];
+        byte[] serverToClient = new byte[65536];
+        byte[] plaintext = new byte[65536];
+        int clientBytes = 0;
+        int serverBytes = 0;
+
+        do
         {
-            tasks += Pump(client, server);
-            tasks += Pump(server, client);
-            if (client.GetHandshakeStatus() == HandshakeStatus.NOT_HANDSHAKING &&
-                server.GetHandshakeStatus() == HandshakeStatus.NOT_HANDSHAKING)
+            TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
+            tasks += WrapHandshake(client, ref clientToServer, ref clientBytes);
+            tasks += WrapHandshake(server, ref serverToClient, ref serverBytes);
+
+            // TLS 1.3 can deliver session tickets after the main handshake completes.
+            tasks += UnwrapHandshake(client, serverToClient, ref serverBytes, plaintext);
+            tasks += UnwrapHandshake(server, clientToServer, ref clientBytes, plaintext);
+        }
+        while (client.GetHandshakeStatus() != HandshakeStatus.NOT_HANDSHAKING ||
+               server.GetHandshakeStatus() != HandshakeStatus.NOT_HANDSHAKING ||
+               clientBytes != 0 || serverBytes != 0);
+
+        return tasks;
+    }
+
+    private static int WrapHandshake(ReferenceCountedOpenSslEngine engine, ref byte[] output, ref int count)
+    {
+        int tasks = RunTasks(engine);
+        if (engine.GetHandshakeStatus() != HandshakeStatus.NOT_HANDSHAKING)
+        {
+            var result = engine.Wrap([], output.AsMemory(count));
+            Assert.Equal(0, result.BytesConsumed());
+            count += result.BytesProduced();
+            tasks += RunTasks(engine);
+
+            if (result.GetStatus() == Status.BUFFER_OVERFLOW)
             {
-                break;
+                Array.Resize(ref output, output.Length * 2);
             }
         }
-        Assert.Equal(HandshakeStatus.NOT_HANDSHAKING, client.GetHandshakeStatus());
-        Assert.Equal(HandshakeStatus.NOT_HANDSHAKING, server.GetHandshakeStatus());
+
         return tasks;
+    }
+
+    private static int UnwrapHandshake(ReferenceCountedOpenSslEngine engine, byte[] input, ref int count, byte[] plaintext)
+    {
+        if (count == 0)
+        {
+            return 0;
+        }
+
+        var result = engine.Unwrap(input.AsMemory(0, count), plaintext);
+        Assert.Equal(0, result.BytesProduced());
+        int consumed = result.BytesConsumed();
+        count -= consumed;
+        if (count > 0)
+        {
+            input.AsSpan(consumed, count).CopyTo(input);
+        }
+
+        return RunTasks(engine);
     }
 
     [Theory]
