@@ -107,7 +107,7 @@ netty	handler/src/main/java/io/netty/handler/ssl/OpenSslApplicationProtocolNegot
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslAsyncPrivateKeyMethod.java	2	0	0	2	src/Netty.NET.Handler/Ssl/IOpenSslAsyncPrivateKeyMethod.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCachingKeyMaterialProvider.java	9	0	0	8	src/Netty.NET.Handler/Ssl/OpenSslCachingKeyMaterialProvider.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCachingX509KeyManagerFactory.java	6	0	0	2	src/Netty.NET.Handler/Ssl/OpenSslCachingX509KeyManagerFactory.cs
-netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCertificateCompressionAlgorithm.java	3	0	0	0	-
+netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCertificateCompressionAlgorithm.java	3	0	0	3	src/Netty.NET.Handler/Ssl/IOpenSslCertificateCompressionAlgorithm.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCertificateCompressionConfig.java	9	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCertificateException.java	6	0	0	5	src/Netty.NET.Handler/Ssl/OpenSslCertificateException.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslClientContext.java	10	0	0	0	src/Netty.NET.Handler/Ssl/OpenSslClientContext.cs
@@ -172,7 +172,7 @@ netty	handler/src/main/java/io/netty/handler/ssl/SslProvider.java	5	0	0	3	src/Ne
 netty	handler/src/main/java/io/netty/handler/ssl/SslUtils.java	28	0	0	20	src/Netty.NET.Handler/Ssl/SslUtils.cs
 netty	handler/src/main/java/io/netty/handler/ssl/StacklessSSLHandshakeException.java	3	0	0	2	src/Netty.NET.Handler/Ssl/StacklessSSLHandshakeException.cs
 netty	handler/src/main/java/io/netty/handler/ssl/SupportedCipherSuiteFilter.java	2	0	0	2	src/Netty.NET.Handler/Ssl/SupportedCipherSuiteFilter.cs
-netty	handler/src/main/java/io/netty/handler/ssl/ZlibCertificateCompressionAlgorithm.java	4	0	0	0	-
+netty	handler/src/main/java/io/netty/handler/ssl/ZlibCertificateCompressionAlgorithm.java	4	0	0	4	src/Netty.NET.Handler/Ssl/ZlibCertificateCompressionAlgorithm.cs
 netty	handler/src/main/java/io/netty/handler/ssl/package-info.java	0	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/util/BouncyCastleSelfSignedCertGenerator.java	2	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/util/BouncyCastleUtil.java	16	0	0	0	-
@@ -262,7 +262,7 @@ netty	handler/src/test/java/io/netty/handler/ssl/SslHandlerTest.java	157	59	0	42
 netty	handler/src/test/java/io/netty/handler/ssl/SslHandlerUnwrapBufferSizeTest.java	17	2	0	3	test/Netty.NET.Handler.Tests/Ssl/SslHandlerUnwrapBufferSizeTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/SslHandlerWrapBackpressureTest.java	43	13	0	12	test/Netty.NET.Handler.Tests/Ssl/SslHandlerWrapBackpressureTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/SslUtilsTest.java	10	9	0	9	test/Netty.NET.Handler.Tests/Ssl/SslUtilsTest.cs
-netty	handler/src/test/java/io/netty/handler/ssl/ZlibCertificateCompressionAlgorithmTest.java	7	7	0	0	-
+netty	handler/src/test/java/io/netty/handler/ssl/ZlibCertificateCompressionAlgorithmTest.java	7	7	0	7	test/Netty.NET.Handler.Tests/Ssl/ZlibCertificateCompressionAlgorithmTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/util/BouncyCastleUtilTest.java	2	2	0	0	-
 netty	handler/src/test/java/io/netty/handler/ssl/util/CachedSelfSignedCertificate.java	3	0	0	0	-
 netty	handler/src/test/java/io/netty/handler/ssl/util/FingerprintTrustManagerFactoryTest.java	12	7	0	7	test/Netty.NET.Handler.Tests/Ssl/Util/FingerprintTrustManagerFactoryTest.cs
