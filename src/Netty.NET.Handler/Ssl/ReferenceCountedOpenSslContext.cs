@@ -52,7 +52,7 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         bool startTls, bool leakDetection, bool? useTasks = null, string[] enabledProtocols = null,
         bool enableOcsp = false, ApplicationProtocolConfig apn = null,
         IOpenSslPrivateKeyMethod privateKeyMethod = null,
-        IOpenSslAsyncPrivateKeyMethod asyncPrivateKeyMethod = null) : base(startTls)
+        IOpenSslAsyncPrivateKeyMethod asyncPrivateKeyMethod = null, string[] groups = null) : base(startTls)
     {
         if (privateKeyMethod != null && asyncPrivateKeyMethod != null)
         {
@@ -164,13 +164,38 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
                 SSLContext.SetPrivateKeyMethod(_ctx, new AsyncPrivateKeyMethod(_ctx.State.Engines, asyncPrivateKeyMethod));
             }
 
-            string[] groups = OpenSsl.NamedGroups;
-            if (groups.Length > 0 && !SSLContext.SetCurvesList(_ctx, groups))
+            if (groups == null)
             {
-                throw new AuthenticationException("failed to set curves / groups suite: "
-                    + string.Join(", ", groups) + ". " + SSL.GetLastError());
+                groups = OpenSsl.NamedGroups;
+            }
+            else
+            {
+                var converted = new List<string>(groups.Length);
+                foreach (string group in groups)
+                {
+                    string name = GroupsConverter.ToOpenSsl(group);
+                    if (!converted.Contains(name))
+                    {
+                        converted.Add(name);
+                    }
+                }
+
+                groups = converted.ToArray();
             }
 
+            if (groups.Length > 0 && !SSLContext.SetCurvesList(_ctx, groups))
+            {
+                string message = "failed to set curves / groups suite: [" + string.Join(", ", groups) + "]";
+                int error = SSL.GetLastErrorNumber();
+                if (error != 0)
+                {
+                    message += ". " + SSL.GetErrorString(unchecked((uint)error));
+                }
+
+                throw new AuthenticationException(message);
+            }
+
+            Groups = groups;
             success = true;
         }
         finally
@@ -182,6 +207,7 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         }
     }
 
+    internal string[] Groups { get; }
     internal ReaderWriterLockSlim CtxLock => _ctxLock;
 
     internal SSLContext Ctx => _ctx;

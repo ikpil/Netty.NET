@@ -488,3 +488,8 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     The ECDHE handshakes exercise signing. This separate check drives the
     decrypt callback with pending, successful, cancelled and short-output
     cases. Verify a single invocation and an independent input copy.
+32. OpenSslContextOption.GROUPS overrides OpenSsl.NamedGroups on both
+    client and server contexts. Normalize with GroupsConverter, keep
+    first occurrences in preference order and skip the native call for
+    an empty list. As in the pinned OpenSsl.isOptionSupported, GROUPS
+    is accepted by the builder but absent from the option query.

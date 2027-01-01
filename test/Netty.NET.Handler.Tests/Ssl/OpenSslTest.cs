@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Security.Authentication;
 using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Ssl;
 using Netty.NET.Handler.Ssl.Tcnative;
@@ -60,6 +61,37 @@ public class OpenSslTest
         Assert.Null(OpenSsl.VersionString());
         Assert.Empty(OpenSsl.AvailableOpenSslCipherSuites());
         Assert.Empty(OpenSsl.AvailableJavaCipherSuites());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ContextGroupsKeepFirstOccurrenceAfterConversion(bool referenceCounted)
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        string[] groups = ["secp256r1", "x25519", "prime256v1", "X25519"];
+        var context = (ReferenceCountedOpenSslContext)SslContextBuilder.ForClient()
+                .SslProvider(provider).Option(OpenSslContextOption.GROUPS, groups).Build();
+        try
+        {
+            groups[0] = "secp384r1";
+            Assert.Equal(new[] { "P-256", "X25519" }, context.Groups);
+        }
+        finally
+        {
+            context.Release();
+        }
+    }
+
+    [Fact]
+    public void InvalidContextGroupsFailAtBuild()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        var builder = SslContextBuilder.ForClient().SslProvider(SslProvider.OPENSSL)
+                .Option(OpenSslContextOption.GROUPS, ["unknown-group"]);
+        var failure = Assert.Throws<AuthenticationException>(() => builder.Build());
+        Assert.Contains("[unknown-group]", failure.Message);
     }
 
     [Fact]

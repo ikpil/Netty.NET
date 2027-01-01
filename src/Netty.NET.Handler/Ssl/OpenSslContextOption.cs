@@ -26,6 +26,9 @@ public static class OpenSslContextOption
     public static readonly SslContextOption<IOpenSslAsyncPrivateKeyMethod> ASYNC_PRIVATE_KEY_METHOD =
         SslContextOption.ValueOf<IOpenSslAsyncPrivateKeyMethod>("ASYNC_PRIVATE_KEY_METHOD");
 
+    /// <summary>Set the groups in preference order, overriding jdk.tls.namedGroups.</summary>
+    public static readonly SslContextOption<string[]> GROUPS = SslContextOption.ValueOf<string[]>("GROUPS");
+
     /// <summary>Run certificate callbacks as delegated handshake tasks.</summary>
     public static readonly SslContextOption<bool> USE_TASKS = SslContextOption.ValueOf<bool>("USE_TASKS");
 }
