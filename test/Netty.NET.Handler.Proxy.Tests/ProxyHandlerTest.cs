@@ -511,6 +511,10 @@ public class ProxyHandlerTest : IClassFixture<ProxyHandlerTest.StopServersFixtur
         public void Dispose()
         {
             StopServers();
+
+            // The static contexts own cached TLS sessions beyond the lifetime of each channel.
+            ReferenceCountUtil.Release(serverSslCtx);
+            ReferenceCountUtil.Release(clientSslCtx);
         }
     }
 
