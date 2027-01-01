@@ -32,6 +32,11 @@ namespace Netty.NET.Handler.Ssl;
 
 internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceCounted
 {
+    private static readonly OpenSslCertificateCompressionConfig DefaultCertificateCompressionConfig =
+        OpenSslCertificateCompressionConfig.NewBuilder()
+            .AddAlgorithm(ZlibCertificateCompressionAlgorithm.INSTANCE, OpenSslCertificateCompressionConfig.AlgorithmMode.Both)
+            .Build();
+
     private static readonly bool UseTasks = SystemPropertyUtil.GetBoolean("io.netty.handler.ssl.openssl.useTasks", true);
     private static readonly ResourceLeakDetector<ReferenceCountedOpenSslContext> LeakDetector =
         ResourceLeakDetectorFactory.Instance().NewResourceLeakDetector<ReferenceCountedOpenSslContext>(
@@ -53,7 +58,8 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         bool enableOcsp = false, ApplicationProtocolConfig apn = null,
         IOpenSslPrivateKeyMethod privateKeyMethod = null,
         IOpenSslAsyncPrivateKeyMethod asyncPrivateKeyMethod = null, string[] groups = null,
-        int? maxCertificateList = null, bool tlsFalseStart = false) : base(startTls)
+        int? maxCertificateList = null, bool tlsFalseStart = false,
+        OpenSslCertificateCompressionConfig certCompressionConfig = null) : base(startTls)
     {
         if (privateKeyMethod != null && asyncPrivateKeyMethod != null)
         {
@@ -64,6 +70,11 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         if (mode != SSL.SSL_MODE_SERVER && mode != SSL.SSL_MODE_CLIENT)
         {
             throw new ArgumentException("mode must be either SSL_MODE_SERVER or SSL_MODE_CLIENT", nameof(mode));
+        }
+
+        if (certCompressionConfig == null && !IsCertificateCompressionDisabled(mode) && OpenSsl.IsBoringSSL())
+        {
+            certCompressionConfig = DefaultCertificateCompressionConfig;
         }
 
         _apn = ToNegotiator(apn);
@@ -166,6 +177,22 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
                 SSLContext.SetPrivateKeyMethod(_ctx, new AsyncPrivateKeyMethod(_ctx.State.Engines, asyncPrivateKeyMethod));
             }
 
+            if (certCompressionConfig != null)
+            {
+                foreach (var pair in certCompressionConfig)
+                {
+                    var algorithm = new CompressionAlgorithm(_ctx.State.Engines, pair.Algorithm());
+                    int direction = pair.Mode() switch
+                    {
+                        OpenSslCertificateCompressionConfig.AlgorithmMode.Compress => SSL.SSL_CERT_COMPRESSION_DIRECTION_COMPRESS,
+                        OpenSslCertificateCompressionConfig.AlgorithmMode.Decompress => SSL.SSL_CERT_COMPRESSION_DIRECTION_DECOMPRESS,
+                        OpenSslCertificateCompressionConfig.AlgorithmMode.Both => SSL.SSL_CERT_COMPRESSION_DIRECTION_BOTH,
+                        _ => throw new InvalidOperationException()
+                    };
+                    SSLContext.AddCertificateCompressionAlgorithm(_ctx, direction, algorithm);
+                }
+            }
+
             if (maxCertificateList.HasValue)
             {
                 SSLContext.SetMaxCertList(_ctx, MaxCertificateListBytes(maxCertificateList.Value));
@@ -212,6 +239,25 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
                 Release();
             }
         }
+    }
+
+    private static bool IsCertificateCompressionDisabled(int mode)
+    {
+        string property = mode == SSL.SSL_MODE_CLIENT
+            ? "jdk.tls.client.disableExtensions" : "jdk.tls.server.disableExtensions";
+        string disabledExtensions = SystemPropertyUtil.Get(property);
+        if (disabledExtensions != null)
+        {
+            foreach (string extension in disabledExtensions.Split(','))
+            {
+                if (extension.Trim() == "compress_certificate")
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     internal static int MaxCertificateListBytes(int maxCertificateListBytes)
@@ -528,6 +574,25 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         finally
         {
             FreeBio(bio);
+        }
+    }
+
+    private sealed class CompressionAlgorithm(OpenSslEngineMap engines,
+        IOpenSslCertificateCompressionAlgorithm algorithm) : ICertificateCompressionAlgo
+    {
+        public byte[] Compress(IntPtr ssl, byte[] input)
+        {
+            return algorithm.Compress(RetrieveEngine(engines, ssl).ExtendedSession.Engine, input);
+        }
+
+        public byte[] Decompress(IntPtr ssl, int uncompressedLen, byte[] input)
+        {
+            return algorithm.Decompress(RetrieveEngine(engines, ssl).ExtendedSession.Engine, uncompressedLen, input);
+        }
+
+        public int AlgorithmId()
+        {
+            return algorithm.AlgorithmId();
         }
     }
 

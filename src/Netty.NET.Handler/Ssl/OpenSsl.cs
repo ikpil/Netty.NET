@@ -368,7 +368,8 @@ public static class OpenSsl
 
             if (IsBoringSSL())
             {
-                return option == OpenSslContextOption.TLS_FALSE_START ||
+                return option == OpenSslContextOption.CERTIFICATE_COMPRESSION_ALGORITHMS ||
+                       option == OpenSslContextOption.TLS_FALSE_START ||
                        option == OpenSslContextOption.MAX_CERTIFICATE_LIST_BYTES ||
                        ((option == OpenSslContextOption.PRIVATE_KEY_METHOD ||
                          option == OpenSslContextOption.ASYNC_PRIVATE_KEY_METHOD) &&

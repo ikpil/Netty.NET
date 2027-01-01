@@ -878,7 +878,7 @@ public abstract class OpenSslEngineTest
             .BuildSelfSigned();
     }
 
-    private protected static int Handshake(ReferenceCountedOpenSslEngine client, ReferenceCountedOpenSslEngine server)
+    internal static int Handshake(ReferenceCountedOpenSslEngine client, ReferenceCountedOpenSslEngine server)
     {
         Assert.Equal(HandshakeStatus.NOT_HANDSHAKING, client.GetHandshakeStatus());
         Assert.Equal(HandshakeStatus.NOT_HANDSHAKING, server.GetHandshakeStatus());

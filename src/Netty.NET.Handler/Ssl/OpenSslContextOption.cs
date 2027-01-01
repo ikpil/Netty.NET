@@ -32,6 +32,15 @@ public static class OpenSslContextOption
     public static readonly SslContextOption<IOpenSslAsyncPrivateKeyMethod> ASYNC_PRIVATE_KEY_METHOD =
         SslContextOption.ValueOf<IOpenSslAsyncPrivateKeyMethod>("ASYNC_PRIVATE_KEY_METHOD");
 
+    /// <summary>
+    /// Configure TLS 1.3 certificate compression in preference order. BoringSSL defaults
+    /// to zlib in both directions. An explicit configuration takes precedence over
+    /// jdk.tls.client.disableExtensions and jdk.tls.server.disableExtensions.
+    /// Use an empty configuration to disable compression.
+    /// </summary>
+    public static readonly SslContextOption<OpenSslCertificateCompressionConfig> CERTIFICATE_COMPRESSION_ALGORITHMS =
+        SslContextOption.ValueOf<OpenSslCertificateCompressionConfig>("CERTIFICATE_COMPRESSION_ALGORITHMS");
+
     /// <summary>Limit the peer certificate chain in bytes. Positive values below 16 KiB become 16 KiB.</summary>
     public static readonly SslContextOption<int> MAX_CERTIFICATE_LIST_BYTES =
         SslContextOption.ValueOf<int>("MAX_CERTIFICATE_LIST_BYTES");

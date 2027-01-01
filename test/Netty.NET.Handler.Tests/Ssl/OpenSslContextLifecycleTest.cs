@@ -95,33 +95,29 @@ public class OpenSslContextLifecycleTest
                 SSLContext.SetAlpnProtos(clientCtx.Handle, ["http/1.1", "h2"], SSL.SSL_SELECTOR_FAILURE_NO_ADVERTISE);
                 SSLContext.SetAlpnProtos(serverCtx.Handle, disjointSelector.HasValue ? ["other"] : ["h2", "http/1.1"],
                     disjointSelector ?? SSL.SSL_SELECTOR_FAILURE_NO_ADVERTISE);
-                using var client = clientCtx.NewConnection();
-                using var server = serverCtx.NewConnection();
-                SetKeyMaterial(server);
-                var clientBio = SSL.BioNewByteBuffer(client, 65536);
-                var serverBio = SSL.BioNewByteBuffer(server, 65536);
-                Memory<byte> request = new byte[1].AsMemory(0, 0);
-                Memory<byte> response = new byte[1].AsMemory(0, 0);
-                bool clientDone = false;
-                bool serverDone = false;
-                for (int i = 0; i < 10 && !(clientDone && serverDone); i++)
+                var clientEngine = clientCtx.NewEngine(UnpooledByteBufAllocator.Default);
+                ReferenceCountedOpenSslEngine serverEngine = null;
+                try
                 {
-                    clientDone = DoHandshake(client, clientBio, ref response);
-                    request = Append(request, OpenSslByteBufferHandshakeTest.Flush(clientBio));
-                    serverDone = DoHandshake(server, serverBio, ref request);
-                    response = Append(response, OpenSslByteBufferHandshakeTest.Flush(serverBio));
+                    serverEngine = serverCtx.NewEngine(UnpooledByteBufAllocator.Default);
+                    var client = clientCtx.Ctx.State.Engines.Get(clientEngine.SslPointer());
+                    var server = serverCtx.Ctx.State.Engines.Get(serverEngine.SslPointer());
+                    SetKeyMaterial(server);
+                    OpenSslEngineTest.Handshake(clientEngine, serverEngine);
+                    string expectedProtocol = disjointSelector.HasValue ? null : "h2";
+                    Assert.Equal(expectedProtocol, SSL.GetAlpnSelected(client));
+                    Assert.Equal(expectedProtocol, SSL.GetAlpnSelected(server));
+                    Assert.Equal(version, SSL.GetVersionInt(client));
+                    Assert.Equal(version, SSL.GetVersionInt(server));
+                    string expected = CipherSuiteConverter.ToOpenSsl(cipher, false);
+                    Assert.Equal(expected, SSL.GetCipherForSSL(client));
+                    Assert.Equal(expected, SSL.GetCipherForSSL(server));
                 }
-
-                Assert.True(clientDone);
-                Assert.True(serverDone);
-                string expectedProtocol = disjointSelector.HasValue ? null : "h2";
-                Assert.Equal(expectedProtocol, SSL.GetAlpnSelected(client));
-                Assert.Equal(expectedProtocol, SSL.GetAlpnSelected(server));
-                Assert.Equal(version, SSL.GetVersionInt(client));
-                Assert.Equal(version, SSL.GetVersionInt(server));
-                string expected = CipherSuiteConverter.ToOpenSsl(cipher, false);
-                Assert.Equal(expected, SSL.GetCipherForSSL(client));
-                Assert.Equal(expected, SSL.GetCipherForSSL(server));
+                finally
+                {
+                    serverEngine?.Release();
+                    clientEngine.Release();
+                }
             }
             finally
             {

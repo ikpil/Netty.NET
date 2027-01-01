@@ -38,6 +38,7 @@ public class OpenSslTest
     {
         Assert.False(SslProvider.IsOptionSupported(SslProvider.JDK, OpenSslContextOption.USE_TASKS));
         Assert.False(SslProvider.IsOptionSupported(SslProvider.JDK, OpenSslContextOption.TLS_FALSE_START));
+        Assert.False(SslProvider.IsOptionSupported(SslProvider.JDK, OpenSslContextOption.CERTIFICATE_COMPRESSION_ALGORITHMS));
 
         foreach (var provider in new[] { SslProvider.OPENSSL, SslProvider.OPENSSL_REFCNT })
         {
@@ -46,6 +47,8 @@ public class OpenSslTest
                 SslProvider.IsOptionSupported(provider, OpenSslContextOption.MAX_CERTIFICATE_LIST_BYTES));
             Assert.Equal(OpenSsl.IsBoringSSL(),
                 SslProvider.IsOptionSupported(provider, OpenSslContextOption.TLS_FALSE_START));
+            Assert.Equal(OpenSsl.IsBoringSSL(),
+                SslProvider.IsOptionSupported(provider, OpenSslContextOption.CERTIFICATE_COMPRESSION_ALGORITHMS));
             Assert.False(SslProvider.IsOptionSupported(provider, OpenSslContextOption.GROUPS));
         }
     }

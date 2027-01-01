@@ -556,3 +556,17 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     callback input, reject null results or mismatched decompression lengths
     and return zero on exceptions. CBB_add_bytes and CRYPTO_BUFFER_new copy
     the output directly into BoringSSL-owned storage.
+42. CERTIFICATE_COMPRESSION_ALGORITHMS applies to both OpenSSL providers.
+    ReferenceCountedOpenSslContext defaults to zlib in both directions on
+    BoringSSL. Check the side-specific disableExtensions property for the
+    exact compress_certificate token only when no configuration was supplied.
+    An explicit empty configuration disables registration. Resolve each
+    callback through OpenSslEngineMap. The CLR cipher and client-auth tests
+    now construct full engines so these callbacks see the negotiated session.
+43. OpenSslCertificateCompressionTest covers all 18 methods in the pinned
+    tag over LocalChannel. Observe handshake completion on both sides with
+    the upstream five-second waits. Use AuthenticationException for handshake
+    failures and keep the certificate and key alive through teardown.
+    Seventeen cases require BoringSSL. The remaining case checks rejection
+    on stock OpenSSL. The priority tests use the original padded test
+    algorithms for the zlib, Brotli and Zstandard IDs. Only zlib is built in.

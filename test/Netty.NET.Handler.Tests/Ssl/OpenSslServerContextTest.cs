@@ -1,6 +1,7 @@
 using System;
 using System.Security.Authentication;
 using System.Security.Cryptography;
+using Netty.NET.Buffer;
 using Netty.NET.Handler.Ssl;
 using Netty.NET.Handler.Ssl.Tcnative;
 using Netty.NET.PkiTesting;
@@ -89,13 +90,24 @@ public class OpenSslServerContextTest
                 key: mode == ClientAuth.REQUIRE ? clientKey : null, targetHost: "server", useTasks: false);
             try
             {
-                using var server = serverCtx.NewConnection();
-                using var client = clientCtx.NewConnection();
-                Assert.Equal(verify, server.State.VerifyMode);
-                Assert.Equal(10, server.State.VerifyDepth);
-                OpenSslClientContextTest.Handshake(client, server);
-                Assert.Null(client.PendingException);
-                Assert.Null(server.PendingException);
+                var clientEngine = clientCtx.NewEngine(UnpooledByteBufAllocator.Default);
+                ReferenceCountedOpenSslEngine serverEngine = null;
+                try
+                {
+                    serverEngine = serverCtx.NewEngine(UnpooledByteBufAllocator.Default);
+                    var client = clientCtx.Ctx.State.Engines.Get(clientEngine.SslPointer());
+                    var server = serverCtx.Ctx.State.Engines.Get(serverEngine.SslPointer());
+                    Assert.Equal(verify, server.State.VerifyMode);
+                    Assert.Equal(10, server.State.VerifyDepth);
+                    OpenSslEngineTest.Handshake(clientEngine, serverEngine);
+                    Assert.Null(client.PendingException);
+                    Assert.Null(server.PendingException);
+                }
+                finally
+                {
+                    serverEngine?.Release();
+                    clientEngine.Release();
+                }
             }
             finally
             {
