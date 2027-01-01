@@ -432,7 +432,7 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     configuration throws. Direct callback-table tests exercise the managed
     delegates on real SSL pointers, including failure and delegation.
     Step 24 exercises registration and synchronous handshakes on BoringSSL.
-    The asynchronous API and executor permutations remain open.
+    See step 30 for asynchronous callbacks and executor permutations.
 24. Linux BoringSSL uses the non-FIPS boringssl-static revision
     0226f30467f540a3f62ef48d453f93927da199b6. One locally bound module
     keeps native objects separate from the system OpenSSL used by SslStream.
@@ -471,3 +471,15 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     probes callback registration and installs the original probing certificate
     and private key on the temporary SSL connection. Run RSA 2048 and EC P-256
     against each supported provider, including OPENSSL when JDK lacks TLS 1.3.
+30. OpenSslAsyncPrivateKeyMethod and ASYNC_PRIVATE_KEY_METHOD follow
+    Netty PR 11460. A Task<byte[]> carries the Java Future and the
+    tcnative ResultCallback. Reject simultaneous sync and async options.
+    Copy native input before returning retry. Consume the result only
+    from complete and check the output capacity there. With USE_TASKS
+    disabled invoke directly, handing off only an unfinished operation.
+    The engine resets NEED_TASK after completion under its lock and
+    SslHandler resumes on the channel executor. A shared LocalChannel
+    loop can receive an inline SslStream response inside the task flush.
+    Preserve the pending flush for channelReadComplete in that case.
+    Run all eight original success combinations, both delegated and inline
+    error cases, delayed failures and a shared-loop regression.

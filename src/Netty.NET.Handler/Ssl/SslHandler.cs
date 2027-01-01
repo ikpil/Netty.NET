@@ -197,6 +197,8 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     private volatile IChannelHandlerContext ctx;
     private readonly SslStream engine;
     private readonly ReferenceCountedOpenSslEngine openSslEngine;
+    private readonly IExecutor delegatedTaskExecutor;
+    private bool flushingTaskOutput;
 
     private readonly bool startTls;
 
@@ -252,9 +254,10 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
     {
     }
 
-    internal SslHandler(ReferenceCountedOpenSslEngine engine, bool startTls)
+    internal SslHandler(ReferenceCountedOpenSslEngine engine, bool startTls, IExecutor delegatedTaskExecutor = null)
         : this(startTls, engine)
     {
+        this.delegatedTaskExecutor = delegatedTaskExecutor ?? ImmediateExecutor.INSTANCE;
     }
 
     private SslHandler(SslClientAuthenticationOptions clientOptions, SslServerAuthenticationOptions serverOptions,
@@ -1841,7 +1844,15 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         {
             for (;;)
             {
-                Action task = openSslEngine.GetDelegatedTask();
+                var runner = GetTaskRunner(inUnwrap);
+                int resumeLater = 0;
+                Action task = openSslEngine.GetDelegatedTask(() =>
+                {
+                    if (Interlocked.Exchange(ref resumeLater, 1) != 0)
+                    {
+                        runner.Run();
+                    }
+                });
                 if (task == null)
                 {
                     return true;
@@ -1850,12 +1861,29 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                 SetState(STATE_PROCESS_TASK);
                 try
                 {
-                    task();
+                    if (delegatedTaskExecutor == ImmediateExecutor.INSTANCE ||
+                        delegatedTaskExecutor is IEventExecutor executor && executor.InEventLoop())
+                    {
+                        task();
+                    }
+                    else
+                    {
+                        delegatedTaskExecutor.Execute(task);
+                    }
+
+                    // Either completion ran inline, or it must resume on the channel executor.
+                    if (Interlocked.Exchange(ref resumeLater, 1) == 0)
+                    {
+                        return false;
+                    }
                 }
-                finally
+                catch
                 {
                     ClearState(STATE_PROCESS_TASK);
+                    throw;
                 }
+
+                ClearState(STATE_PROCESS_TASK);
             }
         }
 
@@ -2073,7 +2101,7 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
                             }
 
                             // Flush now as we may have written some data as part of the wrap call.
-                            handler.ForceFlush(ctx);
+                            handler.ForceFlush(ctx, taskOutput: handler.openSslEngine != null);
                         }
                         catch (Exception e)
                         {
@@ -2579,10 +2607,26 @@ public class SslHandler : ByteToMessageDecoder, IChannelOutboundHandler
         AddListener(localHandshakePromise.Task, f => timeoutFuture.Cancel());
     }
 
-    private void ForceFlush(IChannelHandlerContext ctx)
+    private void ForceFlush(IChannelHandlerContext ctx, bool taskOutput = false)
     {
+        if (flushingTaskOutput)
+        {
+            // SslStream can reply inline on a shared LocalChannel loop. Flush0 ignores nested flushes.
+            // TryDecodeAgain calls ChannelReadComplete0 after the outer flush has returned.
+            SetState(STATE_NEEDS_FLUSH);
+            return;
+        }
+
         ClearState(STATE_NEEDS_FLUSH);
-        ctx.Flush();
+        flushingTaskOutput = taskOutput;
+        try
+        {
+            ctx.Flush();
+        }
+        finally
+        {
+            flushingTaskOutput = false;
+        }
     }
 
     /**

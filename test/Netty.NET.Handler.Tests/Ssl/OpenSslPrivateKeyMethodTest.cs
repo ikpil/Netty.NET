@@ -21,6 +21,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using System.Threading.Tasks;
+using Netty.NET.Common.Concurrent;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
 using Netty.NET.Handler.Ssl.Util;
@@ -34,31 +35,84 @@ using static Netty.NET.Handler.Ssl.IOpenSslPrivateKeyMethod;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
-public class OpenSslPrivateKeyMethodTest
+public class OpenSslPrivateKeyMethodTest(OpenSslPrivateKeyMethodTest.BeforeAllAndAfterAll fixture)
+    : IClassFixture<OpenSslPrivateKeyMethodTest.BeforeAllAndAfterAll>
 {
-    [Fact]
-    public Task TestPrivateKeyMethod()
+    public sealed class BeforeAllAndAfterAll : IAsyncDisposable
     {
-        return Handshake(false, false);
+        private readonly Lazy<MultiThreadIoEventLoopGroup> group =
+            new Lazy<MultiThreadIoEventLoopGroup>(() => new MultiThreadIoEventLoopGroup(LocalIoHandler.NewFactory()));
+
+        internal MultiThreadIoEventLoopGroup Group => group.Value;
+
+        public async ValueTask DisposeAsync()
+        {
+            if (group.IsValueCreated)
+            {
+                await Group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public Task TestPrivateKeyMethod(bool delegated, bool asyncMethod, bool newThread)
+    {
+        return Handshake(false, false, delegated, asyncMethod, newThread);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task TestPrivateKeyMethodFailsBecauseOfException(bool delegated)
+    {
+        return Handshake(true, false, delegated, false, false);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task TestPrivateKeyMethodFailsBecauseOfNull(bool delegated)
+    {
+        return Handshake(true, true, delegated, false, false);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task AsyncPrivateKeyMethodFails(bool returnNull)
+    {
+        return Handshake(true, returnNull, false, true, true);
     }
 
     [Fact]
-    public Task TestPrivateKeyMethodFailsBecauseOfException()
+    public async Task AsyncPrivateKeyMethodOnSharedEventLoop()
     {
-        return Handshake(true, false);
+        var group = new MultiThreadIoEventLoopGroup(1, LocalIoHandler.NewFactory());
+        try
+        {
+            await Handshake(false, false, false, true, true, group);
+        }
+        finally
+        {
+            await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        }
     }
 
-    [Fact]
-    public Task TestPrivateKeyMethodFailsBecauseOfNull()
-    {
-        return Handshake(true, true);
-    }
-
-    private static async Task Handshake(bool fail, bool returnNull)
+    private async Task Handshake(bool fail, bool returnNull, bool delegated, bool asyncMethod, bool newThread,
+        MultiThreadIoEventLoopGroup group = null)
     {
         const string cipher = "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256";
         Assert.SkipUnless(SslProvider.IsOptionSupported(SslProvider.OPENSSL, OpenSslContextOption.PRIVATE_KEY_METHOD),
             "Private key methods require BoringSSL or AWS-LC.");
+        Assert.True(SslProvider.IsOptionSupported(SslProvider.OPENSSL, OpenSslContextOption.ASYNC_PRIVATE_KEY_METHOD));
         Assert.SkipUnless(OpenSsl.IsCipherSuiteAvailable(cipher), "Unsupported cipher: " + cipher);
 
         var token = TestContext.Current.CancellationToken;
@@ -73,21 +127,26 @@ public class OpenSslPrivateKeyMethodTest
             Failure = fail && !returnNull ? new CryptographicException() : null
         };
 
-        var group = new MultiThreadIoEventLoopGroup(1, LocalIoHandler.NewFactory());
+        group ??= fixture.Group;
         SslContext server = null;
         SslContext client = null;
         IChannel sc = null;
         IChannel cc = null;
         try
         {
-            server = SslContextBuilder.ForServer(factory).SslProvider(SslProvider.OPENSSL)
-                    .Ciphers([cipher]).Protocols(SslProtocols.TLS_v1_2)
-                    .Option(OpenSslContextOption.PRIVATE_KEY_METHOD, signer).Build();
+            var builder = SslContextBuilder.ForServer(factory).SslProvider(SslProvider.OPENSSL)
+                    .Ciphers([cipher]).Protocols(SslProtocols.TLS_v1_2);
+            server = asyncMethod
+                ? builder.Option(OpenSslContextOption.ASYNC_PRIVATE_KEY_METHOD,
+                    new OpenSslPrivateKeyMethodAdapter(signer, newThread)).Build()
+                : builder.Option(OpenSslContextOption.PRIVATE_KEY_METHOD, signer).Build();
             // Schannel has no per-connection cipher policy. The server allows only this suite.
             client = SslContextBuilder.ForClient().SslProvider(SslProvider.JDK)
                     .Ciphers(OperatingSystem.IsWindows() ? null : [cipher]).Protocols(SslProtocols.TLS_v1_2)
                     .TrustManager(InsecureTrustManagerFactory.INSTANCE).Build();
-            var serverHandler = server.NewHandler(UnpooledByteBufAllocator.Default);
+            var serverHandler = delegated
+                ? server.NewHandler(UnpooledByteBufAllocator.Default, new DelegateExecutor())
+                : server.NewHandler(UnpooledByteBufAllocator.Default);
             var clientHandler = client.NewHandler(UnpooledByteBufAllocator.Default, "localhost", 443);
             var sb = new ServerBootstrap();
             sb.Group(group).Channel<LocalServerChannel>();
@@ -114,6 +173,10 @@ public class OpenSslPrivateKeyMethodTest
             }
 
             Assert.True(signer.Called);
+            if (delegated || (asyncMethod && newThread))
+            {
+                Assert.Equal(nameof(DelegateExecutor), signer.SigningThread.Name);
+            }
         }
         finally
         {
@@ -127,9 +190,22 @@ public class OpenSslPrivateKeyMethodTest
                 await sc.CloseAsync(token);
             }
 
-            await group.ShutdownGracefullyAsync(TimeSpan.Zero, TimeSpan.FromSeconds(5));
             ReferenceCountUtil.Release(client);
             ReferenceCountUtil.Release(server);
+        }
+    }
+
+    [Fact]
+    public void PrivateKeyMethodsAreMutuallyExclusive()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        var signer = new Signer(null, null);
+        foreach (var provider in new[] { SslProvider.OPENSSL, SslProvider.OPENSSL_REFCNT })
+        {
+            var builder = SslContextBuilder.ForClient().SslProvider(provider)
+                    .Option(OpenSslContextOption.PRIVATE_KEY_METHOD, signer)
+                    .Option(OpenSslContextOption.ASYNC_PRIVATE_KEY_METHOD, new OpenSslPrivateKeyMethodAdapter(signer, false));
+            Assert.Throws<ArgumentException>(() => builder.Build());
         }
     }
 
@@ -137,6 +213,7 @@ public class OpenSslPrivateKeyMethodTest
     public void UnsupportedProviderRejectsPrivateKeyMethod()
     {
         Assert.False(SslProvider.IsOptionSupported(SslProvider.JDK, OpenSslContextOption.PRIVATE_KEY_METHOD));
+        Assert.False(SslProvider.IsOptionSupported(SslProvider.JDK, OpenSslContextOption.ASYNC_PRIVATE_KEY_METHOD));
         Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
         Assert.SkipUnless(!SSLContext.SupportsPrivateKeyMethod(), "Native private key methods available.");
 
@@ -146,6 +223,12 @@ public class OpenSslPrivateKeyMethodTest
             var builder = SslContextBuilder.ForClient().SslProvider(provider)
                     .Option(OpenSslContextOption.PRIVATE_KEY_METHOD, new Signer(null, null));
             Assert.Throws<NotSupportedException>(() => builder.Build());
+
+            Assert.False(SslProvider.IsOptionSupported(provider, OpenSslContextOption.ASYNC_PRIVATE_KEY_METHOD));
+            var asyncBuilder = SslContextBuilder.ForClient().SslProvider(provider)
+                    .Option(OpenSslContextOption.ASYNC_PRIVATE_KEY_METHOD,
+                        new OpenSslPrivateKeyMethodAdapter(new Signer(null, null), false));
+            Assert.Throws<NotSupportedException>(() => asyncBuilder.Build());
         }
     }
 
@@ -249,6 +332,60 @@ public class OpenSslPrivateKeyMethodTest
                 Marshal.FreeHGlobal(buffer);
             }
         });
+    }
+
+    private sealed class DelegateExecutor : IExecutor
+    {
+        public void Execute(Action command)
+        {
+            new Thread(() => command()) { IsBackground = true, Name = nameof(DelegateExecutor) }.Start();
+        }
+    }
+
+    private sealed class OpenSslPrivateKeyMethodAdapter(IOpenSslPrivateKeyMethod method, bool newThread)
+        : IOpenSslAsyncPrivateKeyMethod
+    {
+        public Task<byte[]> Sign(IOpenSslEngine engine, int signatureAlgorithm, byte[] input)
+        {
+            return Invoke(() => method.Sign(engine, signatureAlgorithm, input));
+        }
+
+        public Task<byte[]> Decrypt(IOpenSslEngine engine, byte[] input)
+        {
+            return Invoke(() => method.Decrypt(engine, input));
+        }
+
+        private Task<byte[]> Invoke(Func<byte[]> operation)
+        {
+            var promise = new TaskCompletionSource<byte[]>();
+            void Complete()
+            {
+                try
+                {
+                    if (newThread)
+                    {
+                        Thread.Sleep(Random.Shared.Next(100, 500));
+                    }
+
+                    promise.SetResult(operation());
+                }
+                catch (Exception cause)
+                {
+                    promise.SetException(cause);
+                }
+            }
+
+            if (newThread)
+            {
+                new DelegateExecutor().Execute(Complete);
+            }
+            else
+            {
+                Complete();
+            }
+
+            return promise.Task;
+        }
     }
 
     private sealed class Signer(RSA key, X509Certificate2 certificate) : IOpenSslPrivateKeyMethod

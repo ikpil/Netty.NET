@@ -26,6 +26,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
+using Netty.NET.Common.Concurrent;
 using Netty.NET.Common.Internal;
 using Netty.NET.Common.Internal.Logging;
 using IOStream = System.IO.Stream;
@@ -131,10 +132,11 @@ public abstract class SslContext
             : new OpenSslX509TrustManager(policy ?? new X509ChainPolicy(), callback, null);
     }
 
-    private static (bool?, IOpenSslPrivateKeyMethod) OpenSslOptions(KeyValuePair<SslContextOption, object>[] options)
+    private static (bool?, IOpenSslPrivateKeyMethod, IOpenSslAsyncPrivateKeyMethod) OpenSslOptions(KeyValuePair<SslContextOption, object>[] options)
     {
         bool? useTasks = null;
         IOpenSslPrivateKeyMethod method = null;
+        IOpenSslAsyncPrivateKeyMethod asyncMethod = null;
         if (options != null)
         {
             foreach (var option in options)
@@ -147,10 +149,14 @@ public abstract class SslContext
                 {
                     method = (IOpenSslPrivateKeyMethod)option.Value;
                 }
+                else if (option.Key == OpenSslContextOption.ASYNC_PRIVATE_KEY_METHOD)
+                {
+                    asyncMethod = (IOpenSslAsyncPrivateKeyMethod)option.Value;
+                }
             }
         }
 
-        return (useTasks, method);
+        return (useTasks, method, asyncMethod);
     }
 
     private static SslProvider DefaultProvider()
@@ -203,18 +209,18 @@ public abstract class SslContext
             OpenSsl.EnsureAvailability();
             var trust = NewOpenSslTrustManager(trustManagerFactory, trustManager);
             var keys = OpenSslKeyManager.Create(keyManagerFactory, keyManager, null, openSslFactory);
-            var (useTasks, privateKeyMethod) = OpenSslOptions(ctxOptions);
+            var (useTasks, privateKeyMethod, asyncPrivateKeyMethod) = OpenSslOptions(ctxOptions);
             if (provider == SslProvider.OPENSSL)
             {
                 return new OpenSslServerContext(trustCertCollection, trust, keyCertChain, key, keyPassword, keys,
                     ciphers, cipherFilter, sessionCacheSize, sessionTimeout, clientAuth, startTls,
-                    sessionIdContext, useTasks, protocols, enableOcsp, apn, privateKeyMethod);
+                    sessionIdContext, useTasks, protocols, enableOcsp, apn, privateKeyMethod, asyncPrivateKeyMethod);
             }
 
             return new ReferenceCountedOpenSslServerContext(trustCertCollection, trust, keyCertChain, key,
                 keyPassword, null, ciphers, cipherFilter, sessionCacheSize, sessionTimeout, clientAuth,
                 startTls, sessionIdContext, useTasks, protocols, enableOcsp, apn, certificateCallback: keys,
-                privateKeyMethod: privateKeyMethod);
+                privateKeyMethod: privateKeyMethod, asyncPrivateKeyMethod: asyncPrivateKeyMethod);
         }
 
         throw new UnreachableException("Unexpected provider: " + provider);
@@ -282,12 +288,12 @@ public abstract class SslContext
             OpenSsl.EnsureAvailability();
             var trust = NewOpenSslTrustManager(trustManagerFactory, trustManager);
             var keys = OpenSslKeyManager.Create(keyManagerFactory, null, keyManager, openSslFactory);
-            var (useTasks, privateKeyMethod) = OpenSslOptions(options);
+            var (useTasks, privateKeyMethod, asyncPrivateKeyMethod) = OpenSslOptions(options);
             if (provider == SslProvider.OPENSSL)
             {
                 return new OpenSslClientContext(trustCert, trust, keyCertChain, key, keyPassword, keys,
                     ciphers, cipherFilter, sessionCacheSize, sessionTimeout, null, useTasks, protocols,
-                    enableOcsp, apn, startTls, privateKeyMethod)
+                    enableOcsp, apn, startTls, privateKeyMethod, asyncPrivateKeyMethod)
                 {
                     EndpointIdentificationAlgorithm = endpointIdentificationAlgorithm,
                     ServerNames = serverNames == null ? null : new List<string>(serverNames)
@@ -296,7 +302,8 @@ public abstract class SslContext
 
             return new ReferenceCountedOpenSslClientContext(trustCert, trust, keyCertChain, key, keyPassword,
                 null, ciphers, cipherFilter, sessionCacheSize, sessionTimeout, null, useTasks, protocols,
-                enableOcsp, apn, startTls: startTls, certificateCallback: keys, privateKeyMethod: privateKeyMethod)
+                enableOcsp, apn, startTls: startTls, certificateCallback: keys,
+                privateKeyMethod: privateKeyMethod, asyncPrivateKeyMethod: asyncPrivateKeyMethod)
             {
                 EndpointIdentificationAlgorithm = endpointIdentificationAlgorithm,
                 ServerNames = serverNames == null ? null : new List<string>(serverNames)
@@ -369,6 +376,18 @@ public abstract class SslContext
      */
     // Each provider constructs its engine and passes it to SslHandler.
     protected internal abstract SslHandler NewHandler(IByteBufAllocator alloc, bool startTls);
+
+    public SslHandler NewHandler(IByteBufAllocator alloc, IExecutor delegatedTaskExecutor)
+    {
+        ArgumentNullException.ThrowIfNull(delegatedTaskExecutor);
+        return NewHandler(alloc, startTls, delegatedTaskExecutor);
+    }
+
+    protected internal virtual SslHandler NewHandler(IByteBufAllocator alloc, bool startTls, IExecutor delegatedTaskExecutor)
+    {
+        // SslStream schedules its own asynchronous work.
+        return NewHandler(alloc, startTls);
+    }
 
     /**
      * Creates a new {@link SslHandler}

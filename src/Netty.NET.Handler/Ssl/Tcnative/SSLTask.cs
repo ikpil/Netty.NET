@@ -38,7 +38,7 @@ internal abstract class SSLTask
         Run(static () => { });
     }
 
-    protected void Run(Action completeCallback)
+    internal void Run(Action completeCallback)
     {
         if (Interlocked.Exchange(ref didRun, 1) == 0)
         {

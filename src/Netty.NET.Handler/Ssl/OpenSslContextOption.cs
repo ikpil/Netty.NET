@@ -22,6 +22,10 @@ public static class OpenSslContextOption
     public static readonly SslContextOption<IOpenSslPrivateKeyMethod> PRIVATE_KEY_METHOD =
         SslContextOption.ValueOf<IOpenSslPrivateKeyMethod>("PRIVATE_KEY_METHOD");
 
+    /// <summary>Complete signing and RSA decryption asynchronously. Exclusive with PRIVATE_KEY_METHOD.</summary>
+    public static readonly SslContextOption<IOpenSslAsyncPrivateKeyMethod> ASYNC_PRIVATE_KEY_METHOD =
+        SslContextOption.ValueOf<IOpenSslAsyncPrivateKeyMethod>("ASYNC_PRIVATE_KEY_METHOD");
+
     /// <summary>Run certificate callbacks as delegated handshake tasks.</summary>
     public static readonly SslContextOption<bool> USE_TASKS = SslContextOption.ValueOf<bool>("USE_TASKS");
 }

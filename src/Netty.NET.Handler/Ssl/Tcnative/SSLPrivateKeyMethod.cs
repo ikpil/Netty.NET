@@ -17,6 +17,7 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Threading.Tasks;
 using static Netty.NET.Handler.Ssl.Tcnative.SSL;
 using static Netty.NET.Handler.Ssl.Tcnative.LibSsl.Functions;
 
@@ -94,15 +95,21 @@ internal static class SSLPrivateKeyMethod
 
             byte[] bytes = new byte[checked((int)size)];
             Marshal.Copy(input, bytes, 0, bytes.Length);
-            if (Volatile.Read(ref state.Context.UseTasks))
+
+            Task<byte[]> operation = null;
+            if (!Volatile.Read(ref state.Context.UseTasks))
             {
-                state.TaskConsumed = false;
-                state.Task = new PrivateKeyTask(connection, method, algorithm, bytes);
-                return Retry;
+                operation = algorithm.HasValue ? method.Sign(ssl, algorithm.Value, bytes) : method.Decrypt(ssl, bytes);
+                if (operation.IsCompleted)
+                {
+                    return CopyResult(operation.GetAwaiter().GetResult(), output, out length, capacity);
+                }
             }
 
-            var result = algorithm.HasValue ? method.Sign(ssl, algorithm.Value, bytes) : method.Decrypt(ssl, bytes);
-            return CopyResult(result, output, out length, capacity);
+            // Never keep native input or output pointers while an external operation is pending.
+            state.TaskConsumed = false;
+            state.Task = new PrivateKeyTask(connection, method, algorithm, bytes, operation);
+            return Retry;
         }
         catch (Exception cause)
         {
@@ -127,7 +134,7 @@ internal static class SSLPrivateKeyMethod
                 return Failure;
             }
 
-            if (!Volatile.Read(ref state.Context.UseTasks))
+            if (state.Task == null && !Volatile.Read(ref state.Context.UseTasks))
             {
                 return Success;
             }
@@ -164,26 +171,49 @@ internal static class SSLPrivateKeyMethod
         return Success;
     }
 
-    private sealed class PrivateKeyTask(Connection connection, ReferenceCountedOpenSslContext.PrivateKeyMethod method,
-        ushort? algorithm, byte[] input) : SSLTask(connection)
+    private sealed class PrivateKeyTask(Connection connection, IAsyncSSLPrivateKeyMethod method,
+        ushort? algorithm, byte[] input, Task<byte[]> pending) : SSLTask(connection)
     {
         internal byte[] Result { get; private set; }
 
         protected override void RunTask(Connection ssl, Action<int> taskCallback)
         {
+            Task<byte[]> operation;
             try
             {
                 IntPtr pointer = ssl.DangerousGetHandle();
-                Result = algorithm.HasValue ? method.Sign(pointer, algorithm.Value, input) : method.Decrypt(pointer, input);
+                operation = pending ?? (algorithm.HasValue
+                    ? method.Sign(pointer, algorithm.Value, input)
+                    : method.Decrypt(pointer, input));
             }
             catch (Exception)
             {
-                // The adapter has recorded the failure on the handshake.
                 taskCallback(0);
                 return;
             }
 
-            taskCallback(1);
+            void OnResult()
+            {
+                if (operation.IsCompletedSuccessfully)
+                {
+                    Result = operation.Result;
+                    taskCallback(1);
+                }
+                else
+                {
+                    _ = operation.Exception;
+                    taskCallback(0);
+                }
+            }
+
+            if (operation.IsCompleted)
+            {
+                OnResult();
+            }
+            else
+            {
+                operation.ConfigureAwait(false).GetAwaiter().OnCompleted(OnResult);
+            }
         }
     }
 }

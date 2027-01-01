@@ -107,7 +107,8 @@ public sealed class SslProvider
         if (sslProvider == OPENSSL || sslProvider == OPENSSL_REFCNT)
         {
             return option == OpenSslContextOption.USE_TASKS ||
-                   (option == OpenSslContextOption.PRIVATE_KEY_METHOD && OpenSsl.IsAvailable() &&
+                   ((option == OpenSslContextOption.PRIVATE_KEY_METHOD ||
+                     option == OpenSslContextOption.ASYNC_PRIVATE_KEY_METHOD) && OpenSsl.IsAvailable() &&
                     SSLContext.SupportsPrivateKeyMethod());
         }
 

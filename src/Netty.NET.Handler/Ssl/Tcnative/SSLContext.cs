@@ -88,7 +88,7 @@ internal sealed class SSLContext : SafeHandle
         internal ISSLSessionCache SessionCache;
         internal ICertificateCallback CertificateCallback;
         internal ICertificateRequestedCallback CertRequestedCallback;
-        internal ReferenceCountedOpenSslContext.PrivateKeyMethod PrivateKeyMethod;
+        internal IAsyncSSLPrivateKeyMethod PrivateKeyMethod;
         internal bool UseTasks;
         internal CertificateVerifier Verifier;
         internal int VerifyDepth = 100;
@@ -499,14 +499,14 @@ internal sealed class SSLContext : SafeHandle
         return SSL_CTX_set_private_key_method != null;
     }
 
-    internal static void SetPrivateKeyMethod(SSLContext ctx, ReferenceCountedOpenSslContext.PrivateKeyMethod method)
+    internal static void SetPrivateKeyMethod(SSLContext ctx, IAsyncSSLPrivateKeyMethod method)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         ArgumentNullException.ThrowIfNull(method);
         SetPrivateKeyMethod0(ctx, method);
     }
 
-    private static void SetPrivateKeyMethod0(SSLContext ctx, ReferenceCountedOpenSslContext.PrivateKeyMethod method)
+    private static void SetPrivateKeyMethod0(SSLContext ctx, IAsyncSSLPrivateKeyMethod method)
     {
         if (!SupportsPrivateKeyMethod())
         {

@@ -21,8 +21,10 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
+using Netty.NET.Common.Concurrent;
 using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Ssl.Tcnative;
 
@@ -49,8 +51,14 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
     protected ReferenceCountedOpenSslContext(int mode, IEnumerable<string> ciphers, ICipherSuiteFilter cipherFilter,
         bool startTls, bool leakDetection, bool? useTasks = null, string[] enabledProtocols = null,
         bool enableOcsp = false, ApplicationProtocolConfig apn = null,
-        IOpenSslPrivateKeyMethod privateKeyMethod = null) : base(startTls)
+        IOpenSslPrivateKeyMethod privateKeyMethod = null,
+        IOpenSslAsyncPrivateKeyMethod asyncPrivateKeyMethod = null) : base(startTls)
     {
+        if (privateKeyMethod != null && asyncPrivateKeyMethod != null)
+        {
+            throw new ArgumentException("You can only use IOpenSslAsyncPrivateKeyMethod or IOpenSslPrivateKeyMethod.");
+        }
+
         OpenSsl.EnsureAvailability();
         if (mode != SSL.SSL_MODE_SERVER && mode != SSL.SSL_MODE_CLIENT)
         {
@@ -151,6 +159,11 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
                 SSLContext.SetPrivateKeyMethod(_ctx, new PrivateKeyMethod(_ctx.State.Engines, privateKeyMethod));
             }
 
+            if (asyncPrivateKeyMethod != null)
+            {
+                SSLContext.SetPrivateKeyMethod(_ctx, new AsyncPrivateKeyMethod(_ctx.State.Engines, asyncPrivateKeyMethod));
+            }
+
             string[] groups = OpenSsl.NamedGroups;
             if (groups.Length > 0 && !SSLContext.SetCurvesList(_ctx, groups))
             {
@@ -235,6 +248,11 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
             default:
                 throw new InvalidOperationException("Unexpected behavior: " + behavior);
         }
+    }
+
+    protected internal override SslHandler NewHandler(IByteBufAllocator alloc, bool startTls, IExecutor delegatedTaskExecutor)
+    {
+        return new SslHandler(NewEngine0(alloc, null, -1, false), startTls, delegatedTaskExecutor);
     }
 
     protected internal override SslHandler NewHandler(IByteBufAllocator alloc, bool startTls)
@@ -471,27 +489,68 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         }
     }
 
-    internal sealed class PrivateKeyMethod(OpenSslEngineMap engines, IOpenSslPrivateKeyMethod keyMethod)
+    private static SSL.Connection RetrieveEngine(OpenSslEngineMap engines, IntPtr ssl)
     {
-        private SSL.Connection RetrieveEngine(IntPtr ssl)
+        var connection = engines.Get(ssl);
+        if (connection?.ExtendedSession?.Engine == null)
         {
-            var connection = engines.Get(ssl);
-            if (connection?.ExtendedSession?.Engine == null)
-            {
-                throw new AuthenticationException("Could not find a ReferenceCountedOpenSslEngine for sslPointer " + ssl);
-            }
-
-            return connection;
+            throw new AuthenticationException("Could not find a ReferenceCountedOpenSslEngine for sslPointer " + ssl);
         }
 
-        private static byte[] VerifyResult(byte[] result)
+        return connection;
+    }
+
+    private static byte[] VerifyResult(byte[] result)
+    {
+        return result ?? throw new CryptographicException("Private key method returned null.");
+    }
+
+    internal sealed class AsyncPrivateKeyMethod(OpenSslEngineMap engines, IOpenSslAsyncPrivateKeyMethod keyMethod)
+        : IAsyncSSLPrivateKeyMethod
+    {
+        public Task<byte[]> Sign(IntPtr ssl, int signatureAlgorithm, byte[] input)
         {
-            return result ?? throw new CryptographicException("Private key method returned null.");
+            var connection = RetrieveEngine(engines, ssl);
+            return VerifyResultAsync(connection, keyMethod.Sign(connection.ExtendedSession.Engine, signatureAlgorithm, input));
+        }
+
+        public Task<byte[]> Decrypt(IntPtr ssl, byte[] input)
+        {
+            var connection = RetrieveEngine(engines, ssl);
+            return VerifyResultAsync(connection, keyMethod.Decrypt(connection.ExtendedSession.Engine, input));
+        }
+
+        private static async Task<byte[]> VerifyResultAsync(SSL.Connection connection, Task<byte[]> operation)
+        {
+            byte[] result = await operation.ConfigureAwait(false);
+            try
+            {
+                return VerifyResult(result);
+            }
+            catch (CryptographicException cause)
+            {
+                connection.InitHandshakeException(cause);
+                throw;
+            }
+        }
+    }
+
+    internal sealed class PrivateKeyMethod(OpenSslEngineMap engines, IOpenSslPrivateKeyMethod keyMethod)
+        : IAsyncSSLPrivateKeyMethod
+    {
+        Task<byte[]> IAsyncSSLPrivateKeyMethod.Sign(IntPtr ssl, int signatureAlgorithm, byte[] input)
+        {
+            return Task.FromResult(Sign(ssl, signatureAlgorithm, input));
+        }
+
+        Task<byte[]> IAsyncSSLPrivateKeyMethod.Decrypt(IntPtr ssl, byte[] input)
+        {
+            return Task.FromResult(Decrypt(ssl, input));
         }
 
         internal byte[] Sign(IntPtr ssl, int signatureAlgorithm, byte[] input)
         {
-            var connection = RetrieveEngine(ssl);
+            var connection = RetrieveEngine(engines, ssl);
             try
             {
                 return VerifyResult(keyMethod.Sign(connection.ExtendedSession.Engine, signatureAlgorithm, input));
@@ -505,7 +564,7 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
 
         internal byte[] Decrypt(IntPtr ssl, byte[] input)
         {
-            var connection = RetrieveEngine(ssl);
+            var connection = RetrieveEngine(engines, ssl);
             try
             {
                 return VerifyResult(keyMethod.Decrypt(connection.ExtendedSession.Engine, input));

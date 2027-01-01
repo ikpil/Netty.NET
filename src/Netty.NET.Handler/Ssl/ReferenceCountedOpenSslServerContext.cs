@@ -39,9 +39,10 @@ internal class ReferenceCountedOpenSslServerContext : ReferenceCountedOpenSslCon
         ClientAuth clientAuth = ClientAuth.NONE, bool startTls = false,
         SessionIdContextBuilder sessionIdContext = null, bool? useTasks = null, string[] protocols = null,
         bool enableOcsp = false, ApplicationProtocolConfig apn = null, bool leakDetection = true,
-        ICertificateCallback certificateCallback = null, IOpenSslPrivateKeyMethod privateKeyMethod = null)
+        ICertificateCallback certificateCallback = null, IOpenSslPrivateKeyMethod privateKeyMethod = null,
+        IOpenSslAsyncPrivateKeyMethod asyncPrivateKeyMethod = null)
         : base(SSL.SSL_MODE_SERVER, ciphers, cipherFilter ?? IdentityCipherSuiteFilter.INSTANCE, startTls, leakDetection,
-            useTasks, protocols, enableOcsp, apn, privateKeyMethod)
+            useTasks, protocols, enableOcsp, apn, privateKeyMethod, asyncPrivateKeyMethod)
     {
         bool success = false;
         try

@@ -423,28 +423,41 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
         return SSL.BioLengthNonApplication(_networkBio) > 0 ? NEED_WRAP : NEED_UNWRAP;
     }
 
-    internal Action GetDelegatedTask()
+    internal Action GetDelegatedTask(Action completeCallback = null)
     {
         lock (this)
         {
             var task = _destroyed ? null : SSL.GetTask(_ssl);
-            return task == null ? null : () => RunAndResetNeedTask(task);
+            if (task == null)
+            {
+                return null;
+            }
+
+            return () =>
+            {
+                lock (this)
+                {
+                    if (!_destroyed)
+                    {
+                        task.Run(() => RunAndResetNeedTask(completeCallback));
+                    }
+                }
+            };
         }
     }
 
-    private void RunAndResetNeedTask(SSLTask task)
+    private void RunAndResetNeedTask(Action completeCallback)
     {
         lock (this)
         {
+            if (_destroyed)
+            {
+                return;
+            }
+
             try
             {
-                if (_destroyed)
-                {
-                    return;
-                }
-
-                task.Run();
-                if (_handshakeState != HandshakeState.FINISHED && !_destroyed && SSL.DoHandshake(_ssl) <= 0)
+                if (_handshakeState != HandshakeState.FINISHED && SSL.DoHandshake(_ssl) <= 0)
                 {
                     SSL.ClearError();
                 }
@@ -454,6 +467,8 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
                 _needTask = false;
             }
         }
+
+        completeCallback?.Invoke();
     }
 
     private HandshakeStatus Handshake()
