@@ -334,6 +334,110 @@ public class OpenSslPrivateKeyMethodTest(OpenSslPrivateKeyMethodTest.BeforeAllAn
         });
     }
 
+    private sealed class PendingDecrypt : IOpenSslAsyncPrivateKeyMethod
+    {
+        internal readonly TaskCompletionSource<byte[]> Result =
+            new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal byte[] Input;
+        internal int Calls;
+
+        public Task<byte[]> Sign(IOpenSslEngine engine, int signatureAlgorithm, byte[] input)
+        {
+            throw new NotSupportedException();
+        }
+
+        public Task<byte[]> Decrypt(IOpenSslEngine engine, byte[] input)
+        {
+            Calls++;
+            Input = input;
+            return Result.Task;
+        }
+    }
+
+    // Exercise the tcnative complete callback directly. ECDHE handshakes use only sign.
+    [Theory]
+    [InlineData(true, 2, false)]
+    [InlineData(false, 2, false)]
+    [InlineData(true, 1, false)]
+    [InlineData(true, 2, true)]
+    public async Task CompletePendingDecrypt(bool useTasks, int capacity, bool cancel)
+    {
+        Assert.SkipUnless(SslProvider.IsOptionSupported(SslProvider.OPENSSL_REFCNT,
+            OpenSslContextOption.ASYNC_PRIVATE_KEY_METHOD), "Requires native private key methods.");
+        var method = new PendingDecrypt();
+        var context = (ReferenceCountedOpenSslClientContext)SslContextBuilder.ForClient()
+                .SslProvider(SslProvider.OPENSSL_REFCNT)
+                .Option(OpenSslContextOption.USE_TASKS, useTasks)
+                .Option(OpenSslContextOption.ASYNC_PRIVATE_KEY_METHOD, method).Build();
+        try
+        {
+            var engine = context.NewEngine(UnpooledByteBufAllocator.Default);
+            IntPtr buffer = Marshal.AllocHGlobal(2);
+            try
+            {
+                var pointer = engine.SslPointer();
+                var connection = context.Ctx.State.Engines.Get(pointer);
+                var table = SSLPrivateKeyMethod.Address;
+                var decrypt = Marshal.GetDelegateForFunctionPointer<SSLPrivateKeyMethod.DecryptCallback>(
+                    Marshal.ReadIntPtr(table, IntPtr.Size));
+                var complete = Marshal.GetDelegateForFunctionPointer<SSLPrivateKeyMethod.CompleteCallback>(
+                    Marshal.ReadIntPtr(table, 2 * IntPtr.Size));
+                Marshal.WriteByte(buffer, 42);
+                Assert.Equal(SSLPrivateKeyMethod.Retry, decrypt(pointer, buffer, out nuint length, (nuint)capacity, buffer, 1));
+                Assert.Equal((nuint)0, length);
+                Marshal.WriteByte(buffer, 0);
+                Assert.Equal(useTasks ? 0 : 1, method.Calls);
+
+                var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                var task = SSL.GetTask(connection);
+                Assert.NotNull(task);
+                Assert.Null(SSL.GetTask(connection));
+                task.Run(done.SetResult);
+                Assert.Equal(1, method.Calls);
+                Assert.Equal(new byte[] { 42 }, method.Input);
+                Assert.Equal(SSLPrivateKeyMethod.Retry, complete(pointer, buffer, out length, (nuint)capacity));
+                Assert.Equal((nuint)0, length);
+                Assert.False(done.Task.IsCompleted);
+
+                if (cancel)
+                {
+                    method.Result.SetCanceled(new CancellationToken(canceled: true));
+                }
+                else
+                {
+                    method.Result.SetResult([11, 12]);
+                }
+
+                await done.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+                int status = complete(pointer, buffer, out length, (nuint)capacity);
+                Assert.Equal(1, method.Calls);
+                Assert.Null(connection.State.Task);
+                if (cancel || capacity < 2)
+                {
+                    Assert.Equal(SSLPrivateKeyMethod.Failure, status);
+                    Assert.Equal((nuint)0, length);
+                    Assert.Equal(0, Marshal.ReadByte(buffer));
+                }
+                else
+                {
+                    Assert.Equal(SSLPrivateKeyMethod.Success, status);
+                    Assert.Equal((nuint)2, length);
+                    Assert.Equal(11, Marshal.ReadByte(buffer));
+                    Assert.Equal(12, Marshal.ReadByte(buffer, 1));
+                }
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(buffer);
+                engine.Release();
+            }
+        }
+        finally
+        {
+            context.Release();
+        }
+    }
+
     private sealed class DelegateExecutor : IExecutor
     {
         public void Execute(Action command)

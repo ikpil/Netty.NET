@@ -483,3 +483,8 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     Preserve the pending flush for channelReadComplete in that case.
     Run all eight original success combinations, both delegated and inline
     error cases, delayed failures and a shared-loop regression.
+31. CompletePendingDecrypt is a .NET native callback contract test based on
+    SSLPrivateKeyMethodDecryptTask and tcn_private_key_complete_java.
+    The ECDHE handshakes exercise signing. This separate check drives the
+    decrypt callback with pending, successful, cancelled and short-output
+    cases. Verify a single invocation and an independent input copy.
