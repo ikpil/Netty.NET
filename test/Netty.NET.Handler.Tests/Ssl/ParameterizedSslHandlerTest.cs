@@ -100,28 +100,36 @@ public class ParameterizedSslHandlerTest
     {
         SelfSignedCertificateBundle certificate = CachedSelfSignedCertificate();
         SslContext serverContext = SslContextBuilder.ForServer(certificate.Certificate(), certificate.PrivateKey()).Build();
-        SslContext clientContext = SslContextBuilder.ForClient()
-            .TrustManager(InsecureTrustManagerFactory.INSTANCE).Build();
-        SslHandler clientHandler = clientContext.NewHandler(IByteBufAllocator.Default);
-        clientHandler.SetWrapDataSize(wrapDataSize);
-        var client = new EmbeddedChannel(clientHandler);
-        var server = new EmbeddedChannel(serverContext.NewHandler(IByteBufAllocator.Default));
+        SslContext clientContext = null;
+        EmbeddedChannel client = null;
+        EmbeddedChannel server = null;
+        ByteBuf received = null;
 
-        byte[] expected = new byte[40_000];
-        new Random(12345).NextBytes(expected);
-        ByteBuf received = Unpooled.Buffer(expected.Length);
         try
         {
+            clientContext = SslContextBuilder.ForClient()
+                .TrustManager(InsecureTrustManagerFactory.INSTANCE).Build();
+            SslHandler clientHandler = clientContext.NewHandler(UnpooledByteBufAllocator.Default);
+            clientHandler.SetWrapDataSize(wrapDataSize);
+            client = new EmbeddedChannel(clientHandler);
+            server = new EmbeddedChannel(serverContext.NewHandler(UnpooledByteBufAllocator.Default));
+
+            byte[] expected = new byte[40_000];
+            new Random(12345).NextBytes(expected);
+
+            // The handshake is not done yet, so the SSLEngine cannot consume any of the data.
             Task write = client.WriteAndFlushAsync(Unpooled.WrappedBuffer(expected));
             Assert.False(write.IsCompleted);
 
             while (ForwardTlsRecords(client, server) | ForwardTlsRecords(server, client))
             {
-                // Let the peers finish the handshake and deliver the pending application data.
+                // Exchange data until there is nothing left to forward.
             }
 
             Assert.True(clientHandler.HandshakeTask().IsCompletedSuccessfully);
             Assert.True(write.IsCompletedSuccessfully);
+
+            received = Unpooled.Buffer(expected.Length);
             while (server.ReadInbound<ByteBuf>() is { } buffer)
             {
                 try
@@ -133,13 +141,16 @@ public class ParameterizedSslHandlerTest
                     buffer.Release();
                 }
             }
+
             Assert.Equal(expected, ByteBufUtil.GetBytes(received));
         }
         finally
         {
-            received.Release();
-            client.FinishAndReleaseAll();
-            server.FinishAndReleaseAll();
+            received?.Release();
+            client?.FinishAndReleaseAll();
+            server?.FinishAndReleaseAll();
+            ReferenceCountUtil.Release(serverContext);
+            ReferenceCountUtil.Release(clientContext);
         }
     }
 
