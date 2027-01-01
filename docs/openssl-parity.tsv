@@ -108,7 +108,7 @@ netty	handler/src/main/java/io/netty/handler/ssl/OpenSslAsyncPrivateKeyMethod.ja
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCachingKeyMaterialProvider.java	9	0	0	8	src/Netty.NET.Handler/Ssl/OpenSslCachingKeyMaterialProvider.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCachingX509KeyManagerFactory.java	6	0	0	2	src/Netty.NET.Handler/Ssl/OpenSslCachingX509KeyManagerFactory.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCertificateCompressionAlgorithm.java	3	0	0	3	src/Netty.NET.Handler/Ssl/IOpenSslCertificateCompressionAlgorithm.cs
-netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCertificateCompressionConfig.java	9	0	0	0	-
+netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCertificateCompressionConfig.java	9	0	0	8	src/Netty.NET.Handler/Ssl/OpenSslCertificateCompressionConfig.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCertificateException.java	6	0	0	5	src/Netty.NET.Handler/Ssl/OpenSslCertificateException.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslClientContext.java	10	0	0	0	src/Netty.NET.Handler/Ssl/OpenSslClientContext.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslClientSessionCache.java	10	0	0	8	src/Netty.NET.Handler/Ssl/OpenSslClientSessionCache.cs
