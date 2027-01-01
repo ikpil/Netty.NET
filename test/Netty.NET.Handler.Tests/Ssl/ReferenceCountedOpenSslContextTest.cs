@@ -14,12 +14,52 @@
  * under the License.
  */
 
+using System.Security.Cryptography;
 using Netty.NET.Handler.Ssl;
+using Netty.NET.PkiTesting;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
 public class ReferenceCountedOpenSslContextTest
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TlsFalseStartIsStoredPerContext(bool referenceCounted)
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        var bundle = new CertificateBuilder().Subject("cn=localhost").SetIsCertificateAuthority(true).BuildSelfSigned();
+        using var certificate = bundle.GetCertificate();
+        using var key = (AsymmetricAlgorithm)bundle.GetKeyPair();
+
+        CheckTlsFalseStart(SslContextBuilder.ForClient().SslProvider(provider));
+        CheckTlsFalseStart(SslContextBuilder.ForServer(key, certificate).SslProvider(provider));
+    }
+
+    private static void CheckTlsFalseStart(SslContextBuilder builder)
+    {
+        var initial = (ReferenceCountedOpenSslContext)builder.Build();
+        ReferenceCountedOpenSslContext enabled = null;
+        ReferenceCountedOpenSslContext disabled = null;
+
+        try
+        {
+            enabled = (ReferenceCountedOpenSslContext)builder.Option(OpenSslContextOption.TLS_FALSE_START, true).Build();
+            disabled = (ReferenceCountedOpenSslContext)builder.Option(OpenSslContextOption.TLS_FALSE_START, false).Build();
+
+            Assert.False(initial.TlsFalseStart);
+            Assert.True(enabled.TlsFalseStart);
+            Assert.False(disabled.TlsFalseStart);
+        }
+        finally
+        {
+            disabled?.Release();
+            enabled?.Release();
+            initial.Release();
+        }
+    }
+
     [Fact]
     public void TestMaxCertificateListBytesFloor()
     {

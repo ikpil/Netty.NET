@@ -53,7 +53,7 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         bool enableOcsp = false, ApplicationProtocolConfig apn = null,
         IOpenSslPrivateKeyMethod privateKeyMethod = null,
         IOpenSslAsyncPrivateKeyMethod asyncPrivateKeyMethod = null, string[] groups = null,
-        int? maxCertificateList = null) : base(startTls)
+        int? maxCertificateList = null, bool tlsFalseStart = false) : base(startTls)
     {
         if (privateKeyMethod != null && asyncPrivateKeyMethod != null)
         {
@@ -68,6 +68,7 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
 
         _apn = ToNegotiator(apn);
         _mode = mode;
+        TlsFalseStart = tlsFalseStart;
         EnableOcsp = enableOcsp;
         Protocols = enabledProtocols == null ? OpenSsl.DefaultProtocols(IsClient()) : (string[])enabledProtocols.Clone();
         EnabledProtocols = ReferenceCountedOpenSslEngine.ToEnabledProtocols(Protocols);
@@ -307,6 +308,7 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
 
     internal string[] Protocols { get; }
     internal string[] EnabledProtocols { get; }
+    internal bool TlsFalseStart { get; }
     internal bool EnableOcsp { get; }
     internal bool HasTlsv13Cipher { get; }
 

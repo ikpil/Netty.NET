@@ -132,9 +132,10 @@ public abstract class SslContext
             : new OpenSslX509TrustManager(policy ?? new X509ChainPolicy(), callback, null);
     }
 
-    private static (bool?, IOpenSslPrivateKeyMethod, IOpenSslAsyncPrivateKeyMethod, string[], int?) OpenSslOptions(
+    private static (bool?, IOpenSslPrivateKeyMethod, IOpenSslAsyncPrivateKeyMethod, string[], int?, bool) OpenSslOptions(
         KeyValuePair<SslContextOption, object>[] options)
     {
+        bool tlsFalseStart = false;
         bool? useTasks = null;
         IOpenSslPrivateKeyMethod method = null;
         IOpenSslAsyncPrivateKeyMethod asyncMethod = null;
@@ -144,7 +145,11 @@ public abstract class SslContext
         {
             foreach (var option in options)
             {
-                if (option.Key == OpenSslContextOption.USE_TASKS)
+                if (option.Key == OpenSslContextOption.TLS_FALSE_START)
+                {
+                    tlsFalseStart = (bool)option.Value;
+                }
+                else if (option.Key == OpenSslContextOption.USE_TASKS)
                 {
                     useTasks = (bool)option.Value;
                 }
@@ -167,7 +172,7 @@ public abstract class SslContext
             }
         }
 
-        return (useTasks, method, asyncMethod, groups, maxCertificateList);
+        return (useTasks, method, asyncMethod, groups, maxCertificateList, tlsFalseStart);
     }
 
     private static SslProvider DefaultProvider()
@@ -220,18 +225,21 @@ public abstract class SslContext
             OpenSsl.EnsureAvailability();
             var trust = NewOpenSslTrustManager(trustManagerFactory, trustManager);
             var keys = OpenSslKeyManager.Create(keyManagerFactory, keyManager, null, openSslFactory);
-            var (useTasks, privateKeyMethod, asyncPrivateKeyMethod, groups, maxCertificateList) = OpenSslOptions(ctxOptions);
+            var (useTasks, privateKeyMethod, asyncPrivateKeyMethod, groups, maxCertificateList, tlsFalseStart) =
+                OpenSslOptions(ctxOptions);
             if (provider == SslProvider.OPENSSL)
             {
                 return new OpenSslServerContext(trustCertCollection, trust, keyCertChain, key, keyPassword, keys,
                     ciphers, cipherFilter, sessionCacheSize, sessionTimeout, clientAuth, startTls,
-                    sessionIdContext, useTasks, protocols, enableOcsp, apn, privateKeyMethod, asyncPrivateKeyMethod, groups, maxCertificateList);
+                    sessionIdContext, useTasks, protocols, enableOcsp, apn, privateKeyMethod, asyncPrivateKeyMethod,
+                    groups, maxCertificateList, tlsFalseStart);
             }
 
             return new ReferenceCountedOpenSslServerContext(trustCertCollection, trust, keyCertChain, key,
                 keyPassword, null, ciphers, cipherFilter, sessionCacheSize, sessionTimeout, clientAuth,
                 startTls, sessionIdContext, useTasks, protocols, enableOcsp, apn, certificateCallback: keys,
-                privateKeyMethod: privateKeyMethod, asyncPrivateKeyMethod: asyncPrivateKeyMethod, groups: groups, maxCertificateList: maxCertificateList);
+                privateKeyMethod: privateKeyMethod, asyncPrivateKeyMethod: asyncPrivateKeyMethod, groups: groups,
+                maxCertificateList: maxCertificateList, tlsFalseStart: tlsFalseStart);
         }
 
         throw new UnreachableException("Unexpected provider: " + provider);
@@ -299,12 +307,14 @@ public abstract class SslContext
             OpenSsl.EnsureAvailability();
             var trust = NewOpenSslTrustManager(trustManagerFactory, trustManager);
             var keys = OpenSslKeyManager.Create(keyManagerFactory, null, keyManager, openSslFactory);
-            var (useTasks, privateKeyMethod, asyncPrivateKeyMethod, groups, maxCertificateList) = OpenSslOptions(options);
+            var (useTasks, privateKeyMethod, asyncPrivateKeyMethod, groups, maxCertificateList, tlsFalseStart) =
+                OpenSslOptions(options);
             if (provider == SslProvider.OPENSSL)
             {
                 return new OpenSslClientContext(trustCert, trust, keyCertChain, key, keyPassword, keys,
                     ciphers, cipherFilter, sessionCacheSize, sessionTimeout, null, useTasks, protocols,
-                    enableOcsp, apn, startTls, privateKeyMethod, asyncPrivateKeyMethod, groups, maxCertificateList)
+                    enableOcsp, apn, startTls, privateKeyMethod, asyncPrivateKeyMethod, groups,
+                    maxCertificateList, tlsFalseStart)
                 {
                     EndpointIdentificationAlgorithm = endpointIdentificationAlgorithm,
                     ServerNames = serverNames == null ? null : new List<string>(serverNames)
@@ -314,7 +324,8 @@ public abstract class SslContext
             return new ReferenceCountedOpenSslClientContext(trustCert, trust, keyCertChain, key, keyPassword,
                 null, ciphers, cipherFilter, sessionCacheSize, sessionTimeout, null, useTasks, protocols,
                 enableOcsp, apn, startTls: startTls, certificateCallback: keys,
-                privateKeyMethod: privateKeyMethod, asyncPrivateKeyMethod: asyncPrivateKeyMethod, groups: groups, maxCertificateList: maxCertificateList)
+                privateKeyMethod: privateKeyMethod, asyncPrivateKeyMethod: asyncPrivateKeyMethod, groups: groups,
+                maxCertificateList: maxCertificateList, tlsFalseStart: tlsFalseStart)
             {
                 EndpointIdentificationAlgorithm = endpointIdentificationAlgorithm,
                 ServerNames = serverNames == null ? null : new List<string>(serverNames)

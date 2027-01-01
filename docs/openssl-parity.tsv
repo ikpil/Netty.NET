@@ -110,7 +110,7 @@ netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCachingX509KeyManagerFac
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCertificateCompressionAlgorithm.java	3	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCertificateCompressionConfig.java	9	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslCertificateException.java	6	0	0	5	src/Netty.NET.Handler/Ssl/OpenSslCertificateException.cs
-netty	handler/src/main/java/io/netty/handler/ssl/OpenSslClientContext.java	10	0	0	1	src/Netty.NET.Handler/Ssl/OpenSslClientContext.cs
+netty	handler/src/main/java/io/netty/handler/ssl/OpenSslClientContext.java	10	0	0	0	src/Netty.NET.Handler/Ssl/OpenSslClientContext.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslClientSessionCache.java	10	0	0	8	src/Netty.NET.Handler/Ssl/OpenSslClientSessionCache.cs
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslContext.java	4	0	0	0	-
 netty	handler/src/main/java/io/netty/handler/ssl/OpenSslContextOption.java	1	0	0	0	src/Netty.NET.Handler/Ssl/OpenSslContextOption.cs

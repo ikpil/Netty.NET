@@ -527,3 +527,11 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     before advertising USE_TASKS. Keep the native export check for the
     optional private key callbacks on the dynamically loaded CLR backend.
     OpenSslTest.IsOptionSupported is a CLR regression test for the query.
+38. TLS_FALSE_START defaults to false and is stored by both client and
+    server contexts. The supported backend in this port is BoringSSL.
+    Netty PR 10994 removed the engine mode change introduced in PR 10981.
+    The pinned tag retains the field and query without consuming the value
+    in the engine. Do not infer early application writes from the query.
+    The tag has no direct TLS_FALSE_START test. CLR regression tests check
+    option support and context snapshots across builder reuse. The extra
+    constructor argument changes the OpenSslClientContext arity match.

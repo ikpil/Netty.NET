@@ -18,6 +18,12 @@ namespace Netty.NET.Handler.Ssl;
 
 public static class OpenSslContextOption
 {
+    /// <summary>
+    /// Request TLS False Start with BoringSSL and ALPN. Netty 4.2.21 stores this
+    /// option on the context but does not apply it to the engine.
+    /// </summary>
+    public static readonly SslContextOption<bool> TLS_FALSE_START = SslContextOption.ValueOf<bool>("TLS_FALSE_START");
+
     /// <summary>Offload signing and RSA decryption to a private key method on BoringSSL or AWS-LC.</summary>
     public static readonly SslContextOption<IOpenSslPrivateKeyMethod> PRIVATE_KEY_METHOD =
         SslContextOption.ValueOf<IOpenSslPrivateKeyMethod>("PRIVATE_KEY_METHOD");
