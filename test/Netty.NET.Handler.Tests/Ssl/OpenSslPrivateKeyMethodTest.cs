@@ -83,8 +83,9 @@ public class OpenSslPrivateKeyMethodTest
             server = SslContextBuilder.ForServer(factory).SslProvider(SslProvider.OPENSSL)
                     .Ciphers([cipher]).Protocols(SslProtocols.TLS_v1_2)
                     .Option(OpenSslContextOption.PRIVATE_KEY_METHOD, signer).Build();
+            // Schannel has no per-connection cipher policy. The server allows only this suite.
             client = SslContextBuilder.ForClient().SslProvider(SslProvider.JDK)
-                    .Ciphers([cipher]).Protocols(SslProtocols.TLS_v1_2)
+                    .Ciphers(OperatingSystem.IsWindows() ? null : [cipher]).Protocols(SslProtocols.TLS_v1_2)
                     .TrustManager(InsecureTrustManagerFactory.INSTANCE).Build();
             var serverHandler = server.NewHandler(UnpooledByteBufAllocator.Default);
             var clientHandler = client.NewHandler(UnpooledByteBufAllocator.Default, "localhost", 443);
@@ -109,6 +110,7 @@ public class OpenSslPrivateKeyMethodTest
             {
                 await clientHandler.HandshakeTask().WaitAsync(timeout, token);
                 await serverHandler.HandshakeTask().WaitAsync(timeout, token);
+                Assert.Equal(cipher, clientHandler.Engine().NegotiatedCipherSuite.ToString());
             }
 
             Assert.True(signer.Called);

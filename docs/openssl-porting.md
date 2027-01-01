@@ -65,6 +65,23 @@ The BoringSSL loader requires libnetty_boringssl.so ABI 1 beside the assembly
 or on the library search path. If missing, OpenSsl reports unavailability.
 Explicitly select SslProvider.OPENSSL to require the native provider.
 
+### Windows x64 BoringSSL
+
+Use CMake 3.24 or newer, Visual Studio 2022 C++ build tools and NASM on PATH.
+CMake verifies the same archive as the Linux script. For offline builds pass
+`-DBORINGSSL_ARCHIVE=path/to/source.tar.gz` when configuring. Install the
+bridge beside the application assembly. The opt-in setting is process-wide.
+
+```powershell
+cmake -S native/boringssl -B artifacts/native -G "Visual Studio 17 2022" -A x64
+cmake --build artifacts/native --config Release --target netty_boringssl
+dotnet build test/Netty.NET.Handler.Tests
+$dir = "test/Netty.NET.Handler.Tests/bin/Debug/net11.0"
+cmake --install artifacts/native --config Release --component bridge --prefix $dir
+${env:io.netty.handler.ssl.openssl.backend} = "boringssl"
+dotnet "$dir/Netty.NET.Handler.Tests.dll" -namespace Netty.NET.Handler.Tests.Ssl -reporter verbose
+```
+
 ## Checkpoints
 
 1. Reviewed OpenSslSessionId, OpenSslSessionTicketKey and tcnative SessionTicketKey.
@@ -410,9 +427,16 @@ Explicitly select SslProvider.OPENSSL to require the native provider.
     private key method handshakes. BoringSSL defers TCP session tickets
     until a write (ssl/tls13_server.cc), so consume every record before
     checking the payload, close notification or verification alert.
-    AWS-LC and other operating systems for BoringSSL remain unverified.
+    See subsequent checkpoints for platform builds. AWS-LC remains separate.
 25. SSLSession.ShouldBeSingleUse follows sslsession.c. On BoringSSL,
     ask SSL_SESSION_should_be_single_use for the negotiated session.
     OpenSSL 3 retains the native fallback of false. Check live TLS 1.2 and
     1.3 sessions with both inline and delegated handshakes. The existing
     client invalidation and server cache removal paths consume the result.
+26. Windows x64 follows boringssl-static/pom.xml and builds a single DLL
+    with MSBuild. Export the adapter alongside the complete static archives.
+    BoringSSL SSL_SESSION_get_time returns uint64_t even on Windows.
+    Check a value above UINT32_MAX on a standalone native session.
+    OpenSslPrivateKeyMethodTest keeps the original JDK client and OpenSSL
+    server. Schannel cannot set CipherSuitesPolicy, so constrain the server
+    to the original TLS 1.2 suite and check the negotiated client suite.

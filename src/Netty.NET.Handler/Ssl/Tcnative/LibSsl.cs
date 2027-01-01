@@ -62,6 +62,9 @@ internal static class LibSsl
     internal delegate CLong SessionTime(IntPtr session);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate ulong BoringSessionTime(IntPtr session);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate IntPtr ServerName(SSL.Connection ssl, int type);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -252,7 +255,17 @@ internal static class LibSsl
         internal static readonly BorrowedPointer SSL_get0_group_name = BindOptional<BorrowedPointer>(nameof(SSL_get0_group_name));
         internal static readonly ServerName SSL_get_servername = Bind<ServerName>(nameof(SSL_get_servername));
         internal static readonly BorrowedPointer SSL_get_session = Bind<BorrowedPointer>(nameof(SSL_get_session));
-        internal static readonly SessionTime SSL_SESSION_get_time = Bind<SessionTime>(nameof(SSL_SESSION_get_time));
+        // BoringSSL returns uint64_t even on Windows, where OpenSSL returns a 32-bit long.
+        private static readonly SessionTime OpenSslSessionTime = LibCrypto.BoringSsl
+            ? null : Bind<SessionTime>(nameof(SSL_SESSION_get_time));
+        private static readonly BoringSessionTime BoringSslSessionTime = LibCrypto.BoringSsl
+            ? Bind<BoringSessionTime>(nameof(SSL_SESSION_get_time)) : null;
+
+        internal static long SSL_SESSION_get_time(IntPtr session)
+        {
+            return LibCrypto.BoringSsl ? (long)BoringSslSessionTime(session) : OpenSslSessionTime(session).Value;
+        }
+
         internal static readonly SslOperation SSL_get_shutdown = Bind<SslOperation>(nameof(SSL_get_shutdown));
         internal static readonly Release SSL_free = Bind<Release>(nameof(SSL_free));
         internal static readonly SetSslData SSL_set_ex_data = Bind<SetSslData>(nameof(SSL_set_ex_data));

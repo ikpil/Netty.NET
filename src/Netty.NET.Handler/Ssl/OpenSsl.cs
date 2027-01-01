@@ -163,7 +163,7 @@ public static class OpenSsl
             if (!LibCrypto.IsLoaded() || !LibSsl.IsLoaded())
             {
                 return new DllNotFoundException(LibCrypto.BoringSsl
-                    ? "BoringSSL requires libnetty_boringssl.so (ABI 1)."
+                    ? $"BoringSSL requires {LibCrypto.BoringSslLibrary ?? "a supported platform"} (ABI 1)."
                     : "OpenSSL 3 libcrypto and libssl are required.");
             }
 

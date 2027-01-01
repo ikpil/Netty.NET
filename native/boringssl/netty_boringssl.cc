@@ -5,16 +5,16 @@
 
 extern "C" {
 
-int netty_boringssl_abi() {
+OPENSSL_EXPORT int netty_boringssl_abi() {
     return 1;
 }
 
-int CRYPTO_get_ex_new_index(int type, long arg, void *data, void *, void *, void *) {
+OPENSSL_EXPORT int CRYPTO_get_ex_new_index(int type, long arg, void *data, void *, void *, void *) {
     return type == 0 ? SSL_get_ex_new_index(arg, data, nullptr, nullptr, nullptr)
                      : SSL_CTX_get_ex_new_index(arg, data, nullptr, nullptr, nullptr);
 }
 
-void OPENSSL_sk_pop_free(OPENSSL_STACK *stack, OPENSSL_sk_free_func release) {
+OPENSSL_EXPORT void OPENSSL_sk_pop_free(OPENSSL_STACK *stack, OPENSSL_sk_free_func release) {
     if (stack != nullptr) {
         while (OPENSSL_sk_num(stack) != 0) {
             release(OPENSSL_sk_pop(stack));
@@ -23,7 +23,7 @@ void OPENSSL_sk_pop_free(OPENSSL_STACK *stack, OPENSSL_sk_free_func release) {
     }
 }
 
-long SSL_CTX_ctrl(SSL_CTX *ctx, int command, long value, void *arg) {
+OPENSSL_EXPORT long SSL_CTX_ctrl(SSL_CTX *ctx, int command, long value, void *arg) {
     switch (command) {
         case 33: return SSL_CTX_set_mode(ctx, value);
         case 42: return SSL_CTX_sess_set_cache_size(ctx, value);
@@ -36,11 +36,11 @@ long SSL_CTX_ctrl(SSL_CTX *ctx, int command, long value, void *arg) {
     }
 }
 
-long SSL_CTX_callback_ctrl(SSL_CTX *ctx, int command, int (*callback)(SSL *, void *)) {
+OPENSSL_EXPORT long SSL_CTX_callback_ctrl(SSL_CTX *ctx, int command, int (*callback)(SSL *, void *)) {
     return command == 63 ? SSL_CTX_set_tlsext_status_cb(ctx, callback) : 0;
 }
 
-long SSL_ctrl(SSL *ssl, int command, long value, void *arg) {
+OPENSSL_EXPORT long SSL_ctrl(SSL *ssl, int command, long value, void *arg) {
     switch (command) {
         case 55: return SSL_set_tlsext_host_name(ssl, static_cast<const char *>(arg));
         case 65: return SSL_set_tlsext_status_type(ssl, value);
@@ -55,11 +55,11 @@ long SSL_ctrl(SSL *ssl, int command, long value, void *arg) {
     }
 }
 
-const char *SSL_get0_group_name(const SSL *ssl) {
+OPENSSL_EXPORT const char *SSL_get0_group_name(const SSL *ssl) {
     return SSL_get_group_name(SSL_get_group_id(ssl));
 }
 
-SSL_CTX *netty_SSL_CTX_new(const SSL_METHOD *method) {
+OPENSSL_EXPORT SSL_CTX *netty_SSL_CTX_new(const SSL_METHOD *method) {
     SSL_CTX *ctx = SSL_CTX_new(method);
     if (ctx != nullptr && (!SSL_CTX_set_min_proto_version(ctx, TLS1_VERSION) ||
                            !SSL_CTX_set_max_proto_version(ctx, TLS1_3_VERSION))) {

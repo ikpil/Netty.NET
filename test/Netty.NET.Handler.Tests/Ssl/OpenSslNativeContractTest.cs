@@ -29,6 +29,31 @@ public class OpenSslNativeContractTest
         }
     }
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate IntPtr NewSession(SSLContext context);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate ulong SetSessionTime(IntPtr session, ulong time);
+
+    [Fact]
+    public void BoringSslSessionTimePreservesAll64Bits()
+    {
+        Assert.SkipUnless(OpenSsl.IsBoringSSL(), "Requires the BoringSSL session ABI.");
+        using var context = SSLContext.Make(SSL.SSL_PROTOCOL_ALL, SSL.SSL_MODE_CLIENT);
+        IntPtr session = LibSsl.Bind<NewSession>("SSL_SESSION_new")(context);
+        Assert.NotEqual(IntPtr.Zero, session);
+        try
+        {
+            const long time = (1L << 32) + 123;
+            Assert.Equal((ulong)time, LibSsl.Bind<SetSessionTime>("SSL_SESSION_set_time")(session, time));
+            Assert.Equal(time, LibSsl.Functions.SSL_SESSION_get_time(session));
+        }
+        finally
+        {
+            SSLSession.Free(session);
+        }
+    }
+
     [Fact]
     public void MemoryBioWritesRequestedBytes()
     {

@@ -521,7 +521,7 @@ internal static class SSL
     internal static long GetTime(Connection ssl)
     {
         IntPtr session = SSL_get_session(ssl);
-        long time = session == IntPtr.Zero ? 0 : SSL_SESSION_get_time(session).Value;
+        long time = session == IntPtr.Zero ? 0 : SSL_SESSION_get_time(session);
         GC.KeepAlive(ssl);
         return time;
     }

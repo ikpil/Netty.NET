@@ -1,0 +1,61 @@
+name: BoringSSL
+
+on:
+  push:
+    paths: &paths
+      - 'native/boringssl/**'
+      - 'src/Netty.NET.Handler/Ssl/**'
+      - 'test/Netty.NET.Handler.Tests/Ssl/**'
+      - '.github/workflows/boringssl.yml'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ssl:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Prepare NASM for MSBuild
+        if: runner.os == 'Windows'
+        run: |
+          if (!(Get-Command nasm -ErrorAction SilentlyContinue)) {
+            choco install nasm -y --no-progress
+            "$env:ProgramFiles/NASM" >> $env:GITHUB_PATH
+          }
+          "CL=/MP" >> $env:GITHUB_ENV
+      - name: Configure the pinned BoringSSL build
+        run: cmake -S native/boringssl -B artifacts/native -DCMAKE_BUILD_TYPE=Release
+      - name: Build the native module
+        run: cmake --build artifacts/native --config Release --target netty_boringssl --parallel 4
+      - name: Build SSL tests
+        run: dotnet build test/Netty.NET.Handler.Tests
+      - name: Run SSL tests with BoringSSL
+        env:
+          io.netty.handler.ssl.openssl.backend: boringssl
+        run: |
+          foreach ($framework in 'net10.0', 'net11.0') {
+            $dir = "test/Netty.NET.Handler.Tests/bin/Debug/$framework"
+            cmake --install artifacts/native --config Release --component bridge --prefix $dir
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            dotnet "$dir/Netty.NET.Handler.Tests.dll" -namespace Netty.NET.Handler.Tests.Ssl -reporter verbose
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }

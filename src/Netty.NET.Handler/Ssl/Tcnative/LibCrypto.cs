@@ -9,6 +9,8 @@ internal static class LibCrypto
     // Keep the library loaded for the lifetime of its function pointers.
     internal static readonly bool BoringSsl = string.Equals(
         SystemPropertyUtil.Get("io.netty.handler.ssl.openssl.backend"), "boringssl", StringComparison.OrdinalIgnoreCase);
+    internal static readonly string BoringSslLibrary = OperatingSystem.IsWindows() ? "netty_boringssl.dll"
+        : OperatingSystem.IsLinux() ? "libnetty_boringssl.so" : null;
     private static readonly IntPtr Handle = Load();
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -144,7 +146,7 @@ internal static class LibCrypto
     {
         if (BoringSsl)
         {
-            if (OperatingSystem.IsLinux() && NativeLibrary.TryLoad("libnetty_boringssl.so", typeof(LibCrypto).Assembly,
+            if (BoringSslLibrary != null && NativeLibrary.TryLoad(BoringSslLibrary, typeof(LibCrypto).Assembly,
                     DllImportSearchPath.AssemblyDirectory | DllImportSearchPath.SafeDirectories, out var module))
             {
                 if (NativeLibrary.TryGetExport(module, "netty_boringssl_abi", out var symbol) &&
