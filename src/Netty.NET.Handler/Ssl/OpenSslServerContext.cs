@@ -33,11 +33,11 @@ internal sealed class OpenSslServerContext : ReferenceCountedOpenSslServerContex
         IOpenSslPrivateKeyMethod privateKeyMethod, IOpenSslAsyncPrivateKeyMethod asyncPrivateKeyMethod, string[] groups,
         int? maxCertificateList, bool tlsFalseStart,
         OpenSslCertificateCompressionConfig certCompressionConfig,
-        List<IOpenSslCredential> credentials = null)
+        List<IOpenSslCredential> credentials = null, int? tmpDhKeyLength = null)
         : base(trustCertCollection, trustManager, keyCertChain, key, keyPassword, null,
             ciphers, cipherFilter, sessionCacheSize, sessionTimeout, clientAuth, startTls,
             sessionIdContext, useTasks, protocols, enableOcsp, apn, false, certificateCallback, privateKeyMethod,
-            asyncPrivateKeyMethod, groups, maxCertificateList, tlsFalseStart, certCompressionConfig, credentials)
+            asyncPrivateKeyMethod, groups, maxCertificateList, tlsFalseStart, certCompressionConfig, credentials, tmpDhKeyLength)
     {
     }
 

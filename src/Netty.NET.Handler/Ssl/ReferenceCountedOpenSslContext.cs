@@ -39,6 +39,8 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
 
     private readonly List<IOpenSslCredential> _credentials = new();
 
+    private static readonly int? DhKeyLength = int.TryParse(SystemPropertyUtil.Get("jdk.tls.ephemeralDHKeySize"),
+        out int length) ? length : null;
     private static readonly bool UseTasks = SystemPropertyUtil.GetBoolean("io.netty.handler.ssl.openssl.useTasks", true);
     private static readonly ResourceLeakDetector<ReferenceCountedOpenSslContext> LeakDetector =
         ResourceLeakDetectorFactory.Instance().NewResourceLeakDetector<ReferenceCountedOpenSslContext>(
@@ -62,7 +64,7 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
         IOpenSslAsyncPrivateKeyMethod asyncPrivateKeyMethod = null, string[] groups = null,
         int? maxCertificateList = null, bool tlsFalseStart = false,
         OpenSslCertificateCompressionConfig certCompressionConfig = null,
-        List<IOpenSslCredential> credentials = null) : base(startTls)
+        List<IOpenSslCredential> credentials = null, int? tmpDhKeyLength = null) : base(startTls)
     {
         if (privateKeyMethod != null && asyncPrivateKeyMethod != null)
         {
@@ -204,6 +206,13 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
                 }
             }
 
+            tmpDhKeyLength ??= DhKeyLength;
+            if (tmpDhKeyLength.HasValue)
+            {
+                SSLContext.SetTmpDHLength(_ctx, tmpDhKeyLength.Value);
+                HasTmpDhKeys = true;
+            }
+
             if (maxCertificateList.HasValue)
             {
                 SSLContext.SetMaxCertList(_ctx, MaxCertificateListBytes(maxCertificateList.Value));
@@ -319,6 +328,8 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
             ? Math.Max(maxCertificateListBytes, MIN_MAX_CERTIFICATE_LIST_BYTES)
             : maxCertificateListBytes;
     }
+
+    internal bool HasTmpDhKeys { get; }
 
     internal string[] Groups { get; }
     internal ReaderWriterLockSlim CtxLock => _ctxLock;

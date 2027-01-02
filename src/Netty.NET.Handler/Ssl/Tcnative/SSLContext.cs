@@ -371,6 +371,15 @@ internal sealed class SSLContext : SafeHandle
     private static readonly NextProtosCallback AdvertiseNextProtos = NextProtos;
     private static readonly AlpnSelectCallback SelectNpn = SelectNextProtocol;
 
+    internal static void SetTmpDHLength(SSLContext ctx, int length)
+    {
+        // tcnative compiles out the callback on OpenSSL 3. BoringSSL's setter is a no-op.
+        if (LibCrypto.BoringSsl && length is not (512 or 1024 or 2048 or 4096))
+        {
+            throw new ArgumentException($"Unsupported length {length}", nameof(length));
+        }
+    }
+
     internal static void SetNpnProtos(SSLContext ctx, IList<string> protocols, int selectorFailureBehavior)
     {
         SetNpnProtos0(ctx, ProtocolsToWireFormat(protocols), selectorFailureBehavior);

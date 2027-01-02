@@ -45,6 +45,9 @@ public static class OpenSslContextOption
     public static readonly SslContextOption<int> MAX_CERTIFICATE_LIST_BYTES =
         SslContextOption.ValueOf<int>("MAX_CERTIFICATE_LIST_BYTES");
 
+    /// <summary>Set the temporary DH key length for this context.</summary>
+    public static readonly SslContextOption<int> TMP_DH_KEYLENGTH = SslContextOption.ValueOf<int>("TMP_DH_KEYLENGTH");
+
     /// <summary>Set the groups in preference order, overriding jdk.tls.namedGroups.</summary>
     public static readonly SslContextOption<string[]> GROUPS = SslContextOption.ValueOf<string[]>("GROUPS");
 

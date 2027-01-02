@@ -133,7 +133,7 @@ public abstract class SslContext
     }
 
     private static (bool?, IOpenSslPrivateKeyMethod, IOpenSslAsyncPrivateKeyMethod, string[], int?, bool,
-        OpenSslCertificateCompressionConfig) OpenSslOptions(
+        OpenSslCertificateCompressionConfig, int?) OpenSslOptions(
         KeyValuePair<SslContextOption, object>[] options)
     {
         OpenSslCertificateCompressionConfig certCompressionConfig = null;
@@ -142,6 +142,7 @@ public abstract class SslContext
         IOpenSslPrivateKeyMethod method = null;
         IOpenSslAsyncPrivateKeyMethod asyncMethod = null;
         string[] groups = null;
+        int? tmpDhKeyLength = null;
         int? maxCertificateList = null;
         if (options != null)
         {
@@ -171,6 +172,10 @@ public abstract class SslContext
                 {
                     maxCertificateList = (int)option.Value;
                 }
+                else if (option.Key == OpenSslContextOption.TMP_DH_KEYLENGTH)
+                {
+                    tmpDhKeyLength = (int)option.Value;
+                }
                 else if (option.Key == OpenSslContextOption.GROUPS)
                 {
                     groups = (string[])option.Value;
@@ -178,7 +183,7 @@ public abstract class SslContext
             }
         }
 
-        return (useTasks, method, asyncMethod, groups, maxCertificateList, tlsFalseStart, certCompressionConfig);
+        return (useTasks, method, asyncMethod, groups, maxCertificateList, tlsFalseStart, certCompressionConfig, tmpDhKeyLength);
     }
 
     private static SslProvider DefaultProvider()
@@ -237,14 +242,14 @@ public abstract class SslContext
             OpenSsl.EnsureAvailability();
             var trust = NewOpenSslTrustManager(trustManagerFactory, trustManager);
             var keys = OpenSslKeyManager.Create(keyManagerFactory, keyManager, null, openSslFactory);
-            var (useTasks, privateKeyMethod, asyncPrivateKeyMethod, groups, maxCertificateList, tlsFalseStart, certCompressionConfig) =
+            var (useTasks, privateKeyMethod, asyncPrivateKeyMethod, groups, maxCertificateList, tlsFalseStart, certCompressionConfig, tmpDhKeyLength) =
                 OpenSslOptions(ctxOptions);
             if (provider == SslProvider.OPENSSL)
             {
                 return new OpenSslServerContext(trustCertCollection, trust, keyCertChain, key, keyPassword, keys,
                     ciphers, cipherFilter, sessionCacheSize, sessionTimeout, clientAuth, startTls,
                     sessionIdContext, useTasks, protocols, enableOcsp, apn, privateKeyMethod, asyncPrivateKeyMethod,
-                    groups, maxCertificateList, tlsFalseStart, certCompressionConfig, credentials);
+                    groups, maxCertificateList, tlsFalseStart, certCompressionConfig, credentials, tmpDhKeyLength);
             }
 
             return new ReferenceCountedOpenSslServerContext(trustCertCollection, trust, keyCertChain, key,
@@ -252,7 +257,7 @@ public abstract class SslContext
                 startTls, sessionIdContext, useTasks, protocols, enableOcsp, apn, certificateCallback: keys,
                 privateKeyMethod: privateKeyMethod, asyncPrivateKeyMethod: asyncPrivateKeyMethod, groups: groups,
                 maxCertificateList: maxCertificateList, tlsFalseStart: tlsFalseStart,
-                certCompressionConfig: certCompressionConfig, credentials: credentials);
+                certCompressionConfig: certCompressionConfig, credentials: credentials, tmpDhKeyLength: tmpDhKeyLength);
         }
 
         throw new UnreachableException("Unexpected provider: " + provider);
@@ -326,14 +331,14 @@ public abstract class SslContext
             OpenSsl.EnsureAvailability();
             var trust = NewOpenSslTrustManager(trustManagerFactory, trustManager);
             var keys = OpenSslKeyManager.Create(keyManagerFactory, null, keyManager, openSslFactory);
-            var (useTasks, privateKeyMethod, asyncPrivateKeyMethod, groups, maxCertificateList, tlsFalseStart, certCompressionConfig) =
+            var (useTasks, privateKeyMethod, asyncPrivateKeyMethod, groups, maxCertificateList, tlsFalseStart, certCompressionConfig, tmpDhKeyLength) =
                 OpenSslOptions(options);
             if (provider == SslProvider.OPENSSL)
             {
                 return new OpenSslClientContext(trustCert, trust, keyCertChain, key, keyPassword, keys,
                     ciphers, cipherFilter, sessionCacheSize, sessionTimeout, null, useTasks, protocols,
                     enableOcsp, apn, startTls, privateKeyMethod, asyncPrivateKeyMethod, groups,
-                    maxCertificateList, tlsFalseStart, certCompressionConfig, credentials)
+                    maxCertificateList, tlsFalseStart, certCompressionConfig, credentials, tmpDhKeyLength)
                 {
                     EndpointIdentificationAlgorithm = endpointIdentificationAlgorithm,
                     ServerNames = serverNames == null ? null : new List<string>(serverNames)
@@ -345,7 +350,7 @@ public abstract class SslContext
                 enableOcsp, apn, startTls: startTls, certificateCallback: keys,
                 privateKeyMethod: privateKeyMethod, asyncPrivateKeyMethod: asyncPrivateKeyMethod, groups: groups,
                 maxCertificateList: maxCertificateList, tlsFalseStart: tlsFalseStart,
-                certCompressionConfig: certCompressionConfig, credentials: credentials)
+                certCompressionConfig: certCompressionConfig, credentials: credentials, tmpDhKeyLength: tmpDhKeyLength)
             {
                 EndpointIdentificationAlgorithm = endpointIdentificationAlgorithm,
                 ServerNames = serverNames == null ? null : new List<string>(serverNames)

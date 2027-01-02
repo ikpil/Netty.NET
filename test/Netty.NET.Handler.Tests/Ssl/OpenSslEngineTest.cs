@@ -1175,6 +1175,148 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         }
     }
 
+    [Theory(Timeout = 120000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestWrapWithDifferentSizesTLSv1(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return TestWrapWithDifferentSizes(param, referenceCounted, "TLSv1",
+        [
+            "AES128-SHA", "ECDHE-RSA-AES128-SHA", "DES-CBC3-SHA", "AECDH-DES-CBC3-SHA",
+            "CAMELLIA128-SHA", "SEED-SHA", "RC4-MD5", "AES256-SHA",
+            "ADH-DES-CBC3-SHA", "EDH-RSA-DES-CBC3-SHA", "ADH-RC4-MD5", "IDEA-CBC-SHA",
+            "RC4-SHA", "CAMELLIA256-SHA", "AECDH-RC4-SHA", "ECDHE-RSA-DES-CBC3-SHA",
+            "ECDHE-RSA-AES256-SHA", "ECDHE-RSA-RC4-SHA"
+        ]);
+    }
+
+    [Theory(Timeout = 120000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestWrapWithDifferentSizesTLSv1_1(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return TestWrapWithDifferentSizes(param, referenceCounted, "TLSv1.1",
+        [
+            "ECDHE-RSA-AES256-SHA", "AES256-SHA", "CAMELLIA256-SHA", "ECDHE-RSA-AES256-SHA",
+            "SEED-SHA", "CAMELLIA128-SHA", "IDEA-CBC-SHA", "AECDH-RC4-SHA",
+            "ADH-RC4-MD5", "RC4-SHA", "ECDHE-RSA-DES-CBC3-SHA", "EDH-RSA-DES-CBC3-SHA",
+            "AECDH-DES-CBC3-SHA", "ADH-DES-CBC3-SHA", "DES-CBC3-SHA"
+        ]);
+    }
+
+    [Theory(Timeout = 120000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestWrapWithDifferentSizesTLSv1_2(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return TestWrapWithDifferentSizes(param, referenceCounted, "TLSv1.2",
+        [
+            "AES128-SHA", "ECDHE-RSA-AES128-SHA", "DES-CBC3-SHA", "AES128-GCM-SHA256",
+            "ECDHE-RSA-AES256-SHA384", "AECDH-DES-CBC3-SHA", "AES256-GCM-SHA384", "AES256-SHA256",
+            "ECDHE-RSA-AES128-GCM-SHA256", "ECDHE-RSA-AES128-SHA256", "CAMELLIA128-SHA", "SEED-SHA",
+            "RC4-MD5", "AES256-SHA", "ADH-DES-CBC3-SHA", "EDH-RSA-DES-CBC3-SHA",
+            "ADH-RC4-MD5", "RC4-SHA", "CAMELLIA256-SHA", "AES128-SHA256",
+            "AECDH-RC4-SHA", "ECDHE-RSA-DES-CBC3-SHA", "ECDHE-RSA-AES256-GCM-SHA384", "ECDHE-RSA-AES256-SHA",
+            "ECDHE-RSA-RC4-SHA"
+        ]);
+    }
+
+    [Theory(Timeout = 120000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestWrapWithDifferentSizesSSLv3(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return TestWrapWithDifferentSizes(param, referenceCounted, "SSLv3",
+        [
+            "ADH-AES128-SHA", "ADH-CAMELLIA128-SHA", "AECDH-AES128-SHA", "AECDH-DES-CBC3-SHA",
+            "CAMELLIA128-SHA", "DHE-RSA-AES256-SHA", "SEED-SHA", "RC4-MD5",
+            "ADH-AES256-SHA", "ADH-SEED-SHA", "ADH-DES-CBC3-SHA", "EDH-RSA-DES-CBC3-SHA",
+            "ADH-RC4-MD5", "IDEA-CBC-SHA", "DHE-RSA-AES128-SHA", "RC4-SHA",
+            "CAMELLIA256-SHA", "AECDH-RC4-SHA", "DHE-RSA-SEED-SHA", "AECDH-AES256-SHA",
+            "ECDHE-RSA-DES-CBC3-SHA", "ADH-CAMELLIA256-SHA", "DHE-RSA-CAMELLIA256-SHA", "DHE-RSA-CAMELLIA128-SHA",
+            "ECDHE-RSA-RC4-SHA"
+        ]);
+    }
+
+    private static async Task TestWrapWithDifferentSizes(SSLEngineTestParam param, bool referenceCounted,
+        string protocol, string[] ciphers)
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable() && OpenSsl.IsProtocolSupported(protocol), protocol + " unavailable.");
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        var cert = SSLEngineTest.GetCachedCertificate();
+        var clientContext = OpenSslEngineTestParam.WrapContext(param, SslContextBuilder.ForClient()
+            .TrustManager(cert.GetCertificate()).EndpointIdentificationAlgorithm(null).SslProvider(provider).Build());
+        ReferenceCountedOpenSslContext serverContext = null;
+        try
+        {
+            serverContext = OpenSslEngineTestParam.WrapContext(param,
+                SslContextBuilder.ForServer((AsymmetricAlgorithm)cert.GetKeyPair(), cert.GetCertificate())
+                    .SslProvider(provider).Option(OpenSslContextOption.TMP_DH_KEYLENGTH, 2048).Build());
+            foreach (string cipher in ciphers)
+            {
+                if (!OpenSsl.IsCipherSuiteAvailable(cipher))
+                {
+                    continue;
+                }
+
+                var client = clientContext.NewEngine(UnpooledByteBufAllocator.Default);
+                ReferenceCountedOpenSslEngine server = null;
+                try
+                {
+                    server = serverContext.NewEngine(UnpooledByteBufAllocator.Default);
+                    client.SetEnabledCipherSuites([cipher]);
+                    client.SetEnabledProtocols([protocol]);
+                    server.SetEnabledCipherSuites([cipher]);
+                    server.SetEnabledProtocols([protocol]);
+                    try
+                    {
+                        await Handshake(param.Type(), param.Delegate(), client, server, TestContext.Current.CancellationToken);
+                    }
+                    catch (AuthenticationException ex) when (ex.Message.Contains("unsupported protocol")
+                        || ex.Message.Contains("no protocols available"))
+                    {
+                        Assert.Skip(protocol + " not supported with cipher " + cipher);
+                    }
+
+                    for (int length = 64; length < MAX_PLAINTEXT_LENGTH; length += 64)
+                    {
+                        TestWrapDstBigEnough(param.Type(), client, length);
+                    }
+
+                    TestWrapDstBigEnough(param.Type(), client, MAX_PLAINTEXT_LENGTH);
+                }
+                finally
+                {
+                    client.Release();
+                    server?.Release();
+                }
+            }
+        }
+        finally
+        {
+            clientContext.Release();
+            serverContext?.Release();
+        }
+    }
+
+    private static void TestWrapDstBigEnough(BufferType type, ReferenceCountedOpenSslEngine engine, int srcLen)
+    {
+        var src = AllocateBuffer(type, srcLen).WriteZero(srcLen);
+        var dst = AllocateBuffer(type, srcLen + engine.MaxWrapOverhead());
+        try
+        {
+            var result = engine.Wrap(src.ReadableMemory.Span, dst.AsMemory(0, dst.Capacity()));
+            Assert.Equal(Status.OK, result.GetStatus());
+            Assert.Equal(srcLen, result.BytesConsumed());
+            Assert.True(result.BytesProduced() > result.BytesConsumed());
+            src.SkipBytes(result.BytesConsumed());
+            dst.WriterIndex(result.BytesProduced());
+            Assert.Equal(result.BytesProduced(), dst.ReadableBytes());
+            Assert.False(src.IsReadable());
+        }
+        finally
+        {
+            src.Release();
+            dst.Release();
+        }
+    }
+
     [Theory(Timeout = 30000)]
     [MemberData(nameof(NewProviderTestParams))]
     public async Task TestOnlySmallBufferNeededForWrap(SSLEngineTestParam param, bool referenceCounted)

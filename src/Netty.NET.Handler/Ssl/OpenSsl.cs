@@ -361,7 +361,7 @@ public static class OpenSsl
     {
         if (IsAvailable())
         {
-            if (option == OpenSslContextOption.USE_TASKS)
+            if (option == OpenSslContextOption.USE_TASKS || option == OpenSslContextOption.TMP_DH_KEYLENGTH)
             {
                 return true;
             }
