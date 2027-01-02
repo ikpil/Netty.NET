@@ -122,12 +122,21 @@ internal static class SSL
         internal int HandshakeCount;
         internal Exception CallbackFailure;
 
-        internal int CheckCallback(int result)
+        internal int CheckCallback(Connection ssl, int result)
         {
             if (CallbackFailure != null)
             {
                 Exception failure = CallbackFailure;
                 CallbackFailure = null;
+                if (result <= 0 && ssl.ExtendedSession != null)
+                {
+                    // Both SSL_read and SSL_do_handshake can run certificate callbacks.
+                    // Let the engine drain the alert before surfacing the failure.
+                    ssl.InitHandshakeException(failure);
+                    return result;
+                }
+
+                ClearError();
                 ExceptionDispatchInfo.Throw(failure);
             }
 
@@ -637,14 +646,14 @@ internal static class SSL
 
     internal static int ShutdownSSL(Connection ssl)
     {
-        return ssl.State.CheckCallback(SSL_shutdown(ssl));
+        return ssl.State.CheckCallback(ssl, SSL_shutdown(ssl));
     }
 
     internal static int DoHandshake(Connection ssl)
     {
         ArgumentNullException.ThrowIfNull(ssl);
         ssl.PrepareHandshake();
-        return ssl.State.CheckCallback(SSL_do_handshake(ssl));
+        return ssl.State.CheckCallback(ssl, SSL_do_handshake(ssl));
     }
 
     internal static string GetCipherForSSL(Connection ssl)
@@ -924,7 +933,7 @@ internal static class SSL
             throw new ArgumentOutOfRangeException(nameof(wlen));
         }
 
-        return ssl.State.CheckCallback(SSL_write(ssl, ref first, wlen));
+        return ssl.State.CheckCallback(ssl, SSL_write(ssl, ref first, wlen));
     }
 
     internal static int ReadFromSSL(Connection ssl, Span<byte> rbuf, int rlen)
@@ -946,7 +955,7 @@ internal static class SSL
             throw new ArgumentOutOfRangeException(nameof(rlen));
         }
 
-        return ssl.State.CheckCallback(SSL_read(ssl, ref first, rlen));
+        return ssl.State.CheckCallback(ssl, SSL_read(ssl, ref first, rlen));
     }
 
     internal static IntPtr NewMemBIO()

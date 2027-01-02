@@ -1749,6 +1749,35 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         }
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public async Task TestNoKeyFound(SSLEngineTestParam param, bool referenceCounted)
+    {
+        Assert.SkipUnless(OpenSsl.SupportsKeyManagerFactory(), "OpenSSL key manager factory unavailable.");
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        var clientContext = NewClientContext(param, provider);
+        ReferenceCountedOpenSslContext serverContext = null;
+        ReferenceCountedOpenSslEngine client = null;
+        ReferenceCountedOpenSslEngine server = null;
+        try
+        {
+            client = clientContext.NewEngine(UnpooledByteBufAllocator.Default);
+            serverContext = OpenSslEngineTestParam.WrapContext(param,
+                SslContextBuilder.ForServer((_, _) => null).SslProvider(provider)
+                    .Protocols(param.Protocols()).Ciphers(param.Ciphers()).Build());
+            server = serverContext.NewEngine(UnpooledByteBufAllocator.Default);
+            await Assert.ThrowsAnyAsync<AuthenticationException>(() =>
+                Handshake(param.Type(), param.Delegate(), client, server, TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            client?.Release();
+            server?.Release();
+            clientContext.Release();
+            serverContext?.Release();
+        }
+    }
+
     [Fact(Timeout = 30000)]
     public async Task LeakedEngineIsReclaimedWhileContextAlive()
     {
